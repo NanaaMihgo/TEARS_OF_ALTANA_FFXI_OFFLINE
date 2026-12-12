@@ -57,6 +57,7 @@ mod scene_surfaces;
 mod session;
 mod site_models;
 mod sound;
+mod synth_show;
 mod title_names;
 mod ui_sfx;
 mod weapon;
@@ -1731,6 +1732,24 @@ struct App {
     fishing_motions: Option<Arc<asset_cache::fishing_motions::FishingMotions>>,
     /// re916: the owned fishing sounds (`FFXI_FISHING_SOUNDS`).
     fishing_sounds: Option<Arc<asset_cache::fishing_sounds::FishingSounds>>,
+    /// The bodies' ground sit and riding motions (`FFXI_BODY_SHOWS`).
+    body_shows: Option<Arc<asset_cache::body_shows::BodyShows>>,
+    /// The player's body can show the rider's clips, so it is drawn on the
+    /// mount; and the ticks since a ride ended while it gets off.
+    rider_drawn: bool,
+    /// The rider's hips above the ground in its riding clip, by which the
+    /// mount is sized (`chocobo_ride::fit`): the body's race, whether the
+    /// still clip gave it, and the height. Kept between rides.
+    mount_fit: Option<(u8, bool, f32)>,
+    /// How far through its riding clip the rider is, for the mount.
+    mount_phase: Option<f32>,
+    /// The Trust call's cast bar on the last frame (elapsed, total), for
+    /// the call's own cast effects.
+    trust_cast_seen: Option<(u16, u16)>,
+    /// The synthesis shown on the player (`synth_show`).
+    synth_show: Option<synth_show::SynthShow>,
+    was_riding: bool,
+    getting_off: Option<f32>,
     weather: Option<weather::Weather>,
     presentation: presentation_runtime::Runtime,
     /// Stage S4b: the battle feed sequence the level visual last observed
@@ -2433,8 +2452,19 @@ impl App {
             _ => None,
         }
     }
+    /// `/debug warp AREA` (`world_core::debug_grants`): travel to the area
+    /// whose name holds `wanted`, an exact name first.
+    fn debug_warp(&mut self, wanted: &str) -> Result<(), String> {
+        if !world_core::debug_grants::enabled() {
+            return Err("Debug grants are off.".into());
+        }
+        let menu = self.worlds.as_ref().ok_or("No area list to travel in.")?;
+        let index = world_menu::find(&menu.choices, wanted)
+            .ok_or_else(|| format!("No area named like \"{wanted}\"."))?;
+        self.choose_world(index)
+    }
     fn choose_world(&mut self, index: usize) -> Result<(), String> {
-        if !self.debug_world_travel {
+        if !self.debug_world_travel && !world_core::debug_grants::enabled() {
             return Err("Unrestricted travel is available only in development mode.".into());
         }
         if self.world_busy() {
@@ -2558,7 +2588,10 @@ impl App {
         intent: WorldIntent,
     ) -> Result<(), String> {
         selection.validate()?;
-        if matches!(intent, WorldIntent::Travel) && !self.debug_world_travel {
+        if matches!(intent, WorldIntent::Travel)
+            && !self.debug_world_travel
+            && !world_core::debug_grants::enabled()
+        {
             return Err("Unrestricted travel is available only in development mode.".into());
         }
         if self.world_busy() {
@@ -4073,6 +4106,14 @@ impl App {
             cast_motions: None,
             cast_motions_loaded: false,
             fishing_motions: None,
+            body_shows: None,
+            rider_drawn: false,
+            mount_fit: None,
+            mount_phase: None,
+            trust_cast_seen: None,
+            synth_show: None,
+            was_riding: false,
+            getting_off: None,
             fishing_sounds: None,
             luopan: None,
             chocobo_ride: Default::default(),
@@ -5995,6 +6036,18 @@ impl App {
             self.autorun = false;
             return;
         }
+        // `/debug warp AREA` from chat.
+        let warp = match &mut self.mode {
+            Some(Mode::Play { state, .. }) => state.take_debug_warp(),
+            _ => None,
+        };
+        if let Some(area) = warp {
+            if let Err(error) = self.debug_warp(&area) {
+                if let Some(Mode::Play { state, .. }) = &mut self.mode {
+                    state.set_notice(Some(format!("Debug warp: {error}")));
+                }
+            }
+        }
         self.prepare_crossing();
         self.sync_dancer(dt);
         self.sync_creation_music();
@@ -6340,6 +6393,50 @@ impl App {
             } else {
                 Vec::new()
             };
+            // A synthesis the host has just resolved is shown on the player:
+            // the crystal's effect and the result's (`synth_show`).
+            let now = state.clock.ticks();
+            if let Some(request) = state.take_synthesis_shown() {
+                effects.stop_synthesis();
+                let times = synth_show::Times {
+                    body: animation.as_deref().and_then(|a| a.craft_times()),
+                    effects: effects.synthesis_lengths(request, &hold_poses),
+                };
+                self.synth_show = synth_show::SynthShow::new(request, now, times);
+            }
+            if let Some(show) = &mut self.synth_show {
+                if show.done(now) {
+                    self.synth_show = None;
+                } else if state.moving || !state.online() || self.cutscene.is_some() {
+                    effects.stop_synthesis();
+                    self.synth_show = None;
+                } else {
+                    for action in show.cues(now) {
+                        effects.present_synthesis(action, now);
+                    }
+                }
+            }
+            // A Trust call's own cast effects: the start as the call begins,
+            // the finish when it ends completed. ENGINE: a call that ended
+            // within a few ticks of its full time counts as completed.
+            {
+                use asset_cache::action_effects::trust_cast::Stage;
+                let casting = state
+                    .trust_casting()
+                    .map(|(_, elapsed, total)| (elapsed, total));
+                match (self.trust_cast_seen, casting) {
+                    (None, Some(_)) => {
+                        effects.present_trust_cast(Some(Stage::Start), now, &hold_poses)
+                    }
+                    (Some((elapsed, total)), None) => effects.present_trust_cast(
+                        (elapsed.saturating_add(10) >= total).then_some(Stage::Finish),
+                        now,
+                        &hold_poses,
+                    ),
+                    _ => {}
+                }
+                self.trust_cast_seen = casting;
+            }
             effects.present_abilities(state.take_ability_uses());
             effects.prepare_actor_holds(state, session.playing && state.online(), &hold_poses);
             let forced = self.cutscene.is_some();
@@ -6679,6 +6776,61 @@ impl App {
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
                 animation.set_fishing(state.fishing_pose());
+                // The ground sit and the rider's clips, on the body's own
+                // routines (`asset_cache::body_shows`). Getting off plays
+                // once a ride ends (ENGINE: the host ends a ride at once).
+                animation.install_body_shows(self.body_shows.as_ref());
+                let riding = state.ride.is_some() && self.cutscene.is_none();
+                self.rider_drawn = animation.can_ride();
+                if self.was_riding && !riding && self.rider_drawn {
+                    self.getting_off = Some(0.);
+                }
+                self.was_riding = riding;
+                if riding {
+                    self.getting_off = None;
+                }
+                let off = self.getting_off.map(|ticks| avatar::shows::ShowPose {
+                    show: asset_cache::body_shows::Show::GetOff,
+                    ticks,
+                });
+                if let Some(ticks) = &mut self.getting_off {
+                    *ticks += (dt * 60.).clamp(0., 20.);
+                    if *ticks > 240. {
+                        self.getting_off = None;
+                    }
+                }
+                animation.set_ride(
+                    riding.then_some(if moving {
+                        asset_cache::body_shows::Ride::Run
+                    } else {
+                        asset_cache::body_shows::Ride::Still
+                    }),
+                    dt * 60.,
+                );
+                // The mount is sized by the rider's seat: the still clip's
+                // when it has been seen, else the running clip's.
+                self.mount_phase = animation.ride_phase().filter(|_| riding);
+                if riding {
+                    let race = animation.look_race() as u8;
+                    if self.mount_fit.is_some_and(|(r, _, _)| r != race) {
+                        self.mount_fit = None;
+                    }
+                    if let Some((still, hips)) = animation.ride_seat() {
+                        if still || self.mount_fit.is_none() {
+                            self.mount_fit = Some((race, still, hips));
+                        }
+                    }
+                }
+                // A ride asks for the body each frame; off a ride the sit,
+                // the getting off or the crafting does.
+                if !riding {
+                    let craft = self
+                        .synth_show
+                        .as_ref()
+                        .and_then(|s| s.body(state.clock.ticks()))
+                        .map(|(show, ticks)| avatar::shows::ShowPose { show, ticks });
+                    animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off).or(craft));
+                }
                 // Stage S4b: the level visual with the level jingle.
                 let entries = state.battle.entries();
                 let newest = entries.back().map(|e| e.sequence);
@@ -6706,7 +6858,15 @@ impl App {
                     animation.react(reaction, front);
                 }
                 let result = animation
-                    .update_action(moving, active, dt, state.emote, state.action_pose())
+                    .update_action(
+                        moving,
+                        active,
+                        dt,
+                        // The ground sit is the body's own routine, not one
+                        // of the emote table's.
+                        state.emote.filter(|e| !e.kind.body_show()),
+                        state.action_pose(),
+                    )
                     .map_err(|e| e.to_string())
                     .and_then(|mesh| {
                         if let Some(mesh) = mesh {
@@ -7143,6 +7303,20 @@ impl App {
                     }
                     Err(error) => {
                         log::warn!("fishing motions unavailable ({error}); idle while fishing");
+                        None
+                    }
+                }
+            });
+            self.body_shows = std::env::var_os("FFXI_BODY_SHOWS").and_then(|path| {
+                match asset_cache::body_shows::read(std::path::Path::new(&path)) {
+                    Ok(shows) => {
+                        log::info!("owned sit and riding motions: {} races", shows.races.len());
+                        Some(Arc::new(shows))
+                    }
+                    Err(error) => {
+                        log::warn!(
+                            "sit and riding motions unavailable ({error}); no ground sit, hidden rider"
+                        );
                         None
                     }
                 }
@@ -9438,10 +9612,13 @@ impl ApplicationHandler for App {
                                 eye,
                             );
                             let action_poses = if scene_visible
-                                && !switched
+                                && (!switched || room_drawn)
                                 && (effects.has_owned_action_cache() || self.battle_fx.is_some())
                             {
-                                collect_action_poses(state, animation.as_deref(), npcs)
+                                // In the Mog House room only the player is
+                                // there to carry an effect.
+                                let present = if room_drawn { &npcs[..0] } else { &npcs[..] };
+                                collect_action_poses(state, animation.as_deref(), present)
                             } else {
                                 Vec::new()
                             };
@@ -9478,7 +9655,7 @@ impl ApplicationHandler for App {
                             if !frozen_presentation {
                                 effects.prepare_fire(
                                     state,
-                                    scene_visible && !switched,
+                                    scene_visible && (!switched || room_drawn),
                                     &action_poses,
                                 );
                             }
@@ -9581,11 +9758,12 @@ impl ApplicationHandler for App {
                             // re728: first person does not draw the player's
                             // own body or held models.
                             let player_drawn = !(state.first_person() && self.cutscene.is_none());
-                            // ENGINE-AUTHORED: a chocobo rider's body and held
-                            // models are not drawn; the chocobo stands in
-                            // (`chocobo_ride`).
+                            // A rider's body is drawn on the mount when it has
+                            // its riding clips (`asset_cache::body_shows`);
+                            // without them the chocobo stands in for both
+                            // (ENGINE-AUTHORED, `chocobo_ride`).
                             let riding = state.ride.is_some() && self.cutscene.is_none();
-                            let body_drawn = player_drawn && !riding;
+                            let body_drawn = player_drawn && (!riding || self.rider_drawn);
                             if scene_visible && player_drawn {
                                 if body_drawn {
                                     actors.push(weather::light_actor(actor, player_light));
@@ -9648,6 +9826,10 @@ impl ApplicationHandler for App {
                                         &ctx.queue,
                                         ctx.config.format,
                                         state,
+                                        self.mount_fit
+                                            .filter(|_| self.rider_drawn)
+                                            .map(|(_, _, hips)| hips),
+                                        self.mount_phase.filter(|_| self.rider_drawn),
                                     ) {
                                         Ok(Some(r)) => {
                                             actors.push(weather::light_actor(r, player_light))
@@ -9968,7 +10150,10 @@ impl ApplicationHandler for App {
                                     &ctx.queue,
                                     ctx.config.format,
                                     state,
-                                    scene_visible && !switched,
+                                    // The player's own effects play in the
+                                    // Mog House room too (a synthesis there);
+                                    // not over an event's switched area.
+                                    scene_visible && (!switched || room_drawn),
                                     eye,
                                     &action_poses,
                                     self.bgm.as_ref(),

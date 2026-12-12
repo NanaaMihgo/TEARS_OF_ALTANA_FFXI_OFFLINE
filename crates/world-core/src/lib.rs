@@ -179,6 +179,7 @@ pub mod shadow_battle;
 pub mod health;
 // Chocobo rental and riding.
 pub mod chocobo;
+pub mod debug_grants;
 // Harvesting, excavation, logging and mining points.
 pub mod helm;
 

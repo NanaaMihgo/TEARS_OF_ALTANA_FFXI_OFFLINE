@@ -58,6 +58,12 @@ check that it does what you say it does.
    The full game build takes about 35 minutes and 45 GB; `--only STEP,...`
    rebuilds single steps. [docs/TOOLS.md](docs/TOOLS.md) lists the tools.
 
+   When what you changed sits behind progress (a level, a key item, a
+   learned spell, a far area), the developer-only `/debug` chat commands
+   give a test character what it needs:
+   [Testing in play with debug commands](docs/DEVELOPMENT.md#testing-in-play-with-debug-commands).
+   Use a save folder kept for testing.
+
 5. **Say what you tested, and what you did not**, in the pull request. "All
    tests pass; baked the area and walked through it; did not test on
    Windows" is a good description. If you could not test something (no

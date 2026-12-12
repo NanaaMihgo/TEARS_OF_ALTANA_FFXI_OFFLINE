@@ -9,12 +9,29 @@ pub struct Editor {
     scroll: usize,
     /// re878: `/fish` was entered (the play state casts).
     fish: bool,
+    /// The area `/debug warp` asked for, until the app takes it.
+    warp: Option<String>,
 }
 /// The text after `/temp` (empty for the list), or `None` for another
 /// command.
 fn temporary_command(text: &str) -> Option<&str> {
     let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
     head.eq_ignore_ascii_case("/temp").then(|| rest.trim())
+}
+/// `warp <area>` after `/debug`: the area's name (may be empty).
+fn warp_command(words: &str) -> Option<&str> {
+    let (head, rest) = words.split_once(' ').unwrap_or((words, ""));
+    head.eq_ignore_ascii_case("warp").then(|| rest.trim())
+}
+/// `npc <name>` after `/debug`: the name (may be empty).
+fn npc_command(words: &str) -> Option<&str> {
+    let (head, rest) = words.split_once(' ').unwrap_or((words, ""));
+    head.eq_ignore_ascii_case("npc").then(|| rest.trim())
+}
+/// `/debug <word>`: the word after the command (empty for the list).
+fn debug_command(text: &str) -> Option<&str> {
+    let (head, rest) = text.split_once(' ').unwrap_or((text, ""));
+    head.eq_ignore_ascii_case("/debug").then(|| rest.trim())
 }
 impl Editor {
     pub fn open(&self) -> bool {
@@ -23,6 +40,10 @@ impl Editor {
     /// re878: whether `/fish` was entered since the last call.
     pub fn take_fish(&mut self) -> bool {
         std::mem::take(&mut self.fish)
+    }
+    /// The area `/debug warp` asked for since the last call.
+    pub fn take_warp(&mut self) -> Option<String> {
+        self.warp.take()
     }
     pub fn key(
         &mut self,
@@ -112,6 +133,84 @@ impl Editor {
                         }
                         Ok(false) => self.error = Some("You are not riding a chocobo.".into()),
                         Err(e) => self.error = Some(e),
+                    }
+                } else if let Some(word) = debug_command(&text) {
+                    // Developer-only grants (`world_core::debug_grants`),
+                    // for testing: off unless the game was started with
+                    // `FFXI_DEBUG_GRANTS=1`.
+                    use world_core::debug_grants::{self, Grant};
+                    if !debug_grants::enabled() {
+                        self.error = Some(
+                            "Debug grants are off (start the game with FFXI_DEBUG_GRANTS=1)."
+                                .into(),
+                        );
+                    } else if let Some(area) = warp_command(word) {
+                        // Travel is the app's (it loads the area).
+                        if area.is_empty() {
+                            self.error = Some("/debug warp AREA (a part of its name)".into());
+                        } else {
+                            self.warp = Some(area.to_string());
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
+                    } else if let Some(name) = npc_command(word) {
+                        // The actor of this area whose name holds the
+                        // words (an exact name first).
+                        let key = |s: &str| -> String {
+                            s.chars()
+                                .filter(|c| c.is_alphanumeric())
+                                .flat_map(char::to_lowercase)
+                                .collect()
+                        };
+                        let wanted = key(name);
+                        let actor = client.state().and_then(|s| {
+                            s.npcs
+                                .iter()
+                                .find(|n| key(&n.name) == wanted)
+                                .or_else(|| {
+                                    s.npcs.iter().find(|n| {
+                                        !wanted.is_empty() && key(&n.name).contains(&wanted)
+                                    })
+                                })
+                                .map(|n| n.id)
+                        });
+                        match actor.map(|id| {
+                            client.command(world_core::authority::Command::DebugGrant(Grant::Near(
+                                id,
+                            )))
+                        }) {
+                            Some(Ok(true)) => {
+                                self.draft = None;
+                                self.error = None;
+                                self.scroll = 0;
+                            }
+                            Some(Ok(false)) => {
+                                self.error = Some("You cannot be moved beside them now.".into())
+                            }
+                            Some(Err(e)) => self.error = Some(e),
+                            None => {
+                                self.error = Some("No one of that name is in this area.".into())
+                            }
+                        }
+                    } else {
+                        match Grant::parse(word) {
+                            None => self.error = Some(debug_grants::LIST.into()),
+                            Some(grant) => match client
+                                .command(world_core::authority::Command::DebugGrant(grant))
+                            {
+                                Ok(true) => {
+                                    self.draft = None;
+                                    self.error = None;
+                                    self.scroll = 0;
+                                }
+                                Ok(false) => {
+                                    self.error =
+                                        Some(format!("Nothing to grant: {}.", grant.about()))
+                                }
+                                Err(e) => self.error = Some(e),
+                            },
+                        }
                     }
                 } else if let Some(request) = world_core::emote::Request::from_chat(&text) {
                     // Stage S3p: `/wave`, `/cheer`, … run the emote; the host

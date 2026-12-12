@@ -606,6 +606,7 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x08
                 | 0x09
                 | 0x0b
+                | 0x0c
                 | 0x0d..=0x21
                 | 0x25..=0x29
                 | 0x2b
@@ -4308,6 +4309,21 @@ impl Simulation {
                             for (c, rate) in p.colour.iter_mut().zip(rates) {
                                 let step = (f32::from(rate as i16) * DT / 256.).floor() as i32;
                                 *c = (*c + step).clamp(0, 255);
+                            }
+                        }
+                    }
+                    // The four colour rates op 0x0b steps by (signed 16-bit
+                    // halves of two registers) each change by a signed
+                    // constant a second, the step truncated toward zero.
+                    0x0c => {
+                        if r + 1 < REGISTERS {
+                            for k in 0..4 {
+                                let shift = 16 * (k % 2);
+                                let change = (op.word(k / 2) >> shift) as u16 as i16;
+                                let step = (f32::from(change) * DT / 60.) as i32;
+                                let word = &mut p.regs[r + k / 2];
+                                let rate = ((*word >> shift) as u16).wrapping_add(step as u16);
+                                *word = (*word & !(0xffff << shift)) | (u32::from(rate) << shift);
                             }
                         }
                     }

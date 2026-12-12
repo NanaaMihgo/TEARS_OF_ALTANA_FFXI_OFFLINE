@@ -586,15 +586,18 @@ fn probe(owned: &Path, models: &[&str]) -> Result<(), String> {
         let mut fits = vec![asset_cache::creature::Fit {
             strike: None,
             surfaced: true,
+            ..Default::default()
         }];
         if strike.is_some() {
             fits.push(asset_cache::creature::Fit {
                 strike,
                 surfaced: false,
+                ..Default::default()
             });
             fits.push(asset_cache::creature::Fit {
                 strike,
                 surfaced: true,
+                ..Default::default()
             });
         }
         let below = |c: &Creature| -> bool {

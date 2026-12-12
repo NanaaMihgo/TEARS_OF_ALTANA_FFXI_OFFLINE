@@ -43,7 +43,6 @@ What works and what does not: [docs/STATUS.md](docs/STATUS.md).
 - Several later storylines stop partway.
 - Some dungeons have no doors, chests or quests yet (the starting
   nations' dungeons have their doors and chests).
-- Synthesis shows no animation or crystal effect.
 - Endgame content is mostly missing.
 - Shops do not sell food or potions.
 - Some systems have not been played through in the game yet.

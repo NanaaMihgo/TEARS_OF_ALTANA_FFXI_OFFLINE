@@ -120,7 +120,15 @@ pub struct Fit {
     /// Measured at conversion: refused unless the owned `idl0` lies wholly
     /// below the origin and `1dl0` does not. The rig never burrows.
     pub surfaced: bool,
+    /// Not a table suffix: set only for the rider's mounts
+    /// ([`Creature::load_owned_mount`]). A face corner whose texture
+    /// coordinate overshoots an edge by no more than
+    /// [`EDGE_OVERSHOOT`] is drawn at the edge; the past areas' mount
+    /// has a dozen such corners, a sixty-fourth past the edge.
+    pub edge_overshoot: bool,
 }
+/// The overshoot [`Fit::edge_overshoot`] takes back to the edge.
+pub const EDGE_OVERSHOOT: f32 = 1. / 32.;
 
 impl Fit {
     /// Split a table's export column into the export name and its fit.
@@ -248,6 +256,16 @@ fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterErro
         return Err(CharacterError::Invalid("expected one owned creature rig"));
     }
     Ok(skeletons.remove(0))
+}
+
+/// The file-table slot of the chocobo model the install keeps for riders
+/// (the client's model kind 1, number 0).
+pub const MOUNT_FILE: u32 = 39275;
+
+/// Whether the client asks for the second rider's mount in a zone: the
+/// Wings of the Goddess past areas (zone ids 80 to 99, 136 and 137).
+pub fn mount_of_the_past(zone: u16) -> bool {
+    matches!(zone, 80..=99 | 136 | 137)
 }
 
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
@@ -500,6 +518,68 @@ impl Creature {
         }
         Self::assemble_candidate(&bytes, skeletons.remove(0), None, false, true, Defeat::Npc)
     }
+    /// The rider's own mount (`MOUNT_FILE`): the chocobo model the install
+    /// keeps for riders, whose clips carry the rider's clip names. It is
+    /// presented as a town NPC model is (`Defeat::Npc`), with its still
+    /// clip `chi0` in the idle slot and its `run0` in the move slot: the
+    /// clip record is relabelled in a copy of the file, nothing else is
+    /// changed. Refused when the file already holds an `idl0`.
+    ///
+    /// `past` picks the second of the install's two rider's mounts, the
+    /// armoured chocobo the client asks for in the Wings of the Goddess
+    /// past areas ([`mount_of_the_past`]). With no look sent for the
+    /// mount the client adds no further parts, so the file's own meshes
+    /// are what is drawn.
+    pub fn load_owned_mount(root: &std::path::Path, past: bool) -> Result<Self, CharacterError> {
+        let root = root.canonicalize()?;
+        let tables = formats::ftable::FileTables::open(&root)
+            .map_err(|_| CharacterError::Invalid("owned file tables"))?;
+        let relative = tables
+            .resolve((MOUNT_FILE + u32::from(past)) as usize)
+            .ok_or(CharacterError::Invalid(
+                "the mount file is not in the install",
+            ))?
+            .relative_path();
+        let path = root.join(relative).canonicalize()?;
+        if !path.starts_with(&root)
+            || !(64..=16 * 1024 * 1024).contains(&std::fs::metadata(&path)?.len())
+        {
+            return Err(CharacterError::Invalid("owned mount path or size"));
+        }
+        let mut bytes = std::fs::read(path)?;
+        let clips: Vec<(usize, [u8; 4])> = formats::rom::walk_chunks(&bytes)?
+            .iter()
+            .filter(|r| r.declared & 0x7f == 0x2b)
+            .map(|r| (r.offset, bytes[r.offset..r.offset + 4].try_into().unwrap()))
+            .collect();
+        if clips.iter().any(|(_, tag)| tag == b"idl0") {
+            return Err(CharacterError::Invalid("the mount file holds an idle clip"));
+        }
+        let mut still = clips.iter().filter(|(_, tag)| tag == b"chi0");
+        let (Some((offset, _)), None) = (still.next(), still.next()) else {
+            return Err(CharacterError::Invalid(
+                "the mount file lacks one still clip",
+            ));
+        };
+        bytes[*offset..*offset + 4].copy_from_slice(b"idl0");
+        let mut skeletons = formats::skeleton::collect(&bytes)?;
+        if skeletons.len() != 1 {
+            return Err(CharacterError::Invalid("expected one mount rig"));
+        }
+        Self::assemble_with(
+            &bytes,
+            None,
+            skeletons.remove(0),
+            None,
+            false,
+            true,
+            Defeat::Npc,
+            Fit {
+                edge_overshoot: true,
+                ..Fit::default()
+            },
+        )
+    }
     /// re767: explicit hostile export for an owned body split into three
     /// disjoint bone layers like a PC body (`Defeat::Layered`: the shadow
     /// rigs). Refused unless each of the four slots has exactly its three
@@ -718,6 +798,21 @@ impl Creature {
             return Err(CharacterError::Invalid("expected observed creature rig"));
         }
         let mut parts = formats::skinned::collect(bytes)?;
+        if fit.edge_overshoot {
+            for uv in parts
+                .iter_mut()
+                .flat_map(|part| part.faces.iter_mut())
+                .filter_map(|face| face.uv.as_mut())
+                .flat_map(|corners| corners.iter_mut())
+                .flat_map(|corner| corner.iter_mut())
+            {
+                if (-EDGE_OVERSHOOT..0.).contains(uv) {
+                    *uv = 0.;
+                } else if *uv > 1. && *uv <= 1. + EDGE_OVERSHOOT {
+                    *uv = 1.;
+                }
+            }
+        }
         if let Some(look) = look {
             let added = formats::skinned::collect(look)?;
             if added

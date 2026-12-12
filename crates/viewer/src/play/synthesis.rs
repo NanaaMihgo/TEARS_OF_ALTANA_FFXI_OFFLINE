@@ -562,6 +562,20 @@ impl PlayState {
     fn synth_command(&mut self, intent: CraftIntent) -> bool {
         let seen = self.battle.entries().back().map(|e| e.sequence);
         let changed = self.command(Command::Craft(intent));
+        // A resolved synthesis is shown on the player (`synth_show`).
+        if let CraftIntent::Synthesize { crystal, .. } = intent {
+            let request = crate::synth_show::Request::of(
+                crystal,
+                self.battle
+                    .entries()
+                    .iter()
+                    .filter(|e| seen.is_none_or(|s| e.sequence > s))
+                    .map(|e| &e.kind),
+            );
+            if request.is_some() {
+                self.synthesis_shown = request;
+            }
+        }
         let pushed: Vec<String> = self
             .battle
             .entries()
@@ -571,6 +585,10 @@ impl PlayState {
             .collect();
         self.set_notice((!pushed.is_empty()).then(|| pushed.join(" ")));
         changed
+    }
+    /// The synthesis resolved since the last call, for the show.
+    pub fn take_synthesis_shown(&mut self) -> Option<crate::synth_show::Request> {
+        self.synthesis_shown.take()
     }
     fn synthesis_action(&mut self, index: usize) -> bool {
         let Some(menu) = self.synthesis_menu else {

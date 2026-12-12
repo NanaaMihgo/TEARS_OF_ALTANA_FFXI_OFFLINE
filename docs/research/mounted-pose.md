@@ -1,9 +1,9 @@
-# Riding: the rider's pose (identified, not built)
+# Riding: the rider's pose
 
-While riding, the engine hides the character's body and draws the
-stables' chocobo at the player's place. This note records where the
-original keeps the rider's motions, read from an owned install, so the
-seated rider can be built.
+The seated rider is built from this: `asset_cache::body_shows` bakes each
+race's riding clips and the viewer plays them on the body while the host
+has a ride. This note records where the original keeps the rider's
+motions, read from an owned install.
 
 ## What the install holds
 
@@ -31,10 +31,56 @@ seated rider can be built.
 - Whether the rider and mount really share one origin: the clips say so,
   the client's code has not been read for it.
 
-## To build it
+## What was found building it
 
-- Bake each race's riding file as the fishing file is baked (routines and
-  clips, bounded by the race's skeleton).
-- While the host has a ride, draw the body again and play `chi` when
-  still and `wlk` / `run` when moving, at the mount's place; play `coff`
-  when the ride ends.
+`coff` plays `ch1` (104 ticks) and then `ch2` (72 ticks). The two
+Tarutaru riding files hold no `ch2` clip, so their getting off is `ch1`
+alone.
+
+## The mount's size
+
+The riding clips seat the bodies at different heights: measured at the
+hips in the still clip, an Elvaan and a Galka ride about a quarter higher
+than a Hume, a Mithra a little lower and a Tarutaru about a sixth lower.
+The install's chocobo models are all one size, so one mount cannot fit
+every rider at one place. How the original sizes the mount is not known:
+every chocobo skeleton in the install is the same size, and no per-race
+table of sizes was found in the client.
+ENGINE-AUTHORED: the engine sizes the mount so that its saddle meets the
+rider's hips (`chocobo_ride::fit`).
+
+One outside fact fits the rule in one direction: the game's own lore
+has a chocobo breed reduced in size to carry Tarutaru (a fact from a
+community wiki's chocobo page, not its text). Nothing found says the
+same of a larger mount for an Elvaan or a Galka; that half rests on the
+riding clips alone.
+
+## The rider's own mount model
+
+The install holds a chocobo model made for riders, apart from the
+stables' NPC chocobos: a file with the chocobo's skeleton and meshes,
+its own clips under the same names as the rider's (`chi`, `wlk`, `run`,
+`mvb`, `ch1`, `chh`, and a hit clip) and its own `coff`, `chor` and
+`cdam` routines. The file beside it is the same chocobo in separate body
+parts. The client picks the mount by a model kind and a number added to
+that file's place in the file table.
+
+Built: `asset_cache::creature::Creature::load_owned_mount` bakes that
+model with its still and running clips into `ui/mount.creature`, and the
+viewer draws it under the rider with its clip at the rider's own phase.
+Its walk clip, its getting-off clip and its routines are not used.
+
+The client asks for the second of the two models (an armoured chocobo
+in separate body parts) in the Wings of the Goddess past areas and for
+the first everywhere else, and the engine does the same
+(`ui/mount-past.creature`). The client can add further parts from a look
+sent for the mount; none is sent for a rental, so the file's own parts
+are what is drawn. A dozen of its face corners overshoot a texture edge
+by a sixty-fourth; the converter takes those back to the edge, for the
+rider's mounts only (ENGINE).
+
+## How the engine differs
+
+The engine plays `chi` when still and `run` when moving (never `wlk`),
+does not play `cdam` or `chor`, and plays `coff` after the host has
+already ended the ride (ENGINE: the host ends a ride at once).

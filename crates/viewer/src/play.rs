@@ -136,6 +136,8 @@ struct Saving {
 pub struct PlayState {
     authority: Client,
     debug_tools: bool,
+    /// The area `/debug warp` asked for, until the app takes it.
+    debug_warp: Option<String>,
     #[cfg(test)]
     storage: Option<crate::save::SaveStore>,
     pub yaw: f32,
@@ -173,6 +175,8 @@ pub struct PlayState {
     job_point_menu: Option<job_points::JobPointMenu>,
     /// re876: the Synthesis menu.
     synthesis_menu: Option<synthesis::SynthesisMenu>,
+    /// A synthesis the host resolved that the show has not taken yet.
+    synthesis_shown: Option<crate::synth_show::Request>,
     /// The trade window (the main menu's Trade).
     trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
@@ -682,7 +686,17 @@ impl PlayState {
         });
         Self {
             authority,
-            debug_tools: std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1"),
+            debug_tools: {
+                // The host's developer-only grants (`/debug` in chat) have
+                // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the
+                // game's interface for the development one, which a
+                // tester of the game does not want.
+                if std::env::var_os("FFXI_DEBUG_GRANTS").is_some_and(|v| v == "1") {
+                    world_core::debug_grants::enable();
+                }
+                std::env::var_os("FFXI_DEBUG_GAMEPLAY").is_some_and(|v| v == "1")
+            },
+            debug_warp: None,
             yaw,
             pitch: 0.35,
             distance: 6.,
@@ -767,6 +781,7 @@ impl PlayState {
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
+            synthesis_shown: None,
             trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
@@ -863,17 +878,20 @@ impl PlayState {
     /// (`asset_cache::original_cast::FAMILY_TABLE`); the prototype's healing
     /// spell casts white, its strike black. `None`: the generic cast.
     pub fn cast_family(&self) -> Option<asset_cache::original_cast::Family> {
-        use asset_cache::original_cast::{kind, Family, Kind};
+        use asset_cache::original_cast::{kind, Family};
+        // A Trust call casts with the Trust magic's own routines, which
+        // play the summoning clips (ENGINE: a character companion's call
+        // takes the same).
+        if self.trust_casting().is_some() {
+            return kind(asset_cache::original_cast::TRUST_FIRST).motion();
+        }
         let spell = self
             .real_magic
             .cast()
             .map(|c| c.spell)
             .or_else(|| self.real_magic.spell());
         if let Some(spell) = spell {
-            return match kind(spell as u16) {
-                Kind::Family(family) => Some(family),
-                Kind::Generic => None,
-            };
+            return kind(spell as u16).motion();
         }
         if self.magic.casting.is_some() || self.magic.event != world_core::magic::Event::Ready {
             return Some(if self.magic.spell.healing() {
@@ -1176,6 +1194,10 @@ impl PlayState {
         // re878: `/fish` casts.
         if self.chat.take_fish() {
             self.fish_cast();
+        }
+        // `/debug warp AREA`: the app travels (`take_debug_warp`).
+        if let Some(area) = self.chat.take_warp() {
+            self.debug_warp = Some(area);
         }
         if self.chat.open() {
             self.stop_auto_attack();
@@ -2334,6 +2356,10 @@ impl PlayState {
         changed
     }
 
+    /// The area `/debug warp` asked for since the last call.
+    pub fn take_debug_warp(&mut self) -> Option<String> {
+        self.debug_warp.take()
+    }
     fn development_controls(&self) -> bool {
         self.area.is_none() || self.debug_tools
     }

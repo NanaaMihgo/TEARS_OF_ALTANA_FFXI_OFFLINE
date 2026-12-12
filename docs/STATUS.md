@@ -21,7 +21,7 @@ original look as the default and modern options beside it.
 | [Story](#story) | 🟡 | The three nations to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan | Wings of the Goddess from 38, Seekers of Adoulin from 4-3, Rhapsodies from 2-20, the add-on scenarios ([Story gaps](#story-1)) |
 | [Quests](#quests) | 🟡 | 454 quests carried, with fame and a quest log | A play test of every carried quest; more of the town quests |
 | [Endgame](#endgame) | ⬜ | Parts only, Dynamis, Limbus, Assault and Nyzul Isle among them | The level-75 and level-99 endgame are mostly missing |
-| [Crafts and fishing](#crafts-and-fishing) | 🟡 | Every craft and Fishing to skill 110 | No synthesis animation, chests on the line or contests ([Fishing and crafting](#fishing-and-crafting)) |
+| [Crafts and fishing](#crafts-and-fishing) | 🟡 | Every craft and Fishing to skill 110 | No chests on the line or contests; the synthesis show is not play-tested ([Fishing and crafting](#fishing-and-crafting)) |
 | Side systems | 🟡 | [Treasure](#treasure), [orb battlefields](#orb-battlefields), [gathering points](#gathering-points), [chocobos](#chocobos), [Fields and Grounds of Valor](#fields-and-grounds-of-valor), [conquest](#conquest-single-player-core) | Each has its own gap entry below |
 | [Interface](#interface) | ✅ | Classic and Modern styles, HUD layout editor, keyboard, mouse and gamepad | A few play checks ([Interface gaps](#interface-1)) |
 | [Graphics](#graphics) | ✅ | Optional shadows, bloom, dynamic lighting, natural light and more, all off by default | Not tuned across every area and weather |
@@ -129,9 +129,19 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
-A Trust is called with the generic cast: the original gives Trust magic
-its own cast routines, identified in `docs/research/cast-families.md`,
-not built. The scheduler commands the engine's sources never mention are
+A Trust is called with the summoning cast clips, which the original's
+Trust cast routines play (`docs/research/cast-families.md`), and with
+those routines' own effects from `ui/show.effects`: the motes and the
+sound while the call is cast, and the rings, the burst of light and the
+sound as it completes. The effects were looked at in an off-screen
+capture through the game's own presenter, with their sounds submitted,
+and seen in a run of the game (the cast bar, the casting pose with the
+motes, the rings and the burst), first with the cast started by a test
+hook and then as a real call from the Trust menu of a spell learned
+with `/debug trust`, the alter ego arriving at its end. Its sound was measured at the game's audio
+output during the cast and the finish, not listened to. A call cut short ends the start's
+effects at once, as every interrupted cast's effects end in the engine
+(the routine's own stop lets its particles die out). The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
 The Mog House moogle plays two of its own routines, read from its model
@@ -3060,11 +3070,23 @@ them).
 
 No chests on the line or contests; the float is
 an engine mark; zones without baked water data allow a cast anywhere.
-No synthesis animation or crystal effect yet. How the client presents
-one is now identified (`docs/research/synthesis-presentation.md`: the
-body kneels with the rest routines and the crystal is the item effect
-file of the message's effect number, whose named schedulers run in a
-fixed order), but it is not built, and the engine shows no stand-in.
+A synthesis is shown on the player with the original's own parts
+(`docs/research/synthesis-presentation.md`): the body kneels and crafts,
+the crystal's effect runs (about ten seconds), the result's effect
+follows (success, break or high quality) and the body stands. Seen in
+runs of the game (a wind crystal synthesis in Southern San d'Oria and
+in the Mog House, where the player's own effects now play too). Its
+sound was measured at the game's audio output during the show, not
+listened to. The engine differs in order, by design: the host resolves
+the synthesis at once, so crafting stays quick; the result line and the
+items come first and the show follows; a new synthesis replaces a show still running and moving
+ends it. Some of the effect schedulers' commands are not played (the
+bake tool reports how many). A build without
+`ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
+and crafting pose were checked on every body in off-screen renders, and
+all eight crystals' work effects and the fire crystal's high-quality
+effect were looked at in an off-screen capture through the game's own
+presenter, with their sounds submitted and none of them silent.
 
 ### Gathering points
 
@@ -3078,11 +3100,33 @@ saved. Not play tested.
 
 ### Chocobos
 
-The rider is not drawn seated: while riding, the
-stables' chocobo model is drawn at the player's place and the
-character's body is hidden (the engine has no mounted pose yet; where
-the install keeps the rider's clips is identified in
-`docs/research/mounted-pose.md`). The ride is
+The rider is drawn in the saddle with the body's own riding clips (still
+and running; the walk clip is baked but not chosen), read from the
+install into `ui/body.shows`, and gets off with its own routine as the
+ride ends; rider and mount stand at one place, as the clips are made for
+(`docs/research/mounted-pose.md`). The clips seat each body at its own
+height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
+mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
+is not known). Checked on every body in off-screen renders of the rider
+on the chocobo, and seen in runs of the game on the default Hume male
+(mounted, running and getting off) and on a Mithra on the rider's own
+mount, first with the ride started by a test hook and then as a real
+rental (Southern San d'Oria's stable: the renter's menu, the payment,
+the stable's event and the ride out into West Ronfaure). In that event
+the stable's own chocobo actor has no model and is drawn as the default
+body. A
+developer-only `/debug` chat command (off unless the game is started
+with `FFXI_DEBUG_GRANTS=1`; `docs/DEVELOPMENT.md`) grants the licence,
+a Trust spell, gil, a ride, a level or an item, or travels to an area
+or to an NPC, for testing. A build without
+that cache, or a body the clips do not fit, hides the rider as before
+and the chocobo stands in for both. The hit reaction while riding is not
+played. The chocobo drawn is the model the install keeps for riders
+(`ui/mount.creature`), its still and running clips kept in step with the
+rider's; a build without that cache draws the stables' NPC chocobo. In
+the Wings of the Goddess past areas it is the install's armoured
+rider's chocobo (`ui/mount-past.creature`), as the client asks for
+there; rendered off-screen with each race, not seen in play. The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
@@ -3145,9 +3189,17 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
-No `/sit` on the ground (the chair sit is in): the body's routines for
-it and when the client plays them are identified in
-`docs/research/ground-sit.md`, not built.
+`/sit` sits on the ground with the body's own routines (sit down, the
+seated loop, stand up; `docs/research/ground-sit.md`), from
+`ui/body.shows`; moving or `/sit` again stands up first. Checked on
+every body in off-screen renders, and seen in a run of the game (a
+Mithra in Southern San d'Oria: sitting down, the held seat, standing on
+a second `/sit`, standing and then walking on a move). Emotes are taken
+inside the Mog House too, where a seated character stands before it
+walks the room (seen in the same run). The default Hume
+male, whose clips are the engine's own, changes to its original-clip
+body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
+body standing while the host counts it as seated.
 
 ### Audio
 

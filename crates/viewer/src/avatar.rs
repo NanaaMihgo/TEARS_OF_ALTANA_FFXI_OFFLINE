@@ -8,6 +8,7 @@
 //! position and smoothed as the original does for actors it does not steer.
 pub(crate) mod fire_controller;
 pub(crate) mod fishing;
+pub(crate) mod shows;
 use asset_cache::{
     character::{AnimatedCharacter, CharacterError, HumeHead, LocalPose, Locomotion},
     original_armory::{Armament, Stance},
@@ -140,6 +141,8 @@ pub struct Playback {
     face_awake: bool,
     /// re882: the fishing routine shown, the cache and the rod.
     fishing: fishing::FishingBody,
+    /// The ground sit and the rider's clips (`asset_cache::body_shows`).
+    shows: shows::ShowBody,
 }
 
 /// re689: the face clips a body draws: the registry's baked sidecar
@@ -836,6 +839,7 @@ impl Playback {
             face_layers: Vec::new(),
             face_awake: false,
             fishing: Default::default(),
+            shows: Default::default(),
         }
     }
     pub fn with_registry(

@@ -132,6 +132,63 @@ pub(super) fn dismount(state: &mut State, line: &'static str) -> bool {
     true
 }
 
+/// A developer-only grant (`crate::debug_grants`): refused unless the
+/// process turned the grants on, and when it would change nothing.
+pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) -> bool {
+    use crate::debug_grants::{self, Grant};
+    if !debug_grants::enabled() || state.health.hp == 0 {
+        return false;
+    }
+    let now = state.clock.ticks();
+    let given = match grant {
+        Grant::Licence => state.quest_log.give_key(chocobo::LICENCE),
+        Grant::Trust => state.trust.learn(crate::trust::FIRST_SPELL),
+        Grant::Gil => state.wallet.credit(debug_grants::GIL),
+        Grant::Ride => {
+            let free = state.ride.is_none()
+                && !state.mog_house.inside()
+                && !state.conversation.is_open()
+                && !state.practice.is_some_and(|r| r.active());
+            if free {
+                state.ride = Some(Ride {
+                    until: now + chocobo::duration(level(state)),
+                });
+                state.moving = false;
+            }
+            free
+        }
+        // The main job's experience raised to the level's threshold.
+        Grant::Level(level) => (|| {
+            let job = state.career.main()?;
+            let rules = crate::job_content::rules_for(state.career).ok()?;
+            let need = crate::campaign::progression()
+                .ok()?
+                .threshold(level)?
+                .checked_sub(state.career.xp_of(job))
+                .filter(|xp| *xp > 0)?;
+            state.career.award(need, rules).ok()?;
+            state.inventory.reconcile_loadout(state.career);
+            Some(())
+        })()
+        .is_some(),
+        // An item the engine knows: a catalog item to the bag, a crafting
+        // item to its satchel.
+        Grant::Item { id, count } => {
+            (crate::inventory::Item::decode(u32::from(id)).is_ok()
+                || crate::crafting::item(id).is_some())
+                && state.craft_give(id, u16::from(count))
+        }
+        // The authority places the player itself (`debug_near`).
+        Grant::Near(_) => false,
+    };
+    if given {
+        state
+            .battle
+            .push(now, crate::battle::Kind::LimitBreakEvent(grant.line()));
+    }
+    given
+}
+
 /// What a rider may not do: talk (LandSandBoat refuses a mounted
 /// character's talk), cast, use abilities or weapon skills, shoot or fish
 /// (its mounted checks); ENGINE-AUTHORED: use items, rest, spar, craft, call
@@ -381,6 +438,96 @@ mod tests {
         assert!((riding / on_foot - 1.6).abs() < 0.05, "{riding} {on_foot}");
         let fast = walk(true, 200);
         assert!((fast / riding - 2.).abs() < 0.05, "{fast} {riding}");
+    }
+
+    /// The developer-only grants do nothing until the process turns them
+    /// on; then each is given once, through the same request the viewer
+    /// sends, and a licence granted this way rents like an earned one.
+    #[test]
+    fn debug_grants_are_refused_until_enabled_and_then_given_once() {
+        use crate::debug_grants::{self, Grant};
+        // Level 20 in a field (100), no licence, no gil.
+        let mut h = rider(100, 20, 0, false);
+        let crystal = Grant::Item {
+            id: 4096,
+            count: 12,
+        };
+        let all = [
+            Grant::Licence,
+            Grant::Gil,
+            Grant::Trust,
+            Grant::Level(30),
+            crystal,
+            Grant::Ride,
+        ];
+        for grant in all {
+            let request = Request {
+                sequence: 7,
+                command: Command::DebugGrant(grant),
+            };
+            assert_eq!(
+                Request::decode(&request.encode().unwrap()).unwrap(),
+                request
+            );
+            assert!(!send(&mut h, Command::DebugGrant(grant)), "{grant:?} off");
+        }
+        assert!(h.state.ride.is_none() && h.state.wallet.gil() == 0);
+        assert!(!h.state.quest_log.has_key(chocobo::LICENCE));
+        assert_eq!(level(&h.state), 20);
+        debug_grants::enable();
+        assert!(send(&mut h, Command::DebugGrant(Grant::Licence)));
+        assert!(h.state.quest_log.has_key(chocobo::LICENCE));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Licence)), "held");
+        assert!(send(&mut h, Command::DebugGrant(Grant::Gil)));
+        assert_eq!(h.state.wallet.gil(), debug_grants::GIL);
+        assert!(send(&mut h, Command::DebugGrant(Grant::Trust)));
+        assert!(h.state.trust.learned(crate::trust::FIRST_SPELL));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Trust)), "learned");
+        // The level only rises.
+        assert!(send(&mut h, Command::DebugGrant(Grant::Level(30))));
+        assert_eq!(level(&h.state), 30);
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Level(30))));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Level(12))));
+        assert_eq!(level(&h.state), 30);
+        // A crystal goes where crafting finds it; an unknown id is refused.
+        let before = h.state.craft_held(4096);
+        assert!(send(&mut h, Command::DebugGrant(crystal)));
+        assert_eq!(h.state.craft_held(4096), before + 12);
+        assert!(!send(
+            &mut h,
+            Command::DebugGrant(Grant::Item {
+                id: 65_000,
+                count: 1
+            })
+        ));
+        // Beside an actor of the area: a step from it; no such actor, no
+        // move.
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Near(0x7fff_ffff))));
+        let mut near_line = Vec::new();
+        if let Some((actor, at)) = h.state.npcs.first().map(|n| (n.id, n.position)) {
+            if send(&mut h, Command::DebugGrant(Grant::Near(actor))) {
+                let flat = (h.state.player.position - at) * Vec3::new(1., 0., 1.);
+                assert!((flat.length() - 1.5).abs() < 0.05, "{flat:?}");
+                near_line.push(Grant::Near(actor).line());
+            }
+        }
+        assert!(send(&mut h, Command::DebugGrant(Grant::Ride)));
+        // Not while riding.
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Near(0x7fff_ffff))));
+        let now = h.state.clock.ticks();
+        assert_eq!(h.state.ride.unwrap().remaining(now), chocobo::duration(30));
+        assert!(!send(&mut h, Command::DebugGrant(Grant::Ride)), "riding");
+        assert!(send(&mut h, Command::Dismount));
+        let mut expected = vec![
+            Grant::Licence.line(),
+            Grant::Gil.line(),
+            Grant::Trust.line(),
+            Grant::Level(30).line(),
+            crystal.line(),
+        ];
+        expected.extend(near_line);
+        expected.extend([Grant::Ride.line(), text::DISMOUNTED]);
+        assert_eq!(lines(&h), expected);
     }
 
     /// A rider cannot talk, attack without dismounting, cast or use items;

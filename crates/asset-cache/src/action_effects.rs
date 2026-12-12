@@ -18,6 +18,8 @@ pub mod proxy;
 pub mod reactions;
 pub mod scheduler;
 pub mod semantic;
+pub mod synthesis;
+pub mod trust_cast;
 pub mod weapon_visibility;
 
 const MAGIC: &[u8; 8] = b"FFXIAEFX";
@@ -58,6 +60,14 @@ pub const EVENT_BANK_CATEGORY: u8 = 130;
 /// `battle`): `action` packs the owner and routine, `race` the PC body (Hume
 /// male for creatures). Never a host category.
 pub const BATTLE_CATEGORY: u8 = 131;
+/// Presentation-only namespace for a synthesis's crystal effect
+/// (`synthesis`): `action` packs the crystal effect and the scheduler,
+/// `race` the PC body. Never a host category.
+pub const SYNTHESIS_CATEGORY: u8 = 132;
+/// Presentation-only namespace for a Trust call's own cast effects
+/// (`trust_cast`): `action` is the routine, `race` the PC body. Never a
+/// host category.
+pub const TRUST_CAST_CATEGORY: u8 = 133;
 /// The refusal `bake_event_bank` gives a routine whose program set presents
 /// nothing (`ProgramSet::presents_effects`); a cache never holds such an
 /// event-bank entry.
@@ -261,15 +271,20 @@ pub fn resource_slot(
         return Err("Action animation exceeds12bits".into());
     }
     let value = match category {
-        CAST_CATEGORY if CastFamily::decode(animation).is_some() => match race {
-            LookRace::HumeMale => 7072,
-            LookRace::HumeFemale => 10248,
-            LookRace::ElvaanMale => 13424,
-            LookRace::ElvaanFemale => 16600,
-            LookRace::TarutaruMale | LookRace::TarutaruFemale => 19776,
-            LookRace::Mithra => 23176,
-            LookRace::Galka => 26352,
-        },
+        CAST_CATEGORY | TRUST_CAST_CATEGORY
+            if (category == CAST_CATEGORY && CastFamily::decode(animation).is_some())
+                || (category == TRUST_CAST_CATEGORY && trust_cast::known(animation)) =>
+        {
+            match race {
+                LookRace::HumeMale => 7072,
+                LookRace::HumeFemale => 10248,
+                LookRace::ElvaanMale => 13424,
+                LookRace::ElvaanFemale => 16600,
+                LookRace::TarutaruMale | LookRace::TarutaruFemale => 19776,
+                LookRace::Mithra => 23176,
+                LookRace::Galka => 26352,
+            }
+        }
         4 | 8 => 2800 + id,
         5 | 9 => {
             if id < 100 {
@@ -287,6 +302,9 @@ pub fn resource_slot(
         },
         13 => 49391 + id,
         ACTOR_CATEGORY => 1300 + id,
+        SYNTHESIS_CATEGORY => {
+            synthesis::file(animation).ok_or("Unknown synthesis effect action")?
+        }
         3 if skeleton => {
             let index = match race {
                 LookRace::HumeMale => 0,
@@ -514,7 +532,14 @@ pub fn bake_event_bank(
                 .programs
                 .iter()
                 .flat_map(|p| p.commands.iter())
-                .filter(|i| matches!(i.opcode, 0x0a | 0x0b | 0x53 | 0x60))
+                // Op 2 with a numeric name starts a sound, as in `bake`.
+                .filter(|i| {
+                    matches!(i.opcode, 0x0a | 0x0b | 0x53 | 0x60)
+                        || i.opcode == 2
+                            && i.args
+                                .first()
+                                .is_some_and(|v| v.to_le_bytes().iter().all(u8::is_ascii_digit))
+                })
                 .filter_map(|i| i.link),
         )
         .collect();

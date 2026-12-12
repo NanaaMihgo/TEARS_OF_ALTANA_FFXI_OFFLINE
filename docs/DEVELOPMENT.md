@@ -210,6 +210,95 @@ Notes:
 - Saves are shared with the build you normally play. Back them up (the
   launcher does it) or play a throwaway character when the change touches
   something a save records.
+- To reach what the change touches without playing up to it, see
+  [Testing in play with debug commands](#testing-in-play-with-debug-commands).
+
+## Testing in play with debug commands
+
+Much of the game sits behind progress: a stable wants the Chocobo License
+and a level, a Trust call wants a learned spell, a synthesis wants a
+crystal and materials, a far area wants the walk there. The `/debug` chat
+commands give a test character those things directly, so a change can be
+tried in minutes. They are ENGINE-AUTHORED and not part of the game.
+
+They are off in a normal game. The host refuses every one of them unless
+the game was started with `FFXI_DEBUG_GRANTS=1`, and `/debug` then only
+says they are off.
+
+### Steps
+
+1. **Use a save folder kept for testing.** A grant changes the character
+   as play does, and a save made afterwards keeps it; nothing marks the
+   character. Copy your saves somewhere and point the game at the copy,
+   or start from an empty folder and make a new character:
+
+   ```sh
+   cp -a ~/.local/share/ffxi-new-engine/saves /path/to/test-saves
+   ```
+
+2. **Start the game from a terminal with the switch on.** From a built
+   game's folder:
+
+   ```sh
+   FFXI_DEBUG_GRANTS=1 FFXI_SAVE_DIR=/path/to/test-saves ./play.sh
+   ```
+
+   To test an engine you just compiled, put it in a trial build first
+   ([Trying a change without building the whole game](#trying-a-change-without-building-the-whole-game))
+   and start that build the same way. A game started from the launcher
+   has the commands only if the launcher itself was started with
+   `FFXI_DEBUG_GRANTS=1` in its environment.
+
+3. **Load the character and open chat** with T. `/debug` on its own lists
+   the commands; a command that changes nothing says why.
+
+4. **Type the command and press Enter.** What was given is written to the
+   log (F3 shows it), each line starting with "Debug:".
+
+5. **Test, then throw the test saves away** (or keep them for the next
+   test). Start the game without the switch to play normally.
+
+### Commands
+
+| Command | Gives |
+|---|---|
+| `/debug` | The list |
+| `/debug licence` | The Chocobo License, so a stable rents to the character (the stable's level still applies) |
+| `/debug trust` | The first Trust spell, learned; call it from the Trust menu in a field |
+| `/debug gil` | 10,000 gil |
+| `/debug ride` | A chocobo ride, started where the character stands (not inside the Mog House, in a conversation or in a fight) |
+| `/debug level N` | The main job raised to level N (1 to 99; never lowered) |
+| `/debug item ID [COUNT]` | An item by its number, up to 99 of it: a catalog item to the bag, a crafting item (crystals, materials) to its satchel |
+| `/debug warp AREA` | Travel to the area whose name holds AREA (an exact name first), as the area list names it |
+| `/debug npc NAME` | Move the character a step from the actor of this area whose name holds NAME (an exact name first), facing it |
+
+### Examples
+
+| To test | Type |
+|---|---|
+| The rider and the mount, anywhere | `/debug ride`, then ride; `/dismount` gets off |
+| A real rental at a stable | `/debug level 20`, `/debug licence`, `/debug gil`, `/debug npc` with the stable renter's name, then talk to the renter |
+| A shop, a quest giver or a mission NPC | `/debug warp` to its area, `/debug npc` with its name, then talk |
+| A Trust call | `/debug trust`, `/debug warp west ronfaure` (a call needs a field), then call it from the Trust menu |
+| The past areas' chocobo | `/debug warp` to an area whose name ends in `[S]`, then `/debug ride` |
+| A synthesis and its three results | `/debug item 4096 12` (fire crystals) and the recipe's materials, or `/debug gil` and let the Synthesis menu's Recipes page buy them |
+| A monster camp or a door in a far area | `/debug warp` there, with `/debug level` high enough to survive |
+
+### Adding a command
+
+A grant is a variant of `world_core::debug_grants::Grant`: give it its
+request bytes (`encode`, `decode`), its chat words (`parse`), a refusal
+(`about`) and a log line (`line`), then do the work in
+`authority::chocobo_actions::debug_grant`, which already refuses when the
+grants are off. Add it to `LIST`, to the host test
+`debug_grants_are_refused_until_enabled_and_then_given_once`, and to the
+tables above. A command that needs the viewer rather than the host (as
+`warp` does, since the viewer loads areas, and `npc`, which finds the
+actor by name before asking the host to move the character) is caught
+in `viewer/src/chat.rs` before the grants are parsed.
+
+Keep a grant to what play could reach: it should leave the character in
+a state the game can produce, so a save made after it still loads.
 
 ## Helper scripts
 
@@ -272,6 +361,8 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device) |
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
+| `FFXI_DEBUG_GRANTS` | `1` turns the `/debug` chat commands on, in the normal game ([Testing in play with debug commands](#testing-in-play-with-debug-commands)) |
+| `FFXI_DEBUG_GAMEPLAY` | `1` swaps the game's interface for the development controls (no game menus); not needed for `/debug` |
 
 The engine logs at info by default; `RUST_LOG` adds more by target. For
 the actors that stream by distance (town residents and field monsters),

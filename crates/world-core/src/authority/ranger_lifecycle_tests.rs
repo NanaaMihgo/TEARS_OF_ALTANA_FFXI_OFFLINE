@@ -405,3 +405,71 @@ fn s3r_chair_sits_holds_until_moving_then_stands_before_walking() {
     step(&mut h, Kind::ChairStand.ticks());
     assert_eq!(h.state.emote, None);
 }
+
+#[test]
+fn the_ground_sit_holds_until_moving_then_stands_before_walking() {
+    use crate::emote::{Kind, Request};
+    let mut h = idle_ranger();
+    assert_eq!(Request::from_chat("/sit"), Some(Request::Sit));
+    assert_eq!(h.state.emote_for(Request::Sit), Ok(Kind::SitDown));
+    assert!(send(&mut h, Command::Emote(Kind::SitDown)));
+    assert_eq!(h.state.emote_for(Request::Sit), Ok(Kind::SitUp));
+    step(&mut h, Kind::SitDown.ticks());
+    assert_eq!(h.state.emote.map(|e| e.kind), Some(Kind::SitHold));
+    // The seated loop outlasts its own cycle.
+    step(&mut h, Kind::SitHold.ticks() + 7);
+    assert_eq!(
+        h.state.emote.map(|e| (e.kind, e.elapsed)),
+        Some((Kind::SitHold, 7))
+    );
+    // Moving stands up first; the held input then walks.
+    let start = h.state.player.position;
+    assert!(send(
+        &mut h,
+        Command::Input {
+            movement: Vec2::X,
+            yaw: 0.,
+        },
+    ));
+    assert_eq!(h.state.emote.map(|e| e.kind), Some(Kind::SitUp));
+    step(&mut h, Kind::SitUp.ticks() - 1);
+    assert_eq!(h.state.player.position, start);
+    step(&mut h, 20);
+    assert_eq!(h.state.emote, None);
+    assert_ne!(h.state.player.position, start);
+    assert!(send(
+        &mut h,
+        Command::Input {
+            movement: Vec2::ZERO,
+            yaw: 0.,
+        },
+    ));
+    // `/sit` while seated stands up as well; the hold and the stand are
+    // never asked for from standing.
+    step(&mut h, 30);
+    assert!(!send(&mut h, Command::Emote(Kind::SitHold)));
+    assert!(!send(&mut h, Command::Emote(Kind::SitUp)));
+    assert!(send(&mut h, Command::Emote(Kind::SitDown)));
+    assert!(!send(&mut h, Command::Emote(Kind::SitDown)));
+    assert!(send(&mut h, Command::Emote(Kind::SitUp)));
+    assert_eq!(h.state.emote.map(|e| e.kind), Some(Kind::SitUp));
+    step(&mut h, Kind::SitUp.ticks());
+    assert_eq!(h.state.emote, None);
+    // A chair sit and a ground sit do not mix.
+    assert!(send(&mut h, Command::Emote(Kind::SitDown)));
+    assert!(!send(&mut h, Command::Emote(Kind::ChairStand)));
+}
+
+#[test]
+fn emotes_are_taken_inside_the_mog_house() {
+    use crate::emote::Kind;
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::SitDown
+    )));
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::SitUp
+    )));
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::Wave
+    )));
+}

@@ -1033,7 +1033,8 @@ mod tests {
             row.fit,
             Fit {
                 strike: Some(*b"at10"),
-                surfaced: true
+                surfaced: true,
+                ..Fit::default()
             }
         );
         for bad in [
@@ -1112,6 +1113,7 @@ mod tests {
         let surfaced = Fit {
             strike: None,
             surfaced: true,
+            ..Fit::default()
         };
         assert!(Export::Owned
             .load_fitted(root, &source(1155), surfaced)
@@ -1119,6 +1121,7 @@ mod tests {
         let strike = Fit {
             strike: Some(*b"at10"),
             surfaced: false,
+            ..Fit::default()
         };
         assert!(Export::Owned
             .load_fitted(root, &source(1155), strike)

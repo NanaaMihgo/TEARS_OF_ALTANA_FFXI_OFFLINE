@@ -726,6 +726,7 @@ pub fn extra_kinds() -> impl Iterator<Item = world_core::emote::Kind> {
         .into_iter()
         .filter(|k| {
             !k.routine()
+                && !k.body_show()
                 && !matches!(
                     k,
                     world_core::emote::Kind::Wave | world_core::emote::Kind::Bow

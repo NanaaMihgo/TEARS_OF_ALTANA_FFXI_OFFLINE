@@ -349,6 +349,58 @@ impl Effects {
     pub fn has_owned_action_cache(&self) -> bool {
         self.owned_actions.is_some()
     }
+    /// One scheduler of a synthesis's crystal effect on the player
+    /// (`asset_cache::action_effects::synthesis`).
+    pub fn present_synthesis(&mut self, action: u16, tick: u64) {
+        if let Some(owned) = self.owned_actions.as_mut() {
+            owned.present_ability(
+                asset_cache::action_effects::SYNTHESIS_CATEGORY,
+                action,
+                tick,
+                None,
+            );
+        }
+    }
+    /// The lengths of a synthesis's work and result schedulers for the
+    /// player's body, when the cache holds both.
+    pub fn synthesis_lengths(
+        &self,
+        request: crate::synth_show::Request,
+        poses: &[ActorPose],
+    ) -> Option<(u16, u16)> {
+        self.owned_actions
+            .as_ref()?
+            .synthesis_lengths(request, poses)
+    }
+    /// Ends a synthesis's effects still running (a show cut short).
+    pub fn stop_synthesis(&mut self) {
+        if let Some(owned) = self.owned_actions.as_mut() {
+            owned.stop_show(asset_cache::action_effects::SYNTHESIS_CATEGORY);
+        }
+    }
+    /// A Trust call's own cast effects on the player
+    /// (`asset_cache::action_effects::trust_cast`): the start as the call
+    /// begins; as it ends the start's effects stop and, when the call was
+    /// completed, the finish plays.
+    pub fn present_trust_cast(
+        &mut self,
+        stage: Option<asset_cache::action_effects::trust_cast::Stage>,
+        tick: u64,
+        poses: &[ActorPose],
+    ) {
+        use asset_cache::action_effects::{trust_cast::Stage, TRUST_CAST_CATEGORY};
+        let Some(owned) = self.owned_actions.as_mut() else {
+            return;
+        };
+        if stage != Some(Stage::Start) {
+            owned.stop_show(TRUST_CAST_CATEGORY);
+        }
+        if let Some(stage) = stage {
+            if owned.has_show(TRUST_CAST_CATEGORY, stage as u16, poses) {
+                owned.present_ability(TRUST_CAST_CATEGORY, stage as u16, tick, None);
+            }
+        }
+    }
     /// re711: accepted job-ability uses present their owned effects.
     pub fn present_abilities(&mut self, uses: Vec<crate::play::AbilityUse>) {
         if let Some(owned) = self.owned_actions.as_mut() {

@@ -7654,6 +7654,10 @@ impl State {
                 Some(Kind::ChairSit | Kind::ChairHold) => Kind::ChairStand,
                 _ => Kind::ChairSit,
             }),
+            Request::Sit => Ok(match self.emote.map(|e| e.kind) {
+                Some(Kind::SitDown | Kind::SitHold) => Kind::SitUp,
+                _ => Kind::SitDown,
+            }),
         }
     }
     pub fn auto_attack_blocker(&self) -> Option<&'static str> {
@@ -8347,6 +8351,9 @@ pub enum Command {
     /// Use a temporary item (`crate::temporary_items`; 0 lists the bag in
     /// the log); request extension page 1, code 9.
     UseTemporaryItem(u16),
+    /// A developer-only grant (`crate::debug_grants`), refused unless the
+    /// process turned the grants on; request extension page 1, code 11.
+    DebugGrant(crate::debug_grants::Grant),
     HandInNationMission,
     RepeatDavoiReport,
     RepeatInfiltrateDavoi,
@@ -8622,6 +8629,10 @@ impl Request {
                 bytes[10] = 1;
                 9
             }
+            Command::DebugGrant(_) => {
+                bytes[10] = 1;
+                11
+            }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
             Command::QuickDraw(_) => 237,
@@ -8801,6 +8812,9 @@ impl Request {
         }
         if let Command::UseTemporaryItem(id) = self.command {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
+        }
+        if let Command::DebugGrant(grant) = self.command {
+            bytes[20..28].copy_from_slice(&grant.encode());
         }
         if let Command::EventAnswer {
             zone,
@@ -9204,6 +9218,10 @@ impl Request {
                         )
                     }),
                 },
+                11 => Command::DebugGrant(
+                    crate::debug_grants::Grant::decode(bytes[20..28].try_into().unwrap())
+                        .ok_or("Unknown debug grant")?,
+                ),
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -9213,6 +9231,7 @@ impl Request {
                 6 | 7 => 20,
                 8 => 21,
                 9 => 22,
+                11 => 28,
                 10 => 32,
                 _ => 23,
             };
@@ -13336,6 +13355,8 @@ impl Authority {
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
+            Command::DebugGrant(crate::debug_grants::Grant::Near(actor)) => self.debug_near(actor),
+            Command::DebugGrant(grant) => chocobo_actions::debug_grant(self.state.as_mut(), grant),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
             Command::QuickDraw(index) => self.quick_draw(index)?,
@@ -13670,6 +13691,14 @@ impl Authority {
                             })
                         }
                         Some(crate::emote::Kind::ChairStand) => self.state.emote,
+                        // The same for the ground sit.
+                        Some(crate::emote::Kind::SitDown | crate::emote::Kind::SitHold) => {
+                            Some(crate::emote::Active {
+                                kind: crate::emote::Kind::SitUp,
+                                elapsed: 0,
+                            })
+                        }
+                        Some(crate::emote::Kind::SitUp) => self.state.emote,
                         _ => None,
                     };
                     self.state.magic.interrupt();
@@ -15003,6 +15032,22 @@ impl Authority {
                     false
                 }
             }
+            Command::Emote(crate::emote::Kind::SitUp) => {
+                // `/sit` again while seated on the ground stands up.
+                if matches!(
+                    self.state.emote.map(|e| e.kind),
+                    Some(crate::emote::Kind::SitDown | crate::emote::Kind::SitHold)
+                ) && !self.state.paused
+                {
+                    self.state.emote = Some(crate::emote::Active {
+                        kind: crate::emote::Kind::SitUp,
+                        elapsed: 0,
+                    });
+                    true
+                } else {
+                    false
+                }
+            }
             Command::Emote(kind) => {
                 if crate::emote::menu_blocker(&self.state,kind).is_some()
                     || self.state.health.hp == 0
@@ -15014,7 +15059,7 @@ impl Authority {
                     // Stage S3r: no emote motion while engaged (SPEC-emotes-2
                     // §0); a parameterised emote must be the player's own.
                     || self.state.auto_attack.is_some()
-                    || (kind.routine() && self.state.emote_for(crate::emote::Request::of(kind)) != Ok(kind))
+                    || ((kind.routine() || kind.body_show()) && self.state.emote_for(crate::emote::Request::of(kind)) != Ok(kind))
                     || self
                         .state
                         .practice
@@ -21050,6 +21095,44 @@ impl Authority {
     }
     /// Trusted same-area portal configuration only; no client position packet.
     /// Character progress/resources and existing enemy states remain intact.
+    /// `crate::debug_grants::Grant::Near`: the player placed a step from
+    /// actor `actor` of this area, facing it, on the first footing found
+    /// around it. Refused unless the grants are on.
+    fn debug_near(&mut self, actor: u32) -> bool {
+        use crate::debug_grants::{self, Grant};
+        /// ENGINE: how far from the actor the player is put.
+        const STEP: f32 = 1.5;
+        let free = debug_grants::enabled()
+            && self.state.health.hp > 0
+            && self.state.ride.is_none()
+            && !self.state.mog_house.inside()
+            && !self.state.conversation.is_open()
+            && !self.state.practice.is_some_and(|r| r.active());
+        let Some(at) = self
+            .state
+            .npcs
+            .iter()
+            .find(|n| n.id == actor)
+            .map(|n| n.position)
+            .filter(|_| free)
+        else {
+            return false;
+        };
+        let placed = (0..8).any(|k| {
+            let angle = k as f32 * std::f32::consts::FRAC_PI_4;
+            let from = at + Vec3::new(angle.sin(), 0., angle.cos()) * STEP;
+            let toward = at - from;
+            let heading = toward.x.atan2(toward.z);
+            self.relocate_to(from, heading, false).is_ok()
+        });
+        if placed {
+            self.state.battle.push(
+                self.state.clock.ticks(),
+                crate::battle::Kind::LimitBreakEvent(Grant::Near(actor).line()),
+            );
+        }
+        placed
+    }
     pub fn relocate_within_area(&mut self, position: Vec3, heading: f32) -> Result<(), String> {
         self.relocate_to(position, heading, false)
     }

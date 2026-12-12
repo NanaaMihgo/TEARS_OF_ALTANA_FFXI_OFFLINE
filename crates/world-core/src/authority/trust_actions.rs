@@ -2445,9 +2445,18 @@ mod tests {
         h.relocate_within_area(Vec3::new(-8., 0., 0.), 0.).unwrap();
         for spell in trusts {
             assert!(send(&mut h, Command::Trust(Intent::Call(spell))));
+            // The call of a learned spell is the cast the viewer shows
+            // (its cast bar, the cast clips and the Trust cast effects):
+            // it runs from 0 to its full time and then ends.
+            let (_, elapsed, total) = h.state().trust_casting().expect("a call being cast");
+            assert!(elapsed == 0 && total > 60, "{elapsed}/{total}");
+            h.advance(1. / 60.).unwrap();
+            let (_, later, _) = h.state().trust_casting().expect("still casting");
+            assert!(later > elapsed);
             for _ in 0..140 {
                 h.advance(1. / 60.).unwrap();
             }
+            assert!(h.state().trust_casting().is_none(), "the call completed");
         }
         let seat_of = |h: &Authority, spell: u16| {
             crate::party::Member::ALL

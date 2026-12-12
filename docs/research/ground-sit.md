@@ -1,8 +1,10 @@
-# Sitting on the ground (identified, not built)
+# Sitting on the ground
 
-The engine offers the chair sit (`/sitchair`) but not the ordinary `/sit`.
-This note records what the original does, read from an owned install and
-from the client as a behavioural reference, so it can be built.
+`/sit` is built from this: `asset_cache::body_shows` bakes the routines,
+`world_core::emote` holds the sit as three kinds (sit down, the seated
+loop, stand up) and the viewer plays them on the body. This note records
+what the original does, read from an owned install and from the client
+as a behavioural reference.
 
 ## What the original does
 
@@ -26,10 +28,14 @@ from the client as a behavioural reference, so it can be built.
 - What ends a sit besides the command (moving, engaging): LandSandBoat's
   handling is the reference for that.
 
-## To build it
+## What was found building it
 
-- Read `sit0` and `sit2` (and `sit1` if `sit0` does not hold the loop)
-  beside the rest routines in the states cache.
-- Give the host a sitting state that `/sit` toggles and that movement or
-  a fight ends, without the recovery resting gives.
-- Play the routines on the body as the rest ones are played.
+On all eight bodies `sit0` plays `si0` once (120 ticks) and then loops
+`si1` (150 ticks a cycle), and `sit2` plays `si2` once (120 ticks). So
+`sit1` is not needed.
+
+## How the engine differs
+
+The host keeps the sit as an emote-like state (ENGINE), not as an
+animation number, and a fight does not end it: the host refuses the sit
+while engaged instead.
