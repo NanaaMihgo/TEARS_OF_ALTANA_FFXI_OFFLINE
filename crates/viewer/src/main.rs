@@ -1739,8 +1739,8 @@ struct App {
     /// The main and support job the moogle's job-change motion last
     /// observed (`None` until the first observation, which never plays).
     job_visual_seen: Option<(Option<world_core::jobs::Job>, Option<world_core::jobs::Job>)>,
-    /// The Mog House moogle's menu was open on the last frame (its talk
-    /// starts as the menu opens).
+    /// The Mog Safe or storage was open on the last frame (the moogle's
+    /// explaining starts as it opens).
     moogle_talking: bool,
     /// The original creation performer (S2m) and its race cache directory.
     dancer_dir: Option<std::path::PathBuf>,
@@ -6368,16 +6368,17 @@ impl App {
                 npc.animation.set_action_tick(state.clock.ticks());
             }
             // The Mog House moogle's own routines (its model's clips,
-            // `asset_cache::mog_moogle`): its job-change dance when the main
-            // or support job changes, and its talk for as long as its menu
-            // is open. ENGINE: the client's Mog House menu decides when it
-            // calls each routine; these two moments are the engine's.
+            // `asset_cache::mog_moogle`), where the Mog House menu's own
+            // lines carry them: its dance with the job change, and its
+            // explaining for as long as the Mog Safe or the storage is open
+            // (the line shown as storage opens starts it; ending it as the
+            // window closes is the engine's, ENGINE).
             let jobs = (state.career.main(), state.career.support().selected());
             let job_changed = self
                 .job_visual_seen
                 .replace(jobs)
                 .is_some_and(|before| before != jobs);
-            let talking = state.moogle_menu_open();
+            let talking = state.moogle_storing();
             let moogle = self
                 .mog_room
                 .as_ref()
@@ -6392,7 +6393,7 @@ impl App {
                         Some(asset_cache::mog_moogle::JOB)
                     } else if talking && !self.moogle_talking && !body.animation.own_clip_playing()
                     {
-                        Some(asset_cache::mog_moogle::TALK)
+                        Some(asset_cache::mog_moogle::EXPLAIN)
                     } else {
                         None
                     };

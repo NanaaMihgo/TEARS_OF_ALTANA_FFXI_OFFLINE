@@ -130,20 +130,18 @@ beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
 The Mog House moogle plays two of its own routines, read from its model
-at bake time (`mog/moogle.motions`): its job-change dance (`job0`) when
-the main or support job changes, and its talk (`tlk0`, a loop) for as
-long as its menu is open, each with the sound its event script starts
-with it (from the moogle's sound file, kept unchanged in the same cache).
-In the install's event scripts the moogle starts `tlk0` when it has
-something to tell the player, `exp0` while it explains, `hap0` when it
-is pleased (with a dance when it is back from a vacation) and `gak0`
-when it is refused one; no script starts `job0` (a message control code
-can play a routine on the speaker, and that is the only other user of
-the name). The engine does not run those moogle events (its Mog House
-menu is its own), so playing the talk with the menu and the dance on a
-job change is the engine's placement (ENGINE), and `gak0`, `hap0`,
-`new0`, `exp0` and their sounds are baked but not played until the
-moogle's own events are. A build made before the file was baked keeps the moogle idle and
+at bake time (`mog/moogle.motions`), where the install's Mog House menu
+lines carry them (a message control code plays a routine on the moogle):
+its dance (`job0`) with a change of main or support job, and its
+explaining (`exp0`, a loop) while the Mog Safe or the storage is open.
+Each plays the sound its event script pairs with it (ENGINE: the menu
+line's code starts the routine only, and whether the client plays that
+sound there is not established), and the explaining ends as the window
+closes (ENGINE). The menu's lines themselves are not shown. The moogle's
+other routines are baked but not played: `new0` (new deliveries: the
+engine has no delivery box), `hap0` and `tlk0` (gardening, layout, the
+diary and album, and its own events) and `gak0` (its own events only).
+A build made before the file was baked keeps the moogle idle and
 silent. Not seen or heard in play yet.
 
 ### Party

@@ -2,10 +2,13 @@
 //! House list).
 //!
 //! The moogle's model file holds six routines, each with a partner that
-//! returns it to its idle: `tlk0` (talking), `gak0`, `job0` (its dance when
-//! the player changes job), `hap0`, `new0` and `exp0`. The moogle's event
-//! block wraps each in a labelled subroutine that the client's Mog House
-//! menu calls. A routine's first op 0x05 command plays the model's clip of
+//! returns it to its idle: `tlk0` (talking), `gak0` (dejected), `job0` (its
+//! dance when the player changes job), `hap0` (pleased), `new0` (new
+//! deliveries) and `exp0` (explaining). The moogle's event block wraps each
+//! in a labelled subroutine for its own events, and the Mog House menu's
+//! lines carry a message control code that plays one on the moogle: the
+//! job-change line `job0`, the line shown as storage opens `exp0`, the
+//! new-deliveries line `new0`. A routine's first op 0x05 command plays the model's clip of
 //! that family, once (`job0`, `gak0`) or looping until its partner ends it
 //! (`tlk0` and the others: loop count 0); its later commands (and the `…1`
 //! partner) return the body to its idle, which the engine's ordinary idle
@@ -33,6 +36,9 @@ pub const ROUTINES: [[u8; 4]; 6] = [*b"tlk0", *b"gak0", *b"job0", *b"hap0", *b"n
 pub const JOB: [u8; 4] = *b"job0";
 /// The routine the moogle plays when it talks.
 pub const TALK: [u8; 4] = *b"tlk0";
+/// The routine the moogle plays while it explains: the Mog House menu's
+/// line shown as storage opens carries it.
+pub const EXPLAIN: [u8; 4] = *b"exp0";
 /// The indexed effect file (op 0x45 family) the moogle's event block
 /// names for its routine sounds.
 pub const SOUND_BANK_INDEX: u32 = 188;

@@ -133,13 +133,10 @@ impl PlayState {
     pub fn in_mog_house(&self) -> bool {
         self.mog_house.inside()
     }
-    /// The moogle's menu (or a window it opened: storage, the job list) is
-    /// open in the room.
-    pub fn moogle_menu_open(&self) -> bool {
-        self.in_mog_house()
-            && (self.room_menu.is_some()
-                || self.storage_menu.is_some()
-                || self.career_choice.is_some())
+    /// The Mog Safe or the home storage is open in the room: the moogle is
+    /// looking after the player's items.
+    pub fn moogle_storing(&self) -> bool {
+        self.in_mog_house() && self.storage_menu.is_some()
     }
     /// The drawn room while the visit is open.
     pub fn room(&self) -> Option<&Room> {
