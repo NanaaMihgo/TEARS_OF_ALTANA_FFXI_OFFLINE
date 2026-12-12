@@ -3055,9 +3055,11 @@ them).
 
 No chests on the line or contests; the float is
 an engine mark; zones without baked water data allow a cast anywhere.
-No synthesis animation or crystal effect: the client's files for them
-are not identified yet (`docs/research/synthesis-presentation.md`), and
-the engine shows no stand-in.
+No synthesis animation or crystal effect yet. How the client presents
+one is now identified (`docs/research/synthesis-presentation.md`: the
+body kneels with the rest routines and the crystal is the item effect
+file of the message's effect number, whose named schedulers run in a
+fixed order), but it is not built, and the engine shows no stand-in.
 
 ### Gathering points
 
