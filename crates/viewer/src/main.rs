@@ -10303,6 +10303,20 @@ impl ApplicationHandler for App {
                                     .0
                             };
                             drop(actors);
+                            // A game continued inside the Mog House draws
+                            // the room, not the town: that frame presents
+                            // the restored world too. (An event's switched
+                            // area does not.)
+                            if submitted && scene_visible && switched && room_drawn {
+                                if let Err(error) = self.presentation.restore_submitted(
+                                    state,
+                                    self.bgm.as_ref(),
+                                    playing && !state.paused && self.focused && self.drawable,
+                                ) {
+                                    self.load_failed = true;
+                                    log::error!("presentation release failed: {error}");
+                                }
+                            }
                             if submitted && scene_visible && !switched {
                                 if let Err(error) = self.presentation.restore_submitted(
                                     state,
