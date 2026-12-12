@@ -3140,6 +3140,10 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
+No `/sit` on the ground (the chair sit is in): the body's routines for
+it and when the client plays them are identified in
+`docs/research/ground-sit.md`, not built.
+
 
 ### Audio
 
