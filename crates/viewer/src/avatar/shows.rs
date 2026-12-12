@@ -463,7 +463,13 @@ mod tests {
         let shows = std::sync::Arc::new(shows);
         let gpu = renderer::Headless::new().expect("body shows proof requires a GPU");
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
-        let chocobo = crate::chocobo_ride::mount().map(|(rig, scale, _)| (rig, scale));
+        // `FFXI_MOUNT_PROOF_ZONE` draws the mount of that zone (a past
+        // area's armoured chocobo with `FFXI_MOUNT_PAST`).
+        let zone = std::env::var("FFXI_MOUNT_PROOF_ZONE")
+            .ok()
+            .and_then(|z| z.parse().ok())
+            .unwrap_or(0);
+        let chocobo = crate::chocobo_ride::mount(zone).map(|(rig, scale, _)| (rig, scale));
         // The mount is sized by the seat of the still clip, as in play.
         let seat = std::cell::Cell::new(None::<f32>);
         let render = |p: &Playback, mount: Option<asset_cache::creature::Motion>, file: &str| {

@@ -371,8 +371,8 @@ ground sit, a hidden rider and no synthesis show, and
   step, which runs again on the next run. The soft rows are the action, battle and
   model effect caches, the action and monster skill motions, the luopans,
   the zone lights, the two fishing caches, the ground sit, riding and
-crafting motions, the synthesis and Trust cast effects and the rider's
-mount (`effects.bakes`), and the
+crafting motions, the synthesis and Trust cast effects and the two
+rider's mounts (`effects.bakes`), and the
   item, font, merit, job point and event music caches (`frontend.bakes`).
   Only a file the engine and `--check-event-inputs` read as optional may
   be soft: the title, lobby, HUD, sound, battle message, name colour,

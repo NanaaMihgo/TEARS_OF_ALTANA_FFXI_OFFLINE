@@ -120,7 +120,15 @@ pub struct Fit {
     /// Measured at conversion: refused unless the owned `idl0` lies wholly
     /// below the origin and `1dl0` does not. The rig never burrows.
     pub surfaced: bool,
+    /// Not a table suffix: set only for the rider's mounts
+    /// ([`Creature::load_owned_mount`]). A face corner whose texture
+    /// coordinate overshoots an edge by no more than
+    /// [`EDGE_OVERSHOOT`] is drawn at the edge; the past areas' mount
+    /// has a dozen such corners, a sixty-fourth past the edge.
+    pub edge_overshoot: bool,
 }
+/// The overshoot [`Fit::edge_overshoot`] takes back to the edge.
+pub const EDGE_OVERSHOOT: f32 = 1. / 32.;
 
 impl Fit {
     /// Split a table's export column into the export name and its fit.
@@ -253,6 +261,12 @@ fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterErro
 /// The file-table slot of the chocobo model the install keeps for riders
 /// (the client's model kind 1, number 0).
 pub const MOUNT_FILE: u32 = 39275;
+
+/// Whether the client asks for the second rider's mount in a zone: the
+/// Wings of the Goddess past areas (zone ids 80 to 99, 136 and 137).
+pub fn mount_of_the_past(zone: u16) -> bool {
+    matches!(zone, 80..=99 | 136 | 137)
+}
 
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
 pub struct Creature {
@@ -510,12 +524,18 @@ impl Creature {
     /// clip `chi0` in the idle slot and its `run0` in the move slot: the
     /// clip record is relabelled in a copy of the file, nothing else is
     /// changed. Refused when the file already holds an `idl0`.
-    pub fn load_owned_mount(root: &std::path::Path) -> Result<Self, CharacterError> {
+    ///
+    /// `past` picks the second of the install's two rider's mounts, the
+    /// armoured chocobo the client asks for in the Wings of the Goddess
+    /// past areas ([`mount_of_the_past`]). With no look sent for the
+    /// mount the client adds no further parts, so the file's own meshes
+    /// are what is drawn.
+    pub fn load_owned_mount(root: &std::path::Path, past: bool) -> Result<Self, CharacterError> {
         let root = root.canonicalize()?;
         let tables = formats::ftable::FileTables::open(&root)
             .map_err(|_| CharacterError::Invalid("owned file tables"))?;
         let relative = tables
-            .resolve(MOUNT_FILE as usize)
+            .resolve((MOUNT_FILE + u32::from(past)) as usize)
             .ok_or(CharacterError::Invalid(
                 "the mount file is not in the install",
             ))?
@@ -546,7 +566,19 @@ impl Creature {
         if skeletons.len() != 1 {
             return Err(CharacterError::Invalid("expected one mount rig"));
         }
-        Self::assemble_candidate(&bytes, skeletons.remove(0), None, false, true, Defeat::Npc)
+        Self::assemble_with(
+            &bytes,
+            None,
+            skeletons.remove(0),
+            None,
+            false,
+            true,
+            Defeat::Npc,
+            Fit {
+                edge_overshoot: true,
+                ..Fit::default()
+            },
+        )
     }
     /// re767: explicit hostile export for an owned body split into three
     /// disjoint bone layers like a PC body (`Defeat::Layered`: the shadow
@@ -766,6 +798,21 @@ impl Creature {
             return Err(CharacterError::Invalid("expected observed creature rig"));
         }
         let mut parts = formats::skinned::collect(bytes)?;
+        if fit.edge_overshoot {
+            for uv in parts
+                .iter_mut()
+                .flat_map(|part| part.faces.iter_mut())
+                .filter_map(|face| face.uv.as_mut())
+                .flat_map(|corners| corners.iter_mut())
+                .flat_map(|corner| corner.iter_mut())
+            {
+                if (-EDGE_OVERSHOOT..0.).contains(uv) {
+                    *uv = 0.;
+                } else if *uv > 1. && *uv <= 1. + EDGE_OVERSHOOT {
+                    *uv = 1.;
+                }
+            }
+        }
         if let Some(look) = look {
             let added = formats::skinned::collect(look)?;
             if added

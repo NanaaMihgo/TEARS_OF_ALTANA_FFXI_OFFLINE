@@ -64,12 +64,14 @@ model with its still and running clips into `ui/mount.creature`, and the
 viewer draws it under the rider with its clip at the rider's own phase.
 Its walk clip, its getting-off clip and its routines are not used.
 
-Not built: the client asks for the second of the two models (the one in
-separate body parts) in the Wings of the Goddess past areas and for the
-first everywhere else; the engine draws the first in every area. The
-second model does not convert as one body: it is put together from
-separate parts (head, body, feet, saddle and more), and which parts the
-client picks for it is not known.
+The client asks for the second of the two models (an armoured chocobo
+in separate body parts) in the Wings of the Goddess past areas and for
+the first everywhere else, and the engine does the same
+(`ui/mount-past.creature`). The client can add further parts from a look
+sent for the mount; none is sent for a rental, so the file's own parts
+are what is drawn. A dozen of its face corners overshoot a texture edge
+by a sixty-fourth; the converter takes those back to the edge, for the
+rider's mounts only (ENGINE).
 
 ## How the engine differs
 

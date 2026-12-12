@@ -3115,9 +3115,10 @@ that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The chocobo drawn is the model the install keeps for riders
 (`ui/mount.creature`), its still and running clips kept in step with the
-rider's; a build without that cache draws the stables' NPC chocobo. The
-client's other rider's chocobo, which it uses in the Wings of the
-Goddess past areas, is not drawn (`docs/research/mounted-pose.md`). The ride is
+rider's; a build without that cache draws the stables' NPC chocobo. In
+the Wings of the Goddess past areas it is the install's armoured
+rider's chocobo (`ui/mount-past.creature`), as the client asks for
+there; rendered off-screen with each race, not seen in play. The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding

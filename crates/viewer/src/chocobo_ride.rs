@@ -5,7 +5,9 @@
 //! The model is the one the install keeps for riders (`FFXI_MOUNT`,
 //! `asset_cache::creature::Creature::load_owned_mount`), whose still and
 //! running clips carry the rider's clip names; its clip is kept in step
-//! with the rider's ([`mount`]). Without that cache it is the stables'
+//! with the rider's ([`mount`]). In the Wings of the Goddess past areas
+//! it is the install's second rider's mount, the armoured chocobo
+//! (`FFXI_MOUNT_PAST`), as the client asks for there. Without that cache it is the stables'
 //! own chocobo (NPC model 86 of the NPC model shelf, `FFXI_NPC_MODELS`)
 //! with its idle and move clips on the host clock.
 //!
@@ -23,22 +25,30 @@ use renderer::mesh::MeshRenderer;
 /// The stables' chocobo: LandSandBoat's standard look 86 (Chocobo).
 pub const LOOK: u16 = 86;
 
-/// The mount drawn and its size: the rider's own mount when its cache is
-/// there, else the stables' chocobo.
-pub fn mount() -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32, bool)> {
-    static MOUNT: std::sync::OnceLock<Option<std::sync::Arc<asset_cache::creature::Creature>>> =
-        std::sync::OnceLock::new();
-    let own = MOUNT.get_or_init(|| {
-        let path = std::env::var_os("FFXI_MOUNT")?;
-        match asset_cache::creature::Creature::read(std::path::Path::new(&path)) {
-            Ok(mount) => Some(std::sync::Arc::new(mount)),
-            Err(error) => {
-                log::warn!("rider's mount unavailable ({error}); the stables' chocobo is drawn");
-                None
-            }
+type Mount = Option<std::sync::Arc<asset_cache::creature::Creature>>;
+
+fn read_mount(name: &str) -> Mount {
+    let path = std::env::var_os(name)?;
+    match asset_cache::creature::Creature::read(std::path::Path::new(&path)) {
+        Ok(mount) => Some(std::sync::Arc::new(mount)),
+        Err(error) => {
+            log::warn!("{name}: rider's mount unavailable ({error})");
+            None
         }
-    });
-    match own {
+    }
+}
+
+/// The mount drawn in zone `zone` and its size: the rider's own mount
+/// when its cache is there (the past areas' one in those areas, else the
+/// standard one), else the stables' chocobo.
+pub fn mount(zone: u16) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32, bool)> {
+    static MOUNT: std::sync::OnceLock<Mount> = std::sync::OnceLock::new();
+    static PAST: std::sync::OnceLock<Mount> = std::sync::OnceLock::new();
+    let standard = MOUNT.get_or_init(|| read_mount("FFXI_MOUNT"));
+    let past = asset_cache::creature::mount_of_the_past(zone)
+        .then(|| PAST.get_or_init(|| read_mount("FFXI_MOUNT_PAST")).as_ref())
+        .flatten();
+    match past.or(standard.as_ref()) {
         Some(mount) => Some((mount.clone(), 1., true)),
         None => crate::npc_body::npc_look(LOOK).map(|(rig, scale)| (rig, scale, false)),
     }
@@ -66,6 +76,8 @@ pub struct SceneChocobo {
     pose: Option<(Motion, u32)>,
     /// The model's standing height at its own size.
     height: Option<f32>,
+    /// The model the renderer holds (the rig's address).
+    drawn: Option<usize>,
 }
 
 impl SceneChocobo {
@@ -87,9 +99,18 @@ impl SceneChocobo {
         if state.ride.is_none() {
             return Ok(None);
         }
-        let Some((rig, scale, own)) = mount() else {
+        let zone = state.area.as_ref().map_or(0, |a| a.binding().area_ordinal);
+        let Some((rig, scale, own)) = mount(zone) else {
             return Ok(None);
         };
+        // Another area may ride another model.
+        let model = std::sync::Arc::as_ptr(&rig) as usize;
+        if self.drawn != Some(model) {
+            self.renderer = None;
+            self.pose = None;
+            self.height = None;
+            self.drawn = Some(model);
+        }
         let motion = if state.moving {
             Motion::Move
         } else {

@@ -2,7 +2,10 @@
 //! the chocobo model the install keeps for riders, with its still and
 //! running clips) into a new private creature cache.
 //! `bake_mount bake <NEW mount.creature>` (needs `FFXI_DATA_DIR`) |
-//! `check <mount.creature>`. The viewer reads it from `FFXI_MOUNT`.
+//! `past <NEW mount-past.creature>` (the second mount, the armoured
+//! chocobo the client asks for in the Wings of the Goddess past areas) |
+//! `check <cache>`. The viewer reads them from `FFXI_MOUNT` and
+//! `FFXI_MOUNT_PAST`.
 use asset_cache::creature::{Creature, Motion};
 use std::path::Path;
 
@@ -19,7 +22,7 @@ fn summary(mount: &Creature) -> Result<(), String> {
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
-        [mode, output] if mode == "bake" => {
+        [mode, output] if mode == "bake" || mode == "past" => {
             let output = Path::new(output);
             if output.exists() {
                 return Err("Mount output already exists".into());
@@ -37,7 +40,8 @@ fn main() -> Result<(), String> {
             if parent.starts_with(&root) {
                 return Err("Mount cache must be outside owned install".into());
             }
-            let mount = Creature::load_owned_mount(&root).map_err(|e| e.to_string())?;
+            let mount =
+                Creature::load_owned_mount(&root, mode == "past").map_err(|e| e.to_string())?;
             summary(&mount)?;
             mount.write(output)?;
             println!("wrote {}", output.display());
@@ -50,6 +54,9 @@ fn main() -> Result<(), String> {
             println!("PASS mount");
             Ok(())
         }
-        _ => Err("bake_mount bake <NEW mount.creature> | check <mount.creature>".into()),
+        _ => Err(
+            "bake_mount bake <NEW mount.creature> | past <NEW mount-past.creature> | check <cache>"
+                .into(),
+        ),
     }
 }

@@ -49,4 +49,5 @@ ui/cast.motions	-	cast_motions	bake {install} {out}
 ?ui/body.shows	FFXI_DATA_DIR	bake_body_shows	bake {out}
 ?ui/show.effects	FFXI_DATA_DIR	bake_show_effects	bake {out}
 ?ui/mount.creature	FFXI_DATA_DIR	bake_mount	bake {out}
+?ui/mount-past.creature	FFXI_DATA_DIR	bake_mount	past {out}
 ui/world.weather	-	weather	bake {install} {out} {zone-weather-areas}
