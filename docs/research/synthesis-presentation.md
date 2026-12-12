@@ -80,7 +80,9 @@ Read from the files with the engine's scheduler reader:
 
 ## Not seen
 
-The show has not been seen or heard in play. The kneel and the crafting
+The show was seen once in a run of the game (a wind crystal synthesis:
+the kneel, the effect for about ten seconds, the result's flash, the
+stand); it has not been heard. The kneel and the crafting
 pose were checked on every body in off-screen renders, and the fire
 crystal's work and high-quality effects were looked at in an off-screen
 capture through the game's own presenter, with their sounds submitted.

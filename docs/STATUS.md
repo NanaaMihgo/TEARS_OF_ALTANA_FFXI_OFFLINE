@@ -3068,8 +3068,9 @@ an engine mark; zones without baked water data allow a cast anywhere.
 A synthesis is shown on the player with the original's own parts
 (`docs/research/synthesis-presentation.md`): the body kneels and crafts,
 the crystal's effect runs (about ten seconds), the result's effect
-follows (success, break or high quality) and the body stands. Not seen
-or heard in play yet. The engine differs in order: the host resolves the
+follows (success, break or high quality) and the body stands. Seen in
+a run of the game (a wind crystal synthesis in Southern San d'Oria);
+not heard. The engine differs in order: the host resolves the
 synthesis at once, so the result line and the items come first and the
 show follows; a new synthesis replaces a show still running and moving
 ends it. Some of the effect schedulers' commands are not played (the
@@ -3169,7 +3170,10 @@ the Modern one, in its own trim; not yet seen in a build.
 `/sit` sits on the ground with the body's own routines (sit down, the
 seated loop, stand up; `docs/research/ground-sit.md`), from
 `ui/body.shows`; moving or `/sit` again stands up first. Checked on
-every body in off-screen renders; not seen in play yet. The default Hume
+every body in off-screen renders, and seen in a run of the game (a
+Mithra in Southern San d'Oria: sitting down, the held seat, standing on
+a second `/sit`, standing and then walking on a move). Like every
+emote, `/sit` is refused inside the Mog House. The default Hume
 male, whose clips are the engine's own, changes to its original-clip
 body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
 body standing while the host counts it as seated.
