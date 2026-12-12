@@ -27,6 +27,7 @@
   "FFXI_FISHING_SOUNDS": "{build}/ui/fishing.sfx",
   "FFXI_BODY_SHOWS": "{build}/ui/body.shows",
   "FFXI_SHOW_EFFECTS": "{build}/ui/show.effects",
+  "FFXI_MOUNT": "{build}/ui/mount.creature",
   "FFXI_ZONE_LIGHTS": "{build}/ui/zone.lights",
   "FFXI_NPC_MODELS": "{build}/npc-models/npc.models",
   "FFXI_TRUST_MODELS": "{build}/trust-models/trust.models",

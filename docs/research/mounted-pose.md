@@ -49,7 +49,7 @@ table of sizes was found in the client.
 ENGINE-AUTHORED: the engine sizes the mount so that its saddle meets the
 rider's hips (`chocobo_ride::fit`).
 
-## The rider's own mount model (identified, not built)
+## The rider's own mount model
 
 The install holds a chocobo model made for riders, apart from the
 stables' NPC chocobos: a file with the chocobo's skeleton and meshes,
@@ -57,10 +57,12 @@ its own clips under the same names as the rider's (`chi`, `wlk`, `run`,
 `mvb`, `ch1`, `chh`, and a hit clip) and its own `coff`, `chor` and
 `cdam` routines. The file beside it is the same chocobo in separate body
 parts. The client picks the mount by a model kind and a number added to
-that file's place in the file table. The engine draws the stables' NPC
-chocobo with its idle and move clips instead, so mount and rider are not
-in step; drawing the rider's mount with its matching clips would fix
-that.
+that file's place in the file table.
+
+Built: `asset_cache::creature::Creature::load_owned_mount` bakes that
+model with its still and running clips into `ui/mount.creature`, and the
+viewer draws it under the rider with its clip at the rider's own phase.
+Its walk clip, its getting-off clip and its routines are not used.
 
 ## How the engine differs
 

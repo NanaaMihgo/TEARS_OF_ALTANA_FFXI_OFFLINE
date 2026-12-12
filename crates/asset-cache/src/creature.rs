@@ -250,6 +250,10 @@ fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterErro
     Ok(skeletons.remove(0))
 }
 
+/// The file-table slot of the chocobo model the install keeps for riders
+/// (the client's model kind 1, number 0).
+pub const MOUNT_FILE: u32 = 39275;
+
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
 pub struct Creature {
     pub(crate) character: AnimatedCharacter,
@@ -497,6 +501,50 @@ impl Creature {
                 .any(|s| s.bones.len() != skeletons[0].bones.len())
         {
             return Err(CharacterError::Invalid("expected one owned NPC rig"));
+        }
+        Self::assemble_candidate(&bytes, skeletons.remove(0), None, false, true, Defeat::Npc)
+    }
+    /// The rider's own mount (`MOUNT_FILE`): the chocobo model the install
+    /// keeps for riders, whose clips carry the rider's clip names. It is
+    /// presented as a town NPC model is (`Defeat::Npc`), with its still
+    /// clip `chi0` in the idle slot and its `run0` in the move slot: the
+    /// clip record is relabelled in a copy of the file, nothing else is
+    /// changed. Refused when the file already holds an `idl0`.
+    pub fn load_owned_mount(root: &std::path::Path) -> Result<Self, CharacterError> {
+        let root = root.canonicalize()?;
+        let tables = formats::ftable::FileTables::open(&root)
+            .map_err(|_| CharacterError::Invalid("owned file tables"))?;
+        let relative = tables
+            .resolve(MOUNT_FILE as usize)
+            .ok_or(CharacterError::Invalid(
+                "the mount file is not in the install",
+            ))?
+            .relative_path();
+        let path = root.join(relative).canonicalize()?;
+        if !path.starts_with(&root)
+            || !(64..=16 * 1024 * 1024).contains(&std::fs::metadata(&path)?.len())
+        {
+            return Err(CharacterError::Invalid("owned mount path or size"));
+        }
+        let mut bytes = std::fs::read(path)?;
+        let clips: Vec<(usize, [u8; 4])> = formats::rom::walk_chunks(&bytes)?
+            .iter()
+            .filter(|r| r.declared & 0x7f == 0x2b)
+            .map(|r| (r.offset, bytes[r.offset..r.offset + 4].try_into().unwrap()))
+            .collect();
+        if clips.iter().any(|(_, tag)| tag == b"idl0") {
+            return Err(CharacterError::Invalid("the mount file holds an idle clip"));
+        }
+        let mut still = clips.iter().filter(|(_, tag)| tag == b"chi0");
+        let (Some((offset, _)), None) = (still.next(), still.next()) else {
+            return Err(CharacterError::Invalid(
+                "the mount file lacks one still clip",
+            ));
+        };
+        bytes[*offset..*offset + 4].copy_from_slice(b"idl0");
+        let mut skeletons = formats::skeleton::collect(&bytes)?;
+        if skeletons.len() != 1 {
+            return Err(CharacterError::Invalid("expected one mount rig"));
         }
         Self::assemble_candidate(&bytes, skeletons.remove(0), None, false, true, Defeat::Npc)
     }

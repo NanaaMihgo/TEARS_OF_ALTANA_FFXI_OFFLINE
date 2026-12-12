@@ -129,6 +129,16 @@ impl Playback {
         let hips = -bones.get(HIPS)?.w_axis.y;
         (hips.is_finite() && hips > 0.).then_some((ride == Ride::Still, hips))
     }
+    /// How far through its riding clip the body is (0..1), for the mount
+    /// to keep step.
+    pub fn ride_phase(&self) -> Option<f32> {
+        let (Playing::Ride(_), serial, at) = self.shows.playing? else {
+            return None;
+        };
+        let m = self.motion.filter(|m| m.serial == serial)?;
+        let cycle = f32::from(m.step.duration());
+        (cycle > 0.).then(|| (at / cycle).rem_euclid(1.))
+    }
     fn end_show(&mut self) {
         if let Some((_, serial, _)) = self.shows.playing.take() {
             if self.motion.is_some_and(|m| m.serial == serial) {
@@ -433,9 +443,9 @@ mod tests {
     /// Opt-in offscreen proof (`FFXI_BODY_SHOWS_PROOF_DIR`, a NEW absolute
     /// directory, with `FFXI_ARMORY_TEST_REGISTRY` and `FFXI_DATA_DIR`):
     /// every original body of the registry seated, riding still and
-    /// running, and crafting, one PNG each. With `FFXI_NPC_MODELS` the
-    /// stables' chocobo is drawn under the rider at the same place, as
-    /// the game draws it.
+    /// running, and crafting, one PNG each. With `FFXI_MOUNT` (or
+    /// `FFXI_NPC_MODELS`) the chocobo is drawn under the rider at the same
+    /// place, as the game draws it.
     #[test]
     fn body_shows_offscreen_proof() {
         let (Some(dir), Some(path), Some(root)) = (
@@ -453,7 +463,7 @@ mod tests {
         let shows = std::sync::Arc::new(shows);
         let gpu = renderer::Headless::new().expect("body shows proof requires a GPU");
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
-        let chocobo = crate::npc_body::npc_look(crate::chocobo_ride::LOOK);
+        let chocobo = crate::chocobo_ride::mount().map(|(rig, scale, _)| (rig, scale));
         // The mount is sized by the seat of the still clip, as in play.
         let seat = std::cell::Cell::new(None::<f32>);
         let render = |p: &Playback, mount: Option<asset_cache::creature::Motion>, file: &str| {
@@ -466,7 +476,10 @@ mod tests {
                 .unwrap();
             let mut bird = renderer::mesh::MeshRenderer::new(&gpu.device, format);
             let drawn = mount.zip(chocobo.as_ref()).map(|(motion, (rig, scale))| {
-                let mesh = rig.mesh(motion, 0.).unwrap();
+                // In step with the rider, as the game draws it.
+                let period = rig.period(motion).unwrap();
+                let frame = p.ride_phase().map_or(0., |phase| (phase * period).floor());
+                let mesh = rig.mesh(motion, frame.min(period - 1.)).unwrap();
                 bird.upload_dynamic(&gpu.device, &gpu.queue, &mesh);
                 bird.attach_surface(&gpu.device, &gpu.queue, &mesh, &rig.surface().unwrap())
                     .unwrap();

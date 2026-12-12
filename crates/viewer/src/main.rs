@@ -1741,6 +1741,8 @@ struct App {
     /// mount is sized (`chocobo_ride::fit`): the body's race, whether the
     /// still clip gave it, and the height. Kept between rides.
     mount_fit: Option<(u8, bool, f32)>,
+    /// How far through its riding clip the rider is, for the mount.
+    mount_phase: Option<f32>,
     /// The Trust call's cast bar on the last frame (elapsed, total), for
     /// the call's own cast effects.
     trust_cast_seen: Option<(u16, u16)>,
@@ -4093,6 +4095,7 @@ impl App {
             body_shows: None,
             rider_drawn: false,
             mount_fit: None,
+            mount_phase: None,
             trust_cast_seen: None,
             synth_show: None,
             was_riding: false,
@@ -6780,6 +6783,7 @@ impl App {
                 );
                 // The mount is sized by the rider's seat: the still clip's
                 // when it has been seen, else the running clip's.
+                self.mount_phase = animation.ride_phase().filter(|_| riding);
                 if riding {
                     let race = animation.look_race() as u8;
                     if self.mount_fit.is_some_and(|(r, _, _)| r != race) {
@@ -9796,6 +9800,7 @@ impl ApplicationHandler for App {
                                         self.mount_fit
                                             .filter(|_| self.rider_drawn)
                                             .map(|(_, _, hips)| hips),
+                                        self.mount_phase.filter(|_| self.rider_drawn),
                                     ) {
                                         Ok(Some(r)) => {
                                             actors.push(weather::light_actor(r, player_light))

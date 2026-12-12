@@ -1,7 +1,13 @@
 //! The rented chocobo under the player (`world_core::chocobo`). The host
-//! owns the ride; this draws the stables' own chocobo (NPC model 86 of the
-//! NPC model shelf, `FFXI_NPC_MODELS`) at the player's drawn position and
-//! facing, running while the player moves and idling otherwise.
+//! owns the ride; this draws the chocobo at the player's drawn position
+//! and facing, running while the player moves and still otherwise.
+//!
+//! The model is the one the install keeps for riders (`FFXI_MOUNT`,
+//! `asset_cache::creature::Creature::load_owned_mount`), whose still and
+//! running clips carry the rider's clip names; its clip is kept in step
+//! with the rider's ([`mount`]). Without that cache it is the stables'
+//! own chocobo (NPC model 86 of the NPC model shelf, `FFXI_NPC_MODELS`)
+//! with its idle and move clips on the host clock.
 //!
 //! The rider's own riding clips seat the body at a height of its own, and
 //! the bodies differ: an Elvaan or a Galka rides well above a Hume, a
@@ -16,6 +22,27 @@ use renderer::mesh::MeshRenderer;
 
 /// The stables' chocobo: LandSandBoat's standard look 86 (Chocobo).
 pub const LOOK: u16 = 86;
+
+/// The mount drawn and its size: the rider's own mount when its cache is
+/// there, else the stables' chocobo.
+pub fn mount() -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32, bool)> {
+    static MOUNT: std::sync::OnceLock<Option<std::sync::Arc<asset_cache::creature::Creature>>> =
+        std::sync::OnceLock::new();
+    let own = MOUNT.get_or_init(|| {
+        let path = std::env::var_os("FFXI_MOUNT")?;
+        match asset_cache::creature::Creature::read(std::path::Path::new(&path)) {
+            Ok(mount) => Some(std::sync::Arc::new(mount)),
+            Err(error) => {
+                log::warn!("rider's mount unavailable ({error}); the stables' chocobo is drawn");
+                None
+            }
+        }
+    });
+    match own {
+        Some(mount) => Some((mount.clone(), 1., true)),
+        None => crate::npc_body::npc_look(LOOK).map(|(rig, scale)| (rig, scale, false)),
+    }
+}
 
 /// ENGINE-AUTHORED: where the rider's hips ride on the mount, as a part
 /// of the mount's standing height.
@@ -53,11 +80,14 @@ impl SceneChocobo {
         // The rider's hips above the ground in its riding clip, when the
         // body is drawn on the mount.
         hips: Option<f32>,
+        // How far through its riding clip the rider is (0..1), when the
+        // body is drawn on the mount.
+        phase: Option<f32>,
     ) -> Result<Option<&mut MeshRenderer>, String> {
         if state.ride.is_none() {
             return Ok(None);
         }
-        let Some((rig, scale)) = crate::npc_body::npc_look(LOOK) else {
+        let Some((rig, scale, own)) = mount() else {
             return Ok(None);
         };
         let motion = if state.moving {
@@ -67,7 +97,14 @@ impl SceneChocobo {
         };
         let period = rig.period(motion).map_err(|e| e.to_string())?;
         // Owned clips run at 30 frames a second on the 60 Hz host clock.
-        let frame = ((state.clock.ticks() / 2) as f32 % period).floor();
+        // The rider's own mount plays its clip in step with the rider's.
+        let frame = match phase.filter(|p| own && p.is_finite()) {
+            Some(phase) => (phase.rem_euclid(1.) * period)
+                .floor()
+                .min(period - 1.)
+                .max(0.),
+            None => ((state.clock.ticks() / 2) as f32 % period).floor(),
+        };
         let pose = (motion, frame as u32);
         if self.renderer.is_none() {
             let mesh = rig.mesh(motion, frame).map_err(|e| e.to_string())?;

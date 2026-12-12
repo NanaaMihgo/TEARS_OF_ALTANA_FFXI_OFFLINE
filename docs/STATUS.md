@@ -3109,9 +3109,9 @@ on the chocobo, and seen in a run of the game on the default Hume male
 hook, not rented at a stable. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
-played. The chocobo drawn is the stables' NPC model with its idle and
-move clips; the install's own rider's mount, whose clips match the
-rider's, is identified in the same note and not built. The ride is
+played. The chocobo drawn is the model the install keeps for riders
+(`ui/mount.creature`), its still and running clips kept in step with the
+rider's; a build without that cache draws the stables' NPC chocobo. The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
