@@ -1,7 +1,18 @@
-# Stage S4b: engine-authored zone music (NOT retail-verified). The engine is
-# its own server, so it dictates each area's five zone music slots (the ids a
-# retail server sends at zone-in, SPEC-presentation-2 section 3.1), applying
-# owned BGW tracks `sound*/win/music/data/musicNNN.bgw`.
+# Tears of Altana Offline: each area's zone music (asset_cache::zone_music).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/zone_settings.sql,
+# the columns music_day, music_night, battlesolo and battlemulti.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data table.
+# Modified: the rows of the areas the engine has were selected and joined
+# to the area's name as the .areas catalog spells it (LandSandBoat's zone
+# name with its punctuation restored); the mount column, the confidence and
+# the reason are the engine's own. The mount slot is 0 everywhere (ENGINE:
+# no mount track is assigned yet).
+#
+# The engine is its own server, so it sends each area's five zone music
+# slots (the ids a retail server sends at zone-in). The tracks are the
+# install's own `sound*/win/music/data/musicNNN.bgw`.
 #
 # Columns (tab separated): area name exactly as in the .areas catalog,
 # field day, field night, solo battle, party battle, mount (track ids;
@@ -10,278 +21,243 @@
 # Fixed slots (not in this table): death 111, Mog House 126, fishing 129
 # (136 for the big-fish class).
 #
-# Evidence used:
-# - Owned and confirmed: the creation screen's own table (S2j) plays 133 Hume
-#   male, 168 Hume female, 132 / 131 Elvaan, 167 / 130 Tarutaru, 166 Mithra,
-#   165 Galka and 120 on the nation step; the client fixes 111 death, 126 Mog
-#   House, 129 / 136 fishing. The implementer's recollection of the shipped
-#   track list names all 13 of these ids correctly, so the remaining ids are
-#   named from that recollection ("recalled"): engine-authored, unverified,
-#   check by listening.
-# - Owned structure (decoded headers): every battle choice is a short track
-#   (72-200 s) that loops from at or near its start; the lengths and loop
-#   points are quoted per row. Event cues and endings (e.g. 201, 233-238
-#   without loops) are avoided as battle music.
-# - Aht Urhgan (138-150, 172-187) and Wings of the Goddess (246-254) tracks
-#   are BGW v3 (ATRAC3) in the owned sound4 / sound5 folders. Until S4d the
-#   Aht Urhgan rows had a silent field slot and the base battle tracks; S4d
-#   decodes v3 at bake (external tool), so those rows now name Aht Urhgan
-#   tracks. The table never named them, so the S4d ids are engine choices
-#   from that owned range by header structure (long tracks for fields,
-#   short tracks looping near their start for battle; lengths and loops
-#   quoted per row) plus the implementer's weak recollection: all `low`,
-#   check by listening. The [S] rows keep their present-day tracks (no
-#   past-era id identified, though 246-254 now decode). re797: the three
-#   [S] areas of WotG mission 1 take LandSandBoat's zone music instead
-#   (its zone table, a GPL data source, provenance re797); re800: so do
-#   East Ronfaure [S], Bastok Markets [S], North Gustaberg [S], Windurst
-#   Waters [S] and West Sarutabaruta [S] (provenance re800); re802: Fort
-#   Karugo-Narugo [S] and Crawlers' Nest [S]; re803: Abyssea - La Theine,
-#   Abyssea - Konschtat and Abyssea - Tahrongi (provenance re803); re806:
-#   Vunkerl Inlet [S], Grauberg [S], Garlaige Citadel [S] and The Eldieme
-#   Necropolis [S] (provenance re806); re810: Abyssea - Attohwa,
-#   Misareaux, Vunkerl, Altepa, Uleguerand and Grauberg (provenance re810);
-#   re814: La Vaule [S] (provenance re814); re816: Western and Eastern
-#   Adoulin, Yahse Hunting Grounds and Ceizak Battlegrounds (provenance re816).
-# - No area has an identified night variant, so night = day everywhere.
-#
-# Edit a row, then rebake the private cache:
+# Edit a row, then rebake the zone music cache:
 #   cargo run -p asset-cache --example zone_music -- bake <owned-root> <out>/zone.music
 # and run the viewer with FFXI_ZONE_MUSIC=<out>/zone.music (or put
 # zone.music beside the .areas catalog). FFXI_ZONE_MUSIC_TABLE=<file.tsv>
 # replaces this compiled table at run time (tracks must be in the cache).
-Southern San d'Oria	107	107	101	103	0	med	field 107 recalled 'The Kingdom of San d'Oria'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Southern San d'Oria [S]	107	107	101	103	0	low	field: past-era (WotG) tracks are BGW v3 (decodable since S4d, but no past-era id identified); present-day 107 used; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Northern San d'Oria	107	107	101	103	0	med	field 107 recalled 'The Kingdom of San d'Oria'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Port San d'Oria	107	107	101	103	0	med	field 107 recalled 'The Kingdom of San d'Oria'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Chateau d'Oraguille	156	156	101	103	0	med	field 156 recalled 'Chateau d'Oraguille'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Bastok Markets	152	152	101	103	0	med	field 152 recalled 'The Republic of Bastok'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Bastok Mines	152	152	101	103	0	med	field 152 recalled 'The Republic of Bastok'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Port Bastok	152	152	101	103	0	med	field 152 recalled 'The Republic of Bastok'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Metalworks	154	154	101	103	0	med	field 154 recalled 'Metalworks'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Windurst Waters	151	151	101	103	0	med	field 151 recalled 'The Federation of Windurst'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Windurst Walls	151	151	101	103	0	med	field 151 recalled 'The Federation of Windurst'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Windurst Woods	151	151	101	103	0	med	field 151 recalled 'The Federation of Windurst'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Port Windurst	151	151	101	103	0	med	field 151 recalled 'The Federation of Windurst'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Heavens Tower	162	162	101	103	0	med	field 162 recalled 'Heavens Tower'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Lower Jeuno	110	110	101	103	0	med	field 110 recalled 'The Grand Duchy of Jeuno'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Upper Jeuno	110	110	101	103	0	med	field 110 recalled 'The Grand Duchy of Jeuno'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Port Jeuno	110	110	101	103	0	med	field 110 recalled 'The Grand Duchy of Jeuno'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Ru'Lude Gardens	117	117	101	103	0	med	field 117 recalled 'Ru'Lude Gardens'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Selbina	112	112	101	103	0	med	field 112 recalled 'Selbina'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Mhaura	105	105	101	103	0	med	field 105 recalled 'Mhaura'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Kazham	135	135	191	191	0	med	field 135 recalled 'Kazham' (sound2, Zilart-era folder); night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Norg	209	209	192	192	0	med	field 209 recalled 'Norg' (sound2); night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Tavnazian Safehold	243	243	218	218	0	low	field 243 recalled 'The Forgotten City' (110.5 s, no loop: repeats from the start); night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Aht Urhgan Whitegate	178	178	138	138	0	low	field 178 S4d engine choice: recalled as the Whitegate theme (178 272.7 s loop 0.0 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks (138-150, 172-187) are BGW v3 in sound4/sound5, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Al Zahbi	178	178	138	138	0	low	field 178 S4d engine choice: Whitegate theme shared (178 272.7 s loop 0.0 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Nashmau	175	175	138	138	0	low	field 175 S4d engine choice: recalled as the Nashmau theme (175 230.9 s loop 9.2 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-West Ronfaure	109	109	101	103	0	med	field 109 recalled 'Ronfaure' (263.1 s loop 81.0 s); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-East Ronfaure	109	109	101	103	0	med	field 109 recalled 'Ronfaure'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-La Theine Plateau	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Valkurm Dunes	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Jugner Forest	114	114	101	103	0	low	field 114 recalled 'Batallia Downs' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Jugner Forest [S]	114	114	101	103	0	low	field: past-era tracks are BGW v3 (decodable since S4d, but no past-era id identified); present-day 114 used; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Batallia Downs	114	114	101	103	0	med	field 114 recalled 'Batallia Downs'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-North Gustaberg	116	116	101	103	0	med	field 116 recalled 'Gustaberg'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-South Gustaberg	116	116	101	103	0	med	field 116 recalled 'Gustaberg'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Konschtat Highlands	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Pashhow Marshlands	114	114	101	103	0	low	field 114 recalled 'Batallia Downs' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Pashhow Marshlands [S]	114	114	101	103	0	low	field: past-era tracks are BGW v3 (decodable since S4d, but no past-era id identified); present-day 114 used; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Rolanberry Fields	118	118	101	103	0	med	field 118 recalled 'Rolanberry Fields'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-West Sarutabaruta	113	113	101	103	0	med	field 113 recalled 'Sarutabaruta'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-East Sarutabaruta	113	113	101	103	0	med	field 113 recalled 'Sarutabaruta'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Tahrongi Canyon	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Buburimu Peninsula	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Meriphataud Mountains	114	114	101	103	0	low	field 114 recalled 'Batallia Downs' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Meriphataud Mountains [S]	114	114	101	103	0	low	field: past-era tracks are BGW v3 (decodable since S4d, but no past-era id identified); present-day 114 used; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Batallia Downs [S]	252	252	101	215	0	med	re797: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 252, solo battle 101, party battle 215); 252 and 215 are owned BGW v3 tracks (sound5), decoded at bake
-Rolanberry Fields [S]	252	252	101	215	0	med	re797: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 252, solo battle 101, party battle 215); 252 and 215 are owned BGW v3 tracks (sound5), decoded at bake
-Sauromugue Champaign [S]	252	252	101	215	0	med	re797: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 252, solo battle 101, party battle 215); 252 and 215 are owned BGW v3 tracks (sound5), decoded at bake
-East Ronfaure [S]	251	251	101	215	0	med	re800: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 251, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Bastok Markets [S]	180	180	180	180	0	med	re800: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 180, solo battle 180, party battle 180); owned BGW tracks, decoded at bake
-North Gustaberg [S]	253	253	101	215	0	med	re800: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 253, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Windurst Waters [S]	182	182	182	182	0	med	re800: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 182, solo battle 182, party battle 182); owned BGW tracks, decoded at bake
-West Sarutabaruta [S]	141	141	101	215	0	med	re800: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: day and night 141, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Fort Karugo-Narugo [S]	0	0	101	215	0	med	re802: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Crawlers' Nest [S]	0	0	115	216	0	med	re802: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-Vunkerl Inlet [S]	0	0	101	215	0	med	re806: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Grauberg [S]	0	0	101	215	0	med	re806: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Garlaige Citadel [S]	0	0	115	216	0	med	re806: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-The Eldieme Necropolis [S]	0	0	115	216	0	med	re806: LandSandBoat's zone music for this area (data/zones/*_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-Sauromugue Champaign	158	158	101	103	0	med	field 158 recalled 'Sauromugue Champaign'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Qufim Island	118	118	101	103	0	low	field 118 recalled 'Rolanberry Fields' (shared field theme); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Beaucedine Glacier	164	164	101	103	0	low	field 164 recalled 'Xarcabard' (northern lands); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Xarcabard	164	164	101	103	0	med	field 164 recalled 'Xarcabard'; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Behemoth's Dominion	164	164	101	103	0	low	field 164 recalled 'Xarcabard' (northern lands); night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Ghelsba Outpost	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Fort Ghelsba	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Davoi	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Monastic Cavern	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Beadeaux	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Qulun Dome	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Giddeus	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Castle Oztroja	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Yughott Grotto	157	157	115	102	0	low	field 157 recalled 'Fury' (beastmen stronghold); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Altar Room	157	157	125	125	0	low	field 157 recalled 'Fury'; mission fight room; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-King Ranperre's Tomb	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Ordelle's Caves	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Zeruhn Mines	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Korroloka Tunnel	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Palborough Mines	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Lower Delkfutt's Tower	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Middle Delkfutt's Tower	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Upper Delkfutt's Tower	160	160	115	102	0	low	field 160 recalled 'Repression' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Crawlers’ Nest	161	161	115	102	0	low	field 161 recalled 'Despair' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Garlaige Citadel	161	161	115	102	0	low	field 161 recalled 'Despair' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-The Eldieme Necropolis	161	161	115	102	0	low	field 161 recalled 'Despair' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Bostaunieux Oubliette	161	161	115	102	0	low	field 161 recalled 'Despair' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Ranguemont Pass	161	161	115	102	0	low	field 161 recalled 'Despair' (dungeon); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Fei'Yin	155	155	115	102	0	low	field 155 recalled 'Castle Zvahl' (Shadow Lord's lands); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Castle Zvahl Baileys	155	155	115	102	0	med	field 155 recalled 'Castle Zvahl' (530.2 s); night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Castle Zvahl Keep	155	155	115	102	0	med	field 155 recalled 'Castle Zvahl'; night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Throne Room	155	155	121	121	0	med	field 155 recalled 'Castle Zvahl'; night = day (no night variant identified); battle 121 recalled 'Shadow Lord' (76.7 s loop 11.9 s)
-Horlais Peak	160	160	125	125	0	low	field 160 (calm dungeon piece); battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Waughroon Shrine	160	160	125	125	0	low	field 160 (calm dungeon piece); battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Balga's Dais	160	160	125	125	0	low	field 160 (calm dungeon piece); battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Qu'Bia Arena	155	155	125	125	0	low	field 155 recalled 'Castle Zvahl'; battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Chamber of Oracles	161	161	125	125	0	low	field 161 recalled 'Despair'; battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Yuhtunga Jungle	134	134	191	191	0	med	field 134 recalled 'Yuhtunga Jungle' (sound2); night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Yhoator Jungle	134	134	191	191	0	med	field 134 recalled 'Yuhtunga Jungle' (jungle theme); night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-The Sanctuary of Zi'Tah	190	190	191	191	0	med	field 190 recalled 'The Sanctuary of Zi'Tah'; night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Eastern Altepa Desert	171	171	191	191	0	low	field 171 recalled 'Altepa Desert' (sound2); night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Western Altepa Desert	171	171	191	191	0	low	field 171 recalled 'Altepa Desert'; night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Cape Teriggan	171	171	191	191	0	low	field 171 recalled 'Altepa Desert'; night = day (no night variant identified); battle Zilart field (191 103.2 s loop 4.4 s)
-Valley of Sorrows	171	171	125	125	0	low	field 171 recalled 'Altepa Desert'; notorious monster ground; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Kuftal Tunnel	205	205	192	192	0	low	field 205 recalled 'Ancient Verse of Altepa' (31.5 s ambient loop); night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Quicksand Caves	205	205	192	192	0	low	field 205 recalled 'Ancient Verse of Altepa' (ambient loop); night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Temple of Uggalepih	203	203	192	192	0	low	field 203 recalled 'Ancient Verse of Uggalepih' (13.1 s ambient loop); night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Den of Rancor	203	203	192	192	0	low	field 203 recalled 'Ancient Verse of Uggalepih' (ambient loop); night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Ro'Maeve	211	211	192	192	0	med	field 211 recalled 'Ro'Maeve'; night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Hall of the Gods	213	213	192	192	0	med	field 213 recalled 'Hall of the Gods'; night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Ru'Aun Gardens	210	210	192	192	0	med	field 210 recalled 'Tu'Lia'; night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Stellar Fulcrum	195	195	196	196	0	low	field 195 recalled 'Belief'; night = day (no night variant identified); battle 196 recalled 'Fighters of the Crystal' (177.9 s loop 3.3 s)
-La'Loff Amphitheater	200	200	193	193	0	low	field 200 recalled 'Hidden Truths'; night = day (no night variant identified); battle 193 recalled 'Tough Battle #2' (128.7 s loop 23.8 s)
-The Celestial Nexus	197	197	198	198	0	low	field 197 recalled 'To the Heavens' (71.2 s, no loop); night = day (no night variant identified); battle 198 recalled 'Eald'narche' (83.8 s loop 7.6 s)
-Riverne - Site #A01	229	229	192	192	0	low	field 229 recalled 'Currents of Time'; night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Riverne - Site #B01	229	229	192	192	0	low	field 229 recalled 'Currents of Time'; night = day (no night variant identified); battle Zilart dungeon (192 100.5 s loop 4.5 s)
-Promyvion - Holla	222	222	219	219	0	low	field 222 recalled 'Faded Memories - Promyvion'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Promyvion - Dem	222	222	219	219	0	low	field 222 recalled 'Faded Memories - Promyvion'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Promyvion - Mea	222	222	219	219	0	low	field 222 recalled 'Faded Memories - Promyvion'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Promyvion - Vahzl	222	222	219	219	0	low	field 222 recalled 'Faded Memories - Promyvion'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Spire of Holla	222	222	223	223	0	low	field 222 recalled 'Faded Memories - Promyvion'; boss spire; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Spire of Dem	222	222	223	223	0	low	field 222 recalled 'Faded Memories - Promyvion'; boss spire; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Spire of Mea	222	222	223	223	0	low	field 222 recalled 'Faded Memories - Promyvion'; boss spire; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Spire of Vahzl	222	222	223	223	0	low	field 222 recalled 'Faded Memories - Promyvion'; boss spire; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Lufaise Meadows	230	230	218	218	0	low	field 230 recalled 'A New Horizon - Tavnazian Archipelago'; night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Misareaux Coast	230	230	218	218	0	low	field 230 recalled 'A New Horizon - Tavnazian Archipelago'; night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Carpenters' Landing	230	230	218	218	0	low	field 230 recalled 'A New Horizon' (Promathia field theme); night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Bibiki Bay	227	227	218	218	0	low	field 227 recalled 'Sunbreeze Shuffle'; night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Phomiuna Aqueducts	224	224	219	219	0	low	field 224 recalled 'Dusk and Dawn'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Sacrarium	224	224	219	219	0	low	field 224 recalled 'Dusk and Dawn'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Pso'Xja	225	225	219	219	0	low	field 225 recalled 'Words Unspoken - Pso'Xja'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Oldton Movalpolos	221	221	219	219	0	low	field 221 recalled 'Moblin Menagerie'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Newton Movalpolos	221	221	219	219	0	low	field 221 recalled 'Moblin Menagerie'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Mine Shaft #2716	221	221	223	223	0	low	field 221 recalled 'Moblin Menagerie'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Uleguerand Range	164	164	218	218	0	low	field 164 recalled 'Xarcabard' (northern lands); night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Attohwa Chasm	222	222	219	219	0	low	field 222 recalled 'Faded Memories' (Promathia dungeon); night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-The Shrouded Maw	222	222	223	223	0	low	field 222 recalled 'Faded Memories'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Boneyard Gully	230	230	223	223	0	low	field 230 recalled 'A New Horizon'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Bearclaw Pinnacle	164	164	223	223	0	low	field 164 recalled 'Xarcabard'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Monarch Linn	229	229	223	223	0	low	field 229 recalled 'Currents of Time'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-Sealion's Den	233	233	223	223	0	low	field 233 recalled 'The Celestial Capital - Al'Taieu'; battlefield; night = day (no night variant identified); battle Promathia arena candidate (223 194.4 s loop 30.9 s)
-The Garden of Ru'Hmet	228	228	219	219	0	low	field 228 recalled 'Gates of Paradise - The Garden of Ru'Hmet'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Grand Palace of Hu'Xzoi	228	228	219	219	0	low	field 228 recalled 'Gates of Paradise'; night = day (no night variant identified); battle Promathia dungeon candidate (219 106.3 s loop 4.3 s)
-Al'Taieu	233	233	218	218	0	low	field 233 recalled 'The Celestial Capital - Al'Taieu' (471.7 s); night = day (no night variant identified); battle Promathia field candidate (218 124.9 s loop 1.9 s)
-Empyreal Paradox	228	228	226	226	0	low	field 228 recalled 'Gates of Paradise'; night = day (no night variant identified); battle 226 recalled 'Conflict: You Want to Live Forever?' (198.4 s loop 11.0 s)
-Bhaflau Thickets	149	149	138	138	0	low	field 149 S4d engine choice: Aht Urhgan field candidate (149 266.0 s loop 0.0 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Wajaom Woodlands	149	149	138	138	0	low	field 149 S4d engine choice: Aht Urhgan field candidate (149 266.0 s loop 0.0 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Mount Zhayolm	172	172	138	138	0	low	field 172 S4d engine choice: Aht Urhgan field candidate (172 200.1 s loop 4.9 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Caedarva Mire	172	172	138	138	0	low	field 172 S4d engine choice: Aht Urhgan field candidate (172 200.1 s loop 4.9 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Arrapago Reef	172	172	138	138	0	low	field 172 S4d engine choice: Aht Urhgan field candidate (172 200.1 s loop 4.9 s); battle Aht Urhgan field candidate (138 95.4 s loop 3.4 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base field (101 106 s loop 0.7 s; 103 120.7 s loop 0.0 s)
-Aydeewa Subterrane	173	173	139	139	0	low	field 173 S4d engine choice: Aht Urhgan dungeon candidate (173 237.7 s loop 5.3 s); battle Aht Urhgan dungeon candidate (139 74.1 s loop 2.1 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Alzadaal Undersea Ruins	173	173	139	139	0	low	field 173 S4d engine choice: Aht Urhgan dungeon candidate (173 237.7 s loop 5.3 s); battle Aht Urhgan dungeon candidate (139 74.1 s loop 2.1 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Periqia	150	150	139	139	0	low	field 150 S4d engine choice: Aht Urhgan instance candidate (150 282.4 s loop 8.0 s); battle Aht Urhgan dungeon candidate (139 74.1 s loop 2.1 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Nyzul Isle	150	150	139	139	0	low	field 150 S4d engine choice: Aht Urhgan instance candidate (150 282.4 s loop 8.0 s); battle Aht Urhgan dungeon candidate (139 74.1 s loop 2.1 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; night = day (no night variant identified); battle base dungeon (115 117.8 s loop 0.0 s; 102 72.6 s loop 4.0 s)
-Navukgo Execution Chamber	147	147	143	143	0	low	field 147 S4d engine choice: Aht Urhgan battlefield candidate (147 184.4 s loop 3.5 s); battlefield; battle Aht Urhgan arena candidate (143 132.7 s loop 3.2 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Jade Sepulcher	147	147	143	143	0	low	field 147 S4d engine choice: Aht Urhgan battlefield candidate (147 184.4 s loop 3.5 s); battlefield; battle Aht Urhgan arena candidate (143 132.7 s loop 3.2 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Talacca Cove	147	147	143	143	0	low	field 147 S4d engine choice: Aht Urhgan battlefield candidate (147 184.4 s loop 3.5 s); battlefield; battle Aht Urhgan arena candidate (143 132.7 s loop 3.2 s); night = day (no night variant identified); was: field 0: Aht Urhgan tracks are BGW v3, not decodable; battlefield; night = day (no night variant identified); battle arena (125 159.6 s loop 2.7 s)
-Abyssea - La Theine	51	51	52	52	0	med	re803: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Konschtat	51	51	52	52	0	med	re803: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Tahrongi	51	51	52	52	0	med	re803: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Attohwa	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Misareaux	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Vunkerl	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Altepa	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Uleguerand	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-Abyssea - Grauberg	51	51	52	52	0	med	re810: LandSandBoat's zone music for this area (data/zones/abyssea_*/zone.yaml, f07e73a8: day and night 51, solo and party battle 52); owned BGW tracks, decoded at bake
-La Vaule [S]	44	44	115	216	0	med	re814: LandSandBoat's zone music for this area (data/zones/la_vaule_s/zone.yaml, f07e73a8: day and night 44, solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-Western Adoulin	59	59	59	59	0	med	re816: LandSandBoat's zone music for this area (data/zones/western_adoulin/zone.yaml, f07e73a8: day and night 59, solo battle 59, party battle 59); owned BGW tracks, decoded at bake
-Eastern Adoulin	63	63	63	63	0	med	re816: LandSandBoat's zone music for this area (data/zones/eastern_adoulin/zone.yaml, f07e73a8: day and night 63, solo battle 63, party battle 63); owned BGW tracks, decoded at bake
-Yahse Hunting Grounds	60	60	57	57	0	med	re816: LandSandBoat's zone music for this area (data/zones/yahse_hunting_grounds/zone.yaml, f07e73a8: day and night 60, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Ceizak Battlegrounds	60	60	57	57	0	med	re816: LandSandBoat's zone music for this area (data/zones/ceizak_battlegrounds/zone.yaml, f07e73a8: day and night 60, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Everbloom Hollow	216	216	216	216	0	med	re839: LandSandBoat's zone music (data/zones/everbloom_hollow/zone.yaml, f07e73a8: solo and party battle 216; no day or night track there: ENGINE-AUTHORED, the battle track for both); owned BGW tracks, decoded at bake
-Ruhotz Silvermines	216	216	216	216	0	med	re839: LandSandBoat's zone music (data/zones/ruhotz_silvermines/zone.yaml, f07e73a8: solo and party battle 216; no day or night track there: ENGINE-AUTHORED, the battle track for both); owned BGW tracks, decoded at bake
-Ghoyu's Reverie	216	216	216	216	0	med	re839: LandSandBoat's zone music (data/zones/ghoyus_reverie/zone.yaml, f07e73a8: solo and party battle 216; no day or night track there: ENGINE-AUTHORED, the battle track for both); owned BGW tracks, decoded at bake
-Rala Waterways	61	61	57	57	0	med	re839: LandSandBoat's zone music for this area (data/zones/rala_waterways/zone.yaml, f07e73a8: day and night 61, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Yorcia Weald	61	61	57	57	0	med	re839: LandSandBoat's zone music for this area (data/zones/yorcia_weald/zone.yaml, f07e73a8: day and night 61, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Cirdas Caverns	57	57	57	57	0	med	re839: LandSandBoat's zone music (data/zones/cirdas_caverns/zone.yaml, f07e73a8: solo and party battle 57; no day or night track there: ENGINE-AUTHORED, the battle track for both); owned BGW tracks, decoded at bake
-Celennia Memorial Library	63	63	63	63	0	med	re847: LandSandBoat's zone music (data/zones/celennia_memorial_library/zone.yaml, f07e73a8: day and night 63; no battle track there: ENGINE-AUTHORED, the field track, as Eastern Adoulin's own 63 for all four); owned BGW tracks, decoded at bake
-Beaucedine Glacier [S]	0	0	101	215	0	med	re855: LandSandBoat's zone music for this area (data/zones/beaucedine_glacier_s/zone.yaml, f07e73a8: no day or night track, so the field is silent; solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Xarcabard [S]	42	42	101	215	0	med	re860: LandSandBoat's zone music for this area (data/zones/xarcabard_s/zone.yaml, f07e73a8: day and night 42, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Rala Waterways [U]	61	61	57	57	0	med	re871: LandSandBoat's zone music for this area (data/zones/rala_waterways_u/zone.yaml, f07e73a8: day and night 61, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Sih Gates	57	57	57	57	0	med	re871: LandSandBoat's zone music (data/zones/sih_gates/zone.yaml, f07e73a8: solo and party battle 57; no day or night track there: ENGINE-AUTHORED, the battle track for both, as Cirdas Caverns'); owned BGW tracks, decoded at bake
-Foret de Hennetiel	60	60	57	57	0	med	re871: LandSandBoat's zone music for this area (data/zones/foret_de_hennetiel/zone.yaml, f07e73a8: day and night 60, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Castle Zvahl Baileys [S]	43	43	101	215	0	med	re905: LandSandBoat's zone music for this area (data/zones/castle_zvahl_baileys_s/zone.yaml, f07e73a8: day and night 43, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Woh Gates	57	57	57	57	0	med	re911: LandSandBoat's zone music (data/zones/woh_gates/zone.yaml, f07e73a8: solo and party battle 57; no day or night track there: ENGINE-AUTHORED, the battle track for both, as Sih Gates'); owned BGW tracks, decoded at bake
-Kamihr Drifts	72	72	57	57	0	med	re911: LandSandBoat's zone music for this area (data/zones/kamihr_drifts/zone.yaml, f07e73a8: day and night 72, solo battle 57, party battle 57); owned BGW tracks, decoded at bake
-Castle Zvahl Keep [S]	43	43	101	215	0	med	re911: LandSandBoat's zone music for this area (data/zones/castle_zvahl_keep_s/zone.yaml, f07e73a8: day and night 43, solo battle 101, party battle 215); owned BGW tracks, decoded at bake
-Throne Room [S]	0	0	101	215	0	low	LandSandBoat's zone music for this area is none (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 0; its scenes bring their own); ENGINE-AUTHORED battle slots: Castle Zvahl Keep [S]'s (solo 101, party 215), for mission 37's battle; owned BGW tracks, decoded at bake
-Beadeaux [S]	44	44	115	216	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 44, solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-Cirdas Caverns [U]	62	62	62	62	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 62, solo battle 62, party battle 62); owned BGW tracks, decoded at bake
-The Boyahda Tree	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Dragon's Aery	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Toraimarai Canal	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Full Moon Fountain	0	0	193	193	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 193, party battle 193); owned BGW tracks, decoded at bake
-Sea Serpent Grotto	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Dangruf Wadi	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Inner Horutoto Ruins	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Outer Horutoto Ruins	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Gusgen Mines	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Maze of Shakhrami	0	0	115	102	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 102); owned BGW tracks, decoded at bake
-Ifrit's Cauldron	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Gustav Tunnel	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Labyrinth of Onzozo	0	0	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Rabao	208	208	208	208	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 208, night 208, solo battle 208, party battle 208); owned BGW tracks, decoded at bake
-Cloister of Tremors	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Cloister of Gales	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Cloister of Storms	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Cloister of Frost	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Cloister of Flames	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Cloister of Tides	0	0	125	125	0	low	no field music (LandSandBoat's sql/zone_settings.sql, 8b86eb22, has 0 for every slot); battlefield: the engine's arena battle piece 125, as Waughroon Shrine's; owned BGW tracks, decoded at bake
-Halvung	0	0	115	139	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 139); owned BGW tracks, decoded at bake
-Mamook	0	0	115	139	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 115, party battle 139); owned BGW tracks, decoded at bake
-Castle Oztroja [S]	44	44	115	216	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 44, solo battle 115, party battle 216); owned BGW tracks, decoded at bake
-Ve'Lugannon Palace	207	207	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 207, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-The Shrine of Ru'Avitau	207	207	115	192	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day and night 207, solo battle 115, party battle 192); owned BGW tracks, decoded at bake
-Dynamis - San d'Oria	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Bastok	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Windurst	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Jeuno	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Beaucedine	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Xarcabard	119	119	119	119	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 119); owned BGW tracks, decoded at bake
-Dynamis - Valkurm	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Buburimu	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Qufim	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Dynamis - Tavnazia	121	121	121	121	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 121); owned BGW tracks, decoded at bake
-Temenos	0	0	218	219	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 218, party battle 219); owned BGW tracks, decoded at bake
-Apollyon	0	0	218	219	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 218, party battle 219); owned BGW tracks, decoded at bake
-Mount Kamihr	0	0	57	57	0	low	LandSandBoat's zone music for this area is none (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 0; its scenes bring their own); ENGINE-AUTHORED battle slots: Kamihr Drifts' (solo 57, party 57; no battle is fought there); owned BGW tracks, decoded at bake
-Escha - Zi'Tah	80	80	80	80	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 80); owned BGW tracks, decoded at bake
-Escha - Ru'Aun	80	80	80	80	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 80); owned BGW tracks, decoded at bake
-Reisenjima	79	79	79	79	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day, night and both battle slots 79); owned BGW tracks, decoded at bake
-Walk of Echoes	0	0	215	215	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo and party battle 215); owned BGW tracks, decoded at bake
-Leujaoam Sanctum	0	0	144	144	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 144, party battle 144); owned BGW tracks, decoded at bake
-Lebros Cavern	0	0	144	144	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 144, party battle 144); owned BGW tracks, decoded at bake
-Mamool Ja Training Grounds	0	0	144	144	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 144, party battle 144); owned BGW tracks, decoded at bake
-Ilrusi Atoll	0	0	144	144	0	med	LandSandBoat's zone music for this area (sql/zone_settings.sql, 8b86eb22: day 0, night 0, solo battle 144, party battle 144); owned BGW tracks, decoded at bake
+Southern San d'Oria	107	107	107	107	0	high	LandSandBoat zone_settings, zone 230
+Southern San d'Oria [S]	254	254	254	254	0	high	LandSandBoat zone_settings, zone 80
+Northern San d'Oria	107	107	107	107	0	high	LandSandBoat zone_settings, zone 231
+Port San d'Oria	107	107	107	107	0	high	LandSandBoat zone_settings, zone 232
+Chateau d'Oraguille	156	156	156	156	0	high	LandSandBoat zone_settings, zone 233
+Bastok Markets	152	152	152	152	0	high	LandSandBoat zone_settings, zone 235
+Bastok Mines	152	152	152	152	0	high	LandSandBoat zone_settings, zone 234
+Port Bastok	152	152	152	152	0	high	LandSandBoat zone_settings, zone 236
+Metalworks	154	154	154	154	0	high	LandSandBoat zone_settings, zone 237
+Windurst Waters	151	151	151	151	0	high	LandSandBoat zone_settings, zone 238
+Windurst Walls	151	151	151	151	0	high	LandSandBoat zone_settings, zone 239
+Windurst Woods	151	151	151	151	0	high	LandSandBoat zone_settings, zone 241
+Port Windurst	151	151	151	151	0	high	LandSandBoat zone_settings, zone 240
+Heavens Tower	162	162	151	151	0	high	LandSandBoat zone_settings, zone 242
+Lower Jeuno	110	110	110	110	0	high	LandSandBoat zone_settings, zone 245
+Upper Jeuno	110	110	110	110	0	high	LandSandBoat zone_settings, zone 244
+Port Jeuno	110	110	110	110	0	high	LandSandBoat zone_settings, zone 246
+Ru'Lude Gardens	117	117	117	117	0	high	LandSandBoat zone_settings, zone 243
+Selbina	112	112	112	112	0	high	LandSandBoat zone_settings, zone 248
+Mhaura	105	105	105	105	0	high	LandSandBoat zone_settings, zone 249
+Kazham	135	135	135	135	0	high	LandSandBoat zone_settings, zone 250
+Norg	209	209	209	209	0	high	LandSandBoat zone_settings, zone 252
+Tavnazian Safehold	245	245	245	245	0	high	LandSandBoat zone_settings, zone 26
+Aht Urhgan Whitegate	178	178	178	178	0	high	LandSandBoat zone_settings, zone 50
+Al Zahbi	178	178	178	178	0	high	LandSandBoat zone_settings, zone 48
+Nashmau	175	175	175	175	0	high	LandSandBoat zone_settings, zone 53
+West Ronfaure	109	109	101	103	0	high	LandSandBoat zone_settings, zone 100
+East Ronfaure	109	109	101	103	0	high	LandSandBoat zone_settings, zone 101
+La Theine Plateau	0	0	101	103	0	high	LandSandBoat zone_settings, zone 102
+Valkurm Dunes	0	0	101	103	0	high	LandSandBoat zone_settings, zone 103
+Jugner Forest	0	0	101	103	0	high	LandSandBoat zone_settings, zone 104
+Jugner Forest [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 82
+Batallia Downs	114	114	101	103	0	high	LandSandBoat zone_settings, zone 105
+North Gustaberg	116	116	101	103	0	high	LandSandBoat zone_settings, zone 106
+South Gustaberg	116	116	101	103	0	high	LandSandBoat zone_settings, zone 107
+Konschtat Highlands	0	0	101	103	0	high	LandSandBoat zone_settings, zone 108
+Pashhow Marshlands	0	0	101	103	0	high	LandSandBoat zone_settings, zone 109
+Pashhow Marshlands [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 90
+Rolanberry Fields	118	118	101	103	0	high	LandSandBoat zone_settings, zone 110
+West Sarutabaruta	113	113	101	103	0	high	LandSandBoat zone_settings, zone 115
+East Sarutabaruta	113	113	101	103	0	high	LandSandBoat zone_settings, zone 116
+Tahrongi Canyon	0	0	101	103	0	high	LandSandBoat zone_settings, zone 117
+Buburimu Peninsula	0	0	101	103	0	high	LandSandBoat zone_settings, zone 118
+Meriphataud Mountains	0	0	101	103	0	high	LandSandBoat zone_settings, zone 119
+Meriphataud Mountains [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 97
+Batallia Downs [S]	252	252	101	215	0	high	LandSandBoat zone_settings, zone 84
+Rolanberry Fields [S]	252	252	101	215	0	high	LandSandBoat zone_settings, zone 91
+Sauromugue Champaign [S]	252	252	101	215	0	high	LandSandBoat zone_settings, zone 98
+East Ronfaure [S]	251	251	101	215	0	high	LandSandBoat zone_settings, zone 81
+Bastok Markets [S]	180	180	180	180	0	high	LandSandBoat zone_settings, zone 87
+North Gustaberg [S]	253	253	101	215	0	high	LandSandBoat zone_settings, zone 88
+Windurst Waters [S]	182	182	182	182	0	high	LandSandBoat zone_settings, zone 94
+West Sarutabaruta [S]	141	141	101	215	0	high	LandSandBoat zone_settings, zone 95
+Fort Karugo-Narugo [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 96
+Crawlers' Nest [S]	0	0	115	216	0	high	LandSandBoat zone_settings, zone 171
+Vunkerl Inlet [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 83
+Grauberg [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 89
+Garlaige Citadel [S]	0	0	115	216	0	high	LandSandBoat zone_settings, zone 164
+The Eldieme Necropolis [S]	0	0	115	216	0	high	LandSandBoat zone_settings, zone 175
+Sauromugue Champaign	158	158	101	103	0	high	LandSandBoat zone_settings, zone 120
+Qufim Island	0	0	101	103	0	high	LandSandBoat zone_settings, zone 126
+Beaucedine Glacier	0	0	101	103	0	high	LandSandBoat zone_settings, zone 111
+Xarcabard	164	164	101	103	0	high	LandSandBoat zone_settings, zone 112
+Behemoth's Dominion	0	0	101	103	0	high	LandSandBoat zone_settings, zone 127
+Ghelsba Outpost	0	0	115	102	0	high	LandSandBoat zone_settings, zone 140
+Fort Ghelsba	0	0	115	102	0	high	LandSandBoat zone_settings, zone 141
+Davoi	0	0	115	102	0	high	LandSandBoat zone_settings, zone 149
+Monastic Cavern	0	0	115	102	0	high	LandSandBoat zone_settings, zone 150
+Beadeaux	0	0	115	102	0	high	LandSandBoat zone_settings, zone 147
+Qulun Dome	0	0	115	102	0	high	LandSandBoat zone_settings, zone 148
+Giddeus	0	0	115	102	0	high	LandSandBoat zone_settings, zone 145
+Castle Oztroja	0	0	115	102	0	high	LandSandBoat zone_settings, zone 151
+Yughott Grotto	0	0	115	102	0	high	LandSandBoat zone_settings, zone 142
+Altar Room	0	0	115	102	0	high	LandSandBoat zone_settings, zone 152
+King Ranperre's Tomb	0	0	115	102	0	high	LandSandBoat zone_settings, zone 190
+Ordelle's Caves	0	0	115	102	0	high	LandSandBoat zone_settings, zone 193
+Zeruhn Mines	0	0	115	102	0	high	LandSandBoat zone_settings, zone 172
+Korroloka Tunnel	0	0	115	192	0	high	LandSandBoat zone_settings, zone 173
+Palborough Mines	0	0	115	102	0	high	LandSandBoat zone_settings, zone 143
+Lower Delkfutt's Tower	0	0	115	102	0	high	LandSandBoat zone_settings, zone 184
+Middle Delkfutt's Tower	0	0	115	102	0	high	LandSandBoat zone_settings, zone 157
+Upper Delkfutt's Tower	0	0	115	102	0	high	LandSandBoat zone_settings, zone 158
+Crawlers’ Nest	0	0	115	102	0	high	LandSandBoat zone_settings, zone 197
+Garlaige Citadel	0	0	115	102	0	high	LandSandBoat zone_settings, zone 200
+The Eldieme Necropolis	0	0	115	102	0	high	LandSandBoat zone_settings, zone 195
+Bostaunieux Oubliette	0	0	115	102	0	high	LandSandBoat zone_settings, zone 167
+Ranguemont Pass	0	0	115	102	0	high	LandSandBoat zone_settings, zone 166
+Fei'Yin	0	0	115	102	0	high	LandSandBoat zone_settings, zone 204
+Castle Zvahl Baileys	155	155	115	102	0	high	LandSandBoat zone_settings, zone 161
+Castle Zvahl Keep	155	155	115	102	0	high	LandSandBoat zone_settings, zone 162
+Throne Room	155	155	119	119	0	high	LandSandBoat zone_settings, zone 165
+Horlais Peak	0	0	125	125	0	high	LandSandBoat zone_settings, zone 139
+Waughroon Shrine	0	0	125	125	0	high	LandSandBoat zone_settings, zone 144
+Balga's Dais	0	0	125	125	0	high	LandSandBoat zone_settings, zone 146
+Qu'Bia Arena	0	0	125	125	0	high	LandSandBoat zone_settings, zone 206
+Chamber of Oracles	0	0	193	193	0	high	LandSandBoat zone_settings, zone 168
+Yuhtunga Jungle	134	134	101	191	0	high	LandSandBoat zone_settings, zone 123
+Yhoator Jungle	134	134	101	191	0	high	LandSandBoat zone_settings, zone 124
+The Sanctuary of Zi'Tah	190	190	101	191	0	high	LandSandBoat zone_settings, zone 121
+Eastern Altepa Desert	171	171	101	191	0	high	LandSandBoat zone_settings, zone 114
+Western Altepa Desert	171	171	101	191	0	high	LandSandBoat zone_settings, zone 125
+Cape Teriggan	0	0	101	191	0	high	LandSandBoat zone_settings, zone 113
+Valley of Sorrows	0	0	101	191	0	high	LandSandBoat zone_settings, zone 128
+Kuftal Tunnel	0	0	115	192	0	high	LandSandBoat zone_settings, zone 174
+Quicksand Caves	0	0	115	192	0	high	LandSandBoat zone_settings, zone 208
+Temple of Uggalepih	0	0	115	192	0	high	LandSandBoat zone_settings, zone 159
+Den of Rancor	0	0	115	192	0	high	LandSandBoat zone_settings, zone 160
+Ro'Maeve	211	211	101	191	0	high	LandSandBoat zone_settings, zone 122
+Hall of the Gods	213	213	213	213	0	high	LandSandBoat zone_settings, zone 251
+Ru'Aun Gardens	210	210	101	191	0	high	LandSandBoat zone_settings, zone 130
+Stellar Fulcrum	0	0	193	193	0	high	LandSandBoat zone_settings, zone 179
+La'Loff Amphitheater	0	0	196	196	0	high	LandSandBoat zone_settings, zone 180
+The Celestial Nexus	0	0	198	198	0	high	LandSandBoat zone_settings, zone 181
+Riverne - Site #A01	0	0	115	218	0	high	LandSandBoat zone_settings, zone 30
+Riverne - Site #B01	0	0	115	218	0	high	LandSandBoat zone_settings, zone 29
+Promyvion - Holla	222	222	115	218	0	high	LandSandBoat zone_settings, zone 16
+Promyvion - Dem	222	222	115	218	0	high	LandSandBoat zone_settings, zone 18
+Promyvion - Mea	222	222	115	218	0	high	LandSandBoat zone_settings, zone 20
+Promyvion - Vahzl	222	222	115	218	0	high	LandSandBoat zone_settings, zone 22
+Spire of Holla	0	0	220	220	0	high	LandSandBoat zone_settings, zone 17
+Spire of Dem	0	0	220	220	0	high	LandSandBoat zone_settings, zone 19
+Spire of Mea	0	0	220	220	0	high	LandSandBoat zone_settings, zone 21
+Spire of Vahzl	0	0	220	220	0	high	LandSandBoat zone_settings, zone 23
+Lufaise Meadows	230	230	101	219	0	high	LandSandBoat zone_settings, zone 24
+Misareaux Coast	230	230	101	219	0	high	LandSandBoat zone_settings, zone 25
+Carpenters' Landing	0	0	101	219	0	high	LandSandBoat zone_settings, zone 2
+Bibiki Bay	0	0	101	219	0	high	LandSandBoat zone_settings, zone 4
+Phomiuna Aqueducts	0	0	115	218	0	high	LandSandBoat zone_settings, zone 27
+Sacrarium	0	0	115	218	0	high	LandSandBoat zone_settings, zone 28
+Pso'Xja	225	225	115	218	0	high	LandSandBoat zone_settings, zone 9
+Oldton Movalpolos	221	221	115	218	0	high	LandSandBoat zone_settings, zone 11
+Newton Movalpolos	221	221	115	218	0	high	LandSandBoat zone_settings, zone 12
+Mine Shaft #2716	0	0	220	220	0	high	LandSandBoat zone_settings, zone 13
+Uleguerand Range	0	0	101	219	0	high	LandSandBoat zone_settings, zone 5
+Attohwa Chasm	0	0	101	219	0	high	LandSandBoat zone_settings, zone 7
+The Shrouded Maw	0	0	220	220	0	high	LandSandBoat zone_settings, zone 10
+Boneyard Gully	0	0	220	220	0	high	LandSandBoat zone_settings, zone 8
+Bearclaw Pinnacle	0	0	220	220	0	high	LandSandBoat zone_settings, zone 6
+Monarch Linn	0	0	220	220	0	high	LandSandBoat zone_settings, zone 31
+Sealion's Den	245	245	220	220	0	high	LandSandBoat zone_settings, zone 32
+The Garden of Ru'Hmet	228	228	115	218	0	high	LandSandBoat zone_settings, zone 35
+Grand Palace of Hu'Xzoi	0	0	115	218	0	high	LandSandBoat zone_settings, zone 34
+Al'Taieu	233	233	101	219	0	high	LandSandBoat zone_settings, zone 33
+Empyreal Paradox	0	0	224	224	0	high	LandSandBoat zone_settings, zone 36
+Bhaflau Thickets	149	149	101	138	0	high	LandSandBoat zone_settings, zone 52
+Wajaom Woodlands	149	149	101	138	0	high	LandSandBoat zone_settings, zone 51
+Mount Zhayolm	0	0	101	138	0	high	LandSandBoat zone_settings, zone 61
+Caedarva Mire	173	173	101	138	0	high	LandSandBoat zone_settings, zone 79
+Arrapago Reef	150	150	115	139	0	high	LandSandBoat zone_settings, zone 54
+Aydeewa Subterrane	174	174	115	139	0	high	LandSandBoat zone_settings, zone 68
+Alzadaal Undersea Ruins	0	0	115	139	0	high	LandSandBoat zone_settings, zone 72
+Periqia	0	0	144	144	0	high	LandSandBoat zone_settings, zone 56
+Nyzul Isle	148	148	144	144	0	high	LandSandBoat zone_settings, zone 77
+Navukgo Execution Chamber	0	0	143	143	0	high	LandSandBoat zone_settings, zone 64
+Jade Sepulcher	0	0	143	143	0	high	LandSandBoat zone_settings, zone 67
+Talacca Cove	0	0	143	143	0	high	LandSandBoat zone_settings, zone 57
+Abyssea - La Theine	51	51	52	52	0	high	LandSandBoat zone_settings, zone 132
+Abyssea - Konschtat	51	51	52	52	0	high	LandSandBoat zone_settings, zone 15
+Abyssea - Tahrongi	51	51	52	52	0	high	LandSandBoat zone_settings, zone 45
+Abyssea - Attohwa	51	51	52	52	0	high	LandSandBoat zone_settings, zone 215
+Abyssea - Misareaux	51	51	52	52	0	high	LandSandBoat zone_settings, zone 216
+Abyssea - Vunkerl	51	51	52	52	0	high	LandSandBoat zone_settings, zone 217
+Abyssea - Altepa	51	51	52	52	0	high	LandSandBoat zone_settings, zone 218
+Abyssea - Uleguerand	51	51	52	52	0	high	LandSandBoat zone_settings, zone 253
+Abyssea - Grauberg	51	51	52	52	0	high	LandSandBoat zone_settings, zone 254
+La Vaule [S]	44	44	115	216	0	high	LandSandBoat zone_settings, zone 85
+Western Adoulin	59	59	59	59	0	high	LandSandBoat zone_settings, zone 256
+Eastern Adoulin	63	63	63	63	0	high	LandSandBoat zone_settings, zone 257
+Yahse Hunting Grounds	60	60	57	57	0	high	LandSandBoat zone_settings, zone 260
+Ceizak Battlegrounds	60	60	57	57	0	high	LandSandBoat zone_settings, zone 261
+Everbloom Hollow	0	0	216	216	0	high	LandSandBoat zone_settings, zone 86
+Ruhotz Silvermines	0	0	216	216	0	high	LandSandBoat zone_settings, zone 93
+Ghoyu's Reverie	0	0	216	216	0	high	LandSandBoat zone_settings, zone 129
+Rala Waterways	61	61	57	57	0	high	LandSandBoat zone_settings, zone 258
+Yorcia Weald	61	61	57	57	0	high	LandSandBoat zone_settings, zone 263
+Cirdas Caverns	0	0	57	57	0	high	LandSandBoat zone_settings, zone 270
+Celennia Memorial Library	63	63	0	0	0	high	LandSandBoat zone_settings, zone 284
+Beaucedine Glacier [S]	0	0	101	215	0	high	LandSandBoat zone_settings, zone 136
+Xarcabard [S]	42	42	101	215	0	high	LandSandBoat zone_settings, zone 137
+Rala Waterways [U]	61	61	57	57	0	high	LandSandBoat zone_settings, zone 259
+Sih Gates	0	0	57	57	0	high	LandSandBoat zone_settings, zone 268
+Foret de Hennetiel	60	60	57	57	0	high	LandSandBoat zone_settings, zone 262
+Castle Zvahl Baileys [S]	43	43	101	215	0	high	LandSandBoat zone_settings, zone 138
+Woh Gates	0	0	57	57	0	high	LandSandBoat zone_settings, zone 273
+Kamihr Drifts	72	72	57	57	0	high	LandSandBoat zone_settings, zone 267
+Castle Zvahl Keep [S]	43	43	101	215	0	high	LandSandBoat zone_settings, zone 155
+Throne Room [S]	0	0	0	0	0	high	LandSandBoat zone_settings, zone 156
+Beadeaux [S]	44	44	115	216	0	high	LandSandBoat zone_settings, zone 92
+Cirdas Caverns [U]	62	62	62	62	0	high	LandSandBoat zone_settings, zone 271
+The Boyahda Tree	0	0	115	192	0	high	LandSandBoat zone_settings, zone 153
+Dragon's Aery	0	0	115	192	0	high	LandSandBoat zone_settings, zone 154
+Toraimarai Canal	0	0	115	102	0	high	LandSandBoat zone_settings, zone 169
+Full Moon Fountain	0	0	193	193	0	high	LandSandBoat zone_settings, zone 170
+Sea Serpent Grotto	0	0	115	192	0	high	LandSandBoat zone_settings, zone 176
+Dangruf Wadi	0	0	115	102	0	high	LandSandBoat zone_settings, zone 191
+Inner Horutoto Ruins	0	0	115	102	0	high	LandSandBoat zone_settings, zone 192
+Outer Horutoto Ruins	0	0	115	102	0	high	LandSandBoat zone_settings, zone 194
+Gusgen Mines	0	0	115	102	0	high	LandSandBoat zone_settings, zone 196
+Maze of Shakhrami	0	0	115	102	0	high	LandSandBoat zone_settings, zone 198
+Ifrit's Cauldron	0	0	115	192	0	high	LandSandBoat zone_settings, zone 205
+Gustav Tunnel	0	0	115	192	0	high	LandSandBoat zone_settings, zone 212
+Labyrinth of Onzozo	0	0	115	192	0	high	LandSandBoat zone_settings, zone 213
+Rabao	208	208	208	208	0	high	LandSandBoat zone_settings, zone 247
+Cloister of Tremors	0	0	0	0	0	high	LandSandBoat zone_settings, zone 209
+Cloister of Gales	0	0	0	0	0	high	LandSandBoat zone_settings, zone 201
+Cloister of Storms	0	0	0	0	0	high	LandSandBoat zone_settings, zone 202
+Cloister of Frost	0	0	0	0	0	high	LandSandBoat zone_settings, zone 203
+Cloister of Flames	0	0	0	0	0	high	LandSandBoat zone_settings, zone 207
+Cloister of Tides	0	0	0	0	0	high	LandSandBoat zone_settings, zone 211
+Halvung	0	0	115	139	0	high	LandSandBoat zone_settings, zone 62
+Mamook	0	0	115	139	0	high	LandSandBoat zone_settings, zone 65
+Castle Oztroja [S]	44	44	115	216	0	high	LandSandBoat zone_settings, zone 99
+Ve'Lugannon Palace	207	207	115	192	0	high	LandSandBoat zone_settings, zone 177
+The Shrine of Ru'Avitau	207	207	115	192	0	high	LandSandBoat zone_settings, zone 178
+Dynamis - San d'Oria	121	121	121	121	0	high	LandSandBoat zone_settings, zone 185
+Dynamis - Bastok	121	121	121	121	0	high	LandSandBoat zone_settings, zone 186
+Dynamis - Windurst	121	121	121	121	0	high	LandSandBoat zone_settings, zone 187
+Dynamis - Jeuno	121	121	121	121	0	high	LandSandBoat zone_settings, zone 188
+Dynamis - Beaucedine	121	121	121	121	0	high	LandSandBoat zone_settings, zone 134
+Dynamis - Xarcabard	119	119	119	119	0	high	LandSandBoat zone_settings, zone 135
+Dynamis - Valkurm	121	121	121	121	0	high	LandSandBoat zone_settings, zone 39
+Dynamis - Buburimu	121	121	121	121	0	high	LandSandBoat zone_settings, zone 40
+Dynamis - Qufim	121	121	121	121	0	high	LandSandBoat zone_settings, zone 41
+Dynamis - Tavnazia	121	121	121	121	0	high	LandSandBoat zone_settings, zone 42
+Temenos	0	0	218	219	0	high	LandSandBoat zone_settings, zone 37
+Apollyon	0	0	218	219	0	high	LandSandBoat zone_settings, zone 38
+Mount Kamihr	0	0	0	0	0	high	LandSandBoat zone_settings, zone 282
+Escha - Zi'Tah	80	80	80	80	0	high	LandSandBoat zone_settings, zone 288
+Escha - Ru'Aun	80	80	80	80	0	high	LandSandBoat zone_settings, zone 289
+Reisenjima	79	79	79	79	0	high	LandSandBoat zone_settings, zone 291
+Walk of Echoes	0	0	215	215	0	high	LandSandBoat zone_settings, zone 182
+Leujaoam Sanctum	0	0	144	144	0	high	LandSandBoat zone_settings, zone 69
+Lebros Cavern	0	0	144	144	0	high	LandSandBoat zone_settings, zone 63
+Mamool Ja Training Grounds	0	0	144	144	0	high	LandSandBoat zone_settings, zone 66
+Ilrusi Atoll	0	0	144	144	0	high	LandSandBoat zone_settings, zone 55

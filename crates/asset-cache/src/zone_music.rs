@@ -1,12 +1,12 @@
-//! Stage S4b: engine-authored zone music and its private owned-track cache.
+//! Zone music and its private owned-track cache.
 //!
-//! The engine is its own server, so it dictates the five zone music slots
+//! The engine is its own server, so it sends the five zone music slots
 //! (field day, field night, solo battle, party battle, mount) that a retail
 //! server sends at zone-in (SPEC-presentation-2 §3.1). The assignments live
-//! in the editable table `zone_music.tsv` (compiled in; see its header for
-//! the evidence and how to edit it). They are engine-authored, not
-//! retail-verified. The fixed slots follow the spec: death 111, Mog House
-//! 126, fishing 129 (136 for the big-fish class).
+//! in the editable table `zone_music.tsv` (compiled in): the four field and
+//! battle slots are LandSandBoat's `zone_settings` columns (see the table's
+//! header), the mount slot is the engine's own. The fixed slots follow the
+//! spec: death 111, Mog House 126, fishing 129 (136 for the big-fish class).
 //!
 //! The cache holds every track the table and the fixed slots use, found in
 //! the client's search order (`sound/`, `sound2/` … `sound9/`, first file
@@ -520,9 +520,15 @@ mod tests {
             ronfaure.director_ids(),
             [109, 109, 101, 103, 0, 111, 126, 129]
         );
+        // LandSandBoat's rows: a town keeps its own theme in battle, and a
+        // field without music is silent until a fight.
+        let town = rows.iter().find(|r| r.area == "Bastok Markets").unwrap();
+        assert_eq!(town.slots, [152, 152, 152, 152, 0]);
+        let dunes = rows.iter().find(|r| r.area == "Valkurm Dunes").unwrap();
+        assert_eq!(dunes.slots, [0, 0, 101, 103, 0]);
         for r in &rows {
-            assert!(r.slots[2] != 0 && r.slots[3] != 0, "{}: battle", r.area);
-            assert!(!r.reason.is_empty());
+            assert_eq!(r.confidence, "high", "{}", r.area);
+            assert!(r.reason.starts_with("LandSandBoat zone_settings, zone "));
         }
         let used = tracks(&rows);
         assert!(used.is_superset(&FIXED_TRACKS.into_iter().collect()));
