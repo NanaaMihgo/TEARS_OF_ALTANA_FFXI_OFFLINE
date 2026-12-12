@@ -9586,10 +9586,13 @@ impl ApplicationHandler for App {
                                 eye,
                             );
                             let action_poses = if scene_visible
-                                && !switched
+                                && (!switched || room_drawn)
                                 && (effects.has_owned_action_cache() || self.battle_fx.is_some())
                             {
-                                collect_action_poses(state, animation.as_deref(), npcs)
+                                // In the Mog House room only the player is
+                                // there to carry an effect.
+                                let present = if room_drawn { &npcs[..0] } else { &npcs[..] };
+                                collect_action_poses(state, animation.as_deref(), present)
                             } else {
                                 Vec::new()
                             };
@@ -9626,7 +9629,7 @@ impl ApplicationHandler for App {
                             if !frozen_presentation {
                                 effects.prepare_fire(
                                     state,
-                                    scene_visible && !switched,
+                                    scene_visible && (!switched || room_drawn),
                                     &action_poses,
                                 );
                             }
@@ -10121,7 +10124,10 @@ impl ApplicationHandler for App {
                                     &ctx.queue,
                                     ctx.config.format,
                                     state,
-                                    scene_visible && !switched,
+                                    // The player's own effects play in the
+                                    // Mog House room too (a synthesis there);
+                                    // not over an event's switched area.
+                                    scene_visible && (!switched || room_drawn),
                                     eye,
                                     &action_poses,
                                     self.bgm.as_ref(),

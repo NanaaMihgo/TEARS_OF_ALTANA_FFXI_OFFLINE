@@ -3072,8 +3072,10 @@ A synthesis is shown on the player with the original's own parts
 (`docs/research/synthesis-presentation.md`): the body kneels and crafts,
 the crystal's effect runs (about ten seconds), the result's effect
 follows (success, break or high quality) and the body stands. Seen in
-a run of the game (a wind crystal synthesis in Southern San d'Oria);
-not heard. The engine differs in order, by design: the host resolves
+runs of the game (a wind crystal synthesis in Southern San d'Oria and
+in the Mog House, where the player's own effects now play too). Its
+sound was measured at the game's audio output during the show, not
+listened to. The engine differs in order, by design: the host resolves
 the synthesis at once, so crafting stays quick; the result line and the
 items come first and the show follows; a new synthesis replaces a show still running and moving
 ends it. Some of the effect schedulers' commands are not played (the

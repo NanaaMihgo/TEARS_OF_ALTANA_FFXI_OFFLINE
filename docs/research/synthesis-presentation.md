@@ -84,7 +84,9 @@ Read from the files with the engine's scheduler reader:
 
 The show was seen once in a run of the game (a wind crystal synthesis:
 the kneel, the effect for about ten seconds, the result's flash, the
-stand); it has not been heard. The kneel and the crafting
+stand), and again in the Mog House. Its sound was measured at the
+game's audio output for the length of the show, not listened to. The
+kneel and the crafting
 pose were checked on every body in off-screen renders, and the fire
 crystal's work and high-quality effects were looked at in an off-screen
 capture through the game's own presenter, with their sounds submitted,
