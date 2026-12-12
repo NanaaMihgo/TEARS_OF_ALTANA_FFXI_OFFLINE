@@ -979,7 +979,9 @@ impl App {
         let result = (|| {
             // The command first: nothing is backed up or recorded for a
             // build that cannot start.
-            let inv = build.play(&saves.dir)?;
+            let inv = build
+                .play(&saves.dir)?
+                .with_debug_commands(self.config.debug_commands());
             let backup = saves.prepare_for_play(&identity, SystemTime::now())?;
             let game = tasks::start_game(
                 &inv,
@@ -3082,6 +3084,13 @@ impl App {
             });
             ui.add_space(6.0);
             theme::muted(ui, "Changing the saves folder does not move any saves: the game simply uses the new folder.");
+            ui.add_space(6.0);
+            let mut debug = self.config.debug_commands();
+            if ui.checkbox(&mut debug, "Debug commands for testers (/debug in chat)").on_hover_text("Starts the game with the /debug chat commands on: licence, Trust, gil, level, items, a chocobo, and travel to an area or a person. They change the character you are playing, for good. Off unless you turn it on; it takes effect the next time you press Play.").changed() {
+                self.config.debug_commands = Some(debug);
+                self.draft.debug_commands = Some(debug);
+                self.save_config();
+            }
             ui.add_space(10.0);
             let changed = self.draft != self.config;
             ui.horizontal(|ui| {

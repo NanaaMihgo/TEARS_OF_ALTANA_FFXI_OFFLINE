@@ -3116,7 +3116,8 @@ the stable's event and the ride out into West Ronfaure). In that event
 the stable's own chocobo actor has no model and is drawn as the default
 body. A
 developer-only `/debug` chat command (off unless the game is started
-with `FFXI_DEBUG_GRANTS=1`; `docs/DEVELOPMENT.md`) grants the licence,
+with `FFXI_DEBUG_GRANTS=1`, which the launcher's "Debug commands for
+testers" setting does; `docs/DEVELOPMENT.md`) grants the licence,
 a Trust spell, gil, a ride, a level or an item, or travels to an area
 or to an NPC, for testing. A build without
 that cache, or a body the clips do not fit, hides the rider as before
