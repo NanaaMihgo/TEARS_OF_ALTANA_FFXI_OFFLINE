@@ -78,8 +78,21 @@ impl Family {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Family(Family),
+    /// A kind whose own cast routines play another family's clips with
+    /// effects of its own: the body takes that family's motions, the
+    /// family's effects are not played.
+    Motion(Family),
     /// Songs (`caso`) and geomancy (`cage`): no clip; generic `cast`.
     Generic,
+}
+impl Kind {
+    /// The family whose clips the body plays, if any.
+    pub fn motion(self) -> Option<Family> {
+        match self {
+            Self::Family(f) | Self::Motion(f) => Some(f),
+            Self::Generic => None,
+        }
+    }
 }
 
 /// The engine table: retail spell id ranges (the magic kind) → cast family.
@@ -127,7 +140,16 @@ pub const FAMILY_TABLE: &[(u16, u16, Kind, &str)] = &[
         Kind::Generic,
         "geomancy: cage has no clip; generic cast",
     ),
+    (
+        TRUST_FIRST,
+        1023,
+        Kind::Motion(Family::Summoning),
+        "Trust magic: cafa / shfa play the summoning clips (the same start command and the same release); their own effect schedulers are not played",
+    ),
 ];
+
+/// The first Trust spell id.
+pub const TRUST_FIRST: u16 = 896;
 
 /// The cast kind of a spell by its retail id; ids outside the table play
 /// the generic cast.
@@ -560,6 +582,12 @@ mod tests {
         assert_eq!(kind(338), Kind::Family(Family::Ninjutsu), "Utsusemi: Ichi");
         assert_eq!(kind(389), Kind::Generic, "a song");
         assert_eq!(kind(577), Kind::Family(Family::Blue));
+        // A Trust is called with the summoning clips, not its effects.
+        assert_eq!(kind(896), Kind::Motion(Family::Summoning));
+        assert_eq!(kind(1023), Kind::Motion(Family::Summoning));
+        assert_eq!(kind(896).motion(), Some(Family::Summoning));
+        assert_eq!(kind(1024), Kind::Generic);
+        assert_eq!(kind(389).motion(), None);
         assert_eq!(kind(0), Kind::Generic);
         assert_eq!(kind(4000), Kind::Generic);
         for w in FAMILY_TABLE.windows(2) {

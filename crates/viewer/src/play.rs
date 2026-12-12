@@ -863,17 +863,20 @@ impl PlayState {
     /// (`asset_cache::original_cast::FAMILY_TABLE`); the prototype's healing
     /// spell casts white, its strike black. `None`: the generic cast.
     pub fn cast_family(&self) -> Option<asset_cache::original_cast::Family> {
-        use asset_cache::original_cast::{kind, Family, Kind};
+        use asset_cache::original_cast::{kind, Family};
+        // A Trust call casts with the Trust magic's own routines, which
+        // play the summoning clips (ENGINE: a character companion's call
+        // takes the same).
+        if self.trust_casting().is_some() {
+            return kind(asset_cache::original_cast::TRUST_FIRST).motion();
+        }
         let spell = self
             .real_magic
             .cast()
             .map(|c| c.spell)
             .or_else(|| self.real_magic.spell());
         if let Some(spell) = spell {
-            return match kind(spell as u16) {
-                Kind::Family(family) => Some(family),
-                Kind::Generic => None,
-            };
+            return kind(spell as u16).motion();
         }
         if self.magic.casting.is_some() || self.magic.event != world_core::magic::Event::Ready {
             return Some(if self.magic.spell.healing() {

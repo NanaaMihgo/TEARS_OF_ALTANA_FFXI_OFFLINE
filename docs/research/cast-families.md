@@ -23,12 +23,20 @@ The system file holds matching effect schedulers per type (a start, a
 stop and two more for each), for the types above and a few more (`ao`,
 `gc`, `gh`, `te`, `nm`).
 
-## The gap
+## Trust magic
 
-Trust spells (ids from 896) have no row in the engine's cast family
-table, so calling a Trust plays the generic cast. The original gives
-Trust magic its own routines: the body uses the summoning start clip and
-the effects are the Trust type's own.
+The original gives Trust magic its own routines: the body uses the
+summoning clips and the effects are the Trust type's own. `cafa` starts
+the same clip with the same command as the summoning start, and `shfa`
+runs the same release routine as the summoning finish; the two differ
+from the summoning pair only in the effect schedulers they name.
+
+Built: Trust spells (ids from 896) have a row in the cast family table
+that gives the body the summoning clips without the summoning effects
+(`original_cast::Kind::Motion`), and the viewer uses it while a Trust is
+being called.
+
+Not built: the Trust type's own effects at the start and the finish.
 
 ## Not known
 
@@ -38,9 +46,9 @@ server's cast message. For Trust the pairing rests on the name (`fa`,
 Faith, the original name of Trust) and on the routine reusing the
 summoning clip.
 
-## To build it
+## To build the effects
 
-Add a Trust family to `original_cast` (start `cafa`, finish `shfa`) with
-its row in the family table, and its effect routines beside the other
-families in `asset_cache::action_effects`. A build then needs its cast
-motion and action effect caches baked again.
+Add a Trust family beside the others in `asset_cache::action_effects`
+(start `cafa`, stop `stfa`, finish `shfa`) and have the viewer present it
+for a Trust call, which is not a spell cast in the host today. A build
+then needs its action effect cache baked again.
