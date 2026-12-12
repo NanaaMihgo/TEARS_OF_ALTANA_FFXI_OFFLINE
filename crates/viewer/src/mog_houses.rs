@@ -46,6 +46,36 @@ pub fn moogle_motions() -> Option<&'static asset_cache::mog_moogle::MoogleMotion
         .as_ref()
 }
 
+/// The sound a moogle routine starts with, decoded once (`None` for a
+/// routine without one, or a build whose cache has no sounds).
+pub fn moogle_sound(routine: [u8; 4]) -> Option<&'static formats::bgw::Music> {
+    type Decoded = Vec<([u8; 4], formats::bgw::Music)>;
+    static SOUNDS: std::sync::OnceLock<Decoded> = std::sync::OnceLock::new();
+    SOUNDS
+        .get_or_init(|| {
+            let Some(motions) = moogle_motions() else {
+                return Vec::new();
+            };
+            motions
+                .sounds
+                .iter()
+                .filter_map(|s| match motions.pcm(s.routine)? {
+                    Ok(pcm) => Some((s.routine, pcm)),
+                    Err(error) => {
+                        log::warn!(
+                            "moogle sound {}: {error}",
+                            String::from_utf8_lossy(&s.routine)
+                        );
+                        None
+                    }
+                })
+                .collect()
+        })
+        .iter()
+        .find(|(r, _)| *r == routine)
+        .map(|(_, m)| m)
+}
+
 /// Hand the owned entrances to an authority (session configuration).
 pub fn configure(authority: world_core::authority::Authority) -> world_core::authority::Authority {
     type Shared = Option<std::sync::Arc<world_core::mog_house::Catalog>>;

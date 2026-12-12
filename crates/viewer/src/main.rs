@@ -6388,14 +6388,24 @@ impl App {
                     .and_then(|model| viewer::mog_houses::moogle_motions()?.model(model));
                 let now = state.clock.ticks();
                 if let Some(routines) = routines {
-                    if job_changed {
-                        if let Some(r) = routines.routine(asset_cache::mog_moogle::JOB) {
-                            body.animation.play_own_clip(&r.clip, r.step, now);
-                        }
+                    let start = if job_changed {
+                        Some(asset_cache::mog_moogle::JOB)
                     } else if talking && !self.moogle_talking && !body.animation.own_clip_playing()
                     {
-                        if let Some(r) = routines.routine(asset_cache::mog_moogle::TALK) {
-                            body.animation.play_own_clip(&r.clip, r.step, now);
+                        Some(asset_cache::mog_moogle::TALK)
+                    } else {
+                        None
+                    };
+                    if let Some(r) = start.and_then(|name| routines.routine(name)) {
+                        // The routine's subroutine starts its sound with it.
+                        if body.animation.play_own_clip(&r.clip, r.step, now) {
+                            if let (Some(audio), Some(sound)) =
+                                (&self.bgm, viewer::mog_houses::moogle_sound(r.name))
+                            {
+                                if sound.channels == 1 {
+                                    audio.play_pcm(&sound.samples, sound.rate, 1.);
+                                }
+                            }
                         }
                     }
                 }

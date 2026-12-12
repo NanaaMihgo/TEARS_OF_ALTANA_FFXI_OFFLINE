@@ -132,12 +132,15 @@ Aerns and others).
 The Mog House moogle plays two of its own routines, read from its model
 at bake time (`mog/moogle.motions`): its job-change dance (`job0`) when
 the main or support job changes, and its talk (`tlk0`, a loop) for as
-long as its menu is open. ENGINE: the client's Mog House menu decides
-when it calls each routine, and that code has not been read, so these two
-moments are the engine's choice. Its other four routines (`gak0`, `hap0`,
-`new0`, `exp0`) are baked but not played, because nothing shows when the
-client plays them. None has a sound. A build made before the file was
-baked keeps the moogle idle. Not seen in play yet.
+long as its menu is open, each with the sound its event script starts
+with it (from the moogle's sound file, kept unchanged in the same cache).
+ENGINE: when the client calls each routine is not established (its event
+block wraps each as a subroutine, and a message control code can also
+play one on the speaker; neither says when the Mog House menu does), so
+these two moments are the engine's choice. Its other four routines
+(`gak0`, `hap0`, `new0`, `exp0`) and their sounds are baked but not
+played. A build made before the file was baked keeps the moogle idle and
+silent. Not seen or heard in play yet.
 
 ### Party
 
