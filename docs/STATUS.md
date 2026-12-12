@@ -138,8 +138,8 @@ capture through the game's own presenter, with their sounds submitted,
 and seen in a run of the game (the cast bar, the casting pose with the
 motes, the rings and the burst), with the cast started by a test hook,
 not from a learned spell; not heard. A call cut short ends the start's
-effects at once, where the routine's own stop lets its particles die
-out. The scheduler commands the engine's sources never mention are
+effects at once, as every interrupted cast's effects end in the engine
+(the routine's own stop lets its particles die out). The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
 The Mog House moogle plays two of its own routines, read from its model
@@ -3177,8 +3177,9 @@ seated loop, stand up; `docs/research/ground-sit.md`), from
 `ui/body.shows`; moving or `/sit` again stands up first. Checked on
 every body in off-screen renders, and seen in a run of the game (a
 Mithra in Southern San d'Oria: sitting down, the held seat, standing on
-a second `/sit`, standing and then walking on a move). Like every
-emote, `/sit` is refused inside the Mog House. The default Hume
+a second `/sit`, standing and then walking on a move). Emotes are taken
+inside the Mog House too, where a seated character stands before it
+walks the room (seen in the same run). The default Hume
 male, whose clips are the engine's own, changes to its original-clip
 body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
 body standing while the host counts it as seated.

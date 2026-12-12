@@ -20,6 +20,9 @@ pub(super) fn allowed_inside(command: Command) -> bool {
             | Command::Craft(_)
             // re878: the fishing gear and supplies (a cast is refused).
             | Command::Fish(_)
+            // Players sit and emote in their rooms. ENGINE: the room walk
+            // is the viewer's, so it asks for the stand itself.
+            | Command::Emote(_)
             | Command::Input { .. }
             | Command::TogglePause
             | Command::CloseDialogue

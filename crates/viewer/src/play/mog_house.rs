@@ -176,12 +176,30 @@ impl PlayState {
         let pace = f32::from(self.session_rules.movement_percent()) / 100.;
         let open =
             self.room_menu.is_some() || self.storage_menu.is_some() || self.career_choice.is_some();
+        if self.room.is_none() || open {
+            return;
+        }
+        // An emote holds the body where it is; moving stands a seated
+        // body up first (the host does this itself outside the room).
+        let wants = input.is_finite() && input.length_squared() >= 1e-6;
+        if let Some(emote) = self.authority.state().and_then(|s| s.emote) {
+            use world_core::emote::Kind;
+            let stand = match emote.kind {
+                Kind::SitDown | Kind::SitHold => Some(Kind::SitUp),
+                Kind::ChairSit | Kind::ChairHold => Some(Kind::ChairStand),
+                _ => None,
+            };
+            if let Some(room) = self.room.as_mut() {
+                room.moving = false;
+            }
+            if let (true, Some(stand)) = (wants, stand) {
+                self.command(Command::Emote(stand));
+            }
+            return;
+        }
         let Some(room) = self.room.as_mut() else {
             return;
         };
-        if open {
-            return;
-        }
         let out = room.walk(input, yaw, dt, pace);
         room.moving = input.is_finite() && input.length_squared() >= 1e-6;
         self.event_pose = Some((room.position, room.heading));

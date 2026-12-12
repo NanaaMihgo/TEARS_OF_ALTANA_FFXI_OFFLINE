@@ -459,3 +459,17 @@ fn the_ground_sit_holds_until_moving_then_stands_before_walking() {
     assert!(send(&mut h, Command::Emote(Kind::SitDown)));
     assert!(!send(&mut h, Command::Emote(Kind::ChairStand)));
 }
+
+#[test]
+fn emotes_are_taken_inside_the_mog_house() {
+    use crate::emote::Kind;
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::SitDown
+    )));
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::SitUp
+    )));
+    assert!(mog_house_actions::allowed_inside(Command::Emote(
+        Kind::Wave
+    )));
+}
