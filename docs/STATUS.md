@@ -3075,7 +3075,9 @@ saved. Not play tested.
 
 The rider is not drawn seated: while riding, the
 stables' chocobo model is drawn at the player's place and the
-character's body is hidden (the engine has no mounted pose). The ride is
+character's body is hidden (the engine has no mounted pose yet; where
+the install keeps the rider's clips is identified in
+`docs/research/mounted-pose.md`). The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
