@@ -85,5 +85,6 @@ the kneel, the effect for about ten seconds, the result's flash, the
 stand); it has not been heard. The kneel and the crafting
 pose were checked on every body in off-screen renders, and the fire
 crystal's work and high-quality effects were looked at in an off-screen
-capture through the game's own presenter, with their sounds submitted.
-The other seven crystals were not looked at.
+capture through the game's own presenter, with their sounds submitted,
+as were the work effects of all eight crystals, each showing its own
+element.

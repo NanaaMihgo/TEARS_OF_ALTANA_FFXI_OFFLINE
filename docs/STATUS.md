@@ -134,9 +134,12 @@ Trust cast routines play (`docs/research/cast-families.md`), and with
 those routines' own effects from `ui/show.effects`: the motes and the
 sound while the call is cast, and the rings, the burst of light and the
 sound as it completes. The effects were looked at in an off-screen
-capture through the game's own presenter, with their sounds submitted;
-not seen or heard in play yet. A call cut short stops the start's
-effects at once (the routine's own stop is not played). The scheduler commands the engine's sources never mention are
+capture through the game's own presenter, with their sounds submitted,
+and seen in a run of the game (the cast bar, the casting pose with the
+motes, the rings and the burst), with the cast started by a test hook,
+not from a learned spell; not heard. A call cut short ends the start's
+effects at once, where the routine's own stop lets its particles die
+out. The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
 The Mog House moogle plays two of its own routines, read from its model
@@ -3077,9 +3080,9 @@ ends it. Some of the effect schedulers' commands are not played (the
 bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
 and crafting pose were checked on every body in off-screen renders, and
-the fire crystal's work and high-quality effects were looked at in an
-off-screen capture through the game's own presenter, with their sounds
-submitted.
+all eight crystals' work effects and the fire crystal's high-quality
+effect were looked at in an off-screen capture through the game's own
+presenter, with their sounds submitted and none of them silent.
 
 ### Gathering points
 
@@ -3101,7 +3104,9 @@ ride ends; rider and mount stand at one place, as the clips are made for
 height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
 mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
 is not known). Checked on every body in off-screen renders of the rider
-on the chocobo; not seen in play yet. A build without
+on the chocobo, and seen in a run of the game on the default Hume male
+(mounted, running and getting off), with the ride started by a test
+hook, not rented at a stable. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The ride is

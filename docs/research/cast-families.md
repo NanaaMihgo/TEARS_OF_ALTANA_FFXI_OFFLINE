@@ -58,4 +58,6 @@ summoning clip.
 
 The routines' control commands the reader leaves out (the weapon
 handling of `hwmg`, the frozen-source command of `eifa`, the `wash` of
-the finish), and the stop routine `stfa` on an interrupted call.
+the finish), and the stop routine `stfa` on an interrupted call: the
+engine ends the start's effects at once, where `stfa` stops the sound
+and lets the particles die out.

@@ -207,6 +207,54 @@ fn show_effects_gpu_capture() {
             &[5, 30, 80, 110],
         ),
     ];
+    // Every crystal's work scheduler draws and sounds (one frame each),
+    // and every show sound holds an audible wave.
+    for element in 0..8u8 {
+        let effect = synthesis::effect(element).unwrap();
+        let action = synthesis::action(effect, synthesis::Stage::Work).unwrap();
+        owned.stop_show(SYNTHESIS_CATEGORY);
+        let voices = owned.voices.submitted();
+        owned.present_ability(SYNTHESIS_CATEGORY, action, host.state().clock.ticks(), None);
+        let mut frame = None;
+        for _ in 0..=240 {
+            host.advance(1. / 60.).unwrap();
+            frame = Some(capture(&mut owned, host.state()));
+        }
+        let frame = frame.unwrap();
+        let pixels = changed(&base, &frame);
+        report.push(format!(
+            "crystal element={element} effect={effect} age=240 changed_pixels={pixels} voices_submitted={}",
+            owned.voices.submitted() - voices
+        ));
+        frame
+            .write_png(&out.join(format!("crystal-{element}-work-240.png")))
+            .unwrap();
+        assert!(pixels > 20, "crystal {element}: no pixels changed");
+        assert!(
+            owned.voices.submitted() > voices,
+            "crystal {element}: no sound submitted"
+        );
+    }
+    let mut quiet = Vec::new();
+    for e in owned.cache.entries.iter().filter(|e| {
+        matches!(e.key.category, SYNTHESIS_CATEGORY | TRUST_CAST_CATEGORY) && e.key.race == 1
+    }) {
+        assert!(!e.sounds.is_empty(), "{:?} holds no sound", e.key);
+        for s in &e.sounds {
+            let peak = s
+                .pcm
+                .samples
+                .iter()
+                .map(|v| v.unsigned_abs())
+                .max()
+                .unwrap_or(0);
+            if peak < 1000 {
+                quiet.push((e.key, s.wave, peak));
+            }
+        }
+    }
+    report.push(format!("quiet show sounds: {quiet:?}"));
+    assert!(quiet.is_empty(), "silent show sounds: {quiet:?}");
     for (label, category, action, ages) in shows {
         owned.stop_show(SYNTHESIS_CATEGORY);
         owned.stop_show(TRUST_CAST_CATEGORY);
