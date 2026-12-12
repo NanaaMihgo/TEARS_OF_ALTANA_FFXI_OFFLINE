@@ -3104,9 +3104,9 @@ ride ends; rider and mount stand at one place, as the clips are made for
 height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
 mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
 is not known). Checked on every body in off-screen renders of the rider
-on the chocobo, and seen in a run of the game on the default Hume male
-(mounted, running and getting off), with the ride started by a test
-hook, not rented at a stable. A build without
+on the chocobo, and seen in runs of the game on the default Hume male
+(mounted, running and getting off) and on a Mithra on the rider's own
+mount, with the ride started by a test hook, not rented at a stable. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The chocobo drawn is the model the install keeps for riders
