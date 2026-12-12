@@ -4,24 +4,32 @@ FFXI_AREA_PLAN 1
 # within 0.6 m of the hint), the scene and the source fingerprints.
 ordinal 147
 spawn -292 -1.403098 95.68
+# The hostiles below that are LandSandBoat spawns stand at its spawn points.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), data/zones/*/mobs.yaml
+# and regions.yaml (the spawn's fixed point or its roam region).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). Those rows' places are derived
+# from that data.
+# Modified: a region spawn stands at a point the engine chose inside its
+# region, on the install's collision (field_spawn_survey relocate).
 # id role x floor z radius height [current] [row=N name=...]
-0x01093111 hostile 60 3 -100 0.3 1.8
-0x010930df hostile -220 3 140 0.3 1.8
-0x01093023 hostile 44 3 -116 0.3 1.8
-0x01093024 hostile 52 3 -116 0.3 1.8
-0x01093025 hostile 44 3 -108 0.3 1.8
-0x01093026 hostile 52 3 -108 0.3 1.8
-0x01093105 hostile -236 3 132 0.3 1.8
-0x01093109 hostile -228 3 124 0.3 1.8
-0x01093112 hostile -220 3 132 0.3 1.8
-0x01093106 hostile -212 3 132 0.3 1.8
-0x0109310a hostile -220 3 148 0.3 1.8
-0x01093107 hostile -212 3 148 0.3 1.8
-0x0109310b hostile -220 3 156 0.3 1.8
-0x01093108 hostile -212 3 156 0.3 1.8
-0x0109310c hostile 60 3 -84 0.3 1.8
-0x01093115 hostile 60 3 -92 0.3 1.8
-0x01093189 hostile -202 3 134 0.3 1.8
-0x0109319a hostile -206 3 150 0.3 1.8
-0x01093199 hostile -196 3 146 0.3 1.8
+0x01093111 hostile 44.33 3.2 -123.15 0.3 1.8
+0x010930df hostile -216.4 3 143.93 0.3 1.8
+0x01093023 hostile -196.12 -3.4 156.79 0.3 1.8
+0x01093024 hostile -200.96 -3.5 155 0.3 1.8
+0x01093025 hostile -159.04 -3.5 78.35 0.3 1.8
+0x01093026 hostile -159.76 -3.4 84.25 0.3 1.8
+0x01093105 hostile -80.78 2.5 -131.53 0.3 1.8
+0x01093109 hostile -154.3 -1 -146.43 0.3 1.8
+0x01093112 hostile 60.78 3 -101.05 0.3 1.8
+0x01093106 hostile -106.94 2.4 -133.55 0.3 1.8
+0x0109310a hostile -164.67 -1 -150.8 0.3 1.8
+0x01093107 hostile -120.75 2.6 -108.98 0.3 1.8
+0x0109310b hostile -126.19 -1 -67.59 0.3 1.8
+0x01093108 hostile -141.39 -1 -127.36 0.3 1.8
+0x0109310c hostile -119.82 2.9 -95.74 0.3 1.8
+0x01093115 hostile 54.32 3 -123.8 0.3 1.8
+0x01093189 hostile 181.99 -1 125.93 0.3 1.8
+0x0109319a hostile 43.29 -3.4 121.08 0.3 1.8
+0x01093199 hostile 42.46 -3.4 114.53 0.3 1.8
 field-spawns

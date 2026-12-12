@@ -1736,6 +1736,12 @@ struct App {
     /// Stage S4b: the battle feed sequence the level visual last observed
     /// (`None` until the first observation, which never replays).
     level_visual_seen: Option<Option<u64>>,
+    /// The main and support job the moogle's job-change motion last
+    /// observed (`None` until the first observation, which never plays).
+    job_visual_seen: Option<(Option<world_core::jobs::Job>, Option<world_core::jobs::Job>)>,
+    /// The Mog Safe or storage was open on the last frame (the moogle's
+    /// explaining starts as it opens).
+    moogle_talking: bool,
     /// The original creation performer (S2m) and its race cache directory.
     dancer_dir: Option<std::path::PathBuf>,
     dancer: Option<dancer::Dancer>,
@@ -4074,6 +4080,8 @@ impl App {
             weather: weather::Weather::from_environment(),
             presentation: presentation_runtime::Runtime::default(),
             level_visual_seen: None,
+            job_visual_seen: None,
+            moogle_talking: false,
             front_music: None,
             dancer_dir: None,
             dancer: None,
@@ -6359,6 +6367,54 @@ impl App {
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
             }
+            // The Mog House moogle's own routines (its model's clips,
+            // `asset_cache::mog_moogle`), where the Mog House menu's own
+            // lines carry them: its dance with the job change, and its
+            // explaining for as long as the Mog Safe or the storage is open
+            // (the line shown as storage opens starts it; ending it as the
+            // window closes is the engine's, ENGINE).
+            let jobs = (state.career.main(), state.career.support().selected());
+            let job_changed = self
+                .job_visual_seen
+                .replace(jobs)
+                .is_some_and(|before| before != jobs);
+            let talking = state.moogle_storing();
+            let moogle = self
+                .mog_room
+                .as_ref()
+                .and_then(|room| room.moogle)
+                .and_then(|id| npcs.iter_mut().find(|n| n.id == id));
+            if let Some(body) = moogle {
+                let routines = world_core::lsb_npcs::drawn_model(body.id)
+                    .and_then(|model| viewer::mog_houses::moogle_motions()?.model(model));
+                let now = state.clock.ticks();
+                if let Some(routines) = routines {
+                    let start = if job_changed {
+                        Some(asset_cache::mog_moogle::JOB)
+                    } else if talking && !self.moogle_talking && !body.animation.own_clip_playing()
+                    {
+                        Some(asset_cache::mog_moogle::EXPLAIN)
+                    } else {
+                        None
+                    };
+                    if let Some(r) = start.and_then(|name| routines.routine(name)) {
+                        // The routine's subroutine starts its sound with it.
+                        if body.animation.play_own_clip(&r.clip, r.step, now) {
+                            if let (Some(audio), Some(sound)) =
+                                (&self.bgm, viewer::mog_houses::moogle_sound(r.name))
+                            {
+                                if sound.channels == 1 {
+                                    audio.play_pcm(&sound.samples, sound.rate, 1.);
+                                }
+                            }
+                        }
+                    }
+                }
+                if !talking {
+                    body.animation.end_own_loop(now);
+                }
+            }
+            self.moogle_talking = talking;
             // re708: field reactions face the other actor by the host's
             // own headings and positions.
             let field_front = |recipient: effects::ActorId, other: effects::ActorId| {
@@ -7307,9 +7363,14 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
-        // Saved area records that predate an area's field spawns are grown
-        // before any character is listed (`viewer::field_growth`).
+        // Saved area records that predate the move of an area's authored
+        // camps are moved first (`viewer::camp_relocation`); then records
+        // that predate an area's field spawns are grown, before any
+        // character is listed (`viewer::field_growth`).
         if let Some(menu) = &self.worlds {
+            for line in viewer::camp_relocation::upgrade(&self.save_root(), &menu.choices) {
+                log::info!("{line}");
+            }
             for line in viewer::field_growth::upgrade(&self.save_root(), &menu.choices) {
                 log::info!("{line}");
             }
@@ -8110,6 +8171,7 @@ impl App {
         self.last_reaction = None;
         self.last_hp = None;
         self.level_visual_seen = None;
+        self.job_visual_seen = None;
         // re843: an open layout editor ends with the session (unsaved
         // changes undone; the saved layout stays).
         self.layout_edit = None;
@@ -10270,6 +10332,20 @@ impl ApplicationHandler for App {
                                     .0
                             };
                             drop(actors);
+                            // A game continued inside the Mog House draws
+                            // the room, not the town: that frame presents
+                            // the restored world too. (An event's switched
+                            // area does not.)
+                            if submitted && scene_visible && switched && room_drawn {
+                                if let Err(error) = self.presentation.restore_submitted(
+                                    state,
+                                    self.bgm.as_ref(),
+                                    playing && !state.paused && self.focused && self.drawable,
+                                ) {
+                                    self.load_failed = true;
+                                    log::error!("presentation release failed: {error}");
+                                }
+                            }
                             if submitted && scene_visible && !switched {
                                 if let Err(error) = self.presentation.restore_submitted(
                                     state,

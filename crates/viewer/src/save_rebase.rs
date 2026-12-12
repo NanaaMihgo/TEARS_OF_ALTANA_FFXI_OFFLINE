@@ -386,7 +386,10 @@ mod tests {
         // Another body is not the same area: refused, the save untouched.
         let moved = Definition::new_with_spawn(
             binding,
-            vec![actor(0x0110_6001, 1, "Clerk", 5.)],
+            vec![Actor {
+                height: 1.4,
+                ..actor(0x0110_6001, 1, "Clerk", 4.)
+            }],
             Vec3::ZERO,
         )
         .unwrap();

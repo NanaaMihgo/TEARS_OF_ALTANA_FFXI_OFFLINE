@@ -82,9 +82,16 @@ impl Room {
         })
     }
     /// One presentation step of the room walk: the camera-relative intent
-    /// at the run speed, on the room floor (steps up to 0.6 m), stopped by
-    /// its walls. Returns whether the walk left through the doorway.
-    pub fn walk(&mut self, input: Vec2, yaw: f32, dt: f32) -> bool {
+    /// at the run speed times `pace` (the Gameplay movement rate, as the
+    /// host walks outside, so the body's walk/run split is the same in the
+    /// room), on the room floor (steps up to 0.6 m), stopped by its walls.
+    /// Returns whether the walk left through the doorway.
+    pub fn walk(&mut self, input: Vec2, yaw: f32, dt: f32, pace: f32) -> bool {
+        let pace = if pace.is_finite() && pace > 0. {
+            pace
+        } else {
+            1.
+        };
         if !input.is_finite() || input.length_squared() < 1e-6 || !(0. ..=0.25).contains(&dt) {
             return false;
         }
@@ -93,7 +100,7 @@ impl Room {
         let forward = Vec2::new(-yaw.sin(), -yaw.cos());
         let right = Vec2::new(-forward.y, forward.x);
         let dir = forward * input.y + right * input.x;
-        let step = dir * RUN * dt;
+        let step = dir * RUN * pace * dt;
         let next = Vec2::new(self.position.x, self.position.z) + step;
         self.heading = dir.x.atan2(dir.y);
         let Some(ground) = self.collision.ground(next, self.position.y + 0.6) else {
@@ -125,6 +132,11 @@ impl PlayState {
     /// The host's open Mog House visit.
     pub fn in_mog_house(&self) -> bool {
         self.mog_house.inside()
+    }
+    /// The Mog Safe or the home storage is open in the room: the moogle is
+    /// looking after the player's items.
+    pub fn moogle_storing(&self) -> bool {
+        self.in_mog_house() && self.storage_menu.is_some()
     }
     /// The drawn room while the visit is open.
     pub fn room(&self) -> Option<&Room> {
@@ -161,6 +173,7 @@ impl PlayState {
             return;
         }
         let yaw = self.yaw;
+        let pace = f32::from(self.session_rules.movement_percent()) / 100.;
         let open =
             self.room_menu.is_some() || self.storage_menu.is_some() || self.career_choice.is_some();
         let Some(room) = self.room.as_mut() else {
@@ -169,7 +182,7 @@ impl PlayState {
         if open {
             return;
         }
-        let out = room.walk(input, yaw, dt);
+        let out = room.walk(input, yaw, dt, pace);
         room.moving = input.is_finite() && input.length_squared() >= 1e-6;
         self.event_pose = Some((room.position, room.heading));
         if out {
@@ -350,20 +363,42 @@ mod tests {
         assert!(room.near_moogle());
         // Camera behind the player looking toward +z (yaw = pi): forward +z.
         for _ in 0..60 {
-            assert!(!room.walk(Vec2::new(0., 1.), std::f32::consts::PI, 1. / 60.));
+            assert!(!room.walk(Vec2::new(0., 1.), std::f32::consts::PI, 1. / 60., 1.));
         }
         assert!(room.near_moogle());
         // Off the floor's edge the walk stops.
         for _ in 0..240 {
-            room.walk(Vec2::new(1., 0.), std::f32::consts::PI, 1. / 60.);
+            room.walk(Vec2::new(1., 0.), std::f32::consts::PI, 1. / 60., 1.);
         }
         assert!(room.position.x.abs() <= 8.);
         // Back out of the doorway (toward -z, past the arrival).
         let mut out = false;
         for _ in 0..240 {
             room.position.x = 0.;
-            out |= room.walk(Vec2::new(0., -1.), std::f32::consts::PI, 1. / 60.);
+            out |= room.walk(Vec2::new(0., -1.), std::f32::consts::PI, 1. / 60., 1.);
         }
         assert!(out);
+    }
+
+    #[test]
+    fn the_room_walk_keeps_the_gameplay_movement_rate() {
+        // At twice the movement rate the body covers twice the ground, so
+        // its measured rate stays a run (above half the rate) as outside.
+        let step = |pace: f32| {
+            let mut room = Room::new(0x121, floor()).unwrap();
+            let from = room.position;
+            room.walk(Vec2::new(1., 0.), std::f32::consts::PI, 1. / 60., pace);
+            (room.position - from).length()
+        };
+        let (one, two) = (step(1.), step(2.));
+        assert!((one - RUN / 60.).abs() < 1e-4, "{one}");
+        assert!((two - 2. * one).abs() < 1e-4, "{two}");
+        // A broken rate walks at the ordinary speed.
+        assert!((step(f32::NAN) - one).abs() < 1e-6);
+        let rate = two * 60. / crate::avatar::REFERENCE_SPEED;
+        assert_eq!(
+            crate::avatar::gait_at(rate, 2.).map(|g| g.0),
+            Some(asset_cache::character::Locomotion::Run)
+        );
     }
 }

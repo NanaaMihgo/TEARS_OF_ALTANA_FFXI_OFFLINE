@@ -50,6 +50,8 @@ pub mod asa;
 pub mod assault;
 pub mod bard_artifacts;
 pub mod bard_rewards;
+/// Where the early authored camps stood, for saves made before they moved.
+pub mod camp_relocation;
 pub mod captured_recovery;
 pub mod collision;
 /// Dynamis: entry, the hour, the ejection, the hourglass and the currency.

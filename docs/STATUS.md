@@ -64,7 +64,11 @@ at a Cavernous Maw, as in the original.
 
 Field monsters at LandSandBoat's spawn points with their
 levels, respawn times, hours, roaming, aggression by sight and sound and
-linking; Notorious Monsters (lottery, timed, weather and quest-spawned);
+linking; the field monsters the area plans list by hand stand at their
+LandSandBoat spawn points too (a fixed point, or a point the engine chose
+inside the spawn's roam region), except the opponents a mission or quest
+module places itself; Notorious Monsters (lottery, timed,
+weather and quest-spawned);
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
@@ -125,6 +129,25 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
+A Trust is called with the generic cast: the original gives Trust magic
+its own cast routines, identified in `docs/research/cast-families.md`,
+not built. The scheduler commands the engine's sources never mention are
+listed in `docs/research/scheduler-commands.md`.
+
+The Mog House moogle plays two of its own routines, read from its model
+at bake time (`mog/moogle.motions`), where the install's Mog House menu
+lines carry them (a message control code plays a routine on the moogle):
+its dance (`job0`) with a change of main or support job, and its
+explaining (`exp0`, a loop) while the Mog Safe or the storage is open.
+Each plays the sound its event script pairs with it (ENGINE: the menu
+line's code starts the routine only, and whether the client plays that
+sound there is not established), and the explaining ends as the window
+closes (ENGINE). The menu's lines themselves are not shown. The moogle's
+other routines are baked but not played: `new0` (new deliveries: the
+engine has no delivery box), `hap0` and `tlk0` (gardening, layout, the
+diary and album, and its own events) and `gak0` (its own events only).
+A build made before the file was baked keeps the moogle idle and
+silent. Not seen or heard in play yet.
 
 ### Party
 
@@ -306,7 +329,8 @@ A monster's melee swing plays its attack clip at the clip's own rate
 into the swing, so on a long clip the damage shows before the blow
 visibly connects. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
-of a second (ENGINE) rather than cutting; its death clip is not faded.
+of a second (ENGINE) rather than cutting; its death clip is not faded,
+and a body just drawn for the first time, or a paused game, cuts.
 A Trust alter ego's own body still cuts between its clips.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
@@ -331,7 +355,16 @@ along walls looks ahead by the player's own speed.
 File saves in one folder; each newer build upgrades older
 saves, keeping a backup. When a build adds monsters to an area, the
 records saved in that area are grown at start-up, before a character is
-chosen.
+chosen. The monsters the area plans first placed by hand beside each
+area's entry (213, in 48 areas) now stand at LandSandBoat's spawn points;
+84 more that a mission or quest module places itself stay where they
+were;
+a record saved before that has them moved to their new places at
+start-up, each keeping its respawn timer. Tested with synthetic areas and
+saves and on a copy of one real saves folder (three characters, two with
+records in moved areas, all continue); a character whose record was saved in a fight, rest or cast there,
+or who stands where a monster now stands, is refused with a logged reason
+and its save is left as it was.
 
 ### Building and launching
 
@@ -3027,9 +3060,11 @@ them).
 
 No chests on the line or contests; the float is
 an engine mark; zones without baked water data allow a cast anywhere.
-No synthesis animation or crystal effect: the client's files for them
-are not identified yet (`docs/research/synthesis-presentation.md`), and
-the engine shows no stand-in.
+No synthesis animation or crystal effect yet. How the client presents
+one is now identified (`docs/research/synthesis-presentation.md`: the
+body kneels with the rest routines and the crystal is the item effect
+file of the message's effect number, whose named schedulers run in a
+fixed order), but it is not built, and the engine shows no stand-in.
 
 ### Gathering points
 
@@ -3045,7 +3080,9 @@ saved. Not play tested.
 
 The rider is not drawn seated: while riding, the
 stables' chocobo model is drawn at the player's place and the
-character's body is hidden (the engine has no mounted pose). The ride is
+character's body is hidden (the engine has no mounted pose yet; where
+the install keeps the rider's clips is identified in
+`docs/research/mounted-pose.md`). The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
@@ -3108,6 +3145,9 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
+No `/sit` on the ground (the chair sit is in): the body's routines for
+it and when the client plays them are identified in
+`docs/research/ground-sit.md`, not built.
 
 ### Audio
 

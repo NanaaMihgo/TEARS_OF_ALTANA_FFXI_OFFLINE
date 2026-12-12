@@ -209,6 +209,44 @@ fn a_rebuilt_area_keeps_the_character_and_drops_only_left_out_actor_state() {
 }
 
 #[test]
+fn an_actor_the_new_build_moved_stands_at_its_new_home() {
+    let (before, floor) = (before(), floor());
+    let mut actors = after().actors().to_vec();
+    actors[0].home = Vec3::new(20., 0., -12.);
+    let after =
+        Definition::new_with_spawn(after().binding(), actors, after().spawn().unwrap()).unwrap();
+    let c = change(&before, &after, &floor);
+    c.validate().unwrap();
+    assert_eq!(c.relocated(), vec![KEPT]);
+    let profile = Profile::new("RebaseMoved".into()).unwrap();
+    let old = Journal::new(&profile, saved(&before))
+        .unwrap()
+        .first_commit();
+    // The saved pose is at the old home.
+    assert_eq!(
+        old.record(SCENE)
+            .unwrap()
+            .area_motion
+            .pose(KEPT)
+            .unwrap()
+            .position,
+        before.actor(KEPT).unwrap().home
+    );
+    let disk = Disk::new(&profile, &old);
+    assert!(disk
+        .store
+        .rebase_sources(&[change(&before, &after, &floor)])
+        .unwrap());
+    let current = disk.store.load().unwrap().unwrap();
+    let record = current.record(SCENE).unwrap();
+    assert_eq!(record.area_identity, after.identity());
+    let pose = record.area_motion.pose(KEPT).unwrap();
+    assert_eq!(pose.position, Vec3::new(20., 0., -12.));
+    // Its respawn timer is kept.
+    assert_eq!(record.area_combat.remaining(KEPT), Some(500));
+}
+
+#[test]
 fn only_install_derived_differences_are_accepted() {
     let (before, floor) = (before(), floor());
     let base = after();
@@ -227,10 +265,9 @@ fn only_install_derived_differences_are_accepted() {
         rebuild(&|b, _, _| b.entity_slot += 1),
         // Another entry point.
         rebuild(&|_, _, s| s.x = 1.),
-        // An actor with another body, role or home.
+        // An actor with another body or role.
         rebuild(&|_, a, _| a[0].radius = 0.4),
         rebuild(&|_, a, _| a[0].height = 1.4),
-        rebuild(&|_, a, _| a[0].home.x = 6.),
         rebuild(&|_, a, _| a[1].role = Role::Hostile),
         // An actor the previous build did not have.
         rebuild(&|_, a, _| a.push(actor(0x0106_6020, 30, "Newcomer", 12., Role::Interactable))),

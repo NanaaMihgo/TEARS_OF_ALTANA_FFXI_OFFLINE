@@ -47,7 +47,9 @@ The repository holds material under three licences:
   * the LandSandBoat rows or columns, as their headers say, of
     crates/world-core/content/npc/field-spawns.tsv and field-roam.tsv,
     crates/world-core/content/campaign/roster-ranks.txt, roster-magic.txt,
-    ability-effects.tsv and monster-skills.tsv, and the LandSandBoat zone
+    ability-effects.tsv and monster-skills.tsv, the places of the
+    hostiles that are LandSandBoat spawns in
+    scripts/game-recipe/world/*.area-plan, and the LandSandBoat zone
     music rows of crates/asset-cache/src/zone_music.tsv.
 
   They are modified from the originals: selected rows and columns of

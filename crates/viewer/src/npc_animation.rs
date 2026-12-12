@@ -199,6 +199,9 @@ pub enum Playback {
         /// The pose the body is leaving when its motion changed, faded
         /// out over [`Fade::SECONDS`].
         fade: Option<Fade>,
+        /// The body has shown a pose: a change of motion fades only from a
+        /// pose it has shown, not from a new body's default idle.
+        posed: bool,
     },
 }
 /// A creature's change of motion (an attack ending in its idle, a stop, a
@@ -309,18 +312,37 @@ pub struct CreatureAction {
     clip: std::sync::Arc<formats::motion::Motion>,
     step: asset_cache::original_states::Step,
     started: u64,
+    /// The body's own routine clip (the Mog House moogle's job-change
+    /// motion), not part of a battle action scene: it plays to its end
+    /// whether or not an action scene is open.
+    own: bool,
+    /// The host tick an own looping clip (loop count 0) was ended at; it
+    /// loops until then, then blends out.
+    until: Option<u64>,
 }
 impl CreatureAction {
     /// (clip frame, weight) at host tick `now`; None once it has ended.
     fn sample(&self, now: u64) -> Option<(f32, f32)> {
         let t = now.checked_sub(self.started)? as f32;
         let d = f32::from(self.step.duration().max(1));
-        let total = d * f32::from(self.step.loops().max(1));
+        let looping = self.own && self.step.loops() == 0;
+        let total = if looping {
+            self.until
+                .map_or(f32::INFINITY, |u| u.saturating_sub(self.started) as f32)
+        } else {
+            d * f32::from(self.step.loops().max(1))
+        };
         let out = f32::from(self.step.blend_out().max(1));
         if t >= total + out {
             return None;
         }
-        let fraction = if t >= total { 1. } else { (t % d) / d };
+        let fraction = if t < total {
+            (t % d) / d
+        } else if looping {
+            (total % d) / d
+        } else {
+            1.
+        };
         let frame = fraction * f32::from(self.clip.frame_count.saturating_sub(1).max(1));
         let blend_in = f32::from(self.step.blend_in());
         let w_in = if blend_in == 0. {
@@ -593,6 +615,7 @@ impl Playback {
             action_tick: 0,
             pace: Pace::default(),
             fade: None,
+            posed: false,
         }
     }
     /// re704: the drawn creature rig and its playback generation (for the
@@ -859,7 +882,7 @@ impl Playback {
             Self::Creature {
                 reaction, action, ..
             } => {
-                if scene.is_none() {
+                if scene.is_none() && !action.as_ref().is_some_and(|a| a.own) {
                     *action = None;
                 }
                 if let Some(r) = reaction {
@@ -1095,6 +1118,8 @@ impl Playback {
                     clip: std::sync::Arc::new(clip.clone()),
                     step,
                     started,
+                    own: false,
+                    until: None,
                 });
                 Ok(true)
             }
@@ -1135,11 +1160,55 @@ impl Playback {
                     clip: std::sync::Arc::new(clip.clone()),
                     step,
                     started,
+                    own: false,
+                    until: None,
                 });
                 Ok(true)
             }
             _ => Err("action body clips for this non-PC actor are not joined".into()),
         }
+    }
+    /// Play one of the body's own routine clips over its ordinary pose (the
+    /// Mog House moogle's job-change motion, `asset_cache::mog_moogle`),
+    /// from host tick `started`. Only an ordinary creature body plays one;
+    /// returns whether it started.
+    pub fn play_own_clip(
+        &mut self,
+        clip: &formats::motion::Motion,
+        step: asset_cache::original_states::Step,
+        started: u64,
+    ) -> bool {
+        let Self::Creature { action, .. } = self else {
+            return false;
+        };
+        if step.duration() == 0 {
+            return false;
+        }
+        *action = Some(CreatureAction {
+            clip: std::sync::Arc::new(clip.clone()),
+            step,
+            started,
+            own: true,
+            until: None,
+        });
+        true
+    }
+    /// End a looping own clip (loop count 0) at host tick `now`: it blends
+    /// out from where it is. A one-shot plays on to its end.
+    pub fn end_own_loop(&mut self, now: u64) {
+        if let Self::Creature {
+            action: Some(a), ..
+        } = self
+        {
+            if a.own && a.step.loops() == 0 && a.until.is_none() {
+                a.until = Some(now.max(a.started));
+            }
+        }
+    }
+    /// Whether an own clip is playing (a one-shot not yet over, or a loop).
+    pub fn own_clip_playing(&self) -> bool {
+        matches!(self, Self::Creature { action: Some(a), action_tick, .. }
+            if a.own && a.sample(*action_tick).is_some())
     }
     pub fn set_action_holds(&mut self, count: u32, forced: bool) {
         match self {
@@ -1467,6 +1536,7 @@ impl Playback {
                 pace,
                 swinging,
                 fade,
+                posed,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1628,7 +1698,9 @@ impl Playback {
                 if *motion != next {
                     // The old pose gives way to the new motion; a change in
                     // the middle of a fade starts from the pose being left.
-                    *fade = (next != Motion::Downed).then_some(Fade {
+                    // A paused presentation (a fade could not advance) and a
+                    // body that has not shown a pose yet cut to it instead.
+                    *fade = (next != Motion::Downed && active && *posed).then_some(Fade {
                         motion: *motion,
                         frame: *frame,
                         age: 0.,
@@ -1638,6 +1710,7 @@ impl Playback {
                 } else if next == Motion::Downed {
                     *fade = None;
                 }
+                *posed = true;
                 let fade_dirty = faded.is_some() || fade.is_some();
                 if let Some(exact) = exact_frame {
                     *frame = exact.min(rig.period(next)?);
@@ -1771,6 +1844,78 @@ mod tests {
     /// and 240 fps, and that phase is the clip's own rate times wall time
     /// (a lion's `idl0`, timing 0.25: 0.125 frames per tick), not a fixed
     /// 30 frames per second.
+    #[test]
+    fn an_own_looping_clip_plays_until_it_is_ended_then_blends_out() {
+        let track = |constant: f32| formats::motion::Track {
+            reference: 0,
+            constant,
+            samples: Vec::new(),
+        };
+        let clip = std::sync::Arc::new(formats::motion::Motion {
+            tag: *b"tlk0",
+            record_offset: 0,
+            header_word: 0,
+            frame_count: 11,
+            timing: 1.,
+            bones: vec![formats::motion::BoneTracks {
+                bone_index: 1,
+                rotation: [track(0.), track(0.), track(0.), track(1.)],
+                translation: [track(0.), track(0.), track(0.)],
+                scale: [track(1.), track(1.), track(1.)],
+            }],
+        });
+        // A 20-tick clip, 4 ticks in and out. `Step`'s fields are the
+        // cache's; a monster TP move's request builds one the same way.
+        let step = |loops: u8| {
+            asset_cache::action_motions::step(
+                &asset_cache::action_effects::scheduler::MotionRequest {
+                    at: 0,
+                    actor: 0,
+                    life: None,
+                    swapped: false,
+                    program: *b"main",
+                    resource: 0,
+                    tag: *b"tlk?",
+                    duration: 20,
+                    blend_in: 4,
+                    blend_out: 4,
+                    loops,
+                    half: 0,
+                },
+            )
+            .unwrap()
+        };
+        let mut talk = CreatureAction {
+            clip: clip.clone(),
+            step: step(0),
+            started: 100,
+            own: true,
+            until: None,
+        };
+        // It loops for as long as it is not ended.
+        assert_eq!(talk.sample(100).unwrap().1, 0.);
+        assert_eq!(talk.sample(104).unwrap().1, 1.);
+        let (frame, weight) = talk.sample(100 + 20 * 50 + 10).unwrap();
+        assert_eq!((frame, weight), (5., 1.));
+        // Ended: it holds its frame and blends out over the blend-out.
+        talk.until = Some(130);
+        assert_eq!(talk.sample(129).unwrap(), (4.5, 1.));
+        let (frame, weight) = talk.sample(132).unwrap();
+        assert_eq!(frame, 5.);
+        assert!((weight - 0.5).abs() < 1e-6);
+        assert!(talk.sample(134).is_none());
+        // A one-shot own clip ends by itself.
+        let job = CreatureAction {
+            clip,
+            step: step(1),
+            started: 100,
+            own: true,
+            until: None,
+        };
+        assert!(job.sample(119).is_some());
+        assert_eq!(job.sample(120).unwrap().0, 10.);
+        assert!(job.sample(124).is_none());
+    }
     #[test]
     fn a_change_of_motion_fades_in_smoothly_and_ends() {
         let start = super::Fade {

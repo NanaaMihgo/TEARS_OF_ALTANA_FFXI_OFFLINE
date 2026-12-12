@@ -1,5 +1,7 @@
-# Wave C remote camps: real checked client names/IDs/rows; every placement,
+# Wave C remote camps: real checked client names/IDs/rows; every
 # role, level, statistic, loot/reward and proxy choice below is authored offline.
+# A hostile's X/Z offset from the area entry is its LandSandBoat spawn point (the area plan's row; see that
+# plan's header for the source and licence). The interactables' offsets are authored.
 # Existing population source hashes/spawns stay exact. No retail spawn/AI/drop claim.
 # Ordinary gil = 40 * level; optional Yowie bonus = 3600; bounties stay max-level * 15.
 # `???` cave anchors and campaign clerks offer authored local three-kill bounties;
@@ -12,44 +14,44 @@ area 80 town 6800 0xb194afe6fac2a57f 0xb297813519156883 0 0 0 0 0 0
 actor 80 0x10501aa 409 Landeric interactable -8 0 0 0 0 0 0 0 0 anchor
 area 173 combat 6893 0x9a5f83e1a6839cab 0xb297813519156883 20 32 0x10ad185 3 320 480
 actor 173 0x10ad185 387 ??? interactable -4 12 0 0 0 0 0 0 0 anchor
-actor 173 0x10ad008 8 Seeker_Bats hostile -20 16 3000 20 620 30 575 800 922 bat
-actor 173 0x10ad00c 12 Seeker_Bats hostile -32 16 3001 24 720 34 650 960 891 bat
-actor 173 0x10ad00f 15 Seeker_Bats hostile -44 20 3002 28 820 38 700 1120 922 bat
-actor 173 0x10ad015 21 Seeker_Bats hostile -60 16 3003 32 920 42 750 1280 891 bat
+actor 173 0x10ad008 8 Seeker_Bats hostile -75.52 8.91 3000 20 620 30 575 800 922 bat
+actor 173 0x10ad00c 12 Seeker_Bats hostile -109.54 -28.96 3001 24 720 34 650 960 891 bat
+actor 173 0x10ad00f 15 Seeker_Bats hostile -152.75 -63.33 3002 28 820 38 700 1120 922 bat
+actor 173 0x10ad015 21 Seeker_Bats hostile -160.26 -88.69 3003 32 920 42 750 1280 891 bat
 area 114 combat 6834 0x684ad1a12ed36532 0xb297813519156883 35 47 0x10721f0 3 470 705
 actor 114 0x10721f0 484 Field_Manual interactable -2 -8 0 0 0 0 0 0 0 anchor
-actor 114 0x10720ca 202 Goblin_Robber hostile -40 -28 3004 35 995 45 788 1400 936 goblin
-actor 114 0x10720e0 224 Goblin_Poacher hostile -40 0 3005 39 1095 49 838 1560 936 goblin
-actor 114 0x1072121 289 Goblin_Reaper hostile -24 -24 3006 43 1195 53 888 1720 936 goblin
-actor 114 0x1072122 290 Goblin_Trader hostile -24 -8 3007 47 1295 57 938 1880 936 goblin
+actor 114 0x10720ca 202 Goblin_Robber hostile -556.55 -269.03 3004 35 995 45 788 1400 936 goblin
+actor 114 0x10720e0 224 Goblin_Poacher hostile -551.69 -242.69 3005 39 1095 49 838 1560 936 goblin
+actor 114 0x1072121 289 Goblin_Reaper hostile -708.37 155.22 3006 43 1195 53 888 1720 936 goblin
+actor 114 0x1072122 290 Goblin_Trader hostile -717.17 184.07 3007 47 1295 57 938 1880 936 goblin
 area 174 combat 6894 0x5017e7c85779427d 0xb297813519156883 50 68 0x10ae14d 3 680 1020
-actor 174 0x10ae14d 331 ??? interactable 0 -4 0 0 0 0 0 0 0 anchor
-actor 174 0x10ae009 9 Sand_Lizard hostile -8 -12 3008 50 1370 60 975 2000 852 lizard
-actor 174 0x10ae00a 10 Sand_Lizard hostile -12 -16 3009 55 1495 65 1600 2200 926 lizard
-actor 174 0x10ae00f 15 Robber_Crab hostile -16 -8 3010 60 1620 70 2350 2400 936 crab
-actor 174 0x10ae010 16 Robber_Crab hostile -20 0 3011 65 1745 75 3250 2600 936 crab
-actor 174 0x10ae11c 284 Yowie hostile -8 -20 3012 68 2700 105 3813 3600 852 lizard
+actor 174 0x10ae14d 331 ??? interactable 0 -3.9999997 0 0 0 0 0 0 0 anchor
+actor 174 0x10ae009 9 Sand_Lizard hostile -111.62665 -214.743367 3008 50 1370 60 975 2000 852 lizard
+actor 174 0x10ae00a 10 Sand_Lizard hostile -108.37665 -208.103367 3009 55 1495 65 1600 2200 926 lizard
+actor 174 0x10ae00f 15 Robber_Crab hostile -67.20665 -174.553367 3010 60 1620 70 2350 2400 936 crab
+actor 174 0x10ae010 16 Robber_Crab hostile -60.62665 -175.133367 3011 65 1745 75 3250 2600 936 crab
+actor 174 0x10ae11c 284 Yowie hostile -46.11665 48.446633 3012 68 2700 105 3813 3600 852 lizard
 area 113 combat 6833 0xea461369b72f178 0xb297813519156883 65 75 0x10711c8 3 750 1125
 actor 113 0x10711c8 447 Field_Manual interactable 4 0 0 0 0 0 0 0 0 anchor
-actor 113 0x1071009 9 Beach_Bunny hostile -40 -64 3013 65 1745 75 3250 2600 856 rabbit
-actor 113 0x107100a 10 Beach_Bunny hostile -40 -40 3014 68 1820 78 3813 2720 856 rabbit
-actor 113 0x1071008 8 Sand_Lizard hostile 16 -40 3015 72 1920 82 4750 2880 852 lizard
-actor 113 0x1071047 71 Robber_Crab hostile -16 -32 3016 75 1995 85 5250 3000 936 crab
+actor 113 0x1071009 9 Beach_Bunny hostile -216.12672 -351.0166 3013 65 1745 75 3250 2600 856 rabbit
+actor 113 0x107100a 10 Beach_Bunny hostile -188.83672 -362.7866 3014 68 1820 78 3813 2720 856 rabbit
+actor 113 0x1071008 8 Sand_Lizard hostile -206.86672 -371.8166 3015 72 1920 82 4750 2880 852 lizard
+actor 113 0x1071047 71 Robber_Crab hostile -114.93672 -134.3466 3016 75 1995 85 5250 3000 936 crab
 area 82 combat 6802 0x3f11549384bb2e4 0xb297813519156883 50 65 0x1052327 3 650 975
-actor 82 0x1052327 790 Larkin,_C.A. interactable -6 0 0 0 0 0 0 0 0 anchor
-actor 82 0x1052148 328 Goblin_Bombardier hostile -32 -64 3017 50 1370 60 975 2000 936 goblin
-actor 82 0x1052149 329 Goblin_Field_Doctor hostile 0 -48 3018 55 1495 65 1600 2200 936 goblin
-actor 82 0x105214a 330 Goblin_Paratrooper hostile 32 -64 3019 60 1620 70 2350 2400 936 goblin
-actor 82 0x105214b 331 Goblin_Picket hostile 48 -48 3020 65 1745 75 3250 2600 936 goblin
+actor 82 0x1052327 790 Larkin,_C.A. interactable -5.9999994 0 0 0 0 0 0 0 0 anchor
+actor 82 0x1052148 328 Goblin_Bombardier hostile -368.8633004 -223.59656 3017 50 1370 60 975 2000 936 goblin
+actor 82 0x1052149 329 Goblin_Field_Doctor hostile -353.4533004 -251.89656 3018 55 1495 65 1600 2200 936 goblin
+actor 82 0x105214a 330 Goblin_Paratrooper hostile -399.8633004 -380.52656 3019 60 1620 70 2350 2400 936 goblin
+actor 82 0x105214b 331 Goblin_Picket hostile -326.9433004 -236.88656 3020 65 1745 75 3250 2600 936 goblin
 area 90 combat 6810 0xb19d430f465faa79 0xb297813519156883 55 70 0x105a2c6 3 700 1050
-actor 90 0x105a2c6 693 Barnett,_C.A. interactable -4 4 0 0 0 0 0 0 0 anchor
-actor 90 0x105a04f 79 Elder_Quadav hostile -12 4 3021 55 1495 65 1600 2200 936 quadav
-actor 90 0x105a050 80 Garnet_Quadav hostile -16 -2 3022 60 1620 70 2350 2400 936 quadav
-actor 90 0x105a054 84 Silver_Quadav hostile -20 2 3023 65 1745 75 3250 2600 936 quadav
-actor 90 0x105a056 86 Ruby_Quadav hostile -28 0 3024 70 1870 80 4250 2800 936 quadav
+actor 90 0x105a2c6 693 Barnett,_C.A. interactable -4.000001 4 0 0 0 0 0 0 0 anchor
+actor 90 0x105a04f 79 Elder_Quadav hostile 263.973392 -240.576626 3021 55 1495 65 1600 2200 936 quadav
+actor 90 0x105a050 80 Garnet_Quadav hostile 245.813392 -266.936626 3022 60 1620 70 2350 2400 936 quadav
+actor 90 0x105a054 84 Silver_Quadav hostile 327.043392 -217.016626 3023 65 1745 75 3250 2600 936 quadav
+actor 90 0x105a056 86 Ruby_Quadav hostile 421.973392 -192.406626 3024 70 1870 80 4250 2800 936 quadav
 area 97 combat 6817 0xc01c91a09d4d2e43 0xb297813519156883 60 75 0x106130a 3 750 1125
 actor 97 0x106130a 762 Kearney,_C.A. interactable -6 0 0 0 0 0 0 0 0 anchor
-actor 97 0x1061001 1 Yagudo_Chanter hostile -24 -18 3025 60 1620 70 2350 2400 841 yagudo
-actor 97 0x1061002 2 Yagudo_Prioress hostile -32 -32 3026 65 1745 75 3250 2600 841 yagudo
+actor 97 0x1061001 1 Yagudo_Chanter hostile 628.206664 -92.703332 3025 60 1620 70 2350 2400 841 yagudo
+actor 97 0x1061002 2 Yagudo_Prioress hostile 627.936664 -103.843332 3026 65 1745 75 3250 2600 841 yagudo
 actor 97 0x1061004 4 Yagudo_Knight_Templar hostile -12 -18 3027 70 1870 80 4250 2800 841 yagudo
-actor 97 0x1061008 8 Yagudo_Sentinel hostile 32 48 3028 75 1995 85 5250 3000 841 yagudo
+actor 97 0x1061008 8 Yagudo_Sentinel hostile 628.686664 -38.013332 3028 75 1995 85 5250 3000 841 yagudo
