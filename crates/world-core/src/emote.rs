@@ -117,9 +117,16 @@ pub enum Kind {
     Bell22 = 0x14916,
     Bell23 = 0x14917,
     Bell24 = 0x14918,
+    /// Sitting on the ground (`/sit`): sit down, the seated loop, stand up.
+    /// Not emotes of the original's emote table: the original moves a
+    /// character through these by its animation state, and plays the
+    /// body's own `sit0` and `sit2` routines. ENGINE: the wire values.
+    SitDown = 0x1f000,
+    SitHold = 0x1f001,
+    SitUp = 0x1f002,
 }
 impl Kind {
-    pub const ALL: [Self; 95] = [
+    pub const ALL: [Self; 98] = [
         Self::Wave,
         Self::Bow,
         Self::Point,
@@ -215,6 +222,9 @@ impl Kind {
         Self::Bell22,
         Self::Bell23,
         Self::Bell24,
+        Self::SitDown,
+        Self::SitHold,
+        Self::SitUp,
     ];
     pub fn decode(value: u32) -> Result<Self, String> {
         Self::ALL
@@ -317,13 +327,21 @@ impl Kind {
     /// Stage S3r: the chair hold loops until the player stands; the world
     /// wraps its time over [`Self::ticks`].
     pub fn held(self) -> bool {
-        self == Self::ChairHold
+        matches!(self, Self::ChairHold | Self::SitHold)
+    }
+    /// The ground sit (`/sit`): the body's own animation-state routines,
+    /// not routines of the emote table (`asset_cache::body_shows`).
+    pub fn body_show(self) -> bool {
+        matches!(self, Self::SitDown | Self::SitHold | Self::SitUp)
     }
     /// Stage S3r: a routine that starts from the previous one's pose (the
     /// chair hold after sitting down, standing up from it): no blend-in
     /// from the standing pose.
     pub fn continues(self) -> bool {
-        matches!(self, Self::ChairHold | Self::ChairStand)
+        matches!(
+            self,
+            Self::ChairHold | Self::ChairStand | Self::SitHold | Self::SitUp
+        )
     }
     /// Stage S3r: the salute of a nation (0 San d'Oria, 1 Bastok, 2
     /// Windurst; SPEC-emotes-2 §1).
@@ -436,6 +454,11 @@ impl Kind {
             Self::Shocked => 150,
             Self::Hurray => 298,
             Self::Toss => 185,
+            // The ground sit: `sit0`'s first step, its seated loop's cycle
+            // and `sit2`'s length, the same on all eight bodies.
+            Self::SitDown => 120,
+            Self::SitHold => 150,
+            Self::SitUp => 120,
             _ => self.routine_ticks(),
         }
     }
@@ -487,6 +510,9 @@ impl Kind {
             Self::GatherPickaxe => "Gather (pickaxe)",
             Self::GatherSickle => "Gather (sickle)",
             Self::Crouch => "Crouch",
+            Self::SitDown => "Sit",
+            Self::SitHold => "Seated (ground)",
+            Self::SitUp => "Stand up",
             k if k.param_rule() == Some(ParamRule::Bell) => "Bell",
             _ => "Job emote",
         }
@@ -620,6 +646,8 @@ pub enum Request {
     Aim,
     /// `/sitchair`: sit down on a chair, or stand up when seated.
     SitChair,
+    /// `/sit`: sit down on the ground, or stand up when seated.
+    Sit,
     /// Stage S3s: `/bell <note>`: the parameter (note value − 6), `None`
     /// for an argument that names no note.
     Bell(Option<u8>),
@@ -637,6 +665,7 @@ impl Request {
             "jobemote" => Self::JobEmote,
             "aim" => Self::Aim,
             "sitchair" => Self::SitChair,
+            "sit" => Self::Sit,
             "dance" => Self::TextOnly,
             "bell" => {
                 Self::Bell(bell_note(command.split_whitespace().nth(1)).map(|value| value - 6))
@@ -654,6 +683,7 @@ impl Request {
             Some(ParamRule::Bell) => Self::Bell(Some(kind.param())),
             None => match kind {
                 Kind::ChairSit | Kind::ChairStand | Kind::ChairHold => Self::SitChair,
+                Kind::SitDown | Kind::SitHold | Kind::SitUp => Self::Sit,
                 kind => Self::Plain(kind),
             },
         }
@@ -666,6 +696,7 @@ impl Request {
             Self::JobEmote => "jobemote",
             Self::Aim => "aim",
             Self::SitChair => "sitchair",
+            Self::Sit => "sit",
             Self::TextOnly => "dance",
             Self::Bell(_) => "bell",
         }
@@ -684,10 +715,12 @@ impl Active {
     /// Stage S3r: the emote that follows a finished one (sitting down
     /// becomes the chair hold).
     pub(crate) fn next(self) -> Option<Self> {
-        (self.kind == Kind::ChairSit).then_some(Self {
-            kind: Kind::ChairHold,
-            elapsed: 0,
-        })
+        let kind = match self.kind {
+            Kind::ChairSit => Kind::ChairHold,
+            Kind::SitDown => Kind::SitHold,
+            _ => return None,
+        };
+        Some(Self { kind, elapsed: 0 })
     }
     pub(crate) fn tick(&mut self) -> bool {
         self.elapsed += 1;
@@ -713,6 +746,13 @@ pub fn menu_blocker(state: &crate::authority::State, kind: Kind) -> Option<&'sta
         ) && !state.paused))
             .then_some("Sit on a chair before standing up");
     }
+    if kind == Kind::SitUp {
+        return (!(matches!(
+            state.emote.map(|e| e.kind),
+            Some(Kind::SitDown | Kind::SitHold)
+        ) && !state.paused))
+            .then_some("Sit down before standing up");
+    }
     if state.health.hp == 0 {
         return Some("You are defeated");
     }
@@ -731,7 +771,7 @@ pub fn menu_blocker(state: &crate::authority::State, kind: Kind) -> Option<&'sta
     if state.auto_attack.is_some() || state.practice.is_some_and(|r| r.active()) {
         return Some("Disengage from combat first");
     }
-    if kind.routine() && state.emote_for(Request::of(kind)) != Ok(kind) {
+    if (kind.routine() || kind.body_show()) && state.emote_for(Request::of(kind)) != Ok(kind) {
         return Some("This emote variant is unavailable for this character");
     }
     None

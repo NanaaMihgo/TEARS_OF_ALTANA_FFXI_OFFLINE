@@ -12,7 +12,10 @@ impl PlayState {
         Kind::ALL
             .into_iter()
             .enumerate()
-            .filter(|(_, kind)| !kind.routine() || self.emote_for(Request::of(*kind)) == Ok(*kind))
+            .filter(|(_, kind)| {
+                !(kind.routine() || kind.body_show())
+                    || self.emote_for(Request::of(*kind)) == Ok(*kind)
+            })
             .map(|(i, kind)| AbilityChoice {
                 id: i as u16 + 1,
                 label: kind.label().into(),

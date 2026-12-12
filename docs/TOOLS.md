@@ -23,7 +23,7 @@ The main groups:
 | Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_music`, `ui_sounds`, `ui_titles` |
 | Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`; a zone may also be a zone's second event table, such as `1000` for Aht Urhgan Whitegate), `event_run` (one event to its end), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
 | World | `bake_zone_lines`, `bake_field_doors`, `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses` |
-| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions` |
+| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows` |
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
 | Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `owned_text_overlap` (word runs of the tree that repeat the install's text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree) |
 
@@ -361,7 +361,8 @@ row is also printed:
   leaves its file out with an `off` row naming the step and its error, and
   the build goes on. The build's `launch.json` and `play.sh` then do not
   name that file, so the game runs without the feature: no effect or
-  motion for those actions, no local lights, idle and silent fishing, and
+  motion for those actions, no local lights, idle and silent fishing, no
+ground sit and a hidden rider, and
   the engine's own font and tables in place of the client's item records,
   font, merit and job point tables and cutscene music. It is recorded as
   done under its key, so it runs again when the tool or the install
@@ -369,7 +370,8 @@ row is also printed:
   was stopped (interrupted, or killed for memory) or a full disk fails the
   step, which runs again on the next run. The soft rows are the action, battle and
   model effect caches, the action and monster skill motions, the luopans,
-  the zone lights and the two fishing caches (`effects.bakes`), and the
+  the zone lights, the two fishing caches and the ground sit and riding
+motions (`effects.bakes`), and the
   item, font, merit, job point and event music caches (`frontend.bakes`).
   Only a file the engine and `--check-event-inputs` read as optional may
   be soft: the title, lobby, HUD, sound, battle message, name colour,

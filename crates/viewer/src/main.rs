@@ -1731,6 +1731,13 @@ struct App {
     fishing_motions: Option<Arc<asset_cache::fishing_motions::FishingMotions>>,
     /// re916: the owned fishing sounds (`FFXI_FISHING_SOUNDS`).
     fishing_sounds: Option<Arc<asset_cache::fishing_sounds::FishingSounds>>,
+    /// The bodies' ground sit and riding motions (`FFXI_BODY_SHOWS`).
+    body_shows: Option<Arc<asset_cache::body_shows::BodyShows>>,
+    /// The player's body can show the rider's clips, so it is drawn on the
+    /// mount; and the ticks since a ride ended while it gets off.
+    rider_drawn: bool,
+    was_riding: bool,
+    getting_off: Option<f32>,
     weather: Option<weather::Weather>,
     presentation: presentation_runtime::Runtime,
     /// Stage S4b: the battle feed sequence the level visual last observed
@@ -4073,6 +4080,10 @@ impl App {
             cast_motions: None,
             cast_motions_loaded: false,
             fishing_motions: None,
+            body_shows: None,
+            rider_drawn: false,
+            was_riding: false,
+            getting_off: None,
             fishing_sounds: None,
             luopan: None,
             chocobo_ride: Default::default(),
@@ -6679,6 +6690,40 @@ impl App {
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
                 animation.set_fishing(state.fishing_pose());
+                // The ground sit and the rider's clips, on the body's own
+                // routines (`asset_cache::body_shows`). Getting off plays
+                // once a ride ends (ENGINE: the host ends a ride at once).
+                animation.install_body_shows(self.body_shows.as_ref());
+                let riding = state.ride.is_some() && self.cutscene.is_none();
+                self.rider_drawn = animation.can_ride();
+                if self.was_riding && !riding && self.rider_drawn {
+                    self.getting_off = Some(0.);
+                }
+                self.was_riding = riding;
+                if riding {
+                    self.getting_off = None;
+                }
+                let off = self.getting_off.map(|ticks| avatar::shows::ShowPose {
+                    show: asset_cache::body_shows::Show::GetOff,
+                    ticks,
+                });
+                if let Some(ticks) = &mut self.getting_off {
+                    *ticks += (dt * 60.).clamp(0., 20.);
+                    if *ticks > 240. {
+                        self.getting_off = None;
+                    }
+                }
+                animation.set_ride(
+                    riding.then_some(if moving {
+                        asset_cache::body_shows::Ride::Run
+                    } else {
+                        asset_cache::body_shows::Ride::Still
+                    }),
+                    dt * 60.,
+                );
+                if !riding {
+                    animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off));
+                }
                 // Stage S4b: the level visual with the level jingle.
                 let entries = state.battle.entries();
                 let newest = entries.back().map(|e| e.sequence);
@@ -6706,7 +6751,15 @@ impl App {
                     animation.react(reaction, front);
                 }
                 let result = animation
-                    .update_action(moving, active, dt, state.emote, state.action_pose())
+                    .update_action(
+                        moving,
+                        active,
+                        dt,
+                        // The ground sit is the body's own routine, not one
+                        // of the emote table's.
+                        state.emote.filter(|e| !e.kind.body_show()),
+                        state.action_pose(),
+                    )
                     .map_err(|e| e.to_string())
                     .and_then(|mesh| {
                         if let Some(mesh) = mesh {
@@ -7143,6 +7196,20 @@ impl App {
                     }
                     Err(error) => {
                         log::warn!("fishing motions unavailable ({error}); idle while fishing");
+                        None
+                    }
+                }
+            });
+            self.body_shows = std::env::var_os("FFXI_BODY_SHOWS").and_then(|path| {
+                match asset_cache::body_shows::read(std::path::Path::new(&path)) {
+                    Ok(shows) => {
+                        log::info!("owned sit and riding motions: {} races", shows.races.len());
+                        Some(Arc::new(shows))
+                    }
+                    Err(error) => {
+                        log::warn!(
+                            "sit and riding motions unavailable ({error}); no ground sit, hidden rider"
+                        );
                         None
                     }
                 }
@@ -9581,11 +9648,12 @@ impl ApplicationHandler for App {
                             // re728: first person does not draw the player's
                             // own body or held models.
                             let player_drawn = !(state.first_person() && self.cutscene.is_none());
-                            // ENGINE-AUTHORED: a chocobo rider's body and held
-                            // models are not drawn; the chocobo stands in
-                            // (`chocobo_ride`).
+                            // A rider's body is drawn on the mount when it has
+                            // its riding clips (`asset_cache::body_shows`);
+                            // without them the chocobo stands in for both
+                            // (ENGINE-AUTHORED, `chocobo_ride`).
                             let riding = state.ride.is_some() && self.cutscene.is_none();
-                            let body_drawn = player_drawn && !riding;
+                            let body_drawn = player_drawn && (!riding || self.rider_drawn);
                             if scene_visible && player_drawn {
                                 if body_drawn {
                                     actors.push(weather::light_actor(actor, player_light));

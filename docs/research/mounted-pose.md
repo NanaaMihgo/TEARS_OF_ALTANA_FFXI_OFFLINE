@@ -1,9 +1,9 @@
-# Riding: the rider's pose (identified, not built)
+# Riding: the rider's pose
 
-While riding, the engine hides the character's body and draws the
-stables' chocobo at the player's place. This note records where the
-original keeps the rider's motions, read from an owned install, so the
-seated rider can be built.
+The seated rider is built from this: `asset_cache::body_shows` bakes each
+race's riding clips and the viewer plays them on the body while the host
+has a ride. This note records where the original keeps the rider's
+motions, read from an owned install.
 
 ## What the install holds
 
@@ -31,10 +31,14 @@ seated rider can be built.
 - Whether the rider and mount really share one origin: the clips say so,
   the client's code has not been read for it.
 
-## To build it
+## What was found building it
 
-- Bake each race's riding file as the fishing file is baked (routines and
-  clips, bounded by the race's skeleton).
-- While the host has a ride, draw the body again and play `chi` when
-  still and `wlk` / `run` when moving, at the mount's place; play `coff`
-  when the ride ends.
+`coff` plays `ch1` (104 ticks) and then `ch2` (72 ticks). The two
+Tarutaru riding files hold no `ch2` clip, so their getting off is `ch1`
+alone.
+
+## How the engine differs
+
+The engine plays `chi` when still and `run` when moving (never `wlk`),
+does not play `cdam` or `chor`, and plays `coff` after the host has
+already ended the ride (ENGINE: the host ends a ride at once).

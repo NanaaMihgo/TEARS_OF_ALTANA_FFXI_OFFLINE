@@ -7654,6 +7654,10 @@ impl State {
                 Some(Kind::ChairSit | Kind::ChairHold) => Kind::ChairStand,
                 _ => Kind::ChairSit,
             }),
+            Request::Sit => Ok(match self.emote.map(|e| e.kind) {
+                Some(Kind::SitDown | Kind::SitHold) => Kind::SitUp,
+                _ => Kind::SitDown,
+            }),
         }
     }
     pub fn auto_attack_blocker(&self) -> Option<&'static str> {
@@ -13670,6 +13674,14 @@ impl Authority {
                             })
                         }
                         Some(crate::emote::Kind::ChairStand) => self.state.emote,
+                        // The same for the ground sit.
+                        Some(crate::emote::Kind::SitDown | crate::emote::Kind::SitHold) => {
+                            Some(crate::emote::Active {
+                                kind: crate::emote::Kind::SitUp,
+                                elapsed: 0,
+                            })
+                        }
+                        Some(crate::emote::Kind::SitUp) => self.state.emote,
                         _ => None,
                     };
                     self.state.magic.interrupt();
@@ -15003,6 +15015,22 @@ impl Authority {
                     false
                 }
             }
+            Command::Emote(crate::emote::Kind::SitUp) => {
+                // `/sit` again while seated on the ground stands up.
+                if matches!(
+                    self.state.emote.map(|e| e.kind),
+                    Some(crate::emote::Kind::SitDown | crate::emote::Kind::SitHold)
+                ) && !self.state.paused
+                {
+                    self.state.emote = Some(crate::emote::Active {
+                        kind: crate::emote::Kind::SitUp,
+                        elapsed: 0,
+                    });
+                    true
+                } else {
+                    false
+                }
+            }
             Command::Emote(kind) => {
                 if crate::emote::menu_blocker(&self.state,kind).is_some()
                     || self.state.health.hp == 0
@@ -15014,7 +15042,7 @@ impl Authority {
                     // Stage S3r: no emote motion while engaged (SPEC-emotes-2
                     // §0); a parameterised emote must be the player's own.
                     || self.state.auto_attack.is_some()
-                    || (kind.routine() && self.state.emote_for(crate::emote::Request::of(kind)) != Ok(kind))
+                    || ((kind.routine() || kind.body_show()) && self.state.emote_for(crate::emote::Request::of(kind)) != Ok(kind))
                     || self
                         .state
                         .practice

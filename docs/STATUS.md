@@ -3078,11 +3078,14 @@ saved. Not play tested.
 
 ### Chocobos
 
-The rider is not drawn seated: while riding, the
-stables' chocobo model is drawn at the player's place and the
-character's body is hidden (the engine has no mounted pose yet; where
-the install keeps the rider's clips is identified in
-`docs/research/mounted-pose.md`). The ride is
+The rider is drawn in the saddle with the body's own riding clips (still
+and running; the walk clip is baked but not chosen), read from the
+install into `ui/body.shows`, and gets off with its own routine as the
+ride ends; rider and mount stand at one place, as the clips are made for
+(`docs/research/mounted-pose.md`). Not seen in play yet. A build without
+that cache, or a body the clips do not fit, hides the rider as before
+and the chocobo stands in for both. The hit reaction while riding is not
+played. The ride is
 not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
 no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
 no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
@@ -3145,9 +3148,11 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
-No `/sit` on the ground (the chair sit is in): the body's routines for
-it and when the client plays them are identified in
-`docs/research/ground-sit.md`, not built.
+`/sit` sits on the ground with the body's own routines (sit down, the
+seated loop, stand up; `docs/research/ground-sit.md`), from
+`ui/body.shows`; moving or `/sit` again stands up first. Not seen in
+play yet. It gives no recovery, and a build without the cache keeps the
+body standing while the host counts it as seated.
 
 ### Audio
 
