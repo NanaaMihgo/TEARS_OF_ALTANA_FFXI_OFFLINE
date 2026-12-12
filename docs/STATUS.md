@@ -129,6 +129,11 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
+A Trust is called with the generic cast: the original gives Trust magic
+its own cast routines, identified in `docs/research/cast-families.md`,
+not built. The scheduler commands the engine's sources never mention are
+listed in `docs/research/scheduler-commands.md`.
+
 The Mog House moogle plays two of its own routines, read from its model
 at bake time (`mog/moogle.motions`), where the install's Mog House menu
 lines carry them (a message control code plays a routine on the moogle):
