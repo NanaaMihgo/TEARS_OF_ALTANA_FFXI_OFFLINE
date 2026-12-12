@@ -684,7 +684,9 @@ class Portable(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        # Resolved, as the builder resolves its folders: on Windows the
+        # temporary folder can be given by its short (8.3) name.
+        self.root = Path(self.tmp.name).resolve()
 
     def test_tool_and_engine_names_carry_the_executable_suffix(self):
         ctx = bg.Context(types.SimpleNamespace(data=None, out=str(self.root / 'pkg')))
