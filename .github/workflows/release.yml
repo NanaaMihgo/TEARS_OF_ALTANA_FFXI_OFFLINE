@@ -41,8 +41,35 @@ jobs:
         run: python3 scripts/stage-release.py --out dist --archive
       - name: Release notes
         run: python3 scripts/release-notes.py "$TAG" > notes.md
+      # A release made by hand for this tag keeps its title and text and
+      # gets the archive; otherwise the release is made here.
       - name: Create the release
         run: |
-          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
-            dist/*.tar.gz dist/*.tar.gz.sha256
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" --clobber dist/*.tar.gz dist/*.tar.gz.sha256
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
+              dist/*.tar.gz dist/*.tar.gz.sha256
+          fi
 
+  # For Windows testers: the same archive as a zip, attached to the release
+  # the Linux job made. Nobody has played the game on Windows yet, so the
+  # release stands without it: a failure here leaves the Linux archive up.
+  windows:
+    name: Release (Windows, experimental)
+    needs: linux
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and package
+        run: python scripts/stage-release.py --out dist --archive
+      - name: Attach to the release
+        shell: bash
+        run: gh release upload "$TAG" --clobber dist/*.zip dist/*.zip.sha256

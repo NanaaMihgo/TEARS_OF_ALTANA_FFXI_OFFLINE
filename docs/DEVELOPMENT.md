@@ -12,7 +12,7 @@ for the Windows target, but it has not yet been built or played on a real
 Windows machine. A separate workflow builds and tests it
 (`.github/workflows/windows.yml`: weekly, on request and on every push to a
 branch named `windows-*`; it uploads the release `viewer.exe` as the
-artifact `viewer-windows`). Sound goes through WASAPI there. To check the Windows build from Linux without a
+artifact `viewer-windows` and the release archive as `release-windows`). Sound goes through WASAPI there. To check the Windows build from Linux without a
 Windows linker:
 
 ```sh
@@ -52,7 +52,8 @@ to `main` and on pull requests: one lint job (the leak check, the scripts'
 tests, format, Clippy) and four test jobs (`world-core`'s unit tests in
 three shards, and every other test). The Windows build is separate (above).
 Pushing a tag `v*` runs `.github/workflows/release.yml`, which attaches a
-self-contained Linux archive to a GitHub release (Linux only):
+self-contained Linux archive to a GitHub release, and then a Windows zip
+for testers (a failing Windows job leaves the Linux release up):
 `scripts/stage-release.py --out NEW_DIR [--archive]` builds and lays it
 out, with the launcher, every bake tool and the engine prebuilt in
 `tools/` (which `build-game.py` then uses instead of cargo), the build
