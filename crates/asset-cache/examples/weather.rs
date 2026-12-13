@@ -319,11 +319,22 @@ fn main() -> Result<(), String> {
                 world_core::zone_weather::TABLE,
                 false,
             );
-            if !disagree.is_empty() {
-                return Err(format!(
-                    "the bake disagrees with the engine's zone weather table: {}",
-                    disagree.join("; ")
-                ));
+            // An install whose areas hold other weathers (a later client)
+            // still bakes: the game lights the table's weathers the cache
+            // holds and the area's baseline for the rest. Each such area is
+            // a compat row.
+            for line in &disagree {
+                eprintln!("DIFFERS {line}");
+                let (area, detail) = line.split_once(": ").unwrap_or((line, ""));
+                eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "weather",
+                        area,
+                        formats::client_profile::CompatStatus::Degraded,
+                        &format!("{detail}; the game shows only the weathers both hold"),
+                    )
+                );
             }
             asset_cache::weather::write(out, &cache)?;
             asset_cache::weather::read(out)?

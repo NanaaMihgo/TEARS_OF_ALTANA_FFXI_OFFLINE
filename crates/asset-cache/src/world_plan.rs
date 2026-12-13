@@ -377,6 +377,61 @@ pub fn without_actors(text: &str, ids: &BTreeSet<u32>) -> String {
     out
 }
 
+/// ENGINE-AUTHORED: an objective plan for an install on which some listed
+/// actors were left out (`left`). The plan loses their `target` lines
+/// ([`without_actors`]); when none is left, the hostile actors nearest the
+/// giver stand in, as many as the plan listed, so the area keeps a hunt of
+/// the plan's count and reward. Returns the plan text and the stand-ins
+/// (empty when the plan kept a target of its own). Fails, naming the cause,
+/// when the giver itself was left out or the area has no hostile actor.
+pub fn objective_on_this_install(
+    text: &str,
+    area: &Area,
+    left: &BTreeSet<u32>,
+) -> Result<(String, Vec<u32>), String> {
+    let targets = |t: &str| {
+        t.lines()
+            .filter(|l| matches!(l.split_whitespace().next(), Some("target")))
+            .count()
+    };
+    let mut kept = without_actors(text, left);
+    let listed = targets(text);
+    if left.is_empty() || listed == 0 || targets(&kept) > 0 {
+        return Ok((kept, Vec::new()));
+    }
+    let giver = text
+        .lines()
+        .find_map(|l| match l.split_whitespace().collect::<Vec<_>>()[..] {
+            ["giver", id] => number(id).ok(),
+            _ => None,
+        })
+        .ok_or("the plan names no giver")?;
+    let home = area
+        .actor(giver)
+        .ok_or_else(|| {
+            format!("the giver {giver:#010x} is not in this install's population (left out)")
+        })?
+        .home;
+    let mut hostile: Vec<_> = area
+        .actors()
+        .iter()
+        .filter(|a| a.role == Role::Hostile)
+        .map(|a| (a.home.distance_squared(home), a.id))
+        .collect();
+    hostile.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let stand_ins: Vec<u32> = hostile.iter().take(listed).map(|h| h.1).collect();
+    if stand_ins.is_empty() {
+        return Err("every target was left out and the area has no other hostile actor".into());
+    }
+    if !kept.ends_with('\n') {
+        kept.push('\n');
+    }
+    for id in &stand_ins {
+        let _ = writeln!(kept, "target 0x{id:08x}");
+    }
+    Ok((kept, stand_ins))
+}
+
 type LeaveOut<'a> = Option<(
     &'a BTreeMap<u32, String>,
     &'a mut Vec<LeftOut>,
@@ -1062,6 +1117,35 @@ mod tests {
             without_actors(&objective, &ids),
             format!("{OBJECTIVE}\ngiver 0x01003003\nrequired 1\ntarget 0x01003002\n")
         );
+    }
+
+    #[test]
+    fn an_objective_whose_targets_were_all_left_out_takes_the_nearest_hostiles() {
+        let (e, a) = (entities(), areas());
+        let area = population(&e, &a);
+        let plan = format!(
+            "{OBJECTIVE}\ngiver 0x01003003\nrequired 1\nreward 100\ntarget 0x01003008\ntarget 0x01003001\n"
+        );
+        // Nothing left out, or a target of its own kept: no stand-in.
+        let none = BTreeSet::new();
+        assert_eq!(
+            objective_on_this_install(&plan, &area, &none).unwrap(),
+            (plan.clone(), vec![])
+        );
+        let one = BTreeSet::from([0x1003008]);
+        let (text, stand_ins) = objective_on_this_install(&plan, &area, &one).unwrap();
+        assert!(stand_ins.is_empty());
+        assert_eq!(bake_objective(&text, &area).unwrap().targets(), [0x1003001]);
+        // Every listed target left out: the hostile nearest the giver.
+        let gone =
+            format!("{OBJECTIVE}\ngiver 0x01003003\nrequired 1\nreward 100\ntarget 0x01003008\n");
+        let (text, stand_ins) = objective_on_this_install(&gone, &area, &one).unwrap();
+        assert_eq!(stand_ins, [0x1003001]);
+        assert_eq!(bake_objective(&text, &area).unwrap().targets(), [0x1003001]);
+        // The giver left out: refused with the cause.
+        let no_giver = gone.replace("0x01003003", "0x01003009");
+        let why = objective_on_this_install(&no_giver, &area, &one).unwrap_err();
+        assert!(why.contains("giver"), "{why}");
     }
 
     #[test]
