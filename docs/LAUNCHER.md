@@ -113,6 +113,17 @@ table, `formats::client_profile`), and shows one line under it:
   ([DEVELOPMENT.md](DEVELOPMENT.md#testing-in-play-with-debug-commands));
   they change the character being played for good, so test on a copy of
   your saves.
+  "Check for updates" (a launcher from a release archive only) asks the
+  project's releases page on GitHub for the newest release. When there is
+  one, "Download" fetches its archive, checks it against the SHA-256
+  published with the release and unpacks it as a new folder beside the
+  launcher's own; "Close this launcher and open" then starts the new
+  release's launcher. Builds, saves and settings stay where they are, and
+  Build / update there redoes only the steps the new release changed.
+  "Include test releases" also looks at pre-releases. Nothing is asked
+  until the button is pressed, and a request carries nothing about the
+  machine (`scripts/fetch-release.py` says what it checks and what the
+  checksum does not show: who published the release).
 
 ## A smaller first build
 
@@ -302,6 +313,7 @@ jobs = 2                                       # builder steps run at once
 auto_rebuild = false                           # true: rebuild on its own after a client update
 complete_in_background = true                  # false: a first build stops at the start towns
 debug_commands = false                         # true: Play starts the game with /debug in chat
+test_releases = false                          # true: "Check for updates" also looks at pre-releases
 current_link = "/games/tears-of-altana/current"   # optional, see below
 ```
 

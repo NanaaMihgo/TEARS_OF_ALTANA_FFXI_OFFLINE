@@ -11,8 +11,18 @@ checks the archive against it, and unpacks it as a new folder of DIR. A
 folder of that name already there is left as it is and reported.
 
 The launcher runs both (its Settings screen, "Check for updates") and reads
-the `@update {...}` lines; everything else printed is for a person. Nothing
-is sent but the request itself: no version, name or path leaves the machine.
+the `@update {...}` lines; everything else printed is for a person.
+
+What goes over the network: one request to the project's releases API on
+GitHub for `check`, and for `fetch` that request and the two downloads.
+Each carries a fixed client name and nothing about the machine: no version,
+user name, path or identifier. Requests start only at the project's own
+release addresses over https, and a redirect is followed only to https.
+The archive must match the SHA-256 published with the release, must not be
+larger than the release says, and is unpacked only into its own new folder
+(a member that would land outside it, or a link, is refused). The checksum
+shows the download is the file the release holds; it does not show who
+published the release.
 A pre-release is looked at only with --prerelease.
 
 --api URL names another releases API (the tests use a local one). Standard
@@ -27,10 +37,15 @@ import re
 import shutil
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 import zipfile
 
 API = 'https://api.github.com/repos/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE'
+# A release's files are taken from the project's own release downloads only.
+DOWNLOADS = 'https://github.com/NanaaMihgo/TEARS_OF_ALTANA_FFXI_OFFLINE/releases/download/'
+# No archive is anywhere near this; a download that passes it is stopped.
+MAX_BYTES = 2 << 30
 AGENT = 'tears-of-altana-launcher'
 WINDOWS = os.name == 'nt'
 SUFFIX = '-x86_64-windows.zip' if WINDOWS else '-x86_64-linux.tar.gz'
@@ -55,16 +70,33 @@ def version_key(text):
 
 
 def allowed(url, api):
-    """A download is taken over https, or from the --api host a test names."""
-    return url.startswith('https://') or (api != API and url.startswith(api.split('/repos')[0]))
+    """The addresses a request may start at: the project's releases API and
+    its release downloads, over https. With --api (the tests' local server)
+    only that server."""
+    if api != API:
+        return url.startswith(api.split('/repos')[0] + '/')
+    return url.startswith(API + '/') or url.startswith(DOWNLOADS)
+
+
+class HttpsOnly(urllib.request.HTTPRedirectHandler):
+    """A redirect is followed to an https address only (GitHub sends a
+    release download on to its file store)."""
+    api = API
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith('https://') and self.api == API:
+            raise urllib.error.URLError(f'redirect to an address that is not https: {newurl}')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def get(url, api):
     if not allowed(url, api):
-        raise SystemExit(f'refusing {url}: not an https address')
+        raise SystemExit(f'refusing {url}: not an address of the project\'s releases')
     request = urllib.request.Request(url, headers={
         'User-Agent': AGENT, 'Accept': 'application/vnd.github+json'})
-    return urllib.request.urlopen(request, timeout=TIMEOUT)
+    handler = HttpsOnly()
+    handler.api = api
+    return urllib.request.build_opener(handler).open(request, timeout=TIMEOUT)
 
 
 def newest(api, prerelease):
@@ -111,9 +143,11 @@ def download(url, dest, api, total):
             block = r.read(1 << 20)
             if not block:
                 break
+            done += len(block)
+            if done > max(total, 1) * 2 or done > MAX_BYTES:
+                raise SystemExit('the download is larger than the release says; stopped')
             f.write(block)
             h.update(block)
-            done += len(block)
             step = done * 50 // total if total else done >> 24
             if step != last:
                 last = step

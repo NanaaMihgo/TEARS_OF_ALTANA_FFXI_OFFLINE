@@ -16,6 +16,7 @@ mod logo;
 mod paths;
 mod picker;
 mod progress;
+mod release;
 mod rest;
 mod saves;
 mod tasks;

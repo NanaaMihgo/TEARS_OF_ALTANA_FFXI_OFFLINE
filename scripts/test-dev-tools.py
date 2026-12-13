@@ -436,10 +436,27 @@ class FetchRelease(unittest.TestCase):
             self.assertEqual(list(inner.iterdir()), [])
             self.assertFalse((Path(d) / 'escaped').exists())
 
-    def test_a_download_address_that_is_not_https_is_refused(self):
-        self.assertTrue(fetch_release.allowed('https://example.org/a', fetch_release.API))
-        self.assertFalse(fetch_release.allowed('http://example.org/a', fetch_release.API))
-        self.assertFalse(fetch_release.allowed('file:///etc/passwd', fetch_release.API))
+    def test_only_the_projects_release_addresses_are_asked(self):
+        ok = lambda url: fetch_release.allowed(url, fetch_release.API)
+        self.assertTrue(ok(fetch_release.API + '/releases?per_page=30'))
+        self.assertTrue(ok(fetch_release.DOWNLOADS + 'v1.0.0/a.tar.gz'))
+        self.assertFalse(ok('https://example.org/a.tar.gz'))
+        self.assertFalse(ok('https://github.com/somebody/else/releases/download/v1/a.tar.gz'))
+        self.assertFalse(ok(fetch_release.DOWNLOADS.replace('https', 'http') + 'v1.0.0/a.tar.gz'))
+        self.assertFalse(ok('file:///etc/passwd'))
+        redirect = fetch_release.HttpsOnly()
+        with self.assertRaises(fetch_release.urllib.error.URLError):
+            redirect.redirect_request(None, None, 302, '', {}, 'http://example.org/a')
+
+    def test_a_download_larger_than_the_release_says_is_stopped(self):
+        name, data = self.archive(self.stem('1.3.0'))
+        row, files = self.release('v1.3.0', (name, data))
+        small = lambda base: {**row(base), 'assets': [{**a, 'size': 10} for a in row(base)['assets']]}
+        api = self.serve(lambda base: [small(base)], files)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(SystemExit, 'larger'):
+                self.run_tool('--api', api, 'fetch', '--into', d)
+            self.assertEqual(list(Path(d).iterdir()), [])
 
 
 if __name__ == '__main__':
