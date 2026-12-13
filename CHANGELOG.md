@@ -4,6 +4,26 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.140.1
+
+Replaces 0.140.0, whose archives could not build a complete game.
+
+**Fixed.**
+- The game now builds from a release archive. In 0.140.0, 28 of the bake
+  tools looked for the folder they had been compiled in, which exists
+  only on the machine that made the release, and stopped with "cannot
+  find the file" (os error 2). Their steps were left out of the build,
+  and the game then failed to start. Both the Linux and the Windows
+  archive were affected.
+
+**If you built with 0.140.0.** Unpack 0.140.1, point its launcher at the
+same builds folder and press Build / update: the steps that finished are
+kept and the ones that failed are made.
+
+What the game is and what it needs: the [0.140.0](CHANGELOG.md#01400) section below.
+The Windows archive is still for testers; nobody has played the game on
+Windows.
+
 ## 0.140.0
 
 The first public release.
