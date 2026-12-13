@@ -583,6 +583,7 @@ mod tests {
         std::fs::create_dir_all(&build).unwrap();
         let launch = include_str!("../../../scripts/game-recipe/launch.json");
         std::fs::write(build.join("launch.json"), launch).unwrap();
+        std::fs::write(build.join("world.areas"), "FFXI_AREAS_V1\n").unwrap();
         std::fs::write(
             build.join("engine"),
             "#!/bin/sh\n[ -d \"$FFXI_SAVE_DIR\" ] || exit 9\necho \"PASS $1\"\necho GAP g\n\

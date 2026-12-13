@@ -465,6 +465,7 @@ if hold:
     ev('finished', ok=True, partial=True, held=['world:areas'])
     sys.exit(0)
 built = len(areas)
+(out / 'world.areas').write_text('FFXI_AREAS_V1\n')
 (state / 'build.json').write_text(json.dumps({
     'steps': ['engine'], 'set': set_, 'playable': True, 'certified': False,
     'areas': {'built': built, 'pending': 3 - built}}))

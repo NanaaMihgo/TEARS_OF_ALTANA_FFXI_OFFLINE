@@ -117,7 +117,10 @@ impl Build {
                     .and_then(|s| s.as_array().map(|a| a.len()))
                     .unwrap_or(0)
                     > 0
-                    && real.join(".build/checks").is_dir()
+                    // The builder runs no package checks on Windows (they
+                    // start through play.sh), so its record says playable.
+                    && (real.join(".build/checks").is_dir()
+                        || field("playable") == Some(serde_json::Value::Bool(true)))
             }
             (_, None) => false,
         };
@@ -174,6 +177,12 @@ impl Build {
     /// Whether this platform can start the build (scripts need a Unix shell).
     pub fn runnable(&self) -> Result<(), String> {
         match &self.kind {
+            // The catalog is written last: without it the bake stopped
+            // part-way and the engine has no world to open.
+            Kind::Launch(l) if l.catalog(&self.real).is_some_and(|c| !c.is_file()) => Err(format!(
+                "{} is not finished building (it has no area catalog yet); open Build / update and build it again: finished steps are kept",
+                self.name
+            )),
             Kind::Launch(_) => Ok(()),
             Kind::Script { script, .. } if cfg!(windows) => Err(format!(
                 "{} predates launch.json and starts through {script}, which needs Linux; rebuild it",
@@ -583,6 +592,7 @@ mod tests {
     fn launch_build(dir: &Path) {
         fs::create_dir_all(dir.join(".build/checks")).unwrap();
         fs::create_dir_all(dir.join("ui")).unwrap();
+        fs::write(dir.join("world.areas"), "FFXI_AREAS_V1\n").unwrap();
         fs::write(
             dir.join("launch.json"),
             include_str!("../../../scripts/game-recipe/launch.json"),
@@ -593,6 +603,34 @@ mod tests {
             r#"{"version": "0.140.0", "source_commit": "abc", "source_clean": true, "steps": ["engine"]}"#,
         )
         .unwrap();
+    }
+
+    #[test]
+    fn a_build_without_its_catalog_does_not_start() {
+        let dir = TestDir::new("no-catalog");
+        let root = dir.path().join("game");
+        launch_build(&root);
+        let build = Build::inspect(&root).unwrap().unwrap();
+        assert!(build.runnable().is_ok());
+        fs::remove_file(root.join("world.areas")).unwrap();
+        let why = build.runnable().unwrap_err();
+        assert!(why.contains("not finished building"), "{why}");
+        assert!(build.play(Path::new("saves")).is_err());
+    }
+
+    #[test]
+    fn a_record_that_says_playable_is_finished_without_checks() {
+        let dir = TestDir::new("playable");
+        let root = dir.path().join("game");
+        launch_build(&root);
+        fs::remove_dir_all(root.join(".build/checks")).unwrap();
+        assert!(!Build::inspect(&root).unwrap().unwrap().finished);
+        fs::write(
+            root.join(".build/build.json"),
+            r#"{"steps": ["engine"], "playable": true}"#,
+        )
+        .unwrap();
+        assert!(Build::inspect(&root).unwrap().unwrap().finished);
     }
 
     #[test]
