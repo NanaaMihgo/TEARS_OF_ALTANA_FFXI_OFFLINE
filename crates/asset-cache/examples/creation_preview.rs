@@ -6,11 +6,7 @@ use std::path::Path;
 
 fn guard(dir: &Path, root: Option<&Path>) -> Result<(), String> {
     let dir = dir.canonicalize().map_err(|e| e.to_string())?;
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    if dir.starts_with(repo)
+    if asset_cache::local_path::in_source_tree(&dir)
         || root.is_some_and(|r| dir.starts_with(r))
         || dir
             .ancestors()

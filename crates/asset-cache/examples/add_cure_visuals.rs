@@ -74,14 +74,7 @@ fn main() -> Result<(), String> {
         .ok_or("output needs parent")?
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    if parent.starts_with(&repo) || parent.starts_with(&root) {
+    if asset_cache::local_path::in_source_tree(&parent) || parent.starts_with(&root) {
         return Err("output must be outside repository and owned installation".into());
     }
     bundle.write(out)?;

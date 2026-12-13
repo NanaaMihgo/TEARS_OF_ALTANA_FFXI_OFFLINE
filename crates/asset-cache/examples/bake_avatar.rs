@@ -221,6 +221,7 @@ fn preflight(root: &Path) -> Result<(PathBuf, Vec<(u64, String)>)> {
     Ok((root, observed))
 }
 const USAGE: &str = "bake_avatar [--output-root <root>] <owned-root> <exclusive-output-directory>";
+#[cfg(test)]
 fn workspace_root() -> Result<PathBuf> {
     Ok(Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -238,8 +239,7 @@ fn allowed_root(root: Option<&Path>, owned: &Path) -> Result<PathBuf> {
     if !root.is_dir() {
         return Err("--output-root must be an existing directory".into());
     }
-    let repo = workspace_root()?.canonicalize()?;
-    if root.starts_with(&repo) || root.starts_with(owned) {
+    if asset_cache::local_path::in_source_tree(&root) || root.starts_with(owned) {
         return Err("--output-root must be outside the repository and the owned install".into());
     }
     Ok(root)

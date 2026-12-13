@@ -21,14 +21,10 @@ fn main() -> Result<(), String> {
                 .unwrap_or(Path::new("."))
                 .canonicalize()
                 .map_err(|e| e.to_string())?;
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../..")
-                .canonicalize()
-                .map_err(|e| e.to_string())?;
             let output = parent.join(path.file_name().ok_or("Missing title output filename.")?);
             let inputs = [&a[1], &a[2]]
                 .map(|p| Path::new(p).canonicalize().map_err(|e| e.to_string()));
-            if parent.starts_with(repo)
+            if asset_cache::local_path::in_source_tree(&parent)
                 || inputs.iter().any(|i| i.as_ref().is_ok_and(|i| *i == output))
                 || parent
                     .ancestors()

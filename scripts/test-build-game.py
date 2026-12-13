@@ -1562,5 +1562,30 @@ open(os.path.join(out, 'report.txt'), 'w').write('PASS scene\\n')
         self.assertEqual((root / 'b' / 'strict-scenes.txt').read_text(), '1/1\n2/1\n3/1\n')
 
 
+class AwayFromTheSourceTree(unittest.TestCase):
+    """A released tool runs on a player's machine, where the folder it was
+    compiled from does not exist. The first release's tools resolved that
+    folder at their start and failed there (os error 2)."""
+
+    # Tools that name the source tree only for a development default (no
+    # --output-root given) or in their own tests; the recipe always passes
+    # --output-root.
+    DEFAULT_ONLY = {'bake_avatar', 'bake_elvaan_avatars', 'bake_puppetmaster_appearance'}
+
+    def test_no_recipe_tool_needs_the_folder_it_was_compiled_from(self):
+        tools = sorted({t for s in bg.STEPS.values() for t in s.tools} - {'viewer'})
+        self.assertGreater(len(tools), 40)
+        for tool in tools:
+            crates = Path(__file__).resolve().parents[1] / 'crates'
+            found = [*crates.glob(f'*/examples/{tool}.rs'),
+                     *crates.glob(f'*/examples/{tool}/main.rs')]
+            self.assertEqual(len(found), 1, tool)
+            text = found[0].read_text(encoding='utf-8')
+            if tool in self.DEFAULT_ONLY:
+                continue
+            self.assertNotIn('CARGO_MANIFEST_DIR', text,
+                             f'{tool}: use asset_cache::local_path::in_source_tree')
+
+
 if __name__ == '__main__':
     unittest.main()

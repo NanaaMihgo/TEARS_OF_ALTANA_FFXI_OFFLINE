@@ -73,15 +73,14 @@ fn workspace_root() -> Result<PathBuf, String> {
 /// `target/dev-tools` by default, else an explicit root outside the
 /// repository and the install.
 fn allowed_root(output_root: Option<&Path>, owned: &Path) -> Result<PathBuf, String> {
-    let repo = workspace_root()?;
     let Some(root) = output_root else {
-        return Ok(repo.join("target/dev-tools"));
+        return Ok(workspace_root()?.join("target/dev-tools"));
     };
     let root = root
         .canonicalize()
         .map_err(|e| format!("--output-root: {e}"))?;
     let owned = owned.canonicalize().map_err(|e| e.to_string())?;
-    if root.starts_with(&repo) || root.starts_with(&owned) {
+    if asset_cache::local_path::in_source_tree(&root) || root.starts_with(&owned) {
         return Err("--output-root must be outside the repository and the owned install".into());
     }
     Ok(root)

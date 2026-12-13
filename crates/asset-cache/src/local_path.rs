@@ -28,6 +28,23 @@ pub fn part(component: &Component) -> Part {
     }
 }
 
+/// The source tree this program was compiled from, when it is on this
+/// machine: a development build. A released tool runs on a player's
+/// machine, where that folder does not exist, and there is none.
+pub fn source_tree() -> Option<std::path::PathBuf> {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .ok()
+}
+
+/// Whether `path` (canonical) lies in the source tree this program was
+/// compiled from. The bake tools refuse to write game data there; away
+/// from the source tree there is nothing to refuse.
+pub fn in_source_tree(path: impl AsRef<Path>) -> bool {
+    source_tree().is_some_and(|tree| path.as_ref().starts_with(tree))
+}
+
 /// Opens a directory to hold while checking and writing below it. Windows
 /// needs FILE_FLAG_BACKUP_SEMANTICS to open a directory at all; sharing read
 /// and write but not delete keeps the held directory (and so its ancestors)

@@ -486,12 +486,10 @@ fn main() -> Result<(), String> {
         .ok_or("output needs parent")?
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
     if parent.starts_with(&root)
-        || (parent.starts_with(&repo) && !parent.starts_with(repo.join("target")))
+        || asset_cache::local_path::source_tree().is_some_and(|repo| {
+            parent.starts_with(&repo) && !parent.starts_with(repo.join("target"))
+        })
     {
         return Err("output must be outside the owned installation and repository sources".into());
     }

@@ -27,12 +27,8 @@ fn main() -> Result<(), String> {
                 .unwrap_or(Path::new("."))
                 .canonicalize()
                 .map_err(|e| e.to_string())?;
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../..")
-                .canonicalize()
-                .map_err(|e| e.to_string())?;
             let output = parent.join(path.file_name().ok_or("Missing HUD output filename.")?);
-            if parent.starts_with(repo)
+            if asset_cache::local_path::in_source_tree(&parent)
                 || a[1..5]
                     .iter()
                     .any(|p| Path::new(p).canonicalize().is_ok_and(|i| i == output))
