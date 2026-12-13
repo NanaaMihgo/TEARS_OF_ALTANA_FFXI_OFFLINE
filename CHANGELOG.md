@@ -15,10 +15,24 @@ Replaces 0.140.0, whose archives could not build a complete game.
   find the file" (os error 2). Their steps were left out of the build,
   and the game then failed to start. Both the Linux and the Windows
   archive were affected.
+- A build no longer stops on a client newer than the ones the game was
+  made against in two places a tester hit. An area whose weathers differ
+  from the engine's table is baked anyway, and the game shows the
+  weathers both have. An area whose hunt targets are all missing from
+  that client keeps its hunt with the nearest hostile creatures instead.
+  `.build/compat.tsv` in the build folder lists each such difference.
+- The launcher no longer starts a build that did not finish. It used to
+  start the engine, which stopped with "Open area catalog ... cannot find
+  the file" and its usage text. It now says the build is not finished and
+  points at Build / update.
+- On Windows the launcher no longer labels a finished build "partial".
 
 **If you built with 0.140.0.** Unpack 0.140.1, point its launcher at the
 same builds folder and press Build / update: the steps that finished are
 kept and the ones that failed are made.
+
+The archives of 0.140.1 were replaced once, on 2026-12-13, to add the
+last three fixes. If yours is older, download it again.
 
 What the game is and what it needs: the [0.140.0](CHANGELOG.md#01400) section below.
 The Windows archive is still for testers; nobody has played the game on
