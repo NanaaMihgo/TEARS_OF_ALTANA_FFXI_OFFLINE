@@ -1,7 +1,9 @@
 name: windows
 
 # The Windows build: the release viewer (uploaded as the workflow artifact
-# viewer-windows), the test suite and the builder's own tests. Windows builds
+# viewer-windows), the test suite and the builder's own tests. As in ci,
+# world-core's unit tests run in three shards and everything else in one
+# more job. Windows builds
 # here but has not been play-tested, so this runs weekly, on request and on
 # pushes to branches named windows-*, and its result does not affect ci.
 
@@ -26,24 +28,41 @@ env:
 
 jobs:
   windows:
-    name: Build and test (Windows, not play-tested)
+    name: Windows, not play-tested (${{ matrix.name }})
     runs-on: windows-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "world-core 1/3", shard: "1/3" }
+          - { name: "world-core 2/3", shard: "2/3" }
+          - { name: "world-core 3/3", shard: "3/3" }
+          - { name: "viewer and other crates", shard: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Builder tests
+        if: matrix.shard == ''
         run: python scripts/test-build-game.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          # Saved after a failing run too: compiling is most of this job.
+          key: ${{ matrix.shard == '' && 'other' || 'world-core' }}
+          # The three world-core shards build the same thing; one saves the
+          # cache. Saved after a failing run too: compiling is most of a job.
+          save-if: ${{ matrix.shard == '' || matrix.shard == '1/3' }}
           cache-on-failure: true
+      - name: world-core unit tests, one shard
+        if: matrix.shard != ''
+        run: python scripts/ci-test-shard.py --crate world-core --shard ${{ matrix.shard }}
       - name: Build the release viewer
+        if: matrix.shard == ''
         run: cargo build --release -p viewer
       - name: Upload the viewer
+        if: matrix.shard == ''
         uses: actions/upload-artifact@v4
         with:
           name: viewer-windows
@@ -52,5 +71,6 @@ jobs:
       # Tests that read the game data skip without FFXI_DATA_DIR; GPU tests
       # skip without an adapter. --no-fail-fast reports every failing test
       # binary, not only the first.
-      - name: Test
-        run: cargo test --workspace --lib --bins --tests --no-fail-fast
+      - name: Every other test
+        if: matrix.shard == ''
+        run: cargo test --workspace --exclude world-core --lib --bins --tests --no-fail-fast
