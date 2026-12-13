@@ -35,7 +35,7 @@ Replaces 0.140.0, whose archives could not build a complete game.
 same builds folder and press Build / update: the steps that finished are
 kept and the ones that failed are made.
 
-The archives of 0.140.1 were replaced once, on 2026-12-13, to add the
+The archives of 0.140.1 were replaced on 2026-12-13 to add the
 last four fixes. If yours is older, download it again.
 
 What the game is and what it needs: the [0.140.0](CHANGELOG.md#01400) section below.
