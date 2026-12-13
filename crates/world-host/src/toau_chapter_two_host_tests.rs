@@ -282,7 +282,7 @@ fn tree(root: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
             } else {
                 files.push((
                     p.strip_prefix(root).unwrap().to_owned(),
-                    std::fs::read(&p).unwrap(),
+                    crate::snapshot_read(&p),
                 ));
             }
         }

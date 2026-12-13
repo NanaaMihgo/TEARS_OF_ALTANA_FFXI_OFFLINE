@@ -32,7 +32,13 @@ impl Temporary {
             .map(|entry| {
                 let entry = entry.unwrap();
                 assert!(entry.file_type().unwrap().is_file());
-                (entry.file_name(), fs::read(entry.path()).unwrap())
+                (entry.file_name(), crate::snapshot_read(entry.path()))
+            })
+            // Windows keeps the session lock in a companion file of its own
+            // (journal::session_lock), which appears once a character is
+            // continued; it is no part of the saved character.
+            .filter(|(name, _)| {
+                !(cfg!(windows) && name.to_string_lossy().ends_with(".session.lock"))
             })
             .collect();
         files.sort_by(|a, b| a.0.cmp(&b.0));

@@ -17443,7 +17443,7 @@ mod tests {
         for args in [Vec::<String>::new(), vec!["--play".to_string()]] {
             assert!(
                 matches!(parse_target(args, Some(root)), Ok(Target::Play(path))
-                if path == "/owned/install/ROM/0/126.DAT")
+                if std::path::Path::new(&path) == std::path::Path::new("/owned/install/ROM/0/126.DAT"))
             );
         }
         assert!(matches!(

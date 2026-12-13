@@ -470,9 +470,14 @@ mod tests {
                 parse_arguments(&args.into_iter().map(String::from).collect::<Vec<_>>()).is_err()
             );
         }
+        let root = if cfg!(windows) {
+            "C:/owned/root"
+        } else {
+            "/owned/root"
+        };
         assert_eq!(
-            parse_arguments(&["remaining".into(), "/owned/root".into()]).unwrap(),
-            (Cohort::Remaining, PathBuf::from("/owned/root"))
+            parse_arguments(&["remaining".into(), root.into()]).unwrap(),
+            (Cohort::Remaining, PathBuf::from(root))
         );
     }
     #[test]

@@ -1413,7 +1413,11 @@ mod strict_scene_tests {
         ));
         assert!(super::read_strict_scenes(&absent).unwrap().is_empty());
         // Unreadable for another reason (a folder) stays an error.
-        assert!(super::read_strict_scenes(&std::env::temp_dir()).is_err());
+        let folder = absent.parent().unwrap();
+        std::fs::create_dir_all(folder).unwrap();
+        let unreadable = super::read_strict_scenes(folder);
+        std::fs::remove_dir(folder).unwrap();
+        assert!(unreadable.is_err());
     }
 }
 #[cfg(test)]

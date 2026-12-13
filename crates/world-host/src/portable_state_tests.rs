@@ -52,7 +52,7 @@ fn files(path: &std::path::Path) -> Vec<(PathBuf, Vec<u8>)> {
         .unwrap()
         .map(|e| {
             let e = e.unwrap();
-            (PathBuf::from(e.file_name()), fs::read(e.path()).unwrap())
+            (PathBuf::from(e.file_name()), crate::snapshot_read(e.path()))
         })
         .collect();
     rows.sort_by(|a, b| a.0.cmp(&b.0));

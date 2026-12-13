@@ -43,6 +43,27 @@ def list_tests(binary):
     return names
 
 
+# Room under Windows' 32,767 characters for the program's own path.
+WINDOWS_COMMAND_LINE = 30000
+
+
+def batches(names, limit):
+    """`names` in order, split so each batch's command line stays under
+    `limit` characters (each name counted with its quotes and a space);
+    one batch when `limit` is None."""
+    if limit is None:
+        return [names]
+    out, size = [[]], 0
+    for name in names:
+        cost = len(name) + 3
+        if out[-1] and size + cost > limit:
+            out.append([])
+            size = 0
+        out[-1].append(name)
+        size += cost
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     p.add_argument('--crate', required=True)
@@ -62,8 +83,14 @@ def main():
     env = dict(os.environ, CARGO_MANIFEST_DIR=str(cwd),
                RUST_BACKTRACE=os.environ.get('RUST_BACKTRACE', '1'))
     # Exact-name filters on one command line: about 100 KB for a third of
-    # world-core, far below the kernel's argument limit.
-    sys.exit(subprocess.run([binary, '--exact', *mine], cwd=cwd, env=env).returncode)
+    # world-core, far below Linux's argument limit. Windows allows 32,767
+    # characters for a whole command line, so there the shard runs as
+    # several invocations, one after another; a failure in one does not
+    # stop the rest.
+    failed = 0
+    for names in batches(mine, WINDOWS_COMMAND_LINE if os.name == 'nt' else None):
+        failed |= subprocess.run([binary, '--exact', *names], cwd=cwd, env=env).returncode != 0
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == '__main__':

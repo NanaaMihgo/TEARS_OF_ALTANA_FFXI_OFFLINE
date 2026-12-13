@@ -468,7 +468,7 @@ fn without_the_policy_mhaura_saves_and_journals_keep_their_exact_bytes() {
                     dirs.push(p);
                 } else {
                     let name = p.strip_prefix(&root).unwrap().to_owned();
-                    files.push((name, std::fs::read(&p).unwrap()));
+                    files.push((name, crate::snapshot_read(&p)));
                 }
             }
         }

@@ -3217,7 +3217,12 @@ is silent. Ambience and spatial sound are incomplete.
 
 Linux is the only tested platform. The Windows port
 (engine, builder and launcher) has not been built or played on a real
-Windows machine. Peak memory is about
+Windows machine. The viewer compiles and the test suite runs in the
+Windows workflow; two whole-frame renderer comparisons are not held
+there: a small texture drawn through the padded fallback differs from
+the clamped one by up to 119 of 255 on the workflow's adapter, and a
+repeating texture shifted by whole periods does not draw the same
+frame. Neither has been looked at on real hardware. Peak memory is about
 3 to 5 GB in the densest areas under a software renderer. The event
 creature rigs (`FFXI_EVENT_CREATURES`, 344 rigs and about 230 MB in the
 current recipe) are decoded when an actor that draws one is shown, not

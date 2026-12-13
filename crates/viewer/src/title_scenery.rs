@@ -182,7 +182,9 @@ pub fn parse(text: &str, base: &Path) -> Result<Vec<Shot>, String> {
             return Err(at("empty name".into()));
         }
         let rel = Path::new(bundle);
-        if bundle.is_empty() || rel.is_absolute() {
+        // `has_root`: on Windows a path such as `/abs/r.bin` is rooted but
+        // not absolute, and joining it would still leave the list's folder.
+        if bundle.is_empty() || rel.is_absolute() || rel.has_root() {
             return Err(at(format!("bundle {bundle:?} must be a relative path")));
         }
         let minute = hour

@@ -156,7 +156,7 @@ fn files(path: &Path) -> Vec<(PathBuf, Vec<u8>)> {
         .map(|e| {
             let e = e.unwrap();
             assert!(e.file_type().unwrap().is_file());
-            (e.file_name().into(), fs::read(e.path()).unwrap())
+            (e.file_name().into(), crate::snapshot_read(e.path()))
         })
         .collect();
     out.sort_by(|a, b| a.0.cmp(&b.0));
