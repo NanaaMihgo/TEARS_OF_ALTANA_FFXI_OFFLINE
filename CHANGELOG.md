@@ -4,6 +4,37 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.140.2
+
+**Fixed.**
+- A character of any race other than Hume can now be created for Bastok
+  or Windurst. Creation stopped with "A new Bastok character begins in
+  Bastok Markets" because the character was being made in San d'Oria. The
+  game now loads the nation's start city first and creates the character
+  there.
+- A new Bastok or Windurst character now gets its opening cutscene. Only
+  San d'Oria's played before.
+
+**New.**
+- The launcher can fetch a newer release itself. Settings has "Check for
+  updates": it asks the project's releases page on GitHub, downloads the
+  new release beside the current one, checks it against the release's
+  SHA-256 and offers to open its launcher. Builds, saves and settings stay
+  where they are, and Build / update redoes only the steps that changed.
+  Nothing is asked until you press the button, and a request carries
+  nothing about your machine. [LAUNCHER.md](docs/LAUNCHER.md) has the
+  details. From this release on a fix comes as a new version, not as a
+  replaced archive.
+
+**If you have 0.140.1.** This once, download and unpack 0.140.2 by hand,
+start its launcher and press Build / update. Later releases can be fetched
+with "Check for updates".
+
+Not seen in play: the character creation fixes were run with simulated
+keys on a hidden display, and the Updates panel has not been used to
+download a real release. The Windows archive is still for testers; nobody
+has played the game on Windows.
+
 ## 0.140.1
 
 Replaces 0.140.0, whose archives could not build a complete game.
@@ -35,7 +66,7 @@ Replaces 0.140.0, whose archives could not build a complete game.
 same builds folder and press Build / update: the steps that finished are
 kept and the ones that failed are made.
 
-The archives of 0.140.1 were replaced once, on 2026-12-13, to add the
+The archives of 0.140.1 were replaced on 2026-12-13 to add the
 last four fixes. If yours is older, download it again.
 
 What the game is and what it needs: the [0.140.0](CHANGELOG.md#01400) section below.
