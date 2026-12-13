@@ -1796,6 +1796,10 @@ struct App {
     scenery_clock: Option<std::time::Instant>,
     front_areas: std::collections::HashMap<u64, String>,
     front_launch: Option<FrontLaunch>,
+    /// The character just created for another start world (Bastok,
+    /// Windurst): it enters there through Continue, and its opening plays
+    /// on that entry as it does for a character created in this world.
+    created_elsewhere: Option<String>,
     front_job: Option<(scene_load::Job<Box<PreparedPlay>>, FrontLaunch)>,
     front_auto: Option<FrontAuto>,
     front_exit: bool,
@@ -4149,6 +4153,7 @@ impl App {
             scenery_clock: None,
             front_areas: std::collections::HashMap::new(),
             front_launch: None,
+            created_elsewhere: None,
             front_job: None,
             front_auto: None,
             front_exit: false,
@@ -5518,7 +5523,15 @@ impl App {
                 log::warn!("scene effect scope unavailable: {error}");
             }
         }
-        if session.playing && session.take_created_entry() && self.verification.is_none() {
+        let created_here = session.playing && session.take_created_entry();
+        let created_elsewhere = session.playing
+            && self.created_elsewhere.is_some()
+            && session.profile.as_ref().map(|p| p.name.as_str())
+                == self.created_elsewhere.as_deref();
+        if session.playing {
+            self.created_elsewhere = None;
+        }
+        if (created_here || created_elsewhere) && self.verification.is_none() {
             let binding = state.area.as_ref().map(|a| a.binding());
             let opening =
                 binding.and_then(|b| world_core::opening::event_for(b.scene, b.area_ordinal));
@@ -7553,9 +7566,15 @@ impl App {
             frontend::FrontEnd::new(frontend::summary(&self.save_root(), &self.front_areas));
         front.set_settings(self.settings.clone(), self.settings_notice.take());
         // Gate C1: offer each nation whose start zone this catalog contains.
-        front.set_nations(frontend::startable_nations(
-            &self.front_areas.keys().copied().collect::<Vec<_>>(),
-        ));
+        let nations =
+            frontend::startable_nations(&self.front_areas.keys().copied().collect::<Vec<_>>());
+        log::info!(
+            "character creation offers {:?} of {:?} ({} catalog areas read)",
+            nations,
+            frontend::NATIONS,
+            self.front_areas.len()
+        );
+        front.set_nations(nations);
         self.front = Some(front);
         // re850: the start's decode buffers (the event cache's raw files,
         // the settings, the caches read above) go back before the title's
@@ -8105,6 +8124,7 @@ impl App {
                 front.create = None;
                 front.busy(format!("Loading {name}..."));
             }
+            self.created_elsewhere = Some(name.clone());
             self.front_launch = Some(FrontLaunch::Continue {
                 name,
                 journey: false,
