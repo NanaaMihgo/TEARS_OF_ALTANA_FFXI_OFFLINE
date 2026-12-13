@@ -30,7 +30,8 @@ on your own computer.
 What works and what does not: [docs/STATUS.md](docs/STATUS.md).
 
 **Requirements.**
-- Linux x86_64 only. Windows is not supported yet.
+- Linux x86_64. Windows is not supported yet: the Windows archive is for
+  testers, and nobody has played the game on Windows.
 - A Vulkan or OpenGL graphics driver.
 - Python 3.10 or newer and ffmpeg.
 - A FINAL FANTASY XI installation with all expansions, from PlayOnline or

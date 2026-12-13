@@ -65,8 +65,9 @@ No Rust or source checkout is needed. Changes per version:
 | Disk | About 15 GB for the first build, 45 GB for the whole game, plus temporary space |
 | Memory | Up to 8 GB per bake step; with under 32 GB, set "Steps at once" to 1 in the launcher's Settings |
 
-The release is Linux only. Windows can be built from source, but it has
-not been tested: [Build on Windows](#build-on-windows-experimental).
+The release is for Linux. A Windows archive is attached for testers, and
+Windows can be built from source, but nobody has played the game on
+Windows yet: [Windows](#build-on-windows-experimental).
 
 ### If something goes wrong
 
@@ -107,8 +108,13 @@ cutscene. Details: [docs/TOOLS.md](docs/TOOLS.md) and
 
 The engine, the launcher and the game builder compile for Windows
 (x86_64, MSVC), but nobody has played the game on a real Windows machine
-yet, and some tests fail there. There is no Windows release archive, so
-build from source. Please report what happens.
+yet. The tests pass there except two renderer comparisons
+([docs/STATUS.md](docs/STATUS.md#platform)). Please report what happens.
+
+A release has a Windows archive for testers
+(`tears-of-altana-offline-vX.Y.Z-x86_64-windows.zip`): unpack it, install
+Python 3.10+ and ffmpeg, and start `tears-of-altana-launcher.exe`. It
+needs no Rust and no checkout. To build from source instead:
 
 1. Install the tools. With `winget`, in a PowerShell window:
 

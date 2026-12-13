@@ -74,3 +74,31 @@ jobs:
       - name: Every other test
         if: matrix.shard == ''
         run: cargo test --workspace --exclude world-core --lib --bins --tests --no-fail-fast
+
+  # The release archive as release.yml's Windows job makes it, without a
+  # release: uploaded as the workflow artifact release-windows, for testers
+  # and to show that the staging runs here.
+  archive:
+    name: Windows, not play-tested (release archive)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: archive
+          cache-on-failure: true
+      - name: Build and package
+        run: python scripts/stage-release.py --out dist --archive
+      - name: Upload the archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
