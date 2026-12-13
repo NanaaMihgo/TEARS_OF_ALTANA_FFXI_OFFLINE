@@ -7,6 +7,9 @@ pub struct Water {
     renderer: MeshRenderer,
     tint: [f32; 4],
     uv_per_tick: [f32; 2],
+    /// An ordinary (alpha-blended) layer takes the optional water shading;
+    /// the additive, subtractive and darkening layers over it do not.
+    shaded: bool,
 }
 
 impl Water {
@@ -47,6 +50,7 @@ impl Water {
             renderer,
             tint: layer.tint,
             uv_per_tick: layer.uv_per_tick,
+            shaded: layer.blend == WaterBlend::Alpha,
         })
     }
 
@@ -54,6 +58,12 @@ impl Water {
         self.renderer
             .set_surface_parameters(self.tint, uv_offset(self.uv_per_tick, ticks))
             .expect("validated water parameters");
+        // The optional water shading's clock: seconds, wrapped every hour
+        // (f32 keeps sub-frame steps that far).
+        if self.shaded {
+            self.renderer
+                .set_water_surface(Some((ticks % 216_000) as f32 / 60.));
+        }
         &mut self.renderer
     }
 }

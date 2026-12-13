@@ -231,6 +231,11 @@ pub struct Globals {
     /// re917: x = the key of the light cluster table these lights were
     /// binned under (0: none; the shader evaluates every light).
     pub cluster: [f32; 4],
+    /// The optional water shading for this draw: x = strength (0: the
+    /// original shading), y = seconds on the scene's clock.
+    pub water: [f32; 4],
+    /// The sky the water reflects (linear RGB).
+    pub water_sky: [f32; 4],
 }
 
 /// The globals bind group layout: the per-draw [`Globals`] (binding 0) and
@@ -445,6 +450,8 @@ impl Globals {
             point_positions: [[0.; 4]; crate::lighting::MAX_POINT_LIGHTS],
             point_colors: [[0.; 4]; crate::lighting::MAX_POINT_LIGHTS],
             cluster: [0.; 4],
+            water: [0.; 4],
+            water_sky: [0.; 4],
         }
     }
 
@@ -645,6 +652,9 @@ pub struct MeshRenderer {
     /// Whether this actor receives the optional rim light (characters, NPCs,
     /// creatures and what they hold). Has no effect while rim lighting is off.
     rim_lit: bool,
+    /// A body of water, with the scene clock's seconds its ripples move by
+    /// (see [`Self::set_water_surface`]).
+    water_surface: Option<f32>,
     /// re887: the scene's own local point lights (zone light sources); only
     /// the scene (root) renderer's apply, while local lights are on.
     dynamic_lights: Vec<crate::lighting::DynamicLight>,
@@ -897,6 +907,7 @@ impl MeshRenderer {
             atmosphere: None,
             atmosphere_gpu: None,
             rim_lit: false,
+            water_surface: None,
             dynamic_lights: Vec::new(),
             frame_lights: Vec::new(),
             camera_lights: Vec::new(),
@@ -1437,6 +1448,13 @@ impl MeshRenderer {
         self.rim_lit
     }
 
+    /// Mark this actor as a body of water at `seconds` on the scene's
+    /// clock (`None`: not water). While the scene's water option is on it
+    /// ripples, reflects the sky and glints; ignored otherwise.
+    pub fn set_water_surface(&mut self, seconds: Option<f32>) {
+        self.water_surface = seconds.filter(|s| s.is_finite());
+    }
+
     /// re887: the scene's own local point lights (the zone's light sources),
     /// drawn while `local_lights` is on. Invalid lights are dropped. Only a
     /// scene (root) renderer's apply.
@@ -1678,6 +1696,20 @@ impl MeshRenderer {
             && !self.draw_ranges.is_empty()
     }
 
+    /// Lit opaque world geometry drawn this frame writes its normals for
+    /// the optional post chain.
+    fn normal_eligible(&self) -> bool {
+        self.index_count > 0
+            && !self.unlit
+            && self.backdrop.is_none()
+            && self.screen_projection.is_none()
+            && self.layer_opacity >= 1.
+            && self.fire_distortion.is_none()
+            && self.particle_group_order.is_none()
+            && self.mmb_combiner.is_none()
+            && !self.draw_ranges.is_empty()
+    }
+
     /// Lit opaque world geometry casts optional shadows; sky, effects,
     /// particles, overlays and translucent layers do not.
     fn casts_shadow(&self) -> bool {
@@ -1849,6 +1881,12 @@ impl MeshRenderer {
         );
         if let Some(rim) = &enhancements.rim {
             rim.encode(encoder, draw_view, depth_view, actors);
+        }
+        if let (Some(normals), Some((_, view))) = (
+            &enhancements.normals,
+            post_targets.and_then(|t| t.normals.as_ref()),
+        ) {
+            normals.encode(encoder, view, depth_view, self, actors);
         }
         if let Some(scene) = fire_scene {
             self.encode_fire_scene(
@@ -2302,6 +2340,11 @@ impl MeshRenderer {
         globals.shading[0] = if actor.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(actor.zone_alpha);
         globals.shading[2] = self.material_strength(actor);
+        if let Some(seconds) = actor.water_surface.filter(|_| self.graphics.water) {
+            let sky = self.lighting.sky;
+            globals.water = [1., seconds, 0., 0.];
+            globals.water_sky = [sky[0], sky[1], sky[2], 0.];
+        }
         if !self.frame_lights.is_empty() {
             let (center, radius) = actor.local_sphere();
             let scale = actor.model.to_scale_rotation_translation().0.max_element();

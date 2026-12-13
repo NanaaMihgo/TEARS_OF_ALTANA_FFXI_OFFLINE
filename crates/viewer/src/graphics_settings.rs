@@ -23,6 +23,7 @@
 //! | `FFXI_GFX_NATURAL_LIGHT` | `1`            | sun and moon colour and path on the world |
 //! | `FFXI_GFX_ATMOSPHERICS` | `1`              | height haze, sun glow, light shafts |
 //! | `FFXI_GFX_MATERIALS` | `1`                 | texture relief and specular highlights |
+//! | `FFXI_GFX_WATER`     | `1`                 | water ripples, sky reflection and glints |
 //!
 //! Anything else (unset, `0`, unknown words) leaves that feature off; an
 //! unparsable intensity keeps the base (100 % by default) and values over
@@ -133,6 +134,7 @@ fn overrides_from(base: GraphicsOptions, var: impl Fn(&str) -> Option<String>) -
         natural_light: on("FFXI_GFX_NATURAL_LIGHT", base.natural_light),
         atmospherics: on("FFXI_GFX_ATMOSPHERICS", base.atmospherics),
         materials: on("FFXI_GFX_MATERIALS", base.materials),
+        water: on("FFXI_GFX_WATER", base.water),
     }
 }
 
@@ -237,6 +239,7 @@ mod tests {
                 ("FFXI_GFX_NATURAL_LIGHT", "1"),
                 ("FFXI_GFX_ATMOSPHERICS", "1"),
                 ("FFXI_GFX_MATERIALS", "1"),
+                ("FFXI_GFX_WATER", "1"),
             ]),
             GraphicsOptions::ALL
         );

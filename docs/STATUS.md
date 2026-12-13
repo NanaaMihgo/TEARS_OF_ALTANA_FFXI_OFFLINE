@@ -325,14 +325,28 @@ layouts for every one of these windows instead (saved in
 
 Optional rim light, anti-aliasing, shadows, ambient
 occlusion, bloom and dynamic lighting (the zones' own lamps, effect
-lights, sun and moon shadows, and the ENGINE natural light, atmospherics
-and surface materials), all off by default. Natural light colours the
+lights, sun and moon shadows, and the ENGINE natural light, atmospherics,
+surface materials and water), all off by default. Natural light colours the
 sunlit share of each pixel by the sun's height (from the engine sky
 model) and the shade by the sky; atmospherics add height haze, a glow
 toward the sun or moon and shadow-map light shafts; surface materials
 read each texture's brightness as relief and gloss (no material data is
-decoded: it is a heuristic). These have been checked on captures, not
-yet tuned across every area and weather. Every actor is drawn
+decoded: it is a heuristic). The occlusion, shadows and natural light
+read each surface's own shading normal from an extra pass over the lit
+opaque geometry; they used to rebuild it from the depth buffer, which
+showed every triangle as a facet and far-off ground as grain. A shadowed
+pixel is darkened once (the shadow takes the sun's share, the natural
+light then colours what is left); it used to be darkened again by the
+natural light, which left forest floors nearly black. Shadow edges and
+light shafts no longer carry a per-pixel dither. ENGINE-AUTHORED water:
+the zones' alpha-blended water layers ripple (a sum of travelling waves),
+reflect the sky more the flatter the view and glint in the sun, moon and
+lamps; the reflection is the zone's sky and haze colours, not the scene
+(no trees or banks in it), and the owned client draws none of this. These
+have been checked on offscreen captures of one forest area under the
+engine's plain day light (`viewer --capture-lighting`), not in a window,
+not under a zone's own weather light, and not tuned across every area
+and weather. Every actor is drawn
 between the host's 60 Hz ticks, so motion is smooth at any frame rate.
 A monster's melee swing plays its attack clip at the clip's own rate
 (about 1.2 s for a rarab); the hit still lands a quarter of a second

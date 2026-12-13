@@ -27,6 +27,7 @@ mod gamepad;
 mod geography;
 mod graphics_settings;
 mod layout_edit;
+mod lighting_capture;
 mod loading_screen;
 mod lobby_model;
 mod local_map;
@@ -12797,6 +12798,24 @@ fn main() {
             }
         };
         match check_looks(catalog.into(), avatars) {
+            Ok(()) => std::process::exit(0),
+            Err(error) => {
+                eprintln!("FAIL {error}");
+                std::process::exit(1);
+            }
+        }
+    }
+    if args.first().map(String::as_str) == Some("--capture-lighting") {
+        // Development: offscreen captures of the optional lighting.
+        let [_, output, bundle, phases @ ..] = args.as_slice() else {
+            eprintln!("Use --capture-lighting <NEW output> <area bundle> [day phase]...");
+            std::process::exit(2);
+        };
+        let mut phases: Vec<f32> = phases.iter().filter_map(|p| p.parse().ok()).collect();
+        if phases.is_empty() {
+            phases.push(0.5);
+        }
+        match lighting_capture::run(output.as_ref(), bundle.as_ref(), &phases) {
             Ok(()) => std::process::exit(0),
             Err(error) => {
                 eprintln!("FAIL {error}");

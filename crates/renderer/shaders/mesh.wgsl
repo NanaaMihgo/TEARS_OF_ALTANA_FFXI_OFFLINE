@@ -36,6 +36,10 @@ struct Globals {
     // re917: x = the light cluster table's key this draw's lights were
     // binned under (0: no table, every light is evaluated).
     cluster: vec4<f32>,
+    // The optional water shading: x = strength (0: the original shading),
+    // y = seconds on the scene's clock.
+    water: vec4<f32>,
+    water_sky: vec4<f32>, // the sky the water reflects (linear rgb)
 };
 
 @group(0) @binding(0) var<uniform> globals: Globals;
@@ -62,7 +66,7 @@ struct VertexIn {
 };
 
 struct VertexOut {
-    @builtin(position) clip_pos: vec4<f32>,
+    @invariant @builtin(position) clip_pos: vec4<f32>,
     @location(0) world_pos: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) color: vec3<f32>,
@@ -286,7 +290,7 @@ struct SurfaceIn {
     @location(6) opacity: f32,
 };
 struct SurfaceOut {
-    @builtin(position) clip_pos: vec4<f32>,
+    @invariant @builtin(position) clip_pos: vec4<f32>,
     @location(0) world_pos: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) color: vec3<f32>,
@@ -393,7 +397,11 @@ fn surface_alpha(texel_a: f32, opacity: f32) -> f32 {
 // slope tilts the normal (a bump from the texel's own light and dark
 // detail), and pale unsaturated texels (stone, metal) are glossier than
 // dark or strongly coloured ones (soil, foliage, skin).
-const MATERIAL_RELIEF: f32 = 0.06;
+// How far the water's ripples move its texture (texture units per slope).
+const WATER_REFRACTION: f32 = 0.12;
+const MATERIAL_RELIEF: f32 = 0.09;
+// The slope's baseline in pixels.
+const MATERIAL_STEP: f32 = 1.5;
 struct Material {
     lum_dx: f32,
     lum_dy: f32,
@@ -402,6 +410,13 @@ struct Material {
 };
 fn has_materials() -> bool {
     return globals.shading.z > 0.0;
+}
+// The texture's brightness at `uv_source`, one mip coarser than drawn.
+fn material_height(encoded: u32, uv_source: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> f32 {
+    let transform = uv_transforms.layers[encoded >> 16u];
+    let native_uv = select(uv_source, fract(uv_source), transform.z > 0.0);
+    let texel = sample_image((encoded >> 8u) & 255u, native_uv * transform.xy + transform.zw, i32(encoded & 255u), 2.0 * dx * transform.xy, 2.0 * dy * transform.xy);
+    return dot(texel.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
 }
 fn material_normal(n: vec3<f32>, m: Material) -> vec3<f32> {
     let h = MATERIAL_RELIEF * globals.shading.z;
@@ -463,16 +478,111 @@ fn material_specular(n: vec3<f32>, world: vec3<f32>, texel: vec3<f32>) -> vec3<f
     }
     return sum * amount;
 }
+// Water (engine enhancement, off by default; water.x is its strength, set
+// only on a scene's bodies of water). ENGINE-AUTHORED: the owned client
+// draws water as a scrolling texture and nothing else. The surface takes
+// ripples (a sum of travelling waves over the world's horizontal plane),
+// which move the texture a little, tilt the normal, reflect the sky more
+// the flatter the view (Fresnel) and glint in the sun, moon and lamps.
+fn has_water() -> bool {
+    return globals.water.x > 0.0;
+}
+// Wavelength (world units), heading (radians), speed (units a second) and
+// steepness of each wave.
+const WATER_WAVES: array<vec4<f32>, 5> = array<vec4<f32>, 5>(
+    vec4<f32>(5.3, 2.6, 0.9, 0.025),
+    vec4<f32>(2.9, 3.7, 0.7, 0.045),
+    vec4<f32>(1.7, 1.9, 0.5, 0.08),
+    vec4<f32>(0.9, 0.3, 0.35, 0.07),
+    vec4<f32>(0.45, 5.1, 0.25, 0.05),
+);
+// The ripples' slope at `p` (world x and z); `foot` is a pixel's size on
+// the surface, and a wave fades out before it is smaller than a few
+// pixels (no shimmer far off).
+fn water_slope(p: vec2<f32>, t: f32, foot: f32) -> vec2<f32> {
+    var slope = vec2<f32>(0.0);
+    for (var i = 0; i < 5; i++) {
+        let wave = WATER_WAVES[i];
+        let dir = vec2<f32>(cos(wave.y), sin(wave.y));
+        let k = 6.2831853 / wave.x;
+        // A slow sideways wander so the crests are not ruled lines.
+        let wander = 1.3 * sin(dot(vec2<f32>(-dir.y, dir.x), p) * k * 0.37 + f32(i) * 1.7 + t * 0.21);
+        let phase = (dot(dir, p) + t * wave.z) * k + wander;
+        slope += dir * (cos(phase) * wave.w * saturate(1.0 - 3.0 * foot / wave.x));
+    }
+    return slope;
+}
+struct WaterSurface {
+    // How level the surface is (0 for a fall), the ripples' slope, the
+    // rippled normal.
+    level: f32,
+    slope: vec2<f32>,
+    normal: vec3<f32>,
+};
+fn water_surface(normal: vec3<f32>, world: vec3<f32>, foot: f32) -> WaterSurface {
+    let up = select(normal, -normal, normal.y < 0.0);
+    let level = smoothstep(0.5, 0.8, up.y) * globals.water.x;
+    let slope = water_slope(world.xz, globals.water.y, foot) * level;
+    return WaterSurface(level, slope, normalize(up + vec3<f32>(-slope.x, 0.0, -slope.y)));
+}
+// The rippled surface over the drawn `shaded` colour and `alpha`: the
+// sky's reflection by the view angle, and the lights' glints.
+fn water_shade(shaded: vec3<f32>, alpha: f32, water: WaterSurface, world: vec3<f32>, fog_t: f32) -> vec4<f32> {
+    let v = normalize(globals.camera_pos.xyz - world);
+    let n = water.normal;
+    let facing = saturate(dot(n, v));
+    let fresnel = min(0.02 + 0.98 * pow(1.0 - facing, 5.0), 0.65) * globals.water.x;
+    var r = reflect(-v, n);
+    r.y = abs(r.y);
+    // The horizon is the zone's haze, the zenith its sky.
+    let sky = mix(globals.fog_color.rgb, globals.water_sky.rgb, pow(saturate(r.y), 0.6));
+    // A little under the sky itself: banks and trees stand in it too.
+    let reflection = mix(sky * 0.85, globals.fog_color.rgb, fog_t);
+    var glint = vec3<f32>(0.0);
+    if globals.rig_ambient.w > 0.5 {
+        for (var i = 0u; i < 4u; i++) {
+            var colour = globals.rig_colors[i].rgb;
+            if display_rig() {
+                colour = srgb_decode(min(colour, vec3<f32>(1.0)));
+            }
+            glint += colour * blinn(n, globals.rig_dirs[i].xyz, v, 180.0);
+        }
+    } else {
+        glint = globals.light_color.rgb * blinn(n, globals.light_dir.xyz, v, 180.0);
+    }
+    if has_points() {
+        glint += point_light(world, n) * 0.25;
+    }
+    let rgb = mix(shaded, reflection, fresnel) + glint * (0.7 * water.level * (1.0 - fog_t));
+    return vec4<f32>(rgb, alpha + (1.0 - alpha) * fresnel * 0.9);
+}
 fn shade_surface(in: SurfaceOut) -> vec4<f32> {
     if globals.terrain_config.x>0.5 {return shade_terrain(in);}
     let transform=uv_transforms.layers[in.layer>>16u];
-    let native_uv=select(in.uv,fract(in.uv),transform.z>0.0);
+    let world_dx=dpdx(in.world_pos);
+    let world_dy=dpdy(in.world_pos);
+    let uv_dx=dpdx(in.uv);
+    let uv_dy=dpdy(in.uv);
+    var water=WaterSurface(0.0,vec2<f32>(0.0),vec3<f32>(0.0,1.0,0.0));
+    var source_uv=in.uv;
+    if has_water() {
+        water=water_surface(normalize(in.normal),in.world_pos,max(length(world_dx),length(world_dy)));
+        // The ripples move the drawn texture a little.
+        source_uv+=water.slope*WATER_REFRACTION;
+    }
+    let native_uv=select(source_uv,fract(source_uv),transform.z>0.0);
     let uv=native_uv*transform.xy+transform.zw;
-    let texel=sample_image((in.layer>>8u)&255u,uv,i32(in.layer&255u),dpdx(in.uv)*transform.xy,dpdy(in.uv)*transform.xy);
-    // The materials' derivatives, taken here in uniform control flow (used
-    // only while materials are on).
-    let texel_lum = dot(texel.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
-    let material = Material(dpdx(texel_lum), dpdy(texel_lum), dpdx(in.world_pos), dpdy(in.world_pos));
+    let texel=sample_image((in.layer>>8u)&255u,uv,i32(in.layer&255u),uv_dx*transform.xy,uv_dy*transform.xy);
+    // The materials' slopes (only while materials are on): the texture's
+    // brightness one mip coarser, here and a pixel and a half along each
+    // screen axis. The drawn texel's own screen derivative is a 2x2-block
+    // difference of full-detail texels, which showed as grain.
+    var material = Material(0.0, 0.0, world_dx, world_dy);
+    if has_materials() {
+        let here = material_height(in.layer, in.uv, uv_dx, uv_dy);
+        material.lum_dx = (material_height(in.layer, in.uv + MATERIAL_STEP * uv_dx, uv_dx, uv_dy) - here) / MATERIAL_STEP;
+        material.lum_dy = (material_height(in.layer, in.uv + MATERIAL_STEP * uv_dy, uv_dx, uv_dy) - here) / MATERIAL_STEP;
+    }
     // The native particle-to-MMB adapter uses distinct staged gains/clamps;
     // a white texture is not its genuinely untextured branch. This opt-in
     // path is certified for specific unlit source fixtures; bit28 is
@@ -533,6 +643,9 @@ fn shade_surface(in: SurfaceOut) -> vec4<f32> {
         if has_materials() {
             shaded += material_specular(normal, in.world_pos, texel.rgb) * (1.0 - fog_t);
         }
+        if has_water() {
+            return water_shade(shaded, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a, water, in.world_pos, fog_t);
+        }
         return vec4<f32>(shaded, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a);
     }
     if has_points() {
@@ -541,6 +654,9 @@ fn shade_surface(in: SurfaceOut) -> vec4<f32> {
     var out = mix(lit * globals.actor_color.rgb, globals.fog_color.rgb, fog_t);
     if has_materials() {
         out += material_specular(normal, in.world_pos, texel.rgb) * (1.0 - fog_t);
+    }
+    if has_water() {
+        return water_shade(out, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a, water, in.world_pos, fog_t);
     }
     return vec4<f32>(out, surface_alpha(texel.a, in.opacity) * globals.surface_tint.a);
 }

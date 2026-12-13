@@ -14,6 +14,8 @@ use engine::mesh::MeshVertex;
 const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const BLOOM: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const AO: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
+/// The surface normals target: xyz as `n * 0.5 + 0.5`, alpha 1 where drawn.
+const NORMALS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 /// Light-space depth range of the shadow camera (world units).
 const SHADOW_DEPTH_RANGE: f32 = 1600.;
@@ -23,6 +25,7 @@ pub(crate) struct Enhancements {
     format: wgpu::TextureFormat,
     pub(super) rim: Option<Rim>,
     pub(super) shadow: Option<Shadow>,
+    pub(super) normals: Option<Normals>,
     pub(super) post: Option<Post>,
 }
 
@@ -33,6 +36,7 @@ impl Enhancements {
             format,
             rim: None,
             shadow: None,
+            normals: None,
             post: None,
         }
     }
@@ -56,6 +60,11 @@ impl Enhancements {
             self.rim = None;
         } else if self.rim.is_none() {
             self.rim = Some(Rim::new(device, self.format));
+        }
+        if !options.needs_normals() {
+            self.normals = None;
+        } else if self.normals.is_none() {
+            self.normals = Some(Normals::new(device));
         }
         match options.shadows.parameters() {
             None => self.shadow = None,
@@ -279,6 +288,119 @@ impl Rim {
             pass.set_vertex_buffer(0, actor.vertex_buffer.slice(..));
             pass.set_index_buffer(actor.index_buffer.slice(..), actor.index_format);
             actor.for_each_visible_opaque(|range| pass.draw_indexed(range, 0, 0..1));
+        }
+    }
+}
+
+/// The lit opaque world geometry's shading normals, drawn against the
+/// scene's stored depth (depth `Equal`, no depth write) for the post chain.
+pub(crate) struct Normals {
+    /// `[full-precision vertices, packed vertices]`.
+    pipelines: [wgpu::RenderPipeline; 2],
+}
+
+impl Normals {
+    fn new(device: &wgpu::Device) -> Self {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("enhancement normals"),
+            source: wgpu::ShaderSource::Wgsl(
+                include_str!("../../shaders/enhance_normal.wgsl").into(),
+            ),
+        });
+        // The mesh renderer's own globals layout, so its bind groups apply.
+        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("mesh bgl"),
+            entries: &super::globals_layout_entries(),
+        });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("enhancement normals layout"),
+            bind_group_layouts: &[Some(&bgl)],
+            immediate_size: 0,
+        });
+        let pipelines = vertex_layouts().map(|(stride, attributes)| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("enhancement normals"),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_normal"),
+                    compilation_options: Default::default(),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: stride,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &attributes,
+                    })],
+                },
+                primitive: wgpu::PrimitiveState {
+                    cull_mode: None,
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(false),
+                    depth_compare: Some(wgpu::CompareFunction::Equal),
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: Default::default(),
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("fs_normal"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: NORMALS,
+                        blend: None,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview_mask: None,
+                cache: None,
+            })
+        });
+        Self { pipelines }
+    }
+
+    /// One pass over the scene's and the actors' visible opaque triangles.
+    pub(super) fn encode(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        normals: &wgpu::TextureView,
+        depth: &wgpu::TextureView,
+        scene: &MeshRenderer,
+        actors: &[&mut MeshRenderer],
+    ) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("enhancement normals"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: normals,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: depth,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Load,
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        for mesh in std::iter::once(scene)
+            .chain(actors.iter().map(|a| &**a))
+            .filter(|m| m.normal_eligible())
+        {
+            pass.set_pipeline(&self.pipelines[usize::from(mesh.packed)]);
+            pass.set_bind_group(0, &mesh.bind_group, &[]);
+            pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
+            pass.set_index_buffer(mesh.index_buffer.slice(..), mesh.index_format);
+            mesh.for_each_visible_opaque(|range| pass.draw_indexed(range, 0, 0..1));
         }
     }
 }
@@ -690,6 +812,7 @@ impl Post {
                     count: None,
                 },
                 float(8),
+                float(9),
             ],
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -820,7 +943,12 @@ impl Post {
                     2. * texel / SHADOW_DEPTH_RANGE,
                 ]
             }),
-            extra: [light.strength, light.scale, 0., 0.],
+            extra: [
+                light.strength,
+                light.scale,
+                f32::from(u8::from(t.normals.is_some())),
+                0.,
+            ],
             tint_light: {
                 let tint = light.natural.or(light.glow).map_or([1.; 3], |n| n.light);
                 [
@@ -941,6 +1069,9 @@ pub(crate) struct PostTargets {
     /// Sampleable depth replacing the frame's depth attachment.
     pub(super) depth: (wgpu::Texture, wgpu::TextureView),
     ao: Option<(wgpu::Texture, wgpu::TextureView)>,
+    /// The surface normals ([`Normals`]) the occlusion, shadows and natural
+    /// light read.
+    pub(super) normals: Option<(wgpu::Texture, wgpu::TextureView)>,
     bloom: Option<[(wgpu::Texture, wgpu::TextureView); 2]>,
     ldr: Option<(wgpu::Texture, wgpu::TextureView)>,
     groups: PostGroups,
@@ -965,6 +1096,11 @@ impl PostTargets {
             bytes += full * bytes_per_texel(AO);
             texture(device, "enhancement ssao", size, AO, sampled)
         });
+        let normals = options.needs_normals().then(|| {
+            bytes += full * bytes_per_texel(NORMALS);
+            texture(device, "enhancement normals", size, NORMALS, sampled)
+        });
+        let normals_view = normals.as_ref().map_or(&post.dummy_color, |t| &t.1);
         let bloom = options.bloom.then(|| {
             bytes += 2 * u64::from(half.0) * u64::from(half.1) * bytes_per_texel(BLOOM);
             [
@@ -1018,6 +1154,10 @@ impl PostTargets {
                     binding: 8,
                     resource: wgpu::BindingResource::TextureView(source),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 9,
+                    resource: wgpu::BindingResource::TextureView(normals_view),
+                },
             ];
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some(label),
@@ -1042,6 +1182,7 @@ impl PostTargets {
             scene,
             depth,
             ao,
+            normals,
             bloom,
             ldr,
             groups,
