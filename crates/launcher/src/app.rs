@@ -2258,7 +2258,7 @@ impl App {
                         .inner_margin(10)
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
-                            let tail = tasks::tail(log, 6);
+                            let tail = tasks::game_tail(log, 6);
                             let short: Vec<String> = tail.lines().map(|l| elide(l, 150)).collect();
                             ui.add(
                                 egui::Label::new(

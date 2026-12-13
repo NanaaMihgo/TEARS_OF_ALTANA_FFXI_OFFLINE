@@ -392,13 +392,6 @@ pub fn start_game(
     })
 }
 
-/// The last lines of a log, for an error message.
-pub fn tail(path: &Path, lines: usize) -> String {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
-    let all: Vec<&str> = text.lines().collect();
-    all[all.len().saturating_sub(lines)..].join("\n")
-}
-
 /// About how much a new build of each set writes (as `build-game.py`'s
 /// `DISK_GB`), in GB.
 pub fn build_size_gb(set: Set) -> u64 {
@@ -448,13 +441,38 @@ pub fn build_folder_problem(out: &Path, set: Set, free: Option<u64>) -> Option<S
     })
 }
 
+/// The first words of the engine's usage text, which it prints after the
+/// reason when it cannot start (a catalog it cannot read, for example).
+const USAGE: &str = "Usage: viewer";
+
+/// The game's log without the engine's usage text: that text is some
+/// thousands of words and pushed the reason it follows out of view.
+fn without_usage(text: &str) -> Vec<&str> {
+    text.lines().take_while(|l| !l.starts_with(USAGE)).collect()
+}
+
+/// The last `lines` lines of the game's log, the usage text left out.
+pub fn game_tail(path: &Path, lines: usize) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let all = without_usage(&text);
+    all[all.len().saturating_sub(lines)..].join("\n")
+}
+
 /// The game's own explanation of why it stopped: the last log line it
-/// wrote as `ERROR: <sentence>` (no usable graphics device, for example).
+/// wrote as `ERROR: <sentence>` (no usable graphics device, for example),
+/// else the line it wrote before its usage text.
 pub fn game_error(path: &Path) -> Option<String> {
     let text = std::fs::read_to_string(path).ok()?;
-    text.lines()
+    if let Some(why) = text.lines().rev().find_map(|l| l.strip_prefix("ERROR: ")) {
+        return Some(why.trim().to_string());
+    }
+    if !text.lines().any(|l| l.starts_with(USAGE)) {
+        return None;
+    }
+    without_usage(&text)
+        .into_iter()
         .rev()
-        .find_map(|l| l.strip_prefix("ERROR: "))
+        .find(|l| !l.trim().is_empty())
         .map(|l| l.trim().to_string())
 }
 
@@ -725,12 +743,35 @@ mod tests {
             Some(3)
         );
         assert_eq!(
-            tail(&game.log, 8),
+            game_tail(&game.log, 8),
             "hello\nERROR: No usable graphics device."
         );
         assert_eq!(
             game_error(&game.log).as_deref(),
             Some("No usable graphics device.")
         );
+    }
+
+    #[test]
+    fn the_reason_before_the_usage_text_is_the_games_error() {
+        let dir = TestDir::new("usage");
+        let log = dir.path().join("game.log");
+        std::fs::write(
+            &log,
+            "loading\nOpen area catalog world.areas: not found\nUsage: viewer [--version | ...]\nOptional --connections ...\nPlay controls: ...\n",
+        )
+        .unwrap();
+        assert_eq!(
+            game_error(&log).as_deref(),
+            Some("Open area catalog world.areas: not found")
+        );
+        assert_eq!(
+            game_tail(&log, 6),
+            "loading\nOpen area catalog world.areas: not found"
+        );
+        // A log without the usage text names no reason of its own.
+        std::fs::write(&log, "loading\nthe window closed\n").unwrap();
+        assert_eq!(game_error(&log), None);
+        assert_eq!(game_tail(&log, 1), "the window closed");
     }
 }
