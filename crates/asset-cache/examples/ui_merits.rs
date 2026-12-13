@@ -10,11 +10,7 @@ fn private(path: &Path, root: &Path) -> Result<(), String> {
         .unwrap_or(Path::new("."))
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    if parent.starts_with(repo) || parent.starts_with(root) {
+    if asset_cache::local_path::in_source_tree(&parent) || parent.starts_with(root) {
         return Err("Merit text must be outside the repository and owned installation.".into());
     }
     Ok(())

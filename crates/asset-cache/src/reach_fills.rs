@@ -23,11 +23,16 @@ use world_core::navigation::{Reach, REACH_CODE};
 /// What a kept fill's file opens with; a new layout is a new tag.
 const TAG: &[u8] = b"toao reach fill 1\0";
 
-/// The folder fills are kept in by default.
+/// The folder fills are kept in by default: the source tree's `target`
+/// in a development build, and the temporary folder where there is no
+/// source tree (a released tool on a player's machine).
 pub(crate) fn default_dir() -> PathBuf {
     let target = match option_env!("CARGO_TARGET_DIR") {
         Some(dir) => PathBuf::from(dir),
-        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"),
+        None => match crate::local_path::source_tree() {
+            Some(tree) => tree.join("target"),
+            None => std::env::temp_dir().join("tears-of-altana-offline"),
+        },
     };
     target.join("reach-fills")
 }

@@ -172,8 +172,7 @@ fn allowed_root(root: Option<&Path>, owned: &Path) -> Result<PathBuf> {
         return Ok(workspace_root()?.join("target"));
     };
     let root = root.canonicalize()?;
-    let repo = workspace_root()?.canonicalize()?;
-    if root.starts_with(&repo) || root.starts_with(owned.canonicalize()?) {
+    if asset_cache::local_path::in_source_tree(&root) || root.starts_with(owned.canonicalize()?) {
         return Err("--output-root must be outside the repository and the owned install".into());
     }
     Ok(root)

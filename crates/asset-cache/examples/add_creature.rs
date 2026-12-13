@@ -21,11 +21,7 @@ fn main() -> Result<(), String> {
         .ok_or("Output needs a parent")?
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    if parent.starts_with(repo)
+    if asset_cache::local_path::in_source_tree(&parent)
         || parent.starts_with(std::fs::canonicalize(&root).map_err(|e| e.to_string())?)
         || parent
             .ancestors()

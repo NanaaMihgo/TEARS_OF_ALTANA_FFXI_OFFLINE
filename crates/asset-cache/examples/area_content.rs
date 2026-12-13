@@ -140,8 +140,7 @@ fn main() -> Result<(), String> {
             next.validate_scene(bundle.zone, &collision(&bundle))?;
             let output = Path::new(&args[4]);
             let parent = output.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")).canonicalize().map_err(|e| e.to_string())?;
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
-            if parent.starts_with(&repo) || parent.starts_with(&root) {
+            if asset_cache::local_path::in_source_tree(&parent) || parent.starts_with(&root) {
                 return Err("Extended area output must be outside repository and owned installation".into());
             }
             area::write(output, &next)?;
@@ -156,8 +155,7 @@ fn main() -> Result<(), String> {
             let output = PathBuf::from(&args[5]);
             let parent = output.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."))
                 .canonicalize().map_err(|e| e.to_string())?;
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
-            if parent.starts_with(&root) || parent.starts_with(&repo) {
+            if parent.starts_with(&root) || asset_cache::local_path::in_source_tree(&parent) {
                 return Err("Owned content output must be outside the installation and repository.".into());
             }
             let spawn = if args.len()==10 {
