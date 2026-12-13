@@ -54,6 +54,9 @@ pub struct Config {
     /// (`FFXI_DEBUG_GRANTS=1`; default off).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub debug_commands: Option<bool>,
+    /// "Check for updates" also looks at test releases (default off).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub test_releases: Option<bool>,
 }
 
 pub const DEFAULT_BUILD_NAME: &str = "tears-of-altana";

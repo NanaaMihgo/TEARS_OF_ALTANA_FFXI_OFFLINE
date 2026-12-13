@@ -21,6 +21,7 @@ def load(name, file):
 cache = load('cache', 'build-cache.py')
 dev = load('dev', 'dev-check.py')
 release_notes = load('release_notes', 'release-notes.py')
+fetch_release = load('fetch_release', 'fetch-release.py')
 
 
 class Tools(unittest.TestCase):
@@ -313,6 +314,149 @@ class ReleaseNotes(unittest.TestCase):
     def test_the_repository_changelog_covers_its_version(self):
         version = release_notes.workspace_version()
         self.assertTrue(release_notes.notes(f'v{version}').strip())
+
+
+class FetchRelease(unittest.TestCase):
+    """fetch-release.py against a releases API served from this machine."""
+
+    def serve(self, releases, files):
+        import http.server
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(handler):
+                path = handler.path.split('?')[0]
+                if path == '/repos/x/y/releases':
+                    body = json.dumps(releases(self.base)).encode()
+                elif path.lstrip('/') in files:
+                    body = files[path.lstrip('/')]
+                else:
+                    handler.send_error(404)
+                    return
+                handler.send_response(200)
+                handler.send_header('Content-Length', str(len(body)))
+                handler.end_headers()
+                handler.wfile.write(body)
+
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.base = f'http://127.0.0.1:{server.server_address[1]}'
+        return self.base + '/repos/x/y'
+
+    def archive(self, name, extra=None):
+        """A release archive for this system: (file name, bytes)."""
+        import tarfile
+        import zipfile
+        members = {f'{name}/{fetch_release.LAUNCHER}': b'launcher',
+                   f'{name}/RELEASE.json': b'{}', **(extra or {})}
+        out = io.BytesIO()
+        if fetch_release.WINDOWS:
+            with zipfile.ZipFile(out, 'w') as z:
+                for path, data in members.items():
+                    z.writestr(path, data)
+        else:
+            with tarfile.open(fileobj=out, mode='w:gz') as t:
+                for path, data in members.items():
+                    info = tarfile.TarInfo(path)
+                    info.size, info.mode = len(data), 0o755
+                    t.addfile(info, io.BytesIO(data))
+        return name + ('.zip' if fetch_release.WINDOWS else '.tar.gz'), out.getvalue()
+
+    def release(self, tag, file, digest=None, prerelease=False):
+        import hashlib
+        name, data = file
+        sums = (digest or hashlib.sha256(data).hexdigest()) + f'  {name}\n'
+        files = {name: data, name + '.sha256': sums.encode()}
+        row = lambda base: {'tag_name': tag, 'prerelease': prerelease, 'draft': False, 'assets': [
+            {'name': n, 'size': len(d), 'browser_download_url': f'{base}/{n}'} for n, d in files.items()]}
+        return row, files
+
+    def run_tool(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fetch_release.main(list(argv))
+        return [json.loads(l[len('@update '):]) for l in out.getvalue().splitlines()
+                if l.startswith('@update ')]
+
+    def stem(self, version):
+        return f'tears-of-altana-offline-v{version}-x86_64-' + ('windows' if fetch_release.WINDOWS else 'linux')
+
+    def test_versions_order_with_prereleases_before_their_release(self):
+        key = fetch_release.version_key
+        self.assertLess(key('0.140.1'), key('v0.140.2-rc1'))
+        self.assertLess(key('0.140.2-rc1'), key('0.140.2-rc2'))
+        self.assertLess(key('0.140.2-rc10'), key('0.140.2'))
+        self.assertLess(key('0.140.9'), key('0.141.0'))
+        self.assertIsNone(key('nightly'))
+
+    def test_check_names_the_newest_release_and_skips_prereleases_unless_asked(self):
+        old, f1 = self.release('v1.2.0', self.archive(self.stem('1.2.0')))
+        new, f2 = self.release('v1.3.0', self.archive(self.stem('1.3.0')))
+        rc, f3 = self.release('v1.4.0-rc1', self.archive(self.stem('1.4.0-rc1')), prerelease=True)
+        api = self.serve(lambda base: [old(base), rc(base), new(base)], {**f1, **f2, **f3})
+        [latest] = self.run_tool('--api', api, 'check', '--current', '1.2.0')
+        self.assertEqual((latest['version'], latest['newer'], latest['prerelease']), ('1.3.0', True, False))
+        [same] = self.run_tool('--api', api, 'check', '--current', '1.3.0')
+        self.assertFalse(same['newer'])
+        [pre] = self.run_tool('--api', api, 'check', '--current', '1.3.0', '--prerelease')
+        self.assertEqual((pre['version'], pre['newer'], pre['prerelease']), ('1.4.0-rc1', True, True))
+
+    def test_fetch_unpacks_a_checked_archive_once(self):
+        row, files = self.release('v1.3.0', self.archive(self.stem('1.3.0')))
+        api = self.serve(lambda base: [row(base)], files)
+        with tempfile.TemporaryDirectory() as d:
+            events = self.run_tool('--api', api, 'fetch', '--into', d)
+            folder = Path(d) / self.stem('1.3.0')
+            self.assertEqual(events[-1]['event'], 'unpacked')
+            self.assertEqual((events[-1]['folder'], events[-1]['fresh']), (str(folder), True))
+            self.assertEqual((folder / fetch_release.LAUNCHER).read_bytes(), b'launcher')
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), [folder.name])
+            again = self.run_tool('--api', api, 'fetch', '--into', d)
+            self.assertEqual([(e['event'], e['fresh']) for e in again], [('unpacked', False)])
+
+    def test_fetch_refuses_a_wrong_checksum_and_an_archive_that_leaves_its_folder(self):
+        bad, f1 = self.release('v1.3.0', self.archive(self.stem('1.3.0')), digest='0' * 64)
+        api = self.serve(lambda base: [bad(base)], f1)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(SystemExit, 'checksum'):
+                self.run_tool('--api', api, 'fetch', '--into', d)
+            self.assertEqual(list(Path(d).iterdir()), [])
+        out, f2 = self.release('v1.3.0', self.archive(self.stem('1.3.0'), {'../escaped': b'x'}))
+        api = self.serve(lambda base: [out(base)], f2)
+        with tempfile.TemporaryDirectory() as d:
+            inner = Path(d) / 'in'
+            inner.mkdir()
+            with self.assertRaisesRegex(SystemExit, 'unsafe'):
+                self.run_tool('--api', api, 'fetch', '--into', str(inner))
+            self.assertEqual(list(inner.iterdir()), [])
+            self.assertFalse((Path(d) / 'escaped').exists())
+
+    def test_only_the_projects_release_addresses_are_asked(self):
+        ok = lambda url: fetch_release.allowed(url, fetch_release.API)
+        self.assertTrue(ok(fetch_release.API + '/releases?per_page=30'))
+        self.assertTrue(ok(fetch_release.DOWNLOADS + 'v1.0.0/a.tar.gz'))
+        self.assertFalse(ok('https://example.org/a.tar.gz'))
+        self.assertFalse(ok('https://github.com/somebody/else/releases/download/v1/a.tar.gz'))
+        self.assertFalse(ok(fetch_release.DOWNLOADS.replace('https', 'http') + 'v1.0.0/a.tar.gz'))
+        self.assertFalse(ok('file:///etc/passwd'))
+        redirect = fetch_release.HttpsOnly()
+        with self.assertRaises(fetch_release.urllib.error.URLError):
+            redirect.redirect_request(None, None, 302, '', {}, 'http://example.org/a')
+
+    def test_a_download_larger_than_the_release_says_is_stopped(self):
+        name, data = self.archive(self.stem('1.3.0'))
+        row, files = self.release('v1.3.0', (name, data))
+        small = lambda base: {**row(base), 'assets': [{**a, 'size': 10} for a in row(base)['assets']]}
+        api = self.serve(lambda base: [small(base)], files)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(SystemExit, 'larger'):
+                self.run_tool('--api', api, 'fetch', '--into', d)
+            self.assertEqual(list(Path(d).iterdir()), [])
 
 
 if __name__ == '__main__':

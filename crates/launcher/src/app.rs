@@ -198,6 +198,9 @@ pub struct App {
     deleting: Option<(String, std::sync::mpsc::Receiver<Result<(), String>>)>,
     /// Scene certification of the current build, in the background.
     certify: Certify,
+    /// "Check for updates" (Settings).
+    release: crate::release::State,
+    release_line: Option<String>,
     /// The rest of the world over a starter build, in the background.
     rest: Rest,
     /// Build the rest of the world (`complete_in_background`, or asked for).
@@ -271,6 +274,8 @@ impl App {
             delete_ask: None,
             deleting: None,
             certify: Certify::Idle,
+            release: crate::release::State::Idle,
+            release_line: None,
             rest: Rest::Idle,
             rest_wanted,
             install_verdict: None,
@@ -3054,6 +3059,166 @@ impl App {
         self.refresh();
     }
 
+    /// Settings, "Updates": look for a newer release, download it beside
+    /// this one and start its launcher (`crate::release`).
+    fn updates_panel(&mut self, ui: &mut egui::Ui) {
+        use crate::release::State;
+        theme::subtitle(ui, "Updates");
+        theme::muted(
+            ui,
+            format!("This is version {}.", env!("CARGO_PKG_VERSION")),
+        );
+        let Some(own) = crate::config::release_source() else {
+            theme::muted(ui, "This launcher runs from a source tree, which is updated with git. A launcher from a release archive can look for newer releases here.");
+            return;
+        };
+        ui.add_space(4.0);
+        let mut start = None;
+        let mut restart = None;
+        let mut cancel = false;
+        match &self.release {
+            State::Idle => {}
+            State::Checking(_) => {
+                theme::muted(ui, "Looking for a newer release...");
+            }
+            State::UpToDate(version) => {
+                ui.label(
+                    RichText::new(format!("You have the newest release ({version})."))
+                        .color(theme::GOOD),
+                );
+            }
+            State::Available {
+                version,
+                size,
+                prerelease,
+            } => {
+                let kind = if *prerelease { " (a test release)" } else { "" };
+                ui.label(
+                    RichText::new(format!("Version {version}{kind} is available."))
+                        .color(theme::GOLD_LIGHT),
+                );
+                theme::muted(ui, "It is downloaded and unpacked as a new folder beside this one. Your builds, saves and settings stay where they are.");
+                if theme::button(
+                    ui,
+                    &format!("Download {version} ({})", crate::release::size_label(*size)),
+                )
+                .clicked()
+                {
+                    start = Some((true, version.clone()));
+                }
+            }
+            State::Downloading {
+                version,
+                done,
+                total,
+                unpacking,
+                ..
+            } => {
+                let text = if *unpacking {
+                    format!("Unpacking {version}...")
+                } else if *total > 0 {
+                    format!(
+                        "Downloading {version}: {} of {}",
+                        crate::release::size_label(*done),
+                        crate::release::size_label(*total)
+                    )
+                } else {
+                    format!("Downloading {version}...")
+                };
+                let fraction = if *total > 0 {
+                    *done as f32 / *total as f32
+                } else {
+                    0.0
+                };
+                ui.add(egui::ProgressBar::new(fraction).text(text));
+                if theme::button(ui, "Cancel").clicked() {
+                    cancel = true;
+                }
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(300));
+            }
+            State::Ready { version, launcher } => {
+                ui.label(RichText::new(format!("Version {version} is ready.")).color(theme::GOOD));
+                theme::muted(ui, format!("It is in {}. Its launcher uses the same builds, saves and settings; press Build / update there to bring your game up to date (only the steps that changed are redone).", launcher.parent().unwrap_or(launcher).display()));
+                let idle = self.running.is_none() && self.game.is_none();
+                if theme::button_enabled(
+                    ui,
+                    &format!("Close this launcher and open {version}"),
+                    idle,
+                )
+                .clicked()
+                {
+                    restart = Some(launcher.clone());
+                }
+                if !idle {
+                    theme::muted(ui, "Wait for the running build or game to end first.");
+                }
+            }
+            State::Failed(why) => {
+                ui.label(
+                    RichText::new(format!("The update did not work: {why}")).color(theme::WARN),
+                );
+            }
+        }
+        if !self.release.busy() && !matches!(self.release, State::Ready { .. }) {
+            ui.horizontal(|ui| {
+                if theme::button(ui, "Check for updates").clicked() {
+                    start = Some((false, String::new()));
+                }
+                let mut tests = self.config.test_releases.unwrap_or(false);
+                if ui.checkbox(&mut tests, "Include test releases").on_hover_text("Also look at releases marked as pre-release on the releases page: fixes that are still being tried out.").changed() {
+                    self.config.test_releases = tests.then_some(true);
+                    self.draft.test_releases = self.config.test_releases;
+                    self.save_config();
+                }
+            });
+            theme::muted(ui, "Asks the project's releases page on GitHub. Nothing is asked until you press the button.");
+        }
+        if cancel {
+            if let State::Downloading { task, .. } = &self.release {
+                task.cancel();
+            }
+        }
+        if let Some((fetch, version)) = start {
+            let inv = crate::release::invocation(
+                &self.config.python(),
+                &own,
+                fetch,
+                self.config.test_releases.unwrap_or(false),
+            );
+            let log = self.log_dir().join(if fetch {
+                "update-download.log"
+            } else {
+                "update-check.log"
+            });
+            let ctx = ui.ctx().clone();
+            let task = tasks::start_program(&inv, log, move || ctx.request_repaint());
+            self.release_line = None;
+            self.release = if fetch {
+                State::Downloading {
+                    task,
+                    version,
+                    done: 0,
+                    total: 0,
+                    unpacking: false,
+                }
+            } else {
+                State::Checking(task)
+            };
+        }
+        if let Some(launcher) = restart {
+            let mut cmd = std::process::Command::new(&launcher);
+            cmd.current_dir(launcher.parent().unwrap_or(Path::new(".")));
+            match cmd.spawn() {
+                Ok(_) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                Err(e) => {
+                    self.release =
+                        State::Failed(format!("could not start {}: {e}", launcher.display()))
+                }
+            }
+        }
+    }
+
     fn screen_settings(&mut self, ui: &mut egui::Ui) {
         self.notice(ui);
         let idle = self.running.is_none();
@@ -3102,6 +3267,11 @@ impl App {
                     self.draft = self.config.clone();
                 }
             });
+        });
+        ui.add_space(12.0);
+        theme::panel().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            self.updates_panel(ui);
         });
         ui.add_space(12.0);
         theme::panel().show(ui, |ui| {
@@ -3298,6 +3468,7 @@ impl eframe::App for App {
         }
         self.poll_update(&ctx);
         self.poll_certify(&ctx);
+        self.release.poll(&mut self.release_line);
         self.poll_delete();
         self.poll_rest(&ctx);
         if self.rest.active() || matches!(self.rest, Rest::Held { .. }) {
