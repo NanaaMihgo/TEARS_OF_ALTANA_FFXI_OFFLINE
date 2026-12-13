@@ -1,0 +1,256 @@
+# Tears of Altana: the LandSandBoat names of the field NPCs the area plans place.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), sql/npc_list.sql
+# (the npc_list table, its polutils_name column).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code).
+# Modified: one row per interactable actor of scripts/game-recipe/world/*.area-plan
+# that content/lsb/npc-list.tsv does not cover; the id is the engine's (the
+# plan's), the name the one LandSandBoat gives an NPC of that zone.
+# world_core::lsb_npcs::field_name reads it: a bake on a client whose
+# entity-name table numbers the NPC differently finds it again by this name.
+# Columns: id (hex)  name
+0x01002141	???
+0x01002142	???
+0x0100412c	???
+0x01006060	Wind Pillar
+0x010071d7	Loose Sand
+0x010080de	Dark Miasma
+0x0100b0cd	Rusty Lever
+0x0100b0de	Louverance
+0x0100c0cd	Moblin Showman
+0x0101617c	Memory Flux
+0x01019140	Dilapidated Gate
+0x01019143	Storage Compartment
+0x0101914a	Ulmia
+0x0101a009	Despachiaire
+0x0101a00a	Justinius
+0x0101b0e9	Iron Gate
+0x0101c0f3	???
+0x0101e0ee	Spatial Displacement
+0x01020083	Iron Gate
+0x01020084	Airship Door
+0x0102008c	Prishe
+0x01021203	Rubious Crystal
+0x01021204	Rubious Crystal
+0x01021205	Rubious Crystal
+0x01022185	Cermet Portal
+0x010231ce	Particle Gate
+0x0103208c	Naja Salaheem
+0x010320cd	Raillefal
+0x0103418b	Daswil
+0x01035044	Pyopyoroon
+0x01036285	Cutter
+0x01038118	Iron Gate
+0x010390b9	Rock Slab
+0x010390d6	???
+0x01040042	Decorative Bronze Gate
+0x010430af	Ornamental Door
+0x0104806a	Runic Seal
+0x0104d360	???
+0x0104f1ef	Jazaraat's Headstone
+0x010501aa	Landeric
+0x01052327	Larkin, C.A.
+0x0105a2c6	Barnett, C.A.
+0x0106130a	Kearney, C.A.
+0x010642b5	???
+0x01065272	Field Manual
+0x01066257	Equesobillot
+0x01066258	Deaufrain
+0x0106625e	Galaihaurat
+0x0106625f	Vicorpasse
+0x010662a1	Field Manual
+0x0106728a	Field Manual
+0x010682ae	Field Manual
+0x010691f0	???
+0x0106923c	Field Manual
+0x0106a2cd	Field Manual
+0x0106b2b9	Field Manual
+0x0106c249	Field Manual
+0x0106d2a2	Field Manual
+0x0106e25a	Field Manual
+0x0106f19a	Field Manual
+0x01070136	???
+0x01070153	???
+0x01070154	???
+0x01070155	???
+0x0107017d	Field Manual
+0x010711c8	Field Manual
+0x010721f0	Field Manual
+0x01073253	Field Manual
+0x010742cb	Field Manual
+0x01075276	Field Manual
+0x0107625f	Ganemu-Punnemu, W.W.
+0x01076267	Lobho Ukipturi
+0x0107728e	Field Manual
+0x0107820f	Field Manual
+0x0107a10b	Moongate
+0x0107d21c	Dreamrose
+0x0107e1d4	Field Manual
+0x01080027	???
+0x0108214b	Ru'Avitau Gate
+0x0108214f	Pincerstone
+0x01082174	Zeid
+0x01082175	Aldo
+0x0108b223	Burning Circle
+0x0108b224	Burning Circle
+0x0108c126	Hut Door
+0x0108f190	Mythril Seam
+0x0108f197	Refiner Lever
+0x0108f198	Refiner Lever
+0x0108f199	Refiner Lid
+0x010902db	Burning Circle
+0x010902dc	Burning Circle
+0x010911c7	Uu Zhoumo
+0x01092241	Burning Circle
+0x01092242	Burning Circle
+0x01094022	Magicite
+0x0109402e	Door
+0x0109403a	???
+0x010951cf	Wall of Dark Arts
+0x010951d0	Wall of Banishing
+0x010951d3	Sedal-Godjal
+0x010951d6	Quemaricond
+0x010951d7	Groaning Pond
+0x010951d8	Howling Pond
+0x010951d9	Wailing Pond
+0x010951da	Screaming Pond
+0x010951e5	Zantaviat
+0x010951e6	!
+0x010951e7	!
+0x010951e8	!
+0x010951e9	!
+0x010960d5	Magicite
+0x010960ea	???
+0x010971bc	Handle
+0x010971bd	Handle
+0x010971c0	Brass Door
+0x010971c1	Handle
+0x010971c2	Handle
+0x010971c3	Handle
+0x010971c4	Handle
+0x010971c8	Brass Statue
+0x010971c9	Torch Stand
+0x010971cd	Brass Statue
+0x010971d2	Brass Statue
+0x010971db	Torch Stand
+0x010971e0	Brass Statue
+0x010971e1	Brass Door
+0x010971f4	???
+0x01097217	???
+0x0109801f	Magicite
+0x0109e0a5	Elevator
+0x0109f1a1	???
+0x0109f1a2	???
+0x0109f1a3	???
+0x0109f1a4	???
+0x0109f1ae	Granite Door
+0x0109f1d0	Granite Door
+0x0109f1d1	Granite Door
+0x0109f1d2	Granite Door
+0x010a01ea	Drop Gate
+0x010a1159	Survival Guide
+0x010a20fa	Iron Bar Gate
+0x010a20fb	Iron Bar Gate
+0x010a20fe	Ore Door
+0x010a20ff	Ore Door
+0x010a2138	Moogle
+0x010a50d9	Throne Room
+0x010a60b9	Granite Door
+0x010a60ba	Granite Door
+0x010a60e3	Grounds Tome
+0x010a7109	Couchatorage
+0x010a710a	Sewer Lid
+0x010a80b3	Shimmering Circle
+0x010a80ce	Pedestal of Light
+0x010ac054	Lasthenes
+0x010ad185	???
+0x010ae14d	???
+0x010b5063	Celestial Gate
+0x010b506c	Zeid
+0x010b506d	Aldo
+0x010b8114	Cermet Door
+0x010b8117	Cermet Door
+0x010be1d9	Tombstone
+0x010be1da	Heavy Stone Door
+0x010be1db	Tombstone
+0x010c11aa	Ruillont
+0x010c31ed	Grounds Tome
+0x010c5170	Grounds Tome
+0x010c8159	Banishing Gate #1
+0x010c81b8	Grounds Tome
+0x010cc17c	Zeid
+0x010ce252	Burning Circle
+0x010ce25b	Trion
+0x010d021e	Fountain of Kings
+0x010e601a	Sobane
+0x010e601d	Raminel
+0x010e6061	Endracion
+0x010e6080	Valeriano
+0x010e60c7	Parvipon
+0x010e700e	Arnau
+0x010e707d	Taurette
+0x010e709c	Door:Papal Chambers
+0x010e709f	Maloquedil
+0x010e70a0	Secodiand
+0x010e8010	Fontoumant
+0x010e8014	Rugiette
+0x010e8042	Sheridan
+0x010e804d	Brifalien
+0x010e9007	Halver
+0x010e9008	Rahal
+0x010e900e	Chalvatot
+0x010e9028	Door:Prince Royal's Rm
+0x010e902c	Door:Great Hall
+0x010ea026	Babenn
+0x010eb005	Gwill
+0x010eb025	Brygid
+0x010ec00b	Silver Owl
+0x010ec026	Kaede
+0x010ec040	Hilda
+0x010ed00c	Savae E Paleade
+0x010ed018	Lucius
+0x010ed01a	Pius
+0x010ed028	Grohm
+0x010ed02c	Raibaht
+0x010ed02d	Naji
+0x010ee02f	Kerutoto
+0x010ee03c	Koko Lihzeh
+0x010ee054	Naiko-Paneiko
+0x010ef021	Koru-Moru
+0x010f0058	Shanruru
+0x010f1012	Sola Jaab
+0x010f1015	Boizo-Naizo
+0x010f1025	Mourices
+0x010f2012	Kupipi
+0x010f3001	Nelcabrit
+0x010f3031	Maat
+0x010f308c	Door:San d'Orian Emb.
+0x010f3092	Door:Audience Chamber
+0x010f4013	Baudin
+0x010f4020	Paya-Sabya
+0x010f404a	Coumuna
+0x010f5006	Ghebi Damomohe
+0x010f5007	Aldo
+0x010f500e	Sattal-Mansal
+0x010f5019	Muckvix
+0x010f6079	Guddal
+0x010f800e	Graegham
+0x010f8018	Gabwaleid
+0x010f8019	Melyon
+0x010f801b	Mathilde
+0x010f8022	Isacio
+0x010f8027	Vobo
+0x010f900c	Celestina
+0x010f9010	Ekokoko
+0x010f901a	Bihoro-Guhoro
+0x010f901f	Jikka-Abukka
+0x010fa053	Dheo Nbolo
+0x010fb006	Cermet Grate
+0x010fb007	Shimmering Circle
+0x010fb008	Shimmering Circle
+0x010fb027	Esha'ntarl
+0x010fc003	Gilgamesh
+0x010fc010	Jaucribaix
+0x010fc011	Comitiolus
+0x010fc018	Muzaffar

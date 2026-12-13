@@ -21,6 +21,10 @@ Replaces 0.140.0, whose archives could not build a complete game.
   weathers both have. An area whose hunt targets are all missing from
   that client keeps its hunt with the nearest hostile creatures instead.
   `.build/compat.tsv` in the build folder lists each such difference.
+- A newer client numbers some field objects (hunt books, battlefield
+  circles, doors) differently. Such an object was left out, which stopped
+  its area's build when it was the hunt's giver, or it took another
+  character's name. It is now found by its name.
 - The launcher no longer starts a build that did not finish. It used to
   start the engine, which stopped with "Open area catalog ... cannot find
   the file" and its usage text. It now says the build is not finished and
@@ -32,7 +36,7 @@ same builds folder and press Build / update: the steps that finished are
 kept and the ones that failed are made.
 
 The archives of 0.140.1 were replaced once, on 2026-12-13, to add the
-last three fixes. If yours is older, download it again.
+last four fixes. If yours is older, download it again.
 
 What the game is and what it needs: the [0.140.0](CHANGELOG.md#01400) section below.
 The Windows archive is still for testers; nobody has played the game on

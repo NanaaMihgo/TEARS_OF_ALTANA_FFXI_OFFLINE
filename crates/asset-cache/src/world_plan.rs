@@ -314,19 +314,42 @@ pub struct Resolved {
     pub name: String,
 }
 
-/// The one row of `table` named as LandSandBoat names `id` (an underscore
-/// read as a space), when `id` itself is not one named row.
+/// The name LandSandBoat gives `id`: a town NPC's (`lsb_npcs::row`, an
+/// underscore read as a space), else a field NPC's (`lsb_npcs::field_name`).
+fn expected_name(id: u32) -> Option<String> {
+    world_core::lsb_npcs::row(id)
+        .map(|r| r.name.replace('_', " "))
+        .or_else(|| world_core::lsb_npcs::field_name(id).map(str::to_owned))
+}
+
+/// The row of `table` named as LandSandBoat names `id`. A town NPC's name
+/// must name exactly one row. A field NPC's name may name several (two
+/// books of one zone share a name): the row whose id is nearest `id` is
+/// taken, the higher on a tie (a later client inserts rows, which moves ids
+/// up), leaving out the rows other listed actors keep by id (`settled`) and
+/// the rows already given to an actor (`taken`, by row number).
 fn by_name<'a>(
     table: &'a EntityNames<'a>,
     id: u32,
+    settled: &BTreeSet<u32>,
+    taken: &BTreeSet<u32>,
 ) -> Option<&'a formats::entity_names::EntityName<'a>> {
-    let wanted = world_core::lsb_npcs::row(id)?.name.replace('_', " ");
-    let mut rows = table
+    let wanted = expected_name(id)?;
+    let named =
+        |r: &&formats::entity_names::EntityName| r.id > 3 && r.name_bytes == wanted.as_bytes();
+    if world_core::lsb_npcs::row(id).is_some() {
+        let mut rows = table.rows().iter().filter(named);
+        let row = rows.next()?;
+        return rows.next().is_none().then_some(row);
+    }
+    table
         .rows()
         .iter()
-        .filter(|r| r.id > 3 && r.name_bytes == wanted.as_bytes());
-    let row = rows.next()?;
-    rows.next().is_none().then_some(row)
+        .filter(named)
+        .filter(|r| r.id == id || !settled.contains(&r.id))
+        .filter(|r| !taken.contains(&(r.row as u32)))
+        .filter(|r| table.candidates(r.id).count() == 1)
+        .min_by_key(|r| (r.id.abs_diff(id), std::cmp::Reverse(r.id)))
 }
 
 /// [`bake_area`] for an install that may differ from the one the plans were
@@ -396,9 +419,6 @@ pub fn objective_on_this_install(
     };
     let mut kept = without_actors(text, left);
     let listed = targets(text);
-    if left.is_empty() || listed == 0 || targets(&kept) > 0 {
-        return Ok((kept, Vec::new()));
-    }
     let giver = text
         .lines()
         .find_map(|l| match l.split_whitespace().collect::<Vec<_>>()[..] {
@@ -412,6 +432,9 @@ pub fn objective_on_this_install(
             format!("the giver {giver:#010x} is not in this install's population (left out)")
         })?
         .home;
+    if left.is_empty() || listed == 0 || targets(&kept) > 0 {
+        return Ok((kept, Vec::new()));
+    }
     let mut hostile: Vec<_> = area
         .actors()
         .iter()
@@ -450,6 +473,17 @@ fn bake_area_inner(
     let (mut ordinal, mut slot, mut spawn) = (None, None, None);
     let (mut entity_revision, mut area_revision, mut grow) = (None, None, false);
     let mut rows = Vec::new();
+    // The listed actors this install's table names by id as LandSandBoat
+    // does (or that LandSandBoat does not name): their rows are theirs.
+    let settled: BTreeSet<u32> = lines(text, AREA)?
+        .iter()
+        .filter_map(|(_, l)| number(l.split_whitespace().next()?).ok())
+        .filter(|id| {
+            unique(&table, *id)
+                .is_some_and(|r| expected_name(*id).is_none_or(|n| r.name_bytes == n.as_bytes()))
+        })
+        .collect();
+    let mut taken = BTreeSet::new();
     for (n, line) in lines(text, AREA)? {
         let f: Vec<_> = line.split_whitespace().collect();
         if grow {
@@ -552,8 +586,21 @@ fn bake_area_inner(
             (Some(row), Some(name)) => (row, name.to_owned()),
             (None, None) => {
                 let mut found = unique(&table, id);
+                // On another install the id may name another NPC (a later
+                // client's inserted row moved the ids after it): a row that
+                // is not the name LandSandBoat gives the actor is looked
+                // for by that name, and kept as it is when the name is not
+                // in the table.
+                let other = leave.is_some()
+                    && found.is_some_and(|r| {
+                        expected_name(id).is_some_and(|n| r.name_bytes != n.as_bytes())
+                    })
+                    && by_name(&table, id, &settled, &taken).is_some();
+                if other {
+                    found = None;
+                }
                 if let (None, Some((_, left, resolved))) = (found, leave.as_mut()) {
-                    found = by_name(&table, id);
+                    found = by_name(&table, id, &settled, &taken);
                     let Some(r) = found else {
                         left.push(LeftOut {
                             id,
@@ -573,6 +620,7 @@ fn bake_area_inner(
                 let r = found.ok_or_else(|| {
                     format!("line {n}: {id:#010x} is not one named row of the install's table")
                 })?;
+                taken.insert(r.row as u32);
                 (
                     r.row as u32,
                     String::from_utf8(r.name_bytes.to_vec()).map_err(|_| "actor name encoding")?,
@@ -1117,6 +1165,68 @@ mod tests {
             without_actors(&objective, &ids),
             format!("{OBJECTIVE}\ngiver 0x01003003\nrequired 1\ntarget 0x01003002\n")
         );
+    }
+
+    #[test]
+    fn a_field_npc_a_later_client_renumbered_is_found_by_its_landsandboat_name() {
+        // A field NPC of the copied LandSandBoat names (in-tree data) whose
+        // zone has a verified landscape, in a synthetic name table.
+        let (id, wanted) = world_core::lsb_npcs::FIELD_NAMES
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| {
+                let (id, name) = l.split_once('\t')?;
+                Some((u32::from_str_radix(id.strip_prefix("0x")?, 16).ok()?, name))
+            })
+            .next()
+            .unwrap();
+        let zone = (id >> 12) & 0xfff;
+        let a = areas();
+        let table = |rows: &[(u32, &str)]| {
+            let mut b = Vec::new();
+            for (id, name) in [(0u32, "none")].iter().chain(rows) {
+                let mut row = [0; 32];
+                row[..name.len()].copy_from_slice(name.as_bytes());
+                row[28..].copy_from_slice(&id.to_le_bytes());
+                b.extend(row);
+            }
+            b
+        };
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|d| u32::from(d.area) == zone)
+            .map_or(71, |d| d.scene);
+        let plan = format!(
+            "{AREA}\nordinal {zone}\nspawn -2 0 0.5\n0x{id:08x} interactable -5 0 -5 0.3 1.8\n"
+        );
+        let none = BTreeMap::new();
+        let bake = |e: &[u8]| {
+            let names = Names {
+                entities: e,
+                areas: &a,
+            };
+            bake_area_leaving_out(&plan, scene, &world(), names, &none).unwrap()
+        };
+        // The install the plan was written against: nothing to resolve.
+        let (_, left, resolved) = bake(&table(&[(id, wanted), (id + 1, wanted)]));
+        assert!(left.is_empty() && resolved.is_empty());
+        // A later client: the id is a blank row, and two rows after it hold
+        // the name. The nearest is taken.
+        let (area, left, resolved) = bake(&table(&[(id, ""), (id + 1, wanted), (id + 2, wanted)]));
+        assert!(left.is_empty());
+        assert_eq!(resolved[0].install_id, id + 1);
+        assert_eq!(
+            (area.actors()[0].id, area.actors()[0].name.as_str()),
+            (id, wanted)
+        );
+        // The id now names somebody else, and the NPC is one higher.
+        let (area, _, resolved) = bake(&table(&[(id, "Somebody else"), (id + 1, wanted)]));
+        assert_eq!(resolved[0].install_id, id + 1);
+        assert_eq!(area.actors()[0].name, wanted);
+        // The id names somebody else and the name is nowhere: kept as it is.
+        let (area, left, resolved) = bake(&table(&[(id, "Somebody else")]));
+        assert!(left.is_empty() && resolved.is_empty());
+        assert_eq!(area.actors()[0].name, "Somebody else");
     }
 
     #[test]
