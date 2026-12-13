@@ -388,6 +388,28 @@ fn parse(text: &'static str, ids: &[(u32, Option<u32>)]) -> Result<Vec<Row>, Str
     Ok(out)
 }
 
+/// The LandSandBoat names of the field NPCs the area plans place
+/// (`content/lsb/field-npc-names.tsv`): `id<TAB>name`.
+pub const FIELD_NAMES: &str = include_str!("../content/lsb/field-npc-names.tsv");
+
+/// The name LandSandBoat gives the field NPC an area plan lists as `id`.
+pub fn field_name(id: u32) -> Option<&'static str> {
+    static INDEX: OnceLock<std::collections::HashMap<u32, &'static str>> = OnceLock::new();
+    INDEX
+        .get_or_init(|| {
+            FIELD_NAMES
+                .lines()
+                .filter(|l| !l.starts_with('#'))
+                .filter_map(|l| {
+                    let (id, name) = l.split_once('\t')?;
+                    Some((u32::from_str_radix(id.strip_prefix("0x")?, 16).ok()?, name))
+                })
+                .collect()
+        })
+        .get(&id)
+        .copied()
+}
+
 /// Every row with an owned identity (rows the id map drops are absent).
 pub fn rows() -> &'static [Row] {
     static ROWS: OnceLock<Vec<Row>> = OnceLock::new();

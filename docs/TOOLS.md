@@ -344,6 +344,11 @@ row is also printed:
   row's is found again there (`resolved`, the install's id and row in the
   detail); the builder also lists these in `DIR/.build/resolved-ids.tsv`
   (columns `area`, `id`, `found`). The area keeps the engine's id.
+  A field NPC (a book, a door, a circle) is found the same way by the
+  name `content/lsb/field-npc-names.tsv` gives it; several rows may hold
+  that name, and the one whose id is nearest is taken. An id that names
+  somebody else on this install (a later client inserted rows before it)
+  is looked for by name too, and kept as it is when the name is nowhere.
 - `actor`: an actor found neither way, or whose rig was skipped, is left
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out
