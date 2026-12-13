@@ -32,7 +32,7 @@ eight expansion folders (ROM2-ROM9), with at least the slots and area-name
 rows of the client the engine was made against (formats::client_profile).
 An older install stops the build with one sentence naming what is missing.
 Anything else that differs is reported, not refused: DIR/.build/compat.tsv
-lists, per feature (install, zone, rig, actor, actor-id), its key, a status
+lists, per feature (install, zone, rig, actor, actor-id, objective, weather), its key, a status
 (ok, resolved, degraded, off) and the detail. A rig that no longer converts
 is left out, and so is an actor whose id or rig the install cannot give,
 unless its LandSandBoat name names exactly one row of the zone's table: then

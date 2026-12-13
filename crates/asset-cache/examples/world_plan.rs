@@ -179,6 +179,9 @@ struct Baked {
     left: Vec<LeftOut>,
     /// The listed actors found again by name (a tolerant bake only).
     resolved: Vec<Resolved>,
+    /// The hostile actors standing in for an objective whose targets were
+    /// all left out (`world_plan::objective_on_this_install`).
+    stand_ins: Vec<u32>,
 }
 
 /// The actors of a presentation plan whose registered rig is not in the
@@ -246,8 +249,9 @@ fn bake_row(
     let ids: BTreeSet<u32> = left.iter().map(|l| l.id).collect();
     // The objective's, presentation's and loot's rows for a left-out actor
     // go with it (the shop names its keeper only: it fails if that is gone).
+    let whole = plan;
     let plan = |name: &str| -> Result<String, String> {
-        let text = plan(name)?;
+        let text = whole(name)?;
         Ok(if ids.is_empty() || Some(name) == row.shop {
             text
         } else {
@@ -255,6 +259,14 @@ fn bake_row(
         })
     };
     let mut files = vec![(row.area.to_owned(), area.encode())];
+    let mut stand_ins = Vec::new();
+    if let Some(name) = row.objective {
+        let (text, stood) = world_plan::objective_on_this_install(&whole(name)?, &area, &ids)
+            .map_err(|e| format!("{name}: {e}"))?;
+        let def = world_plan::bake_objective(&text, &area).map_err(|e| format!("{name}: {e}"))?;
+        files.push((name.to_owned(), def.encode()));
+        stand_ins = stood;
+    }
     let mut named = |name: Option<&str>,
                      make: &dyn Fn(&str) -> Result<Vec<u8>, String>|
      -> Result<(), String> {
@@ -264,9 +276,6 @@ fn bake_row(
         }
         Ok(())
     };
-    named(row.objective, &|t| {
-        world_plan::bake_objective(t, &area).map(|d| d.encode())
-    })?;
     named(row.presentation, &|t| {
         let def = world_plan::bake_presentation(
             t,
@@ -294,6 +303,7 @@ fn bake_row(
         files,
         left,
         resolved,
+        stand_ins,
     })
 }
 
@@ -364,6 +374,30 @@ fn bake(args: &[String]) -> Result<(), String> {
                 &format!("{} {:#010x}", row.area, left.id),
                 CompatStatus::Off,
                 &format!("{at}: {}", left.reason)
+            )
+        );
+    }
+    if !baked.stand_ins.is_empty() {
+        let ids: Vec<_> = baked
+            .stand_ins
+            .iter()
+            .map(|id| format!("{id:#010x}"))
+            .collect();
+        eprintln!(
+            "STAND-IN {}: every objective target was left out; the hostile actors nearest the giver stand in: {}",
+            row.area,
+            ids.join(" ")
+        );
+        eprintln!(
+            "{}",
+            compat_line(
+                "objective",
+                row.area,
+                CompatStatus::Degraded,
+                &format!(
+                    "every listed target was left out; the nearest hostile actors stand in: {}",
+                    ids.join(" ")
+                )
             )
         );
     }

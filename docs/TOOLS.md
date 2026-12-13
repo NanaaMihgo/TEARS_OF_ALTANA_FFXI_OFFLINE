@@ -348,6 +348,12 @@ row is also printed:
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out
   still fails the area.
+- `objective`: an area whose objective targets were all left out keeps its
+  hunt with the hostile actors nearest the giver as stand-ins
+  (`degraded`, ENGINE-AUTHORED; the stand-ins are in the detail).
+- `weather`: an area whose baked weathers are not the ones the engine's
+  zone weather table lists (`degraded`). The game shows the table's
+  weathers the cache holds and the area's baseline for the rest.
 - `body`: a player body (skeleton, motions, mesh) or one of its effect
   models whose data differs from the reference client's is `resolved`: it is
   baked as the install has it under its race's committed key and
