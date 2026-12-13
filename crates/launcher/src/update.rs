@@ -217,6 +217,7 @@ mod tests {
 
     fn build(dir: &Path, finished: bool, step_install: &str, record_install: Option<&str>) {
         fs::create_dir_all(dir.join(".build/checks")).unwrap();
+        fs::write(dir.join("world.areas"), "FFXI_AREAS_V1\n").unwrap();
         fs::write(
             dir.join("launch.json"),
             include_str!("../../../scripts/game-recipe/launch.json"),
