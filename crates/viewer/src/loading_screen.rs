@@ -45,7 +45,7 @@ impl App {
             Some(FrontLaunch::Continue { name, .. }) => {
                 continuing(name).or_else(|| self.front_job.as_ref().and_then(|_| menu_area()))
             }
-            Some(FrontLaunch::New) => None,
+            Some(FrontLaunch::New | FrontLaunch::CreateIn(_)) => None,
             None => matches!(
                 &self.front_auto,
                 Some(FrontAuto::Select { .. }) | Some(FrontAuto::Submit { .. })

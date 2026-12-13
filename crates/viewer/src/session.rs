@@ -236,6 +236,11 @@ impl Session {
     pub fn draft_name(&self) -> &str {
         &self.draft
     }
+    /// The draft name of a creation carried into another world (the start
+    /// zone of the character's nation), where it was not typed.
+    pub fn set_creation_name(&mut self, name: String) {
+        self.draft = name;
+    }
     /// The owned creation screens' complete draft: body, face, hair, size
     /// and job.
     pub fn set_creation_look(

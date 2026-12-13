@@ -1250,12 +1250,30 @@ fn load_ui_title() -> Result<Option<Arc<ui::title::TitleArt>>, String> {
 
 /// A front-end choice that loads the first world once its busy frame shows.
 enum FrontLaunch {
-    Continue { name: String, journey: bool },
+    Continue {
+        name: String,
+        journey: bool,
+    },
     New,
+    /// Create this character in its nation's start world (Bastok,
+    /// Windurst): the host admits and places a new character in the world
+    /// it is created in, so that world is loaded first.
+    CreateIn(Box<CreationDraft>),
+}
+/// A confirmed creation carried from the world the creation screens ran in
+/// to the nation's start world.
+struct CreationDraft {
+    name: String,
+    appearance: world_host::identity::Appearance,
+    look: world_host::identity::Look,
+    job: world_core::jobs::Job,
+    nation: world_core::campaign::Campaign,
 }
 /// Post-load steps that hand a front-end choice to the existing entry code.
 enum FrontAuto {
     Create,
+    /// Submit a carried creation in the world just loaded.
+    CreateSubmit(Box<CreationDraft>),
     Select {
         name: String,
         journey: bool,
@@ -7924,12 +7942,33 @@ impl App {
                 nation,
             } => {
                 // Gate C1: a nation whose start zone is another catalog world
-                // is created on the roster here and entered after that world
-                // loads (see `poll_front`); otherwise it enters this world.
-                let defer = self.start_world_differs(nation);
+                // is created there: the draft is carried, that world loads
+                // and the creation is submitted in it (see `poll_front`).
+                // The host admits a new character (its race, its start
+                // zone) against the world it is created in.
+                if self.start_world_differs(nation) {
+                    let name = match &self.mode {
+                        Some(Mode::Play { session, .. }) => session.draft_name().to_owned(),
+                        _ => String::new(),
+                    };
+                    self.return_to_front(None, frontend::Phase::Title);
+                    if let Some(front) = &mut self.front {
+                        front.create = None;
+                        front.busy(format!("Preparing {}...", nation.start().zone));
+                    }
+                    self.front_launch = Some(FrontLaunch::CreateIn(Box::new(CreationDraft {
+                        name,
+                        appearance,
+                        look,
+                        job,
+                        nation,
+                    })));
+                    self.request_front_redraw();
+                    return play::KeyAction::Handled;
+                }
                 if let Some(Mode::Play { session, .. }) = &mut self.mode {
                     session.set_creation_look(appearance, look, job);
-                    session.set_creation_nation(nation, defer);
+                    session.set_creation_nation(nation, false);
                 }
                 // The existing host-checked create (or first entry) request.
                 let action = self.play_key(Some(KeyCode::Enter), false, None);
@@ -8018,7 +8057,7 @@ impl App {
                 }
             }
             // A new character has no saved world: the catalog's first area.
-            FrontLaunch::New => None,
+            FrontLaunch::New | FrontLaunch::CreateIn(_) => None,
         };
         log::info!("front end: loading the first world");
         self.front_load_started = Some(std::time::Instant::now());
@@ -8026,6 +8065,12 @@ impl App {
             // Area catalogs prepare on the existing background worker so the
             // title keeps presenting; the GPU upload stays on this thread.
             let selection = self.initial_selection(Some(profile));
+            if let (FrontLaunch::CreateIn(draft), Some(menu)) = (&launch, &mut self.worlds) {
+                if let Ok(index) = menu.linked_index(draft.nation.start_scene()) {
+                    menu.current = index;
+                    menu.selected = index;
+                }
+            }
             let choice = self
                 .worlds
                 .as_ref()
@@ -8089,6 +8134,7 @@ impl App {
                         requested: false,
                     },
                     FrontLaunch::New => FrontAuto::Create,
+                    FrontLaunch::CreateIn(draft) => FrontAuto::CreateSubmit(draft),
                 });
                 self.request_front_redraw();
             }
@@ -8155,6 +8201,16 @@ impl App {
                     front.phase = frontend::Phase::Creating;
                 }
                 self.request_front_redraw();
+            }
+            Some(FrontAuto::CreateSubmit(draft)) => {
+                if session.profile.is_some() {
+                    session.key(Some(KeyCode::KeyN), false, None);
+                }
+                session.set_creation_name(draft.name);
+                session.set_creation_look(draft.appearance, draft.look, draft.job);
+                session.set_creation_nation(draft.nation, false);
+                self.front_auto = Some(FrontAuto::Wait(0));
+                submit = Some(KeyCode::Enter);
             }
             Some(FrontAuto::Select {
                 name,
