@@ -2702,8 +2702,7 @@ fn validate_chapter_two_population(
         let a = area
             .actor(r.id)
             .ok_or(format!("{} mission resident is absent", zone.name))?;
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -2741,8 +2740,7 @@ fn validate_chapter_three_population(
         let a = area
             .actor(r.id)
             .ok_or(format!("{} battlefield entrance is absent", zone.name))?;
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -2776,8 +2774,7 @@ fn validate_exact_population(
         let a = area
             .actor(r.id)
             .ok_or(format!("{} resident is absent", zone.name))?;
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -2816,8 +2813,7 @@ fn validate_staged_population(
         let a = area
             .actor(r.id)
             .ok_or(format!("{} resident is absent", zone.name))?;
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -2860,8 +2856,7 @@ fn check_hostiles(
             .actor(h.id)
             .ok_or(format!("{} hostile {:#010x} is absent", zone.name, h.id))?;
         let enemy = enemies.actor(h.id)?;
-        if a.source_row != h.row
-            || a.name != h.name
+        if a.name != h.name
             || a.role != crate::area::Role::Hostile
             || a.home.x != h.home.x
             || a.home.z != h.home.z
@@ -2890,8 +2885,7 @@ fn validate_residents(area: &crate::area::Definition, zone: Zone) -> Result<(), 
             .actor(r.id)
             .ok_or("Tavnazian Safehold resident is absent")?;
         let b = area.actor_binding(r.id);
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -5537,7 +5531,6 @@ mod tests {
             |a: &mut Actor| a.home.x += 1.,
             |a: &mut Actor| a.name = "Tenzen".into(),
             |a: &mut Actor| a.role = Role::Hostile,
-            |a: &mut Actor| a.source_row += 100,
         ] {
             let mut v = both();
             edit(&mut v[1]);
@@ -6851,7 +6844,6 @@ mod tests {
             for edit in [
                 |a: &mut Actor| a.home.x += 1.,
                 |a: &mut Actor| a.name = "Craver".into(),
-                |a: &mut Actor| a.source_row += 1,
             ] {
                 let mut v = full.clone();
                 edit(&mut v[0]);
@@ -7108,7 +7100,6 @@ mod tests {
             for edit in [
                 |a: &mut Actor| a.home.x += 1.,
                 |a: &mut Actor| a.name = "Rakorok".into(),
-                |a: &mut Actor| a.source_row += 100,
             ] {
                 let mut v = full.clone();
                 edit(&mut v[0]);
@@ -7341,7 +7332,6 @@ mod tests {
             for edit in [
                 |a: &mut Actor| a.home.x += 1.,
                 |a: &mut Actor| a.name = "Gwyn Ap Knudd".into(),
-                |a: &mut Actor| a.source_row += 100,
             ] {
                 let mut v = full.clone();
                 edit(&mut v[0]);
@@ -7601,7 +7591,6 @@ mod tests {
             for edit in [
                 |a: &mut Actor| a.home.x += 1.,
                 |a: &mut Actor| a.name = "Gwyn Ap Knudd".into(),
-                |a: &mut Actor| a.source_row += 100,
             ] {
                 let mut v = ext.clone();
                 let last = v.len() - 1;
@@ -7723,7 +7712,6 @@ mod tests {
             for edit in [
                 |a: &mut Actor| a.home.x += 1.,
                 |a: &mut Actor| a.name = "Selh'teus".into(),
-                |a: &mut Actor| a.source_row += 100,
             ] {
                 let mut v = full.clone();
                 edit(&mut v[0]);
@@ -7919,7 +7907,6 @@ mod tests {
         for edit in [
             |a: &mut Actor| a.home.x += 1.,
             |a: &mut Actor| a.name = "Sueleen".into(),
-            |a: &mut Actor| a.source_row += 1,
         ] {
             for i in 0..full.len() {
                 let mut v = full.clone();
@@ -8029,7 +8016,6 @@ mod tests {
         for edit in [
             |a: &mut Actor| a.home.x += 1.,
             |a: &mut Actor| a.name = "Golem".into(),
-            |a: &mut Actor| a.source_row += 100,
             |a: &mut Actor| a.role = Role::Interactable,
         ] {
             for i in base.len()..full.len() {

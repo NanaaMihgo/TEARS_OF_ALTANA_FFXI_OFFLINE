@@ -1188,6 +1188,86 @@ def held_steps(steps):
     return held
 
 
+# A full run over a playable starter build replaces the catalog and the files
+# made from it one step at a time. Until the last of them is in place the
+# folder is neither game, so what the starter game starts from is kept in
+# DIR/.build/starter-kept/ and put back when the run does not finish.
+KEPT = 'starter-kept'
+
+
+def _kept_paths(ctx, s):
+    """What step `s` has in the build now: (its record, files, intermediates)."""
+    record = ctx.state / f'{slug(s.name)}.json'
+    files = {o for o in s.outputs if not o.endswith('/') and (ctx.out / o).is_file()}
+    try:
+        files |= {f for f in json.loads(record.read_text(encoding='utf-8')).get('files', {})
+                  if (ctx.out / f).is_file()}
+    except (OSError, ValueError):
+        pass
+    inter = [i for i in s.intermediates if (ctx.state / 'intermediate' / i).is_file()]
+    return record, sorted(files), inter
+
+
+def keep_starter(ctx, steps):
+    """Copies the starter game's catalog, the files made from it, their
+    records and build.json aside. The list is written last: a copy cut short
+    has none and is thrown away."""
+    kept = ctx.state / KEPT
+    shutil.rmtree(kept, ignore_errors=True)
+    listed = {}
+    for name in sorted(held_steps(steps)):
+        record, files, inter = _kept_paths(ctx, steps[name])
+        for rel in files:
+            (kept / 'files' / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ctx.out / rel, kept / 'files' / rel)
+        for rel in inter:
+            (kept / 'intermediate' / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ctx.state / 'intermediate' / rel, kept / 'intermediate' / rel)
+        if record.is_file():
+            (kept / 'records').mkdir(parents=True, exist_ok=True)
+            shutil.copy2(record, kept / 'records' / record.name)
+        listed[name] = {'files': files, 'intermediates': inter, 'record': record.is_file()}
+    kept.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ctx.state / 'build.json', kept / 'build.json')
+    partial = kept / 'kept.json.new'
+    partial.write_text(json.dumps(listed, indent=1, sort_keys=True) + '\n', **TEXT)
+    os.replace(partial, kept / 'kept.json')
+
+
+def restore_starter(ctx, steps):
+    """Puts back what keep_starter copied, over whatever the unfinished run
+    left: the starter game starts again and the next run bakes these steps
+    again (their records are the starter's). Returns whether it did."""
+    kept = ctx.state / KEPT
+    try:
+        listed = json.loads((kept / 'kept.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        shutil.rmtree(kept, ignore_errors=True)
+        return False
+    for name, was in listed.items():
+        if name in steps:
+            record, files, inter = _kept_paths(ctx, steps[name])
+            for rel in files:
+                (ctx.out / rel).unlink(missing_ok=True)
+            for rel in inter:
+                (ctx.state / 'intermediate' / rel).unlink(missing_ok=True)
+            record.unlink(missing_ok=True)
+        for rel in was['files']:
+            (ctx.out / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(kept / 'files' / rel, ctx.out / rel)
+        for rel in was['intermediates']:
+            dest = ctx.state / 'intermediate' / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(kept / 'intermediate' / rel, dest)
+        if was['record']:
+            shutil.copy2(kept / 'records' / f'{slug(name)}.json', ctx.state / f'{slug(name)}.json')
+    shutil.copy2(kept / 'build.json', ctx.state / 'build.json')
+    shutil.rmtree(kept, ignore_errors=True)
+    print('the full set is not in place: the starter game\'s area list and the files made '
+          'from it were put back, so the start towns stay playable', flush=True)
+    return True
+
+
 def build_held(ctx, steps, args):
     """--hold-catalog: every step but the held ones; build.json, the catalog
     and the files made from it are left as they are."""
@@ -1221,15 +1301,29 @@ def build(ctx, steps, args):
         # A full run that stops part-way must not leave the earlier run's
         # "finished" record behind (the launcher reads it), except a starter
         # build's, which stays playable while the full set is baked over it.
-        if not only and not keeps_record(ctx):
+        over_starter = False
+        if not only:
+            # A run over a starter build that was stopped before it could put
+            # the starter's files back left them aside: put them back first.
+            restore_starter(ctx, steps)
+            over_starter = keeps_record(ctx)
+        if not only and not over_starter:
             (ctx.state / 'build.json').unlink(missing_ok=True)
         elif not only:
             print('the starter build stays playable until the full set is built', flush=True)
-        failed = run_all(ctx, game, jobs, force) if game else {}
+            keep_starter(ctx, steps)
+        try:
+            failed = run_all(ctx, game, jobs, force) if game else {}
+        except BaseException:
+            if over_starter:
+                restore_starter(ctx, steps)
+            raise
         soft = report_compat(ctx)
         if soft and ctx.strict and not failed:
             failed = {'compat': f'--strict: {soft} degraded or off row(s) in .build/compat.tsv'}
         if failed:
+            if over_starter:
+                restore_starter(ctx, steps)
             stop(failed, 'Fix the cause and run the same command again; finished steps are kept.')
         # An --only run keeps a finished build's record and writes none of
         # its own: a few steps are not a game.
@@ -1243,6 +1337,10 @@ def build(ctx, steps, args):
         if not only:
             print('checking the playable game...', flush=True)
             ok = run_checks(ctx, args.reference, args.reference_checks)
+            if ok is False and over_starter and restore_starter(ctx, steps):
+                progress('finished', ok=False, checks=False)
+                sys.exit('the full set was built but a check failed; see .build/checks/')
+            shutil.rmtree(ctx.state / KEPT, ignore_errors=True)
             if ok is False:
                 # Not a finished game: the launcher reads the record.
                 (ctx.state / 'build.json').unlink(missing_ok=True)

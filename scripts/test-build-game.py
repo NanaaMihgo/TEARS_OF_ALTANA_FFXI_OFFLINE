@@ -1118,6 +1118,56 @@ class Phases(unittest.TestCase):
         self.assertEqual((self.record()['set'], self.record()['playable']), ('full', True))
         self.assertIn(('checks', bg.CHECKS), self.events)
 
+    def test_a_full_run_that_fails_after_the_catalog_puts_the_starter_game_back(self):
+        saved_set = bg.SET
+        self.addCleanup(setattr, bg, 'SET', saved_set)
+        broken = [True]
+
+        def writer(rel, text, fails=False):
+            def run(ctx, stage):
+                if fails and broken[0]:
+                    raise bg.StepFailed('the tool refused the catalog')
+                (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                (stage / rel).write_text(text)
+            return run
+
+        def define(set_):
+            bg.SET = set_
+            bg.STEPS.clear()
+            bg.step('world:areas', 'world', ['world.areas'], writer('world.areas', set_),
+                    params=set_)
+            bg.step('world:catalog', 'world', [], lambda ctx, stage: None, deps=['world:areas'])
+            bg.step('frontend:ui/zone.lines', 'frontend', ['ui/zone.lines'],
+                    writer('ui/zone.lines', set_), deps=['world:catalog'])
+            bg.step('events:scenes', 'events', ['events/scenes.providers'],
+                    writer('events/scenes.providers', set_, fails=set_ == 'full'),
+                    deps=['world:catalog'])
+        define('starter')
+        self.assertFalse(self.build(defer_certify=True)[0])
+        starter = self.record()
+        # The full run writes the catalog, then a step that reads it fails.
+        define('full')
+        code, _, said = self.build(defer_certify=True)
+        self.assertTrue(code)
+        self.assertIn('start towns stay playable', said)
+        self.assertEqual(self.record(), starter)
+        for rel in ('world.areas', 'ui/zone.lines', 'events/scenes.providers'):
+            self.assertEqual(self.text(rel), 'starter', rel)
+        self.assertFalse((self.ctx.state / bg.KEPT).exists())
+        # A run that was killed left the copy behind: the next run starts from it.
+        bg.keep_starter(self.ctx, bg.STEPS)
+        (self.ctx.out / 'world.areas').write_text('full')
+        code, _, _ = self.build(defer_certify=True)
+        self.assertTrue(code)
+        self.assertEqual(self.text('world.areas'), 'starter')
+        # Once the cause is fixed the full set goes in and nothing is kept.
+        broken[0] = False
+        self.assertFalse(self.build(defer_certify=True)[0])
+        for rel in ('world.areas', 'ui/zone.lines', 'events/scenes.providers'):
+            self.assertEqual(self.text(rel), 'full', rel)
+        self.assertEqual((self.record()['set'], self.record()['playable']), ('full', True))
+        self.assertFalse((self.ctx.state / bg.KEPT).exists())
+
     def test_the_real_recipe_defers_only_certification(self):
         later = [s for s in self.saved_steps().values() if s.group in bg.DEFERRED]
         self.assertEqual([s.name for s in later], ['certify:events/strict-scenes.txt'])

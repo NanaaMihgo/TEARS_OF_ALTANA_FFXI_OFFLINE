@@ -46,7 +46,7 @@ pub fn validate_definition() -> Result<(), String> {
 /// placements, the selected drop subset and the return service are authored.
 pub fn validate_stop(area: &crate::area::Definition) -> Result<(), String> {
     let ordinal = area.binding().area_ordinal;
-    let (route, row, name, source) = match ordinal {
+    let (route, _row, name, source) = match ordinal {
         246 => (Route::ToKazham, 120, "Guddal", 0x13f329e4a26de670),
         250 => (Route::ToJeuno, 83, "Dheo Nbolo", 0x26584cf985918678),
         _ => return Err("Unsupported Kazham airship stop".into()),
@@ -56,7 +56,6 @@ pub fn validate_stop(area: &crate::area::Definition) -> Result<(), String> {
         .ok_or("Kazham passage clerk is absent")?;
     let binding = area.actor_binding(a.id);
     if area.binding().scene != route.source_scene()
-        || a.source_row != row
         || a.name != name
         || a.role != crate::area::Role::Interactable
         || binding.entity_source != source
@@ -91,7 +90,7 @@ pub fn validate_acquisition(areas: &[crate::area::Definition]) -> Result<(), Str
                 .ok_or("Kazham access pack lacks a required airship stop")?,
         )?;
     }
-    for (ordinal, actor, row, name, source) in KEY_ENCOUNTERS {
+    for (ordinal, actor, _row, name, source) in KEY_ENCOUNTERS {
         let area = areas
             .iter()
             .find(|a| a.binding().area_ordinal == ordinal)
@@ -101,8 +100,7 @@ pub fn validate_acquisition(areas: &[crate::area::Definition]) -> Result<(), Str
             .actor(actor)
             .ok_or("Kazham pass lacks a required key encounter")?;
         let binding = area.actor_binding(actor);
-        if a.source_row != row
-            || a.name != name
+        if a.name != name
             || a.role != crate::area::Role::Hostile
             || binding.entity_source != source
             || binding.entity_slot != 6720 + u32::from(ordinal)
@@ -122,7 +120,7 @@ pub fn validate_key_expansion(
     after: &crate::area::Definition,
 ) -> Result<(), String> {
     before.validate_extension(after)?;
-    let (actor, row, name, source) = match after.binding().area_ordinal {
+    let (actor, _row, name, source) = match after.binding().area_ordinal {
         143 => (0x0108f134, 308, "Copper Quadav", 0x9ea3aacddf6b4693),
         145 => (0x01091191, 401, "Yagudo Votary", 0x694248c40645f80a),
         _ => return Err("Unsupported Kazham key population expansion".into()),
@@ -134,7 +132,6 @@ pub fn validate_key_expansion(
         .collect::<Vec<_>>();
     if added.len() != 1
         || added[0].id != actor
-        || added[0].source_row != row
         || added[0].name != name
         || added[0].role != crate::area::Role::Hostile
         || after.actor_binding(actor).entity_source != source

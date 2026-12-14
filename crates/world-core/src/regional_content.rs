@@ -387,7 +387,6 @@ pub fn validate_area(area: &Area) -> Result<(), String> {
         if (live.home.x - spawn.x - a.offset[0]).abs() > 0.002
             || (live.home.z - spawn.z - a.offset[1]).abs() > 0.002
             || area.actor_binding(a.id) != b
-            || live.source_row != a.row
             || live.name != a.name
             || live.role != a.role
         {
@@ -563,6 +562,23 @@ mod tests {
         let bad =
             Area::new_with_spawn(area(r, false).binding(), vec![unknown], Vec3::ZERO).unwrap();
         assert!(validate_catalog(&[bad]).is_err());
+    }
+
+    /// A later client inserts rows in a zone's entity-name table: the bake
+    /// finds the actor by its name on another row, and the row is the
+    /// install's fact, not the actor's identity.
+    #[test]
+    fn an_actor_a_later_client_moved_to_another_row_is_still_the_regional_actor() {
+        let r = regions().unwrap()[0];
+        let moved = |edit: &dyn Fn(&mut Actor)| {
+            let base = area(r, true);
+            let mut actors = base.actors().to_vec();
+            edit(&mut actors[0]);
+            Area::new_with_spawn(base.binding(), actors, Vec3::ZERO).unwrap()
+        };
+        validate_area(&moved(&|a| a.source_row = 1001)).unwrap();
+        assert!(validate_area(&moved(&|a| a.name = "Another".into())).is_err());
+        assert!(validate_area(&moved(&|a| a.home.x += 1.)).is_err());
     }
 
     #[test]

@@ -70,8 +70,7 @@ pub fn validate_population(area: &crate::area::Definition) -> Result<(), String>
     for r in RESIDENTS {
         let a = area.actor(r.id).ok_or("Norg resident is absent")?;
         let b = area.actor_binding(r.id);
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
