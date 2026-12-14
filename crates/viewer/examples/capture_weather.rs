@@ -157,7 +157,7 @@ fn main() -> Result<(), String> {
     let spawn = area.spawn().ok_or("area spawn absent")?;
     let eye = spawn + Vec3::new(-8., 5., -10.);
     let target = spawn + Vec3::new(0., 5., 4.);
-    let projection = Mat4::perspective_rh(55f32.to_radians(), 16. / 9., 0.05, 2500.);
+    let projection = renderer::perspective(55f32.to_radians(), 16. / 9., 0.05, 2500.);
     let vp = projection * Mat4::look_at_rh(eye, target, Vec3::Y);
     let cache = asset_cache::weather::read(Path::new(&args[0]))?;
     let mut original_host = host(&bundle, &area)?;

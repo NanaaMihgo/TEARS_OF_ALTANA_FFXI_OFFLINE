@@ -160,7 +160,7 @@ impl CubeRenderer {
             primitive: wgpu::PrimitiveState {
                 topology: wgpu::PrimitiveTopology::TriangleList,
                 strip_index_format: None,
-                front_face: wgpu::FrontFace::Ccw,
+                front_face: crate::FRONT_FACE,
                 // FFXI models rely on culling; prove it works from day one.
                 cull_mode: Some(wgpu::Face::Back),
                 polygon_mode: wgpu::PolygonMode::Fill,
@@ -219,7 +219,7 @@ impl CubeRenderer {
     ) -> usize {
         let aspect = width as f32 / height.max(1) as f32;
         let view = Mat4::look_at_rh(camera_at, Vec3::ZERO, Vec3::Y);
-        let proj = Mat4::perspective_rh(std::f32::consts::FRAC_PI_4, aspect, 0.1, 200.0);
+        let proj = crate::perspective(std::f32::consts::FRAC_PI_4, aspect, 0.1, 200.0);
         let view_proj = (proj * view).to_cols_array_2d();
 
         let mut draws = 0usize;

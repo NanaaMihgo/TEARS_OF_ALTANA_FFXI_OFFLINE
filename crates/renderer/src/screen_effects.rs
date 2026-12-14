@@ -640,7 +640,7 @@ mod tests {
         let mut root = MeshRenderer::new(&gpu.device, format);
         root.upload(&gpu.device, &gpu.queue, &wall(wall_z, half));
         root.set_screen_effects(effects);
-        let vp = Mat4::perspective_rh(1., 1., 0.5, 2500.)
+        let vp = crate::perspective(1., 1., 0.5, 2500.)
             * Mat4::look_at_rh(Vec3::ZERO, -Vec3::Z, Vec3::Y);
         let frame = root.render_offscreen(&gpu.device, &gpu.queue, vp, Vec3::ZERO, 64, 64);
         frame.pixel(36, 30)

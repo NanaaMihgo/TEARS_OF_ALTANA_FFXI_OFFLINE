@@ -31,4 +31,34 @@ pub use graphics::{
 pub use offscreen::{Headless, OffscreenFrame};
 
 pub use image_layers::SurfaceStats;
+
+/// The presented projection: a right-handed perspective, mirrored left to
+/// right.
+///
+/// The engine's coordinates are the client's with Y turned up (x, -y, z), a
+/// reflection: east is +X and north +Z, so a right-handed view would show
+/// every area and actor mirror-image. Every view on screen uses this
+/// projection, which mirrors the picture back. Triangles that face the
+/// viewer therefore wind clockwise on screen ([`FRONT_FACE`]).
+pub fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> glam::Mat4 {
+    glam::Mat4::from_scale(glam::Vec3::new(-1., 1., 1.))
+        * glam::Mat4::perspective_rh(fov_y, aspect, near, far)
+}
+
+/// [`perspective`]'s orthographic counterpart (captures and tests),
+/// mirrored the same way.
+pub fn orthographic(
+    left: f32,
+    right: f32,
+    bottom: f32,
+    top: f32,
+    near: f32,
+    far: f32,
+) -> glam::Mat4 {
+    glam::Mat4::from_scale(glam::Vec3::new(-1., 1., 1.))
+        * glam::Mat4::orthographic_rh(left, right, bottom, top, near, far)
+}
+
+/// The front face of world and actor geometry under [`perspective`].
+pub const FRONT_FACE: wgpu::FrontFace = wgpu::FrontFace::Cw;
 pub use surface::{cached_image_groups, release_unused_images};

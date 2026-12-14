@@ -317,7 +317,7 @@ fn main() {
         .swept_sphere_hit(target, desired, 0.15)
         .map_or(pose[5], |t| (pose[5] * t - 0.01).max(0.001));
     let eye = target + dir * travel;
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
         * Mat4::look_at_rh(eye, target, Vec3::Y);
     println!("zone={:016x} eye={eye:?} target={target:?}", bundle.zone);
     println!(

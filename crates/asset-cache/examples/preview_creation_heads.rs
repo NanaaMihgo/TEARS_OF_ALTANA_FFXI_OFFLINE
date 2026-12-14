@@ -81,7 +81,7 @@ fn draw(
     actor.attach_surface(&gpu.device, &gpu.queue, mesh, surface)?;
     let fov = std::f32::consts::FRAC_PI_4;
     let eye = center + direction.normalize() * (radius / (fov * 0.5).sin());
-    let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 12.)
+    let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 12.)
         * glam::Mat4::look_at_rh(eye, center, Vec3::Y);
     Ok(scene.render_offscreen_with_actors(
         &gpu.device,

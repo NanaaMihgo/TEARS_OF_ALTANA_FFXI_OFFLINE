@@ -441,7 +441,7 @@ mod tests {
             let radius = 2.2 * Vec3::from(bounds.size()).length().max(1.);
             let fov = std::f32::consts::FRAC_PI_4;
             let eye = center + Vec3::new(1., 0.35, 0.25).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, Vec3::Y);
             let mut refs = vec![&mut actor, &mut rod];
             if line_mesh.is_some() {

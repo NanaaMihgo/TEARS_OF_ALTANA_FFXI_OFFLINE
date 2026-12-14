@@ -433,7 +433,7 @@ fn render(
         let radius = 0.5 * Vec3::from(bounds.size()).length();
         let fov = std::f32::consts::FRAC_PI_4;
         let eye = center + direction.normalize() * (radius / (fov * 0.5).sin() * 1.05);
-        let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+        let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
             * glam::Mat4::look_at_rh(eye, center, Vec3::Y);
         let without = scene.render_offscreen_with_actors(
             &gpu.device,

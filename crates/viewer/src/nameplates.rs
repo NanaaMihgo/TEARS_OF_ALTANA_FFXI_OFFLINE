@@ -1000,7 +1000,7 @@ mod tests {
         .is_none());
         assert!(project(Mat4::IDENTITY, Vec3::ZERO, (100, 40), (0, 0)).is_none());
         assert!(project(Mat4::IDENTITY, Vec3::splat(f32::NAN), (100, 40), (800, 600)).is_none());
-        let vp = Mat4::perspective_rh(1., 1., 0.1, 100.);
+        let vp = renderer::perspective(1., 1., 0.1, 100.);
         assert!(project(vp, Vec3::Z, (100, 40), (800, 600)).is_none());
     }
 }

@@ -110,7 +110,7 @@ fn authored_stone_result_policy_paid_host_gpu_capture() {
     let center = target.position + (min + max) * 0.5;
     let radius = (max - min).length().max(1.);
     let eye = center + Vec3::new(0.9, 0.4, 1.8).normalize() * radius * 1.7;
-    let vp = Mat4::perspective_rh(45f32.to_radians(), 16. / 9., 0.05, 200.)
+    let vp = renderer::perspective(45f32.to_radians(), 16. / 9., 0.05, 200.)
         * Mat4::look_at_rh(eye, center, Vec3::Y);
     let audio = crate::music::Bgm::from_optional_pcm(None).unwrap();
     audio.active(true);

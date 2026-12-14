@@ -219,7 +219,7 @@ fn paid_host_fire_owned_hume_yagudo_runtime() {
     }
     let center = target.position + (min + max) * 0.5;
     let eye = center + Vec3::new(0.9, 0.4, 1.8).normalize() * (max - min).length().max(1.) * 1.7;
-    let vp = Mat4::perspective_rh(45f32.to_radians(), 16. / 9., 0.05, 200.)
+    let vp = renderer::perspective(45f32.to_radians(), 16. / 9., 0.05, 200.)
         * Mat4::look_at_rh(eye, center, Vec3::Y);
     let output = std::env::var_os("FFXI_FIRE_CAPTURE_OUTPUT").map(std::path::PathBuf::from);
     if let Some(output) = &output {

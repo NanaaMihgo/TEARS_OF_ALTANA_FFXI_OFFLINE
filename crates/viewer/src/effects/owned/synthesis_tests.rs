@@ -105,7 +105,7 @@ fn show_effects_gpu_capture() {
     let mut host = crate::play::PlayState::build_authority(&terrain).unwrap();
     let at = host.state().player.position;
     let eye = at + Vec3::new(0., 2.2, 4.5);
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 100.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
         * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
     let poses = vec![ActorPose {
         semantics: None,

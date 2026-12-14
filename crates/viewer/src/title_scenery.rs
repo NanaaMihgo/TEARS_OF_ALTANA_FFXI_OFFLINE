@@ -117,7 +117,7 @@ impl Shot {
             16. / 9.
         };
         (
-            Mat4::perspective_rh(self.fov, aspect, NEAR, FAR)
+            renderer::perspective(self.fov, aspect, NEAR, FAR)
                 * Mat4::look_at_rh(eye, target, Vec3::Y),
             eye,
         )

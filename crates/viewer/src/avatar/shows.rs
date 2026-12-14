@@ -506,7 +506,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(1., 0.25, 0.45).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let mut refs = vec![&mut actor];
             if drawn.is_some() {

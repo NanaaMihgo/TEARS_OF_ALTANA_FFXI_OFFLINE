@@ -344,7 +344,7 @@ mod tests {
         };
         let eye = Vec3::new(3., 2., 10.);
         let engine_view = Mat4::look_at_rh(eye, eye + Vec3::new(0.3, -0.1, -1.), Vec3::Y);
-        let vp = Mat4::perspective_rh(0.9, 16. / 9., 0.05, 2500.) * engine_view;
+        let vp = renderer::perspective(0.9, 16. / 9., 0.05, 2500.) * engine_view;
         let view = Some(Mat4::IDENTITY);
         let [x, y] = depth_remap(0, &draw, view, Some(vp)).unwrap().unwrap();
         let shift = event_mmb::bias_depth_shift(0, -1.5, -6.).unwrap().unwrap();

@@ -189,7 +189,7 @@ fn main() -> Result<(), String> {
             .max_by(|a, b| a.0.total_cmp(&b.0))
             .ok_or("camera")?
             .1;
-        let vp = Mat4::perspective_rh(45f32.to_radians(), 4. / 3., 0.05, 2500.)
+        let vp = renderer::perspective(45f32.to_radians(), 4. / 3., 0.05, 2500.)
             * Mat4::look_at_rh(eye, target, Vec3::Y);
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
         let mut world = MeshRenderer::new(&gpu.device, format);

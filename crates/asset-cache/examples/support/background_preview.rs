@@ -60,7 +60,7 @@ impl BackgroundProbe<'_> {
         world
             .attach_surface(&gpu.device, &gpu.queue, self.world.0, self.world.1)
             .unwrap();
-        let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+        let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(self.eye, self.target, Vec3::Y);
         let base = world.render_offscreen(&gpu.device, &gpu.queue, vp, self.eye, SIZE.0, SIZE.1);
         base.write_png(&out.join("sky-material-base.png")).unwrap();
@@ -217,7 +217,7 @@ impl BackgroundProbe<'_> {
             vertex.alpha_mode = engine::surface::AlphaMode::BLEND;
             vertex.alpha_cutoff = 0.;
         }
-        let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+        let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(self.eye, self.target, Vec3::Y);
         let base = world.render_offscreen(&gpu.device, &gpu.queue, vp, self.eye, SIZE.0, SIZE.1);
         let modes = [
@@ -337,7 +337,7 @@ impl BackgroundProbe<'_> {
         // An actual empty render supplies the clear-color baseline. The corner
         // of a sky image may contain geometry and cannot stand in for clear.
         let mut empty = MeshRenderer::new(&gpu.device, wgpu::TextureFormat::Rgba8UnormSrgb);
-        let projection = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.);
+        let projection = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.);
         let direction = (self.target - self.eye).normalize();
         let eyes = [
             ("original", self.eye),

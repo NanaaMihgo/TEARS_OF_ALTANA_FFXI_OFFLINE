@@ -927,6 +927,9 @@ Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 
 ### Areas
 
+Elevators and lifts do not run: the engine has no moving platforms yet, so
+the Metalworks elevators (and other areas' lifts) stand still at one floor.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -1135,6 +1138,10 @@ shell nor the area), LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 
 ### Items
 
+A new character gets only its job's starter weapon (a Monk none). The
+retail start also dresses each race in its own starter clothes and gives
+the nation's ring and a Monk's White Belt; those are not given yet.
+
 Food and potions exist only as crafted items in the
 crafting satchel: no shop sells them yet, and a meal shows no status
 icon. Of a food's effects, ranged attack and accuracy, HP and MP
@@ -1142,6 +1149,9 @@ recovered while resting, resistances and killer effects are not applied,
 and every race can eat raw fish and meat.
 
 ### Monsters
+
+Creatures whose bodies never walk (worms and the like) hold their ground
+when engaged; they do not yet cast at a target that moves out of reach.
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the

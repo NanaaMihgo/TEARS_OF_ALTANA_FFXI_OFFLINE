@@ -174,7 +174,7 @@ impl Scene {
         spark.set_model(Mat4::from_translation(Vec3::new(-3., 0.8, -3.)));
         let eye = Vec3::new(0., 9., 14.);
         let view = Mat4::look_at_rh(eye, Vec3::new(0., 0., 0.), Vec3::Y);
-        let proj = Mat4::perspective_rh(
+        let proj = crate::perspective(
             std::f32::consts::FRAC_PI_4,
             SIZE.0 as f32 / SIZE.1 as f32,
             0.1,
@@ -382,7 +382,7 @@ fn alpha_tested_casters_cut_their_shadow() {
         .unwrap();
     let eye = Vec3::new(0., 9., 14.);
     let camera = (
-        Mat4::perspective_rh(
+        crate::perspective(
             std::f32::consts::FRAC_PI_4,
             SIZE.0 as f32 / SIZE.1 as f32,
             0.1,
@@ -517,7 +517,7 @@ fn the_shadow_camera_covers_the_area_around_the_eye() {
             for yaw in [0f32, 1.3, 2.9, 4.4] {
                 let eye = Vec3::new(120., 18., -40.);
                 let target = eye + Vec3::new(yaw.sin() * 10., -4., yaw.cos() * 10.);
-                let view_proj = Mat4::perspective_rh(0.9, 16. / 9., 0.1, 500.)
+                let view_proj = crate::perspective(0.9, 16. / 9., 0.1, 500.)
                     * Mat4::look_at_rh(eye, target, Vec3::Y);
                 let light = fit_light_view_proj(half, texel, sun, view_proj, eye);
                 assert!(light.is_finite());

@@ -73,7 +73,7 @@ fn main() -> Result<(), String> {
     );
     let eye = target + direction * pose[5];
     let size = (1280, 720);
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
         * Mat4::look_at_rh(eye, target, Vec3::Y);
     let gpu = renderer::Headless::new().ok_or("GPU adapter unavailable")?;
     println!(

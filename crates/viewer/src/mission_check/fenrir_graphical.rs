@@ -213,7 +213,7 @@ fn fenrir_actual_arena_victory_owned_gpu_and_cold_no_rewind() {
         let centre = (lo + hi) * 0.5;
         let radius = (hi - lo).length().max(1.);
         let eye = centre + Vec3::new(radius * 0.7, radius * 0.3, radius * 1.25);
-        let vp = Mat4::perspective_rh(45f32.to_radians(), 4. / 3., 0.1, radius * 30.)
+        let vp = renderer::perspective(45f32.to_radians(), 4. / 3., 0.1, radius * 30.)
             * Mat4::look_at_rh(eye, centre, Vec3::Y);
         let mut notes = vec![format!("INCOMPLETE actual Full Moon host-victory branch; trusted prior rank/level70/gear/party history, actual owned terrain+Fenrir only. Fixed diagnostic camera/daylight; other actor meshes/UI/weather/audio and full defeat effects omitted. Production constructor; no timer/position rewinds; deterministic idle lower pose. adapter={:?};source gameplay={:016x};first actual age={first_age}",gpu.adapter_info,digest(&expected)?)];
         for age in [first_age, 70, 109, 131, 160, 182, 200, 269] {

@@ -256,7 +256,7 @@ pub(super) fn run(
             _ => return Err("MMB view must be up, level or down".into()),
         };
         context.eye += Vec3::Y * 120.;
-        context.view_projection = Mat4::perspective_rh(55f32.to_radians(), 16. / 9., 0.05, 2500.)
+        context.view_projection = renderer::perspective(55f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(context.eye, context.eye + Vec3::new(0., y, 100.), Vec3::Y);
     }
     let spatial_camera = if spatial_root {
@@ -295,7 +295,7 @@ pub(super) fn run(
         let source = Vec3::from(root.create().position());
         let center = source * Vec3::new(1., -1., 1.);
         context.eye = center + Vec3::Z * distance;
-        context.view_projection = Mat4::perspective_rh(55f32.to_radians(), 16. / 9., 0.05, 2500.)
+        context.view_projection = renderer::perspective(55f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(context.eye, center, Vec3::Y);
         Some((source, near, far, distance))
     } else {
@@ -323,7 +323,7 @@ pub(super) fn run(
         let source = Vec3::from(root.create().position());
         let center = source * Vec3::new(1., -1., 1.);
         context.eye = center + Vec3::new(0., 4., 6.);
-        context.view_projection = Mat4::perspective_rh(55f32.to_radians(), 16. / 9., 0.05, 2500.)
+        context.view_projection = renderer::perspective(55f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(context.eye, center, Vec3::Y);
         Some(source)
     } else {

@@ -358,7 +358,7 @@ mod checksum_tests {
 #[cfg(test)]
 mod shared_device_tests {
     use super::*;
-    use glam::{Mat4, Vec3};
+    use glam::Vec3;
 
     fn frame(gpu: &Headless) -> usize {
         let mut mesh = engine::mesh::MeshData::new();
@@ -376,7 +376,7 @@ mod shared_device_tests {
             .render_offscreen(
                 &gpu.device,
                 &gpu.queue,
-                Mat4::perspective_rh(1., 1., 0.1, 10.),
+                crate::perspective(1., 1., 0.1, 10.),
                 Vec3::ZERO,
                 64,
                 64,

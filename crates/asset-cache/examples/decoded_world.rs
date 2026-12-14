@@ -91,7 +91,7 @@ fn main() {
         .unwrap();
     let target = Vec3::new(-42.66678, 17.15, -38.666775);
     let eye = target + Vec3::new(0., 0.35f32.sin(), 0.35f32.cos()) * 6.;
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
         * Mat4::look_at_rh(eye, target, Vec3::Y);
     renderer
         .render_offscreen(&gpu.device, &gpu.queue, vp, eye, 1024, 576)

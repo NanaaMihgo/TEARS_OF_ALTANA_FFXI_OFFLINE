@@ -175,8 +175,9 @@ fn main() -> Result<(), String> {
     let target = mentor.home + Vec3::Y;
     let eye = target + Vec3::new(3., 2., 8.);
     for (width, height) in [(640, 480), (1280, 720)] {
-        let vp = Mat4::perspective_rh(50f32.to_radians(), width as f32 / height as f32, 0.05, 500.)
-            * Mat4::look_at_rh(eye, target, Vec3::Y);
+        let vp =
+            renderer::perspective(50f32.to_radians(), width as f32 / height as f32, 0.05, 500.)
+                * Mat4::look_at_rh(eye, target, Vec3::Y);
         let without = terrain.render_offscreen(&gpu.device, &gpu.queue, vp, eye, width, height);
         let frame = terrain.render_offscreen_with_actor(
             &gpu.device,

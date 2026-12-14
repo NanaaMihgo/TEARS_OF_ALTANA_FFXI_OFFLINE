@@ -132,7 +132,7 @@ mod tests {
             ("small-pond", Vec3::new(500., -25., 700.), 40.),
         ] {
             let eye = target + Vec3::new(0., distance * 0.6, distance);
-            let vp = Mat4::perspective_rh(1., 1280. / 720., 0.05, 2000.)
+            let vp = renderer::perspective(1., 1280. / 720., 0.05, 2000.)
                 * Mat4::look_at_rh(eye, target, Vec3::Y);
             let mut baseline_actors = Vec::new();
             if let Some(sky) = &mut sky {
@@ -253,7 +253,7 @@ mod tests {
         let mut world = MeshRenderer::new_with_cull(&gpu.device, format, None);
         world.upload(&gpu.device, &gpu.queue, &terrain);
         world.set_unlit(true);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.05, 10.);
+        let vp = renderer::orthographic(-1., 1., -1., 1., 0.05, 10.);
         let first = world.render_offscreen_with_actor(
             &gpu.device,
             &gpu.queue,
@@ -263,11 +263,11 @@ mod tests {
             water.update(0),
         );
         assert_eq!(
-            first.pixel(32, 32),
+            first.pixel(31, 32),
             [0, 255, 0, 255],
             "foreground occludes water"
         );
-        let pixel = first.pixel(48, 32);
+        let pixel = first.pixel(15, 32);
         assert!(
             pixel[0].abs_diff(188) <= 2 && pixel[1] == 0 && pixel[2].abs_diff(188) <= 2,
             "alpha water over opaque background: {pixel:?}"
@@ -282,7 +282,7 @@ mod tests {
             (64, 64),
             water.update(4),
         );
-        assert_eq!(moved_uv.pixel(48, 32), [0, 0, 255, 255]);
+        assert_eq!(moved_uv.pixel(15, 32), [0, 0, 255, 255]);
         assert_ne!(
             first.pixels, moved_uv.pixels,
             "saved ticks animate the texture"
@@ -309,7 +309,7 @@ mod tests {
             water.update(0),
         );
         assert_eq!(
-            shifted.pixel(48, 32),
+            shifted.pixel(15, 32),
             [0, 0, 255, 255],
             "water remains in world coordinates when camera moves"
         );
@@ -349,7 +349,7 @@ mod tests {
             water.update(0),
         );
         assert_eq!(
-            fog.pixel(48, 32),
+            fog.pixel(15, 32),
             [0, 255, 0, 255],
             "water inherits world fog"
         );

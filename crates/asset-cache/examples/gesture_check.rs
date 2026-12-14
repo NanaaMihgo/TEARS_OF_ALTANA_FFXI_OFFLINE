@@ -27,7 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("front", Vec3::new(0., 1.1, 3.3)),
             ("side", Vec3::new(3., 1.15, 0.8)),
         ] {
-            let vp = Mat4::perspective_rh(45f32.to_radians(), 1., 0.05, 20.)
+            let vp = renderer::perspective(45f32.to_radians(), 1., 0.05, 20.)
                 * Mat4::look_at_rh(eye, Vec3::new(0., 0.95, 0.), Vec3::Y);
             actor
                 .render_offscreen(&gpu.device, &gpu.queue, vp, eye, 512, 512)

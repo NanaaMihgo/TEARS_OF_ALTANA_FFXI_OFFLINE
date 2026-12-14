@@ -22,7 +22,7 @@ fn owned_light_publication_acknowledgment_requires_exact_serviced_snapshot() {
     assert!(effects.light_submissions().is_none());
     assert!(effects.acknowledge_light(scope, 1, 0, index).is_err());
     let eye = Vec3::new(620., 5., -645.);
-    let vp = Mat4::perspective_rh(0.8, 1., 0.1, 100.)
+    let vp = renderer::perspective(0.8, 1., 0.1, 100.)
         * Mat4::look_at_rh(eye, Vec3::new(620., 5., -660.), Vec3::Y);
     effects.advance(41, vp, eye, None).unwrap();
     let zero = effects.light_submissions().unwrap();

@@ -38,6 +38,9 @@ pub fn source_camera(view_projection: Mat4, eye: Vec3) -> Result<Camera, String>
     {
         return Err("invalid weather camera".into());
     }
+    // The presented projection is mirrored (`renderer::perspective`); the
+    // native camera is recovered from the unmirrored one.
+    let view_projection = Mat4::from_scale(Vec3::new(-1., 1., 1.)) * view_projection;
     let rows = view_projection.transpose();
     // Engine projections are centred: their first two rows scale the view's
     // right/up axes. Normalization removes FOV/aspect without subtracting
@@ -1239,7 +1242,7 @@ mod tests {
             [40. / 255.; 3]
         );
         let eye = Vec3::Z * 4.;
-        let vp = Mat4::perspective_rh(0.9, 16. / 9., 0.05, 2500.)
+        let vp = renderer::perspective(0.9, 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let mut context = Context {
             area: 111,
@@ -1317,7 +1320,7 @@ mod tests {
     fn weather_camera_basis_preserves_actual_roll_and_camera_birth_forward() {
         let eye = Vec3::new(-260., 4., -317.);
         let view = Mat4::from_rotation_z(0.37) * Mat4::look_at_rh(eye, eye + Vec3::NEG_Z, Vec3::Y);
-        let projection = Mat4::perspective_rh(0.9, 16. / 9., 0.05, 2500.);
+        let projection = renderer::perspective(0.9, 16. / 9., 0.05, 2500.);
         let camera = source_camera(projection * view, eye).unwrap();
         let flip = Mat4::from_scale(Vec3::new(1., -1., 1.));
         let expected = Mat4::from_scale(Vec3::new(-1., 1., 1.)) * view * flip;

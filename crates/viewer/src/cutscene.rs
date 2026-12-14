@@ -1472,7 +1472,7 @@ impl Cutscene {
             16. / 9.
         };
         Some((
-            Mat4::perspective_rh(c.fov, aspect, crate::play::follow_camera::NEAR, 2500.)
+            renderer::perspective(c.fov, aspect, crate::play::follow_camera::NEAR, 2500.)
                 * Mat4::look_at_rh(c.eye, c.target, up),
             c.eye,
         ))

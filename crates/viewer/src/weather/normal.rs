@@ -384,7 +384,7 @@ mod tests {
             forced: None,
             tick,
             day_phase: world_core::clock::WorldClock::decode(tick).unwrap().phase(),
-            view_projection: Mat4::perspective_rh(0.9, 1.6, 0.05, 2500.)
+            view_projection: renderer::perspective(0.9, 1.6, 0.05, 2500.)
                 * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),
             eye,
             transition: 0,

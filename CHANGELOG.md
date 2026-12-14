@@ -4,6 +4,31 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## Unreleased
+
+**Fixed.**
+- The world was drawn mirror-image, east for west, in every area. The
+  engine turns the client's downward Y axis up and changed nothing else,
+  which is a reflection, and characters were converted a different way.
+  Characters now share the areas' conversion and every view is mirrored
+  back on screen, so areas, cutscenes and characters show the right way
+  round. Controls, target order (Tab, sub-target) and mouse picking follow
+  the corrected view. Saves are unchanged.
+- The engine reserves 16 MiB of main-thread stack on Windows (Windows gives
+  1 MiB, Linux 8 MiB); a tester's engine stopped on Windows with a stack
+  overflow on the title screen.
+- R can be bound (auto-run on R, for example); while downed it still returns
+  to the home point.
+- Creatures whose bodies never walk (worms and the like) now hold their
+  ground when engaged, not only while idle.
+- An unarmed or hand-to-hand round shows both fists: after the first hit the
+  next swing of the body's rotation plays for the second.
+
+**Not seen in play.** The mirror fix was checked in offscreen captures of the
+Bastok Markets opening (an existing build, which needs no rebuild: the change
+is in the engine) and by the test suite, not in a window or on Windows. The
+worm and fist changes were checked by tests only.
+
 ## 0.140.4
 
 **Fixed.**

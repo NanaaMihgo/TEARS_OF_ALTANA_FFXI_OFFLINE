@@ -94,7 +94,7 @@ fn owned_hud_graphical_magic_cancel_payment_and_cast() {
     body.set_model(pose.world);
     let screen = (1280, 720);
     let eye = at + Vec3::new(0., 2.8, 6.);
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 100.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
         * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
     let mut hud = crate::load_hud().unwrap();
     hud.set_field_art(Some(art));
@@ -439,7 +439,7 @@ fn owned_hud_graphical_provoke_target_cancel_and_recast() {
     enemy.set_model(Mat4::from_translation(target.position));
     let screen = (1280, 720);
     let eye = play.player.position + Vec3::new(4., 3., 7.);
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 100.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
         * Mat4::look_at_rh(eye, play.player.position + Vec3::new(0., 1., 1.), Vec3::Y);
     let mut hud = crate::load_hud().unwrap();
     hud.set_field_art(Some(art));

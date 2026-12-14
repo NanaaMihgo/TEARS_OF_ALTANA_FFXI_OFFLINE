@@ -949,7 +949,7 @@ mod tests {
             .start(key, &set, &evaluation, player, player, 0., 7)
             .unwrap();
         let eye = Vec3::new(0., 1.5, 5.);
-        let view = Mat4::perspective_rh(0.9, 16. / 9., 0.1, 2500.)
+        let view = renderer::perspective(0.9, 16. / 9., 0.1, 2500.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let pose = EventActorPose {
             entity: player,
@@ -1054,7 +1054,7 @@ mod tests {
         assert_eq!(outside, 0, "nothing outside the emblem band");
         // Another frame camera draws the same pixels.
         let other_eye = Vec3::new(-3., 4., 2.);
-        let other = Mat4::perspective_rh(0.5, 16. / 9., 0.1, 2500.)
+        let other = renderer::perspective(0.5, 16. / 9., 0.1, 2500.)
             * Mat4::look_at_rh(other_eye, Vec3::new(1., 0., -3.), Vec3::Y);
         assert_eq!(capture(other, other_eye).pixels, frame.pixels);
     }

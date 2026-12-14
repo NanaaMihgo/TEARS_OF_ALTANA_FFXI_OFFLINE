@@ -1703,8 +1703,9 @@ mod tests {
             Vec3::Y
         };
         let eye = center + normal * radius * 3.;
-        let vp = Mat4::orthographic_rh(-radius, radius, -radius, radius, radius * 0.1, radius * 8.)
-            * Mat4::look_at_rh(eye, center, up);
+        let vp =
+            renderer::orthographic(-radius, radius, -radius, radius, radius * 0.1, radius * 8.)
+                * Mat4::look_at_rh(eye, center, up);
         let gpu = renderer::Headless::new().expect("owned ligh GPU proof requires an adapter");
         if let Ok(name) = std::env::var("FFXI_PROBE_GPU_NAME") {
             assert!(gpu.adapter_info.name.contains(&name));

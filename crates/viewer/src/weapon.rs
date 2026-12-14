@@ -320,7 +320,7 @@ mod tests {
                         )
                     } else {
                         (
-                            Mat4::perspective_rh(0.7, 1., 0.05, 100.)
+                            renderer::perspective(0.7, 1., 0.05, 100.)
                                 * Mat4::look_at_rh(eye, Vec3::new(0., 0.85, 0.), Vec3::Y),
                             eye,
                         )

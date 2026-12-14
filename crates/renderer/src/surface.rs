@@ -309,6 +309,7 @@ impl SurfacePipelines {
                 },
                 primitive: wgpu::PrimitiveState {
                     cull_mode: cull,
+                    front_face: crate::FRONT_FACE,
                     ..Default::default()
                 },
                 depth_stencil: Some(wgpu::DepthStencilState {
@@ -945,7 +946,7 @@ mod tests {
         let (mut back, _, _) = make(0.4, [128, 128, 128, 255], AlphaMode::BLEND);
         back.set_surface_blend(crate::mesh::SurfaceBlend::Subtractive);
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let render =
             |world: &mut MeshRenderer, front: &mut MeshRenderer, back: &mut MeshRenderer| {
@@ -1043,7 +1044,7 @@ mod tests {
         let (mut world, _, _) = create(0., [0, 0, 255, 255], AlphaMode::OPAQUE);
         let (mut effect, mesh, surface) = create(0.4, [255, 0, 0, 128], AlphaMode::BLEND);
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let render = |effect: &mut MeshRenderer, world: &mut MeshRenderer| {
             world.render_offscreen_with_actor(&gpu.device, &gpu.queue, vp, eye, (64, 64), effect)
@@ -1088,7 +1089,8 @@ mod tests {
                     srgb(if additive { 1. } else { 1. - alpha }),
                     255,
                 ];
-                let actual = frame.pixel(x, 32);
+                // Mirrored presentation: column x is drawn at 63 - x.
+                let actual = frame.pixel(63 - x, 32);
                 assert!(
                     actual.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 2),
                     "x={x}: {actual:?}, expected {expected:?}"
@@ -1146,7 +1148,7 @@ mod tests {
             .attach_surface_with_opacity(&gpu.device, &gpu.queue, &mesh, &opaque, &[1.; 5])
             .unwrap();
         assert_eq!(render(&mut effect, &mut world).pixels, zero_opaque.pixels);
-        assert_eq!(zero_opaque.pixel(32, 32), [255, 0, 0, 255]);
+        assert_eq!(zero_opaque.pixel(31, 32), [255, 0, 0, 255]);
 
         // A distant sky must be able to retain its own color while terrain
         // still receives scene fog. Default/enabled preserves the old path.
@@ -1171,7 +1173,7 @@ mod tests {
             .set_surface_parameters([2., 1., 1., 0.5], [0.; 2])
             .unwrap();
         let fog_base = world.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 64, 64);
-        assert_eq!(fog_base.pixel(32, 32), [0, 255, 0, 255]);
+        assert_eq!(fog_base.pixel(31, 32), [0, 255, 0, 255]);
         assert_eq!(render(&mut effect, &mut world).pixels, fog_base.pixels);
         effect.set_fog_enabled(false);
         let unfogged_sky = render(&mut effect, &mut world);
@@ -1179,7 +1181,7 @@ mod tests {
             let alpha = (128. / 255.) * 0.5 * ((f64::from(x) + 0.5) / 64.);
             let expected = [srgb(2. * alpha), srgb(1. - alpha), 0, 255];
             assert!(unfogged_sky
-                .pixel(x, 32)
+                .pixel(63 - x, 32)
                 .into_iter()
                 .zip(expected)
                 .all(|(a, b)| a.abs_diff(b) <= 2));
@@ -1212,13 +1214,13 @@ mod tests {
         // actor. Each object's flag selects the shared scene's fog separately.
         world.set_fog_enabled(false);
         let unfogged_world = world.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 64, 64);
-        assert_eq!(unfogged_world.pixel(32, 32), [0, 0, 255, 255]);
+        assert_eq!(unfogged_world.pixel(31, 32), [0, 0, 255, 255]);
         let fogged_actor = render(&mut effect, &mut world);
         for x in [0, 16, 32, 48, 63] {
             let alpha = (128. / 255.) * 0.5 * ((f64::from(x) + 0.5) / 64.);
             let expected = [0, srgb(alpha), srgb(1. - alpha), 255];
             assert!(fogged_actor
-                .pixel(x, 32)
+                .pixel(63 - x, 32)
                 .into_iter()
                 .zip(expected)
                 .all(|(a, b)| a.abs_diff(b) <= 2));
@@ -1279,7 +1281,7 @@ mod tests {
             AlphaMode::BLEND,
         );
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let render = |world: &mut MeshRenderer, water: &mut MeshRenderer| {
             world.render_offscreen_with_actor(&gpu.device, &gpu.queue, vp, eye, (64, 64), water)
@@ -1404,7 +1406,7 @@ mod tests {
         let opaque = AlphaMode::OPAQUE;
         let blend = AlphaMode::BLEND;
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let center = |frame: crate::OffscreenFrame| {
             let at = 32 * frame.bytes_per_row as usize + 32 * 4;
@@ -1503,7 +1505,7 @@ mod tests {
         ]);
         let forward = render(&mut layers, &mut []);
         let back_eye = Vec3::new(0., 0., -3.);
-        let back_vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let back_vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(back_eye, Vec3::ZERO, Vec3::Y);
         let backward =
             center(layers.render_offscreen(&gpu.device, &gpu.queue, back_vp, back_eye, 64, 64));
@@ -1582,7 +1584,7 @@ mod tests {
             .unwrap();
         assert_eq!(renderer.surface_stats().unwrap().max_mip_levels, 7);
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let frame = renderer.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 200, 200);
         let pixel = |x: usize, y: usize| {
@@ -1661,11 +1663,13 @@ mod tests {
             .attach_surface(&gpu.device, &gpu.queue, &mesh, &surface)
             .unwrap();
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let frame = renderer.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 200, 200);
+        // Columns counted from the right: the presented view is mirrored
+        // (`crate::orthographic`).
         let pixel = |x: usize, y: usize| -> &[u8] {
-            let at = y * frame.bytes_per_row as usize + x * 4;
+            let at = y * frame.bytes_per_row as usize + (199 - x) * 4;
             &frame.pixels[at..at + 4]
         };
         let red = pixel(20, 30);
@@ -1891,7 +1895,7 @@ mod tests {
             );
         };
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         // Dark linear 0.2 grey background.
         let grey = srgb(0.2);
@@ -2004,8 +2008,7 @@ mod tests {
         // Tilted camera: the two triangles of each quad lie at different
         // depths, so a per-triangle sort interleaves coplanar layers.
         let eye = Vec3::new(0., -2., 3.);
-        let vp =
-            Mat4::perspective_rh(1.2, 1., 0.1, 10.) * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
+        let vp = crate::perspective(1.2, 1., 0.1, 10.) * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let mut world = create(-0.5, [255, 255, 255, 255], AlphaMode::OPAQUE, false);
         let base = world.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 32, 32);
         let mut frame = |actors: &mut [&mut MeshRenderer]| {

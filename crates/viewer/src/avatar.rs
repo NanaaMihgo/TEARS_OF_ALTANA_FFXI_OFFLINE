@@ -4318,7 +4318,7 @@ mod tests {
                 let radius = glam::Vec3::from(bounds.size()).length().max(0.1);
                 for (view, z) in [("front", 1f32), ("back", -1.)] {
                     let eye = center + glam::Vec3::new(0.35, 0.15, z).normalize() * radius * 1.3;
-                    let vp = glam::Mat4::perspective_rh(
+                    let vp = renderer::perspective(
                         std::f32::consts::FRAC_PI_4,
                         1.,
                         radius * 0.01,
@@ -4696,12 +4696,9 @@ mod tests {
             let center = glam::Vec3::from(bounds.center());
             let radius = glam::Vec3::from(bounds.size()).length().max(0.1);
             let eye = center + glam::Vec3::new(0.7, 0.3, 1.).normalize() * radius * 3.;
-            let vp = glam::Mat4::perspective_rh(
-                std::f32::consts::FRAC_PI_4,
-                1.,
-                radius * 0.01,
-                radius * 10.,
-            ) * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
+            let vp =
+                renderer::perspective(std::f32::consts::FRAC_PI_4, 1., radius * 0.01, radius * 10.)
+                    * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let render = |mesh: &MeshData| {
                 let mut renderer = renderer::mesh::MeshRenderer::new(
                     &gpu.device,
@@ -4734,7 +4731,7 @@ mod tests {
             let spacing = body_height * 0.72;
             let view_center = body_center;
             let eye = view_center + glam::Vec3::new(0., body_height * 0.15, body_height * 4.8);
-            let vp = glam::Mat4::perspective_rh(
+            let vp = renderer::perspective(
                 std::f32::consts::FRAC_PI_4,
                 1.,
                 body_height * 0.01,
@@ -5936,7 +5933,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(1., 0.3, 0.6).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let mut refs = vec![&mut actor];
             let frame = scene.render_offscreen_with_actors(
@@ -6351,7 +6348,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(0.7, 0.25, 1.).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let mut refs: Vec<&mut renderer::mesh::MeshRenderer> = actors.iter_mut().collect();
             let frame = scene.render_offscreen_with_actors(
@@ -6622,7 +6619,7 @@ mod tests {
                     ] {
                         let fov = std::f32::consts::FRAC_PI_4;
                         let eye = center + direction.normalize() * (radius / (fov * 0.5).sin());
-                        let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+                        let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                             * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
                         let body = p.mesh().unwrap();
                         let mut draw = |with_props: bool| {
@@ -6814,7 +6811,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(0.7, 0.3, 1.).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             // Stage S3w: optionally only some kinds (debug names, comma
             // separated, e.g. JobBlackMage,JobCorsair).

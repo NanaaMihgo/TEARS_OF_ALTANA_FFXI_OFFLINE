@@ -5156,7 +5156,7 @@ mod tests {
             let surface = loaded.character.surface_for_head(head).unwrap();
             let mesh = loaded.character.mesh(Locomotion::Idle, 0.).unwrap();
             let eye = glam::Vec3::new(0.1, 1.65, 1.2);
-            let vp = glam::Mat4::perspective_rh(0.65, 1., 0.05, 100.)
+            let vp = renderer::perspective(0.65, 1., 0.05, 100.)
                 * glam::Mat4::look_at_rh(eye, glam::Vec3::new(0., 1.65, 0.), glam::Vec3::Y);
             let capture = |surface: &MeshSurface| {
                 let mut actor = renderer::mesh::MeshRenderer::new(

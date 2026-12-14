@@ -74,9 +74,12 @@ impl Frame {
     fn facing(self) -> Vec2 {
         Vec2::new(self.heading.sin(), self.heading.cos())
     }
+    /// The view's forward and its screen-right: the presented view is
+    /// mirrored (`renderer::perspective`), so screen-right is the engine's
+    /// -X side of the view.
     fn view(self) -> (Vec2, Vec2) {
         let (sin, cos) = self.yaw.sin_cos();
-        (Vec2::new(-sin, -cos), Vec2::new(cos, -sin))
+        (Vec2::new(-sin, -cos), Vec2::new(-cos, sin))
     }
     /// Signed angle of `offset` left (negative) to right (positive) of the view.
     pub fn bearing(self, offset: Vec2) -> f32 {
@@ -331,9 +334,10 @@ mod tests {
     #[test]
     fn in_view_mode_drops_candidates_behind_the_camera_and_orders_left_to_right() {
         let list = [c(1, 5., 10.), c(2, 0., -3.), c(3, -5., 10.), c(4, 0., 20.)];
-        // The view's right is -x here (the engine's x/z handedness).
-        assert_eq!(ids(&order(in_view(), FRAME, &list)), [1, 4, 3]);
-        assert_eq!(next(in_view(), FRAME, &list, Some(3), None, false), Some(1));
+        // The screen's right is +x here: the view looks along +z and the
+        // presented view is mirrored (`renderer::perspective`).
+        assert_eq!(ids(&order(in_view(), FRAME, &list)), [3, 4, 1]);
+        assert_eq!(next(in_view(), FRAME, &list, Some(1), None, false), Some(3));
         // Only behind the camera: nothing in view to take.
         let behind = [c(2, 0., -3.)];
         assert_eq!(first(in_view(), FRAME, &behind, None), None);

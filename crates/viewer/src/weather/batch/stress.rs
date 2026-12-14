@@ -70,7 +70,7 @@ fn weather_batch_owner_transition_stress_preserves_full_k_and_surviving_gpu_bind
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut world = MeshRenderer::new(&gpu.device, format);
     let eye = Vec3::new(0., 0., 1200.);
-    let vp = Mat4::orthographic_rh(-300., 300., -300., 300., 0.1, 2000.)
+    let vp = renderer::orthographic(-300., 300., -300., 300., 0.1, 2000.)
         * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
     let render = |pool: &mut Batches, world: &mut MeshRenderer, frames: &[Frame], label: &str| {
         let mut actors = pool

@@ -678,7 +678,7 @@ mod tests {
             for axis in [Vec3::Z, Vec3::Y, Vec3::X] {
                 let up = if axis == Vec3::Y { Vec3::Z } else { Vec3::Y };
                 let eye = center + axis * radius * 3.;
-                let vp = Mat4::orthographic_rh(
+                let vp = renderer::orthographic(
                     -radius,
                     radius,
                     -radius,
@@ -1085,7 +1085,7 @@ mod tests {
         let mut old = attach(&old_geometry);
         let mut new = attach(&new_geometry);
         let eye = Vec3::Z * 3.;
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = renderer::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         for step in 0..4 {
             if step > 0 {

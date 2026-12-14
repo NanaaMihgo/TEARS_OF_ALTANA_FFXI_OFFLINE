@@ -180,7 +180,7 @@ mod tests {
                     Vec3::Y * 0.2
                 };
             let up = if view == "pole" { Vec3::Z } else { Vec3::Y };
-            let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+            let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
                 * Mat4::look_at_rh(eye, pivot, up);
             let mut render = |effect: Option<&mut WorldEffect>| {
                 let mut actors = water
@@ -339,7 +339,7 @@ mod tests {
         }
         for (view, sign) in [("front", 1.), ("back", -1.)] {
             let eye = center + normal * (sign * extent * 2.5) + Vec3::Y * extent * 0.2;
-            let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+            let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
                 * Mat4::look_at_rh(eye, center, Vec3::Y);
             let mut render = |effect: Option<&mut MeshRenderer>| {
                 let mut actors = water

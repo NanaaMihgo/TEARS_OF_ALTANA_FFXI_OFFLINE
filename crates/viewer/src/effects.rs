@@ -925,7 +925,7 @@ mod tests {
             ("west", Vec3::new(-5., 1., 0.)),
         ] {
             let eye = center + offset;
-            let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 1000.)
+            let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 1000.)
                 * Mat4::look_at_rh(eye, center, Vec3::Y);
             assert!(effects.update(&state, false, eye).is_none());
             let base = world.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 960, 540);
@@ -1150,7 +1150,7 @@ mod tests {
             ("west", Vec3::new(-5., 1., 0.)),
         ] {
             let eye = center + offset;
-            let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 1000.)
+            let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 1000.)
                 * Mat4::look_at_rh(eye, center, Vec3::Y);
             assert!(effects.update(&state, false, eye).is_none());
             let base = frame(&gpu, &mut world, &mut target_renderer, None, vp, eye);

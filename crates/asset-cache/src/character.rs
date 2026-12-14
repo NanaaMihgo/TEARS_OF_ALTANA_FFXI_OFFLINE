@@ -1439,10 +1439,21 @@ pub(crate) fn binding(
     ))
 }
 
-/// Source character Y points down; source X is forward. This proper
-/// rotation places the actor upright and facing engine +Z. Terrain is untouched.
+/// Source character Y points down, X is forward and Z is left. This places
+/// the actor upright and facing engine +Z with its left on engine -X: a
+/// reflection, like the world's (x, -y, z), so actors and areas share one
+/// handedness and the presented view's mirror shows both the right way
+/// round (`renderer::perspective`).
+pub fn actor_frame() -> Mat4 {
+    Mat4::from_cols(
+        Vec3::Z.extend(0.),
+        Vec3::NEG_Y.extend(0.),
+        Vec3::NEG_X.extend(0.),
+        Vec3::ZERO.extend(1.),
+    )
+}
 fn presentation(v: Vec3) -> Vec3 {
-    Vec3::new(v.z, -v.y, v.x)
+    Vec3::new(-v.z, -v.y, v.x)
 }
 
 pub fn pose_mesh(parts: &[CharacterMesh], pose: &[Mat4]) -> Result<MeshData, CharacterError> {
@@ -1508,6 +1519,10 @@ pub fn pose_mesh(parts: &[CharacterMesh], pose: &[Mat4]) -> Result<MeshData, Cha
                     ));
                     out.indices.push(index);
                 }
+                // The reflecting presentation reverses the winding; the
+                // corners (and so their texture coordinates) keep their order.
+                let last = out.indices.len() - 1;
+                out.indices.swap(last - 1, last);
             }
         }
     }
@@ -2229,12 +2244,7 @@ impl AnimatedCharacter {
         if orientation.determinant().abs() < 1e-8 {
             return Err(CharacterError::Invalid("singular wrist bind frame"));
         }
-        let presentation = Mat4::from_cols(
-            Vec3::Z.extend(0.),
-            Vec3::NEG_Y.extend(0.),
-            Vec3::X.extend(0.),
-            Vec3::ZERO.extend(1.),
-        );
+        let presentation = actor_frame();
         let attachment = match joints.frame_policy {
             FramePolicy::InverseBindRotation => {
                 presentation
@@ -2280,12 +2290,7 @@ impl AnimatedCharacter {
         if orientation.determinant().abs() < 1e-8 {
             return Err(CharacterError::Invalid("singular weapon-hand bind frame"));
         }
-        let presentation = Mat4::from_cols(
-            Vec3::Z.extend(0.),
-            Vec3::NEG_Y.extend(0.),
-            Vec3::X.extend(0.),
-            Vec3::ZERO.extend(1.),
-        );
+        let presentation = actor_frame();
         let attachment = presentation
             * pose[bone]
             * Mat4::from_mat3(orientation.inverse())
@@ -3258,7 +3263,7 @@ mod tests {
         let mut actor =
             renderer::mesh::MeshRenderer::new(&gpu.device, wgpu::TextureFormat::Rgba8UnormSrgb);
         let eye = Vec3::new(3., 2., 4.);
-        let vp = Mat4::perspective_rh(0.65, 4. / 3., 0.05, 100.)
+        let vp = renderer::perspective(0.65, 4. / 3., 0.05, 100.)
             * Mat4::look_at_rh(eye, Vec3::new(0., 0.7, 0.), Vec3::Y);
         for (label, state, frame) in [
             ("seated", Locomotion::Rest, 7.),
@@ -3549,12 +3554,7 @@ mod tests {
         assert_eq!(c.calibration_identity().unwrap(), 0xf9a424058fcbccd3);
         let bind = bind_pose(&c.skeleton).unwrap();
         let orientation = glam::Mat3::from_mat4(bind[80]);
-        let p = Mat4::from_cols(
-            Vec3::Z.extend(0.),
-            Vec3::NEG_Y.extend(0.),
-            Vec3::X.extend(0.),
-            Vec3::ZERO.extend(1.),
-        );
+        let p = actor_frame();
         for state in [
             Locomotion::Idle,
             Locomotion::Walk,
@@ -3731,12 +3731,7 @@ mod tests {
         let surface = c.surface().unwrap();
         let bind = bind_pose(&c.skeleton).unwrap();
         let inverse_bind = Mat4::from_mat3(glam::Mat3::from_mat4(bind[wrist]).inverse());
-        let p = Mat4::from_cols(
-            Vec3::Z.extend(0.),
-            Vec3::NEG_Y.extend(0.),
-            Vec3::X.extend(0.),
-            Vec3::ZERO.extend(1.),
-        );
+        let p = actor_frame();
         let foot = c.parts.len() - 1;
         for state in [
             Locomotion::Idle,
@@ -4008,9 +4003,9 @@ mod tests {
         ];
         let mesh = pose_mesh(std::slice::from_ref(&part), &pose).unwrap();
         assert_eq!(mesh.triangle_count(), 2);
-        assert_eq!(mesh.vertices[0].position, [13., -2., 1.]);
-        assert_eq!(mesh.vertices[3].position, [-13., -2., 0.]);
-        assert_eq!(mesh.vertices[4].position, [-13., -2., 1.]);
+        assert_eq!(mesh.vertices[0].position, [-13., -2., 1.]);
+        assert_eq!(mesh.vertices[3].position, [13., -2., 0.]);
+        assert_eq!(mesh.vertices[4].position, [13., -2., 1.]);
         let mut palette_part = part.clone();
         palette_part.bone_palette = vec![7, 8];
         assert_eq!(binding(&palette_part, 0x4000, false).unwrap(), (7, None));
@@ -4057,11 +4052,11 @@ mod tests {
             Mat4::from_translation(Vec3::new(4., 0., 0.)),
         ];
         let mesh = pose_mesh(std::slice::from_ref(&part), &pose).unwrap();
-        // presentation(x, y, z) = (z, -y, x). Normal copy: p0 + p1 (weights pre-applied).
-        assert_eq!(mesh.vertices[1].position, [1., -0., 2.]);
+        // presentation(x, y, z) = (-z, -y, x). Normal copy: p0 + p1 (weights pre-applied).
+        assert_eq!(mesh.vertices[1].position, [-1., -0., 2.]);
         // Mirrored copy, vertex 0: (0.5,0,0.25) + 0.25*(4,0,0) + (-1.5,0,0.75) + 0.75*(4,0,0).
         let mirrored = &mesh.vertices[3..6];
-        assert!(mirrored.iter().any(|v| v.position == [1., -0., 3.]));
+        assert!(mirrored.iter().any(|v| v.position == [-1., -0., 3.]));
         // Normals: (1,0,0) + (-1,0,0) cancel; output is normalised or zero.
         assert!(mirrored.iter().all(|v| v.normal == [0., 0., 0.]));
     }
@@ -4082,7 +4077,8 @@ mod tests {
             .all(|v| Vec3::from_array(v.normal).is_finite()));
         let mut outward = 0;
         let mut inward = 0;
-        for tri in mesh.vertices.as_chunks::<3>().0 {
+        for corners in mesh.indices.as_chunks::<3>().0 {
+            let tri = corners.map(|i| mesh.vertices[i as usize]);
             let a = Vec3::from_array(tri[0].position);
             let b = Vec3::from_array(tri[1].position);
             let c = Vec3::from_array(tri[2].position);

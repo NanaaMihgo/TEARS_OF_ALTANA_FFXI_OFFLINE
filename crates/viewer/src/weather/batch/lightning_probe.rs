@@ -124,7 +124,7 @@ fn committed_owned_wez4_frame_reaches_weather_batches_on_gpu() {
         Vec3::Y
     };
     let eye = center + normal * radius * 3.;
-    let vp = Mat4::orthographic_rh(-radius, radius, -radius, radius, radius * 0.1, radius * 8.)
+    let vp = renderer::orthographic(-radius, radius, -radius, radius, radius * 0.1, radius * 8.)
         * Mat4::look_at_rh(eye, center, up);
     let full_frame = frame.clone();
     let draws = frame.draws[group.range.clone()].to_vec();

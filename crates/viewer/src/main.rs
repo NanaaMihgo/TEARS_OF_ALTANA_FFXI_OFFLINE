@@ -171,7 +171,7 @@ impl OrbitCamera {
 
     fn view_proj(&self, aspect: f32) -> Mat4 {
         let view = Mat4::look_at_rh(self.eye(), self.center, Vec3::Y);
-        let proj = Mat4::perspective_rh(
+        let proj = renderer::perspective(
             45.0f32.to_radians(),
             aspect.max(0.01),
             (self.distance * 0.001).max(0.01),
@@ -1573,11 +1573,14 @@ fn key_axis(keys: &HashSet<KeyCode>, positive: [KeyCode; 2], negative: [KeyCode;
     let held = |k: [KeyCode; 2]| k.iter().any(|k| keys.contains(k));
     (i32::from(held(positive)) - i32::from(held(negative))) as f32
 }
+/// The side input: + is the engine's +X side of the view, which the
+/// mirrored presentation (`renderer::perspective`) shows on the left, so the
+/// right-hand keys give -1.
 fn side_axis(keys: &HashSet<KeyCode>) -> f32 {
     key_axis(
         keys,
-        [KeyCode::KeyD, KeyCode::Numpad6],
         [KeyCode::KeyA, KeyCode::Numpad4],
+        [KeyCode::KeyD, KeyCode::Numpad6],
     )
 }
 fn run_input(keys: &HashSet<KeyCode>, autorun: &mut bool) -> Vec2 {
@@ -2125,7 +2128,7 @@ impl App {
                 // A drag begun on the select's stage turns its model.
                 if let Some(from) = self.lobby_drag.replace(point.0) {
                     if let Some(lobby) = self.lobby_model.as_mut() {
-                        lobby.turn((point.0 - from) * LOBBY_DRAG_DEGREES);
+                        lobby.turn(-(point.0 - from) * LOBBY_DRAG_DEGREES); // mirrored presentation
                     }
                     self.request_front_redraw();
                     return;
@@ -2159,8 +2162,10 @@ impl App {
                     .map_or(1., |window| window.scale_factor() as f32);
                 // re693 Settings: mouse sensitivity and inversion.
                 let (sx, sy) = self.settings.controls.mouse_axes();
+                // Mirrored presentation: a drag to the right is the engine's
+                // drag to the left.
                 state.orbit_pointer_delta(
-                    (point.0 - previous.0) / dpi * sx,
+                    -(point.0 - previous.0) / dpi * sx,
                     (point.1 - previous.1) / dpi * sy,
                 );
                 if let Some(window) = &self.window {
@@ -4487,7 +4492,7 @@ impl App {
                 .map_or(0., |t| now.duration_since(t).as_secs_f32().min(0.1));
             self.lobby_stick = Some(now);
             if let Some(lobby) = self.lobby_model.as_mut() {
-                lobby.turn(turn * LOBBY_STICK_DEGREES * dt);
+                lobby.turn(-turn * LOBBY_STICK_DEGREES * dt); // mirrored presentation
             }
             self.request_front_redraw();
         } else {
@@ -6283,6 +6288,10 @@ impl App {
                 Some(pads) if self.pad_field && !locked => (pads.left(), pads.right()),
                 _ => (Vec2::ZERO, Vec2::ZERO),
             };
+            // The view is presented mirrored (`renderer::perspective`): a
+            // stick pushed right means the engine's -X side, as `side_axis`.
+            let mirror = Vec2::new(-1., 1.);
+            let (pad_left, pad_right) = (pad_left * mirror, pad_right * mirror);
             let pad_move = gamepad::move_intent(pad_left, zone, self.walking);
             let pad_side = gamepad::deadzone(pad_left, zone).x;
             // As S: pulling the stick back cancels autorun; its side steers.
@@ -6349,7 +6358,9 @@ impl App {
             let (yaw_scale, height_scale) = self.settings.controls.camera_axes();
             // re743: the right stick adds to the arrows, within their range.
             let camera_input = play::follow_camera::Input {
-                yaw: ((held(KeyCode::ArrowLeft) - held(KeyCode::ArrowRight)) * yaw_scale
+                // Mirrored presentation: Right turns the view the way the
+                // engine's Left would.
+                yaw: ((held(KeyCode::ArrowRight) - held(KeyCode::ArrowLeft)) * yaw_scale
                     + pad_camera.x)
                     .clamp(-camera_speed, camera_speed),
                 height: ((held(KeyCode::ArrowUp) - held(KeyCode::ArrowDown)) * height_scale
@@ -9369,9 +9380,7 @@ impl ApplicationHandler for App {
                                         let eye = state.spawn + eye;
                                         (
                                             glam::Mat4::from_translation(Vec3::new(0.3, 0., 0.))
-                                                * glam::Mat4::perspective_rh(
-                                                    0.65, aspect, 0.05, 100.,
-                                                )
+                                                * renderer::perspective(0.65, aspect, 0.05, 100.)
                                                 * glam::Mat4::look_at_rh(
                                                     eye,
                                                     state.spawn + at,
@@ -9385,7 +9394,7 @@ impl ApplicationHandler for App {
                                 preview.set_model(glam::Mat4::from_translation(state.spawn));
                                 let eye = state.spawn + Vec3::new(0.1, 1.65, 1.5);
                                 (
-                                    glam::Mat4::perspective_rh(0.65, aspect, 0.05, 100.)
+                                    renderer::perspective(0.65, aspect, 0.05, 100.)
                                         * glam::Mat4::look_at_rh(
                                             eye,
                                             state.spawn + Vec3::new(0., 1.65, 0.),
@@ -10961,7 +10970,7 @@ fn verify_event(
             .find(|eye| prepared.state.collision.segment_hit(*eye, look).is_none())
             .unwrap_or(from + Vec3::Y * 1.9);
         let camera = (
-            Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+            renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                 * Mat4::look_at_rh(eye, centre + Vec3::Y * 1.1, Vec3::Y),
             eye,
         );
@@ -11456,7 +11465,7 @@ fn verify_event(
                         let target = a.position + Vec3::Y;
                         let eye = target + Vec3::new(3., 1., -5.);
                         (
-                            Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+                            renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                                 * Mat4::look_at_rh(eye, target, Vec3::Y),
                             eye,
                         )
@@ -11480,7 +11489,7 @@ fn verify_event(
                     let target = a.position + Vec3::Y;
                     let eye = target + Vec3::new(3., 1.5, -5.);
                     (
-                        Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+                        renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                             * Mat4::look_at_rh(eye, target, Vec3::Y),
                         eye,
                     )
@@ -11525,7 +11534,7 @@ fn verify_event(
                         (
                             side.to_string(),
                             (
-                                Mat4::perspective_rh(0.6, aspect, 0.05, 2500.)
+                                renderer::perspective(0.6, aspect, 0.05, 2500.)
                                     * Mat4::look_at_rh(eye, target, Vec3::Y),
                                 eye,
                             ),
@@ -12373,7 +12382,7 @@ fn capture_looks(
                 .max_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, eye)| eye)
                 .unwrap_or(target + Vec3::Z * distance);
-            let vp = glam::Mat4::perspective_rh(45f32.to_radians(), 4. / 3., 0.05, 2500.)
+            let vp = renderer::perspective(45f32.to_radians(), 4. / 3., 0.05, 2500.)
                 * glam::Mat4::look_at_rh(eye, target, Vec3::Y);
             let slug: String = format!("{wanted}-{}", actor.name)
                 .chars()
@@ -13879,12 +13888,9 @@ mod tests {
         let center = glam::Vec3::from(bounds.center());
         let height = bounds.size()[1].max(0.5);
         let eye = center + glam::Vec3::new(0., height * 0.15, height * 3.5);
-        let vp = glam::Mat4::perspective_rh(
-            std::f32::consts::FRAC_PI_4,
-            1.,
-            height * 0.01,
-            height * 20.,
-        ) * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
+        let vp =
+            renderer::perspective(std::f32::consts::FRAC_PI_4, 1., height * 0.01, height * 20.)
+                * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
         let render = |weapon: &MeshData| {
             let mut scene = renderer::mesh::MeshRenderer::new(&gpu.device, format);
             let mut body_renderer = renderer::mesh::MeshRenderer::new(&gpu.device, format);
@@ -14156,7 +14162,7 @@ mod tests {
             }
             assert!(hud.visible_lines().join(" ").contains(target.label()));
             let eye = Vec3::new(0., 1.8, 4.);
-            let vp = glam::Mat4::perspective_rh(0.7, width as f32 / height as f32, 0.05, 100.)
+            let vp = renderer::perspective(0.7, width as f32 / height as f32, 0.05, 100.)
                 * glam::Mat4::look_at_rh(eye, Vec3::new(0., 0.85, 0.), Vec3::Y);
             scene
                 .render_offscreen_with_actors(
@@ -15952,9 +15958,10 @@ mod tests {
         keys.insert(KeyCode::Numpad2);
         assert_eq!(movement_input(&keys, &mut running, false), Vec2::NEG_Y);
         assert!(!running);
-        // The number pad moves like WASD.
+        // The number pad moves like WASD. Left is the engine's +X side of the
+        // view: the presented view is mirrored (`side_axis`).
         let keys = HashSet::from([KeyCode::Numpad8, KeyCode::Numpad4]);
-        assert_eq!(movement_input(&keys, &mut false, false), Vec2::new(-1., 1.));
+        assert_eq!(movement_input(&keys, &mut false, false), Vec2::new(1., 1.));
     }
     #[test]
     fn autorun_keeps_its_world_direction_and_the_side_keys_steer_it() {
@@ -15987,7 +15994,9 @@ mod tests {
             0.,
         );
         assert!((i - Vec2::NEG_Y).length() < 1e-5, "{i:?}");
-        // Holding D for a quarter second turns it right by 30°.
+        // Holding D for a quarter second turns it right on screen by 30°
+        // (toward the engine's -X side of the view: the presented view is
+        // mirrored).
         keys.insert(KeyCode::KeyD);
         for _ in 0..15 {
             movement_intent(
@@ -16001,7 +16010,7 @@ mod tests {
             );
         }
         assert!(running);
-        assert!((heading.unwrap() - (half - 30f32.to_radians())).abs() < 1e-4);
+        assert!((heading.unwrap() - (half + 30f32.to_radians())).abs() < 1e-4);
         // Walking shortens it into the walk band; stopping forgets it.
         keys.clear();
         let w = movement_intent(

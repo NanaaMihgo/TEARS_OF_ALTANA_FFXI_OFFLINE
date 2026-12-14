@@ -141,7 +141,7 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
-        let projection = Mat4::perspective_rh(1., 1., 0.05, 100.);
+        let projection = renderer::perspective(1., 1., 0.05, 100.);
         let mut first = None;
         for eye in [Vec3::ZERO, Vec3::new(100., 30., -400.)] {
             let vp = projection * Mat4::look_to_rh(eye, Vec3::NEG_Z, Vec3::Y);
