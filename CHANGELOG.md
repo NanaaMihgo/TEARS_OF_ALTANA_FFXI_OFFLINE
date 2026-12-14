@@ -4,6 +4,40 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.140.4
+
+**Fixed.**
+- The whole world now builds and starts from the current client
+  (Ver.30261204_0). 0.140.3 still stopped at "Kazham passage clerk has an
+  unknown owned identity/source/role": an area's identity followed the
+  player's own name tables, which every client update changes. Every area
+  now keeps the original client's identity on any install, so the game's
+  checks no longer depend on the client version.
+- Creatures and NPCs are found by name and order on any client. A client
+  update inserts rows into a zone's name table, which moves the ids after
+  them. On the current client 278 of the 716 creatures and NPCs the areas
+  name by id have moved, and most were built as whichever creature or NPC
+  their id now named. Each is now found by its name and its order among the
+  rows of that name, keeps its original row number, and an area builds the
+  same on every client. The four field NPCs earlier releases left out on the
+  current client are found.
+- The item list (`ui/items.ui`) builds on the current client, whose item
+  records are wider. Usable items also read their stack size correctly
+  there.
+- Saves move with a build rebuilt in place. Before a build or update
+  changes a build's areas, the builder keeps a copy of them, and the game
+  moves a save whose area changed when it starts (each journal is backed up
+  first, and nothing changes unless every character can move).
+
+**If your full build stopped on 0.140.3.** Get this release (Settings,
+"Check for updates"), then press Build / update. Your characters move to
+the rebuilt areas when the game starts.
+
+**Not seen in play.** The whole world was built from the current client
+on Linux and its catalog, content and event checks pass; it was not played
+in a window, and not built on Windows. Moving saves across a real in-place
+rebuild was tested only with synthetic areas and saves.
+
 ## 0.140.3
 
 **Fixed.**
