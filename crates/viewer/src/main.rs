@@ -3193,7 +3193,10 @@ impl App {
             Some(Mode::Play { state, session, .. })
                 if session.playing && !state.editing() && !state.pause_menu_open()
         );
-        if field {
+        // R returns a downed player to the home point even when a field
+        // action is bound to it.
+        let downed = matches!(&self.mode, Some(Mode::Play { state, .. }) if state.downed());
+        if field && !(downed && physical == KeyCode::KeyR) {
             bindings.translate(physical)
         } else {
             Some(physical)

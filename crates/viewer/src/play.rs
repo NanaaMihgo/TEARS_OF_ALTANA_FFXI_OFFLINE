@@ -792,6 +792,10 @@ impl PlayState {
             storage: _storage,
         }
     }
+    /// Whether the player is down (R then returns to the home point).
+    pub fn downed(&self) -> bool {
+        self.health.hp == 0
+    }
     pub fn editing(&self) -> bool {
         self.storage_pending()
             || self.preferences.open()

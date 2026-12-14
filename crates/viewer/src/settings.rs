@@ -898,6 +898,7 @@ const KEYS: &[(KeyCode, &str, &str)] = &[
     (KeyCode::KeyD, "D", "D"),
     (KeyCode::KeyE, "E", "E"),
     (KeyCode::KeyQ, "Q", "Q"),
+    (KeyCode::KeyR, "R", "R"),
     (KeyCode::KeyS, "S", "S"),
     (KeyCode::KeyW, "W", "W"),
     (KeyCode::Digit6, "6", "6"),
@@ -972,7 +973,6 @@ const RESERVED: &[(KeyCode, &str)] = &[
     (KeyCode::KeyN, "N"),
     (KeyCode::KeyO, "O"),
     (KeyCode::KeyP, "P"),
-    (KeyCode::KeyR, "R"),
     (KeyCode::KeyT, "T"),
     (KeyCode::KeyU, "U"),
     (KeyCode::KeyV, "V"),
@@ -3570,6 +3570,12 @@ mod tests {
             b.swap(Action::MoveBack, KeyCode::F9),
             Err(Conflict::Reserved)
         );
+        // R (home point after defeat) may carry an action such as autorun;
+        // the field passes R through while the player is downed.
+        let mut r = Bindings::default();
+        assert_eq!(r.bind(Action::Autorun, KeyCode::KeyR), Ok(()));
+        assert_eq!(r.translate(KeyCode::KeyR), Some(KeyCode::KeyQ));
+        assert_eq!(r.translate(KeyCode::KeyQ), None);
         // No key is ever bound twice.
         let keys: std::collections::HashSet<_> = Action::ALL.map(|a| b.key(a)).into();
         assert_eq!(keys.len(), Action::ALL.len());

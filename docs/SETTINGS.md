@@ -153,6 +153,9 @@ detection), camera speed, invert X/Y, mouse sensitivity, target system,
 auto-target, auto-recentre, camera smoothing, field of view, and the
 gamepad's stick deadzone and invert Y.
 
+R may carry a binding (auto-run on R, for example); while you are downed R
+still returns you to the home point.
+
 The target system (`target_system`) picks how Tab and the `<st>` sub-target
 cursor choose among the actors in range, and the target range
 (`target_range`) how far those actors may stand: `close` 12 units,
