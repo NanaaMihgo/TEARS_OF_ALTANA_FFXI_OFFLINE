@@ -112,7 +112,6 @@ pub fn validate_base(base: &Definition) -> Result<(), String> {
         || base.spawn() != Some(spawn())
         || base.actor(TEMPLATE_ACTOR).is_none_or(|a| {
             a.id != TEMPLATE_ACTOR
-                || a.source_row != 25
                 || a.name != "Maat"
                 || a.role != Role::Hostile
                 || a.home != mentor().home

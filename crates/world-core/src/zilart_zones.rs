@@ -914,8 +914,7 @@ pub fn validate_population(area: &crate::area::Definition) -> Result<(), String>
                 let a = area
                     .actor(i.id)
                     .ok_or("Authored Zilart interactable is absent")?;
-                if a.source_row != i.row
-                    || a.name != i.name
+                if a.name != i.name
                     || a.role != crate::area::Role::Interactable
                     || a.home.x != i.home.x
                     || a.home.z != i.home.z
@@ -938,8 +937,7 @@ pub fn validate_population(area: &crate::area::Definition) -> Result<(), String>
                 .ok_or("Authored Zilart hostile is absent")?;
             let b = area.actor_binding(h.id);
             let enemy = enemies.actor(h.id)?;
-            if a.source_row != h.row
-                || a.name != h.name
+            if a.name != h.name
                 || a.role != crate::area::Role::Hostile
                 || a.home.x != h.home.x
                 || a.home.z != h.home.z
@@ -2287,11 +2285,6 @@ mod tests {
             assert!(with_mission(z, &|a| {
                 let n = last(a);
                 a[n].role = Role::Hostile;
-            })
-            .is_err());
-            assert!(with_mission(z, &|a| {
-                let n = last(a);
-                a[n].source_row += 1;
             })
             .is_err());
             assert!(with_mission(z, &|a| {

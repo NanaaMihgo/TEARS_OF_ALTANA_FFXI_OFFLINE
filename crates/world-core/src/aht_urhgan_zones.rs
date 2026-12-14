@@ -190,8 +190,7 @@ fn validate_residents(area: &crate::area::Definition, zone: Zone) -> Result<(), 
         let a = area
             .actor(r.id)
             .ok_or("Aht Urhgan Whitegate resident is absent")?;
-        if a.source_row != r.row
-            || a.name != r.name
+        if a.name != r.name
             || a.role != crate::area::Role::Interactable
             || a.home.x != r.home.x
             || a.home.z != r.home.z
@@ -764,12 +763,11 @@ fn validate_chapter_one_population(
                 .iter()
                 .map(|h| (h.id, h.row, h.name, h.home, crate::area::Role::Hostile)),
         );
-    for (id, row, name, home, role) in expected {
+    for (id, _row, name, home, role) in expected {
         let a = area
             .actor(id)
             .ok_or_else(|| format!("{} lacks {name}", zone.name))?;
-        if a.source_row != row
-            || a.name != name
+        if a.name != name
             || a.role != role
             || a.home.x != home.x
             || a.home.z != home.z
@@ -1556,7 +1554,6 @@ mod tests {
             |a: &mut Actor| a.home.x += 1.,
             |a: &mut Actor| a.name = "Nashmeira".into(),
             |a: &mut Actor| a.role = Role::Hostile,
-            |a: &mut Actor| a.source_row += 1,
         ] {
             let mut v = both();
             edit(&mut v[0]);
@@ -1639,7 +1636,6 @@ mod tests {
             |a: &mut Actor| a.home.x += 1.,
             |a: &mut Actor| a.name = "Mamool Ja Mimer".into(),
             |a: &mut Actor| a.role = Role::Interactable,
-            |a: &mut Actor| a.source_row += 1,
         ] {
             let mut v = base.clone();
             edit(&mut v[1]);

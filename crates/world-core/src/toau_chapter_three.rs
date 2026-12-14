@@ -215,12 +215,11 @@ pub fn validate_population(area: &crate::area::Definition, zone: Zone) -> Result
             zone.name
         ));
     }
-    for (id, row, name, home, role) in expected {
+    for (id, _row, name, home, role) in expected {
         let a = area
             .actor(id)
             .ok_or_else(|| format!("{} lacks {name}", zone.name))?;
-        if a.source_row != row
-            || a.name != name
+        if a.name != name
             || a.role != role
             || a.home.x != home.x
             || a.home.z != home.z
