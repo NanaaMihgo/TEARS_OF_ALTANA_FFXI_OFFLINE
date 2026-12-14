@@ -4,6 +4,32 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.140.3
+
+**Fixed.**
+- A game built from a later client no longer stops at start once the
+  whole world is built. The builder finds an actor a later client moved by
+  its name, but the game still compared the actor's row number with the
+  original client's and refused the whole area list ("Regional actor
+  differs from checked source/policy"). The row is no longer compared; the
+  name, role, position and source still are.
+- The start towns stay playable when building the rest of the world does
+  not finish. The last pass put the full area list in place before a later
+  step failed, and the game could no longer start. The builder now keeps
+  the start-town area list and the files made from it aside and puts them
+  back when that pass fails or was stopped.
+- When the game stops at start, the launcher shows the game's reason. It
+  showed only the game's usage text.
+
+**If your game stopped starting on 0.140.1 or 0.140.2.** Get this release
+(Settings, "Check for updates" from 0.140.2), then press Build / update.
+The new game accepts the area list that is already in your build folder.
+
+**Not seen in play.** These fixes come from one tester's reports on
+Windows with a later client. They were checked with tests, not by building
+the whole world from a later client, so another difference on such a
+client can still stop the full build; the start towns then stay playable.
+
 ## 0.140.2
 
 **Fixed.**
