@@ -118,6 +118,23 @@ pub fn resolve<'a>(
         })
 }
 
+/// Why [`resolve`] found no row for identity `want` in `table`, in words
+/// for a compatibility row (no name).
+pub fn why_missing(table: &EntityNames, want: Identity) -> String {
+    let rows = table
+        .rows()
+        .iter()
+        .filter(|r| fingerprint(r.name_bytes) == want.name)
+        .count();
+    match rows {
+        0 => "no row of the install's entity-name table holds its name".into(),
+        n => format!(
+            "the {n} row(s) holding its name share their ids with other rows (the reference install has {} of that name)",
+            want.count
+        ),
+    }
+}
+
 /// The table, by (entity-name slot, id).
 pub type Table = BTreeMap<(u32, u32), Identity>;
 

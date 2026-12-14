@@ -641,6 +641,14 @@ fn bake_area_inner(
                         });
                     }
                 }
+                // Why the identity found nothing, for the row if the
+                // LandSandBoat name finds nothing either.
+                let missing = leave
+                    .is_some()
+                    .then(|| identity::lookup(entity_slot, id))
+                    .flatten()
+                    .filter(|_| known.is_none())
+                    .map(|want| identity::why_missing(&table, want));
                 if known.is_none() {
                     found = unique(&table, id);
                     // On another install the id may name another NPC (a
@@ -662,7 +670,9 @@ fn bake_area_inner(
                             left.push(LeftOut {
                                 id,
                                 line: n,
-                                reason: "its name is not in the install's entity-name table".into(),
+                                reason: missing.clone().unwrap_or_else(|| {
+                                    "not one named row of the install's entity-name table, nor its LandSandBoat name".into()
+                                }),
                             });
                             continue;
                         };
