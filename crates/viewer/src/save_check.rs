@@ -47,6 +47,14 @@ pub fn run(
         rebased = ok;
     }
     let choices = crate::area_catalog::read(catalog)?;
+    // What the engine does when it starts on the catalog: saved areas an
+    // in-place rebuild changed move from their kept copies.
+    if crate::save_rebase::kept_dir(catalog).is_dir() {
+        let current = crate::save_rebase::built(choices.clone())?;
+        let (ok, lines) = crate::save_rebase::rebase_kept(&root, catalog, &current);
+        lines.iter().for_each(|l| println!("{l}"));
+        rebased &= ok;
+    }
     // What the title does before a character is listed: saved records that
     // predate the move of an area's camps are moved, then those that predate
     // an area's field spawns are grown.

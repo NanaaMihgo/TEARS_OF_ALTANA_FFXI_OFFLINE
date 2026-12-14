@@ -47,6 +47,34 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             return bg.run_all(self.ctx, {n: bg.STEPS[n] for n in steps}, 2, [])
 
+    def test_a_run_keeps_the_areas_of_the_build_in_place_first(self):
+        # No catalog yet (a first build): the engine is not asked.
+        calls = Path(self.tmp.name) / 'calls'
+        viewer = Path(self.tmp.name) / 'viewer'
+        viewer.write_text('#!/usr/bin/env python3\nimport sys\n'
+                          f'open({str(calls)!r}, "a").write(" ".join(sys.argv[1:]) + "\\n")\n'
+                          'print("kept 2 area(s)")\n')
+        viewer.chmod(0o755)
+        self.ctx.tool = lambda name: viewer
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            bg.keep_areas(self.ctx)
+        self.assertFalse(calls.exists())
+        # A build in place: its catalog's areas are kept beside it.
+        self.ctx.out.mkdir(parents=True, exist_ok=True)
+        (self.ctx.out / 'world.areas').write_text('FFXI_AREAS_V1\n')
+        with contextlib.redirect_stdout(out):
+            bg.keep_areas(self.ctx)
+        self.assertEqual(calls.read_text().split(),
+                         ['--keep-areas', str(self.ctx.out / 'world.areas'),
+                          str(self.ctx.out / bg.KEPT_AREAS)])
+        self.assertIn('kept 2 area(s) of the build in place', out.getvalue())
+        # A failing engine is reported; the run goes on.
+        viewer.write_text('#!/usr/bin/env python3\nprint("FAIL keep: no")\nraise SystemExit(2)\n')
+        with contextlib.redirect_stdout(out):
+            bg.keep_areas(self.ctx)
+        self.assertIn('were not kept: FAIL keep: no', out.getvalue())
+
     def test_dep_outside_selection_needs_its_record(self):
         bg.step('world:catalog', 'world', ['world.areas'], self.writer({'world.areas': 'a'}))
         bg.step('lines', 'front', ['zone.lines'], self.writer({'zone.lines': 'l'}), deps=['world:catalog'])
