@@ -350,7 +350,10 @@ row is also printed:
   that shares its name with a dozen others is found exactly: it is the row
   of the same rank among this install's rows of that name, when their count
   is unchanged; when the count changed, the row of that name whose id is
-  nearest. An actor without an identity, or whose name this install no
+  nearest. An actor found by its identity keeps its reference row (the
+  table records it), so an area is numbered as on the reference install
+  and bakes to the same area on every client; the install's row only finds
+  the entity (its name, and its id for the events). An actor without an identity, or whose name this install no
   longer holds, is looked for by its LandSandBoat name (`lsb_npcs`, or the
   name `content/lsb/field-npc-names.tsv` gives a field NPC), and kept as it
   is when the name is nowhere. The RESOLVED line says which way it was

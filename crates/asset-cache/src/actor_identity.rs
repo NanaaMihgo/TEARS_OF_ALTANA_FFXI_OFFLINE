@@ -23,7 +23,7 @@ use std::fmt::Write as _;
 use std::sync::OnceLock;
 use world_core::area::fingerprint;
 
-pub const MAGIC: &str = "FFXI_ACTOR_IDENTITY 1";
+pub const MAGIC: &str = "FFXI_ACTOR_IDENTITY 2";
 pub const TABLE: &str = include_str!("actor_identity.tsv");
 pub const SOURCES_MAGIC: &str = "FFXI_NAME_SOURCES 1";
 /// The reference install's name-table fingerprints ([`reference_sources`]).
@@ -38,6 +38,10 @@ pub struct Identity {
     pub rank: u32,
     /// How many such rows the table holds.
     pub count: u32,
+    /// Its row in the reference install's table: the row the population
+    /// gives it on any install, so an area is numbered alike on every
+    /// client (its field spawns carry reference rows too).
+    pub row: u32,
 }
 
 /// How [`resolve`] found an actor's row.
@@ -85,6 +89,7 @@ pub fn of(table: &EntityNames, id: u32) -> Option<Identity> {
         name,
         rank: rank as u32,
         count: rows.len() as u32,
+        row: r.row as u32,
     })
 }
 
@@ -142,7 +147,7 @@ pub fn why_missing(table: &EntityNames, want: Identity) -> String {
 pub type Table = BTreeMap<(u32, u32), Identity>;
 
 /// Parses `text` (the [`TABLE`] format: the magic line, `#` comments, then
-/// `slot id name rank count`, the id and name in hex).
+/// `slot id name rank count row`, the id and name in hex).
 pub fn parse(text: &str) -> Result<Table, String> {
     let mut lines = text.lines();
     if lines.next() != Some(MAGIC) {
@@ -155,7 +160,7 @@ pub fn parse(text: &str) -> Result<Table, String> {
         }
         let bad = || format!("actor identity line {}: {line:?}", n + 2);
         let f: Vec<_> = line.split('\t').collect();
-        let [slot, id, name, rank, count] = f.as_slice() else {
+        let [slot, id, name, rank, count, row] = f.as_slice() else {
             return Err(bad());
         };
         let hex = |s: &str| u64::from_str_radix(s.trim_start_matches("0x"), 16).map_err(|_| bad());
@@ -164,6 +169,7 @@ pub fn parse(text: &str) -> Result<Table, String> {
             name: hex(name)?,
             rank: dec(rank)?,
             count: dec(count)?,
+            row: dec(row)?,
         };
         if identity.rank >= identity.count {
             return Err(bad());
@@ -340,12 +346,12 @@ pub fn render(rows: &Table) -> String {
     out += "# ENGINE-AUTHORED from the reference install's entity-name tables by\n";
     out += "# `cargo run -p asset-cache --example actor_identity`; no names, only\n";
     out += "# the fingerprint of each name and the actor's rank among its zone's rows of it.\n";
-    out += "# Columns: slot  id (hex)  name fingerprint (hex)  rank  count\n";
+    out += "# Columns: slot  id (hex)  name fingerprint (hex)  rank  count  row\n";
     for ((slot, id), i) in rows {
         let _ = writeln!(
             out,
-            "{slot}\t{id:#010x}\t{:016x}\t{}\t{}",
-            i.name, i.rank, i.count
+            "{slot}\t{id:#010x}\t{:016x}\t{}\t{}\t{}",
+            i.name, i.rank, i.count, i.row
         );
     }
     out
@@ -538,10 +544,11 @@ mod tests {
                 name: 0xfeed,
                 rank: 1,
                 count: 3,
+                row: 9,
             },
         );
         assert_eq!(parse(&render(&rows)).unwrap(), rows);
-        assert!(parse("FFXI_ACTOR_IDENTITY 1\n7\t0x1\t1\t3\t3\n").is_err());
+        assert!(parse("FFXI_ACTOR_IDENTITY 2\n7\t0x1\t1\t3\t3\t4\n").is_err());
         let sources = Sources {
             areas: 9,
             entities: BTreeMap::from([(6722, 0xabc)]),

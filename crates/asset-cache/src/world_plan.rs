@@ -628,11 +628,11 @@ fn bake_area_inner(
             (None, None) => {
                 // On another install (a tolerant bake) an actor the identity
                 // table lists is the row of its name and rank there.
-                let known = leave
+                let want = leave
                     .is_some()
                     .then(|| identity::lookup(entity_slot, id))
-                    .flatten()
-                    .and_then(|want| identity::resolve(&table, id, want, &taken));
+                    .flatten();
+                let known = want.and_then(|want| identity::resolve(&table, id, want, &taken));
                 let mut found = known.map(|k| k.0);
                 if let (Some((r, how)), Some((_, _, resolved))) = (known, leave.as_mut()) {
                     if how != identity::Found::Id {
@@ -698,8 +698,16 @@ fn bake_area_inner(
                     format!("line {n}: {id:#010x} is not one named row of the install's table")
                 })?;
                 taken.insert(r.row as u32);
+                // An actor its identity found keeps the reference install's
+                // row (`actor_identity`): the area is numbered alike on every
+                // client, as its field spawns are; the install's row only
+                // finds the entity (its name, and its id for the events).
+                let row = match (want, known) {
+                    (Some(want), Some(_)) => want.row,
+                    _ => r.row as u32,
+                };
                 (
-                    r.row as u32,
+                    row,
                     String::from_utf8(r.name_bytes.to_vec()).map_err(|_| "actor name encoding")?,
                 )
             }
