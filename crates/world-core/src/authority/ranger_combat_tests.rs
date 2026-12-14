@@ -797,3 +797,24 @@ fn ranger_ranged_ws_spends_all_tp_upfront_then_returns_only_its_normal_landed_hi
         "returned hit TP does not restore the upfront2400"
     );
 }
+
+#[test]
+fn a_rooted_hostile_holds_its_ground_when_engaged_and_others_still_pursue() {
+    let mut h = fixture(10);
+    h.state.battle_group.controls.hurt(TARGET, true, true); // remove fixture Sleep only
+    let position = h.state.area_motion.pose(TARGET).unwrap().position;
+    h.state.roam.root([TARGET]);
+    step(&mut h, 20);
+    assert_eq!(h.state.area_motion.pose(TARGET).unwrap().position, position);
+    h.state.roam.root([]);
+    step(&mut h, 20);
+    assert!(
+        h.state
+            .area_motion
+            .pose(TARGET)
+            .unwrap()
+            .position
+            .distance(position)
+            > 0.1
+    );
+}

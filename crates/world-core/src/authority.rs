@@ -10618,6 +10618,12 @@ impl Authority {
     /// their leash (`area_motion::Roam`). `still` names hostiles that never
     /// roam (stationary rigs); the scene's formation actors never roam
     /// either. Never a command or save field.
+    /// Hostiles whose bodies never walk hold their ground when engaged
+    /// (session configuration from the presentation's rigs, never saved).
+    pub fn with_rooted(mut self, ids: impl IntoIterator<Item = u32>) -> Self {
+        self.state.roam.root(ids);
+        self
+    }
     pub fn with_roaming(mut self, still: impl IntoIterator<Item = u32>) -> Self {
         let scene = self.state.area.as_ref().map_or(0, |a| a.binding().scene);
         let formation = crate::battle_group::builtin()
@@ -15806,6 +15812,8 @@ impl Authority {
                                 || state.samurai.bash_stunned(r.opponent.npc_id()))
                             // A risen monster's stun (`crate::monster_reraise`).
                             || state.rising.stunned(r.opponent.npc_id(), state.clock.ticks())
+                            // A body that never walks (worms) holds its ground.
+                            || state.roam.rooted(r.opponent.npc_id())
                     })
                     .map(|r| r.opponent.npc_id())
                     .collect::<Vec<_>>();
