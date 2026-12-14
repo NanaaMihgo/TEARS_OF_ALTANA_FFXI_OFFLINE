@@ -339,16 +339,24 @@ row is also printed:
   skipped rig from the area registries (an area whose every registered rig
   was skipped fails its step). `--strict` fails on any `degraded` row, so
   the reference install must give every recorded fingerprint.
-- `actor-id`: an actor whose id is not one named row of the install's
-  entity-name table but whose LandSandBoat name (`lsb_npcs`) is exactly one
-  row's is found again there (`resolved`, the install's id and row in the
-  detail); the builder also lists these in `DIR/.build/resolved-ids.tsv`
-  (columns `area`, `id`, `found`). The area keeps the engine's id.
-  A field NPC (a book, a door, a circle) is found the same way by the
-  name `content/lsb/field-npc-names.tsv` gives it; several rows may hold
-  that name, and the one whose id is nearest is taken. An id that names
-  somebody else on this install (a later client inserted rows before it)
-  is looked for by name too, and kept as it is when the name is nowhere.
+- `actor-id`: an actor whose id names another entity on this install (a
+  later client inserted rows before it, which moves the ids after them) is
+  found again there (`resolved`, the install's id and row in the detail);
+  the builder also lists these in `DIR/.build/resolved-ids.tsv` (columns
+  `area`, `id`, `found`). The area keeps the engine's id. Every actor a
+  plan names by id has an identity in `crates/asset-cache/src/actor_identity.tsv`
+  (ENGINE-AUTHORED from the reference install: the fingerprint of its name,
+  no text, and its rank among its zone's rows of that name), so a monster
+  that shares its name with a dozen others is found exactly: it is the row
+  of the same rank among this install's rows of that name, when their count
+  is unchanged; when the count changed, the row of that name whose id is
+  nearest. An actor without an identity, or whose name this install no
+  longer holds, is looked for by its LandSandBoat name (`lsb_npcs`, or the
+  name `content/lsb/field-npc-names.tsv` gives a field NPC), and kept as it
+  is when the name is nowhere. The RESOLVED line says which way it was
+  found. `drift_survey <plan-dir> <reference install> <other install>`
+  (`asset-cache` example) lists, without names, every by-id actor two
+  installs number differently and what the bake makes of it.
 - `actor`: an actor found neither way, or whose rig was skipped, is left
   out of its area with its objective target, presentation and loot rows
   (`world_plan bake`). An objective giver or shopkeeper that is left out

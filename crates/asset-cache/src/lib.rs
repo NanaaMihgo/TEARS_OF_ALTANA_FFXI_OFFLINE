@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 pub mod action_effects;
 pub mod action_motions;
+pub mod actor_identity;
 pub mod area;
 pub mod area_loot;
 pub mod area_objective;
