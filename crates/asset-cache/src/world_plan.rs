@@ -27,6 +27,7 @@
 //! plan may pin them (`entity-revision`), mark the actors bound to this
 //! install's table (`current`) and give an actor's row and name when this
 //! install's table no longer holds them (`row=` and `name=`).
+use crate::actor_identity as identity;
 use crate::area_presentation::{self as presentation, Kind};
 use formats::entity_names::{zone_slot, AreaNames, EntityNames};
 use glam::{Vec3, Vec3Swizzles};
@@ -298,20 +299,42 @@ pub struct LeftOut {
     pub reason: String,
 }
 
-/// A listed actor [`bake_area_leaving_out`] found again by its name: its id
-/// is not one named row of the install's entity-name table, but its
-/// LandSandBoat name (`world_core::lsb_npcs`, the copied npc_list) is the
-/// name of exactly one row of that table. The actor keeps its id (the
-/// engine's rules and tables name it); its row and name are that row's.
+/// A listed actor [`bake_area_leaving_out`] found again on an install whose
+/// entity-name table numbers it differently: by its identity
+/// (`actor_identity`: its name and its rank among the rows of that name) or,
+/// with none, by its LandSandBoat name (`world_core::lsb_npcs`, the copied
+/// npc_list). The actor keeps its id (the engine's rules and tables name
+/// it); its row and name are that row's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Resolved {
     pub id: u32,
     /// The plan line that lists it.
     pub line: usize,
-    /// The id of the row the name found in this install's table.
+    /// The id of the row it was found at in this install's table.
     pub install_id: u32,
     pub row: u32,
     pub name: String,
+    pub how: How,
+}
+
+/// How a [`Resolved`] actor was found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum How {
+    /// Its rank among an unchanged count of rows of its name.
+    Rank,
+    /// The count of rows of its name changed: the nearest of them.
+    Nearest,
+    /// Its LandSandBoat name (an actor the identity table does not list).
+    LandSandBoat,
+}
+impl How {
+    pub fn word(self) -> &'static str {
+        match self {
+            How::Rank => "by its rank among the rows of its name",
+            How::Nearest => "by the nearest row of its name (their count changed)",
+            How::LandSandBoat => "by its LandSandBoat name",
+        }
+    }
 }
 
 /// The name LandSandBoat gives `id`: a town NPC's (`lsb_npcs::row`, an
@@ -353,10 +376,15 @@ fn by_name<'a>(
 }
 
 /// [`bake_area`] for an install that may differ from the one the plans were
-/// written against. A listed actor whose id is not one named row of the
-/// install's entity-name table (a patched table renamed, removed or
-/// duplicated it) is first looked for by its LandSandBoat name ([`by_name`]):
-/// found once, it keeps its id and takes that row and name, and is returned
+/// written against. A listed actor the identity table lists
+/// (`actor_identity`) is the install's row of its name and rank there: when
+/// that is not the row its id names (a later client's inserted rows moved
+/// the ids), it keeps its id, takes that row and name, and is returned
+/// as [`Resolved`]. An actor the table does not list, or whose name the
+/// install no longer holds, whose id is not one named row of the install's
+/// entity-name table (a patched table renamed, removed or duplicated it) is
+/// looked for by its LandSandBoat name ([`by_name`]): found once, it keeps
+/// its id and takes that row and name, and is returned
 /// as [`Resolved`]. Otherwise, or when its id is in `leave_out` (the
 /// caller's: e.g. its rig did not bake; a field spawn `field-spawns` adds is
 /// left out too), it is left out of the population instead of failing the
@@ -473,16 +501,6 @@ fn bake_area_inner(
     let (mut ordinal, mut slot, mut spawn) = (None, None, None);
     let (mut entity_revision, mut area_revision, mut grow) = (None, None, false);
     let mut rows = Vec::new();
-    // The listed actors this install's table names by id as LandSandBoat
-    // does (or that LandSandBoat does not name): their rows are theirs.
-    let settled: BTreeSet<u32> = lines(text, AREA)?
-        .iter()
-        .filter_map(|(_, l)| number(l.split_whitespace().next()?).ok())
-        .filter(|id| {
-            unique(&table, *id)
-                .is_some_and(|r| expected_name(*id).is_none_or(|n| r.name_bytes == n.as_bytes()))
-        })
-        .collect();
     let mut taken = BTreeSet::new();
     for (n, line) in lines(text, AREA)? {
         let f: Vec<_> = line.split_whitespace().collect();
@@ -521,15 +539,23 @@ fn bake_area_inner(
     }
     let entity_slot = slot.unwrap_or(zone_slot(u32::from(ordinal)));
     let (ruled_entities, ruled_areas) = ruled_sources(ordinal, entity_slot);
+    // Every other area keeps the reference install's tables as its identity
+    // (`actor_identity::reference_sources`): a client update that changes a
+    // name table (one NPC added anywhere in the zone, one new zone) changes
+    // neither the area nor what world_core's rules check of it. Its actors'
+    // rows and names are still this install's, found by their identity.
+    let (reference_entities, reference_areas) = identity::reference_sources(entity_slot);
     let binding = Binding {
         scene,
         area_ordinal: ordinal,
         entity_slot,
         entity_source: entity_revision
             .or(ruled_entities)
+            .or(reference_entities)
             .unwrap_or(fingerprint(names.entities)),
         area_source: area_revision
             .or(ruled_areas)
+            .or(reference_areas)
             .unwrap_or(fingerprint(names.areas)),
     };
     let current = Binding {
@@ -537,6 +563,21 @@ fn bake_area_inner(
         area_source: fingerprint(names.areas),
         ..binding
     };
+    // The listed actors this install's table names by id as they are (their
+    // identity's row, else the name LandSandBoat gives them, or they have
+    // neither): their rows are theirs.
+    let settled: BTreeSet<u32> = rows
+        .iter()
+        .filter_map(|(_, l)| number(l.split_whitespace().next()?).ok())
+        .filter(|id| match identity::lookup(entity_slot, *id) {
+            Some(want) => matches!(
+                identity::resolve(&table, *id, want, &BTreeSet::new()),
+                Some((_, identity::Found::Id))
+            ),
+            None => unique(&table, *id)
+                .is_some_and(|r| expected_name(*id).is_none_or(|n| r.name_bytes == n.as_bytes())),
+        })
+        .collect();
     // Whether the plan's sources are a revision of their own, which a
     // `current` actor is read against.
     let revised =
@@ -585,44 +626,88 @@ fn bake_area_inner(
         let (source_row, name) = match (row, name) {
             (Some(row), Some(name)) => (row, name.to_owned()),
             (None, None) => {
-                let mut found = unique(&table, id);
-                // On another install the id may name another NPC (a later
-                // client's inserted row moved the ids after it): a row that
-                // is not the name LandSandBoat gives the actor is looked
-                // for by that name, and kept as it is when the name is not
-                // in the table.
-                let other = leave.is_some()
-                    && found.is_some_and(|r| {
-                        expected_name(id).is_some_and(|n| r.name_bytes != n.as_bytes())
-                    })
-                    && by_name(&table, id, &settled, &taken).is_some();
-                if other {
-                    found = None;
-                }
-                if let (None, Some((_, left, resolved))) = (found, leave.as_mut()) {
-                    found = by_name(&table, id, &settled, &taken);
-                    let Some(r) = found else {
-                        left.push(LeftOut {
+                // On another install (a tolerant bake) an actor the identity
+                // table lists is the row of its name and rank there.
+                let want = leave
+                    .is_some()
+                    .then(|| identity::lookup(entity_slot, id))
+                    .flatten();
+                let known = want.and_then(|want| identity::resolve(&table, id, want, &taken));
+                let mut found = known.map(|k| k.0);
+                if let (Some((r, how)), Some((_, _, resolved))) = (known, leave.as_mut()) {
+                    if how != identity::Found::Id {
+                        resolved.push(Resolved {
                             id,
                             line: n,
-                            reason: "not one named row of the install's entity-name table, nor its LandSandBoat name".into(),
+                            install_id: r.id,
+                            row: r.row as u32,
+                            name: String::from_utf8_lossy(r.name_bytes).into_owned(),
+                            how: match how {
+                                identity::Found::Rank => How::Rank,
+                                _ => How::Nearest,
+                            },
                         });
-                        continue;
-                    };
-                    resolved.push(Resolved {
-                        id,
-                        line: n,
-                        install_id: r.id,
-                        row: r.row as u32,
-                        name: String::from_utf8_lossy(r.name_bytes).into_owned(),
-                    });
+                    }
+                }
+                // Why the identity found nothing, for the row if the
+                // LandSandBoat name finds nothing either.
+                let missing = leave
+                    .is_some()
+                    .then(|| identity::lookup(entity_slot, id))
+                    .flatten()
+                    .filter(|_| known.is_none())
+                    .map(|want| identity::why_missing(&table, want));
+                if known.is_none() {
+                    found = unique(&table, id);
+                    // On another install the id may name another NPC (a
+                    // later client's inserted row moved the ids after it): a
+                    // row that is not the name LandSandBoat gives the actor
+                    // is looked for by that name, and kept as it is when the
+                    // name is not in the table.
+                    let other = leave.is_some()
+                        && found.is_some_and(|r| {
+                            expected_name(id).is_some_and(|n| r.name_bytes != n.as_bytes())
+                        })
+                        && by_name(&table, id, &settled, &taken).is_some();
+                    if other {
+                        found = None;
+                    }
+                    if let (None, Some((_, left, resolved))) = (found, leave.as_mut()) {
+                        found = by_name(&table, id, &settled, &taken);
+                        let Some(r) = found else {
+                            left.push(LeftOut {
+                                id,
+                                line: n,
+                                reason: missing.clone().unwrap_or_else(|| {
+                                    "not one named row of the install's entity-name table, nor its LandSandBoat name".into()
+                                }),
+                            });
+                            continue;
+                        };
+                        resolved.push(Resolved {
+                            id,
+                            line: n,
+                            install_id: r.id,
+                            row: r.row as u32,
+                            name: String::from_utf8_lossy(r.name_bytes).into_owned(),
+                            how: How::LandSandBoat,
+                        });
+                    }
                 }
                 let r = found.ok_or_else(|| {
                     format!("line {n}: {id:#010x} is not one named row of the install's table")
                 })?;
                 taken.insert(r.row as u32);
+                // An actor its identity found keeps the reference install's
+                // row (`actor_identity`): the area is numbered alike on every
+                // client, as its field spawns are; the install's row only
+                // finds the entity (its name, and its id for the events).
+                let row = match (want, known) {
+                    (Some(want), Some(_)) => want.row,
+                    _ => r.row as u32,
+                };
                 (
-                    r.row as u32,
+                    row,
                     String::from_utf8(r.name_bytes.to_vec()).map_err(|_| "actor name encoding")?,
                 )
             }
@@ -1328,6 +1413,7 @@ mod tests {
                 install_id: npc.id + 1,
                 row: 1,
                 name: wanted.clone(),
+                how: How::LandSandBoat,
             }]
         );
         assert_eq!(area.actors()[0].id, npc.id);
@@ -1750,9 +1836,13 @@ mod tests {
                 area.binding().entity_source,
                 ruled.0.unwrap_or(fingerprint(&table))
             );
+            // The area-name table no rule names is the reference install's.
             assert_eq!(
                 area.binding().area_source,
-                ruled.1.unwrap_or(fingerprint(&a))
+                ruled
+                    .1
+                    .or(crate::actor_identity::reference_sources(slot).1)
+                    .unwrap_or(fingerprint(&a))
             );
             // A plan's own revision still wins.
             let pinned = plan.replacen("\nspawn", "\nentity-revision 0000000000001234\nspawn", 1);
@@ -1761,6 +1851,40 @@ mod tests {
         }
         // An area no rule names binds to the install's tables.
         assert_eq!(ruled_sources(3, 6723), (None, None));
+        // An area a plan bakes that no rule names (Port Jeuno, the Kazham
+        // passage clerk's stop) keeps the reference install's tables on a
+        // patched install: world_core's rules check it against them.
+        let ordinal = 246;
+        let slot = zone_slot(u32::from(ordinal));
+        let (Some(reference), Some(reference_areas)) =
+            crate::actor_identity::reference_sources(slot)
+        else {
+            panic!("no area plan reads Port Jeuno's table");
+        };
+        assert_eq!(ruled_sources(ordinal, slot), (None, None));
+        let id = 0x0100_0000 | u32::from(ordinal) << 12 | 1;
+        let mut table = e[..32].to_vec();
+        let mut row = [0; 32];
+        row[..7].copy_from_slice(b"Fixture");
+        row[28..].copy_from_slice(&id.to_le_bytes());
+        table.extend(row);
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|d| d.area == ordinal)
+            .map_or(71, |d| d.scene);
+        let plan = format!(
+            "{AREA}\nordinal {ordinal}\nspawn -2 0 0.5\n0x{id:08x} interactable -5 0 -5 0.3 1.8\n"
+        );
+        let names = Names {
+            entities: &table,
+            areas: &a,
+        };
+        let area = bake_area(&plan, scene, &world(), names).unwrap();
+        assert_eq!(
+            (area.binding().entity_source, area.binding().area_source),
+            (reference, reference_areas)
+        );
+        assert_ne!(reference, fingerprint(&table));
     }
 
     /// On the owned install the revisions the rules name are the install's

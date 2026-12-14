@@ -21,7 +21,7 @@
 //!
 //! No owned bytes are embedded here.
 use crate::ui_lobby::Reader;
-use formats::item_record::{ItemRecord, Kind, RECORD_SIZE};
+use formats::item_record::{ItemRecord, Kind};
 use formats::text_codes;
 use std::{collections::HashMap, fs::File, io::Read, path::Path};
 use world_core::area::fingerprint;
@@ -293,20 +293,22 @@ fn entry(item: u32, r: &ItemRecord) -> Result<Entry, String> {
 /// engine items `(id, label)`. Returns the cache and the labels left
 /// without an owned record.
 pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<String>), String> {
-    for (k, t) in Kind::ALL.iter().zip(tables) {
+    // A later client stores wider records whose first RECORD_SIZE bytes keep
+    // the layout (`item_record::stride`).
+    let mut strides = [0usize; 4];
+    for ((k, t), s) in Kind::ALL.iter().zip(tables).zip(&mut strides) {
         let (_, rows, _) = k.table();
-        if t.len() != rows as usize * RECORD_SIZE {
-            return Err(format!(
-                "The owned {k:?} item table has an unexpected size."
-            ));
-        }
+        *s = formats::item_record::stride(t.len() as u64, rows)
+            .ok_or_else(|| format!("The owned {k:?} item table has an unexpected size."))?;
     }
     let record = |id: u32| -> Option<ItemRecord> {
         let k = Kind::of(id)?;
         let t = tables[kind_code(k) as usize];
         let (base, _, _) = k.table();
-        let at = (id - base) as usize * RECORD_SIZE;
-        ItemRecord::decode(&t[at..at + RECORD_SIZE], id).ok()
+        let s = strides[kind_code(k) as usize];
+        let at = (id - base) as usize * s;
+        let record = formats::item_record::original(&t[at..at + s], k)?;
+        ItemRecord::decode(&record, id).ok()
     };
     // The same id also matches a container wording of the label ("jug of
     // famous carrot broth", "Pet Food Gamma biscuit").
@@ -326,9 +328,13 @@ pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<
         let t = tables[kind_code(k) as usize];
         for row in 0..rows {
             let id = base + row;
-            let at = row as usize * RECORD_SIZE;
+            let s = strides[kind_code(k) as usize];
+            let at = row as usize * s;
             // Name lookup only needs the texts; skip records that do not decode.
-            let Ok(r) = ItemRecord::decode(&t[at..at + RECORD_SIZE], id) else {
+            let Some(record) = formats::item_record::original(&t[at..at + s], k) else {
+                continue;
+            };
+            let Ok(r) = ItemRecord::decode(&record, id) else {
                 continue;
             };
             for n in [&r.name, &r.singular] {

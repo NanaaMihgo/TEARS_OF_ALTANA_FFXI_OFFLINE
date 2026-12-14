@@ -4,11 +4,7 @@ use crate::{
     general_item::{normalize_record, strings, RECORD_SIZE},
     FormatError, FormatResult,
 };
-use std::{
-    fs::File,
-    io::{Read, Seek, SeekFrom},
-    path::Path,
-};
+use std::path::Path;
 const BASE: u32 = 4096;
 const ROWS: u32 = 4096;
 const HEADER: usize = 28;
@@ -59,16 +55,13 @@ impl UsableItemRecord {
             let reference = tables
                 .resolve(slot)
                 .ok_or(invalid("missing usable item slot"))?;
-            let mut file = File::open(crate::ftable::FileTables::path_for(root, &reference))?;
-            if file.metadata()?.len() != u64::from(ROWS) * RECORD_SIZE as u64 {
-                return Err(invalid("usable item table extent"));
-            }
-            file.seek(SeekFrom::Start(
-                u64::from(expected - BASE) * RECORD_SIZE as u64,
-            ))?;
-            let mut bytes = [0; RECORD_SIZE];
-            file.read_exact(&mut bytes)?;
-            Ok(bytes)
+            // Either client's record width (`item_record::read_record`).
+            crate::item_record::read_record(
+                &crate::ftable::FileTables::path_for(root, &reference),
+                ROWS,
+                expected - BASE,
+                crate::item_record::Kind::Usable,
+            )
         };
         Self::decode_pair(&load(74)?, &load(5)?, expected)
     }

@@ -27,6 +27,26 @@ fn puppetmaster_appearance_manifest(root: &Path) -> Result<Option<String>, Strin
     ))
 }
 
+/// The catalog's rows as [`read`] parses them, without its content checks
+/// (the rule packs, the pending areas): for reading the areas of an earlier
+/// build of a catalog (`save_rebase::keep`), whose rules may be another
+/// engine's.
+pub fn read_unchecked(path: &Path) -> Result<Vec<Choice>, String> {
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .map_err(|e| format!("Open area catalog {}: {e}", path.display()))?
+        .take(MAX_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()
+        .map_err(|e| format!("Area catalog directory: {e}"))?;
+    parse(&bytes, &parent)
+}
+
 pub fn read(path: &Path) -> Result<Vec<Choice>, String> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)

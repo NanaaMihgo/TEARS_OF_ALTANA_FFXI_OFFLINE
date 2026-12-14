@@ -1286,9 +1286,40 @@ def build_held(ctx, steps, args):
     progress('finished', ok=True, partial=True, held=sorted(held))
 
 
+KEPT_AREAS = 'kept-areas'
+
+
+def keep_areas(ctx):
+    """Before a run rewrites the build, the new engine keeps its catalog's
+    areas in `kept-areas/` beside it (`viewer --keep-areas`), once per area
+    identity: an area this run changes is then still there for the engine
+    to move saves from (`save_rebase::rebase_kept`). A failure is reported
+    and the run goes on (the saves of a build nobody has played need none)."""
+    catalog = ctx.out / 'world.areas'
+    if not catalog.exists():
+        return
+    try:
+        r = subprocess.run([str(ctx.tool('viewer')), '--keep-areas', str(catalog),
+                            str(ctx.out / KEPT_AREAS)], capture_output=True, text=True,
+                           encoding='utf-8', errors='replace', timeout=600)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f'warning: the areas of the build in place were not kept ({e}); saves that '
+              f'hold an area this run changes may need moving by hand', flush=True)
+        return
+    lines = [l for l in r.stdout.splitlines() if l.strip()]
+    if r.returncode != 0:
+        print('warning: the areas of the build in place were not kept: '
+              + (lines[-1] if lines else f'exit {r.returncode}'), flush=True)
+    elif lines and lines[-1] != 'kept 0 area(s)':
+        print(f'  {lines[-1]} of the build in place, so saves can move to this run\'s areas',
+              flush=True)
+
+
 def build(ctx, steps, args):
     """The two phases over `steps` (after the preflight, the tools and the
     install check). Exits non-zero on a failure."""
+    if not args.certify:
+        keep_areas(ctx)
     if getattr(args, 'hold_catalog', False):
         return build_held(ctx, steps, args)
     only, certify, defer = bool(args.only), args.certify, args.defer_certify

@@ -12,6 +12,16 @@
 //! every journal is tried in memory first, and when one cannot move, none
 //! is written. Only the areas some save refers to are read
 //! with their collision.
+//!
+//! **Kept areas.** A build rebuilt in place (a newer engine, the rest of the
+//! world over the start towns) overwrites its area files, so no previous
+//! catalog is left to move saves from. Before a run the builder has the new
+//! engine keep the catalog's areas (`--keep-areas`, [`keep`]): each area's
+//! population and services are copied into `kept-areas/<identity>/` beside
+//! the catalog, once per identity (small files). When the engine starts on
+//! a catalog (`--areas`) or checks saves against it, a saved area this
+//! build no longer holds is moved from its kept copy ([`rebase_kept`]) as
+//! from a previous catalog.
 use asset_cache::{area, area_loot, area_objective, area_shop, bundle::ExplorationBundle};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -29,8 +39,13 @@ pub struct Built {
 
 /// Every area of a catalog (rows without area content are skipped).
 pub fn read(catalog: &Path) -> Result<Vec<Built>, String> {
+    built(crate::area_catalog::read(catalog)?)
+}
+
+/// The areas of catalog rows (rows without area content are skipped).
+pub fn built(choices: Vec<viewer::catalog_choice::Choice>) -> Result<Vec<Built>, String> {
     let mut out = Vec::new();
-    for choice in crate::area_catalog::read(catalog)? {
+    for choice in choices {
         let Some(paths) = choice.area_paths() else {
             continue;
         };
@@ -63,6 +78,121 @@ pub fn read(catalog: &Path) -> Result<Vec<Built>, String> {
         });
     }
     Ok(out)
+}
+
+/// The folder beside a catalog that holds the areas of its earlier builds.
+pub const KEPT: &str = "kept-areas";
+
+/// The [`KEPT`] folder of `catalog`.
+pub fn kept_dir(catalog: &Path) -> std::path::PathBuf {
+    catalog
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .join(KEPT)
+}
+
+const KEPT_FILES: [&str; 4] = ["population", "objective", "loot", "shop"];
+
+/// Keeps every area of `catalog` in `into` (`<identity>/population`, and its
+/// `objective`, `loot` and `shop` when it has them), skipping identities
+/// already kept. The catalog is read without its content checks; an area
+/// this engine cannot read is skipped with a note. Returns how many areas
+/// were newly kept, and the notes.
+pub fn keep(catalog: &Path, into: &Path) -> Result<(usize, Vec<String>), String> {
+    let choices = crate::area_catalog::read_unchecked(catalog)?;
+    std::fs::create_dir_all(into).map_err(|e| format!("{}: {e}", into.display()))?;
+    let (mut kept, mut notes) = (0, Vec::new());
+    for choice in choices {
+        let Some(paths) = choice.area_paths() else {
+            continue;
+        };
+        let area = match area::read(Path::new(&paths.population)) {
+            Ok(a) => a,
+            Err(e) => {
+                notes.push(format!("{}: not kept ({e})", choice.name));
+                continue;
+            }
+        };
+        let name = format!("{:016x}", area.identity());
+        let dir = into.join(&name);
+        if dir.is_dir() {
+            continue;
+        }
+        let tmp = into.join(format!(".{name}.tmp"));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        let files = [
+            Some(&paths.population),
+            paths.objective.as_ref(),
+            paths.loot.as_ref(),
+            paths.shop.as_ref(),
+        ];
+        for (file, to) in files.into_iter().zip(KEPT_FILES) {
+            if let Some(file) = file {
+                std::fs::copy(file, tmp.join(to)).map_err(|e| format!("keep {file}: {e}"))?;
+            }
+        }
+        std::fs::rename(&tmp, &dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        kept += 1;
+    }
+    Ok((kept, notes))
+}
+
+/// The areas kept in `dir` ([`keep`]); one that does not read is skipped.
+/// Their bundle is empty: a kept area is only ever the `before` of a move,
+/// whose collision is the current build's.
+pub fn read_kept(dir: &Path) -> Vec<Built> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() || entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let read = || -> Result<Built, String> {
+            let area = area::read(&path.join("population"))?;
+            let at = |name: &str| Some(path.join(name)).filter(|p| p.is_file());
+            Ok(Built {
+                bundle: String::new(),
+                objective: at("objective")
+                    .map(|p| area_objective::read(&p, &area))
+                    .transpose()?,
+                loot: at("loot").map(|p| area_loot::read(&p, &area)).transpose()?,
+                shop: at("shop").map(|p| area_shop::read(&p, &area)).transpose()?,
+                area,
+            })
+        };
+        if let Ok(built) = read() {
+            out.push(built);
+        }
+    }
+    out
+}
+
+/// Moves every character's journal in `root` from the kept areas beside
+/// `catalog` to `current` (that catalog's areas), when some save holds an
+/// area `current` does not. No kept folder, or nothing to move: `(true,
+/// [])`.
+pub fn rebase_kept(root: &Path, catalog: &Path, current: &[Built]) -> (bool, Vec<String>) {
+    rebase_kept_with(root, catalog, current, &bundle_collision)
+}
+
+fn rebase_kept_with(
+    root: &Path,
+    catalog: &Path,
+    current: &[Built],
+    collision: &dyn Fn(&str) -> Result<CollisionWorld, String>,
+) -> (bool, Vec<String>) {
+    let kept = read_kept(&kept_dir(catalog));
+    if kept.is_empty() {
+        return (true, Vec::new());
+    }
+    let (ok, lines) = rebase_with(root, &kept, current, collision);
+    let moved = lines.iter().any(|l| !l.starts_with("PASS rebase"));
+    (ok, if moved { lines } else { Vec::new() })
 }
 
 /// The scene's collision as a bundle gives it.
@@ -342,6 +472,67 @@ mod tests {
             [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
             [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
         ])
+    }
+
+    /// A build rebuilt in place: its catalog's area files were overwritten,
+    /// but the builder kept the earlier ones (`keep`), and the engine moves
+    /// the save from them when it starts on the catalog.
+    #[test]
+    fn a_save_continues_after_an_in_place_rebuild_from_its_kept_areas() {
+        let actor = Actor {
+            id: 0x0110_6001,
+            source_row: 1,
+            name: "Clerk".into(),
+            home: Vec3::new(4., 0., 6.),
+            radius: 0.3,
+            height: 1.2,
+            role: Role::Interactable,
+        };
+        let binding = Binding {
+            scene: 0x5eed_0000_0000_0003,
+            area_ordinal: 246,
+            entity_slot: 6966,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let before = Definition::new_with_spawn(binding, vec![actor.clone()], Vec3::ZERO).unwrap();
+        // The newer engine binds the area to the reference install's tables.
+        let after = Definition::new_with_spawn(
+            Binding {
+                entity_source: 0xabc,
+                area_source: 0xdef,
+                ..binding
+            },
+            vec![actor],
+            Vec3::ZERO,
+        )
+        .unwrap();
+        let saves = Dir::new("kept-saves");
+        let build = Dir::new("kept-build");
+        let catalog = build.0.join("world.areas");
+        save_in(&saves.0, &before, floor());
+        assert!(continues(&saves.0, &after, floor()).is_err());
+        let loader = |_: &str| Ok(floor());
+        let current = [built(after.clone())];
+        // Nothing kept: nothing to do.
+        assert_eq!(
+            rebase_kept_with(&saves.0, &catalog, &current, &loader),
+            (true, vec![])
+        );
+        let dir = kept_dir(&catalog).join(format!("{:016x}", before.identity()));
+        std::fs::create_dir_all(&dir).unwrap();
+        asset_cache::area::write(&dir.join("population"), &before).unwrap();
+        // A half-written keep is never read.
+        std::fs::create_dir_all(kept_dir(&catalog).join(".0000000000000001.tmp")).unwrap();
+        assert_eq!(read_kept(&kept_dir(&catalog)).len(), 1);
+        let (ok, lines) = rebase_kept_with(&saves.0, &catalog, &current, &loader);
+        assert!(ok && lines[0].starts_with("REBASED save Lion"), "{lines:?}");
+        continues(&saves.0, &after, floor()).unwrap();
+        // Moved once: the next start has nothing to say.
+        assert_eq!(
+            rebase_kept_with(&saves.0, &catalog, &current, &loader),
+            (true, vec![])
+        );
     }
 
     #[test]

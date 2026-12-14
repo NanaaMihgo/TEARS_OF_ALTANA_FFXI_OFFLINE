@@ -274,6 +274,17 @@ until a build that records it is current.
 
 ## Saves and backups
 
+A build rebuilt in place (a newer release's engine, or the rest of the
+world over the start towns) can change an area's identity on a later
+client, which would leave a save in that area unable to continue. So before
+each run the builder has the new engine keep the build's areas in
+`kept-areas/` beside its catalog (`viewer --keep-areas`, small files, once
+per area identity), and when the game starts on the catalog it first moves
+any save whose area the build no longer holds from that kept copy, as a
+client update's move does (every journal backed up, none changed unless all
+can move). Tested with synthetic areas and saves; not yet seen across a
+real in-place rebuild.
+
 Every build plays from the same saves folder, and saves are never copied
 between builds. The file `saves.last-build`, beside the saves folder,
 names the build that last played them. Before the first Play of a

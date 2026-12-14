@@ -14,8 +14,9 @@
 //! the rig bake skipped it) is left out with its objective target,
 //! presentation and loot rows (`world_plan::bake_area_leaving_out`): a `SKIP`
 //! line and a `compat` row (`actor <area> <id> off`) on stderr say so; but an
-//! actor whose id is not one named row whose LandSandBoat name names exactly
-//! one row is kept with that row (a `RESOLVED` line and a `compat` row
+//! actor whose id names another entity on this install is found again by
+//! its identity (`actor_identity`: its name and its rank among the rows of
+//! that name), else its LandSandBoat name, and kept with that row (a `RESOLVED` line and a `compat` row
 //! `actor-id <area> <id> resolved`; the builder lists them in
 //! `.build/resolved-ids.tsv`). On the
 //! install the plans were written against nothing is left out and the files
@@ -342,8 +343,14 @@ fn bake(args: &[String]) -> Result<(), String> {
     )?;
     for r in &baked.resolved {
         eprintln!(
-            "RESOLVED {} plan line {}: actor {:#010x} is row {} {:?} (install id {:#010x}) by its LandSandBoat name",
-            row.area, r.line, r.id, r.row, r.name, r.install_id
+            "RESOLVED {} plan line {}: actor {:#010x} is row {} {:?} (install id {:#010x}) {}",
+            row.area,
+            r.line,
+            r.id,
+            r.row,
+            r.name,
+            r.install_id,
+            r.how.word()
         );
         eprintln!(
             "{}",
