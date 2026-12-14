@@ -37,6 +37,89 @@ use crate::{FormatError, FormatResult};
 pub const RECORD_SIZE: usize = 0xC00;
 /// The image record's length word.
 pub const ICON_AT: usize = 0x280;
+
+/// The width of a record of a later client's tables (Ver.30261204_0).
+pub const WIDE_RECORD_SIZE: usize = 0x1400;
+
+/// A record of an item table in the original layout ([`RECORD_SIZE`]
+/// bytes, stored rotated as the tables are): `record` itself when it is
+/// that, or a later client's [`WIDE_RECORD_SIZE`] record converted. That
+/// layout inserts a 16-bit field after the flags (offset 4): the fields from
+/// offset 6 sit 2 bytes later, from the 32-bit job mask at offset 20 on 4
+/// bytes later, and the texts start 4 bytes later (Usable records: 2
+/// throughout, Armor 3 records: 2 up to offset 16; their padding takes the
+/// rest and their texts stay where they were); the
+/// 32x32 icon stays at [`ICON_AT`], and the bytes past [`RECORD_SIZE`] are
+/// left out. ENGINE: observed on owned tables of both clients (the same
+/// records decode to the same names, descriptions, levels and jobs).
+pub fn original(record: &[u8], kind: Kind) -> Option<std::borrow::Cow<'_, [u8]>> {
+    match record.len() {
+        RECORD_SIZE => Some(std::borrow::Cow::Borrowed(record)),
+        WIDE_RECORD_SIZE => {
+            let d: Vec<u8> = record.iter().map(|v| v.rotate_right(5)).collect();
+            let old = kind.header();
+            // Where the wide record holds the byte at `off` of the original.
+            let (src, new): (fn(usize) -> usize, usize) = match kind {
+                Kind::Usable => (|off| off + 2, old),
+                Kind::Armor3 => (|off| if off < 16 { off + 2 } else { off }, old),
+                _ => (|off| if off < 20 { off + 2 } else { off + 4 }, old + 4),
+            };
+            let mut o = vec![0u8; RECORD_SIZE];
+            o[..6].copy_from_slice(&d[..6]);
+            for (off, byte) in o.iter_mut().enumerate().take(old).skip(6) {
+                if src(off) < new {
+                    *byte = d[src(off)];
+                }
+            }
+            let texts = ICON_AT - new;
+            o[old..old + texts].copy_from_slice(&d[new..ICON_AT]);
+            o[ICON_AT..].copy_from_slice(&d[ICON_AT..RECORD_SIZE]);
+            Some(std::borrow::Cow::Owned(
+                o.iter().map(|v| v.rotate_left(5)).collect(),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// Record `row` of the item table file `path` (`rows` records of `kind`,
+/// either width), in the original layout ([`original`]).
+pub fn read_record(
+    path: &std::path::Path,
+    rows: u32,
+    row: u32,
+    kind: Kind,
+) -> FormatResult<[u8; RECORD_SIZE]> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    let stride = stride(file.metadata()?.len(), rows)
+        .ok_or(FormatError::InvalidMessage("item table extent"))?;
+    if row >= rows {
+        return Err(FormatError::InvalidMessage("item table row"));
+    }
+    file.seek(SeekFrom::Start(u64::from(row) * stride as u64))?;
+    let mut bytes = vec![0; stride];
+    file.read_exact(&mut bytes)?;
+    let record = original(&bytes, kind).ok_or(FormatError::InvalidMessage("item record width"))?;
+    let mut out = [0; RECORD_SIZE];
+    out.copy_from_slice(&record);
+    Ok(out)
+}
+
+/// The bytes one record takes in an item table of `len` bytes holding
+/// `rows` records: [`RECORD_SIZE`] on the reference client; a later client
+/// (Ver.30261204_0) stores 0x1400-byte records whose first [`RECORD_SIZE`]
+/// bytes keep this layout (the 32x32 icon still at [`ICON_AT`]). `None` for
+/// a table that is not `rows` whole records of at least [`RECORD_SIZE`]
+/// bytes in 1 KiB steps.
+pub fn stride(len: u64, rows: u32) -> Option<usize> {
+    let rows = u64::from(rows);
+    if rows == 0 || !len.is_multiple_of(rows) {
+        return None;
+    }
+    let size = usize::try_from(len / rows).ok()?;
+    (size >= RECORD_SIZE && size.is_multiple_of(0x400)).then_some(size)
+}
 pub const RARE: u16 = 0x8000;
 pub const EX: u16 = 0x4000;
 
@@ -199,6 +282,15 @@ impl ItemRecord {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_later_clients_wider_records_keep_the_layout_in_their_first_bytes() {
+        assert_eq!(stride(4096 * 0xC00, 4096), Some(0xC00));
+        assert_eq!(stride(4096 * 0x1400, 4096), Some(0x1400));
+        assert_eq!(stride(4096 * 0x1400 + 2048, 4096), None);
+        assert_eq!(stride(4096 * 0x800, 4096), None);
+        assert_eq!(stride(0, 0), None);
+    }
+
     use super::*;
 
     /// An authored record: id, header words, the five English strings and a
@@ -336,8 +428,8 @@ mod tests {
         let file = ft.resolve(kind.table().2 as usize).unwrap();
         let bytes = std::fs::read(crate::ftable::FileTables::path_for(root, &file)).unwrap();
         assert_eq!(
-            bytes.len(),
-            kind.table().1 as usize * RECORD_SIZE,
+            stride(bytes.len() as u64, kind.table().1),
+            Some(RECORD_SIZE),
             "{kind:?}"
         );
         bytes

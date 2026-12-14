@@ -1,11 +1,7 @@
 //! Owned general-item resource envelopes (logical slots73/4, English/Japanese).
 //! IDs/text are decoded; flags, prices, stack limits, icons and gameplay remain raw.
 use crate::{FormatError, FormatResult};
-use std::{
-    fs::File,
-    io::{Read, Seek, SeekFrom},
-    path::Path,
-};
+use std::path::Path;
 
 pub const RECORD_SIZE: usize = 3072;
 pub const ROWS: usize = 4096;
@@ -131,14 +127,13 @@ impl GeneralItemRecord {
             let reference = tables
                 .resolve(slot)
                 .ok_or(invalid("missing general item slot"))?;
-            let mut file = File::open(crate::ftable::FileTables::path_for(root, &reference))?;
-            if file.metadata()?.len() != (ROWS * RECORD_SIZE) as u64 {
-                return Err(invalid("general item table extent"));
-            }
-            file.seek(SeekFrom::Start(u64::from(expected) * RECORD_SIZE as u64))?;
-            let mut bytes = [0; RECORD_SIZE];
-            file.read_exact(&mut bytes)?;
-            Ok(bytes)
+            // Either client's record width (`item_record::read_record`).
+            crate::item_record::read_record(
+                &crate::ftable::FileTables::path_for(root, &reference),
+                ROWS as u32,
+                expected,
+                crate::item_record::Kind::General,
+            )
         };
         Self::decode_pair(&load(73)?, &load(4)?, expected)
     }
