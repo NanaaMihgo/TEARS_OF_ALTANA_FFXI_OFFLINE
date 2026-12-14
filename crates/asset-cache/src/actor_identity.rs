@@ -25,6 +25,9 @@ use world_core::area::fingerprint;
 
 pub const MAGIC: &str = "FFXI_ACTOR_IDENTITY 1";
 pub const TABLE: &str = include_str!("actor_identity.tsv");
+pub const SOURCES_MAGIC: &str = "FFXI_NAME_SOURCES 1";
+/// The reference install's name-table fingerprints ([`reference_sources`]).
+pub const SOURCES: &str = include_str!("name_sources.tsv");
 
 /// What identifies one actor of one entity-name table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -236,6 +239,98 @@ pub fn survey(
     Ok(out)
 }
 
+/// The reference install's name tables, by fingerprint: the area-name
+/// table's and the entity-name table of each slot an area plan reads.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sources {
+    pub areas: u64,
+    pub entities: BTreeMap<u32, u64>,
+}
+
+/// Parses `text` (the [`SOURCES`] format: the magic line, `#` comments,
+/// `areas <hex>`, then `<slot> <hex>` lines, tab-separated).
+pub fn parse_sources(text: &str) -> Result<Sources, String> {
+    let mut lines = text.lines();
+    if lines.next() != Some(SOURCES_MAGIC) {
+        return Err(format!(
+            "the name source table does not start {SOURCES_MAGIC:?}"
+        ));
+    }
+    let mut out = Sources::default();
+    let mut areas = None;
+    for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let bad = || format!("name source line {line:?}");
+        let (key, fp) = line.split_once('\t').ok_or_else(bad)?;
+        let fp = u64::from_str_radix(fp, 16).map_err(|_| bad())?;
+        if key == "areas" {
+            areas = Some(fp);
+        } else if out
+            .entities
+            .insert(key.parse().map_err(|_| bad())?, fp)
+            .is_some()
+        {
+            return Err(format!("{}: listed twice", bad()));
+        }
+    }
+    out.areas = areas.ok_or("the name source table has no areas line")?;
+    Ok(out)
+}
+
+/// The [`SOURCES`] text for `sources`.
+pub fn render_sources(sources: &Sources) -> String {
+    let mut out = String::new();
+    out += SOURCES_MAGIC;
+    out += "\n# Tears of Altana: the reference install's name tables, by fingerprint\n";
+    out += "# (asset_cache::actor_identity::reference_sources). ENGINE-AUTHORED by\n";
+    out += "# `cargo run -p asset-cache --example actor_identity sources`. An area baked\n";
+    out += "# on any install keeps these as its identity, so a client update that changes\n";
+    out += "# a name table elsewhere does not change the area or the rules' checks.\n";
+    out += "# Columns: entity-name slot (or `areas`, the area-name table)  fingerprint (hex)\n";
+    let _ = writeln!(out, "areas\t{:016x}", sources.areas);
+    for (slot, fp) in &sources.entities {
+        let _ = writeln!(out, "{slot}\t{fp:016x}");
+    }
+    out
+}
+
+/// The in-tree [`SOURCES`], parsed once.
+pub fn sources() -> Result<&'static Sources, String> {
+    static DATA: OnceLock<Result<Sources, String>> = OnceLock::new();
+    DATA.get_or_init(|| parse_sources(SOURCES))
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+/// The fingerprints the reference install's tables have, for an area that
+/// reads entity-name slot `slot`: of that table and of the area-name table.
+/// Both `None` for a slot no area plan reads.
+pub fn reference_sources(slot: u32) -> (Option<u64>, Option<u64>) {
+    match sources().map(|s| (s.entities.get(&slot).copied(), s.areas)) {
+        Ok((Some(entities), areas)) => (Some(entities), Some(areas)),
+        _ => (None, None),
+    }
+}
+
+/// The [`Sources`] of an install for `plans`: the area-name table `areas`
+/// and the entity-name table of each slot a plan reads (`entities`).
+pub fn survey_sources(
+    plans: &[String],
+    areas: &[u8],
+    mut entities: impl FnMut(u32) -> Result<Vec<u8>, String>,
+) -> Result<Sources, String> {
+    let mut out = Sources {
+        areas: fingerprint(areas),
+        ..Sources::default()
+    };
+    for plan in plans {
+        let (slot, _) = plan_actors(plan)?;
+        if let std::collections::btree_map::Entry::Vacant(e) = out.entities.entry(slot) {
+            e.insert(fingerprint(&entities(slot)?));
+        }
+    }
+    Ok(out)
+}
+
 /// The [`TABLE`] text for `rows`.
 pub fn render(rows: &Table) -> String {
     let mut out = String::new();
@@ -351,6 +446,24 @@ mod tests {
                 .map_err(|e| e.to_string())
         })
         .unwrap();
+        let areas = std::fs::read(formats::ftable::FileTables::path_for(
+            root,
+            &tables
+                .resolve(formats::entity_names::AREA_NAME_SLOT)
+                .unwrap(),
+        ))
+        .unwrap();
+        let sources = survey_sources(&plans, &areas, |slot| {
+            let found = tables.resolve(slot as usize).ok_or("slot")?;
+            std::fs::read(formats::ftable::FileTables::path_for(root, &found))
+                .map_err(|e| e.to_string())
+        })
+        .unwrap();
+        assert!(
+            render_sources(&sources) == SOURCES,
+            "src/name_sources.tsv is not the reference install's: regenerate it with \
+             `cargo run -p asset-cache --example actor_identity sources`"
+        );
         assert!(
             render(&rows) == TABLE,
             "src/actor_identity.tsv is not the reference install's: regenerate it with \
@@ -429,5 +542,11 @@ mod tests {
         );
         assert_eq!(parse(&render(&rows)).unwrap(), rows);
         assert!(parse("FFXI_ACTOR_IDENTITY 1\n7\t0x1\t1\t3\t3\n").is_err());
+        let sources = Sources {
+            areas: 9,
+            entities: BTreeMap::from([(6722, 0xabc)]),
+        };
+        assert_eq!(parse_sources(&render_sources(&sources)).unwrap(), sources);
+        super::sources().unwrap();
     }
 }

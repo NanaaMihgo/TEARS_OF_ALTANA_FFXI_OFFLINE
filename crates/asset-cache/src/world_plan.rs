@@ -539,15 +539,23 @@ fn bake_area_inner(
     }
     let entity_slot = slot.unwrap_or(zone_slot(u32::from(ordinal)));
     let (ruled_entities, ruled_areas) = ruled_sources(ordinal, entity_slot);
+    // Every other area keeps the reference install's tables as its identity
+    // (`actor_identity::reference_sources`): a client update that changes a
+    // name table (one NPC added anywhere in the zone, one new zone) changes
+    // neither the area nor what world_core's rules check of it. Its actors'
+    // rows and names are still this install's, found by their identity.
+    let (reference_entities, reference_areas) = identity::reference_sources(entity_slot);
     let binding = Binding {
         scene,
         area_ordinal: ordinal,
         entity_slot,
         entity_source: entity_revision
             .or(ruled_entities)
+            .or(reference_entities)
             .unwrap_or(fingerprint(names.entities)),
         area_source: area_revision
             .or(ruled_areas)
+            .or(reference_areas)
             .unwrap_or(fingerprint(names.areas)),
     };
     let current = Binding {
@@ -1820,9 +1828,13 @@ mod tests {
                 area.binding().entity_source,
                 ruled.0.unwrap_or(fingerprint(&table))
             );
+            // The area-name table no rule names is the reference install's.
             assert_eq!(
                 area.binding().area_source,
-                ruled.1.unwrap_or(fingerprint(&a))
+                ruled
+                    .1
+                    .or(crate::actor_identity::reference_sources(slot).1)
+                    .unwrap_or(fingerprint(&a))
             );
             // A plan's own revision still wins.
             let pinned = plan.replacen("\nspawn", "\nentity-revision 0000000000001234\nspawn", 1);
@@ -1831,6 +1843,40 @@ mod tests {
         }
         // An area no rule names binds to the install's tables.
         assert_eq!(ruled_sources(3, 6723), (None, None));
+        // An area a plan bakes that no rule names (Port Jeuno, the Kazham
+        // passage clerk's stop) keeps the reference install's tables on a
+        // patched install: world_core's rules check it against them.
+        let ordinal = 246;
+        let slot = zone_slot(u32::from(ordinal));
+        let (Some(reference), Some(reference_areas)) =
+            crate::actor_identity::reference_sources(slot)
+        else {
+            panic!("no area plan reads Port Jeuno's table");
+        };
+        assert_eq!(ruled_sources(ordinal, slot), (None, None));
+        let id = 0x0100_0000 | u32::from(ordinal) << 12 | 1;
+        let mut table = e[..32].to_vec();
+        let mut row = [0; 32];
+        row[..7].copy_from_slice(b"Fixture");
+        row[28..].copy_from_slice(&id.to_le_bytes());
+        table.extend(row);
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|d| d.area == ordinal)
+            .map_or(71, |d| d.scene);
+        let plan = format!(
+            "{AREA}\nordinal {ordinal}\nspawn -2 0 0.5\n0x{id:08x} interactable -5 0 -5 0.3 1.8\n"
+        );
+        let names = Names {
+            entities: &table,
+            areas: &a,
+        };
+        let area = bake_area(&plan, scene, &world(), names).unwrap();
+        assert_eq!(
+            (area.binding().entity_source, area.binding().area_source),
+            (reference, reference_areas)
+        );
+        assert_ne!(reference, fingerprint(&table));
     }
 
     /// On the owned install the revisions the rules name are the install's

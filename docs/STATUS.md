@@ -414,11 +414,13 @@ and its rank among the rows of that name (`actor_identity`; monsters
 included), else by its LandSandBoat name (listed in
 `.build/resolved-ids.tsv`), and one that cannot be found is left out; a
 changed zone file is reported, all in `.build/compat.tsv`
-([TOOLS.md](TOOLS.md)). The areas world-core's rules bind to a name-table
-revision (the Zilart, Promathia and Aht Urhgan zones, Norg, the regional
-areas) keep it on any install, so their identity holds while their own
-actors' names and places are unchanged (a later client's row numbers may
-differ). A resident's line is checked against the line
+([TOOLS.md](TOOLS.md)). Every area keeps the reference install's name-table fingerprints as its
+identity on any install (`crates/asset-cache/src/name_sources.tsv`; the
+Zilart, Promathia and Aht Urhgan zones, Norg and the regional areas keep
+the revisions their rules name), so a client update that changes a zone's
+name table changes neither the area nor what the rules check of it; its
+actors' names and places still must match (a later client's row numbers
+may differ). A resident's line is checked against the line
 LandSandBoat quotes for it (the whole quote, its placeholders standing
 for any text): when this install numbers the zone's messages
 differently the nearest line that is the quote is taken (two as near on
