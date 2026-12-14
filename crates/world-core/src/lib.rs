@@ -153,6 +153,7 @@ pub mod promathia_zones;
 pub mod qubia_challenge;
 pub mod rune_fencer;
 pub mod sandoria_events;
+pub mod starter_outfit;
 pub mod title_changers;
 pub mod wardrobe;
 pub mod zilart_zones;

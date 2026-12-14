@@ -87,6 +87,7 @@ fn kept_items_and_titles_ride_beside_the_save_and_old_readers_see_none() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let mut cp = host.checkpoint();
     let before = cp.inventory;
     for item in &Item::BESIDE[..4] {
@@ -209,6 +210,7 @@ fn withheld_rewards_are_given_equipped_kept_and_claimed_beside_the_save() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let before = host.checkpoint().inventory;
     // Steamed Rams completed before re847 (its Sprinter's Shoes withheld):
     // the next tick gives them, once.
@@ -315,6 +317,7 @@ fn a_kept_main_weapon_rides_in_its_own_entry() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let mut cp = host.checkpoint();
     assert!(cp.inventory.add(Item::SturdyAxe, 1));
     host.restore(cp.clone()).unwrap();
@@ -2000,6 +2003,51 @@ fn the_quest_ledger_rides_beside_the_save() {
     let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
     host.continue_character(&mut entry).unwrap();
     assert!(host.state().quest_log.is_default());
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// A new campaign character wears its race's starter clothes and carries
+/// the Monk's White Belt (`world_core::starter_outfit`); a Hume in San
+/// d'Oria is away from home, so no ring. They are kept beside the save and
+/// come back worn on Continue.
+#[test]
+fn a_new_monk_starts_dressed_with_the_white_belt() {
+    use world_core::loadout::Slot;
+    let root = temp_root("starter-outfit");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Monk))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let body = Appearance::Default.body();
+    let clothes = world_core::starter_outfit::clothes(body);
+    let bag = host.state().inventory;
+    for (slot, item) in clothes {
+        assert_eq!(bag.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(bag.count(Item::WhiteBelt), 1);
+    for ring in [
+        Item::SanDorianRing,
+        Item::BastokanRing,
+        Item::WindurstianRing,
+    ] {
+        assert_eq!(bag.count(ring), 0);
+    }
+    assert_eq!(bag.equipped(Slot::Waist), None);
+    // DEF: tunic 2, gloves 1, slacks 2, boots 1.
+    assert_eq!(bag.loadout.defense(), 6);
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().inventory, bag);
     drop(host);
     drop(entry);
     let _ = fs::remove_dir_all(&root);

@@ -131,6 +131,7 @@ fn sample(area: &Definition) -> (Temporary, Snapshot) {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let mut cp = host.checkpoint();
     {
         let portable_data = cp.data_mut();

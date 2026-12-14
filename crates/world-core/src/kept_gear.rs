@@ -476,9 +476,10 @@ mod tests {
     #[test]
     fn the_table_holds_the_kept_reward_gear_with_lsb_stats() {
         // Twelve story rewards, the Assault shops' 40 pieces and 15
-        // weapons, 19 Vigil weapons, and the conquest guards' 54 pieces of
-        // armour and 40 weapons.
-        assert_eq!(rows().len(), 180);
+        // weapons, 19 Vigil weapons, the conquest guards' 54 pieces of
+        // armour and 40 weapons, and the 32 starter outfit pieces, belt
+        // and rings (`crate::starter_outfit`).
+        assert_eq!(rows().len(), 212);
         assert_eq!(weapons().len(), 74);
         // The conquest gear: LandSandBoat's numbers; the armour not drawn.
         let bandana = row(Item::RoyalFootmansBandana).unwrap();
@@ -568,6 +569,9 @@ mod tests {
                 assert!(r.jobs != 0 && r.jobs & !0x7f_fffe == 0, "{}", r.name);
                 // The armour is not drawn; a weapon carries its MId.
                 assert_eq!(r.model == 0, weapon(r.item).is_none(), "{}", r.name);
+            } else if r.item == Item::WhiteBelt {
+                // The Monk's starter belt (LandSandBoat jobs 2).
+                assert_eq!(r.jobs, 1 << crate::jobs::Job::Monk as u8);
             } else {
                 assert_eq!(r.jobs, 0x7f_fffe, "{}", r.name);
             }

@@ -120,6 +120,7 @@ fn fresh(area: &Definition, enabled: bool) -> (Temporary, CharacterEntry, Host, 
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     (root, entry, host, store)
 }
 fn sample(area: &Definition) -> Snapshot {

@@ -1138,9 +1138,14 @@ shell nor the area), LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 
 ### Items
 
-A new character gets only its job's starter weapon (a Monk none). The
-retail start also dresses each race in its own starter clothes and gives
-the nation's ring and a Monk's White Belt; those are not given yet.
+A new campaign character wears its race's starter clothes (body, hands,
+legs and feet) and carries its job's weapon, a Monk's White Belt and,
+when its nation is the race's home, the nation's ring, as LandSandBoat's
+character creation gives them. They are kept beside the save (the
+`.extras` file). Not given: the nation's map key item. A character made
+before this keeps the bag it had; the clothes are not handed out later.
+The race lock of the starter pieces is not enforced (no one else can get
+them).
 
 Food and potions exist only as crafted items in the
 crafting satchel: no shop sells them yet, and a meal shows no status

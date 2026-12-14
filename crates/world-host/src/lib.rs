@@ -1812,6 +1812,15 @@ impl Host {
         self.begin_campaign_character(entry, None)
     }
     /// Host-pinned creation policy. Continue restores saved rules independently.
+    /// Tests of records older than kept items (re846): the character as
+    /// such a record holds it, without the kept starter outfit.
+    #[cfg(test)]
+    pub(crate) fn without_kept_items(&mut self) {
+        let mut cp = self.checkpoint();
+        cp.inventory = cp.inventory.split_beside().0;
+        self.restore(cp)
+            .expect("a character without its kept items");
+    }
     pub fn begin_campaign_character(
         &mut self,
         entry: &identity::CharacterEntry,
@@ -2274,6 +2283,9 @@ impl Host {
                 {
                     return Err("Starting weapon is not legal for the selected job.".into());
                 }
+            }
+            if let Some(nation) = campaign {
+                give_starter_outfit(&mut fresh, profile.appearance, job, nation)?;
             }
             let caps = world_core::resources::caps(fresh.career);
             fresh.health.hp = caps.hp;
@@ -3420,6 +3432,33 @@ fn saved_camera(snapshot: &save::Snapshot) -> save::Camera {
 /// its own campaign. A San d'Oria profile (every pre-nation profile decodes as
 /// San d'Oria) follows the host's configured campaign (FFXI_CAMPAIGN), which
 /// may be no campaign at all for the legacy training worlds.
+/// The race's starter clothes (worn), the Monk's White Belt and the home
+/// nation's ring (`world_core::starter_outfit`) for a new campaign
+/// character.
+fn give_starter_outfit(
+    fresh: &mut world_core::authority::Checkpoint,
+    appearance: identity::Appearance,
+    job: world_core::jobs::Job,
+    nation: world_core::campaign::Campaign,
+) -> Result<(), String> {
+    use world_core::starter_outfit;
+    let clothes = starter_outfit::clothes(appearance.body());
+    let carried = starter_outfit::job_item(job)
+        .into_iter()
+        .chain(starter_outfit::ring(appearance.stat_race(), nation));
+    for item in clothes.iter().map(|(_, i)| *i).chain(carried) {
+        if !fresh.inventory.add(item, 1) {
+            return Err("Starting outfit exceeds inventory capacity.".into());
+        }
+    }
+    let career = fresh.career;
+    for (slot, item) in clothes {
+        if !fresh.inventory.equip_slot(slot, Some(item), career) {
+            return Err(format!("Starting outfit cannot be worn: {item:?}."));
+        }
+    }
+    Ok(())
+}
 pub(crate) fn campaign_for_profile(
     configured: Option<world_core::campaign::Campaign>,
     profile: &identity::Profile,

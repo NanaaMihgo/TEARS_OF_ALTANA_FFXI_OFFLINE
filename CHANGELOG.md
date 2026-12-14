@@ -23,6 +23,10 @@ and still changing.
   ground when engaged, not only while idle.
 - An unarmed or hand-to-hand round shows both fists: after the first hit the
   next swing of the body's rotation plays for the second.
+- A new campaign character starts dressed: its race's starter clothes are
+  worn, and a Monk carries the White Belt; a character whose nation is its
+  race's home also carries that nation's ring. Characters made earlier keep
+  their bag.
 
 **Not seen in play.** The mirror fix was checked in offscreen captures of the
 Bastok Markets opening (an existing build, which needs no rebuild: the change

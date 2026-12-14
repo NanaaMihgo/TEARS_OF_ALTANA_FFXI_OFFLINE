@@ -116,6 +116,7 @@ fn fresh(area: &Definition, job: Job) -> (Temporary, crate::identity::CharacterE
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     (root, entry, host)
 }
 /// A save103-era record: the THF toolkit adopted and no JAB8 pack.

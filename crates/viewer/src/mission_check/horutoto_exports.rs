@@ -170,6 +170,7 @@ impl Manifest {
             let b = bytes(&source.join("profile").join(name), MAX_FILE)?;
             write_new(&destination.join(name), &b)?;
         }
+        copy_sidecars(&self.journal_file, &source.join("profile"), destination)?;
         // Recheck the read-only source after copying; the destination's exact
         // loaded snapshot is independently checked by actual Continue.
         if self.checked_snapshot(source)? != snapshot {
@@ -177,6 +178,20 @@ impl Manifest {
         }
         Ok(snapshot)
     }
+}
+
+/// The files the host keeps beside a journal (kept items, Trust recasts,
+/// quest answers, mission progress): copied with it when present, so the
+/// copy loads as the source does.
+fn copy_sidecars(journal_file: &str, from: &Path, to: &Path) -> Result<(), String> {
+    for suffix in [".extras", ".recasts", ".answers", ".missions"] {
+        let name = format!("{journal_file}{suffix}");
+        let path = from.join(&name);
+        if path.is_file() {
+            write_new(&to.join(&name), &bytes(&path, MAX_FILE)?)?;
+        }
+    }
+    Ok(())
 }
 
 pub(super) struct Exports {
@@ -268,6 +283,11 @@ impl Exports {
         std::fs::create_dir(out.join("profile")).map_err(|e| e.to_string())?;
         write_new(&out.join("profile/characters.roster"), &roster)?;
         write_new(&out.join("profile").join(&manifest.journal_file), &data)?;
+        copy_sidecars(
+            &manifest.journal_file,
+            store.path().parent().unwrap_or(source_root),
+            &out.join("profile"),
+        )?;
         let encoded = manifest.encode();
         write_new(&out.join("milestone.txt"), encoded.as_bytes())?;
         if manifest.checked_snapshot(&out)? != snapshot || host.checkpoint() != before {
