@@ -157,6 +157,8 @@ pub struct GraphicsOptions {
     pub atmospherics: bool,
     /// Texture relief and specular highlights on lit surfaces.
     pub materials: bool,
+    /// Bodies of water ripple, reflect the sky and glint in the sun or moon.
+    pub water: bool,
 }
 
 /// re890: the light strength (local and effect) bounds and default,
@@ -187,6 +189,7 @@ impl Default for GraphicsOptions {
             natural_light: false,
             atmospherics: false,
             materials: false,
+            water: false,
         }
     }
 }
@@ -209,6 +212,7 @@ impl GraphicsOptions {
         natural_light: true,
         atmospherics: true,
         materials: true,
+        water: true,
     };
 
     /// Whether every feature is off (the original renderer). The bloom
@@ -262,6 +266,12 @@ impl GraphicsOptions {
     /// re887: whether any dynamic point light can be drawn.
     pub fn point_lights(&self) -> bool {
         self.local_lights || self.effect_lights
+    }
+
+    /// Whether the post chain reads the surfaces' own normals (the
+    /// occlusion, the shadows and the natural light do).
+    pub(crate) fn needs_normals(&self) -> bool {
+        self.ambient_occlusion || self.shadows != ShadowQuality::Off || self.natural_light
     }
 
     /// Whether a full-screen post chain (and its scene-sized targets) is needed.

@@ -290,6 +290,9 @@ pub struct DynamicLighting {
     /// Texture relief and specular highlights. Written as
     /// `#! dynamic_materials`, only when off.
     pub materials: bool,
+    /// Bodies of water ripple, reflect the sky and glint. Written as
+    /// `#! dynamic_water`, only when off.
+    pub water: bool,
 }
 /// re890: the strength rows' (low, high, step), percent.
 pub const LIGHT_STRENGTH_STEPS: (u16, u16, u16) = (
@@ -326,6 +329,7 @@ impl Default for DynamicLighting {
             natural_light: true,
             atmospherics: true,
             materials: true,
+            water: true,
         }
     }
 }
@@ -507,6 +511,7 @@ impl GraphicsSettings {
             natural_light: self.dynamic.enabled && self.dynamic.natural_light,
             atmospherics: self.dynamic.enabled && self.dynamic.atmospherics,
             materials: self.dynamic.enabled && self.dynamic.materials,
+            water: self.dynamic.enabled && self.dynamic.water,
             // re890: the strengths apply only while dynamic lighting is on
             // (else the renderer's defaults: the plain Shadows row keeps its
             // full darkness).
@@ -2098,6 +2103,7 @@ pub fn serialize(s: &Settings) -> String {
         ("natural_light", d.natural_light),
         ("atmospherics", d.atmospherics),
         ("materials", d.materials),
+        ("water", d.water),
     ] {
         if !on {
             out.push_str(&format!(
@@ -2105,6 +2111,7 @@ pub fn serialize(s: &Settings) -> String {
                 match key {
                     "natural_light" => "Natural light",
                     "atmospherics" => "Atmospherics",
+                    "water" => "Water",
                     _ => "Surface materials",
                 }
             ));
@@ -2291,6 +2298,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 ("natural_light", Some(Value::Bool(b))) => d.natural_light = b,
                 ("atmospherics", Some(Value::Bool(b))) => d.atmospherics = b,
                 ("materials", Some(Value::Bool(b))) => d.materials = b,
+                ("water", Some(Value::Bool(b))) => d.water = b,
                 (key, Some(Value::Int(n))) if STRENGTH_KEYS.contains(&key) => {
                     let (lo, hi, _) = DynamicLighting::strength_steps(key);
                     let n = u16::try_from(n)
@@ -2308,7 +2316,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 }
                 (
                     "lighting" | "local_lights" | "effect_lights" | "sun_moon" | "shadows"
-                    | "engine_lights" | "natural_light" | "atmospherics" | "materials",
+                    | "engine_lights" | "natural_light" | "atmospherics" | "materials" | "water",
                     _,
                 ) => return Err(bad()),
                 _ => {}
@@ -3638,6 +3646,7 @@ mod tests {
                 natural_light: false,
                 atmospherics: false,
                 materials: false,
+                water: false,
                 ..GraphicsOptions::ALL
             }
         );

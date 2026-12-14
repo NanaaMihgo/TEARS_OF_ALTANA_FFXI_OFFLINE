@@ -136,6 +136,7 @@ enum Row {
     DynamicNatural,
     DynamicAtmospherics,
     DynamicMaterials,
+    DynamicWater,
     /// re890: Dynamic lighting's strengths (shown while it is on).
     LightStrength,
     LightRange,
@@ -264,6 +265,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::DynamicNatural,
             Row::DynamicAtmospherics,
             Row::DynamicMaterials,
+            Row::DynamicWater,
             Row::LightStrength,
             Row::LightRange,
             Row::ShadowStrength,
@@ -682,6 +684,7 @@ impl Menu {
                 s.graphics.dynamic.atmospherics = !s.graphics.dynamic.atmospherics
             }
             Row::DynamicMaterials => s.graphics.dynamic.materials = !s.graphics.dynamic.materials,
+            Row::DynamicWater => s.graphics.dynamic.water = !s.graphics.dynamic.water,
             Row::LightStrength => {
                 s.graphics.dynamic.light_strength = step(
                     s.graphics.dynamic.light_strength,
@@ -1000,6 +1003,7 @@ impl Menu {
             Row::DynamicNatural => "  Natural light".into(),
             Row::DynamicAtmospherics => "  Atmospherics".into(),
             Row::DynamicMaterials => "  Surface materials".into(),
+            Row::DynamicWater => "  Water".into(),
             Row::LightStrength => "  Light strength".into(),
             Row::LightRange => "  Light range".into(),
             Row::ShadowStrength => "  Shadow strength".into(),
@@ -1108,6 +1112,7 @@ impl Menu {
             Row::DynamicNatural => on(s.graphics.dynamic.natural_light),
             Row::DynamicAtmospherics => on(s.graphics.dynamic.atmospherics),
             Row::DynamicMaterials => on(s.graphics.dynamic.materials),
+            Row::DynamicWater => on(s.graphics.dynamic.water),
             Row::LightStrength => times(s.graphics.dynamic.light_strength),
             Row::LightRange => times(s.graphics.dynamic.light_range),
             Row::ShadowStrength => format!("{}%", s.graphics.dynamic.shadow_strength),
@@ -1277,6 +1282,10 @@ impl Menu {
             }
             Row::DynamicMaterials => {
                 "Applies now while Dynamic lighting is on. Texture detail catches the light as relief, and stone and metal take a highlight from the sun, moon and lamps."
+                    .into()
+            }
+            Row::DynamicWater => {
+                "Applies now while Dynamic lighting is on. Rivers, ponds and the sea ripple, reflect the sky more the flatter you look across them, and glint in the sun, moon and lamps."
                     .into()
             }
             Row::LightStrength => {
@@ -1588,13 +1597,12 @@ mod tests {
         assert_eq!(m.input(Input::Up), Outcome::Moved);
         // re890: 21 with Lamp lights (the strength rows show only while
         // Dynamic lighting is on); 24 with natural light, atmospherics and
-        // surface materials; 25 with Draw distance.
-        assert_eq!(m.row(), 24);
+        // surface materials; 25 with Draw distance; 26 with Water.
+        assert_eq!(m.row(), 25);
         let (_, _, rows, _, _) = shown(&m);
         assert_eq!(
             &rows[..],
             [
-                "Dynamic lighting=Off",
                 "  Local lights=On",
                 "    Lamp lights=On",
                 "  Effect lights=On",
@@ -1603,6 +1611,7 @@ mod tests {
                 "  Natural light=On",
                 "  Atmospherics=On",
                 "  Surface materials=On",
+                "  Water=On",
                 "Restore Graphics defaults="
             ]
         );
@@ -1815,18 +1824,19 @@ mod tests {
         m.select(20);
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.dynamic.sun_moon_on());
-        // The natural light, atmospherics and materials parts.
-        for (row, part) in [(21, 0), (22, 1), (23, 2)] {
+        // The natural light, atmospherics, materials and water parts.
+        for (row, part) in [(21, 0), (22, 1), (23, 2), (24, 3)] {
             m.select(row);
             m.input(Input::Confirm);
             let d = m.settings().graphics.dynamic;
-            assert!(![d.natural_light, d.atmospherics, d.materials][part]);
+            assert!(![d.natural_light, d.atmospherics, d.materials, d.water][part]);
             m.input(Input::Confirm);
         }
         let adapter = m.settings().graphics.adapter();
         assert!(adapter.natural_light && adapter.atmospherics && adapter.materials);
+        assert!(adapter.water);
         // re890: the strengths, shown while Dynamic lighting is on.
-        m.select(24);
+        m.select(25);
         assert!(
             shown(&m).2.iter().any(|r| r == "  Light strength=2x"),
             "{:?}",
@@ -1836,13 +1846,13 @@ mod tests {
         assert_eq!(m.settings().graphics.dynamic.light_strength, 225);
         assert!(shown(&m).2.iter().any(|r| r == "  Light strength=2.25x"));
         assert_eq!(m.settings().graphics.adapter().local_scale(), 2.25);
-        m.select(25);
-        m.input(Input::Left);
-        assert_eq!(m.settings().graphics.dynamic.light_range, 90);
         m.select(26);
         m.input(Input::Left);
-        assert_eq!(m.settings().graphics.adapter().shadow_strength, 90);
+        assert_eq!(m.settings().graphics.dynamic.light_range, 90);
         m.select(27);
+        m.input(Input::Left);
+        assert_eq!(m.settings().graphics.adapter().shadow_strength, 90);
+        m.select(28);
         m.input(Input::Right);
         assert_eq!(m.settings().graphics.dynamic.effect_strength, 225);
         match m.modal() {
@@ -1852,13 +1862,13 @@ mod tests {
         m.select(3);
         m.input(Input::Right);
         assert!(m.settings().graphics.dynamic.enabled, "a preset keeps it");
-        m.select(28);
+        m.select(29);
         m.input(Input::Confirm);
         assert_eq!(m.settings().display, DisplaySettings::default());
         assert!(m.settings().graphics.is_original());
         assert!(!m.settings().graphics.dynamic.enabled);
         // re890: switched off, its strength rows are hidden again.
-        assert_eq!(rows(Page::Graphics, m.settings()).len(), 25);
+        assert_eq!(rows(Page::Graphics, m.settings()).len(), 26);
         assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.settings().atmosphere, AtmosphereSettings::default());
         assert_eq!(m.settings().draw_distance, DrawDistance::default());

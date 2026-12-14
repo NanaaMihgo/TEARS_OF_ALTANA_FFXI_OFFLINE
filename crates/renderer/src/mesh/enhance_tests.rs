@@ -510,3 +510,203 @@ fn natural_light_and_atmospherics_follow_the_sun() {
         removed(&lit_linear, &linear)
     );
 }
+
+fn linear(byte: u8) -> f64 {
+    let c = f64::from(byte) / 255.;
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn luma(pixel: [u8; 4]) -> f64 {
+    0.2126 * linear(pixel[0]) + 0.7152 * linear(pixel[1]) + 0.0722 * linear(pixel[2])
+}
+
+/// The natural light reads a surface's own shading normal, not one rebuilt
+/// from the depth buffer (which showed every triangle as a facet and the
+/// depth buffer's rounding as grain): a steep slope whose normals point
+/// straight up is relit as a level surface under an overhead sun.
+#[test]
+fn natural_light_reads_the_surfaces_own_normals() {
+    let Some(gpu) = crate::Headless::new() else {
+        return;
+    };
+    // A slope 75 degrees from level, facing the camera, normals straight up.
+    let (run, rise) = (75f32.to_radians().cos() * 6., 75f32.to_radians().sin() * 6.);
+    let mut mesh = MeshData::new();
+    let (a, b, c, d) = (
+        [-6., -rise, run],
+        [6., -rise, run],
+        [6., rise, -run],
+        [-6., rise, -run],
+    );
+    mesh.push_triangle(a, b, c, [0., 1., 0.], [0.5; 3]);
+    mesh.push_triangle(a, c, d, [0., 1., 0.], [0.5; 3]);
+    let mut root = MeshRenderer::new_with_cull(&gpu.device, FORMAT, None);
+    root.upload(&gpu.device, &gpu.queue, &mesh);
+    let ambient = 0.25;
+    root.set_lighting(Lighting {
+        sky: [0.2, 0.35, 0.6],
+        fog_color: None,
+        direction: [0., 1., 0.],
+        ambient,
+        strength: 1.,
+        fog: [1e9, 1e9 + 1.],
+    })
+    .unwrap();
+    root.set_celestial(Some(crate::lighting::Celestial {
+        sun: [0., 1., 0.],
+        moon: [0., -1., 0.],
+        sun_up: 1.,
+        moon_up: 0.,
+        moon_light: 0.35,
+    }));
+    let eye = Vec3::new(0., 0., 12.);
+    let camera = (
+        Mat4::perspective_rh(0.75, 4. / 3., 0.1, 2500.)
+            * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),
+        eye,
+    );
+    let mut render = |options| {
+        root.set_graphics_options(options);
+        root.render_offscreen_with_actors(&gpu.device, &gpu.queue, camera, SIZE, &mut [], None)
+    };
+    let plain = render(GraphicsOptions::default());
+    let natural = render(GraphicsOptions {
+        natural_light: true,
+        ..Default::default()
+    });
+    let at = (SIZE.0 / 2, SIZE.1 / 2);
+    let ratio = luma(natural.pixel(at.0, at.1)) / luma(plain.pixel(at.0, at.1));
+    // A level surface under the sun: the sky's share times 0.95, the sun's
+    // times 1.3 (the tints have a luma of 1). The slope's own geometric
+    // normal would give about 1.08.
+    let level = f64::from(ambient * 0.95 + (1. - ambient) * 1.3);
+    assert!((ratio - level).abs() < 0.04, "{ratio} expected {level}");
+    // The same light on every pixel of the slope: no facets, no grain.
+    let (mut low, mut high) = (f64::MAX, f64::MIN);
+    for y in SIZE.1 / 4..SIZE.1 * 3 / 4 {
+        for x in SIZE.0 / 4..SIZE.0 * 3 / 4 {
+            let l = luma(natural.pixel(x, y));
+            low = low.min(l);
+            high = high.max(l);
+        }
+    }
+    assert!(high - low < 0.02, "{low}..{high}");
+}
+
+/// Shade is darkened once: with shadows on, the natural light leaves a
+/// shadowed pixel about as bright as the shadow alone made it (its sky
+/// share), where it used to darken it again by almost half.
+#[test]
+fn natural_light_does_not_darken_shade_twice() {
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    scene
+        .root
+        .set_celestial(Some(crate::lighting::celestial(0.5, 100, true)));
+    let off = scene.render(GraphicsOptions::default());
+    let shadows = single("shadows-high");
+    let shaded = scene.render(shadows);
+    let both = scene.render(GraphicsOptions {
+        natural_light: true,
+        ..shadows
+    });
+    let (mut pixels, mut before, mut after) = (0u32, 0., 0.);
+    for y in 0..off.height {
+        for x in 0..off.width {
+            if off.pixel(x, y)[1] > shaded.pixel(x, y)[1].saturating_add(30) {
+                pixels += 1;
+                before += luma(shaded.pixel(x, y));
+                after += luma(both.pixel(x, y));
+            }
+        }
+    }
+    assert!(pixels > 200, "{pixels} shadowed pixels");
+    assert!(after > before * 0.88, "{after} after, {before} before");
+}
+
+/// The optional water: off, a body of water draws exactly as before; on,
+/// it changes (sky reflection, ripples), moves with the clock, and nothing
+/// that is not water changes.
+#[test]
+fn water_ripples_only_when_on_and_only_on_water() {
+    use engine::surface::{AlphaMode, MeshSurface, RgbaImage, SurfaceVertex};
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    let mut mesh = MeshData::new();
+    let (a, b, c, d) = ([-6., 0.3, 2.], [6., 0.3, 2.], [6., 0.3, 9.], [-6., 0.3, 9.]);
+    mesh.push_triangle(a, c, b, [0., 1., 0.], [1.; 3]);
+    mesh.push_triangle(a, d, c, [0., 1., 0.], [1.; 3]);
+    let surface = MeshSurface {
+        repeat: true,
+        vertices: mesh
+            .vertices
+            .iter()
+            .map(|v| SurfaceVertex {
+                uv: [v.position[0] * 0.25, v.position[2] * 0.25],
+                layer: 0,
+                alpha_cutoff: 0.,
+                alpha_mode: AlphaMode::BLEND,
+                opacity: 1.,
+            })
+            .collect(),
+        images: vec![RgbaImage {
+            width: 2,
+            height: 2,
+            pixels: vec![
+                40, 70, 90, 160, 60, 90, 110, 160, 60, 90, 110, 160, 40, 70, 90, 160,
+            ],
+        }],
+    };
+    let mut water = MeshRenderer::new_with_cull(&scene.gpu.device, FORMAT, None);
+    water.upload_dynamic(&scene.gpu.device, &scene.gpu.queue, &mesh);
+    water
+        .attach_surface(&scene.gpu.device, &scene.gpu.queue, &mesh, &surface)
+        .unwrap();
+    water.set_surface_blend(SurfaceBlend::Alpha);
+    let on = GraphicsOptions {
+        water: true,
+        ..Default::default()
+    };
+    let mut render = |water: &mut MeshRenderer, options| {
+        scene.root.set_graphics_options(options);
+        scene.root.render_offscreen_with_actors(
+            &scene.gpu.device,
+            &scene.gpu.queue,
+            scene.camera,
+            SIZE,
+            &mut [&mut scene.sphere, &mut scene.pillar, water],
+            None,
+        )
+    };
+    let original = render(&mut water, GraphicsOptions::default());
+    // Not marked as water: the option changes nothing at all.
+    assert_eq!(render(&mut water, on).pixels, original.pixels);
+    water.set_water_surface(Some(0.));
+    assert_eq!(
+        render(&mut water, GraphicsOptions::default()).pixels,
+        original.pixels,
+        "off is the original water"
+    );
+    let still = render(&mut water, on);
+    // The scene's camera looks steeply down, where water reflects little:
+    // a small change over the whole body.
+    let n = changed(&original, &still, 0);
+    assert!(n > 5000, "{n}");
+    water.set_water_surface(Some(1.5));
+    let moved = render(&mut water, on);
+    assert!(changed(&still, &moved, 0) > 500, "the ripples move");
+    // Above the water's far edge nothing changed: the sphere, the pillar
+    // and the ground are not water.
+    let above = |f: &OffscreenFrame| {
+        (0..SIZE.1 / 4)
+            .flat_map(|y| (0..SIZE.0).map(move |x| f.pixel(x, y)))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(above(&still), above(&original));
+}

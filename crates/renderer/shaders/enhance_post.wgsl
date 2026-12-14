@@ -11,7 +11,7 @@ struct Post {
     flags: vec4<f32>,     // x ssao, y shadows, z bloom, w bloom strength (re740)
     size: vec4<f32>,      // width, height, 1/width, 1/height
     shadow: vec4<f32>,    // x map texels, y PCF radius, z normal offset, w depth bias
-    extra: vec4<f32>,     // x shadow strength (re887; 1 = the original), y the lit sum's full sun-and-ambient luma (re890)
+    extra: vec4<f32>,     // x shadow strength (re887; 1 = the original), y the lit sum's full sun-and-ambient luma (re890), z the surface normals are drawn
     tint_light: vec4<f32>, // natural light: the light's tint (luma 1), w on
     tint_sky: vec4<f32>,   // the sky's fill tint (luma 1), w atmospherics on
     haze: vec4<f32>,       // the haze (fog) colour, w the scene light is display-referred
@@ -32,6 +32,7 @@ struct Post {
 @group(0) @binding(6) var linear_clamp: sampler;
 @group(0) @binding(7) var shadow_compare: sampler_comparison;
 @group(0) @binding(8) var source: texture_2d<f32>;
+@group(0) @binding(9) var normals: texture_2d<f32>;
 
 struct FullScreen {
     @builtin(position) pos: vec4<f32>,
@@ -78,6 +79,18 @@ fn normal_at(px: vec2<i32>, p: vec3<f32>) -> vec3<f32> {
     return n;
 }
 
+// The surface's own shading normal where the normals pass drew one (lit
+// opaque world geometry), else the depth buffer's.
+fn surface_normal(px: vec2<i32>, p: vec3<f32>) -> vec3<f32> {
+    if post.extra.z > 0.5 {
+        let stored = textureLoad(normals, px, 0);
+        if stored.a > 0.5 {
+            return normalize(stored.xyz * 2.0 - vec3<f32>(1.0));
+        }
+    }
+    return normal_at(px, p);
+}
+
 fn noise4(px: vec2<i32>) -> f32 {
     // 4x4 ordered pattern; the composite's 4x4 blur averages it out.
     let x = u32(px.x) & 3u;
@@ -101,9 +114,19 @@ fn fs_ssao(in: FullScreen) -> @location(0) vec4<f32> {
         return vec4<f32>(1.0);
     }
     let p = world_at(px, d);
-    let n = normal_at(px, p);
+    let n = surface_normal(px, p);
     let eye_dist = distance(post.camera_pos.xyz, p);
     let radius = clamp(eye_dist * 0.035, 0.35, 2.5);
+    // The depth buffer's own step at this pixel (world units): far off it
+    // is as large as the occlusion's threshold, and counting it showed as
+    // dark specks on distant ground. A gap must clear three steps, and the
+    // occlusion fades out where the step nears the radius.
+    let quantum = distance(p, world_at(px, d - 1.2e-7));
+    let threshold = max(0.02 * radius, 3.0 * quantum);
+    let trust = 1.0 - smoothstep(0.03, 0.12, quantum / radius);
+    if trust <= 0.0 {
+        return vec4<f32>(1.0);
+    }
     let angle = noise4(px) * 6.2831853;
     let random = vec3<f32>(cos(angle), sin(angle), 0.37);
     let t = normalize(random - n * dot(random, n));
@@ -129,11 +152,11 @@ fn fs_ssao(in: FullScreen) -> @location(0) vec4<f32> {
         let scene_dist = distance(post.camera_pos.xyz, world_at(spx, sd));
         let sample_dist = distance(post.camera_pos.xyz, s);
         let gap = sample_dist - scene_dist;
-        if gap > 0.02 * radius {
+        if gap > threshold {
             occlusion += smoothstep(0.0, 1.0, radius / max(abs(eye_dist - scene_dist), 1e-4));
         }
     }
-    let visibility = 1.0 - 0.85 * occlusion / 12.0;
+    let visibility = 1.0 - 0.85 * trust * occlusion / 12.0;
     return vec4<f32>(visibility, visibility, visibility, 1.0);
 }
 
@@ -172,9 +195,10 @@ fn fs_blur_v(in: FullScreen) -> @location(0) vec4<f32> {
     return blur(in.uv, vec2<f32>(0.0, 1.0));
 }
 
-// re887: soft shadows. A 16-tap Poisson disc, rotated per pixel by the
-// ordered pattern (the eye integrates it to a smooth penumbra), replaces
-// the square grid; the disc radius is the PCF radius in texels.
+// re887: soft shadows. A 16-tap Poisson disc replaces the square grid; the
+// disc radius is the PCF radius in texels. Every pixel takes the same disc
+// (each tap a bilinear 2x2 comparison), so the penumbra is a smooth ramp:
+// a per-pixel rotation of the disc showed as grain over every shadow edge.
 var<private> POISSON: array<vec2<f32>, 16> = array<vec2<f32>, 16>(
     vec2<f32>(-0.94201624, -0.39906216), vec2<f32>(0.94558609, -0.76890725),
     vec2<f32>(-0.09418410, -0.92938870), vec2<f32>(0.34495938, 0.29387760),
@@ -186,7 +210,7 @@ var<private> POISSON: array<vec2<f32>, 16> = array<vec2<f32>, 16>(
     vec2<f32>(0.19984126, 0.78641367), vec2<f32>(0.14383161, -0.14100790),
 );
 
-fn shadow_visibility(p: vec3<f32>, n: vec3<f32>, px: vec2<i32>) -> f32 {
+fn shadow_visibility(p: vec3<f32>, n: vec3<f32>) -> f32 {
     let texel_world = post.shadow.z;
     // re887: the receiver's depth changes across the filter disc by its
     // slope to the light (tan of the light angle): a slope-scaled bias over
@@ -204,14 +228,12 @@ fn shadow_visibility(p: vec3<f32>, n: vec3<f32>, px: vec2<i32>) -> f32 {
     }
     let texel_step = 1.0 / post.shadow.x;
     let radius = disc * texel_step;
-    let angle = noise4(px) * 6.2831853;
-    let rotation = mat2x2<f32>(cos(angle), sin(angle), -sin(angle), cos(angle));
     // Low takes every other tap.
     let step = select(1u, 2u, post.shadow.y < 1.5);
     var lit = 0.0;
     var taps = 0.0;
     for (var i = 0u; i < 16u; i += step) {
-        let o = rotation * POISSON[i] * radius;
+        let o = POISSON[i] * radius;
         lit += textureSampleCompareLevel(shadow_map, shadow_compare, uv + o, ndc.z - bias);
         taps += 1.0;
     }
@@ -312,6 +334,11 @@ fn haze_depth(eye_y: f32, dir_y: f32, dist: f32) -> f32 {
     return at_eye * dist * (1.0 - exp(-k)) / k;
 }
 
+// ENGINE natural light: the gain on the sky's share of a pixel's light
+// and on the sun or moon's (each then tinted by its source).
+const NATURAL_SKY: f32 = 0.95;
+const NATURAL_SUN: f32 = 1.3;
+
 @fragment
 fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
     let px = vec2<i32>(in.pos.xy);
@@ -334,43 +361,41 @@ fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
         let natural = post.tint_light.w > 0.5;
         if shadows || natural {
             let p = world_at(px, d);
-            let n = normal_at(px, p);
+            let n = surface_normal(px, p);
             let ndl = max(dot(n, l), 0.0);
             let ambient = clamp(post.light_dir.w, 0.05, 1.0);
             var local = 0.0;
             if post.points.x > 0.5 {
                 local = luma(point_light(p, n)) / max(post.extra.y, 1e-3);
             }
-            var visibility = 1.0;
+            // One relight of the pixel's lit sum, which the scene drew as
+            // ambient + (1 - ambient) * n.l (+ the lamps' share, re890, in
+            // the same units): the shadow takes away the sun or moon's
+            // share only (never the sky's or a lamp's), and the natural
+            // light colours each share by its source. Shade is never
+            // darkened twice.
+            let direct = (1.0 - ambient) * ndl;
+            var reach = 1.0;
             if shadows {
-                visibility = shadow_visibility(p, n, px);
-                // The scene's sun model is ambient + (1 - ambient) * n.l; a shadow
-                // removes most of the direct share.
-                // re890: with point lights, their share of the lit sum (in the
-                // same units: over the full sun-and-ambient luma) is kept, so
-                // a shadow darkens only the sun or moon's light, never a lamp's.
-                let shadowed = (ambient + local) / (ambient + (1.0 - ambient) * ndl + local);
+                let visibility = shadow_visibility(p, n);
                 // re887: shadows fade in as the light clears the horizon.
                 let height = smoothstep(0.03, 0.35, l.y);
-                let amount = saturate(0.9 * post.extra.x * height * (1.0 - visibility));
-                c = scale_light(c, vec3<f32>(mix(1.0, shadowed, amount)));
+                reach = 1.0 - saturate(0.9 * post.extra.x * height * (1.0 - visibility));
             }
+            var sky = vec3<f32>(1.0);
+            var sun = vec3<f32>(1.0);
             if natural {
-                // The light's share of what remains lit (after the shadow)
-                // takes its colour, the rest the sky's; faces toward the
-                // light are brighter, faces away and undersides darker.
                 let rise = smoothstep(-0.02, 0.25, l.y);
-                let lit = (1.0 - ambient) * ndl * visibility;
-                let direct = lit / (ambient + lit + local);
                 let k = rise * max(post.extra.x, 0.35);
-                // Even a grazing sun reads as sunlight on what it reaches.
-                let tint = mix(post.tint_sky.rgb, post.tint_light.rgb, smoothstep(0.0, 0.45, direct));
-                // Sunlit faces brighter, faces away and shade darker (about
-                // 1 for a face half lit).
-                let facing = 0.78 + 0.8 * (ndl * visibility - 0.3);
-                let hemi = 0.92 + 0.08 * n.y;
-                c = scale_light(c, mix(vec3<f32>(1.0), tint * (facing * hemi), k));
+                // The sky's fill is a little weaker on undersides; what
+                // the sun or moon reaches is brighter than the scene's
+                // flat light drew it.
+                let hemi = 0.94 + 0.06 * n.y;
+                sky = mix(vec3<f32>(1.0), post.tint_sky.rgb * (NATURAL_SKY * hemi), k);
+                sun = mix(vec3<f32>(1.0), post.tint_light.rgb * NATURAL_SUN, k);
             }
+            let relit = sky * ambient + sun * (direct * reach) + vec3<f32>(local);
+            c = scale_light(c, relit / (ambient + direct + local));
         }
     }
     if post.tint_sky.w > 0.5 {
@@ -394,8 +419,10 @@ fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
         }
         if post.flags.y > 0.5 && power > 0.0 {
             let reach = min(dist, post.look.x * 1.5);
-            let steps = 16u;
-            let jitter = noise4(px);
+            // Evenly spaced steps, the same for every pixel: a per-pixel
+            // jitter showed as a dither pattern across the whole frame.
+            let steps = 24u;
+            let jitter = 0.5;
             var lit = 0.0;
             for (var i = 0u; i < steps; i++) {
                 let t = (f32(i) + jitter) / f32(steps) * reach;
