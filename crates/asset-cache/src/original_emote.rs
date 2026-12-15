@@ -2528,7 +2528,8 @@ impl ParticleBake {
                     Some(&args),
                 )?)
             }
-            px::KIND_SOUND | px::KIND_NULL => None,
+            // The point light draws nothing (the client skips its lookup).
+            px::KIND_SOUND | px::KIND_NULL | px::KIND_LIGHT => None,
             k => return Err(format!("kind {k:02x}")),
         };
         // Stage S3v: a sound particle plays its scoped SeSep's wave.
@@ -3461,6 +3462,9 @@ fn resolve_action_program_inner(
     for generator in bake.set.generators() {
         if generator.distortion_scalar32().is_some() {
             skipped.push(Skipped{name:generator.name(),at:0,reason:"init32 distortion scalar retained as subtype metadata; screen-distortion render pass remains unavailable".into()});
+        }
+        if generator.create().kind() == crate::original_emote_particle::KIND_LIGHT {
+            skipped.push(Skipped{name:generator.name(),at:0,reason:"point-light particle retained without geometry; Simulation::lights gives its light, which the viewer does not draw yet".into()});
         }
         if generator.create().kind() == crate::original_emote_particle::KIND_NULL {
             skipped.push(Skipped{name:generator.name(),at:0,reason:"native null/haptic particle retained without geometry; feedback eligibility is explicit engine policy and final device/camera consumers remain unrendered".into()});

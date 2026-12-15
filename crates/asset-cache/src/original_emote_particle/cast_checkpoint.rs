@@ -249,6 +249,9 @@ fn decode_sim(r: &mut Reader<'_>) -> Result<Simulation, String> {
             // Only 2D items read it; it stays zero in a set without a
             // 2D generator, and no retained cast/weather item is 2D.
             raw_origin: Vec3::ZERO,
+            // The checkpoint keeps no point-light state (kind 0x47): a
+            // restored light particle gives no light.
+            light: None,
         });
     }
     Ok(result)
