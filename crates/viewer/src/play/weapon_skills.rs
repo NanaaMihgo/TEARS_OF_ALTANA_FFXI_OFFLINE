@@ -312,7 +312,6 @@ impl PlayState {
         })
     }
     pub(super) fn open_weapon_skills(&mut self) {
-        self.stop_auto_attack();
         self.inventory_open = false;
         self.career_choice = None;
         self.skills_open = false;

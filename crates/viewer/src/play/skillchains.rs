@@ -47,7 +47,6 @@ fn feedback_modal(
 
 impl PlayState {
     pub(super) fn open_skillchains(&mut self) {
-        self.stop_auto_attack();
         self.inventory_open = false;
         self.skillchains_open = true;
         self.notice = None;

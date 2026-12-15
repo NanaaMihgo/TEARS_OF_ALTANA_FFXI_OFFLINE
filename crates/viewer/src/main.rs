@@ -1553,6 +1553,17 @@ fn equipment_help_page_input(
     true
 }
 
+/// Whether a handled field key leaves held movement and auto-run alone.
+/// Striking and target cycling happen on the move; any key handled while a
+/// list or window is open, and other field commands, drop held input.
+fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
+    !editing
+        && matches!(
+            key,
+            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab
+        )
+}
+
 fn clear_held_input(keys: &mut HashSet<KeyCode>, autorun: &mut bool) {
     keys.clear();
     *autorun = false;
@@ -4912,17 +4923,10 @@ impl App {
                 && matches!(&self.mode, Some(Mode::Play {state, ..}) if !state.editing() && !state.conversation.is_open())
             {
                 if !repeat {
-                    let open = if self.retail_field() {
+                    if self.retail_field() {
                         self.map_open = !self.map_open;
-                        self.map_open
                     } else {
                         self.show_map = !self.show_map;
-                        self.show_map
-                    };
-                    if open {
-                        if let Some(Mode::Play { state, .. }) = &mut self.mode {
-                            state.stop_auto_attack();
-                        }
                     }
                 }
                 return play::KeyAction::Handled;
@@ -5002,10 +5006,7 @@ impl App {
                 {
                     hud.first_page();
                 }
-                if action == play::KeyAction::Handled
-                    && (state.editing()
-                        || !matches!(key, KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2))
-                {
+                if action == play::KeyAction::Handled && !keeps_held_input(key, state.editing()) {
                     clear_held_input(&mut self.keys, &mut self.autorun);
                 }
                 return action;
@@ -13791,6 +13792,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn target_cycling_keeps_running() {
+        assert!(keeps_held_input(KeyCode::Tab, false));
+        assert!(keeps_held_input(KeyCode::Space, false));
+        assert!(!keeps_held_input(KeyCode::Tab, true));
+        assert!(!keeps_held_input(KeyCode::KeyH, false));
+    }
     #[test]
     fn a_pending_destination_shows_only_its_own_message() {
         let message = "Valley is still being built. It will open after the build finishes and you restart the game.";

@@ -7836,8 +7836,8 @@ impl Check {
                 if state.health.resting.is_some() {
                     return Ok(());
                 }
-                if state.health.hp != 100 || state.tactical.amount() != 0 {
-                    return Err("Between-fight ordinary rest failed to recover HP/reset TP".into());
+                if state.health.hp != 100 {
+                    return Err("Between-fight ordinary rest failed to recover HP".into());
                 }
                 Self::key(app, KeyCode::KeyF)?;
                 Self::key(app, KeyCode::Space)?;

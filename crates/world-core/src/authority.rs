@@ -5818,7 +5818,6 @@ impl State {
                 if self.health.hp == self.resource_caps().hp
                     && (action != Action::Rest
                         || (self.magic.mana == self.resource_caps().mp
-                            && self.tactical.amount() == 0
                             && !companion_needs_rest
                             && !wyvern_actions::rest_needed(self)
                             && !puppetmaster_gear_effects_actions::rest_needed(self)))
@@ -15208,8 +15207,8 @@ impl Authority {
         if changed
             && matches!(
                 request.command,
-                Command::Rest
-                    | Command::Respawn
+                // ENGINE-AUTHORED: resting keeps stored TP.
+                Command::Respawn
                     | Command::SelectJob(_)
                     | Command::SelectSupportJob(_)
                     | Command::ToggleWeapon
@@ -16092,19 +16091,20 @@ impl Authority {
                 && state.health.rest_mode == crate::health::RestMode::HpMp;
             let caps = state.resource_caps();
             let hp_before_rest = state.health.hp;
-            let recovery_pulse = state.health.tick_for_cap(caps.hp);
+            let pulse_amount = state.health.rest_tick_for_cap(caps.hp);
+            let recovery_pulse = pulse_amount.is_some();
             if recovery_pulse {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if recovery_pulse && mana_rest {
-                state.magic.recover_rest_for_cap(caps.mp);
+            if let (Some(amount), true) = (pulse_amount, mana_rest) {
+                state.magic.recover_rest_amount(amount, caps.mp);
                 let summoner_clear = crate::summoner::clear_mind_percent(
                     crate::summoner::native_level(state.career),
                 );
                 if state.party_battle.traits_extra.enabled() || summoner_clear > 0 {
                     // The strongest Clear Mind family raises this existing rest pulse once.
-                    let base = 5u16;
+                    let base = amount;
                     let extra = crate::job_traits_extra::scale_up(
                         base,
                         (if state.party_battle.traits_extra.enabled() {
@@ -37227,15 +37227,21 @@ mod tests {
         assert_eq!(host.state.tactical.amount(), 0);
         assert!(host.state.tactical.enabled());
         host.restore((saved).clone()).unwrap();
+        // ENGINE-AUTHORED: resting keeps stored TP, and a rest that holds
+        // TP saves and restores.
         assert!(send(&mut host, Command::Rest));
-        assert_eq!(host.state.tactical.amount(), 0);
-        // Full HP/MP still allows explicitly discarding stored TP by resting.
+        assert_eq!(host.state.tactical.amount(), expected);
+        let resting = host.checkpoint();
+        assert!(resting.health.resting.is_some());
+        host.restore(resting.clone()).unwrap();
+        assert_eq!(host.state.tactical.amount(), expected);
+        // Stored TP alone is no reason to rest at full HP/MP.
         let mut full = (saved).clone();
         full.practice = None;
         full.health.hp = 100;
         host.restore((full).clone()).unwrap();
-        assert!(send(&mut host, Command::Rest));
-        assert_eq!(host.state.tactical.amount(), 0);
+        assert!(!send(&mut host, Command::Rest));
+        assert_eq!(host.state.tactical.amount(), expected);
         let packet = Request {
             sequence: 99,
             command: Command::EnableTactical,
@@ -38969,7 +38975,8 @@ mod tests {
         }
         assert_eq!(host.state.health.hp, 100);
         assert_eq!(host.state.magic.mana, 25);
-        assert_eq!(host.state.health.resting, Some(0));
+        // The rest counts on into its next, larger pulse.
+        assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
         assert_eq!(host.state.health.resting, None);
         assert!(send(&mut host, Command::Rest));
