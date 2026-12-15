@@ -189,6 +189,12 @@ impl Weather {
     pub fn sound_positions(&self) -> Vec<(u64, u32, [f32; 3])> {
         self.owners.sound_positions()
     }
+    /// The weather sound particles' levels (volume and range).
+    pub fn sound_levels(
+        &self,
+    ) -> Vec<(u64, u32, asset_cache::original_emote_particle::SoundLevel)> {
+        self.owners.sound_levels()
+    }
     /// re731: end a sound particle whose voice could not play or ended.
     pub fn finish_sound(&mut self, owner: u64, particle: u32) {
         self.owners.finish_sound(owner, particle);

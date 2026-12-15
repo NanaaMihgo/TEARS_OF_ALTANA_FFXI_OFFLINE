@@ -518,6 +518,9 @@ impl AreaEffects {
                         engine::event::to_world(Vec3::from(position)),
                     );
                 }
+                for (particle, level) in run.simulation.sound_levels() {
+                    self.voices.level((run.key.0 .0, run.id, particle), level);
+                }
             }
             self.runs
                 .retain(|r| !r.simulation.is_idle() || !r.pending.is_empty());

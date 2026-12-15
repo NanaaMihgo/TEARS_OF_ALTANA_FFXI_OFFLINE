@@ -851,6 +851,8 @@ fn decode_with_admission(
                 instance: get_index(&mut r)?,
                 remaining: r.f32()?,
                 total: r.f32()?,
+                // The cast paths do not read a sound's level (ops_g).
+                state: Default::default(),
             });
         }
     }

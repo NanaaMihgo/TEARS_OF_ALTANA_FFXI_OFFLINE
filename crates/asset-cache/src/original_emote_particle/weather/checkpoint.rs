@@ -604,6 +604,7 @@ mod tests {
             instance: 0,
             remaining: 1.,
             total: 1.,
+            state: Default::default(),
         });
         check(bad);
         let mut bad = sim.clone();

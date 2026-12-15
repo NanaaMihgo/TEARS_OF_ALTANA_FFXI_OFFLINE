@@ -33,7 +33,7 @@
 //! - No-ops in the engine: 0x57 (kind 0x23 only), 0x7E and 0x7F (kind 0x47
 //!   only), 0x88 and 0x9C (a four-character tag; no particle code reads
 //!   it), 0x8A, 0x92 and 0x9E (a sound particle's out-of-range and
-//!   distance modes; the engine's audio keeps its own attenuation).
+//!   distance modes, which `ops_g` reads when a sound is born).
 
 use super::{
     get_vec, set_vec, Generator, Op, Particle, Particles, Rng, Section, Simulation, TransferParent,
@@ -527,8 +527,8 @@ mod tests {
             assert!(super::super::known(Section::Init, code), "{code:02x}");
         }
         assert!(super::super::known(Section::Update, 0x64));
-        // 0x86, 0x89, 0x93 and 0x94: see ops_h.
-        for code in [0x6b, 0x8e] {
+        // 0x86, 0x89, 0x93 and 0x94: see ops_h; init 0x6B is played by ops_g.
+        for code in [0x8e] {
             assert!(!super::super::known(Section::Init, code), "{code:02x}");
         }
     }

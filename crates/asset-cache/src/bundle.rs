@@ -1382,7 +1382,8 @@ fn read_emote_particles(
                 let args = r.count(
                     px::MAX_ARGS
                         .max(px::ops_d::MAX_PATH_ARGS)
-                        .max(px::ops_h::MAX_POINT_ARGS),
+                        .max(px::ops_h::MAX_POINT_ARGS)
+                        .max(px::ops_g::MAX_LINE_ARGS),
                     4,
                 )?;
                 let args = (0..args).map(|_| r.u32()).collect::<Result<Vec<_>>>()?;

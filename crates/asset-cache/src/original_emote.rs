@@ -2331,6 +2331,15 @@ impl ParticleBake {
                         .ok_or_else(|| format!("no path {}", String::from_utf8_lossy(&name)))?;
                     px::ops_d::inline_path(&mut args, scoped.payload(path)?)?;
                 }
+                // Init 0x6B: the type-0x4A line set named in word 0 is
+                // copied into the op (ops_g).
+                if section == px::Section::Init && code == 0x6b {
+                    let name = args.first().copied().unwrap_or(0).to_le_bytes();
+                    let lines = scoped
+                        .find(0x4a, name, scope)
+                        .ok_or_else(|| format!("no line set {}", String::from_utf8_lossy(&name)))?;
+                    px::ops_g::inline_lines(&mut args, scoped.payload(lines)?)?;
+                }
                 ops[s].push(px::Op {
                     code,
                     reg: ((header >> 13) & 0x3f) as u8,
