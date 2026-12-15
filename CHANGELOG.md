@@ -13,6 +13,16 @@ and still changing.
   (`build-game.py --only actors:avatars/`); until then the two show no
   motion.
 
+- Effect particles play every op the client's particle programs use
+  but one: about 58,000 of the reference install's 326,725 particle
+  generators were left out before, 4 now. Particle point lights, the
+  reflection layer of particle meshes, the day volume and placement of
+  particle sounds, and the screen flash and camera on spell, emote,
+  cutscene and area effects are new. Six ops that played differently
+  from the client now match it. A build shows them once its effect steps
+  are baked again: running the game builder over the build re-runs the
+  steps whose tools changed.
+
 **Fixed.**
 - The world was drawn mirror-image, east for west, in every area. The
   engine turns the client's downward Y axis up and changed nothing else,
@@ -50,7 +60,9 @@ walk (down and back up) in a Steam-client build, not by hand in a window.
 The starter outfit was checked by tests, among them a Monk who begins in
 Bastok, as a Hume and as a Galka. The two new job emotes were checked by
 tests against the reference install's routines and in an avatar cache
-baked from the current client, not seen in a window.
+baked from the current client, not seen in a window. The particle work
+was checked by tests, bakes of the reference install and off-screen
+renderer tests, not in a window or by ear.
 
 ## 0.140.4
 

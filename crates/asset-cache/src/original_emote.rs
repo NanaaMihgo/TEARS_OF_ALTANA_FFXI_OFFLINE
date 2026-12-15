@@ -2259,16 +2259,17 @@ impl ParticleBake {
                         } else if kind == px::Reference::Curve {
                             if let Some(c) = scoped.find(0x19, name, scope) {
                                 args[1] = u32::from(self.curve(scoped, file, c)?) + 1;
-                            } else if section == px::Section::Init
-                                && matches!(code, 0x60..=0x63 | 0x69 | 0x82)
-                            {
+                            } else {
+                                // The client's name lookup (the chunk's
+                                // folder, its parents, then the loaded
+                                // files) gives a null handle for a name it
+                                // does not find, and every curve op treats
+                                // a null curve as no curve: keep the null.
                                 args[1] = 0;
                                 log::debug!(
-                                    "missing scoped optional particle curve {}; retained null descriptor",
+                                    "missing scoped particle curve {}; retained null descriptor",
                                     String::from_utf8_lossy(&name)
                                 );
-                            } else {
-                                return Err(format!("no curve {}", String::from_utf8_lossy(&name)));
                             }
                         } else {
                             let g = scoped.find(5, name, scope).ok_or_else(|| {

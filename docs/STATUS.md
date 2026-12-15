@@ -359,7 +359,28 @@ A Trust alter ego's own body still cuts between its clips.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
-cuts the CPU time of a busy town frame. The Classic field's log window
+cuts the CPU time of a busy town frame.
+Effect particles (spells, abilities, emotes, area effects and weather)
+run the client's particle programs. Every particle op the client's
+interpreters carry out is played except one (an actor anchor point the
+engine does not model: 4 generators of the reference install's 326,725),
+and the ops the client skips are skipped; the behaviour was read from the
+client as a reference, not copied. With it, particle point lights light
+their surroundings (with Dynamic lighting on), particle meshes draw their
+reflection layer, sound particles follow their day volume, distance
+modes and placement along a line, and actions, emotes, cutscene and area
+effects get the camera, the day and the screen flash the weather already
+had. Some generators are still left out on a given path (the bake reports
+each): flares outside the weather, one camera-frame branch of update
+0x2E, area effects that follow an actor, and a weather opacity op on
+area effects. `audit_particle_ops` counts them on an install. ENGINE
+differences are marked in the code: among them, particle lights light
+whatever is near rather than only the zone surfaces that name them, an
+out-of-range particle sound keeps playing silently instead of restarting,
+and the reflection map is sampled at full size under a neutral scene
+light. Checked by tests, by bakes of the reference install and by
+off-screen renderer tests of the new light, reflection and flash stages;
+not yet looked at in a window. The Classic field's log window
 keeps its painted theme and frame between redraws, so a moving gauge
 (targeting, a hit) repaints the interface in about 2 ms instead of
 about 17 ms at 1920x1080. `FFXI_FRAME_PROFILE=<file>` records each
@@ -3255,9 +3276,7 @@ the Modern one, in its own trim; not yet seen in a build.
 `/jobemote` plays the main job's emote for every job, from the client's
 own routines (the Geomancer's and Rune Fencer's are emote file 27's
 `em00` and `em01`; checked by tests and in an avatar cache baked from
-the current client, not yet seen in a window). Four of
-the Geomancer's 21 effect launches use a particle op the engine does not
-play yet and are left out. ENGINE: the Rune Fencer's world window is its
+the current client, not yet seen in a window). ENGINE: the Rune Fencer's world window is its
 routine length, 680 ticks, because its effects launch after its one step
 ends. The emote is not gated by LandSandBoat's job gesture key items.
 `/sit` sits on the ground with the body's own routines (sit down, the
