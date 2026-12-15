@@ -49,6 +49,8 @@ pub(crate) struct SurfaceBinding {
     pub terrain_vertices: Option<wgpu::Buffer>,
     pub terrain_bump_layer: Option<u32>,
     pub stats: crate::image_layers::SurfaceStats,
+    /// Each surface image's encoded layer (transform, group, layer).
+    pub image_layers: Vec<u32>,
     attributes: Option<AttributeStream>,
     /// re756: the image textures, shared with every binding of the same
     /// images on this device (kept alive while a binding holds them).
@@ -826,6 +828,7 @@ impl SurfaceBinding {
             group,
             vertices,
             stats: plan.stats,
+            image_layers: plan.encoded.clone(),
             attributes: dynamic_attributes.then(|| AttributeStream {
                 source: surface.vertices.clone(),
                 order,

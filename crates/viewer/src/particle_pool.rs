@@ -92,6 +92,21 @@ pub(crate) fn morph_mesh(visual: &Visual, weights: &[f32; 4]) -> engine::mesh::M
     mesh
 }
 
+/// The renderer's environment map stage for a particle's environment layer
+/// (`px::Environment`): the map's turn, and for layer flag bit 1 the source
+/// world (Y down) the turned vector is read in.
+pub(crate) fn environment_map(env: &px::Environment) -> renderer::mesh::EnvironmentMap {
+    renderer::mesh::EnvironmentMap {
+        image: env.image,
+        turn: env.turn_matrix(),
+        world: env
+            .view
+            .then(|| glam::Mat3::from_diagonal(Vec3::new(1., -1., 1.))),
+        colour: env.colour,
+        clamp: env.clamp,
+    }
+}
+
 /// The mesh a particle of `visual` shows.
 pub(crate) fn particle_mesh(visual: &Visual, draw: &Draw) -> engine::mesh::MeshData {
     if visual.kind() == VisualKind::Morph {
@@ -324,6 +339,8 @@ impl ParticlePool {
             let p = &mut self.particles[index];
             p.renderer
                 .set_fire_distortion(draw.fire_distortion.zip(draw.fire_prepared_alpha))?;
+            p.renderer
+                .set_environment(draw.environment.as_ref().map(environment_map));
             if visual.kind() == VisualKind::Morph {
                 p.renderer
                     .update_dynamic(queue, &morph_mesh(visual, &draw.morph))?;
@@ -358,6 +375,29 @@ impl ParticlePool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The renderer's stage turns the normal as the particle layer says
+    /// the client does, with and without the view pass (flag bit 1).
+    #[test]
+    fn environment_stage_matches_the_layer() {
+        let view = Mat4::look_at_rh(Vec3::new(2., 3., 4.), Vec3::new(0., 1., 0.), Vec3::Y);
+        let camera = renderer::mesh::camera_axes(Mat4::perspective_rh(1., 1.3, 0.1, 50.) * view);
+        let source = glam::Mat3::from_diagonal(Vec3::new(1., -1., 1.));
+        for view_pass in [false, true] {
+            let env = px::Environment {
+                image: 1,
+                turn: [-0.3, -(0.7 + std::f32::consts::FRAC_PI_2), 1.1],
+                view: view_pass,
+                colour: [1., 0.5, 0.25],
+                clamp: true,
+            };
+            let map = environment_map(&env);
+            assert_eq!((map.image, map.colour, map.clamp), (1, env.colour, true));
+            let normal = Vec3::new(0.2, -0.9, 0.3).normalize();
+            let want = env.coordinates(normal, camera, source);
+            let got = map.texture_matrix(camera) * normal;
+            assert!((got.x - want[0]).abs() < 1e-5 && (got.y - want[1]).abs() < 1e-5);
+        }
+    }
     #[test]
     fn particle_pool_rejects_mmb_before_partial_upload_and_keeps_ordinary_particles() {
         use asset_cache::original_emote_particle::weather::{Camera, WeatherSimulation};
