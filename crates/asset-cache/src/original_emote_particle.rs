@@ -49,6 +49,7 @@ use std::f32::consts::{PI, TAU};
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
+pub(crate) mod ops_d;
 mod scene;
 pub mod screen;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
@@ -554,7 +555,15 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x8b
             | 0x8c
             | 0x8d
-            | 0x96,
+            | 0x96
+            // Group D: environment-layer and rate bindings, path curve.
+            | 0x54
+            | 0x59..=0x5f
+            | 0x74
+            | 0x77
+            | 0x80
+            | 0x83
+            | 0x85,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
         (Section::Update, 0x01) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
@@ -597,6 +606,14 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x8d
                 | 0x8f..=0x91
                 | 0x96
+                // Group D (ops_d).
+                | 0x54
+                | 0x59..=0x5f
+                | 0x74
+                | 0x77
+                | 0x80
+                | 0x83
+                | 0x85
         ),
         Section::Update => matches!(
             code,
@@ -626,6 +643,11 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x68
                 | 0x69
                 | 0x6c
+                // Group D (ops_d).
+                | 0x34..=0x3b
+                | 0x54
+                | 0x57
+                | 0x5d
         ),
         Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06),
     }
@@ -874,7 +896,7 @@ impl Generator {
             ops.len() <= MAX_OPS
                 && ops.iter().all(|op| {
                     usize::from(op.reg) < REGISTERS
-                        && op.args.len() <= MAX_ARGS
+                        && ops_d::valid(section, op)
                         && (known(section, op.code)
                             || lightning && section == Section::Update && op.code == 0x60
                             || lightning && section == Section::Emitter && op.code == 0x15
@@ -1767,6 +1789,8 @@ struct Particle {
     /// The 3D placement already carries it in the parent's frame; only a 2D
     /// item's raw position adds it (SPEC-effects-4 §1.1).
     raw_origin: Vec3,
+    /// The environment layer of a mesh (ops_d; kept, not drawn).
+    layer: ops_d::Layer,
 }
 
 /// The state of one emote's particles, advanced tick by tick.
@@ -3422,6 +3446,7 @@ impl Simulation {
             child: None,
             child_full: false,
             raw_origin: Vec3::ZERO,
+            layer: Default::default(),
         };
         let single = g.single_file();
         let mut children = Vec::new();
@@ -3679,6 +3704,9 @@ impl Simulation {
                     if let Some(child) = op.reference() {
                         children.push((child, op.code != 0x44));
                     }
+                }
+                0x54 | 0x55 | 0x59..=0x5f | 0x74 | 0x77 | 0x80 | 0x83 | 0x85 => {
+                    ops_d::init(op, g, &mut p)
                 }
                 0x3c => {
                     if let Some(burst) = op.reference() {
@@ -4398,6 +4426,7 @@ impl Simulation {
                         child_emit = true;
                         p.child_full = true;
                     }
+                    0x34..=0x3b | 0x54 | 0x57 | 0x5d => ops_d::update(op, set, p),
                     0x01 => next = op.reference(),
                     _ => (),
                 }
