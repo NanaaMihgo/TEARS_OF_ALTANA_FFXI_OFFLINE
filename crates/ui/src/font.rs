@@ -1624,7 +1624,8 @@ pub(crate) mod tests {
                 let mut texels = vec![0u8; tw * th * 2];
                 for y in 2..th - 2 {
                     for x in 2..tw - 4 {
-                        let stroke = (x + code) % 5 == 0 || (y * 3 + code) % 7 == 0;
+                        let stroke =
+                            (x + code).is_multiple_of(5) || (y * 3 + code).is_multiple_of(7);
                         let edge = (x + code) % 5 == 1 || (y * 3 + code) % 7 == 1;
                         if stroke || edge {
                             let i = (y * tw + x) * 2;

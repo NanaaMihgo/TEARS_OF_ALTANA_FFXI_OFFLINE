@@ -249,7 +249,7 @@ impl ModernHud {
             None => regular.styled(Style::Name),
         };
         Ok(Self {
-            fonts: Fonts { regular, italic },
+            fonts: Fonts::new(regular, italic),
             state: None,
             canvas: Canvas {
                 width: 0,
@@ -446,6 +446,11 @@ impl ModernHud {
             hover: state.hover,
         };
         p.paint(model, field, &state);
+        self.fonts
+            .cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .end_repaint();
         self.key = Some(key);
         self.font_generation = crate::font::generation();
         Some(&self.canvas)
@@ -605,10 +610,10 @@ impl Painter<'_> {
     /// `right`: the outline font's bold cut ([`Style::Figure`]); the owned
     /// and traced fonts draw it as regular text.
     pub fn figure_right(&mut self, t: &str, right: f32, y: f32, size: f32, rgb: [u8; 3]) {
-        let fonts = Fonts {
-            regular: self.hud.fonts.regular.styled(Style::Figure),
-            italic: self.hud.fonts.italic.clone(),
-        };
+        let fonts = self.hud.fonts.with(
+            self.hud.fonts.regular.styled(Style::Figure),
+            self.hud.fonts.italic.clone(),
+        );
         let (r, y, size) = (self.u(right), self.u(y), self.u(size));
         if !t.is_empty() {
             self.hud.visible.push(t.to_string());
@@ -620,10 +625,10 @@ impl Painter<'_> {
     /// drawn as the regular text, or in the outline font's Italic with
     /// Figure style = Italic.
     fn numeral_fonts(&self) -> Fonts {
-        Fonts {
-            regular: self.hud.fonts.regular.styled(Style::Numeral),
-            italic: self.hud.fonts.italic.clone(),
-        }
+        self.hud.fonts.with(
+            self.hud.fonts.regular.styled(Style::Numeral),
+            self.hud.fonts.italic.clone(),
+        )
     }
     /// re912: the width of a plain figure ([`Painter::numeral`]).
     pub fn numeral_width(&self, t: &str, size: f32) -> f32 {

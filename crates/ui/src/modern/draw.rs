@@ -4,6 +4,8 @@
 //! No textures, icons or fonts of any other game are used.
 use crate::font::Face;
 use crate::hud::Canvas;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 pub type Rgba = [u8; 4];
 
@@ -365,6 +367,83 @@ pub fn ring_radius(size: f32) -> f32 {
 pub struct Fonts {
     pub regular: Face,
     pub italic: Face,
+    /// The drawn text's pixels, shared by the painters made from these
+    /// faces ([`TextCache`]).
+    pub cache: Arc<Mutex<TextCache>>,
+}
+
+/// One pixel a text draw blends: [`put`]'s arguments.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Op {
+    x: i32,
+    y: i32,
+    color: Rgba,
+    coverage: f32,
+}
+
+/// What a text draw is keyed on: the text, its pen, baseline and size (as
+/// bits: the same call), its colour, the face's style and italic.
+type TextKey = (String, [u32; 3], [u8; 3], u8, bool);
+
+struct Drawn {
+    ops: Vec<Op>,
+    advance: f32,
+    /// The repaint that last drew it.
+    used: u64,
+}
+
+/// The Modern interface's drawn text: the pixels a text draw blends (its
+/// outline or shadow and its glyphs, in order), kept per exact call and
+/// replayed through [`put`], so a repaint that draws the same text at the
+/// same place blends exactly the same pixels without sampling the glyphs
+/// or building the outline again. Cleared when the font or the text mode
+/// changes; text not drawn for [`TextCache::KEEP`] repaints is dropped.
+#[derive(Default)]
+pub struct TextCache {
+    drawn: HashMap<TextKey, Drawn>,
+    /// The ops held in all.
+    ops: usize,
+    repaint: u64,
+    /// The font generation and text mode the entries were drawn in.
+    drawn_in: Option<(u64, crate::font::TextMode)>,
+    pub hits: u64,
+    pub misses: u64,
+}
+
+impl TextCache {
+    /// Repaints a text stays cached without being drawn.
+    const KEEP: u64 = 30;
+    /// The most ops held (16 bytes each) before only this repaint's stay.
+    const MOST_OPS: usize = 4 << 20;
+    /// After a repaint: drop what has not been drawn lately.
+    pub fn end_repaint(&mut self) {
+        let now = self.repaint;
+        self.repaint += 1;
+        if self.drawn.len() < 64 && self.ops < Self::MOST_OPS {
+            return;
+        }
+        let keep = if self.ops >= Self::MOST_OPS {
+            0
+        } else {
+            Self::KEEP
+        };
+        self.drawn.retain(|_, d| now - d.used <= keep);
+        self.ops = self.drawn.values().map(|d| d.ops.len()).sum();
+    }
+    pub fn len(&self) -> usize {
+        self.drawn.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.drawn.is_empty()
+    }
+    fn current(&mut self) {
+        let now = (crate::font::generation(), crate::font::text_mode());
+        if self.drawn_in != Some(now) {
+            self.drawn.clear();
+            self.ops = 0;
+            self.drawn_in = Some(now);
+        }
+    }
 }
 
 fn shown(c: char) -> char {
@@ -377,6 +456,21 @@ fn shown(c: char) -> char {
 }
 
 impl Fonts {
+    pub fn new(regular: Face, italic: Face) -> Self {
+        Self {
+            regular,
+            italic,
+            cache: Default::default(),
+        }
+    }
+    /// The same cache with other faces (a styled regular face).
+    pub fn with(&self, regular: Face, italic: Face) -> Self {
+        Self {
+            regular,
+            italic,
+            cache: self.cache.clone(),
+        }
+    }
     pub fn face(&self, italic: bool) -> &Face {
         if italic {
             &self.italic
@@ -479,19 +573,94 @@ impl Fonts {
         rgb: [u8; 3],
         italic: bool,
     ) -> f32 {
+        if text.is_empty() {
+            return 0.;
+        }
+        let style = match self.face(italic) {
+            Face::Owned(_, s) => *s as u8 + 1,
+            Face::Vector(_) => 0,
+        };
+        let key = (
+            text.to_string(),
+            [x.to_bits(), y.to_bits(), size.to_bits()],
+            rgb,
+            style,
+            italic,
+        );
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        cache.current();
+        let repaint = cache.repaint;
+        if let Some(d) = cache.drawn.get_mut(&key) {
+            d.used = repaint;
+            for o in &d.ops {
+                put(c, o.x, o.y, o.color, o.coverage);
+            }
+            let advance = d.advance;
+            cache.hits += 1;
+            return advance;
+        }
+        let mut ops = Vec::new();
+        let advance = self.paint(
+            text,
+            x,
+            y,
+            size,
+            rgb,
+            italic,
+            &mut |x, y, color, coverage| {
+                // `put` blends nothing for these (a NaN is kept, as `put`
+                // takes it).
+                if coverage > 0. || coverage.is_nan() {
+                    ops.push(Op {
+                        x,
+                        y,
+                        color,
+                        coverage,
+                    });
+                }
+            },
+        );
+        for o in &ops {
+            put(c, o.x, o.y, o.color, o.coverage);
+        }
+        cache.misses += 1;
+        cache.ops += ops.len();
+        cache.drawn.insert(
+            key,
+            Drawn {
+                ops,
+                advance,
+                used: repaint,
+            },
+        );
+        advance
+    }
+    /// [`Fonts::draw`] without the cache: every pixel it blends, in order,
+    /// through `out`.
+    #[allow(clippy::too_many_arguments)]
+    fn paint(
+        &self,
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        rgb: [u8; 3],
+        italic: bool,
+        out: &mut impl FnMut(i32, i32, Rgba, f32),
+    ) -> f32 {
         // re840: the owned faces carry the client's own dark edge.
         if self.face(italic).is_owned() {
             // re924: the Classic (game) font on the world as the name
             // plates stand: a dark outline all round its strokes, so it
             // reads on white snow as the engine font does.
             if crate::font::text_mode() == crate::font::TextMode::Game {
-                self.ring(c, text, x, y, size, italic);
+                self.ring(out, text, x, y, size, italic);
             }
-            return self.raw(c, text, x, y, size, with_alpha(rgb, 255), italic);
+            return self.raw(out, text, x, y, size, with_alpha(rgb, 255), italic);
         }
         let shadow = (size / 14.).clamp(1., 3.);
         self.raw(
-            c,
+            out,
             text,
             x + shadow * 0.7,
             y + shadow,
@@ -499,7 +668,7 @@ impl Fonts {
             [0, 0, 0, 200],
             italic,
         );
-        self.raw(c, text, x, y, size, with_alpha(rgb, 255), italic)
+        self.raw(out, text, x, y, size, with_alpha(rgb, 255), italic)
     }
     /// Right-aligned at `right`.
     #[allow(clippy::too_many_arguments)]
@@ -536,7 +705,15 @@ impl Fonts {
     /// pixel within [`ring_radius`] of the glyphs' coverage
     /// (half coverage or more counting whole) darkened, fading over the
     /// last pixel of the reach.
-    fn ring(&self, c: &mut Canvas, text: &str, x: f32, y: f32, size: f32, italic: bool) {
+    fn ring(
+        &self,
+        out: &mut impl FnMut(i32, i32, Rgba, f32),
+        text: &str,
+        x: f32,
+        y: f32,
+        size: f32,
+        italic: bool,
+    ) {
         let mut ink: Vec<(i32, i32, f32)> = Vec::new();
         self.walk(text, x, y, size, italic, |px, py, cov, ink_of| {
             // The ring hugs the bright stroke; the face's own grey edge
@@ -582,7 +759,7 @@ impl Fonts {
         for (i, &o) in ring.iter().enumerate() {
             if o > 0. {
                 let (px, py) = (x0 + (i % w) as i32, y0 + (i / w) as i32);
-                put(c, px, py, [0, 0, 0, 255], o);
+                out(px, py, [0, 0, 0, 255], o);
             }
         }
     }
@@ -635,7 +812,7 @@ impl Fonts {
     #[allow(clippy::too_many_arguments)]
     fn raw(
         &self,
-        c: &mut Canvas,
+        out: &mut impl FnMut(i32, i32, Rgba, f32),
         text: &str,
         x: f32,
         y: f32,
@@ -664,7 +841,7 @@ impl Fonts {
                 } else {
                     ink.on([color[0], color[1], color[2]])
                 };
-                put(c, px, py, [r, g, b, color[3]], cov);
+                out(px, py, [r, g, b, color[3]], cov);
             },
         )
     }
@@ -743,10 +920,7 @@ mod tests {
     fn game_font_labels_are_opaque_on_a_dark_outline() {
         use crate::font::{use_text_mode, Style, TextMode};
         let owned = Face::from_bytes(crate::font::tests::d3d_name().encode().unwrap()).unwrap();
-        let fonts = Fonts {
-            regular: owned.clone(),
-            italic: owned.styled(Style::Name),
-        };
+        let fonts = Fonts::new(owned.clone(), owned.styled(Style::Name));
         use_text_mode(TextMode::Game);
         let mut c = canvas(40, 30);
         fonts.draw(&mut c, "H", 10., 20., 14., [255, 255, 255], true);
@@ -768,6 +942,73 @@ mod tests {
         }
     }
 
+    /// Text drawn again from the cache blends exactly the pixels a fresh
+    /// draw blends, over whatever is beneath it.
+    #[test]
+    fn cached_text_draws_exactly_as_uncached() {
+        use crate::font::{use_text_mode, Style, TextMode};
+        let owned = Face::from_bytes(crate::font::tests::full_ascii().encode().unwrap()).unwrap();
+        let fonts = Fonts::new(owned.clone(), owned.styled(Style::Name));
+        for mode in [TextMode::Game, TextMode::Smoothed] {
+            use_text_mode(mode);
+            for (text, x, y, size, italic) in [
+                ("Forest Hare 70%", 10.3, 30.7, 21., false),
+                ("Cure", 4., 20., 14., true),
+                ("12:34 Firesday", 0.5, 40.25, 33.5, false),
+            ] {
+                let base = || {
+                    let mut c = canvas(160, 60);
+                    panel(&mut c, R::new(2., 2., 150., 50.), 1.);
+                    c
+                };
+                let mut fresh = base();
+                let advance = fonts.paint(text, x, y, size, TEXT, italic, &mut |px, py, k, v| {
+                    put(&mut fresh, px, py, k, v)
+                });
+                let (misses, hits) = {
+                    let cache = fonts.cache.lock().unwrap();
+                    (cache.misses, cache.hits)
+                };
+                for round in 0..2 {
+                    let mut c = base();
+                    let a = fonts.draw(&mut c, text, x, y, size, TEXT, italic);
+                    assert_eq!(a, advance, "{text} {round}");
+                    assert!(c.pixels == fresh.pixels, "{text} {mode:?} round {round}");
+                }
+                let cache = fonts.cache.lock().unwrap();
+                assert_eq!((cache.misses, cache.hits), (misses + 1, hits + 1), "{text}");
+            }
+        }
+        use_text_mode(TextMode::Game);
+    }
+    /// Text not drawn for a while leaves the cache; a font or mode change
+    /// empties it.
+    #[test]
+    fn the_text_cache_forgets_old_text() {
+        use crate::font::{use_text_mode, TextMode};
+        use_text_mode(TextMode::Game);
+        let owned = Face::from_bytes(crate::font::tests::full_ascii().encode().unwrap()).unwrap();
+        let fonts = Fonts::new(owned.clone(), owned);
+        let mut c = canvas(100, 30);
+        for i in 0..80 {
+            fonts.draw(&mut c, &format!("{i}"), 2., 20., 14., TEXT, false);
+            fonts.draw(&mut c, "Kept", 40., 20., 14., TEXT, false);
+            fonts.cache.lock().unwrap().end_repaint();
+        }
+        let cache = fonts.cache.lock().unwrap();
+        assert!(cache.len() <= 64, "{}", cache.len());
+        assert!(!cache.drawn.keys().any(|k| k.0 == "0"), "dropped");
+        let kept = (
+            "Kept".to_string(),
+            [40f32.to_bits(), 20f32.to_bits(), 14f32.to_bits()],
+        );
+        assert!(cache.drawn.keys().any(|k| (k.0.clone(), k.1) == kept));
+        drop(cache);
+        use_text_mode(TextMode::Smoothed);
+        fonts.draw(&mut c, "Kept", 40., 20., 14., TEXT, false);
+        assert_eq!(fonts.cache.lock().unwrap().len(), 1);
+        use_text_mode(TextMode::Game);
+    }
     #[test]
     fn ring_reach_grows_with_size() {
         assert_eq!(ring_radius(11.), 1.);
