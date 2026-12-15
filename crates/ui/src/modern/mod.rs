@@ -216,9 +216,10 @@ type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
 
 /// What every field element reads except the inputs that change while the
 /// player only walks or waits (the round map, the clock, the hotbar's
-/// recasts and the cast bar): the model, the field without its cast, the
-/// state without its map, clock and hotbar, the screen, the scale, the
-/// dialogue page, the font and text mode and the owned art.
+/// recasts and the cast bar, the statuses' timers): the model, the field
+/// without its cast and statuses, the state without its map, clock and
+/// hotbar, the screen, the scale, the dialogue page, the font and text mode
+/// and the owned art.
 type Base = (
     Model,
     FieldState,
@@ -239,6 +240,8 @@ enum Reads {
     Map(Option<Minimap>, Option<Clock>),
     /// The hotbar, the line over it and the cast bar.
     Bar(Vec<HotbarSlot>, Option<String>, Option<(String, u16)>),
+    /// The player's statuses.
+    Buffs(Vec<crate::field::Status>),
 }
 
 /// A field element as last drawn: what it read, its pixels (`layer`, its
@@ -278,8 +281,9 @@ pub struct ModernHud {
     /// The last [`Base`] and its generation (bumped when it changes).
     base: Option<Base>,
     base_generation: u64,
-    /// This frame's fast-changing inputs of the map and the hotbar.
-    reads: (Reads, Reads),
+    /// This frame's fast-changing inputs of the map, the hotbar and the
+    /// statuses.
+    reads: [Reads; 3],
     /// Each field element as last drawn: a repaint draws again only the
     /// elements whose inputs changed and replays the rest.
     retained: std::collections::BTreeMap<crate::placement::Element, Retained>,
@@ -324,7 +328,7 @@ impl ModernHud {
             layout_rects: Vec::new(),
             base: None,
             base_generation: 0,
-            reads: (Reads::Base, Reads::Base),
+            reads: [Reads::Base, Reads::Base, Reads::Base],
             retained: Default::default(),
             retain: true,
             layers: Vec::new(),
@@ -517,6 +521,7 @@ impl ModernHud {
             model.clone(),
             FieldState {
                 cast: None,
+                statuses: Vec::new(),
                 ..field.clone()
             },
             ModernState {
@@ -539,10 +544,11 @@ impl ModernHud {
             self.base = Some(base);
             self.base_generation += 1;
         }
-        self.reads = (
+        self.reads = [
             Reads::Map(state.minimap.clone(), state.clock.clone()),
             Reads::Bar(keyed.hotbar, state.hotbar_hint.clone(), field.cast.clone()),
-        );
+            Reads::Buffs(field.statuses.clone()),
+        ];
         // The last frame's pixels cleared where it drew (a new canvas
         // when the screen changed).
         if (self.canvas.width, self.canvas.height) == screen {
@@ -1198,8 +1204,9 @@ impl Painter<'_> {
             return self.placed(element, state, rect, paint);
         }
         let reads = match element {
-            E::ModernMinimap => self.hud.reads.0.clone(),
-            E::ModernHotbar(_) => self.hud.reads.1.clone(),
+            E::ModernMinimap => self.hud.reads[0].clone(),
+            E::ModernHotbar(_) => self.hud.reads[1].clone(),
+            E::ModernBuffs => self.hud.reads[2].clone(),
             _ => Reads::Base,
         };
         let base = self.hud.base_generation;
@@ -2610,7 +2617,7 @@ mod bench {
     #[test]
     fn retained_repaints_draw_as_fresh_ones() {
         crate::font::use_text_mode(crate::font::TextMode::Game);
-        let (model, field) = (model(), field());
+        let model = model();
         let scaled = {
             use crate::placement::{Element as E, Extra, Placement};
             let mut layout = moved();
@@ -2649,6 +2656,11 @@ mod bench {
                 } else {
                     model.clone()
                 };
+                // The statuses' timers tick now and then.
+                let mut field = field();
+                for st in &mut field.statuses {
+                    st.seconds = st.seconds.map(|s| s - t as u32 / 5);
+                }
                 kept.set_state(Some(state.clone()));
                 let Some(c) = kept.update(&model, &field, Art::default(), screen) else {
                     continue;
