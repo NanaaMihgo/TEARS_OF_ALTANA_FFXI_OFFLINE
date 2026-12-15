@@ -2168,3 +2168,159 @@ mod tests {
         assert!(!ModernHud::handles(&journal, &field));
     }
 }
+
+/// The Modern HUD's per-frame cost on a representative field scene (the
+/// synthetic owned font, no game data).
+#[cfg(test)]
+mod bench {
+    use super::*;
+    use crate::field::{JobLevel, Member, Status};
+
+    pub(super) fn hud() -> ModernHud {
+        let bytes = crate::font::tests::full_ascii().encode().unwrap();
+        ModernHud::new(bytes, None).unwrap()
+    }
+    pub(super) fn model() -> Model {
+        Model {
+            gil: None,
+            modal: None,
+            name: "Vespera".into(),
+            job: "Red Mage  Lv 41 / Black Mage Lv 20".into(),
+            hp: (520, 640),
+            mp: (480, 720),
+            tp: 1192,
+            exp: Some((8000, 12500)),
+            status: String::new(),
+            message: None,
+            target: Some(crate::game::Target {
+                name: "Forest Hare".into(),
+                detail: "Easy prey".into(),
+                hp: Some((70, 100)),
+                hostile: true,
+            }),
+            objective: "Find the Orcish camp".into(),
+            objective_detail: String::new(),
+            chat: vec![],
+        }
+    }
+    pub(super) fn field() -> FieldState {
+        let member = |name: &str| Member {
+            name: name.into(),
+            job: Some(JobLevel { job: 5, level: 41 }),
+            sub: Some(JobLevel { job: 4, level: 20 }),
+            hp: (520, 640),
+            mp: (480, 720),
+            tp: 1192,
+            statuses: vec![],
+        };
+        FieldState {
+            party: vec![member("Vespera"), member("Shantotto"), member("Ayame")],
+            statuses: (0..4)
+                .map(|i| Status {
+                    id: 40 + i,
+                    seconds: Some(120 + u32::from(i)),
+                    faded: false,
+                })
+                .collect(),
+            log: (0..12)
+                .map(|i| format!("The Forest Hare takes {} points of damage. ({i})", 10 + i))
+                .collect(),
+            ..Default::default()
+        }
+    }
+    /// Frame `t` of a walk: marks drift a little, the recasts count down.
+    pub(super) fn state(t: u32) -> ModernState {
+        let labels = ["Cure", "Dia", "Bio", "Fire", "Stone", "Haste", "Refresh"];
+        let mut hotbar: Vec<HotbarSlot> = labels
+            .iter()
+            .enumerate()
+            .map(|(i, l)| HotbarSlot {
+                label: (*l).into(),
+                icon: SlotIcon::Glyph {
+                    text: l[..3].into(),
+                    hue: [220, 220, 210],
+                },
+                count: None,
+                recast: (i < 3).then(|| (600u32.saturating_sub(t), 600)),
+                blocked: false,
+            })
+            .collect();
+        hotbar.resize(10, HotbarSlot::empty());
+        let drift = t as f32 * 0.0004;
+        ModernState {
+            scale: 1.,
+            clock: Some(Clock {
+                weekday: "Firesday".into(),
+                time: "12:34".into(),
+                day: 0,
+                moon: 60,
+                waxing: true,
+                weather: Some("Sunshine".into()),
+            }),
+            area: "West Ronfaure".into(),
+            minimap: Some(Minimap {
+                size: 96,
+                rgba: Arc::new(vec![180; 96 * 96 * 4]),
+                heading: 0.3 + drift,
+                marks: (0..20)
+                    .map(|i| MapMark {
+                        x: (i as f32 * 0.37).sin() * 0.8 + drift,
+                        y: (i as f32 * 0.53).cos() * 0.8 - drift,
+                        color: [220, 60, 60],
+                        target: i == 0,
+                        exit: i == 1,
+                    })
+                    .collect(),
+                player: None,
+                range: "96 m · Lv 1-10".into(),
+                rotation: 0.,
+                cone: Some(0.2 + drift),
+            }),
+            hotbar,
+            hotbar_hint: None,
+            hotbar_set: 0,
+            hotbar_sets: 4,
+            list_recasts: vec![],
+            status_lines: vec![],
+            hover: None,
+            layout: Default::default(),
+            edit: None,
+            log_rows: None,
+        }
+    }
+
+    /// Run with `cargo test -p ui --release modern_frame_cost -- --ignored
+    /// --nocapture`: the mean time of a forced repaint and of a walking
+    /// frame (marks drift, recasts tick), and how many walking frames
+    /// repainted.
+    #[test]
+    #[ignore]
+    fn modern_frame_cost() {
+        crate::font::use_text_mode(crate::font::TextMode::Game);
+        for screen in [(1920, 1080), (2560, 1440)] {
+            let mut hud = hud();
+            let (model, field) = (model(), field());
+            let n = 60;
+            hud.set_state(Some(state(0)));
+            hud.update(&model, &field, Art::default(), screen);
+            let start = std::time::Instant::now();
+            for _ in 0..n {
+                hud.key = None;
+                hud.update(&model, &field, Art::default(), screen);
+            }
+            let forced = start.elapsed().as_secs_f64() * 1e3 / n as f64;
+            let start = std::time::Instant::now();
+            let mut painted = 0;
+            for t in 1..=n {
+                hud.set_state(Some(state(t)));
+                painted +=
+                    usize::from(hud.update(&model, &field, Art::default(), screen).is_some());
+            }
+            let walking = start.elapsed().as_secs_f64() * 1e3 / n as f64;
+            println!(
+                "{screen:?}: forced repaint {forced:.2} ms; walking frame {walking:.2} ms \
+                 ({painted}/{n} repainted)"
+            );
+        }
+    }
+}

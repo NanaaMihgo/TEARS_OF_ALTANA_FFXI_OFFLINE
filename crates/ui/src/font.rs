@@ -1612,6 +1612,48 @@ pub(crate) mod tests {
         assert_eq!(s.advance('A'), 11.);
     }
 
+    /// A synthetic cache with every printable ASCII character in both
+    /// faces (no owned data): strokes and a grey edge in a pattern of the
+    /// character's code, so text of any length draws ink (benchmarks and
+    /// cache tests of the Modern interface).
+    pub(crate) fn full_ascii() -> OwnedFont {
+        let mut font = synthetic();
+        for c in '!'..='~' {
+            let code = c as usize;
+            let glyph = |tw: usize, th: usize, advance: f32, w: f32, h: f32| {
+                let mut texels = vec![0u8; tw * th * 2];
+                for y in 2..th - 2 {
+                    for x in 2..tw - 4 {
+                        let stroke = (x + code) % 5 == 0 || (y * 3 + code) % 7 == 0;
+                        let edge = (x + code) % 5 == 1 || (y * 3 + code) % 7 == 1;
+                        if stroke || edge {
+                            let i = (y * tw + x) * 2;
+                            texels[i] = if stroke { 0xF8 } else { 0x30 };
+                            texels[i + 1] = if (x + y) % 2 == 0 { 0x78 } else { 0x88 };
+                        }
+                    }
+                }
+                Glyph {
+                    advance,
+                    x: 0.,
+                    y: 0.,
+                    w,
+                    h,
+                    tw: tw as u16,
+                    th: th as u16,
+                    texels,
+                    color: false,
+                }
+            };
+            let text = glyph(16, 16, 9., 16., 16.);
+            let name = glyph(18, 22, 9., 9., 11.);
+            font.text.glyphs.insert(c, text);
+            font.name.glyphs.insert(c, name);
+        }
+        font.name.glyphs.insert(' ', cell(5., &[], 0));
+        font
+    }
+
     /// re924: the synthetic cache with a Name 'H' in the client's D3D alpha
     /// (0x80 = opaque, dithered 0x78 / 0x88): white stroke columns on a
     /// grey edge.
