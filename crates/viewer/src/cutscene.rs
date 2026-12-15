@@ -1219,6 +1219,20 @@ impl Cutscene {
     /// The camera last drawn for this event (engine view-projection and eye).
     /// Event effects read it on their next service, as a particle's cached
     /// view point is refreshed after its update program.
+    /// The day fraction and host tick the event effects' particles read.
+    pub fn set_effects_day(&mut self, day_phase: f32, tick: u64) {
+        if let Some(effects) = self.actor_effects.as_mut() {
+            effects.set_frame(day_phase, tick, Some(PLAYER_ACTOR));
+        }
+    }
+    /// The event effects' screen flashes (update 0x60) of the latest update.
+    pub fn effects_screen_flashes(
+        &self,
+    ) -> Vec<asset_cache::original_emote_particle::weather::ScreenFlash> {
+        self.actor_effects
+            .as_ref()
+            .map_or_else(Vec::new, |effects| effects.screen_flashes())
+    }
     pub fn set_effects_view(&mut self, view_projection: Mat4, eye: Vec3) {
         self.effects_view = Some((view_projection, eye));
     }

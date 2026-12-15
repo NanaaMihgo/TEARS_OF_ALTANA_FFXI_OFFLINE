@@ -2184,15 +2184,29 @@ impl ParticleBake {
                 if !px::known(section, code) && !candidate_command && !weather_flash {
                     return Err(format!("op {s}/{code:02x}"));
                 }
-                if self.weather
-                    && section == px::Section::Update
-                    && (code == 0x60 && px::weather::lightning::Flash60::from_words(&args).is_err()
-                        || code == 0x53
-                            && px::weather::lightning::Query53::from_words(&args).is_err())
-                {
-                    return Err(
-                        "weather lightning53/60 operands outside the evidenced live shape".into(),
-                    );
+                // The path's own gates (ops_j): the weather's 53 shape,
+                // 2E frame branches off the weather, 50 on area effects.
+                let path = if self.weather {
+                    px::ops_j::BakePath::Weather
+                } else if self.event_mmb {
+                    px::ops_j::BakePath::Scene
+                } else if self.event_view {
+                    px::ops_j::BakePath::Event
+                } else {
+                    px::ops_j::BakePath::Action
+                };
+                let facts = px::ops_j::Facts {
+                    anchor,
+                    create,
+                    ops: &ops,
+                };
+                let probe = px::Op {
+                    code,
+                    reg: ((header >> 13) & 0x3f) as u8,
+                    args: args.clone(),
+                };
+                if let Some(reason) = px::ops_j::op_refusal(path, section, &probe, &facts) {
+                    return Err(reason);
                 }
                 let fire_mesh = scoped.records[record].tag == *b"g005"
                     && reference == *b"hi17"
@@ -2215,66 +2229,6 @@ impl ParticleBake {
                     && !px::ops_e::update24_supported(create.kind, create.flags)
                 {
                     return Err("update24 unsupported particle subtype parameter".into());
-                }
-                if section == px::Section::Emitter
-                    && code == 0x0a
-                    && !self.weather
-                    && (!self.event_mmb
-                        || anchor != 0
-                        || flags != 0
-                        || create.life() <= 0
-                        || args.len() != 3
-                        || args[2] != 0
-                        || !f32::from_bits(args[0]).is_finite()
-                        || !f32::from_bits(args[1]).is_finite()
-                        || f32::from_bits(args[0]) <= 0.
-                        || f32::from_bits(args[1]) < 0.
-                        || f32::from_bits(args[1]) > f32::from_bits(args[0]))
-                {
-                    return Err(
-                        "emitter0A requires certified world-fixed scene camera context".into(),
-                    );
-                }
-                let scene_spatial = self.event_mmb
-                    && section == px::Section::Update
-                    && code == 0x2e
-                    && anchor == 0
-                    && flags == 0
-                    && create.kind() == 0x0b
-                    && create.flags() == 0x4000
-                    && args.len() == 3
-                    && args[2] == 0
-                    && f32::from_bits(args[0]).is_finite()
-                    && f32::from_bits(args[1]).is_finite()
-                    && f32::from_bits(args[0]) >= 0.
-                    && f32::from_bits(args[1]) > f32::from_bits(args[0])
-                    && scoped.records[record].tag == *b"jk06"
-                    && scoped.chunk_sha256_matches(
-                        record,
-                        "e082b9037aeb429d4be3f21b6dbbd9e0995588dbb4a1da1d7b456ea45209892c",
-                    );
-                let event_distance = self.event_view
-                    && section == px::Section::Update
-                    && code == 0x2e
-                    && create.flags & ((1 << 17) | px::FLAG_WORLD) == 0
-                    && create.flags & 12 != 12
-                    && args.len() == 3
-                    && f32::from_bits(args[0]).is_finite()
-                    && f32::from_bits(args[1]).is_finite()
-                    && f32::from_bits(args[0]) >= 0.
-                    && f32::from_bits(args[1]) >= 0.;
-                if !self.weather
-                    && !scene_spatial
-                    && !event_distance
-                    && matches!(
-                        (section, code),
-                        (px::Section::Init, 0x60..=0x63)
-                            | (px::Section::Update, 0x3c..=0x3f | 0x2e)
-                    )
-                {
-                    return Err(format!(
-                        "day/spatial opacity ({section:?} {code:02x}) requires an explicit weather update context"
-                    ));
                 }
                 if section == px::Section::Init && matches!(code, 0x4e | 0x4f) {
                     let name = args.get(1).copied().unwrap_or(0).to_le_bytes();

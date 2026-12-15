@@ -6431,6 +6431,14 @@ impl App {
                     .as_ref()
                     .and_then(|c| c.camera(aspect))
                     .unwrap_or_else(|| state.camera(aspect));
+                // Gate E2: an event's pinned hour, as the frame's lighting.
+                let (day_phase, _) = self
+                    .cutscene
+                    .as_ref()
+                    .and_then(|c| c.sky_lighting())
+                    .or_else(viewer::modern_atmosphere::hour_override)
+                    .unwrap_or((state.clock.phase(), state.clock.daylight()));
+                effects.set_day_phase(day_phase);
                 if let Err(error) = effects.advance(state.clock.ticks(), vp, eye, self.bgm.as_ref())
                 {
                     log::warn!("scene effect service refused: {error}");
@@ -9424,6 +9432,22 @@ impl ApplicationHandler for App {
                             };
                             if let Some(cut) = self.cutscene.as_mut() {
                                 cut.set_effects_view(vp, eye);
+                                cut.set_effects_day(phase, state.clock.ticks());
+                            }
+                            // The frame's camera and day for the particle
+                            // paths (screen flashes, camera distances, day
+                            // curves).
+                            let particle_view =
+                                effects::particle_view(vp, eye, phase, state.clock.ticks());
+                            // Their update-0x60 screen flashes: the event and
+                            // area effects' (already serviced) and, as they
+                            // update below, the action and battle effects'.
+                            let mut particle_flashes = Vec::new();
+                            if let Some(cut) = self.cutscene.as_ref() {
+                                particle_flashes.extend(cut.effects_screen_flashes());
+                            }
+                            if let Some(area) = self.area_effects.as_ref() {
+                                particle_flashes.extend(area.screen_flashes());
                             }
                             let size = (ctx.config.width, ctx.config.height);
                             let plate_dpi = self
@@ -9680,6 +9704,7 @@ impl ApplicationHandler for App {
                                     })
                                     .flatten(),
                                 ground: zoned.then_some(&ground_query as _),
+                                view: particle_view,
                             };
                             let emote_show =
                                 animation
@@ -10262,7 +10287,7 @@ impl ApplicationHandler for App {
                                     eye,
                                 )
                             } else {
-                                effects.update_all(
+                                effects.update_all_with_view(
                                     &ctx.device,
                                     &ctx.queue,
                                     ctx.config.format,
@@ -10272,6 +10297,8 @@ impl ApplicationHandler for App {
                                     // not over an event's switched area.
                                     scene_visible && (!switched || room_drawn),
                                     eye,
+                                    particle_view,
+                                    &mut particle_flashes,
                                     &action_poses,
                                     self.bgm.as_ref(),
                                 )
@@ -10299,6 +10326,7 @@ impl ApplicationHandler for App {
                                     .then_some(
                                         state.area.as_ref().map_or(0, |a| a.binding().scene),
                                     );
+                                fx.set_day(phase, state.clock.ticks());
                                 fx.observe(
                                     state.battle.entries(),
                                     scene,
@@ -10316,6 +10344,7 @@ impl ApplicationHandler for App {
                                     &bodies,
                                     &effects::event_mmb::scene_light(&lighting, light_rig.as_ref()),
                                     self.bgm.as_ref(),
+                                    &mut particle_flashes,
                                 ) {
                                     Ok(renderers) => actors.extend(renderers),
                                     Err(error) => log::warn!("owned battle effects: {error}"),
@@ -10419,6 +10448,26 @@ impl ApplicationHandler for App {
                                         Ok(background) => actors.push(background),
                                         Err(error) => log::error!("sky presentation: {error}"),
                                     }
+                                }
+                            }
+                            // The update-0x60 screen flashes of the action,
+                            // battle, event and area effects join the
+                            // weather's accumulator (particle paths, ops_j).
+                            if scene_visible && !switched {
+                                let flashes = &particle_flashes;
+                                if let (false, Ok(camera)) =
+                                    (flashes.is_empty(), weather::source_camera(vp, eye))
+                                {
+                                    let frame = screen_frame.get_or_insert_with(|| {
+                                        renderer::screen_effects::ScreenEffects {
+                                            flares: Vec::new(),
+                                            flashes: Vec::new(),
+                                            sky_range: weather::SKY_RANGE,
+                                        }
+                                    });
+                                    frame.flashes.extend(
+                                        flashes.iter().map(|f| weather::screen_flash(f, camera)),
+                                    );
                                 }
                             }
                             renderer::frame_profile::mark("s.fx");

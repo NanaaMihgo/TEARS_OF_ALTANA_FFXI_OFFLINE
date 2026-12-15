@@ -2,13 +2,14 @@
 //! 0x61, 0x66, 0x6b, 0x6d and 0x6e, read from the client's behaviour (the
 //! interpreter's dispatch arms call these). Update 0x33, 0x47, 0x60, 0x65
 //! and death 0x07 need nothing here: 0x33 keeps the arm it already had,
-//! 0x60 keeps the weather screen-flash arms, and the client skips the
-//! others.
+//! 0x60 keeps the weather screen-flash arms (and `ops_j`'s general flash),
+//! and the client skips the others.
 //!
 //! Conventions shared with the rest of the simulation: one update is one
 //! client frame (`DT` sixtieths), `p.t` is the age that update 0x0e sets,
 //! a register block holds a curve (index + 1), its mode word and a base
-//! value, and the day phase exists only on the weather path.
+//! value, and the day phase exists on the weather path and wherever the
+//! host gives a path view (`ops_j`).
 use super::*;
 
 /// The client's angle constants for the day-curve and rate-curve angles
@@ -135,7 +136,7 @@ pub(super) fn spin_z(set: &Particles, p: &mut Particle, r: usize) {
     p.rotation.z = wrap_once(p.rotation.z + rate * DT);
 }
 
-/// Updates 0x61 and 0x66 (weather only: they read the day phase): the
+/// Updates 0x61 and 0x66 (they read the day phase: weather or a path view): the
 /// angle x turns by (0x61) or is set to (0x66) the day curve read as an
 /// angle, wrapped once.
 pub(super) fn day_angle_x(set: &Particles, p: &mut Particle, r: usize, day: f32, turn: bool) {
@@ -143,7 +144,7 @@ pub(super) fn day_angle_x(set: &Particles, p: &mut Particle, r: usize, day: f32,
     p.rotation.x = wrap_pi(if turn { p.rotation.x + a * DT } else { a });
 }
 
-/// Updates 0x6b and 0x6d (weather only): the position's x (`axis` 0) or
+/// Updates 0x6b and 0x6d (day phase: weather or a path view): the position's x (`axis` 0) or
 /// z (`axis` 2) is the base value plus the day curve, the curve starting
 /// from 0.
 pub(super) fn day_position(set: &Particles, p: &mut Particle, r: usize, day: f32, axis: usize) {

@@ -249,6 +249,9 @@ pub struct EmoteShow {
 pub struct EmoteZone<'a> {
     pub light: Option<[f32; 3]>,
     pub ground: Option<&'a dyn Fn(glam::Vec3, glam::Vec3) -> Option<glam::Vec3>>,
+    /// The frame's camera and day in the action source space (camera
+    /// distances and day curves of the emote's particles).
+    pub view: Option<asset_cache::original_emote_particle::ops_j::PathView>,
 }
 
 /// Stage S3o: the world's casting state as the presentation sees it.
@@ -2628,6 +2631,9 @@ impl Playback {
                 light: zone.light,
                 ground: ground.as_ref().map(|g| g as px::GroundRay<'_>),
             };
+            if let Err(error) = simulation.set_path_view(zone.view) {
+                log::warn!("emote particle view: {error}");
+            }
             simulation.advance_to(set, fx.schedule(), target, &pose);
             if only_particles {
                 // The level visual is silent: its jingle plays instead.
@@ -6849,6 +6855,7 @@ mod tests {
                     let zone = EmoteZone {
                         light: None,
                         ground: Some(&floor),
+                        view: None,
                     };
                     let show = p
                         .emote_show_in(glam::Mat4::IDENTITY, zone)

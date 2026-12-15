@@ -209,15 +209,21 @@ fn scene_emitter_camera_missing_invalid_and_unproved_contexts_refuse_before_muta
         }
     )
     .is_err());
-    for mode in 0..4 {
-        let mut wrong = set.clone();
+    // An actor-attached generator cannot play on the world-fixed path.
+    let mut wrong = set.clone();
+    wrong.generators[0].anchor = 2;
+    assert!(step(&mut sim, &wrong, &[launch(1)], camera(0.)).is_err());
+    // Other 0A shapes play (ops_j): the release bit, a zero far bound
+    // (the default far distance) and a looping life.
+    for mode in 1..4 {
+        let mut other = set.clone();
         match mode {
-            0 => wrong.generators[0].anchor = 2,
-            1 => wrong.generators[0].ops[0][0].args[2] = 1,
-            2 => wrong.generators[0].ops[0][0].args[0] = 0,
-            _ => wrong.generators[0].create.life = 0,
+            1 => other.generators[0].ops[0][0].args[2] = 1,
+            2 => other.generators[0].ops[0][0].args[0] = 0,
+            _ => other.generators[0].create.life = 0,
         }
-        assert!(step(&mut sim, &wrong, &[launch(1)], camera(0.)).is_err());
+        let mut fresh = Simulation::new(42);
+        assert!(step(&mut fresh, &other, &[launch(1)], camera(0.)).is_ok());
     }
     assert_eq!(sim.tick, 0);
     assert!(sim.instances.is_empty());
