@@ -314,8 +314,8 @@ mod tests {
         for code in [0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x59, 0x5a, 0x5b, 0x5c] {
             assert!(known(Section::Update, code), "update {code:02x}");
         }
-        // Update 0x43 (a sound's volume by day) is not played.
-        assert!(!known(Section::Update, 0x43));
+        // Update 0x43 (a sound's volume by day) is played by ops_g.
+        assert!(known(Section::Update, 0x43));
         for code in [0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x7c, 0x7d] {
             assert_eq!(reference(Section::Init, code), Reference::Curve);
         }

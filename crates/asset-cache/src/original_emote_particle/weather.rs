@@ -254,6 +254,10 @@ impl WeatherSimulation {
     pub fn sound_positions(&self) -> Vec<(u32, [f32; 3])> {
         self.simulation.sound_positions()
     }
+    /// The live sound particles' levels (volume and range).
+    pub fn sound_levels(&self) -> Vec<(u32, SoundLevel)> {
+        self.simulation.sound_levels()
+    }
     pub fn finish_sound_particle(&mut self, id: u32) -> bool {
         self.simulation.finish_sound_particle(id)
     }
@@ -527,7 +531,8 @@ impl WeatherSimulation {
                 }
             }
             self.simulation.weather_context = (self.extended_state()
-                || self.simulation.weather_lightning.is_some())
+                || self.simulation.weather_lightning.is_some()
+                || ops_g::listens(&self.source))
             .then_some(UpdateContext {
                 camera,
                 day_phase,

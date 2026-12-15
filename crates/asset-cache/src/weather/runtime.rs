@@ -255,6 +255,19 @@ impl Owners {
             })
             .collect()
     }
+    /// The live sound particles' levels (volume and range) by owner.
+    pub fn sound_levels(&self) -> Vec<(u64, u32, crate::original_emote_particle::SoundLevel)> {
+        self.owners
+            .iter()
+            .flat_map(|o| {
+                let id = o.identity();
+                o.simulation
+                    .sound_levels()
+                    .into_iter()
+                    .map(move |(p, level)| (id, p, level))
+            })
+            .collect()
+    }
     /// re731: a voice the presenter could not start ends its particle.
     pub fn finish_sound(&mut self, owner: u64, particle: u32) {
         if let Some(o) = self.owners.iter_mut().find(|o| o.identity() == owner) {

@@ -54,6 +54,8 @@ mod ops_b;
 pub(crate) mod ops_c;
 pub(crate) mod ops_d;
 pub(crate) mod ops_e;
+pub(crate) mod ops_g;
+pub use ops_g::{SoundDistance, SoundLevel, SoundRange};
 mod scene;
 pub mod screen;
 pub use ops_b::ParticleLight;
@@ -664,6 +666,8 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x80
                 | 0x83
                 | 0x85
+                // Sound particles (ops_g).
+                | 0x6b
         ),
         Section::Update => matches!(
             code,
@@ -726,6 +730,8 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x54
                 | 0x57
                 | 0x5d
+                // Sound particles (ops_g).
+                | 0x43
         ),
         // Death 0x07 is past the client's death table: a no-op.
         Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06 | 0x07),
@@ -980,7 +986,7 @@ impl Generator {
             ops.len() <= MAX_OPS
                 && ops.iter().all(|op| {
                     usize::from(op.reg) < REGISTERS
-                        && ops_d::valid(section, op)
+                        && ops_g::valid(section, op).unwrap_or_else(|| ops_d::valid(section, op))
                         && (known(section, op.code)
                             || lightning && section == Section::Update && op.code == 0x60
                             || lightning && section == Section::Emitter && op.code == 0x15
@@ -1567,6 +1573,8 @@ struct SoundParticle {
     instance: usize,
     remaining: f32,
     total: f32,
+    /// Level and placement from its program (ops_g).
+    state: ops_g::SoundState,
 }
 /// Bounded ownership facts for an independently restored audio voice. The
 /// particle ID belongs to this simulation and is not a backend voice ID.
@@ -2036,8 +2044,20 @@ impl Simulation {
             .iter()
             .filter_map(|s| {
                 let i = self.instances.get(s.instance)?.as_ref()?;
-                Some((s.id, i.frame.transform_point3(i.spawn).to_array()))
+                Some((
+                    s.id,
+                    i.frame
+                        .transform_point3(s.state.placed.unwrap_or(i.spawn))
+                        .to_array(),
+                ))
             })
+            .collect()
+    }
+    /// The live sound particles' levels (volume and range, ops_g).
+    pub fn sound_levels(&self) -> Vec<(u32, SoundLevel)> {
+        self.sound_particles
+            .iter()
+            .map(|s| (s.id, s.state.level))
             .collect()
     }
     pub fn live_sound_particles(&self) -> usize {
@@ -3134,6 +3154,7 @@ impl Simulation {
             }
             sound.remaining -= DT;
         }
+        ops_g::update_sounds(self, set);
         // Particles: age, die, update.
         let mut i = 0;
         while i < self.particles.len() {
@@ -3417,18 +3438,23 @@ impl Simulation {
                     if let Some(id) = self.allocate_particle_id() {
                         let total = f32::from(g.create.life)
                             + self.rng.rn(i32::from(g.create.life_random)) as f32;
+                        let state = ops_g::born(self, set, g);
                         self.sounds.push(wave);
                         self.sound_events.push(SoundEvent::Start {
                             particle: id,
                             wave,
                             total,
-                            position: instance.frame.transform_point3(instance.spawn).to_array(),
+                            position: instance
+                                .frame
+                                .transform_point3(state.placed.unwrap_or(instance.spawn))
+                                .to_array(),
                         });
                         self.sound_particles.push(SoundParticle {
                             id,
                             instance: index,
                             remaining: total,
                             total,
+                            state,
                         });
                         instance.live += 1;
                     }
