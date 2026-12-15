@@ -19,10 +19,8 @@
 //!   down by π. The depth is the particle's sort key (its sort bias minus
 //!   the view-space z, or the bias alone with create flag bit 22); without a
 //!   camera it is the client constructor's zero.
-//! * **Specular colour by day.** Updates 0x4A-0x4D set one byte of a mesh
-//!   particle's specular colour from a day curve. The engine draws meshes
-//!   without the specular colour (as it does init 0x55's), so they change
-//!   nothing here.
+//! * **Layer colour by day.** Updates 0x4A-0x4D set one byte of a mesh
+//!   particle's environment-layer colour from a day curve (`ops_i`).
 use super::{weather, Op, Particle, Particles, Simulation, KIND_LIGHT, REGISTERS};
 use glam::{Mat4, Vec3};
 use std::f32::consts::{PI, TAU};
@@ -423,7 +421,7 @@ mod tests {
         let sim = run(&s, 2, Some(context(0.5, Mat4::IDENTITY)));
         let p = &sim.particles[0];
         assert_eq!(&p.regs[..10], &[1, 5, 1, 5, 1, 5, 1, 5, 1, 5]);
-        // The specular colour is not drawn: the colour is untouched.
+        // They set the layer colour (ops_i): the main colour is untouched.
         assert_eq!(p.colour, [0x80; 4]);
     }
 

@@ -310,6 +310,7 @@ mod tests {
             sort: -1.5,
             morph: [0.; 4],
             overlay: None,
+            environment: None,
         };
         let view = Some(Mat4::IDENTITY);
         assert_eq!(prepared_key(0x0801_0000, &draw, view).unwrap(), 448.5);
@@ -341,6 +342,7 @@ mod tests {
             sort: -1.5,
             morph: [0.; 4],
             overlay: None,
+            environment: None,
         };
         let eye = Vec3::new(3., 2., 10.);
         let engine_view = Mat4::look_at_rh(eye, eye + Vec3::new(0.3, -0.1, -1.), Vec3::Y);

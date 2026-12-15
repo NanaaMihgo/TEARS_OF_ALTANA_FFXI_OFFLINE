@@ -16,6 +16,8 @@ use crate::prepare::{visible_ranges, Batch, PreparedMesh};
 
 const SHADER: &str = include_str!("../shaders/mesh.wgsl");
 pub mod actor_color;
+mod environment;
+pub use environment::{camera_axes, EnvironmentMap};
 mod atmosphere;
 #[cfg(test)]
 mod atmosphere_tests;
@@ -236,6 +238,13 @@ pub struct Globals {
     pub water: [f32; 4],
     /// The sky the water reflects (linear RGB).
     pub water_sky: [f32; 4],
+    /// The environment map stage ([`EnvironmentMap`]): x = 1 on, y = the
+    /// image's encoded layer (its bits), z = 1 clamp.
+    pub environment: [f32; 4],
+    /// The map colour's factor (rgb).
+    pub environment_colour: [f32; 4],
+    /// World normal to map coordinates (x, y).
+    pub environment_matrix: [[f32; 4]; 4],
 }
 
 /// The globals bind group layout: the per-draw [`Globals`] (binding 0) and
@@ -452,6 +461,9 @@ impl Globals {
             cluster: [0.; 4],
             water: [0.; 4],
             water_sky: [0.; 4],
+            environment: [0.; 4],
+            environment_colour: [0.; 4],
+            environment_matrix: [[0.; 4]; 4],
         }
     }
 
@@ -622,6 +634,8 @@ pub struct MeshRenderer {
     layered: Option<f32>,
     fire_distortion: Option<(f32, u8)>,
     fire_compositor: Option<crate::fire_distortion::FireDistortion>,
+    /// The environment map stage over the bound surface.
+    environment: Option<EnvironmentMap>,
     /// Depth attachment for the surface path, recreated on resize.
     depth: Option<(wgpu::TextureView, (u32, u32))>,
     /// Optional per-actor light rig replacing the scene sun (see [`LightRig`]).
@@ -894,6 +908,7 @@ impl MeshRenderer {
             layered: None,
             fire_distortion: None,
             fire_compositor: None,
+            environment: None,
             depth: None,
             light_rig: None,
             depth_remap: None,
@@ -2239,6 +2254,13 @@ impl MeshRenderer {
         Ok(())
     }
 
+    /// Draw the bound surface with an environment map stage (see
+    /// [`EnvironmentMap`]); `None` (the default) draws without it. A map
+    /// naming an image the surface does not hold draws without it.
+    pub fn set_environment(&mut self, map: Option<EnvironmentMap>) {
+        self.environment = map;
+    }
+
     fn prepare_fire_scene(
         &mut self,
         device: &wgpu::Device,
@@ -2340,6 +2362,12 @@ impl MeshRenderer {
         globals.shading[0] = if actor.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(actor.zone_alpha);
         globals.shading[2] = self.material_strength(actor);
+        environment::write(
+            actor.environment.as_ref(),
+            actor.surface.as_ref().map(|s| s.image_layers.as_slice()),
+            view_proj,
+            &mut globals,
+        );
         if let Some(seconds) = actor.water_surface.filter(|_| self.graphics.water) {
             let sky = self.lighting.sky;
             globals.water = [1., seconds, 0., 0.];
@@ -2395,6 +2423,12 @@ impl MeshRenderer {
         globals.shading[0] = if self.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(self.zone_alpha);
         globals.shading[2] = self.material_strength(self);
+        environment::write(
+            self.environment.as_ref(),
+            self.surface.as_ref().map(|s| s.image_layers.as_slice()),
+            view_proj,
+            &mut globals,
+        );
         globals
     }
 

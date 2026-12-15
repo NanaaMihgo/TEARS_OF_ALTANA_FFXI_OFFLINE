@@ -10,9 +10,7 @@
 //!   over pi) and 0x5C-0x5F to the colour (base = the channel over 255);
 //!   update 0x35-0x37 write the rotation from those curves (wrapped, times
 //!   pi), 0x38-0x3B the colour (times 255), 0x5D the rotation's z from the
-//!   raw curve value. The renderer does not draw the layer yet (the mesh
-//!   draws without it, as for init 0x55 before), so these keep the state in
-//!   [`Layer`] and change nothing visible.
+//!   raw curve value. The state is kept in [`Layer`]; `ops_i` draws it.
 //! * Curve bindings. Init 0x74, 0x77, 0x80, 0x83, 0x85 (and 0x8C, handled
 //!   with the day bindings) store a curve and its mode in two registers.
 //!   Update 0x54 scrolls the texture's u by the raw curve value a tick,
@@ -32,12 +30,16 @@ use super::{
 use glam::Vec3;
 use std::f32::consts::PI;
 
-/// The environment layer of a mesh particle: its rotation (radians) and
-/// colour (channels in the main colour's order).
+/// The environment layer of a mesh particle: its rotation (radians),
+/// colour (channels in the main colour's order), map (init 0x55 word 4: an
+/// image index + 1 of the visual, set by the bake; 0 none) and flags (word
+/// 8; see `ops_i`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Layer {
     pub(super) rotation: Vec3,
     pub(super) colour: [i32; 4],
+    pub(super) texture: u32,
+    pub(super) flags: u32,
 }
 
 /// The most points a path may hold. ENGINE: the client has no bound; the
@@ -53,7 +55,7 @@ pub const MAX_PATH_ARGS: usize = PATH_WORDS + 3 * MAX_PATH_POINTS;
 
 /// Whether the client builds this create as the mesh class with the
 /// environment layer (create flag bit 24 without bits 20 and 21).
-fn layered(g: &Generator) -> bool {
+pub(super) fn layered(g: &Generator) -> bool {
     KIND_MESH.contains(&g.create.kind)
         && g.create.flags & (1 << 24) != 0
         && g.create.flags & (3 << 20) == 0
@@ -103,7 +105,7 @@ fn angle(v: f32, limit: f32, turn: f32) -> f32 {
 
 /// A colour channel from a curve value: negative is 0, otherwise the
 /// truncated value kept to its low byte (the client does not clamp at 255).
-fn channel(v: f32) -> i32 {
+pub(super) fn channel(v: f32) -> i32 {
     let v = v * 255.;
     if v.is_nan() || v < 0. {
         0
@@ -133,6 +135,8 @@ pub(super) fn init(op: &Op, g: &Generator, p: &mut Particle) {
             if layered(g) {
                 p.layer.rotation = op.v3(0);
                 p.layer.colour = bytes(op.word(7));
+                p.layer.texture = op.word(4);
+                p.layer.flags = op.word(8);
             }
         }
         code @ 0x59..=0x5b => {

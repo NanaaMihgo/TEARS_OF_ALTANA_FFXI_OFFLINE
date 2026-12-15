@@ -37,9 +37,9 @@
 //! Not simulated (kept as data, drawn without them): the closed-form quad
 //! clusters of single-file generators (flag bit 29 emits one particle a
 //! batch; only RUN, which has no engine job, uses them), occlusion tests
-//! (update 0x53 treats every particle as visible) and the specular coin
-//! look of init op 0x55. Sounds (kind 0x3D) are played by the routine's
-//! cue path (`Routine::cues`).
+//! (update 0x53 treats every particle as visible). Init op 0x55's
+//! environment map is drawn (`ops_i`). Sounds (kind 0x3D) are played by
+//! the routine's cue path (`Routine::cues`).
 use crate::original_emote_effect::{evaluate, placement, rigid};
 use engine::world_effect::{EffectBlend, WorldEffectLayer};
 use glam::{Mat3, Mat4, Quat, Vec3};
@@ -54,9 +54,11 @@ mod ops_b;
 pub(crate) mod ops_c;
 pub(crate) mod ops_d;
 pub(crate) mod ops_e;
+pub(crate) mod ops_i;
 mod scene;
 pub mod screen;
 pub use ops_b::ParticleLight;
+pub use ops_i::Environment;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
 #[cfg(test)]
 mod scene_emission_tests;
@@ -1041,6 +1043,7 @@ impl Generator {
         };
         refs_ok
             && visual_ok
+            && ops_i::valid(self, visuals)
             && (self.wave.is_none() || self.create.kind == KIND_SOUND)
             && self.caster.valid(bones)
             && self.target.valid(bones)
@@ -1777,6 +1780,8 @@ pub struct Draw {
     /// generator frame, for [`screen::view_matrix`]. `matrix` and `facing`
     /// keep the ordinary 3D placement for paths without a 2D draw.
     pub overlay: Option<Mat4>,
+    /// The environment (reflection-map) layer of a mesh particle (ops_i).
+    pub environment: Option<Environment>,
 }
 
 /// Prepare the Fire alpha byte for an explicitly supplied supported visibility
@@ -1878,7 +1883,7 @@ struct Particle {
     raw_origin: Vec3,
     /// The light of a kind-0x47 particle (`ops_b`).
     light: Option<ops_b::Light>,
-    /// The environment layer of a mesh (ops_d; kept, not drawn).
+    /// The environment layer of a mesh (ops_d; drawn by ops_i).
     layer: ops_d::Layer,
 }
 
@@ -4560,8 +4565,10 @@ impl Simulation {
                         op,
                         self.weather_context.map(|c| c.day_phase),
                     ),
-                    // Specular colour by day: meshes draw without it (ops_b).
-                    0x4a..=0x4d => (),
+                    // The environment layer's colour by day (ops_i).
+                    0x4a..=0x4d => {
+                        ops_i::day_colour(set, p, op, self.weather_context.map(|c| c.day_phase))
+                    }
                     0x5b | 0x5c => ops_b::update_light_curve(set, p, op),
                     0x59 | 0x5a => {
                         let view = self
@@ -4848,6 +4855,7 @@ impl Simulation {
                 Mat4::from_translation(p.position + p.raw_origin)
                     * local_matrix(p.rotation, p.scale * p.particle_scale, p.flags)
             }),
+            environment: ops_i::environment(g, p, &set.visuals[visual]),
         })
     }
 }

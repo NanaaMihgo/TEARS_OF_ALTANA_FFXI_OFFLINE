@@ -5,6 +5,7 @@ pub(crate) mod event_effects;
 pub mod event_motion;
 
 pub(crate) mod effect_model;
+mod environment;
 mod taru_event;
 pub(crate) mod weather;
 use crate::{
@@ -1920,6 +1921,8 @@ struct ParticleBake {
     generators: Vec<((u16, usize), Result<u16, String>)>,
     curves: Vec<((u16, usize), u16)>,
     visuals: Vec<((u16, usize, bool, bool), u16)>,
+    /// Mesh visuals with an environment map: (plain visual, map chunk).
+    environments: Vec<(environment::Key, u16)>,
 }
 
 impl ParticleBake {
@@ -2570,6 +2573,16 @@ impl ParticleBake {
         } else {
             None
         };
+        // A layered mesh's environment map (original_emote/environment.rs).
+        let visual = self.environment(
+            scoped,
+            file,
+            scope,
+            system.as_ref(),
+            &create,
+            visual,
+            &mut ops[1],
+        )?;
         if visual.is_some_and(|v| {
             let kind = self.set.visuals[usize::from(v)].kind;
             kind.is_mmb() || kind == px::VisualKind::MmbUnbaked
