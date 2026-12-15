@@ -1706,8 +1706,9 @@ mod tests {
             .attach_surface(&gpu.device, &gpu.queue, &mesh, &extended)
             .unwrap();
         let clamped = renderer.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 200, 200);
+        // Columns counted from the right, as above.
         let at = |x: usize| {
-            let offset = 30 * clamped.bytes_per_row as usize + x * 4;
+            let offset = 30 * clamped.bytes_per_row as usize + (199 - x) * 4;
             &clamped.pixels[offset..offset + 4]
         };
         assert_eq!(at(15), at(35), "negative UV samples the left edge");
