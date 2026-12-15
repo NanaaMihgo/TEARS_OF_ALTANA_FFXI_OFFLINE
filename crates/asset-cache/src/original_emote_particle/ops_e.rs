@@ -557,7 +557,8 @@ mod tests {
             assert!(known(Section::Update, code), "{code:02x}");
         }
         assert!(known(Section::Death, 0x07));
-        assert!(!known(Section::Update, 0x6a));
+        // 0x6a: see ops_h (it writes only into update 0x65's data).
+        assert!(known(Section::Update, 0x6a));
         // 0x22, 0x24, 0x47, 0x60, 0x65 change nothing on a mesh off the
         // weather path.
         let s = set(

@@ -2135,6 +2135,8 @@ impl ParticleBake {
             .ok_or("no particle")?;
         let (create, reference) = px::create(create_command.data)?;
         lists[1].remove(0);
+        // Init 0x94 fills an unnamed init 0x4E list at run time (ops_h).
+        let copied_points = lists[1].iter().any(|(h, _)| *h as u8 == 0x94);
         // Points 0x30-0x35 are special (no bone); 0x36-0x3C remap to
         // 0x7E, 0x7F, 0x66-0x6A (SPEC-effects §8).
         let point = |index: u8| -> Result<px::Point, String> {
@@ -2282,11 +2284,12 @@ impl ParticleBake {
                         .find(0x3e, name, scope)
                         .map(|r| scoped.payload(r))
                         .transpose()?;
-                    px::ops_c::bake_point_list(
+                    px::ops_h::bake_point_list(
                         code,
                         &mut args,
                         list,
                         flags & px::GEN_SINGLE_FILE != 0,
+                        copied_points,
                     )?;
                 }
                 match px::reference(section, code) {
