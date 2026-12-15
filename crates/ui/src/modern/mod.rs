@@ -2525,6 +2525,11 @@ mod bench {
     }
     /// Frame `t` of a walk: marks drift a little, the recasts count down.
     pub(super) fn state(t: u32) -> ModernState {
+        walk(t, t)
+    }
+    /// The marks as at frame `map`, the recasts as at frame `recasts`.
+    pub(super) fn walk(map: u32, recasts: u32) -> ModernState {
+        let t = recasts;
         let labels = ["Cure", "Dia", "Bio", "Fire", "Stone", "Haste", "Refresh"];
         let mut hotbar: Vec<HotbarSlot> = labels
             .iter()
@@ -2541,7 +2546,7 @@ mod bench {
             })
             .collect();
         hotbar.resize(10, HotbarSlot::empty());
-        let drift = t as f32 * 0.0004;
+        let drift = map as f32 * 0.0004;
         ModernState {
             scale: 1.,
             clock: Some(Clock {
@@ -2756,49 +2761,56 @@ mod bench {
     }
 
     /// Run with `cargo test -p ui --release modern_frame_cost -- --ignored
-    /// --nocapture`: the median wall time (and the mean time on a CPU) of a
-    /// forced repaint and
-    /// of a walking frame (marks drift, recasts tick), and how many walking
-    /// frames repainted; with the default layout and with every element
-    /// moved.
+    /// --nocapture`: per frame, the median wall time and the mean time on
+    /// a CPU of a forced repaint (everything drawn anew), of walking (the
+    /// round map's marks drift) and of walking in a fight (the recasts tick
+    /// too), and how many frames repainted; with the default layout and
+    /// with every element moved.
     #[test]
     #[ignore]
     fn modern_frame_cost() {
         crate::font::use_text_mode(crate::font::TextMode::Game);
         for layout in [false, true] {
-            for screen in [(1920, 1080), (2560, 1440)] {
+            for screen in [(1920, 1080), (2560, 1440), (3840, 2160)] {
                 let mut hud = hud();
                 let (model, field) = (model(), field());
-                let state = |t| {
-                    let mut s = state(t);
+                let state = |map, recasts| {
+                    let mut s = walk(map, recasts);
                     if layout {
                         s.layout = moved();
                     }
                     s
                 };
                 let n = 120;
-                hud.set_state(Some(state(0)));
+                hud.set_state(Some(state(0, 0)));
                 hud.update(&model, &field, Art::default(), screen);
                 let forced = timed(n, |_| {
                     hud.key = None;
                     hud.retained.clear();
                     hud.update(&model, &field, Art::default(), screen);
                 });
-                let mut painted = 0;
-                let walking = timed(n, |t| {
-                    hud.set_state(Some(state(t + 1)));
-                    painted +=
-                        usize::from(hud.update(&model, &field, Art::default(), screen).is_some());
-                });
-                println!(
-                    "{screen:?} {}: forced repaint {:.2} ms (on CPU {:.2}); walking frame \
-                     {:.2} ms (on CPU {:.2}; {painted}/{n} repainted)",
+                let mut line = format!(
+                    "{screen:?} {}: forced {:.2} ms (CPU {:.2})",
                     if layout { "moved" } else { "default" },
                     forced.0,
-                    forced.1,
-                    walking.0,
-                    walking.1,
+                    forced.1
                 );
+                for fight in [false, true] {
+                    let mut painted = 0;
+                    let frame = timed(n, |t| {
+                        hud.set_state(Some(state(t + 1, if fight { t + 1 } else { 0 })));
+                        painted += usize::from(
+                            hud.update(&model, &field, Art::default(), screen).is_some(),
+                        );
+                    });
+                    line += &format!(
+                        "; {} {:.2} ms (CPU {:.2}, {painted}/{n} drawn)",
+                        if fight { "fight" } else { "walk" },
+                        frame.0,
+                        frame.1
+                    );
+                }
+                println!("{line}");
             }
         }
     }
