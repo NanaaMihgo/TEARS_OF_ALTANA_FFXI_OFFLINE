@@ -50,8 +50,10 @@ pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
 mod ops_a;
+mod ops_b;
 mod scene;
 pub mod screen;
+pub use ops_b::ParticleLight;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
 #[cfg(test)]
 mod scene_emission_tests;
@@ -90,6 +92,8 @@ pub const KIND_SOUND: u8 = 0x3d;
 pub const KIND_NULL: u8 = 0x57;
 /// re738: the lens-flare particle class (class 0x0C).
 pub const KIND_FLARE: u8 = 0x39;
+/// The point-light particle (class 0x0B): no visual, a light (`ops_b`).
+pub const KIND_LIGHT: u8 = 0x47;
 pub const FLAG_DISTORTION: u32 = 1 << 20;
 
 /// Create-flag bits (SPEC-effects §3.1).
@@ -547,6 +551,9 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x60..=0x66
             | 0x68
             | 0x69
+            | 0x6c..=0x70
+            | 0x7c
+            | 0x7d
             | 0x75
             | 0x76
             | 0x78
@@ -589,13 +596,17 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x53
                 | 0x55
                 | 0x56
+                | 0x58
                 | 0x60..=0x68
                 | 0x69
                 | 0x6a
+                | 0x6c..=0x70
                 | 0x72
                 | 0x75
                 | 0x76
                 | 0x78
+                | 0x7c
+                | 0x7d
                 | 0x81
                 | 0x84
                 | 0x8b
@@ -622,11 +633,13 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x44
                 | 0x45
                 | 0x48
+                | 0x49..=0x4d
                 | 0x4e
                 | 0x4f
                 | 0x50
                 | 0x53
                 | 0x56
+                | 0x59..=0x5c
                 | 0x5f
                 | 0x67
                 | 0x68
@@ -934,7 +947,10 @@ impl Generator {
                         }
                     })
             }
-            None => matches!(self.create.kind, KIND_SOUND | KIND_MORPH | KIND_NULL),
+            None => matches!(
+                self.create.kind,
+                KIND_SOUND | KIND_MORPH | KIND_NULL | KIND_LIGHT
+            ),
         };
         refs_ok
             && visual_ok
@@ -1773,6 +1789,8 @@ struct Particle {
     /// The 3D placement already carries it in the parent's frame; only a 2D
     /// item's raw position adds it (SPEC-effects-4 §1.1).
     raw_origin: Vec3,
+    /// The light of a kind-0x47 particle (`ops_b`).
+    light: Option<ops_b::Light>,
 }
 
 /// The state of one emote's particles, advanced tick by tick.
@@ -3429,6 +3447,7 @@ impl Simulation {
             child: None,
             child_full: false,
             raw_origin: Vec3::ZERO,
+            light: ops_b::born(g.create.kind),
         };
         let single = g.single_file();
         let mut children = Vec::new();
@@ -3592,12 +3611,24 @@ impl Simulation {
                 // re738: 0x78/0x81/0x84/0x8B/0x8D share 0x75's handler
                 // (curve at N, mode at N+1; SPEC-weather-flare-flash-re738
                 // §4).
-                0x60..=0x66 | 0x68 | 0x8c | 0x75 | 0x76 | 0x78 | 0x81 | 0x84 | 0x8b | 0x8d => {
+                0x60..=0x66
+                | 0x68
+                | 0x6c..=0x70
+                | 0x8c
+                | 0x75
+                | 0x76
+                | 0x78
+                | 0x81
+                | 0x84
+                | 0x8b
+                | 0x8d => {
                     if r + 1 < REGISTERS {
                         p.regs[r] = op.word(1);
                         p.regs[r + 1] = op.word(2);
                     }
                 }
+                0x58 => ops_b::init_light(&mut p, op),
+                0x7c | 0x7d => ops_b::init_light_curve(&mut p, op),
                 0x3d => {
                     if r + 3 < REGISTERS {
                         p.regs[r + 3] = (-p.position.z.atan2(p.position.x)).to_bits();
@@ -4399,6 +4430,33 @@ impl Simulation {
                     0x1e..=0x21 => {
                         if let Some((c, mode, _)) = curve(p) {
                             p.morph[usize::from(op.code - 0x1e)] = c.at(mode, Some(0.), p.t);
+                        }
+                    }
+                    0x49 => ops_b::update_light_day(
+                        set,
+                        p,
+                        op,
+                        self.weather_context.map(|c| c.day_phase),
+                    ),
+                    // Specular colour by day: meshes draw without it (ops_b).
+                    0x4a..=0x4d => (),
+                    0x5b | 0x5c => ops_b::update_light_curve(set, p, op),
+                    0x59 | 0x5a => {
+                        let view = self
+                            .weather_context
+                            .filter(|c| c.distance)
+                            .map(|c| c.camera.view)
+                            .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                        let frame = p.fixed.unwrap_or_else(|| {
+                            self.instances[p.instance]
+                                .as_ref()
+                                .map_or(Mat4::IDENTITY, |i| i.frame)
+                        });
+                        let key = ops_b::sort_key(p, frame, view);
+                        if op.code == 0x5a {
+                            ops_b::depth_scale(p, op, key);
+                        } else {
+                            ops_b::depth_roll(p, op, key);
                         }
                     }
                     0x25 => child_emit = true,
