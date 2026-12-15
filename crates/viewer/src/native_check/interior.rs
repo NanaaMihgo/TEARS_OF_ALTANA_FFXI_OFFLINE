@@ -58,6 +58,11 @@
 //! and fighting) is only noted, so a walk may cast again and again until a
 //! monster comes up.
 
+//! `FFXI_VERIFY_INTERIOR_NATION` (sandoria, bastok, windurst) and
+//! `FFXI_VERIFY_INTERIOR_JOB` (a job's name) make the walker a new
+//! character of that nation and job (San d'Oria and Warrior by default);
+//! the report notes what it wears and carries.
+
 //! re880: `hold,<keys>,<frames>` holds W/A/S/D and the arrows (`W+Left`)
 //! for that many frames; the warp seed's `movement:N` sets the session's
 //! movement speed percent.
@@ -68,6 +73,12 @@
 //! "your total is now N") reaches `<stay at>`, as a player reading the
 //! screen; every other choice takes the highlighted option. `<frames>` may
 //! be up to 60000 (a match runs minutes).
+
+//! Lifts: `lift,<index>,<stop>,<frames>` stands still until the area's lift
+//! `<index>` (`world_core::lifts`, the order of `FFXI_LIFTS`) stands at
+//! stop `<stop>` (0: where the zone file draws it; 2: until it rides),
+//! waiting at most `<frames>`. Each shot notes every lift's height, its drawn offset and
+//! whether its platform was found in the drawn mesh.
 
 //! re750: `push,<x>,<z>,<frames>` walks toward a point for that many frames
 //! whether or not it is reached (a refused crossing pushes the player back;
@@ -87,6 +98,8 @@ pub(super) enum Step {
 
     /// re750: walk toward (x, z) for this many frames.
     Push([f32; 2], u64),
+    /// Wait (at most this many frames) until a lift stands at a stop.
+    Lift(usize, usize, u64),
     /// re839: `emote,<name>` uses an emote (`/cheer`: a coalition morale
     /// boost).
     Emote(world_core::emote::Kind),
@@ -291,6 +304,16 @@ fn action(line: &str) -> Result<Option<Step>, String> {
             }
             Step::Camera([v[0], v[1], v[2]])
         }
+        Some(("lift", rest)) => {
+            let v = rest
+                .split(',')
+                .map(|x| x.trim().parse::<u64>().map_err(|e| e.to_string()))
+                .collect::<Result<Vec<_>, _>>()?;
+            match v[..] {
+                [lift, stop @ 0..=2, n @ 1..=60000] => Step::Lift(lift as usize, stop as usize, n),
+                _ => return Err("Interior lift steps are lift,<index>,<0|1|2>,<1..60000 frames>.".into()),
+            }
+        }
         Some(("shot", name)) => {
             let name = name.trim();
             if name.is_empty()
@@ -438,13 +461,46 @@ impl Check {
                 .ok_or("FFXI_VERIFY_INTERIOR_BODY is 0..8")?,
             Err(_) => Appearance::Default,
         };
-        entry.enter_with_starting_job(
+        // The walk's nation and job (`FFXI_VERIFY_INTERIOR_NATION`: sandoria,
+        // bastok or windurst; `FFXI_VERIFY_INTERIOR_JOB`: a job's name, such
+        // as Monk), San d'Oria and Warrior by default.
+        let nation = match std::env::var("FFXI_VERIFY_INTERIOR_NATION") {
+            Ok(n) => world_core::campaign::Campaign::parse(&n)?,
+            Err(_) => world_core::campaign::Campaign::SanDoria,
+        };
+        let job = match std::env::var("FFXI_VERIFY_INTERIOR_JOB") {
+            Ok(name) => *world_core::jobs::Job::ALL
+                .iter()
+                .find(|j| format!("{j:?}").eq_ignore_ascii_case(name.trim()))
+                .ok_or("FFXI_VERIFY_INTERIOR_JOB names a job (Warrior, Monk, ...)")?,
+            Err(_) => world_core::jobs::Job::Warrior,
+        };
+        entry.enter_with_nation(
             "InteriorWalker".into(),
             appearance,
-            Some(world_core::jobs::Job::Warrior),
+            appearance.implied_look(),
+            Some(job),
+            nation,
         )?;
         // The campaign character the play session itself would create.
-        host.begin_campaign_character(&entry, Some(world_core::campaign::Campaign::SanDoria))?;
+        host.begin_campaign_character(&entry, Some(nation))?;
+        let bag = &host.state().inventory;
+        let worn: Vec<_> = world_core::loadout::Slot::ALL
+            .iter()
+            .filter_map(|s| bag.equipped(*s).map(|i| (*s, i)))
+            .collect();
+        let carried: Vec<_> = [
+            Item::WhiteBelt,
+            Item::SanDorianRing,
+            Item::BastokanRing,
+            Item::WindurstianRing,
+        ]
+        .into_iter()
+        .map(|i| (i, bag.count(i)))
+        .collect();
+        self.note(format!(
+            "interior_character={appearance:?} {job:?} of {nation:?}; worn {worn:?}; carried {carried:?}"
+        ));
         let at = |[x, z, ceiling]: [f32; 3]| -> Result<Vec3, String> {
             let xz = [x, z];
             host.state()
@@ -527,6 +583,34 @@ impl Check {
     }
 
     /// The field doors' state (re735).
+    /// Each lift's height and the drawn platform's offset.
+    fn lift_note(app: &App) -> String {
+        let Some(Mode::Play { state, .. }) = &app.mode else {
+            return "no play".into();
+        };
+        let tick = state.clock.ticks();
+        let lifts: Vec<String> = state
+            .lifts
+            .lifts()
+            .iter()
+            .map(|l| {
+                format!(
+                    "{} {:?} height {:.2}",
+                    String::from_utf8_lossy(&l.tag),
+                    l.place(tick),
+                    l.height(tick)
+                )
+            })
+            .collect();
+        format!(
+            "lifts [{}], drawn {}, motion {:?}",
+            lifts.join(", "),
+            app.play_lifts
+                .as_ref()
+                .map_or("none".into(), crate::play_lifts::PlayLifts::note),
+            state.player.motion
+        )
+    }
     fn door_note(app: &App) -> String {
         let Some(Mode::Play { state, .. }) = &app.mode else {
             return "no play".into();
@@ -702,6 +786,39 @@ impl Check {
                         }
                         i.frame = 0;
                     }
+                    Step::Lift(lift, stop, n) => {
+                        if i.frame == 0 {
+                            i.frame = self.frames + n;
+                        }
+                        let place = match &app.mode {
+                            Some(Mode::Play { state, .. }) => state
+                                .lifts
+                                .lifts()
+                                .get(lift)
+                                .map(|l| l.place(state.clock.ticks())),
+                            _ => None,
+                        };
+                        let Some(place) = place else {
+                            return Err(format!("Interior lift {lift}: the area has no such lift"));
+                        };
+                        let there = match place {
+                            world_core::lifts::Place::At(s) => s == stop,
+                            world_core::lifts::Place::Riding { .. } => stop == 2,
+                        };
+                        if !there {
+                            if self.frames >= i.frame {
+                                return Err(format!(
+                                    "Interior lift {lift} did not reach stop {stop} in {n} frames"
+                                ));
+                            }
+                            return Ok(());
+                        }
+                        i.frame = 0;
+                        self.note(format!(
+                            "interior_lift {lift} at stop {stop}; player at {at:.2?}; {}",
+                            Self::lift_note(app)
+                        ));
+                    }
                     Step::Shot(name) => {
                         self.capture = Some(Box::leak(format!("{name}.png").into_boxed_str()));
                         // re757: the focused enemy's HP, when a fight runs.
@@ -747,7 +864,8 @@ impl Check {
                             _ => String::new(),
                         };
                         self.note(format!(
-                            "interior_shot={name} at {at:.2?}; {}; {}{}{}{fishing}",
+                            "interior_shot={name} at {at:.2?}; {}; {}; {}{}{}{fishing}",
+                            Self::lift_note(app),
                             Self::door_note(app),
                             Self::sub_area_note(app),
                             enemy.unwrap_or_default(),

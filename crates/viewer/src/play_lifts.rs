@@ -15,6 +15,21 @@ pub struct PlayLifts {
 }
 
 impl PlayLifts {
+    /// For verification notes: each platform's drawn offset, or why it is
+    /// not drawn moving.
+    pub fn note(&self) -> String {
+        let parts: Vec<String> = self
+            .bound
+            .iter()
+            .zip(&self.offsets)
+            .map(|(b, o)| match b {
+                Ok(v) => format!("{o:.2} ({} vertices)", v.len()),
+                Err(e) => format!("not found: {e}"),
+            })
+            .collect();
+        format!("[{}]", parts.join(", "))
+    }
+
     /// The drawn mesh with each platform at its last offset (`drawn` holds
     /// the same vertices as the base the platforms were found in).
     pub fn apply<'a>(&self, drawn: &'a MeshData) -> Cow<'a, MeshData> {

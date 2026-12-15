@@ -37,6 +37,16 @@ pub const CYCLE_TICKS: u64 = 8 * 144;
 /// one tick at the ride's speed with margin).
 const ABOVE: f32 = 0.6;
 const BELOW: f32 = 1.0;
+/// ENGINE: the standing platform's floor reaches this far past the shaft
+/// box on every side (metres), over the gap between the box and a
+/// landing's floor edge (up to half a metre in Metalworks), so a body walks
+/// off without dropping into the pit. Beyond the box's sides it lies in the
+/// shaft walls.
+const FLOOR_LIP: f32 = 0.6;
+/// ENGINE: a body this far past the box still rides (metres); less than
+/// the landing gates stand outside the box, so a body on a landing is never
+/// carried.
+const CARRY_LIP: f32 = 0.25;
 
 /// One lift.
 #[derive(Clone, Debug, PartialEq)]
@@ -96,20 +106,23 @@ impl Lift {
         self.height(tick) - self.stops[0]
     }
 
-    /// Whether engine-frame `feet` is over the platform (inside the shaft's
-    /// footprint, where the floor [`Self::floor`] is).
+    /// Whether engine-frame `feet` is over the platform: inside the shaft's
+    /// footprint, or [`CARRY_LIP`] past it.
     pub fn over(&self, feet: Vec3) -> bool {
         let (s, c) = self.yaw.sin_cos();
         let d = feet.xz() - self.centre.xz();
         let (lx, lz) = (d.x * c - d.y * s, d.x * s + d.y * c);
-        lx.abs() <= self.extent.x / 2. && lz.abs() <= self.extent.z / 2.
+        lx.abs() <= self.extent.x / 2. + CARRY_LIP && lz.abs() <= self.extent.z / 2. + CARRY_LIP
     }
 
     /// The platform's floor at `height`: a flat square over the shaft's
-    /// footprint, facing up.
+    /// footprint and [`FLOOR_LIP`] past it, facing up.
     pub fn floor(&self, height: f32) -> [[[f32; 3]; 3]; 2] {
         let (s, c) = self.yaw.sin_cos();
-        let (hx, hz) = (self.extent.x / 2., self.extent.z / 2.);
+        let (hx, hz) = (
+            self.extent.x / 2. + FLOOR_LIP,
+            self.extent.z / 2. + FLOOR_LIP,
+        );
         // The box's corners in the world (the inverse of `over`'s turn).
         let corner = |lx: f32, lz: f32| {
             [

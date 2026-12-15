@@ -22,7 +22,9 @@ fn gate(z: f32, y: f32, tag: &[u8; 4]) -> Door {
 
 /// A shaft at the origin (5 m square) with stops at 10 m (where the
 /// platform starts) and -2 m; the upper landing beyond z = 2.5 at 10 m, the
-/// pit floor everywhere else at -2.6 m.
+/// lower landing beyond z = -3 at -2 m (half a metre of pit between it and
+/// the shaft box, as in Metalworks), the pit floor everywhere else at
+/// -2.6 m.
 fn metalworks() -> Authority {
     let scene = crate::campaign::SOUTHERN_SAN_DORIA;
     let area = Arc::new(
@@ -67,6 +69,8 @@ fn metalworks() -> Authority {
             [[-40., -2.6, -40.], [-40., -2.6, 40.], [40., -2.6, 40.]],
             [[-20., 10., 2.5], [20., 10., 40.], [20., 10., 2.5]],
             [[-20., 10., 2.5], [-20., 10., 40.], [20., 10., 40.]],
+            [[-20., -2., -40.], [20., -2., -3.], [20., -2., -40.]],
+            [[-20., -2., -40.], [-20., -2., -3.], [20., -2., -3.]],
         ]),
         Vec2::new(0., 6.),
         scene,
@@ -142,10 +146,13 @@ fn a_body_on_the_platform_rides_it_down_and_walks_off() {
     wait_until(&mut host, start + 500);
     assert!((host.state.player.position.y + 2.).abs() < 1e-3);
     assert_eq!(host.state.health.hp, hp, "no fall on the ride");
-    // The bottom gate is open now: it walks out onto the lower floor.
+    // The bottom gate is open now: it walks out onto the lower landing
+    // over the gap between the shaft and the landing's edge.
     walk(&mut host, 0., 90);
     let p = host.state.player.position;
     assert!(p.z < -3.5, "out through the bottom gate at {p}");
+    assert!((p.y + 2.).abs() < 1e-3, "on the lower landing at {p}");
+    assert!(!host.state.player.motion.airborne());
 }
 
 #[test]

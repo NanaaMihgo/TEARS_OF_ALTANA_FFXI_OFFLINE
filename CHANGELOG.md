@@ -36,7 +36,10 @@ and still changing.
 Bastok Markets opening (an existing build, which needs no rebuild: the change
 is in the engine) and by the test suite, not in a window or on Windows. The
 worm and fist changes were checked by tests only. The elevators were checked
-by tests on the reference and Steam clients, not in play.
+by tests on the reference and Steam clients and by an automated offscreen
+walk (down and back up) in a Steam-client build, not by hand in a window.
+The starter outfit was checked by tests, among them a Monk who begins in
+Bastok, as a Hume and as a Galka.
 
 ## 0.140.4
 

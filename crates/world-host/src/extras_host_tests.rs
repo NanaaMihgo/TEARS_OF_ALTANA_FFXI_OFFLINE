@@ -2052,3 +2052,77 @@ fn a_new_monk_starts_dressed_with_the_white_belt() {
     drop(entry);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// The tester's case: a Monk who begins in Bastok. A Hume (Bastok is its
+/// home) carries the Bastokan Ring as well; a Galka wears its own race's
+/// starter clothes and carries the belt and the ring.
+#[test]
+fn a_new_bastok_monk_carries_the_ring_and_a_galka_wears_its_own_clothes() {
+    use world_core::loadout::Slot;
+    let root = temp_root("starter-outfit-bastok");
+    let scene = world_core::campaign::BASTOK_MARKETS;
+    let store = save::SaveStore::new(&root, scene);
+    let markets = Authority::new_area(
+        CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]),
+        Vec2::ZERO,
+        scene,
+        Arc::new(
+            Definition::new_with_spawn(
+                Binding {
+                    scene,
+                    area_ordinal: 235,
+                    entity_slot: 6820,
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                vec![],
+                Vec3::ZERO,
+            )
+            .unwrap(),
+        ),
+    )
+    .unwrap();
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(markets, entry.gate(), store.clone());
+    // The nation is the profile's, as the creation screen records it.
+    entry
+        .enter_with_nation(
+            "Wayfarer".into(),
+            Appearance::Default,
+            Appearance::Default.implied_look(),
+            Some(Job::Monk),
+            Campaign::Bastok,
+        )
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::Bastok))
+        .unwrap();
+    let bag = host.state().inventory;
+    for (slot, item) in world_core::starter_outfit::clothes(Appearance::Default.body()) {
+        assert_eq!(bag.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(bag.count(Item::WhiteBelt), 1);
+    assert_eq!(bag.count(Item::BastokanRing), 1);
+    assert_eq!(bag.count(Item::SanDorianRing), 0);
+    // The same Monk as a Galka, from a bag without the outfit.
+    let mut cp = host.checkpoint();
+    cp.inventory = cp.inventory.split_beside().0;
+    assert_eq!(cp.inventory.count(Item::WhiteBelt), 0);
+    give_starter_outfit(&mut cp, Appearance::Galka, Job::Monk, Campaign::Bastok).unwrap();
+    let galka = world_core::starter_outfit::clothes(Appearance::Galka.body());
+    assert_ne!(
+        galka,
+        world_core::starter_outfit::clothes(Appearance::Default.body())
+    );
+    for (slot, item) in galka {
+        assert_eq!(cp.inventory.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(cp.inventory.count(Item::WhiteBelt), 1);
+    assert_eq!(cp.inventory.count(Item::BastokanRing), 1);
+    assert_eq!(cp.inventory.equipped(Slot::Waist), None);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}

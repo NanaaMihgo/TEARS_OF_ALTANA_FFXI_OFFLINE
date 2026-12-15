@@ -936,12 +936,17 @@ landing's gate is open only while the platform stands there. While the
 platforms stand, their floors are walkable; during a ride the player on a
 platform is carried with it. Engine choices (ENGINE): there is no moving
 collision, so the rider is set on the floor after each movement step, and
-the platforms' floors are flat squares over the shafts. Companions and
+the platforms' floors are flat squares over the shafts, reaching 0.6 m
+past them over the gap to each landing's edge. Companions and
 creatures are not carried. The gates are not
 drawn opening or closing (the client file has no program for them), and
 the ride has no sound. Areas other than Metalworks have no lifts baked.
 Checked by tests (on the reference and Steam clients, the platforms'
-triangles are found in the zone's drawn mesh); not seen in play.
+triangles are found in the zone's drawn mesh) and by an automated walk in
+a Steam-client starter build (`--verify-areas` with
+`FFXI_VERIFY_INTERIOR`, offscreen): onto the platform at the top, down,
+off at the bottom, back on, up and off at the top, without a fall, with
+the drawn platforms moving. Not yet played by hand in a window.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
