@@ -53,7 +53,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
-| H | Rest |
+| H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
+| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
@@ -101,8 +102,10 @@ Settings > Controls has the stick deadzone and invert Y.
   foes, residents, your objective and the area's exits, and the levels of
   the monsters that roam the area (for example "Lv 1-9"; notorious
   monsters and mission foes are not counted). Modern shows them on the
-  map's range plate, Classic in the map's key. Fill a hotbar slot by highlighting a spell,
-  ability or item in its list and pressing the slot's number.
+  map's range plate, Classic in the map's key. Fill a hotbar slot by opening a spell,
+  ability or item list (main menu, K, A, I, F12), highlighting an entry and
+  pressing the slot's number or clicking the slot; the same again clears it.
+  Ctrl+1-4 switches between the four sets. The F1 panel says the same.
 - **Settings** on the game menu (Esc) opens every setting while you play:
   graphics, audio, controls, gameplay and interface. Esc returns to the
   game menu; the world stays paused meanwhile. Config in the main menu

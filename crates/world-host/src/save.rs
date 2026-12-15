@@ -10003,7 +10003,7 @@ pub(crate) mod tests {
             rest_mode: world_core::health::RestMode::HpOnly,
         };
         assert_eq!(Snapshot::decode(&saved.encode()).unwrap(), saved.clone());
-        for (at, value) in [(208, 101u16), (210, 120), (212, 1)] {
+        for (at, value) in [(208, 101u16), (210, 60_000), (212, 1)] {
             let mut bad = saved.encode();
             bad[at..at + 2].copy_from_slice(&value.to_le_bytes());
             let checksum = fingerprint(&bad[..248]);

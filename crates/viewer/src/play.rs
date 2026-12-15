@@ -31,6 +31,7 @@ mod items;
 mod job_points;
 pub mod tick_lerp;
 // re876: the Synthesis menu.
+mod downed;
 mod kazham;
 mod maat;
 mod martial_jobs;
@@ -821,6 +822,14 @@ impl PlayState {
     pub fn downed(&self) -> bool {
         self.health.hp == 0
     }
+    /// The open windows that stop auto-attack while they are up.
+    fn leaves_fight(&self) -> bool {
+        self.storage_pending()
+            || self.preferences.open()
+            || self.shop.is_some()
+            || self.maat_trials_open
+            || self.pause_menu.is_some()
+    }
     pub fn editing(&self) -> bool {
         self.storage_pending()
             || self.preferences.open()
@@ -1232,9 +1241,6 @@ impl PlayState {
         if let Some(area) = self.chat.take_warp() {
             self.debug_warp = Some(area);
         }
-        if self.chat.open() {
-            self.stop_auto_attack();
-        }
         result
     }
     pub fn active(&mut self, active: bool) {
@@ -1461,7 +1467,10 @@ impl PlayState {
         {
             return;
         }
-        if self.editing() {
+        // Field menus, lists and windows leave an engaged fight running, as
+        // the original client does; only the windows that leave the field
+        // (pause, settings, a shop or storage, a trial choice) stop it.
+        if self.leaves_fight() {
             self.stop_auto_attack();
         }
         let input = if self.editing() { Vec2::ZERO } else { input };
@@ -1690,6 +1699,11 @@ impl PlayState {
         KeyAction::Handled
     }
     pub fn key(&mut self, key: KeyCode, repeat: bool) -> KeyAction {
+        if !repeat && !self.chat.open() {
+            if let Some(action) = self.downed_key(key) {
+                return action;
+            }
+        }
         if !self.development_controls()
             && ((matches!(key, KeyCode::KeyJ | KeyCode::KeyF)
                 || (key == KeyCode::KeyL && self.repeat_davoi_blocker().is_some()))
@@ -1852,12 +1866,10 @@ impl PlayState {
             KeyCode::Semicolon => self.open_party_abilities(),
             KeyCode::F12 => self.open_weapon_skills(),
             KeyCode::F4 if self.gameplay_presentation() => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.journal_page = Some(0);
             }
             KeyCode::F1 => {
-                self.stop_auto_attack();
                 self.help_open = !self.help_open;
                 self.inventory_open = false;
             }
@@ -1868,14 +1880,12 @@ impl PlayState {
             KeyCode::Backspace => self.clear_target(),
             KeyCode::Home => self.recentre_camera(),
             KeyCode::F8 => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.career_choice = None;
                 self.skills_open = true;
                 self.skills_page = 0;
             }
             KeyCode::KeyK => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.career_choice = Some(0);
                 self.support_menu = false;
@@ -1888,7 +1898,6 @@ impl PlayState {
                 self.gear_help_open = false;
                 self.gear_list = false;
                 if self.inventory_open {
-                    self.stop_auto_attack();
                     self.equipment_choice = self.inventory.weapon;
                     self.gear_slot = world_core::loadout::Slot::Main;
                     self.notice = None;
@@ -2007,9 +2016,9 @@ impl PlayState {
                 let changed = self.command(Command::Rest);
                 self.set_notice(Some(
                     if changed {
-                        "Rest toggled: +5 HP and MP every 2s; movement cancels."
+                        "Rest toggled: HP and MP every 2s, +5 then one more each pulse; movement cancels."
                     } else {
-                        "Rest needs missing HP/MP or stored TP and no combat, dialogue, cast, emote or pause."
+                        "Rest needs missing HP/MP and no combat, dialogue, cast, emote or pause."
                     }
                     .into(),
                 ));
@@ -2616,6 +2625,9 @@ impl PlayState {
             if let Some(modal) = self.pause_modal() {
                 return Some(modal);
             }
+        }
+        if let Some(modal) = self.downed_modal() {
+            return Some(modal);
         }
         if let Some(selected) = self.hud_nav.emote_choice {
             return Some(ui::game::Modal::Emotes {
@@ -3608,6 +3620,9 @@ impl PlayState {
         if matches!(shown, Modal::MaatTrials { .. }) {
             return self.maat_trials_hit(shown, hit);
         }
+        if self.downed_modal().as_ref() == Some(shown) {
+            return self.downed_hit(hit);
+        }
         if matches!(shown, Modal::Passage { .. }) {
             return self.kazham_hit(shown, hit);
         }
@@ -4372,7 +4387,8 @@ impl PlayState {
             KeyCode::Enter if selected == 10 => {
                 let changed = self.command(Command::EnableTactical);
                 self.set_notice(Some(if changed {
-                    "TP enabled. Melee damage builds points; rest, equipment and job changes clear them.".into()
+                    "TP enabled. Melee damage builds points; equipment and job changes clear them."
+                        .into()
                 } else if self.tactical.enabled() {
                     "TP already enabled.".into()
                 } else {
@@ -5291,11 +5307,8 @@ impl PlayState {
                     "N Party | Recruit through your first field objective; invite at home",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
-                    if self.career.campaign().is_some() {
-                        "H Rest | Movement cancels | R Home point after defeat"
-                    } else {
-                        "H Rest | Movement cancels | R Return after defeat"
-                    },
+                    "Modern hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Ctrl+1-4 Sets",
+                    "H Rest | Movement cancels | R or the Return button after defeat",
                     "F2 Map | [ ] Exits | Wheel over map Zoom",
                     "F3 Battle/Chat | T Type | V Wave | B Bow",
                     "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
@@ -5324,7 +5337,7 @@ impl PlayState {
                 "Rival engages within 5m. Flee beyond its home to escape.",
                 "1 Salve: heal 30 HP | 2 Self Cure | Select enemy, 4 Stone opens combat",
                 "Training only: 3 Guard Brace halves incoming damage for 0.75s; 3s cooldown",
-                "H Rest: +5 HP/MP every 2s | Movement cancels",
+                "H Rest: HP/MP every 2s, +5 then one more each pulse | Movement cancels",
                 "I Inventory: Up/Down weapon, Enter Equip | G Trade near Guide | X Quick equip",
                 "Training only: J Medic/Guard near Guide | K Careers and spells",
                 "Careers: Up/Down and Enter; enable Cure/Stone or starter weapons near Guide",
@@ -13458,13 +13471,15 @@ mod tests {
 
     #[test]
     fn auto_attack_ui_toggles_and_cancels_for_panels_chat_and_focus() {
-        for key in [
-            KeyCode::F1,
-            KeyCode::KeyI,
-            KeyCode::KeyK,
-            KeyCode::KeyP,
-            KeyCode::Escape,
-            KeyCode::KeyT,
+        // Field panels and chat leave the fight running; pause and the game
+        // menu (which pauses) stop it.
+        for (key, cancels) in [
+            (KeyCode::F1, false),
+            (KeyCode::KeyI, false),
+            (KeyCode::KeyK, false),
+            (KeyCode::KeyT, false),
+            (KeyCode::KeyP, true),
+            (KeyCode::Escape, true),
         ] {
             let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
             let scout = play
@@ -13494,10 +13509,12 @@ mod tests {
             } else {
                 play.key(key, false);
             }
-            assert_eq!(
-                play.auto_attack, None,
-                "{key:?} must cancel before the next frame"
-            );
+            play.update(Vec2::ZERO, 1. / 60.);
+            if cancels {
+                assert_eq!(play.auto_attack, None, "{key:?} stops auto-attack");
+            } else {
+                assert!(play.auto_attack.is_some(), "{key:?} keeps auto-attack");
+            }
         }
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
         let scout = play
@@ -13824,6 +13841,42 @@ mod tests {
         let to = (scout - play.player.position).with_y(0.).normalize();
         let facing = Vec3::new(play.player.heading.sin(), 0., play.player.heading.cos());
         assert!(facing.dot(to) > 0.999, "player faces the engaged Scout");
+        // Opening the field windows and lists leaves the fight running.
+        for key in [KeyCode::KeyK, KeyCode::F8, KeyCode::KeyI, KeyCode::F1] {
+            play.key(key, false);
+            play.update(Vec2::ZERO, 1. / 60.);
+            assert!(play.editing(), "{key:?} opens a window");
+            assert!(play.auto_attack.is_some(), "{key:?} keeps auto-attack");
+            play.key(KeyCode::Escape, false);
+            play.update(Vec2::ZERO, 1. / 60.);
+        }
+        play.open_weapon_skills();
+        play.update(Vec2::ZERO, 1. / 60.);
+        assert!(play.auto_attack.is_some(), "weapon skills keep auto-attack");
+    }
+    /// A downed player gets a window whose button (or Enter) returns them.
+    #[test]
+    fn a_downed_player_can_click_to_return() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        assert!(play.downed_modal().is_none());
+        let mut saved = play.snapshot(1);
+        saved.health.hp = 0;
+        saved.health.resting = None;
+        play.restore(saved.clone(), 1).unwrap();
+        if play.paused {
+            play.toggle_pause();
+        }
+        let shown = play.game_modal().expect("the down window is shown");
+        assert_eq!(Some(&shown), play.downed_modal().as_ref());
+        assert!(play.modal_input(&shown, ui::game::Hit::PassageAction(0)));
+        assert!(play.health.hp > 0, "the button returned the player");
+        assert!(play.downed_modal().is_none());
+        play.restore(saved, 1).unwrap();
+        if play.paused {
+            play.toggle_pause();
+        }
+        assert_eq!(play.key(KeyCode::Enter, false), KeyAction::Handled);
+        assert!(play.health.hp > 0, "Enter returned the player");
     }
     /// The complaint the modern target system answers: one actor three units
     /// behind the camera, another nine in front of it. Tab takes the one the

@@ -1,6 +1,7 @@
 //! Versioned authored TP accumulation for the existing starter combat loop.
 //! The0..3000 display follows Square Enix's2014 change. Fixed100/50 gains and
-//! clearing on rest/equipment/job/death are own balance, not retail formula proof.
+//! clearing on equipment/job/death are own balance, not retail formula proof.
+//! ENGINE-AUTHORED: resting keeps stored TP (from v3 of these rules).
 use crate::{health::Health, jobs::Career};
 pub const RECORD_SIZE: usize = 16;
 pub const MAX_TP: u16 = 3000;
@@ -114,7 +115,7 @@ impl Tactical {
             || self.amount > MAX_TP
             || (!self.enabled && self.amount != 0)
             || (self.enabled && !career.equipment_enabled())
-            || (self.amount > 0 && (health.hp == 0 || health.resting.is_some()))
+            || (self.amount > 0 && health.hp == 0)
         {
             return Err("Invalid tactical points or activity/rules context.".into());
         }
@@ -143,7 +144,7 @@ impl Tactical {
         if &bytes[..4] != b"TPC1"
             || bytes[6..8] != [0; 2]
             || amount > MAX_TP
-            || ![identity(), legacy_identity()]
+            || ![identity(), v2_identity(), legacy_identity()]
                 .contains(&u64::from_le_bytes(bytes[8..].try_into().unwrap()))
         {
             return Err("Unknown or invalid tactical rules record.".into());
@@ -157,6 +158,11 @@ impl Tactical {
     }
 }
 pub fn identity() -> u64 {
+    b"own-starter-tp-v3:normal-melee-100:incoming-50:ws-return-landed-normal-hit-per-weapon-delay:cap3000:miss-magic-heal0:clear-equip-job-death:rest-keeps:travel-save-retain"
+        .iter().fold(0xcbf29ce484222325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3))
+}
+/// Saves written before rest kept TP; their records read unchanged.
+fn v2_identity() -> u64 {
     b"own-starter-tp-v2:normal-melee-100:incoming-50:ws-return-landed-normal-hit-per-weapon-delay:cap3000:miss-magic-heal0:clear-rest-equip-job-death:travel-save-retain"
         .iter().fold(0xcbf29ce484222325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3))
 }
@@ -230,6 +236,8 @@ mod tests {
         assert_eq!(state.amount(), MAX_TP);
         assert_eq!(Tactical::decode(&state.encode()).unwrap(), state);
         let mut legacy = state.encode();
+        legacy[8..].copy_from_slice(&v2_identity().to_le_bytes());
+        assert_eq!(Tactical::decode(&legacy).unwrap(), state);
         legacy[8..].copy_from_slice(&legacy_identity().to_le_bytes());
         assert_eq!(Tactical::decode(&legacy).unwrap(), state);
         assert_eq!(

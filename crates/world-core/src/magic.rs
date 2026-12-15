@@ -232,7 +232,11 @@ impl Magic {
         self.recover_rest_for_cap(40);
     }
     pub fn recover_rest_for_cap(&mut self, cap: u16) {
-        self.mana = self.mana.saturating_add(5).min(cap);
+        self.recover_rest_amount(crate::health::REST_FIRST_PULSE, cap);
+    }
+    /// One rest pulse's MP (it climbs with the HP pulse).
+    pub fn recover_rest_amount(&mut self, amount: u16, cap: u16) {
+        self.mana = self.mana.saturating_add(amount).min(cap);
         self.regen = 0;
     }
     pub fn tick_with_rest(&mut self, fighting: bool, resting: bool) -> bool {

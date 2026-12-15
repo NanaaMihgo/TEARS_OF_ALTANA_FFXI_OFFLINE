@@ -831,7 +831,7 @@ fn dragoon_full_master_rest_phase119_disk_continue_heals_only_bound_wyvern_once(
     let healed = injured + (pet_cap / 20).max(1);
     assert_eq!(continued.state().pets.player().hp(), healed);
     assert!(healed < pet_cap);
-    assert_eq!(continued.state().health.resting, Some(0));
+    assert_eq!(continued.state().health.resting, Some(120));
     assert_eq!(continued.state().health.hp, caps.hp);
     assert_eq!(continued.state().magic.mana, caps.mp);
     assert_eq!(
@@ -842,11 +842,11 @@ fn dragoon_full_master_rest_phase119_disk_continue_heals_only_bound_wyvern_once(
     store.write(after.clone()).unwrap();
     let restored = vendor(store.read().unwrap());
     assert_eq!(restored.state().pets.player().hp(), healed);
-    assert_eq!(restored.state().health.resting, Some(0));
+    assert_eq!(restored.state().health.resting, Some(120));
     for _ in 0..119 {
         continued.advance(1. / 60.).unwrap();
     }
-    assert_eq!(continued.state().health.resting, Some(119));
+    assert_eq!(continued.state().health.resting, Some(239));
     assert_eq!(
         continued.state().pets.player().hp(),
         healed,

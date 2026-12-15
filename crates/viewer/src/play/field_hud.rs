@@ -406,19 +406,13 @@ impl PlayState {
         if kind == MenuKind::Main {
             self.hud_nav.parents.clear();
         }
-        self.stop_auto_attack_for_menu(kind);
         self.hud_nav.menu = Some((kind, first));
         self.hud_nav.log_focus = false;
         self.hud_nav.focus_tick = self.clock.ticks();
         true
     }
-    /// The command menus never stop an engaged fight; only the main menu
-    /// follows the other menus' rule of stopping auto-attack.
-    fn stop_auto_attack_for_menu(&mut self, kind: MenuKind) {
-        if kind == MenuKind::Main {
-            self.stop_auto_attack();
-        }
-    }
+    // No menu stops an engaged fight: the main menu and the command menus
+    // leave auto-attack running, as the original client does.
     fn command_menu_kind(&self) -> MenuKind {
         let hostile = self.selected_target.is_some_and(|id| {
             self.area.as_ref().is_some_and(|a| {

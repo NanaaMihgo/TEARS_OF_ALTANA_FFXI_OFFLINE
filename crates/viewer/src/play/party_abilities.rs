@@ -23,7 +23,6 @@ impl PlayState {
             .min_by_key(|m| !self.career.party().is_active(*m))
     }
     pub(super) fn open_party_abilities(&mut self) {
-        self.stop_auto_attack();
         self.inventory_open = false;
         self.career_choice = None;
         self.skills_open = false;
