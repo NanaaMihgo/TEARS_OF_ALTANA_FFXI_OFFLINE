@@ -2319,6 +2319,15 @@ impl ParticleBake {
                         }
                     }
                 }
+                // Init 0x54: the type-0x3E path named in word 4 is copied
+                // into the op (ops_d).
+                if section == px::Section::Init && code == 0x54 {
+                    let name = args.get(4).copied().unwrap_or(0).to_le_bytes();
+                    let path = scoped
+                        .find(0x3e, name, scope)
+                        .ok_or_else(|| format!("no path {}", String::from_utf8_lossy(&name)))?;
+                    px::ops_d::inline_path(&mut args, scoped.payload(path)?)?;
+                }
                 ops[s].push(px::Op {
                     code,
                     reg: ((header >> 13) & 0x3f) as u8,

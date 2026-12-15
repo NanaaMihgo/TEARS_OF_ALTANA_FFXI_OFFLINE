@@ -252,6 +252,7 @@ fn decode_sim(r: &mut Reader<'_>) -> Result<Simulation, String> {
             // The checkpoint keeps no point-light state (kind 0x47): a
             // restored light particle gives no light.
             light: None,
+            layer: Default::default(),
         });
     }
     Ok(result)

@@ -52,6 +52,7 @@ pub mod event_mmb;
 mod ops_a;
 mod ops_b;
 pub(crate) mod ops_c;
+pub(crate) mod ops_d;
 pub(crate) mod ops_e;
 mod scene;
 pub mod screen;
@@ -570,7 +571,15 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x50
             | 0x51
             | 0x95
-            | 0x97,
+            | 0x97
+            // Group D: environment-layer and rate bindings, path curve.
+            | 0x54
+            | 0x59..=0x5f
+            | 0x74
+            | 0x77
+            | 0x80
+            | 0x83
+            | 0x85,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
         (Section::Update, 0x51) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
@@ -647,6 +656,14 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x9c
                 | 0x9d
                 | 0x9e
+                // Group D (ops_d).
+                | 0x54
+                | 0x59..=0x5f
+                | 0x74
+                | 0x77
+                | 0x80
+                | 0x83
+                | 0x85
         ),
         Section::Update => matches!(
             code,
@@ -704,6 +721,11 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x64
                 | 0x6d
                 | 0x6e
+                // Group D (ops_d).
+                | 0x34..=0x3b
+                | 0x54
+                | 0x57
+                | 0x5d
         ),
         // Death 0x07 is past the client's death table: a no-op.
         Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06 | 0x07),
@@ -958,7 +980,7 @@ impl Generator {
             ops.len() <= MAX_OPS
                 && ops.iter().all(|op| {
                     usize::from(op.reg) < REGISTERS
-                        && op.args.len() <= MAX_ARGS
+                        && ops_d::valid(section, op)
                         && (known(section, op.code)
                             || lightning && section == Section::Update && op.code == 0x60
                             || lightning && section == Section::Emitter && op.code == 0x15
@@ -1856,6 +1878,8 @@ struct Particle {
     raw_origin: Vec3,
     /// The light of a kind-0x47 particle (`ops_b`).
     light: Option<ops_b::Light>,
+    /// The environment layer of a mesh (ops_d; kept, not drawn).
+    layer: ops_d::Layer,
 }
 
 /// The state of one emote's particles, advanced tick by tick.
@@ -3525,6 +3549,7 @@ impl Simulation {
             child_full: false,
             raw_origin: Vec3::ZERO,
             light: ops_b::born(g.create.kind),
+            layer: Default::default(),
         };
         let single = g.single_file();
         let mut children = Vec::new();
@@ -3809,6 +3834,9 @@ impl Simulation {
                     if let Some(child) = op.reference() {
                         children.push((child, op.code != 0x44));
                     }
+                }
+                0x54 | 0x55 | 0x59..=0x5f | 0x74 | 0x77 | 0x80 | 0x83 | 0x85 => {
+                    ops_d::init(op, g, &mut p)
                 }
                 0x3c => {
                     if let Some(burst) = op.reference() {
@@ -4622,6 +4650,7 @@ impl Simulation {
                     // four targets), 0x24 (see `ops_e::update24_supported`),
                     // 0x47 and 0x65 change nothing the engine draws.
                     0x22 | 0x24 | 0x47 | 0x65 => (),
+                    0x34..=0x3b | 0x54 | 0x57 | 0x5d => ops_d::update(op, set, p),
                     _ => (),
                 }
             }

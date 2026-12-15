@@ -249,6 +249,7 @@ impl WeatherSimulation {
                 // The checkpoint keeps no point-light state (kind 0x47): a
                 // restored light particle gives no light.
                 light: None,
+                layer: Default::default(),
             });
         }
         if extended {

@@ -1379,7 +1379,7 @@ fn read_emote_particles(
             for _ in 0..count {
                 let code = r.u8()?;
                 let reg = r.u8()?;
-                let args = r.count(px::MAX_ARGS, 4)?;
+                let args = r.count(px::MAX_ARGS.max(px::ops_d::MAX_PATH_ARGS), 4)?;
                 let args = (0..args).map(|_| r.u32()).collect::<Result<Vec<_>>>()?;
                 list.push(px::Op { code, reg, args });
             }
