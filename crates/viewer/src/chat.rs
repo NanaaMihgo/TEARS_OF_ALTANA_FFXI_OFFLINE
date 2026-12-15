@@ -11,6 +11,9 @@ pub struct Editor {
     fish: bool,
     /// The area `/debug warp` asked for, until the app takes it.
     warp: Option<String>,
+    /// A macro action command entered on the chat line (`crate::macros`),
+    /// until the play state runs it.
+    action: Option<crate::macros::Act>,
 }
 /// The text after `/temp` (empty for the list), or `None` for another
 /// command.
@@ -45,6 +48,21 @@ impl Editor {
     pub fn take_warp(&mut self) -> Option<String> {
         self.warp.take()
     }
+    /// The macro action command entered since the last call.
+    pub fn take_action(&mut self) -> Option<crate::macros::Act> {
+        self.action.take()
+    }
+    /// A macro's line that is no macro command: submitted as if typed on the
+    /// closed chat line and confirmed (emotes, `/fish`, chat). The chat line
+    /// stays closed; the refusal, if any, is returned.
+    pub fn run_line(&mut self, client: &mut Client, text: &str) -> Result<(), String> {
+        let previous = (self.draft.take(), self.error.take());
+        self.draft = Some(text.to_owned());
+        self.key(client, Some(KeyCode::Enter), false, None);
+        let error = self.error.take();
+        (self.draft, self.error) = previous;
+        error.map_or(Ok(()), Err)
+    }
     pub fn key(
         &mut self,
         client: &mut Client,
@@ -76,7 +94,20 @@ impl Editor {
             }
             Some(KeyCode::Enter) if !repeat => {
                 let text = self.draft.as_ref().unwrap().trim().to_owned();
-                if text.eq_ignore_ascii_case("/fish") {
+                if let Some(parsed) = crate::macros::parse_chat(&text) {
+                    // `/ma`, `/ja`, `/ws`, `/item`, `/attack`, `/ta`,
+                    // `/heal`, `/echo`, ... (`crate::macros`): the play
+                    // state runs it (`take_action`).
+                    match parsed {
+                        Ok(act) => {
+                            self.action = Some(act);
+                            self.draft = None;
+                            self.error = None;
+                            self.scroll = 0;
+                        }
+                        Err(e) => self.error = Some(e),
+                    }
+                } else if text.eq_ignore_ascii_case("/fish") {
                     self.fish = true;
                     self.draft = None;
                     self.error = None;

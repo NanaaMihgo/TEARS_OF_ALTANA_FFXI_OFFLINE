@@ -3291,6 +3291,18 @@ male, whose clips are the engine's own, changes to its original-clip
 body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
 body standing while the host counts it as seated.
 
+Macros (ENGINE-AUTHORED, in the manner of the original's macro palette):
+20 books of 10 sets of 20 macros, each a title and six lines of the chat
+commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
+`/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
+(Ctrl+Shift+1..0 in Modern) and edited in a list window from the Social
+menu or `/macros`. A command replays the Modern hotbar's path through the
+action lists, so it has the menus' rules; names match the rows the
+player's own lists show. Checked by tests (parsing, the file, a cast
+from a macro with its wait, the editor); not yet tried in a window. The
+original's palette shown while Ctrl or Alt is held, the `<p1>`-style
+party targets, `/recast`, `/equip` and macro icons are not there.
+
 ### Audio
 
 Each area's field and battle music is LandSandBoat's (its `zone_settings`
