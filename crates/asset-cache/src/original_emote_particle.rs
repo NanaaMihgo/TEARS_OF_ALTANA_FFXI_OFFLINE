@@ -49,6 +49,7 @@ use std::f32::consts::{PI, TAU};
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
+mod ops_a;
 mod scene;
 pub mod screen;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
@@ -538,6 +539,7 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
         (Section::Emitter, 0x0b..=0x10 | 0x04 | 0x05 | 0x06 | 0x07 | 0x12..=0x14 | 0x17) => {
             Reference::Curve
         }
+        (Section::Emitter, 0x08 | 0x09) => Reference::Curve,
         (
             Section::Init,
             0x21..=0x2f
@@ -565,7 +567,11 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
 /// The ops each section runs; any other op is refused at bake.
 pub(crate) fn known(section: Section, code: u8) -> bool {
     match section {
-        Section::Emitter => matches!(code, 0x0a | 0x11 | 0x0b..=0x10 | 0x17 | 0x5d),
+        // 0x16 and 0x5d: the client skips both (no-ops); see ops_a.
+        Section::Emitter => matches!(
+            code,
+            0x0a | 0x11 | 0x0b..=0x10 | 0x17 | 0x5d | 0x04..=0x09 | 0x12..=0x16
+        ),
         Section::Init => matches!(
             code,
             0x02 | 0x03
@@ -1811,6 +1817,8 @@ pub struct Simulation {
     sounds: Vec<u32>,
     sound_events: Vec<SoundEvent>,
     sound_particles: Vec<SoundParticle>,
+    /// Init argument words written by emitter ops (ops_a).
+    init_patches: ops_a::Patches,
 }
 
 const DT: f32 = 1.;
@@ -1868,6 +1876,7 @@ impl Simulation {
             source_points: Vec::new(),
             target_points: Vec::new(),
             hit_points: false,
+            init_patches: Default::default(),
             rng: Rng(seed ^ 0x5333_7600_0000_0000),
             tick: 0,
             instances: Vec::new(),
@@ -3140,6 +3149,8 @@ impl Simulation {
         // re734: emitter 0x17's day-curve rate (interval, count); `None`
         // keeps the generator's own interval and batch.
         let mut day_rate: Option<(f32, u32)> = None;
+        // Emitter 0x04's rate (fixed interval, batch field), see ops_a.
+        let mut rate04: Option<(f32, u32)> = None;
         for op in &g.ops[Section::Emitter as usize] {
             match op.code {
                 0x17 => {
@@ -3160,33 +3171,27 @@ impl Simulation {
                     }
                 }
                 // re738: emitter 0x15 skips this tick's emission when its
-                // box (half-extents words 2-4 about the generator's spawn
-                // point) is hidden. The weather camera carries no projection
-                // or depth, so only the client's "behind the camera" case is
-                // applied: every corner behind the eye. Off-screen and
-                // occluded boxes still emit (SPEC-weather-census-re734 §2).
+                // box is hidden; only "wholly behind the camera" is applied,
+                // with the weather or area-effect view (ops_a).
                 0x15 => {
-                    if let Some(context) = self.weather_context {
-                        let half = Vec3::new(op.f(2), op.f(3), op.f(4)).abs();
-                        let mut centre = instance.frame.transform_point3(instance.spawn);
-                        if g.create.flags & 12 == 4 && g.create.flags & FLAG_WORLD == 0 {
-                            centre += context.camera.eye();
-                        }
-                        let behind = (0..8).all(|i| {
-                            let corner = centre
-                                + half
-                                    * Vec3::new(
-                                        if i & 1 == 0 { -1. } else { 1. },
-                                        if i & 2 == 0 { -1. } else { 1. },
-                                        if i & 4 == 0 { -1. } else { 1. },
-                                    );
-                            context.camera.view.transform_point3(corner).z >= 0.
-                        });
-                        if behind {
-                            suppressed = true;
-                            break;
-                        }
+                    let view = self
+                        .weather_context
+                        .map(|c| c.camera.view)
+                        .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                    if view.is_some_and(|v| {
+                        ops_a::box_hidden(op, g, instance.frame, instance.spawn, v)
+                    }) {
+                        suppressed = true;
+                        break;
                     }
+                }
+                0x04 => {
+                    if let Some(r) = ops_a::rate04(op, set, g, gen_t, &mut instance.countdown) {
+                        rate04 = Some(r);
+                    }
+                }
+                0x05..=0x09 | 0x12..=0x14 => {
+                    ops_a::patch(&mut self.init_patches, set, instance.generator, op, gen_t)
                 }
                 0x0a => {
                     let Some(camera) = self.scene_emission_camera else {
@@ -3265,10 +3270,12 @@ impl Simulation {
                 }
             } else {
                 instance.countdown -= DT;
-                let base = transfer.map_or(f32::from(g.interval[0]), |(_, interval)| interval);
+                let own = rate04.map_or(f32::from(g.interval[0]), |r| r.0);
+                let base = transfer.map_or(own, |(_, interval)| interval);
                 let interval = |rng: &mut Rng| 1. + base + rng.rn(i32::from(g.interval[1])) as f32;
+                let batch = rate04.map_or(g.batch(), |r| ops_a::batch(g, r.1));
                 while instance.countdown < 0. {
-                    births += g.batch();
+                    births += batch;
                     instance.countdown += interval(&mut self.rng);
                     if instance.burst {
                         break;
@@ -3426,7 +3433,12 @@ impl Simulation {
         let single = g.single_file();
         let mut children = Vec::new();
         let mut bursts = Vec::new();
-        for op in &g.ops[Section::Init as usize] {
+        let init = ops_a::patched_init(
+            &self.init_patches,
+            generator,
+            &g.ops[Section::Init as usize],
+        );
+        for op in init.iter() {
             let r = usize::from(op.reg);
             let rng = &mut self.rng;
             match op.code {
