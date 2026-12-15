@@ -174,6 +174,24 @@ pub fn initials(label: &str) -> String {
 
 /// A recast in ticks as the hotbar and lists show it: seconds under two
 /// minutes, else minutes.
+/// The share of a turn a recast pie shades: `left` of `total` ticks in
+/// whole 256ths of a turn (rounded up; a step is about a pixel at the
+/// pie's rim), so the pie is drawn again only when it visibly moves.
+pub fn pie_turn(left: u32, total: u32) -> f32 {
+    pie_steps(left, total) as f32 / PIE_STEPS as f32
+}
+const PIE_STEPS: u32 = 256;
+fn pie_steps(left: u32, total: u32) -> u32 {
+    (u64::from(left) * u64::from(PIE_STEPS))
+        .div_ceil(u64::from(total.max(1)))
+        .min(u64::from(PIE_STEPS)) as u32
+}
+/// A recast as it is drawn: its whole seconds (what [`recast_label`]
+/// shows; 0 when ready) and its pie's steps ([`pie_turn`]).
+pub fn recast_shown(left: u32, total: u32) -> (u32, u32) {
+    (left.div_ceil(60), pie_steps(left, total))
+}
+
 pub fn recast_label(ticks: u32) -> String {
     let secs = ticks.div_ceil(60);
     if secs < 120 {
@@ -630,7 +648,7 @@ impl Painter<'_> {
                     px,
                     py,
                     r - 2. * s,
-                    left as f32 / total.max(1) as f32,
+                    pie_turn(left, total),
                     [0, 0, 0, 150],
                 );
                 self.numeral_centre(&recast_label(left), cx, cy + 6., 15., TEXT);
@@ -1040,7 +1058,7 @@ impl Painter<'_> {
                     cx,
                     cy,
                     9. * s,
-                    left as f32 / total.max(1) as f32,
+                    pie_turn(left, total),
                     [0, 0, 0, 170],
                 );
             }

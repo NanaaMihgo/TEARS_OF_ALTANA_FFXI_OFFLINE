@@ -24,6 +24,45 @@ pub const HP: [u8; 3] = [220, 92, 92];
 pub const MP: [u8; 3] = [214, 206, 96];
 pub const TP: [u8; 3] = [90, 186, 222];
 
+/// The box (x0, y0, x1, y1 inclusive) of the pixels drawn since it was last
+/// taken: [`put`] and [`crate::placement::composite_alpha`] widen it, so a
+/// reused layer is cleared only where it was drawn on.
+pub type Ink = [i32; 4];
+/// Nothing drawn.
+pub const NO_INK: Ink = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
+thread_local! {
+    static INK: std::cell::Cell<Ink> = const { std::cell::Cell::new(NO_INK) };
+}
+/// Widen this thread's [`Ink`] to the pixels `x0..=x1` x `y0..=y1`.
+#[inline]
+pub fn mark_ink(x0: i32, y0: i32, x1: i32, y1: i32) {
+    INK.with(|c| {
+        let b = c.get();
+        if x0 < b[0] || y0 < b[1] || x1 > b[2] || y1 > b[3] {
+            c.set([b[0].min(x0), b[1].min(y0), b[2].max(x1), b[3].max(y1)]);
+        }
+    });
+}
+/// This thread's [`Ink`], replaced by `with`.
+pub fn swap_ink(with: Ink) -> Ink {
+    INK.with(|c| c.replace(with))
+}
+/// Clear `ink`'s pixels of `c` (to transparent).
+pub fn clear_ink(c: &mut Canvas, ink: Ink) {
+    let (x0, y0) = (ink[0].max(0), ink[1].max(0));
+    let (x1, y1) = (
+        ink[2].min(c.width as i32 - 1),
+        ink[3].min(c.height as i32 - 1),
+    );
+    if x0 > x1 || y0 > y1 {
+        return;
+    }
+    for y in y0..=y1 {
+        let at = (y as usize * c.width as usize + x0 as usize) * 4;
+        c.pixels[at..at + (x1 - x0 + 1) as usize * 4].fill(0);
+    }
+}
+
 /// Source-over compositing of a straight-alpha colour onto a straight-alpha
 /// canvas pixel, with `coverage` scaling the source alpha.
 #[inline]
@@ -35,6 +74,7 @@ pub fn put(c: &mut Canvas, x: i32, y: i32, color: Rgba, coverage: f32) {
     if a <= 0. {
         return;
     }
+    mark_ink(x, y, x, y);
     let i = (y as usize * c.width as usize + x as usize) * 4;
     let d = &mut c.pixels[i..i + 4];
     // The blend below gives exactly these where nothing lies beneath or
@@ -1039,6 +1079,9 @@ mod tests {
                     let cache = fonts.cache.lock().unwrap();
                     (cache.misses, cache.hits)
                 };
+                // (Tests beside this one may change the font generation,
+                // which empties the cache.)
+                let generation = crate::font::generation();
                 for round in 0..2 {
                     let mut c = base();
                     let a = fonts.draw(&mut c, text, x, y, size, TEXT, italic);
@@ -1046,7 +1089,9 @@ mod tests {
                     assert!(c.pixels == fresh.pixels, "{text} {mode:?} round {round}");
                 }
                 let cache = fonts.cache.lock().unwrap();
-                assert_eq!((cache.misses, cache.hits), (misses + 1, hits + 1), "{text}");
+                if crate::font::generation() == generation {
+                    assert_eq!((cache.misses, cache.hits), (misses + 1, hits + 1), "{text}");
+                }
             }
         }
         use_text_mode(TextMode::Game);
