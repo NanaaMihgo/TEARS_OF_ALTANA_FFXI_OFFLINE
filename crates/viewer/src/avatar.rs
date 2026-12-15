@@ -6269,10 +6269,11 @@ mod tests {
             ));
             for kind in asset_cache::original_emote::routine_kinds() {
                 let t = f32::from(kind.ticks());
-                // Stage S3s: a cache baked before S3s has no such routine
-                // (it stands); an effect-only job keeps the idle body.
+                // Stage S3s: a cache baked before S3s, or before the later
+                // job emotes, has no such routine (it stands); an
+                // effect-only job keeps the idle body.
                 let Some(r) = c.original_emote_routine(kind) else {
-                    assert!(kind.stage_s3s(), "{kind:?}");
+                    assert!(kind.stage_s3s() || kind.later(), "{kind:?}");
                     assert!(near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
                     continue;
                 };
@@ -6281,7 +6282,10 @@ mod tests {
                     assert!(near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
                     continue;
                 }
-                assert!(!near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
+                // Moving 45% into its steps (the Rune Fencer's window
+                // outlasts its one step).
+                let steps = r.window().map_or(t, |w| (w as f32).min(t));
+                assert!(!near(&mesh(kind, 0.45 * steps), &idle), "{kind:?}");
                 // A zero blend-out (the Ninja's) ends one tick after the
                 // world window, which then shows idle itself.
                 if !matches!(kind, Kind::ChairSit | Kind::ChairHold) && r.window() != r.end() {
@@ -6720,6 +6724,8 @@ mod tests {
             let mut p = Playback::from_shared(character.clone());
             for kind in asset_cache::original_emote::routine_kinds()
                 .filter(|k| asset_cache::original_emote::effected_kind(*k))
+                // A cache baked before the later job emotes lacks them.
+                .filter(|k| !k.later() || character.original_emote_routine(*k).is_some())
             {
                 let mut most = 0;
                 let mut sounds = 0;

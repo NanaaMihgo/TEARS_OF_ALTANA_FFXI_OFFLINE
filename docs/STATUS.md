@@ -3252,6 +3252,14 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
+`/jobemote` plays the main job's emote for every job, from the client's
+own routines (the Geomancer's and Rune Fencer's are emote file 27's
+`em00` and `em01`; checked by tests and in an avatar cache baked from
+the current client, not yet seen in a window). Four of
+the Geomancer's 21 effect launches use a particle op the engine does not
+play yet and are left out. ENGINE: the Rune Fencer's world window is its
+routine length, 680 ticks, because its effects launch after its one step
+ends. The emote is not gated by LandSandBoat's job gesture key items.
 `/sit` sits on the ground with the body's own routines (sit down, the
 seated loop, stand up; `docs/research/ground-sit.md`), from
 `ui/body.shows`; moving or `/sit` again stands up first. Checked on

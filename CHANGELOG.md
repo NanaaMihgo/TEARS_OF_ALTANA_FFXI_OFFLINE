@@ -6,6 +6,13 @@ and still changing.
 
 ## Unreleased
 
+**Added.**
+- `/jobemote` for Geomancer and Rune Fencer: their motions, sounds and
+  effects come from the client's own routines, on every body. Every job
+  now has its job emote. A build needs its avatars baked again
+  (`build-game.py --only actors:avatars/`); until then the two show no
+  motion.
+
 **Fixed.**
 - The world was drawn mirror-image, east for west, in every area. The
   engine turns the client's downward Y axis up and changed nothing else,
@@ -41,7 +48,9 @@ worm and fist changes were checked by tests only. The elevators were checked
 by tests on the reference and Steam clients and by an automated offscreen
 walk (down and back up) in a Steam-client build, not by hand in a window.
 The starter outfit was checked by tests, among them a Monk who begins in
-Bastok, as a Hume and as a Galka.
+Bastok, as a Hume and as a Galka. The two new job emotes were checked by
+tests against the reference install's routines and in an avatar cache
+baked from the current client, not seen in a window.
 
 ## 0.140.4
 

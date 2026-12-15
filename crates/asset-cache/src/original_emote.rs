@@ -638,13 +638,18 @@ impl Emotes {
         }
         if let Some(routines) = &self.routines {
             // Stage S3s: caches baked before S3s hold the S3r set without
-            // sounds; the ninth format holds every routine kind.
-            let expected: Vec<u32> = routine_kinds()
-                .filter(|k| self.sounded || !k.stage_s3s())
-                .map(|k| k as u32)
-                .collect();
+            // sounds; the ninth format holds every routine kind. A cache
+            // baked before the later kinds (`Kind::later`: the Geomancer's
+            // and Rune Fencer's job emotes) holds the set without them.
+            let expected = |later: bool| -> Vec<u32> {
+                routine_kinds()
+                    .filter(|k| self.sounded || !k.stage_s3s())
+                    .filter(|k| later || !k.later())
+                    .map(|k| k as u32)
+                    .collect()
+            };
             let kinds: Vec<u32> = routines.iter().map(|r| r.kind).collect();
-            if self.waves.is_none() || kinds != expected {
+            if self.waves.is_none() || (kinds != expected(true) && kinds != expected(false)) {
                 return Err("Invalid original emote routine set".into());
             }
             for routine in routines {
@@ -4058,6 +4063,22 @@ pub(crate) mod tests {
             r.hooks.clear();
         }
         short.validate(2).unwrap();
+        // A cache baked before the later job emotes holds none of them,
+        // and is still valid; one with only one of them is not.
+        let mut earlier = emotes.clone();
+        earlier
+            .routines
+            .as_mut()
+            .unwrap()
+            .retain(|r| !Kind::decode(r.kind).unwrap().later());
+        earlier.validate(2).unwrap();
+        let mut partial = emotes.clone();
+        partial
+            .routines
+            .as_mut()
+            .unwrap()
+            .retain(|r| r.kind != Kind::JobRuneFencer as u32);
+        assert!(partial.validate(2).is_err());
         let mut unsounded = emotes.clone();
         unsounded.sounded = false;
         assert!(unsounded.validate(2).is_err());
@@ -4280,7 +4301,11 @@ pub(crate) mod tests {
                     .unwrap_or(0);
                 let w: &mut u32 = longest.entry(r.kind).or_default();
                 *w = (*w).max(r.window().unwrap_or(0)).max(heard);
-                if r.steps.is_empty() {
+                // ENGINE: the Rune Fencer's effects launch after its one
+                // step ends (at 137 and 140, against a window of 122), so
+                // its window is its routine length, as an effect-only
+                // job's is.
+                if r.steps.is_empty() || kind == Kind::JobRuneFencer {
                     *w = (*w).max(u32::from(r.length));
                 }
             }
@@ -4312,14 +4337,10 @@ pub(crate) mod tests {
         for kind in routine_kinds().filter(|k| !matches!(k, Kind::ChairSit | Kind::ChairHold)) {
             assert_eq!(longest[&(kind as u32)], u32::from(kind.ticks()), "{kind:?}");
         }
-        // Stage S3s: every 1-75 job has its emote (re795/re801: Geomancer's
-        // and Rune Fencer's need a tenth emote cache format; not bound yet).
+        // Every job has its emote, the Geomancer's and Rune Fencer's
+        // from emote file 27.
         for job in world_core::jobs::Job::ROSTER {
-            assert_eq!(
-                Kind::job_emote(job).is_some(),
-                job.expansion().is_none(),
-                "{job:?}"
-            );
+            assert!(Kind::job_emote(job).is_some(), "{job:?}");
         }
     }
     #[test]
@@ -4454,6 +4475,17 @@ pub(crate) mod tests {
                 heard(vec![cue(b"1014", 41014, 0, None)])
             );
             assert_eq!(get(Kind::JobScholar).length, 178);
+            // The Geomancer's and Rune Fencer's routines (emote file 27,
+            // `em00` and `em01`): the same steps and sounds on every body.
+            assert_eq!(
+                families(Kind::JobGeomancer),
+                [(*b"gc0", 0, 40), (*b"gc1", 40, 68), (*b"gc2", 108, 148)]
+            );
+            assert_eq!(get(Kind::JobGeomancer).cues, [cue(b"4019", 4019, 15, None)]);
+            assert_eq!(get(Kind::JobGeomancer).length, 274);
+            assert_eq!(families(Kind::JobRuneFencer), [(*b"rn0", 0, 112)]);
+            assert_eq!(get(Kind::JobRuneFencer).cues, [cue(b"4020", 4020, 0, None)]);
+            assert_eq!(get(Kind::JobRuneFencer).length, 680);
             assert_eq!(
                 get(Kind::JobPuppetmaster).cues,
                 [
@@ -4513,7 +4545,7 @@ pub(crate) mod tests {
             }
             for wave in emotes.waves() {
                 let pcm = wave.pcm().unwrap();
-                let stereo = [32033, 34049].contains(&wave.id);
+                let stereo = [4019, 4020, 32033, 34049].contains(&wave.id);
                 assert_eq!(pcm.channels, 1 + u16::from(stereo), "{}", wave.id);
                 assert!(!pcm.samples.is_empty());
             }

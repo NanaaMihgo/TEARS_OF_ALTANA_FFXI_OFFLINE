@@ -522,10 +522,17 @@ fn emote_parity(source: &AnimatedCharacter, cached: &AnimatedCharacter) -> Resul
         return Err("Original body lacks its routine emotes".into());
     }
     for kind in asset_cache::original_emote::routine_kinds() {
-        if emotes.routine(kind).is_none() {
+        let Some(routine) = emotes.routine(kind) else {
             return Err("Original routine emote missing".into());
-        }
-        for phase in [0., 0.05, 0.2, 0.45, 0.6, 0.9, 1.] {
+        };
+        // The motion check samples 45% into the routine's steps: a window
+        // longer than its steps (the Rune Fencer's, whose effects outlast
+        // its one step) is idle by 45% of the world window.
+        let ticks = f32::from(kind.ticks());
+        let moving = routine
+            .window()
+            .map_or(0.45, |w| 0.45 * (w as f32).min(ticks) / ticks);
+        for phase in [0., 0.05, 0.2, moving, 0.6, 0.9, 1.] {
             let gesture = Some((Gesture::Emote(kind), phase));
             let x = source.armed_mesh_from_local(&base, gesture, Armament::UNARMED)?;
             let y = cached.armed_mesh_from_local(&base, gesture, Armament::UNARMED)?;
@@ -533,7 +540,7 @@ fn emote_parity(source: &AnimatedCharacter, cached: &AnimatedCharacter) -> Resul
                 return Err("Source/cache routine emote sample differs".into());
             }
             // Stage S3s: an effect-only job emote keeps the idle body.
-            if phase == 0.45 && (x == idle) != kind.effect_only() {
+            if phase == moving && (x == idle) != kind.effect_only() {
                 return Err("Original routine emote motion differs from its kind".into());
             }
             samples += 1;
