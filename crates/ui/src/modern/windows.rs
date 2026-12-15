@@ -877,6 +877,8 @@ impl Painter<'_> {
             return;
         }
         let c = &mut self.hud.canvas;
+        // `super::unturned`, its turn found once.
+        let (sin, cos) = (-map.rotation).sin_cos();
         let (x0, x1) = ((cx - r).floor() as i32, (cx + r).ceil() as i32);
         let (y0, y1) = ((cy - r).floor() as i32, (cy + r).ceil() as i32);
         for y in y0.max(0)..y1.min(c.height as i32) {
@@ -888,7 +890,7 @@ impl Painter<'_> {
                     continue;
                 }
                 // A turned map samples the north-up raster turned back.
-                let (dx, dy) = super::unturned(map.rotation, (dx, dy));
+                let (dx, dy) = (dx * cos + dy * sin, dy * cos - dx * sin);
                 let u = ((dx / r + 1.) / 2. * size as f32).clamp(0., size as f32 - 1.) as u32;
                 let v = ((dy / r + 1.) / 2. * size as f32).clamp(0., size as f32 - 1.) as u32;
                 let i = ((v * size + u) * 4) as usize;

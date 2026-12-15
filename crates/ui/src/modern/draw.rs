@@ -37,6 +37,16 @@ pub fn put(c: &mut Canvas, x: i32, y: i32, color: Rgba, coverage: f32) {
     }
     let i = (y as usize * c.width as usize + x as usize) * 4;
     let d = &mut c.pixels[i..i + 4];
+    // The blend below gives exactly these where nothing lies beneath or
+    // the source is opaque.
+    if d[3] == 0 {
+        d.copy_from_slice(&[color[0], color[1], color[2], (a * 255.).round() as u8]);
+        return;
+    }
+    if a >= 1. {
+        d.copy_from_slice(&[color[0], color[1], color[2], 255]);
+        return;
+    }
     let da = f32::from(d[3]) / 255.;
     let oa = a + da * (1. - a);
     for k in 0..3 {
@@ -122,8 +132,29 @@ pub fn stroke_round(c: &mut Canvas, r: R, radius: f32, width: f32, color: Rgba) 
     let ir = (radius - width).max(0.);
     let (x0, y0) = (r.x.floor() as i32, r.y.floor() as i32);
     let (x1, y1) = ((r.x + r.w).ceil() as i32, (r.y + r.h).ceil() as i32);
+    // Pixels a whole pixel inside the inner edge's straight run are covered
+    // by both shapes: nothing is drawn there.
+    let hollow = |y: i32| {
+        let py = y as f32 + 0.5;
+        if inner.w > 0.
+            && inner.h > 0.
+            && py >= inner.y + ir + 1.
+            && py <= inner.y + inner.h - ir - 1.
+        {
+            (
+                (inner.x + 1. - 0.5).ceil() as i32,
+                (inner.x + inner.w - 1. - 0.5).floor() as i32,
+            )
+        } else {
+            (i32::MAX, i32::MIN)
+        }
+    };
     for y in y0.max(0)..y1.min(c.height as i32) {
+        let (h0, h1) = hollow(y);
         for x in x0.max(0)..x1.min(c.width as i32) {
+            if x >= h0 && x <= h1 {
+                continue;
+            }
             let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
             let cov = rounded_coverage(r, radius, px, py)
                 - if inner.w > 0. && inner.h > 0. {
@@ -285,8 +316,24 @@ pub fn disc(c: &mut Canvas, cx: f32, cy: f32, r: f32, centre: Rgba, edge: Rgba) 
 pub fn ring(c: &mut Canvas, cx: f32, cy: f32, r: f32, width: f32, color: Rgba) {
     let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
     let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
+    // Pixels a whole pixel inside the stroke's inner edge are covered by
+    // both discs: nothing is drawn there.
+    let hole = r - width - 1.;
     for y in y0.max(0)..y1.min(c.height as i32) {
+        let dy = y as f32 + 0.5 - cy;
+        let (h0, h1) = if hole > 1. && dy.abs() < hole - 1. {
+            let half = (hole * hole - dy * dy).sqrt() - 1.;
+            (
+                (cx - half - 0.5).ceil() as i32,
+                (cx + half - 0.5).floor() as i32,
+            )
+        } else {
+            (i32::MAX, i32::MIN)
+        };
         for x in x0.max(0)..x1.min(c.width as i32) {
+            if x >= h0 && x <= h1 {
+                continue;
+            }
             let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
             let cov = (r - d + 0.5).clamp(0., 1.) - (r - width - d + 0.5).clamp(0., 1.);
             if cov > 0. {
@@ -401,6 +448,8 @@ struct Drawn {
 #[derive(Default)]
 pub struct TextCache {
     drawn: HashMap<TextKey, Drawn>,
+    /// Measured advance widths: text, size bits, style, italic.
+    widths: HashMap<(String, u32, u8, bool), f32>,
     /// The ops held in all.
     ops: usize,
     repaint: u64,
@@ -415,6 +464,8 @@ impl TextCache {
     const KEEP: u64 = 30;
     /// The most ops held (16 bytes each) before only this repaint's stay.
     const MOST_OPS: usize = 4 << 20;
+    /// The most widths held before they are measured again.
+    const MOST_WIDTHS: usize = 8192;
     /// After a repaint: drop what has not been drawn lately.
     pub fn end_repaint(&mut self) {
         let now = self.repaint;
@@ -440,6 +491,7 @@ impl TextCache {
         let now = (crate::font::generation(), crate::font::text_mode());
         if self.drawn_in != Some(now) {
             self.drawn.clear();
+            self.widths.clear();
             self.ops = 0;
             self.drawn_in = Some(now);
         }
@@ -480,6 +532,27 @@ impl Fonts {
     }
     /// The text's advance width in px.
     pub fn width(&self, text: &str, size: f32, italic: bool) -> f32 {
+        let key = (text.to_string(), size.to_bits(), self.style(italic), italic);
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        cache.current();
+        if let Some(w) = cache.widths.get(&key) {
+            return *w;
+        }
+        if cache.widths.len() >= TextCache::MOST_WIDTHS {
+            cache.widths.clear();
+        }
+        let w = self.measure(text, size, italic);
+        cache.widths.insert(key, w);
+        w
+    }
+    /// The face's style as the caches key it.
+    fn style(&self, italic: bool) -> u8 {
+        match self.face(italic) {
+            Face::Owned(_, s) => *s as u8 + 1,
+            Face::Vector(_) => 0,
+        }
+    }
+    fn measure(&self, text: &str, size: f32, italic: bool) -> f32 {
         let font = self.face(italic).scaled(size);
         let mut w = 0.;
         let mut prev = None;
@@ -576,10 +649,7 @@ impl Fonts {
         if text.is_empty() {
             return 0.;
         }
-        let style = match self.face(italic) {
-            Face::Owned(_, s) => *s as u8 + 1,
-            Face::Vector(_) => 0,
-        };
+        let style = self.style(italic);
         let key = (
             text.to_string(),
             [x.to_bits(), y.to_bits(), size.to_bits()],
@@ -1008,6 +1078,118 @@ mod tests {
         fonts.draw(&mut c, "Kept", 40., 20., 14., TEXT, false);
         assert_eq!(fonts.cache.lock().unwrap().len(), 1);
         use_text_mode(TextMode::Game);
+    }
+    /// The blend in full, as `put` had it before its shortcuts.
+    fn put_reference(c: &mut Canvas, x: i32, y: i32, color: Rgba, coverage: f32) {
+        if x < 0 || y < 0 || x >= c.width as i32 || y >= c.height as i32 {
+            return;
+        }
+        let a = f32::from(color[3]) / 255. * coverage.clamp(0., 1.);
+        if a <= 0. {
+            return;
+        }
+        let i = (y as usize * c.width as usize + x as usize) * 4;
+        let d = &mut c.pixels[i..i + 4];
+        let da = f32::from(d[3]) / 255.;
+        let oa = a + da * (1. - a);
+        for k in 0..3 {
+            d[k] = ((f32::from(color[k]) * a + f32::from(d[k]) * da * (1. - a)) / oa).round() as u8;
+        }
+        d[3] = (oa * 255.).round() as u8;
+    }
+    #[test]
+    fn put_shortcuts_blend_as_the_full_blend() {
+        for src in [
+            [200, 100, 50, 255],
+            [0, 0, 0, 200],
+            [255, 255, 255, 7],
+            [9, 250, 3, 128],
+        ] {
+            for dst in [
+                [0, 0, 0, 0],
+                [40, 80, 120, 0],
+                [12, 34, 56, 255],
+                [90, 60, 30, 77],
+            ] {
+                for k in 0..=64 {
+                    let coverage = k as f32 / 64.;
+                    let mut a = canvas(1, 1);
+                    a.pixels.copy_from_slice(&dst);
+                    let mut b = canvas(1, 1);
+                    b.pixels.copy_from_slice(&dst);
+                    put(&mut a, 0, 0, src, coverage);
+                    put_reference(&mut b, 0, 0, src, coverage);
+                    assert_eq!(a.pixels, b.pixels, "{src:?} over {dst:?} at {coverage}");
+                }
+            }
+        }
+    }
+    /// Strokes and rings skip their hollow middles: what they draw is what
+    /// testing every pixel draws.
+    #[test]
+    fn hollow_shapes_draw_as_every_pixel_tested() {
+        fn stroke_reference(c: &mut Canvas, r: R, radius: f32, width: f32, color: Rgba) {
+            let radius = radius.min(r.w / 2.).min(r.h / 2.).max(0.);
+            let inner = r.inset(width);
+            let ir = (radius - width).max(0.);
+            for y in 0..c.height as i32 {
+                for x in 0..c.width as i32 {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    let cov = rounded_coverage(r, radius, px, py)
+                        - if inner.w > 0. && inner.h > 0. {
+                            rounded_coverage(inner, ir, px, py)
+                        } else {
+                            0.
+                        };
+                    if cov > 0. {
+                        put_reference(c, x, y, color, cov);
+                    }
+                }
+            }
+        }
+        fn ring_reference(c: &mut Canvas, cx: f32, cy: f32, r: f32, width: f32, color: Rgba) {
+            for y in 0..c.height as i32 {
+                for x in 0..c.width as i32 {
+                    let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+                    let cov = (r - d + 0.5).clamp(0., 1.) - (r - width - d + 0.5).clamp(0., 1.);
+                    if cov > 0. {
+                        put_reference(c, x, y, color, cov);
+                    }
+                }
+            }
+        }
+        let base = || {
+            let mut c = canvas(90, 70);
+            fill_round(
+                &mut c,
+                R::new(3., 4., 80., 60.),
+                6.,
+                PANEL,
+                [30, 30, 30, 120],
+            );
+            c
+        };
+        for i in 0..200 {
+            let f = i as f32;
+            let r = R::new(
+                (f * 0.37) % 9. - 2.,
+                (f * 0.71) % 7. - 1.,
+                2. + (f * 1.3) % 80.,
+                2. + (f * 2.9) % 64.,
+            );
+            let radius = (f * 0.23) % 12.;
+            let width = 0.6 + (f * 0.17) % 4.;
+            let (mut a, mut b) = (base(), base());
+            stroke_round(&mut a, r, radius, width, GOLD);
+            stroke_reference(&mut b, r, radius, width, GOLD);
+            assert!(a.pixels == b.pixels, "stroke {i}: {r:?} {radius} {width}");
+            let (cx, cy) = (20. + (f * 0.61) % 50., 15. + (f * 0.43) % 40.);
+            let rr = 1. + (f * 0.53) % 40.;
+            let (mut a, mut b) = (base(), base());
+            ring(&mut a, cx, cy, rr, width, GOLD_DARK);
+            ring_reference(&mut b, cx, cy, rr, width, GOLD_DARK);
+            assert!(a.pixels == b.pixels, "ring {i}: {cx},{cy} {rr} {width}");
+        }
     }
     #[test]
     fn ring_reach_grows_with_size() {

@@ -2294,38 +2294,83 @@ mod bench {
         }
     }
 
+    /// The bench's layout: every field element moved a little (each then
+    /// paints on a layer of its own).
+    pub(super) fn moved() -> crate::placement::Layout {
+        use crate::placement::{Element as E, Placement};
+        let mut layout = crate::placement::Layout::default();
+        let screen = (1280., 720.);
+        for (e, at, size) in [
+            (E::ModernLog, (20., 500.), (330., 140.)),
+            (E::ModernParty, (960., 520.), (300., 110.)),
+            (E::ModernGauges, (420., 650.), (440., 50.)),
+            (E::ModernHotbar(0), (380., 560.), (560., 70.)),
+            (E::ModernMinimap, (1100., 40.), (160., 200.)),
+            (E::ModernTarget, (480., 20.), (340., 50.)),
+            (E::ModernQuick, (20., 20.), (200., 40.)),
+            (E::ModernBuffs, (20., 80.), (200., 30.)),
+        ] {
+            layout.set(e, Placement::from_rect(at, size, screen, 100));
+        }
+        layout
+    }
+
+    /// Per-frame times in ms: the median and the fastest.
+    fn timed(frames: u32, mut frame: impl FnMut(u32)) -> (f64, f64) {
+        let mut times: Vec<f64> = (0..frames)
+            .map(|t| {
+                let start = std::time::Instant::now();
+                frame(t);
+                start.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        times.sort_by(f64::total_cmp);
+        (times[times.len() / 2], times[0])
+    }
+
     /// Run with `cargo test -p ui --release modern_frame_cost -- --ignored
-    /// --nocapture`: the mean time of a forced repaint and of a walking
-    /// frame (marks drift, recasts tick), and how many walking frames
-    /// repainted.
+    /// --nocapture`: the median (and fastest) time of a forced repaint and
+    /// of a walking frame (marks drift, recasts tick), and how many walking
+    /// frames repainted; with the default layout and with every element
+    /// moved.
     #[test]
     #[ignore]
     fn modern_frame_cost() {
         crate::font::use_text_mode(crate::font::TextMode::Game);
-        for screen in [(1920, 1080), (2560, 1440)] {
-            let mut hud = hud();
-            let (model, field) = (model(), field());
-            let n = 60;
-            hud.set_state(Some(state(0)));
-            hud.update(&model, &field, Art::default(), screen);
-            let start = std::time::Instant::now();
-            for _ in 0..n {
-                hud.key = None;
+        for layout in [false, true] {
+            for screen in [(1920, 1080), (2560, 1440)] {
+                let mut hud = hud();
+                let (model, field) = (model(), field());
+                let state = |t| {
+                    let mut s = state(t);
+                    if layout {
+                        s.layout = moved();
+                    }
+                    s
+                };
+                let n = 120;
+                hud.set_state(Some(state(0)));
                 hud.update(&model, &field, Art::default(), screen);
+                let forced = timed(n, |_| {
+                    hud.key = None;
+                    hud.update(&model, &field, Art::default(), screen);
+                });
+                let mut painted = 0;
+                let walking = timed(n, |t| {
+                    hud.set_state(Some(state(t + 1)));
+                    painted +=
+                        usize::from(hud.update(&model, &field, Art::default(), screen).is_some());
+                });
+                println!(
+                    "{screen:?} {}: forced repaint {:.2} ms (fastest {:.2}); walking frame \
+                     {:.2} ms (fastest {:.2}; {painted}/{n} repainted)",
+                    if layout { "moved" } else { "default" },
+                    forced.0,
+                    forced.1,
+                    walking.0,
+                    walking.1,
+                );
             }
-            let forced = start.elapsed().as_secs_f64() * 1e3 / n as f64;
-            let start = std::time::Instant::now();
-            let mut painted = 0;
-            for t in 1..=n {
-                hud.set_state(Some(state(t)));
-                painted +=
-                    usize::from(hud.update(&model, &field, Art::default(), screen).is_some());
-            }
-            let walking = start.elapsed().as_secs_f64() * 1e3 / n as f64;
-            println!(
-                "{screen:?}: forced repaint {forced:.2} ms; walking frame {walking:.2} ms \
-                 ({painted}/{n} repainted)"
-            );
         }
     }
 }
