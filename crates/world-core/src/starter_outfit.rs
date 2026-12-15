@@ -1,7 +1,8 @@
 //! What a new character is given besides its weapon: its race's starter
-//! clothes (body, hands, legs, feet), worn; the Monk's White Belt; and its
-//! nation's ring when the nation is the race's home (Hume and Galka
-//! Bastok, Elvaan San d'Oria, Tarutaru and Mithra Windurst).
+//! clothes (body, hands, legs, feet), worn; its job's starting items
+//! ([`job_items`], carried); and its nation's ring when the nation is the
+//! race's home (Hume and Galka Bastok, Elvaan San d'Oria, Tarutaru and
+//! Mithra Windurst).
 //!
 //! The choice follows LandSandBoat's character creation (the race, nation
 //! and job tables of `scripts/globals/player.lua`, read as a behavioural
@@ -54,9 +55,28 @@ pub fn clothes(body: BodyKey) -> [(Slot, Item); 4] {
     ]
 }
 
-/// The job's starter item that is not its weapon (carried, not worn).
-pub fn job_item(job: Job) -> Option<Item> {
-    (job == Job::Monk).then_some(Item::WhiteBelt)
+/// The job's starting items, carried, not worn: the six jobs a character
+/// can begin as have them, the others none. The host gives an item only
+/// when the new character does not hold it already (the engine's own kit
+/// gives a weapon, equipped, and the Cure and Stone scrolls to every
+/// job), so a Warrior's Onion Sword, a White Mage's Onion Rod and Scroll
+/// of Cure and a Black Mage's Onion Staff and Scroll of Stone are not
+/// doubled. The Red Mage's Onion Dagger and the Thief's Onion Knife come
+/// beside the engine's weapon (the Onion Sword and the Onion Dagger,
+/// which its companions' balance is built on). The scrolls are the
+/// ordinary ones; LandSandBoat gives their Rare/Ex copies. Dia is a control
+/// spell: its scroll is given only in a world whose control magic the
+/// character adopts (every campaign world of a build).
+pub fn job_items(job: Job) -> &'static [Item] {
+    match job {
+        Job::Warrior => &[Item::OnionSword],
+        Job::Monk => &[Item::WhiteBelt],
+        Job::WhiteMage => &[Item::OnionRod, Item::CureScroll],
+        Job::BlackMage => &[Item::OnionStaff, Item::StoneScroll],
+        Job::RedMage => &[Item::OnionDagger, Item::DiaScroll],
+        Job::Thief => &[Item::OnionKnife],
+        _ => &[],
+    }
 }
 
 /// The race's home nation.
@@ -134,7 +154,12 @@ mod tests {
             ring(Race::Mithra, Campaign::Windurst),
             Some(Item::WindurstianRing)
         );
-        assert_eq!(job_item(Job::Monk), Some(Item::WhiteBelt));
-        assert_eq!(job_item(Job::Warrior), None);
+        assert_eq!(job_items(Job::Monk), [Item::WhiteBelt]);
+        assert_eq!(
+            job_items(Job::RedMage),
+            [Item::OnionDagger, Item::DiaScroll]
+        );
+        assert_eq!(job_items(Job::Thief), [Item::OnionKnife]);
+        assert!(job_items(Job::Paladin).is_empty());
     }
 }

@@ -2294,6 +2294,10 @@ impl Host {
                 world_core::spellbook::Scroll::Cure,
                 world_core::spellbook::Scroll::Stone,
             ] {
+                // A White or Black Mage's starting items hold one already.
+                if fresh.inventory.count(scroll.item()) > 0 {
+                    continue;
+                }
                 if !fresh.inventory.add(scroll.item(), 1) {
                     return Err("Starting career kit exceeds inventory capacity.".into());
                 }
@@ -3432,9 +3436,9 @@ fn saved_camera(snapshot: &save::Snapshot) -> save::Camera {
 /// its own campaign. A San d'Oria profile (every pre-nation profile decodes as
 /// San d'Oria) follows the host's configured campaign (FFXI_CAMPAIGN), which
 /// may be no campaign at all for the legacy training worlds.
-/// The race's starter clothes (worn), the Monk's White Belt and the home
-/// nation's ring (`world_core::starter_outfit`) for a new campaign
-/// character.
+/// The race's starter clothes (worn), the job's starting items not held
+/// already and the home nation's ring (`world_core::starter_outfit`) for a
+/// new campaign character.
 fn give_starter_outfit(
     fresh: &mut world_core::authority::Checkpoint,
     appearance: identity::Appearance,
@@ -3443,8 +3447,15 @@ fn give_starter_outfit(
 ) -> Result<(), String> {
     use world_core::starter_outfit;
     let clothes = starter_outfit::clothes(appearance.body());
-    let carried = starter_outfit::job_item(job)
-        .into_iter()
+    let held = fresh.inventory;
+    // A control spell's scroll (the Red Mage's Dia) only where the world's
+    // control magic is adopted: a bag may hold none before it.
+    let control = fresh.real_magic.control_enabled();
+    let carried = starter_outfit::job_items(job)
+        .iter()
+        .copied()
+        .filter(|i| held.count(*i) == 0)
+        .filter(|i| control || !i.real_scroll().is_some_and(|s| s.spell().control()))
         .chain(starter_outfit::ring(appearance.stat_race(), nation));
     for item in clothes.iter().map(|(_, i)| *i).chain(carried) {
         if !fresh.inventory.add(item, 1) {

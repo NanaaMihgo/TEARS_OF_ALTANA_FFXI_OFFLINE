@@ -24,9 +24,11 @@ and still changing.
 - An unarmed or hand-to-hand round shows both fists: after the first hit the
   next swing of the body's rotation plays for the second.
 - A new campaign character starts dressed: its race's starter clothes are
-  worn, and a Monk carries the White Belt; a character whose nation is its
-  race's home also carries that nation's ring. Characters made earlier keep
-  their bag.
+  worn, and it carries its job's starting items (Warrior Onion Sword, Monk
+  White Belt, White Mage Onion Rod and Scroll of Cure, Black Mage Onion
+  Staff and Scroll of Stone, Red Mage Onion Dagger and Scroll of Dia, Thief
+  Onion Knife); a character whose nation is its race's home also carries
+  that nation's ring. Characters made earlier keep their bag.
 - The Metalworks elevators run. Every 8 Vana'diel minutes one platform rides
   up and the other down. The landing gates open only while a platform
   stands at them, and a player standing on a platform rides with it. A

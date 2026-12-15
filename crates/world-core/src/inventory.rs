@@ -776,6 +776,7 @@ pub enum Item {
     Cesti = 16385,
     BronzeKnife = 16465,
     OnionDagger = 16482,
+    OnionKnife = 16483,
     // re9xx: the quest items the engine had no row for. LandSandBoat's item_basic
     // sells these on the Auction House (a category, a BaseSell, no EX or RARE
     // flag), so the engine's own auction rule stocks them; a carried quest's
@@ -2278,7 +2279,7 @@ impl Item {
     /// re846: items the builds before re846 refuse in a bag (v117/v118
     /// check every inventory id). They are held in play and kept beside a
     /// save or journal (`world_host::extras`), never in it.
-    pub const BESIDE: [Item; 242] = [
+    pub const BESIDE: [Item; 243] = [
         Item::Elixir,
         Item::FullmetalBullet,
         Item::AdamanIngot,
@@ -2527,6 +2528,7 @@ impl Item {
         Item::SanDorianRing,
         Item::WindurstianRing,
         Item::BastokanRing,
+        Item::OnionKnife,
     ];
     pub fn kept_beside(self) -> bool {
         Self::BESIDE.contains(&self)
@@ -3361,6 +3363,7 @@ impl Item {
             16385 => Ok(Self::Cesti),
             16465 => Ok(Self::BronzeKnife),
             16482 => Ok(Self::OnionDagger),
+            16483 => Ok(Self::OnionKnife),
             958 => Ok(Self::Marguerite),
             1738 => Ok(Self::ShakudoIngot),
             1739 => Ok(Self::SquareOfBallonCloth),
@@ -4684,6 +4687,7 @@ impl Item {
             Self::Cesti => "Cesti",
             Self::BronzeKnife => "Bronze Knife",
             Self::OnionDagger => "Onion Dagger",
+            Self::OnionKnife => "Onion Knife",
             Self::Marguerite => "Marguerite",
             Self::ShakudoIngot => "Shakudo Ingot",
             Self::SquareOfBallonCloth => "Square of Ballon Cloth",

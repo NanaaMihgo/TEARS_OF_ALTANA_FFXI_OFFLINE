@@ -2126,3 +2126,68 @@ fn a_new_bastok_monk_carries_the_ring_and_a_galka_wears_its_own_clothes() {
     drop(entry);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// Every starting job carries its starting items once (the White and Black
+/// Mage's scrolls not doubled by the engine kit's), and keeps the engine
+/// weapon it fights with.
+#[test]
+fn each_starting_job_carries_its_starting_items_once() {
+    // A world without and with control magic (Dia is a control spell).
+    let world = |control: bool| {
+        let world = western_adoulin();
+        if control {
+            world.with_control_content(true).unwrap()
+        } else {
+            world
+        }
+    };
+    let mut dia = 0;
+    for (job, control) in [
+        Job::Warrior,
+        Job::Monk,
+        Job::WhiteMage,
+        Job::BlackMage,
+        Job::RedMage,
+        Job::Thief,
+    ]
+    .into_iter()
+    .flat_map(|j| [(j, false), (j, true)])
+    {
+        let root = temp_root(&format!("starter-job-{}-{control}", job as u8));
+        let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(world(control), entry.gate(), store.clone());
+        entry
+            .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(job))
+            .unwrap();
+        host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+            .unwrap();
+        let bag = host.state().inventory;
+        assert_eq!(host.state().real_magic.control_enabled(), control);
+        dia += bag.count(Item::DiaScroll);
+        for item in world_core::starter_outfit::job_items(job) {
+            let given = control || *item != Item::DiaScroll;
+            assert_eq!(bag.count(*item), u16::from(given), "{job:?} {item:?}");
+        }
+        for scroll in [Item::CureScroll, Item::StoneScroll] {
+            assert_eq!(bag.count(scroll), 1, "{job:?} {scroll:?}");
+        }
+        assert_eq!(
+            bag.weapon,
+            world_core::equipment::fresh_starter(job, true),
+            "{job:?}"
+        );
+        host.save(&store, camera()).unwrap();
+        drop(host);
+        drop(entry);
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(world(control), entry.gate(), store.clone());
+        host.continue_character(&mut entry).unwrap();
+        assert_eq!(host.state().inventory, bag, "{job:?}");
+        drop(host);
+        drop(entry);
+        let _ = fs::remove_dir_all(&root);
+    }
+    // The Red Mage in the world with control magic.
+    assert_eq!(dia, 1);
+}

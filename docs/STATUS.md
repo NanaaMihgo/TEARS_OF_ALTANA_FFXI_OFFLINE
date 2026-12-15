@@ -1157,10 +1157,20 @@ shell nor the area), LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 ### Items
 
 A new campaign character wears its race's starter clothes (body, hands,
-legs and feet) and carries its job's weapon, a Monk's White Belt and,
-when its nation is the race's home, the nation's ring, as LandSandBoat's
-character creation gives them. They are kept beside the save (the
-`.extras` file). Not given: the nation's map key item. A character made
+legs and feet), carries its job's starting items and, when its nation is
+the race's home, the nation's ring, as LandSandBoat's character creation
+gives them: Warrior the Onion Sword, Monk the White Belt, White Mage the
+Onion Rod and a Scroll of Cure, Black Mage the Onion Staff and a Scroll
+of Stone, Red Mage the Onion Dagger and a Scroll of Dia, Thief the Onion
+Knife. The other jobs have none. Each comes once: the engine's own kit
+(an equipped weapon for every job, and the Cure and Stone scrolls) is not
+doubled. ENGINE: a Red Mage still fights with the engine's Onion Sword
+and a Thief with its Onion Dagger (the companions' balance is built on
+those), the new daggers beside them; the scrolls are the ordinary ones,
+not LandSandBoat's Rare/Ex copies, and the Scroll of Dia comes only in a
+campaign that has adopted control magic. The clothes, the belt, the rings and the
+Onion Knife are kept beside the save (the `.extras` file). Not given: the
+nation's map key item and the job gesture key items. A character made
 before this keeps the bag it had; the clothes are not handed out later.
 The race lock of the starter pieces is not enforced (no one else can get
 them).

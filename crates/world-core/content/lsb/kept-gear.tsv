@@ -253,3 +253,8 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 13495	san_dorian_ring	1	4194303	24576	0	2	0	0	1	0	0	0	0	1	0	-	-
 13496	windurstian_ring	1	4194303	24576	0	0	0	3	0	0	0	1	1	0	0	-	-
 13497	bastokan_ring	1	4194303	24576	0	0	3	0	0	1	1	0	0	0	0	-	-
+# The Thief's starting Onion Knife (world_core::starter_outfit): item_equipment
+#   (level, jobs, slot, MId) at LandSandBoat commit
+#   8b86eb22dfce75f4883a133f148a729abe9c16f4, by hand; it has no item_mods. Its
+#   weapon numbers are kept-weapons.tsv's.
+16483	onion_knife	1	474849	3	159	0	0	0	0	0	0	0	0	0	0	-	-

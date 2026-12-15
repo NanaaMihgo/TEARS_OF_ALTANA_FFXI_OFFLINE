@@ -1,7 +1,7 @@
 # Tears of Altana Offline: the weapon numbers of the weapons kept beside the
-#   save (world_core::kept_gear: the Assault point shops' 15 weapons and 19
-#   of Nyzul Isle's 20 Vigil weapons; their level, jobs, slots and model are
-#   kept-gear.tsv's).
+#   save (world_core::kept_gear: the Assault point shops' 15 weapons, 19
+#   of Nyzul Isle's 20 Vigil weapons and the Thief's starting Onion Knife;
+#   their level, jobs, slots and model are kept-gear.tsv's).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 #   8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
 #   sql/item_weapon.sql (skill, subskill, dmgType, hit, delay, dmg,
@@ -92,3 +92,4 @@ id	name	skill	subskill	damage_type	hit	delay	damage	wsp	ilevel
 17082	tct.mag._wand	11	0	3	1	210	15	0	0
 16810	tct.mag._espadon	3	0	2	1	257	38	0	0
 16694	tct.mag._hooks	1	0	4	1	571	15	0	0
+16483	onion_knife	2	0	1	1	205	4	0	0
