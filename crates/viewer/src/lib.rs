@@ -12,6 +12,7 @@ pub mod field_growth;
 pub mod frontend;
 pub mod game_font;
 pub mod hud_layout;
+pub mod lifts;
 pub mod lobby_art;
 pub mod modern_atmosphere;
 pub mod modern_ui;

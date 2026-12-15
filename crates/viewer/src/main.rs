@@ -46,6 +46,7 @@ mod pet_animation;
 mod pet_animation_native_tests;
 mod play;
 mod play_doors;
+mod play_lifts;
 mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
@@ -1898,6 +1899,8 @@ struct App {
     play_subarea_dirty: bool,
     /// re735: the field doors of the zone in play (FFXI_FIELD_DOORS).
     play_doors: Option<play_doors::PlayDoors>,
+    /// The zone's lifts drawn at the authority's heights (`play_lifts`).
+    play_lifts: Option<play_lifts::PlayLifts>,
     /// Optional graphical enhancements (engine enhancements, all off by
     /// default), applied to the drawn scene renderer every frame. Starts from
     /// `graphics_settings::graphics_options_from_env`; `apply_graphics`
@@ -3664,6 +3667,7 @@ impl App {
             if std::env::var_os("FFXI_EVENT_DOORS").is_some()
                 || std::env::var_os("FFXI_EVENT_SUBAREAS").is_some()
                 || std::env::var_os("FFXI_FIELD_DOORS").is_some()
+                || std::env::var_os("FFXI_LIFTS").is_some()
             {
                 door_base = Some(Box::new(visual_mesh));
             }
@@ -4225,6 +4229,7 @@ impl App {
             play_subarea_cache: None,
             play_subarea_dirty: false,
             play_doors: None,
+            play_lifts: None,
             graphics: graphics_settings::graphics_options_from_env(),
             atmosphere: graphics_settings::atmosphere_with_env_overrides(Default::default()),
             classic_weather_failed: false,
@@ -5308,6 +5313,7 @@ impl App {
             self.play_subareas = None;
             self.sub_area_scene = None;
             self.play_doors = None;
+            self.play_lifts = None;
             return;
         };
         // Only a character in the world follows (not the creation preview).
@@ -5322,6 +5328,9 @@ impl App {
             door_base.as_deref(),
             loaded.as_ref().map(|l| &l.doors.cache),
         );
+        // The lifts' platforms ride at the authority's heights.
+        let doors_changed =
+            play_lifts::service(&mut self.play_lifts, state, door_base.as_deref()) | doors_changed;
         let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
         if self.play_subareas.as_ref().and_then(|h| h.zone()) != zone {
             let cache = self
@@ -5342,14 +5351,13 @@ impl App {
             self.sub_area_scene = None;
             self.play_subarea_dirty = false;
         }
-        let posed = play_doors::posed;
+        let (doors, lifts) = (&self.play_doors, &self.play_lifts);
+        let posed = |base| play_lifts::apply(lifts, play_doors::posed(doors, base));
         let Some(host) = self.play_subareas.as_mut() else {
             self.sub_area_scene = None;
             if let (true, Some(ctx), Some(base)) = (doors_changed, &self.ctx, door_base.as_deref())
             {
-                if let Err(error) =
-                    renderer.update_dynamic(&ctx.queue, posed(&self.play_doors, base))
-                {
+                if let Err(error) = renderer.update_dynamic(&ctx.queue, &posed(base)) {
                     log::warn!("field door pose: {error}");
                 }
             }
@@ -5376,12 +5384,12 @@ impl App {
             self.sub_area_scene = host.drawn().and_then(|m| sub_area_scene(ctx, m));
         }
         if let Some(base) = door_base.as_deref() {
-            let drawn = posed(&self.play_doors, base);
+            let drawn = posed(base);
             let mesh = match host.hidden_vertices(base) {
                 Some(hidden) => {
-                    std::borrow::Cow::Owned(cutscene::subareas::collapse(drawn, hidden))
+                    std::borrow::Cow::Owned(cutscene::subareas::collapse(&drawn, hidden))
                 }
-                None => std::borrow::Cow::Borrowed(drawn),
+                None => drawn,
             };
             if let Err(error) = renderer.update_dynamic(&ctx.queue, &mesh) {
                 log::warn!("sub-area stand-ins: {error}");
@@ -5761,10 +5769,13 @@ impl App {
                 }
                 self.play_subarea_dirty = true;
             }
-            // re735: the field doors draw their own pose again.
+            // re735: the field doors draw their own pose again, and the
+            // lifts their heights (found again, they redraw when away from
+            // the drawn stop).
             if let Some(doors) = self.play_doors.as_mut() {
                 doors.force = true;
             }
+            self.play_lifts = None;
             if let (Some(ctx), Some(base), true) = (
                 &self.ctx,
                 door_base.as_deref(),
@@ -8461,6 +8472,7 @@ impl App {
         self.mog_room = None;
         self.mog_room_failed = None;
         self.play_doors = None;
+        self.play_lifts = None;
         self.battle_models.clear();
         // re850: the action body clips (about 250 MB decoded) and the cast
         // motions are read again by the next world (`install_mode`), so a
@@ -12224,6 +12236,15 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
         out.push(format!(
             "PASS field doors: {}",
             viewer::field_doors::check(&loaded.doors)?
+        ));
+    }
+    // Optional: events/zone.lifts exports FFXI_LIFTS.
+    if let Some(path) = std::env::var_os("FFXI_LIFTS") {
+        let loaded = viewer::lifts::read(std::path::Path::new(&path))
+            .map_err(|e| format!("lift cache: {e}"))?;
+        out.push(format!(
+            "PASS lifts: {}",
+            viewer::lifts::check(&loaded.lifts)
         ));
     }
     // Optional (re712): events/event.stages exports FFXI_EVENT_STAGES, the

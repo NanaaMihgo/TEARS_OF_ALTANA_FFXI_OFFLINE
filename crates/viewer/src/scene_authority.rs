@@ -8,13 +8,14 @@ use world_core::{authority::Authority, collision::CollisionWorld};
 /// It also attaches the host's event runner for event-end placement when
 /// the private event cache is available (`crate::event_placement`), and the
 /// field doors when `FFXI_FIELD_DOORS` is supplied (`crate::field_doors`),
+/// the zones' lifts when `FFXI_LIFTS` is (`crate::lifts`),
 /// and (re754) the player's gameplay rates ([`session_rules`]), and (re775)
 /// the owned Mog House entrances when `FFXI_MOG_HOUSES` is supplied.
 pub fn configure_result_presentation(authority: Authority) -> Result<Authority, String> {
     let value = std::env::var_os("FFXI_STONE_REACTION_POLICY");
     configure_result_presentation_value(
-        crate::mog_houses::configure(configure_roaming(crate::field_doors::configure(
-            crate::event_placement::configure(authority),
+        crate::mog_houses::configure(configure_roaming(crate::lifts::configure(
+            crate::field_doors::configure(crate::event_placement::configure(authority)),
         )))
         .with_session_rules(session_rules()),
         value.as_deref(),

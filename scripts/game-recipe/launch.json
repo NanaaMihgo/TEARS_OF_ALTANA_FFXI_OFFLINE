@@ -65,7 +65,8 @@
   ],
   "FFXI_EVENT_DOORS": "{build}/events/event.doors",
   "FFXI_EVENT_SUBAREAS": "{build}/events/event.subareas",
-  "FFXI_FIELD_DOORS": "{build}/events/field.doors"
+  "FFXI_FIELD_DOORS": "{build}/events/field.doors",
+  "FFXI_LIFTS": "{build}/events/zone.lifts"
  },
  "args": [
   "--areas", "{build}/world.areas",

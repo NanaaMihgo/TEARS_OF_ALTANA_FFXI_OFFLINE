@@ -27,11 +27,16 @@ and still changing.
   worn, and a Monk carries the White Belt; a character whose nation is its
   race's home also carries that nation's ring. Characters made earlier keep
   their bag.
+- The Metalworks elevators run. Every 8 Vana'diel minutes one platform rides
+  up and the other down. The landing gates open only while a platform
+  stands at them, and a player standing on a platform rides with it. A
+  rebuild is needed (the new `events/zone.lifts` step).
 
 **Not seen in play.** The mirror fix was checked in offscreen captures of the
 Bastok Markets opening (an existing build, which needs no rebuild: the change
 is in the engine) and by the test suite, not in a window or on Windows. The
-worm and fist changes were checked by tests only.
+worm and fist changes were checked by tests only. The elevators were checked
+by tests on the reference and Steam clients, not in play.
 
 ## 0.140.4
 

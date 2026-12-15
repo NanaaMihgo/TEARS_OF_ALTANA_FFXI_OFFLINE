@@ -45,6 +45,7 @@ one_bake('events/actors.effects', 'bake_actor_effects', ['{install}'], 'event-ac
 one_bake('events/event.doors', 'bake_event_doors', [], 'event-doors.bindings')
 one_bake('events/event.subareas', 'bake_event_subareas', [], 'event-subareas.args', memory_gb=3)
 one_bake('events/field.doors', 'bake_field_doors', [], 'field-doors.zones', expand=zone_range)
+one_bake('events/zone.lifts', 'bake_lifts', [], 'lifts.zones')
 
 
 def scenes(ctx, stage):

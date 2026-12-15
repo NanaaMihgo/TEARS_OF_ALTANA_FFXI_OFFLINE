@@ -23,8 +23,8 @@ pub fn load() -> Option<Result<DoorCache, String>> {
 
 /// One door part's vertices in the zone mesh (closed-pose world positions
 /// and normals are the base mesh's own).
-struct BoundPart {
-    vertices: Vec<u32>,
+pub(crate) struct BoundPart {
+    pub(crate) vertices: Vec<u32>,
 }
 
 pub struct DoorHost {
@@ -309,7 +309,7 @@ fn key(p: [[f32; 3]; 3]) -> [u32; 9] {
 /// The base mesh's triangles that are the door's own: exactly its baked
 /// closed-pose corners. A door vertex that another triangle also uses would
 /// move that triangle too, so such a door is refused.
-fn bind_door(
+pub(crate) fn bind_door(
     base: &MeshData,
     door: &asset_cache::event_doors::Door,
 ) -> Result<Vec<BoundPart>, String> {

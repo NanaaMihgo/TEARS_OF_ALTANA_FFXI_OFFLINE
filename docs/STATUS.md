@@ -927,8 +927,21 @@ Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 
 ### Areas
 
-Elevators and lifts do not run: the engine has no moving platforms yet, so
-the Metalworks elevators (and other areas' lifts) stand still at one floor.
+The two Metalworks elevators run. The build bakes each one from the zone
+file (`bake_lifts`, `events/zone.lifts`, `FFXI_LIFTS`): its shaft, its two
+stops, its 480-tick ride, the gate at each landing and the platform's
+triangles. The timing is LandSandBoat's: a ride starts every 8 Vana'diel
+minutes, and the two platforms move together, one up and one down. A
+landing's gate is open only while the platform stands there. While the
+platforms stand, their floors are walkable; during a ride the player on a
+platform is carried with it. Engine choices (ENGINE): there is no moving
+collision, so the rider is set on the floor after each movement step, and
+the platforms' floors are flat squares over the shafts. Companions and
+creatures are not carried. The gates are not
+drawn opening or closing (the client file has no program for them), and
+the ride has no sound. Areas other than Metalworks have no lifts baked.
+Checked by tests (on the reference and Steam clients, the platforms'
+triangles are found in the zone's drawn mesh); not seen in play.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
