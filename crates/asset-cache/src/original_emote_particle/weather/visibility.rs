@@ -82,7 +82,7 @@ pub(super) fn validate_lightning_candidate(source: &Particles) -> Result<(), Str
     let mut pairs = 0usize;
     for (original, stripped) in source.generators.iter().zip(&mut regular.generators) {
         let ops = &original.ops[2];
-        if ops.iter().any(|o| o.code == 0x01) {
+        if ops.iter().any(|o| o.code == 0x51) {
             return Err("candidate cross-generator update chain is unsupported".into());
         }
         let queries: Vec<_> = ops
