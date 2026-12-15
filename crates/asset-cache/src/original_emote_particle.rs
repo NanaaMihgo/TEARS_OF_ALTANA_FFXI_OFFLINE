@@ -54,6 +54,7 @@ mod ops_b;
 pub(crate) mod ops_c;
 pub(crate) mod ops_d;
 pub(crate) mod ops_e;
+mod ops_f;
 mod scene;
 pub mod screen;
 pub use ops_b::ParticleLight;
@@ -643,8 +644,6 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x79
                 | 0x7a
                 | 0x7b
-                | 0x7e
-                | 0x7f
                 | 0x87
                 | 0x88
                 | 0x8a
@@ -664,6 +663,9 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x80
                 | 0x83
                 | 0x85
+                // Group F (ops_f).
+                | 0x7e
+                | 0x7f
         ),
         Section::Update => matches!(
             code,
@@ -3848,6 +3850,9 @@ impl Simulation {
                         });
                         bursts.push((burst, prepared));
                     }
+                }
+                code if ops_f::init_op(code) => {
+                    ops_f::init(op, &mut p, cx.parent.and_then(|q| q.light()))
                 }
                 code if ops_c::init_op(code) => ops_c::init(op, &mut p, rng, &cx),
                 _ => (),

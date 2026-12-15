@@ -2245,6 +2245,33 @@ impl Owned {
         self.fire_published = published;
         self.fire_tick = Some(now);
     }
+    /// The point lights of the running effects' light particles (tracks
+    /// and fire clones), in engine world space (the draws' presentation
+    /// transform), for dynamic lighting. They are the state of the last
+    /// service: read before this frame's service, they are a frame behind
+    /// the draws (ENGINE).
+    pub fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        for running in &self.running {
+            let Some(entry) = self.cache.entries.get(running.entry) else {
+                continue;
+            };
+            let generators = entry.particles.generators();
+            let clones = running.fire.iter().flat_map(|f| &f.clones);
+            let simulations = clones
+                .map(|c| &c.simulation)
+                .chain(running.tracks.iter().map(|t| &t.simulation));
+            for simulation in simulations {
+                let lights = simulation.lights();
+                out.add(
+                    lights
+                        .iter()
+                        .filter_map(|l| Some((generators.get(l.generator)?.name(), l))),
+                    presentation(),
+                    renderer::lighting::LightKind::Effect,
+                );
+            }
+        }
+    }
     pub fn fire_body_color(
         &self,
         id: ActorId,

@@ -44,6 +44,9 @@ pub(super) struct Light {
 pub struct ParticleLight {
     /// The particle that gives it.
     pub particle: u32,
+    /// Its generator (an index into the set's generators): the client
+    /// keys a light's slot by the generator's name.
+    pub generator: usize,
     pub position: [f32; 3],
     /// Red, green and blue; 1 = the client's 0x80.
     pub colour: [f32; 3],
@@ -194,6 +197,7 @@ impl Simulation {
                 }
                 Some(ParticleLight {
                     particle: p.id,
+                    generator: p.generator,
                     position: position.to_array(),
                     colour: [0, 1, 2].map(|c| p.colour[c].clamp(0, 255) as f32 / 128.),
                     range,

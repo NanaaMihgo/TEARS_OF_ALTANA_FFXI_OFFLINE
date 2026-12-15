@@ -932,6 +932,11 @@ impl BattleEffects {
             log::info!("battle fx {}", self.trace.last().unwrap());
         }
     }
+    /// The point lights of the battle routines' light particles, in engine
+    /// world space, for dynamic lighting (as of the last update).
+    pub(crate) fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        self.runtime.point_lights(out);
+    }
     /// Advance to the host tick `now` against the drawn poses, play due
     /// voices and return the draws. `active` false (paused, hidden, frozen)
     /// starts nothing new and draws nothing.

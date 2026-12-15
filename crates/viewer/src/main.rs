@@ -9178,8 +9178,10 @@ impl ApplicationHandler for App {
                                 },
                             );
                             // re887: the zone's own light sources for this
-                            // hour (Dynamic lighting > Local lights).
-                            let local_lights = if self.graphics.local_lights {
+                            // hour (Dynamic lighting > Local lights), and
+                            // their names (a light particle of one of them is
+                            // left to the zone's light: `particle_lights`).
+                            let (local_lights, zone_light_names) = if self.graphics.local_lights {
                                 if self.zone_lights.is_none() && !self.zone_lights_failed {
                                     match viewer::dynamic_lighting::ZoneLights::load() {
                                         Ok(lights) => {
@@ -9202,16 +9204,19 @@ impl ApplicationHandler for App {
                                         state.area.as_ref().map(|a| a.binding().area_ordinal)
                                     });
                                 match (&self.zone_lights, area) {
-                                    (Some(lights), Some(area)) => lights.lights(
-                                        area,
-                                        phase,
-                                        self.lighting_epoch.elapsed().as_secs_f32(),
-                                        self.engine_lights,
+                                    (Some(lights), Some(area)) => (
+                                        lights.lights(
+                                            area,
+                                            phase,
+                                            self.lighting_epoch.elapsed().as_secs_f32(),
+                                            self.engine_lights,
+                                        ),
+                                        lights.names(area),
                                     ),
-                                    _ => Vec::new(),
+                                    _ => (Vec::new(), Vec::new()),
                                 }
                             } else {
-                                Vec::new()
+                                (Vec::new(), Vec::new())
                             };
                             // re887: moonlight shadows are fainter (1, the
                             // original strength, without the sun and moon).
@@ -9870,6 +9875,48 @@ impl ApplicationHandler for App {
                                 .cutscene
                                 .as_ref()
                                 .is_some_and(|c| c.player.hides_other_npcs());
+                            // The point lights of light particles (kind 0x47)
+                            // on every path drawn this frame, before their
+                            // renderers are borrowed (`particle_lights`).
+                            let local_lights = if self.graphics.point_lights() {
+                                use renderer::lighting::LightKind;
+                                let mut lights = viewer::particle_lights::ParticleLights::new();
+                                if let Some(show) = &emote_show {
+                                    lights.add(
+                                        show.lights.iter().map(|(name, light)| (*name, light)),
+                                        state.actor_model(),
+                                        LightKind::Effect,
+                                    );
+                                }
+                                if scene_visible && (!switched || room_drawn) {
+                                    effects.point_lights(&mut lights);
+                                }
+                                if scene_visible && !switched {
+                                    if let Some(fx) = &self.battle_fx {
+                                        fx.point_lights(&mut lights);
+                                    }
+                                    if let Some(area) = &self.area_effects {
+                                        area.point_lights(&mut lights);
+                                    }
+                                }
+                                if let Some(events) = self
+                                    .cutscene
+                                    .as_ref()
+                                    .and_then(|c| c.actor_effects.as_ref())
+                                {
+                                    events.point_lights(&mut lights);
+                                }
+                                if scene_visible && weather_context.is_some() {
+                                    if let Some(weather) = &self.weather {
+                                        weather.point_lights(&mut lights);
+                                    }
+                                }
+                                let mut local_lights = local_lights;
+                                local_lights.extend(lights.finish(&zone_light_names, eye));
+                                local_lights
+                            } else {
+                                local_lights
+                            };
                             let mut actors: Vec<&mut MeshRenderer> =
                                 Vec::with_capacity(npcs.len() + pets.len() + 3);
                             // re728: first person does not draw the player's

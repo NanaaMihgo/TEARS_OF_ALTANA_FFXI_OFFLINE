@@ -608,6 +608,21 @@ impl AreaEffects {
         }
         runtime.acknowledge_light(index)
     }
+    /// The point lights of the scene's light particles, in engine world
+    /// space (the scene draws' Y flip), for dynamic lighting.
+    pub fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        let generators = self.cache.particles.generators();
+        for run in &self.runs {
+            let lights = run.simulation.lights();
+            out.add(
+                lights
+                    .iter()
+                    .filter_map(|l| Some((generators.get(l.generator)?.name(), l))),
+                Mat4::from_scale(Vec3::new(1., -1., 1.)),
+                renderer::lighting::LightKind::Local,
+            );
+        }
+    }
     pub fn renderers(
         &mut self,
         device: &wgpu::Device,

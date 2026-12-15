@@ -589,6 +589,11 @@ impl WeatherSimulation {
         }
         Ok(())
     }
+    /// The point lights of the live light particles, in source space
+    /// ([`Simulation::lights`]).
+    pub fn lights(&self) -> Vec<super::ParticleLight> {
+        self.simulation.lights()
+    }
     /// Source-space world matrices. The viewer performs its usual Y-up
     /// conversion once after the confirmed view-space cluster construction.
     pub fn draws(&self, camera: Camera, opacity: f32) -> Result<Vec<Draw>, String> {

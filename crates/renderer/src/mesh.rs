@@ -1455,9 +1455,10 @@ impl MeshRenderer {
         self.water_surface = seconds.filter(|s| s.is_finite());
     }
 
-    /// re887: the scene's own local point lights (the zone's light sources),
-    /// drawn while `local_lights` is on. Invalid lights are dropped. Only a
-    /// scene (root) renderer's apply.
+    /// re887: the scene's own point lights (the zone's light sources and
+    /// the lights of light particles), each drawn while its kind of light is
+    /// on (`local_lights` / `effect_lights`). Invalid lights are dropped.
+    /// Only a scene (root) renderer's apply.
     pub fn set_dynamic_lights(&mut self, lights: Vec<crate::lighting::DynamicLight>) {
         self.dynamic_lights = lights;
         self.dynamic_lights
@@ -1534,9 +1535,13 @@ impl MeshRenderer {
         if !options.point_lights() {
             return;
         }
-        if options.local_lights {
-            self.frame_lights.extend_from_slice(&self.dynamic_lights);
-        }
+        // The scene's own lights by their kind: its local lights, and the
+        // point lights of effect particles (`set_dynamic_lights`).
+        self.frame_lights
+            .extend(self.dynamic_lights.iter().filter(|l| match l.kind {
+                LightKind::Local => options.local_lights,
+                LightKind::Effect => options.effect_lights,
+            }));
         let mut effects = Vec::new();
         let mut locals = Vec::new();
         for actor in actors.iter() {

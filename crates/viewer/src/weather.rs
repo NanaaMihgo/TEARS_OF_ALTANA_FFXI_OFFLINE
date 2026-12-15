@@ -599,6 +599,16 @@ impl Weather {
     /// re738: [`Self::renderers`] and this frame's screen effects (for
     /// [`renderer::mesh::MeshRenderer::set_screen_effects`]).
     #[allow(clippy::type_complexity)]
+    /// The point lights of the weather's light particles, in engine world
+    /// space (the weather draws' Y flip), for dynamic lighting.
+    pub fn point_lights(&self, out: &mut crate::particle_lights::ParticleLights) {
+        let lights = self.owners.lights();
+        out.add(
+            lights.iter().map(|(name, light)| (*name, light)),
+            Mat4::from_scale(Vec3::new(1., -1., 1.)),
+            renderer::lighting::LightKind::Local,
+        );
+    }
     pub fn renderers_and_screen<'a>(
         &'a mut self,
         device: &wgpu::Device,
