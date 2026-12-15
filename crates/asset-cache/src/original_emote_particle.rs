@@ -49,6 +49,7 @@ use std::f32::consts::{PI, TAU};
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
+pub(crate) mod ops_e;
 mod scene;
 pub mod screen;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
@@ -557,7 +558,7 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x96,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
-        (Section::Update, 0x01) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
+        (Section::Update, 0x51) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
         _ => Reference::None,
     }
 }
@@ -608,26 +609,52 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x0b
                 | 0x0c
                 | 0x0d..=0x21
+                // 0x22 and 0x24 act only on particle classes the engine
+                // does not draw differently (see `ops_e`).
+                | 0x22
+                | 0x24
                 | 0x25..=0x29
+                | 0x2a
                 | 0x2b
                 | 0x2c
                 | 0x2e
+                | 0x2f
+                | 0x30
+                | 0x31
+                | 0x33
                 | 0x3c..=0x42
                 | 0x44
                 | 0x45
+                | 0x46
+                // The client's interpreter skips 0x47 and 0x65 (other code
+                // reads their operands); no-ops here.
+                | 0x47
                 | 0x48
                 | 0x4e
                 | 0x4f
                 | 0x50
+                | 0x51
                 | 0x53
+                | 0x55
                 | 0x56
+                | 0x58
                 | 0x5f
+                // 0x60: the screen flash; it needs a camera, so only the
+                // weather path draws it.
+                | 0x60
+                | 0x61
+                | 0x65
+                | 0x66
                 | 0x67
                 | 0x68
                 | 0x69
+                | 0x6b
                 | 0x6c
+                | 0x6d
+                | 0x6e
         ),
-        Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06),
+        // Death 0x07 is past the client's death table: a no-op.
+        Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06 | 0x07),
     }
 }
 
@@ -648,7 +675,12 @@ pub fn research_program_ops(payload: &[u8]) -> Result<[Vec<u8>; 4], String> {
     let program = formats::effect::parse_type5_program(payload).map_err(|e| e.to_string())?;
     let mut out: [Vec<u8>; 4] = Default::default();
     for (s, section) in program.sections.iter().enumerate() {
-        out[s] = commands(section)?
+        let section = if s == Section::Update as usize {
+            ops_e::update_section(section)
+        } else {
+            section.clone()
+        };
+        out[s] = commands(&section)?
             .into_iter()
             .map(|(header, _)| header as u8)
             .collect();
@@ -3913,6 +3945,8 @@ impl Simulation {
         let single = set.generators[generator].single_file();
         let mut runs = 0;
         let mut child_emit = false;
+        // Update 0x46: the child's camera-space orientation this update.
+        let mut child_camera: Option<Mat3> = None;
         let mut weather_factor: f32 = 1.;
         let mut scene_factor: f32 = 1.;
         let mut lightning_point = None;
@@ -4398,7 +4432,65 @@ impl Simulation {
                         child_emit = true;
                         p.child_full = true;
                     }
-                    0x01 => next = op.reference(),
+                    // 0x46 is 0x33 with the child turned into camera space.
+                    // ENGINE: off a camera path (no weather or scene view)
+                    // the camera rotation is taken as the identity.
+                    0x46 => {
+                        child_emit = true;
+                        p.child_full = true;
+                        let view = self
+                            .weather_context
+                            .map(|c| c.camera.view)
+                            .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                        child_camera = Some(view.map_or(Mat3::IDENTITY, ops_e::camera_rotation));
+                    }
+                    0x01 => ops_e::constant_motion(p, op),
+                    // The client continues in the referenced generator's
+                    // update list; the rest of this list does not run.
+                    0x51 => {
+                        next = op.reference();
+                        break;
+                    }
+                    0x2a => ops_e::sway_y(p, op, r),
+                    0x2f => ops_e::aim_velocity(p, r),
+                    0x30 | 0x31 => {
+                        let g = p.generator;
+                        ops_e::velocity_curve(set, g, p, r, usize::from(op.code - 0x30));
+                    }
+                    0x55 => ops_e::scroll_v(set, p, r),
+                    0x58 => ops_e::spin_z(set, p, r),
+                    0x61 | 0x66 => {
+                        if let Some(context) = self.weather_context {
+                            ops_e::day_angle_x(set, p, r, context.day_phase, op.code == 0x61);
+                        }
+                    }
+                    0x6b | 0x6d => {
+                        if let Some(context) = self.weather_context {
+                            let axis = usize::from(op.code - 0x6b);
+                            ops_e::day_position(set, p, r, context.day_phase, axis);
+                        }
+                    }
+                    0x6e => {
+                        let camera = self.weather_context.map(|c| c.camera).or_else(|| {
+                            self.scene_view_context.as_ref().map(|c| weather::Camera {
+                                view: c.view,
+                                distance: 100.,
+                            })
+                        });
+                        let view = camera.map(|camera| {
+                            let frame = p.fixed.unwrap_or_else(|| {
+                                self.instances[p.instance]
+                                    .as_ref()
+                                    .map_or(Mat4::IDENTITY, |i| i.frame)
+                            });
+                            weather::visibility::view_point(p, frame, camera)
+                        });
+                        ops_e::distance_crossfade(&set.generators[p.generator], p, op, view);
+                    }
+                    // 0x22 (a fifth morph weight; engine morphs have at most
+                    // four targets), 0x24 (see `ops_e::update24_supported`),
+                    // 0x47 and 0x65 change nothing the engine draws.
+                    0x22 | 0x24 | 0x47 | 0x65 => (),
                     _ => (),
                 }
             }
@@ -4480,7 +4572,9 @@ impl Simulation {
             let world = particle_frame(p, frame);
             let full = p.child_full;
             if let Some(Some(inst)) = self.instances.get_mut(child) {
-                inst.frame = if full {
+                inst.frame = if let Some(camera) = child_camera {
+                    ops_e::camera_child_frame(p, world, camera)
+                } else if full {
                     world
                 } else {
                     Mat4::from_translation(world.transform_point3(Vec3::ZERO))

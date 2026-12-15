@@ -2121,8 +2121,12 @@ impl ParticleBake {
             px::Section::Death,
         ];
         let mut lists: Vec<Vec<(u32, Vec<u32>)>> = Vec::with_capacity(4);
-        for section in &program.sections {
-            lists.push(px::commands(section)?);
+        for (s, section) in program.sections.iter().enumerate() {
+            lists.push(if s == px::Section::Update as usize {
+                px::commands(&px::ops_e::update_section(section))?
+            } else {
+                px::commands(section)?
+            });
         }
         let create_command = program.sections[1]
             .commands
@@ -2205,6 +2209,12 @@ impl ParticleBake {
                     && !fire_mesh
                 {
                     return Err("init32 unsupported particle subtype override".into());
+                }
+                if section == px::Section::Update
+                    && code == 0x24
+                    && !px::ops_e::update24_supported(create.kind, create.flags)
+                {
+                    return Err("update24 unsupported particle subtype parameter".into());
                 }
                 if section == px::Section::Emitter
                     && code == 0x0a
@@ -2306,7 +2316,7 @@ impl ParticleBake {
         let scrolled = ops[1].iter().any(|o| matches!(o.code, 0x2e | 0x2f))
             || ops[2]
                 .iter()
-                .any(|o| matches!(o.code, 0x1c | 0x1d | 0x27 | 0x28));
+                .any(|o| matches!(o.code, 0x1c | 0x1d | 0x27 | 0x28 | 0x55));
         // Stage S3w: a resource the emote file does not hold resolves in
         // the system bank's `syst/effe` folder.
         let system = self.system.clone();
