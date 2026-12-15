@@ -238,6 +238,9 @@ pub struct EmoteShow {
     pub alpha: f32,
     pub props: Vec<(usize, glam::Mat4, [f32; 4])>,
     pub particles: Vec<asset_cache::original_emote_particle::Draw>,
+    /// The point lights of the emote's light particles with their
+    /// generators' names, in the actor's engine frame (as the draws).
+    pub lights: Vec<([u8; 4], asset_cache::original_emote_particle::ParticleLight)>,
 }
 
 /// Stage S3w: the zone around an actor playing a routine emote, for its
@@ -2592,6 +2595,7 @@ impl Playback {
             props.push((pose.model, placed, pose.tint));
         }
         let mut drawn = Vec::new();
+        let mut lights = Vec::new();
         if let Some(set) = particles {
             use asset_cache::original_emote_particle as px;
             let to_source = presentation().inverse();
@@ -2641,6 +2645,15 @@ impl Playback {
                     drawn.push(draw);
                 }
             }
+            for mut light in simulation.lights() {
+                let Some(g) = set.generators().get(light.generator) else {
+                    continue;
+                };
+                light.position = back
+                    .transform_point3(glam::Vec3::from(light.position))
+                    .to_array();
+                lights.push((g.name(), light));
+            }
         }
         Ok(Some(EmoteShow {
             alpha: if only_particles {
@@ -2650,6 +2663,7 @@ impl Playback {
             },
             props,
             particles: drawn,
+            lights,
         }))
     }
     /// Stage S4b: start the level-change visual (up or down).

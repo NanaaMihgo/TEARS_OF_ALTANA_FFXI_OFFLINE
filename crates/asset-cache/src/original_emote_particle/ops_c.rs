@@ -30,8 +30,9 @@
 //! - Init 0x7B is never run by the interpreter: the generator's anchor
 //!   reads its two vectors as offsets of the caster and target points,
 //!   turned by each actor's heading ([`anchor_offsets`]).
-//! - No-ops in the engine: 0x57 (kind 0x23 only), 0x7E and 0x7F (kind 0x47
-//!   only), 0x88 and 0x9C (a four-character tag; no particle code reads
+//! - Init 0x7E and 0x7F (copy the parent light's intensity / radius) are
+//!   run by `ops_f`; [`Parent`] carries the parent's light for them.
+//! - No-ops in the engine: 0x57 (kind 0x23 only), 0x88 and 0x9C (a four-character tag; no particle code reads
 //!   it), 0x8A, 0x92 and 0x9E (a sound particle's out-of-range and
 //!   distance modes, which `ops_g` reads when a sound is born).
 
@@ -56,8 +57,6 @@ pub(super) fn init_op(code: u8) -> bool {
             | 0x79
             | 0x7a
             | 0x7b
-            | 0x7e
-            | 0x7f
             | 0x87
             | 0x88
             | 0x8a
@@ -95,6 +94,8 @@ pub(super) struct Parent {
     life: Option<(f32, f32)>,
     /// The parent's registers and generator.
     regs: Option<([u32; REGISTERS], usize)>,
+    /// The parent's point light (a kind-0x47 parent), for `ops_f`.
+    light: Option<super::ops_b::Light>,
 }
 impl Parent {
     fn of(p: &Particle) -> Self {
@@ -105,19 +106,28 @@ impl Parent {
             sort: Some(p.sort),
             life: Some((p.life, p.total)),
             regs: Some((p.regs, p.generator)),
+            light: p.light,
         }
     }
     /// The parent particle's generator, when the parent is a particle.
     pub(super) fn generator(&self) -> Option<usize> {
         self.regs.map(|(_, g)| g)
     }
+
+    /// The parent's point light, if it is a light particle.
+    pub(super) fn light(&self) -> Option<super::ops_b::Light> {
+        self.light
+    }
 }
 
 /// Whether any init op of `g` reads its particle's parent.
 fn reads_parent(g: &Generator) -> bool {
-    g.ops[Section::Init as usize]
-        .iter()
-        .any(|o| matches!(o.code, 0x49 | 0x4a | 0x79 | 0x7a | 0x94 | 0x98 | 0x9d))
+    g.ops[Section::Init as usize].iter().any(|o| {
+        matches!(
+            o.code,
+            0x49 | 0x4a | 0x79 | 0x7a | 0x7e | 0x7f | 0x94 | 0x98 | 0x9d
+        )
+    })
 }
 
 /// The parent a particle of `g` is born from: the particle its instance
@@ -520,8 +530,8 @@ mod tests {
     #[test]
     fn module_ops_are_known() {
         for code in [
-            0x1a, 0x39, 0x49, 0x4a, 0x4e, 0x4f, 0x50, 0x51, 0x57, 0x79, 0x7a, 0x7b, 0x7e, 0x7f,
-            0x87, 0x88, 0x8a, 0x92, 0x95, 0x97, 0x98, 0x9b, 0x9c, 0x9d, 0x9e,
+            0x1a, 0x39, 0x49, 0x4a, 0x4e, 0x4f, 0x50, 0x51, 0x57, 0x79, 0x7a, 0x7b, 0x87, 0x88,
+            0x8a, 0x92, 0x95, 0x97, 0x98, 0x9b, 0x9c, 0x9d, 0x9e,
         ] {
             assert!(init_op(code), "{code:02x}");
             assert!(super::super::known(Section::Init, code), "{code:02x}");
@@ -661,6 +671,7 @@ mod tests {
             sort: Some(7.),
             life: Some((5., 9.)),
             regs: None,
+            light: None,
         };
         let g = generator(Vec::new(), Vec::new());
         let s = set(vec![g.clone()]);

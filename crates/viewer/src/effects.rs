@@ -478,6 +478,13 @@ impl Effects {
     ) -> Option<renderer::mesh::actor_color::FireBodyColor> {
         self.owned_actions.as_ref()?.fire_body_color(id, generation)
     }
+    /// The point lights of the owned action effects' light particles
+    /// ([`owned::Owned::point_lights`]).
+    pub fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        if let Some(owned) = &self.owned_actions {
+            owned.point_lights(out);
+        }
+    }
     /// Present the retained frame while host/audio transactions are held.
     /// This never services ownership, voices, callbacks or particle clocks.
     pub(crate) fn render_frozen(

@@ -625,3 +625,24 @@ fn surface_materials_add_relief_and_highlights_only_when_on() {
     // Off again: the original frame, byte for byte.
     assert_eq!(scene.render(GraphicsOptions::default()).pixels, off.pixels);
 }
+
+#[test]
+fn the_scene_s_effect_lights_follow_effect_lights() {
+    // A light particle's point light handed to the scene as an effect light
+    // (viewer `particle_lights`) draws with Effect lights, not Local lights.
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    scene.root.set_dynamic_lights(vec![DynamicLight {
+        kind: LightKind::Effect,
+        ..torch()
+    }]);
+    let off = scene.render(GraphicsOptions::default());
+    let local = scene.render(lights(true, false));
+    assert!(scene.root.frame_lights().is_empty());
+    assert_eq!(local.pixels, off.pixels, "not a local light");
+    let on = scene.render(lights(false, true));
+    assert_eq!(scene.root.frame_lights().len(), 1);
+    assert_eq!(scene.root.frame_lights()[0].kind, LightKind::Effect);
+    assert_ne!(on.pixels, off.pixels, "it lights the scene");
+}

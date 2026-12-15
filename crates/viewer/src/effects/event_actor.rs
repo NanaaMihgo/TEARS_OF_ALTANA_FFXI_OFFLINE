@@ -635,6 +635,26 @@ impl EventActorEffects {
         });
         failure.map_or(Ok(()), Err)
     }
+    /// The point lights of the runs' light particles, in engine world space
+    /// (the draws' presentation transform), for dynamic lighting.
+    pub(crate) fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        for run in &self.runs {
+            let Some(entry) = self.cache.entries.get(run.entry) else {
+                continue;
+            };
+            let generators = entry.particles.generators();
+            for track in &run.tracks {
+                let lights = track.simulation.lights();
+                out.add(
+                    lights
+                        .iter()
+                        .filter_map(|l| Some((generators.get(l.generator)?.name(), l))),
+                    presentation(),
+                    renderer::lighting::LightKind::Effect,
+                );
+            }
+        }
+    }
     /// Start and stop this frame's voices through `audio` at listener `eye`,
     /// then refresh ownership. Without audio every due voice is not played
     /// and its particle owner is released immediately.
