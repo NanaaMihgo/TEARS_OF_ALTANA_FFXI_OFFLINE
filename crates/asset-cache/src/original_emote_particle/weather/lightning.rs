@@ -96,6 +96,9 @@ pub struct Query53 {
     multiplier: f32,
 }
 impl Query53 {
+    pub(crate) fn radius(self) -> f32 {
+        self.radius
+    }
     pub(crate) fn is_boolean(self) -> bool {
         self.multiplier == 0.
     }
@@ -380,7 +383,7 @@ impl Frame {
 pub(crate) fn check_live(op: &super::Op) -> Result<(), String> {
     match op.code {
         0x53 => Query53::from_words(&op.args).map(drop),
-        0x60 => Flash60::from_words(&op.args).map(drop),
+        // Any other 60 runs as the general screen flash (`ops_j::flash`).
         _ => Ok(()),
     }
 }
@@ -414,6 +417,7 @@ impl Flash60 {
             radius: query.radius,
             boolean: query.is_boolean(),
             screen: self.screen_squared,
+            probe: true,
         })
     }
 }

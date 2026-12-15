@@ -18,8 +18,16 @@
 //! ops of the blocked generators (ops that only occur together are one
 //! unit of work).
 //!
+//! Then, for every fully known generator, the first refusal of each bake
+//! path (`research_path_refusals`: the path's bake gates and the runtime
+//! gates of its simulation; resource checks such as MMB models are not
+//! applied) by reason: what a generator would still lose if that path
+//! played it.
+//!
 //! Usage: `audit_particle_ops <owned-root>`.
-use asset_cache::original_emote_particle::{research_known, research_program_ops, Section};
+use asset_cache::original_emote_particle::{
+    ops_j::BAKE_PATHS, research_known, research_path_refusals, research_program_ops, Section,
+};
 use formats::ftable::FileTables;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -47,6 +55,9 @@ struct OpStat {
     examples: Vec<(usize, [u8; 4])>,
 }
 
+/// Generators refused for one reason and a few examples (file, tag).
+type Refusals = (u64, Vec<(usize, [u8; 4])>);
+
 #[derive(Default)]
 struct Census {
     files_read: u64,
@@ -66,10 +77,13 @@ struct Census {
     /// The exact set of unknown ops of a blocked generator -> generators.
     sets: HashMap<Vec<(u8, u8)>, u64>,
     ops: HashMap<(u8, u8), OpStat>,
+    /// Per bake path: fully known generators admitted, and refusals by reason.
+    path_admitted: [u64; 4],
+    path_refused: [BTreeMap<String, Refusals>; 4],
 }
 
 impl Census {
-    fn merge(&mut self, o: Census) {
+    fn merge(&mut self, mut o: Census) {
         self.files_read += o.files_read;
         self.files_unreadable += o.files_unreadable;
         self.files_not_containers += o.files_not_containers;
@@ -90,6 +104,16 @@ impl Census {
             *self.blockers.entry(k).or_default() += v;
         }
         self.weather_only += o.weather_only;
+        for p in 0..4 {
+            self.path_admitted[p] += o.path_admitted[p];
+            for (k, (n, ex)) in std::mem::take(&mut o.path_refused[p]) {
+                let e = self.path_refused[p].entry(k).or_default();
+                e.0 += n;
+                e.1.extend(ex);
+                e.1.sort();
+                e.1.truncate(EXAMPLES);
+            }
+        }
         for (k, v) in o.sets {
             *self.sets.entry(k).or_default() += v;
         }
@@ -197,6 +221,20 @@ fn scan(index: usize, slot: usize, path: &Path, c: &mut Census) {
         }
         if unknown.is_empty() {
             c.known += 1;
+            if let Ok(paths) = research_path_refusals(payload, r.tag) {
+                for (p, refusal) in paths.into_iter().enumerate() {
+                    match refusal {
+                        None => c.path_admitted[p] += 1,
+                        Some(reason) => {
+                            let e = c.path_refused[p].entry(reason).or_default();
+                            e.0 += 1;
+                            if e.1.len() < EXAMPLES {
+                                e.1.push((index, r.tag));
+                            }
+                        }
+                    }
+                }
+            }
             continue;
         }
         c.blocked += 1;
@@ -369,6 +407,24 @@ fn main() -> Result<(), String> {
     for (set, n) in sets.iter().take(40) {
         let names: Vec<String> = set.iter().map(|k| op_name(*k)).collect();
         println!("{}\t{n}", names.join("+"));
+    }
+    // Every fully known generator as if baked on each path: what the
+    // path's own gates (bake and runtime) still refuse.
+    println!();
+    println!("PATH GATES (fully known generators, as if baked on each path)");
+    for (p, path) in BAKE_PATHS.iter().enumerate() {
+        let refused: u64 = c.path_refused[p].values().map(|v| v.0).sum();
+        println!(
+            "PATH\t{path:?}\tadmitted={}\trefused={refused}",
+            c.path_admitted[p]
+        );
+        for (reason, (n, ex)) in &c.path_refused[p] {
+            let ex: Vec<String> = ex
+                .iter()
+                .map(|(i, t)| format!("{}:{}", files[*i].1, tag(*t)))
+                .collect();
+            println!("PATH\t{path:?}\t{reason}\t{n}\t{}", ex.join(" "));
+        }
     }
     let mut all: Vec<(u8, u8)> = c.ops.keys().copied().collect();
     all.sort();

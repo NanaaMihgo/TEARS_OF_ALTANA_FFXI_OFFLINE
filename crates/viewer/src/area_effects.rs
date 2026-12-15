@@ -53,6 +53,7 @@ pub struct AreaEffects {
     voices: crate::effects::voices::Voices,
     tick: Option<u64>,
     camera: Option<Camera>,
+    day_phase: f32,
 }
 impl AreaEffects {
     pub fn from_environment() -> Option<Self> {
@@ -82,6 +83,7 @@ impl AreaEffects {
             voices: Default::default(),
             tick: None,
             camera: None,
+            day_phase: 0.,
         })
     }
     pub fn scope(state: &crate::play::PlayState) -> Option<ev::Scope> {
@@ -425,6 +427,19 @@ impl AreaEffects {
         }
         Ok(())
     }
+    /// The screen flashes (update 0x60) of the runs' latest services, in the
+    /// native view of their camera.
+    pub fn screen_flashes(&self) -> Vec<px::weather::ScreenFlash> {
+        self.runs
+            .iter()
+            .flat_map(|run| run.simulation.screen_flashes().iter().copied())
+            .collect()
+    }
+    /// The day fraction the next services' particle day curves read (with
+    /// the host tick, their calendar); 0 until set.
+    pub fn set_day_phase(&mut self, day_phase: f32) {
+        self.day_phase = if day_phase.is_finite() { day_phase } else { 0. };
+    }
     pub fn advance(
         &mut self,
         tick: u64,
@@ -432,6 +447,7 @@ impl AreaEffects {
         eye: Vec3,
         audio: Option<&crate::music::Bgm>,
     ) -> Result<(), String> {
+        let day_phase = self.day_phase;
         let native_view = crate::weather::source_camera(view_projection, eye)?.view;
         let camera = Camera { eye, native_view };
         let previous = self.tick.unwrap_or(tick);
@@ -474,7 +490,17 @@ impl AreaEffects {
                 light: None,
                 ground: None,
             };
+            // The camera and day every particle op reads (ops_j).
+            let path_view = px::ops_j::PathView {
+                camera: px::weather::Camera {
+                    view: current.native_view,
+                    distance: px::ops_j::DEFAULT_FAR,
+                },
+                day_phase,
+                calendar: px::ops_j::calendar(tick, day_phase),
+            };
             for run in &mut self.runs {
+                run.simulation.set_path_view(Some(path_view))?;
                 run.simulation.advance_scene_tick_with_view_between_points(
                     &self.cache.particles,
                     &run.pending,

@@ -73,6 +73,36 @@ pub fn source_camera(view_projection: Mat4, eye: Vec3) -> Result<Camera, String>
     })
 }
 
+/// An update-0x60 screen flash (made in the native view of `camera`, the
+/// [`source_camera`] of the frame) for the screen-effects pass. Any
+/// particle path's flashes go through here: the view point is the same
+/// whatever world space the effect simulated in.
+pub fn screen_flash(
+    flash: &asset_cache::original_emote_particle::weather::ScreenFlash,
+    camera: Camera,
+) -> renderer::screen_effects::Flash {
+    let flip = |p: Vec3| Vec3::new(p.x, -p.y, p.z);
+    let to_world = camera.view.inverse();
+    let q = Vec3::from(flash.view);
+    let r = flash.radius;
+    let corners = std::array::from_fn(|i| {
+        let offset = Vec3::new(
+            if i & 1 == 0 { -r } else { r },
+            if i & 2 == 0 { -r } else { r },
+            if i & 4 == 0 { -r } else { r },
+        );
+        flip(to_world.transform_point3(q + offset)).to_array()
+    });
+    renderer::screen_effects::Flash {
+        centre: flip(to_world.transform_point3(q)).to_array(),
+        corners,
+        colour: flash.colour,
+        distance: flash.distance,
+        screen: flash.screen,
+        occluded: flash.probe,
+    }
+}
+
 pub use asset_cache::weather::checkpoint::Checkpoint;
 
 pub struct Weather {
@@ -138,7 +168,7 @@ impl FlareVisual {
 /// re738: the engine's sky gradient is a dome of radius 1,500 around the
 /// eye (the client's lies beyond the far plane, unwritten in depth): a
 /// scene point at least this far away is open sky for the flare probe.
-const SKY_RANGE: f32 = 1400.;
+pub const SKY_RANGE: f32 = 1400.;
 
 impl Weather {
     pub fn from_cache(cache: asset_cache::weather::Cache) -> Self {
@@ -743,30 +773,11 @@ impl Weather {
                 });
             }
         }
-        let to_world = camera.view.inverse();
         let flashes = self
             .owners
             .screen_flashes()
-            .into_iter()
-            .map(|flash| {
-                let q = Vec3::from(flash.view);
-                let r = flash.radius;
-                let corners = std::array::from_fn(|i| {
-                    let offset = Vec3::new(
-                        if i & 1 == 0 { -r } else { r },
-                        if i & 2 == 0 { -r } else { r },
-                        if i & 4 == 0 { -r } else { r },
-                    );
-                    flip(to_world.transform_point3(q + offset)).to_array()
-                });
-                renderer::screen_effects::Flash {
-                    centre: flip(to_world.transform_point3(q)).to_array(),
-                    corners,
-                    colour: flash.colour,
-                    distance: flash.distance,
-                    screen: flash.screen,
-                }
-            })
+            .iter()
+            .map(|flash| screen_flash(flash, camera))
             .collect();
         Ok(renderer::screen_effects::ScreenEffects {
             flares,

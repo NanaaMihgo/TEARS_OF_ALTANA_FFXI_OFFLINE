@@ -12,7 +12,8 @@ struct Globals {
     // width, height, 1 when the target encodes sRGB, probe count.
     viewport: vec4<f32>,
 };
-// a: flare (direction xyz, 0) or flash (world centre xyz, 1);
+// a: flare (direction xyz, 0) or flash (world centre xyz, 1 with its 53
+// cube, 2 without one);
 // b: flare (glare rgb bytes, factor alpha 0-1) or flash (rgb bytes, distance ramp);
 // c: flash squared screen ramp (near, far).
 struct Probe {

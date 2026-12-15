@@ -352,8 +352,8 @@ fn issue(program: &formats::effect::Type5Program<'_>) -> Result<Option<&'static 
         .ok_or("weather generator has no create")?;
     let (create, _) = px::create(command.data)?;
     let anchor = px::anchor_type(u32::from_le_bytes(program.header[0..4].try_into().unwrap()));
-    // re738: 53/60 run live; operands outside the evidenced shapes (a
-    // nonzero endpoint strength, unordered ramps) stay diagnostics.
+    // re738: 53 runs live; 53 operands outside the evidenced shape stay
+    // diagnostics. Any 60 runs (the general screen flash, `ops_j`).
     for command in &program.sections[2].commands {
         let words: Vec<u32> = command
             .data
@@ -364,7 +364,6 @@ fn issue(program: &formats::effect::Type5Program<'_>) -> Result<Option<&'static 
             .collect();
         let shaped = match command.opcode() {
             0x53 => px::weather::lightning::Query53::from_words(&words).is_ok(),
-            0x60 => px::weather::lightning::Flash60::from_words(&words).is_ok(),
             _ => true,
         };
         if !shaped {

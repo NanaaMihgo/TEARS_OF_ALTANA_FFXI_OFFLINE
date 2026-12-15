@@ -59,6 +59,7 @@ pub(crate) mod ops_h;
 pub use ops_g::{SoundDistance, SoundLevel, SoundRange};
 mod ops_f;
 pub(crate) mod ops_i;
+pub mod ops_j;
 mod scene;
 pub mod screen;
 pub use ops_b::ParticleLight;
@@ -723,8 +724,8 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x58
                 | 0x59..=0x5c
                 | 0x5f
-                // 0x60: the screen flash; it needs a camera, so only the
-                // weather path draws it.
+                // 0x60: the screen flash; it needs a camera (the weather's
+                // or a path view, ops_j).
                 | 0x60
                 | 0x61
                 | 0x65
@@ -758,6 +759,15 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
 /// Not used by any bake.
 pub fn research_known(section: Section, code: u8) -> bool {
     known(section, code)
+}
+
+/// Research only (the `audit_particle_ops` example): for the type-5
+/// generator `payload` (record tag `tag`) whose ops are all known, the
+/// first refusal on each bake path in [`ops_j::BAKE_PATHS`] order (`None`:
+/// admitted). Resource checks (MMB models, missing names) are not applied.
+/// Not used by any bake.
+pub fn research_path_refusals(payload: &[u8], tag: [u8; 4]) -> Result<[Option<String>; 4], String> {
+    ops_j::research(payload, tag)
 }
 
 /// Research only (the `audit_particle_ops` example): the op codes of the
@@ -1932,6 +1942,10 @@ pub struct Simulation {
     weather_views: std::collections::BTreeMap<u32, [f32; 3]>,
     /// re738: the current update's live 0x60 screen flashes (weather).
     pub(crate) weather_flashes: Vec<weather::ScreenFlash>,
+    /// The host's camera and day phase for this frame (ops_j).
+    path_view: Option<ops_j::PathView>,
+    /// Whether this tick's update context came from `path_view`.
+    path_installed: bool,
     /// Separate target actor context for ordinary action effects. Existing
     /// emotes leave this absent and preserve their original attachment path.
     target_pose: Option<(Mat4, Vec<Mat4>, f32)>,
@@ -2006,6 +2020,8 @@ impl Simulation {
             weather_factors: std::collections::BTreeMap::new(),
             weather_views: std::collections::BTreeMap::new(),
             weather_flashes: Vec::new(),
+            path_view: None,
+            path_installed: false,
             target_pose: None,
             source_points: Vec::new(),
             target_points: Vec::new(),
@@ -2165,7 +2181,6 @@ impl Simulation {
             target,
             source_points,
             target_points,
-            false,
         )
     }
     #[allow(clippy::too_many_arguments)]
@@ -2179,11 +2194,9 @@ impl Simulation {
         target: &Pose<'_>,
         source_points: &[Point],
         target_points: &[Point],
-        event_view: bool,
     ) -> Result<(), String> {
-        if Self::needs_scene_emission_camera(set)
-            || (!event_view && Self::needs_scene_view(set))
-            || !self.scene_history.is_empty()
+        // Emitter 0x0A and update 0x2E read the path view's camera (ops_j).
+        if !self.scene_history.is_empty()
             || commands.len() > 4096
             || commands.windows(2).any(|w| w[0].at > w[1].at)
             || commands.iter().any(|c| {
@@ -2243,13 +2256,15 @@ impl Simulation {
             if camera.is_some_and(|c| !c.valid()) {
                 return Err("invalid event effect camera".into());
             }
+            let view = self.path_view;
+            let camera = camera.or(view.map(|v| v.camera));
             self.weather_context = Some(weather::visibility::UpdateContext {
                 camera: camera.unwrap_or(weather::Camera {
                     view: Mat4::IDENTITY,
                     distance: 1.,
                 }),
-                day_phase: 0.,
-                calendar: [0; 3],
+                day_phase: view.map_or(0., |v| v.day_phase),
+                calendar: view.map_or([0; 3], |v| v.calendar),
                 distance: camera.is_some(),
             });
         }
@@ -2262,7 +2277,6 @@ impl Simulation {
             target,
             source_points,
             target_points,
-            true,
         );
         self.weather_context = None;
         let live: std::collections::BTreeSet<_> = self.particles.iter().map(|p| p.id).collect();
@@ -2473,32 +2487,11 @@ impl Simulation {
                 .iter()
                 .chain(target.bones)
                 .any(|m| *m != Mat4::IDENTITY)
-            || Self::referenced_scene_emitter(set)
-            || self.instances.iter().flatten().any(|i| {
-                set.generators
-                    .get(i.generator)
-                    .is_some_and(|g| g.ops[0].iter().any(|op| op.code == 0x0a))
-                    && (i.parent.is_some() || i.handoff.is_some() || i.frame != Mat4::IDENTITY)
-            })
             || set.generators.iter().any(|g| {
-                g.ops[0].iter().any(|op| {
-                    op.code == 0x0a
-                        && (g.anchor != 0
-                            || g.caster.index != 0
-                            || g.caster.bone != 0
-                            || g.caster.offset != [0.; 3]
-                            || g.caster.rotation != [0.; 3]
-                            || g.flags != 0
-                            || g.create.life <= 0
-                            || g.ops[0].len() != 1
-                            || op.args.len() != 3
-                            || op.reg != 0
-                            || op.word(2) != 0
-                            || !op.f(0).is_finite()
-                            || !op.f(1).is_finite()
-                            || op.f(0) <= 0.
-                            || op.f(1) < 0.
-                            || op.f(1) > op.f(0))
+                ops_j::scene_attached(&ops_j::Facts {
+                    anchor: g.anchor,
+                    create: g.create,
+                    ops: &g.ops,
                 })
             })
         {
@@ -2519,25 +2512,6 @@ impl Simulation {
         set.generators
             .iter()
             .any(|g| g.ops[0].iter().any(|op| op.code == 0x0a))
-    }
-    fn referenced_scene_emitter(set: &Particles) -> bool {
-        let sections = [
-            Section::Emitter,
-            Section::Init,
-            Section::Update,
-            Section::Death,
-        ];
-        set.generators.iter().any(|g| {
-            g.ops.iter().zip(sections).any(|(ops, section)| {
-                ops.iter().any(|op| {
-                    reference(section, op.code) == Reference::Generator
-                        && op
-                            .reference()
-                            .and_then(|i| set.generators.get(i))
-                            .is_some_and(|child| child.ops[0].iter().any(|o| o.code == 0x0a))
-                })
-            })
-        })
     }
     #[allow(clippy::too_many_arguments)]
     fn advance_scene_tick_in_context(
@@ -2579,6 +2553,18 @@ impl Simulation {
     }
 
     fn service_action_tick(
+        &mut self,
+        set: &Particles,
+        commands: &[ActionOp],
+        transfers: &[ActionTransfer],
+        source: &Pose<'_>,
+    ) -> Result<(), String> {
+        let installed = ops_j::install(self);
+        let result = self.service_action_tick_inner(set, commands, transfers, source);
+        ops_j::uninstall(self, installed);
+        result
+    }
+    fn service_action_tick_inner(
         &mut self,
         set: &Particles,
         commands: &[ActionOp],
@@ -3130,6 +3116,11 @@ impl Simulation {
     }
 
     fn step(&mut self, set: &Particles, schedule: &Schedule, pose: &Pose<'_>) {
+        let installed = ops_j::install(self);
+        self.step_inner(set, schedule, pose);
+        ops_j::uninstall(self, installed);
+    }
+    fn step_inner(&mut self, set: &Particles, schedule: &Schedule, pose: &Pose<'_>) {
         let now = self.tick;
         // Stops first: a routine's `kil*` stops its generators before it
         // launches them again on the same tick.
@@ -3339,13 +3330,10 @@ impl Simulation {
                 0x05..=0x09 | 0x12..=0x14 => {
                     ops_a::patch(&mut self.init_patches, set, instance.generator, op, gen_t)
                 }
+                // The camera-distance gate, on any path with a camera (ops_j).
                 0x0a => {
-                    let Some(camera) = self.scene_emission_camera else {
-                        suppressed = true;
-                        break;
-                    };
-                    let distance = Vec3::from(camera.eye).distance(Vec3::from(g.create.position));
-                    if distance > op.f(0) || distance < op.f(1) {
+                    let point = instance.frame.transform_point3(instance.spawn);
+                    if ops_j::camera_hidden(op, point, ops_j::emission_eye(self)) {
                         suppressed = true;
                         break;
                     }
@@ -4128,6 +4116,15 @@ impl Simulation {
             weather::lightning::PreparedPoint,
             weather::lightning::Query53,
         )> = None;
+        // Update 0x60 reads the previous placement's view point and sort
+        // key: the particle as the last update left it (ops_j).
+        let placed = self.weather_context.and_then(|context| {
+            let p = &self.particles[i];
+            set.generators[generator].ops[2]
+                .iter()
+                .any(|o| o.code == 0x60)
+                .then(|| ops_j::placement(p, self.instance_frame(p), context.camera))
+        });
         loop {
             let mut next = None;
             let ops = &set.generators[generator].ops[Section::Update as usize];
@@ -4254,6 +4251,29 @@ impl Simulation {
                                     self.weather_flashes.push(flash);
                                 }
                             }
+                        } else if let (Some(context), Some(placed)) = (self.weather_context, placed)
+                        {
+                            // Any other 60: the general flash (ops_j).
+                            let point =
+                                live_point.map_or(placed, |(point, _)| ops_j::PlacedPoint {
+                                    view: Vec3::from(point.view),
+                                    world: Vec3::from(point.world),
+                                    sort: point.sort,
+                                });
+                            let probe = live_point.map(|(_, q)| (q.radius(), q.is_boolean()));
+                            if let Some(flash) = ops_j::flash(
+                                op,
+                                point,
+                                p.colour,
+                                weather_factor * scene_factor,
+                                context.camera.eye(),
+                                self.actor_scope.unwrap_or_default(),
+                                probe,
+                            ) {
+                                if self.weather_flashes.len() < weather::MAX_SCREEN_FLASHES {
+                                    self.weather_flashes.push(flash);
+                                }
+                            }
                         }
                     }
                     0x3c..=0x3e => {
@@ -4345,16 +4365,23 @@ impl Simulation {
                         }
                     }
                     0x2e => {
+                        // A scene mesh with a model extent takes the scene's
+                        // own distance; anything else the view point's.
+                        let mut scene_mesh = false;
                         if let Some(context) = &self.scene_view_context {
                             let history = self.scene_history.get(&p.id);
                             let model = set.generators[p.generator].visual.and_then(|visual| {
                                 context.models.iter().find(|m| m.visual == visual)
                             });
-                            scene_factor *= history.zip(model).map_or(0., |(history, model)| {
-                                scene::factor(op, scene::distance(history, model.radius()))
-                            });
+                            scene_mesh = model.is_some();
+                            if scene_mesh {
+                                scene_factor *=
+                                    history.zip(model).map_or(0., |(history, model)| {
+                                        scene::factor(op, scene::distance(history, model.radius()))
+                                    });
+                            }
                         }
-                        if self.weather_context.is_some() {
+                        if self.weather_context.is_some() && !scene_mesh {
                             // Native constructor cache is zero;2E precedes this
                             // update's placement refresh, even for invisible parents.
                             let point = Vec3::from(
@@ -4620,7 +4647,7 @@ impl Simulation {
                     }
                     code if ops_c::update_op(code) => ops_c::update(op, p),
                     // 0x46 is 0x33 with the child turned into camera space.
-                    // ENGINE: off a camera path (no weather or scene view)
+                    // ENGINE: off a camera path (no weather, scene or path view)
                     // the camera rotation is taken as the identity.
                     0x46 => {
                         child_emit = true;
@@ -4726,14 +4753,18 @@ impl Simulation {
                     weather::visibility::view_point(p, frame, context.camera).to_array(),
                 );
             }
-            self.weather_factors.insert(
-                self.particles[i].id,
-                if weather_factor.is_finite() {
-                    weather_factor.max(0.)
-                } else {
-                    0.
-                },
-            );
+            let factor = if weather_factor.is_finite() {
+                weather_factor.max(0.)
+            } else {
+                0.
+            };
+            // A path view keeps only factors that change the draw, so an
+            // effect without fades stays checkpointable (ops_j).
+            if !self.path_installed || factor != 1. {
+                self.weather_factors.insert(self.particles[i].id, factor);
+            } else {
+                self.weather_factors.remove(&self.particles[i].id);
+            }
         }
         // Stage S3w: a morph mesh's weights, normalised to sum 1 over its
         // targets; all zero picks the target weighted most last time.
@@ -4775,12 +4806,10 @@ impl Simulation {
         }
     }
 
-    /// Every live particle with a visual, in birth order.
+    /// Every live particle with a visual, in birth order, with the update
+    /// factor of the fade ops applied where a camera path left one.
     pub fn draws(&self, set: &Particles) -> Vec<Draw> {
-        self.particles
-            .iter()
-            .filter_map(|p| self.draw_particle(set, p))
-            .collect()
+        self.event_draws(set)
     }
 
     fn draw_particle(&self, set: &Particles, p: &Particle) -> Option<Draw> {
@@ -6074,14 +6103,38 @@ mod tests {
                 duration: 100,
             },
         }];
-        // The ordinary advance has no camera and keeps refusing 2E sets.
-        assert!(Simulation::new(1)
-            .advance_actions_between_points(&set, &commands, 1, &p, &p, &[], &[])
-            .is_err());
         let camera = weather::Camera {
             view: Mat4::from_translation(Vec3::new(0., 0., -50.)),
             distance: 100.,
         };
+        // The ordinary advance plays 2E: without a path view it fades
+        // nothing; with one it fades by the previous view point, as the
+        // event path does (ops_j).
+        let mut plain = Simulation::new(1);
+        plain
+            .advance_actions_between_points(&set, &commands, 3, &p, &p, &[], &[])
+            .unwrap();
+        assert!(plain.weather_factors.is_empty());
+        let mut viewed = Simulation::new(1);
+        viewed
+            .set_path_view(Some(ops_j::PathView {
+                camera,
+                day_phase: 0.5,
+                calendar: [0; 3],
+            }))
+            .unwrap();
+        viewed
+            .advance_actions_between_points(&set, &commands, 3, &p, &p, &[], &[])
+            .unwrap();
+        assert!(
+            viewed
+                .weather_factors
+                .values()
+                .any(|f| (f - 0.5).abs() < 1e-4),
+            "{:?}",
+            viewed.weather_factors
+        );
+        assert!((viewed.draws(&set)[0].tint[3] - plain.draws(&set)[0].tint[3] * 0.5).abs() < 1e-4);
         let factors = |sim: &Simulation| sim.weather_factors.values().copied().collect::<Vec<_>>();
         let mut sim = Simulation::new(1);
         sim.advance_event_actions_between_points(

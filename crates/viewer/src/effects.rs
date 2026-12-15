@@ -14,6 +14,30 @@ use glam::{Mat4, Quat, Vec3};
 pub(crate) use owned::join_extra;
 pub(crate) use owned::PendingFire;
 pub use owned::{ActorId, ActorPose, SemanticBinding};
+/// The frame's camera and day for the particle simulations of actor
+/// effects and emotes, in their action source space (the client reads both
+/// as globals on every path). `None` when the frame's camera cannot be
+/// recovered. Area effects build theirs from the native camera.
+pub fn particle_view(
+    view_projection: Mat4,
+    eye: Vec3,
+    day_phase: f32,
+    tick: u64,
+) -> Option<asset_cache::original_emote_particle::ops_j::PathView> {
+    use asset_cache::original_emote_particle::ops_j;
+    let mut camera = crate::weather::source_camera(view_projection, eye).ok()?;
+    // The weather camera reads source world (engine = Y flip of it); actor
+    // effects simulate in the action source space.
+    camera.view = camera.view
+        * Mat4::from_scale(Vec3::new(1., -1., 1.))
+        * asset_cache::original_emote_effect::presentation();
+    let day_phase = if day_phase.is_finite() { day_phase } else { 0. };
+    Some(ops_j::PathView {
+        camera,
+        day_phase,
+        calendar: ops_j::calendar(tick, day_phase),
+    })
+}
 static NEXT_ACTOR_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 pub(crate) fn fresh_actor_generation() -> u64 {
     NEXT_ACTOR_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -513,7 +537,8 @@ impl Effects {
         }
         Ok(out)
     }
-    #[allow(clippy::too_many_arguments)]
+    /// Without a camera or day (tests and capture tools).
+    #[allow(clippy::too_many_arguments, dead_code)]
     pub fn update_all(
         &mut self,
         device: &wgpu::Device,
@@ -522,6 +547,37 @@ impl Effects {
         state: &State,
         playing: bool,
         eye: Vec3,
+        poses: &[ActorPose],
+        audio: Option<&crate::music::Bgm>,
+    ) -> Result<Vec<&mut MeshRenderer>, String> {
+        let mut flashes = Vec::new();
+        self.update_all_with_view(
+            device,
+            queue,
+            format,
+            state,
+            playing,
+            eye,
+            None,
+            &mut flashes,
+            poses,
+            audio,
+        )
+    }
+    /// [`Self::update_all`] with the frame's camera and day (`view`,
+    /// [`particle_view`]); the owned effects' update-0x60 screen flashes are
+    /// added to `flashes`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_all_with_view(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        state: &State,
+        playing: bool,
+        eye: Vec3,
+        view: Option<asset_cache::original_emote_particle::ops_j::PathView>,
+        flashes: &mut Vec<asset_cache::original_emote_particle::weather::ScreenFlash>,
         poses: &[ActorPose],
         audio: Option<&crate::music::Bgm>,
     ) -> Result<Vec<&mut MeshRenderer>, String> {
@@ -545,7 +601,9 @@ impl Effects {
             }
         }
         if let Some(owned) = self.owned_actions.as_mut() {
-            out.extend(owned.update(device, queue, format, state, playing, eye, poses, audio)?);
+            out.extend(owned.update_with_view(
+                device, queue, format, state, playing, eye, view, flashes, poses, audio,
+            )?);
         }
         Ok(out)
     }

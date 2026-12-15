@@ -538,9 +538,7 @@ mod tests {
         }
         assert!(super::super::known(Section::Update, 0x64));
         // 0x86, 0x89, 0x93 and 0x94: see ops_h; init 0x6B is played by ops_g.
-        for code in [0x8e] {
-            assert!(!super::super::known(Section::Init, code), "{code:02x}");
-        }
+        assert!(!super::super::known(Section::Init, 0x8e));
     }
 
     #[test]

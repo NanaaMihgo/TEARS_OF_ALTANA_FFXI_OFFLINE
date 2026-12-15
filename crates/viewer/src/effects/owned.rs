@@ -2400,7 +2400,8 @@ impl Owned {
         }
         owners
     }
-    #[allow(clippy::too_many_arguments)]
+    /// Without a camera or day (tests and capture tools).
+    #[allow(clippy::too_many_arguments, dead_code)]
     pub fn update(
         &mut self,
         device: &wgpu::Device,
@@ -2409,6 +2410,36 @@ impl Owned {
         state: &State,
         playing: bool,
         eye: Vec3,
+        poses: &[ActorPose],
+        audio: Option<&crate::music::Bgm>,
+    ) -> Result<Vec<&mut MeshRenderer>, String> {
+        let mut flashes = Vec::new();
+        self.update_with_view(
+            device,
+            queue,
+            format,
+            state,
+            playing,
+            eye,
+            None,
+            &mut flashes,
+            poses,
+            audio,
+        )
+    }
+    /// [`Self::update`] with the frame's camera and day (`view`, ops_j);
+    /// the tracks' update-0x60 screen flashes are added to `flashes`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_with_view(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        format: wgpu::TextureFormat,
+        state: &State,
+        playing: bool,
+        eye: Vec3,
+        view: Option<px::ops_j::PathView>,
+        flashes: &mut Vec<px::weather::ScreenFlash>,
         poses: &[ActorPose],
         audio: Option<&crate::music::Bgm>,
     ) -> Result<Vec<&mut MeshRenderer>, String> {
@@ -2569,6 +2600,9 @@ impl Owned {
                         eye: to_source.transform_point3(eye).to_array(),
                         eligible: true,
                     }));
+                // The frame's camera and day (ops_j): 0x60 flashes, 0x0A
+                // and 2E distances, the day curves.
+                track.simulation.set_path_view(view)?;
                 let age = (now - running.accepted.tick).min(u64::from(entry.window)) as u32 + 1;
                 let before_tick = track.simulation.tick();
                 if let Some(commands) = &track.commands {
@@ -2603,6 +2637,8 @@ impl Owned {
                         light: source_pose.light,
                     });
                 }
+                // The update-0x60 screen flashes of this update.
+                flashes.extend_from_slice(track.simulation.screen_flashes());
                 let feedback = track.simulation.drain_haptic_requests();
                 if !track.mute_initial_audio {
                     for request in feedback {

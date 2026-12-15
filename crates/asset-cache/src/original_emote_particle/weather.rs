@@ -41,6 +41,9 @@ pub struct ScreenFlash {
     pub boolean: bool,
     /// Squared screen-radius ramp bounds (operands 2 and 3), pixels².
     pub screen: [f32; 2],
+    /// Whether an update 0x53 cube decides the visibility (`view`,
+    /// `radius`); without one the flash always counts.
+    pub probe: bool,
 }
 pub const MAX_SCREEN_FLASHES: usize = 64;
 #[derive(Clone, Debug, PartialEq)]

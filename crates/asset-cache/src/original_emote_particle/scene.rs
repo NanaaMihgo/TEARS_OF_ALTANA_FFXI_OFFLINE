@@ -149,12 +149,23 @@ pub(super) fn validate(
             burst_tail |= op.code == 0x3c;
         }
         for op in &g.ops[2] {
-            if matches!(op.code, 0x3c..=0x3f | 0x50) {
-                return Err(
-                    "Scene graph requires unsupported day/weather visibility context".into(),
-                );
+            // The day ops read the path view's day phase (ops_j); 50 is the
+            // weather owner's opacity, which an area effect has not.
+            if op.code == 0x50 {
+                return Err("Scene graph requires the weather owner's opacity (update 50)".into());
             }
             if op.code != 0x2e {
+                continue;
+            }
+            // Off the certified mesh, 2E fades by the particle's view point
+            // like the other camera paths (ops_j); an MMB mesh needs its
+            // model extent.
+            if g.name != *b"jk06"
+                && super::ops_j::distance_fade_supported(g.create.flags, op)
+                && g.visual
+                    .and_then(|v| set.visuals.get(usize::from(v)))
+                    .is_none_or(|v| !v.kind().is_mmb())
+            {
                 continue;
             }
             if g.name != *b"jk06"
@@ -260,6 +271,13 @@ impl Simulation {
             let Some(mut draw) = self.draw_particle(set, p) else {
                 continue;
             };
+            // The update factor of the fade ops a path view ran (ops_j).
+            if let Some(&factor) = self.weather_factors.get(&p.id) {
+                draw.tint[3] *= factor;
+                if draw.tint[3] <= 1e-3 {
+                    continue;
+                }
+            }
             if alternate_selected {
                 let history = &self.scene_history[&p.id];
                 // D=[A14*ownL,Q]. Neither A14 nor ownL need be invertible;
