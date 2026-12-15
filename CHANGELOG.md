@@ -4,7 +4,7 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
-## Unreleased
+## 0.141.0
 
 **Added.**
 - `/jobemote` for Geomancer and Rune Fencer: their motions, sounds and
