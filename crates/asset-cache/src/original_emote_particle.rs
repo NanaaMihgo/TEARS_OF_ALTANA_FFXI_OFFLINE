@@ -54,6 +54,7 @@ mod ops_b;
 pub(crate) mod ops_c;
 pub(crate) mod ops_d;
 pub(crate) mod ops_e;
+pub(crate) mod ops_h;
 mod scene;
 pub mod screen;
 pub use ops_b::ParticleLight;
@@ -579,7 +580,9 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x77
             | 0x80
             | 0x83
-            | 0x85,
+            | 0x85
+            // Group H (ops_h).
+            | 0x93,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
         (Section::Update, 0x51) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
@@ -664,6 +667,11 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x80
                 | 0x83
                 | 0x85
+                // Group H (ops_h; 0x86 shares 0x45's arm).
+                | 0x86
+                | 0x89
+                | 0x93
+                | 0x94
         ),
         Section::Update => matches!(
             code,
@@ -726,6 +734,8 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x54
                 | 0x57
                 | 0x5d
+                // Group H (ops_h): writes only into update 0x65's data.
+                | 0x6a
         ),
         // Death 0x07 is past the client's death table: a no-op.
         Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06 | 0x07),
@@ -980,7 +990,7 @@ impl Generator {
             ops.len() <= MAX_OPS
                 && ops.iter().all(|op| {
                     usize::from(op.reg) < REGISTERS
-                        && ops_d::valid(section, op)
+                        && ops_h::valid(section, op)
                         && (known(section, op.code)
                             || lightning && section == Section::Update && op.code == 0x60
                             || lightning && section == Section::Emitter && op.code == 0x15
@@ -3264,28 +3274,18 @@ impl Simulation {
             .duration
             .map_or(0., |d| (instance.elapsed / d).clamp(0., 1.));
         let mut suppressed = false;
-        // re734: emitter 0x17's day-curve rate (interval, count); `None`
-        // keeps the generator's own interval and batch.
-        let mut day_rate: Option<(f32, u32)> = None;
-        // Emitter 0x04's rate (fixed interval, batch field), see ops_a.
+        // Emitter 0x04's rate (fixed interval, batch field), see ops_a;
+        // emitter 0x17 sets the same from the day curve (ops_h).
         let mut rate04: Option<(f32, u32)> = None;
         for op in &g.ops[Section::Emitter as usize] {
             match op.code {
                 0x17 => {
-                    // SPEC-weather-census-re734 §4: v = curve(day phase)
-                    // particles a second; v <= 0 stops emission, else one
-                    // emission every trunc(60 / v) ticks of trunc(v / 60) + 1.
-                    if let (Some(context), Some(curve)) = (
-                        self.weather_context,
-                        op.reference().and_then(|c| set.curves.get(c)),
-                    ) {
-                        let v = curve.at(op.word(2), None, context.day_phase);
-                        day_rate = Some(if v.is_finite() && v > 0. {
-                            let interval = (60. / v).trunc().clamp(1., 32767.);
-                            (interval, (v / 60.).trunc().min(511.) as u32 + 1)
-                        } else {
-                            (32767., 0)
-                        });
+                    if let Some(context) = self.weather_context {
+                        if let Some(r) =
+                            ops_h::rate17(op, set, context.day_phase, &mut instance.countdown)
+                        {
+                            rate04 = Some(r);
+                        }
                     }
                 }
                 // re738: emitter 0x15 skips this tick's emission when its
@@ -3376,15 +3376,6 @@ impl Simulation {
             if g.keep_one() && !instance.burst {
                 if instance.live == 0 || transfer.is_some() {
                     births = 1;
-                }
-            } else if let Some((interval, count)) = day_rate.filter(|_| transfer.is_none()) {
-                instance.countdown = instance.countdown.min(interval) - DT;
-                while instance.countdown < 0. {
-                    births += count;
-                    instance.countdown += interval;
-                    if instance.burst {
-                        break;
-                    }
                 }
             } else {
                 instance.countdown -= DT;
@@ -3564,6 +3555,13 @@ impl Simulation {
             frame,
             frame_scale,
         };
+        // Init 0x94 (ops_h): the point list copy, before the list when the
+        // copy precedes the first 0x4E, else after this particle's list.
+        let copy94 = ops_h::copies_first(g);
+        let parent_generator = parent.as_ref().and_then(|q| q.generator());
+        if copy94 == Some(true) {
+            ops_h::copy_point_list(&mut self.init_patches, set, generator, parent_generator);
+        }
         let init = ops_a::patched_init(
             &self.init_patches,
             generator,
@@ -3765,7 +3763,8 @@ impl Simulation {
                         p.position = local / frame_scale.max(Vec3::splat(1e-3));
                     }
                 }
-                0x45 => {
+                // 0x86 (ops_h) is 0x45 without the parent's rotation.
+                0x45 | 0x86 => {
                     // SPEC-action-3f-active-transfer (op 45): the parent's
                     // local position adds to the new one. Kept apart for
                     // the 2D raw position only, so a set with no 2D
@@ -3795,8 +3794,10 @@ impl Simulation {
                     } else if let Some((world, rotation, scale)) = handoff {
                         p.position = frame.inverse().transform_point3(world)
                             / frame_scale.max(Vec3::splat(1e-3));
-                        p.rotation = rotation;
-                        p.scale = scale;
+                        if op.code == 0x45 {
+                            p.rotation = rotation;
+                            p.scale = scale;
+                        }
                     }
                 }
                 // 3F parent inheritance: the parent's Euler rotation.
@@ -3850,8 +3851,13 @@ impl Simulation {
                     }
                 }
                 code if ops_c::init_op(code) => ops_c::init(op, &mut p, rng, &cx),
+                0x89 | 0x93 => ops_h::init(op, g, &mut p),
                 _ => (),
             }
+        }
+        drop(init);
+        if copy94 == Some(false) {
+            ops_h::copy_point_list(&mut self.init_patches, set, generator, parent_generator);
         }
         if p.flags & (FLAG_WORLD | FLAG_BONE_COPY) != 0 {
             p.fixed = Some(frame);
@@ -4227,23 +4233,20 @@ impl Simulation {
                                 weather::visibility::day_factor(set, &p.regs, r, context.day_phase);
                         }
                     }
-                    // re734 (SPEC-weather-census-re734 §2): day-curve
-                    // writes. 40/41/42 scale x/y/z; 67/68 rotation x/y
-                    // (curve × π, wrapped); 6C position y = base + curve.
+                    // Day-curve writes (ops_h): 40/41/42 scale x/y/z; 67/68
+                    // rotation y/z (the curve read as an angle); 6C position
+                    // y = base + curve. None repeats the day.
                     0x40..=0x42 | 0x67 | 0x68 | 0x6c => {
                         if let Some(context) = self.weather_context {
-                            let v =
-                                weather::visibility::day_factor(set, &p.regs, r, context.day_phase);
+                            let day = context.day_phase;
                             match op.code {
-                                0x40..=0x42 => p.scale[usize::from(op.code - 0x40)] = v,
+                                0x40..=0x42 => {
+                                    ops_h::day_scale(set, p, r, day, usize::from(op.code - 0x40))
+                                }
                                 0x67 | 0x68 => {
-                                    p.rotation[usize::from(op.code - 0x67)] = wrap(v * PI)
+                                    ops_h::day_angle(set, p, r, day, usize::from(op.code - 0x66))
                                 }
-                                _ => {
-                                    if let Some(base) = p.regs.get(r + 2) {
-                                        p.position.y = f32::from_bits(*base) + v;
-                                    }
-                                }
+                                _ => ops_e::day_position(set, p, r, day, 1),
                             }
                         }
                     }
@@ -4432,14 +4435,7 @@ impl Simulation {
                         let v = get_vec(&p.regs, r) * base.max(0.).powf(DT);
                         set_vec(&mut p.regs, r, v);
                     }
-                    0x26 => {
-                        let a = op.v3(0) * DT;
-                        let m = Mat3::from_rotation_x(a.x)
-                            * Mat3::from_rotation_y(a.y)
-                            * Mat3::from_rotation_z(a.z);
-                        let v = m * get_vec(&p.regs, r);
-                        set_vec(&mut p.regs, r, v);
-                    }
+                    0x26 => ops_h::turn_velocity(p, op, r),
                     0x29 => {
                         let amplitude = reg_f(&p.regs, r);
                         let heading = reg_f(&p.regs, r + 3);
@@ -4462,12 +4458,7 @@ impl Simulation {
                     }
                     0x06 | 0x09 => add_vec(&mut p.regs, r, op.v3(0) * DT),
                     0x08 => p.scale += get_vec(&p.regs, r) * DT,
-                    0x56 => {
-                        if let Some((c, mode, _)) = curve(p) {
-                            let rate = c.at(mode, None, p.t);
-                            p.rotation.x = wrap(p.rotation.x + rate * DT);
-                        }
-                    }
+                    0x56 => ops_h::spin_x(set, p, r),
                     0x0f..=0x11 => {
                         if let Some((c, mode, base)) = curve(p) {
                             p.position[usize::from(op.code - 0x0f)] =
@@ -4550,9 +4541,8 @@ impl Simulation {
                         }
                     }
                     0x1e..=0x21 => {
-                        if let Some((c, mode, _)) = curve(p) {
-                            p.morph[usize::from(op.code - 0x1e)] = c.at(mode, Some(0.), p.t);
-                        }
+                        let day = self.weather_context.map(|c| c.day_phase);
+                        ops_h::morph_weight(set, p, r, usize::from(op.code - 0x1e), day);
                     }
                     0x49 => ops_b::update_light_day(
                         set,
@@ -4649,7 +4639,8 @@ impl Simulation {
                     // 0x22 (a fifth morph weight; engine morphs have at most
                     // four targets), 0x24 (see `ops_e::update24_supported`),
                     // 0x47 and 0x65 change nothing the engine draws.
-                    0x22 | 0x24 | 0x47 | 0x65 => (),
+                    // 0x6a writes only into update 0x65's data (ops_h).
+                    0x22 | 0x24 | 0x47 | 0x65 | 0x6a => (),
                     0x34..=0x3b | 0x54 | 0x57 | 0x5d => ops_d::update(op, set, p),
                     _ => (),
                 }

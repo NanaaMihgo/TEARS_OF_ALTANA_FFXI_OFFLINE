@@ -78,8 +78,9 @@ pub(super) fn update_op(code: u8) -> bool {
 }
 
 /// The most points an init 0x4E/0x4F command holds inline (the bake copies
-/// the list into the op's argument words after the three of its own).
-pub const MAX_INLINE_POINTS: usize = 4;
+/// the list into the op's argument words after the three of its own; the
+/// install's lists hold up to a few hundred).
+pub const MAX_INLINE_POINTS: usize = 512;
 
 /// What a new particle reads of the element it was emitted from. Fields the
 /// engine does not know for this kind of parent are `None` (the op then
@@ -106,13 +107,17 @@ impl Parent {
             regs: Some((p.regs, p.generator)),
         }
     }
+    /// The parent particle's generator, when the parent is a particle.
+    pub(super) fn generator(&self) -> Option<usize> {
+        self.regs.map(|(_, g)| g)
+    }
 }
 
 /// Whether any init op of `g` reads its particle's parent.
 fn reads_parent(g: &Generator) -> bool {
     g.ops[Section::Init as usize]
         .iter()
-        .any(|o| matches!(o.code, 0x49 | 0x4a | 0x79 | 0x7a | 0x98 | 0x9d))
+        .any(|o| matches!(o.code, 0x49 | 0x4a | 0x79 | 0x7a | 0x94 | 0x98 | 0x9d))
 }
 
 /// The parent a particle of `g` is born from: the particle its instance
@@ -285,6 +290,8 @@ pub(super) fn init(op: &Op, p: &mut Particle, rng: &mut Rng, cx: &InitContext<'_
             if cx.generator.single_file() {
                 return;
             }
+            // Init 0x94 may have given this op another generator's list.
+            let op = super::ops_h::point_list(cx.set, op);
             let count = (op.word(1) as usize)
                 .min(MAX_INLINE_POINTS)
                 .min(op.args.len().saturating_sub(3) / 3);
@@ -520,7 +527,8 @@ mod tests {
             assert!(super::super::known(Section::Init, code), "{code:02x}");
         }
         assert!(super::super::known(Section::Update, 0x64));
-        for code in [0x6b, 0x86, 0x89, 0x8e, 0x93, 0x94] {
+        // 0x86, 0x89, 0x93 and 0x94: see ops_h.
+        for code in [0x6b, 0x8e] {
             assert!(!super::super::known(Section::Init, code), "{code:02x}");
         }
     }
