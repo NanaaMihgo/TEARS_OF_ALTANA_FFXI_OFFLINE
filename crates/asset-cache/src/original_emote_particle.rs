@@ -631,6 +631,35 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
     }
 }
 
+/// Research only (the `audit_particle_ops` example): whether the bake knows
+/// op `code` of `section`, without the per-path admissions `build` adds
+/// (weather's update 0x33/0x60 and emitter 0x15, the candidate lightning).
+/// Not used by any bake.
+pub fn research_known(section: Section, code: u8) -> bool {
+    known(section, code)
+}
+
+/// Research only (the `audit_particle_ops` example): the op codes of the
+/// four sections of type-5 generator `payload` in [`Section`] order, read
+/// as the generator bake reads them ([`commands`], the leading create op
+/// 0x01 of the init section split off). Errors are the bake's structural
+/// refusals. Not used by any bake.
+pub fn research_program_ops(payload: &[u8]) -> Result<[Vec<u8>; 4], String> {
+    let program = formats::effect::parse_type5_program(payload).map_err(|e| e.to_string())?;
+    let mut out: [Vec<u8>; 4] = Default::default();
+    for (s, section) in program.sections.iter().enumerate() {
+        out[s] = commands(section)?
+            .into_iter()
+            .map(|(header, _)| header as u8)
+            .collect();
+    }
+    if program.sections[1].commands.first().map(|c| c.opcode()) != Some(1) {
+        return Err("no particle".into());
+    }
+    out[1].remove(0);
+    Ok(out)
+}
+
 /// The create op 0x01: particle flags, initial position, kind, life and
 /// random extra life.
 #[derive(Clone, Copy, Debug, PartialEq)]
