@@ -2266,6 +2266,19 @@ impl ParticleBake {
                         "day/spatial opacity ({section:?} {code:02x}) requires an explicit weather update context"
                     ));
                 }
+                if section == px::Section::Init && matches!(code, 0x4e | 0x4f) {
+                    let name = args.get(1).copied().unwrap_or(0).to_le_bytes();
+                    let list = scoped
+                        .find(0x3e, name, scope)
+                        .map(|r| scoped.payload(r))
+                        .transpose()?;
+                    px::ops_c::bake_point_list(
+                        code,
+                        &mut args,
+                        list,
+                        flags & px::GEN_SINGLE_FILE != 0,
+                    )?;
+                }
                 match px::reference(section, code) {
                     px::Reference::None => (),
                     kind => {

@@ -49,6 +49,7 @@ use std::f32::consts::{PI, TAU};
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
+pub(crate) mod ops_c;
 mod scene;
 pub mod screen;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
@@ -554,7 +555,12 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x8b
             | 0x8c
             | 0x8d
-            | 0x96,
+            | 0x96
+            | 0x39
+            | 0x50
+            | 0x51
+            | 0x95
+            | 0x97,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
         (Section::Update, 0x01) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
@@ -597,6 +603,32 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x8d
                 | 0x8f..=0x91
                 | 0x96
+                // Run by `ops_c` (see that module).
+                | 0x1a
+                | 0x39
+                | 0x49
+                | 0x4a
+                | 0x4e
+                | 0x4f
+                | 0x50
+                | 0x51
+                | 0x57
+                | 0x79
+                | 0x7a
+                | 0x7b
+                | 0x7e
+                | 0x7f
+                | 0x87
+                | 0x88
+                | 0x8a
+                | 0x92
+                | 0x95
+                | 0x97
+                | 0x98
+                | 0x9b
+                | 0x9c
+                | 0x9d
+                | 0x9e
         ),
         Section::Update => matches!(
             code,
@@ -626,6 +658,7 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x68
                 | 0x69
                 | 0x6c
+                | 0x64
         ),
         Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06),
     }
@@ -1811,6 +1844,8 @@ pub struct Simulation {
     sounds: Vec<u32>,
     sound_events: Vec<SoundEvent>,
     sound_particles: Vec<SoundParticle>,
+    /// The particle a running burst batch comes from (ops_c's parent reads).
+    burst_parent: Option<u32>,
 }
 
 const DT: f32 = 1.;
@@ -1876,6 +1911,7 @@ impl Simulation {
             sounds: Vec::new(),
             sound_events: Vec::new(),
             sound_particles: Vec::new(),
+            burst_parent: None,
         }
     }
     pub fn set_actor_scope(&mut self, scope: Option<ActorScope>) {
@@ -2792,6 +2828,9 @@ impl Simulation {
             }
             let source_heading = pose.world.to_scale_rotation_translation().1;
             let target_heading = world.to_scale_rotation_translation().1;
+            let (source_offset, target_offset) = ops_c::anchor_offsets(g);
+            source_position += source_heading * source_offset;
+            target_position += target_heading * target_offset;
             let source_rotation = if source_point.special() {
                 Quat::IDENTITY
             } else {
@@ -2878,7 +2917,12 @@ impl Simulation {
             .filter(|_| !g.target.special())
             .unwrap_or(&g.target);
         let caster = bone(source_point);
-        let position = source_point.position(caster);
+        // Init 0x7B: point offsets turned by the actor's heading (world),
+        // in the actor's own space here.
+        let (source_offset, target_offset) = ops_c::anchor_offsets(g);
+        let heading = pose.world.to_scale_rotation_translation().1;
+        let actor_offset = |o: Vec3| pose.world.inverse().transform_vector3(heading * o);
+        let position = source_point.position(caster) + actor_offset(source_offset);
         let bone_rotation = if source_point.special() {
             Quat::IDENTITY
         } else {
@@ -2895,7 +2939,7 @@ impl Simulation {
             }
             3 | 6 => {
                 let target = self.target_pose.as_ref().map_or_else(
-                    || target_point.position(bone(target_point)),
+                    || target_point.position(bone(target_point)) + actor_offset(target_offset),
                     |(world, bones, _)| {
                         let frame = bones
                             .get(usize::from(target_point.bone))
@@ -3372,6 +3416,7 @@ impl Simulation {
         let handoff = instance.handoff;
         let parent_raw = instance.parent_raw;
         let parent_id = instance.parent;
+        let burst = instance.burst;
         let scene_parent = inherited
             .cloned()
             .or_else(|| parent_id.and_then(|id| self.scene_parent(id)));
@@ -3426,6 +3471,16 @@ impl Simulation {
         let single = g.single_file();
         let mut children = Vec::new();
         let mut bursts = Vec::new();
+        let parent = ops_c::parent(self, g, parent_id, burst, handoff, transfer);
+        let cx = ops_c::InitContext {
+            set,
+            generator: g,
+            parent: parent.as_ref(),
+            counter,
+            handoff: handoff.map(|h| h.0),
+            frame,
+            frame_scale,
+        };
         for op in &g.ops[Section::Init as usize] {
             let r = usize::from(op.reg);
             let rng = &mut self.rng;
@@ -3691,6 +3746,7 @@ impl Simulation {
                         bursts.push((burst, prepared));
                     }
                 }
+                code if ops_c::init_op(code) => ops_c::init(op, &mut p, rng, &cx),
                 _ => (),
             }
         }
@@ -3747,6 +3803,7 @@ impl Simulation {
                 last.child_full = full;
             }
         }
+        let outer = self.burst_parent.replace(id);
         for (burst, prepared) in bursts {
             // re738: in weather, init 0x3C runs the named generator's own
             // emitter; its particles take that generator's anchor frame
@@ -3764,6 +3821,7 @@ impl Simulation {
             };
             self.burst(set, burst, frame, pose, prepared, raw);
         }
+        self.burst_parent = outer;
     }
 
     fn burst(
@@ -3877,9 +3935,11 @@ impl Simulation {
         let world = particle_frame(p, frame);
         let inherited = self.scene_parent(p.id);
         let raw = p.position + p.raw_origin;
+        let outer = self.burst_parent.replace(p.id);
         for burst in bursts {
             self.burst(set, burst, world, pose, inherited.clone(), raw);
         }
+        self.burst_parent = outer;
         if restart {
             let p = &mut self.particles[i];
             p.life = p.total;
@@ -4399,6 +4459,7 @@ impl Simulation {
                         p.child_full = true;
                     }
                     0x01 => next = op.reference(),
+                    code if ops_c::update_op(code) => ops_c::update(op, p),
                     _ => (),
                 }
             }
