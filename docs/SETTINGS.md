@@ -134,6 +134,14 @@ nearest itself). Where more lamps and fires reach than that, as in the
 towns, the farthest ones taken fade out toward the first one left out, so
 lights change without popping as you move.
 
+Light particles (the point lights some scene, weather and effect programs
+carry) light their surroundings too: those of scenes and weather with the
+local lights, those of spells, emotes and other effects with the effect
+lights. As in the original, particles of one name share one light, and a
+name the zone's own lamps already use is left to the lamp. The original
+lights with them only the zone surfaces that name them; here they light
+whatever is near, like the zone's lamps.
+
 The four parts are on by default once Dynamic lighting is switched on;
 each is written to `settings.toml` only when off (`#! dynamic_natural_light`,
 `#! dynamic_atmospherics`, `#! dynamic_materials`, `#! dynamic_water` =
@@ -152,6 +160,9 @@ Key bindings for the movement, camera and target actions (with conflict
 detection), camera speed, invert X/Y, mouse sensitivity, target system,
 auto-target, auto-recentre, camera smoothing, field of view, and the
 gamepad's stick deadzone and invert Y.
+
+R may carry a binding (auto-run on R, for example); while you are downed R
+still returns you to the home point.
 
 The target system (`target_system`) picks how Tab and the `<st>` sub-target
 cursor choose among the actors in range, and the target range

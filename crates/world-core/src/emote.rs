@@ -88,6 +88,11 @@ pub enum Kind {
     JobPuppetmaster = 0x14a11,
     JobDancer = 0x14a12,
     JobScholar = 0x14a13,
+    // The Geomancer's and Rune Fencer's /jobemote: the client's routines
+    // `em00` and `em01` of emote file 27 (codes 0xD8 and 0xD9 by the job
+    // rule), on all eight bodies.
+    JobGeomancer = 0x14a14,
+    JobRuneFencer = 0x14a15,
     GatherAxe = 0x128,
     GatherPickaxe = 0x129,
     GatherSickle = 0x12a,
@@ -126,7 +131,7 @@ pub enum Kind {
     SitUp = 0x1f002,
 }
 impl Kind {
-    pub const ALL: [Self; 98] = [
+    pub const ALL: [Self; 100] = [
         Self::Wave,
         Self::Bow,
         Self::Point,
@@ -193,6 +198,8 @@ impl Kind {
         Self::JobPuppetmaster,
         Self::JobDancer,
         Self::JobScholar,
+        Self::JobGeomancer,
+        Self::JobRuneFencer,
         Self::GatherAxe,
         Self::GatherPickaxe,
         Self::GatherSickle,
@@ -317,6 +324,12 @@ impl Kind {
                     | Self::Crouch
             )
     }
+    /// An emote added after the existing armory caches were baked (the
+    /// Geomancer's and Rune Fencer's job emotes): a cache baked before
+    /// holds no routine for it, and the emote then shows no motion.
+    pub fn later(self) -> bool {
+        matches!(self, Self::JobGeomancer | Self::JobRuneFencer)
+    }
     /// Stage S3s: the /bell routine of a parameter (note value − 6, 0..24;
     /// SPEC-emotes-3 §4.1).
     pub fn bell(param: u8) -> Option<Self> {
@@ -413,6 +426,12 @@ impl Kind {
             Self::JobPuppetmaster => 882,
             Self::JobDancer => 582,
             Self::JobScholar => 178,
+            // The Geomancer's last step ends at 256 with a 20-tick
+            // blend-out. ENGINE: the Rune Fencer's one step ends at 122
+            // but its effects launch at 137 and 140, so its window is the
+            // routine's length, 680, as an effect-only job's is.
+            Self::JobGeomancer => 276,
+            Self::JobRuneFencer => 680,
             Self::GatherAxe | Self::GatherPickaxe | Self::GatherSickle => 196,
             Self::Crouch => 200,
             k if k.param_rule() == Some(ParamRule::Bell) => 207,
@@ -870,11 +889,11 @@ mod tests {
     #[test]
     fn s3s_every_job_bell_notes_gathering_and_crouch() {
         use crate::jobs::Job;
-        // Every engine job of the 1-75 era has its emote; seven are
-        // effect-only. re795: Geomancer's and Rune Fencer's are not bound yet.
-        assert_eq!(Kind::job_emote(Job::Geomancer), None);
-        assert_eq!(Kind::job_emote(Job::RuneFencer), None);
-        for job in Job::ROSTER.into_iter().filter(|j| j.expansion().is_none()) {
+        // Every engine job has its emote; seven are effect-only.
+        assert_eq!(Kind::job_emote(Job::Geomancer), Some(Kind::JobGeomancer));
+        assert_eq!(Kind::job_emote(Job::RuneFencer), Some(Kind::JobRuneFencer));
+        assert!(Kind::JobGeomancer.later() && !Kind::JobScholar.later());
+        for job in Job::ROSTER {
             let kind = Kind::job_emote(job).unwrap();
             assert_eq!(kind.param(), job as u8 - 1);
             assert!(kind.routine() && kind.ticks() > 0);

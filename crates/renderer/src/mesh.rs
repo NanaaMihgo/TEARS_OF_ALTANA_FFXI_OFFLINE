@@ -16,6 +16,8 @@ use crate::prepare::{visible_ranges, Batch, PreparedMesh};
 
 const SHADER: &str = include_str!("../shaders/mesh.wgsl");
 pub mod actor_color;
+mod environment;
+pub use environment::{camera_axes, EnvironmentMap};
 mod atmosphere;
 #[cfg(test)]
 mod atmosphere_tests;
@@ -236,6 +238,13 @@ pub struct Globals {
     pub water: [f32; 4],
     /// The sky the water reflects (linear RGB).
     pub water_sky: [f32; 4],
+    /// The environment map stage ([`EnvironmentMap`]): x = 1 on, y = the
+    /// image's encoded layer (its bits), z = 1 clamp.
+    pub environment: [f32; 4],
+    /// The map colour's factor (rgb).
+    pub environment_colour: [f32; 4],
+    /// World normal to map coordinates (x, y).
+    pub environment_matrix: [[f32; 4]; 4],
 }
 
 /// The globals bind group layout: the per-draw [`Globals`] (binding 0) and
@@ -411,7 +420,7 @@ pub fn frame_bounds_dir(bounds: &Bounds, aspect: f32, direction: Vec3) -> (Mat4,
         Vec3::Y
     };
     let view = Mat4::look_at_rh(eye, center, up);
-    let proj = Mat4::perspective_rh(fov, aspect.max(0.01), dist * 0.005, dist + radius * 3.0);
+    let proj = crate::perspective(fov, aspect.max(0.01), dist * 0.005, dist + radius * 3.0);
     (proj * view, eye)
 }
 
@@ -452,6 +461,9 @@ impl Globals {
             cluster: [0.; 4],
             water: [0.; 4],
             water_sky: [0.; 4],
+            environment: [0.; 4],
+            environment_colour: [0.; 4],
+            environment_matrix: [[0.; 4]; 4],
         }
     }
 
@@ -622,6 +634,8 @@ pub struct MeshRenderer {
     layered: Option<f32>,
     fire_distortion: Option<(f32, u8)>,
     fire_compositor: Option<crate::fire_distortion::FireDistortion>,
+    /// The environment map stage over the bound surface.
+    environment: Option<EnvironmentMap>,
     /// Depth attachment for the surface path, recreated on resize.
     depth: Option<(wgpu::TextureView, (u32, u32))>,
     /// Optional per-actor light rig replacing the scene sun (see [`LightRig`]).
@@ -768,7 +782,7 @@ impl MeshRenderer {
                 primitive: wgpu::PrimitiveState {
                     topology: wgpu::PrimitiveTopology::TriangleList,
                     strip_index_format: None,
-                    front_face: wgpu::FrontFace::Ccw,
+                    front_face: crate::FRONT_FACE,
                     cull_mode: cull,
                     polygon_mode: wgpu::PolygonMode::Fill,
                     unclipped_depth: false,
@@ -894,6 +908,7 @@ impl MeshRenderer {
             layered: None,
             fire_distortion: None,
             fire_compositor: None,
+            environment: None,
             depth: None,
             light_rig: None,
             depth_remap: None,
@@ -1455,9 +1470,10 @@ impl MeshRenderer {
         self.water_surface = seconds.filter(|s| s.is_finite());
     }
 
-    /// re887: the scene's own local point lights (the zone's light sources),
-    /// drawn while `local_lights` is on. Invalid lights are dropped. Only a
-    /// scene (root) renderer's apply.
+    /// re887: the scene's own point lights (the zone's light sources and
+    /// the lights of light particles), each drawn while its kind of light is
+    /// on (`local_lights` / `effect_lights`). Invalid lights are dropped.
+    /// Only a scene (root) renderer's apply.
     pub fn set_dynamic_lights(&mut self, lights: Vec<crate::lighting::DynamicLight>) {
         self.dynamic_lights = lights;
         self.dynamic_lights
@@ -1534,9 +1550,13 @@ impl MeshRenderer {
         if !options.point_lights() {
             return;
         }
-        if options.local_lights {
-            self.frame_lights.extend_from_slice(&self.dynamic_lights);
-        }
+        // The scene's own lights by their kind: its local lights, and the
+        // point lights of effect particles (`set_dynamic_lights`).
+        self.frame_lights
+            .extend(self.dynamic_lights.iter().filter(|l| match l.kind {
+                LightKind::Local => options.local_lights,
+                LightKind::Effect => options.effect_lights,
+            }));
         let mut effects = Vec::new();
         let mut locals = Vec::new();
         for actor in actors.iter() {
@@ -2239,6 +2259,13 @@ impl MeshRenderer {
         Ok(())
     }
 
+    /// Draw the bound surface with an environment map stage (see
+    /// [`EnvironmentMap`]); `None` (the default) draws without it. A map
+    /// naming an image the surface does not hold draws without it.
+    pub fn set_environment(&mut self, map: Option<EnvironmentMap>) {
+        self.environment = map;
+    }
+
     fn prepare_fire_scene(
         &mut self,
         device: &wgpu::Device,
@@ -2340,6 +2367,12 @@ impl MeshRenderer {
         globals.shading[0] = if actor.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(actor.zone_alpha);
         globals.shading[2] = self.material_strength(actor);
+        environment::write(
+            actor.environment.as_ref(),
+            actor.surface.as_ref().map(|s| s.image_layers.as_slice()),
+            view_proj,
+            &mut globals,
+        );
         if let Some(seconds) = actor.water_surface.filter(|_| self.graphics.water) {
             let sky = self.lighting.sky;
             globals.water = [1., seconds, 0., 0.];
@@ -2395,6 +2428,12 @@ impl MeshRenderer {
         globals.shading[0] = if self.unit_vertex_colours { 1. } else { 0. };
         globals.shading[1] = zone_alpha_gain(self.zone_alpha);
         globals.shading[2] = self.material_strength(self);
+        environment::write(
+            self.environment.as_ref(),
+            self.surface.as_ref().map(|s| s.image_layers.as_slice()),
+            view_proj,
+            &mut globals,
+        );
         globals
     }
 
@@ -3775,7 +3814,7 @@ mod tests {
         let mut actor = MeshRenderer::new(&gpu.device, wgpu::TextureFormat::Rgba8UnormSrgb);
         actor.upload(&gpu.device, &gpu.queue, &actor_mesh);
         let eye = Vec3::new(0., 0., 3.);
-        let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+        let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         renderer.set_lighting(Lighting::day_night(0.5, 1.)).unwrap();
         let day = renderer.render_offscreen_with_actor(
@@ -3795,8 +3834,8 @@ mod tests {
             (200, 200),
             &mut actor,
         );
-        let at = 100 * day.bytes_per_row as usize + 50 * 4;
-        let actor_at = 100 * day.bytes_per_row as usize + 150 * 4;
+        let at = 100 * day.bytes_per_row as usize + 150 * 4; // mirrored presentation: the terrain (x < 0) is on the right
+        let actor_at = 100 * day.bytes_per_row as usize + 50 * 4;
         actor.set_unlit(true);
         let effect_night = renderer.render_offscreen_with_actor(
             &gpu.device,
@@ -4019,7 +4058,7 @@ mod tests {
         let eye = Vec3::new(0., 0., 3.);
         let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         (
-            Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.) * view,
+            crate::orthographic(-1., 1., -1., 1., 0.1, 10.) * view,
             view,
             eye,
         )
@@ -4093,9 +4132,9 @@ mod tests {
         let left = lambert(normals[0], &preview);
         let right = lambert(normals[1], &preview);
         assert!((left - 0.8576).abs() < 2e-3, "{left}");
-        close(lit.pixel(16, 32), [to_srgb(left); 3], 2, "rig +z normal");
+        close(lit.pixel(47, 32), [to_srgb(left); 3], 2, "rig +z normal");
         close(
-            lit.pixel(48, 32),
+            lit.pixel(15, 32),
             [to_srgb(right), to_srgb(right * 0.5), to_srgb(right * 0.25)],
             2,
             "rig tilted normal",
@@ -4119,7 +4158,7 @@ mod tests {
         actor.set_light_rig(Some(single)).unwrap();
         let expected = 0.2 + 0.5 * std::f32::consts::FRAC_1_SQRT_2;
         close(
-            render(&mut root, &mut actor).pixel(16, 32),
+            render(&mut root, &mut actor).pixel(47, 32),
             [to_srgb(expected); 3],
             2,
             "ambient + one light",
@@ -4135,7 +4174,7 @@ mod tests {
         actor.set_light_rig(Some(display)).unwrap();
         let shown = (expected * 255.).round() as u8;
         close(
-            render(&mut root, &mut actor).pixel(16, 32),
+            render(&mut root, &mut actor).pixel(47, 32),
             [shown; 3],
             2,
             "display-referred ambient + one light",
@@ -4147,7 +4186,7 @@ mod tests {
             }))
             .unwrap();
         close(
-            render(&mut root, &mut actor).pixel(16, 32),
+            render(&mut root, &mut actor).pixel(47, 32),
             [255; 3],
             0,
             "display-referred saturates",
@@ -4166,7 +4205,7 @@ mod tests {
         // Unlit still wins; clearing the rig restores the sun exactly.
         actor.set_unlit(true);
         close(
-            render(&mut root, &mut actor).pixel(16, 32),
+            render(&mut root, &mut actor).pixel(47, 32),
             [255; 3],
             0,
             "unlit",
@@ -4210,7 +4249,7 @@ mod tests {
             .unwrap();
         textured.set_light_rig(Some(preview)).unwrap();
         close(
-            render(&mut root, &mut textured).pixel(32, 32),
+            render(&mut root, &mut textured).pixel(31, 32),
             [to_srgb(left); 3],
             2,
             "rig surface path",
@@ -4236,14 +4275,14 @@ mod tests {
         };
         let mut half = shade([0.5; 3]);
         close(
-            render(&mut root, &mut half).pixel(32, 32),
+            render(&mut root, &mut half).pixel(31, 32),
             [((expected * 0.5) * 255.).round() as u8; 3],
             2,
             "display-referred vertex colour 0x40",
         );
         half.set_vertex_colours(false);
         close(
-            render(&mut root, &mut half).pixel(32, 32),
+            render(&mut root, &mut half).pixel(31, 32),
             [shown; 3],
             2,
             "baked shading off draws the unit colour",
@@ -4257,7 +4296,7 @@ mod tests {
             }))
             .unwrap();
         close(
-            render(&mut root, &mut bright).pixel(32, 32),
+            render(&mut root, &mut bright).pixel(31, 32),
             [255, 255, 153],
             2,
             "colour inside the clamp",
@@ -4296,6 +4335,7 @@ mod tests {
         };
         let mut body = part([-1., 1.], 0., [0., 0., 1.]);
         let mut head = part([0., 1.], 0.2, [1., 0., 0.]);
+        // Columns are mirrored: the presented view is (`crate::perspective`).
         for size in [(64, 64), (97, 61), (64, 64)] {
             let (w, h) = size;
             let opaque = root.render_offscreen_with_actors(
@@ -4329,7 +4369,11 @@ mod tests {
             let mixed = render(&mut body, &mut head);
             let bare = root.render_offscreen(&gpu.device, &gpu.queue, vp, eye, w, h);
             assert_eq!(backdrop.pixels, bare.pixels);
-            for (x, y) in [(w / 16, h / 2), (w * 3 / 8, h / 2), (w * 7 / 8, h / 2)] {
+            for (x, y) in [
+                (w - 1 - w / 16, h / 2),
+                (w - 1 - w * 3 / 8, h / 2),
+                (w - 1 - w * 7 / 8, h / 2),
+            ] {
                 let (a, b) = (opaque.pixel(x, y), backdrop.pixel(x, y));
                 let expected: [u8; 3] =
                     std::array::from_fn(|i| to_srgb(0.5 * to_linear(a[i]) + 0.5 * to_linear(b[i])));
@@ -4343,12 +4387,15 @@ mod tests {
             // Occluded by the scene in front. At (7w/8) the halfway check
             // above already proves the hidden blue body part does not show
             // through the red head (one layer, not two separate fades).
-            assert_eq!(half.pixel(w / 16, h / 2), opaque.pixel(w / 16, h / 2));
-            assert_eq!(opaque.pixel(w * 7 / 8, h / 2)[2], 0);
+            assert_eq!(
+                half.pixel(w - 1 - w / 16, h / 2),
+                opaque.pixel(w - 1 - w / 16, h / 2)
+            );
+            assert_eq!(opaque.pixel(w - 1 - w * 7 / 8, h / 2)[2], 0);
             // A different opacity per part makes separate layers.
-            let right = opaque.pixel(w * 7 / 8, h / 2);
+            let right = opaque.pixel(w - 1 - w * 7 / 8, h / 2);
             close(
-                mixed.pixel(w * 7 / 8, h / 2),
+                mixed.pixel(w - 1 - w * 7 / 8, h / 2),
                 [right[0], right[1], right[2]],
                 0,
                 "opaque head over faded body",

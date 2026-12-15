@@ -152,7 +152,7 @@ fn fenrir_defeat_owned_host_gpu_and_disk_cold_motion_alpha_only() {
     let center = (lo + hi) * 0.5;
     let radius = (hi - lo).length().max(1.);
     let eye = center + Vec3::new(radius * 0.7, radius * 0.25, radius * 1.2);
-    let vp = glam::Mat4::perspective_rh(45f32.to_radians(), 4. / 3., 0.1, radius * 10.)
+    let vp = renderer::perspective(45f32.to_radians(), 4. / 3., 0.1, radius * 10.)
         * glam::Mat4::look_at_rh(eye, center, Vec3::Y);
     let mut scene = renderer::mesh::MeshRenderer::new_with_cull(&gpu.device, format, None);
     let mut p = playback(&actor, &bank);

@@ -40,6 +40,12 @@ struct Globals {
     // y = seconds on the scene's clock.
     water: vec4<f32>,
     water_sky: vec4<f32>, // the sky the water reflects (linear rgb)
+    // The environment map stage (renderer::mesh::EnvironmentMap): x > 0.5
+    // on, y = the image's encoded layer (bits), z > 0.5 clamp; its colour
+    // factor; the world normal to map coordinates matrix.
+    environment: vec4<f32>,
+    environment_colour: vec4<f32>,
+    environment_matrix: mat4x4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> globals: Globals;
@@ -281,6 +287,25 @@ fn sample_image(group:u32,uv:vec2<f32>,layer:i32,dx:vec2<f32>,dy:vec2<f32>) -> v
     case 14u: { return textureSampleGrad(images14,image_sampler,uv,layer,dx,dy); }
     default: { return textureSampleGrad(images15,image_sampler,uv,layer,dx,dy); }
     }
+}
+
+// The environment map's colour at a world normal: the camera-space normal
+// through the map matrix, repeated or clamped, sampled at the full-size
+// level and times the colour factor.
+fn has_environment() -> bool {
+    return globals.environment.x > 0.5;
+}
+fn environment_rgb(normal: vec3<f32>) -> vec3<f32> {
+    let n = normalize(normal);
+    let t = (globals.environment_matrix * vec4<f32>(n, 0.0)).xy;
+    var uv = fract(t);
+    if globals.environment.z > 0.5 {
+        uv = clamp(t, vec2<f32>(0.0), vec2<f32>(1.0));
+    }
+    let encoded = bitcast<u32>(globals.environment.y);
+    let transform = uv_transforms.layers[encoded >> 16u];
+    let texel = sample_image((encoded >> 8u) & 255u, uv * transform.xy + transform.zw, i32(encoded & 255u), vec2<f32>(0.0), vec2<f32>(0.0));
+    return saturate(texel.rgb * globals.environment_colour.rgb);
 }
 
 struct SurfaceIn {
@@ -650,6 +675,10 @@ fn shade_surface(in: SurfaceOut) -> vec4<f32> {
     }
     if has_points() {
         lit = soft_add(lit, lit + texel.rgb * colour * globals.surface_tint.rgb * point_light(in.world_pos, normal));
+    }
+    if has_environment() {
+        // The map adds its colour scaled by the surface's alpha.
+        lit += surface_alpha(texel.a, in.opacity) * globals.surface_tint.a * environment_rgb(in.normal);
     }
     var out = mix(lit * globals.actor_color.rgb, globals.fog_color.rgb, fog_t);
     if has_materials() {

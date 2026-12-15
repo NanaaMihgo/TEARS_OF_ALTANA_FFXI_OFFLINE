@@ -30,7 +30,7 @@ fn owned_alternate_head_renders_distinct_textured_appearance() {
             )
             .unwrap();
         let eye = glam::Vec3::new(0.1, 1.65, 1.2);
-        let vp = glam::Mat4::perspective_rh(0.65, 1., 0.05, 100.)
+        let vp = renderer::perspective(0.65, 1., 0.05, 100.)
             * glam::Mat4::look_at_rh(eye, glam::Vec3::new(0., 1.65, 0.), glam::Vec3::Y);
         let capture = renderer.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 512, 512);
         assert!(capture.non_background_count() > 5000);

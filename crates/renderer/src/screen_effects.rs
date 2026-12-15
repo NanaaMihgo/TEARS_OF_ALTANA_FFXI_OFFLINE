@@ -60,6 +60,10 @@ pub struct Flash {
     pub distance: f32,
     /// Squared screen-radius ramp bounds, pixels².
     pub screen: [f32; 2],
+    /// Whether the cube decides the visibility (a flash after an update
+    /// 0x53); without one only the centre's lying in front of the camera
+    /// matters.
+    pub occluded: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -445,7 +449,9 @@ impl ScreenEffectsRenderer {
                 break;
             }
             probes.push(Probe {
-                a: Vec3::from(flash.centre).extend(1.).to_array(),
+                a: Vec3::from(flash.centre)
+                    .extend(if flash.occluded { 1. } else { 2. })
+                    .to_array(),
                 b: [
                     f32::from(flash.colour[0]),
                     f32::from(flash.colour[1]),
@@ -640,7 +646,7 @@ mod tests {
         let mut root = MeshRenderer::new(&gpu.device, format);
         root.upload(&gpu.device, &gpu.queue, &wall(wall_z, half));
         root.set_screen_effects(effects);
-        let vp = Mat4::perspective_rh(1., 1., 0.5, 2500.)
+        let vp = crate::perspective(1., 1., 0.5, 2500.)
             * Mat4::look_at_rh(Vec3::ZERO, -Vec3::Z, Vec3::Y);
         let frame = root.render_offscreen(&gpu.device, &gpu.queue, vp, Vec3::ZERO, 64, 64);
         frame.pixel(36, 30)
@@ -698,6 +704,7 @@ mod tests {
             colour: [128, 128, 128],
             distance: 0.5,
             screen: [4096., 65536.],
+            occluded: true,
         };
         let effects = |z| ScreenEffects {
             flares: Vec::new(),
@@ -715,5 +722,16 @@ mod tests {
         // Behind the wall: hidden, nothing added.
         let hidden = render(&gpu, -200., false, Some(effects(-300.)));
         assert_eq!(hidden, render(&gpu, -200., false, None));
+        // Without a cube (no update 0x53) the wall does not hide it.
+        let open = ScreenEffects {
+            flashes: vec![Flash {
+                occluded: false,
+                ..flash(-300.)
+            }],
+            ..effects(-300.)
+        };
+        let through = render(&gpu, -200., false, Some(open));
+        let wall = render(&gpu, -200., false, None);
+        assert!(through[0] >= wall[0] + 15, "{through:?} over {wall:?}");
     }
 }

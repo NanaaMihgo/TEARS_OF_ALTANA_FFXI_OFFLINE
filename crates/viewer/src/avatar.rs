@@ -238,6 +238,9 @@ pub struct EmoteShow {
     pub alpha: f32,
     pub props: Vec<(usize, glam::Mat4, [f32; 4])>,
     pub particles: Vec<asset_cache::original_emote_particle::Draw>,
+    /// The point lights of the emote's light particles with their
+    /// generators' names, in the actor's engine frame (as the draws).
+    pub lights: Vec<([u8; 4], asset_cache::original_emote_particle::ParticleLight)>,
 }
 
 /// Stage S3w: the zone around an actor playing a routine emote, for its
@@ -249,6 +252,9 @@ pub struct EmoteShow {
 pub struct EmoteZone<'a> {
     pub light: Option<[f32; 3]>,
     pub ground: Option<&'a dyn Fn(glam::Vec3, glam::Vec3) -> Option<glam::Vec3>>,
+    /// The frame's camera and day in the action source space (camera
+    /// distances and day curves of the emote's particles).
+    pub view: Option<asset_cache::original_emote_particle::ops_j::PathView>,
 }
 
 /// Stage S3o: the world's casting state as the presentation sees it.
@@ -2592,6 +2598,7 @@ impl Playback {
             props.push((pose.model, placed, pose.tint));
         }
         let mut drawn = Vec::new();
+        let mut lights = Vec::new();
         if let Some(set) = particles {
             use asset_cache::original_emote_particle as px;
             let to_source = presentation().inverse();
@@ -2628,6 +2635,9 @@ impl Playback {
                 light: zone.light,
                 ground: ground.as_ref().map(|g| g as px::GroundRay<'_>),
             };
+            if let Err(error) = simulation.set_path_view(zone.view) {
+                log::warn!("emote particle view: {error}");
+            }
             simulation.advance_to(set, fx.schedule(), target, &pose);
             if only_particles {
                 // The level visual is silent: its jingle plays instead.
@@ -2641,6 +2651,15 @@ impl Playback {
                     drawn.push(draw);
                 }
             }
+            for mut light in simulation.lights() {
+                let Some(g) = set.generators().get(light.generator) else {
+                    continue;
+                };
+                light.position = back
+                    .transform_point3(glam::Vec3::from(light.position))
+                    .to_array();
+                lights.push((g.name(), light));
+            }
         }
         Ok(Some(EmoteShow {
             alpha: if only_particles {
@@ -2650,6 +2669,7 @@ impl Playback {
             },
             props,
             particles: drawn,
+            lights,
         }))
     }
     /// Stage S4b: start the level-change visual (up or down).
@@ -4318,7 +4338,7 @@ mod tests {
                 let radius = glam::Vec3::from(bounds.size()).length().max(0.1);
                 for (view, z) in [("front", 1f32), ("back", -1.)] {
                     let eye = center + glam::Vec3::new(0.35, 0.15, z).normalize() * radius * 1.3;
-                    let vp = glam::Mat4::perspective_rh(
+                    let vp = renderer::perspective(
                         std::f32::consts::FRAC_PI_4,
                         1.,
                         radius * 0.01,
@@ -4696,12 +4716,9 @@ mod tests {
             let center = glam::Vec3::from(bounds.center());
             let radius = glam::Vec3::from(bounds.size()).length().max(0.1);
             let eye = center + glam::Vec3::new(0.7, 0.3, 1.).normalize() * radius * 3.;
-            let vp = glam::Mat4::perspective_rh(
-                std::f32::consts::FRAC_PI_4,
-                1.,
-                radius * 0.01,
-                radius * 10.,
-            ) * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
+            let vp =
+                renderer::perspective(std::f32::consts::FRAC_PI_4, 1., radius * 0.01, radius * 10.)
+                    * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let render = |mesh: &MeshData| {
                 let mut renderer = renderer::mesh::MeshRenderer::new(
                     &gpu.device,
@@ -4734,7 +4751,7 @@ mod tests {
             let spacing = body_height * 0.72;
             let view_center = body_center;
             let eye = view_center + glam::Vec3::new(0., body_height * 0.15, body_height * 4.8);
-            let vp = glam::Mat4::perspective_rh(
+            let vp = renderer::perspective(
                 std::f32::consts::FRAC_PI_4,
                 1.,
                 body_height * 0.01,
@@ -5936,7 +5953,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(1., 0.3, 0.6).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let mut refs = vec![&mut actor];
             let frame = scene.render_offscreen_with_actors(
@@ -6272,10 +6289,11 @@ mod tests {
             ));
             for kind in asset_cache::original_emote::routine_kinds() {
                 let t = f32::from(kind.ticks());
-                // Stage S3s: a cache baked before S3s has no such routine
-                // (it stands); an effect-only job keeps the idle body.
+                // Stage S3s: a cache baked before S3s, or before the later
+                // job emotes, has no such routine (it stands); an
+                // effect-only job keeps the idle body.
                 let Some(r) = c.original_emote_routine(kind) else {
-                    assert!(kind.stage_s3s(), "{kind:?}");
+                    assert!(kind.stage_s3s() || kind.later(), "{kind:?}");
                     assert!(near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
                     continue;
                 };
@@ -6284,7 +6302,10 @@ mod tests {
                     assert!(near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
                     continue;
                 }
-                assert!(!near(&mesh(kind, 0.45 * t), &idle), "{kind:?}");
+                // Moving 45% into its steps (the Rune Fencer's window
+                // outlasts its one step).
+                let steps = r.window().map_or(t, |w| (w as f32).min(t));
+                assert!(!near(&mesh(kind, 0.45 * steps), &idle), "{kind:?}");
                 // A zero blend-out (the Ninja's) ends one tick after the
                 // world window, which then shows idle itself.
                 if !matches!(kind, Kind::ChairSit | Kind::ChairHold) && r.window() != r.end() {
@@ -6351,7 +6372,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(0.7, 0.25, 1.).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             let mut refs: Vec<&mut renderer::mesh::MeshRenderer> = actors.iter_mut().collect();
             let frame = scene.render_offscreen_with_actors(
@@ -6622,7 +6643,7 @@ mod tests {
                     ] {
                         let fov = std::f32::consts::FRAC_PI_4;
                         let eye = center + direction.normalize() * (radius / (fov * 0.5).sin());
-                        let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+                        let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                             * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
                         let body = p.mesh().unwrap();
                         let mut draw = |with_props: bool| {
@@ -6723,6 +6744,8 @@ mod tests {
             let mut p = Playback::from_shared(character.clone());
             for kind in asset_cache::original_emote::routine_kinds()
                 .filter(|k| asset_cache::original_emote::effected_kind(*k))
+                // A cache baked before the later job emotes lacks them.
+                .filter(|k| !k.later() || character.original_emote_routine(*k).is_some())
             {
                 let mut most = 0;
                 let mut sounds = 0;
@@ -6814,7 +6837,7 @@ mod tests {
             let fov = std::f32::consts::FRAC_PI_4;
             let eye =
                 center + glam::Vec3::new(0.7, 0.3, 1.).normalize() * (radius / (fov * 0.5).sin());
-            let vp = glam::Mat4::perspective_rh(fov, 1., radius * 0.01, radius * 8.)
+            let vp = renderer::perspective(fov, 1., radius * 0.01, radius * 8.)
                 * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
             // Stage S3w: optionally only some kinds (debug names, comma
             // separated, e.g. JobBlackMage,JobCorsair).
@@ -6846,6 +6869,7 @@ mod tests {
                     let zone = EmoteZone {
                         light: None,
                         ground: Some(&floor),
+                        view: None,
                     };
                     let show = p
                         .emote_show_in(glam::Mat4::IDENTITY, zone)

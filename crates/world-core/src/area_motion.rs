@@ -1123,8 +1123,19 @@ pub struct Roam {
     enabled: bool,
     still: std::collections::BTreeSet<u32>,
     walks: BTreeMap<u32, Walk>,
+    /// Hostiles whose bodies never walk (worms and other rigs whose move is
+    /// their idle): they hold their ground when engaged as well.
+    rooted: std::collections::BTreeSet<u32>,
 }
 impl Roam {
+    /// Mark `ids` as rooted (session configuration, never saved).
+    pub fn root(&mut self, ids: impl IntoIterator<Item = u32>) {
+        self.rooted = ids.into_iter().collect();
+    }
+    /// Whether this hostile never leaves its spot, engaged or not.
+    pub fn rooted(&self, id: u32) -> bool {
+        self.rooted.contains(&id)
+    }
     /// Turn roaming on; `still` lists hostiles that never roam (stationary
     /// rigs such as worms, scripted formation members).
     pub fn enable(&mut self, still: impl IntoIterator<Item = u32>) {

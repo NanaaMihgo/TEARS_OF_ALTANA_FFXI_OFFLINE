@@ -134,6 +134,8 @@ pub fn kept_candidates() -> Vec<(u8, u16)> {
                 .filter_map(move |slot| item_models::model_slot(slot).map(|n| (n, r.model)))
         })
         .filter(|(n, model)| *n <= 5 && *model != 0)
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
         .collect()
 }
 
@@ -1110,7 +1112,12 @@ mod tests {
     /// other seven grow, by that one model.
     #[test]
     fn re848_kept_gear_extends_seven_scopes() {
-        assert_eq!(kept_candidates(), [(5, 163)]);
+        // Sprinter's Shoes' feet 163, and the starter outfits' model 8 of
+        // the body, hands, legs and feet (`world_core::starter_outfit`).
+        assert_eq!(
+            kept_candidates(),
+            [(2, 8), (3, 8), (4, 8), (5, 8), (5, 163)]
+        );
         for body in BodyKey::ALL {
             let full = scope(body);
             let before = scope_with(body, true, true);

@@ -131,7 +131,7 @@ mod tests {
         let mut world = quad(&gpu, [0.5; 3]);
         let eye = Vec3::new(0., 0., 0.5);
         let aspect = size.0 as f32 / size.1 as f32;
-        let vp = Mat4::perspective_rh(1.2, aspect, 0.05, 100.)
+        let vp = crate::perspective(1.2, aspect, 0.05, 100.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         // An opaque blue overlay over the left half.
         let mut overlay = OverlayRenderer::new(&gpu.device, format);
@@ -150,7 +150,7 @@ mod tests {
         let mut figure = quad(&gpu, [1., 0., 0.]);
         figure.set_model(Mat4::from_scale(Vec3::splat(8.)));
         let stage_eye = Vec3::new(0., 0., 80.);
-        let stage_vp = Mat4::perspective_rh(0.5, aspect, 1., 200.)
+        let stage_vp = crate::perspective(0.5, aspect, 1., 200.)
             * Mat4::look_at_rh(stage_eye, Vec3::ZERO, Vec3::Y);
         let frame = world.render_offscreen_with_overlays_and_stage(
             &gpu.device,

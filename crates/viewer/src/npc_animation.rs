@@ -2289,7 +2289,7 @@ mod tests {
         std::fs::create_dir(&output).unwrap();
         for size in [(640, 480), (1280, 720)] {
             let eye = glam::Vec3::new(2., 2.5, 4.);
-            let vp = glam::Mat4::perspective_rh(0.7, size.0 as f32 / size.1 as f32, 0.05, 100.)
+            let vp = renderer::perspective(0.7, size.0 as f32 / size.1 as f32, 0.05, 100.)
                 * glam::Mat4::look_at_rh(eye, glam::Vec3::new(0., 0.25, 0.), glam::Vec3::Y);
             let baseline = scene.render_offscreen_with_actors(
                 &gpu.device,

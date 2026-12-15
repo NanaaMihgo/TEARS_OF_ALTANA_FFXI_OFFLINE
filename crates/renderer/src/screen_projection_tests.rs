@@ -84,7 +84,7 @@ fn a_screen_projection_mesh_ignores_the_frame_camera_and_draws_after_blended_3d(
                    eye: Vec3,
                    size: (u32, u32)| {
         let aspect = size.0 as f32 / size.1 as f32;
-        let vp = Mat4::perspective_rh(0.9, aspect, 0.05, 100.)
+        let vp = crate::perspective(0.9, aspect, 0.05, 100.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         world.render_offscreen_with_actors(
             &gpu.device,

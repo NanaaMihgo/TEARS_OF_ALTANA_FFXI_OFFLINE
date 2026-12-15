@@ -39,6 +39,7 @@ pub mod field_doors;
 pub mod fishing_motions;
 /// re916: the owned fishing sounds.
 pub mod fishing_sounds;
+pub mod lifts;
 pub mod local_path;
 pub mod luopan;
 pub mod mammet;

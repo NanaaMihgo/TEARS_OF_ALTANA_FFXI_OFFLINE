@@ -174,7 +174,7 @@ impl Scene {
         spark.set_model(Mat4::from_translation(Vec3::new(-3., 0.8, -3.)));
         let eye = Vec3::new(0., 9., 14.);
         let view = Mat4::look_at_rh(eye, Vec3::new(0., 0., 0.), Vec3::Y);
-        let proj = Mat4::perspective_rh(
+        let proj = crate::perspective(
             std::f32::consts::FRAC_PI_4,
             SIZE.0 as f32 / SIZE.1 as f32,
             0.1,
@@ -382,7 +382,7 @@ fn alpha_tested_casters_cut_their_shadow() {
         .unwrap();
     let eye = Vec3::new(0., 9., 14.);
     let camera = (
-        Mat4::perspective_rh(
+        crate::perspective(
             std::f32::consts::FRAC_PI_4,
             SIZE.0 as f32 / SIZE.1 as f32,
             0.1,
@@ -517,7 +517,7 @@ fn the_shadow_camera_covers_the_area_around_the_eye() {
             for yaw in [0f32, 1.3, 2.9, 4.4] {
                 let eye = Vec3::new(120., 18., -40.);
                 let target = eye + Vec3::new(yaw.sin() * 10., -4., yaw.cos() * 10.);
-                let view_proj = Mat4::perspective_rh(0.9, 16. / 9., 0.1, 500.)
+                let view_proj = crate::perspective(0.9, 16. / 9., 0.1, 500.)
                     * Mat4::look_at_rh(eye, target, Vec3::Y);
                 let light = fit_light_view_proj(half, texel, sun, view_proj, eye);
                 assert!(light.is_finite());
@@ -624,4 +624,25 @@ fn surface_materials_add_relief_and_highlights_only_when_on() {
     assert_eq!(at(&off, body), at(&on, body));
     // Off again: the original frame, byte for byte.
     assert_eq!(scene.render(GraphicsOptions::default()).pixels, off.pixels);
+}
+
+#[test]
+fn the_scene_s_effect_lights_follow_effect_lights() {
+    // A light particle's point light handed to the scene as an effect light
+    // (viewer `particle_lights`) draws with Effect lights, not Local lights.
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    scene.root.set_dynamic_lights(vec![DynamicLight {
+        kind: LightKind::Effect,
+        ..torch()
+    }]);
+    let off = scene.render(GraphicsOptions::default());
+    let local = scene.render(lights(true, false));
+    assert!(scene.root.frame_lights().is_empty());
+    assert_eq!(local.pixels, off.pixels, "not a local light");
+    let on = scene.render(lights(false, true));
+    assert_eq!(scene.root.frame_lights().len(), 1);
+    assert_eq!(scene.root.frame_lights()[0].kind, LightKind::Effect);
+    assert_ne!(on.pixels, off.pixels, "it lights the scene");
 }

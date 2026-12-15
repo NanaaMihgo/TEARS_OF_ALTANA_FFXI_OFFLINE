@@ -23,7 +23,7 @@ fn prepared(
         source_identity: owners.selected().unwrap().source,
         frame: 101,
         viewport: [ctx.config.width, ctx.config.height],
-        projection: Mat4::perspective_rh(
+        projection: renderer::perspective(
             90f32.to_radians(),
             ctx.config.width as f32 / ctx.config.height as f32,
             1.,

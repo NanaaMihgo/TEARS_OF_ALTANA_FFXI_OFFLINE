@@ -155,7 +155,7 @@ fn main() -> Result<(), String> {
     };
     for (view, sign) in [("front", 1.), ("back", -1.)] {
         let eye = center + normal * (sign * extent * 2.5);
-        let vp = Mat4::perspective_rh(50f32.to_radians(), 1., extent * 0.01, extent * 20.)
+        let vp = renderer::perspective(50f32.to_radians(), 1., extent * 0.01, extent * 20.)
             * Mat4::look_at_rh(eye, center, up);
         let base = empty.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 640, 640);
         base.write_png(&out.join(format!("{view}-base.png")))

@@ -53,6 +53,8 @@ mod field_door_tests;
 mod field_engage_tests;
 mod holla_retreat_actions;
 mod job_point_actions;
+#[cfg(test)]
+mod lift_tests;
 mod mog_house_actions;
 #[cfg(test)]
 mod mog_house_tests;
@@ -415,6 +417,10 @@ pub struct State {
     /// their status writes); never encoded in a save, journal or checkpoint
     /// record. A new or restored session starts with every door closed.
     pub field_doors: crate::field_doors::Runtime,
+    /// The area's lifts (the Metalworks elevators): session configuration,
+    /// run from the host clock; never encoded in a save, journal or
+    /// checkpoint record.
+    pub lifts: crate::lifts::Runtime,
     /// re749: session roaming legs of ready field monsters; never encoded
     /// in a save, journal or checkpoint record (a checkpoint settles them
     /// at home, `area_motion::Motion::settled`).
@@ -10590,6 +10596,14 @@ impl Authority {
     /// re735: trusted session configuration, the zones' field doors (owned
     /// entities, tags and collision boxes). Never a command or save field;
     /// reopening a session adopts it again.
+    /// Trusted session configuration: the zones' lifts
+    /// (`crate::lifts`). Never a command or save field.
+    pub fn with_lifts(mut self, catalog: std::sync::Arc<crate::lifts::Catalog>) -> Self {
+        self.state.lifts.configure(catalog);
+        let zone = self.state.area.as_ref().map(|a| a.binding().area_ordinal);
+        self.state.lifts.enter(zone);
+        self
+    }
     pub fn with_field_doors(
         mut self,
         catalog: std::sync::Arc<crate::field_doors::Catalog>,
@@ -10618,6 +10632,12 @@ impl Authority {
     /// their leash (`area_motion::Roam`). `still` names hostiles that never
     /// roam (stationary rigs); the scene's formation actors never roam
     /// either. Never a command or save field.
+    /// Hostiles whose bodies never walk hold their ground when engaged
+    /// (session configuration from the presentation's rigs, never saved).
+    pub fn with_rooted(mut self, ids: impl IntoIterator<Item = u32>) -> Self {
+        self.state.roam.root(ids);
+        self
+    }
     pub fn with_roaming(mut self, still: impl IntoIterator<Item = u32>) -> Self {
         let scene = self.state.area.as_ref().map_or(0, |a| a.binding().scene);
         let formation = crate::battle_group::builtin()
@@ -11652,6 +11672,7 @@ impl Authority {
                 dancer_chainbound: None,
                 expansion: Default::default(),
                 field_doors: Default::default(),
+                lifts: Default::default(),
                 roam: Default::default(),
                 session_rules: Default::default(),
                 aggro: Default::default(),
@@ -15806,6 +15827,8 @@ impl Authority {
                                 || state.samurai.bash_stunned(r.opponent.npc_id()))
                             // A risen monster's stun (`crate::monster_reraise`).
                             || state.rising.stunned(r.opponent.npc_id(), state.clock.ticks())
+                            // A body that never walks (worms) holds its ground.
+                            || state.roam.rooted(r.opponent.npc_id())
                     })
                     .map(|r| r.opponent.npc_id())
                     .collect::<Vec<_>>();
@@ -16335,6 +16358,20 @@ impl Authority {
                 state,
                 state.player.position,
             ));
+            // The lifts' closed landing gates and, while the platforms
+            // stand, their floors (`crate::lifts`).
+            state.lifts.enter(zone);
+            if let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) {
+                let tick = state.clock.ticks();
+                if let Some(world) = state.lifts.collision(&state.collision, scene, tick) {
+                    state.collision = world;
+                }
+            }
+            door_bodies.extend(
+                state
+                    .lifts
+                    .obstacles(state.player.position, state.clock.ticks()),
+            );
             let with_doors;
             let bodies: &[BodyObstacle] = {
                 let base = active_bodies.as_deref().unwrap_or(&self.bodies);
@@ -16364,6 +16401,15 @@ impl Authority {
                     bodies,
                     movement_rules,
                 );
+            }
+            // A body on a lift's platform rides it (`crate::lifts`): set on
+            // its floor and standing, before any falling takes effect.
+            if state.player.motion != crate::falling::Motion::Recovering
+                && state
+                    .lifts
+                    .carry(&mut state.player.position, state.clock.ticks())
+            {
+                state.player.motion = crate::falling::Motion::Grounded;
             }
             // re744: a door waits for every body in its doorway.
             let tick = state.clock.ticks();
@@ -16619,12 +16665,18 @@ impl Authority {
                 }
             }
             state.party_battle.tick_recovery();
-            // re744: companions meet the closed field doors near the player.
+            // re744: companions meet the closed field doors near the player
+            // (and the lifts' closed landing gates).
             let mut door_bodies = state.field_doors.obstacles(state.player.position);
             door_bodies.extend(assault_actions::gate_obstacles(
                 state,
                 state.player.position,
             ));
+            door_bodies.extend(
+                state
+                    .lifts
+                    .obstacles(state.player.position, state.clock.ticks()),
+            );
             let party_bodies: std::borrow::Cow<[BodyObstacle]> = if door_bodies.is_empty() {
                 std::borrow::Cow::Borrowed(&self.bodies[..])
             } else {

@@ -34,7 +34,7 @@ impl Scene {
         root.set_lighting(Lighting::day_night(0.5, 1.)).unwrap();
         let eye = Vec3::new(0., 3., 0.);
         let view = Mat4::look_to_rh(eye, Vec3::new(0., 0.05, -1.), Vec3::Y);
-        let proj = Mat4::perspective_rh(1.2, SIZE.0 as f32 / SIZE.1 as f32, 0.1, 2000.);
+        let proj = crate::perspective(1.2, SIZE.0 as f32 / SIZE.1 as f32, 0.1, 2000.);
         Some(Self {
             gpu,
             root,
@@ -221,7 +221,7 @@ fn look_development_sky_sheet() {
     };
     let eye = Vec3::new(100., 70., 110.);
     let view = Mat4::look_at_rh(eye, Vec3::new(390., 90., 20.), Vec3::Y);
-    let proj = Mat4::perspective_rh(
+    let proj = crate::perspective(
         55f32.to_radians(),
         SIZE.0 as f32 / SIZE.1 as f32,
         0.5,

@@ -1,0 +1,4 @@
+# Zones whose lifts `bake_lifts <out> <zone>...` bakes (FFXI_DATA_DIR set): one zone
+# per line. Each lift's shaft, stops, ride, landing gates and platform come from the
+# zone file itself (`asset_cache::lifts`).
+237

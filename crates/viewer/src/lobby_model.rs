@@ -226,7 +226,7 @@ pub fn stage_camera(
     // the floor: the picture moves down by the difference.
     let half = height / 2. / (distance * tan);
     let projection = Mat4::from_translation(Vec3::new(0., half - fill, 0.))
-        * Mat4::perspective_rh(fov, aspect, distance * 0.2, distance * 4.);
+        * renderer::perspective(fov, aspect, distance * 0.2, distance * 4.);
     // NDC of the whole window onto the stage rectangle.
     let to_stage = Mat4::from_translation(Vec3::new(
         2. * (x + w / 2.) / sw - 1.,

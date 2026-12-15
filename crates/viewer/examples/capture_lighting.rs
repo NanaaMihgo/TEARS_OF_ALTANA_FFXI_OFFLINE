@@ -240,7 +240,7 @@ fn main() -> Result<(), String> {
         pose[3].cos() * pose[4].cos(),
     );
     let eye = target + direction * pose[5];
-    let vp = Mat4::perspective_rh(
+    let vp = renderer::perspective(
         50f32.to_radians(),
         size.0 as f32 / size.1 as f32,
         0.05,

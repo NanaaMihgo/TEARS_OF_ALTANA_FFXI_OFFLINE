@@ -143,7 +143,7 @@ mod tests {
     use crate::lighting::LightKind;
 
     fn camera() -> Mat4 {
-        Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+        crate::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(Vec3::new(0., 2., 10.), Vec3::new(0., 1., 0.), Vec3::Y)
     }
 

@@ -142,7 +142,8 @@ pub fn zone_boxes(bytes: &[u8]) -> Result<Vec<SubAreaBox>, String> {
 /// any other kind (`@` objects included) build no collision.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DoorBox {
-    /// The record's tag (first byte `_`), the door's tag (`_6e0`).
+    /// The record's tag: a door's (`_6e0`) or, from [`parse_tagged_boxes`],
+    /// another lead's (`@6l0`).
     pub tag: [u8; 4],
     /// Client-frame translation.
     pub position: [f32; 3],
@@ -205,6 +206,13 @@ impl DoorBox {
 
 /// The door boxes of one region chunk payload, in record order.
 pub fn parse_door_boxes(payload: &[u8]) -> Result<Vec<DoorBox>, String> {
+    parse_tagged_boxes(payload, b'_')
+}
+
+/// The boxes of one region chunk payload whose tag starts with `lead`
+/// (`_` door boxes, `@` zone-object boxes such as a lift's shaft), in
+/// record order.
+pub fn parse_tagged_boxes(payload: &[u8], lead: u8) -> Result<Vec<DoorBox>, String> {
     if payload.len() < HEADER || &payload[..4] != MAGIC {
         return Err("region chunk lacks its RID header".into());
     }
@@ -219,7 +227,7 @@ pub fn parse_door_boxes(payload: &[u8]) -> Result<Vec<DoorBox>, String> {
     let mut out = Vec::new();
     for i in 0..count {
         let r = &payload[HEADER + i * RECORD..HEADER + (i + 1) * RECORD];
-        if r[0x24] != b'_' {
+        if r[0x24] != lead {
             continue;
         }
         let position = [f32_at(r, 0), f32_at(r, 4), f32_at(r, 8)];
@@ -240,6 +248,12 @@ pub fn parse_door_boxes(payload: &[u8]) -> Result<Vec<DoorBox>, String> {
 
 /// Every door box of a zone file (chunks in load order).
 pub fn zone_door_boxes(bytes: &[u8]) -> Result<Vec<DoorBox>, String> {
+    zone_tagged_boxes(bytes, b'_')
+}
+
+/// Every box of a zone file whose tag starts with `lead` (chunks in load
+/// order).
+pub fn zone_tagged_boxes(bytes: &[u8], lead: u8) -> Result<Vec<DoorBox>, String> {
     let records = crate::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for chunk in records.iter().filter(|c| c.declared & 0x7f == 0x36) {
@@ -248,7 +262,7 @@ pub fn zone_door_boxes(bytes: &[u8]) -> Result<Vec<DoorBox>, String> {
         let payload = bytes
             .get(start..end)
             .ok_or("region chunk outside its file")?;
-        out.extend(parse_door_boxes(payload)?);
+        out.extend(parse_tagged_boxes(payload, lead)?);
     }
     Ok(out)
 }

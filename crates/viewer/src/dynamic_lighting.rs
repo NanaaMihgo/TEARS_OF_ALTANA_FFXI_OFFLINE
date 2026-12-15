@@ -47,6 +47,17 @@ impl ZoneLights {
         self.cache.zones.get(&zone)
     }
 
+    /// The names of `zone`'s owned lights (the generators that place
+    /// them), each once.
+    pub fn names(&self, zone: u16) -> Vec<[u8; 4]> {
+        let mut names: Vec<[u8; 4]> = self
+            .zone(zone)
+            .map_or_else(Vec::new, |z| z.lights.iter().map(|l| l.name).collect());
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
     /// `zone`'s lights at day `phase`, flickering at `seconds`: each light
     /// at its owned strength times its night curve, those switched off
     /// dropped. With `engine` (re890, Dynamic lighting > Lamp lights), the
@@ -165,6 +176,17 @@ mod tests {
                 },
             )]),
         }
+    }
+
+    #[test]
+    fn names_lists_each_owned_light_name_once() {
+        let mut cache = cache();
+        let zone = cache.zones.get_mut(&230).unwrap();
+        let again = zone.lights[0];
+        zone.lights.push(again);
+        let lights = ZoneLights::from_cache(cache);
+        assert_eq!(lights.names(230), [*b"pl01", *b"pl02"]);
+        assert!(lights.names(1).is_empty());
     }
 
     #[test]

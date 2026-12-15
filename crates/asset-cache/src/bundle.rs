@@ -1379,7 +1379,13 @@ fn read_emote_particles(
             for _ in 0..count {
                 let code = r.u8()?;
                 let reg = r.u8()?;
-                let args = r.count(px::MAX_ARGS, 4)?;
+                let args = r.count(
+                    px::MAX_ARGS
+                        .max(px::ops_d::MAX_PATH_ARGS)
+                        .max(px::ops_h::MAX_POINT_ARGS)
+                        .max(px::ops_g::MAX_LINE_ARGS),
+                    4,
+                )?;
                 let args = (0..args).map(|_| r.u32()).collect::<Result<Vec<_>>>()?;
                 list.push(px::Op { code, reg, args });
             }
@@ -5156,7 +5162,7 @@ mod tests {
             let surface = loaded.character.surface_for_head(head).unwrap();
             let mesh = loaded.character.mesh(Locomotion::Idle, 0.).unwrap();
             let eye = glam::Vec3::new(0.1, 1.65, 1.2);
-            let vp = glam::Mat4::perspective_rh(0.65, 1., 0.05, 100.)
+            let vp = renderer::perspective(0.65, 1., 0.05, 100.)
                 * glam::Mat4::look_at_rh(eye, glam::Vec3::new(0., 1.65, 0.), glam::Vec3::Y);
             let capture = |surface: &MeshSurface| {
                 let mut actor = renderer::mesh::MeshRenderer::new(

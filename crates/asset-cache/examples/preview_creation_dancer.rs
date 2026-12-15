@@ -21,7 +21,7 @@ const HEIGHT: u32 = 360;
 fn view_proj(c: &PreviewCamera) -> (Mat4, Vec3) {
     let eye = Vec3::from(c.eye);
     let view = Mat4::look_to_rh(eye, Vec3::from(c.forward), Vec3::from(c.up));
-    let proj = Mat4::perspective_rh(c.fov_y, WIDTH as f32 / HEIGHT as f32, 0.05, 500.0);
+    let proj = renderer::perspective(c.fov_y, WIDTH as f32 / HEIGHT as f32, 0.05, 500.0);
     (proj * view, eye)
 }
 

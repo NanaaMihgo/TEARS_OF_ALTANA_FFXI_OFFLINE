@@ -87,6 +87,7 @@ fn kept_items_and_titles_ride_beside_the_save_and_old_readers_see_none() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let mut cp = host.checkpoint();
     let before = cp.inventory;
     for item in &Item::BESIDE[..4] {
@@ -209,6 +210,7 @@ fn withheld_rewards_are_given_equipped_kept_and_claimed_beside_the_save() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let before = host.checkpoint().inventory;
     // Steamed Rams completed before re847 (its Sprinter's Shoes withheld):
     // the next tick gives them, once.
@@ -315,6 +317,7 @@ fn a_kept_main_weapon_rides_in_its_own_entry() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     let mut cp = host.checkpoint();
     assert!(cp.inventory.add(Item::SturdyAxe, 1));
     host.restore(cp.clone()).unwrap();
@@ -2003,4 +2006,188 @@ fn the_quest_ledger_rides_beside_the_save() {
     drop(host);
     drop(entry);
     let _ = fs::remove_dir_all(&root);
+}
+
+/// A new campaign character wears its race's starter clothes and carries
+/// the Monk's White Belt (`world_core::starter_outfit`); a Hume in San
+/// d'Oria is away from home, so no ring. They are kept beside the save and
+/// come back worn on Continue.
+#[test]
+fn a_new_monk_starts_dressed_with_the_white_belt() {
+    use world_core::loadout::Slot;
+    let root = temp_root("starter-outfit");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Monk))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let body = Appearance::Default.body();
+    let clothes = world_core::starter_outfit::clothes(body);
+    let bag = host.state().inventory;
+    for (slot, item) in clothes {
+        assert_eq!(bag.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(bag.count(Item::WhiteBelt), 1);
+    for ring in [
+        Item::SanDorianRing,
+        Item::BastokanRing,
+        Item::WindurstianRing,
+    ] {
+        assert_eq!(bag.count(ring), 0);
+    }
+    assert_eq!(bag.equipped(Slot::Waist), None);
+    // DEF: tunic 2, gloves 1, slacks 2, boots 1.
+    assert_eq!(bag.loadout.defense(), 6);
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().inventory, bag);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The tester's case: a Monk who begins in Bastok. A Hume (Bastok is its
+/// home) carries the Bastokan Ring as well; a Galka wears its own race's
+/// starter clothes and carries the belt and the ring.
+#[test]
+fn a_new_bastok_monk_carries_the_ring_and_a_galka_wears_its_own_clothes() {
+    use world_core::loadout::Slot;
+    let root = temp_root("starter-outfit-bastok");
+    let scene = world_core::campaign::BASTOK_MARKETS;
+    let store = save::SaveStore::new(&root, scene);
+    let markets = Authority::new_area(
+        CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]),
+        Vec2::ZERO,
+        scene,
+        Arc::new(
+            Definition::new_with_spawn(
+                Binding {
+                    scene,
+                    area_ordinal: 235,
+                    entity_slot: 6820,
+                    entity_source: 91,
+                    area_source: 92,
+                },
+                vec![],
+                Vec3::ZERO,
+            )
+            .unwrap(),
+        ),
+    )
+    .unwrap();
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(markets, entry.gate(), store.clone());
+    // The nation is the profile's, as the creation screen records it.
+    entry
+        .enter_with_nation(
+            "Wayfarer".into(),
+            Appearance::Default,
+            Appearance::Default.implied_look(),
+            Some(Job::Monk),
+            Campaign::Bastok,
+        )
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::Bastok))
+        .unwrap();
+    let bag = host.state().inventory;
+    for (slot, item) in world_core::starter_outfit::clothes(Appearance::Default.body()) {
+        assert_eq!(bag.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(bag.count(Item::WhiteBelt), 1);
+    assert_eq!(bag.count(Item::BastokanRing), 1);
+    assert_eq!(bag.count(Item::SanDorianRing), 0);
+    // The same Monk as a Galka, from a bag without the outfit.
+    let mut cp = host.checkpoint();
+    cp.inventory = cp.inventory.split_beside().0;
+    assert_eq!(cp.inventory.count(Item::WhiteBelt), 0);
+    give_starter_outfit(&mut cp, Appearance::Galka, Job::Monk, Campaign::Bastok).unwrap();
+    let galka = world_core::starter_outfit::clothes(Appearance::Galka.body());
+    assert_ne!(
+        galka,
+        world_core::starter_outfit::clothes(Appearance::Default.body())
+    );
+    for (slot, item) in galka {
+        assert_eq!(cp.inventory.equipped(slot), Some(item), "{slot:?}");
+    }
+    assert_eq!(cp.inventory.count(Item::WhiteBelt), 1);
+    assert_eq!(cp.inventory.count(Item::BastokanRing), 1);
+    assert_eq!(cp.inventory.equipped(Slot::Waist), None);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Every starting job carries its starting items once (the White and Black
+/// Mage's scrolls not doubled by the engine kit's), and keeps the engine
+/// weapon it fights with.
+#[test]
+fn each_starting_job_carries_its_starting_items_once() {
+    // A world without and with control magic (Dia is a control spell).
+    let world = |control: bool| {
+        let world = western_adoulin();
+        if control {
+            world.with_control_content(true).unwrap()
+        } else {
+            world
+        }
+    };
+    let mut dia = 0;
+    for (job, control) in [
+        Job::Warrior,
+        Job::Monk,
+        Job::WhiteMage,
+        Job::BlackMage,
+        Job::RedMage,
+        Job::Thief,
+    ]
+    .into_iter()
+    .flat_map(|j| [(j, false), (j, true)])
+    {
+        let root = temp_root(&format!("starter-job-{}-{control}", job as u8));
+        let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(world(control), entry.gate(), store.clone());
+        entry
+            .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(job))
+            .unwrap();
+        host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+            .unwrap();
+        let bag = host.state().inventory;
+        assert_eq!(host.state().real_magic.control_enabled(), control);
+        dia += bag.count(Item::DiaScroll);
+        for item in world_core::starter_outfit::job_items(job) {
+            let given = control || *item != Item::DiaScroll;
+            assert_eq!(bag.count(*item), u16::from(given), "{job:?} {item:?}");
+        }
+        for scroll in [Item::CureScroll, Item::StoneScroll] {
+            assert_eq!(bag.count(scroll), 1, "{job:?} {scroll:?}");
+        }
+        assert_eq!(
+            bag.weapon,
+            world_core::equipment::fresh_starter(job, true),
+            "{job:?}"
+        );
+        host.save(&store, camera()).unwrap();
+        drop(host);
+        drop(entry);
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(world(control), entry.gate(), store.clone());
+        host.continue_character(&mut entry).unwrap();
+        assert_eq!(host.state().inventory, bag, "{job:?}");
+        drop(host);
+        drop(entry);
+        let _ = fs::remove_dir_all(&root);
+    }
+    // The Red Mage in the world with control magic.
+    assert_eq!(dia, 1);
 }

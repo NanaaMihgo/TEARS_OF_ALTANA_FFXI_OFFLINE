@@ -216,3 +216,45 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 12990	tct.mgc._pigaches	50	4179646	256	0	9	0	0	0	0	0	0	0	0	0	-	ICE_MEVA 10
 16810	tct.mag._espadon	50	2097345	3	280	0	0	0	0	0	0	0	0	0	0	-	ATT 12
 16694	tct.mag._hooks	50	135427	1	139	-10	0	0	0	0	0	0	0	0	0	-	ATT 10
+# The starter outfits (each race's body, hands, legs and feet pieces), the
+#   Monk's White Belt and the three nation rings (world_core::starter_outfit):
+#   item_equipment (level, jobs, MId, slot) and item_mods (DEF, HP, MP,
+#   STR..CHR; RSE, the race mask, in `other`, no engine consumer) at
+#   LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4, by hand.
+12631	hume_tunic	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 1
+12632	hume_vest	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 2
+12633	elvaan_jerkin	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 4
+12634	elvaan_bodice	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 8
+12635	tarutaru_kaftan	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 48
+12636	mithran_separates	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 64
+12637	galkan_surcoat	1	4194303	32	8	2	0	0	0	0	0	0	0	0	0	-	RSE 128
+12754	hume_m_gloves	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 1
+12755	elvaan_gloves	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 4
+12756	tarutaru_mitts	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 48
+12757	mithran_gauntlets	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 64
+12758	galkan_bracers	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 128
+12759	elvaan_gauntlets	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 8
+12760	hume_f_gloves	1	4194303	64	8	1	0	0	0	0	0	0	0	0	0	-	RSE 2
+12883	hume_slacks	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 1
+12884	hume_pants	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 2
+12885	elv._m_chausses	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 4
+12886	tarutaru_braccae	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 48
+12887	mithran_loincloth	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 64
+12888	galkan_braguette	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 128
+12889	elvaan_f_chausses	1	4194303	128	8	2	0	0	0	0	0	0	0	0	0	-	RSE 8
+13005	hume_m_boots	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 1
+13006	elv._m_ledelsens	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 4
+13007	tarutaru_clomps	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 48
+13008	mithran_gaiters	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 64
+13009	galkan_sandals	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 128
+13010	hume_f_boots	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 2
+13011	elv._f_ledelsens	1	4194303	256	8	1	0	0	0	0	0	0	0	0	0	-	RSE 8
+13184	white_belt	1	2	1024	0	0	0	0	1	0	0	0	0	0	0	-	-
+13495	san_dorian_ring	1	4194303	24576	0	2	0	0	1	0	0	0	0	1	0	-	-
+13496	windurstian_ring	1	4194303	24576	0	0	0	3	0	0	0	1	1	0	0	-	-
+13497	bastokan_ring	1	4194303	24576	0	0	3	0	0	1	1	0	0	0	0	-	-
+# The Thief's starting Onion Knife (world_core::starter_outfit): item_equipment
+#   (level, jobs, slot, MId) at LandSandBoat commit
+#   8b86eb22dfce75f4883a133f148a729abe9c16f4, by hand; it has no item_mods. Its
+#   weapon numbers are kept-weapons.tsv's.
+16483	onion_knife	1	474849	3	159	0	0	0	0	0	0	0	0	0	0	-	-

@@ -932,6 +932,16 @@ impl BattleEffects {
             log::info!("battle fx {}", self.trace.last().unwrap());
         }
     }
+    /// The point lights of the battle routines' light particles, in engine
+    /// world space, for dynamic lighting (as of the last update).
+    pub(crate) fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        self.runtime.point_lights(out);
+    }
+
+    /// The day fraction and host tick the next update's particles read.
+    pub(crate) fn set_day(&mut self, day_phase: f32, tick: u64) {
+        self.runtime.set_frame(day_phase, tick, Some(PLAYER));
+    }
     /// Advance to the host tick `now` against the drawn poses, play due
     /// voices and return the draws. `active` false (paused, hidden, frozen)
     /// starts nothing new and draws nothing.
@@ -948,6 +958,7 @@ impl BattleEffects {
         bodies: &dyn Fn(u32) -> Option<Body>,
         light: &px::event_mmb::Light,
         audio: Option<&crate::music::Bgm>,
+        flashes: &mut Vec<px::weather::ScreenFlash>,
     ) -> Result<Vec<&mut MeshRenderer>, String> {
         if !active {
             self.runtime.service_audio(view.1, audio);
@@ -964,6 +975,7 @@ impl BattleEffects {
             })
             .collect();
         self.runtime.service(now as f32, &drawn, Some(view))?;
+        flashes.extend(self.runtime.screen_flashes());
         self.runtime.service_audio(view.1, audio);
         let totals = self.totals();
         if totals != self.logged {

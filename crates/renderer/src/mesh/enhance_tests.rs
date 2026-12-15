@@ -116,7 +116,7 @@ impl Scene {
         );
         let eye = Vec3::new(1., 7., 13.);
         let view = Mat4::look_at_rh(eye, Vec3::new(0., 1., 0.), Vec3::Y);
-        let proj = Mat4::perspective_rh(
+        let proj = crate::perspective(
             std::f32::consts::FRAC_PI_4,
             SIZE.0 as f32 / SIZE.1 as f32,
             0.1,
@@ -565,8 +565,7 @@ fn natural_light_reads_the_surfaces_own_normals() {
     }));
     let eye = Vec3::new(0., 0., 12.);
     let camera = (
-        Mat4::perspective_rh(0.75, 4. / 3., 0.1, 2500.)
-            * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),
+        crate::perspective(0.75, 4. / 3., 0.1, 2500.) * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),
         eye,
     );
     let mut render = |options| {

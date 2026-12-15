@@ -128,7 +128,7 @@ pub fn run(output: &Path, bundle: &Path, phases: &[f32]) -> Result<(), String> {
         world.set_lighting(light)?;
         world.set_celestial(Some(celestial));
         for (name, eye, target) in &views {
-            let vp = Mat4::perspective_rh(
+            let vp = renderer::perspective(
                 0.75,
                 SIZE.0 as f32 / SIZE.1 as f32,
                 crate::play::follow_camera::NEAR,

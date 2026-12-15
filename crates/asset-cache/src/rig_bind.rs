@@ -27,7 +27,7 @@ pub struct BoneObservation {
     pub flags: u8,
     pub source_rotation: [f32; 4],
     pub source_translation: [f32; 3],
-    /// Column-major P * source-global-bind, P(x,y,z)=(z,-y,x).
+    /// Column-major P * source-global-bind, P(x,y,z)=(-z,-y,x).
     pub bind_engine: [f32; 16],
     pub determinant: f32,
 }
@@ -223,12 +223,7 @@ impl Report {
     }
 }
 fn presentation() -> Mat4 {
-    Mat4::from_cols(
-        Vec3::Z.extend(0.),
-        Vec3::NEG_Y.extend(0.),
-        Vec3::X.extend(0.),
-        glam::Vec4::W,
-    )
+    crate::character::actor_frame()
 }
 fn expected_assembly(candidate: Candidate) -> Result<u64> {
     match candidate {

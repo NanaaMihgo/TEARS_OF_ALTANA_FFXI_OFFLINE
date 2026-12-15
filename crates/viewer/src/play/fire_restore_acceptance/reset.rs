@@ -357,7 +357,7 @@ fn fire_reset_actual_disk_omission_corruption_all_npcs_and_static_source() {
         floor.upload(&gpu.device, &gpu.queue, &terrain);
         let eye = Vec3::new(0., 5., 15.);
         let camera = (
-            Mat4::perspective_rh(45f32.to_radians(), 16. / 9., 0.05, 100.)
+            renderer::perspective(45f32.to_radians(), 16. / 9., 0.05, 100.)
                 * Mat4::look_at_rh(eye, Vec3::Y, Vec3::Y),
             eye,
         );

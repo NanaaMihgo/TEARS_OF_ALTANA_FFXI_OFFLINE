@@ -71,7 +71,7 @@ fn mmb_group_gpu_shared_weather_queue_handles_high_and_negative_mesh_keys() {
     // places its group before the ordinary rain, not after a geometric sort.
     let mut rain = make(0.2, [0., 0., 1.], 0.5, false);
     let eye = Vec3::Z * 3.;
-    let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+    let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
         * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
     let render = |r: &mut MeshRenderer, c: &mut MeshRenderer, w: &mut MeshRenderer| {
         w.render_offscreen_with_actors(

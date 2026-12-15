@@ -382,12 +382,7 @@ pub fn rigid(frame: Mat4) -> Mat4 {
 
 /// The engine presentation of source coordinates: (x, y, z) → (z, −y, x).
 pub fn presentation() -> Mat4 {
-    Mat4::from_cols(
-        Vec3::Z.extend(0.),
-        Vec3::NEG_Y.extend(0.),
-        Vec3::X.extend(0.),
-        glam::Vec4::W,
-    )
+    crate::character::actor_frame()
 }
 
 /// Why a launched generator is not played (bake report).
@@ -595,7 +590,7 @@ mod tests {
         );
         assert_eq!(
             presentation().transform_point3(Vec3::new(1., 2., 3.)),
-            Vec3::new(3., -2., 1.)
+            Vec3::new(-3., -2., 1.)
         );
     }
 }

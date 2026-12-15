@@ -61,7 +61,7 @@ fn fixture(
 fn camera() -> (Mat4, Vec3) {
     let eye = Vec3::new(0., 0., 3.);
     (
-        Mat4::orthographic_rh(-1.2, 1.2, -1.2, 1.2, 0.1, 10.)
+        crate::orthographic(-1.2, 1.2, -1.2, 1.2, 0.1, 10.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),
         eye,
     )

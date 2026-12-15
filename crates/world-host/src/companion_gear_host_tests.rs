@@ -165,6 +165,7 @@ fn companion_equipment_is_written_to_its_own_save_and_its_seat_fights_with_it() 
             .unwrap();
         host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
             .unwrap();
+        host.without_kept_items();
         level(&mut host, 5);
         let mut cp = host.checkpoint();
         {
@@ -194,6 +195,7 @@ fn companion_equipment_is_written_to_its_own_save_and_its_seat_fights_with_it() 
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     level(&mut host, 5);
     let mut cp = host.checkpoint();
     cp.data_mut().trust = trust::Record::verification_seed().unwrap();
@@ -372,6 +374,7 @@ fn a_played_character_holds_its_session_lock_until_its_host_ends() {
         .unwrap();
     host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
         .unwrap();
+    host.without_kept_items();
     host.save(&store(100), camera()).unwrap();
     let path = host.character_save_path().unwrap().to_owned();
     assert!(

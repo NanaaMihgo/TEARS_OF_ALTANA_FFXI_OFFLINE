@@ -2,7 +2,7 @@ use super::*;
 fn view() -> (Mat4, Vec3) {
     let eye = Vec3::new(620., 5., -645.);
     (
-        Mat4::perspective_rh(0.8, 1., 0.1, 100.)
+        renderer::perspective(0.8, 1., 0.1, 100.)
             * Mat4::look_at_rh(eye, Vec3::new(620., 5., -660.), Vec3::Y),
         eye,
     )
@@ -315,7 +315,7 @@ fn owned_area_effects_gate_gpu_ordinary_mmb_and_repeat_tail() {
     .enumerate()
     {
         let up = glam::Quat::from_axis_angle((target - eye).normalize(), roll) * Vec3::Y;
-        let vp = Mat4::perspective_rh(0.8, 1., 0.1, 100.) * Mat4::look_at_rh(eye, target, up);
+        let vp = renderer::perspective(0.8, 1., 0.1, 100.) * Mat4::look_at_rh(eye, target, up);
         effects.advance(121 + i as u64, vp, eye, None).unwrap();
         let retained = effects
             .runs

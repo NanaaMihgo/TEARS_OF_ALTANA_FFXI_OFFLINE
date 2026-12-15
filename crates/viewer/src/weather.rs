@@ -38,6 +38,9 @@ pub fn source_camera(view_projection: Mat4, eye: Vec3) -> Result<Camera, String>
     {
         return Err("invalid weather camera".into());
     }
+    // The presented projection is mirrored (`renderer::perspective`); the
+    // native camera is recovered from the unmirrored one.
+    let view_projection = Mat4::from_scale(Vec3::new(-1., 1., 1.)) * view_projection;
     let rows = view_projection.transpose();
     // Engine projections are centred: their first two rows scale the view's
     // right/up axes. Normalization removes FOV/aspect without subtracting
@@ -68,6 +71,36 @@ pub fn source_camera(view_projection: Mat4, eye: Vec3) -> Result<Camera, String>
         view: view_flip * world.inverse() * flip,
         distance: 100.,
     })
+}
+
+/// An update-0x60 screen flash (made in the native view of `camera`, the
+/// [`source_camera`] of the frame) for the screen-effects pass. Any
+/// particle path's flashes go through here: the view point is the same
+/// whatever world space the effect simulated in.
+pub fn screen_flash(
+    flash: &asset_cache::original_emote_particle::weather::ScreenFlash,
+    camera: Camera,
+) -> renderer::screen_effects::Flash {
+    let flip = |p: Vec3| Vec3::new(p.x, -p.y, p.z);
+    let to_world = camera.view.inverse();
+    let q = Vec3::from(flash.view);
+    let r = flash.radius;
+    let corners = std::array::from_fn(|i| {
+        let offset = Vec3::new(
+            if i & 1 == 0 { -r } else { r },
+            if i & 2 == 0 { -r } else { r },
+            if i & 4 == 0 { -r } else { r },
+        );
+        flip(to_world.transform_point3(q + offset)).to_array()
+    });
+    renderer::screen_effects::Flash {
+        centre: flip(to_world.transform_point3(q)).to_array(),
+        corners,
+        colour: flash.colour,
+        distance: flash.distance,
+        screen: flash.screen,
+        occluded: flash.probe,
+    }
 }
 
 pub use asset_cache::weather::checkpoint::Checkpoint;
@@ -135,7 +168,7 @@ impl FlareVisual {
 /// re738: the engine's sky gradient is a dome of radius 1,500 around the
 /// eye (the client's lies beyond the far plane, unwritten in depth): a
 /// scene point at least this far away is open sky for the flare probe.
-const SKY_RANGE: f32 = 1400.;
+pub const SKY_RANGE: f32 = 1400.;
 
 impl Weather {
     pub fn from_cache(cache: asset_cache::weather::Cache) -> Self {
@@ -185,6 +218,12 @@ impl Weather {
     /// re731: live sound particles (owner, particle, source position).
     pub fn sound_positions(&self) -> Vec<(u64, u32, [f32; 3])> {
         self.owners.sound_positions()
+    }
+    /// The weather sound particles' levels (volume and range).
+    pub fn sound_levels(
+        &self,
+    ) -> Vec<(u64, u32, asset_cache::original_emote_particle::SoundLevel)> {
+        self.owners.sound_levels()
     }
     /// re731: end a sound particle whose voice could not play or ended.
     pub fn finish_sound(&mut self, owner: u64, particle: u32) {
@@ -596,6 +635,16 @@ impl Weather {
     /// re738: [`Self::renderers`] and this frame's screen effects (for
     /// [`renderer::mesh::MeshRenderer::set_screen_effects`]).
     #[allow(clippy::type_complexity)]
+    /// The point lights of the weather's light particles, in engine world
+    /// space (the weather draws' Y flip), for dynamic lighting.
+    pub fn point_lights(&self, out: &mut crate::particle_lights::ParticleLights) {
+        let lights = self.owners.lights();
+        out.add(
+            lights.iter().map(|(name, light)| (*name, light)),
+            Mat4::from_scale(Vec3::new(1., -1., 1.)),
+            renderer::lighting::LightKind::Local,
+        );
+    }
     pub fn renderers_and_screen<'a>(
         &'a mut self,
         device: &wgpu::Device,
@@ -724,30 +773,11 @@ impl Weather {
                 });
             }
         }
-        let to_world = camera.view.inverse();
         let flashes = self
             .owners
             .screen_flashes()
-            .into_iter()
-            .map(|flash| {
-                let q = Vec3::from(flash.view);
-                let r = flash.radius;
-                let corners = std::array::from_fn(|i| {
-                    let offset = Vec3::new(
-                        if i & 1 == 0 { -r } else { r },
-                        if i & 2 == 0 { -r } else { r },
-                        if i & 4 == 0 { -r } else { r },
-                    );
-                    flip(to_world.transform_point3(q + offset)).to_array()
-                });
-                renderer::screen_effects::Flash {
-                    centre: flip(to_world.transform_point3(q)).to_array(),
-                    corners,
-                    colour: flash.colour,
-                    distance: flash.distance,
-                    screen: flash.screen,
-                }
-            })
+            .iter()
+            .map(|flash| screen_flash(flash, camera))
             .collect();
         Ok(renderer::screen_effects::ScreenEffects {
             flares,
@@ -1239,7 +1269,7 @@ mod tests {
             [40. / 255.; 3]
         );
         let eye = Vec3::Z * 4.;
-        let vp = Mat4::perspective_rh(0.9, 16. / 9., 0.05, 2500.)
+        let vp = renderer::perspective(0.9, 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let mut context = Context {
             area: 111,
@@ -1317,7 +1347,7 @@ mod tests {
     fn weather_camera_basis_preserves_actual_roll_and_camera_birth_forward() {
         let eye = Vec3::new(-260., 4., -317.);
         let view = Mat4::from_rotation_z(0.37) * Mat4::look_at_rh(eye, eye + Vec3::NEG_Z, Vec3::Y);
-        let projection = Mat4::perspective_rh(0.9, 16. / 9., 0.05, 2500.);
+        let projection = renderer::perspective(0.9, 16. / 9., 0.05, 2500.);
         let camera = source_camera(projection * view, eye).unwrap();
         let flip = Mat4::from_scale(Vec3::new(1., -1., 1.));
         let expected = Mat4::from_scale(Vec3::new(-1., 1., 1.)) * view * flip;

@@ -108,7 +108,7 @@ fn main() -> Result<(), String> {
     let mut visible = 0;
     for (view, sign) in [("front", 1.), ("back", -1.)] {
         let eye = center + normal * (sign * extent * 2.5) + Vec3::Y * (extent * 0.2);
-        let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 2500.)
+        let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 2500.)
             * Mat4::look_at_rh(eye, center, Vec3::Y);
         let base = world.render_offscreen(&gpu.device, &gpu.queue, vp, eye, 1280, 720);
         base.write_png(&out.join(format!("{view}-base.png")))

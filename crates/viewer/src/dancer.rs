@@ -355,7 +355,7 @@ impl Dancer {
         self.renderer
             .set_light_rig(Some(LightRig::creation_preview(view)))?;
         self.renderer.set_layer_opacity(self.opacity());
-        Ok((Mat4::perspective_rh(fov, aspect, 0.05, 1200.) * view, eye))
+        Ok((renderer::perspective(fov, aspect, 0.05, 1200.) * view, eye))
     }
 }
 

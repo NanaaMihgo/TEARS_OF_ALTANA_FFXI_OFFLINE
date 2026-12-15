@@ -12,7 +12,8 @@ struct Globals {
     // width, height, 1 when the target encodes sRGB, probe count.
     viewport: vec4<f32>,
 };
-// a: flare (direction xyz, 0) or flash (world centre xyz, 1);
+// a: flare (direction xyz, 0) or flash (world centre xyz, 1 with its 53
+// cube, 2 without one);
 // b: flare (glare rgb bytes, factor alpha 0-1) or flash (rgb bytes, distance ramp);
 // c: flash squared screen ramp (near, far).
 struct Probe {
@@ -65,6 +66,16 @@ fn probe(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_inde
             centre = s.xy;
             rect = vec4<f32>(s.xy - size / 32.0, s.xy + size / 32.0);
         }
+    } else if (item.a.w > 1.5) {
+        // Flash without a 53 cube: it counts in full when its centre lies
+        // in front of the camera.
+        let c = globals.view_proj * vec4<f32>(item.a.xyz, 1.0);
+        if (c.w <= 0.0) {
+            ok = false;
+        } else {
+            centre = to_screen(c).xy;
+        }
+        rect = vec4<f32>(vec2<f32>(0.0), size);
     } else {
         // Flash: the 53 cube's projected footprint; scene depth at or
         // beyond its nearest corner counts.
@@ -112,6 +123,8 @@ fn probe(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_inde
                 let w = globals.inverse_view_proj * vec4<f32>(ndc, d, 1.0);
                 seen = length(w.xyz / w.w - globals.eye.xyz) >= globals.eye.w;
             }
+        } else if (item.a.w > 1.5) {
+            seen = true;
         } else {
             seen = d >= reference;
         }

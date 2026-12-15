@@ -161,7 +161,7 @@ fn frame(
 ) -> renderer::OffscreenFrame {
     let eye = Vec3::new(4., 5., 18.);
     let camera = (
-        Mat4::perspective_rh(45f32.to_radians(), 16. / 9., 0.05, 100.)
+        renderer::perspective(45f32.to_radians(), 16. / 9., 0.05, 100.)
             * Mat4::look_at_rh(eye, Vec3::new(4., 1., 3.), Vec3::Y),
         eye,
     );

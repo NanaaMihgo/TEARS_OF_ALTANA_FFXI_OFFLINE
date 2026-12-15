@@ -359,7 +359,28 @@ A Trust alter ego's own body still cuts between its clips.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
-cuts the CPU time of a busy town frame. The Classic field's log window
+cuts the CPU time of a busy town frame.
+Effect particles (spells, abilities, emotes, area effects and weather)
+run the client's particle programs. Every particle op the client's
+interpreters carry out is played except one (an actor anchor point the
+engine does not model: 4 generators of the reference install's 326,725),
+and the ops the client skips are skipped; the behaviour was read from the
+client as a reference, not copied. With it, particle point lights light
+their surroundings (with Dynamic lighting on), particle meshes draw their
+reflection layer, sound particles follow their day volume, distance
+modes and placement along a line, and actions, emotes, cutscene and area
+effects get the camera, the day and the screen flash the weather already
+had. Some generators are still left out on a given path (the bake reports
+each): flares outside the weather, one camera-frame branch of update
+0x2E, area effects that follow an actor, and a weather opacity op on
+area effects. `audit_particle_ops` counts them on an install. ENGINE
+differences are marked in the code: among them, particle lights light
+whatever is near rather than only the zone surfaces that name them, an
+out-of-range particle sound keeps playing silently instead of restarting,
+and the reflection map is sampled at full size under a neutral scene
+light. Checked by tests, by bakes of the reference install and by
+off-screen renderer tests of the new light, reflection and flash stages;
+not yet looked at in a window. The Classic field's log window
 keeps its painted theme and frame between redraws, so a moving gauge
 (targeting, a hit) repaints the interface in about 2 ms instead of
 about 17 ms at 1920x1080. `FFXI_FRAME_PROFILE=<file>` records each
@@ -927,6 +948,27 @@ Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
 
 ### Areas
 
+The two Metalworks elevators run. The build bakes each one from the zone
+file (`bake_lifts`, `events/zone.lifts`, `FFXI_LIFTS`): its shaft, its two
+stops, its 480-tick ride, the gate at each landing and the platform's
+triangles. The timing is LandSandBoat's: a ride starts every 8 Vana'diel
+minutes, and the two platforms move together, one up and one down. A
+landing's gate is open only while the platform stands there. While the
+platforms stand, their floors are walkable; during a ride the player on a
+platform is carried with it. Engine choices (ENGINE): there is no moving
+collision, so the rider is set on the floor after each movement step, and
+the platforms' floors are flat squares over the shafts, reaching 0.6 m
+past them over the gap to each landing's edge. Companions and
+creatures are not carried. The gates are not
+drawn opening or closing (the client file has no program for them), and
+the ride has no sound. Areas other than Metalworks have no lifts baked.
+Checked by tests (on the reference and Steam clients, the platforms'
+triangles are found in the zone's drawn mesh) and by an automated walk in
+a Steam-client starter build (`--verify-areas` with
+`FFXI_VERIFY_INTERIOR`, offscreen): onto the platform at the top, down,
+off at the bottom, back on, up and off at the top, without a fall, with
+the drawn platforms moving. Not yet played by hand in a window.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -1135,6 +1177,25 @@ shell nor the area), LandSandBoat's `NO_REST` monsters and the rest's TP loss.
 
 ### Items
 
+A new campaign character wears its race's starter clothes (body, hands,
+legs and feet), carries its job's starting items and, when its nation is
+the race's home, the nation's ring, as LandSandBoat's character creation
+gives them: Warrior the Onion Sword, Monk the White Belt, White Mage the
+Onion Rod and a Scroll of Cure, Black Mage the Onion Staff and a Scroll
+of Stone, Red Mage the Onion Dagger and a Scroll of Dia, Thief the Onion
+Knife. The other jobs have none. Each comes once: the engine's own kit
+(an equipped weapon for every job, and the Cure and Stone scrolls) is not
+doubled. ENGINE: a Red Mage still fights with the engine's Onion Sword
+and a Thief with its Onion Dagger (the companions' balance is built on
+those), the new daggers beside them; the scrolls are the ordinary ones,
+not LandSandBoat's Rare/Ex copies, and the Scroll of Dia comes only in a
+campaign that has adopted control magic. The clothes, the belt, the rings and the
+Onion Knife are kept beside the save (the `.extras` file). Not given: the
+nation's map key item and the job gesture key items. A character made
+before this keeps the bag it had; the clothes are not handed out later.
+The race lock of the starter pieces is not enforced (no one else can get
+them).
+
 Food and potions exist only as crafted items in the
 crafting satchel: no shop sells them yet, and a meal shows no status
 icon. Of a food's effects, ranged attack and accuracy, HP and MP
@@ -1142,6 +1203,9 @@ recovered while resting, resistances and killer effects are not applied,
 and every race can eat raw fish and meat.
 
 ### Monsters
+
+Creatures whose bodies never walk (worms and the like) hold their ground
+when engaged; they do not yet cast at a target that moves out of reach.
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the
@@ -3209,6 +3273,12 @@ party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the
 gamepad's right stick (not tried with a pad). The Classic field map is a round map like
 the Modern one, in its own trim; not yet seen in a build.
+`/jobemote` plays the main job's emote for every job, from the client's
+own routines (the Geomancer's and Rune Fencer's are emote file 27's
+`em00` and `em01`; checked by tests and in an avatar cache baked from
+the current client, not yet seen in a window). ENGINE: the Rune Fencer's world window is its
+routine length, 680 ticks, because its effects launch after its one step
+ends. The emote is not gated by LandSandBoat's job gesture key items.
 `/sit` sits on the ground with the body's own routines (sit down, the
 seated loop, stand up; `docs/research/ground-sit.md`), from
 `ui/body.shows`; moving or `/sit` again stands up first. Checked on

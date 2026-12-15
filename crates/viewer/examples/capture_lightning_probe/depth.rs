@@ -49,7 +49,7 @@ pub(super) fn project(point: PreparedPoint, size: (u32, u32)) -> Result<Option<F
     }
     let cube = Query53::from_words(&[8f32.to_bits(), 1f32.to_bits()])?.request(point)?;
     let projection =
-        Mat4::perspective_rh(90f32.to_radians(), size.0 as f32 / size.1 as f32, 1., 500.);
+        renderer::perspective(90f32.to_radians(), size.0 as f32 / size.1 as f32, 1., 500.);
     let mut lo = Vec3::splat(f32::INFINITY);
     let mut hi = Vec3::splat(f32::NEG_INFINITY);
     let mut depths = 0;
@@ -87,7 +87,7 @@ pub(super) fn project(point: PreparedPoint, size: (u32, u32)) -> Result<Option<F
     Ok(Footprint::from_bounds(bounds, lo.z, size))
 }
 pub(super) fn projected_depth(z: f32, size: (u32, u32)) -> f32 {
-    let p = Mat4::perspective_rh(90f32.to_radians(), size.0 as f32 / size.1 as f32, 1., 500.)
+    let p = renderer::perspective(90f32.to_radians(), size.0 as f32 / size.1 as f32, 1., 500.)
         * Vec4::new(0., 0., z, 1.);
     p.z / p.w
 }

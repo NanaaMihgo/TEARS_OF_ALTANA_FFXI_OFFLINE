@@ -42,7 +42,7 @@ fn main() {
         },
         {
             let eye = glam::Vec3::from(bounds.center()) + glam::Vec3::new(0.0, 100.0, 150.0);
-            let vp = glam::Mat4::perspective_rh(45f32.to_radians(), 16.0 / 9.0, 1.0, 3000.0)
+            let vp = renderer::perspective(45f32.to_radians(), 16.0 / 9.0, 1.0, 3000.0)
                 * glam::Mat4::look_at_rh(
                     eye,
                     eye + glam::Vec3::new(0.0, -0.4, -1.0),

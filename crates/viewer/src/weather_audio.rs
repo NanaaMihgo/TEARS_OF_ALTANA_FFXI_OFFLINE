@@ -142,6 +142,9 @@ impl WeatherAudio {
         for (owner, particle, position) in weather.sound_positions() {
             self.voices.position((owner, 0, particle), world(position));
         }
+        for (owner, particle, level) in weather.sound_levels() {
+            self.voices.level((owner, 0, particle), level);
+        }
         let mut owners: Vec<(u64, usize)> = weather
             .owner_identities()
             .into_iter()

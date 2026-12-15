@@ -207,7 +207,7 @@ fn main() -> Result<(), String> {
     let mut caster = body(&gpu, &source, 1, Vec3::new(-2., 0., 0.))?;
     let mut recipient = body(&gpu, &target, 2, Vec3::new(2., 0., 0.))?;
     let eye = Vec3::new(0., 3.5, 10.);
-    let vp = Mat4::perspective_rh(50f32.to_radians(), 16. / 9., 0.05, 100.)
+    let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
         * Mat4::look_at_rh(eye, Vec3::Y, Vec3::Y);
     let mut report=vec![format!("adapter={:?}",gpu.adapter_info),"Scope: actual baked owned effect resources and PC rigs, production particle renderer; fixed standing pose fixture, not an earned combat route.".into()];
     let acceptance = (|| -> Result<(), String> {

@@ -8,13 +8,14 @@ use world_core::{authority::Authority, collision::CollisionWorld};
 /// It also attaches the host's event runner for event-end placement when
 /// the private event cache is available (`crate::event_placement`), and the
 /// field doors when `FFXI_FIELD_DOORS` is supplied (`crate::field_doors`),
+/// the zones' lifts when `FFXI_LIFTS` is (`crate::lifts`),
 /// and (re754) the player's gameplay rates ([`session_rules`]), and (re775)
 /// the owned Mog House entrances when `FFXI_MOG_HOUSES` is supplied.
 pub fn configure_result_presentation(authority: Authority) -> Result<Authority, String> {
     let value = std::env::var_os("FFXI_STONE_REACTION_POLICY");
     configure_result_presentation_value(
-        crate::mog_houses::configure(configure_roaming(crate::field_doors::configure(
-            crate::event_placement::configure(authority),
+        crate::mog_houses::configure(configure_roaming(crate::lifts::configure(
+            crate::field_doors::configure(crate::event_placement::configure(authority)),
         )))
         .with_session_rules(session_rules()),
         value.as_deref(),
@@ -49,11 +50,9 @@ fn stationary(id: u32, name: &str) -> bool {
 }
 
 /// re749: `FFXI_FIELD_ROAM=1` (session configuration, never save data):
-/// ready field monsters roam their leash; stationary rigs stay put.
+/// ready field monsters roam their leash; stationary rigs stay put. Those
+/// rigs also hold their ground when engaged, roaming or not.
 pub fn configure_roaming(authority: Authority) -> Authority {
-    if std::env::var_os("FFXI_FIELD_ROAM").is_none_or(|v| v != "1") {
-        return authority;
-    }
     let still: Vec<u32> = authority
         .state()
         .area
@@ -66,6 +65,10 @@ pub fn configure_roaming(authority: Authority) -> Authority {
                 .collect()
         })
         .unwrap_or_default();
+    let authority = authority.with_rooted(still.iter().copied());
+    if std::env::var_os("FFXI_FIELD_ROAM").is_none_or(|v| v != "1") {
+        return authority;
+    }
     authority.with_roaming(still)
 }
 fn result_policy(

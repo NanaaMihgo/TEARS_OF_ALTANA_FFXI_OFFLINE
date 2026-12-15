@@ -246,6 +246,63 @@ pub fn program_with(payload: &[u8], lenient: bool) -> Result<Program, String> {
     Ok(out)
 }
 
+/// A zone file's placed models (plain or encoded MMB; `literal` and
+/// `calibration` are the encoded models' tables).
+pub(crate) fn zone_world(
+    bytes: &[u8],
+    records: &[formats::rom::ChunkHead],
+    (literal, calibration): (&[u8], &[u8]),
+) -> Result<formats::landscape::ZoneWorld, String> {
+    use formats::{landscape, mmb};
+    let models = if mmb::encoded_records(bytes, records)
+        .map_err(|e| e.to_string())?
+        .is_empty()
+    {
+        mmb::collect_from_container(bytes, records)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|(_, _, m)| m)
+            .collect::<Vec<_>>()
+    } else {
+        formats::mmb_encoded::Decoder::from_containers(literal, calibration)
+            .map_err(|e| e.to_string())?
+            .collect(bytes, records)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|(_, _, m)| m)
+            .collect::<Vec<_>>()
+    };
+    landscape::assemble_with_models(bytes, records, models).map_err(|e| e.to_string())
+}
+
+/// A placement's triangle corners in the order the zone's visual mesh emits
+/// them, in the zone mesh's engine frame (`asset_cache::zone`: Y up).
+pub(crate) fn placed_corners(
+    world: &formats::landscape::ZoneWorld,
+    placed: &formats::landscape::PlacedModel,
+) -> Vec<[f32; 3]> {
+    let mirrored = placed.object.scale.into_iter().product::<f32>() < 0.;
+    let mut corners = Vec::new();
+    for model in world.models[placed.model]
+        .pieces
+        .iter()
+        .flat_map(|p| &p.models)
+    {
+        for mut tri in model.triangles() {
+            if mirrored {
+                tri.swap(1, 2);
+            }
+            for i in tri {
+                let [x, y, z] = placed
+                    .object
+                    .transform_point(model.vertices[i as usize].position);
+                corners.push([x, -y, z]);
+            }
+        }
+    }
+    corners
+}
+
 /// Bake one zone's doors from its owned file. `actors` is the authored
 /// actor -> tag binding; every bound tag must name a door with an `open`
 /// and a `clos` scheduler and at least one placed part.
@@ -269,28 +326,9 @@ pub fn bake_zone_with(
     lenient: bool,
     log: &mut Vec<String>,
 ) -> Result<ZoneDoors, String> {
-    use formats::{landscape, mmb, rom};
+    use formats::rom;
     let records = rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
-    let models = if mmb::encoded_records(bytes, &records)
-        .map_err(|e| e.to_string())?
-        .is_empty()
-    {
-        mmb::collect_from_container(bytes, &records)
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .map(|(_, _, m)| m)
-            .collect::<Vec<_>>()
-    } else {
-        formats::mmb_encoded::Decoder::from_containers(literal, calibration)
-            .map_err(|e| e.to_string())?
-            .collect(bytes, &records)
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .map(|(_, _, m)| m)
-            .collect::<Vec<_>>()
-    };
-    let world =
-        landscape::assemble_with_models(bytes, &records, models).map_err(|e| e.to_string())?;
+    let world = zone_world(bytes, &records, (literal, calibration))?;
     // door/<tag>/{open,clos}: a type-1 folder `door` holding type-1 folders.
     let mut programs =
         std::collections::BTreeMap::<[u8; 4], (Option<Program>, Option<Program>)>::new();
@@ -373,26 +411,7 @@ pub fn bake_zone_with(
             .filter(|p| placement_tag(&p.object) == Some(tag))
             .take(MAX_PARTS)
         {
-            let mirrored = placed.object.scale.into_iter().product::<f32>() < 0.;
-            let mut corners = Vec::new();
-            for model in world.models[placed.model]
-                .pieces
-                .iter()
-                .flat_map(|p| &p.models)
-            {
-                for mut tri in model.triangles() {
-                    if mirrored {
-                        tri.swap(1, 2);
-                    }
-                    for i in tri {
-                        let [x, y, z] = placed
-                            .object
-                            .transform_point(model.vertices[i as usize].position);
-                        // The zone mesh's engine frame (asset_cache::zone).
-                        corners.push([x, -y, z]);
-                    }
-                }
-            }
+            let corners = placed_corners(&world, placed);
             if corners.len() > MAX_CORNERS {
                 return Err("door part corner limit exceeded".into());
             }

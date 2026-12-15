@@ -4,6 +4,66 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.141.0
+
+**Added.**
+- `/jobemote` for Geomancer and Rune Fencer: their motions, sounds and
+  effects come from the client's own routines, on every body. Every job
+  now has its job emote. A build needs its avatars baked again
+  (`build-game.py --only actors:avatars/`); until then the two show no
+  motion.
+
+- Effect particles play every op the client's particle programs use
+  but one: about 58,000 of the reference install's 326,725 particle
+  generators were left out before, 4 now. Particle point lights, the
+  reflection layer of particle meshes, the day volume and placement of
+  particle sounds, and the screen flash and camera on spell, emote,
+  cutscene and area effects are new. Six ops that played differently
+  from the client now match it. A build shows them once its effect steps
+  are baked again: running the game builder over the build re-runs the
+  steps whose tools changed.
+
+**Fixed.**
+- The world was drawn mirror-image, east for west, in every area. The
+  engine turns the client's downward Y axis up and changed nothing else,
+  which is a reflection, and characters were converted a different way.
+  Characters now share the areas' conversion and every view is mirrored
+  back on screen, so areas, cutscenes and characters show the right way
+  round. Controls, target order (Tab, sub-target) and mouse picking follow
+  the corrected view. Saves are unchanged.
+- The engine reserves 16 MiB of main-thread stack on Windows (Windows gives
+  1 MiB, Linux 8 MiB); a tester's engine stopped on Windows with a stack
+  overflow on the title screen.
+- R can be bound (auto-run on R, for example); while downed it still returns
+  to the home point.
+- Creatures whose bodies never walk (worms and the like) now hold their
+  ground when engaged, not only while idle.
+- An unarmed or hand-to-hand round shows both fists: after the first hit the
+  next swing of the body's rotation plays for the second.
+- A new campaign character starts dressed: its race's starter clothes are
+  worn, and it carries its job's starting items (Warrior Onion Sword, Monk
+  White Belt, White Mage Onion Rod and Scroll of Cure, Black Mage Onion
+  Staff and Scroll of Stone, Red Mage Onion Dagger and Scroll of Dia, Thief
+  Onion Knife); a character whose nation is its race's home also carries
+  that nation's ring. Characters made earlier keep their bag.
+- The Metalworks elevators run. Every 8 Vana'diel minutes one platform rides
+  up and the other down. The landing gates open only while a platform
+  stands at them, and a player standing on a platform rides with it. A
+  rebuild is needed (the new `events/zone.lifts` step).
+
+**Not seen in play.** The mirror fix was checked in offscreen captures of the
+Bastok Markets opening (an existing build, which needs no rebuild: the change
+is in the engine) and by the test suite, not in a window or on Windows. The
+worm and fist changes were checked by tests only. The elevators were checked
+by tests on the reference and Steam clients and by an automated offscreen
+walk (down and back up) in a Steam-client build, not by hand in a window.
+The starter outfit was checked by tests, among them a Monk who begins in
+Bastok, as a Hume and as a Galka. The two new job emotes were checked by
+tests against the reference install's routines and in an avatar cache
+baked from the current client, not seen in a window. The particle work
+was checked by tests, bakes of the reference install and off-screen
+renderer tests, not in a window or by ear.
+
 ## 0.140.4
 
 **Fixed.**

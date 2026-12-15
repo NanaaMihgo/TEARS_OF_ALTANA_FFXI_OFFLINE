@@ -4,7 +4,7 @@ use asset_cache::original_emote_particle::weather::lightning::{
     self, Camera, Coverage, Flash60, Frame, ParticleState, PreparedPoint, Query53, Step,
     SuppliedResult,
 };
-use glam::{Mat4, Vec3, Vec4};
+use glam::{Vec3, Vec4};
 use renderer::{Headless, OffscreenFrame};
 use std::path::Path;
 use wgpu::util::DeviceExt;

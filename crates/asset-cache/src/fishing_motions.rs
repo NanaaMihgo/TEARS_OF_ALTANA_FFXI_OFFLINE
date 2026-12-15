@@ -231,10 +231,11 @@ pub fn with_loops(step: Step, loops: u8) -> Step {
     Step { loops, ..step }
 }
 
-/// Source space (X forward, Y down, Z left) to the engine's actor space,
+/// Source space (X forward, Y down, Z left) to the engine's actor space (left
+/// on -X; see `character::actor_frame`),
 /// as the posed character meshes are drawn (`character::pose_mesh`).
 pub fn to_engine(v: Vec3) -> Vec3 {
-    Vec3::new(v.z, -v.y, v.x)
+    Vec3::new(-v.z, -v.y, v.x)
 }
 
 fn find(clips: &[Motion], tag: [u8; 4]) -> Option<&Motion> {

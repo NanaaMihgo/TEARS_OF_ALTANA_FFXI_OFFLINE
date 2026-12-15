@@ -46,6 +46,7 @@ mod pet_animation;
 mod pet_animation_native_tests;
 mod play;
 mod play_doors;
+mod play_lifts;
 mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
@@ -171,7 +172,7 @@ impl OrbitCamera {
 
     fn view_proj(&self, aspect: f32) -> Mat4 {
         let view = Mat4::look_at_rh(self.eye(), self.center, Vec3::Y);
-        let proj = Mat4::perspective_rh(
+        let proj = renderer::perspective(
             45.0f32.to_radians(),
             aspect.max(0.01),
             (self.distance * 0.001).max(0.01),
@@ -1573,11 +1574,14 @@ fn key_axis(keys: &HashSet<KeyCode>, positive: [KeyCode; 2], negative: [KeyCode;
     let held = |k: [KeyCode; 2]| k.iter().any(|k| keys.contains(k));
     (i32::from(held(positive)) - i32::from(held(negative))) as f32
 }
+/// The side input: + is the engine's +X side of the view, which the
+/// mirrored presentation (`renderer::perspective`) shows on the left, so the
+/// right-hand keys give -1.
 fn side_axis(keys: &HashSet<KeyCode>) -> f32 {
     key_axis(
         keys,
-        [KeyCode::KeyD, KeyCode::Numpad6],
         [KeyCode::KeyA, KeyCode::Numpad4],
+        [KeyCode::KeyD, KeyCode::Numpad6],
     )
 }
 fn run_input(keys: &HashSet<KeyCode>, autorun: &mut bool) -> Vec2 {
@@ -1895,6 +1899,8 @@ struct App {
     play_subarea_dirty: bool,
     /// re735: the field doors of the zone in play (FFXI_FIELD_DOORS).
     play_doors: Option<play_doors::PlayDoors>,
+    /// The zone's lifts drawn at the authority's heights (`play_lifts`).
+    play_lifts: Option<play_lifts::PlayLifts>,
     /// Optional graphical enhancements (engine enhancements, all off by
     /// default), applied to the drawn scene renderer every frame. Starts from
     /// `graphics_settings::graphics_options_from_env`; `apply_graphics`
@@ -2125,7 +2131,7 @@ impl App {
                 // A drag begun on the select's stage turns its model.
                 if let Some(from) = self.lobby_drag.replace(point.0) {
                     if let Some(lobby) = self.lobby_model.as_mut() {
-                        lobby.turn((point.0 - from) * LOBBY_DRAG_DEGREES);
+                        lobby.turn(-(point.0 - from) * LOBBY_DRAG_DEGREES); // mirrored presentation
                     }
                     self.request_front_redraw();
                     return;
@@ -2159,8 +2165,10 @@ impl App {
                     .map_or(1., |window| window.scale_factor() as f32);
                 // re693 Settings: mouse sensitivity and inversion.
                 let (sx, sy) = self.settings.controls.mouse_axes();
+                // Mirrored presentation: a drag to the right is the engine's
+                // drag to the left.
                 state.orbit_pointer_delta(
-                    (point.0 - previous.0) / dpi * sx,
+                    -(point.0 - previous.0) / dpi * sx,
                     (point.1 - previous.1) / dpi * sy,
                 );
                 if let Some(window) = &self.window {
@@ -3193,7 +3201,10 @@ impl App {
             Some(Mode::Play { state, session, .. })
                 if session.playing && !state.editing() && !state.pause_menu_open()
         );
-        if field {
+        // R returns a downed player to the home point even when a field
+        // action is bound to it.
+        let downed = matches!(&self.mode, Some(Mode::Play { state, .. }) if state.downed());
+        if field && !(downed && physical == KeyCode::KeyR) {
             bindings.translate(physical)
         } else {
             Some(physical)
@@ -3656,6 +3667,7 @@ impl App {
             if std::env::var_os("FFXI_EVENT_DOORS").is_some()
                 || std::env::var_os("FFXI_EVENT_SUBAREAS").is_some()
                 || std::env::var_os("FFXI_FIELD_DOORS").is_some()
+                || std::env::var_os("FFXI_LIFTS").is_some()
             {
                 door_base = Some(Box::new(visual_mesh));
             }
@@ -4217,6 +4229,7 @@ impl App {
             play_subarea_cache: None,
             play_subarea_dirty: false,
             play_doors: None,
+            play_lifts: None,
             graphics: graphics_settings::graphics_options_from_env(),
             atmosphere: graphics_settings::atmosphere_with_env_overrides(Default::default()),
             classic_weather_failed: false,
@@ -4484,7 +4497,7 @@ impl App {
                 .map_or(0., |t| now.duration_since(t).as_secs_f32().min(0.1));
             self.lobby_stick = Some(now);
             if let Some(lobby) = self.lobby_model.as_mut() {
-                lobby.turn(turn * LOBBY_STICK_DEGREES * dt);
+                lobby.turn(-turn * LOBBY_STICK_DEGREES * dt); // mirrored presentation
             }
             self.request_front_redraw();
         } else {
@@ -5300,6 +5313,7 @@ impl App {
             self.play_subareas = None;
             self.sub_area_scene = None;
             self.play_doors = None;
+            self.play_lifts = None;
             return;
         };
         // Only a character in the world follows (not the creation preview).
@@ -5314,6 +5328,9 @@ impl App {
             door_base.as_deref(),
             loaded.as_ref().map(|l| &l.doors.cache),
         );
+        // The lifts' platforms ride at the authority's heights.
+        let doors_changed =
+            play_lifts::service(&mut self.play_lifts, state, door_base.as_deref()) | doors_changed;
         let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
         if self.play_subareas.as_ref().and_then(|h| h.zone()) != zone {
             let cache = self
@@ -5334,14 +5351,13 @@ impl App {
             self.sub_area_scene = None;
             self.play_subarea_dirty = false;
         }
-        let posed = play_doors::posed;
+        let (doors, lifts) = (&self.play_doors, &self.play_lifts);
+        let posed = |base| play_lifts::apply(lifts, play_doors::posed(doors, base));
         let Some(host) = self.play_subareas.as_mut() else {
             self.sub_area_scene = None;
             if let (true, Some(ctx), Some(base)) = (doors_changed, &self.ctx, door_base.as_deref())
             {
-                if let Err(error) =
-                    renderer.update_dynamic(&ctx.queue, posed(&self.play_doors, base))
-                {
+                if let Err(error) = renderer.update_dynamic(&ctx.queue, &posed(base)) {
                     log::warn!("field door pose: {error}");
                 }
             }
@@ -5368,12 +5384,12 @@ impl App {
             self.sub_area_scene = host.drawn().and_then(|m| sub_area_scene(ctx, m));
         }
         if let Some(base) = door_base.as_deref() {
-            let drawn = posed(&self.play_doors, base);
+            let drawn = posed(base);
             let mesh = match host.hidden_vertices(base) {
                 Some(hidden) => {
-                    std::borrow::Cow::Owned(cutscene::subareas::collapse(drawn, hidden))
+                    std::borrow::Cow::Owned(cutscene::subareas::collapse(&drawn, hidden))
                 }
-                None => std::borrow::Cow::Borrowed(drawn),
+                None => drawn,
             };
             if let Err(error) = renderer.update_dynamic(&ctx.queue, &mesh) {
                 log::warn!("sub-area stand-ins: {error}");
@@ -5753,10 +5769,13 @@ impl App {
                 }
                 self.play_subarea_dirty = true;
             }
-            // re735: the field doors draw their own pose again.
+            // re735: the field doors draw their own pose again, and the
+            // lifts their heights (found again, they redraw when away from
+            // the drawn stop).
             if let Some(doors) = self.play_doors.as_mut() {
                 doors.force = true;
             }
+            self.play_lifts = None;
             if let (Some(ctx), Some(base), true) = (
                 &self.ctx,
                 door_base.as_deref(),
@@ -6280,6 +6299,10 @@ impl App {
                 Some(pads) if self.pad_field && !locked => (pads.left(), pads.right()),
                 _ => (Vec2::ZERO, Vec2::ZERO),
             };
+            // The view is presented mirrored (`renderer::perspective`): a
+            // stick pushed right means the engine's -X side, as `side_axis`.
+            let mirror = Vec2::new(-1., 1.);
+            let (pad_left, pad_right) = (pad_left * mirror, pad_right * mirror);
             let pad_move = gamepad::move_intent(pad_left, zone, self.walking);
             let pad_side = gamepad::deadzone(pad_left, zone).x;
             // As S: pulling the stick back cancels autorun; its side steers.
@@ -6346,7 +6369,9 @@ impl App {
             let (yaw_scale, height_scale) = self.settings.controls.camera_axes();
             // re743: the right stick adds to the arrows, within their range.
             let camera_input = play::follow_camera::Input {
-                yaw: ((held(KeyCode::ArrowLeft) - held(KeyCode::ArrowRight)) * yaw_scale
+                // Mirrored presentation: Right turns the view the way the
+                // engine's Left would.
+                yaw: ((held(KeyCode::ArrowRight) - held(KeyCode::ArrowLeft)) * yaw_scale
                     + pad_camera.x)
                     .clamp(-camera_speed, camera_speed),
                 height: ((held(KeyCode::ArrowUp) - held(KeyCode::ArrowDown)) * height_scale
@@ -6406,6 +6431,14 @@ impl App {
                     .as_ref()
                     .and_then(|c| c.camera(aspect))
                     .unwrap_or_else(|| state.camera(aspect));
+                // Gate E2: an event's pinned hour, as the frame's lighting.
+                let (day_phase, _) = self
+                    .cutscene
+                    .as_ref()
+                    .and_then(|c| c.sky_lighting())
+                    .or_else(viewer::modern_atmosphere::hour_override)
+                    .unwrap_or((state.clock.phase(), state.clock.daylight()));
+                effects.set_day_phase(day_phase);
                 if let Err(error) = effects.advance(state.clock.ticks(), vp, eye, self.bgm.as_ref())
                 {
                     log::warn!("scene effect service refused: {error}");
@@ -8447,6 +8480,7 @@ impl App {
         self.mog_room = None;
         self.mog_room_failed = None;
         self.play_doors = None;
+        self.play_lifts = None;
         self.battle_models.clear();
         // re850: the action body clips (about 250 MB decoded) and the cast
         // motions are read again by the next world (`install_mode`), so a
@@ -9152,8 +9186,10 @@ impl ApplicationHandler for App {
                                 },
                             );
                             // re887: the zone's own light sources for this
-                            // hour (Dynamic lighting > Local lights).
-                            let local_lights = if self.graphics.local_lights {
+                            // hour (Dynamic lighting > Local lights), and
+                            // their names (a light particle of one of them is
+                            // left to the zone's light: `particle_lights`).
+                            let (local_lights, zone_light_names) = if self.graphics.local_lights {
                                 if self.zone_lights.is_none() && !self.zone_lights_failed {
                                     match viewer::dynamic_lighting::ZoneLights::load() {
                                         Ok(lights) => {
@@ -9176,16 +9212,19 @@ impl ApplicationHandler for App {
                                         state.area.as_ref().map(|a| a.binding().area_ordinal)
                                     });
                                 match (&self.zone_lights, area) {
-                                    (Some(lights), Some(area)) => lights.lights(
-                                        area,
-                                        phase,
-                                        self.lighting_epoch.elapsed().as_secs_f32(),
-                                        self.engine_lights,
+                                    (Some(lights), Some(area)) => (
+                                        lights.lights(
+                                            area,
+                                            phase,
+                                            self.lighting_epoch.elapsed().as_secs_f32(),
+                                            self.engine_lights,
+                                        ),
+                                        lights.names(area),
                                     ),
-                                    _ => Vec::new(),
+                                    _ => (Vec::new(), Vec::new()),
                                 }
                             } else {
-                                Vec::new()
+                                (Vec::new(), Vec::new())
                             };
                             // re887: moonlight shadows are fainter (1, the
                             // original strength, without the sun and moon).
@@ -9366,9 +9405,7 @@ impl ApplicationHandler for App {
                                         let eye = state.spawn + eye;
                                         (
                                             glam::Mat4::from_translation(Vec3::new(0.3, 0., 0.))
-                                                * glam::Mat4::perspective_rh(
-                                                    0.65, aspect, 0.05, 100.,
-                                                )
+                                                * renderer::perspective(0.65, aspect, 0.05, 100.)
                                                 * glam::Mat4::look_at_rh(
                                                     eye,
                                                     state.spawn + at,
@@ -9382,7 +9419,7 @@ impl ApplicationHandler for App {
                                 preview.set_model(glam::Mat4::from_translation(state.spawn));
                                 let eye = state.spawn + Vec3::new(0.1, 1.65, 1.5);
                                 (
-                                    glam::Mat4::perspective_rh(0.65, aspect, 0.05, 100.)
+                                    renderer::perspective(0.65, aspect, 0.05, 100.)
                                         * glam::Mat4::look_at_rh(
                                             eye,
                                             state.spawn + Vec3::new(0., 1.65, 0.),
@@ -9400,6 +9437,22 @@ impl ApplicationHandler for App {
                             };
                             if let Some(cut) = self.cutscene.as_mut() {
                                 cut.set_effects_view(vp, eye);
+                                cut.set_effects_day(phase, state.clock.ticks());
+                            }
+                            // The frame's camera and day for the particle
+                            // paths (screen flashes, camera distances, day
+                            // curves).
+                            let particle_view =
+                                effects::particle_view(vp, eye, phase, state.clock.ticks());
+                            // Their update-0x60 screen flashes: the event and
+                            // area effects' (already serviced) and, as they
+                            // update below, the action and battle effects'.
+                            let mut particle_flashes = Vec::new();
+                            if let Some(cut) = self.cutscene.as_ref() {
+                                particle_flashes.extend(cut.effects_screen_flashes());
+                            }
+                            if let Some(area) = self.area_effects.as_ref() {
+                                particle_flashes.extend(area.screen_flashes());
                             }
                             let size = (ctx.config.width, ctx.config.height);
                             let plate_dpi = self
@@ -9656,6 +9709,7 @@ impl ApplicationHandler for App {
                                     })
                                     .flatten(),
                                 ground: zoned.then_some(&ground_query as _),
+                                view: particle_view,
                             };
                             let emote_show =
                                 animation
@@ -9846,6 +9900,48 @@ impl ApplicationHandler for App {
                                 .cutscene
                                 .as_ref()
                                 .is_some_and(|c| c.player.hides_other_npcs());
+                            // The point lights of light particles (kind 0x47)
+                            // on every path drawn this frame, before their
+                            // renderers are borrowed (`particle_lights`).
+                            let local_lights = if self.graphics.point_lights() {
+                                use renderer::lighting::LightKind;
+                                let mut lights = viewer::particle_lights::ParticleLights::new();
+                                if let Some(show) = &emote_show {
+                                    lights.add(
+                                        show.lights.iter().map(|(name, light)| (*name, light)),
+                                        state.actor_model(),
+                                        LightKind::Effect,
+                                    );
+                                }
+                                if scene_visible && (!switched || room_drawn) {
+                                    effects.point_lights(&mut lights);
+                                }
+                                if scene_visible && !switched {
+                                    if let Some(fx) = &self.battle_fx {
+                                        fx.point_lights(&mut lights);
+                                    }
+                                    if let Some(area) = &self.area_effects {
+                                        area.point_lights(&mut lights);
+                                    }
+                                }
+                                if let Some(events) = self
+                                    .cutscene
+                                    .as_ref()
+                                    .and_then(|c| c.actor_effects.as_ref())
+                                {
+                                    events.point_lights(&mut lights);
+                                }
+                                if scene_visible && weather_context.is_some() {
+                                    if let Some(weather) = &self.weather {
+                                        weather.point_lights(&mut lights);
+                                    }
+                                }
+                                let mut local_lights = local_lights;
+                                local_lights.extend(lights.finish(&zone_light_names, eye));
+                                local_lights
+                            } else {
+                                local_lights
+                            };
                             let mut actors: Vec<&mut MeshRenderer> =
                                 Vec::with_capacity(npcs.len() + pets.len() + 3);
                             // re728: first person does not draw the player's
@@ -10238,7 +10334,7 @@ impl ApplicationHandler for App {
                                     eye,
                                 )
                             } else {
-                                effects.update_all(
+                                effects.update_all_with_view(
                                     &ctx.device,
                                     &ctx.queue,
                                     ctx.config.format,
@@ -10248,6 +10344,8 @@ impl ApplicationHandler for App {
                                     // not over an event's switched area.
                                     scene_visible && (!switched || room_drawn),
                                     eye,
+                                    particle_view,
+                                    &mut particle_flashes,
                                     &action_poses,
                                     self.bgm.as_ref(),
                                 )
@@ -10275,6 +10373,7 @@ impl ApplicationHandler for App {
                                     .then_some(
                                         state.area.as_ref().map_or(0, |a| a.binding().scene),
                                     );
+                                fx.set_day(phase, state.clock.ticks());
                                 fx.observe(
                                     state.battle.entries(),
                                     scene,
@@ -10292,6 +10391,7 @@ impl ApplicationHandler for App {
                                     &bodies,
                                     &effects::event_mmb::scene_light(&lighting, light_rig.as_ref()),
                                     self.bgm.as_ref(),
+                                    &mut particle_flashes,
                                 ) {
                                     Ok(renderers) => actors.extend(renderers),
                                     Err(error) => log::warn!("owned battle effects: {error}"),
@@ -10395,6 +10495,26 @@ impl ApplicationHandler for App {
                                         Ok(background) => actors.push(background),
                                         Err(error) => log::error!("sky presentation: {error}"),
                                     }
+                                }
+                            }
+                            // The update-0x60 screen flashes of the action,
+                            // battle, event and area effects join the
+                            // weather's accumulator (particle paths, ops_j).
+                            if scene_visible && !switched {
+                                let flashes = &particle_flashes;
+                                if let (false, Ok(camera)) =
+                                    (flashes.is_empty(), weather::source_camera(vp, eye))
+                                {
+                                    let frame = screen_frame.get_or_insert_with(|| {
+                                        renderer::screen_effects::ScreenEffects {
+                                            flares: Vec::new(),
+                                            flashes: Vec::new(),
+                                            sky_range: weather::SKY_RANGE,
+                                        }
+                                    });
+                                    frame.flashes.extend(
+                                        flashes.iter().map(|f| weather::screen_flash(f, camera)),
+                                    );
                                 }
                             }
                             renderer::frame_profile::mark("s.fx");
@@ -10958,7 +11078,7 @@ fn verify_event(
             .find(|eye| prepared.state.collision.segment_hit(*eye, look).is_none())
             .unwrap_or(from + Vec3::Y * 1.9);
         let camera = (
-            Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+            renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                 * Mat4::look_at_rh(eye, centre + Vec3::Y * 1.1, Vec3::Y),
             eye,
         );
@@ -11453,7 +11573,7 @@ fn verify_event(
                         let target = a.position + Vec3::Y;
                         let eye = target + Vec3::new(3., 1., -5.);
                         (
-                            Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+                            renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                                 * Mat4::look_at_rh(eye, target, Vec3::Y),
                             eye,
                         )
@@ -11477,7 +11597,7 @@ fn verify_event(
                     let target = a.position + Vec3::Y;
                     let eye = target + Vec3::new(3., 1.5, -5.);
                     (
-                        Mat4::perspective_rh(0.75, aspect, play::follow_camera::NEAR, 2500.)
+                        renderer::perspective(0.75, aspect, play::follow_camera::NEAR, 2500.)
                             * Mat4::look_at_rh(eye, target, Vec3::Y),
                         eye,
                     )
@@ -11522,7 +11642,7 @@ fn verify_event(
                         (
                             side.to_string(),
                             (
-                                Mat4::perspective_rh(0.6, aspect, 0.05, 2500.)
+                                renderer::perspective(0.6, aspect, 0.05, 2500.)
                                     * Mat4::look_at_rh(eye, target, Vec3::Y),
                                 eye,
                             ),
@@ -12214,6 +12334,15 @@ fn check_event_inputs(avatars: Option<&std::path::Path>) -> Result<Vec<String>, 
             viewer::field_doors::check(&loaded.doors)?
         ));
     }
+    // Optional: events/zone.lifts exports FFXI_LIFTS.
+    if let Some(path) = std::env::var_os("FFXI_LIFTS") {
+        let loaded = viewer::lifts::read(std::path::Path::new(&path))
+            .map_err(|e| format!("lift cache: {e}"))?;
+        out.push(format!(
+            "PASS lifts: {}",
+            viewer::lifts::check(&loaded.lifts)
+        ));
+    }
     // Optional (re712): events/event.stages exports FFXI_EVENT_STAGES, the
     // event-only areas a certified scene switches to. Every stage's bundle
     // must read whole (its checksum) and bind its empty population.
@@ -12370,7 +12499,7 @@ fn capture_looks(
                 .max_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, eye)| eye)
                 .unwrap_or(target + Vec3::Z * distance);
-            let vp = glam::Mat4::perspective_rh(45f32.to_radians(), 4. / 3., 0.05, 2500.)
+            let vp = renderer::perspective(45f32.to_radians(), 4. / 3., 0.05, 2500.)
                 * glam::Mat4::look_at_rh(eye, target, Vec3::Y);
             let slug: String = format!("{wanted}-{}", actor.name)
                 .chars()
@@ -13876,12 +14005,9 @@ mod tests {
         let center = glam::Vec3::from(bounds.center());
         let height = bounds.size()[1].max(0.5);
         let eye = center + glam::Vec3::new(0., height * 0.15, height * 3.5);
-        let vp = glam::Mat4::perspective_rh(
-            std::f32::consts::FRAC_PI_4,
-            1.,
-            height * 0.01,
-            height * 20.,
-        ) * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
+        let vp =
+            renderer::perspective(std::f32::consts::FRAC_PI_4, 1., height * 0.01, height * 20.)
+                * glam::Mat4::look_at_rh(eye, center, glam::Vec3::Y);
         let render = |weapon: &MeshData| {
             let mut scene = renderer::mesh::MeshRenderer::new(&gpu.device, format);
             let mut body_renderer = renderer::mesh::MeshRenderer::new(&gpu.device, format);
@@ -14153,7 +14279,7 @@ mod tests {
             }
             assert!(hud.visible_lines().join(" ").contains(target.label()));
             let eye = Vec3::new(0., 1.8, 4.);
-            let vp = glam::Mat4::perspective_rh(0.7, width as f32 / height as f32, 0.05, 100.)
+            let vp = renderer::perspective(0.7, width as f32 / height as f32, 0.05, 100.)
                 * glam::Mat4::look_at_rh(eye, Vec3::new(0., 0.85, 0.), Vec3::Y);
             scene
                 .render_offscreen_with_actors(
@@ -15949,9 +16075,10 @@ mod tests {
         keys.insert(KeyCode::Numpad2);
         assert_eq!(movement_input(&keys, &mut running, false), Vec2::NEG_Y);
         assert!(!running);
-        // The number pad moves like WASD.
+        // The number pad moves like WASD. Left is the engine's +X side of the
+        // view: the presented view is mirrored (`side_axis`).
         let keys = HashSet::from([KeyCode::Numpad8, KeyCode::Numpad4]);
-        assert_eq!(movement_input(&keys, &mut false, false), Vec2::new(-1., 1.));
+        assert_eq!(movement_input(&keys, &mut false, false), Vec2::new(1., 1.));
     }
     #[test]
     fn autorun_keeps_its_world_direction_and_the_side_keys_steer_it() {
@@ -15984,7 +16111,9 @@ mod tests {
             0.,
         );
         assert!((i - Vec2::NEG_Y).length() < 1e-5, "{i:?}");
-        // Holding D for a quarter second turns it right by 30°.
+        // Holding D for a quarter second turns it right on screen by 30°
+        // (toward the engine's -X side of the view: the presented view is
+        // mirrored).
         keys.insert(KeyCode::KeyD);
         for _ in 0..15 {
             movement_intent(
@@ -15998,7 +16127,7 @@ mod tests {
             );
         }
         assert!(running);
-        assert!((heading.unwrap() - (half - 30f32.to_radians())).abs() < 1e-4);
+        assert!((heading.unwrap() - (half + 30f32.to_radians())).abs() < 1e-4);
         // Walking shortens it into the walk band; stopping forgets it.
         keys.clear();
         let w = movement_intent(

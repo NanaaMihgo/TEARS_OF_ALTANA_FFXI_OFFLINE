@@ -41,6 +41,9 @@ pub struct ScreenFlash {
     pub boolean: bool,
     /// Squared screen-radius ramp bounds (operands 2 and 3), pixels².
     pub screen: [f32; 2],
+    /// Whether an update 0x53 cube decides the visibility (`view`,
+    /// `radius`); without one the flash always counts.
+    pub probe: bool,
 }
 pub const MAX_SCREEN_FLASHES: usize = 64;
 #[derive(Clone, Debug, PartialEq)]
@@ -253,6 +256,10 @@ impl WeatherSimulation {
     }
     pub fn sound_positions(&self) -> Vec<(u32, [f32; 3])> {
         self.simulation.sound_positions()
+    }
+    /// The live sound particles' levels (volume and range).
+    pub fn sound_levels(&self) -> Vec<(u32, SoundLevel)> {
+        self.simulation.sound_levels()
     }
     pub fn finish_sound_particle(&mut self, id: u32) -> bool {
         self.simulation.finish_sound_particle(id)
@@ -527,7 +534,8 @@ impl WeatherSimulation {
                 }
             }
             self.simulation.weather_context = (self.extended_state()
-                || self.simulation.weather_lightning.is_some())
+                || self.simulation.weather_lightning.is_some()
+                || ops_g::listens(&self.source))
             .then_some(UpdateContext {
                 camera,
                 day_phase,
@@ -588,6 +596,11 @@ impl WeatherSimulation {
                 .retain(|id, _| self.simulation.particles.iter().any(|p| p.id == *id));
         }
         Ok(())
+    }
+    /// The point lights of the live light particles, in source space
+    /// ([`Simulation::lights`]).
+    pub fn lights(&self) -> Vec<super::ParticleLight> {
+        self.simulation.lights()
     }
     /// Source-space world matrices. The viewer performs its usual Y-up
     /// conversion once after the confirmed view-space cluster construction.

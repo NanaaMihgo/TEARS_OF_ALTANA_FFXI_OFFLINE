@@ -249,6 +249,10 @@ fn decode_sim(r: &mut Reader<'_>) -> Result<Simulation, String> {
             // Only 2D items read it; it stays zero in a set without a
             // 2D generator, and no retained cast/weather item is 2D.
             raw_origin: Vec3::ZERO,
+            // The checkpoint keeps no point-light state (kind 0x47): a
+            // restored light particle gives no light.
+            light: None,
+            layer: Default::default(),
         });
     }
     Ok(result)
@@ -847,6 +851,8 @@ fn decode_with_admission(
                 instance: get_index(&mut r)?,
                 remaining: r.f32()?,
                 total: r.f32()?,
+                // The cast paths do not read a sound's level (ops_g).
+                state: Default::default(),
             });
         }
     }

@@ -37,9 +37,9 @@
 //! Not simulated (kept as data, drawn without them): the closed-form quad
 //! clusters of single-file generators (flag bit 29 emits one particle a
 //! batch; only RUN, which has no engine job, uses them), occlusion tests
-//! (update 0x53 treats every particle as visible) and the specular coin
-//! look of init op 0x55. Sounds (kind 0x3D) are played by the routine's
-//! cue path (`Routine::cues`).
+//! (update 0x53 treats every particle as visible). Init op 0x55's
+//! environment map is drawn (`ops_i`). Sounds (kind 0x3D) are played by
+//! the routine's cue path (`Routine::cues`).
 use crate::original_emote_effect::{evaluate, placement, rigid};
 use engine::world_effect::{EffectBlend, WorldEffectLayer};
 use glam::{Mat3, Mat4, Quat, Vec3};
@@ -49,8 +49,21 @@ use std::f32::consts::{PI, TAU};
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
 pub mod event_mmb;
+mod ops_a;
+mod ops_b;
+pub(crate) mod ops_c;
+pub(crate) mod ops_d;
+pub(crate) mod ops_e;
+pub(crate) mod ops_g;
+pub(crate) mod ops_h;
+pub use ops_g::{SoundDistance, SoundLevel, SoundRange};
+mod ops_f;
+pub(crate) mod ops_i;
+pub mod ops_j;
 mod scene;
 pub mod screen;
+pub use ops_b::ParticleLight;
+pub use ops_i::Environment;
 pub use scene::{SceneDistanceHistory, SceneModelExtent};
 #[cfg(test)]
 mod scene_emission_tests;
@@ -89,6 +102,8 @@ pub const KIND_SOUND: u8 = 0x3d;
 pub const KIND_NULL: u8 = 0x57;
 /// re738: the lens-flare particle class (class 0x0C).
 pub const KIND_FLARE: u8 = 0x39;
+/// The point-light particle (class 0x0B): no visual, a light (`ops_b`).
+pub const KIND_LIGHT: u8 = 0x47;
 pub const FLAG_DISTORTION: u32 = 1 << 20;
 
 /// Create-flag bits (SPEC-effects §3.1).
@@ -538,6 +553,7 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
         (Section::Emitter, 0x0b..=0x10 | 0x04 | 0x05 | 0x06 | 0x07 | 0x12..=0x14 | 0x17) => {
             Reference::Curve
         }
+        (Section::Emitter, 0x08 | 0x09) => Reference::Curve,
         (
             Section::Init,
             0x21..=0x2f
@@ -545,6 +561,9 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x60..=0x66
             | 0x68
             | 0x69
+            | 0x6c..=0x70
+            | 0x7c
+            | 0x7d
             | 0x75
             | 0x76
             | 0x78
@@ -554,10 +573,25 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
             | 0x8b
             | 0x8c
             | 0x8d
-            | 0x96,
+            | 0x96
+            | 0x39
+            | 0x50
+            | 0x51
+            | 0x95
+            | 0x97
+            // Group D: environment-layer and rate bindings, path curve.
+            | 0x54
+            | 0x59..=0x5f
+            | 0x74
+            | 0x77
+            | 0x80
+            | 0x83
+            | 0x85
+            // Group H (ops_h).
+            | 0x93,
         ) => Reference::Curve,
         (Section::Init, 0x44 | 0x53 | 0x6a | 0x3c) => Reference::Generator,
-        (Section::Update, 0x01) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
+        (Section::Update, 0x51) | (Section::Death, 0x01 | 0x06) => Reference::Generator,
         _ => Reference::None,
     }
 }
@@ -565,7 +599,11 @@ pub(crate) fn reference(section: Section, code: u8) -> Reference {
 /// The ops each section runs; any other op is refused at bake.
 pub(crate) fn known(section: Section, code: u8) -> bool {
     match section {
-        Section::Emitter => matches!(code, 0x0a | 0x11 | 0x0b..=0x10 | 0x17 | 0x5d),
+        // 0x16 and 0x5d: the client skips both (no-ops); see ops_a.
+        Section::Emitter => matches!(
+            code,
+            0x0a | 0x11 | 0x0b..=0x10 | 0x17 | 0x5d | 0x04..=0x09 | 0x12..=0x16
+        ),
         Section::Init => matches!(
             code,
             0x02 | 0x03
@@ -583,13 +621,17 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x53
                 | 0x55
                 | 0x56
+                | 0x58
                 | 0x60..=0x68
                 | 0x69
                 | 0x6a
+                | 0x6c..=0x70
                 | 0x72
                 | 0x75
                 | 0x76
                 | 0x78
+                | 0x7c
+                | 0x7d
                 | 0x81
                 | 0x84
                 | 0x8b
@@ -597,6 +639,48 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x8d
                 | 0x8f..=0x91
                 | 0x96
+                // Run by `ops_c` (see that module).
+                | 0x1a
+                | 0x39
+                | 0x49
+                | 0x4a
+                | 0x4e
+                | 0x4f
+                | 0x50
+                | 0x51
+                | 0x57
+                | 0x79
+                | 0x7a
+                | 0x7b
+                | 0x87
+                | 0x88
+                | 0x8a
+                | 0x92
+                | 0x95
+                | 0x97
+                | 0x98
+                | 0x9b
+                | 0x9c
+                | 0x9d
+                | 0x9e
+                // Group D (ops_d).
+                | 0x54
+                | 0x59..=0x5f
+                | 0x74
+                | 0x77
+                | 0x80
+                | 0x83
+                | 0x85
+                // Group H (ops_h; 0x86 shares 0x45's arm).
+                | 0x86
+                | 0x89
+                | 0x93
+                | 0x94
+                // Sound particles (ops_g).
+                | 0x6b
+                // Group F (ops_f).
+                | 0x7e
+                | 0x7f
         ),
         Section::Update => matches!(
             code,
@@ -608,27 +692,108 @@ pub(crate) fn known(section: Section, code: u8) -> bool {
                 | 0x0b
                 | 0x0c
                 | 0x0d..=0x21
+                // 0x22 and 0x24 act only on particle classes the engine
+                // does not draw differently (see `ops_e`).
+                | 0x22
+                | 0x24
                 | 0x25..=0x29
+                | 0x2a
                 | 0x2b
                 | 0x2c
                 | 0x2e
+                | 0x2f
+                | 0x30
+                | 0x31
+                | 0x33
                 | 0x3c..=0x42
                 | 0x44
                 | 0x45
+                | 0x46
+                // The client's interpreter skips 0x47 and 0x65 (other code
+                // reads their operands); no-ops here.
+                | 0x47
                 | 0x48
+                | 0x49..=0x4d
                 | 0x4e
                 | 0x4f
                 | 0x50
+                | 0x51
                 | 0x53
+                | 0x55
                 | 0x56
+                | 0x58
+                | 0x59..=0x5c
                 | 0x5f
+                // 0x60: the screen flash; it needs a camera (the weather's
+                // or a path view, ops_j).
+                | 0x60
+                | 0x61
+                | 0x65
+                | 0x66
                 | 0x67
                 | 0x68
                 | 0x69
+                | 0x6b
                 | 0x6c
+                | 0x64
+                | 0x6d
+                | 0x6e
+                // Group D (ops_d).
+                | 0x34..=0x3b
+                | 0x54
+                | 0x57
+                | 0x5d
+                // Group H (ops_h): writes only into update 0x65's data.
+                | 0x6a
+                // Sound particles (ops_g).
+                | 0x43
         ),
-        Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06),
+        // Death 0x07 is past the client's death table: a no-op.
+        Section::Death => matches!(code, 0x01 | 0x02 | 0x04 | 0x05 | 0x06 | 0x07),
     }
+}
+
+/// Research only (the `audit_particle_ops` example): whether the bake knows
+/// op `code` of `section`, without the per-path admissions `build` adds
+/// (weather's update 0x33/0x60 and emitter 0x15, the candidate lightning).
+/// Not used by any bake.
+pub fn research_known(section: Section, code: u8) -> bool {
+    known(section, code)
+}
+
+/// Research only (the `audit_particle_ops` example): for the type-5
+/// generator `payload` (record tag `tag`) whose ops are all known, the
+/// first refusal on each bake path in [`ops_j::BAKE_PATHS`] order (`None`:
+/// admitted). Resource checks (MMB models, missing names) are not applied.
+/// Not used by any bake.
+pub fn research_path_refusals(payload: &[u8], tag: [u8; 4]) -> Result<[Option<String>; 4], String> {
+    ops_j::research(payload, tag)
+}
+
+/// Research only (the `audit_particle_ops` example): the op codes of the
+/// four sections of type-5 generator `payload` in [`Section`] order, read
+/// as the generator bake reads them ([`commands`], the leading create op
+/// 0x01 of the init section split off). Errors are the bake's structural
+/// refusals. Not used by any bake.
+pub fn research_program_ops(payload: &[u8]) -> Result<[Vec<u8>; 4], String> {
+    let program = formats::effect::parse_type5_program(payload).map_err(|e| e.to_string())?;
+    let mut out: [Vec<u8>; 4] = Default::default();
+    for (s, section) in program.sections.iter().enumerate() {
+        let section = if s == Section::Update as usize {
+            ops_e::update_section(section)
+        } else {
+            section.clone()
+        };
+        out[s] = commands(&section)?
+            .into_iter()
+            .map(|(header, _)| header as u8)
+            .collect();
+    }
+    if program.sections[1].commands.first().map(|c| c.opcode()) != Some(1) {
+        return Err("no particle".into());
+    }
+    out[1].remove(0);
+    Ok(out)
 }
 
 /// The create op 0x01: particle flags, initial position, kind, life and
@@ -845,7 +1010,7 @@ impl Generator {
             ops.len() <= MAX_OPS
                 && ops.iter().all(|op| {
                     usize::from(op.reg) < REGISTERS
-                        && op.args.len() <= MAX_ARGS
+                        && ops_g::valid(section, op).unwrap_or_else(|| ops_h::valid(section, op))
                         && (known(section, op.code)
                             || lightning && section == Section::Update && op.code == 0x60
                             || lightning && section == Section::Emitter && op.code == 0x15
@@ -899,10 +1064,14 @@ impl Generator {
                         }
                     })
             }
-            None => matches!(self.create.kind, KIND_SOUND | KIND_MORPH | KIND_NULL),
+            None => matches!(
+                self.create.kind,
+                KIND_SOUND | KIND_MORPH | KIND_NULL | KIND_LIGHT
+            ),
         };
         refs_ok
             && visual_ok
+            && ops_i::valid(self, visuals)
             && (self.wave.is_none() || self.create.kind == KIND_SOUND)
             && self.caster.valid(bones)
             && self.target.valid(bones)
@@ -1429,6 +1598,8 @@ struct SoundParticle {
     instance: usize,
     remaining: f32,
     total: f32,
+    /// Level and placement from its program (ops_g).
+    state: ops_g::SoundState,
 }
 /// Bounded ownership facts for an independently restored audio voice. The
 /// particle ID belongs to this simulation and is not a backend voice ID.
@@ -1639,6 +1810,8 @@ pub struct Draw {
     /// generator frame, for [`screen::view_matrix`]. `matrix` and `facing`
     /// keep the ordinary 3D placement for paths without a 2D draw.
     pub overlay: Option<Mat4>,
+    /// The environment (reflection-map) layer of a mesh particle (ops_i).
+    pub environment: Option<Environment>,
 }
 
 /// Prepare the Fire alpha byte for an explicitly supplied supported visibility
@@ -1738,6 +1911,10 @@ struct Particle {
     /// The 3D placement already carries it in the parent's frame; only a 2D
     /// item's raw position adds it (SPEC-effects-4 §1.1).
     raw_origin: Vec3,
+    /// The light of a kind-0x47 particle (`ops_b`).
+    light: Option<ops_b::Light>,
+    /// The environment layer of a mesh (ops_d; drawn by ops_i).
+    layer: ops_d::Layer,
 }
 
 /// The state of one emote's particles, advanced tick by tick.
@@ -1765,6 +1942,10 @@ pub struct Simulation {
     weather_views: std::collections::BTreeMap<u32, [f32; 3]>,
     /// re738: the current update's live 0x60 screen flashes (weather).
     pub(crate) weather_flashes: Vec<weather::ScreenFlash>,
+    /// The host's camera and day phase for this frame (ops_j).
+    path_view: Option<ops_j::PathView>,
+    /// Whether this tick's update context came from `path_view`.
+    path_installed: bool,
     /// Separate target actor context for ordinary action effects. Existing
     /// emotes leave this absent and preserve their original attachment path.
     target_pose: Option<(Mat4, Vec<Mat4>, f32)>,
@@ -1782,6 +1963,10 @@ pub struct Simulation {
     sounds: Vec<u32>,
     sound_events: Vec<SoundEvent>,
     sound_particles: Vec<SoundParticle>,
+    /// Init argument words written by emitter ops (ops_a).
+    init_patches: ops_a::Patches,
+    /// The particle a running burst batch comes from (ops_c's parent reads).
+    burst_parent: Option<u32>,
 }
 
 const DT: f32 = 1.;
@@ -1835,10 +2020,13 @@ impl Simulation {
             weather_factors: std::collections::BTreeMap::new(),
             weather_views: std::collections::BTreeMap::new(),
             weather_flashes: Vec::new(),
+            path_view: None,
+            path_installed: false,
             target_pose: None,
             source_points: Vec::new(),
             target_points: Vec::new(),
             hit_points: false,
+            init_patches: Default::default(),
             rng: Rng(seed ^ 0x5333_7600_0000_0000),
             tick: 0,
             instances: Vec::new(),
@@ -1847,6 +2035,7 @@ impl Simulation {
             sounds: Vec::new(),
             sound_events: Vec::new(),
             sound_particles: Vec::new(),
+            burst_parent: None,
         }
     }
     pub fn set_actor_scope(&mut self, scope: Option<ActorScope>) {
@@ -1888,8 +2077,20 @@ impl Simulation {
             .iter()
             .filter_map(|s| {
                 let i = self.instances.get(s.instance)?.as_ref()?;
-                Some((s.id, i.frame.transform_point3(i.spawn).to_array()))
+                Some((
+                    s.id,
+                    i.frame
+                        .transform_point3(s.state.placed.unwrap_or(i.spawn))
+                        .to_array(),
+                ))
             })
+            .collect()
+    }
+    /// The live sound particles' levels (volume and range, ops_g).
+    pub fn sound_levels(&self) -> Vec<(u32, SoundLevel)> {
+        self.sound_particles
+            .iter()
+            .map(|s| (s.id, s.state.level))
             .collect()
     }
     pub fn live_sound_particles(&self) -> usize {
@@ -1980,7 +2181,6 @@ impl Simulation {
             target,
             source_points,
             target_points,
-            false,
         )
     }
     #[allow(clippy::too_many_arguments)]
@@ -1994,11 +2194,9 @@ impl Simulation {
         target: &Pose<'_>,
         source_points: &[Point],
         target_points: &[Point],
-        event_view: bool,
     ) -> Result<(), String> {
-        if Self::needs_scene_emission_camera(set)
-            || (!event_view && Self::needs_scene_view(set))
-            || !self.scene_history.is_empty()
+        // Emitter 0x0A and update 0x2E read the path view's camera (ops_j).
+        if !self.scene_history.is_empty()
             || commands.len() > 4096
             || commands.windows(2).any(|w| w[0].at > w[1].at)
             || commands.iter().any(|c| {
@@ -2058,13 +2256,15 @@ impl Simulation {
             if camera.is_some_and(|c| !c.valid()) {
                 return Err("invalid event effect camera".into());
             }
+            let view = self.path_view;
+            let camera = camera.or(view.map(|v| v.camera));
             self.weather_context = Some(weather::visibility::UpdateContext {
                 camera: camera.unwrap_or(weather::Camera {
                     view: Mat4::IDENTITY,
                     distance: 1.,
                 }),
-                day_phase: 0.,
-                calendar: [0; 3],
+                day_phase: view.map_or(0., |v| v.day_phase),
+                calendar: view.map_or([0; 3], |v| v.calendar),
                 distance: camera.is_some(),
             });
         }
@@ -2077,7 +2277,6 @@ impl Simulation {
             target,
             source_points,
             target_points,
-            true,
         );
         self.weather_context = None;
         let live: std::collections::BTreeSet<_> = self.particles.iter().map(|p| p.id).collect();
@@ -2288,32 +2487,11 @@ impl Simulation {
                 .iter()
                 .chain(target.bones)
                 .any(|m| *m != Mat4::IDENTITY)
-            || Self::referenced_scene_emitter(set)
-            || self.instances.iter().flatten().any(|i| {
-                set.generators
-                    .get(i.generator)
-                    .is_some_and(|g| g.ops[0].iter().any(|op| op.code == 0x0a))
-                    && (i.parent.is_some() || i.handoff.is_some() || i.frame != Mat4::IDENTITY)
-            })
             || set.generators.iter().any(|g| {
-                g.ops[0].iter().any(|op| {
-                    op.code == 0x0a
-                        && (g.anchor != 0
-                            || g.caster.index != 0
-                            || g.caster.bone != 0
-                            || g.caster.offset != [0.; 3]
-                            || g.caster.rotation != [0.; 3]
-                            || g.flags != 0
-                            || g.create.life <= 0
-                            || g.ops[0].len() != 1
-                            || op.args.len() != 3
-                            || op.reg != 0
-                            || op.word(2) != 0
-                            || !op.f(0).is_finite()
-                            || !op.f(1).is_finite()
-                            || op.f(0) <= 0.
-                            || op.f(1) < 0.
-                            || op.f(1) > op.f(0))
+                ops_j::scene_attached(&ops_j::Facts {
+                    anchor: g.anchor,
+                    create: g.create,
+                    ops: &g.ops,
                 })
             })
         {
@@ -2334,25 +2512,6 @@ impl Simulation {
         set.generators
             .iter()
             .any(|g| g.ops[0].iter().any(|op| op.code == 0x0a))
-    }
-    fn referenced_scene_emitter(set: &Particles) -> bool {
-        let sections = [
-            Section::Emitter,
-            Section::Init,
-            Section::Update,
-            Section::Death,
-        ];
-        set.generators.iter().any(|g| {
-            g.ops.iter().zip(sections).any(|(ops, section)| {
-                ops.iter().any(|op| {
-                    reference(section, op.code) == Reference::Generator
-                        && op
-                            .reference()
-                            .and_then(|i| set.generators.get(i))
-                            .is_some_and(|child| child.ops[0].iter().any(|o| o.code == 0x0a))
-                })
-            })
-        })
     }
     #[allow(clippy::too_many_arguments)]
     fn advance_scene_tick_in_context(
@@ -2394,6 +2553,18 @@ impl Simulation {
     }
 
     fn service_action_tick(
+        &mut self,
+        set: &Particles,
+        commands: &[ActionOp],
+        transfers: &[ActionTransfer],
+        source: &Pose<'_>,
+    ) -> Result<(), String> {
+        let installed = ops_j::install(self);
+        let result = self.service_action_tick_inner(set, commands, transfers, source);
+        ops_j::uninstall(self, installed);
+        result
+    }
+    fn service_action_tick_inner(
         &mut self,
         set: &Particles,
         commands: &[ActionOp],
@@ -2763,6 +2934,9 @@ impl Simulation {
             }
             let source_heading = pose.world.to_scale_rotation_translation().1;
             let target_heading = world.to_scale_rotation_translation().1;
+            let (source_offset, target_offset) = ops_c::anchor_offsets(g);
+            source_position += source_heading * source_offset;
+            target_position += target_heading * target_offset;
             let source_rotation = if source_point.special() {
                 Quat::IDENTITY
             } else {
@@ -2849,7 +3023,12 @@ impl Simulation {
             .filter(|_| !g.target.special())
             .unwrap_or(&g.target);
         let caster = bone(source_point);
-        let position = source_point.position(caster);
+        // Init 0x7B: point offsets turned by the actor's heading (world),
+        // in the actor's own space here.
+        let (source_offset, target_offset) = ops_c::anchor_offsets(g);
+        let heading = pose.world.to_scale_rotation_translation().1;
+        let actor_offset = |o: Vec3| pose.world.inverse().transform_vector3(heading * o);
+        let position = source_point.position(caster) + actor_offset(source_offset);
         let bone_rotation = if source_point.special() {
             Quat::IDENTITY
         } else {
@@ -2866,7 +3045,7 @@ impl Simulation {
             }
             3 | 6 => {
                 let target = self.target_pose.as_ref().map_or_else(
-                    || target_point.position(bone(target_point)),
+                    || target_point.position(bone(target_point)) + actor_offset(target_offset),
                     |(world, bones, _)| {
                         let frame = bones
                             .get(usize::from(target_point.bone))
@@ -2937,6 +3116,11 @@ impl Simulation {
     }
 
     fn step(&mut self, set: &Particles, schedule: &Schedule, pose: &Pose<'_>) {
+        let installed = ops_j::install(self);
+        self.step_inner(set, schedule, pose);
+        ops_j::uninstall(self, installed);
+    }
+    fn step_inner(&mut self, set: &Particles, schedule: &Schedule, pose: &Pose<'_>) {
         let now = self.tick;
         // Stops first: a routine's `kil*` stops its generators before it
         // launches them again on the same tick.
@@ -2978,6 +3162,7 @@ impl Simulation {
             }
             sound.remaining -= DT;
         }
+        ops_g::update_sounds(self, set);
         // Particles: age, die, update.
         let mut i = 0;
         while i < self.particles.len() {
@@ -3108,64 +3293,47 @@ impl Simulation {
             .duration
             .map_or(0., |d| (instance.elapsed / d).clamp(0., 1.));
         let mut suppressed = false;
-        // re734: emitter 0x17's day-curve rate (interval, count); `None`
-        // keeps the generator's own interval and batch.
-        let mut day_rate: Option<(f32, u32)> = None;
+        // Emitter 0x04's rate (fixed interval, batch field), see ops_a;
+        // emitter 0x17 sets the same from the day curve (ops_h).
+        let mut rate04: Option<(f32, u32)> = None;
         for op in &g.ops[Section::Emitter as usize] {
             match op.code {
                 0x17 => {
-                    // SPEC-weather-census-re734 §4: v = curve(day phase)
-                    // particles a second; v <= 0 stops emission, else one
-                    // emission every trunc(60 / v) ticks of trunc(v / 60) + 1.
-                    if let (Some(context), Some(curve)) = (
-                        self.weather_context,
-                        op.reference().and_then(|c| set.curves.get(c)),
-                    ) {
-                        let v = curve.at(op.word(2), None, context.day_phase);
-                        day_rate = Some(if v.is_finite() && v > 0. {
-                            let interval = (60. / v).trunc().clamp(1., 32767.);
-                            (interval, (v / 60.).trunc().min(511.) as u32 + 1)
-                        } else {
-                            (32767., 0)
-                        });
+                    if let Some(context) = self.weather_context {
+                        if let Some(r) =
+                            ops_h::rate17(op, set, context.day_phase, &mut instance.countdown)
+                        {
+                            rate04 = Some(r);
+                        }
                     }
                 }
                 // re738: emitter 0x15 skips this tick's emission when its
-                // box (half-extents words 2-4 about the generator's spawn
-                // point) is hidden. The weather camera carries no projection
-                // or depth, so only the client's "behind the camera" case is
-                // applied: every corner behind the eye. Off-screen and
-                // occluded boxes still emit (SPEC-weather-census-re734 §2).
+                // box is hidden; only "wholly behind the camera" is applied,
+                // with the weather or area-effect view (ops_a).
                 0x15 => {
-                    if let Some(context) = self.weather_context {
-                        let half = Vec3::new(op.f(2), op.f(3), op.f(4)).abs();
-                        let mut centre = instance.frame.transform_point3(instance.spawn);
-                        if g.create.flags & 12 == 4 && g.create.flags & FLAG_WORLD == 0 {
-                            centre += context.camera.eye();
-                        }
-                        let behind = (0..8).all(|i| {
-                            let corner = centre
-                                + half
-                                    * Vec3::new(
-                                        if i & 1 == 0 { -1. } else { 1. },
-                                        if i & 2 == 0 { -1. } else { 1. },
-                                        if i & 4 == 0 { -1. } else { 1. },
-                                    );
-                            context.camera.view.transform_point3(corner).z >= 0.
-                        });
-                        if behind {
-                            suppressed = true;
-                            break;
-                        }
-                    }
-                }
-                0x0a => {
-                    let Some(camera) = self.scene_emission_camera else {
+                    let view = self
+                        .weather_context
+                        .map(|c| c.camera.view)
+                        .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                    if view.is_some_and(|v| {
+                        ops_a::box_hidden(op, g, instance.frame, instance.spawn, v)
+                    }) {
                         suppressed = true;
                         break;
-                    };
-                    let distance = Vec3::from(camera.eye).distance(Vec3::from(g.create.position));
-                    if distance > op.f(0) || distance < op.f(1) {
+                    }
+                }
+                0x04 => {
+                    if let Some(r) = ops_a::rate04(op, set, g, gen_t, &mut instance.countdown) {
+                        rate04 = Some(r);
+                    }
+                }
+                0x05..=0x09 | 0x12..=0x14 => {
+                    ops_a::patch(&mut self.init_patches, set, instance.generator, op, gen_t)
+                }
+                // The camera-distance gate, on any path with a camera (ops_j).
+                0x0a => {
+                    let point = instance.frame.transform_point3(instance.spawn);
+                    if ops_j::camera_hidden(op, point, ops_j::emission_eye(self)) {
                         suppressed = true;
                         break;
                     }
@@ -3225,21 +3393,14 @@ impl Simulation {
                 if instance.live == 0 || transfer.is_some() {
                     births = 1;
                 }
-            } else if let Some((interval, count)) = day_rate.filter(|_| transfer.is_none()) {
-                instance.countdown = instance.countdown.min(interval) - DT;
-                while instance.countdown < 0. {
-                    births += count;
-                    instance.countdown += interval;
-                    if instance.burst {
-                        break;
-                    }
-                }
             } else {
                 instance.countdown -= DT;
-                let base = transfer.map_or(f32::from(g.interval[0]), |(_, interval)| interval);
+                let own = rate04.map_or(f32::from(g.interval[0]), |r| r.0);
+                let base = transfer.map_or(own, |(_, interval)| interval);
                 let interval = |rng: &mut Rng| 1. + base + rng.rn(i32::from(g.interval[1])) as f32;
+                let batch = rate04.map_or(g.batch(), |r| ops_a::batch(g, r.1));
                 while instance.countdown < 0. {
-                    births += g.batch();
+                    births += batch;
                     instance.countdown += interval(&mut self.rng);
                     if instance.burst {
                         break;
@@ -3263,18 +3424,23 @@ impl Simulation {
                     if let Some(id) = self.allocate_particle_id() {
                         let total = f32::from(g.create.life)
                             + self.rng.rn(i32::from(g.create.life_random)) as f32;
+                        let state = ops_g::born(self, set, g);
                         self.sounds.push(wave);
                         self.sound_events.push(SoundEvent::Start {
                             particle: id,
                             wave,
                             total,
-                            position: instance.frame.transform_point3(instance.spawn).to_array(),
+                            position: instance
+                                .frame
+                                .transform_point3(state.placed.unwrap_or(instance.spawn))
+                                .to_array(),
                         });
                         self.sound_particles.push(SoundParticle {
                             id,
                             instance: index,
                             remaining: total,
                             total,
+                            state,
                         });
                         instance.live += 1;
                     }
@@ -3343,6 +3509,7 @@ impl Simulation {
         let handoff = instance.handoff;
         let parent_raw = instance.parent_raw;
         let parent_id = instance.parent;
+        let burst = instance.burst;
         let scene_parent = inherited
             .cloned()
             .or_else(|| parent_id.and_then(|id| self.scene_parent(id)));
@@ -3393,11 +3560,35 @@ impl Simulation {
             child: None,
             child_full: false,
             raw_origin: Vec3::ZERO,
+            light: ops_b::born(g.create.kind),
+            layer: Default::default(),
         };
         let single = g.single_file();
         let mut children = Vec::new();
         let mut bursts = Vec::new();
-        for op in &g.ops[Section::Init as usize] {
+        let parent = ops_c::parent(self, g, parent_id, burst, handoff, transfer);
+        let cx = ops_c::InitContext {
+            set,
+            generator: g,
+            parent: parent.as_ref(),
+            counter,
+            handoff: handoff.map(|h| h.0),
+            frame,
+            frame_scale,
+        };
+        // Init 0x94 (ops_h): the point list copy, before the list when the
+        // copy precedes the first 0x4E, else after this particle's list.
+        let copy94 = ops_h::copies_first(g);
+        let parent_generator = parent.as_ref().and_then(|q| q.generator());
+        if copy94 == Some(true) {
+            ops_h::copy_point_list(&mut self.init_patches, set, generator, parent_generator);
+        }
+        let init = ops_a::patched_init(
+            &self.init_patches,
+            generator,
+            &g.ops[Section::Init as usize],
+        );
+        for op in init.iter() {
             let r = usize::from(op.reg);
             let rng = &mut self.rng;
             match op.code {
@@ -3551,12 +3742,24 @@ impl Simulation {
                 // re738: 0x78/0x81/0x84/0x8B/0x8D share 0x75's handler
                 // (curve at N, mode at N+1; SPEC-weather-flare-flash-re738
                 // §4).
-                0x60..=0x66 | 0x68 | 0x8c | 0x75 | 0x76 | 0x78 | 0x81 | 0x84 | 0x8b | 0x8d => {
+                0x60..=0x66
+                | 0x68
+                | 0x6c..=0x70
+                | 0x8c
+                | 0x75
+                | 0x76
+                | 0x78
+                | 0x81
+                | 0x84
+                | 0x8b
+                | 0x8d => {
                     if r + 1 < REGISTERS {
                         p.regs[r] = op.word(1);
                         p.regs[r + 1] = op.word(2);
                     }
                 }
+                0x58 => ops_b::init_light(&mut p, op),
+                0x7c | 0x7d => ops_b::init_light_curve(&mut p, op),
                 0x3d => {
                     if r + 3 < REGISTERS {
                         p.regs[r + 3] = (-p.position.z.atan2(p.position.x)).to_bits();
@@ -3581,7 +3784,8 @@ impl Simulation {
                         p.position = local / frame_scale.max(Vec3::splat(1e-3));
                     }
                 }
-                0x45 => {
+                // 0x86 (ops_h) is 0x45 without the parent's rotation.
+                0x45 | 0x86 => {
                     // SPEC-action-3f-active-transfer (op 45): the parent's
                     // local position adds to the new one. Kept apart for
                     // the 2D raw position only, so a set with no 2D
@@ -3611,8 +3815,10 @@ impl Simulation {
                     } else if let Some((world, rotation, scale)) = handoff {
                         p.position = frame.inverse().transform_point3(world)
                             / frame_scale.max(Vec3::splat(1e-3));
-                        p.rotation = rotation;
-                        p.scale = scale;
+                        if op.code == 0x45 {
+                            p.rotation = rotation;
+                            p.scale = scale;
+                        }
                     }
                 }
                 // 3F parent inheritance: the parent's Euler rotation.
@@ -3651,6 +3857,9 @@ impl Simulation {
                         children.push((child, op.code != 0x44));
                     }
                 }
+                0x54 | 0x55 | 0x59..=0x5f | 0x74 | 0x77 | 0x80 | 0x83 | 0x85 => {
+                    ops_d::init(op, g, &mut p)
+                }
                 0x3c => {
                     if let Some(burst) = op.reference() {
                         let prepared = self.scene_view_context.as_ref().map(|_| scene::Birth {
@@ -3662,8 +3871,17 @@ impl Simulation {
                         bursts.push((burst, prepared));
                     }
                 }
+                code if ops_f::init_op(code) => {
+                    ops_f::init(op, &mut p, cx.parent.and_then(|q| q.light()))
+                }
+                code if ops_c::init_op(code) => ops_c::init(op, &mut p, rng, &cx),
+                0x89 | 0x93 => ops_h::init(op, g, &mut p),
                 _ => (),
             }
+        }
+        drop(init);
+        if copy94 == Some(false) {
+            ops_h::copy_point_list(&mut self.init_patches, set, generator, parent_generator);
         }
         if p.flags & (FLAG_WORLD | FLAG_BONE_COPY) != 0 {
             p.fixed = Some(frame);
@@ -3718,6 +3936,7 @@ impl Simulation {
                 last.child_full = full;
             }
         }
+        let outer = self.burst_parent.replace(id);
         for (burst, prepared) in bursts {
             // re738: in weather, init 0x3C runs the named generator's own
             // emitter; its particles take that generator's anchor frame
@@ -3735,6 +3954,7 @@ impl Simulation {
             };
             self.burst(set, burst, frame, pose, prepared, raw);
         }
+        self.burst_parent = outer;
     }
 
     fn burst(
@@ -3848,9 +4068,11 @@ impl Simulation {
         let world = particle_frame(p, frame);
         let inherited = self.scene_parent(p.id);
         let raw = p.position + p.raw_origin;
+        let outer = self.burst_parent.replace(p.id);
         for burst in bursts {
             self.burst(set, burst, world, pose, inherited.clone(), raw);
         }
+        self.burst_parent = outer;
         if restart {
             let p = &mut self.particles[i];
             p.life = p.total;
@@ -3884,6 +4106,8 @@ impl Simulation {
         let single = set.generators[generator].single_file();
         let mut runs = 0;
         let mut child_emit = false;
+        // Update 0x46: the child's camera-space orientation this update.
+        let mut child_camera: Option<Mat3> = None;
         let mut weather_factor: f32 = 1.;
         let mut scene_factor: f32 = 1.;
         let mut lightning_point = None;
@@ -3892,6 +4116,15 @@ impl Simulation {
             weather::lightning::PreparedPoint,
             weather::lightning::Query53,
         )> = None;
+        // Update 0x60 reads the previous placement's view point and sort
+        // key: the particle as the last update left it (ops_j).
+        let placed = self.weather_context.and_then(|context| {
+            let p = &self.particles[i];
+            set.generators[generator].ops[2]
+                .iter()
+                .any(|o| o.code == 0x60)
+                .then(|| ops_j::placement(p, self.instance_frame(p), context.camera))
+        });
         loop {
             let mut next = None;
             let ops = &set.generators[generator].ops[Section::Update as usize];
@@ -4018,6 +4251,29 @@ impl Simulation {
                                     self.weather_flashes.push(flash);
                                 }
                             }
+                        } else if let (Some(context), Some(placed)) = (self.weather_context, placed)
+                        {
+                            // Any other 60: the general flash (ops_j).
+                            let point =
+                                live_point.map_or(placed, |(point, _)| ops_j::PlacedPoint {
+                                    view: Vec3::from(point.view),
+                                    world: Vec3::from(point.world),
+                                    sort: point.sort,
+                                });
+                            let probe = live_point.map(|(_, q)| (q.radius(), q.is_boolean()));
+                            if let Some(flash) = ops_j::flash(
+                                op,
+                                point,
+                                p.colour,
+                                weather_factor * scene_factor,
+                                context.camera.eye(),
+                                self.actor_scope.unwrap_or_default(),
+                                probe,
+                            ) {
+                                if self.weather_flashes.len() < weather::MAX_SCREEN_FLASHES {
+                                    self.weather_flashes.push(flash);
+                                }
+                            }
                         }
                     }
                     0x3c..=0x3e => {
@@ -4033,23 +4289,20 @@ impl Simulation {
                                 weather::visibility::day_factor(set, &p.regs, r, context.day_phase);
                         }
                     }
-                    // re734 (SPEC-weather-census-re734 §2): day-curve
-                    // writes. 40/41/42 scale x/y/z; 67/68 rotation x/y
-                    // (curve × π, wrapped); 6C position y = base + curve.
+                    // Day-curve writes (ops_h): 40/41/42 scale x/y/z; 67/68
+                    // rotation y/z (the curve read as an angle); 6C position
+                    // y = base + curve. None repeats the day.
                     0x40..=0x42 | 0x67 | 0x68 | 0x6c => {
                         if let Some(context) = self.weather_context {
-                            let v =
-                                weather::visibility::day_factor(set, &p.regs, r, context.day_phase);
+                            let day = context.day_phase;
                             match op.code {
-                                0x40..=0x42 => p.scale[usize::from(op.code - 0x40)] = v,
+                                0x40..=0x42 => {
+                                    ops_h::day_scale(set, p, r, day, usize::from(op.code - 0x40))
+                                }
                                 0x67 | 0x68 => {
-                                    p.rotation[usize::from(op.code - 0x67)] = wrap(v * PI)
+                                    ops_h::day_angle(set, p, r, day, usize::from(op.code - 0x66))
                                 }
-                                _ => {
-                                    if let Some(base) = p.regs.get(r + 2) {
-                                        p.position.y = f32::from_bits(*base) + v;
-                                    }
-                                }
+                                _ => ops_e::day_position(set, p, r, day, 1),
                             }
                         }
                     }
@@ -4112,16 +4365,23 @@ impl Simulation {
                         }
                     }
                     0x2e => {
+                        // A scene mesh with a model extent takes the scene's
+                        // own distance; anything else the view point's.
+                        let mut scene_mesh = false;
                         if let Some(context) = &self.scene_view_context {
                             let history = self.scene_history.get(&p.id);
                             let model = set.generators[p.generator].visual.and_then(|visual| {
                                 context.models.iter().find(|m| m.visual == visual)
                             });
-                            scene_factor *= history.zip(model).map_or(0., |(history, model)| {
-                                scene::factor(op, scene::distance(history, model.radius()))
-                            });
+                            scene_mesh = model.is_some();
+                            if scene_mesh {
+                                scene_factor *=
+                                    history.zip(model).map_or(0., |(history, model)| {
+                                        scene::factor(op, scene::distance(history, model.radius()))
+                                    });
+                            }
                         }
-                        if self.weather_context.is_some() {
+                        if self.weather_context.is_some() && !scene_mesh {
                             // Native constructor cache is zero;2E precedes this
                             // update's placement refresh, even for invisible parents.
                             let point = Vec3::from(
@@ -4238,14 +4498,7 @@ impl Simulation {
                         let v = get_vec(&p.regs, r) * base.max(0.).powf(DT);
                         set_vec(&mut p.regs, r, v);
                     }
-                    0x26 => {
-                        let a = op.v3(0) * DT;
-                        let m = Mat3::from_rotation_x(a.x)
-                            * Mat3::from_rotation_y(a.y)
-                            * Mat3::from_rotation_z(a.z);
-                        let v = m * get_vec(&p.regs, r);
-                        set_vec(&mut p.regs, r, v);
-                    }
+                    0x26 => ops_h::turn_velocity(p, op, r),
                     0x29 => {
                         let amplitude = reg_f(&p.regs, r);
                         let heading = reg_f(&p.regs, r + 3);
@@ -4268,12 +4521,7 @@ impl Simulation {
                     }
                     0x06 | 0x09 => add_vec(&mut p.regs, r, op.v3(0) * DT),
                     0x08 => p.scale += get_vec(&p.regs, r) * DT,
-                    0x56 => {
-                        if let Some((c, mode, _)) = curve(p) {
-                            let rate = c.at(mode, None, p.t);
-                            p.rotation.x = wrap(p.rotation.x + rate * DT);
-                        }
-                    }
+                    0x56 => ops_h::spin_x(set, p, r),
                     0x0f..=0x11 => {
                         if let Some((c, mode, base)) = curve(p) {
                             p.position[usize::from(op.code - 0x0f)] =
@@ -4356,8 +4604,36 @@ impl Simulation {
                         }
                     }
                     0x1e..=0x21 => {
-                        if let Some((c, mode, _)) = curve(p) {
-                            p.morph[usize::from(op.code - 0x1e)] = c.at(mode, Some(0.), p.t);
+                        let day = self.weather_context.map(|c| c.day_phase);
+                        ops_h::morph_weight(set, p, r, usize::from(op.code - 0x1e), day);
+                    }
+                    0x49 => ops_b::update_light_day(
+                        set,
+                        p,
+                        op,
+                        self.weather_context.map(|c| c.day_phase),
+                    ),
+                    // The environment layer's colour by day (ops_i).
+                    0x4a..=0x4d => {
+                        ops_i::day_colour(set, p, op, self.weather_context.map(|c| c.day_phase))
+                    }
+                    0x5b | 0x5c => ops_b::update_light_curve(set, p, op),
+                    0x59 | 0x5a => {
+                        let view = self
+                            .weather_context
+                            .filter(|c| c.distance)
+                            .map(|c| c.camera.view)
+                            .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                        let frame = p.fixed.unwrap_or_else(|| {
+                            self.instances[p.instance]
+                                .as_ref()
+                                .map_or(Mat4::IDENTITY, |i| i.frame)
+                        });
+                        let key = ops_b::sort_key(p, frame, view);
+                        if op.code == 0x5a {
+                            ops_b::depth_scale(p, op, key);
+                        } else {
+                            ops_b::depth_roll(p, op, key);
                         }
                     }
                     0x25 => child_emit = true,
@@ -4369,7 +4645,68 @@ impl Simulation {
                         child_emit = true;
                         p.child_full = true;
                     }
-                    0x01 => next = op.reference(),
+                    code if ops_c::update_op(code) => ops_c::update(op, p),
+                    // 0x46 is 0x33 with the child turned into camera space.
+                    // ENGINE: off a camera path (no weather, scene or path view)
+                    // the camera rotation is taken as the identity.
+                    0x46 => {
+                        child_emit = true;
+                        p.child_full = true;
+                        let view = self
+                            .weather_context
+                            .map(|c| c.camera.view)
+                            .or_else(|| self.scene_view_context.as_ref().map(|c| c.view));
+                        child_camera = Some(view.map_or(Mat3::IDENTITY, ops_e::camera_rotation));
+                    }
+                    0x01 => ops_e::constant_motion(p, op),
+                    // The client continues in the referenced generator's
+                    // update list; the rest of this list does not run.
+                    0x51 => {
+                        next = op.reference();
+                        break;
+                    }
+                    0x2a => ops_e::sway_y(p, op, r),
+                    0x2f => ops_e::aim_velocity(p, r),
+                    0x30 | 0x31 => {
+                        let g = p.generator;
+                        ops_e::velocity_curve(set, g, p, r, usize::from(op.code - 0x30));
+                    }
+                    0x55 => ops_e::scroll_v(set, p, r),
+                    0x58 => ops_e::spin_z(set, p, r),
+                    0x61 | 0x66 => {
+                        if let Some(context) = self.weather_context {
+                            ops_e::day_angle_x(set, p, r, context.day_phase, op.code == 0x61);
+                        }
+                    }
+                    0x6b | 0x6d => {
+                        if let Some(context) = self.weather_context {
+                            let axis = usize::from(op.code - 0x6b);
+                            ops_e::day_position(set, p, r, context.day_phase, axis);
+                        }
+                    }
+                    0x6e => {
+                        let camera = self.weather_context.map(|c| c.camera).or_else(|| {
+                            self.scene_view_context.as_ref().map(|c| weather::Camera {
+                                view: c.view,
+                                distance: 100.,
+                            })
+                        });
+                        let view = camera.map(|camera| {
+                            let frame = p.fixed.unwrap_or_else(|| {
+                                self.instances[p.instance]
+                                    .as_ref()
+                                    .map_or(Mat4::IDENTITY, |i| i.frame)
+                            });
+                            weather::visibility::view_point(p, frame, camera)
+                        });
+                        ops_e::distance_crossfade(&set.generators[p.generator], p, op, view);
+                    }
+                    // 0x22 (a fifth morph weight; engine morphs have at most
+                    // four targets), 0x24 (see `ops_e::update24_supported`),
+                    // 0x47 and 0x65 change nothing the engine draws.
+                    // 0x6a writes only into update 0x65's data (ops_h).
+                    0x22 | 0x24 | 0x47 | 0x65 | 0x6a => (),
+                    0x34..=0x3b | 0x54 | 0x57 | 0x5d => ops_d::update(op, set, p),
                     _ => (),
                 }
             }
@@ -4416,14 +4753,18 @@ impl Simulation {
                     weather::visibility::view_point(p, frame, context.camera).to_array(),
                 );
             }
-            self.weather_factors.insert(
-                self.particles[i].id,
-                if weather_factor.is_finite() {
-                    weather_factor.max(0.)
-                } else {
-                    0.
-                },
-            );
+            let factor = if weather_factor.is_finite() {
+                weather_factor.max(0.)
+            } else {
+                0.
+            };
+            // A path view keeps only factors that change the draw, so an
+            // effect without fades stays checkpointable (ops_j).
+            if !self.path_installed || factor != 1. {
+                self.weather_factors.insert(self.particles[i].id, factor);
+            } else {
+                self.weather_factors.remove(&self.particles[i].id);
+            }
         }
         // Stage S3w: a morph mesh's weights, normalised to sum 1 over its
         // targets; all zero picks the target weighted most last time.
@@ -4451,7 +4792,9 @@ impl Simulation {
             let world = particle_frame(p, frame);
             let full = p.child_full;
             if let Some(Some(inst)) = self.instances.get_mut(child) {
-                inst.frame = if full {
+                inst.frame = if let Some(camera) = child_camera {
+                    ops_e::camera_child_frame(p, world, camera)
+                } else if full {
                     world
                 } else {
                     Mat4::from_translation(world.transform_point3(Vec3::ZERO))
@@ -4463,12 +4806,10 @@ impl Simulation {
         }
     }
 
-    /// Every live particle with a visual, in birth order.
+    /// Every live particle with a visual, in birth order, with the update
+    /// factor of the fade ops applied where a camera path left one.
     pub fn draws(&self, set: &Particles) -> Vec<Draw> {
-        self.particles
-            .iter()
-            .filter_map(|p| self.draw_particle(set, p))
-            .collect()
+        self.event_draws(set)
     }
 
     fn draw_particle(&self, set: &Particles, p: &Particle) -> Option<Draw> {
@@ -4565,6 +4906,7 @@ impl Simulation {
                 Mat4::from_translation(p.position + p.raw_origin)
                     * local_matrix(p.rotation, p.scale * p.particle_scale, p.flags)
             }),
+            environment: ops_i::environment(g, p, &set.visuals[visual]),
         })
     }
 }
@@ -5761,14 +6103,38 @@ mod tests {
                 duration: 100,
             },
         }];
-        // The ordinary advance has no camera and keeps refusing 2E sets.
-        assert!(Simulation::new(1)
-            .advance_actions_between_points(&set, &commands, 1, &p, &p, &[], &[])
-            .is_err());
         let camera = weather::Camera {
             view: Mat4::from_translation(Vec3::new(0., 0., -50.)),
             distance: 100.,
         };
+        // The ordinary advance plays 2E: without a path view it fades
+        // nothing; with one it fades by the previous view point, as the
+        // event path does (ops_j).
+        let mut plain = Simulation::new(1);
+        plain
+            .advance_actions_between_points(&set, &commands, 3, &p, &p, &[], &[])
+            .unwrap();
+        assert!(plain.weather_factors.is_empty());
+        let mut viewed = Simulation::new(1);
+        viewed
+            .set_path_view(Some(ops_j::PathView {
+                camera,
+                day_phase: 0.5,
+                calendar: [0; 3],
+            }))
+            .unwrap();
+        viewed
+            .advance_actions_between_points(&set, &commands, 3, &p, &p, &[], &[])
+            .unwrap();
+        assert!(
+            viewed
+                .weather_factors
+                .values()
+                .any(|f| (f - 0.5).abs() < 1e-4),
+            "{:?}",
+            viewed.weather_factors
+        );
+        assert!((viewed.draws(&set)[0].tint[3] - plain.draws(&set)[0].tint[3] * 0.5).abs() < 1e-4);
         let factors = |sim: &Simulation| sim.weather_factors.values().copied().collect::<Vec<_>>();
         let mut sim = Simulation::new(1);
         sim.advance_event_actions_between_points(

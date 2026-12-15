@@ -5,6 +5,7 @@ pub(crate) mod event_effects;
 pub mod event_motion;
 
 pub(crate) mod effect_model;
+mod environment;
 mod taru_event;
 pub(crate) mod weather;
 use crate::{
@@ -638,13 +639,18 @@ impl Emotes {
         }
         if let Some(routines) = &self.routines {
             // Stage S3s: caches baked before S3s hold the S3r set without
-            // sounds; the ninth format holds every routine kind.
-            let expected: Vec<u32> = routine_kinds()
-                .filter(|k| self.sounded || !k.stage_s3s())
-                .map(|k| k as u32)
-                .collect();
+            // sounds; the ninth format holds every routine kind. A cache
+            // baked before the later kinds (`Kind::later`: the Geomancer's
+            // and Rune Fencer's job emotes) holds the set without them.
+            let expected = |later: bool| -> Vec<u32> {
+                routine_kinds()
+                    .filter(|k| self.sounded || !k.stage_s3s())
+                    .filter(|k| later || !k.later())
+                    .map(|k| k as u32)
+                    .collect()
+            };
             let kinds: Vec<u32> = routines.iter().map(|r| r.kind).collect();
-            if self.waves.is_none() || kinds != expected {
+            if self.waves.is_none() || (kinds != expected(true) && kinds != expected(false)) {
                 return Err("Invalid original emote routine set".into());
             }
             for routine in routines {
@@ -1915,6 +1921,8 @@ struct ParticleBake {
     generators: Vec<((u16, usize), Result<u16, String>)>,
     curves: Vec<((u16, usize), u16)>,
     visuals: Vec<((u16, usize, bool, bool), u16)>,
+    /// Mesh visuals with an environment map: (plain visual, map chunk).
+    environments: Vec<(environment::Key, u16)>,
 }
 
 impl ParticleBake {
@@ -2116,8 +2124,12 @@ impl ParticleBake {
             px::Section::Death,
         ];
         let mut lists: Vec<Vec<(u32, Vec<u32>)>> = Vec::with_capacity(4);
-        for section in &program.sections {
-            lists.push(px::commands(section)?);
+        for (s, section) in program.sections.iter().enumerate() {
+            lists.push(if s == px::Section::Update as usize {
+                px::commands(&px::ops_e::update_section(section))?
+            } else {
+                px::commands(section)?
+            });
         }
         let create_command = program.sections[1]
             .commands
@@ -2126,6 +2138,8 @@ impl ParticleBake {
             .ok_or("no particle")?;
         let (create, reference) = px::create(create_command.data)?;
         lists[1].remove(0);
+        // Init 0x94 fills an unnamed init 0x4E list at run time (ops_h).
+        let copied_points = lists[1].iter().any(|(h, _)| *h as u8 == 0x94);
         // Points 0x30-0x35 are special (no bone); 0x36-0x3C remap to
         // 0x7E, 0x7F, 0x66-0x6A (SPEC-effects §8).
         let point = |index: u8| -> Result<px::Point, String> {
@@ -2175,15 +2189,29 @@ impl ParticleBake {
                 if !px::known(section, code) && !candidate_command && !weather_flash {
                     return Err(format!("op {s}/{code:02x}"));
                 }
-                if self.weather
-                    && section == px::Section::Update
-                    && (code == 0x60 && px::weather::lightning::Flash60::from_words(&args).is_err()
-                        || code == 0x53
-                            && px::weather::lightning::Query53::from_words(&args).is_err())
-                {
-                    return Err(
-                        "weather lightning53/60 operands outside the evidenced live shape".into(),
-                    );
+                // The path's own gates (ops_j): the weather's 53 shape,
+                // 2E frame branches off the weather, 50 on area effects.
+                let path = if self.weather {
+                    px::ops_j::BakePath::Weather
+                } else if self.event_mmb {
+                    px::ops_j::BakePath::Scene
+                } else if self.event_view {
+                    px::ops_j::BakePath::Event
+                } else {
+                    px::ops_j::BakePath::Action
+                };
+                let facts = px::ops_j::Facts {
+                    anchor,
+                    create,
+                    ops: &ops,
+                };
+                let probe = px::Op {
+                    code,
+                    reg: ((header >> 13) & 0x3f) as u8,
+                    args: args.clone(),
+                };
+                if let Some(reason) = px::ops_j::op_refusal(path, section, &probe, &facts) {
+                    return Err(reason);
                 }
                 let fire_mesh = scoped.records[record].tag == *b"g005"
                     && reference == *b"hi17"
@@ -2201,65 +2229,25 @@ impl ParticleBake {
                 {
                     return Err("init32 unsupported particle subtype override".into());
                 }
-                if section == px::Section::Emitter
-                    && code == 0x0a
-                    && !self.weather
-                    && (!self.event_mmb
-                        || anchor != 0
-                        || flags != 0
-                        || create.life() <= 0
-                        || args.len() != 3
-                        || args[2] != 0
-                        || !f32::from_bits(args[0]).is_finite()
-                        || !f32::from_bits(args[1]).is_finite()
-                        || f32::from_bits(args[0]) <= 0.
-                        || f32::from_bits(args[1]) < 0.
-                        || f32::from_bits(args[1]) > f32::from_bits(args[0]))
+                if section == px::Section::Update
+                    && code == 0x24
+                    && !px::ops_e::update24_supported(create.kind, create.flags)
                 {
-                    return Err(
-                        "emitter0A requires certified world-fixed scene camera context".into(),
-                    );
+                    return Err("update24 unsupported particle subtype parameter".into());
                 }
-                let scene_spatial = self.event_mmb
-                    && section == px::Section::Update
-                    && code == 0x2e
-                    && anchor == 0
-                    && flags == 0
-                    && create.kind() == 0x0b
-                    && create.flags() == 0x4000
-                    && args.len() == 3
-                    && args[2] == 0
-                    && f32::from_bits(args[0]).is_finite()
-                    && f32::from_bits(args[1]).is_finite()
-                    && f32::from_bits(args[0]) >= 0.
-                    && f32::from_bits(args[1]) > f32::from_bits(args[0])
-                    && scoped.records[record].tag == *b"jk06"
-                    && scoped.chunk_sha256_matches(
-                        record,
-                        "e082b9037aeb429d4be3f21b6dbbd9e0995588dbb4a1da1d7b456ea45209892c",
-                    );
-                let event_distance = self.event_view
-                    && section == px::Section::Update
-                    && code == 0x2e
-                    && create.flags & ((1 << 17) | px::FLAG_WORLD) == 0
-                    && create.flags & 12 != 12
-                    && args.len() == 3
-                    && f32::from_bits(args[0]).is_finite()
-                    && f32::from_bits(args[1]).is_finite()
-                    && f32::from_bits(args[0]) >= 0.
-                    && f32::from_bits(args[1]) >= 0.;
-                if !self.weather
-                    && !scene_spatial
-                    && !event_distance
-                    && matches!(
-                        (section, code),
-                        (px::Section::Init, 0x60..=0x63)
-                            | (px::Section::Update, 0x3c..=0x3f | 0x2e)
-                    )
-                {
-                    return Err(format!(
-                        "day/spatial opacity ({section:?} {code:02x}) requires an explicit weather update context"
-                    ));
+                if section == px::Section::Init && matches!(code, 0x4e | 0x4f) {
+                    let name = args.get(1).copied().unwrap_or(0).to_le_bytes();
+                    let list = scoped
+                        .find(0x3e, name, scope)
+                        .map(|r| scoped.payload(r))
+                        .transpose()?;
+                    px::ops_h::bake_point_list(
+                        code,
+                        &mut args,
+                        list,
+                        flags & px::GEN_SINGLE_FILE != 0,
+                        copied_points,
+                    )?;
                 }
                 match px::reference(section, code) {
                     px::Reference::None => (),
@@ -2271,16 +2259,17 @@ impl ParticleBake {
                         } else if kind == px::Reference::Curve {
                             if let Some(c) = scoped.find(0x19, name, scope) {
                                 args[1] = u32::from(self.curve(scoped, file, c)?) + 1;
-                            } else if section == px::Section::Init
-                                && matches!(code, 0x60..=0x63 | 0x69 | 0x82)
-                            {
+                            } else {
+                                // The client's name lookup (the chunk's
+                                // folder, its parents, then the loaded
+                                // files) gives a null handle for a name it
+                                // does not find, and every curve op treats
+                                // a null curve as no curve: keep the null.
                                 args[1] = 0;
                                 log::debug!(
-                                    "missing scoped optional particle curve {}; retained null descriptor",
+                                    "missing scoped particle curve {}; retained null descriptor",
                                     String::from_utf8_lossy(&name)
                                 );
-                            } else {
-                                return Err(format!("no curve {}", String::from_utf8_lossy(&name)));
                             }
                         } else {
                             let g = scoped.find(5, name, scope).ok_or_else(|| {
@@ -2290,6 +2279,24 @@ impl ParticleBake {
                             args[1] = u32::from(child) + 1;
                         }
                     }
+                }
+                // Init 0x54: the type-0x3E path named in word 4 is copied
+                // into the op (ops_d).
+                if section == px::Section::Init && code == 0x54 {
+                    let name = args.get(4).copied().unwrap_or(0).to_le_bytes();
+                    let path = scoped
+                        .find(0x3e, name, scope)
+                        .ok_or_else(|| format!("no path {}", String::from_utf8_lossy(&name)))?;
+                    px::ops_d::inline_path(&mut args, scoped.payload(path)?)?;
+                }
+                // Init 0x6B: the type-0x4A line set named in word 0 is
+                // copied into the op (ops_g).
+                if section == px::Section::Init && code == 0x6b {
+                    let name = args.first().copied().unwrap_or(0).to_le_bytes();
+                    let lines = scoped
+                        .find(0x4a, name, scope)
+                        .ok_or_else(|| format!("no line set {}", String::from_utf8_lossy(&name)))?;
+                    px::ops_g::inline_lines(&mut args, scoped.payload(lines)?)?;
                 }
                 ops[s].push(px::Op {
                     code,
@@ -2301,7 +2308,7 @@ impl ParticleBake {
         let scrolled = ops[1].iter().any(|o| matches!(o.code, 0x2e | 0x2f))
             || ops[2]
                 .iter()
-                .any(|o| matches!(o.code, 0x1c | 0x1d | 0x27 | 0x28));
+                .any(|o| matches!(o.code, 0x1c | 0x1d | 0x27 | 0x28 | 0x55));
         // Stage S3w: a resource the emote file does not hold resolves in
         // the system bank's `syst/effe` folder.
         let system = self.system.clone();
@@ -2523,7 +2530,8 @@ impl ParticleBake {
                     Some(&args),
                 )?)
             }
-            px::KIND_SOUND | px::KIND_NULL => None,
+            // The point light draws nothing (the client skips its lookup).
+            px::KIND_SOUND | px::KIND_NULL | px::KIND_LIGHT => None,
             k => return Err(format!("kind {k:02x}")),
         };
         // Stage S3v: a sound particle plays its scoped SeSep's wave.
@@ -2532,6 +2540,16 @@ impl ParticleBake {
         } else {
             None
         };
+        // A layered mesh's environment map (original_emote/environment.rs).
+        let visual = self.environment(
+            scoped,
+            file,
+            scope,
+            system.as_ref(),
+            &create,
+            visual,
+            &mut ops[1],
+        )?;
         if visual.is_some_and(|v| {
             let kind = self.set.visuals[usize::from(v)].kind;
             kind.is_mmb() || kind == px::VisualKind::MmbUnbaked
@@ -3457,6 +3475,9 @@ fn resolve_action_program_inner(
         if generator.distortion_scalar32().is_some() {
             skipped.push(Skipped{name:generator.name(),at:0,reason:"init32 distortion scalar retained as subtype metadata; screen-distortion render pass remains unavailable".into()});
         }
+        if generator.create().kind() == crate::original_emote_particle::KIND_LIGHT {
+            skipped.push(Skipped{name:generator.name(),at:0,reason:"point-light particle retained without geometry; Simulation::lights gives its light, which the viewer does not draw yet".into()});
+        }
         if generator.create().kind() == crate::original_emote_particle::KIND_NULL {
             skipped.push(Skipped{name:generator.name(),at:0,reason:"native null/haptic particle retained without geometry; feedback eligibility is explicit engine policy and final device/camera consumers remain unrendered".into()});
         }
@@ -4058,6 +4079,22 @@ pub(crate) mod tests {
             r.hooks.clear();
         }
         short.validate(2).unwrap();
+        // A cache baked before the later job emotes holds none of them,
+        // and is still valid; one with only one of them is not.
+        let mut earlier = emotes.clone();
+        earlier
+            .routines
+            .as_mut()
+            .unwrap()
+            .retain(|r| !Kind::decode(r.kind).unwrap().later());
+        earlier.validate(2).unwrap();
+        let mut partial = emotes.clone();
+        partial
+            .routines
+            .as_mut()
+            .unwrap()
+            .retain(|r| r.kind != Kind::JobRuneFencer as u32);
+        assert!(partial.validate(2).is_err());
         let mut unsounded = emotes.clone();
         unsounded.sounded = false;
         assert!(unsounded.validate(2).is_err());
@@ -4280,7 +4317,11 @@ pub(crate) mod tests {
                     .unwrap_or(0);
                 let w: &mut u32 = longest.entry(r.kind).or_default();
                 *w = (*w).max(r.window().unwrap_or(0)).max(heard);
-                if r.steps.is_empty() {
+                // ENGINE: the Rune Fencer's effects launch after its one
+                // step ends (at 137 and 140, against a window of 122), so
+                // its window is its routine length, as an effect-only
+                // job's is.
+                if r.steps.is_empty() || kind == Kind::JobRuneFencer {
                     *w = (*w).max(u32::from(r.length));
                 }
             }
@@ -4312,14 +4353,10 @@ pub(crate) mod tests {
         for kind in routine_kinds().filter(|k| !matches!(k, Kind::ChairSit | Kind::ChairHold)) {
             assert_eq!(longest[&(kind as u32)], u32::from(kind.ticks()), "{kind:?}");
         }
-        // Stage S3s: every 1-75 job has its emote (re795/re801: Geomancer's
-        // and Rune Fencer's need a tenth emote cache format; not bound yet).
+        // Every job has its emote, the Geomancer's and Rune Fencer's
+        // from emote file 27.
         for job in world_core::jobs::Job::ROSTER {
-            assert_eq!(
-                Kind::job_emote(job).is_some(),
-                job.expansion().is_none(),
-                "{job:?}"
-            );
+            assert!(Kind::job_emote(job).is_some(), "{job:?}");
         }
     }
     #[test]
@@ -4454,6 +4491,17 @@ pub(crate) mod tests {
                 heard(vec![cue(b"1014", 41014, 0, None)])
             );
             assert_eq!(get(Kind::JobScholar).length, 178);
+            // The Geomancer's and Rune Fencer's routines (emote file 27,
+            // `em00` and `em01`): the same steps and sounds on every body.
+            assert_eq!(
+                families(Kind::JobGeomancer),
+                [(*b"gc0", 0, 40), (*b"gc1", 40, 68), (*b"gc2", 108, 148)]
+            );
+            assert_eq!(get(Kind::JobGeomancer).cues, [cue(b"4019", 4019, 15, None)]);
+            assert_eq!(get(Kind::JobGeomancer).length, 274);
+            assert_eq!(families(Kind::JobRuneFencer), [(*b"rn0", 0, 112)]);
+            assert_eq!(get(Kind::JobRuneFencer).cues, [cue(b"4020", 4020, 0, None)]);
+            assert_eq!(get(Kind::JobRuneFencer).length, 680);
             assert_eq!(
                 get(Kind::JobPuppetmaster).cues,
                 [
@@ -4513,7 +4561,7 @@ pub(crate) mod tests {
             }
             for wave in emotes.waves() {
                 let pcm = wave.pcm().unwrap();
-                let stereo = [32033, 34049].contains(&wave.id);
+                let stereo = [4019, 4020, 32033, 34049].contains(&wave.id);
                 assert_eq!(pcm.channels, 1 + u16::from(stereo), "{}", wave.id);
                 assert!(!pcm.samples.is_empty());
             }

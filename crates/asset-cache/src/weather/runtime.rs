@@ -255,6 +255,19 @@ impl Owners {
             })
             .collect()
     }
+    /// The live sound particles' levels (volume and range) by owner.
+    pub fn sound_levels(&self) -> Vec<(u64, u32, crate::original_emote_particle::SoundLevel)> {
+        self.owners
+            .iter()
+            .flat_map(|o| {
+                let id = o.identity();
+                o.simulation
+                    .sound_levels()
+                    .into_iter()
+                    .map(move |(p, level)| (id, p, level))
+            })
+            .collect()
+    }
     /// re731: a voice the presenter could not start ends its particle.
     pub fn finish_sound(&mut self, owner: u64, particle: u32) {
         if let Some(o) = self.owners.iter_mut().find(|o| o.identity() == owner) {
@@ -467,6 +480,27 @@ impl Owners {
         self.owners
             .iter()
             .flat_map(|owner| owner.simulation.screen_flashes().iter().copied())
+            .collect()
+    }
+    /// The point lights of every owner's light particles (kind 0x47), in
+    /// source space, each with its generator's name. ENGINE: a light's
+    /// strength is scaled by its owner's weight, as the owner's draws fade
+    /// through a weather change.
+    pub fn lights(&self) -> Vec<([u8; 4], crate::original_emote_particle::ParticleLight)> {
+        self.owners
+            .iter()
+            .zip(self.weights())
+            .flat_map(|(owner, (_, weight))| {
+                owner
+                    .simulation
+                    .lights()
+                    .into_iter()
+                    .filter_map(move |mut light| {
+                        light.strength *= weight;
+                        let name = owner.set.generators().get(light.generator)?.name();
+                        (light.strength > 0.).then_some((name, light))
+                    })
+            })
             .collect()
     }
     pub fn frames(&self, camera: Camera) -> Result<Vec<Frame>, String> {

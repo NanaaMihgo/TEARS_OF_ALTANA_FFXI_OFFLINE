@@ -903,7 +903,7 @@ mod tests {
             source_identity: owners.selected().unwrap().source,
             frame: 101,
             viewport: [64, 64],
-            projection: Mat4::perspective_rh(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
+            projection: renderer::perspective(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
             camera: Camera {
                 view: Mat4::look_at_rh(
                     Vec3::new(0., -125., 100.),
@@ -1170,7 +1170,7 @@ mod tests {
             source_identity: owners.selected().unwrap().source,
             frame: 101,
             viewport: [64, 64],
-            projection: Mat4::perspective_rh(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
+            projection: renderer::perspective(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
             camera: Camera {
                 view: Mat4::look_at_rh(
                     Vec3::new(0., -125., 100.),
@@ -1362,7 +1362,7 @@ mod tests {
             source_identity: owners.selected().unwrap().source,
             frame: 10001,
             viewport: [128, 128],
-            projection: Mat4::perspective_rh(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
+            projection: renderer::perspective(90f32.to_radians(), 1., 1., 500.).to_cols_array(),
             camera: Camera {
                 view: Mat4::from_translation(Vec3::new(0., 75., -100.)),
                 distance: 150.,

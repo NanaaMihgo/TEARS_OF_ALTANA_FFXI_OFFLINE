@@ -88,6 +88,11 @@ pub(crate) struct EventActorEffects {
     no_presentation: usize,
     /// Ordered MMB scenery callbacks of every run (SPEC-event-area-mmb-scenery).
     mmb: super::event_mmb::MmbPool,
+    /// The frame's day fraction and host tick for the particles' day
+    /// curves, and the local player's entity (the screen flash's actor
+    /// scalar); see [`Self::set_frame`].
+    day: (f32, u64),
+    local: Option<u32>,
 }
 const MAX_RUNS: usize = 64;
 /// The entry kinds an event actor effects cache may hold: monster models'
@@ -195,6 +200,8 @@ impl EventActorEffects {
             unbaked: 0,
             no_presentation: 0,
             mmb: Default::default(),
+            day: (0., 0),
+            local: None,
         })
     }
     /// The field battle runtime (re704) over its own cache of battle
@@ -210,6 +217,21 @@ impl EventActorEffects {
         let mut runtime = Self::new(Cache::default())?;
         runtime.cache = cache;
         Ok(runtime)
+    }
+    /// The day fraction and host tick the next services read, and the
+    /// entity of the local player among the posed actors.
+    pub(crate) fn set_frame(&mut self, day_phase: f32, tick: u64, local: Option<u32>) {
+        self.day = (day_phase, tick);
+        self.local = local;
+    }
+    /// The screen flashes (update 0x60) of every track's latest update, in
+    /// the native view of the serviced camera.
+    pub(crate) fn screen_flashes(&self) -> Vec<px::weather::ScreenFlash> {
+        self.runs
+            .iter()
+            .flat_map(|run| &run.tracks)
+            .flat_map(|track| track.simulation.screen_flashes().iter().copied())
+            .collect()
     }
     pub(crate) fn cache(&self) -> &Cache {
         &self.cache
@@ -475,6 +497,13 @@ impl EventActorEffects {
             }
             None => None,
         };
+        // The frame's camera and day for every track (ops_j).
+        let path_view = camera.map(|camera| px::ops_j::PathView {
+            camera,
+            day_phase: self.day.0,
+            calendar: px::ops_j::calendar(self.day.1, self.day.0),
+        });
+        let local = self.local;
         let cache = &self.cache;
         let voices = &self.voices;
         let pending_starts = &mut self.pending_starts;
@@ -551,8 +580,12 @@ impl EventActorEffects {
                 track.simulation.set_actor_scope(Some(px::ActorScope {
                     source: Some(s.entity),
                     target: Some(t.entity),
-                    local: None,
+                    local,
                 }));
+                if let Err(error) = track.simulation.set_path_view(path_view) {
+                    failure.get_or_insert(error);
+                    return false;
+                }
                 if let Err(error) = track.simulation.advance_event_actions_between_points(
                     &entry.particles,
                     &track.commands,
@@ -634,6 +667,26 @@ impl EventActorEffects {
             true
         });
         failure.map_or(Ok(()), Err)
+    }
+    /// The point lights of the runs' light particles, in engine world space
+    /// (the draws' presentation transform), for dynamic lighting.
+    pub(crate) fn point_lights(&self, out: &mut viewer::particle_lights::ParticleLights) {
+        for run in &self.runs {
+            let Some(entry) = self.cache.entries.get(run.entry) else {
+                continue;
+            };
+            let generators = entry.particles.generators();
+            for track in &run.tracks {
+                let lights = track.simulation.lights();
+                out.add(
+                    lights
+                        .iter()
+                        .filter_map(|l| Some((generators.get(l.generator)?.name(), l))),
+                    presentation(),
+                    renderer::lighting::LightKind::Effect,
+                );
+            }
+        }
     }
     /// Start and stop this frame's voices through `audio` at listener `eye`,
     /// then refresh ownership. Without audio every due voice is not played
@@ -949,7 +1002,7 @@ mod tests {
             .start(key, &set, &evaluation, player, player, 0., 7)
             .unwrap();
         let eye = Vec3::new(0., 1.5, 5.);
-        let view = Mat4::perspective_rh(0.9, 16. / 9., 0.1, 2500.)
+        let view = renderer::perspective(0.9, 16. / 9., 0.1, 2500.)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let pose = EventActorPose {
             entity: player,
@@ -1054,7 +1107,7 @@ mod tests {
         assert_eq!(outside, 0, "nothing outside the emblem band");
         // Another frame camera draws the same pixels.
         let other_eye = Vec3::new(-3., 4., 2.);
-        let other = Mat4::perspective_rh(0.5, 16. / 9., 0.1, 2500.)
+        let other = renderer::perspective(0.5, 16. / 9., 0.1, 2500.)
             * Mat4::look_at_rh(other_eye, Vec3::new(1., 0., -3.), Vec3::Y);
         assert_eq!(capture(other, other_eye).pixels, frame.pixels);
     }

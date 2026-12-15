@@ -84,7 +84,7 @@ fn mmb_bit28_gpu_ignores_texture_alpha_allows_low_alpha_and_writes_depth() {
     near_zero.set_surface_parameters(tint, [0.; 2]).unwrap();
     near_full.set_surface_parameters(tint, [0.; 2]).unwrap();
     let eye = Vec3::Z * 3.;
-    let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+    let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
         * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
     let render = |world: &mut MeshRenderer, actor: &mut MeshRenderer| {
         world
@@ -292,7 +292,7 @@ fn mmb_group_gpu_preserves_whole_mesh_submission_and_world_depth_occlusion() {
     let mut red = make([1., 0., 0.], 0.2, false);
     let mut blue = make([0., 0., 1.], -0.2, false);
     let eye = Vec3::Z * 3.;
-    let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+    let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
         * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
     let render = |a: &mut MeshRenderer, b: &mut MeshRenderer, w: &mut MeshRenderer| {
         w.render_offscreen_with_actors(
@@ -310,7 +310,7 @@ fn mmb_group_gpu_preserves_whole_mesh_submission_and_world_depth_occlusion() {
     let grouped = render(&mut red, &mut blue, &mut world);
     let expected = [srgb(0.25), srgb(0.25), srgb(0.5), 255];
     for p in [(8, 16), (8, 48), (24, 16), (24, 48)] {
-        let actual = grouped.pixel(p.0, p.1);
+        let actual = grouped.pixel(63 - p.0, p.1);
         for i in 0..4 {
             assert!(
                 actual[i].abs_diff(expected[i]) <= 2,
@@ -319,7 +319,7 @@ fn mmb_group_gpu_preserves_whole_mesh_submission_and_world_depth_occlusion() {
         }
     }
     assert_eq!(
-        grouped.pixel(48, 32),
+        grouped.pixel(15, 32),
         [0, 255, 0, 255],
         "ordinary world depth must occlude grouped particles"
     );
@@ -327,7 +327,7 @@ fn mmb_group_gpu_preserves_whole_mesh_submission_and_world_depth_occlusion() {
     blue.set_particle_group_order(Some(0));
     let reversed = render(&mut red, &mut blue, &mut world);
     let expected = [srgb(0.5), srgb(0.25), srgb(0.25), 255];
-    let actual = reversed.pixel(16, 32);
+    let actual = reversed.pixel(47, 32);
     for i in 0..4 {
         assert!(actual[i].abs_diff(expected[i]) <= 2);
     }
@@ -388,7 +388,7 @@ fn mmb_combiner_gpu_stages_final_cutoff_and_opt_in_restore_preserve_default_mate
     };
     let mut world = make(0., [0., 0., 1.], 1., [255; 4], 0., AlphaMode::OPAQUE);
     let eye = Vec3::Z * 3.;
-    let vp = Mat4::orthographic_rh(-1., 1., -1., 1., 0.1, 10.)
+    let vp = crate::orthographic(-1., 1., -1., 1., 0.1, 10.)
         * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
     let render = |r: &mut MeshRenderer, w: &mut MeshRenderer| {
         w.render_offscreen_with_actor(&gpu.device, &gpu.queue, vp, eye, (32, 32), r)

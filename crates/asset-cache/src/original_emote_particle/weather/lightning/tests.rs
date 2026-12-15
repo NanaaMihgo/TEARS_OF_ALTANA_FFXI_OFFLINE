@@ -380,7 +380,8 @@ fn lightning_invalid_program_and_caps_reject_atomically_and_live_operands_are_ch
     assert!(check_live(&op(0x53, vec![8f32.to_bits(), 1f32.to_bits()])).is_ok());
     assert!(check_live(&op(0x53, vec![8f32.to_bits(), (-1f32).to_bits()])).is_err());
     assert!(check_live(&op(0x60, words.to_vec())).is_ok());
-    assert!(check_live(&op(0x60, vec![0; 5])).is_err());
+    // Other 60s run as the general screen flash.
+    assert!(check_live(&op(0x60, vec![0; 5])).is_ok());
     assert!(check_live(&op(0x50, Vec::new())).is_ok());
 }
 

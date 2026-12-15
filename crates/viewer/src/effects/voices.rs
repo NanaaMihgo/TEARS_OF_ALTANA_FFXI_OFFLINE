@@ -1,6 +1,8 @@
 //! Voice ownership outlives particle destruction; stops are retried if the
-//! bounded backend FIFO is full. Spatial attenuation is explicit engine policy.
+//! bounded backend FIFO is full. Spatial attenuation is explicit engine policy,
+//! except for a sound particle whose owner reports its own range ([`Voices::level`]).
 use crate::music::Bgm;
+use asset_cache::original_emote_particle::SoundLevel;
 use audio::voices::VoiceId;
 use glam::Vec3;
 use std::collections::BTreeMap;
@@ -20,6 +22,8 @@ struct Voice {
     kind: StreamKind,
     /// Exact verified cache entry and wave even after the particle has ended.
     resource: Option<(usize, u32)>,
+    /// The sound particle's volume and range, when its owner reports one.
+    level: Option<SoundLevel>,
 }
 #[derive(Default)]
 pub struct Voices {
@@ -140,6 +144,7 @@ impl CapturedFireVoices {
                 position: (flags[2] != 0).then_some(position),
                 kind: StreamKind::Fire,
                 resource: Some((entry, wave)),
+                level: None,
             };
             if rows.insert((instance, track, particle), voice).is_some() {
                 return Err("duplicate Fire voice owner".into());
@@ -306,6 +311,16 @@ impl FireCapture {
 fn gain(eye: Vec3, position: Vec3) -> f32 {
     // Engine-authored smooth distance attenuation; native pan/occlusion unknown.
     (1. / (1. + eye.distance_squared(position) / 400.)).clamp(0., 1.)
+}
+/// A sound particle's own range (its init op 0x4C) when it has one, else the
+/// engine attenuation, times its volume.
+fn level_gain(level: Option<SoundLevel>, eye: Vec3, position: Vec3) -> f32 {
+    match level {
+        None => gain(eye, position),
+        Some(level) => level
+            .gain(eye, position)
+            .unwrap_or_else(|| gain(eye, position) * level.factor()),
+    }
 }
 impl Voices {
     /// Whether any voice owned by this run instance is still live.
@@ -507,6 +522,7 @@ impl Voices {
                 position,
                 kind,
                 resource,
+                level: None,
             },
         );
         true
@@ -525,6 +541,14 @@ impl Voices {
     }
     pub fn defer_finished(&mut self, finished: Vec<Key>) {
         self.finished.extend(finished);
+    }
+    /// The sound particle's current level (volume and range); applied at
+    /// the next refresh. Not kept in Fire checkpoints (the action paths do
+    /// not report levels).
+    pub fn level(&mut self, key: Key, level: SoundLevel) {
+        if let Some(voice) = self.live.get_mut(&key) {
+            voice.level = Some(level);
+        }
     }
     pub fn position(&mut self, key: Key, position: Vec3) {
         if let Some(voice) = self.live.get_mut(&key) {
@@ -570,7 +594,9 @@ impl Voices {
                     voice.stopping = true;
                 }
             } else {
-                let volume = voice.position.map_or(1., |p| gain(eye, p));
+                let volume = voice
+                    .position
+                    .map_or(1., |p| level_gain(voice.level, eye, p));
                 match voice.kind {
                     StreamKind::Ordinary => {
                         audio.voice_gain(voice.handle, volume);
@@ -609,6 +635,30 @@ mod tests {
         assert!(voices.refresh(None, Vec3::ZERO, &[]).is_empty());
         assert_eq!(gain(Vec3::ZERO, Vec3::ZERO), 1.);
         assert!(gain(Vec3::ZERO, Vec3::X * 100.) < 0.1);
+    }
+    #[test]
+    fn sound_particle_level_scales_or_replaces_the_engine_attenuation() {
+        use asset_cache::original_emote_particle::{SoundDistance, SoundRange};
+        let at = Vec3::X * 10.;
+        assert_eq!(level_gain(None, Vec3::ZERO, at), gain(Vec3::ZERO, at));
+        // No range: the engine attenuation times the volume.
+        let quiet = SoundLevel {
+            volume: 0,
+            range: None,
+        };
+        assert_eq!(level_gain(Some(quiet), Vec3::ZERO, at), 0.);
+        // A range: the particle's own linear falloff.
+        let ranged = SoundLevel {
+            volume: 127,
+            range: Some(SoundRange {
+                near: 5.,
+                far: 15.,
+                distance: SoundDistance::Direct,
+                keep: false,
+            }),
+        };
+        assert_eq!(level_gain(Some(ranged), Vec3::ZERO, at), 63. / 127.);
+        assert_eq!(level_gain(Some(ranged), Vec3::ZERO, at * 2.), 0.);
     }
     #[test]
     fn owned_voice_stream_replacement_cannot_stop_reused_numeric_voice_id() {
