@@ -6,7 +6,8 @@ and still changing.
 
 ## 0.142.0
 
-Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0).
+Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
+(stairs everywhere).
 
 **Added.**
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
@@ -48,6 +49,17 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0).
   changed (about 1.5 ms a frame at 1080p, was 20-33 ms).
 - Invisible walls in Bastok: stairs made of floating slabs stopped the
   player at their foot. A slab within a step's height is now a step.
+- Stairs that still stopped the player in rc1 (the solid stairs of Bastok
+  Markets, risers on sloped landings or leaning a little, treads shallower
+  than the body, a flight in Windurst Waters) are climbed in every area:
+  a face is a step when walkable ground lies before it within a step of
+  the feet and a tread within a step lies on top of it. Walls, ledges
+  taller than a step and steep hillsides still block. Over every area the
+  stairs that stop a walk fell from 11,641 to 3,524 of 239,389 (the rest
+  are beside walls or rails or under low ceilings), and towns such as
+  Whitegate, Al Zahbi and Nashmau open up past stairs that walled them
+  off. Desperately Seeking Cephalopods now starts at the Extermination
+  entrance, which reaches all its targets.
 - A Monk's two-fist round no longer snaps between the punches: the two
   swings blend, each lands on its hit, and the sound and spark follow the
   fist.

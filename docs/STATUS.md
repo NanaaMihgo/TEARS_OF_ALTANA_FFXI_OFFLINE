@@ -1010,11 +1010,22 @@ edges (in four areas also on sloped landings,
 0.5 m above the feet, under walkable ground at its top, and floats over
 the floor below it is a step too: the slabs of open-riser stairs, such
 as the stairs in Bastok Mines and the stair Port Bastok's authored spawn
-stands on, which before stopped the character at their foot like an
-invisible wall. Other low faces still stop the body: some curbs and
-steps whose landing is not level, in the Bastok areas and the other
-towns, may stop the character where the original steps up; this has not
-been checked against the original client.
+stands on. ENGINE: the body also passes any steep face where it touches
+the front of a step: walkable ground before the face, below the touch
+and no more than a step above the feet, and on the other side walkable
+ground no steeper than about 37 degrees, no more than a step above that,
+covering the touch. This lets the character up and down stairs the riser
+rules miss, in every area: block stairs whose risers sink a few
+millimetres under the tread before them (the thicker stairs of Bastok
+Markets), risers on sloped landings, risers that lean out a little,
+steep risers wider than 0.3 m, and the next riser of a stair whose treads
+are shallower than the body. Walls, ledges taller than a step and the
+foot of a steep hillside still stop it. ENGINE: a step that ends in a
+crack under a centimetre wide between two floors (the treads of a flight
+in Windurst Waters) stands on the floor beside it instead of stopping
+the character. Curbs and steps beside walls or objects may still stop
+the character where the original steps up, and none of this has been
+checked against the original client.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai

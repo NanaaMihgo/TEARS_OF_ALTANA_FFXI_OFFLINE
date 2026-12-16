@@ -1557,6 +1557,150 @@ mod tests {
         }
     }
 
+    /// The foot of every two-step stair in an area's terrain, found at run
+    /// time: a standing pose from which the ground ahead (along a world
+    /// axis, 0.05 m apart, on a 0.5 m grid) is flat to a rise of 0.1-0.5
+    /// within 0.6 m, a tread at least 0.2 m deep, a second such rise and
+    /// 0.2 m of tread on top, the same 0.6 m to either side, with room for
+    /// the body above the stair all the way (so no wall or object stands
+    /// on it). Each is the foot, the direction up and the top pose.
+    fn two_step_stairs(
+        world: &world_core::collision::CollisionWorld,
+    ) -> Vec<(glam::Vec3, glam::Vec2, glam::Vec3)> {
+        use glam::{Vec2, Vec3, Vec3Swizzles};
+        let profile = |from: Vec3, dir: Vec2| -> Option<Vec<f32>> {
+            let mut last = from.y;
+            (1..=32)
+                .map(|k| {
+                    let g = world.ground(from.xz() + dir * (k as f32 * 0.05), last + 0.5)?;
+                    ((g.height - last).abs() <= 0.5).then(|| {
+                        last = g.height;
+                        last
+                    })
+                })
+                .collect()
+        };
+        let mut out = Vec::new();
+        let Some((lo, hi)) = world.walkable_bounds() else {
+            return out;
+        };
+        let (nx, nz) = (
+            ((hi.x - lo.x) / 0.5) as usize,
+            ((hi.y - lo.y) / 0.5) as usize,
+        );
+        for (i, j) in (0..=nx).flat_map(|i| (0..=nz).map(move |j| (i, j))) {
+            let xz = lo + Vec2::new(i as f32, j as f32) * 0.5;
+            let mut ceiling = f32::MAX;
+            while let Some(g) = world.ground(xz, ceiling) {
+                ceiling = g.height - 1.8;
+                let start = Vec3::new(xz.x, g.height, xz.y);
+                for dir in [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y] {
+                    let near = [0.3, 0.6, 0.9].iter().any(|&s| {
+                        world
+                            .ground(xz + dir * s, start.y + 0.5)
+                            .is_some_and(|g| (0.08..=0.5).contains(&(g.height - start.y)))
+                    });
+                    let Some(centre) = near.then(|| profile(start, dir)).flatten() else {
+                        continue;
+                    };
+                    let rise = |from: usize, y: f32| {
+                        let k = (from..centre.len()).find(|&k| (centre[k] - y).abs() > 0.02)?;
+                        (0.1..=0.5)
+                            .contains(&(centre[k] - y))
+                            .then_some((k, centre[k]))
+                    };
+                    let Some((k1, y1)) = rise(0, start.y).filter(|r| r.0 <= 12) else {
+                        continue;
+                    };
+                    let Some((k2, y2)) = rise(k1, y1).filter(|r| r.0 - k1 >= 4) else {
+                        continue;
+                    };
+                    let n = k2 + 4;
+                    if n > centre.len()
+                        || centre[k2..n].iter().any(|h| (h - y2).abs() > 0.02)
+                        || !world.can_stand(start, 0.3)
+                    {
+                        continue;
+                    }
+                    let side = dir.perp() * 0.6;
+                    let wide = [side, -side].iter().all(|&s| {
+                        let f = start + Vec3::new(s.x, 0., s.y);
+                        world
+                            .ground(f.xz(), f.y + 0.01)
+                            .is_some_and(|g| (g.height - f.y).abs() < 0.02)
+                            && profile(f, dir).is_some_and(|p| {
+                                (p[n - 1] - y2).abs() < 0.03
+                                    && p[..n]
+                                        .iter()
+                                        .all(|&h| h >= start.y - 0.02 && h <= y2 + 0.03)
+                            })
+                    });
+                    let clear = (0..n).step_by(2).all(|k| {
+                        let at = xz + dir * (k as f32 * 0.05);
+                        world.can_stand(Vec3::new(at.x, centre[k] + 0.6, at.y), 0.3)
+                    });
+                    if wide && clear {
+                        let top = xz + dir * (n as f32 * 0.05);
+                        out.push((start, dir, Vec3::new(top.x, y2, top.y)));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Bastok Markets' block stairs: risers sunk a few millimetres under
+    /// the tread before them, which neither riser rule makes steps, once
+    /// stopped the body at their foot (testers' "invisible wall" at the
+    /// thicker stairs). The player's body walks up and down every
+    /// two-step stair of the area's terrain (found at run time), at the
+    /// original's 60 Hz frame.
+    #[test]
+    fn owned_bastok_markets_stairs_climb_and_descend() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        let tables = formats::ftable::FileTables::open(&root).unwrap();
+        let file = tables.resolve(formats::ftable::zone_slot(235)).unwrap();
+        let bytes = std::fs::read(formats::ftable::FileTables::path_for(&root, &file)).unwrap();
+        let mesh = terrain_mesh(&bytes).unwrap();
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        );
+        let stairs = two_step_stairs(&world);
+        assert!(stairs.len() > 100, "{} stairs", stairs.len());
+        let walk = |from: glam::Vec3, dir: glam::Vec2| {
+            let yaw = (-dir.x).atan2(-dir.y);
+            let mut p = world_core::collision::Player::new(from);
+            let (mut low, mut high) = (from.y, from.y);
+            for _ in 0..60 {
+                p.tick_with_stride(&world, glam::Vec2::Y, (yaw, 1.), 1. / 60., &[]);
+                low = low.min(p.position.y);
+                high = high.max(p.position.y);
+            }
+            (low, high)
+        };
+        let stuck: Vec<_> = stairs
+            .iter()
+            .filter(|&&(foot, dir, top)| {
+                walk(foot, dir).1 < top.y - 0.01
+                    || (world.can_stand(top, 0.3) && walk(top, -dir).0 > foot.y + 0.01)
+            })
+            .collect();
+        assert!(
+            stuck.is_empty(),
+            "{} of {}: {:?}",
+            stuck.len(),
+            stairs.len(),
+            &stuck[..stuck.len().min(5)]
+        );
+    }
+
     #[test]
     fn real_zone_terrain_becomes_a_mesh() {
         let Some(root) = owned_tests::reference() else {

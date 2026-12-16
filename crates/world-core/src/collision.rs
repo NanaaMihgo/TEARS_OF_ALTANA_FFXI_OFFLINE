@@ -10,6 +10,11 @@ const MIN_UP: f32 = 0.65;
 /// feet, so anything up to 0.5 is stepped onto (engine-authored 0.6 before).
 const STEP_HEIGHT: f32 = 0.5;
 const MAX_RISER_WIDTH: f32 = 0.3;
+/// A step edge's normal is within about 0.6 degrees of horizontal.
+const STEP_EDGE_LEAN: f32 = 0.01;
+/// ENGINE: a stair tread slopes by at most about 37 degrees
+/// ([`CollisionWorld::step_contact`]).
+const STEP_TREAD: f32 = 0.8;
 /// Movement rules for one controlled body. The player's own body follows the
 /// original client ([`Rules::ORIGINAL`]); NPC bodies, navigation and the
 /// placement probes that choose authored actor homes keep the engine's
@@ -636,6 +641,22 @@ impl CollisionWorld {
             .max_by(|a, b| a.height.total_cmp(&b.height))
     }
 
+    /// [`Self::ground`] for a walking step. ENGINE: a step that lands in
+    /// a crack narrower than a centimetre between two floors (the treads of
+    /// a stair whose risers lean a millimetre, as on a flight in Windurst
+    /// Waters) stands on the higher floor beside it; without this a frame
+    /// whose step ends in the crack finds no floor, and at that frame
+    /// length every later frame does too, so the body stops on the stair.
+    fn walk_ground(&self, xz: Vec2, ceiling: f32) -> Option<GroundHit> {
+        const CRACK: f32 = 0.005;
+        self.ground(xz, ceiling).or_else(|| {
+            [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y]
+                .into_iter()
+                .filter_map(|d| self.ground(xz + d * CRACK, ceiling))
+                .max_by(|a, b| a.height.total_cmp(&b.height))
+        })
+    }
+
     /// Event warp's bounded vertical join on the converted scene. This uses
     /// all projected faces rather than the walking slope filter. Native face
     /// eligibility/source transforms may differ from the converted terrain.
@@ -730,8 +751,6 @@ impl CollisionWorld {
     }
 
     fn stands(&self, feet: Vec3, radius: f32, clearance: f32, step_edges: bool) -> bool {
-        /// A step edge's normal is within about 0.6 degrees of horizontal.
-        const STEP_EDGE_LEAN: f32 = 0.01;
         if !feet.is_finite() {
             return false;
         }
@@ -786,7 +805,9 @@ impl CollisionWorld {
                     for height in [clearance, 1.0, 1.5] {
                         let p = feet + Vec3::Y * height;
                         let contact = closest_point(p, t.vertices);
-                        if contact.distance_squared(p) < radius * radius - 1e-5 {
+                        if contact.distance_squared(p) < radius * radius - 1e-5
+                            && !self.step_contact(t, contact, feet)
+                        {
                             return false;
                         }
                     }
@@ -821,6 +842,59 @@ impl CollisionWorld {
         }) && samples.iter().all(|&xz| {
             self.ground(xz, bottom + 0.01)
                 .is_none_or(|g| g.height < bottom - 0.01)
+        })
+    }
+
+    /// ENGINE: whether the body may touch steep face `t` at `contact`
+    /// because the face there is the front of a step, not a wall: on one
+    /// side of the face walkable ground lies below the contact, no higher
+    /// than a step above the feet, and on the other side walkable ground
+    /// no more than a step above that covers the contact. The original
+    /// client climbs anything up to [`STEP_HEIGHT`] with its ground probe
+    /// and has no body to catch on a stair; the engine's lowest body sphere
+    /// reaches 0.2 m above the feet and 0.3 m ahead, so without this rule a
+    /// riser that the riser rules do not classify (its foot sunk a few
+    /// millimetres under the floor, as on the block stairs of Bastok
+    /// Markets, or standing on a sloped landing) stops the body like an
+    /// invisible wall, and so does the riser of the next tread on a stair
+    /// whose treads are shallower than the body. A wall still blocks:
+    /// nothing walkable covers it at the contact within a step of the
+    /// ground before it, and its higher contacts (the body spheres at 1.0
+    /// and 1.5 m) are never covered; so does a ledge taller than a step.
+    /// The ground probe still decides every step.
+    fn step_contact(&self, t: &Triangle, contact: Vec3, feet: Vec3) -> bool {
+        // A riser may lean out at its foot by up to about 3 degrees (one
+        // in Metalworks leans 0.7); a face leaning further is an overhang.
+        if t.walkable || t.normal.y < -0.05 {
+            return false;
+        }
+        let out = t.normal.xz().normalize_or_zero();
+        if out == Vec2::ZERO {
+            return false;
+        }
+        // Horizontal run of the face's plane over a rise (none for a
+        // vertical face): ground is sought just past the face, and past
+        // the rest of a steep slope up to the height wanted.
+        let run = |rise: f32| rise.max(0.) * t.normal.y.abs() / t.normal.xz().length();
+        let along = |dir: Vec2, rise: f32| {
+            let limit = 0.05 + run(rise).min(0.5) + 1e-4;
+            (1..=11)
+                .map(|k| k as f32 * 0.05)
+                .take_while(move |&s| s <= limit)
+                .map(move |s| contact.xz() + dir * s)
+        };
+        [out, -out].into_iter().any(|dir| {
+            along(dir, contact.y - feet.y)
+                .find_map(|xz| self.ground(xz, contact.y))
+                .filter(|front| front.height <= feet.y + STEP_HEIGHT)
+                .is_some_and(|front| {
+                    let ceiling = front.height + STEP_HEIGHT;
+                    along(-dir, ceiling - contact.y).any(|xz| {
+                        self.ground(xz, ceiling).is_some_and(|tread| {
+                            tread.height >= contact.y - 0.01 && tread.normal.y >= STEP_TREAD
+                        })
+                    })
+                })
         })
     }
 
@@ -1380,7 +1454,7 @@ impl Player {
         let candidate = self.position + delta;
         if self.motion == Motion::Grounded
             && world
-                .ground(candidate.xz(), self.position.y + STEP_HEIGHT)
+                .walk_ground(candidate.xz(), self.position.y + STEP_HEIGHT)
                 .is_some_and(|g| self.position.y - g.height <= glue)
         {
             return false; // A blocked wall/step is not a takeoff.
@@ -1471,7 +1545,7 @@ impl Player {
             return false;
         }
         let candidate = self.position + delta;
-        let Some(hit) = world.ground(candidate.xz(), self.position.y + STEP_HEIGHT) else {
+        let Some(hit) = world.walk_ground(candidate.xz(), self.position.y + STEP_HEIGHT) else {
             return false;
         };
         if self.position.y - hit.height > glue {
@@ -1600,8 +1674,15 @@ mod tests {
             world.triangles.iter().all(|t| !t.step_riser),
             "the lean keeps the riser out of the step-riser rule"
         );
-        assert!(!world.can_stand(feet, 0.3), "the strict body touches it");
+        // The strict body touches it, but as the front of a step (walkable
+        // tread on top, within a step of the floor), not a wall.
+        assert!(world.can_stand(feet, 0.3), "a step contact");
         assert!(world.can_stand_at_event_end(feet));
+        // Without the tread it is a fin, which the strict body does not
+        // pass but the event-end step-edge policy still does.
+        let fin = leaning_riser(4., false, 0.25);
+        assert!(!fin.can_stand(feet, 0.3), "the strict body touches it");
+        assert!(fin.can_stand_at_event_end(feet));
         // A strictly standable pose stays standable.
         assert!(world.can_stand_at_event_end(Vec3::new(0., 0., -1.)));
         // A face taller than a step still blocks the body.
@@ -1736,9 +1817,10 @@ mod tests {
         let sloped = CollisionWorld::new_sloped_landings(sloped_tread_stair());
         assert!(!level.sloped_landings() && sloped.sloped_landings());
         // Rule 1: the first riser's upper landing is 0.0015 m off at the
-        // probe, so the riser is a wall.
-        let blocked = climb(&level);
-        assert!(blocked.y.abs() < 0.001 && blocked.x > -1., "{blocked:?}");
+        // probe, so the riser is not a step riser; the body still climbs it
+        // as the front of a step (`CollisionWorld::step_contact`).
+        let top = climb(&level);
+        assert!((top.y - 4. / 3.).abs() < 0.001 && top.x < -3.1, "{top:?}");
         let top = climb(&sloped);
         assert!((top.y - 4. / 3.).abs() < 0.001 && top.x < -3.1, "{top:?}");
         // And back down.
@@ -1971,6 +2053,249 @@ mod tests {
             p.tick(&world, Vec2::X, 0., 1. / 60.);
         }
         assert!(p.position.x < 1., "{:?}", p.position);
+    }
+
+    fn quad(a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]) -> [[[f32; 3]; 3]; 2] {
+        [[a, b, c], [a, c, d]]
+    }
+
+    /// A floor at 0 running on under a solid block stair: each step a
+    /// block `rise` above the last and `depth` deep, its riser sunk `sink`
+    /// under the tread before it (so no riser has a level landing at its
+    /// foot) and its sides reaching 0.5 under the floor; a landing at the
+    /// top.
+    fn block_stair(rise: f32, depth: f32, steps: usize, sink: f32) -> Vec<[[f32; 3]; 3]> {
+        let (z0, z1) = (-1.5, 1.5);
+        let mut t = Vec::new();
+        t.extend(quad(
+            [-3., 0., z0],
+            [-3., 0., z1],
+            [12., 0., z1],
+            [12., 0., z0],
+        ));
+        for k in 1..=steps {
+            let (x0, x1) = ((k - 1) as f32 * depth, k as f32 * depth);
+            let (top, foot) = (rise * k as f32, rise * (k - 1) as f32 - sink);
+            t.extend(quad(
+                [x0, top, z0],
+                [x0, top, z1],
+                [x1, top, z1],
+                [x1, top, z0],
+            ));
+            t.extend(quad(
+                [x0, foot, z0],
+                [x0, foot, z1],
+                [x0, top, z1],
+                [x0, top, z0],
+            ));
+            for z in [z0, z1] {
+                t.extend(quad(
+                    [x0, -0.5, z],
+                    [x1, -0.5, z],
+                    [x1, top, z],
+                    [x0, top, z],
+                ));
+            }
+        }
+        let (x, y) = (steps as f32 * depth, rise * steps as f32);
+        t.extend(quad([x, y, z0], [x, y, z1], [12., y, z1], [12., y, z0]));
+        t
+    }
+
+    fn walk(world: &CollisionWorld, from: Vec3, input: Vec2, seconds: f32, dt: f32) -> Player {
+        let mut p = Player::new(from);
+        for _ in 0..(seconds / dt) as usize {
+            p.tick(world, input, 0., dt);
+        }
+        p
+    }
+
+    /// ENGINE step contacts: the block stairs of Bastok Markets (risers
+    /// sunk a few millimetres under the tread before them, and a flight
+    /// whose 0.29 m treads are shallower than the body, so the next riser
+    /// is within its reach), a riser on a sloped landing and a steep riser
+    /// wider than the riser rules allow all climb and descend at three
+    /// frame lengths, and every tread is a standing pose.
+    #[test]
+    fn block_stairs_and_risers_on_sloped_landings_climb_and_descend() {
+        let sloped_landing = {
+            // The floor falls 0.07 m per metre towards the riser.
+            let mut t = quad(
+                [-3., 0.21, -1.5],
+                [-3., 0.21, 1.5],
+                [0., 0., 1.5],
+                [0., 0., -1.5],
+            )
+            .to_vec();
+            t.extend(quad(
+                [0., 0., -1.5],
+                [0., 0., 1.5],
+                [0., 0.3, 1.5],
+                [0., 0.3, -1.5],
+            ));
+            t.extend(quad(
+                [0., 0.3, -1.5],
+                [0., 0.3, 1.5],
+                [12., 0.3, 1.5],
+                [12., 0.3, -1.5],
+            ));
+            t
+        };
+        let wide_riser = {
+            // 0.45 m up over 0.35 m: too steep to walk, wider than a riser.
+            let mut t = quad(
+                [-3., 0., -1.5],
+                [-3., 0., 1.5],
+                [12., 0., 1.5],
+                [12., 0., -1.5],
+            )
+            .to_vec();
+            t.extend(quad(
+                [0., 0., -1.5],
+                [0., 0., 1.5],
+                [0.35, 0.45, 1.5],
+                [0.35, 0.45, -1.5],
+            ));
+            t.extend(quad(
+                [0.35, 0.45, -1.5],
+                [0.35, 0.45, 1.5],
+                [12., 0.45, 1.5],
+                [12., 0.45, -1.5],
+            ));
+            t
+        };
+        let cases = [
+            ("block", block_stair(0.2, 0.5, 6, 0.009), 1.2, -1.),
+            (
+                "shallow",
+                block_stair(0.286, 0.29, 8, 0.009),
+                0.286 * 8.,
+                -1.,
+            ),
+            ("thick", block_stair(0.45, 0.6, 4, 0.02), 1.8, -1.),
+            ("sloped landing", sloped_landing, 0.3, -1.5),
+            ("wide riser", wide_riser, 0.45, -1.),
+        ];
+        for (name, mesh, top, start_x) in cases {
+            let world = CollisionWorld::new(mesh);
+            assert!(
+                world.step_risers().is_empty(),
+                "{name}: a riser rule applies"
+            );
+            let start = Vec3::new(
+                start_x,
+                world.ground(Vec2::new(start_x, 0.), 1.).unwrap().height,
+                0.,
+            );
+            assert!(world.can_stand(start, 0.3), "{name}");
+            for dt in [0.00625, 1. / 60., 0.1] {
+                let p = walk(&world, start, Vec2::X, 2.5, dt);
+                assert!(
+                    p.position.x > 5.,
+                    "{name} ascending at {dt}: {:?}",
+                    p.position
+                );
+                assert!(
+                    (p.position.y - top).abs() < 0.001,
+                    "{name}: {:?}",
+                    p.position
+                );
+                assert_eq!(p.motion, crate::falling::Motion::Grounded);
+                let p = walk(&world, p.position, Vec2::NEG_X, 2.5, dt);
+                assert!(
+                    p.position.x < start_x + 0.5,
+                    "{name} descending at {dt}: {:?}",
+                    p.position
+                );
+                assert_eq!(p.motion, crate::falling::Motion::Grounded);
+            }
+            for i in 0..40 {
+                let x = start_x + i as f32 * 0.15;
+                let g = world.ground(Vec2::new(x, 0.), top + 0.1).unwrap();
+                assert!(
+                    world.can_stand(Vec3::new(x, g.height, 0.), 0.3),
+                    "{name} at {x}"
+                );
+            }
+        }
+    }
+
+    /// The step contacts open nothing a step does not reach: a block ledge
+    /// taller than a step, a wall built of short bands, a wall behind a
+    /// low plinth and a hillside behind a short steep lip (its slope too
+    /// steep for a tread) still stop the body.
+    #[test]
+    fn ledges_banded_walls_and_steep_hillsides_still_block() {
+        let floor = || {
+            quad(
+                [-3., 0., -1.5],
+                [-3., 0., 1.5],
+                [12., 0., 1.5],
+                [12., 0., -1.5],
+            )
+        };
+        let ledge = block_stair(0.6, 0.5, 4, 0.);
+        let mut banded = floor().to_vec();
+        for k in 0..5 {
+            let (lo, hi) = (k as f32 * 0.4, (k + 1) as f32 * 0.4);
+            banded.extend(quad(
+                [1., lo, -1.5],
+                [1., lo, 1.5],
+                [1., hi, 1.5],
+                [1., hi, -1.5],
+            ));
+        }
+        let mut plinth = floor().to_vec();
+        plinth.extend(quad(
+            [0.7, 0., -1.5],
+            [0.7, 0., 1.5],
+            [0.7, 0.3, 1.5],
+            [0.7, 0.3, -1.5],
+        ));
+        plinth.extend(quad(
+            [0.7, 0.3, -1.5],
+            [0.7, 0.3, 1.5],
+            [1., 0.3, 1.5],
+            [1., 0.3, -1.5],
+        ));
+        plinth.extend(quad(
+            [1., 0.3, -1.5],
+            [1., 0.3, 1.5],
+            [1., 3., 1.5],
+            [1., 3., -1.5],
+        ));
+        let mut hillside = floor().to_vec();
+        hillside.extend(quad(
+            [1., 0., -1.5],
+            [1., 0., 1.5],
+            [1.1, 0.3, 1.5],
+            [1.1, 0.3, -1.5],
+        ));
+        // Walkable by the slope limit (about 46 degrees), not a tread.
+        hillside.extend(quad(
+            [1.1, 0.3, -1.5],
+            [1.1, 0.3, 1.5],
+            [4.1, 3.4, 1.5],
+            [4.1, 3.4, -1.5],
+        ));
+        // Where each face starts.
+        for (name, mesh, face) in [
+            ("ledge", ledge, 0.),
+            ("banded wall", banded, 1.),
+            ("plinth", plinth, 1.),
+            ("hillside", hillside, 1.),
+        ] {
+            let world = CollisionWorld::new(mesh);
+            for dt in [0.00625, 1. / 60., 0.1] {
+                let p = walk(&world, Vec3::new(-1., 0., 0.), Vec2::X, 2., dt);
+                assert!(
+                    p.position.x < face - 0.1,
+                    "{name} at {dt}: {:?}",
+                    p.position
+                );
+                assert!(p.position.y < 0.31, "{name} at {dt}: {:?}", p.position);
+            }
+        }
     }
 
     #[test]
