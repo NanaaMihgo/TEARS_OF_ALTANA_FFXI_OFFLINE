@@ -977,6 +977,19 @@ a Steam-client starter build (`--verify-areas` with
 off at the bottom, back on, up and off at the top, without a fall, with
 the drawn platforms moving. Not yet played by hand in a window.
 
+Steps and stairs. The character steps up anything up to 0.5 m, as the
+original does. A riser is a step when it stands on a landing at both
+edges (in four areas also on sloped landings,
+`collision::SLOPED_LANDING_SCENES`). ENGINE: a face that lies within
+0.5 m above the feet, under walkable ground at its top, and floats over
+the floor below it is a step too: the slabs of open-riser stairs, such
+as the stairs in Bastok Mines and the stair Port Bastok's authored spawn
+stands on, which before stopped the character at their foot like an
+invisible wall. Other low faces still stop the body: some curbs and
+steps whose landing is not level, in the Bastok areas and the other
+towns, may stop the character where the original steps up; this has not
+been checked against the original client.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
