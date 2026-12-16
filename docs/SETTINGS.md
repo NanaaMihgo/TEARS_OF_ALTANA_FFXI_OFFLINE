@@ -160,8 +160,8 @@ the game clock.
 
 Key bindings for the movement, camera and target actions (with conflict
 detection), camera speed, invert X/Y, mouse sensitivity, target system,
-auto-target, auto-recentre, camera smoothing, field of view, and the
-gamepad's stick deadzone and invert Y.
+target range, Tab lock, auto-target, auto-recentre, camera smoothing, field
+of view, and the gamepad's stick deadzone and invert Y.
 
 R may carry a binding (auto-run on R, for example); while you are downed R
 still returns you to the home point.
@@ -179,6 +179,14 @@ is cleared (Backspace) or another is taken — so a locked opponent that runs
 off releases the view, but you do not lose the target by drifting. A name
 plate may still be clicked out to the 50 units the game's actions use, which
 selects the actor without the camera holding it.
+
+Tab locks camera on target (`tab_lock`, on by default, also on the
+Ctrl+I quick page) says whether Tab and Shift+Tab lock the camera on the
+target they take. Off, Tab only selects, as the original client's Tab
+does: the camera stays where you put it and you run freely; a lock you
+held lets go at the next Tab. Clicking a name plate still locks. The line
+is written only when the lock is off (`#! tab_lock = false`, a comment to
+older builds); a file without it keeps the lock on.
 
 The orders:
 

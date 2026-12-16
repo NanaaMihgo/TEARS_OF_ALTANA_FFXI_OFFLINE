@@ -240,6 +240,9 @@ pub struct PlayState {
     pub target_system: targeting::TargetSystem,
     /// Settings: how far Tab and `<st>` reach for a target, in units.
     pub target_range: f32,
+    /// Settings: whether Tab / Shift+Tab also lock the camera on the target
+    /// they take (on by default).
+    pub tab_lock: bool,
     /// Stage G1 presentation camera (look-at lag, focal value, recentre).
     camera_rig: follow_camera::Rig,
     /// re895: the target-lock view drawn from the drawn positions.
@@ -753,6 +756,7 @@ impl PlayState {
             auto_target: targeting::AutoTarget::AnyDirection,
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
+            tab_lock: true,
             camera_rig: follow_camera::Rig::default(),
             lock_view: target_view::LockView::default(),
             view_clock: 0.,
@@ -6713,7 +6717,9 @@ impl PlayState {
             );
         }
         if self.command(Command::SelectTarget(target)) {
-            self.camera_lock = target;
+            // Settings > Controls: with the lock off Tab only selects, and a
+            // lock held on the previous target lets go with it.
+            self.camera_lock = target.filter(|_| self.tab_lock);
             self.refresh_camera_lock();
         }
         KeyAction::Handled
@@ -14332,6 +14338,31 @@ mod tests {
         play.target_range = viewer::settings::TargetRange::Close.units();
         play.update(Vec2::ZERO, 1. / 60.);
         assert_eq!(play.locked_npc(), None, "Close lets go at 20 units");
+    }
+
+    /// Settings > Controls: with Tab's lock off, Tab still selects but the
+    /// camera stays free, and a lock held from before lets go.
+    #[test]
+    fn tab_selects_without_locking_when_the_setting_is_off() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        play.target_system = targeting::TargetSystem::Classic;
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        walk_to(&mut play, scout, 3.);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        play.tab_lock = false;
+        play.key(KeyCode::Backspace, false);
+        let yaw = play.yaw;
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, Some(SCOUT));
+        assert_eq!(play.locked_npc(), None);
+        play.update(Vec2::ZERO, 1. / 60.);
+        assert_eq!(play.yaw, yaw, "the camera is not turned onto the target");
+        // A lock taken another way (a clicked plate) lets go on the next Tab.
+        assert!(play.select_camera_npc(SCOUT));
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.locked_npc(), None);
     }
 
     #[test]

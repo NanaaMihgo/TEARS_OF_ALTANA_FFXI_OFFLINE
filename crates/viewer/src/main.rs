@@ -6467,6 +6467,7 @@ impl App {
             // Settings: which of the two orders applies, and how far it reaches.
             state.target_system = self.settings.controls.target_system;
             state.target_range = self.settings.controls.target_range.units();
+            state.tab_lock = self.settings.controls.tab_lock;
             // Settings > Graphics: how far streamed actors are drawn.
             state.draw_range = self.settings.draw_distance.units();
             // re693 Settings: camera speed and inversion (1, 1 by default).
