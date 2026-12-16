@@ -383,8 +383,16 @@ off-screen renderer tests of the new light, reflection and flash stages;
 not yet looked at in a window. The Classic field's log window
 keeps its painted theme and frame between redraws, so a moving gauge
 (targeting, a hit) repaints the interface in about 2 ms instead of
-about 17 ms at 1920x1080. `FFXI_FRAME_PROFILE=<file>` records each
-frame's CPU time by phase for measuring.
+about 17 ms at 1920x1080. The Modern interface keeps each element (and
+each hotbar slot, the round map's ground and every drawn text) as drawn
+and draws again only what changed; the round map's marks and arrow move
+in steps of about a pixel and a recast pie in 256ths of a turn, so
+sub-pixel motion draws nothing. On its benchmark (a synthetic font, no
+game data: `cargo test -p ui --release modern_frame_cost -- --ignored
+--nocapture`) a walking frame takes about 1.5 ms at 1920x1080 and 6 ms
+at 3840x2160, where every frame took 20 to 30 ms and 75 to 115 ms
+before. `FFXI_FRAME_PROFILE=<file>` records each frame's CPU time by
+phase for measuring.
 
 ### Tuning
 
