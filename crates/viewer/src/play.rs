@@ -331,31 +331,6 @@ impl std::ops::Deref for PlayState {
         self.authority.state().expect("world client snapshot")
     }
 }
-/// A round of two hands (hand-to-hand) lands at elapsed ticks 15 and 21
-/// (`world_core::practice`). After the first impact the pose restarts, so
-/// the body plays the next swing of its rotation: the other fist.
-fn second_hand(elapsed: u16, hands: u16) -> u16 {
-    if hands >= 2 && elapsed >= SECOND_HAND_FROM {
-        elapsed - SECOND_HAND_FROM
-    } else {
-        elapsed
-    }
-}
-const SECOND_HAND_FROM: u16 = 15;
-#[cfg(test)]
-mod second_hand_tests {
-    #[test]
-    fn a_two_hand_round_restarts_the_pose_after_the_first_impact() {
-        // One hand: the pose runs through the whole window.
-        assert_eq!(super::second_hand(20, 1), 20);
-        // Two hands: unchanged up to the first impact, then a new swing whose
-        // pose is below the last one (the body takes that as a restart).
-        assert_eq!(super::second_hand(14, 2), 14);
-        assert_eq!(super::second_hand(15, 2), 0);
-        assert_eq!(super::second_hand(21, 2), 6);
-    }
-}
-
 impl PlayState {
     /// re757: the text the open conversation shows: a talked-to resident's
     /// owned line in place of its engine page.
@@ -989,6 +964,15 @@ impl PlayState {
         }
         (out, newest)
     }
+    /// The player's swing round in progress: the ticks since it began and
+    /// its hands (2 for a hand-to-hand pair, landing at 15 and 21).
+    pub fn strike_round(&self) -> Option<(u16, u16)> {
+        if !self.online() {
+            return None;
+        }
+        self.practice
+            .and_then(|r| r.player_swing.map(|elapsed| (elapsed, r.hands())))
+    }
     /// The swing pose of the player's attack round, as the body plays it.
     pub fn action_pose(&self) -> Option<u16> {
         if !self.online() {
@@ -1008,10 +992,7 @@ impl PlayState {
                         .min(29)
                 })
             })
-            .or_else(|| {
-                self.practice
-                    .and_then(|r| r.player_swing.map(|s| second_hand(s, r.hands())))
-            })
+            .or_else(|| self.practice.and_then(|r| r.player_swing))
             .or_else(|| crate::effects::casting_pose(self.magic, self.real_magic))
             .or_else(|| {
                 self.battle.entries().iter().rev().find_map(|entry| {
