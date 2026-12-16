@@ -1556,13 +1556,14 @@ fn equipment_help_page_input(
 }
 
 /// Whether a handled field key leaves held movement and auto-run alone.
-/// Striking and target cycling happen on the move; any key handled while a
-/// list or window is open, and other field commands, drop held input.
+/// Striking, target cycling and clearing the target happen on the move; any
+/// key handled while a list or window is open, and other field commands,
+/// drop held input.
 fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
     !editing
         && matches!(
             key,
-            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab
+            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab | KeyCode::Backspace
         )
 }
 
@@ -13936,6 +13937,14 @@ mod tests {
         assert!(keeps_held_input(KeyCode::Space, false));
         assert!(!keeps_held_input(KeyCode::Tab, true));
         assert!(!keeps_held_input(KeyCode::KeyH, false));
+    }
+    #[test]
+    fn clearing_the_target_keeps_running() {
+        // Tester: Backspace while running stopped the player until the
+        // movement keys were pressed again.
+        assert!(keeps_held_input(KeyCode::Backspace, false));
+        // In a window Backspace edits or goes back; held input still drops.
+        assert!(!keeps_held_input(KeyCode::Backspace, true));
     }
     #[test]
     fn a_pending_destination_shows_only_its_own_message() {
