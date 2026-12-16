@@ -43,6 +43,8 @@ mod cop_actions;
 mod corsair_actions;
 mod crystal_war_actions;
 mod dancer_actions;
+mod engage_actions;
+pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 mod event_answer_actions;
 mod event_placement_actions;
 mod expansion_actions;
@@ -1005,6 +1007,10 @@ pub struct State {
     pub battle: crate::battle::Feed,
     /// Session input, deliberately excluded from trusted checkpoints and saves.
     pub auto_attack: Option<crate::practice::Opponent>,
+    /// ENGINE-AUTHORED: the engaged target whose fight has not begun yet
+    /// (`engage_actions`); valid only while it equals `auto_attack`.
+    /// Session input like `auto_attack`: never saved.
+    engage_pending: Option<crate::practice::Opponent>,
     /// Validated session target; selection alone never starts combat.
     pub selected_target: Option<u32>,
     /// Ephemeral typed hostile-pet selection; never aliases an ordinary NPC id.
@@ -7410,6 +7416,9 @@ impl State {
         let Some(target) = self.attack_target() else {
             return Some("Select a combat target");
         };
+        if engage_actions::applies(self, target) {
+            return engage_actions::area_blocker(self, target);
+        }
         let far = self
             .npcs
             .iter()
@@ -11966,6 +11975,7 @@ impl Authority {
                 practice: None,
                 battle: crate::battle::Feed::default(),
                 auto_attack: None,
+                engage_pending: None,
                 selected_target: None,
                 selected_hostile_pet: None,
                 inventory: crate::inventory::Bag::default(),
@@ -12082,7 +12092,21 @@ impl Authority {
         let titles_before = crate::titles::implied(&titles_done(&candidate.state));
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
-        let changed = candidate.request_inner(request)?;
+        let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
+        let mut changed = candidate.request_inner(request)?;
+        // An action refused only for want of a fight with the pending
+        // engaged target provokes it (`engage_actions::provoked`).
+        if !changed {
+            if let Some(mut retry) = before
+                .as_ref()
+                .and_then(|b| engage_actions::provoked(b, request.command))
+            {
+                if retry.request_inner(request)? {
+                    candidate = retry;
+                    changed = true;
+                }
+            }
+        }
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
         // re757: encounters the request began adopt the session's HP scale.
@@ -16500,6 +16524,7 @@ impl Authority {
             summoner_shared::settle_native_families(state);
             summoner_actions::reconcile(state)?;
             beastmaster_actions::tick(state)?;
+            engage_actions::tick(state);
             let reachable = !state.dragoon.super_jumping()
                 && pet_actions::player_melee_reachable(state)
                     .unwrap_or_else(|| combat_reachable(state));
@@ -17737,7 +17762,9 @@ impl Authority {
             }
             if state.auto_attack.is_some() && state.projectile_equipment_blocker().is_none() {
                 if state.auto_attack != state.practice.filter(|r| r.active()).map(|r| r.opponent) {
-                    state.auto_attack = None;
+                    if engage_actions::pending(state).is_none() {
+                        state.auto_attack = None;
+                    }
                 } else if !player_weapon_blocked_before_tick
                     && state.action_blocker(Action::Strike).is_none()
                 {
@@ -19610,7 +19637,10 @@ impl Authority {
                 {
                     state.party_battle.reset_encounter(0);
                 }
-                state.auto_attack = None;
+                // A pending engagement (`engage_actions`) has no fight yet.
+                if engage_actions::pending(state).is_none() {
+                    state.auto_attack = None;
+                }
                 state.brace.cancel();
             }
             state.brace.tick();
@@ -20548,8 +20578,14 @@ impl Authority {
             return Ok(false);
         }
         let opponent = self.state.attack_opponent().unwrap();
+        if engage_actions::applies(&self.state, opponent.npc_id())
+            && engage_actions::hold(&mut self.state, opponent)
+        {
+            return Ok(true);
+        }
         self.start_encounter(opponent)?;
         self.state.auto_attack = Some(opponent);
+        self.state.engage_pending = None;
         Ok(true)
     }
     fn use_thf_ability(&mut self, t: crate::thf_toolkit::Thf) -> Result<bool, String> {
@@ -26941,7 +26977,7 @@ fn start_encounter_state(
         }
         next.health.resting = None;
         next.emote = None;
-        next.auto_attack = None;
+        engage_actions::settle_started(&mut next, opponent);
         *state = next;
     }
     Ok(())
@@ -34250,11 +34286,13 @@ mod tests {
         assert!(host.state().npcs[0].pages.is_empty());
         assert!(send(&mut host, Command::SelectTarget(Some(0x106e001))));
         assert!(!send(&mut host, Command::Practice));
-        assert!(!send(&mut host, Command::Engage));
-        assert_eq!(
-            host.state().engage_blocker(),
-            Some("Attack target beyond 10m")
-        );
+        // A field monster inside the engage limit is held, not fought
+        // (`engage_actions`); nothing saved changes.
+        let held = host.checkpoint();
+        assert_eq!(host.state().engage_blocker(), None);
+        assert!(send(&mut host, Command::Engage));
+        assert!(host.state().practice.is_none());
+        assert_eq!(host.checkpoint(), held);
         let cp = host.checkpoint();
         assert_eq!(cp.area_identity, population(71, 91).identity());
         area_server(71, 91).restore((cp).clone()).unwrap();
@@ -35598,6 +35636,7 @@ mod tests {
         );
         assert!(send(&mut host, Command::SelectTarget(Some(id))));
         assert!(send(&mut host, Command::Engage));
+        engage_actions::act(&mut host);
         for _ in 0..45 {
             host.advance(1. / 60.).unwrap();
         }
@@ -46022,6 +46061,7 @@ mod control_authority_tests {
         let id = 0x01064007;
         h.state.player.position = Vec3::new(0., 0., 10.);
         assert!(send(&mut h, Command::Engage));
+        engage_actions::act(&mut h);
         let hp = h.state.practice.unwrap().enemy_hp;
         let mana = h.state.magic.mana;
         assert_eq!(h.state.real_spell_blocker(Spell::Poisonga), None);
@@ -46166,6 +46206,7 @@ mod control_authority_tests {
         let id = 0x01064007;
         h.state.player.position = Vec3::new(0., 0., 10.);
         assert!(send(&mut h, Command::Engage));
+        engage_actions::act(&mut h);
         let round = h.state.practice.unwrap();
         let baseline_accuracy = crate::physical::enemy(&h.state, round).accuracy;
         let mana = h.state.magic.mana;

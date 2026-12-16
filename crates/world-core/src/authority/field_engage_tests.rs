@@ -75,7 +75,20 @@ fn a_roamed_field_monster_is_engaged_in_engage_range_beyond_its_home_range() {
     h.state.player.position = player;
     assert!(send(&mut h, Command::SelectTarget(Some(ID))));
     assert_eq!(h.state.engage_blocker(), None);
+    // The leash admits a fight there (an action on the monster may begin
+    // one); Engage alone only holds the target until the player reaches
+    // it (`engage_actions`).
+    assert_eq!(h.state.encounter_target_blocker(ID), None);
     assert!(send(&mut h, Command::Engage));
+    h.advance(1. / 60.).unwrap();
+    assert!(h.state.practice.is_none());
+    assert!(engage_actions::pending(&h.state).is_some());
+    let mut fight = h.clone();
+    assert!(engage_actions::provoke(
+        &mut fight.state,
+        crate::practice::Opponent::Area(ID)
+    ));
+    let mut h = fight;
     h.advance(1. / 60.).unwrap();
     assert!(h.state.practice.is_some_and(|r| r.active()));
     // A saved fight there is valid.
@@ -98,11 +111,62 @@ fn a_roamed_field_monster_is_engaged_in_engage_range_beyond_its_home_range() {
 #[test]
 fn a_far_target_reports_engage_range_not_the_home_range() {
     let mut h = roaming();
-    h.state.player.position = HOME + Vec3::new(0., 0., 30.);
+    h.state.player.position = HOME + Vec3::new(0., 0., 31.);
     assert!(send(&mut h, Command::SelectTarget(Some(ID))));
-    assert_eq!(h.state.engage_blocker(), Some("Attack target beyond 10m"));
+    assert_eq!(h.state.engage_blocker(), Some("Attack target beyond 30m"));
     assert!(!send(&mut h, Command::Engage));
+    // Inside the engage limit but beyond the leash, it is held, not fought.
+    h.state.player.position = HOME + Vec3::new(0., 0., 25.);
+    assert_eq!(
+        h.state.encounter_target_blocker(ID),
+        Some("Beyond enemy home range")
+    );
+    assert_eq!(h.state.engage_blocker(), None);
     // Beside it at home, engagement is unchanged.
     h.state.player.position = HOME + Vec3::new(1.5, 0., 0.);
     assert_eq!(h.state.engage_blocker(), None);
+}
+
+/// Tester report 0.141.0: a spell on a held (engaged, not yet fought)
+/// target provokes it, and the player stays engaged on it.
+#[test]
+fn a_song_on_a_held_target_provokes_it() {
+    use crate::{bard_catalog::SongId, pets::Target};
+    const ENEMY: u32 = 0x0107c006;
+    let mut h = bard_actions::tests::hostile_fixture(75, true, true, true);
+    let song = SongId::new(368).unwrap();
+    let item = crate::bard_items::scroll(song).unwrap();
+    assert!(h.state.inventory.add(item, 1));
+    assert!(send(&mut h, Command::LearnBardSong(song)));
+    let at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == ENEMY)
+        .unwrap()
+        .position;
+    h.state.player.position = at + Vec3::new(0., 0., 8.);
+    assert!(send(&mut h, Command::SelectTarget(Some(ENEMY))));
+    assert!(send(&mut h, Command::Engage));
+    for _ in 0..30 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(h.state.round_for_actor(ENEMY).is_none_or(|r| !r.active()));
+    assert!(engage_actions::pending(&h.state).is_some());
+    assert!(send(
+        &mut h,
+        Command::CastBardSong {
+            song,
+            target: BardTarget::Hostile(Target::Enemy(ENEMY)),
+        }
+    ));
+    assert!(h
+        .state
+        .practice
+        .is_some_and(|r| r.active() && r.opponent.npc_id() == ENEMY));
+    assert_eq!(
+        h.state.auto_attack,
+        Some(crate::practice::Opponent::Area(ENEMY))
+    );
+    assert_eq!(engage_actions::pending(&h.state), None);
 }

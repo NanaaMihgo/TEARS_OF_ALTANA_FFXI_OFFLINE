@@ -131,13 +131,22 @@ fn allow_placement(
     }
 }
 
+const BATTLEFIELD_REFUSAL: &str = "Attack target beyond 10m";
+
 /// A supported admission pose may be just outside the strict 3D Engage range
 /// after grounding. Walk with ordinary input; never move a checkpoint, relax
 /// the range, cross a boundary or work around any other readiness predicate.
 fn approach_engagement(host: &mut Host, target: u32) -> Result<u32, String> {
-    if host.state().engage_blocker() != Some("Attack target beyond 10m") {
-        return Ok(0);
-    }
+    // A battlefield opponent is engaged within 10m; a field monster within
+    // the engage limit.
+    let (refusal, range) = match host.state().engage_blocker() {
+        Some(BATTLEFIELD_REFUSAL) => (BATTLEFIELD_REFUSAL, 10.),
+        Some(world_core::authority::ENGAGE_REFUSAL) => (
+            world_core::authority::ENGAGE_REFUSAL,
+            world_core::authority::ENGAGE_LIMIT,
+        ),
+        _ => return Ok(0),
+    };
     let area = host.state().area.as_ref().map(|a| a.binding());
     let result = (|| {
         for ticks in 0..=180 {
@@ -151,7 +160,7 @@ fn approach_engagement(host: &mut Host, target: u32) -> Result<u32, String> {
                 return Err("Bounded engagement approach left its live grounded actor/area context; no crossing or position fallback".into());
             }
             if let Some(reason) = state.engage_blocker() {
-                if reason != "Attack target beyond 10m" {
+                if reason != refusal {
                     return Err(format!("Bounded engagement approach blocked: {reason}"));
                 }
             }
@@ -162,7 +171,7 @@ fn approach_engagement(host: &mut Host, target: u32) -> Result<u32, String> {
                 .ok_or("Bounded engagement approach lost its target")?
                 .position
                 - state.player.position;
-            if delta.length() <= 9.5 {
+            if delta.length() <= range - 0.5 {
                 return Ok(ticks);
             }
             if ticks == 180 {
@@ -179,7 +188,7 @@ fn approach_engagement(host: &mut Host, target: u32) -> Result<u32, String> {
             }
             host.advance(1. / 60.)?;
         }
-        Err("Bounded engagement approach did not reach 9.5m within180 ordinary ticks; no position fallback".into())
+        Err("Bounded engagement approach did not reach the engage limit within180 ordinary ticks; no position fallback".into())
     })();
     let stopped = send(
         host,

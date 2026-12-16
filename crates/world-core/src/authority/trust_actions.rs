@@ -1849,6 +1849,7 @@ mod tests {
         h.restore(cp).unwrap();
         assert!(send(&mut h, Command::SelectTarget(Some(enemy))));
         assert!(send(&mut h, Command::Engage));
+        crate::authority::engage_actions::act(&mut h);
         h.state
             .monster_tp
             .credit(enemy, crate::monster_skills::THRESHOLD);

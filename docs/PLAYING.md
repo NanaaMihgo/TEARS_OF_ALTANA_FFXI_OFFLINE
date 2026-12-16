@@ -46,7 +46,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest); Backspace clears it |
-| C | Engage / disengage |
+| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it) |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |

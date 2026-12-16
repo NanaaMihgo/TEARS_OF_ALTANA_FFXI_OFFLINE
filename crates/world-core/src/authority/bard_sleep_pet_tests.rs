@@ -55,6 +55,7 @@ fn sleeping(injured: bool) -> (Authority, Recipient, Key) {
     assert!(send(&mut h, Command::LearnBardSong(song)));
     assert!(send(&mut h, Command::SelectTarget(Some(OWNER))));
     assert!(send(&mut h, Command::Engage));
+    engage_actions::act(&mut h);
     assert!(send(&mut h, Command::SetAutoAttack(false)));
     step(&mut h, 1);
     let recipient = spawn(&mut h, injured);

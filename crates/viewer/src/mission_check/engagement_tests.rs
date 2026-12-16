@@ -10,8 +10,8 @@ const TARGET: u32 = 0x01000044;
 fn fixture(wall: bool) -> Host {
     let scene = 0xfed0_0000_0000_1020;
     let mut triangles = vec![
-        [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
-        [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        [[-40., 0., -40.], [40., 0., 40.], [40., 0., -40.]],
+        [[-40., 0., -40.], [-40., 0., 40.], [40., 0., 40.]],
     ];
     if wall {
         triangles.extend([
@@ -32,7 +32,7 @@ fn fixture(wall: bool) -> Host {
                 id: TARGET,
                 source_row: 1,
                 name: "Diagnostic foe".into(),
-                home: Vec3::new(0., 0.02, 10.),
+                home: Vec3::new(0., 0.02, 30.5),
                 radius: 0.3,
                 height: 1.5,
                 role: Role::Hostile,
@@ -51,7 +51,7 @@ fn fixture(wall: bool) -> Host {
         assert!(selected);
         assert_eq!(
             host.state().engage_blocker(),
-            Some("Attack target beyond 10m")
+            Some(world_core::authority::ENGAGE_REFUSAL)
         );
     }
     host
@@ -76,7 +76,7 @@ fn admission_approach_walks_actual_host_into_strict_three_dimensional_range() {
             .player
             .position
             .distance(host.state().npcs[0].position)
-            <= 9.5
+            <= world_core::authority::ENGAGE_LIMIT - 0.5
     );
     assert_eq!(host.state().engage_blocker(), None);
     assert_eq!(host.state().career, before.career);

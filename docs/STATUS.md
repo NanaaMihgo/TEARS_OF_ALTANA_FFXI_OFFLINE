@@ -108,6 +108,17 @@ every five minutes).
 
 ### Jobs and combat
 
+Engaging (C) draws the weapon and holds a field monster up to 30 m away
+(an engine rule, `world_core::authority` `engage_actions`; battlefield and
+trial opponents and the Puppetmaster quest's source monster are still
+engaged within 10 m and fight at once); one that
+does not aggro is left alone until you act on it: its fight begins when
+you walk into melee reach (your swing first) or use a spell, ability,
+weapon skill or ranged attack on it, and at once when alter egos are out
+(they engage with you). Monsters that aggro attack as before. A fight
+still begins only inside the monster's leash (its home range, or 10 m of
+a roamed field monster), and a held target is not saved.
+
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,

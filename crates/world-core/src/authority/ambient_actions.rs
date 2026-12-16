@@ -399,7 +399,7 @@ pub(super) fn admit_native(
     capture_new_puppetmaster_source(&mut next, primary)?;
     next.health.resting = None;
     next.emote = None;
-    next.auto_attack = None;
+    engage_actions::settle_started(&mut next, opponent);
     next.synchronize_native_hp(None)?;
     next.validate_native_owners()?;
     *s = next;
@@ -452,7 +452,7 @@ pub(super) fn start(s: &mut State, opponent: crate::practice::Opponent) -> Resul
     }
     next.health.resting = None;
     next.emote = None;
-    next.auto_attack = None;
+    engage_actions::settle_started(&mut next, opponent);
     next.ambient
         .synchronize(next.practice, next.career, next.health.hp)?;
     *s = next;
