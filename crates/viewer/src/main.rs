@@ -2036,6 +2036,13 @@ impl App {
         if !session.playing || !state.gameplay_presentation() {
             return false;
         }
+        // Classic: a right click on an action list's row.
+        if let Some(id) = hud
+            .classic_field_hit(point, screen, hud_dpi)
+            .and_then(|hit| state.classic_list_row(hit))
+        {
+            return state.hotbar_add_row(id);
+        }
         let Some(ui::modern::Pick::ListRow(id)) = hud
             .modal_hit(point, screen, hud_dpi)
             .is_none()
@@ -2330,6 +2337,23 @@ impl App {
             }
             _ => None,
         };
+        // The Classic hotbar's slots and set arrows answer as Modern's.
+        let modern_pick = modern_pick.or_else(|| match &self.mode {
+            Some(Mode::Play {
+                state,
+                session,
+                hud,
+                ..
+            }) if session.playing && state.gameplay_presentation() => {
+                let screen = (ctx.config.width, ctx.config.height);
+                match hud.classic_field_hit(point, screen, hud_dpi)? {
+                    ui::game::Hit::HotbarSlot(i) => Some(ui::modern::Pick::Hotbar(usize::from(i))),
+                    ui::game::Hit::HotbarSet(forward) => Some(ui::modern::Pick::HotbarSet(forward)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        });
         if let Some(pick) = modern_pick {
             self.modern_pick(pick);
             clear_held_input(&mut self.keys, &mut self.autorun);
@@ -4708,13 +4732,34 @@ impl App {
                 .position(|k| *k == key);
                 if let (Some(set), Some(Mode::Play { state, session, .. })) = (set, &mut self.mode)
                 {
+                    // Classic keeps Ctrl+1..0 for the macros' Ctrl row.
                     if session.playing
+                        && state.modern_ui()
                         && !state.editing()
                         && !state.pause_menu_open()
                         && state.hotbar_select_set(set)
                     {
                         return play::KeyAction::Handled;
                     }
+                }
+            }
+        }
+        // Shift+Up / Shift+Down: the previous / next hotbar set (either
+        // interface; Classic's Ctrl+digits are macros).
+        if let (Some(key @ (KeyCode::ArrowUp | KeyCode::ArrowDown)), false) = (key, repeat) {
+            let m = self.target_modifiers;
+            if let Some(Mode::Play { state, session, .. }) = &mut self.mode {
+                if m.shift_key()
+                    && !m.control_key()
+                    && !m.alt_key()
+                    && session.playing
+                    && !state.editing()
+                    && !state.chat_open()
+                    && !state.macro_window_open()
+                    && state.hud_context() == play::HudContext::World
+                    && state.hotbar_cycle_set(key == KeyCode::ArrowDown)
+                {
+                    return play::KeyAction::Handled;
                 }
             }
         }
@@ -9054,6 +9099,10 @@ impl ApplicationHandler for App {
                 // were written for (as they keep the development field).
                 let engine_windows =
                     self.settings.gameplay.engine_windows || self.verification.is_some();
+                // The Classic hotbar (verification routes keep the fixed
+                // action keys their key presses were written for).
+                let classic_hotbar =
+                    self.settings.gameplay.classic_hotbar && self.verification.is_none();
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
@@ -9116,6 +9165,7 @@ impl ApplicationHandler for App {
                             save,
                             ..
                         } => {
+                            state.set_classic_hotbar(classic_hotbar);
                             state.set_modern_ui(
                                 modern_ui,
                                 hotbar_root.as_deref().map(|root| {
@@ -9684,6 +9734,7 @@ impl ApplicationHandler for App {
                                     }
                                     hud.set_field(field);
                                     hud.set_retail_field(None);
+                                    hud.set_classic_hotbar(None);
                                     hud.set_engine_windows(engine_windows);
                                     // re844: the event window where the
                                     // player moved it (no editor here).
@@ -9704,6 +9755,7 @@ impl ApplicationHandler for App {
                                     }));
                                     hud.set_layout(shown_layout.0.clone(), shown_layout.1.clone());
                                     hud.set_field(field);
+                                    hud.set_classic_hotbar(state.classic_hotbar());
                                     hud.update_game(state.game_ui_model(name), size, dpi)
                                 }
                             } else if playing {

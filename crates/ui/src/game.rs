@@ -19,6 +19,7 @@ mod board;
 mod character;
 mod field;
 mod gear;
+mod hotbar;
 mod items;
 mod journal;
 mod menus;
@@ -556,6 +557,10 @@ pub enum Hit {
     TravelChoose(usize),
     TravelOpen,
     TravelClose,
+    /// A Classic hotbar slot (0..10): the slot's digit.
+    HotbarSlot(u8),
+    /// The Classic hotbar's set arrows: the next (true) or previous set.
+    HotbarSet(bool),
     OpenSupplies(u32),
     ShopTab(bool),
     ShopChoose(u32),
@@ -827,6 +832,7 @@ type WindowKey = (
     Option<crate::field::RetailField>,
     crate::placement::Layout,
     Option<crate::placement::EditOverlay>,
+    Option<crate::field::ClassicHotbar>,
 );
 pub struct GameHud {
     hits: Vec<(Rect, Hit)>,
@@ -876,6 +882,8 @@ pub struct GameHud {
     /// viewport's pixels while painting, then in screen pixels.
     placed: Vec<(crate::placement::Element, (i32, i32, i32, i32))>,
     layout_rects: Vec<crate::placement::LayoutRect>,
+    /// The Classic hotbar to draw over the owned field (`hotbar`).
+    hotbar: Option<crate::field::ClassicHotbar>,
 }
 impl GameHud {
     pub fn new(font: Vec<u8>) -> Result<Self, String> {
@@ -914,6 +922,7 @@ impl GameHud {
             edit: None,
             placed: Vec::new(),
             layout_rects: Vec::new(),
+            hotbar: None,
         })
     }
     /// re843: the player's HUD layout and, in edit mode, its overlay.
@@ -1438,6 +1447,7 @@ impl GameHud {
             self.retail,
             self.layout.clone(),
             self.edit.clone(),
+            self.hotbar.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;

@@ -638,6 +638,24 @@ impl SceneHud {
     pub fn set_engine_windows(&mut self, engine: bool) {
         self.game.set_engine_windows(engine);
     }
+    /// The Classic hotbar over the owned field (`None`: none drawn).
+    pub fn set_classic_hotbar(&mut self, hotbar: Option<crate::field::ClassicHotbar>) {
+        self.game.set_hotbar(hotbar);
+    }
+    /// A Classic field target under the pointer (the hotbar's slots and
+    /// set arrows, an action list's rows), modal or not; `None` while the
+    /// Modern layer draws.
+    pub fn classic_field_hit(
+        &self,
+        point: (f32, f32),
+        screen: (u32, u32),
+        dpi: f32,
+    ) -> Option<crate::game::Hit> {
+        if !self.game_active || self.modern_shown().is_some() {
+            return None;
+        }
+        self.game.field_hit(point, screen, dpi)
+    }
     /// re843: the player's HUD layout for the Classic field and, in edit
     /// mode, its overlay (Modern takes both with its state).
     pub fn set_layout(

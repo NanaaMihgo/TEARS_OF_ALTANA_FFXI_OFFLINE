@@ -104,7 +104,9 @@ aggression = true               # monster aggression and linking
 `log_lines` (1-8), `log_hold` (seconds), `text_font` (engine | game),
 `figure_style` (italic; absent = upright), `minimap_range` (default | 32 |
 64 | 96 | 128 | 192 | 256 | area), `minimap_rotation` (camera | facing;
-absent = north up) and `style_switch` (insert; absent = Ctrl+Insert).
+absent = north up), `style_switch` (insert; absent = Ctrl+Insert),
+`classic_windows` (engine; absent = retail) and `classic_hotbar` (off;
+absent = on).
 
 ## Graphics
 
@@ -226,5 +228,7 @@ where the camera looks or the character faces is up, and the compass marks
 on the ring (the N, and the Classic ring's studs) turn with it so they keep
 showing the real directions. Turn with camera also draws the camera's view
 as a pale cone pointing up, and the player's arrow shows the character's
-facing inside it. The whole-area view always stays north up) and the style
-switch key.
+facing inside it. The whole-area view always stays north up), the style
+switch key, and Classic hotbar (the ten-slot bar over the Classic target
+window; on by default, off leaves the number keys to the fixed actions
+only).
