@@ -338,11 +338,28 @@ pub fn triangle(c: &mut Canvas, p: [(f32, f32); 3], color: Rgba, alpha: f32) {
 }
 
 /// A filled disc with a radial shade (centre colour to edge colour).
+/// The columns of row `y` (of `lo..hi`) whose pixel centres may lie within
+/// `reach` of (`cx`, `cy`), with a pixel to spare.
+fn row_span(cx: f32, cy: f32, reach: f32, y: i32, (lo, hi): (i32, i32)) -> std::ops::Range<i32> {
+    let dy = y as f32 + 0.5 - cy;
+    if !(reach.is_finite() && dy.is_finite()) {
+        // (NaN or endless geometry tests every column, as before.)
+        return lo..hi;
+    }
+    if dy.abs() >= reach + 1. {
+        return 0..0;
+    }
+    let half = (reach * reach - dy * dy).max(0.).sqrt() + 1.;
+    let a = (cx - half - 0.5).floor() as i32;
+    let b = (cx + half - 0.5).ceil() as i32 + 1;
+    a.max(lo)..b.min(hi)
+}
+
 pub fn disc(c: &mut Canvas, cx: f32, cy: f32, r: f32, centre: Rgba, edge: Rgba) {
     let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
     let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
     for y in y0.max(0)..y1.min(c.height as i32) {
-        for x in x0.max(0)..x1.min(c.width as i32) {
+        for x in row_span(cx, cy, r + 0.5, y, (x0.max(0), x1.min(c.width as i32))) {
             let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
             let cov = (r - d + 0.5).clamp(0., 1.);
             if cov > 0. {
@@ -370,10 +387,13 @@ pub fn ring(c: &mut Canvas, cx: f32, cy: f32, r: f32, width: f32, color: Rgba) {
         } else {
             (i32::MAX, i32::MIN)
         };
-        for x in x0.max(0)..x1.min(c.width as i32) {
-            if x >= h0 && x <= h1 {
-                continue;
-            }
+        let row = row_span(cx, cy, r + 0.5, y, (x0.max(0), x1.min(c.width as i32)));
+        let (left, right) = if h0 <= h1 {
+            (row.start..h0.min(row.end), (h1 + 1).max(row.start)..row.end)
+        } else {
+            (row, 0..0)
+        };
+        for x in left.chain(right) {
             let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
             let cov = (r - d + 0.5).clamp(0., 1.) - (r - width - d + 0.5).clamp(0., 1.);
             if cov > 0. {
@@ -393,7 +413,7 @@ pub fn pie(c: &mut Canvas, cx: f32, cy: f32, r: f32, fraction: f32, color: Rgba)
     let (x0, x1) = ((cx - r - 1.).floor() as i32, (cx + r + 1.).ceil() as i32);
     let (y0, y1) = ((cy - r - 1.).floor() as i32, (cy + r + 1.).ceil() as i32);
     for y in y0.max(0)..y1.min(c.height as i32) {
-        for x in x0.max(0)..x1.min(c.width as i32) {
+        for x in row_span(cx, cy, r + 0.5, y, (x0.max(0), x1.min(c.width as i32))) {
             let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
             let d = (dx * dx + dy * dy).sqrt();
             let cov = (r - d + 0.5).clamp(0., 1.);
@@ -1169,8 +1189,9 @@ mod tests {
             }
         }
     }
-    /// Strokes and rings skip their hollow middles: what they draw is what
-    /// testing every pixel draws.
+    /// Strokes and rings skip their hollow middles, and round shapes the
+    /// corners of their boxes: what they draw is what testing every pixel
+    /// draws.
     #[test]
     fn hollow_shapes_draw_as_every_pixel_tested() {
         fn stroke_reference(c: &mut Canvas, r: R, radius: f32, width: f32, color: Rgba) {
@@ -1198,6 +1219,34 @@ mod tests {
                     let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
                     let cov = (r - d + 0.5).clamp(0., 1.) - (r - width - d + 0.5).clamp(0., 1.);
                     if cov > 0. {
+                        put_reference(c, x, y, color, cov);
+                    }
+                }
+            }
+        }
+        fn disc_reference(c: &mut Canvas, cx: f32, cy: f32, r: f32, centre: Rgba, edge: Rgba) {
+            for y in 0..c.height as i32 {
+                for x in 0..c.width as i32 {
+                    let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+                    let cov = (r - d + 0.5).clamp(0., 1.);
+                    if cov > 0. {
+                        put_reference(c, x, y, mix(centre, edge, d / r.max(1.)), cov);
+                    }
+                }
+            }
+        }
+        fn pie_reference(c: &mut Canvas, cx: f32, cy: f32, r: f32, fraction: f32, color: Rgba) {
+            let fraction = fraction.clamp(0., 1.);
+            if fraction <= 0. {
+                return;
+            }
+            for y in 0..c.height as i32 {
+                for x in 0..c.width as i32 {
+                    let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                    let d = (dx * dx + dy * dy).sqrt();
+                    let cov = (r - d + 0.5).clamp(0., 1.);
+                    let turn = (dx.atan2(-dy) / std::f32::consts::TAU).rem_euclid(1.);
+                    if cov > 0. && turn <= fraction {
                         put_reference(c, x, y, color, cov);
                     }
                 }
@@ -1234,6 +1283,15 @@ mod tests {
             ring(&mut a, cx, cy, rr, width, GOLD_DARK);
             ring_reference(&mut b, cx, cy, rr, width, GOLD_DARK);
             assert!(a.pixels == b.pixels, "ring {i}: {cx},{cy} {rr} {width}");
+            let (mut a, mut b) = (base(), base());
+            disc(&mut a, cx, cy, rr, GOLD, PANEL);
+            disc_reference(&mut b, cx, cy, rr, GOLD, PANEL);
+            assert!(a.pixels == b.pixels, "disc {i}: {cx},{cy} {rr}");
+            let turn = (f * 0.29) % 1.1;
+            let (mut a, mut b) = (base(), base());
+            pie(&mut a, cx, cy, rr, turn, [0, 0, 0, 150]);
+            pie_reference(&mut b, cx, cy, rr, turn, [0, 0, 0, 150]);
+            assert!(a.pixels == b.pixels, "pie {i}: {cx},{cy} {rr} {turn}");
         }
     }
     #[test]

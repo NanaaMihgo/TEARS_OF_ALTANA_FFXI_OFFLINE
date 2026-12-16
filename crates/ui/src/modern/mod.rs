@@ -244,6 +244,10 @@ enum Reads {
     Buffs(Vec<crate::field::Status>),
 }
 
+/// The round map's ground as kept: its raster, size, turn, view cone and
+/// player (the floats as bits).
+type MapGround = (Arc<Vec<u8>>, u32, u32, Option<u32>, Option<(u32, u32)>);
+
 /// What a kept sprite (a part of an element drawn often, kept as drawn
 /// until what it shows changes) shows, and where: its pen x and y and the
 /// scale, as bits.
@@ -251,10 +255,7 @@ enum Reads {
 enum SpriteKey {
     /// The round map's ground: the raster, its size, turn, view cone and
     /// player (or none without a map).
-    Ground(
-        Option<(Arc<Vec<u8>>, u32, u32, Option<u32>, Option<(u32, u32)>)>,
-        [u32; 3],
-    ),
+    Ground(Option<MapGround>, [u32; 3]),
     /// A hotbar slot (its recast as [`windows::recast_shown`]).
     Slot(usize, HotbarSlot, [u32; 3]),
 }
@@ -325,8 +326,11 @@ pub struct ModernHud {
     retain: bool,
     /// Blank layers of the screen's size to draw elements on.
     layers: Vec<Canvas>,
-    /// What the last repaint drew on the frame (cleared for the next).
-    ink: Ink,
+    /// Where the last repaint drew on the frame, a box per element and
+    /// one for what lies between (cleared for the next).
+    inks: Vec<Ink>,
+    /// How many layers are being drawn on ([`Painter::layer_in`]).
+    depth: usize,
     /// The kept sprites ([`Painter::sprite`]).
     sprites: Vec<Sprite>,
 }
@@ -368,7 +372,8 @@ impl ModernHud {
             retained: Default::default(),
             retain: true,
             layers: Vec::new(),
-            ink: NO_INK,
+            inks: Vec::new(),
+            depth: 0,
             sprites: Vec::new(),
         })
     }
@@ -589,8 +594,11 @@ impl ModernHud {
         // The last frame's pixels cleared where it drew (a new canvas
         // when the screen changed).
         if (self.canvas.width, self.canvas.height) == screen {
-            clear_ink(&mut self.canvas, self.ink);
+            for ink in self.inks.drain(..) {
+                clear_ink(&mut self.canvas, ink);
+            }
         } else {
+            self.inks.clear();
             self.canvas = Canvas {
                 width: screen.0,
                 height: screen.1,
@@ -614,7 +622,8 @@ impl ModernHud {
             hover: state.hover,
         };
         p.paint(model, field, &state);
-        self.ink = swap_ink(outer);
+        let last = swap_ink(outer);
+        self.inks.push(last);
         self.fonts
             .cache
             .lock()
@@ -1207,13 +1216,25 @@ impl Painter<'_> {
             },
         };
         let full = std::mem::replace(&mut self.hud.canvas, layer);
+        self.hud.depth += 1;
         (full, swap_ink(NO_INK))
     }
     /// Back to the frame: the layer drawn since [`Self::layer_in`] and
     /// what was drawn on it.
     fn layer_out(&mut self, (full, ink): (Canvas, Ink)) -> (Canvas, Ink) {
         let layer = std::mem::replace(&mut self.hud.canvas, full);
+        self.hud.depth -= 1;
         (layer, swap_ink(ink))
+    }
+    /// On the frame itself: note where it was drawn on since the last note
+    /// (the box of what lies between elements, or of one element).
+    fn note_ink(&mut self) {
+        if self.hud.depth == 0 {
+            let ink = swap_ink(NO_INK);
+            if ink[0] <= ink[2] {
+                self.hud.inks.push(ink);
+            }
+        }
     }
     /// A layer done with: cleared where it was drawn on and kept for the
     /// next.
@@ -1300,6 +1321,17 @@ impl Painter<'_> {
         rect: impl Fn(&Self) -> R,
         paint: impl FnOnce(&mut Self),
     ) {
+        self.note_ink();
+        self.kept(element, state, rect, paint);
+        self.note_ink();
+    }
+    fn kept(
+        &mut self,
+        element: crate::placement::Element,
+        state: &ModernState,
+        rect: impl Fn(&Self) -> R,
+        paint: impl FnOnce(&mut Self),
+    ) {
         use crate::placement::Element as E;
         if !self.hud.retain {
             return self.placed(element, state, rect, paint);
@@ -1369,13 +1401,25 @@ impl Painter<'_> {
                 Some(o) => (o.0.min(a), o.1.min(b), o.2.max(c), o.3.max(d)),
             });
         }
+        // ... and of that only where it drew (the rest is blank).
         let region = span.map_or((0, 0, 0, 0), |(a, b, c, d)| {
-            let (x0, y0) = ((a.floor() as i32).max(0), (b.floor() as i32).max(0));
-            let (x1, y1) = (
-                (c.ceil() as i32).min(sw as i32),
-                (d.ceil() as i32).min(sh as i32),
+            let (x0, y0) = (
+                (a.floor() as i32).max(0).max(ink[0]),
+                (b.floor() as i32).max(0).max(ink[1]),
             );
-            (x0, y0, (x1 - x0).max(0), (y1 - y0).max(0))
+            let (x1, y1) = (
+                (c.ceil() as i32)
+                    .min(sw as i32)
+                    .min(ink[2].saturating_add(1)),
+                (d.ceil() as i32)
+                    .min(sh as i32)
+                    .min(ink[3].saturating_add(1)),
+            );
+            if x0 < x1 && y0 < y1 {
+                (x0, y0, x1 - x0, y1 - y0)
+            } else {
+                (0, 0, 0, 0)
+            }
         });
         let mut pixels = Vec::with_capacity(region.2 as usize * region.3 as usize * 4);
         for y in region.1..region.1 + region.3 {
