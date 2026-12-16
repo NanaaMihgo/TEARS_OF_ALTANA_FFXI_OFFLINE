@@ -1,0 +1,390 @@
+//! The Classic interface's hotbar (ENGINE-AUTHORED: the client has no
+//! hotbar). Ten slots on keys 1..9 and 0 and a set tab, drawn on the
+//! client's window theme (the same theme and recessed slots the engine's
+//! windows use, `crate::skin`) and its text, list arrows and item icons;
+//! no art of its own. By default it stands right-aligned over the target
+//! window, clear of the log, the party list, the target window and the
+//! command menus' column; the HUD layout editor moves it ("Hotbar").
+//!
+//! Every size here is authored, in the owned field's UI units.
+use super::*;
+use crate::field::{ClassicHotbar, FieldArt};
+use crate::layout::Transform;
+use crate::placement::Element;
+
+/// One slot's size and the gap between slots.
+pub(crate) const SLOT: (i32, i32) = (44, 32);
+pub(crate) const GAP: i32 = 2;
+/// The set tab left of the slots (its number and two arrows).
+pub(crate) const TAB: i32 = 16;
+/// The padding inside the bar's window.
+pub(crate) const PAD: i32 = 4;
+/// The bar's size: the tab and ten slots in one row.
+pub(crate) const BAR: (i32, i32) = (
+    PAD * 2 + TAB + GAP + 10 * SLOT.0 + 9 * GAP,
+    PAD * 2 + SLOT.1,
+);
+/// The default distance from the right edge and above the target
+/// window's place.
+const RIGHT: i32 = 16;
+const ABOVE: i32 = 4;
+
+const WHITE: [f32; 4] = [1., 1., 1., 1.];
+const GREY: [f32; 4] = [0.72, 0.72, 0.72, 1.];
+const KEY: [f32; 4] = [0.85, 0.8, 0.6, 1.];
+const RECAST: [f32; 4] = [1.0, 0.85, 0.35, 1.];
+
+impl GameHud {
+    /// The Classic hotbar to draw (`None`: none; Modern draws its own).
+    pub fn set_hotbar(&mut self, hotbar: Option<ClassicHotbar>) {
+        self.hotbar = hotbar;
+    }
+
+    /// The pointer target under `point` in the last paint (the hotbar's
+    /// slots and set arrows, the action lists' rows, a window's targets),
+    /// whether or not a modal is open; `None` when the last paint was for
+    /// another size.
+    pub fn field_hit(&self, point: (f32, f32), screen: (u32, u32), dpi: f32) -> Option<Hit> {
+        let key = self.key.as_ref()?;
+        if key.1 != screen || key.2 != self.window_scale(screen, dpi).to_bits() {
+            return None;
+        }
+        // The last painted (topmost) target first.
+        self.hits
+            .iter()
+            .rev()
+            .find(|(r, _)| r.contains(point))
+            .map(|(_, h)| *h)
+    }
+
+    /// The bar's own place (UI units) before the player's layout: right
+    /// aligned, above the target window's place.
+    fn hotbar_home(art: &FieldArt, screen: (u32, u32)) -> (i32, i32) {
+        let x = screen.0 as i32 - RIGHT - BAR.0;
+        let top = art
+            .menu("targetwi")
+            .map(|m| {
+                let t = art.place("targetwi", screen);
+                let r = m.rect(0);
+                t.oy as i32 + r.1
+            })
+            .unwrap_or(screen.1 as i32 - 200);
+        (x.max(0), (top - ABOVE - BAR.1).max(0))
+    }
+
+    /// Paint the bar (owned field units; `screen` is the UI viewport).
+    pub(super) fn classic_hotbar(&mut self, art: &FieldArt, screen: (u32, u32)) {
+        let Some(bar) = self.hotbar.clone() else {
+            return;
+        };
+        let (hx, hy) = Self::hotbar_home(art, screen);
+        let home = Transform {
+            sx: 1.,
+            sy: 1.,
+            ox: hx as f32,
+            oy: hy as f32,
+        };
+        let t = self.placed_at(Element::ClassicHotbar, home, (0, 0, BAR.0, BAR.1), screen);
+        self.theme_under(t, (0, 0, BAR.0, BAR.1));
+        let whole = self.rect_px(t, (0, 0, BAR.0, BAR.1));
+        self.bounds.push(whole);
+        // The set tab: its number between the list arrows (`numctrl` 4
+        // up, 3 down, as the action lists' page marks).
+        let tab = (PAD, PAD, TAB, SLOT.1);
+        let label = format!("{}", bar.set + 1);
+        let w = art.text_width(&label);
+        self.owned_text(
+            art,
+            t,
+            &label,
+            (tab.0 + (TAB - w) / 2, tab.1 + (SLOT.1 - 16) / 2),
+            KEY,
+            TAB,
+        );
+        let marks = art
+            .layout
+            .sheets
+            .get("numctrl")
+            .is_some_and(|s| s.len() > 4);
+        for (sprite, y, forward) in [(4, tab.1 - 2, false), (3, tab.1 + SLOT.1 - 12, true)] {
+            if marks {
+                art.layout.paint_turned_sprite(
+                    &mut self.canvas,
+                    t,
+                    "numctrl",
+                    sprite,
+                    (tab.0 + 3, y),
+                );
+            }
+            let r = self.rect_px(t, (tab.0, y.max(tab.1), TAB, 12));
+            self.hits.push((r, Hit::HotbarSet(forward)));
+        }
+        let skin = self.skin.clone();
+        for (i, slot) in bar.slots.iter().take(10).enumerate() {
+            let x = PAD + TAB + GAP + i as i32 * (SLOT.0 + GAP);
+            let r = (x, PAD, SLOT.0, SLOT.1);
+            let px = self.rect_px(t, r);
+            if let Some(skin) = &skin {
+                skin.paint_inset(&mut self.canvas, px, t.sx);
+            }
+            self.hits.push((px, Hit::HotbarSlot(i as u8)));
+            let empty = slot.label.is_empty();
+            let dim = slot.blocked || slot.fallback;
+            // The slot's key, top left.
+            let key = format!("{}", (i + 1) % 10);
+            self.small_text(
+                art,
+                t,
+                &key,
+                (x + 2, PAD),
+                if empty { GREY } else { KEY },
+                0.7,
+            );
+            if empty {
+                continue;
+            }
+            if let Some(icon) = slot.item.and_then(|id| self.list_icon(id)) {
+                let (ix, iy) = t.point((x + SLOT.0 - 18) as f32, (PAD + 1) as f32);
+                self.icon(&icon, (ix, iy), slot.blocked);
+            }
+            if let Some(count) = slot.count {
+                let text = format!("{count}");
+                let w = (art.text_width(&text) as f32 * 0.7).ceil() as i32;
+                let at = if slot.item.is_some() {
+                    (x + SLOT.0 - 2 - w, PAD + 9)
+                } else {
+                    (x + SLOT.0 - 2 - w, PAD)
+                };
+                self.small_text(art, t, &text, at, WHITE, 0.7);
+            }
+            // The name along the slot's foot, smaller to fit.
+            let tint = if dim { GREY } else { WHITE };
+            self.fitted_text(
+                art,
+                t,
+                &slot.label,
+                (x + 2, PAD + SLOT.1 - 16),
+                tint,
+                SLOT.0 - 4,
+                (0.75, 0.8),
+            );
+            if let Some(seconds) = slot.recast.filter(|s| *s > 0) {
+                let text = if seconds >= 60 {
+                    format!("{}:{:02}", seconds / 60, seconds % 60)
+                } else {
+                    format!("{seconds}")
+                };
+                let w = art.text_width(&text);
+                self.owned_text(
+                    art,
+                    t,
+                    &text,
+                    (x + (SLOT.0 - w) / 2, PAD + 6),
+                    RECAST,
+                    SLOT.0,
+                );
+            }
+        }
+        // The line over the bar (how to fill it, the last change).
+        if let Some(hint) = bar.hint.as_deref().filter(|h| !h.is_empty()) {
+            let room = BAR.0 - 8;
+            let w = (art.text_width(hint) as f32 * 0.8).ceil() as i32;
+            let w = w.min(room);
+            let strip = (BAR.0 - w - 8, -16, w + 8, 15);
+            self.theme_under(t, strip);
+            self.fitted_text(
+                art,
+                t,
+                hint,
+                (strip.0 + 4, strip.1 + 1),
+                WHITE,
+                w,
+                (0.8, 0.5),
+            );
+        }
+    }
+
+    /// `text` at `scale` of the field's text size, its top at `at`.
+    fn small_text(
+        &mut self,
+        art: &FieldArt,
+        t: Transform,
+        text: &str,
+        at: (i32, i32),
+        tint: [f32; 4],
+        scale: f32,
+    ) {
+        let (px, py) = t.point(at.0 as f32, at.1 as f32);
+        let small = Transform {
+            sx: t.sx * scale,
+            sy: t.sy * scale,
+            ox: px,
+            oy: py,
+        };
+        let room = (art.text_width(text) + 2).max(1);
+        self.owned_text(art, small, text, (0, 0), tint, room);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::field::{HotbarSlot, RetailField};
+    use crate::placement::{Layout, Placement};
+
+    fn bar() -> ClassicHotbar {
+        let mut slots = vec![HotbarSlot::default(); 10];
+        slots[0] = HotbarSlot {
+            label: "Cure".into(),
+            recast: Some(12),
+            ..HotbarSlot::default()
+        };
+        slots[1] = HotbarSlot {
+            label: "Salve".into(),
+            count: Some(3),
+            fallback: true,
+            ..HotbarSlot::default()
+        };
+        slots[9] = HotbarSlot {
+            label: "Fast Blade".into(),
+            blocked: true,
+            ..HotbarSlot::default()
+        };
+        ClassicHotbar {
+            set: 1,
+            sets: 4,
+            slots,
+            hint: Some("Hotbar 2-1: Cure".into()),
+        }
+    }
+
+    fn overlap(a: Rect, b: Rect) -> bool {
+        a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+    }
+
+    #[test]
+    fn the_bar_draws_ten_slots_and_set_arrows_clear_of_the_retail_windows() {
+        let Some(mut hud) = super::super::field::tests::hud_with_art() else {
+            return;
+        };
+        for (screen, percent) in [((1280, 720), 100), ((640, 480), 100), ((2560, 1440), 200)] {
+            hud.set_retail_field(Some(RetailField {
+                log_rows: crate::field::LOG_LINES,
+                ui_percent: percent,
+            }));
+            hud.set_layout(Layout::default(), None);
+            hud.set_hotbar(None);
+            hud.update(super::super::field::tests::model(), screen, 1.)
+                .unwrap();
+            let without = hud.layout_rects().to_vec();
+            assert!(hud.field_hit((1., 1.), screen, 1.).is_none());
+            hud.set_hotbar(Some(bar()));
+            hud.update(super::super::field::tests::model(), screen, 1.)
+                .unwrap();
+            let hits = hud.hit_regions();
+            let slots: Vec<Rect> = (0..10u8)
+                .map(|i| {
+                    hits.iter()
+                        .find(|(_, h)| *h == Hit::HotbarSlot(i))
+                        .unwrap_or_else(|| panic!("slot {i} at {screen:?}"))
+                        .0
+                })
+                .collect();
+            for f in [false, true] {
+                assert!(
+                    hits.iter().any(|(_, h)| *h == Hit::HotbarSet(f)),
+                    "{screen:?}"
+                );
+            }
+            // Slots in a row, left to right, apart, on screen.
+            for w in slots.windows(2) {
+                assert!(w[0].x + w[0].w <= w[1].x, "{screen:?}");
+            }
+            for s in &slots {
+                assert!(s.w > 0 && s.h > 0);
+                assert!(s.x + s.w <= screen.0 && s.y + s.h <= screen.1);
+                // A click lands on the slot.
+                let c = (s.x as f32 + s.w as f32 / 2., s.y as f32 + s.h as f32 / 2.);
+                assert!(hud.covers(c));
+            }
+            let c = (
+                slots[3].x as f32 + slots[3].w as f32 / 2.,
+                slots[3].y as f32 + slots[3].h as f32 / 2.,
+            );
+            assert_eq!(hud.field_hit(c, screen, 1.), Some(Hit::HotbarSlot(3)));
+            // Clear of the retail windows drawn without the bar.
+            let rects = hud.layout_rects().to_vec();
+            let bar = rects
+                .iter()
+                .find(|r| r.element == Element::ClassicHotbar)
+                .expect("the bar is a layout element");
+            let bar_px = Rect {
+                x: bar.rect.0.max(0.) as u32,
+                y: bar.rect.1.max(0.) as u32,
+                w: bar.rect.2.max(0.) as u32,
+                h: bar.rect.3.max(0.) as u32,
+            };
+            for other in without.iter().filter(|r| {
+                matches!(
+                    r.element,
+                    Element::ClassicLog
+                        | Element::ClassicParty
+                        | Element::ClassicTarget
+                        | Element::ClassicStatus
+                        | Element::ClassicCast
+                )
+            }) {
+                let o = Rect {
+                    x: other.rect.0.max(0.) as u32,
+                    y: other.rect.1.max(0.) as u32,
+                    w: other.rect.2.max(0.) as u32,
+                    h: other.rect.3.max(0.) as u32,
+                };
+                assert!(
+                    !overlap(bar_px, o),
+                    "{:?} {o:?} under the bar {bar_px:?} at {screen:?}",
+                    other.element
+                );
+            }
+            // Its slot labels are drawn.
+            assert!(hud.visible_lines().iter().any(|l| l.contains("Cure")));
+        }
+    }
+
+    #[test]
+    fn the_layout_moves_the_bar_and_its_hit_areas() {
+        let Some(mut hud) = super::super::field::tests::hud_with_art() else {
+            return;
+        };
+        let screen = (1280, 720);
+        hud.set_retail_field(Some(RetailField {
+            log_rows: crate::field::LOG_LINES,
+            ui_percent: 100,
+        }));
+        hud.set_hotbar(Some(bar()));
+        hud.update(super::super::field::tests::model(), screen, 1.)
+            .unwrap();
+        let home = hud
+            .hit_regions()
+            .into_iter()
+            .find(|(_, h)| *h == Hit::HotbarSlot(0))
+            .unwrap()
+            .0;
+        let mut layout = Layout::default();
+        layout.set(
+            Element::ClassicHotbar,
+            Placement::from_rect((40., 40.), (BAR.0 as f32, BAR.1 as f32), (1280., 720.), 100),
+        );
+        hud.set_layout(layout, None);
+        hud.update(super::super::field::tests::model(), screen, 1.)
+            .unwrap();
+        let moved = hud
+            .hit_regions()
+            .into_iter()
+            .find(|(_, h)| *h == Hit::HotbarSlot(0))
+            .unwrap()
+            .0;
+        assert_ne!(home, moved);
+        assert!(moved.y < 120, "{moved:?}");
+    }
+}

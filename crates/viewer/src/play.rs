@@ -5343,7 +5343,7 @@ impl PlayState {
                     "N Party | Recruit through your first field objective; invite at home",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
-                    "Modern hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Ctrl+1-4 Sets",
+                    "Hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Sets Shift+Up/Down, Modern Ctrl+1-4",
                     "H Rest | Movement cancels | R or the Return button after defeat",
                     "F2 Map | [ ] Exits | Wheel over map Zoom",
                     "F3 Battle/Chat | T Type | V Wave | B Bow",

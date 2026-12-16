@@ -52,6 +52,9 @@ pub enum Element {
     /// The command menus, their help line and the action lists, moved
     /// together (measured by the main menu's window).
     ClassicMenus,
+    /// The Classic hotbar (ENGINE-AUTHORED; its set tab and hint move
+    /// with it).
+    ClassicHotbar,
     /// A Modern hotbar set (0-based; the cast bar and hint over it move
     /// with it).
     ModernHotbar(u8),
@@ -169,7 +172,7 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 20] = [
+    pub const CLASSIC: [Element; 21] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
@@ -177,6 +180,7 @@ impl Element {
         Self::ClassicCast,
         Self::ClassicMap,
         Self::ClassicMenus,
+        Self::ClassicHotbar,
         Self::ClassicWindow(Window::FullLog),
         Self::ClassicWindow(Window::Event),
         Self::ClassicWindow(Window::Dialogue),
@@ -226,6 +230,7 @@ impl Element {
             | Self::ClassicCast
             | Self::ClassicMap
             | Self::ClassicMenus
+            | Self::ClassicHotbar
             | Self::ClassicWindow(_) => Style::Classic,
             _ => Style::Modern,
         }
@@ -240,6 +245,7 @@ impl Element {
             Self::ClassicCast => "cast",
             Self::ClassicMap => "map",
             Self::ClassicMenus => "menus",
+            Self::ClassicHotbar => "hotbar",
             Self::ModernHotbar(0) => "hotbar1",
             Self::ModernHotbar(1) => "hotbar2",
             Self::ModernHotbar(2) => "hotbar3",
@@ -265,6 +271,7 @@ impl Element {
             Self::ClassicCast => "Cast bar",
             Self::ClassicMap => "Map",
             Self::ClassicMenus => "Menus",
+            Self::ClassicHotbar => "Hotbar",
             Self::ModernHotbar(0) => "Hotbar set 1",
             Self::ModernHotbar(1) => "Hotbar set 2",
             Self::ModernHotbar(2) => "Hotbar set 3",

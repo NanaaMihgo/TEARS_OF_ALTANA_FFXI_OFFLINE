@@ -62,9 +62,10 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+I | Interface quick page |
 | Ctrl+L | HUD layout editor |
 | Ctrl+Insert | Switch Classic / Modern interface |
-| 1-9, 0 | Modern hotbar slots |
+| 1-9, 0 | Hotbar slots (Modern, and Classic while Settings > Interface > Classic hotbar is on); an empty slot keeps the number's fixed action (1 Salve, 2 Cure...) |
+| Shift+Up / Shift+Down | Previous / next hotbar set (either interface) |
 | Alt+1..0 | Run the Alt row of the shown macro set |
-| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets) |
+| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | M, F6 / F7 | Mute, volume down / up |
 
 The movement and camera keys can be rebound in Settings > Controls (the
@@ -106,8 +107,11 @@ Settings > Controls has the stick deadzone and invert Y.
 ## Interface
 
 - **Classic** is the original layout drawn with the client's own window
-  art; **Modern** has large gauges, a ten-slot hotbar, the clock and the
-  weather. Both show a round field map (F2): the ground around you,
+  art, with a ten-slot hotbar over the target window (an engine addition:
+  the original has none; Settings > Interface > Classic hotbar turns it
+  off); **Modern** has large gauges, its own larger hotbar, the clock and
+  the weather. Both interfaces share the same four sets of slots, so a
+  slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
   foes, residents, your objective and the area's exits, and the levels of
   the monsters that roam the area (for example "Lv 1-9"; notorious
   monsters and mission foes are not counted). Modern shows them on the
@@ -115,7 +119,12 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   A right click on a list row puts it on the first empty slot of the set.
-  Ctrl+1-4 switches between the four sets. The F1 panel says the same.
+  A slot runs with its number or a click. Shift+Up/Down or the arrows at
+  the bar's left switch between the four sets (Modern also Ctrl+1-4; in
+  Classic, Ctrl+1..0 are the macros). An empty slot leaves its number to
+  the fixed action keys. The F1 panel says the same; Ctrl+L moves the
+  Classic bar ("Hotbar"). The gamepad's hotbar chord (hold RT) is
+  Modern only.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
   row and an Alt row of ten macros. Up/Down picks a macro, Left/Right

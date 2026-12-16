@@ -7,6 +7,7 @@
 //! `FFXI_HUD_DPI` sets the HUD scale (default 1).
 //! `FFXI_UI_ITEMS` adds the owned item names and icons;
 //! `FFXI_CAPTURE_ONLY=a,b` keeps only the captures whose names start so.
+//! `FFXI_CAPTURE_HOTBAR=1` adds a sample Classic hotbar over the retail field.
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
@@ -606,6 +607,49 @@ fn item_modal(equipment: bool) -> Modal {
     }
 }
 
+/// A Classic hotbar with filled, recasting, blocked, item and fallback
+/// slots (made-up labels).
+fn sample_hotbar() -> ui::field::ClassicHotbar {
+    use ui::field::HotbarSlot;
+    let mut slots = vec![HotbarSlot::default(); 10];
+    slots[0] = HotbarSlot {
+        label: "Cure".into(),
+        recast: Some(4),
+        ..HotbarSlot::default()
+    };
+    slots[1] = HotbarSlot {
+        label: "Self Cure".into(),
+        fallback: true,
+        ..HotbarSlot::default()
+    };
+    slots[2] = HotbarSlot {
+        label: "Provoke".into(),
+        recast: Some(75),
+        ..HotbarSlot::default()
+    };
+    slots[3] = HotbarSlot {
+        label: "Potion".into(),
+        item: Some(4112),
+        count: Some(12),
+        ..HotbarSlot::default()
+    };
+    slots[4] = HotbarSlot {
+        label: "Fast Blade".into(),
+        blocked: true,
+        ..HotbarSlot::default()
+    };
+    slots[6] = HotbarSlot {
+        label: "Wave".into(),
+        ..HotbarSlot::default()
+    };
+    ui::field::ClassicHotbar {
+        set: 0,
+        sets: 4,
+        slots,
+        hint: Some("Hotbar 1-7: Wave".into()),
+    }
+}
+
 fn main() -> Result<(), String> {
     // re872: `FFXI_UI_FONT_CHOICE=engine` captures with the engine (sharp)
     // font, as `interface.toml`'s `ui_font = "engine"` does in the viewer.
@@ -1184,6 +1228,15 @@ fn main() -> Result<(), String> {
                 projected.items = Some(item_view(screen));
             }
             g.set_field(projected);
+            // `FFXI_CAPTURE_HOTBAR=1`: a sample Classic hotbar over the
+            // retail field (its log fully open).
+            if std::env::var_os("FFXI_CAPTURE_HOTBAR").is_some() {
+                g.set_retail_field(Some(ui::field::RetailField {
+                    log_rows: ui::field::LOG_LINES,
+                    ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
+                }));
+                g.set_classic_hotbar(Some(sample_hotbar()));
+            }
             g.set_gameplay_mode(true);
             let mut presentation = model(target);
             presentation.modal = modal.clone();
