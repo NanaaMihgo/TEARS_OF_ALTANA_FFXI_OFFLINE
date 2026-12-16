@@ -313,7 +313,10 @@ mod tests {
             development: None,
         });
         let mut host = sandoria_on(stair).with_event_service(service);
-        assert!(!host.state.collision.can_stand(kept, 0.3));
+        // The strict body stands there too now: the riser has walkable
+        // ground on top within a step, so it touches the front of a step
+        // (`CollisionWorld::step_contact`), not a wall.
+        assert!(host.state.collision.can_stand(kept, 0.3));
         send(
             &mut host,
             Command::EndEvent {

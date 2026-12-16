@@ -2019,7 +2019,7 @@ find	47	010370b6	???	-	-	-	clue
 find	47	010370b7	???	-	-	-	clue
 find	47	010370b8	???	-	-	-	clue
 find	47	010370b9	???	-	-	-	clue
-mission	49	4	Desperately Seeking Cephalopods	55	70	9	30	50.862	-7.654	329.945	46	1650	1	0103709f	50.862	-7.654	329.945	54	26.000	-7.000	606.000	222	-	-
+mission	49	4	Desperately Seeking Cephalopods	55	70	9	30	298.099	-3.943	135.234	149	1650	1	0103709f	298.099	-3.943	135.234	54	26.000	-7.000	606.000	222	-	-
 place	49	-70	200	70	470
 mob	49	0103707c	Orobon	-	-	-	77	78	1729	boss
 mob	49	0103707d	Qiqirn Pecheur	-4.089	-4.885	457.010	76	77	1735	guard
