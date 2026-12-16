@@ -374,7 +374,7 @@ mod tests {
                 "Wait 60:00",
                 "Select a combat target",
                 "Finish the current encounter",
-                "Attack target beyond 10m",
+                "Attack target beyond 30m",
                 "Target returning home",
                 "Friendly target",
                 "Staff or job not eligible",

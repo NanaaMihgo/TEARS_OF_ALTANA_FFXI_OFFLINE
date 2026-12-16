@@ -167,6 +167,8 @@ enum Row {
     FieldPanels,
     /// The Classic windows: the client's own, or the engine's layouts.
     ClassicWindows,
+    /// The Classic interface's hotbar (on or off).
+    ClassicHotbar,
     /// re868: the text font (game or engine).
     TextFont,
     /// re912: the outline font's HUD figures (Modern gauges, experience,
@@ -336,6 +338,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::LogHold,
             Row::MinimapRange,
             Row::MinimapRotation,
+            Row::ClassicHotbar,
             Row::Defaults,
         ],
         Page::Quick => vec![
@@ -779,6 +782,7 @@ impl Menu {
             Row::StyleSwitch => s.gameplay.bare_insert = !s.gameplay.bare_insert,
             Row::FieldPanels => s.gameplay.field_panels = s.gameplay.field_panels.toggled(),
             Row::ClassicWindows => s.gameplay.engine_windows = !s.gameplay.engine_windows,
+            Row::ClassicHotbar => s.gameplay.classic_hotbar = !s.gameplay.classic_hotbar,
             Row::TextFont => {
                 s.gameplay.text_font = cycle(&TextFont::ALL, s.gameplay.text_font, forward)
             }
@@ -1031,6 +1035,7 @@ impl Menu {
             Row::StyleSwitch => "Style switch key".into(),
             Row::FieldPanels => "Classic field panels".into(),
             Row::ClassicWindows => "Classic windows".into(),
+            Row::ClassicHotbar => "Classic hotbar".into(),
             Row::TextFont => "Text font".into(),
             Row::FigureStyle => "Figure style".into(),
             Row::HudScale => "HUD scale".into(),
@@ -1156,6 +1161,12 @@ impl Menu {
                 "Engine"
             } else {
                 "Retail"
+            }
+            .into(),
+            Row::ClassicHotbar => if s.gameplay.classic_hotbar {
+                "Shown"
+            } else {
+                "Off"
             }
             .into(),
             Row::TextFont => s.gameplay.text_font.label().into(),
@@ -1364,6 +1375,10 @@ impl Menu {
             }
             Row::ClassicWindows => {
                 "Applies now. Retail draws menus, shops, storage, talk and the rest on the client's own windows where it has them, and the engine's other windows with its parts; Engine keeps the engine's own layouts."
+                    .into()
+            }
+            Row::ClassicHotbar => {
+                "Applies now. A ten-slot bar in Classic, the same slots as Modern's: fill a slot from an open list with 1-0, run it with 1-0 or a click; Shift+Up/Down switch sets. Off: the fixed keys only."
                     .into()
             }
             Row::TextFont => {
@@ -2019,8 +2034,15 @@ mod tests {
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::Camera
         );
+        // The Classic hotbar: shown by default, Confirm turns it off.
         m.select(17);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Shown"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(!m.settings().gameplay.classic_hotbar);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
+        m.select(18);
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(m.settings().gameplay.classic_hotbar);
         assert_eq!(
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::North

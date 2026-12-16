@@ -31,6 +31,7 @@ mod items;
 mod job_points;
 pub mod tick_lerp;
 // re876: the Synthesis menu.
+mod downed;
 mod kazham;
 mod maat;
 mod martial_jobs;
@@ -59,6 +60,8 @@ pub mod target_view;
 mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
+// The macro palette: its keys, the chat line's action commands, its window.
+mod macro_play;
 mod warp;
 pub use field_hud::hotbar::store_path as hotbar_store_path;
 pub use field_hud::hotbar::{slot_digit as hotbar_slot_digit, SETS as HOTBAR_SETS};
@@ -228,6 +231,8 @@ pub struct PlayState {
     help_open: bool,
     pause_menu: Option<PauseMenu>,
     camera_lock: Option<u32>,
+    /// The movement intent last sent to the host (camera-relative).
+    sent_input: Vec2,
     /// re719 Settings: the Tab / sub-target selection order.
     pub auto_target: targeting::AutoTarget,
     /// Settings: which of the two orders applies (`Classic` uses
@@ -276,6 +281,9 @@ pub struct PlayState {
     hud_nav: field_hud::HudNav,
     /// re820: the Modern interface's hotbar (viewer-side, per character).
     hotbar: field_hud::hotbar::Hotbar,
+    /// The macro palette (viewer-side, per character), the running macro
+    /// and the macro window.
+    macros: macro_play::Macros,
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
@@ -331,31 +339,6 @@ impl std::ops::Deref for PlayState {
         self.authority.state().expect("world client snapshot")
     }
 }
-/// A round of two hands (hand-to-hand) lands at elapsed ticks 15 and 21
-/// (`world_core::practice`). After the first impact the pose restarts, so
-/// the body plays the next swing of its rotation: the other fist.
-fn second_hand(elapsed: u16, hands: u16) -> u16 {
-    if hands >= 2 && elapsed >= SECOND_HAND_FROM {
-        elapsed - SECOND_HAND_FROM
-    } else {
-        elapsed
-    }
-}
-const SECOND_HAND_FROM: u16 = 15;
-#[cfg(test)]
-mod second_hand_tests {
-    #[test]
-    fn a_two_hand_round_restarts_the_pose_after_the_first_impact() {
-        // One hand: the pose runs through the whole window.
-        assert_eq!(super::second_hand(20, 1), 20);
-        // Two hands: unchanged up to the first impact, then a new swing whose
-        // pose is below the last one (the body takes that as a restart).
-        assert_eq!(super::second_hand(14, 2), 14);
-        assert_eq!(super::second_hand(15, 2), 0);
-        assert_eq!(super::second_hand(21, 2), 6);
-    }
-}
-
 impl PlayState {
     /// re757: the text the open conversation shows: a talked-to resident's
     /// owned line in place of its engine page.
@@ -766,6 +749,7 @@ impl PlayState {
             help_open: false,
             pause_menu: None,
             camera_lock: None,
+            sent_input: Vec2::ZERO,
             auto_target: targeting::AutoTarget::AnyDirection,
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
@@ -790,6 +774,7 @@ impl PlayState {
             loading: None,
             hud_nav: Default::default(),
             hotbar: Default::default(),
+            macros: Default::default(),
             event_pose: None,
             residents_parked: false,
             streamed_residents: Default::default(),
@@ -820,6 +805,14 @@ impl PlayState {
     /// Whether the player is down (R then returns to the home point).
     pub fn downed(&self) -> bool {
         self.health.hp == 0
+    }
+    /// The open windows that stop auto-attack while they are up.
+    fn leaves_fight(&self) -> bool {
+        self.storage_pending()
+            || self.preferences.open()
+            || self.shop.is_some()
+            || self.maat_trials_open
+            || self.pause_menu.is_some()
     }
     pub fn editing(&self) -> bool {
         self.storage_pending()
@@ -989,6 +982,15 @@ impl PlayState {
         }
         (out, newest)
     }
+    /// The player's swing round in progress: the ticks since it began and
+    /// its hands (2 for a hand-to-hand pair, landing at 15 and 21).
+    pub fn strike_round(&self) -> Option<(u16, u16)> {
+        if !self.online() {
+            return None;
+        }
+        self.practice
+            .and_then(|r| r.player_swing.map(|elapsed| (elapsed, r.hands())))
+    }
     /// The swing pose of the player's attack round, as the body plays it.
     pub fn action_pose(&self) -> Option<u16> {
         if !self.online() {
@@ -1008,10 +1010,7 @@ impl PlayState {
                         .min(29)
                 })
             })
-            .or_else(|| {
-                self.practice
-                    .and_then(|r| r.player_swing.map(|s| second_hand(s, r.hands())))
-            })
+            .or_else(|| self.practice.and_then(|r| r.player_swing))
             .or_else(|| crate::effects::casting_pose(self.magic, self.real_magic))
             .or_else(|| {
                 self.battle.entries().iter().rev().find_map(|entry| {
@@ -1190,6 +1189,10 @@ impl PlayState {
         repeat: bool,
         text: Option<&str>,
     ) -> Option<KeyAction> {
+        // The macro window takes every key, typed text included.
+        if self.macro_window_open() && !self.storage_pending() && self.pause_menu.is_none() {
+            return Some(self.macro_window_key(key, repeat, text));
+        }
         if self.storage_pending()
             || self.preferences.open()
             || self.pause_menu.is_some()
@@ -1232,8 +1235,9 @@ impl PlayState {
         if let Some(area) = self.chat.take_warp() {
             self.debug_warp = Some(area);
         }
-        if self.chat.open() {
-            self.stop_auto_attack();
+        // `/ma`, `/ja`, `/item`, `/echo`, ... typed on the chat line.
+        if let Some(act) = self.chat.take_action() {
+            self.run_macro_act(act);
         }
         result
     }
@@ -1461,7 +1465,10 @@ impl PlayState {
         {
             return;
         }
-        if self.editing() {
+        // Field menus, lists and windows leave an engaged fight running, as
+        // the original client does; only the windows that leave the field
+        // (pause, settings, a shop or storage, a trial choice) stop it.
+        if self.leaves_fight() {
             self.stop_auto_attack();
         }
         let input = if self.editing() { Vec2::ZERO } else { input };
@@ -1476,6 +1483,7 @@ impl PlayState {
             return;
         }
         self.refresh_camera_lock();
+        self.sync_facing_lock();
         // re775: inside the Mog House the walk is the room's own.
         let input = if self.in_mog_house() {
             self.room_step(input, dt);
@@ -1484,6 +1492,7 @@ impl PlayState {
             input
         };
         let before = self.player.position;
+        self.sent_input = input;
         #[cfg(test)]
         let result = self.authority.step(input, self.yaw, dt);
         #[cfg(not(test))]
@@ -1508,10 +1517,40 @@ impl PlayState {
         self.watch_mog_house_entrance(before);
         // re878: the line and the fight.
         self.fishing_tick(dt);
+        // The running macro's next line.
+        self.macro_tick();
         if !self.in_mog_house() && (self.room.is_some() || self.room_menu.is_some()) {
             self.clear_room();
         }
         self.refresh_camera_lock();
+        self.sync_facing_lock();
+    }
+    /// Tell the host whether the camera lock holds the selected target, so
+    /// that movement keeps facing it (a back step rather than a turn). The
+    /// host takes the lock in every state, so a failure is only a lost
+    /// connection; the next frame tries again.
+    /// Whether the player is stepping away from the target it keeps facing
+    /// (`State::movement_facing`): the body plays its back step rather
+    /// than turning round. A step more than 120 degrees off the facing is a
+    /// back step; a sideways one keeps the walk or run.
+    pub fn back_stepping(&self) -> bool {
+        let Some(face) = self.movement_facing() else {
+            return false;
+        };
+        if !self.moving || self.sent_input == Vec2::ZERO {
+            return false;
+        }
+        let forward = Vec3::new(-self.yaw.sin(), 0., -self.yaw.cos());
+        let right = Vec3::new(self.yaw.cos(), 0., -self.yaw.sin());
+        let step = (right * self.sent_input.x + forward * self.sent_input.y).normalize_or_zero();
+        let facing = (face - self.player.position).with_y(0.).normalize_or_zero();
+        step.dot(facing) < -0.5
+    }
+    fn sync_facing_lock(&mut self) {
+        let locked = self.camera_lock.is_some();
+        if self.online() && locked != self.facing_lock {
+            self.command(Command::LockFacing(locked));
+        }
     }
     pub fn close_dialogue(&mut self) {
         self.command(Command::CloseDialogue);
@@ -1690,6 +1729,11 @@ impl PlayState {
         KeyAction::Handled
     }
     pub fn key(&mut self, key: KeyCode, repeat: bool) -> KeyAction {
+        if !repeat && !self.chat.open() {
+            if let Some(action) = self.downed_key(key) {
+                return action;
+            }
+        }
         if !self.development_controls()
             && ((matches!(key, KeyCode::KeyJ | KeyCode::KeyF)
                 || (key == KeyCode::KeyL && self.repeat_davoi_blocker().is_some()))
@@ -1852,12 +1896,10 @@ impl PlayState {
             KeyCode::Semicolon => self.open_party_abilities(),
             KeyCode::F12 => self.open_weapon_skills(),
             KeyCode::F4 if self.gameplay_presentation() => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.journal_page = Some(0);
             }
             KeyCode::F1 => {
-                self.stop_auto_attack();
                 self.help_open = !self.help_open;
                 self.inventory_open = false;
             }
@@ -1868,14 +1910,12 @@ impl PlayState {
             KeyCode::Backspace => self.clear_target(),
             KeyCode::Home => self.recentre_camera(),
             KeyCode::F8 => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.career_choice = None;
                 self.skills_open = true;
                 self.skills_page = 0;
             }
             KeyCode::KeyK => {
-                self.stop_auto_attack();
                 self.inventory_open = false;
                 self.career_choice = Some(0);
                 self.support_menu = false;
@@ -1888,7 +1928,6 @@ impl PlayState {
                 self.gear_help_open = false;
                 self.gear_list = false;
                 if self.inventory_open {
-                    self.stop_auto_attack();
                     self.equipment_choice = self.inventory.weapon;
                     self.gear_slot = world_core::loadout::Slot::Main;
                     self.notice = None;
@@ -2007,9 +2046,9 @@ impl PlayState {
                 let changed = self.command(Command::Rest);
                 self.set_notice(Some(
                     if changed {
-                        "Rest toggled: +5 HP and MP every 2s; movement cancels."
+                        "Rest toggled: HP and MP every 2s, +5 then one more each pulse; movement cancels."
                     } else {
-                        "Rest needs missing HP/MP or stored TP and no combat, dialogue, cast, emote or pause."
+                        "Rest needs missing HP/MP and no combat, dialogue, cast, emote or pause."
                     }
                     .into(),
                 ));
@@ -2616,6 +2655,12 @@ impl PlayState {
             if let Some(modal) = self.pause_modal() {
                 return Some(modal);
             }
+        }
+        if let Some(modal) = self.downed_modal() {
+            return Some(modal);
+        }
+        if let Some(modal) = self.macro_modal() {
+            return Some(modal);
         }
         if let Some(selected) = self.hud_nav.emote_choice {
             return Some(ui::game::Modal::Emotes {
@@ -3608,8 +3653,14 @@ impl PlayState {
         if matches!(shown, Modal::MaatTrials { .. }) {
             return self.maat_trials_hit(shown, hit);
         }
+        if self.downed_modal().as_ref() == Some(shown) {
+            return self.downed_hit(hit);
+        }
         if matches!(shown, Modal::Passage { .. }) {
             return self.kazham_hit(shown, hit);
+        }
+        if matches!(shown, Modal::Warp { .. }) && self.macro_window_open() {
+            return self.macro_hit(hit);
         }
         if matches!(shown, Modal::Warp { .. }) && self.room_menu.is_some() {
             return self.room_hit(shown, hit);
@@ -4372,7 +4423,8 @@ impl PlayState {
             KeyCode::Enter if selected == 10 => {
                 let changed = self.command(Command::EnableTactical);
                 self.set_notice(Some(if changed {
-                    "TP enabled. Melee damage builds points; rest, equipment and job changes clear them.".into()
+                    "TP enabled. Melee damage builds points; equipment and job changes clear them."
+                        .into()
                 } else if self.tactical.enabled() {
                     "TP already enabled.".into()
                 } else {
@@ -5291,11 +5343,8 @@ impl PlayState {
                     "N Party | Recruit through your first field objective; invite at home",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
-                    if self.career.campaign().is_some() {
-                        "H Rest | Movement cancels | R Home point after defeat"
-                    } else {
-                        "H Rest | Movement cancels | R Return after defeat"
-                    },
+                    "Hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Sets Shift+Up/Down, Modern Ctrl+1-4",
+                    "H Rest | Movement cancels | R or the Return button after defeat",
                     "F2 Map | [ ] Exits | Wheel over map Zoom",
                     "F3 Battle/Chat | T Type | V Wave | B Bow",
                     "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
@@ -5312,7 +5361,7 @@ impl PlayState {
                 "WASD Move | / or Num/ Walk/Run | Q/Num7 Auto-run (manual movement stops) | Arrows/Right-drag Camera | Wheel Zoom | Tab Cycle target | Shift+Tab Previous | Backspace Clear",
                 "F2 Map: terrain/objectives | [ ] Exits | Wheel over map zooms 32–256m",
                 "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
-                "Click a visible nameplate or Tab to select target/camera lock; C Attack within 10m",
+                "Click a visible nameplate or Tab to select target/camera lock; C Attack within 30m",
                 "E/Enter Talk/Continue | Esc Close dialogue",
                 "Training only: 4 Spark: Medic ranged spell (15 MP, 1s cast, 10m); shares Restore cooldown",
                 "C Attack/Disengage | Space Strike (hold to repeat) | F Spar/Stop near Scout",
@@ -5324,7 +5373,7 @@ impl PlayState {
                 "Rival engages within 5m. Flee beyond its home to escape.",
                 "1 Salve: heal 30 HP | 2 Self Cure | Select enemy, 4 Stone opens combat",
                 "Training only: 3 Guard Brace halves incoming damage for 0.75s; 3s cooldown",
-                "H Rest: +5 HP/MP every 2s | Movement cancels",
+                "H Rest: HP/MP every 2s, +5 then one more each pulse | Movement cancels",
                 "I Inventory: Up/Down weapon, Enter Equip | G Trade near Guide | X Quick equip",
                 "Training only: J Medic/Guard near Guide | K Careers and spells",
                 "Careers: Up/Down and Enter; enable Cure/Stone or starter weapons near Guide",
@@ -13458,13 +13507,15 @@ mod tests {
 
     #[test]
     fn auto_attack_ui_toggles_and_cancels_for_panels_chat_and_focus() {
-        for key in [
-            KeyCode::F1,
-            KeyCode::KeyI,
-            KeyCode::KeyK,
-            KeyCode::KeyP,
-            KeyCode::Escape,
-            KeyCode::KeyT,
+        // Field panels and chat leave the fight running; pause and the game
+        // menu (which pauses) stop it.
+        for (key, cancels) in [
+            (KeyCode::F1, false),
+            (KeyCode::KeyI, false),
+            (KeyCode::KeyK, false),
+            (KeyCode::KeyT, false),
+            (KeyCode::KeyP, true),
+            (KeyCode::Escape, true),
         ] {
             let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
             let scout = play
@@ -13494,10 +13545,12 @@ mod tests {
             } else {
                 play.key(key, false);
             }
-            assert_eq!(
-                play.auto_attack, None,
-                "{key:?} must cancel before the next frame"
-            );
+            play.update(Vec2::ZERO, 1. / 60.);
+            if cancels {
+                assert_eq!(play.auto_attack, None, "{key:?} stops auto-attack");
+            } else {
+                assert!(play.auto_attack.is_some(), "{key:?} keeps auto-attack");
+            }
         }
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
         let scout = play
@@ -13824,6 +13877,42 @@ mod tests {
         let to = (scout - play.player.position).with_y(0.).normalize();
         let facing = Vec3::new(play.player.heading.sin(), 0., play.player.heading.cos());
         assert!(facing.dot(to) > 0.999, "player faces the engaged Scout");
+        // Opening the field windows and lists leaves the fight running.
+        for key in [KeyCode::KeyK, KeyCode::F8, KeyCode::KeyI, KeyCode::F1] {
+            play.key(key, false);
+            play.update(Vec2::ZERO, 1. / 60.);
+            assert!(play.editing(), "{key:?} opens a window");
+            assert!(play.auto_attack.is_some(), "{key:?} keeps auto-attack");
+            play.key(KeyCode::Escape, false);
+            play.update(Vec2::ZERO, 1. / 60.);
+        }
+        play.open_weapon_skills();
+        play.update(Vec2::ZERO, 1. / 60.);
+        assert!(play.auto_attack.is_some(), "weapon skills keep auto-attack");
+    }
+    /// A downed player gets a window whose button (or Enter) returns them.
+    #[test]
+    fn a_downed_player_can_click_to_return() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        assert!(play.downed_modal().is_none());
+        let mut saved = play.snapshot(1);
+        saved.health.hp = 0;
+        saved.health.resting = None;
+        play.restore(saved.clone(), 1).unwrap();
+        if play.paused {
+            play.toggle_pause();
+        }
+        let shown = play.game_modal().expect("the down window is shown");
+        assert_eq!(Some(&shown), play.downed_modal().as_ref());
+        assert!(play.modal_input(&shown, ui::game::Hit::PassageAction(0)));
+        assert!(play.health.hp > 0, "the button returned the player");
+        assert!(play.downed_modal().is_none());
+        play.restore(saved, 1).unwrap();
+        if play.paused {
+            play.toggle_pause();
+        }
+        assert_eq!(play.key(KeyCode::Enter, false), KeyAction::Handled);
+        assert!(play.health.hp > 0, "Enter returned the player");
     }
     /// The complaint the modern target system answers: one actor three units
     /// behind the camera, another nine in front of it. Tab takes the one the
@@ -14153,6 +14242,44 @@ mod tests {
         play.camera_lock = Some(u32::MAX);
         play.update(Vec2::ZERO, 0.);
         assert_eq!(play.locked_npc(), None);
+    }
+    /// Tester feedback: locked on, holding back steps away facing the
+    /// target (the host keeps the heading, the body plays the back step);
+    /// with the lock released the same input turns round and runs.
+    #[test]
+    fn locked_back_input_back_steps_facing_the_target() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        walk_to(&mut play, scout, 3.);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        let facing = |play: &PlayState| {
+            let toward = (scout - play.player.position).with_y(0.).normalize();
+            let heading = play.player.heading;
+            Vec3::new(heading.sin(), 0., heading.cos()).dot(toward)
+        };
+        let start = play.player.position.distance(scout);
+        for _ in 0..20 {
+            play.update(Vec2::new(0., -1.), 1. / 60.);
+        }
+        assert!(play.facing_lock, "the host holds the camera lock");
+        assert!(play.back_stepping());
+        assert!(facing(&play) > 0.999, "the body keeps facing the target");
+        assert!(play.player.position.distance(scout) > start);
+        // A side step faces the target but is no back step.
+        play.update(Vec2::X, 1. / 60.);
+        assert!(!play.back_stepping());
+        assert!(facing(&play) > 0.999);
+        play.update(Vec2::ZERO, 1. / 60.);
+        // Released, the same input turns round and runs.
+        play.orbit_horizontal(0.);
+        assert_eq!(play.locked_npc(), None);
+        for _ in 0..20 {
+            play.update(Vec2::new(0., -1.), 1. / 60.);
+        }
+        assert!(!play.facing_lock);
+        assert!(!play.back_stepping());
+        assert!(facing(&play) < -0.99);
     }
     /// re895: Tab framing a target and clearing it turn the drawn view
     /// from where it was without a step, settle on the exact lock framing
@@ -17395,7 +17522,11 @@ mod tests {
         play.key(KeyCode::ArrowRight, false);
         assert_eq!(play.hud_menu(), Some((MenuKind::Social, 1)));
         let social = play.field_hud("Tester").menu.unwrap();
-        assert_eq!(social.disabled, [4, 5, 6, 8, 11, 12]);
+        assert_eq!(
+            social.disabled,
+            [4, 5, 8, 11, 12],
+            "Macros (6) opens the macro window"
+        );
         assert!(social.frame < 6 && !social.pressed);
         play.key(KeyCode::ArrowLeft, false);
         assert_eq!(play.hud_menu(), Some((MenuKind::Main, 1)));

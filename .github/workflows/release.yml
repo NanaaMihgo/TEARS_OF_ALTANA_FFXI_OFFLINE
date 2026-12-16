@@ -42,13 +42,17 @@ jobs:
       - name: Release notes
         run: python3 scripts/release-notes.py "$TAG" > notes.md
       # A release made by hand for this tag keeps its title and text and
-      # gets the archive; otherwise the release is made here.
+      # gets the archive; otherwise the release is made here. A tag with a
+      # suffix (v0.142.0-rc1) is a release candidate: a GitHub prerelease,
+      # which the launcher offers only to players who ask for test builds.
       - name: Create the release
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" --clobber dist/*.tar.gz dist/*.tar.gz.sha256
           else
-            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
+            pre=""
+            case "$TAG" in *-*) pre="--prerelease" ;; esac
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag $pre \
               dist/*.tar.gz dist/*.tar.gz.sha256
           fi
 

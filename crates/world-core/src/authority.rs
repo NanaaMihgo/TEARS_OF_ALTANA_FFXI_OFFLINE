@@ -43,6 +43,8 @@ mod cop_actions;
 mod corsair_actions;
 mod crystal_war_actions;
 mod dancer_actions;
+mod engage_actions;
+pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 mod event_answer_actions;
 mod event_placement_actions;
 mod expansion_actions;
@@ -1005,10 +1007,17 @@ pub struct State {
     pub battle: crate::battle::Feed,
     /// Session input, deliberately excluded from trusted checkpoints and saves.
     pub auto_attack: Option<crate::practice::Opponent>,
+    /// ENGINE-AUTHORED: the engaged target whose fight has not begun yet
+    /// (`engage_actions`); valid only while it equals `auto_attack`.
+    /// Session input like `auto_attack`: never saved.
+    engage_pending: Option<crate::practice::Opponent>,
     /// Validated session target; selection alone never starts combat.
     pub selected_target: Option<u32>,
     /// Ephemeral typed hostile-pet selection; never aliases an ordinary NPC id.
     pub selected_hostile_pet: Option<(u32, u32)>,
+    /// Session input (`Command::LockFacing`): the presenter's camera lock
+    /// holds the selected target, so movement keeps facing it. Never saved.
+    pub facing_lock: bool,
     pub inventory: crate::inventory::Bag,
     pub progression: crate::progression::Progress,
     pub career: crate::jobs::Career,
@@ -5818,7 +5827,6 @@ impl State {
                 if self.health.hp == self.resource_caps().hp
                     && (action != Action::Rest
                         || (self.magic.mana == self.resource_caps().mp
-                            && self.tactical.amount() == 0
                             && !companion_needs_rest
                             && !wyvern_actions::rest_needed(self)
                             && !puppetmaster_gear_effects_actions::rest_needed(self)))
@@ -7411,6 +7419,9 @@ impl State {
         let Some(target) = self.attack_target() else {
             return Some("Select a combat target");
         };
+        if engage_actions::applies(self, target) {
+            return engage_actions::area_blocker(self, target);
+        }
         let far = self
             .npcs
             .iter()
@@ -8302,6 +8313,9 @@ pub enum Command {
     Attack,
     SetAutoAttack(bool),
     SelectTarget(Option<u32>),
+    /// The presenter's camera lock on the selected target began (`true`)
+    /// or ended. Session input only, accepted in every state.
+    LockFacing(bool),
     Engage,
     Disengage,
     EnableTactical,
@@ -8639,6 +8653,10 @@ impl Request {
                 bytes[10] = 1;
                 11
             }
+            Command::LockFacing(_) => {
+                bytes[10] = 1;
+                12
+            }
             Command::CastEmbrava => 235,
             Command::BuyCorsairCard(_) => 236,
             Command::QuickDraw(_) => 237,
@@ -8818,6 +8836,9 @@ impl Request {
         }
         if let Command::UseTemporaryItem(id) = self.command {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
+        }
+        if let Command::LockFacing(on) = self.command {
+            bytes[20] = u8::from(on);
         }
         if let Command::DebugGrant(grant) = self.command {
             bytes[20..28].copy_from_slice(&grant.encode());
@@ -9228,6 +9249,7 @@ impl Request {
                     crate::debug_grants::Grant::decode(bytes[20..28].try_into().unwrap())
                         .ok_or("Unknown debug grant")?,
                 ),
+                12 if bytes[20] <= 1 => Command::LockFacing(bytes[20] == 1),
                 _ => return Err("Unknown extension page intent".into()),
             };
             let end = match bytes[9] {
@@ -9235,7 +9257,7 @@ impl Request {
                 3 => 32,
                 4 | 5 => 28,
                 6 | 7 => 20,
-                8 => 21,
+                8 | 12 => 21,
                 9 => 22,
                 11 => 28,
                 10 => 32,
@@ -11967,8 +11989,10 @@ impl Authority {
                 practice: None,
                 battle: crate::battle::Feed::default(),
                 auto_attack: None,
+                engage_pending: None,
                 selected_target: None,
                 selected_hostile_pet: None,
+                facing_lock: false,
                 inventory: crate::inventory::Bag::default(),
                 progression: crate::progression::Progress::default(),
                 career: crate::jobs::Career::default(),
@@ -12083,7 +12107,21 @@ impl Authority {
         let titles_before = crate::titles::implied(&titles_done(&candidate.state));
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
-        let changed = candidate.request_inner(request)?;
+        let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
+        let mut changed = candidate.request_inner(request)?;
+        // An action refused only for want of a fight with the pending
+        // engaged target provokes it (`engage_actions::provoked`).
+        if !changed {
+            if let Some(mut retry) = before
+                .as_ref()
+                .and_then(|b| engage_actions::provoked(b, request.command))
+            {
+                if retry.request_inner(request)? {
+                    candidate = retry;
+                    changed = true;
+                }
+            }
+        }
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
         // re757: encounters the request began adopt the session's HP scale.
@@ -12114,6 +12152,13 @@ impl Authority {
             .checked_add(1)
             .ok_or("authority request sequence exhausted")?;
         validate_command(request.command)?;
+        // The camera lock is session input like a target selection: it is
+        // taken in every state, so the presenter and the host never differ.
+        if let Command::LockFacing(on) = request.command {
+            self.state.facing_lock = on;
+            self.next_sequence = next;
+            return Ok(true);
+        }
         // re775: inside the Mog House only the room's own intents run.
         if self.state.mog_house.inside() && !mog_house_actions::allowed_inside(request.command) {
             self.next_sequence = next;
@@ -13373,6 +13418,8 @@ impl Authority {
             Command::Dismount => {
                 chocobo_actions::dismount(self.state.as_mut(), crate::chocobo::text::DISMOUNTED)
             }
+            // Taken before every gate (`Self::request_inner`).
+            Command::LockFacing(_) => false,
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
@@ -15208,8 +15255,8 @@ impl Authority {
         if changed
             && matches!(
                 request.command,
-                Command::Rest
-                    | Command::Respawn
+                // ENGINE-AUTHORED: resting keeps stored TP.
+                Command::Respawn
                     | Command::SelectJob(_)
                     | Command::SelectSupportJob(_)
                     | Command::ToggleWeapon
@@ -16092,19 +16139,20 @@ impl Authority {
                 && state.health.rest_mode == crate::health::RestMode::HpMp;
             let caps = state.resource_caps();
             let hp_before_rest = state.health.hp;
-            let recovery_pulse = state.health.tick_for_cap(caps.hp);
+            let pulse_amount = state.health.rest_tick_for_cap(caps.hp);
+            let recovery_pulse = pulse_amount.is_some();
             if recovery_pulse {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if recovery_pulse && mana_rest {
-                state.magic.recover_rest_for_cap(caps.mp);
+            if let (Some(amount), true) = (pulse_amount, mana_rest) {
+                state.magic.recover_rest_amount(amount, caps.mp);
                 let summoner_clear = crate::summoner::clear_mind_percent(
                     crate::summoner::native_level(state.career),
                 );
                 if state.party_battle.traits_extra.enabled() || summoner_clear > 0 {
                     // The strongest Clear Mind family raises this existing rest pulse once.
-                    let base = 5u16;
+                    let base = amount;
                     let extra = crate::job_traits_extra::scale_up(
                         base,
                         (if state.party_battle.traits_extra.enabled() {
@@ -16385,7 +16433,8 @@ impl Authority {
             if state.player.motion != crate::falling::Motion::Recovering {
                 // The rules and stride of this step (`State::player_step`).
                 let (movement_rules, stride) = state.player_step();
-                state.player.tick_with_rules(
+                let face = state.movement_facing();
+                state.player.tick_facing(
                     &state.collision,
                     if state.player_action_blocked()
                         || state.party_battle.traits_extra.petrified(0)
@@ -16400,6 +16449,7 @@ impl Authority {
                     1. / 60.,
                     bodies,
                     movement_rules,
+                    face,
                 );
             }
             // A body on a lift's platform rides it (`crate::lifts`): set on
@@ -16500,6 +16550,7 @@ impl Authority {
             summoner_shared::settle_native_families(state);
             summoner_actions::reconcile(state)?;
             beastmaster_actions::tick(state)?;
+            engage_actions::tick(state);
             let reachable = !state.dragoon.super_jumping()
                 && pet_actions::player_melee_reachable(state)
                     .unwrap_or_else(|| combat_reachable(state));
@@ -17737,7 +17788,9 @@ impl Authority {
             }
             if state.auto_attack.is_some() && state.projectile_equipment_blocker().is_none() {
                 if state.auto_attack != state.practice.filter(|r| r.active()).map(|r| r.opponent) {
-                    state.auto_attack = None;
+                    if engage_actions::pending(state).is_none() {
+                        state.auto_attack = None;
+                    }
                 } else if !player_weapon_blocked_before_tick
                     && state.action_blocker(Action::Strike).is_none()
                 {
@@ -19610,7 +19663,10 @@ impl Authority {
                 {
                     state.party_battle.reset_encounter(0);
                 }
-                state.auto_attack = None;
+                // A pending engagement (`engage_actions`) has no fight yet.
+                if engage_actions::pending(state).is_none() {
+                    state.auto_attack = None;
+                }
                 state.brace.cancel();
             }
             state.brace.tick();
@@ -20548,8 +20604,14 @@ impl Authority {
             return Ok(false);
         }
         let opponent = self.state.attack_opponent().unwrap();
+        if engage_actions::applies(&self.state, opponent.npc_id())
+            && engage_actions::hold(&mut self.state, opponent)
+        {
+            return Ok(true);
+        }
         self.start_encounter(opponent)?;
         self.state.auto_attack = Some(opponent);
+        self.state.engage_pending = None;
         Ok(true)
     }
     fn use_thf_ability(&mut self, t: crate::thf_toolkit::Thf) -> Result<bool, String> {
@@ -26941,7 +27003,7 @@ fn start_encounter_state(
         }
         next.health.resting = None;
         next.emote = None;
-        next.auto_attack = None;
+        engage_actions::settle_started(&mut next, opponent);
         *state = next;
     }
     Ok(())
@@ -29738,6 +29800,31 @@ fn battle_spell_effect(
                 crate::battle::ResultPresentation::unknown(crate::battle::ResultTarget::Player),
             );
         }
+    }
+}
+
+impl State {
+    /// The point the player keeps facing while it moves: the selected
+    /// target while the camera lock holds it, else the engaged opponent.
+    /// None when the player is down, riding, or the target is gone, hidden
+    /// or past the targeting range. ENGINE-AUTHORED (tester request): the
+    /// original client's lock-on back step; see `collision::BACK_STEP_STRIDE`.
+    pub fn movement_facing(&self) -> Option<Vec3> {
+        if self.health.hp == 0 || self.ride.is_some() {
+            return None;
+        }
+        let id = self
+            .facing_lock
+            .then_some(self.selected_target)
+            .flatten()
+            .or_else(|| self.auto_attack.map(|o| o.npc_id()))?;
+        let npc = self
+            .npcs
+            .iter()
+            .find(|n| n.id == id && self.npc_visible(n.id))?;
+        let reach = npc.position.with_y(0.) - self.player.position.with_y(0.);
+        (reach.is_finite() && reach.length_squared() <= TARGET_RANGE * TARGET_RANGE)
+            .then_some(npc.position)
     }
 }
 
@@ -34250,11 +34337,13 @@ mod tests {
         assert!(host.state().npcs[0].pages.is_empty());
         assert!(send(&mut host, Command::SelectTarget(Some(0x106e001))));
         assert!(!send(&mut host, Command::Practice));
-        assert!(!send(&mut host, Command::Engage));
-        assert_eq!(
-            host.state().engage_blocker(),
-            Some("Attack target beyond 10m")
-        );
+        // A field monster inside the engage limit is held, not fought
+        // (`engage_actions`); nothing saved changes.
+        let held = host.checkpoint();
+        assert_eq!(host.state().engage_blocker(), None);
+        assert!(send(&mut host, Command::Engage));
+        assert!(host.state().practice.is_none());
+        assert_eq!(host.checkpoint(), held);
         let cp = host.checkpoint();
         assert_eq!(cp.area_identity, population(71, 91).identity());
         area_server(71, 91).restore((cp).clone()).unwrap();
@@ -35598,6 +35687,7 @@ mod tests {
         );
         assert!(send(&mut host, Command::SelectTarget(Some(id))));
         assert!(send(&mut host, Command::Engage));
+        engage_actions::act(&mut host);
         for _ in 0..45 {
             host.advance(1. / 60.).unwrap();
         }
@@ -36274,8 +36364,8 @@ mod tests {
         ));
         host.advance(1. / 60.).unwrap();
         assert!(
-            (host.state.player.heading - std::f32::consts::FRAC_PI_2).abs() < 1e-6,
-            "walking must retain camera-relative heading during combat"
+            faces(&host, SCOUT),
+            "engaged walking keeps facing the opponent (a side step, not a turn)"
         );
         assert!(send(
             &mut host,
@@ -36296,6 +36386,118 @@ mod tests {
             host.state.player.heading, heading,
             "no stationary tracking after disengage"
         );
+    }
+    /// Steps `ticks` host ticks holding `movement` at camera `yaw`; returns
+    /// the ground distance walked.
+    fn walk(host: &mut Authority, movement: Vec2, yaw: f32, ticks: usize) -> f32 {
+        assert!(send(host, Command::Input { movement, yaw }));
+        let start = host.state.player.position;
+        for _ in 0..ticks {
+            host.advance(1. / 60.).unwrap();
+        }
+        let walked = host
+            .state
+            .player
+            .position
+            .with_y(0.)
+            .distance(start.with_y(0.));
+        assert!(send(
+            host,
+            Command::Input {
+                movement: Vec2::ZERO,
+                yaw
+            }
+        ));
+        walked
+    }
+    #[test]
+    fn locked_movement_back_steps_facing_the_target_and_free_movement_turns() {
+        let scout = server().state.npcs[1].position;
+        let start = scout + Vec3::Z * 3.;
+        let placed = || {
+            let mut host = server();
+            host.restore(Checkpoint::new(CheckpointData {
+                position: start,
+                heading: 1.234,
+                ..(host.checkpoint()).data().clone()
+            }))
+            .unwrap();
+            host
+        };
+        // The camera lock's yaw: forward is toward the target.
+        let toward = scout - start;
+        let yaw = (-toward.x).atan2(-toward.z);
+        let mut free = placed();
+        assert!(send(&mut free, Command::SelectTarget(Some(SCOUT))));
+        let free_walked = walk(&mut free, Vec2::new(0., -1.), yaw, 30);
+        assert!(free_walked > 0.5);
+        let away = Vec3::Z;
+        let heading = free.state.player.heading;
+        assert!(
+            Vec3::new(heading.sin(), 0., heading.cos()).dot(away) > 0.9999,
+            "without the lock the body turns round and runs"
+        );
+
+        let mut locked = placed();
+        assert!(send(&mut locked, Command::SelectTarget(Some(SCOUT))));
+        assert!(send(&mut locked, Command::LockFacing(true)));
+        assert!(locked.state.facing_lock);
+        let back = walk(&mut locked, Vec2::new(0., -1.), yaw, 30);
+        assert!(
+            faces(&locked, SCOUT),
+            "the back step keeps facing the target"
+        );
+        assert!(
+            (back / free_walked - crate::collision::BACK_STEP_STRIDE).abs() < 0.01,
+            "back step at {back} against a run of {free_walked}"
+        );
+        assert!(locked.state.player.position.distance(scout) > start.distance(scout));
+        // A side step keeps the full speed and still faces the target.
+        let side = walk(&mut locked, Vec2::X, yaw, 6);
+        assert!(faces(&locked, SCOUT));
+        let free_side = walk(&mut free, Vec2::X, yaw, 6);
+        // Nearly the full speed: the step turns a little away as the body
+        // circles the target.
+        assert!(
+            (side / free_side - 1.).abs() < 0.05,
+            "{side} against {free_side}"
+        );
+        // The lock is session input: a checkpoint does not keep it.
+        let mut restored = server();
+        restored.restore(locked.checkpoint()).unwrap();
+        assert!(!restored.state.facing_lock);
+        assert_eq!(restored.checkpoint(), locked.checkpoint());
+        // Released, the body turns and runs again.
+        assert!(send(&mut locked, Command::LockFacing(false)));
+        let again = walk(&mut locked, Vec2::new(0., -1.), yaw, 30);
+        assert!((again / free_walked - 1.).abs() < 0.02);
+        assert!(!faces(&locked, SCOUT));
+    }
+    #[test]
+    fn lock_facing_intent_round_trips_and_is_taken_while_paused() {
+        for on in [true, false] {
+            let request = Request {
+                sequence: 9,
+                command: Command::LockFacing(on),
+            };
+            let bytes = request.encode().unwrap();
+            assert_eq!(Request::decode(&bytes).unwrap(), request);
+        }
+        let mut bytes = Request {
+            sequence: 9,
+            command: Command::LockFacing(true),
+        }
+        .encode()
+        .unwrap();
+        bytes[20] = 2;
+        assert!(Request::decode(&bytes).is_err());
+        bytes[20] = 1;
+        bytes[21] = 1;
+        assert!(Request::decode(&bytes).is_err());
+        let mut host = server();
+        assert!(send(&mut host, Command::TogglePause));
+        assert!(send(&mut host, Command::LockFacing(true)));
+        assert!(host.state.facing_lock);
     }
     #[test]
     fn offensive_cast_faces_bound_enemy_self_cure_keeps_heading() {
@@ -37227,15 +37429,21 @@ mod tests {
         assert_eq!(host.state.tactical.amount(), 0);
         assert!(host.state.tactical.enabled());
         host.restore((saved).clone()).unwrap();
+        // ENGINE-AUTHORED: resting keeps stored TP, and a rest that holds
+        // TP saves and restores.
         assert!(send(&mut host, Command::Rest));
-        assert_eq!(host.state.tactical.amount(), 0);
-        // Full HP/MP still allows explicitly discarding stored TP by resting.
+        assert_eq!(host.state.tactical.amount(), expected);
+        let resting = host.checkpoint();
+        assert!(resting.health.resting.is_some());
+        host.restore(resting.clone()).unwrap();
+        assert_eq!(host.state.tactical.amount(), expected);
+        // Stored TP alone is no reason to rest at full HP/MP.
         let mut full = (saved).clone();
         full.practice = None;
         full.health.hp = 100;
         host.restore((full).clone()).unwrap();
-        assert!(send(&mut host, Command::Rest));
-        assert_eq!(host.state.tactical.amount(), 0);
+        assert!(!send(&mut host, Command::Rest));
+        assert_eq!(host.state.tactical.amount(), expected);
         let packet = Request {
             sequence: 99,
             command: Command::EnableTactical,
@@ -38969,7 +39177,8 @@ mod tests {
         }
         assert_eq!(host.state.health.hp, 100);
         assert_eq!(host.state.magic.mana, 25);
-        assert_eq!(host.state.health.resting, Some(0));
+        // The rest counts on into its next, larger pulse.
+        assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
         assert_eq!(host.state.health.resting, None);
         assert!(send(&mut host, Command::Rest));
@@ -46015,6 +46224,7 @@ mod control_authority_tests {
         let id = 0x01064007;
         h.state.player.position = Vec3::new(0., 0., 10.);
         assert!(send(&mut h, Command::Engage));
+        engage_actions::act(&mut h);
         let hp = h.state.practice.unwrap().enemy_hp;
         let mana = h.state.magic.mana;
         assert_eq!(h.state.real_spell_blocker(Spell::Poisonga), None);
@@ -46159,6 +46369,7 @@ mod control_authority_tests {
         let id = 0x01064007;
         h.state.player.position = Vec3::new(0., 0., 10.);
         assert!(send(&mut h, Command::Engage));
+        engage_actions::act(&mut h);
         let round = h.state.practice.unwrap();
         let baseline_accuracy = crate::physical::enemy(&h.state, round).accuracy;
         let mana = h.state.magic.mana;

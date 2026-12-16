@@ -14,9 +14,18 @@
 //! The readiness drawn (dimmed when the engine would refuse, the recast
 //! pie) reads the same blockers and timers the lists show.
 //!
-//! Assigning: while a field action list or the item window is open in
-//! Modern, a digit places the highlighted entry on that slot of the shown
-//! set; the same entry on the same slot again clears it.
+//! Assigning: while a field action list or the item window is open, a
+//! digit places the highlighted entry on that slot of the shown set; the
+//! same entry on the same slot again clears it.
+//!
+//! **Classic (ENGINE-AUTHORED).** The same bar, sets and file serve the
+//! Classic interface while its "Classic hotbar" setting is on (the
+//! default), drawn on the client's window theme (`ui::game`). There the
+//! digits behave as in Modern; the sets switch with Shift+Up/Down or the
+//! bar's set arrows, because Ctrl+1..0 are the macros' Ctrl row in Classic.
+//! An empty slot still leaves its digit to the fixed action keys (1 Salve,
+//! 2 Cure...), so nothing a Classic player pressed before changes until a
+//! slot is filled.
 //!
 //! **Storage (viewer-side, per character).** The slots are presentation
 //! preference, not progress, so they live beside `settings.toml` in the
@@ -59,7 +68,13 @@ pub struct Bar {
 
 #[derive(Default)]
 pub struct Hotbar {
+    /// The bar answers keys and is drawn: Modern, or Classic with its
+    /// setting on.
     pub(in crate::play) enabled: bool,
+    /// re820: the Modern interface is on.
+    modern: bool,
+    /// The Classic hotbar setting (only read while Classic is on).
+    classic: bool,
     bar: Bar,
     store: Option<PathBuf>,
     loaded: Option<PathBuf>,
@@ -423,14 +438,21 @@ impl PlayState {
     /// re820: the Modern interface is on (`store`: this character's hotbar
     /// file, `None` when this launch saves no settings).
     pub fn set_modern_ui(&mut self, enabled: bool, store: Option<PathBuf>) {
-        self.hotbar.enabled = enabled;
+        self.hotbar.modern = enabled;
+        self.hotbar.enabled = enabled || self.hotbar.classic;
         if self.hotbar.store != store {
             self.hotbar.store = store;
         }
         self.hotbar.load();
     }
     pub fn modern_ui(&self) -> bool {
-        self.hotbar.enabled
+        self.hotbar.modern
+    }
+    /// The Classic interface's hotbar setting (the same bar and file as
+    /// Modern's; ignored while Modern is on, which always has its bar).
+    pub fn set_classic_hotbar(&mut self, on: bool) {
+        self.hotbar.classic = on;
+        self.hotbar.enabled = self.hotbar.modern || on;
     }
     fn assign_hotbar(&mut self, index: usize, slot: Slot, label: String) {
         let now = self.clock.ticks();
@@ -451,7 +473,8 @@ impl PlayState {
         self.hud_nav.sounds.push(UiSound::Confirm);
     }
 
-    /// re826: show hotbar set `set` (0-based); false outside Modern.
+    /// re826: show hotbar set `set` (0-based); false while no hotbar is
+    /// shown.
     pub fn hotbar_select_set(&mut self, set: usize) -> bool {
         if !self.hotbar.enabled || set >= SETS {
             return false;
@@ -479,8 +502,10 @@ impl PlayState {
         self.hotbar.bar.shown
     }
 
-    /// Digits in Modern: assign from an open list or the item window, or
-    /// run a slot in the field. `None` leaves the key to its usual meaning.
+    /// Digits while the hotbar is shown (Modern, or Classic with its
+    /// setting): assign from an open list or the item window, or run a
+    /// slot in the field. `None` leaves the key to its usual meaning (an
+    /// empty slot keeps the Classic action key).
     pub(in crate::play) fn hotbar_key(&mut self, key: KeyCode) -> Option<KeyAction> {
         if !self.hotbar.enabled || self.chat.open() || self.pause_menu.is_some() {
             return None;
@@ -522,7 +547,8 @@ impl PlayState {
         Some(KeyAction::Handled)
     }
 
-    fn run_hotbar_list(&mut self, list: ListKind, id: u16, label: &str) {
+    /// Also the macros' list commands (`play::macro_play`).
+    pub(in crate::play) fn run_hotbar_list(&mut self, list: ListKind, id: u16, label: &str) {
         if !self.owned_hud() {
             self.set_notice(Some(format!("{label}: the command menus are not loaded.")));
             self.hud_nav.sounds.push(UiSound::Error);
@@ -560,7 +586,7 @@ impl PlayState {
         self.hud_nav.sub_target_return = None;
     }
 
-    fn run_hotbar_item(&mut self, id: u32, label: &str) {
+    pub(in crate::play) fn run_hotbar_item(&mut self, id: u32, label: &str) {
         let Ok(item) = world_core::inventory::Item::decode(id) else {
             self.set_notice(Some(format!("{label}: unknown item.")));
             self.hud_nav.sounds.push(UiSound::Error);
@@ -601,6 +627,47 @@ impl PlayState {
 
     /// re826: a click on an action-list row: select it (true when it was
     /// already selected: the caller confirms it with Enter).
+    /// A right click on a list row: the row goes on the first empty slot of
+    /// the shown set (a row already on the bar stays where it is).
+    pub fn hotbar_add_row(&mut self, id: u16) -> bool {
+        let Some(list) = self.hud_nav.list.filter(|_| self.hotbar.enabled) else {
+            return false;
+        };
+        let Some(row) = self
+            .field_action_list()
+            .and_then(|l| l.rows.into_iter().find(|r| r.id == id))
+        else {
+            return false;
+        };
+        let slot = Slot::List { list, id: row.id };
+        let shown = self.hotbar.shown();
+        if let Some(at) = shown
+            .iter()
+            .position(|s| s.as_ref().is_some_and(|s| s.0 == slot))
+        {
+            let set = self.hotbar.bar.shown + 1;
+            self.hotbar.hint = Some((
+                format!(
+                    "Hotbar {set}-{}: {} is already here",
+                    (at + 1) % SLOTS,
+                    row.label
+                ),
+                self.clock.ticks(),
+            ));
+            return true;
+        }
+        let Some(free) = shown.iter().position(Option::is_none) else {
+            self.hotbar.hint = Some((
+                "This hotbar set is full: highlight the entry and press a slot's number".into(),
+                self.clock.ticks(),
+            ));
+            self.hud_nav.sounds.push(UiSound::Error);
+            return true;
+        };
+        self.assign_hotbar(free, slot, row.label);
+        true
+    }
+
     pub fn modern_list_pick(&mut self, id: u16) -> bool {
         let Some(list) = self.field_action_list() else {
             return false;
@@ -765,17 +832,78 @@ impl PlayState {
             .collect();
         self.hotbar.peak.set(peak);
         let now = self.clock.ticks();
-        let hint = self
-            .hotbar
-            .hint
-            .as_ref()
-            .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
-            .map(|(h, _)| h.clone())
-            .or_else(|| {
-                (self.hud_nav.list.is_some() || (self.inventory_open && self.items.is_some()))
-                    .then(|| "1\u{2013}0: place the highlighted entry on the hotbar".to_string())
-            });
+        let hint =
+            self.hotbar
+                .hint
+                .as_ref()
+                .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
+                .map(|(h, _)| h.clone())
+                .or_else(|| {
+                    (self.hud_nav.list.is_some() || (self.inventory_open && self.items.is_some()))
+                        .then(|| {
+                            "1\u{2013}0 or right click: place the highlighted entry on the hotbar"
+                                .to_string()
+                        })
+                })
+                .or_else(|| {
+                    self.hotbar
+                        .bar
+                        .sets
+                        .iter()
+                        .flatten()
+                        .all(Option::is_none)
+                        .then(|| {
+                            "Hotbar empty: open a spell, ability or item list and press 1\u{2013}0"
+                                .to_string()
+                        })
+                });
         (slots, hint)
+    }
+
+    /// The bar as the Classic interface draws it (`None` in Modern or with
+    /// the Classic hotbar setting off): the Modern bar's slots with recasts
+    /// in whole seconds, so the Classic field repaints at most once a
+    /// second while one runs.
+    pub fn classic_hotbar(&self) -> Option<ui::field::ClassicHotbar> {
+        if !self.hotbar.enabled || self.hotbar.modern {
+            return None;
+        }
+        let (slots, hint) = self.modern_hotbar();
+        let shown = self.hotbar.shown();
+        let slots = slots
+            .into_iter()
+            .enumerate()
+            .map(|(i, s)| ui::field::HotbarSlot {
+                item: match s.icon {
+                    ui::modern::SlotIcon::Item(id) => Some(id),
+                    _ => None,
+                },
+                count: s.count,
+                recast: s.recast.map(|(left, _)| left.div_ceil(60)),
+                blocked: s.blocked,
+                fallback: shown[i].is_none() && !s.label.is_empty(),
+                label: s.label,
+            })
+            .collect();
+        Some(ui::field::ClassicHotbar {
+            set: self.hotbar.bar.shown.min(SETS - 1) as u8,
+            sets: SETS as u8,
+            slots,
+            hint,
+        })
+    }
+
+    /// The action-list row a Classic field hit stands for (its choose or
+    /// confirm target), for a right click that puts the row on the bar.
+    pub fn classic_list_row(&self, hit: ui::game::Hit) -> Option<u16> {
+        self.hud_nav.list?;
+        let list = self.field_action_list()?;
+        list.rows
+            .iter()
+            .find(|r| {
+                r.choose == hit || r.confirm == hit || hit == ui::game::Hit::FieldMenuConfirm(r.id)
+            })
+            .map(|r| r.id)
     }
 }
 
@@ -886,10 +1014,31 @@ mod tests {
         assert_eq!(ready_in(&[]), 0);
     }
     #[test]
+    fn an_empty_bar_says_how_to_fill_it_and_a_right_click_fills_it() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        let dir = std::env::temp_dir().join(format!("hotbar-add-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        play.set_modern_ui(true, Some(dir.join("character-test.hotbar")));
+        let (_, hint) = play.modern_hotbar();
+        assert!(hint.unwrap().starts_with("Hotbar empty"));
+        play.open_field_list(ListKind::Emotes, super::super::MenuKind::Main, 0);
+        let rows = play.field_action_list().expect("the emote list").rows;
+        let id = rows.first().expect("an emote row").id;
+        assert!(play.hotbar_add_row(id));
+        let (slots, _) = play.modern_hotbar();
+        assert_eq!(slots[0].label, rows[0].label);
+        // The same row again stays in its one slot.
+        assert!(play.hotbar_add_row(id));
+        assert_ne!(play.modern_hotbar().0[1].label, rows[0].label);
+        std::fs::remove_dir_all(dir).ok();
+    }
+    #[test]
     fn sets_switch_keep_their_slots_apart_and_slots_show_readiness() {
         use world_core::jobs::Job;
         let mut play = super::super::super::tests::menu_play(Job::Warrior);
-        assert!(!play.hotbar_select_set(1), "Classic has no sets");
+        // No bar shown (Classic with its hotbar setting off): no sets.
+        assert!(!play.hotbar_select_set(1), "no hotbar, no sets");
         let dir = std::env::temp_dir().join(format!("re826-hotbar-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("character-test.hotbar");
@@ -925,5 +1074,91 @@ mod tests {
         assert!(again.hotbar_select_set(1));
         assert_eq!(again.modern_hotbar().0[0].label, "Cure");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn classic_hotbar_shares_the_bar_assigns_runs_and_leaves_empty_digits_alone() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        let dir = std::env::temp_dir().join(format!("classic-hotbar-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("character-test.hotbar");
+        // Classic with the setting off: no bar, the digits keep their keys.
+        play.set_classic_hotbar(false);
+        play.set_modern_ui(false, Some(file.clone()));
+        assert!(play.classic_hotbar().is_none());
+        assert_eq!(play.hotbar_key(KeyCode::Digit3), None);
+        // On: a Classic bar of ten slots, set 1 of 4, not the Modern one.
+        play.set_classic_hotbar(true);
+        play.set_modern_ui(false, Some(file.clone()));
+        assert!(!play.modern_ui(), "Classic stays Classic");
+        let bar = play.classic_hotbar().expect("the Classic bar");
+        assert_eq!((bar.set, bar.sets, bar.slots.len()), (0, SETS as u8, SLOTS));
+        assert!(bar.hint.unwrap().starts_with("Hotbar empty"));
+        // An empty slot shows the fixed key its digit keeps and leaves the
+        // digit to it.
+        for (i, slot) in bar.slots.iter().enumerate() {
+            assert_eq!(slot.fallback, !slot.label.is_empty(), "slot {i}");
+        }
+        assert_eq!(play.hotbar_key(KeyCode::Digit3), None);
+        // An open list: the digit places its highlighted row.
+        play.open_field_list(ListKind::Emotes, super::super::MenuKind::Main, 0);
+        let row = play
+            .field_action_list()
+            .expect("the emote list")
+            .rows
+            .first()
+            .cloned()
+            .expect("an emote row");
+        assert_eq!(play.hotbar_key(KeyCode::Digit3), Some(KeyAction::Handled));
+        play.close_field_list();
+        play.hud_nav.menu = None;
+        let bar = play.classic_hotbar().unwrap();
+        assert_eq!(bar.slots[2].label, row.label);
+        assert!(!bar.slots[2].fallback);
+        // In the field a filled slot runs (and leaves no list open).
+        assert_eq!(play.hotbar_key(KeyCode::Digit3), Some(KeyAction::Handled));
+        assert!(!play.field_list_open());
+        // Sets switch in Classic too (Shift+Up/Down and the bar's arrows).
+        assert!(play.hotbar_cycle_set(true));
+        assert_eq!(play.classic_hotbar().unwrap().set, 1);
+        assert_eq!(play.classic_hotbar().unwrap().slots[2].label, "");
+        assert!(play.hotbar_cycle_set(false));
+        // Modern reads the same slots from the same file; Classic draws
+        // none of its own there.
+        play.set_modern_ui(true, Some(file.clone()));
+        assert!(play.classic_hotbar().is_none());
+        assert_eq!(play.modern_hotbar().0[2].label, row.label);
+        let mut again = super::super::super::tests::menu_play(Job::WhiteMage);
+        again.set_classic_hotbar(true);
+        again.set_modern_ui(false, Some(file));
+        assert_eq!(again.classic_hotbar().unwrap().slots[2].label, row.label);
+        // Off again: the slot stays in the file, the digit is the fixed key.
+        again.set_classic_hotbar(false);
+        assert!(again.classic_hotbar().is_none());
+        assert_eq!(again.hotbar_key(KeyCode::Digit3), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    #[test]
+    fn a_classic_list_hit_names_its_row() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        play.set_classic_hotbar(true);
+        play.set_modern_ui(false, None);
+        assert_eq!(
+            play.classic_list_row(ui::game::Hit::FieldMenuConfirm(1)),
+            None
+        );
+        play.open_field_list(ListKind::Emotes, super::super::MenuKind::Main, 0);
+        let rows = play.field_action_list().unwrap().rows;
+        let row = rows.get(1).expect("two emote rows");
+        assert_eq!(play.classic_list_row(row.choose), Some(row.id));
+        assert_eq!(
+            play.classic_list_row(ui::game::Hit::FieldMenuConfirm(row.id)),
+            Some(row.id)
+        );
+        assert_eq!(play.classic_list_row(ui::game::Hit::JournalClose), None);
+        // The right click's path: the row goes on the first empty slot.
+        assert!(play.hotbar_add_row(row.id));
+        assert_eq!(play.classic_hotbar().unwrap().slots[0].label, row.label);
     }
 }

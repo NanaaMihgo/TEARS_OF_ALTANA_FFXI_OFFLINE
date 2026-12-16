@@ -309,7 +309,7 @@ impl GameHud {
     /// re843: `t` (an element's own place, its window `r` in design
     /// units) moved to where the player's layout puts it on `screen`, and
     /// the drawn rect noted for the layout editor.
-    fn placed_at(
+    pub(super) fn placed_at(
         &mut self,
         element: Element,
         t: Transform,
@@ -548,6 +548,10 @@ impl GameHud {
                     ));
                 }
             }
+        }
+        // The Classic hotbar (not over a conversation or a shop's windows).
+        if !dialogue && !windows {
+            self.classic_hotbar(&art, screen);
         }
         if let Some(view) = &state.menu {
             self.owned_open_menu(&art, view, screen);
@@ -2064,7 +2068,13 @@ pub(super) mod tests {
             ..model()
         }
     }
-    fn model() -> Model {
+    /// The test art on a HUD (`None` without a system font).
+    pub(crate) fn hud_with_art() -> Option<GameHud> {
+        let mut hud = GameHud::new(font()?).ok()?;
+        hud.set_field_art(Some(Arc::new(art())));
+        Some(hud)
+    }
+    pub(crate) fn model() -> Model {
         Model {
             gil: None,
             modal: None,

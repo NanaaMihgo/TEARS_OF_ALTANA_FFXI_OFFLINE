@@ -72,6 +72,11 @@ pub const WALK_INPUT: f32 = 0.5;
 /// Bound for authority-derived status speed, never an input-packet statistic.
 /// Horizontal sweeps still use <=0.1m substeps and gravity uses real frame time.
 pub const MAX_STATUS_STRIDE: f32 = 2.;
+/// ENGINE-AUTHORED: the share of the running speed a body facing a target
+/// keeps while it steps straight away from it (a back step). Neither the
+/// install's data nor LandSandBoat gives the original client's figure;
+/// sideways steps keep the full speed and the share eases between the two.
+pub const BACK_STEP_STRIDE: f32 = 0.5;
 /// Areas whose collision uses riser landing rule 2 (checkpoint 28D2), which
 /// is fixed per area when it is admitted. Nashmau's stair treads rise 0.02 m
 /// over their 0.67 m depth, so the floor 0.05 m beside a riser edge sits
@@ -768,12 +773,14 @@ impl CollisionWorld {
                     {
                         continue;
                     }
-                    if step_edges
-                        && t.normal.y.abs() <= STEP_EDGE_LEAN
-                        && t.vertices
-                            .iter()
-                            .all(|p| p.y <= feet.y + STEP_HEIGHT + 0.0001)
-                    {
+                    let low = t
+                        .vertices
+                        .iter()
+                        .all(|p| p.y <= feet.y + STEP_HEIGHT + 0.0001);
+                    if step_edges && low && t.normal.y.abs() <= STEP_EDGE_LEAN {
+                        continue;
+                    }
+                    if low && self.floating_step(t, feet) {
                         continue;
                     }
                     for height in [clearance, 1.0, 1.5] {
@@ -787,6 +794,34 @@ impl CollisionWorld {
             }
         }
         true
+    }
+
+    /// ENGINE: whether a face lying wholly within a step height above
+    /// `feet` belongs to a floating step: walkable ground no lower than the
+    /// face's top, and within a step height of the feet, covers it, and no
+    /// walkable ground meets its bottom (each sampled at its middle and just
+    /// to either side). The original client climbs anything up to
+    /// [`STEP_HEIGHT`] with its ground probe; the engine's lowest body
+    /// sphere reaches 0.2 m above the feet, so without this rule the front
+    /// and underside of a stair slab that floats over the floor (open-riser
+    /// stairs: in Bastok Mines 0.29 m treads, 0.1 m thick) stop the body at
+    /// the foot of the stair, where nothing drawn stands in the way. A
+    /// riser that stands on a landing is left to the riser rules
+    /// (`build`, [`SLOPED_LANDING_SCENES`]).
+    fn floating_step(&self, t: &Triangle, feet: Vec3) -> bool {
+        let [a, b, c] = t.vertices;
+        let top = a.y.max(b.y).max(c.y);
+        let bottom = a.y.min(b.y).min(c.y);
+        let middle = ((a + b + c) / 3.).xz();
+        let side = t.normal.xz().normalize_or_zero() * 0.05;
+        let samples = [middle, middle - side, middle + side];
+        samples.iter().any(|&xz| {
+            self.ground(xz, feet.y + STEP_HEIGHT)
+                .is_some_and(|g| g.height >= top - 0.001)
+        }) && samples.iter().all(|&xz| {
+            self.ground(xz, bottom + 0.01)
+                .is_none_or(|g| g.height < bottom - 0.01)
+        })
     }
 
     /// First two-sided triangle hit along a finite segment, using traversed
@@ -1171,6 +1206,24 @@ impl Player {
         obstacles: &[BodyObstacle],
         rules: Rules,
     ) {
+        self.tick_facing(world, input, view_and_stride, dt, obstacles, rules, None);
+    }
+    /// [`Self::tick_with_rules`] for a body that keeps facing `face` (a
+    /// point in the world) while it moves: the step is still camera-relative,
+    /// but the heading turns to `face` instead of to the step, and a step
+    /// away from it is slower ([`BACK_STEP_STRIDE`]). ENGINE-AUTHORED: the
+    /// player's lock-on and engaged movement.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_facing(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+        face: Option<Vec3>,
+    ) {
         let (camera_yaw, stride) = view_and_stride;
         if !stride.is_finite() || !(0.0..=MAX_STATUS_STRIDE).contains(&stride) {
             return;
@@ -1193,7 +1246,19 @@ impl Player {
         };
         let forward = Vec3::new(-camera_yaw.sin(), 0., -camera_yaw.cos());
         let right = Vec3::new(camera_yaw.cos(), 0., -camera_yaw.sin());
-        let delta = (right * input.x + forward * input.y) * rules.speed * dt * stride;
+        let mut delta = (right * input.x + forward * input.y) * rules.speed * dt * stride;
+        let facing = face
+            .filter(|f| f.is_finite())
+            .map(|f| (f - self.position).with_y(0.))
+            .filter(|f| f.length_squared() > 1e-6)
+            .map(Vec3::normalize);
+        if let Some(facing) = facing {
+            let length = delta.length();
+            if length > 1e-10 {
+                let away = (-delta.dot(facing) / length).max(0.);
+                delta *= 1. - (1. - BACK_STEP_STRIDE) * away;
+            }
+        }
         let held_for_recovery = matches!(
             self.motion,
             Motion::Falling {
@@ -1219,6 +1284,13 @@ impl Player {
                 } else {
                     self.position.distance(before)
                 };
+            }
+            // Facing a target, the body turns to it from where it stands
+            // now, not to the step.
+            if let Some(f) = face.map(|f| (f - self.position).with_y(0.)) {
+                if f.is_finite() && f.length_squared() > 1e-6 {
+                    self.heading = f.x.atan2(f.z);
+                }
             }
         }
         let Motion::Falling {
@@ -1808,6 +1880,99 @@ mod tests {
             assert!(p.position.x < 0.);
         }
     }
+    /// A floor at 0 under a stair of 0.1 m thick slabs (each `rise` above
+    /// the last, 0.5 m deep, floating over the floor) and a landing at the
+    /// top: no riser has a landing at its bottom edge.
+    fn open_riser_stair(rise: f32, steps: usize) -> Vec<[[f32; 3]; 3]> {
+        let quad = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]| [[a, b, c], [a, c, d]];
+        let (z0, z1) = (-1.5, 1.5);
+        let mut t = Vec::new();
+        t.extend(quad(
+            [-3., 0., z0],
+            [-3., 0., z1],
+            [8., 0., z1],
+            [8., 0., z0],
+        ));
+        for k in 1..=steps {
+            let (x0, x1) = ((k - 1) as f32 * 0.5, k as f32 * 0.5);
+            let (top, bottom) = (rise * k as f32, rise * k as f32 - 0.1);
+            t.extend(quad(
+                [x0, top, z0],
+                [x0, top, z1],
+                [x1, top, z1],
+                [x1, top, z0],
+            ));
+            t.extend(quad(
+                [x0, bottom, z0],
+                [x1, bottom, z0],
+                [x1, bottom, z1],
+                [x0, bottom, z1],
+            ));
+            t.extend(quad(
+                [x0, bottom, z0],
+                [x0, bottom, z1],
+                [x0, top, z1],
+                [x0, top, z0],
+            ));
+            t.extend(quad(
+                [x1, bottom, z0],
+                [x1, top, z0],
+                [x1, top, z1],
+                [x1, bottom, z1],
+            ));
+        }
+        let (x, y) = (steps as f32 * 0.5, rise * steps as f32);
+        t.extend(quad([x, y, z0], [x, y, z1], [12., y, z1], [12., y, z0]));
+        t
+    }
+
+    #[test]
+    fn open_riser_stairs_climb_and_descend_but_high_slabs_block() {
+        for dt in [0.00625, 1. / 60., 0.1] {
+            let world = CollisionWorld::new(open_riser_stair(0.29, 8));
+            let start = Vec3::new(-1., 0., 0.);
+            assert!(world.can_stand(start, 0.3));
+            let mut p = Player::new(start);
+            for _ in 0..(2. / dt) as usize {
+                p.tick(&world, Vec2::X, 0., dt);
+            }
+            assert!(p.position.x > 5., "ascending: {:?}", p.position);
+            assert!((p.position.y - 0.29 * 8.).abs() < 0.001);
+            assert_eq!(p.motion, crate::falling::Motion::Grounded);
+            for _ in 0..(2. / dt) as usize {
+                p.tick(&world, Vec2::NEG_X, 0., dt);
+            }
+            assert!(p.position.x < -0.5, "descending: {:?}", p.position);
+            assert!(p.position.y.abs() < 0.001);
+        }
+        // Each pose on the stair is a standing pose (saves restore there).
+        let world = CollisionWorld::new(open_riser_stair(0.29, 8));
+        for k in 1..=8 {
+            let x = k as f32 * 0.5 - 0.25;
+            let g = world
+                .ground(Vec2::new(x, 0.), 0.29 * k as f32 + 0.1)
+                .unwrap();
+            assert!(world.can_stand(Vec3::new(x, g.height, 0.), 0.3), "step {k}");
+        }
+        // A slab higher than a step stays solid, and so does a low face with
+        // no walkable ground on top of it.
+        let world = CollisionWorld::new(open_riser_stair(0.6, 4));
+        let mut p = Player::new(Vec3::new(-1., 0., 0.));
+        for _ in 0..120 {
+            p.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(p.position.x < 0., "{:?}", p.position);
+        let mut fin = open_riser_stair(0.29, 0);
+        fin.push([[1., 0., -1.5], [1., 0.4, -1.5], [1., 0.4, 1.5]]);
+        fin.push([[1., 0., -1.5], [1., 0.4, 1.5], [1., 0., 1.5]]);
+        let world = CollisionWorld::new(fin);
+        let mut p = Player::new(Vec3::new(0., 0., 0.));
+        for _ in 0..120 {
+            p.tick(&world, Vec2::X, 0., 1. / 60.);
+        }
+        assert!(p.position.x < 1., "{:?}", p.position);
+    }
+
     #[test]
     fn grounded_checkpoint_on_short_riser_restores_exactly_and_rejects_floating_pose() {
         use crate::authority::{Authority, Checkpoint, CheckpointData};

@@ -45,27 +45,38 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
-| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest); Backspace clears it |
-| C | Engage / disengage |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it; Backspace clears it |
+| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it) |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
 | Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
-| H | Rest |
-| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, ...) |
+| H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
+| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
+| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Ctrl+I | Interface quick page |
 | Ctrl+L | HUD layout editor |
 | Ctrl+Insert | Switch Classic / Modern interface |
-| 1-9, 0 | Modern hotbar slots |
+| 1-9, 0 | Hotbar slots (Modern, and Classic while Settings > Interface > Classic hotbar is on); an empty slot keeps the number's fixed action (1 Salve, 2 Cure...) |
+| Shift+Up / Shift+Down | Previous / next hotbar set (either interface) |
+| Alt+1..0 | Run the Alt row of the shown macro set |
+| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | M, F6 / F7 | Mute, volume down / up |
 
 The movement and camera keys can be rebound in Settings > Controls (the
 gamepad layout is fixed).
+
+While the camera is locked on a target, or you are engaged, you keep
+facing the target as you move: forward closes in, left and right circle
+it, and back steps away at half speed with the back-step animation instead
+of turning round. Turn the camera or clear the target to run freely; to
+run from a fight, disengage first. (The half speed is the engine's own
+choice; the original client's figure is not known.)
 
 ## Gamepad
 
@@ -96,13 +107,50 @@ Settings > Controls has the stick deadzone and invert Y.
 ## Interface
 
 - **Classic** is the original layout drawn with the client's own window
-  art; **Modern** has large gauges, a ten-slot hotbar, the clock and the
-  weather. Both show a round field map (F2): the ground around you,
+  art, with a ten-slot hotbar over the target window (an engine addition:
+  the original has none; Settings > Interface > Classic hotbar turns it
+  off); **Modern** has large gauges, its own larger hotbar, the clock and
+  the weather. Both interfaces share the same four sets of slots, so a
+  slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
   foes, residents, your objective and the area's exits, and the levels of
   the monsters that roam the area (for example "Lv 1-9"; notorious
   monsters and mission foes are not counted). Modern shows them on the
-  map's range plate, Classic in the map's key. Fill a hotbar slot by highlighting a spell,
-  ability or item in its list and pressing the slot's number.
+  map's range plate, Classic in the map's key. Fill a hotbar slot by opening a spell,
+  ability or item list (main menu, K, A, I, F12), highlighting an entry and
+  pressing the slot's number or clicking the slot; the same again clears it.
+  A right click on a list row puts it on the first empty slot of the set.
+  A slot runs with its number or a click. Shift+Up/Down or the arrows at
+  the bar's left switch between the four sets (Modern also Ctrl+1-4; in
+  Classic, Ctrl+1..0 are the macros). An empty slot leaves its number to
+  the fixed action keys. The F1 panel says the same; Ctrl+L moves the
+  Classic bar ("Hotbar"). The gamepad's hotbar chord (hold RT) is
+  Modern only.
+- **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
+  chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
+  row and an Alt row of ten macros. Up/Down picks a macro, Left/Right
+  turns the set, Page Up/Down the book, Delete clears one, Enter edits
+  it: a title of up to eight letters and six lines. Enter on a row types
+  in it (Enter keeps the text, Esc undoes it); Save keeps the macro. A
+  macro runs its lines in order; a new macro stops a running one, and
+  opening a window stops it too. Each line is one of:
+  - `/ma "Name" <t>` (also `/nin`, `/song`): a spell, song, ninjutsu,
+    summon or Trust you have in your Magic lists; `/ja "Name" <t>` a job
+    ability; `/ws "Name" <t>` a weapon skill; `/pet "Name" <t>` a pet
+    command; `/item "Name" <me>` an item you carry. Names ignore case and
+    punctuation; quotes are needed only around a name with spaces when a
+    target follows it. Targets: `<t>` the current target, `<me>`, `<bt>`
+    the enemy you are fighting, `<st>` choose with the target cursor; no
+    target works like the menus.
+  - `/attack` (engage or disengage, as C; `/attack <bt>` targets the
+    battle target first), `/ta <bt>` or `/ta <st>` (target), `/heal`
+    (rest, as H), `/wait N` (N seconds, up to 60; or `<wait N>` at the end
+    of a line), `/echo text` (a log line for yourself).
+  - `/p`, `/l` and `/t` lines are skipped (no party, linkshell or tell
+    chat offline); any other line, an emote or plain chat, is typed as if
+    on the chat line.
+  The same commands, except `/wait`, work on the chat line (T). Macros are
+  kept per character beside the settings, in `character-<id>.macros`, not
+  in the save.
 - **Settings** on the game menu (Esc) opens every setting while you play:
   graphics, audio, controls, gameplay and interface. Esc returns to the
   game menu; the world stays paused meanwhile. Config in the main menu

@@ -5,7 +5,10 @@
 
 TAG must be `v` followed by the workspace version in Cargo.toml, and
 CHANGELOG.md must hold a `## VERSION` section; otherwise it exits with an
-error (the release workflow runs it before building). When the
+error (the release workflow runs it before building). A release candidate
+(`0.142.0-rc2`) uses its own `## 0.142.0-rc2` section when there is one,
+else the section of the release it leads to (`## 0.142.0`), so one section
+can grow across the candidates. When the
 GITHUB_REPOSITORY variable is set (GitHub Actions sets it), links to files
 of the repository become links to those files at the tag, because a
 release page does not resolve relative links. Standard library only; runs
@@ -17,6 +20,11 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def prerelease(tag):
+    """Whether a tag names a release candidate (or another prerelease)."""
+    return '-' in tag
 
 
 def workspace_version(root=ROOT):
@@ -42,10 +50,12 @@ def notes(tag, root=ROOT, repo=None):
     if tag != f'v{version}':
         raise SystemExit(f'tag {tag} does not match the workspace version {version} (expected v{version})')
     lines = (root / 'CHANGELOG.md').read_text(encoding='utf-8').splitlines()
-    try:
-        start = lines.index(f'## {version}') + 1
-    except ValueError:
-        raise SystemExit(f'CHANGELOG.md has no "## {version}" section')
+    heads = [f'## {version}']
+    if '-' in version:
+        heads.append(f'## {version.split("-", 1)[0]}')
+    start = next((lines.index(h) + 1 for h in heads if h in lines), None)
+    if start is None:
+        raise SystemExit(f'CHANGELOG.md has no {" or ".join(repr(h) for h in heads)} section')
     end = next((i for i in range(start, len(lines)) if lines[i].startswith('## ')), len(lines))
     body = '\n'.join(lines[start:end]).strip()
     if not body:

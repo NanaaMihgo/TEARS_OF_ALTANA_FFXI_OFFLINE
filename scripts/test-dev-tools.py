@@ -303,6 +303,18 @@ class ReleaseNotes(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release_notes.notes('v1.2.0', self.tree('1.2.0', '## 1.1.0\n\nOld.\n'))
 
+    def test_a_release_candidate_uses_its_own_section_else_its_releases(self):
+        root = self.tree('1.3.0-rc2', '# Changelog\n\n## 1.3.0\n\nComing.\n\n## 1.2.0\n\nOld.\n')
+        self.assertEqual(release_notes.notes('v1.3.0-rc2', root), 'Coming.\n')
+        own = self.tree('1.3.0-rc2', '## 1.3.0-rc2\n\nThis candidate.\n\n## 1.3.0\n\nComing.\n')
+        self.assertEqual(release_notes.notes('v1.3.0-rc2', own), 'This candidate.\n')
+        with self.assertRaises(SystemExit):
+            release_notes.notes('v1.3.0', root)
+        with self.assertRaises(SystemExit):
+            release_notes.notes('v1.3.0-rc2', self.tree('1.3.0-rc2', '## 1.2.0\n\nOld.\n'))
+        self.assertTrue(release_notes.prerelease('v1.3.0-rc2'))
+        self.assertFalse(release_notes.prerelease('v1.3.0'))
+
     def test_repository_links_point_at_the_tag_on_a_release_page(self):
         root = self.tree('1.2.0', '## 1.2.0\n\nSee [status](docs/STATUS.md), [site](https://example.org/a) and [top](#top).\n')
         self.assertEqual(

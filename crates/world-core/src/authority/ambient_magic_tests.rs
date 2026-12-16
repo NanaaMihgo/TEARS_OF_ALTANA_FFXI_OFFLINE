@@ -124,6 +124,7 @@ fn fixture() -> Authority {
 fn engage(h: &mut Authority, id: u32) {
     assert!(send(h, Command::SelectTarget(Some(id))));
     assert!(send(h, Command::Engage));
+    engage_actions::act(h);
     send(h, Command::SetAutoAttack(false));
 }
 /// Read the frozen NFC1 paid recast projection; never mutate or patch bytes.

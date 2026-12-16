@@ -22,6 +22,7 @@ mod encounter;
 mod field_speech;
 mod fire_checkpoint;
 mod fire_restore;
+mod fist_pair;
 mod frontend_inputs;
 mod gamepad;
 mod geography;
@@ -32,6 +33,7 @@ mod loading_screen;
 mod lobby_model;
 mod local_map;
 mod luopan;
+mod macros;
 mod map_zoom;
 mod mission_check;
 mod modern_hud;
@@ -1553,6 +1555,17 @@ fn equipment_help_page_input(
     true
 }
 
+/// Whether a handled field key leaves held movement and auto-run alone.
+/// Striking and target cycling happen on the move; any key handled while a
+/// list or window is open, and other field commands, drop held input.
+fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
+    !editing
+        && matches!(
+            key,
+            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab
+        )
+}
+
 fn clear_held_input(keys: &mut HashSet<KeyCode>, autorun: &mut bool) {
     keys.clear();
     *autorun = false;
@@ -2000,6 +2013,46 @@ impl App {
         }
         self.connections = graph;
     }
+    /// A right click on a Modern list row puts that row on the hotbar.
+    fn right_press_list_row(&mut self) -> bool {
+        let (Some(point), Some(window), Some(ctx)) = (
+            self.pointer.filter(|_| self.focused && self.drawable),
+            self.window.as_ref(),
+            self.ctx.as_ref(),
+        ) else {
+            return false;
+        };
+        let hud_dpi = window.scale_factor() as f32 * self.settings.gameplay.hud_factor();
+        let screen = (ctx.config.width, ctx.config.height);
+        let Some(Mode::Play {
+            state,
+            session,
+            hud,
+            ..
+        }) = &mut self.mode
+        else {
+            return false;
+        };
+        if !session.playing || !state.gameplay_presentation() {
+            return false;
+        }
+        // Classic: a right click on an action list's row.
+        if let Some(id) = hud
+            .classic_field_hit(point, screen, hud_dpi)
+            .and_then(|hit| state.classic_list_row(hit))
+        {
+            return state.hotbar_add_row(id);
+        }
+        let Some(ui::modern::Pick::ListRow(id)) = hud
+            .modal_hit(point, screen, hud_dpi)
+            .is_none()
+            .then(|| hud.modern_pick(point))
+            .flatten()
+        else {
+            return false;
+        };
+        state.hotbar_add_row(id)
+    }
     fn camera_button(&mut self, pressed: bool) {
         if pressed {
             self.begin_camera_drag();
@@ -2284,6 +2337,23 @@ impl App {
             }
             _ => None,
         };
+        // The Classic hotbar's slots and set arrows answer as Modern's.
+        let modern_pick = modern_pick.or_else(|| match &self.mode {
+            Some(Mode::Play {
+                state,
+                session,
+                hud,
+                ..
+            }) if session.playing && state.gameplay_presentation() => {
+                let screen = (ctx.config.width, ctx.config.height);
+                match hud.classic_field_hit(point, screen, hud_dpi)? {
+                    ui::game::Hit::HotbarSlot(i) => Some(ui::modern::Pick::Hotbar(usize::from(i))),
+                    ui::game::Hit::HotbarSet(forward) => Some(ui::modern::Pick::HotbarSet(forward)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        });
         if let Some(pick) = modern_pick {
             self.modern_pick(pick);
             clear_held_input(&mut self.keys, &mut self.autorun);
@@ -4627,6 +4697,28 @@ impl App {
                 return play::KeyAction::Handled;
             }
         }
+        // Macros: Alt+1..0 run the shown set's Alt row; Ctrl+1..0 its Ctrl
+        // row in Classic, Ctrl+Shift+1..0 in either interface (Modern keeps
+        // Ctrl+1..4 for its hotbar sets).
+        if let (Some(key), false) = (key, repeat) {
+            let m = self.target_modifiers;
+            if let Some(Mode::Play { state, session, .. }) = &mut self.mode {
+                let row = if m.alt_key() && !m.control_key() {
+                    Some(true)
+                } else if m.control_key() && !m.alt_key() && (m.shift_key() || !state.modern_ui()) {
+                    Some(false)
+                } else {
+                    None
+                };
+                if let Some(alt) = row {
+                    if session.playing && !state.pause_menu_open() && state.run_macro_key(alt, key)
+                    {
+                        clear_held_input(&mut self.keys, &mut self.autorun);
+                        return play::KeyAction::Handled;
+                    }
+                }
+            }
+        }
         // re826: Ctrl+1..4 shows that Modern hotbar set.
         if let (Some(key), false) = (key, repeat) {
             if self.target_modifiers.control_key() {
@@ -4640,13 +4732,34 @@ impl App {
                 .position(|k| *k == key);
                 if let (Some(set), Some(Mode::Play { state, session, .. })) = (set, &mut self.mode)
                 {
+                    // Classic keeps Ctrl+1..0 for the macros' Ctrl row.
                     if session.playing
+                        && state.modern_ui()
                         && !state.editing()
                         && !state.pause_menu_open()
                         && state.hotbar_select_set(set)
                     {
                         return play::KeyAction::Handled;
                     }
+                }
+            }
+        }
+        // Shift+Up / Shift+Down: the previous / next hotbar set (either
+        // interface; Classic's Ctrl+digits are macros).
+        if let (Some(key @ (KeyCode::ArrowUp | KeyCode::ArrowDown)), false) = (key, repeat) {
+            let m = self.target_modifiers;
+            if let Some(Mode::Play { state, session, .. }) = &mut self.mode {
+                if m.shift_key()
+                    && !m.control_key()
+                    && !m.alt_key()
+                    && session.playing
+                    && !state.editing()
+                    && !state.chat_open()
+                    && !state.macro_window_open()
+                    && state.hud_context() == play::HudContext::World
+                    && state.hotbar_cycle_set(key == KeyCode::ArrowDown)
+                {
+                    return play::KeyAction::Handled;
                 }
             }
         }
@@ -4912,17 +5025,10 @@ impl App {
                 && matches!(&self.mode, Some(Mode::Play {state, ..}) if !state.editing() && !state.conversation.is_open())
             {
                 if !repeat {
-                    let open = if self.retail_field() {
+                    if self.retail_field() {
                         self.map_open = !self.map_open;
-                        self.map_open
                     } else {
                         self.show_map = !self.show_map;
-                        self.show_map
-                    };
-                    if open {
-                        if let Some(Mode::Play { state, .. }) = &mut self.mode {
-                            state.stop_auto_attack();
-                        }
                     }
                 }
                 return play::KeyAction::Handled;
@@ -5002,10 +5108,7 @@ impl App {
                 {
                     hud.first_page();
                 }
-                if action == play::KeyAction::Handled
-                    && (state.editing()
-                        || !matches!(key, KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2))
-                {
+                if action == play::KeyAction::Handled && !keeps_held_input(key, state.editing()) {
                     clear_held_input(&mut self.keys, &mut self.autorun);
                 }
                 return action;
@@ -6812,6 +6915,10 @@ impl App {
                 animation
                     .set_stride_scale(f32::from(state.session_rules.movement_percent()) / 100.);
                 animation.observe_position(position, moving, dt);
+                // A body the event or the room walks never back steps.
+                animation.set_back_step(
+                    event_view.is_none() && state.room().is_none() && state.back_stepping(),
+                );
                 camera_trace::record(|| {
                     let aspect = self.ctx.as_ref().map_or(16. / 9., |ctx| {
                         ctx.config.width as f32 / ctx.config.height.max(1) as f32
@@ -6937,6 +7044,25 @@ impl App {
                         continue;
                     }
                     animation.react(reaction, front);
+                }
+                // A two-hand round's swings land on its two impacts, timed
+                // by the body's own swing routines when they are loaded.
+                let round = state.strike_round();
+                animation.set_strike_hands(round.map_or(1, |(_, hands)| hands));
+                if let Some(fx) = self.battle_fx.as_mut() {
+                    let race = animation.look_race();
+                    let body = effects::battle::Body::Pc(
+                        race,
+                        battle_weapon(state, Some(race)),
+                        animation.look().face_model(),
+                    );
+                    animation.set_swing_contacts(fx.swing_contacts(body));
+                    fx.set_player_round(round.map(|(elapsed, hands)| {
+                        (
+                            state.clock.ticks().saturating_sub(u64::from(elapsed)),
+                            hands,
+                        )
+                    }));
                 }
                 let result = animation
                     .update_action(
@@ -8778,7 +8904,9 @@ impl ApplicationHandler for App {
                 button: MouseButton::Right,
                 ..
             } => {
-                self.camera_button(state == ElementState::Pressed);
+                if state != ElementState::Pressed || !self.right_press_list_row() {
+                    self.camera_button(state == ElementState::Pressed);
+                }
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,
@@ -8971,6 +9099,10 @@ impl ApplicationHandler for App {
                 // were written for (as they keep the development field).
                 let engine_windows =
                     self.settings.gameplay.engine_windows || self.verification.is_some();
+                // The Classic hotbar (verification routes keep the fixed
+                // action keys their key presses were written for).
+                let classic_hotbar =
+                    self.settings.gameplay.classic_hotbar && self.verification.is_none();
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
@@ -9033,6 +9165,7 @@ impl ApplicationHandler for App {
                             save,
                             ..
                         } => {
+                            state.set_classic_hotbar(classic_hotbar);
                             state.set_modern_ui(
                                 modern_ui,
                                 hotbar_root.as_deref().map(|root| {
@@ -9042,6 +9175,10 @@ impl ApplicationHandler for App {
                                     )
                                 }),
                             );
+                            // The macro palette lives beside the hotbar file.
+                            state.set_macro_store(hotbar_root.as_deref().map(|root| {
+                                macros::store_path(root, session.name().unwrap_or("Traveler"))
+                            }));
                             // re899: the live checks walk to an exit.
                             camera_trace::exits(save.zone, || {
                                 self.map_exits.get(&save.zone).map_or(Vec::new(), |exits| {
@@ -9597,6 +9734,7 @@ impl ApplicationHandler for App {
                                     }
                                     hud.set_field(field);
                                     hud.set_retail_field(None);
+                                    hud.set_classic_hotbar(None);
                                     hud.set_engine_windows(engine_windows);
                                     // re844: the event window where the
                                     // player moved it (no editor here).
@@ -9617,6 +9755,7 @@ impl ApplicationHandler for App {
                                     }));
                                     hud.set_layout(shown_layout.0.clone(), shown_layout.1.clone());
                                     hud.set_field(field);
+                                    hud.set_classic_hotbar(state.classic_hotbar());
                                     hud.update_game(state.game_ui_model(name), size, dpi)
                                 }
                             } else if playing {
@@ -13791,6 +13930,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn target_cycling_keeps_running() {
+        assert!(keeps_held_input(KeyCode::Tab, false));
+        assert!(keeps_held_input(KeyCode::Space, false));
+        assert!(!keeps_held_input(KeyCode::Tab, true));
+        assert!(!keeps_held_input(KeyCode::KeyH, false));
+    }
     #[test]
     fn a_pending_destination_shows_only_its_own_message() {
         let message = "Valley is still being built. It will open after the build finishes and you restart the game.";

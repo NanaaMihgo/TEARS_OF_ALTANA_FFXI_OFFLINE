@@ -108,6 +108,26 @@ every five minutes).
 
 ### Jobs and combat
 
+Locked on a target (the camera lock, which the host is told of) or
+engaged, the player keeps facing the target while moving; a step away is
+a back step at half the running speed (an engine figure) that plays the
+movement files' back-step clips (`mvb0`/`mvb1`, cached in the avatar
+armory; an avatar cache baked before them plays the walk backwards until
+the avatar step is baked again). The side steps' clips (`mvl`/`mvr`) are
+not used yet: strafing plays the walk or run. Checked by tests; not yet
+looked at in a window.
+
+Engaging (C) draws the weapon and holds a field monster up to 30 m away
+(an engine rule, `world_core::authority` `engage_actions`; battlefield and
+trial opponents and the Puppetmaster quest's source monster are still
+engaged within 10 m and fight at once); one that
+does not aggro is left alone until you act on it: its fight begins when
+you walk into melee reach (your swing first) or use a spell, ability,
+weapon skill or ranged attack on it, and at once when alter egos are out
+(they engage with you). Monsters that aggro attack as before. A fight
+still begins only inside the monster's leash (its home range, or 10 m of
+a roamed field monster), and a held target is not saved.
+
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,
@@ -281,7 +301,13 @@ fee in points.
 
 A Classic interface drawn from the client's own window
 art, and a Modern one (translucent windows, a hotbar); both movable
-with a HUD layout editor. Each has a round field map of the ground
+with a HUD layout editor. Both have a hotbar of four sets of ten slots,
+kept in one file per character so the slots carry over between the two;
+Classic's (engine-authored, on the client's window theme, its list arrows
+and item icons; a setting turns it off) stands over the target window,
+shows each slot's key, name, count and recast in whole seconds, and
+switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
+macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
 client's map images), in its own trim. Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
@@ -383,8 +409,16 @@ off-screen renderer tests of the new light, reflection and flash stages;
 not yet looked at in a window. The Classic field's log window
 keeps its painted theme and frame between redraws, so a moving gauge
 (targeting, a hit) repaints the interface in about 2 ms instead of
-about 17 ms at 1920x1080. `FFXI_FRAME_PROFILE=<file>` records each
-frame's CPU time by phase for measuring.
+about 17 ms at 1920x1080. The Modern interface keeps each element (and
+each hotbar slot, the round map's ground and every drawn text) as drawn
+and draws again only what changed; the round map's marks and arrow move
+in steps of about a pixel and a recast pie in 256ths of a turn, so
+sub-pixel motion draws nothing. On its benchmark (a synthetic font, no
+game data: `cargo test -p ui --release modern_frame_cost -- --ignored
+--nocapture`) a walking frame takes about 1.5 ms at 1920x1080 and 6 ms
+at 3840x2160, where every frame took 20 to 30 ms and 75 to 115 ms
+before. `FFXI_FRAME_PROFILE=<file>` records each frame's CPU time by
+phase for measuring.
 
 ### Tuning
 
@@ -968,6 +1002,19 @@ a Steam-client starter build (`--verify-areas` with
 `FFXI_VERIFY_INTERIOR`, offscreen): onto the platform at the top, down,
 off at the bottom, back on, up and off at the top, without a fall, with
 the drawn platforms moving. Not yet played by hand in a window.
+
+Steps and stairs. The character steps up anything up to 0.5 m, as the
+original does. A riser is a step when it stands on a landing at both
+edges (in four areas also on sloped landings,
+`collision::SLOPED_LANDING_SCENES`). ENGINE: a face that lies within
+0.5 m above the feet, under walkable ground at its top, and floats over
+the floor below it is a step too: the slabs of open-riser stairs, such
+as the stairs in Bastok Mines and the stair Port Bastok's authored spawn
+stands on, which before stopped the character at their foot like an
+invisible wall. Other low faces still stop the body: some curbs and
+steps whose landing is not level, in the Bastok areas and the other
+towns, may stop the character where the original steps up; this has not
+been checked against the original client.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
@@ -3290,6 +3337,18 @@ walks the room (seen in the same run). The default Hume
 male, whose clips are the engine's own, changes to its original-clip
 body for the sit, the ride and the crafting kneel, as it does to fish. It gives no recovery, and a build without the cache keeps the
 body standing while the host counts it as seated.
+
+Macros (ENGINE-AUTHORED, in the manner of the original's macro palette):
+20 books of 10 sets of 20 macros, each a title and six lines of the chat
+commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
+`/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
+(Ctrl+Shift+1..0 in Modern) and edited in a list window from the Social
+menu or `/macros`. A command replays the Modern hotbar's path through the
+action lists, so it has the menus' rules; names match the rows the
+player's own lists show. Checked by tests (parsing, the file, a cast
+from a macro with its wait, the editor); not yet tried in a window. The
+original's palette shown while Ctrl or Alt is held, the `<p1>`-style
+party targets, `/recast`, `/equip` and macro icons are not there.
 
 ### Audio
 

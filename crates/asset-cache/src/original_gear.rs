@@ -437,6 +437,7 @@ impl Prepared {
             Locomotion::Run => *b"run",
             Locomotion::Rest => *b"si1",
             Locomotion::Downed => *b"ded",
+            Locomotion::Back => *b"mvb",
         };
         self.local_family(family, fraction, false)
     }

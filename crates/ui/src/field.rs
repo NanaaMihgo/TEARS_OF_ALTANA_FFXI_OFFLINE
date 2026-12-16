@@ -1132,6 +1132,36 @@ pub struct MenuView {
     pub focus_ticks: u32,
 }
 
+/// One slot of the Classic hotbar as drawn (ENGINE-AUTHORED: the client
+/// has no hotbar; the bar is drawn on its window theme).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HotbarSlot {
+    /// The entry's name (empty: an empty slot).
+    pub label: String,
+    /// An item slot's item (its owned icon when the item records load).
+    pub item: Option<u32>,
+    /// An item's count carried, or a fixed action key's count.
+    pub count: Option<u16>,
+    /// Whole seconds of recast left (whole seconds keep the bar's paint
+    /// to one a second while a recast runs).
+    pub recast: Option<u32>,
+    /// Drawn dimmed: the engine would refuse it now.
+    pub blocked: bool,
+    /// An empty slot showing the fixed action key its digit keeps.
+    pub fallback: bool,
+}
+
+/// The Classic hotbar: the shown set's ten slots (keys 1..9, 0).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ClassicHotbar {
+    /// The shown set (0-based) and how many there are.
+    pub set: u8,
+    pub sets: u8,
+    pub slots: Vec<HotbarSlot>,
+    /// A line over the bar ("Hotbar 2-1: Cure", how to fill it).
+    pub hint: Option<String>,
+}
+
 /// The engine's state as the owned HUD shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FieldState {

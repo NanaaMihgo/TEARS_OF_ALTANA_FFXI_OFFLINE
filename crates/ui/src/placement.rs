@@ -52,6 +52,9 @@ pub enum Element {
     /// The command menus, their help line and the action lists, moved
     /// together (measured by the main menu's window).
     ClassicMenus,
+    /// The Classic hotbar (ENGINE-AUTHORED; its set tab and hint move
+    /// with it).
+    ClassicHotbar,
     /// A Modern hotbar set (0-based; the cast bar and hint over it move
     /// with it).
     ModernHotbar(u8),
@@ -169,7 +172,7 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 20] = [
+    pub const CLASSIC: [Element; 21] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
@@ -177,6 +180,7 @@ impl Element {
         Self::ClassicCast,
         Self::ClassicMap,
         Self::ClassicMenus,
+        Self::ClassicHotbar,
         Self::ClassicWindow(Window::FullLog),
         Self::ClassicWindow(Window::Event),
         Self::ClassicWindow(Window::Dialogue),
@@ -226,6 +230,7 @@ impl Element {
             | Self::ClassicCast
             | Self::ClassicMap
             | Self::ClassicMenus
+            | Self::ClassicHotbar
             | Self::ClassicWindow(_) => Style::Classic,
             _ => Style::Modern,
         }
@@ -240,6 +245,7 @@ impl Element {
             Self::ClassicCast => "cast",
             Self::ClassicMap => "map",
             Self::ClassicMenus => "menus",
+            Self::ClassicHotbar => "hotbar",
             Self::ModernHotbar(0) => "hotbar1",
             Self::ModernHotbar(1) => "hotbar2",
             Self::ModernHotbar(2) => "hotbar3",
@@ -265,6 +271,7 @@ impl Element {
             Self::ClassicCast => "Cast bar",
             Self::ClassicMap => "Map",
             Self::ClassicMenus => "Menus",
+            Self::ClassicHotbar => "Hotbar",
             Self::ModernHotbar(0) => "Hotbar set 1",
             Self::ModernHotbar(1) => "Hotbar set 2",
             Self::ModernHotbar(2) => "Hotbar set 3",
@@ -666,35 +673,42 @@ pub fn composite_alpha(
     let whole = alpha >= 1.;
     let (lw, lh) = (layer.width as i32, layer.height as i32);
     let (cw, ch) = (canvas.width as i32, canvas.height as i32);
-    let x0 = region.0.max(0);
-    let y0 = region.1.max(0);
-    let x1 = (region.0 + region.2).min(lw);
-    let y1 = (region.1 + region.3).min(lh);
+    // The layer's columns that land on the canvas.
+    let x0 = region.0.max(0).max(-offset.0);
+    let x1 = (region.0 + region.2).min(lw).min(cw - offset.0);
+    let y0 = region.1.max(0).max(-offset.1);
+    let y1 = (region.1 + region.3).min(lh).min(ch - offset.1);
+    if x0 >= x1 {
+        return;
+    }
+    if y0 < y1 {
+        crate::modern::draw::mark_ink(
+            x0 + offset.0,
+            y0 + offset.1,
+            x1 - 1 + offset.0,
+            y1 - 1 + offset.1,
+        );
+    }
+    let n = (x1 - x0) as usize * 4;
     for y in y0..y1 {
-        let ty = y + offset.1;
-        if ty < 0 || ty >= ch {
-            continue;
-        }
-        for x in x0..x1 {
-            let tx = x + offset.0;
-            if tx < 0 || tx >= cw {
+        let s = (y as usize * lw as usize + x0 as usize) * 4;
+        let d = ((y + offset.1) as usize * cw as usize + (x0 + offset.0) as usize) * 4;
+        let row = layer.pixels[s..s + n].as_chunks::<4>().0;
+        let out = canvas.pixels[d..d + n].as_chunks_mut::<4>().0;
+        for (src, dst) in row.iter().zip(out) {
+            let a = if whole {
+                src[3]
+            } else {
+                (f32::from(src[3]) * alpha).round() as u8
+            };
+            if a == 0 {
                 continue;
             }
-            let s = (y as usize * lw as usize + x as usize) * 4;
-            let mut src: [u8; 4] = layer.pixels[s..s + 4].try_into().unwrap();
-            if !whole {
-                src[3] = (f32::from(src[3]) * alpha).round() as u8;
-            }
-            if src[3] == 0 {
+            if a == 255 || dst[3] == 0 {
+                dst.copy_from_slice(&[src[0], src[1], src[2], a]);
                 continue;
             }
-            let d = (ty as usize * cw as usize + tx as usize) * 4;
-            let dst = &mut canvas.pixels[d..d + 4];
-            if src[3] == 255 || dst[3] == 0 {
-                dst.copy_from_slice(&src);
-                continue;
-            }
-            crate::hud::blend(dst, [src[0], src[1], src[2]], f32::from(src[3]) / 255.);
+            crate::hud::blend(dst, [src[0], src[1], src[2]], f32::from(a) / 255.);
         }
     }
 }

@@ -40,6 +40,9 @@ pub struct Playback {
     /// re880: the actor's walk and run speed over the original's (the
     /// player's Gameplay movement rate; 1 for everyone else).
     stride_scale: f32,
+    /// The body steps away from a target it keeps facing (the player's
+    /// lock-on and engaged movement): the back step loop plays.
+    back_step: bool,
     /// Weapon/engagement presentation of bodies with an original armory;
     /// `None` for every other body (their presentation is unchanged).
     armed: Option<Armed>,
@@ -60,6 +63,12 @@ pub struct Playback {
     /// routine's D plus blend-out) and the world strike input it follows.
     strike: Option<f32>,
     strike_input: Option<u16>,
+    /// A two-hand round's swings (ENGINE-AUTHORED, [`crate::fist_pair`]),
+    /// in place of `strike`; the world's hands per round; and the routine
+    /// tick of each bank swing's contact (its routine's result hand-off).
+    pair: Option<crate::fist_pair::Pair>,
+    strike_hands: u16,
+    swing_contacts: [Option<f32>; 3],
     /// Op 0x75 weapon mesh visibility (main, sub, ranged).
     shown: asset_cache::original_blend::Shown,
     /// Explicitly admitted per-instance visibility; absent by default.
@@ -426,7 +435,10 @@ impl Layer {
     }
 }
 fn locomotion(state: Locomotion) -> bool {
-    matches!(state, Locomotion::Idle | Locomotion::Walk | Locomotion::Run)
+    matches!(
+        state,
+        Locomotion::Idle | Locomotion::Walk | Locomotion::Run | Locomotion::Back
+    )
 }
 
 /// Selected weapon presentation and engagement stance of an armory body.
@@ -647,6 +659,20 @@ pub fn gait_at(r: f32, scale: f32) -> Option<(Locomotion, f32)> {
     }
 }
 
+/// The back step's loop and playback speed at locomotion rate `r`: the
+/// back step clip when the body has it (`has_back`), playing at 1 at the
+/// host's back-step speed; else (ENGINE-AUTHORED) the walk played
+/// backwards at its own walk rate. Held at [`MAX_PLAYBACK`].
+pub fn back_gait(r: f32, has_back: bool) -> (Locomotion, f32) {
+    let r = if r.is_finite() { r.max(0.) } else { 0. };
+    if has_back {
+        let speed = r / world_core::collision::BACK_STEP_STRIDE;
+        (Locomotion::Back, speed.min(MAX_PLAYBACK))
+    } else {
+        (Locomotion::Walk, -(3. * r).min(MAX_PLAYBACK))
+    }
+}
+
 /// Measured locomotion rate from successive positions.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RateMeter {
@@ -803,6 +829,7 @@ impl Playback {
             snap_dialogue: false,
             meter: None,
             stride_scale: 1.,
+            back_step: false,
             armed: None,
             action_generation: crate::effects::fresh_actor_generation(),
             action_holds: 0,
@@ -811,6 +838,9 @@ impl Playback {
             layers: None,
             strike: None,
             strike_input: None,
+            pair: None,
+            strike_hands: 1,
+            swing_contacts: [None; 3],
             shown: asset_cache::original_blend::Shown::after_locomotion(),
             weapon_visibility: None,
             newest_pose: None,
@@ -2046,6 +2076,46 @@ impl Playback {
         self.face_layers = layers;
         changed
     }
+    /// The world's hands in the player's swing round (2 for a hand-to-hand
+    /// pair); read when a strike starts.
+    pub fn set_strike_hands(&mut self, hands: u16) {
+        self.strike_hands = hands;
+    }
+    /// The routine tick of each swing routine's contact (`ati0..2`'s result
+    /// hand-off) for this body and weapon, when the battle routines are
+    /// loaded; a two-hand round times its swings by them.
+    pub fn set_swing_contacts(&mut self, contacts: [Option<f32>; 3]) {
+        self.swing_contacts = contacts;
+    }
+    /// A two-hand round's swings for the armed body, or `None` when it has
+    /// no bank to play them from.
+    fn fist_pair(&self) -> Option<crate::fist_pair::Pair> {
+        let armed = self.armed.as_ref()?;
+        let count = self
+            .character
+            .armory()?
+            .bank(armed.armament.class)?
+            .swings()
+            .len()
+            .max(1);
+        let fist = |swing: u8| {
+            let timing = self
+                .character
+                .strike_timing(Some(armed.armament.with_swing(swing)))
+                .ok()?;
+            Some(crate::fist_pair::Fist {
+                swing,
+                timing,
+                contact: self
+                    .swing_contacts
+                    .get(usize::from(swing) % count)
+                    .copied()
+                    .flatten(),
+            })
+        };
+        let [first, second] = crate::fist_pair::SWINGS;
+        Some(crate::fist_pair::Pair::new([fist(first)?, fist(second)?]))
+    }
     pub fn update_action(
         &mut self,
         moving: bool,
@@ -2237,6 +2307,7 @@ impl Playback {
             ticks: self.action_tick.saturating_sub(started) as f32,
         });
         self.strike = None;
+        self.pair = None;
         Ok(true)
     }
     /// re714: the action clip playing (family, ticks since it started).
@@ -2313,6 +2384,7 @@ impl Playback {
             || self.character.states().is_none()
             || self.dialogue
             || self.strike.is_some()
+            || self.pair.is_some()
             || matches!(self.body, Some(Body::Rest | Body::Downed))
         {
             return;
@@ -2746,8 +2818,15 @@ impl Playback {
             1.
         };
     }
+    /// Whether the body steps away from a target it keeps facing.
+    pub fn set_back_step(&mut self, back: bool) {
+        self.back_step = back;
+    }
     /// The moving loop and its playback speed.
     fn moving_gait(&self) -> (Locomotion, f32) {
+        if self.back_step {
+            return self.back_gait();
+        }
         let Some(meter) = self.meter else {
             return (Locomotion::Run, 1.);
         };
@@ -2759,6 +2838,18 @@ impl Playback {
             // Moving but not yet measured: the authored start rate.
             None => gait(START_RATE).unwrap(),
         }
+    }
+    /// The back step: the movement files' `mvb` loop, played at 1 at the
+    /// host's back-step speed (`collision::BACK_STEP_STRIDE` of the run).
+    /// ENGINE-AUTHORED: a body without the clips (caches baked before the
+    /// back step, authored bodies) plays its walk backwards.
+    fn back_gait(&self) -> (Locomotion, f32) {
+        let rate = self
+            .meter
+            .map_or(START_RATE * world_core::collision::BACK_STEP_STRIDE, |m| {
+                m.rate()
+            });
+        back_gait(rate, self.character.period(Locomotion::Back).is_ok())
     }
     /// Stage S3n: an original-clip body's action. Wave and Bow follow the
     /// world's emote window. A Strike starts when the world's strike input
@@ -2794,17 +2885,32 @@ impl Playback {
         self.strike_input = strike;
         if quiet {
             self.strike = None;
+            self.pair = None;
         } else if restarted {
-            self.strike = Some(0.);
-            if let Some(a) = &mut self.armed {
-                a.swing = a.next_swing;
-                a.next_swing = (a.next_swing + 1) % SWING_CYCLE;
+            // ENGINE-AUTHORED: a two-hand round plays a fixed pair of
+            // swings, one per hand (crate::fist_pair); the rotation is the
+            // one-hand swings'.
+            self.pair = (self.strike_hands >= 2).then(|| self.fist_pair()).flatten();
+            if self.pair.is_some() {
+                self.strike = None;
+            } else {
+                self.strike = Some(0.);
+                if let Some(a) = &mut self.armed {
+                    a.swing = a.next_swing;
+                    a.next_swing = (a.next_swing + 1) % SWING_CYCLE;
+                }
             }
         }
         if active && !self.dialogue && dt.is_finite() && dt > 0. {
             if let Some(t) = &mut self.strike {
                 *t += dt.min(0.1) * 60.;
             }
+            if let Some(pair) = &mut self.pair {
+                pair.advance(dt.min(0.1) * 60.);
+            }
+        }
+        if self.pair.is_some_and(|p| p.finished()) {
+            self.pair = None;
         }
         // A body without the swing's bank keeps the viewer's 30-tick window.
         let window = self
@@ -2829,10 +2935,10 @@ impl Playback {
             .strike
             .map(|t| (Gesture::Strike, t / window))
             .or(next)
-            .filter(|_| !quiet);
+            .filter(|_| !quiet && self.pair.is_none());
         // Stage S3q: the shown emote's routine sounds fire once each as the
         // world's emote time reaches their routine tick.
-        let shown = emote.filter(|_| !quiet && self.strike.is_none());
+        let shown = emote.filter(|_| !quiet && self.strike.is_none() && self.pair.is_none());
         self.emote_shown = shown;
         self.emote_cue = shown.map(|e| {
             let from = match self.emote_cue {
@@ -3021,7 +3127,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run) {
+        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
             moving_speed
         } else {
             1.
@@ -3121,7 +3227,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run) {
+        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
             moving_speed
         } else {
             1.
@@ -3302,6 +3408,13 @@ impl Playback {
                 }
             }
         }
+        // A two-hand round's swings over the composed pose (the newer over
+        // the older, crate::fist_pair).
+        if let (Some(pair), Some(a)) = (&self.pair, &self.armed) {
+            pose = self
+                .character
+                .strike_layers(&pose, a.armament, &pair.layers())?;
+        }
         self.pose = Some(pose);
         Ok(Some(self.mesh()?))
     }
@@ -3380,7 +3493,7 @@ impl Playback {
         if self.act.is_some_and(|a| states.finished(a.act, a.ticks)) {
             self.act = None;
         }
-        let moving = matches!(next, Locomotion::Walk | Locomotion::Run);
+        let moving = matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back);
         let current = self.act.map(|a| a.act);
         self.act = match (self.state, next) {
             (_, Locomotion::Downed) if current == Some(Act::Death) => self.act,
@@ -3457,6 +3570,62 @@ impl Armed {
 
 #[cfg(test)]
 mod tests {
+    /// A two-hand round on every owned body: the pair plays in place of
+    /// the one-hand Strike and returns to the stance, and the first impact
+    /// no longer cuts the first swing (0.141.0 restarted the pose there, a
+    /// one-frame jump from mid-swing to the stance).
+    #[test]
+    fn owned_two_hand_round_hands_the_fists_over_without_a_jump() {
+        for (name, character) in blend_bodies() {
+            if character.armory().is_none() {
+                continue;
+            }
+            // (round tick, largest joint step that frame) for the old cut
+            // (one-hand restarts at the first impact) and the pair.
+            let mut steps = Vec::new();
+            for pair in [false, true] {
+                let mut p = Playback::from_shared(character.clone());
+                p.set_armament(None, true);
+                for _ in 0..240 {
+                    p.update(false, true, 1. / 60.).unwrap();
+                }
+                let frames = |p: &Playback| {
+                    let armament = p.armed.as_ref().unwrap().posed();
+                    p.character
+                        .original_bone_frames(&p.current_pose().unwrap(), p.gesture, Some(armament))
+                        .unwrap()
+                };
+                let mut last = frames(&p);
+                let mut at_impact = 0f32;
+                p.set_strike_hands(if pair { 2 } else { 1 });
+                for tick in 0..400u16 {
+                    let input = (tick < 30).then_some(tick);
+                    let input = if pair {
+                        input
+                    } else {
+                        input.map(|e| if e >= 15 { e - 15 } else { e })
+                    };
+                    p.update_action(false, true, 1. / 60., None, input).unwrap();
+                    if pair && tick < 30 {
+                        assert!(p.pair.is_some() && p.gesture.is_none(), "{name} {tick}");
+                    }
+                    let now = frames(&p);
+                    if tick == 15 {
+                        at_impact = now
+                            .iter()
+                            .zip(&last)
+                            .map(|(a, b)| (a.w_axis - b.w_axis).length())
+                            .fold(0., f32::max);
+                    }
+                    last = now;
+                }
+                assert!(p.pair.is_none() && p.strike.is_none(), "{name} {pair}");
+                steps.push(at_impact);
+            }
+            assert!(steps[1] < steps[0], "{name}: {steps:?}");
+            println!("{name}: joint step at the first impact {steps:?}");
+        }
+    }
     #[test]
     fn original_action_hold_defers_stance_replacement_without_stopping_clip_clocks() {
         use super::*;
@@ -3955,6 +4124,17 @@ mod tests {
         assert_eq!(gait(9.), Some((Locomotion::Run, MAX_PLAYBACK)));
     }
 
+    /// The back step plays its own loop at 1 at the host's back-step
+    /// speed, or the walk backwards on bodies without it.
+    #[test]
+    fn back_step_gait_plays_the_back_loop_or_the_walk_reversed() {
+        let back = world_core::collision::BACK_STEP_STRIDE;
+        assert_eq!(back_gait(back, true), (Locomotion::Back, 1.));
+        assert_eq!(back_gait(9., true), (Locomotion::Back, MAX_PLAYBACK));
+        let (walk, speed) = back_gait(0.2, false);
+        assert!(walk == Locomotion::Walk && (speed + 0.6).abs() < 1e-6);
+        assert_eq!(back_gait(f32::NAN, true), (Locomotion::Back, 0.));
+    }
     /// re880: playback = speed / the loop's natural stride speed up to
     /// the cap, at every Gameplay movement rate; walking stays the walk.
     #[test]

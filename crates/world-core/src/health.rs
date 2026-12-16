@@ -1,4 +1,14 @@
 //! Authored durable character health and fixed-tick rest, not retail formulas.
+//!
+//! ENGINE-AUTHORED: a rest pulses every two seconds and each pulse restores
+//! one point more than the last (5, 6, 7, ...). `resting` counts the ticks
+//! since the rest began, so a saved rest keeps its place in that climb.
+/// Ticks between rest pulses (two seconds at 60 Hz).
+pub const REST_PULSE_TICKS: u16 = 120;
+/// The first pulse's recovery; each later pulse adds one.
+pub const REST_FIRST_PULSE: u16 = 5;
+/// The rest tick count stops climbing here (the pulse amount then holds).
+const REST_TICK_LIMIT: u16 = REST_PULSE_TICKS * 480;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RestMode {
     #[default]
@@ -29,7 +39,9 @@ impl Health {
             || cap > crate::resources::MAX_RESOURCE
             || self.hp > cap
             || self.resting.is_some_and(|n| {
-                n >= 120 || self.hp == 0 || (self.hp == cap && self.rest_mode == RestMode::HpOnly)
+                n >= REST_TICK_LIMIT
+                    || self.hp == 0
+                    || (self.hp == cap && self.rest_mode == RestMode::HpOnly)
             })
         {
             return Err("Invalid saved health/rest phase.".into());
@@ -54,15 +66,26 @@ impl Health {
         self.tick_for_cap(100)
     }
     pub fn tick_for_cap(&mut self, cap: u16) -> bool {
-        if let Some(n) = &mut self.resting {
-            *n += 1;
-            if *n == 120 {
-                self.resting = Some(0);
-                self.heal_for_cap(5, cap);
-                return true;
-            }
+        self.rest_tick_for_cap(cap).is_some()
+    }
+    /// One rest tick; on a pulse, the amount it restored to HP (and that
+    /// MP rest recovers with it).
+    pub fn rest_tick_for_cap(&mut self, cap: u16) -> Option<u16> {
+        let n = self.resting.as_mut()?;
+        *n += 1;
+        if *n % REST_PULSE_TICKS != 0 {
+            return None;
         }
-        false
+        let amount = rest_pulse_amount(*n / REST_PULSE_TICKS);
+        if *n + 1 >= REST_TICK_LIMIT {
+            *n -= REST_PULSE_TICKS;
+        }
+        self.heal_for_cap(amount, cap);
+        Some(amount)
+    }
+    /// Seconds into the current two-second rest pulse.
+    pub fn rest_phase_seconds(self) -> Option<f32> {
+        self.resting.map(|n| f32::from(n % REST_PULSE_TICKS) / 60.)
     }
     pub fn encode(self) -> [u8; 8] {
         let mut b = [0; 8];
@@ -106,7 +129,7 @@ impl Health {
                 } else {
                     "HP"
                 },
-                f32::from(n) / 60.
+                f32::from(n % REST_PULSE_TICKS) / 60.
             )
         } else {
             format!("HP {}/{cap} | H Rest | 1 Salve | 2 Medic Restore", self.hp)
@@ -151,6 +174,11 @@ impl Health {
     }
 }
 
+/// The recovery of the `pulse`th pulse of a rest (counted from one).
+pub fn rest_pulse_amount(pulse: u16) -> u16 {
+    REST_FIRST_PULSE + pulse.saturating_sub(1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,10 +213,34 @@ mod tests {
         assert!(Health::decode(&bad[..7]).is_err());
         assert!(Health {
             hp: 50,
-            resting: Some(120),
+            resting: Some(REST_TICK_LIMIT),
             rest_mode: crate::health::RestMode::HpOnly,
         }
         .validate()
         .is_err());
+    }
+    #[test]
+    fn each_rest_pulse_restores_one_more_than_the_last() {
+        let mut h = Health {
+            hp: 1,
+            resting: Some(0),
+            rest_mode: RestMode::HpMp,
+        };
+        let mut pulses = Vec::new();
+        for _ in 0..REST_PULSE_TICKS * 4 {
+            pulses.extend(h.rest_tick_for_cap(1000));
+            assert_eq!(Health::decode_for_cap(&h.encode(), 1000).unwrap(), h);
+        }
+        assert_eq!(pulses, [5, 6, 7, 8]);
+        assert_eq!(h.hp, 1 + 5 + 6 + 7 + 8);
+        // A very long rest holds its last amount and stays a valid record.
+        h.resting = Some(REST_TICK_LIMIT - 1);
+        let top = h.rest_tick_for_cap(9999).unwrap();
+        for _ in 0..REST_PULSE_TICKS * 3 {
+            if let Some(amount) = h.rest_tick_for_cap(9999) {
+                assert_eq!(amount, top);
+            }
+            h.validate_for_cap(9999).unwrap();
+        }
     }
 }
