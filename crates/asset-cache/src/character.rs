@@ -1545,6 +1545,16 @@ pub enum Locomotion {
     Downed,
 }
 
+/// An original Strike's swing timing in routine ticks
+/// ([`AnimatedCharacter::strike_timing`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StrikeTiming {
+    /// The swing's D: its clip plays over these ticks, then holds.
+    pub span: f32,
+    pub blend_in: f32,
+    pub blend_out: f32,
+}
+
 /// Authored presentation gestures over the independently decoded Hume rig.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gesture {
@@ -2712,6 +2722,114 @@ impl AnimatedCharacter {
         };
         Ok(span + crate::original_blend::ticks(command.blend_out))
     }
+    /// The timing of an original Strike's swing in routine ticks: its D
+    /// (its clip's own cycle when D is 0) and its command's blend-in and
+    /// blend-out (SPEC-motion-blend §1.6).
+    pub fn strike_timing(
+        &self,
+        armament: Option<Armament>,
+    ) -> Result<StrikeTiming, CharacterError> {
+        let original = self.original.as_deref().ok_or(CharacterError::Invalid(
+            "strike timing requires an original body",
+        ))?;
+        let (parts, _) = self.swing_parts(original, armament)?;
+        let command = self.gesture_command(Gesture::Strike, armament);
+        Ok(StrikeTiming {
+            span: if command.duration > 0 {
+                f32::from(command.duration)
+            } else {
+                crate::original_blend::cycle_ticks(parts[0])
+            },
+            blend_in: crate::original_blend::ticks(command.blend_in),
+            blend_out: crate::original_blend::ticks(command.blend_out),
+        })
+    }
+    /// `local` with swings laid over it in order, each `(swing, ticks,
+    /// weight)`: the armament's swing `ticks` routine ticks in (held on its
+    /// last frame after its D), mixed in by `weight`. A later swing mixes
+    /// over the earlier ones, so a swing still playing under a newer one
+    /// carries on until the newer one is fully in.
+    pub fn strike_layers(
+        &self,
+        local: &LocalPose,
+        armament: Armament,
+        layers: &[(u8, f32, f32)],
+    ) -> Result<LocalPose, CharacterError> {
+        let original = self.original.as_deref().ok_or(CharacterError::Invalid(
+            "strike layers require an original body",
+        ))?;
+        let mut pose = local.clone();
+        for &(swing, ticks, weight) in layers {
+            if !ticks.is_finite() || !weight.is_finite() {
+                return Err(CharacterError::Invalid("invalid strike layer"));
+            }
+            if weight <= 0. {
+                continue;
+            }
+            let target =
+                self.strike_target(original, &pose, Some(armament.with_swing(swing)), ticks)?;
+            pose = pose.mix_original(&target, weight)?;
+        }
+        Ok(pose)
+    }
+    /// The clips of a Strike: an armed Strike plays the armament's swing of
+    /// the class's bank (rotating over `ati0..2`); the bare-handed first
+    /// swing (and a body without an armament) keeps the identity-bound
+    /// gesture clips. `true` when the bank's clips are played.
+    fn swing_parts<'a>(
+        &'a self,
+        original: &'a OriginalClips,
+        armament: Option<Armament>,
+    ) -> Result<(Vec<&'a Motion>, bool), CharacterError> {
+        if let (Some(a), Some(armory)) = (armament, original.armory.as_deref()) {
+            let bank = armory
+                .bank(a.class)
+                .ok_or(CharacterError::Invalid("missing original battle bank"))?;
+            let (index, family) = bank
+                .swing(a.swing)
+                .ok_or(CharacterError::Invalid("missing original swing"))?;
+            if a.class != Armament::UNARMED.class || index != 0 {
+                return Ok((
+                    bank.parts(family)
+                        .ok_or(CharacterError::Invalid("missing original swing"))?
+                        .to_vec(),
+                    true,
+                ));
+            }
+        }
+        let index = OriginalClips::index(Gesture::Strike).expect("strike gesture clips");
+        Ok((original.gestures[index].iter().collect(), false))
+    }
+    /// The pose a Strike's swing holds `t` routine ticks in: its clip over
+    /// its D, held on its last frame. A bone a bank swing does not track
+    /// keeps its placement in `local` (e.g. hidden ranged or shield bones),
+    /// not its bind.
+    fn strike_target(
+        &self,
+        original: &OriginalClips,
+        local: &LocalPose,
+        armament: Option<Armament>,
+        t: f32,
+    ) -> Result<LocalPose, CharacterError> {
+        let (parts, armed) = self.swing_parts(original, armament)?;
+        let cycle = crate::original_blend::cycle_ticks(parts[0]);
+        let span = self.strike_timing(armament)?.span;
+        let ticks = t.clamp(0., span) * (cycle / span);
+        let mut target = sample_locals_order(&self.skeleton, &parts, ticks, false, true, true)?;
+        if armed {
+            let covered = tracked(&self.skeleton, parts.iter().copied());
+            for (i, joint) in target.joints.iter_mut().enumerate() {
+                if !covered[i] {
+                    *joint = local
+                        .joints
+                        .get(i)
+                        .ok_or(CharacterError::Invalid("pose outside skeleton"))?
+                        .clone();
+                }
+            }
+        }
+        Ok(target)
+    }
     /// The local pose with the gesture applied.
     fn original_local(
         &self,
@@ -2739,37 +2857,19 @@ impl AnimatedCharacter {
                     };
                 }
             }
-            // An armed Strike plays the armament's swing of the class's bank
-            // (rotating over `ati0..2`); the bare-handed first swing keeps the
-            // identity-bound gesture clips.
-            let armed = match (gesture, armament, original.armory.as_deref()) {
-                (Gesture::Strike, Some(a), Some(armory)) => {
-                    let bank = armory
-                        .bank(a.class)
-                        .ok_or(CharacterError::Invalid("missing original battle bank"))?;
-                    let (index, family) = bank
-                        .swing(a.swing)
-                        .ok_or(CharacterError::Invalid("missing original swing"))?;
-                    if a.class == Armament::UNARMED.class && index == 0 {
-                        None
-                    } else {
-                        Some(
-                            bank.parts(family)
-                                .ok_or(CharacterError::Invalid("missing original swing"))?,
-                        )
-                    }
-                }
-                _ => None,
-            };
-            let parts: Vec<&Motion> = match (&armed, OriginalClips::index(gesture), gesture) {
-                (Some(parts), _, _) => parts.to_vec(),
-                (None, Some(index), _) => original.gestures[index].iter().collect(),
-                (None, None, Gesture::Emote(kind)) => match self.original_emote(kind) {
-                    Some(entry) => entry.parts().iter().collect(),
-                    // A cache baked before S3p has no such emote: stand.
-                    None => return Ok(local.clone()),
+            let parts = match gesture {
+                Gesture::Strike => self.swing_parts(original, armament)?.0,
+                _ => match OriginalClips::index(gesture) {
+                    Some(index) => original.gestures[index].iter().collect(),
+                    None => match gesture {
+                        Gesture::Emote(kind) => match self.original_emote(kind) {
+                            Some(entry) => entry.parts().iter().collect(),
+                            // A cache baked before S3p has no such emote: stand.
+                            None => return Ok(local.clone()),
+                        },
+                        _ => unreachable!(),
+                    },
                 },
-                (None, None, _) => unreachable!(),
             };
             let lead = parts[0];
             // Stage S3n (SPEC-motion-blend §1.3/§1.6): the clip plays from
@@ -2793,22 +2893,13 @@ impl AnimatedCharacter {
             };
             let t = phase * window;
             let end = span.min(window - blend_out).max(0.);
-            let ticks = t.min(end) * (cycle / span);
-            let mut target = sample_locals_order(&self.skeleton, &parts, ticks, false, true, true)?;
-            if armed.is_some() {
-                // A bone the swing does not track keeps its current placement
-                // (e.g. hidden ranged or shield bones), not its bind.
-                let covered = tracked(&self.skeleton, parts.iter().copied());
-                for (i, joint) in target.joints.iter_mut().enumerate() {
-                    if !covered[i] {
-                        *joint = local
-                            .joints
-                            .get(i)
-                            .ok_or(CharacterError::Invalid("pose outside skeleton"))?
-                            .clone();
-                    }
+            let target = match gesture {
+                Gesture::Strike => self.strike_target(original, local, armament, t)?,
+                _ => {
+                    let ticks = t.min(end) * (cycle / span);
+                    sample_locals_order(&self.skeleton, &parts, ticks, false, true, true)?
                 }
-            }
+            };
             let weight =
                 (t / blend_in).clamp(0., 1.) * (1. - ((t - end) / blend_out).clamp(0., 1.));
             local.mix_original(&target, weight)?

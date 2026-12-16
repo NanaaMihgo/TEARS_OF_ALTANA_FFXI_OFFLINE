@@ -267,6 +267,59 @@ fn owners(body: Body, routine: usize) -> [Owner; 2] {
     }
 }
 
+/// The hand (0 or 1) of the player's two-hand `round` (its start tick and
+/// hands) whose impact a player melee result at `tick` is; `None` outside
+/// one.
+fn round_hand(round: Option<(u64, u16)>, tick: u64) -> Option<usize> {
+    use crate::fist_pair::{FIRST_HIT, SECOND_HIT};
+    let (start, hands) = round?;
+    let at = tick.checked_sub(start)? as f32;
+    // Between the two impacts (with a tick to spare either side) the nearer
+    // one is the result's.
+    (hands >= 2 && (FIRST_HIT - 1. ..=SECOND_HIT + 1.).contains(&at))
+        .then_some(usize::from(at * 2. >= FIRST_HIT + SECOND_HIT))
+}
+/// The scheduler context of a melee routine run: its actor and other actor
+/// with the result variables `dada` reads (SPEC-battle-fx §3).
+fn melee_context(p: &Pending, seed: u64) -> vm::Context {
+    let actor = |entity| vm::Actor {
+        entity,
+        predicates: battle::predicates(),
+        reaction: Some(field_reaction()),
+        invocation: Some(vm::Invocation {
+            resources: battle::INVOCATION.to_vec(),
+            ranged_class: None,
+            selection_suppressed: None,
+        }),
+        ..Default::default()
+    };
+    vm::Context {
+        source: actor(p.actor),
+        targets: vec![vm::Target {
+            actor: actor(p.other),
+            variables: [
+                (0x28, vm::Value::Unsigned(p.reaction)),
+                (0x2d, vm::Value::Unsigned(u32::from(p.amount))),
+                (
+                    0x2b,
+                    vm::Value::Unsigned(if p.critical { EFFECT_CRITICAL } else { 0 }),
+                ),
+                // re723: `atpr`'s added effect and `dam0`'s spikes /
+                // counter.
+                (0x2f, vm::Value::Unsigned(p.added)),
+                (0x33, vm::Value::Unsigned(p.spikes)),
+            ]
+            .into_iter()
+            .collect(),
+        }],
+        enabled_content: 1,
+        swap_handoffs: true,
+        skip_unpresented_2c: true,
+        seed,
+        ..Default::default()
+    }
+}
+
 /// Merge battle caches: every entry by key, the first of a key winning.
 fn merge(caches: Vec<Cache>) -> Result<Cache, String> {
     if caches.is_empty() || caches.len() > 8 {
@@ -307,6 +360,11 @@ pub(crate) struct BattleEffects {
     /// re721: a creature's op 0x05 clips in its evade / defensive
     /// reactions, due at their dispatch tick.
     motions: Vec<Motion>,
+    /// The player's latest swing round: its start on the host clock and its
+    /// hands. A two-hand round's results take their hand's swing.
+    player_round: Option<(u64, u16)>,
+    /// The last body's swing contacts ([`BattleEffects::swing_contacts`]).
+    contacts: Option<(Body, [Option<f32>; 3])>,
 }
 /// re721: one due op 0x05 body clip of a creature's battle reaction: its
 /// entity, its owned model (the clip is the model file's) and the request.
@@ -411,7 +469,53 @@ impl BattleEffects {
             reactions: Vec::new(),
             flinches: [0; 2],
             motions: Vec::new(),
+            player_round: None,
+            contacts: None,
         })
+    }
+    /// The player's swing round in progress, if any (its start tick and
+    /// hands); the latest one is kept for results observed after it ends.
+    pub(crate) fn set_player_round(&mut self, round: Option<(u64, u16)>) {
+        if round.is_some() {
+            self.player_round = round;
+        }
+    }
+    /// The routine tick of the contact of each of `body`'s swing routines
+    /// (`ati0..2`): when its result routine is handed off, as the client
+    /// lands a swing at `dada`. `None` for a routine the body lacks.
+    pub(crate) fn swing_contacts(&mut self, body: Body) -> [Option<f32>; 3] {
+        if let Some((cached, contacts)) = self.contacts {
+            if cached == body {
+                return contacts;
+            }
+        }
+        let contacts = battle::SWING.map(|routine| {
+            let (_, key) = self.key(body, routine)?;
+            let set = self.runtime.cache().entry(key)?.program.clone()?;
+            let context = melee_context(
+                &Pending {
+                    due: 0,
+                    actor: PLAYER,
+                    other: PLAYER + 1,
+                    routine,
+                    reaction: 0,
+                    amount: 0,
+                    critical: false,
+                    added: 0,
+                    spikes: 0,
+                    depth: 0,
+                },
+                0,
+            );
+            let evaluation = set.evaluate_operations(&context, 3600);
+            evaluation
+                .handoffs
+                .iter()
+                .find(|h| h.name == battle::ROUTINES[battle::RESULT])
+                .map(|h| f32::from(h.at))
+        });
+        self.contacts = Some((body, contacts));
+        contacts
     }
     /// Routines started, starts with no baked routine or drawn body, and
     /// voices played / due with no stream or PCM.
@@ -490,8 +594,16 @@ impl BattleEffects {
                             .collect()
                     })
                     .unwrap_or_default();
+                // ENGINE-AUTHORED: a hand of the player's two-hand round
+                // takes the swing its body plays for that hand
+                // (crate::fist_pair), so its sound and spark match the fist.
+                let turn =
+                    match (attacker == PLAYER).then(|| round_hand(self.player_round, entry.tick)) {
+                        Some(Some(hand)) => usize::from(crate::fist_pair::SWINGS[hand]),
+                        _ => entry.sequence as usize,
+                    };
                 let routine = swings
-                    .get(entry.sequence as usize % swings.len().max(1))
+                    .get(turn % swings.len().max(1))
                     .copied()
                     .unwrap_or(battle::SWING[0]);
                 self.queue(Pending {
@@ -708,43 +820,8 @@ impl BattleEffects {
                 self.unbaked += 1;
                 continue;
             };
-            let actor = |entity| vm::Actor {
-                entity,
-                predicates: battle::predicates(),
-                reaction: Some(field_reaction()),
-                invocation: Some(vm::Invocation {
-                    resources: battle::INVOCATION.to_vec(),
-                    ranged_class: None,
-                    selection_suppressed: None,
-                }),
-                ..Default::default()
-            };
             let seed = (u64::from(p.actor) << 32) ^ p.due ^ ((p.routine as u64) << 56);
-            let context = vm::Context {
-                source: actor(p.actor),
-                targets: vec![vm::Target {
-                    actor: actor(p.other),
-                    variables: [
-                        (0x28, vm::Value::Unsigned(p.reaction)),
-                        (0x2d, vm::Value::Unsigned(u32::from(p.amount))),
-                        (
-                            0x2b,
-                            vm::Value::Unsigned(if p.critical { EFFECT_CRITICAL } else { 0 }),
-                        ),
-                        // re723: `atpr`'s added effect and `dam0`'s spikes /
-                        // counter.
-                        (0x2f, vm::Value::Unsigned(p.added)),
-                        (0x33, vm::Value::Unsigned(p.spikes)),
-                    ]
-                    .into_iter()
-                    .collect(),
-                }],
-                enabled_content: 1,
-                swap_handoffs: true,
-                skip_unpresented_2c: true,
-                seed,
-                ..Default::default()
-            };
+            let context = melee_context(&p, seed);
             let evaluation = set.evaluate_operations(&context, 3600);
             // The host's result tick is when its damage number and the
             // engine's swing motion land. The client starts the swing when
@@ -1151,6 +1228,48 @@ mod tests {
     /// battle caches and the `species` supplement last; the merge loads and
     /// every LandSandBoat species model owns its swing, reaction, hit and
     /// death routines.
+    #[test]
+    fn a_two_hand_round_result_takes_its_hands_swing() {
+        let round = Some((100, 2));
+        assert_eq!(round_hand(round, 115), Some(0));
+        assert_eq!(round_hand(round, 114), Some(0));
+        assert_eq!(round_hand(round, 121), Some(1));
+        assert_eq!(round_hand(round, 122), Some(1));
+        assert_eq!(round_hand(round, 99), None);
+        assert_eq!(round_hand(round, 130), None);
+        assert_eq!(round_hand(Some((100, 1)), 115), None);
+        assert_eq!(round_hand(None, 115), None);
+        // The routine each hand plays is the body's swing for that hand.
+        assert_eq!(crate::fist_pair::SWINGS.map(usize::from), [0, 1]);
+    }
+    /// Owned caches (`FFXI_BATTLE_EFFECTS_TEST`): every PC body's bare-handed
+    /// first swing routine hands its result off, so a two-hand round can
+    /// time that swing's contact; a routine the body lacks has none.
+    #[test]
+    fn owned_pc_swing_routines_have_contacts() {
+        let Some(paths) = std::env::var_os("FFXI_BATTLE_EFFECTS_TEST") else {
+            return;
+        };
+        let caches = std::env::split_paths(&paths)
+            .map(|p| Cache::read(&p))
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        let mut fx = BattleEffects::new(merge(caches).unwrap()).unwrap();
+        for race in LookRace::ALL {
+            let body = Body::Pc(race, 0, 0);
+            let contacts = fx.swing_contacts(body);
+            assert!(contacts[0].is_some_and(|c| c > 0.), "{race:?} {contacts:?}");
+            for (routine, contact) in battle::SWING.into_iter().zip(contacts) {
+                assert_eq!(
+                    fx.has(body, routine),
+                    contact.is_some(),
+                    "{race:?} {routine}"
+                );
+            }
+            // Cached for the same body.
+            assert_eq!(fx.swing_contacts(body), contacts);
+        }
+    }
     #[test]
     fn owned_species_supplement_joins_the_battle_caches() {
         let Some(paths) = std::env::var_os("FFXI_BATTLE_EFFECTS_TEST") else {

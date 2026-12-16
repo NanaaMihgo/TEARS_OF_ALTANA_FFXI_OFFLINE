@@ -22,6 +22,7 @@ mod encounter;
 mod field_speech;
 mod fire_checkpoint;
 mod fire_restore;
+mod fist_pair;
 mod frontend_inputs;
 mod gamepad;
 mod geography;
@@ -6938,6 +6939,25 @@ impl App {
                         continue;
                     }
                     animation.react(reaction, front);
+                }
+                // A two-hand round's swings land on its two impacts, timed
+                // by the body's own swing routines when they are loaded.
+                let round = state.strike_round();
+                animation.set_strike_hands(round.map_or(1, |(_, hands)| hands));
+                if let Some(fx) = self.battle_fx.as_mut() {
+                    let race = animation.look_race();
+                    let body = effects::battle::Body::Pc(
+                        race,
+                        battle_weapon(state, Some(race)),
+                        animation.look().face_model(),
+                    );
+                    animation.set_swing_contacts(fx.swing_contacts(body));
+                    fx.set_player_round(round.map(|(elapsed, hands)| {
+                        (
+                            state.clock.ticks().saturating_sub(u64::from(elapsed)),
+                            hands,
+                        )
+                    }));
                 }
                 let result = animation
                     .update_action(
