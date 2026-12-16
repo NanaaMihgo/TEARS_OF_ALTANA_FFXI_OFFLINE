@@ -1521,6 +1521,42 @@ mod tests {
         assert!(player.position.z < 519.);
     }
 
+    /// Port Bastok's authored spawn (`port-bastok.area-plan`) stands on a
+    /// stair whose slabs float over the floor; the body walks off it in
+    /// every direction the stair opens to (before the floating-step rule
+    /// it stopped within 0.3 m going west or south).
+    #[test]
+    fn owned_port_bastok_spawn_stair_lets_the_body_walk_off() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let bytes = std::fs::read(std::path::PathBuf::from(root).join("ROM/1/36.DAT")).unwrap();
+        let mesh = terrain_mesh(&bytes).unwrap();
+        let world = world_core::collision::CollisionWorld::new(
+            mesh.indices
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+        );
+        let spawn = glam::Vec3::new(140., -8.272103, -2.01);
+        assert!(world.can_stand(spawn, 0.3));
+        // Camera yaw: forward is -X at a quarter turn, -Z at none.
+        use glam::Vec3Swizzles;
+        for yaw in [std::f32::consts::FRAC_PI_2, 0., std::f32::consts::FRAC_PI_4] {
+            let mut player = world_core::collision::Player::new(spawn);
+            for _ in 0..120 {
+                player.tick(&world, glam::Vec2::Y, yaw, 1. / 60.);
+            }
+            assert_eq!(player.motion, world_core::falling::Motion::Grounded);
+            assert!(
+                player.position.xz().distance(spawn.xz()) > 5.,
+                "yaw {yaw}: {:?}",
+                player.position
+            );
+        }
+    }
+
     #[test]
     fn real_zone_terrain_becomes_a_mesh() {
         let Some(root) = owned_tests::reference() else {
