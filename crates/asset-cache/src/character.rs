@@ -707,6 +707,14 @@ impl AnimatedCharacter {
     pub fn armory(&self) -> Option<&Armory> {
         self.original.as_deref()?.armory.as_deref()
     }
+    /// A locomotion clip: the body's own, else the back step's from the
+    /// armory (caches baked before the back step have none).
+    fn locomotion_clip(&self, tag: [u8; 4]) -> Option<&Motion> {
+        self.clips
+            .iter()
+            .find(|c| c.tag == tag)
+            .or_else(|| self.armory().and_then(|a| a.back_clip(tag)))
+    }
     /// re756: the shared armory itself (the same allocation every
     /// presentation of this body holds).
     pub(crate) fn shared_armory(&self) -> Option<std::sync::Arc<Armory>> {
@@ -779,9 +787,7 @@ impl AnimatedCharacter {
     ) -> Result<f32, CharacterError> {
         let lead = |state| {
             let tag = Self::locomotion_tags(state)[0];
-            self.clips
-                .iter()
-                .find(|c| c.tag == tag)
+            self.locomotion_clip(tag)
                 .ok_or(CharacterError::Invalid("missing locomotion clip"))
         };
         Ok(crate::original_blend::phase_matched(
@@ -843,10 +849,10 @@ impl AnimatedCharacter {
                 vec![(a, battle, true), (b, battle, true)]
             }
             Stance::Engaged => {
-                let tag = if state == Locomotion::Walk {
-                    *b"wlk1"
-                } else {
-                    *b"run1"
+                let tag = match state {
+                    Locomotion::Walk => *b"wlk1",
+                    Locomotion::Back => *b"mvb1",
+                    _ => *b"run1",
                 };
                 vec![
                     (legs, frame, true),
@@ -987,7 +993,7 @@ impl AnimatedCharacter {
                 .clip([step.family[0], step.family[1], step.family[2], p])
                 .ok_or(CharacterError::Invalid("missing original state clip"))
         };
-        let clips = if matches!(state, Locomotion::Walk | Locomotion::Run) {
+        let clips = if matches!(state, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
             vec![part(b'1')?]
         } else {
             vec![part(b'0')?, part(b'1')?]
@@ -1023,11 +1029,12 @@ impl AnimatedCharacter {
                 "action motion outside the skeleton",
             ));
         }
-        let clips: &[&Motion] = if matches!(state, Locomotion::Walk | Locomotion::Run) {
-            &parts[1..]
-        } else {
-            &parts
-        };
+        let clips: &[&Motion] =
+            if matches!(state, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
+                &parts[1..]
+            } else {
+                &parts
+            };
         let layers: Vec<_> = clips
             .iter()
             .map(|c| (*c, fraction * crate::original_blend::cycle_ticks(c), false))
@@ -1183,9 +1190,7 @@ impl AnimatedCharacter {
         armament: Armament,
     ) -> Result<[&Motion; 2], CharacterError> {
         let [legs, upper] = Self::locomotion_tags(state).map(|tag| {
-            self.clips
-                .iter()
-                .find(|c| c.tag == tag)
+            self.locomotion_clip(tag)
                 .ok_or(CharacterError::Invalid("missing locomotion clip"))
         });
         let (legs, mut upper) = (legs?, upper?);
@@ -1543,6 +1548,10 @@ pub enum Locomotion {
     Run,
     Rest,
     Downed,
+    /// The back step (`mvb0`/`mvb1` of the movement files): walking away
+    /// from a target the body keeps facing. Only original-clip bodies whose
+    /// armory caches the clips have it ([`AnimatedCharacter::period`]).
+    Back,
 }
 
 /// Authored presentation gestures over the independently decoded Hume rig.
@@ -2307,6 +2316,7 @@ impl AnimatedCharacter {
             Locomotion::Run => [*b"run0", *b"run1"],
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
+            Locomotion::Back => [*b"mvb0", *b"mvb1"],
         }
     }
     pub fn sample_locomotion(
@@ -2321,9 +2331,7 @@ impl AnimatedCharacter {
             let clips = Self::locomotion_tags(state)
                 .iter()
                 .map(|tag| {
-                    self.clips
-                        .iter()
-                        .find(|c| c.tag == *tag)
+                    self.locomotion_clip(*tag)
                         .ok_or(CharacterError::Invalid("missing locomotion clip"))
                 })
                 .collect::<Result<Vec<_>, _>>()?;
@@ -2342,6 +2350,7 @@ impl AnimatedCharacter {
             Locomotion::Run => [*b"run0", *b"run1"],
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
+            Locomotion::Back => [*b"mvb0", *b"mvb1"],
         };
         let clips = tags
             .iter()
@@ -2904,11 +2913,10 @@ impl AnimatedCharacter {
             Locomotion::Run => *b"run0",
             Locomotion::Rest => *b"si10",
             Locomotion::Downed => *b"ded0",
+            Locomotion::Back => *b"mvb0",
         };
         let clip = self
-            .clips
-            .iter()
-            .find(|c| c.tag == tag)
+            .locomotion_clip(tag)
             .ok_or(CharacterError::Invalid("missing locomotion clip"))?;
         let frames = f32::from(clip.frame_count.saturating_sub(1).max(1));
         if self.original.is_some() {

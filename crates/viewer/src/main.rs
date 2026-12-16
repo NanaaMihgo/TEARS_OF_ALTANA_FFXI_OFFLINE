@@ -6813,6 +6813,10 @@ impl App {
                 animation
                     .set_stride_scale(f32::from(state.session_rules.movement_percent()) / 100.);
                 animation.observe_position(position, moving, dt);
+                // A body the event or the room walks never back steps.
+                animation.set_back_step(
+                    event_view.is_none() && state.room().is_none() && state.back_stepping(),
+                );
                 camera_trace::record(|| {
                     let aspect = self.ctx.as_ref().map_or(16. / 9., |ctx| {
                         ctx.config.width as f32 / ctx.config.height.max(1) as f32

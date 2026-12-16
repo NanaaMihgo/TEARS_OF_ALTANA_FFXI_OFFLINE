@@ -45,7 +45,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
-| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest); Backspace clears it |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it; Backspace clears it |
 | C | Engage / disengage |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
@@ -67,6 +67,13 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 
 The movement and camera keys can be rebound in Settings > Controls (the
 gamepad layout is fixed).
+
+While the camera is locked on a target, or you are engaged, you keep
+facing the target as you move: forward closes in, left and right circle
+it, and back steps away at half speed with the back-step animation instead
+of turning round. Turn the camera or clear the target to run freely; to
+run from a fight, disengage first. (The half speed is the engine's own
+choice; the original client's figure is not known.)
 
 ## Gamepad
 

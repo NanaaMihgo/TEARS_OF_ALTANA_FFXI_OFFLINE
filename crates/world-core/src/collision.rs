@@ -72,6 +72,11 @@ pub const WALK_INPUT: f32 = 0.5;
 /// Bound for authority-derived status speed, never an input-packet statistic.
 /// Horizontal sweeps still use <=0.1m substeps and gravity uses real frame time.
 pub const MAX_STATUS_STRIDE: f32 = 2.;
+/// ENGINE-AUTHORED: the share of the running speed a body facing a target
+/// keeps while it steps straight away from it (a back step). Neither the
+/// install's data nor LandSandBoat gives the original client's figure;
+/// sideways steps keep the full speed and the share eases between the two.
+pub const BACK_STEP_STRIDE: f32 = 0.5;
 /// Areas whose collision uses riser landing rule 2 (checkpoint 28D2), which
 /// is fixed per area when it is admitted. Nashmau's stair treads rise 0.02 m
 /// over their 0.67 m depth, so the floor 0.05 m beside a riser edge sits
@@ -1171,6 +1176,24 @@ impl Player {
         obstacles: &[BodyObstacle],
         rules: Rules,
     ) {
+        self.tick_facing(world, input, view_and_stride, dt, obstacles, rules, None);
+    }
+    /// [`Self::tick_with_rules`] for a body that keeps facing `face` (a
+    /// point in the world) while it moves: the step is still camera-relative,
+    /// but the heading turns to `face` instead of to the step, and a step
+    /// away from it is slower ([`BACK_STEP_STRIDE`]). ENGINE-AUTHORED: the
+    /// player's lock-on and engaged movement.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_facing(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+        face: Option<Vec3>,
+    ) {
         let (camera_yaw, stride) = view_and_stride;
         if !stride.is_finite() || !(0.0..=MAX_STATUS_STRIDE).contains(&stride) {
             return;
@@ -1193,7 +1216,19 @@ impl Player {
         };
         let forward = Vec3::new(-camera_yaw.sin(), 0., -camera_yaw.cos());
         let right = Vec3::new(camera_yaw.cos(), 0., -camera_yaw.sin());
-        let delta = (right * input.x + forward * input.y) * rules.speed * dt * stride;
+        let mut delta = (right * input.x + forward * input.y) * rules.speed * dt * stride;
+        let facing = face
+            .filter(|f| f.is_finite())
+            .map(|f| (f - self.position).with_y(0.))
+            .filter(|f| f.length_squared() > 1e-6)
+            .map(Vec3::normalize);
+        if let Some(facing) = facing {
+            let length = delta.length();
+            if length > 1e-10 {
+                let away = (-delta.dot(facing) / length).max(0.);
+                delta *= 1. - (1. - BACK_STEP_STRIDE) * away;
+            }
+        }
         let held_for_recovery = matches!(
             self.motion,
             Motion::Falling {
@@ -1219,6 +1254,13 @@ impl Player {
                 } else {
                     self.position.distance(before)
                 };
+            }
+            // Facing a target, the body turns to it from where it stands
+            // now, not to the step.
+            if let Some(f) = face.map(|f| (f - self.position).with_y(0.)) {
+                if f.is_finite() && f.length_squared() > 1e-6 {
+                    self.heading = f.x.atan2(f.z);
+                }
             }
         }
         let Motion::Falling {

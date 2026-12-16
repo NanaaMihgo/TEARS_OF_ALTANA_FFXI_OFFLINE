@@ -561,6 +561,7 @@ pub fn joint_positions(
             Locomotion::Run => [*b"run0", *b"run1"],
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
+            Locomotion::Back => [*b"mvb0", *b"mvb1"],
         };
         let clips = tags
             .iter()

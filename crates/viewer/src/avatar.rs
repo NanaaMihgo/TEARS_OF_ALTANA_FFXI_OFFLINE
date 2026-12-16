@@ -40,6 +40,9 @@ pub struct Playback {
     /// re880: the actor's walk and run speed over the original's (the
     /// player's Gameplay movement rate; 1 for everyone else).
     stride_scale: f32,
+    /// The body steps away from a target it keeps facing (the player's
+    /// lock-on and engaged movement): the back step loop plays.
+    back_step: bool,
     /// Weapon/engagement presentation of bodies with an original armory;
     /// `None` for every other body (their presentation is unchanged).
     armed: Option<Armed>,
@@ -426,7 +429,10 @@ impl Layer {
     }
 }
 fn locomotion(state: Locomotion) -> bool {
-    matches!(state, Locomotion::Idle | Locomotion::Walk | Locomotion::Run)
+    matches!(
+        state,
+        Locomotion::Idle | Locomotion::Walk | Locomotion::Run | Locomotion::Back
+    )
 }
 
 /// Selected weapon presentation and engagement stance of an armory body.
@@ -647,6 +653,20 @@ pub fn gait_at(r: f32, scale: f32) -> Option<(Locomotion, f32)> {
     }
 }
 
+/// The back step's loop and playback speed at locomotion rate `r`: the
+/// back step clip when the body has it (`has_back`), playing at 1 at the
+/// host's back-step speed; else (ENGINE-AUTHORED) the walk played
+/// backwards at its own walk rate. Held at [`MAX_PLAYBACK`].
+pub fn back_gait(r: f32, has_back: bool) -> (Locomotion, f32) {
+    let r = if r.is_finite() { r.max(0.) } else { 0. };
+    if has_back {
+        let speed = r / world_core::collision::BACK_STEP_STRIDE;
+        (Locomotion::Back, speed.min(MAX_PLAYBACK))
+    } else {
+        (Locomotion::Walk, -(3. * r).min(MAX_PLAYBACK))
+    }
+}
+
 /// Measured locomotion rate from successive positions.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RateMeter {
@@ -803,6 +823,7 @@ impl Playback {
             snap_dialogue: false,
             meter: None,
             stride_scale: 1.,
+            back_step: false,
             armed: None,
             action_generation: crate::effects::fresh_actor_generation(),
             action_holds: 0,
@@ -2746,8 +2767,15 @@ impl Playback {
             1.
         };
     }
+    /// Whether the body steps away from a target it keeps facing.
+    pub fn set_back_step(&mut self, back: bool) {
+        self.back_step = back;
+    }
     /// The moving loop and its playback speed.
     fn moving_gait(&self) -> (Locomotion, f32) {
+        if self.back_step {
+            return self.back_gait();
+        }
         let Some(meter) = self.meter else {
             return (Locomotion::Run, 1.);
         };
@@ -2759,6 +2787,18 @@ impl Playback {
             // Moving but not yet measured: the authored start rate.
             None => gait(START_RATE).unwrap(),
         }
+    }
+    /// The back step: the movement files' `mvb` loop, played at 1 at the
+    /// host's back-step speed (`collision::BACK_STEP_STRIDE` of the run).
+    /// ENGINE-AUTHORED: a body without the clips (caches baked before the
+    /// back step, authored bodies) plays its walk backwards.
+    fn back_gait(&self) -> (Locomotion, f32) {
+        let rate = self
+            .meter
+            .map_or(START_RATE * world_core::collision::BACK_STEP_STRIDE, |m| {
+                m.rate()
+            });
+        back_gait(rate, self.character.period(Locomotion::Back).is_ok())
     }
     /// Stage S3n: an original-clip body's action. Wave and Bow follow the
     /// world's emote window. A Strike starts when the world's strike input
@@ -3021,7 +3061,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run) {
+        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
             moving_speed
         } else {
             1.
@@ -3121,7 +3161,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run) {
+        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
             moving_speed
         } else {
             1.
@@ -3380,7 +3420,7 @@ impl Playback {
         if self.act.is_some_and(|a| states.finished(a.act, a.ticks)) {
             self.act = None;
         }
-        let moving = matches!(next, Locomotion::Walk | Locomotion::Run);
+        let moving = matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back);
         let current = self.act.map(|a| a.act);
         self.act = match (self.state, next) {
             (_, Locomotion::Downed) if current == Some(Act::Death) => self.act,
@@ -3955,6 +3995,17 @@ mod tests {
         assert_eq!(gait(9.), Some((Locomotion::Run, MAX_PLAYBACK)));
     }
 
+    /// The back step plays its own loop at 1 at the host's back-step
+    /// speed, or the walk backwards on bodies without it.
+    #[test]
+    fn back_step_gait_plays_the_back_loop_or_the_walk_reversed() {
+        let back = world_core::collision::BACK_STEP_STRIDE;
+        assert_eq!(back_gait(back, true), (Locomotion::Back, 1.));
+        assert_eq!(back_gait(9., true), (Locomotion::Back, MAX_PLAYBACK));
+        let (walk, speed) = back_gait(0.2, false);
+        assert!(walk == Locomotion::Walk && (speed + 0.6).abs() < 1e-6);
+        assert_eq!(back_gait(f32::NAN, true), (Locomotion::Back, 0.));
+    }
     /// re880: playback = speed / the loop's natural stride speed up to
     /// the cap, at every Gameplay movement rate; walking stays the walk.
     #[test]

@@ -229,6 +229,8 @@ pub struct PlayState {
     help_open: bool,
     pause_menu: Option<PauseMenu>,
     camera_lock: Option<u32>,
+    /// The movement intent last sent to the host (camera-relative).
+    sent_input: Vec2,
     /// re719 Settings: the Tab / sub-target selection order.
     pub auto_target: targeting::AutoTarget,
     /// Settings: which of the two orders applies (`Classic` uses
@@ -767,6 +769,7 @@ impl PlayState {
             help_open: false,
             pause_menu: None,
             camera_lock: None,
+            sent_input: Vec2::ZERO,
             auto_target: targeting::AutoTarget::AnyDirection,
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
@@ -1485,6 +1488,7 @@ impl PlayState {
             return;
         }
         self.refresh_camera_lock();
+        self.sync_facing_lock();
         // re775: inside the Mog House the walk is the room's own.
         let input = if self.in_mog_house() {
             self.room_step(input, dt);
@@ -1493,6 +1497,7 @@ impl PlayState {
             input
         };
         let before = self.player.position;
+        self.sent_input = input;
         #[cfg(test)]
         let result = self.authority.step(input, self.yaw, dt);
         #[cfg(not(test))]
@@ -1521,6 +1526,34 @@ impl PlayState {
             self.clear_room();
         }
         self.refresh_camera_lock();
+        self.sync_facing_lock();
+    }
+    /// Tell the host whether the camera lock holds the selected target, so
+    /// that movement keeps facing it (a back step rather than a turn). The
+    /// host takes the lock in every state, so a failure is only a lost
+    /// connection; the next frame tries again.
+    /// Whether the player is stepping away from the target it keeps facing
+    /// (`State::movement_facing`): the body plays its back step rather
+    /// than turning round. A step more than 120 degrees off the facing is a
+    /// back step; a sideways one keeps the walk or run.
+    pub fn back_stepping(&self) -> bool {
+        let Some(face) = self.movement_facing() else {
+            return false;
+        };
+        if !self.moving || self.sent_input == Vec2::ZERO {
+            return false;
+        }
+        let forward = Vec3::new(-self.yaw.sin(), 0., -self.yaw.cos());
+        let right = Vec3::new(self.yaw.cos(), 0., -self.yaw.sin());
+        let step = (right * self.sent_input.x + forward * self.sent_input.y).normalize_or_zero();
+        let facing = (face - self.player.position).with_y(0.).normalize_or_zero();
+        step.dot(facing) < -0.5
+    }
+    fn sync_facing_lock(&mut self) {
+        let locked = self.camera_lock.is_some();
+        if self.online() && locked != self.facing_lock {
+            self.command(Command::LockFacing(locked));
+        }
     }
     pub fn close_dialogue(&mut self) {
         self.command(Command::CloseDialogue);
@@ -14206,6 +14239,44 @@ mod tests {
         play.camera_lock = Some(u32::MAX);
         play.update(Vec2::ZERO, 0.);
         assert_eq!(play.locked_npc(), None);
+    }
+    /// Tester feedback: locked on, holding back steps away facing the
+    /// target (the host keeps the heading, the body plays the back step);
+    /// with the lock released the same input turns round and runs.
+    #[test]
+    fn locked_back_input_back_steps_facing_the_target() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        walk_to(&mut play, scout, 3.);
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.locked_npc(), Some(SCOUT));
+        let facing = |play: &PlayState| {
+            let toward = (scout - play.player.position).with_y(0.).normalize();
+            let heading = play.player.heading;
+            Vec3::new(heading.sin(), 0., heading.cos()).dot(toward)
+        };
+        let start = play.player.position.distance(scout);
+        for _ in 0..20 {
+            play.update(Vec2::new(0., -1.), 1. / 60.);
+        }
+        assert!(play.facing_lock, "the host holds the camera lock");
+        assert!(play.back_stepping());
+        assert!(facing(&play) > 0.999, "the body keeps facing the target");
+        assert!(play.player.position.distance(scout) > start);
+        // A side step faces the target but is no back step.
+        play.update(Vec2::X, 1. / 60.);
+        assert!(!play.back_stepping());
+        assert!(facing(&play) > 0.999);
+        play.update(Vec2::ZERO, 1. / 60.);
+        // Released, the same input turns round and runs.
+        play.orbit_horizontal(0.);
+        assert_eq!(play.locked_npc(), None);
+        for _ in 0..20 {
+            play.update(Vec2::new(0., -1.), 1. / 60.);
+        }
+        assert!(!play.facing_lock);
+        assert!(!play.back_stepping());
+        assert!(facing(&play) < -0.99);
     }
     /// re895: Tab framing a target and clearing it turn the drawn view
     /// from where it was without a step, settle on the exact lock framing
