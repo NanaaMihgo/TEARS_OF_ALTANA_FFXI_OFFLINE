@@ -522,7 +522,8 @@ impl PlayState {
         Some(KeyAction::Handled)
     }
 
-    fn run_hotbar_list(&mut self, list: ListKind, id: u16, label: &str) {
+    /// Also the macros' list commands (`play::macro_play`).
+    pub(in crate::play) fn run_hotbar_list(&mut self, list: ListKind, id: u16, label: &str) {
         if !self.owned_hud() {
             self.set_notice(Some(format!("{label}: the command menus are not loaded.")));
             self.hud_nav.sounds.push(UiSound::Error);
@@ -560,7 +561,7 @@ impl PlayState {
         self.hud_nav.sub_target_return = None;
     }
 
-    fn run_hotbar_item(&mut self, id: u32, label: &str) {
+    pub(in crate::play) fn run_hotbar_item(&mut self, id: u32, label: &str) {
         let Ok(item) = world_core::inventory::Item::decode(id) else {
             self.set_notice(Some(format!("{label}: unknown item.")));
             self.hud_nav.sounds.push(UiSound::Error);

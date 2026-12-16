@@ -60,6 +60,8 @@ pub mod target_view;
 mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
+// The macro palette: its keys, the chat line's action commands, its window.
+mod macro_play;
 mod warp;
 pub use field_hud::hotbar::store_path as hotbar_store_path;
 pub use field_hud::hotbar::{slot_digit as hotbar_slot_digit, SETS as HOTBAR_SETS};
@@ -277,6 +279,9 @@ pub struct PlayState {
     hud_nav: field_hud::HudNav,
     /// re820: the Modern interface's hotbar (viewer-side, per character).
     hotbar: field_hud::hotbar::Hotbar,
+    /// The macro palette (viewer-side, per character), the running macro
+    /// and the macro window.
+    macros: macro_play::Macros,
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
@@ -766,6 +771,7 @@ impl PlayState {
             loading: None,
             hud_nav: Default::default(),
             hotbar: Default::default(),
+            macros: Default::default(),
             event_pose: None,
             residents_parked: false,
             streamed_residents: Default::default(),
@@ -1180,6 +1186,10 @@ impl PlayState {
         repeat: bool,
         text: Option<&str>,
     ) -> Option<KeyAction> {
+        // The macro window takes every key, typed text included.
+        if self.macro_window_open() && !self.storage_pending() && self.pause_menu.is_none() {
+            return Some(self.macro_window_key(key, repeat, text));
+        }
         if self.storage_pending()
             || self.preferences.open()
             || self.pause_menu.is_some()
@@ -1221,6 +1231,10 @@ impl PlayState {
         // `/debug warp AREA`: the app travels (`take_debug_warp`).
         if let Some(area) = self.chat.take_warp() {
             self.debug_warp = Some(area);
+        }
+        // `/ma`, `/ja`, `/item`, `/echo`, ... typed on the chat line.
+        if let Some(act) = self.chat.take_action() {
+            self.run_macro_act(act);
         }
         result
     }
@@ -1498,6 +1512,8 @@ impl PlayState {
         self.watch_mog_house_entrance(before);
         // re878: the line and the fight.
         self.fishing_tick(dt);
+        // The running macro's next line.
+        self.macro_tick();
         if !self.in_mog_house() && (self.room.is_some() || self.room_menu.is_some()) {
             self.clear_room();
         }
@@ -2610,6 +2626,9 @@ impl PlayState {
         if let Some(modal) = self.downed_modal() {
             return Some(modal);
         }
+        if let Some(modal) = self.macro_modal() {
+            return Some(modal);
+        }
         if let Some(selected) = self.hud_nav.emote_choice {
             return Some(ui::game::Modal::Emotes {
                 selected,
@@ -3606,6 +3625,9 @@ impl PlayState {
         }
         if matches!(shown, Modal::Passage { .. }) {
             return self.kazham_hit(shown, hit);
+        }
+        if matches!(shown, Modal::Warp { .. }) && self.macro_window_open() {
+            return self.macro_hit(hit);
         }
         if matches!(shown, Modal::Warp { .. }) && self.room_menu.is_some() {
             return self.room_hit(shown, hit);
@@ -17429,7 +17451,11 @@ mod tests {
         play.key(KeyCode::ArrowRight, false);
         assert_eq!(play.hud_menu(), Some((MenuKind::Social, 1)));
         let social = play.field_hud("Tester").menu.unwrap();
-        assert_eq!(social.disabled, [4, 5, 6, 8, 11, 12]);
+        assert_eq!(
+            social.disabled,
+            [4, 5, 8, 11, 12],
+            "Macros (6) opens the macro window"
+        );
         assert!(social.frame < 6 && !social.pressed);
         play.key(KeyCode::ArrowLeft, false);
         assert_eq!(play.hud_menu(), Some((MenuKind::Main, 1)));

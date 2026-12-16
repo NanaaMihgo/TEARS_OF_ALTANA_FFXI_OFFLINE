@@ -33,6 +33,7 @@ mod loading_screen;
 mod lobby_model;
 mod local_map;
 mod luopan;
+mod macros;
 mod map_zoom;
 mod mission_check;
 mod modern_hud;
@@ -4639,6 +4640,28 @@ impl App {
                 return play::KeyAction::Handled;
             }
         }
+        // Macros: Alt+1..0 run the shown set's Alt row; Ctrl+1..0 its Ctrl
+        // row in Classic, Ctrl+Shift+1..0 in either interface (Modern keeps
+        // Ctrl+1..4 for its hotbar sets).
+        if let (Some(key), false) = (key, repeat) {
+            let m = self.target_modifiers;
+            if let Some(Mode::Play { state, session, .. }) = &mut self.mode {
+                let row = if m.alt_key() && !m.control_key() {
+                    Some(true)
+                } else if m.control_key() && !m.alt_key() && (m.shift_key() || !state.modern_ui()) {
+                    Some(false)
+                } else {
+                    None
+                };
+                if let Some(alt) = row {
+                    if session.playing && !state.pause_menu_open() && state.run_macro_key(alt, key)
+                    {
+                        clear_held_input(&mut self.keys, &mut self.autorun);
+                        return play::KeyAction::Handled;
+                    }
+                }
+            }
+        }
         // re826: Ctrl+1..4 shows that Modern hotbar set.
         if let (Some(key), false) = (key, repeat) {
             if self.target_modifiers.control_key() {
@@ -9063,6 +9086,10 @@ impl ApplicationHandler for App {
                                     )
                                 }),
                             );
+                            // The macro palette lives beside the hotbar file.
+                            state.set_macro_store(hotbar_root.as_deref().map(|root| {
+                                macros::store_path(root, session.name().unwrap_or("Traveler"))
+                            }));
                             // re899: the live checks walk to an exit.
                             camera_trace::exits(save.zone, || {
                                 self.map_exits.get(&save.zone).map_or(Vec::new(), |exits| {

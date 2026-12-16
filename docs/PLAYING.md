@@ -55,7 +55,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
-| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, ...) |
+| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |
@@ -63,6 +63,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+L | HUD layout editor |
 | Ctrl+Insert | Switch Classic / Modern interface |
 | 1-9, 0 | Modern hotbar slots |
+| Alt+1..0 | Run the Alt row of the shown macro set |
+| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets) |
 | M, F6 / F7 | Mute, volume down / up |
 
 The movement and camera keys can be rebound in Settings > Controls (the
@@ -106,6 +108,32 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   Ctrl+1-4 switches between the four sets. The F1 panel says the same.
+- **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
+  chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
+  row and an Alt row of ten macros. Up/Down picks a macro, Left/Right
+  turns the set, Page Up/Down the book, Delete clears one, Enter edits
+  it: a title of up to eight letters and six lines. Enter on a row types
+  in it (Enter keeps the text, Esc undoes it); Save keeps the macro. A
+  macro runs its lines in order; a new macro stops a running one, and
+  opening a window stops it too. Each line is one of:
+  - `/ma "Name" <t>` (also `/nin`, `/song`): a spell, song, ninjutsu,
+    summon or Trust you have in your Magic lists; `/ja "Name" <t>` a job
+    ability; `/ws "Name" <t>` a weapon skill; `/pet "Name" <t>` a pet
+    command; `/item "Name" <me>` an item you carry. Names ignore case and
+    punctuation; quotes are needed only around a name with spaces when a
+    target follows it. Targets: `<t>` the current target, `<me>`, `<bt>`
+    the enemy you are fighting, `<st>` choose with the target cursor; no
+    target works like the menus.
+  - `/attack` (engage or disengage, as C; `/attack <bt>` targets the
+    battle target first), `/ta <bt>` or `/ta <st>` (target), `/heal`
+    (rest, as H), `/wait N` (N seconds, up to 60; or `<wait N>` at the end
+    of a line), `/echo text` (a log line for yourself).
+  - `/p`, `/l` and `/t` lines are skipped (no party, linkshell or tell
+    chat offline); any other line, an emote or plain chat, is typed as if
+    on the chat line.
+  The same commands, except `/wait`, work on the chat line (T). Macros are
+  kept per character beside the settings, in `character-<id>.macros`, not
+  in the save.
 - **Settings** on the game menu (Esc) opens every setting while you play:
   graphics, audio, controls, gameplay and interface. Esc returns to the
   game menu; the world stays paused meanwhile. Config in the main menu

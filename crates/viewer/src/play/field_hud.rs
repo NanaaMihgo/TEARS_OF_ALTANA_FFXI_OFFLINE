@@ -83,6 +83,8 @@ enum Entry {
     ReturnTitle,
     /// Report the Vana'diel time (the engine's clock label).
     Clock,
+    /// The macro window (`play::macro_play`).
+    Macros,
     /// No engine action: drawn dimmed, confirm plays the error sound.
     None,
 }
@@ -150,6 +152,7 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         // 8 help desk, 9 friends/emotes, 10 Clock, 11 log out, 12 title.
         (MenuKind::Social, 1..=3) => Keys(JOURNAL),
         (MenuKind::Social, 4) => Storage,
+        (MenuKind::Social, 6) => Macros,
         (MenuKind::Social, 7) => Config,
         (MenuKind::Social, 12) => ReturnTitle,
         (MenuKind::Social, 9) => List(ListKind::Emotes),
@@ -358,7 +361,7 @@ impl PlayState {
         match e {
             Entry::None => false,
             Entry::Check => self.selected_target.is_some(),
-            Entry::Clock | Entry::Traits | Entry::Ranged | Entry::Config => true,
+            Entry::Clock | Entry::Traits | Entry::Ranged | Entry::Config | Entry::Macros => true,
             Entry::ReturnTitle => self.career.campaign().is_some() && self.online(),
             Entry::Storage => self.career.campaign().is_some() && self.online(),
             Entry::Synthesis => self.career.campaign().is_some(),
@@ -534,6 +537,7 @@ impl PlayState {
                         Entry::Trade => self.open_trade(),
                         Entry::Fish => self.open_fishing(),
                         Entry::Config => self.open_preferences(),
+                        Entry::Macros => self.open_macros(),
                         Entry::ReturnTitle => self.open_return_title(),
                         Entry::Traits => {
                             self.hud_nav.parents.push((kind, focus));
@@ -1362,7 +1366,8 @@ mod tests {
         assert_eq!(entry(MenuKind::Social, 4), Entry::Storage);
         assert_eq!(entry(MenuKind::Social, 9), Entry::List(ListKind::Emotes));
         assert_eq!(entry(MenuKind::Social, 12), Entry::ReturnTitle);
-        for i in [5, 6, 8, 11] {
+        assert_eq!(entry(MenuKind::Social, 6), Entry::Macros);
+        for i in [5, 8, 11] {
             assert_eq!(entry(MenuKind::Social, i), Entry::None, "socialme {i}");
         }
         assert_eq!(
