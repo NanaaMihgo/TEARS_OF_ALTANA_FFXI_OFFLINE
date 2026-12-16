@@ -69,6 +69,10 @@ LandSandBoat spawn points too (a fixed point, or a point the engine chose
 inside the spawn's roam region), except the opponents a mission or quest
 module places itself; Notorious Monsters (lottery, timed,
 weather and quest-spawned);
+a monster that fights you runs at you in legs that it re-aims about every
+0.4 s (or at once when you move well off its line), stops a little short of
+you, turns to face you, and stands its ground while you move about inside
+its reach (the cadence and turn angle are the engine's own);
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
