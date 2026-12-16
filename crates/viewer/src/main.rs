@@ -2013,6 +2013,39 @@ impl App {
         }
         self.connections = graph;
     }
+    /// A right click on a Modern list row puts that row on the hotbar.
+    fn right_press_list_row(&mut self) -> bool {
+        let (Some(point), Some(window), Some(ctx)) = (
+            self.pointer.filter(|_| self.focused && self.drawable),
+            self.window.as_ref(),
+            self.ctx.as_ref(),
+        ) else {
+            return false;
+        };
+        let hud_dpi = window.scale_factor() as f32 * self.settings.gameplay.hud_factor();
+        let screen = (ctx.config.width, ctx.config.height);
+        let Some(Mode::Play {
+            state,
+            session,
+            hud,
+            ..
+        }) = &mut self.mode
+        else {
+            return false;
+        };
+        if !session.playing || !state.gameplay_presentation() {
+            return false;
+        }
+        let Some(ui::modern::Pick::ListRow(id)) = hud
+            .modal_hit(point, screen, hud_dpi)
+            .is_none()
+            .then(|| hud.modern_pick(point))
+            .flatten()
+        else {
+            return false;
+        };
+        state.hotbar_add_row(id)
+    }
     fn camera_button(&mut self, pressed: bool) {
         if pressed {
             self.begin_camera_drag();
@@ -8822,7 +8855,9 @@ impl ApplicationHandler for App {
                 button: MouseButton::Right,
                 ..
             } => {
-                self.camera_button(state == ElementState::Pressed);
+                if state != ElementState::Pressed || !self.right_press_list_row() {
+                    self.camera_button(state == ElementState::Pressed);
+                }
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,

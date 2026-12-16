@@ -602,6 +602,47 @@ impl PlayState {
 
     /// re826: a click on an action-list row: select it (true when it was
     /// already selected: the caller confirms it with Enter).
+    /// A right click on a list row: the row goes on the first empty slot of
+    /// the shown set (a row already on the bar stays where it is).
+    pub fn hotbar_add_row(&mut self, id: u16) -> bool {
+        let Some(list) = self.hud_nav.list.filter(|_| self.hotbar.enabled) else {
+            return false;
+        };
+        let Some(row) = self
+            .field_action_list()
+            .and_then(|l| l.rows.into_iter().find(|r| r.id == id))
+        else {
+            return false;
+        };
+        let slot = Slot::List { list, id: row.id };
+        let shown = self.hotbar.shown();
+        if let Some(at) = shown
+            .iter()
+            .position(|s| s.as_ref().is_some_and(|s| s.0 == slot))
+        {
+            let set = self.hotbar.bar.shown + 1;
+            self.hotbar.hint = Some((
+                format!(
+                    "Hotbar {set}-{}: {} is already here",
+                    (at + 1) % SLOTS,
+                    row.label
+                ),
+                self.clock.ticks(),
+            ));
+            return true;
+        }
+        let Some(free) = shown.iter().position(Option::is_none) else {
+            self.hotbar.hint = Some((
+                "This hotbar set is full: highlight the entry and press a slot's number".into(),
+                self.clock.ticks(),
+            ));
+            self.hud_nav.sounds.push(UiSound::Error);
+            return true;
+        };
+        self.assign_hotbar(free, slot, row.label);
+        true
+    }
+
     pub fn modern_list_pick(&mut self, id: u16) -> bool {
         let Some(list) = self.field_action_list() else {
             return false;
@@ -766,16 +807,31 @@ impl PlayState {
             .collect();
         self.hotbar.peak.set(peak);
         let now = self.clock.ticks();
-        let hint = self
-            .hotbar
-            .hint
-            .as_ref()
-            .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
-            .map(|(h, _)| h.clone())
-            .or_else(|| {
-                (self.hud_nav.list.is_some() || (self.inventory_open && self.items.is_some()))
-                    .then(|| "1\u{2013}0: place the highlighted entry on the hotbar".to_string())
-            });
+        let hint =
+            self.hotbar
+                .hint
+                .as_ref()
+                .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
+                .map(|(h, _)| h.clone())
+                .or_else(|| {
+                    (self.hud_nav.list.is_some() || (self.inventory_open && self.items.is_some()))
+                        .then(|| {
+                            "1\u{2013}0 or right click: place the highlighted entry on the hotbar"
+                                .to_string()
+                        })
+                })
+                .or_else(|| {
+                    self.hotbar
+                        .bar
+                        .sets
+                        .iter()
+                        .flatten()
+                        .all(Option::is_none)
+                        .then(|| {
+                            "Hotbar empty: open a spell, ability or item list and press 1\u{2013}0"
+                                .to_string()
+                        })
+                });
         (slots, hint)
     }
 }
@@ -885,6 +941,26 @@ mod tests {
         );
         assert_eq!(ready_in(&["Learned true | Ready in 0s".into()]), 0);
         assert_eq!(ready_in(&[]), 0);
+    }
+    #[test]
+    fn an_empty_bar_says_how_to_fill_it_and_a_right_click_fills_it() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        let dir = std::env::temp_dir().join(format!("hotbar-add-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        play.set_modern_ui(true, Some(dir.join("character-test.hotbar")));
+        let (_, hint) = play.modern_hotbar();
+        assert!(hint.unwrap().starts_with("Hotbar empty"));
+        play.open_field_list(ListKind::Emotes, super::super::MenuKind::Main, 0);
+        let rows = play.field_action_list().expect("the emote list").rows;
+        let id = rows.first().expect("an emote row").id;
+        assert!(play.hotbar_add_row(id));
+        let (slots, _) = play.modern_hotbar();
+        assert_eq!(slots[0].label, rows[0].label);
+        // The same row again stays in its one slot.
+        assert!(play.hotbar_add_row(id));
+        assert_ne!(play.modern_hotbar().0[1].label, rows[0].label);
+        std::fs::remove_dir_all(dir).ok();
     }
     #[test]
     fn sets_switch_keep_their_slots_apart_and_slots_show_readiness() {

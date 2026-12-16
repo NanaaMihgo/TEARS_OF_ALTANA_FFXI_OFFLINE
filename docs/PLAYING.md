@@ -107,6 +107,7 @@ Settings > Controls has the stick deadzone and invert Y.
   map's range plate, Classic in the map's key. Fill a hotbar slot by opening a spell,
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
+  A right click on a list row puts it on the first empty slot of the set.
   Ctrl+1-4 switches between the four sets. The F1 panel says the same.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
