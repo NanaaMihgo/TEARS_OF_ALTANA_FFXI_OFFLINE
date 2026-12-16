@@ -8,7 +8,7 @@ use crate::{
     population_migration::{Change, Expansion},
     save, Host,
 };
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use std::sync::Arc;
 use world_core::{
     area::{Actor, Binding, Definition, Role},
@@ -548,8 +548,31 @@ fn a_save_with_parked_linked_monsters_grows_and_keeps_them() {
                 entered = true;
                 break;
             }
+            // An engaged field monster is held until the player reaches it.
+            let d = host
+                .state()
+                .npcs
+                .iter()
+                .find(|n| n.id == KIN)
+                .unwrap()
+                .position
+                - host.state().player.position;
+            send(
+                &mut host,
+                Command::Input {
+                    movement: if d.length() > 2. { Vec2::Y } else { Vec2::ZERO },
+                    yaw: (-d.x).atan2(-d.z),
+                },
+            );
             host.advance(1. / 60.).unwrap();
         }
+        send(
+            &mut host,
+            Command::Input {
+                movement: Vec2::ZERO,
+                yaw: 0.,
+            },
+        );
         assert!(entered, "the kin never entered the fight");
         let mut cp = host.checkpoint();
         if emptied {

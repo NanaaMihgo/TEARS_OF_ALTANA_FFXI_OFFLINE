@@ -3224,8 +3224,17 @@ mod tests {
         }
         assert!(game.command(Command::SelectTarget(Some(id))).unwrap());
         assert!(game.command(Command::Engage).unwrap());
+        // The engaged monster is held until the player reaches it; then the
+        // player backs off and it pursues.
+        for _ in 0..40 {
+            if game.state().unwrap().practice.is_some_and(|r| r.active()) {
+                break;
+            }
+            game.step(Vec2::Y, 0., 0.1).unwrap();
+        }
+        assert!(game.state().unwrap().practice.is_some_and(|r| r.active()));
         for _ in 0..5 {
-            game.step(Vec2::ZERO, 0., 0.1).unwrap();
+            game.step(Vec2::NEG_Y, 0., 0.1).unwrap();
         }
         assert!(game.command(Command::Disengage).unwrap());
         assert!(game.command(Command::TogglePause).unwrap());

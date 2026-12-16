@@ -5361,7 +5361,7 @@ impl PlayState {
                 "WASD Move | / or Num/ Walk/Run | Q/Num7 Auto-run (manual movement stops) | Arrows/Right-drag Camera | Wheel Zoom | Tab Cycle target | Shift+Tab Previous | Backspace Clear",
                 "F2 Map: terrain/objectives | [ ] Exits | Wheel over map zooms 32–256m",
                 "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
-                "Click a visible nameplate or Tab to select target/camera lock; C Attack within 10m",
+                "Click a visible nameplate or Tab to select target/camera lock; C Attack within 30m",
                 "E/Enter Talk/Continue | Esc Close dialogue",
                 "Training only: 4 Spark: Medic ranged spell (15 MP, 1s cast, 10m); shares Restore cooldown",
                 "C Attack/Disengage | Space Strike (hold to repeat) | F Spar/Stop near Scout",

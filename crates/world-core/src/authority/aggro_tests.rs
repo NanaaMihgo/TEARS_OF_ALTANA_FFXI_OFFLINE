@@ -119,6 +119,15 @@ fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) ->
     h.restore(cp).unwrap();
     h
 }
+/// Engage `id` and act on it: a held target (`engage_actions`) is
+/// provoked the way a first action on it would.
+fn engage_and_act(h: &mut Authority, id: u32) {
+    assert!(send(h, Command::SelectTarget(Some(id))));
+    assert!(send(h, Command::Engage));
+    if let Some(opponent) = engage_actions::pending(&h.state) {
+        assert!(engage_actions::provoke(&mut h.state, opponent));
+    }
+}
 fn fighting(h: &Authority, id: u32) -> bool {
     h.state.round_for_actor(id).is_some_and(|r| r.active())
 }
@@ -222,8 +231,7 @@ fn linking_kin_join_a_fight_the_player_starts_and_park_beside_the_focus() {
     for h in [&mut off, &mut h] {
         // Past the arrival grace (no link is called during it).
         step(h, crate::aggro::GRACE_TICKS + 1);
-        assert!(send(h, Command::SelectTarget(Some(ORC))));
-        assert!(send(h, Command::Engage));
+        engage_and_act(h, ORC);
         step(h, 60);
     }
     assert_eq!(focus(&off), Some(ORC));
@@ -438,8 +446,7 @@ fn losing_interest_needs_the_aggression_rule() {
         Rules::DEFAULT,
     );
     step(&mut h, crate::aggro::GRACE_TICKS + 1);
-    assert!(send(&mut h, Command::SelectTarget(Some(GOBLIN))));
-    assert!(send(&mut h, Command::Engage));
+    engage_and_act(&mut h, GOBLIN);
     step(&mut h, 60);
     assert_eq!(focus(&h), Some(GOBLIN));
     let hide = Vec3::new(0., 0., 5.);
@@ -473,4 +480,132 @@ fn companions_carry_their_own_sneak_and_invisible() {
     let behind = Vec3::new(0., 0., -5.);
     assert!(!crate::aggro::notices(&bones, Vec3::ZERO, 0., behind, one));
     assert!(crate::aggro::notices(&bones, Vec3::ZERO, 0., behind, two));
+}
+
+/// Tester report 0.141.0 (`engage_actions`): engaging a monster that does
+/// not aggro draws the weapon and holds it, but it does nothing until the
+/// player acts on it; the fight begins when the player reaches it, with the
+/// player's swing first.
+#[test]
+fn engaging_a_distant_non_aggressor_holds_it_until_the_player_reaches_it() {
+    let home = Vec3::new(0., 0., -20.);
+    let mut h = field(1, &[(RABBIT, "Wild Rabbit", home)], on());
+    step(&mut h, crate::aggro::GRACE_TICKS + 1);
+    let hp = h.state.health.hp;
+    let at = h.state.area_motion.pose(RABBIT).unwrap().position;
+    assert!(send(&mut h, Command::SelectTarget(Some(RABBIT))));
+    assert_eq!(h.state.engage_blocker(), None);
+    let before = h.checkpoint();
+    assert!(send(&mut h, Command::Engage));
+    // Engaged (weapon drawn), but nothing saved changed and no fight began.
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(RABBIT)));
+    assert_eq!(engage_actions::pending(&h.state), h.state.auto_attack);
+    assert_eq!(h.checkpoint(), before);
+    step(&mut h, 60 * 15);
+    assert!(!fighting(&h, RABBIT), "the rabbit was provoked by Engage");
+    assert_eq!(h.state.health.hp, hp);
+    assert_eq!(h.state.area_motion.pose(RABBIT).unwrap().position, at);
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(RABBIT)));
+    // A save taken while it is pending holds no engagement: restored, the
+    // player is simply not engaged and the rabbit is idle.
+    let saved = h.checkpoint();
+    let mut resumed = field(1, &[(RABBIT, "Wild Rabbit", home)], on());
+    resumed.restore(saved.clone()).unwrap();
+    assert_eq!(resumed.state.auto_attack, None);
+    assert_eq!(engage_actions::pending(&resumed.state), None);
+    assert!(!fighting(&resumed, RABBIT));
+    assert_eq!(resumed.checkpoint(), saved);
+    // Walking up to it begins the fight; the player swings first.
+    let mut started = false;
+    for _ in 0..60 * 10 {
+        let walk = !fighting(&h, RABBIT);
+        assert!(send(
+            &mut h,
+            Command::Input {
+                movement: if walk { Vec2::Y } else { Vec2::ZERO },
+                yaw: 0.,
+            }
+        ));
+        step(&mut h, 1);
+        if fighting(&h, RABBIT) {
+            started = true;
+            break;
+        }
+    }
+    assert!(started, "walking into reach never began the fight");
+    assert!(send(
+        &mut h,
+        Command::Input {
+            movement: Vec2::ZERO,
+            yaw: 0.,
+        }
+    ));
+    assert_eq!(focus(&h), Some(RABBIT));
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(RABBIT)));
+    assert_eq!(engage_actions::pending(&h.state), None);
+    let round = h.state.practice.unwrap();
+    assert!(round.player_swing.is_some(), "the player did not swing");
+    assert!(round.enemy_swing.is_none());
+    // Until the player's first swing lands, the rabbit has not struck.
+    for _ in 0..600 {
+        if h.state.practice.is_none_or(|r| r.player_swing.is_none()) {
+            break;
+        }
+        assert_eq!(h.state.health.hp, hp, "the rabbit struck first");
+        step(&mut h, 1);
+    }
+    assert!(h.state.practice.is_none_or(|r| r.player_swing.is_none()));
+}
+
+/// An aggressive monster still attacks a player who never touched it,
+/// and a pending engagement on another monster is kept.
+#[test]
+fn an_aggressor_still_attacks_while_another_target_is_held() {
+    let mut h = field(
+        5,
+        &[
+            (RABBIT, "Wild Rabbit", Vec3::new(20., 0., 0.)),
+            (ORC, "Orcish Fodder", Vec3::new(0., 0., -8.)),
+        ],
+        on(),
+    );
+    assert!(send(&mut h, Command::SelectTarget(Some(RABBIT))));
+    assert!(send(&mut h, Command::Engage));
+    assert!(engage_actions::pending(&h.state).is_some());
+    let hp = h.state.health.hp;
+    step(&mut h, crate::aggro::GRACE_TICKS + 60 * 20);
+    assert_eq!(focus(&h), Some(ORC));
+    assert!(h.state.health.hp < hp, "the orc never hit");
+    assert!(!fighting(&h, RABBIT));
+    assert_eq!(h.state.auto_attack, Some(Opponent::Area(RABBIT)));
+    assert_eq!(
+        engage_actions::pending(&h.state),
+        Some(Opponent::Area(RABBIT))
+    );
+}
+
+/// Engaging needs the target within the engage limit; a refused self
+/// action while a target is held changes nothing and provokes nothing.
+#[test]
+fn engage_beyond_the_limit_is_refused_and_refusals_do_not_provoke() {
+    let mut h = field(1, &[(RABBIT, "Wild Rabbit", Vec3::new(0., 0., -35.))], on());
+    assert!(send(&mut h, Command::SelectTarget(Some(RABBIT))));
+    assert_eq!(h.state.engage_blocker(), Some(engage_actions::BEYOND_LIMIT));
+    assert!(!send(&mut h, Command::Engage));
+    assert_eq!(h.state.auto_attack, None);
+    h.state.player.position = Vec3::new(0., 0., -6.);
+    assert_eq!(h.state.engage_blocker(), None);
+    assert!(send(&mut h, Command::Engage));
+    let held = h.checkpoint();
+    // Already at full HP: the salve is refused with or without a fight.
+    assert_eq!(h.state.health.hp, h.state.resource_caps().hp);
+    assert!(!send(&mut h, Command::UseSalve));
+    assert_eq!(h.checkpoint(), held);
+    assert!(!fighting(&h, RABBIT));
+    assert!(engage_actions::pending(&h.state).is_some());
+    // Disengaging lets it go.
+    assert!(send(&mut h, Command::Disengage));
+    step(&mut h, 1);
+    assert_eq!(h.state.auto_attack, None);
+    assert_eq!(engage_actions::pending(&h.state), None);
 }
