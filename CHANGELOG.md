@@ -4,6 +4,60 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+## 0.142.0
+
+Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0).
+
+**Added.**
+- Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
+  macros. Social > Macros (or `/macros`) opens the editor. A macro runs
+  `/ma`, `/ja`, `/ws`, `/item`, `/pet`, `/attack`, `/ta`, `/heal`,
+  `/wait` and `/echo` lines; the same commands but `/wait` work on the
+  chat line. Alt+1-0 runs the Alt row; Ctrl+1-0 runs the Ctrl row in
+  Classic, Ctrl+Shift+1-0 in either interface. Macros are kept per
+  character beside the settings, not in the save. See
+  [PLAYING.md](docs/PLAYING.md).
+- A hotbar in the Classic interface, sharing Modern's four sets and slots
+  (Settings > Interface > Classic hotbar turns it off). Shift+Up/Down
+  changes the set in both interfaces. A right click on a spell, ability
+  or item row puts it on the first empty slot, and an empty bar says how
+  to fill it.
+- A "Knocked out" window with a Return button; R and Enter (the gamepad's
+  confirm) return as well.
+
+**Changed.**
+- Engaging (C) draws the weapon on a field monster up to 30 m away (was
+  10 m). A monster that does not aggro waits until you reach it or act on
+  it (spell, ability, weapon skill, ranged attack); monsters that aggro
+  attack as before. Battlefields and trials keep the 10 m rule.
+- Locked on a target or engaged, the player keeps facing it while moving;
+  stepping away is a back step at half speed with the client's back-step
+  motion. A build needs its avatars baked again
+  (`build-game.py --only actors:avatars/`); until then the back step plays
+  the walk in reverse.
+- Resting keeps TP, and each rest pulse restores one more HP and MP than
+  the last (5, 6, 7, ...). Both are the engine's own rules.
+
+**Fixed.**
+- Opening a menu, a list, chat, the map or F1 no longer stops
+  auto-attack; only pause, settings, shops and storage do.
+- Tab (and the gamepad's target button) no longer stops movement or
+  auto-run.
+- The Modern interface ran at a few frames a second outside cutscenes: it
+  drew the whole interface again every frame. It now draws again only what
+  changed (about 1.5 ms a frame at 1080p, was 20-33 ms).
+- Invisible walls in Bastok: stairs made of floating slabs stopped the
+  player at their foot. A slab within a step's height is now a step.
+- A Monk's two-fist round no longer snaps between the punches: the two
+  swings blend, each lands on its hit, and the sound and spark follow the
+  fist.
+
+**Not seen in play.** Everything above was checked by the test suites, the
+back step and fists also against the reference install, and the Bastok
+stairs by a walk simulation over the reference install's terrain. None of
+it has been played in a window yet. Some low curbs in towns still stop the
+player.
+
 ## 0.141.0
 
 **Added.**

@@ -66,7 +66,21 @@ that section (`scripts/release-notes.py TAG` prints them, and refuses a
 tag that does not match; in the workflow it also turns links to files of
 the repository into links to them at the tag). The workflow builds on the
 Ubuntu 22.04 image so that the programs run from glibc 2.35 on. Versions follow the game builds (0.140.0 is
-build 140). The version shows in `viewer --version`, the window title, the
+build 140).
+
+Releases go through release candidates while testers try a build:
+
+- A test round is tagged `v0.142.0-rc1`, `-rc2`, ... with the workspace
+  version set to match (`version = "0.142.0-rc1"`). The workflow makes
+  it a GitHub prerelease, so the launcher's update check offers it only
+  to players who tick "Include test releases"; others are not offered it.
+- The candidates share one `## 0.142.0` CHANGELOG section that grows with
+  each round (a candidate may have its own `## 0.142.0-rc2` section
+  instead; `release-notes.py` takes that first).
+- When testers are done, the version becomes `0.142.0` and the tag
+  `v0.142.0`: the release every player is offered. The next round starts
+  at `0.143.0-rc1`.
+- A patch release (`0.142.1`) is only for an urgent fix after a release. The version shows in `viewer --version`, the window title, the
 title screen's corner, the launcher, and `.build/build.json` (`version`).
 
 Before you commit, run the leak check too. It refuses local paths, private
