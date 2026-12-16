@@ -222,6 +222,15 @@ pub(super) fn log_rows(field: &FieldState, state: &ModernState) -> (usize, usize
     }
 }
 
+/// The status row's icon pitch, row pitch (icon and timer) and icons per
+/// row (ENGINE: the Modern layout's own measures).
+pub(super) const BUFF_PITCH: f32 = 25.;
+pub(super) const BUFF_ROW_PITCH: f32 = 36.;
+pub(super) const BUFFS_PER_ROW_MAX: usize = 16;
+pub(super) const BUFFS_PER_ROW_MIN: usize = 8;
+/// The most status icons the row shows (two full rows).
+pub(super) const BUFFS_SHOWN: usize = 2 * BUFFS_PER_ROW_MAX;
+
 /// A party row: name, HP and MP (value, maximum), status icons.
 type PartyLine = (String, (u32, u32), (u32, u32), Vec<u16>);
 
@@ -290,14 +299,37 @@ impl Painter<'_> {
         }
         R::new(left, top, self.w - 12. - left, cy + radius + 42. - top)
     }
+    /// The player's status row (tester: at the top, where the client's own
+    /// `buff` window sits, as Classic draws it): icons in rows from the
+    /// top-left corner, left
+    /// of the target window when there is room for at least
+    /// [`BUFFS_PER_ROW_MIN`] there, else under it, wrapping after
+    /// [`BUFFS_PER_ROW_MAX`] (or fewer where the screen is narrow); at most
+    /// [`BUFFS_SHOWN`]. Returns the first icon's corner, the icons per row
+    /// and how many show.
+    pub(super) fn buffs_grid(&self, count: usize) -> (f32, f32, usize, usize) {
+        let (x0, pitch) = (14., BUFF_PITCH);
+        // Left of the target window (`target_rect`), with a gap.
+        let beside = ((self.w / 2. - 170. - 12. - x0) / pitch).floor().max(0.) as usize;
+        let (y0, room) = if beside >= BUFFS_PER_ROW_MIN {
+            (12., beside)
+        } else {
+            // Under the target, clear of the round map on the right.
+            let room = ((self.w - 260. - x0) / pitch).floor().max(1.) as usize;
+            (66., room)
+        };
+        let per = room.min(BUFFS_PER_ROW_MAX);
+        (x0, y0, per, count.min(BUFFS_SHOWN))
+    }
     pub(super) fn buffs_rect(&self, field: &FieldState) -> R {
-        let members = field.party.len().max(1) as f32;
-        let party_top = self.h - 46. - members * 36.;
-        let (pitch, per) = (25., 12usize);
-        let lines = field.statuses.len().min(2 * per).div_ceil(per).max(1);
-        let base = party_top - 34. - lines as f32 * 36.;
-        let x0 = self.w - 14. - per as f32 * pitch;
-        R::new(x0, base, per as f32 * pitch, lines as f32 * 36.)
+        let (x0, y0, per, shown) = self.buffs_grid(field.statuses.len());
+        let lines = shown.div_ceil(per).max(1);
+        R::new(
+            x0,
+            y0,
+            per as f32 * BUFF_PITCH,
+            lines as f32 * BUFF_ROW_PITCH,
+        )
     }
     pub(super) fn target_rect(&self) -> R {
         R::new(self.w / 2. - 170., 10., 340., 48.)
