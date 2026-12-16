@@ -214,6 +214,94 @@ pub struct ModernState {
 
 type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
 
+/// What every field element reads except the inputs that change while the
+/// player walks, waits or fights (the round map, the clock, the hotbar's
+/// recasts and the cast bar, the statuses' timers, the gauges and the
+/// party, the target): the model without its gauges and target, the field
+/// without its cast, statuses and party, the state without its map,
+/// clock, hotbar and pointer, the screen, the scale, the dialogue page,
+/// the font and text mode and the owned art.
+type Base = (
+    Model,
+    FieldState,
+    ModernState,
+    (u32, u32),
+    u32,
+    usize,
+    (u64, crate::font::TextMode),
+    [usize; 2],
+);
+
+/// The player's HP, MP, TP and experience.
+type Gauges = ((u16, u16), (u16, u16), u16, Option<(u32, u32)>);
+
+/// The fast-changing inputs a field element reads besides the [`Base`].
+#[derive(Clone, Debug, PartialEq)]
+enum Reads {
+    /// Nothing more.
+    Base,
+    /// The round map and the clock over it.
+    Map(Option<Minimap>, Option<Clock>),
+    /// The hotbar, the line over it and the cast bar.
+    Bar(Vec<HotbarSlot>, Option<String>, Option<(String, u16)>),
+    /// The player's statuses and the party's size (the strip stands over
+    /// the party).
+    Buffs(Vec<crate::field::Status>, usize),
+    /// The player's gauges and experience and the party.
+    Vitals(Box<(Gauges, Vec<crate::field::Member>)>),
+    /// The target.
+    Target(Option<crate::game::Target>),
+}
+
+/// The round map's ground as kept: its raster, size, turn, view cone and
+/// player (the floats as bits).
+type MapGround = (Arc<Vec<u8>>, u32, u32, Option<u32>, Option<(u32, u32)>);
+
+/// What a kept sprite (a part of an element drawn often, kept as drawn
+/// until what it shows changes) shows, and where: its pen x and y and the
+/// scale, as bits.
+#[derive(Clone, Debug, PartialEq)]
+enum SpriteKey {
+    /// The round map's ground: the raster, its size, turn, view cone and
+    /// player (or none without a map).
+    Ground(Option<MapGround>, [u32; 3]),
+    /// A hotbar slot (its recast as [`windows::recast_shown`]).
+    Slot(usize, HotbarSlot, [u32; 3]),
+}
+impl SpriteKey {
+    /// Which sprite: one ground, one per slot.
+    fn id(&self) -> (u8, usize) {
+        match self {
+            Self::Ground(..) => (0, 0),
+            Self::Slot(i, ..) => (1, *i),
+        }
+    }
+}
+
+/// A sprite as drawn: what for (and in which fonts and art), its pixels
+/// (top left at `at`) and the text lines it showed.
+struct Sprite {
+    key: SpriteKey,
+    drawn_in: ((u64, crate::font::TextMode), usize),
+    at: (i32, i32),
+    layer: Canvas,
+    visible: Vec<String>,
+}
+
+/// A field element as last drawn: what it read, its pixels (`layer`, its
+/// top left at `at` on the screen) and what it recorded.
+struct Retained {
+    base: u64,
+    reads: Reads,
+    at: (i32, i32),
+    layer: Canvas,
+    bounds: Vec<R>,
+    hits: Vec<(R, Hit)>,
+    picks: Vec<(R, Pick)>,
+    visible: Vec<String>,
+    notes: Vec<crate::placement::LayoutRect>,
+}
+
 /// The Modern painter. [`crate::hud::SceneHud`] dispatches to it when a
 /// [`ModernState`] is set and [`ModernHud::handles`] the frame.
 pub struct ModernHud {
@@ -234,6 +322,26 @@ pub struct ModernHud {
     shown_modal: Option<Modal>,
     /// re843: where each HUD element was drawn this frame.
     layout_rects: Vec<crate::placement::LayoutRect>,
+    /// The last [`Base`] and its generation (bumped when it changes).
+    base: Option<Base>,
+    base_generation: u64,
+    /// This frame's fast-changing inputs of the map, the hotbar, the
+    /// statuses, the gauges and party, and the target.
+    reads: [Reads; 5],
+    /// Each field element as last drawn: a repaint draws again only the
+    /// elements whose inputs changed and replays the rest.
+    retained: std::collections::BTreeMap<crate::placement::Element, Retained>,
+    /// Whether elements are retained (tests compare with drawing all).
+    retain: bool,
+    /// Blank layers of the screen's size to draw elements on.
+    layers: Vec<Canvas>,
+    /// Where the last repaint drew on the frame, a box per element and
+    /// one for what lies between (cleared for the next).
+    inks: Vec<Ink>,
+    /// How many layers are being drawn on ([`Painter::layer_in`]).
+    depth: usize,
+    /// The kept sprites ([`Painter::sprite`]).
+    sprites: Vec<Sprite>,
 }
 
 impl ModernHud {
@@ -249,7 +357,7 @@ impl ModernHud {
             None => regular.styled(Style::Name),
         };
         Ok(Self {
-            fonts: Fonts { regular, italic },
+            fonts: Fonts::new(regular, italic),
             state: None,
             canvas: Canvas {
                 width: 0,
@@ -267,6 +375,21 @@ impl ModernHud {
             pages: 1,
             shown_modal: None,
             layout_rects: Vec::new(),
+            base: None,
+            base_generation: 0,
+            reads: [
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+            ],
+            retained: Default::default(),
+            retain: true,
+            layers: Vec::new(),
+            inks: Vec::new(),
+            depth: 0,
+            sprites: Vec::new(),
         })
     }
     /// re843: where each HUD element was drawn (screen pixels).
@@ -403,11 +526,36 @@ impl ModernHud {
         art: Art<'_>,
         screen: (u32, u32),
     ) -> Option<&Canvas> {
-        let state = self.state.clone()?;
+        let mut state = self.state.clone()?;
         if screen.0 == 0 || screen.1 == 0 {
             self.key = None;
             return None;
         }
+        // The round map's marks and arrows in steps of about a pixel, so
+        // the frame is drawn again only when one visibly moves.
+        if let Some(map) = &mut state.minimap {
+            steady(map);
+        }
+        // The recasts as drawn (whole seconds and pie steps) for the keys.
+        let keyed = ModernState {
+            hotbar: state
+                .hotbar
+                .iter()
+                .map(|slot| HotbarSlot {
+                    recast: slot.recast.map(|(l, t)| windows::recast_shown(l, t)),
+                    ..slot.clone()
+                })
+                .collect(),
+            list_recasts: state
+                .list_recasts
+                .iter()
+                .map(|&(id, l, t)| {
+                    let (secs, steps) = windows::recast_shown(l, t);
+                    (id, secs, steps)
+                })
+                .collect(),
+            ..state.clone()
+        };
         let s = ((screen.0 as f32 / 1280.).min(screen.1 as f32 / 720.)
             * if state.scale.is_finite() {
                 state.scale.clamp(0.5, 2.)
@@ -418,7 +566,7 @@ impl ModernHud {
         let key = (
             model.clone(),
             field.clone(),
-            state.clone(),
+            keyed.clone(),
             screen,
             s.to_bits(),
             self.page,
@@ -426,11 +574,66 @@ impl ModernHud {
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;
         }
-        self.canvas = Canvas {
-            width: screen.0,
-            height: screen.1,
-            pixels: vec![0; screen.0 as usize * screen.1 as usize * 4],
-        };
+        let vitals = (model.hp, model.mp, model.tp, model.exp);
+        let base = (
+            Model {
+                hp: Default::default(),
+                mp: Default::default(),
+                tp: Default::default(),
+                exp: None,
+                target: None,
+                ..model.clone()
+            },
+            FieldState {
+                cast: None,
+                statuses: Vec::new(),
+                party: Vec::new(),
+                ..field.clone()
+            },
+            ModernState {
+                minimap: None,
+                clock: None,
+                hotbar: Vec::new(),
+                hotbar_hint: None,
+                hover: None,
+                ..keyed.clone()
+            },
+            screen,
+            s.to_bits(),
+            self.page,
+            (crate::font::generation(), crate::font::text_mode()),
+            [
+                art.items.map_or(0, |a| std::ptr::from_ref(a) as usize),
+                art.field.map_or(0, |a| std::ptr::from_ref(a) as usize),
+            ],
+        );
+        if self.base.as_ref() != Some(&base) {
+            self.base = Some(base);
+            self.base_generation += 1;
+        }
+        self.reads = [
+            Reads::Map(state.minimap.clone(), state.clock.clone()),
+            Reads::Bar(keyed.hotbar, state.hotbar_hint.clone(), field.cast.clone()),
+            Reads::Buffs(field.statuses.clone(), field.party.len()),
+            Reads::Vitals(Box::new((vitals, field.party.clone()))),
+            Reads::Target(model.target.clone()),
+        ];
+        // The last frame's pixels cleared where it drew (a new canvas
+        // when the screen changed).
+        if (self.canvas.width, self.canvas.height) == screen {
+            for ink in self.inks.drain(..) {
+                clear_ink(&mut self.canvas, ink);
+            }
+        } else {
+            self.inks.clear();
+            self.canvas = Canvas {
+                width: screen.0,
+                height: screen.1,
+                pixels: vec![0; screen.0 as usize * screen.1 as usize * 4],
+            };
+            self.layers.clear();
+        }
+        let outer = swap_ink(NO_INK);
         self.bounds.clear();
         self.hits.clear();
         self.picks.clear();
@@ -446,10 +649,39 @@ impl ModernHud {
             hover: state.hover,
         };
         p.paint(model, field, &state);
+        let last = swap_ink(outer);
+        self.inks.push(last);
+        self.fonts
+            .cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .end_repaint();
         self.key = Some(key);
         self.font_generation = crate::font::generation();
         Some(&self.canvas)
     }
+}
+
+/// The round map's marks and player in 128ths of its radius (about a pixel
+/// at the usual sizes) and its arrow and view cone in 512ths of a turn.
+fn steady(map: &mut Minimap) {
+    let place = |v: f32| (v * 128.).round() / 128.;
+    let turn = |a: f32| {
+        let step = std::f32::consts::TAU / 512.;
+        (a / step).round() * step
+    };
+    for m in &mut map.marks {
+        (m.x, m.y) = (place(m.x), place(m.y));
+    }
+    map.player = map.player.map(|(x, y)| (place(x), place(y)));
+    map.heading = turn(map.heading);
+    map.cone = map.cone.map(turn);
+}
+
+/// A retained element's pixels laid over `canvas` (source-over).
+fn lay(canvas: &mut Canvas, kept: &Retained) {
+    let (w, h) = (kept.layer.width as i32, kept.layer.height as i32);
+    crate::placement::composite(canvas, &kept.layer, (0, 0, w, h), kept.at);
 }
 
 /// The owned records the Modern windows read (shared with Classic).
@@ -605,10 +837,10 @@ impl Painter<'_> {
     /// `right`: the outline font's bold cut ([`Style::Figure`]); the owned
     /// and traced fonts draw it as regular text.
     pub fn figure_right(&mut self, t: &str, right: f32, y: f32, size: f32, rgb: [u8; 3]) {
-        let fonts = Fonts {
-            regular: self.hud.fonts.regular.styled(Style::Figure),
-            italic: self.hud.fonts.italic.clone(),
-        };
+        let fonts = self.hud.fonts.with(
+            self.hud.fonts.regular.styled(Style::Figure),
+            self.hud.fonts.italic.clone(),
+        );
         let (r, y, size) = (self.u(right), self.u(y), self.u(size));
         if !t.is_empty() {
             self.hud.visible.push(t.to_string());
@@ -620,10 +852,10 @@ impl Painter<'_> {
     /// drawn as the regular text, or in the outline font's Italic with
     /// Figure style = Italic.
     fn numeral_fonts(&self) -> Fonts {
-        Fonts {
-            regular: self.hud.fonts.regular.styled(Style::Numeral),
-            italic: self.hud.fonts.italic.clone(),
-        }
+        self.hud.fonts.with(
+            self.hud.fonts.regular.styled(Style::Numeral),
+            self.hud.fonts.italic.clone(),
+        )
     }
     /// re912: the width of a plain figure ([`Painter::numeral`]).
     pub fn numeral_width(&self, t: &str, size: f32) -> f32 {
@@ -940,24 +1172,21 @@ impl Painter<'_> {
             self.w = sw as f32 / self.s;
             self.h = sh as f32 / self.s;
         }
-        let layer = Canvas {
-            width: sw,
-            height: sh,
-            pixels: vec![0; sw as usize * sh as usize * 4],
-        };
-        let full = std::mem::replace(&mut self.hud.canvas, layer);
+        let outer = self.layer_in();
         let (hi, pi) = (self.hud.hits.len(), self.hud.picks.len());
         paint(self);
-        let layer = std::mem::replace(&mut self.hud.canvas, full);
+        let (layer, ink) = self.layer_out(outer);
+        // The layer holds only the window: all it drew moves.
+        let drawn = (ink[0], ink[1], ink[2] - ink[0] + 1, ink[3] - ink[1] + 1);
         let Some(own) = union(&self.hud.bounds[b..]) else {
-            let all = (0, 0, sw as i32, sh as i32);
             crate::placement::composite_alpha(
                 &mut self.hud.canvas,
                 &layer,
-                all,
+                drawn,
                 (0, 0),
                 opacity.unwrap_or(1.),
             );
+            self.recycle(layer, ink);
             self.s = s;
             self.w = w;
             self.h = h;
@@ -977,15 +1206,14 @@ impl Painter<'_> {
             }
             None => (0, 0),
         };
-        // The layer holds only the window: all of it moves.
-        let region = (0, 0, sw as i32, sh as i32);
         crate::placement::composite_alpha(
             &mut self.hud.canvas,
             &layer,
-            region,
+            drawn,
             offset,
             opacity.unwrap_or(1.),
         );
+        self.recycle(layer, ink);
         let (dx, dy) = (offset.0 as f32, offset.1 as f32);
         let shift = |r: &mut R| {
             r.x += dx;
@@ -1002,12 +1230,257 @@ impl Painter<'_> {
         self.note(element, R::new(own.x + dx, own.y + dy, own.w, own.h), unit);
     }
 
+    /// Draw on a blank layer of the screen's size from here on: the frame
+    /// and its drawn box, for [`Self::layer_out`].
+    fn layer_in(&mut self) -> (Canvas, Ink) {
+        let (sw, sh) = (self.hud.canvas.width, self.hud.canvas.height);
+        let layer = match self.hud.layers.pop() {
+            Some(l) if (l.width, l.height) == (sw, sh) => l,
+            _ => Canvas {
+                width: sw,
+                height: sh,
+                pixels: vec![0; sw as usize * sh as usize * 4],
+            },
+        };
+        let full = std::mem::replace(&mut self.hud.canvas, layer);
+        self.hud.depth += 1;
+        (full, swap_ink(NO_INK))
+    }
+    /// Back to the frame: the layer drawn since [`Self::layer_in`] and
+    /// what was drawn on it.
+    fn layer_out(&mut self, (full, ink): (Canvas, Ink)) -> (Canvas, Ink) {
+        let layer = std::mem::replace(&mut self.hud.canvas, full);
+        self.hud.depth -= 1;
+        (layer, swap_ink(ink))
+    }
+    /// On the frame itself: note where it was drawn on since the last note
+    /// (the box of what lies between elements, or of one element).
+    fn note_ink(&mut self) {
+        if self.hud.depth == 0 {
+            let ink = swap_ink(NO_INK);
+            if ink[0] <= ink[2] {
+                self.hud.inks.push(ink);
+            }
+        }
+    }
+    /// A layer done with: cleared where it was drawn on and kept for the
+    /// next.
+    fn recycle(&mut self, mut layer: Canvas, ink: Ink) {
+        clear_ink(&mut layer, ink);
+        if self.hud.layers.len() < 4 {
+            self.hud.layers.push(layer);
+        }
+    }
+
+    /// Draw `paint` (which records no pointer targets or bounds) through a
+    /// kept sprite: drawn anew on a blank layer only when `key` (or the
+    /// fonts or art) changed since that sprite was last drawn, else its
+    /// pixels and text lines are laid again; either way laid over the
+    /// frame as a layer is.
+    fn sprite(&mut self, key: SpriteKey, paint: impl FnOnce(&mut Self)) {
+        if !self.hud.retain {
+            return paint(self);
+        }
+        let drawn_in = (
+            (crate::font::generation(), crate::font::text_mode()),
+            self.art.items.map_or(0, |a| std::ptr::from_ref(a) as usize),
+        );
+        let id = key.id();
+        let found = self.hud.sprites.iter().position(|s| s.key.id() == id);
+        if let Some(i) = found {
+            let kept = &self.hud.sprites[i];
+            if kept.key == key && kept.drawn_in == drawn_in {
+                let hud = &mut *self.hud;
+                let kept = &hud.sprites[i];
+                let (w, h) = (kept.layer.width as i32, kept.layer.height as i32);
+                crate::placement::composite(&mut hud.canvas, &kept.layer, (0, 0, w, h), kept.at);
+                hud.visible.extend(kept.visible.iter().cloned());
+                return;
+            }
+            self.hud.sprites.swap_remove(i);
+        }
+        let marks = (
+            self.hud.visible.len(),
+            self.hud.hits.len() + self.hud.picks.len() + self.hud.bounds.len(),
+        );
+        let outer = self.layer_in();
+        paint(self);
+        let (layer, ink) = self.layer_out(outer);
+        debug_assert_eq!(
+            marks.1,
+            self.hud.hits.len() + self.hud.picks.len() + self.hud.bounds.len(),
+            "a sprite records no pointer targets or bounds"
+        );
+        let (sw, sh) = (layer.width as i32, layer.height as i32);
+        let (x0, y0) = (ink[0].max(0), ink[1].max(0));
+        let (x1, y1) = ((ink[2] + 1).min(sw), (ink[3] + 1).min(sh));
+        let (w, h) = ((x1 - x0).max(0), (y1 - y0).max(0));
+        let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
+        for y in y0..y0 + h {
+            let at = (y as usize * sw as usize + x0 as usize) * 4;
+            pixels.extend_from_slice(&layer.pixels[at..at + w as usize * 4]);
+        }
+        self.recycle(layer, ink);
+        let kept = Sprite {
+            key,
+            drawn_in,
+            at: (x0, y0),
+            layer: Canvas {
+                width: w as u32,
+                height: h as u32,
+                pixels,
+            },
+            visible: self.hud.visible[marks.0..].to_vec(),
+        };
+        crate::placement::composite(&mut self.hud.canvas, &kept.layer, (0, 0, w, h), kept.at);
+        self.hud.sprites.push(kept);
+    }
+
+    /// A field element through [`Self::placed`], drawn again only when
+    /// what it reads changed since it was last drawn; else its pixels and
+    /// what it recorded are replayed. A drawn element is kept as the pixels
+    /// in its place, its bounds and pointer targets (with a margin for
+    /// shadows and text), laid over the frame as a layer is.
+    fn element(
+        &mut self,
+        element: crate::placement::Element,
+        state: &ModernState,
+        rect: impl Fn(&Self) -> R,
+        paint: impl FnOnce(&mut Self),
+    ) {
+        self.note_ink();
+        self.kept(element, state, rect, paint);
+        self.note_ink();
+    }
+    fn kept(
+        &mut self,
+        element: crate::placement::Element,
+        state: &ModernState,
+        rect: impl Fn(&Self) -> R,
+        paint: impl FnOnce(&mut Self),
+    ) {
+        use crate::placement::Element as E;
+        if !self.hud.retain {
+            return self.placed(element, state, rect, paint);
+        }
+        let reads = match element {
+            E::ModernMinimap => self.hud.reads[0].clone(),
+            E::ModernHotbar(_) => self.hud.reads[1].clone(),
+            E::ModernBuffs => self.hud.reads[2].clone(),
+            E::ModernParty | E::ModernGauges => self.hud.reads[3].clone(),
+            E::ModernTarget => self.hud.reads[4].clone(),
+            _ => Reads::Base,
+        };
+        let base = self.hud.base_generation;
+        let (sw, sh) = (self.hud.canvas.width, self.hud.canvas.height);
+        if let Some(kept) = self
+            .hud
+            .retained
+            .remove(&element)
+            .filter(|k| k.base == base && k.reads == reads)
+        {
+            let hud = &mut *self.hud;
+            lay(&mut hud.canvas, &kept);
+            hud.bounds.extend_from_slice(&kept.bounds);
+            hud.hits.extend_from_slice(&kept.hits);
+            hud.picks.extend_from_slice(&kept.picks);
+            hud.visible.extend(kept.visible.iter().cloned());
+            hud.layout_rects.extend_from_slice(&kept.notes);
+            hud.retained.insert(element, kept);
+            return;
+        }
+        let marks = (
+            self.hud.bounds.len(),
+            self.hud.hits.len(),
+            self.hud.picks.len(),
+            self.hud.visible.len(),
+            self.hud.layout_rects.len(),
+        );
+        let outer = self.layer_in();
+        self.placed(element, state, rect, paint);
+        let (layer, ink) = self.layer_out(outer);
+        // As a placed element's layer: its place, bounds and pointer
+        // targets, with a margin (at the element's own scale).
+        let k = match state.layout.get(element) {
+            Some(place) if element.scalable() => place.scale_factor(),
+            _ => 1.,
+        };
+        let margin = 24. * self.s * k;
+        let hud = &*self.hud;
+        let rects = hud.bounds[marks.0..]
+            .iter()
+            .copied()
+            .chain(hud.hits[marks.1..].iter().map(|x| x.0))
+            .chain(hud.picks[marks.2..].iter().map(|x| x.0))
+            .chain(
+                hud.layout_rects[marks.4..]
+                    .iter()
+                    .map(|n| R::new(n.rect.0, n.rect.1, n.rect.2, n.rect.3)),
+            );
+        let mut span: Option<(f32, f32, f32, f32)> = None;
+        for r in rects {
+            let (a, b, c, d) = (
+                r.x - margin,
+                r.y - margin,
+                r.x + r.w + margin,
+                r.y + r.h + margin,
+            );
+            span = Some(match span {
+                None => (a, b, c, d),
+                Some(o) => (o.0.min(a), o.1.min(b), o.2.max(c), o.3.max(d)),
+            });
+        }
+        // ... and of that only where it drew (the rest is blank).
+        let region = span.map_or((0, 0, 0, 0), |(a, b, c, d)| {
+            let (x0, y0) = (
+                (a.floor() as i32).max(0).max(ink[0]),
+                (b.floor() as i32).max(0).max(ink[1]),
+            );
+            let (x1, y1) = (
+                (c.ceil() as i32)
+                    .min(sw as i32)
+                    .min(ink[2].saturating_add(1)),
+                (d.ceil() as i32)
+                    .min(sh as i32)
+                    .min(ink[3].saturating_add(1)),
+            );
+            if x0 < x1 && y0 < y1 {
+                (x0, y0, x1 - x0, y1 - y0)
+            } else {
+                (0, 0, 0, 0)
+            }
+        });
+        let mut pixels = Vec::with_capacity(region.2 as usize * region.3 as usize * 4);
+        for y in region.1..region.1 + region.3 {
+            let at = (y as usize * sw as usize + region.0 as usize) * 4;
+            pixels.extend_from_slice(&layer.pixels[at..at + region.2 as usize * 4]);
+        }
+        let kept = Retained {
+            base,
+            reads,
+            at: (region.0, region.1),
+            layer: Canvas {
+                width: region.2 as u32,
+                height: region.3 as u32,
+                pixels,
+            },
+            bounds: hud.bounds[marks.0..].to_vec(),
+            hits: hud.hits[marks.1..].to_vec(),
+            picks: hud.picks[marks.2..].to_vec(),
+            visible: hud.visible[marks.3..].to_vec(),
+            notes: hud.layout_rects[marks.4..].to_vec(),
+        };
+        self.recycle(layer, ink);
+        lay(&mut self.hud.canvas, &kept);
+        self.hud.retained.insert(element, kept);
+    }
+
     /// re843: paint one movable element: in place when the layout leaves
     /// it there, else (scaled about its own anchor when its placement
     /// scales it) on a layer composited where the placement puts it, with
     /// its pointer targets and bounds moved alike. `rect` is the element's
     /// own place in design units at the painter's scale.
-    fn element(
+    fn placed(
         &mut self,
         element: crate::placement::Element,
         state: &ModernState,
@@ -1061,19 +1534,14 @@ impl Painter<'_> {
             (at.0 * unit - own.x).round() as i32,
             (at.1 * unit - own.y).round() as i32,
         );
-        let layer = Canvas {
-            width: sw,
-            height: sh,
-            pixels: vec![0; sw as usize * sh as usize * 4],
-        };
-        let full = std::mem::replace(&mut self.hud.canvas, layer);
+        let outer = self.layer_in();
         let (b, hi, pi) = (
             self.hud.bounds.len(),
             self.hud.hits.len(),
             self.hud.picks.len(),
         );
         paint(self);
-        let layer = std::mem::replace(&mut self.hud.canvas, full);
+        let (layer, ink) = self.layer_out(outer);
         // What the element drew lies in its own place, its bounds and its
         // pointer targets (a margin for shadows and text).
         let margin = 24. * self.s;
@@ -1108,6 +1576,7 @@ impl Painter<'_> {
             offset,
             opacity.unwrap_or(1.),
         );
+        self.recycle(layer, ink);
         let (dx, dy) = (offset.0 as f32, offset.1 as f32);
         let shift = |r: &mut R| {
             r.x += dx;
@@ -2166,5 +2635,372 @@ mod tests {
             "loading covers an event"
         );
         assert!(!ModernHud::handles(&journal, &field));
+    }
+}
+
+/// The Modern HUD's per-frame cost on a representative field scene (the
+/// synthetic owned font, no game data).
+#[cfg(test)]
+mod bench {
+    use super::*;
+    use crate::field::{JobLevel, Member, Status};
+
+    pub(super) fn hud() -> ModernHud {
+        let bytes = crate::font::tests::full_ascii().encode().unwrap();
+        ModernHud::new(bytes, None).unwrap()
+    }
+    pub(super) fn model() -> Model {
+        Model {
+            gil: None,
+            modal: None,
+            name: "Vespera".into(),
+            job: "Red Mage  Lv 41 / Black Mage Lv 20".into(),
+            hp: (520, 640),
+            mp: (480, 720),
+            tp: 1192,
+            exp: Some((8000, 12500)),
+            status: String::new(),
+            message: None,
+            target: Some(crate::game::Target {
+                name: "Forest Hare".into(),
+                detail: "Easy prey".into(),
+                hp: Some((70, 100)),
+                hostile: true,
+            }),
+            objective: "Find the Orcish camp".into(),
+            objective_detail: String::new(),
+            chat: vec![],
+        }
+    }
+    pub(super) fn field() -> FieldState {
+        let member = |name: &str| Member {
+            name: name.into(),
+            job: Some(JobLevel { job: 5, level: 41 }),
+            sub: Some(JobLevel { job: 4, level: 20 }),
+            hp: (520, 640),
+            mp: (480, 720),
+            tp: 1192,
+            statuses: vec![],
+        };
+        FieldState {
+            party: vec![member("Vespera"), member("Shantotto"), member("Ayame")],
+            statuses: (0..4)
+                .map(|i| Status {
+                    id: 40 + i,
+                    seconds: Some(120 + u32::from(i)),
+                    faded: false,
+                })
+                .collect(),
+            log: (0..12)
+                .map(|i| format!("The Forest Hare takes {} points of damage. ({i})", 10 + i))
+                .collect(),
+            ..Default::default()
+        }
+    }
+    /// Frame `t` of a walk: marks drift a little, the recasts count down.
+    pub(super) fn state(t: u32) -> ModernState {
+        walk(t, t)
+    }
+    /// The marks as at frame `map`, the recasts as at frame `recasts`.
+    pub(super) fn walk(map: u32, recasts: u32) -> ModernState {
+        let t = recasts;
+        let labels = ["Cure", "Dia", "Bio", "Fire", "Stone", "Haste", "Refresh"];
+        let mut hotbar: Vec<HotbarSlot> = labels
+            .iter()
+            .enumerate()
+            .map(|(i, l)| HotbarSlot {
+                label: (*l).into(),
+                icon: SlotIcon::Glyph {
+                    text: l[..3].into(),
+                    hue: [220, 220, 210],
+                },
+                count: None,
+                recast: (i < 3).then(|| (600u32.saturating_sub(t), 600)),
+                blocked: false,
+            })
+            .collect();
+        hotbar.resize(10, HotbarSlot::empty());
+        let drift = map as f32 * 0.0004;
+        ModernState {
+            scale: 1.,
+            clock: Some(Clock {
+                weekday: "Firesday".into(),
+                time: "12:34".into(),
+                day: 0,
+                moon: 60,
+                waxing: true,
+                weather: Some("Sunshine".into()),
+            }),
+            area: "West Ronfaure".into(),
+            minimap: Some(Minimap {
+                size: 96,
+                rgba: Arc::new(vec![180; 96 * 96 * 4]),
+                heading: 0.3 + drift,
+                marks: (0..20)
+                    .map(|i| MapMark {
+                        x: (i as f32 * 0.37).sin() * 0.8 + drift,
+                        y: (i as f32 * 0.53).cos() * 0.8 - drift,
+                        color: [220, 60, 60],
+                        target: i == 0,
+                        exit: i == 1,
+                    })
+                    .collect(),
+                player: None,
+                range: "96 m · Lv 1-10".into(),
+                rotation: 0.,
+                cone: Some(0.2 + drift),
+            }),
+            hotbar,
+            hotbar_hint: None,
+            hotbar_set: 0,
+            hotbar_sets: 4,
+            list_recasts: vec![],
+            status_lines: vec![],
+            hover: None,
+            layout: Default::default(),
+            edit: None,
+            log_rows: None,
+        }
+    }
+
+    /// The bench's layout: every field element moved a little (each then
+    /// paints on a layer of its own).
+    pub(super) fn moved() -> crate::placement::Layout {
+        use crate::placement::{Element as E, Placement};
+        let mut layout = crate::placement::Layout::default();
+        let screen = (1280., 720.);
+        for (e, at, size) in [
+            (E::ModernLog, (20., 500.), (330., 140.)),
+            (E::ModernParty, (960., 520.), (300., 110.)),
+            (E::ModernGauges, (420., 650.), (440., 50.)),
+            (E::ModernHotbar(0), (380., 560.), (560., 70.)),
+            (E::ModernMinimap, (1100., 40.), (160., 200.)),
+            (E::ModernTarget, (480., 20.), (340., 50.)),
+            (E::ModernQuick, (20., 20.), (200., 40.)),
+            (E::ModernBuffs, (20., 80.), (200., 30.)),
+        ] {
+            layout.set(e, Placement::from_rect(at, size, screen, 100));
+        }
+        layout
+    }
+
+    /// A HUD drawing every element each repaint.
+    fn drawing_all() -> ModernHud {
+        let mut hud = hud();
+        hud.retain = false;
+        hud
+    }
+    /// Repaints that keep elements, reuse layers and the frame, and replay
+    /// text draw what drawing everything anew draws, frame after frame, with
+    /// the elements in place, moved, scaled and faded, at several sizes.
+    #[test]
+    fn retained_repaints_draw_as_fresh_ones() {
+        crate::font::use_text_mode(crate::font::TextMode::Game);
+        let model = model();
+        let scaled = {
+            use crate::placement::{Element as E, Extra, Placement};
+            let mut layout = moved();
+            let mut p = Placement::from_rect((1100., 40.), (160., 200.), (1280., 720.), 150);
+            p.scale = 150;
+            layout.set(E::ModernMinimap, p);
+            layout.set_extra(
+                E::ModernParty,
+                Extra {
+                    opacity: Some(60),
+                    ..Default::default()
+                },
+            );
+            layout
+        };
+        for (layout, screen) in [
+            (Default::default(), (1280, 720)),
+            (moved(), (1920, 1080)),
+            (scaled, (1366, 768)),
+        ] {
+            let mut kept = hud();
+            let frames: Vec<ModernState> = (0..40)
+                .map(|t| ModernState {
+                    layout: layout.clone(),
+                    ..state(t * 7)
+                })
+                .collect();
+            let mut repainted = 0;
+            for (t, state) in frames.iter().enumerate() {
+                // Now and then the gauges, the target, a companion, the
+                // statuses' timers and the log (the base: all drawn again)
+                // change.
+                let mut model = model.clone();
+                if t % 13 == 12 {
+                    model.tp = 1000 + t as u16;
+                }
+                // A window opens over the field for a while, and closes.
+                if (20..24).contains(&t) {
+                    model.modal = Some(Modal::Journal {
+                        page: 0,
+                        pages: 1,
+                        title: "Journal".into(),
+                        body: format!("Entry {t}"),
+                    });
+                }
+                if t % 7 == 3 {
+                    model.target = None;
+                } else if let Some(target) = &mut model.target {
+                    target.hp = Some((70 - t as u16, 100));
+                }
+                let mut field = field();
+                for st in &mut field.statuses {
+                    st.seconds = st.seconds.map(|s| s - t as u32 / 5);
+                }
+                field.party[1].hp.0 -= t as u32 / 3;
+                if t % 11 == 5 {
+                    field.log.push(format!("Line {t}"));
+                }
+                kept.set_state(Some(state.clone()));
+                let Some(c) = kept.update(&model, &field, Art::default(), screen) else {
+                    continue;
+                };
+                repainted += 1;
+                let c = c.clone();
+                let mut fresh = drawing_all();
+                fresh.set_state(Some(state.clone()));
+                let f = fresh
+                    .update(&model, &field, Art::default(), screen)
+                    .unwrap()
+                    .clone();
+                // Where two elements overlap, a kept element is laid over
+                // the other as a layer is, which may round a channel the
+                // other way: within one step, at a few pixels. (Fully
+                // transparent pixels are alike whatever their colour.)
+                let mut differ = 0;
+                for (a, b) in c.pixels.chunks(4).zip(f.pixels.chunks(4)) {
+                    if a != b && (a[3], b[3]) != (0, 0) {
+                        differ += 1;
+                        let near = a.iter().zip(b).all(|(x, y)| x.abs_diff(*y) <= 1);
+                        assert!(near, "{screen:?} frame {t}: {a:?} for {b:?}");
+                    }
+                }
+                assert!(differ <= 16, "{screen:?} frame {t}: {differ} pixels differ");
+                assert_eq!(kept.hits, fresh.hits, "frame {t}");
+                assert_eq!(kept.picks, fresh.picks, "frame {t}");
+                assert_eq!(kept.visible, fresh.visible, "frame {t}");
+                assert_eq!(kept.layout_rects, fresh.layout_rects, "frame {t}");
+            }
+            assert!(repainted >= 10, "{repainted}");
+        }
+    }
+    /// Sub-pixel motion on the round map draws nothing again; a step of
+    /// a mark does, and only the map is drawn anew.
+    #[test]
+    fn sub_pixel_map_motion_is_not_drawn_again() {
+        let (model, field) = (model(), field());
+        let mut hud = hud();
+        // (Tests running beside this one may change the font generation,
+        // which draws everything again.)
+        let fonts = crate::font::generation();
+        let frame = |hud: &mut ModernHud, nudge: f32| {
+            let mut s = state(0);
+            if let Some(map) = &mut s.minimap {
+                // On the steps, then nudged.
+                for m in &mut map.marks {
+                    m.x = (m.x * 128.).round() / 128. + nudge;
+                }
+                map.heading = 0.5 + nudge;
+            }
+            hud.set_state(Some(s));
+            hud.update(&model, &field, Art::default(), (1920, 1080))
+                .is_some()
+        };
+        assert!(frame(&mut hud, 0.));
+        if crate::font::generation() == fonts {
+            assert!(!frame(&mut hud, 0.001), "a fraction of a pixel");
+        }
+        let misses = hud.fonts.cache.lock().unwrap().misses;
+        let generation = hud.base_generation;
+        assert!(frame(&mut hud, 0.05), "several pixels");
+        if crate::font::generation() == fonts {
+            assert_eq!(hud.base_generation, generation, "the rest kept");
+            let drawn = hud.fonts.cache.lock().unwrap().misses - misses;
+            assert_eq!(drawn, 0, "no text drawn anew: {drawn}");
+        }
+    }
+
+    /// This thread's time on a CPU in ns (Linux), else none.
+    fn on_cpu() -> Option<u64> {
+        let text = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
+        text.split_whitespace().next()?.parse().ok()
+    }
+
+    /// Per-frame times in ms: the median wall time and the mean time on a
+    /// CPU (steadier on a busy machine; the wall time where unknown).
+    fn timed(frames: u32, mut frame: impl FnMut(u32)) -> (f64, f64) {
+        let cpu = on_cpu();
+        let mut times: Vec<f64> = (0..frames)
+            .map(|t| {
+                let start = std::time::Instant::now();
+                frame(t);
+                start.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        let mean = match (cpu, on_cpu()) {
+            (Some(a), Some(b)) => (b - a) as f64 / 1e6 / f64::from(frames),
+            _ => times.iter().sum::<f64>() / f64::from(frames),
+        };
+        times.sort_by(f64::total_cmp);
+        (times[times.len() / 2], mean)
+    }
+
+    /// Run with `cargo test -p ui --release modern_frame_cost -- --ignored
+    /// --nocapture`: per frame, the median wall time and the mean time on
+    /// a CPU of a forced repaint (everything drawn anew), of walking (the
+    /// round map's marks drift) and of walking in a fight (the recasts tick
+    /// too), and how many frames repainted; with the default layout and
+    /// with every element moved.
+    #[test]
+    #[ignore]
+    fn modern_frame_cost() {
+        crate::font::use_text_mode(crate::font::TextMode::Game);
+        for layout in [false, true] {
+            for screen in [(1920, 1080), (2560, 1440), (3840, 2160)] {
+                let mut hud = hud();
+                let (model, field) = (model(), field());
+                let state = |map, recasts| {
+                    let mut s = walk(map, recasts);
+                    if layout {
+                        s.layout = moved();
+                    }
+                    s
+                };
+                let n = 120;
+                hud.set_state(Some(state(0, 0)));
+                hud.update(&model, &field, Art::default(), screen);
+                let forced = timed(n, |_| {
+                    hud.key = None;
+                    hud.retained.clear();
+                    hud.update(&model, &field, Art::default(), screen);
+                });
+                let mut line = format!(
+                    "{screen:?} {}: forced {:.2} ms (CPU {:.2})",
+                    if layout { "moved" } else { "default" },
+                    forced.0,
+                    forced.1
+                );
+                for fight in [false, true] {
+                    let mut painted = 0;
+                    let frame = timed(n, |t| {
+                        hud.set_state(Some(state(t + 1, if fight { t + 1 } else { 0 })));
+                        painted += usize::from(
+                            hud.update(&model, &field, Art::default(), screen).is_some(),
+                        );
+                    });
+                    line += &format!(
+                        "; {} {:.2} ms (CPU {:.2}, {painted}/{n} drawn)",
+                        if fight { "fight" } else { "walk" },
+                        frame.0,
+                        frame.1
+                    );
+                }
+                println!("{line}");
+            }
+        }
     }
 }
