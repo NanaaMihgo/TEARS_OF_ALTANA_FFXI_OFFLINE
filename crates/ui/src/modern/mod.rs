@@ -244,6 +244,40 @@ enum Reads {
     Buffs(Vec<crate::field::Status>),
 }
 
+/// What a kept sprite (a part of an element drawn often, kept as drawn
+/// until what it shows changes) shows, and where: its pen x and y and the
+/// scale, as bits.
+#[derive(Clone, Debug, PartialEq)]
+enum SpriteKey {
+    /// The round map's ground: the raster, its size, turn, view cone and
+    /// player (or none without a map).
+    Ground(
+        Option<(Arc<Vec<u8>>, u32, u32, Option<u32>, Option<(u32, u32)>)>,
+        [u32; 3],
+    ),
+    /// A hotbar slot (its recast as [`windows::recast_shown`]).
+    Slot(usize, HotbarSlot, [u32; 3]),
+}
+impl SpriteKey {
+    /// Which sprite: one ground, one per slot.
+    fn id(&self) -> (u8, usize) {
+        match self {
+            Self::Ground(..) => (0, 0),
+            Self::Slot(i, ..) => (1, *i),
+        }
+    }
+}
+
+/// A sprite as drawn: what for (and in which fonts and art), its pixels
+/// (top left at `at`) and the text lines it showed.
+struct Sprite {
+    key: SpriteKey,
+    drawn_in: ((u64, crate::font::TextMode), usize),
+    at: (i32, i32),
+    layer: Canvas,
+    visible: Vec<String>,
+}
+
 /// A field element as last drawn: what it read, its pixels (`layer`, its
 /// top left at `at` on the screen) and what it recorded.
 struct Retained {
@@ -293,6 +327,8 @@ pub struct ModernHud {
     layers: Vec<Canvas>,
     /// What the last repaint drew on the frame (cleared for the next).
     ink: Ink,
+    /// The kept sprites ([`Painter::sprite`]).
+    sprites: Vec<Sprite>,
 }
 
 impl ModernHud {
@@ -333,6 +369,7 @@ impl ModernHud {
             retain: true,
             layers: Vec::new(),
             ink: NO_INK,
+            sprites: Vec::new(),
         })
     }
     /// re843: where each HUD element was drawn (screen pixels).
@@ -1185,6 +1222,70 @@ impl Painter<'_> {
         if self.hud.layers.len() < 4 {
             self.hud.layers.push(layer);
         }
+    }
+
+    /// Draw `paint` (which records no pointer targets or bounds) through a
+    /// kept sprite: drawn anew on a blank layer only when `key` (or the
+    /// fonts or art) changed since that sprite was last drawn, else its
+    /// pixels and text lines are laid again; either way laid over the
+    /// frame as a layer is.
+    fn sprite(&mut self, key: SpriteKey, paint: impl FnOnce(&mut Self)) {
+        if !self.hud.retain {
+            return paint(self);
+        }
+        let drawn_in = (
+            (crate::font::generation(), crate::font::text_mode()),
+            self.art.items.map_or(0, |a| std::ptr::from_ref(a) as usize),
+        );
+        let id = key.id();
+        let found = self.hud.sprites.iter().position(|s| s.key.id() == id);
+        if let Some(i) = found {
+            let kept = &self.hud.sprites[i];
+            if kept.key == key && kept.drawn_in == drawn_in {
+                let hud = &mut *self.hud;
+                let kept = &hud.sprites[i];
+                let (w, h) = (kept.layer.width as i32, kept.layer.height as i32);
+                crate::placement::composite(&mut hud.canvas, &kept.layer, (0, 0, w, h), kept.at);
+                hud.visible.extend(kept.visible.iter().cloned());
+                return;
+            }
+            self.hud.sprites.swap_remove(i);
+        }
+        let marks = (
+            self.hud.visible.len(),
+            self.hud.hits.len() + self.hud.picks.len() + self.hud.bounds.len(),
+        );
+        let outer = self.layer_in();
+        paint(self);
+        let (layer, ink) = self.layer_out(outer);
+        debug_assert_eq!(
+            marks.1,
+            self.hud.hits.len() + self.hud.picks.len() + self.hud.bounds.len(),
+            "a sprite records no pointer targets or bounds"
+        );
+        let (sw, sh) = (layer.width as i32, layer.height as i32);
+        let (x0, y0) = (ink[0].max(0), ink[1].max(0));
+        let (x1, y1) = ((ink[2] + 1).min(sw), (ink[3] + 1).min(sh));
+        let (w, h) = ((x1 - x0).max(0), (y1 - y0).max(0));
+        let mut pixels = Vec::with_capacity(w as usize * h as usize * 4);
+        for y in y0..y0 + h {
+            let at = (y as usize * sw as usize + x0 as usize) * 4;
+            pixels.extend_from_slice(&layer.pixels[at..at + w as usize * 4]);
+        }
+        self.recycle(layer, ink);
+        let kept = Sprite {
+            key,
+            drawn_in,
+            at: (x0, y0),
+            layer: Canvas {
+                width: w as u32,
+                height: h as u32,
+                pixels,
+            },
+            visible: self.hud.visible[marks.0..].to_vec(),
+        };
+        crate::placement::composite(&mut self.hud.canvas, &kept.layer, (0, 0, w, h), kept.at);
+        self.hud.sprites.push(kept);
     }
 
     /// A field element through [`Self::placed`], drawn again only when

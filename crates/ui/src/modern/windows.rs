@@ -558,14 +558,6 @@ impl Painter<'_> {
             let cx = x0 + i as f32 * step + step / 2. - 4.;
             let (px, py) = (self.u(cx), self.u(cy));
             let r = radius * s;
-            disc(
-                self.canvas(),
-                px,
-                py,
-                r,
-                [44, 46, 60, 235],
-                [10, 10, 14, 240],
-            );
             self.pick(
                 cx - radius,
                 cy - radius,
@@ -573,97 +565,102 @@ impl Painter<'_> {
                 2. * radius,
                 Pick::Hotbar(i),
             );
-            match &slot.icon {
-                SlotIcon::Empty => {}
-                SlotIcon::Item(id) => {
-                    let icon = self
-                        .art
-                        .items
-                        .and_then(|a| a.get(*id))
-                        .map(|e| e.icon.clone());
+            // The slot is kept as drawn until what it shows changes.
+            let shown = HotbarSlot {
+                recast: slot.recast.map(|(l, t)| recast_shown(l, t)),
+                ..slot.clone()
+            };
+            let key = SpriteKey::Slot(i, shown, [px.to_bits(), py.to_bits(), s.to_bits()]);
+            self.sprite(key, |p| {
+                disc(p.canvas(), px, py, r, [44, 46, 60, 235], [10, 10, 14, 240]);
+                match &slot.icon {
+                    SlotIcon::Empty => {}
+                    SlotIcon::Item(id) => {
+                        let icon = p.art.items.and_then(|a| a.get(*id)).map(|e| e.icon.clone());
+                        disc(
+                            p.canvas(),
+                            px,
+                            py,
+                            r - 2. * s,
+                            [120, 104, 80, 240],
+                            [52, 44, 34, 240],
+                        );
+                        match icon {
+                            Some(icon) => {
+                                let side = r * 1.25;
+                                image(
+                                    p.canvas(),
+                                    &icon.rgba,
+                                    (icon.width, icon.height),
+                                    R::new(px - side / 2., py - side / 2., side, side),
+                                    1.,
+                                );
+                            }
+                            None => {
+                                let t = initials(&slot.label);
+                                p.text_centre(&t, cx, cy + 5., 13., TEXT, false);
+                            }
+                        }
+                    }
+                    SlotIcon::Glyph { text, hue } => {
+                        let cooling = slot.recast.is_some_and(|r| r.0 > 0);
+                        let centre = with_alpha(hue.map(|c| c.saturating_add(30)), 245);
+                        let edge = with_alpha(hue.map(|c| (f32::from(c) * 0.45) as u8), 245);
+                        disc(p.canvas(), px, py, r - 2. * s, centre, edge);
+                        let dark = hue.iter().map(|c| u32::from(*c)).sum::<u32>() > 560;
+                        if !cooling {
+                            p.text_centre(
+                                text,
+                                cx,
+                                cy + 5.,
+                                if text.chars().count() > 2 { 12. } else { 14. },
+                                if dark { [30, 26, 20] } else { TEXT },
+                                false,
+                            );
+                        }
+                    }
+                }
+                if slot.blocked {
                     disc(
-                        self.canvas(),
+                        p.canvas(),
                         px,
                         py,
                         r - 2. * s,
-                        [120, 104, 80, 240],
-                        [52, 44, 34, 240],
+                        [0, 0, 0, 120],
+                        [0, 0, 0, 140],
                     );
-                    match icon {
-                        Some(icon) => {
-                            let side = r * 1.25;
-                            image(
-                                self.canvas(),
-                                &icon.rgba,
-                                (icon.width, icon.height),
-                                R::new(px - side / 2., py - side / 2., side, side),
-                                1.,
-                            );
-                        }
-                        None => {
-                            let t = initials(&slot.label);
-                            self.text_centre(&t, cx, cy + 5., 13., TEXT, false);
-                        }
-                    }
                 }
-                SlotIcon::Glyph { text, hue } => {
-                    let cooling = slot.recast.is_some_and(|r| r.0 > 0);
-                    let centre = with_alpha(hue.map(|c| c.saturating_add(30)), 245);
-                    let edge = with_alpha(hue.map(|c| (f32::from(c) * 0.45) as u8), 245);
-                    disc(self.canvas(), px, py, r - 2. * s, centre, edge);
-                    let dark = hue.iter().map(|c| u32::from(*c)).sum::<u32>() > 560;
-                    if !cooling {
-                        self.text_centre(
-                            text,
-                            cx,
-                            cy + 5.,
-                            if text.chars().count() > 2 { 12. } else { 14. },
-                            if dark { [30, 26, 20] } else { TEXT },
-                            false,
-                        );
-                    }
+                if let Some((left, total)) = slot.recast.filter(|r| r.0 > 0) {
+                    disc(
+                        p.canvas(),
+                        px,
+                        py,
+                        r - 2. * s,
+                        [0, 0, 0, 90],
+                        [0, 0, 0, 110],
+                    );
+                    pie(
+                        p.canvas(),
+                        px,
+                        py,
+                        r - 2. * s,
+                        pie_turn(left, total),
+                        [0, 0, 0, 150],
+                    );
+                    p.numeral_centre(&recast_label(left), cx, cy + 6., 15., TEXT);
                 }
-            }
-            if slot.blocked {
-                disc(
-                    self.canvas(),
-                    px,
-                    py,
-                    r - 2. * s,
-                    [0, 0, 0, 120],
-                    [0, 0, 0, 140],
-                );
-            }
-            if let Some((left, total)) = slot.recast.filter(|r| r.0 > 0) {
-                disc(
-                    self.canvas(),
-                    px,
-                    py,
-                    r - 2. * s,
-                    [0, 0, 0, 90],
-                    [0, 0, 0, 110],
-                );
-                pie(
-                    self.canvas(),
-                    px,
-                    py,
-                    r - 2. * s,
-                    pie_turn(left, total),
-                    [0, 0, 0, 150],
-                );
-                self.numeral_centre(&recast_label(left), cx, cy + 6., 15., TEXT);
-            }
-            ring(self.canvas(), px, py, r, 1.8 * s, GOLD);
-            ring(self.canvas(), px, py, r - 1.8 * s, 1. * s, GOLD_DARK);
-            if let Some(count) = slot.count {
-                self.numeral_right(
-                    &count.to_string(),
-                    cx + radius + 2.,
-                    cy + radius - 1.,
-                    12.,
-                    TEXT,
-                );
-            }
+                ring(p.canvas(), px, py, r, 1.8 * s, GOLD);
+                ring(p.canvas(), px, py, r - 1.8 * s, 1. * s, GOLD_DARK);
+                if let Some(count) = slot.count {
+                    p.numeral_right(
+                        &count.to_string(),
+                        cx + radius + 2.,
+                        cy + radius - 1.,
+                        12.,
+                        TEXT,
+                    );
+                }
+            });
             let key = if i == 9 {
                 "0".to_string()
             } else {
@@ -757,24 +754,40 @@ impl Painter<'_> {
         // arrow, the gold ring and the north badge.
         let (px, py, s) = (self.u(cx), self.u(cy), self.s);
         let r = radius * s;
-        disc(
-            self.canvas(),
-            px,
-            py,
-            r,
-            [226, 204, 150, 245],
-            [176, 140, 86, 245],
-        );
-        if let Some(map) = &state.minimap {
-            self.minimap_raster(map, px, py, r - 3. * s);
-            if let Some(view) = map.cone {
-                let at = map.player.map_or((px, py), |(x, y)| {
-                    (px + x * (r - 8. * s), py + y * (r - 8. * s))
-                });
-                let length = 0.55 * (r - 3. * s);
-                let pale = [255, 252, 240, 190];
-                cone(self.canvas(), at, view, VIEW_HALF, length, pale);
+        // The parchment, the terrain and the view cone are kept as drawn
+        // until the map's ground, turn or cone changes.
+        let ground = state.minimap.as_ref().map(|m| {
+            (
+                m.rgba.clone(),
+                m.size,
+                m.rotation.to_bits(),
+                m.cone.map(f32::to_bits),
+                m.player.map(|(x, y)| (x.to_bits(), y.to_bits())),
+            )
+        });
+        let key = SpriteKey::Ground(ground, [px.to_bits(), py.to_bits(), s.to_bits()]);
+        self.sprite(key, |p| {
+            disc(
+                p.canvas(),
+                px,
+                py,
+                r,
+                [226, 204, 150, 245],
+                [176, 140, 86, 245],
+            );
+            if let Some(map) = &state.minimap {
+                p.minimap_raster(map, px, py, r - 3. * s);
+                if let Some(view) = map.cone {
+                    let at = map.player.map_or((px, py), |(x, y)| {
+                        (px + x * (r - 8. * s), py + y * (r - 8. * s))
+                    });
+                    let length = 0.55 * (r - 3. * s);
+                    let pale = [255, 252, 240, 190];
+                    cone(p.canvas(), at, view, VIEW_HALF, length, pale);
+                }
             }
+        });
+        if let Some(map) = &state.minimap {
             for m in &map.marks {
                 let (mx, my) = (px + m.x * (r - 8. * s), py + m.y * (r - 8. * s));
                 if m.exit {
