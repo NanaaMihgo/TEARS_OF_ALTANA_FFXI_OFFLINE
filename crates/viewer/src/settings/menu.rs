@@ -155,6 +155,8 @@ enum Row {
     TargetSystem,
     /// How far Tab and <st> reach.
     TargetRange,
+    /// Whether Tab also locks the camera on its target.
+    TabLock,
     AutoTarget,
     AutoRecentre,
     Smoothing,
@@ -290,6 +292,7 @@ fn page_rows(page: Page) -> Vec<Row> {
                 Row::Mouse,
                 Row::TargetSystem,
                 Row::TargetRange,
+                Row::TabLock,
                 Row::AutoTarget,
                 Row::AutoRecentre,
                 Row::Smoothing,
@@ -357,6 +360,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::CameraSpeed,
             Row::FieldOfView,
             Row::AutoRecentre,
+            Row::TabLock,
             Row::AllSettings,
             Row::ReturnTitle,
         ],
@@ -741,6 +745,7 @@ impl Menu {
                     step(s.controls.mouse_sensitivity, MOUSE_RANGE, forward)
             }
             Row::AutoRecentre => s.controls.auto_recentre = !s.controls.auto_recentre,
+            Row::TabLock => s.controls.tab_lock = !s.controls.tab_lock,
             Row::Smoothing => {
                 s.controls.camera_smoothing =
                     step(s.controls.camera_smoothing, SMOOTHING_RANGE, forward)
@@ -1023,6 +1028,7 @@ impl Menu {
             Row::Mouse => "Mouse sensitivity".into(),
             Row::TargetSystem => "Target system".into(),
             Row::TargetRange => "Target range".into(),
+            Row::TabLock => "Tab locks camera on target".into(),
             Row::AutoTarget => "Auto-target".into(),
             Row::AutoRecentre => "Auto-recentre camera".into(),
             Row::Smoothing => "Camera smoothing".into(),
@@ -1134,6 +1140,7 @@ impl Menu {
             Row::Mouse => format!("{}%", s.controls.mouse_sensitivity),
             Row::TargetSystem => s.controls.target_system.label().into(),
             Row::TargetRange => s.controls.target_range.label().into(),
+            Row::TabLock => on(s.controls.tab_lock),
             Row::AutoTarget => s.controls.auto_target.label().into(),
             Row::AutoRecentre => on(s.controls.auto_recentre),
             Row::Smoothing if s.controls.camera_smoothing == 0 => "Off".into(),
@@ -1333,6 +1340,10 @@ impl Menu {
             }
             Row::TargetRange => {
                 "Applies now to Tab and <st>, in either target system. Close 12 units, Standard 25, Original the 50 the game's own actions use. Anything beyond it is not offered at all."
+                    .into()
+            }
+            Row::TabLock => {
+                "Applies now. On: Tab and Shift+Tab also turn the camera onto the target and you face it as you move. Off: Tab only selects (as the original does); clicking a name plate still locks."
                     .into()
             }
             Row::AutoTarget => {
@@ -2084,7 +2095,7 @@ mod tests {
         assert_eq!(rows[0], "Interface style=Classic");
         assert_eq!(rows[1], "Edit HUD layout=Ctrl+L");
         assert_eq!(rows[2], "Reset HUD layout=Classic style");
-        assert!(below, "17 rows scroll");
+        assert!(below, "18 rows scroll");
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.interface, InterfaceStyle::Modern);
         m.select(1);
@@ -2115,16 +2126,24 @@ mod tests {
             m.input(Input::Right);
         }
         assert_eq!(m.settings().gameplay.log_hold, 0, "Always is the last");
-        m.select(16);
+        // Whether Tab locks the camera, beside the other camera rows.
+        m.select(15);
+        assert!(shown(&m)
+            .2
+            .iter()
+            .any(|r| r == "Tab locks camera on target=On"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert!(!m.settings().controls.tab_lock);
+        m.select(17);
         assert_eq!(
             m.input(Input::Confirm),
             Outcome::Request(Request::ReturnTitle)
         );
         assert_eq!(
-            m.hit(Hit::SettingsRow(16), true),
+            m.hit(Hit::SettingsRow(17), true),
             Outcome::Request(Request::ReturnTitle)
         );
-        m.select(15);
+        m.select(16);
         assert_eq!(m.input(Input::Confirm), Outcome::Moved);
         assert_eq!(m.page(), Page::Interface);
         assert_eq!(m.input(Input::NextPage), Outcome::Moved);
