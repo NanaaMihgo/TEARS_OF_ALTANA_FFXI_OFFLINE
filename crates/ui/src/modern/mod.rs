@@ -215,11 +215,12 @@ pub struct ModernState {
 type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
 
 /// What every field element reads except the inputs that change while the
-/// player only walks or waits (the round map, the clock, the hotbar's
-/// recasts and the cast bar, the statuses' timers): the model, the field
-/// without its cast and statuses, the state without its map, clock and
-/// hotbar, the screen, the scale, the dialogue page, the font and text mode
-/// and the owned art.
+/// player walks, waits or fights (the round map, the clock, the hotbar's
+/// recasts and the cast bar, the statuses' timers, the gauges and the
+/// party, the target): the model without its gauges and target, the field
+/// without its cast, statuses and party, the state without its map,
+/// clock, hotbar and pointer, the screen, the scale, the dialogue page,
+/// the font and text mode and the owned art.
 type Base = (
     Model,
     FieldState,
@@ -231,6 +232,9 @@ type Base = (
     [usize; 2],
 );
 
+/// The player's HP, MP, TP and experience.
+type Gauges = ((u16, u16), (u16, u16), u16, Option<(u32, u32)>);
+
 /// The fast-changing inputs a field element reads besides the [`Base`].
 #[derive(Clone, Debug, PartialEq)]
 enum Reads {
@@ -240,8 +244,13 @@ enum Reads {
     Map(Option<Minimap>, Option<Clock>),
     /// The hotbar, the line over it and the cast bar.
     Bar(Vec<HotbarSlot>, Option<String>, Option<(String, u16)>),
-    /// The player's statuses.
-    Buffs(Vec<crate::field::Status>),
+    /// The player's statuses and the party's size (the strip stands over
+    /// the party).
+    Buffs(Vec<crate::field::Status>, usize),
+    /// The player's gauges and experience and the party.
+    Vitals(Box<(Gauges, Vec<crate::field::Member>)>),
+    /// The target.
+    Target(Option<crate::game::Target>),
 }
 
 /// The round map's ground as kept: its raster, size, turn, view cone and
@@ -316,9 +325,9 @@ pub struct ModernHud {
     /// The last [`Base`] and its generation (bumped when it changes).
     base: Option<Base>,
     base_generation: u64,
-    /// This frame's fast-changing inputs of the map, the hotbar and the
-    /// statuses.
-    reads: [Reads; 3],
+    /// This frame's fast-changing inputs of the map, the hotbar, the
+    /// statuses, the gauges and party, and the target.
+    reads: [Reads; 5],
     /// Each field element as last drawn: a repaint draws again only the
     /// elements whose inputs changed and replays the rest.
     retained: std::collections::BTreeMap<crate::placement::Element, Retained>,
@@ -368,7 +377,13 @@ impl ModernHud {
             layout_rects: Vec::new(),
             base: None,
             base_generation: 0,
-            reads: [Reads::Base, Reads::Base, Reads::Base],
+            reads: [
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+                Reads::Base,
+            ],
             retained: Default::default(),
             retain: true,
             layers: Vec::new(),
@@ -559,11 +574,20 @@ impl ModernHud {
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;
         }
+        let vitals = (model.hp, model.mp, model.tp, model.exp);
         let base = (
-            model.clone(),
+            Model {
+                hp: Default::default(),
+                mp: Default::default(),
+                tp: Default::default(),
+                exp: None,
+                target: None,
+                ..model.clone()
+            },
             FieldState {
                 cast: None,
                 statuses: Vec::new(),
+                party: Vec::new(),
                 ..field.clone()
             },
             ModernState {
@@ -571,6 +595,7 @@ impl ModernHud {
                 clock: None,
                 hotbar: Vec::new(),
                 hotbar_hint: None,
+                hover: None,
                 ..keyed.clone()
             },
             screen,
@@ -589,7 +614,9 @@ impl ModernHud {
         self.reads = [
             Reads::Map(state.minimap.clone(), state.clock.clone()),
             Reads::Bar(keyed.hotbar, state.hotbar_hint.clone(), field.cast.clone()),
-            Reads::Buffs(field.statuses.clone()),
+            Reads::Buffs(field.statuses.clone(), field.party.len()),
+            Reads::Vitals(Box::new((vitals, field.party.clone()))),
+            Reads::Target(model.target.clone()),
         ];
         // The last frame's pixels cleared where it drew (a new canvas
         // when the screen changed).
@@ -1340,6 +1367,8 @@ impl Painter<'_> {
             E::ModernMinimap => self.hud.reads[0].clone(),
             E::ModernHotbar(_) => self.hud.reads[1].clone(),
             E::ModernBuffs => self.hud.reads[2].clone(),
+            E::ModernParty | E::ModernGauges => self.hud.reads[3].clone(),
+            E::ModernTarget => self.hud.reads[4].clone(),
             _ => Reads::Base,
         };
         let base = self.hud.base_generation;
@@ -2797,19 +2826,34 @@ mod bench {
                 .collect();
             let mut repainted = 0;
             for (t, state) in frames.iter().enumerate() {
-                // A change of the base now and then (all drawn again).
-                let model = if t % 13 == 12 {
-                    Model {
-                        tp: 1000 + t as u16,
-                        ..model.clone()
-                    }
-                } else {
-                    model.clone()
-                };
-                // The statuses' timers tick now and then.
+                // Now and then the gauges, the target, a companion, the
+                // statuses' timers and the log (the base: all drawn again)
+                // change.
+                let mut model = model.clone();
+                if t % 13 == 12 {
+                    model.tp = 1000 + t as u16;
+                }
+                // A window opens over the field for a while, and closes.
+                if (20..24).contains(&t) {
+                    model.modal = Some(Modal::Journal {
+                        page: 0,
+                        pages: 1,
+                        title: "Journal".into(),
+                        body: format!("Entry {t}"),
+                    });
+                }
+                if t % 7 == 3 {
+                    model.target = None;
+                } else if let Some(target) = &mut model.target {
+                    target.hp = Some((70 - t as u16, 100));
+                }
                 let mut field = field();
                 for st in &mut field.statuses {
                     st.seconds = st.seconds.map(|s| s - t as u32 / 5);
+                }
+                field.party[1].hp.0 -= t as u32 / 3;
+                if t % 11 == 5 {
+                    field.log.push(format!("Line {t}"));
                 }
                 kept.set_state(Some(state.clone()));
                 let Some(c) = kept.update(&model, &field, Art::default(), screen) else {
