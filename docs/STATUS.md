@@ -108,6 +108,15 @@ every five minutes).
 
 ### Jobs and combat
 
+Locked on a target (the camera lock, which the host is told of) or
+engaged, the player keeps facing the target while moving; a step away is
+a back step at half the running speed (an engine figure) that plays the
+movement files' back-step clips (`mvb0`/`mvb1`, cached in the avatar
+armory; an avatar cache baked before them plays the walk backwards until
+the avatar step is baked again). The side steps' clips (`mvl`/`mvr`) are
+not used yet: strafing plays the walk or run. Checked by tests; not yet
+looked at in a window.
+
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,

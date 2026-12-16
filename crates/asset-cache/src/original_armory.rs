@@ -54,8 +54,13 @@ use std::{collections::BTreeMap, path::Path};
 
 type Result<T> = std::result::Result<T, String>;
 
-/// Engaged movement upper-body clips kept from each battle bank.
-pub(crate) const MOVE_TAGS: [[u8; 4]; 2] = [*b"wlk1", *b"run1"];
+/// Engaged movement upper-body clips kept from each battle bank (the back
+/// step's where the bank has one).
+pub(crate) const MOVE_TAGS: [[u8; 4]; 3] = [*b"wlk1", *b"run1", *b"mvb1"];
+/// The back step's clips: part 0 from the movement file, part 1 from
+/// movement + 1 (owned data: every body's movement files hold `mvb0` and
+/// `mvb1`, beside the side steps `mvl` and `mvr`).
+pub(crate) const BACK_TAGS: [[u8; 4]; 2] = [*b"mvb0", *b"mvb1"];
 /// Part-1 movement clips the bodies play that the shield file replaces
 /// (sorted).
 pub(crate) const SHIELD_TAGS: [[u8; 4]; 3] = [*b"idl1", *b"run1", *b"wlk1"];
@@ -315,6 +320,9 @@ pub struct Armory {
     /// Stage S3p: the standing emotes beyond Wave and Bow (sixth cache
     /// format); `None` in caches baked before S3p.
     pub(crate) emotes: Option<crate::original_emote::Emotes>,
+    /// The back step's clips ([`BACK_TAGS`], in order) or none: caches
+    /// baked before the back step have none.
+    pub(crate) back_moves: Vec<Motion>,
 }
 
 /// A selected motion class and draw variant, whether a shield is carried and
@@ -521,7 +529,22 @@ impl Armory {
                 .iter()
                 .any(|w| w.slot == ModelSlot::Ranged as u8)
     }
+    /// Contents of the back-step section (`bundle::ARMORY_BACK_MARKER`):
+    /// the back step's clips.
+    pub fn back_stepped(&self) -> bool {
+        !self.back_moves.is_empty()
+    }
+    /// The back step's clip of `tag`, when cached.
+    pub(crate) fn back_clip(&self, tag: [u8; 4]) -> Option<&Motion> {
+        self.back_moves.iter().find(|c| c.tag == tag)
+    }
     pub(crate) fn validate(&self, bones: usize) -> Result<()> {
+        if !self.back_moves.is_empty() && self.back_moves.iter().map(|c| c.tag).ne(BACK_TAGS) {
+            return Err("Invalid original back step clips".into());
+        }
+        for clip in &self.back_moves {
+            valid_clip(clip, bones)?;
+        }
         if self.bank(Armament::UNARMED.class).is_none()
             || self.banks.windows(2).any(|p| p[0].class >= p[1].class)
             || self
@@ -736,6 +759,35 @@ fn shield_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>
     Ok(result)
 }
 
+/// The back step's clips of a body ([`BACK_TAGS`]) from its movement
+/// files, as the client's movement table names them.
+fn back_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>> {
+    let tables = pc_geometry::Tables::open(root)?;
+    let mut result = Vec::new();
+    for (offset, tag) in BACK_TAGS.into_iter().enumerate() {
+        let path = tables.movement_path(race, offset as u32)?;
+        let full = root.join(&path);
+        if std::fs::metadata(&full).map_err(|e| e.to_string())?.len() > 32 << 20 {
+            return Err(format!("{path} exceeds the movement file bound"));
+        }
+        let bytes = std::fs::read(&full).map_err(|e| e.to_string())?;
+        let clips = formats::motion::collect(&bytes).map_err(|e| format!("{path}: {e}"))?;
+        let mut found = clips.iter().filter(|c| c.tag == tag);
+        let clip = match (found.next(), found.next()) {
+            (Some(clip), None) => clip,
+            _ => return Err(format!("{path}: missing or duplicate back step clip")),
+        };
+        let clip = Motion {
+            record_offset: 0,
+            header_word: 0,
+            ..clip.clone()
+        };
+        valid_clip(&clip, bones)?;
+        result.push(clip);
+    }
+    Ok(result)
+}
+
 /// Load the bound weapon models and the banks their classes select.
 pub fn load(root: &Path, race: LookRace, bones: usize) -> Result<Armory> {
     load_models(root, race, bones, &bound_models())
@@ -752,6 +804,7 @@ pub fn load_models(
     let mut armory = load_weapons(root, race, bones, models)?;
     armory.states = Some(crate::original_states::load(root, race, bones)?);
     armory.emotes = Some(crate::original_emote::load_extra(root, race, bones)?);
+    armory.back_moves = back_moves(root, race, bones)?;
     armory.validate(bones)?;
     Ok(armory)
 }
@@ -907,6 +960,7 @@ pub(crate) fn load_weapons(
         sounds,
         states: None,
         emotes: None,
+        back_moves: Vec::new(),
     })
 }
 
@@ -1086,7 +1140,19 @@ pub(crate) mod tests {
         assert!(manifest.weapons[0].tags.contains(b"wep3"));
         assert_eq!(manifest, a.selected_assembly(123, &[(7, 32)]).unwrap());
     }
-    fn clip(tag: &[u8; 4]) -> Motion {
+    /// Contract: every body's movement files hold the back step, both
+    /// parts, on its own skeleton.
+    #[test]
+    fn owned_bodies_have_the_back_step() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for race in LookRace::ALL {
+            let clips = back_moves(Path::new(&root), race, 256).unwrap();
+            assert_eq!(clips.iter().map(|c| c.tag).collect::<Vec<_>>(), BACK_TAGS);
+        }
+    }
+    pub(crate) fn clip(tag: &[u8; 4]) -> Motion {
         let track = |v: f32| Track {
             reference: 0,
             constant: v,
@@ -1165,6 +1231,7 @@ pub(crate) mod tests {
             sounds: Vec::new(),
             states: None,
             emotes: None,
+            back_moves: Vec::new(),
         }
     }
     /// The sample plus a shield (with its movement clips) and a ranged model.
@@ -1242,6 +1309,18 @@ pub(crate) mod tests {
         }
         armory.states = Some(crate::original_states::tests::sample());
         armory
+    }
+    #[test]
+    fn back_step_clips_are_both_parts_in_order_or_none() {
+        let mut armory = sample();
+        armory.validate(4).unwrap();
+        armory.back_moves = BACK_TAGS.iter().map(clip).collect();
+        armory.validate(4).unwrap();
+        assert_eq!(armory.back_clip(*b"mvb1").unwrap().tag, *b"mvb1");
+        armory.back_moves.reverse();
+        assert!(armory.validate(4).is_err());
+        armory.back_moves.truncate(1);
+        assert!(armory.validate(4).is_err());
     }
     #[test]
     fn staged_armories_need_every_bank_overlay_and_the_clip_commands() {

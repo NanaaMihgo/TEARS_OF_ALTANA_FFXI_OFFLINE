@@ -1059,6 +1059,10 @@ const ARMORY_MARKER_12: &[u8; 8] = b"ARMORY12";
 /// and each routine's op 0x3F hand-offs after its stops (tick, from, to).
 /// Written exactly when some particle data needs them.
 const ARMORY_MARKER_13: &[u8; 8] = b"ARMORY13";
+/// The back step's clips (`original_armory::BACK_TAGS`): written before the
+/// armory's own marker, and only when the armory has them, so caches baked
+/// before the back step stay canonical and are still read.
+const ARMORY_BACK_MARKER: &[u8; 8] = b"ARMORYBK";
 /// Shared bounded particle encoding used by the separate action-effect cache.
 /// This reuses the exact visual/generator codec used by original emotes.
 pub(crate) fn encode_action_particles(
@@ -1623,6 +1627,13 @@ fn read_hooks(r: &mut Reader<'_>) -> Result<Vec<(u16, [u8; 4])>> {
     Ok(hooks)
 }
 fn write_armory(w: &mut Writer, a: &crate::original_armory::Armory) {
+    if !a.back_moves.is_empty() {
+        w.raw(ARMORY_BACK_MARKER);
+        w.count(a.back_moves.len());
+        for clip in &a.back_moves {
+            write_clip(w, clip);
+        }
+    }
     let morphed = a.morphed();
     let particled = a.particled() || morphed;
     let effected = a.effected() || particled;
@@ -1921,8 +1932,20 @@ pub(crate) fn decode_outfit_fragment(
     ))
 }
 fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::Armory> {
-    use crate::original_armory::{Armory, Weapon};
-    let marker = r.array::<8>()?;
+    use crate::original_armory::{Armory, Weapon, BACK_TAGS};
+    let mut marker = r.array::<8>()?;
+    let mut back_moves = Vec::new();
+    if &marker == ARMORY_BACK_MARKER {
+        let count = r.count(BACK_TAGS.len(), 13)?;
+        if count == 0 {
+            return Err("Noncanonical original back step clips".into());
+        }
+        for _ in 0..count {
+            let clip = read_clip(r, nb, &back_moves)?;
+            back_moves.push(clip);
+        }
+        marker = r.array::<8>()?;
+    }
     let morphed = &marker == ARMORY_MARKER_13;
     let particled = &marker == ARMORY_MARKER_12 || morphed;
     let effected = &marker == ARMORY_MARKER_11 || particled;
@@ -2015,6 +2038,7 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         sounds,
         states,
         emotes,
+        back_moves,
     };
     let decoded = &marker == ARMORY_MARKER_10 || (effected && armory.decoded());
     if armory.morphed() != morphed
@@ -3240,6 +3264,50 @@ mod tests {
         assert!(size_admitted(540_460_313));
         assert!(size_admitted(MAX_BYTES));
         assert!(!size_admitted(MAX_BYTES + 1));
+    }
+    #[test]
+    fn back_step_clips_lead_the_armory_only_when_cached() {
+        use crate::original_armory::{tests, BACK_TAGS};
+        for mut armory in [tests::sample(), tests::staged_sample()] {
+            let mut w = Writer(Vec::new());
+            write_armory(&mut w, &armory);
+            let without = w.0;
+            assert_ne!(&without[..8], ARMORY_BACK_MARKER);
+            armory.back_moves = BACK_TAGS.iter().map(tests::clip).collect();
+            let mut w = Writer(Vec::new());
+            write_armory(&mut w, &armory);
+            let bytes = w.0;
+            assert_eq!(&bytes[..8], ARMORY_BACK_MARKER);
+            assert!(bytes.ends_with(&without));
+            let mut r = Reader {
+                bytes: &bytes,
+                at: 0,
+            };
+            assert_eq!(read_armory(&mut r, 4).unwrap(), armory);
+            assert_eq!(r.at, bytes.len());
+            // An empty or repeated back step section is refused.
+            let mut empty = ARMORY_BACK_MARKER.to_vec();
+            empty.extend(0u32.to_le_bytes());
+            empty.extend(&without);
+            assert!(read_armory(
+                &mut Reader {
+                    bytes: &empty,
+                    at: 0
+                },
+                4
+            )
+            .is_err());
+            let mut twice = bytes[..bytes.len() - without.len()].to_vec();
+            twice.extend(&bytes);
+            assert!(read_armory(
+                &mut Reader {
+                    bytes: &twice,
+                    at: 0
+                },
+                4
+            )
+            .is_err());
+        }
     }
     #[test]
     fn armory_extension_round_trips_canonically_and_rejects_damage() {

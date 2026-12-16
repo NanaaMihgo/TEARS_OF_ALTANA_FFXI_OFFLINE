@@ -78,8 +78,15 @@ const PARTICLE_PRESENTATION_VERSION: u32 = 25;
 /// format). 26 is a body, 27 a presentation.
 const MORPH_BODY_VERSION: u32 = 26;
 const MORPH_PRESENTATION_VERSION: u32 = 27;
+/// Body cache and presentation versions whose armory leads with the back
+/// step's clips (`mvb0`/`mvb1`, `original_armory::BACK_TAGS`). 28 is a
+/// body, 29 a presentation.
+const BACK_BODY_VERSION: u32 = 28;
+const BACK_PRESENTATION_VERSION: u32 = 29;
 fn presentation_version(character: &AnimatedCharacter) -> u32 {
-    if character.armory().is_some_and(|a| a.morphed()) {
+    if character.armory().is_some_and(|a| a.back_stepped()) {
+        BACK_PRESENTATION_VERSION
+    } else if character.armory().is_some_and(|a| a.morphed()) {
         MORPH_PRESENTATION_VERSION
     } else if character.armory().is_some_and(|a| a.particled()) {
         PARTICLE_PRESENTATION_VERSION
@@ -126,6 +133,7 @@ fn err(e: impl std::fmt::Display) -> String {
 fn cache_version(appearance: Appearance, armory: Option<&crate::original_armory::Armory>) -> u32 {
     match armory {
         _ if !appearance.requires_original_wardrobe() => 1,
+        Some(a) if a.back_stepped() => BACK_BODY_VERSION,
         Some(a) if a.morphed() => MORPH_BODY_VERSION,
         Some(a) if a.particled() => PARTICLE_BODY_VERSION,
         Some(a) if a.effected() => EFFECT_BODY_VERSION,
@@ -157,6 +165,7 @@ fn accepted_version(appearance: Appearance, version: u32) -> bool {
                 EFFECT_BODY_VERSION,
                 PARTICLE_BODY_VERSION,
                 MORPH_BODY_VERSION,
+                BACK_BODY_VERSION,
             ]
             .contains(&version)
     } else {
@@ -349,6 +358,7 @@ fn presentation_header(bytes: &[u8], extent: usize) -> Result<(BodyKey, u64, u64
             EFFECT_PRESENTATION_VERSION,
             PARTICLE_PRESENTATION_VERSION,
             MORPH_PRESENTATION_VERSION,
+            BACK_PRESENTATION_VERSION,
         ]
         .contains(&u32::from_le_bytes(bytes[8..12].try_into().unwrap()))
         || u16::from_le_bytes(bytes[14..16].try_into().unwrap()) != HeadKey::Default as u16
@@ -1475,6 +1485,8 @@ mod tests {
             assert!(presentation_header(&ranged, ranged.len()).is_ok());
             ranged[8..12].copy_from_slice(&MORPH_PRESENTATION_VERSION.to_le_bytes());
             assert!(presentation_header(&ranged, ranged.len()).is_ok());
+            ranged[8..12].copy_from_slice(&BACK_PRESENTATION_VERSION.to_le_bytes());
+            assert!(presentation_header(&ranged, ranged.len()).is_ok());
             let mut bad = bytes.clone();
             bad[14..16].copy_from_slice(&(HeadKey::Alternate as u16).to_le_bytes());
             assert!(presentation_header(&bad, bad.len()).is_err());
@@ -1604,14 +1616,15 @@ mod tests {
             // later stages' armory contents bump it (S3s: version 18;
             // S3t: 20 when the bake decoded the ATRAC3 emote waves; S3u:
             // 22 with the routine effects; S3v: 24 with the particle
-            // generators; S3w: 26 with morph meshes and hand-offs). The owned
-            // bodies have carried the S3w armory since S3w, so this expects
-            // the newest body format rather than S3u's 22.
+            // generators; S3w: 26 with morph meshes and hand-offs; 28 with
+            // the back step's clips). The owned bodies carry the newest
+            // armory, so this expects the newest body format.
             assert!(armory.ranged_motion() && armory.timed() && armory.sounded());
             assert!(armory.effected() && armory.particled() && armory.morphed());
+            assert!(armory.back_stepped());
             assert_eq!(
                 u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-                MORPH_BODY_VERSION
+                BACK_BODY_VERSION
             );
             assert_eq!(armory.decoded(), crate::external_decode::ffmpeg().is_some());
             // An owned shield (proof scope only) selects the shield file.
