@@ -188,12 +188,15 @@ impl SavedBundle {
                 gameplay,
                 presentation: Some(capsule),
             };
-            let encoded = if bundle.gameplay.trust.recast_count() > 0 {
-                // re831: an re830 save (recasts after TRU1), converted on load.
-                crate::save::re830_layout(|| bundle.encode())?
-            } else {
-                bundle.encode()?
-            };
+            // TP records keep the rules identity they were read with.
+            let encoded = world_core::tactical::as_read(|| {
+                if bundle.gameplay.trust.recast_count() > 0 {
+                    // re831: an re830 save (recasts after TRU1), converted on load.
+                    crate::save::re830_layout(|| bundle.encode())
+                } else {
+                    bundle.encode()
+                }
+            })?;
             if encoded != bytes {
                 return Err("Noncanonical presentation save wrapper".into());
             }
