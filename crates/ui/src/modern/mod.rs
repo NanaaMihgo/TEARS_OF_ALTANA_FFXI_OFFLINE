@@ -10,7 +10,8 @@
 //! travels through the Classic key and modal paths.
 //!
 //! Layout (1280x720 design units, scaled by the window and the HUD scale
-//! setting): an inventory or action-list window top-left, the command
+//! setting): the player's status icons in a row at the top left (under
+//! an inventory or action-list window, which opens over it), the command
 //! menu top-right beside a round minimap with the clock above it, a
 //! ten-slot hotbar bottom-centre over large HP/MP/TP gauges, the job line and
 //! the EXP bar, the battle log bottom-left and the party list and quick
@@ -244,9 +245,8 @@ enum Reads {
     Map(Option<Minimap>, Option<Clock>),
     /// The hotbar, the line over it and the cast bar.
     Bar(Vec<HotbarSlot>, Option<String>, Option<(String, u16)>),
-    /// The player's statuses and the party's size (the strip stands over
-    /// the party).
-    Buffs(Vec<crate::field::Status>, usize),
+    /// The player's statuses.
+    Buffs(Vec<crate::field::Status>),
     /// The player's gauges and experience and the party.
     Vitals(Box<(Gauges, Vec<crate::field::Member>)>),
     /// The target.
@@ -614,7 +614,7 @@ impl ModernHud {
         self.reads = [
             Reads::Map(state.minimap.clone(), state.clock.clone()),
             Reads::Bar(keyed.hotbar, state.hotbar_hint.clone(), field.cast.clone()),
-            Reads::Buffs(field.statuses.clone(), field.party.len()),
+            Reads::Buffs(field.statuses.clone()),
             Reads::Vitals(Box::new((vitals, field.party.clone()))),
             Reads::Target(model.target.clone()),
         ];
@@ -2921,6 +2921,109 @@ mod bench {
             assert_eq!(hud.base_generation, generation, "the rest kept");
             let drawn = hud.fonts.cache.lock().unwrap().misses - misses;
             assert_eq!(drawn, 0, "no text drawn anew: {drawn}");
+        }
+    }
+
+    /// Tester: the player's status icons sit in a row at the top left,
+    /// clear of the target and the round map, and wrap to a second row;
+    /// where the HUD is scaled up past the room beside the target they sit
+    /// under it, still at the top.
+    #[test]
+    fn status_row_sits_at_the_top_left_and_wraps() {
+        use crate::placement::Element as E;
+        let statuses = |n: u16| -> Vec<Status> {
+            (0..n)
+                .map(|i| Status {
+                    id: 40 + i,
+                    seconds: Some(120),
+                    faded: false,
+                })
+                .collect()
+        };
+        let rect_of = |hud: &ModernHud, e: E| {
+            hud.layout_rects
+                .iter()
+                .find(|r| r.element == e)
+                .map(|r| r.rect)
+                .unwrap()
+        };
+        for (screen, scale) in [
+            ((1280, 720), 1.),
+            ((1920, 1080), 1.),
+            ((2390, 1355), 1.),
+            ((3840, 2160), 1.),
+            ((1280, 720), 2.),
+        ] {
+            let mut hud = hud();
+            hud.set_state(Some(ModernState { scale, ..state(0) }));
+            let mut field = field();
+            let (sw, sh) = (screen.0 as f32, screen.1 as f32);
+            let mut one_row = 0.;
+            let unit = (sw / 1280.).min(sh / 720.) * scale;
+            for n in [4, 12, 20, 40] {
+                field.statuses = statuses(n);
+                hud.update(&model(), &field, Art::default(), screen);
+                let (x, y, w, h) = rect_of(&hud, E::ModernBuffs);
+                assert!(x < sw * 0.05 && y < sh * 0.2, "{screen:?} {n}: top left");
+                let per = (w / (windows::BUFF_PITCH * unit)).round() as usize;
+                if scale == 1. {
+                    assert_eq!(per, windows::BUFFS_PER_ROW_MAX, "{screen:?}");
+                }
+                if n == 4 {
+                    one_row = h;
+                }
+                let rows = usize::from(n).min(windows::BUFFS_SHOWN).div_ceil(per) as f32;
+                assert!(rows >= 2. || n < 20, "{screen:?} {n}: wraps");
+                assert!(
+                    (h - one_row * rows).abs() < 1.,
+                    "{screen:?} {n}: {rows} rows"
+                );
+                for other in [E::ModernTarget, E::ModernMinimap] {
+                    let o = rect_of(&hud, other);
+                    let apart = x + w <= o.0 || o.0 + o.2 <= x || y + h <= o.1 || o.1 + o.3 <= y;
+                    assert!(apart, "{screen:?} {n}: clear of {other:?}");
+                }
+            }
+        }
+    }
+
+    /// The status row's timers ticking draw the row again and nothing else.
+    #[test]
+    fn ticking_status_timers_draw_only_the_row_again() {
+        use crate::placement::Element as E;
+        let (model, mut field) = (model(), field());
+        let mut hud = hud();
+        let fonts = crate::font::generation();
+        hud.set_state(Some(state(0)));
+        assert!(hud
+            .update(&model, &field, Art::default(), (1920, 1080))
+            .is_some());
+        let layers = |hud: &ModernHud| -> Vec<(E, *const u8)> {
+            hud.retained
+                .iter()
+                .map(|(e, k)| (*e, k.layer.pixels.as_ptr()))
+                .collect()
+        };
+        let before = layers(&hud);
+        let generation = hud.base_generation;
+        for st in &mut field.statuses {
+            st.seconds = st.seconds.map(|s| s - 61);
+        }
+        assert!(hud
+            .update(&model, &field, Art::default(), (1920, 1080))
+            .is_some());
+        if crate::font::generation() != fonts {
+            // (A test beside this one changed the fonts: all drawn again.)
+            return;
+        }
+        assert_eq!(hud.base_generation, generation, "the rest kept");
+        for (e, ptr) in layers(&hud) {
+            let old = before.iter().find(|b| b.0 == e).map(|b| b.1);
+            if e == E::ModernBuffs {
+                assert_ne!(old, Some(ptr), "the row drawn again");
+            } else {
+                assert_eq!(old, Some(ptr), "{e:?} kept");
+            }
         }
     }
 

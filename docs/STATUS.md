@@ -309,7 +309,11 @@ shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), in its own trim. Two text fonts: the client's own font
+client's map images), in its own trim. In both, the player's status
+icons, each with its time left, sit in rows at the top left of the
+screen: Classic on the client's `buff` window, nine to a row; Modern
+sixteen to a row (fewer, under the target window, when the HUD scale
+leaves less room), at most 32. Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
 and gamepad. In Classic, the field, command menus, magic and ability
 lists, items, equipment, shops and home storage are drawn on the
