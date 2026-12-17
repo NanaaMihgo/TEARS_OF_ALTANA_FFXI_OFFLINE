@@ -2,9 +2,10 @@
 //! hotbar). Ten slots on keys 1..9 and 0 and a set tab, drawn on the
 //! client's window theme (the same theme and recessed slots the engine's
 //! windows use, `crate::skin`) and its text, list arrows and item icons;
-//! no art of its own. By default it stands right-aligned over the target
-//! window, clear of the log, the party list, the target window and the
-//! command menus' column; the HUD layout editor moves it ("Hotbar").
+//! no art of its own. By default it stands centred just above the log,
+//! right of the command menus' and action lists' column and left of the
+//! target window (on a screen too narrow for that, right-aligned above the
+//! target window's title); the HUD layout editor moves it ("Hotbar").
 //!
 //! Every size here is authored, in the owned field's UI units.
 use super::*;
@@ -24,10 +25,12 @@ pub(crate) const BAR: (i32, i32) = (
     PAD * 2 + TAB + GAP + 10 * SLOT.0 + 9 * GAP,
     PAD * 2 + SLOT.1,
 );
-/// The default distance from the right edge and above the target
-/// window's place.
+/// The default distance from the right edge and above the log's top (or,
+/// on a narrow screen, the target window's title).
 const RIGHT: i32 = 16;
 const ABOVE: i32 = 4;
+/// The gap kept beside the left column's windows and the target window.
+const BESIDE: i32 = 6;
 
 const WHITE: [f32; 4] = [1., 1., 1., 1.];
 const GREY: [f32; 4] = [0.72, 0.72, 0.72, 1.];
@@ -57,18 +60,34 @@ impl GameHud {
             .map(|(_, h)| *h)
     }
 
-    /// The bar's own place (UI units) before the player's layout: right
-    /// aligned, above the target window's place.
-    fn hotbar_home(art: &FieldArt, screen: (u32, u32)) -> (i32, i32) {
-        let x = screen.0 as i32 - RIGHT - BAR.0;
-        let top = art
-            .menu("targetwi")
-            .map(|m| {
-                let t = art.place("targetwi", screen);
-                let r = m.rect(0);
-                t.oy as i32 + r.1
-            })
-            .unwrap_or(screen.1 as i32 - 200);
+    /// The bar's own place (UI units) before the player's layout: just
+    /// above the log's top edge, centred on the screen but kept right of
+    /// the log's own window (the column the command menus, the action lists
+    /// and their details windows open in) and left of the target window
+    /// (with its title). Where the screen is too narrow for that, right
+    /// aligned above the target window's title.
+    pub(crate) fn hotbar_home(art: &FieldArt, screen: (u32, u32)) -> (i32, i32) {
+        let (sw, sh) = (screen.0 as i32, screen.1 as i32);
+        // The target window as drawn (its title tab stands above its rect).
+        let target = art.drawn_rect("targetwi").map(|r| {
+            let t = art.place("targetwi", screen);
+            (t.ox as i32 + r.0, t.oy as i32 + r.1)
+        });
+        let log = art.menu("logwindo").map(|m| {
+            let t = art.place("logwindo", screen);
+            let r = m.rect(0);
+            (t.ox as i32 + r.0 + r.2, t.oy as i32 + r.1)
+        });
+        if let Some((log_right, log_top)) = log {
+            let left = log_right + BESIDE;
+            let right = target.map_or(sw - RIGHT, |(x, _)| x - BESIDE);
+            if right - left >= BAR.0 {
+                let x = ((sw - BAR.0) / 2).clamp(left, right - BAR.0);
+                return (x, (log_top - ABOVE - BAR.1).max(0));
+            }
+        }
+        let x = sw - RIGHT - BAR.0;
+        let top = target.map_or(sh - 200, |(_, y)| y);
         (x.max(0), (top - ABOVE - BAR.1).max(0))
     }
 
@@ -386,5 +405,142 @@ mod tests {
             .0;
         assert_ne!(home, moved);
         assert!(moved.y < 120, "{moved:?}");
+    }
+
+    /// The Classic windows as drawn by default (party with job blocks,
+    /// log, target, status strip, cast bar and hotbar) keep apart at the
+    /// common screen sizes and HUD scales; the hotbar stands above the log
+    /// where there is room beside the left column, and the status strip is
+    /// centred across the top.
+    #[test]
+    fn default_classic_windows_keep_apart_at_every_size_and_hud_scale() {
+        use crate::field::{FieldState, JobLevel, Member, Status};
+        let Some(mut hud) = super::super::field::tests::hud_with_art() else {
+            return;
+        };
+        let member = |name: &str, job: u8| Member {
+            name: name.into(),
+            job: Some(JobLevel { job, level: 2 }),
+            hp: (101, 143),
+            mp: (1870, 2257),
+            tp: 1870,
+            ..Member::default()
+        };
+        let as_px = |r: (f32, f32, f32, f32)| Rect {
+            x: r.0.max(0.) as u32,
+            y: r.1.max(0.) as u32,
+            w: r.2.max(0.) as u32,
+            h: r.3.max(0.) as u32,
+        };
+        for screen in [(2510, 1346), (1920, 1080), (1280, 720), (3840, 2160)] {
+            for hud_scale in [1., 1.25, 1.5, 2.] {
+                let percent = crate::field::retail_ui_percent(screen.1, 1., hud_scale);
+                let unit = f32::from(percent) / 100.;
+                let view = (
+                    (screen.0 as f32 / unit) as u32,
+                    (screen.1 as f32 / unit) as u32,
+                );
+                if view.1 < crate::field::DESIGN.1 as u32 {
+                    // Shorter than the client's own windows' screen: they
+                    // stack over each other wherever the hotbar goes.
+                    continue;
+                }
+                hud.set_retail_field(Some(RetailField {
+                    log_rows: crate::field::LOG_LINES,
+                    ui_percent: percent,
+                }));
+                hud.set_layout(Layout::default(), None);
+                hud.set_field(FieldState {
+                    party: vec![member("GrillThree", 2), member("Healer", 3)],
+                    statuses: vec![Status {
+                        id: 40,
+                        seconds: Some(120),
+                        faded: false,
+                    }],
+                    cast: Some(("Cure".into(), 500)),
+                    log: vec!["Hello".into()],
+                    ..FieldState::default()
+                });
+                hud.set_hotbar(Some(bar()));
+                hud.update(super::super::field::tests::model(), screen, hud_scale)
+                    .unwrap();
+                let rects = hud.layout_rects().to_vec();
+                let shown: Vec<_> = rects
+                    .iter()
+                    .filter(|r| {
+                        matches!(
+                            r.element,
+                            Element::ClassicParty
+                                | Element::ClassicLog
+                                | Element::ClassicTarget
+                                | Element::ClassicStatus
+                                | Element::ClassicCast
+                                | Element::ClassicHotbar
+                        )
+                    })
+                    .collect();
+                assert_eq!(shown.len(), 6, "{screen:?} x{hud_scale}: {shown:?}");
+                for (i, a) in shown.iter().enumerate() {
+                    let pa = as_px(a.rect);
+                    assert!(
+                        pa.x + pa.w <= screen.0 && pa.y + pa.h <= screen.1,
+                        "{:?} off screen at {screen:?} x{hud_scale}",
+                        a.element
+                    );
+                    for b in &shown[i + 1..] {
+                        assert!(
+                            !overlap(pa, as_px(b.rect)),
+                            "{:?} {:?} and {:?} {:?} at {screen:?} x{hud_scale}",
+                            a.element,
+                            a.rect,
+                            b.element,
+                            b.rect
+                        );
+                    }
+                }
+                let find = |e: Element| rects.iter().find(|r| r.element == e).unwrap().rect;
+                let (hotbar, log) = (find(Element::ClassicHotbar), find(Element::ClassicLog));
+                // Room beside the left column (the test log ends at 382)
+                // and the target window (128 from the right): above the
+                // log, its foot ABOVE units over the log's top.
+                if view.0 as i32 >= 382 + BESIDE + BAR.0 + BESIDE + 128 {
+                    let gap = log.1 - (hotbar.1 + hotbar.3);
+                    assert!(
+                        (gap - ABOVE as f32 * unit).abs() <= unit,
+                        "{hotbar:?} over {log:?} at {screen:?} x{hud_scale}"
+                    );
+                }
+                // The status strip centred across the top.
+                let status = find(Element::ClassicStatus);
+                let centre = status.0 + status.2 / 2.;
+                assert!(
+                    (centre - screen.0 as f32 / 2.).abs() <= unit * 2.,
+                    "{status:?} at {screen:?} x{hud_scale}"
+                );
+            }
+        }
+    }
+
+    /// The hotbar's own place: above the log, centred, right of the log's
+    /// window and left of the target window's title; right-aligned above
+    /// the target window on a narrow screen.
+    #[test]
+    fn the_bar_stands_above_the_log_and_falls_back_over_the_target() {
+        let art = super::super::field::tests::art();
+        for screen in [(1280, 720), (2510, 1346), (1920, 1080)] {
+            let (x, y) = GameHud::hotbar_home(&art, screen);
+            // The test log: (16, 298, 366, 134) from the bottom-left.
+            let log_top = screen.1 as i32 - 448 + 298;
+            assert_eq!(y + BAR.1 + ABOVE, log_top, "{screen:?}");
+            assert!(x >= 16 + 366, "{screen:?}: {x}");
+            assert!(x + BAR.0 <= screen.0 as i32 - 128, "{screen:?}: {x}");
+            if screen.0 >= 1280 {
+                assert_eq!(x, (screen.0 as i32 - BAR.0) / 2, "{screen:?}");
+            }
+        }
+        // Too narrow beside the log: right-aligned over the target window.
+        let (x, y) = GameHud::hotbar_home(&art, (800, 600));
+        assert_eq!(x, 800 - RIGHT - BAR.0);
+        assert_eq!(y + BAR.1 + ABOVE, 600 - 448 + 252);
     }
 }

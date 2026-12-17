@@ -147,6 +147,38 @@ impl FieldArt {
     pub fn menu(&self, name: &str) -> Option<&Menu> {
         self.layout.menu(name)
     }
+    /// The design rect (x, y, w, h) a record's window covers when drawn:
+    /// its root rect and every element's normal sprite (a title tab such
+    /// as "Target" or "Party" stands above the root rect).
+    pub fn drawn_rect(&self, name: &str) -> Option<(i32, i32, i32, i32)> {
+        let menu = self.menu(name)?;
+        let r = menu.rect(0);
+        let (mut x0, mut y0, mut x1, mut y1) = (r.0, r.1, r.0 + r.2, r.1 + r.3);
+        for (i, e) in menu.elements.iter().enumerate() {
+            let Some(s) = e.refs.iter().find(|s| s.slot == crate::layout::SLOT_NORMAL) else {
+                continue;
+            };
+            let Some(quads) = self
+                .layout
+                .sheets
+                .get(&s.sheet)
+                .and_then(|q| q.get(s.sprite as usize))
+            else {
+                continue;
+            };
+            let (ax, ay) = menu.anchor(i);
+            for q in quads {
+                for (vx, vy) in q.verts {
+                    let (vx, vy) = (ax + i32::from(vx), ay + i32::from(vy));
+                    x0 = x0.min(vx);
+                    y0 = y0.min(vy);
+                    x1 = x1.max(vx);
+                    y1 = y1.max(vy);
+                }
+            }
+        }
+        Some((x0, y0, x1 - x0, y1 - y0))
+    }
     /// The 1:1 pixel transform for a record at window size `screen`.
     pub fn place(&self, name: &str, screen: (u32, u32)) -> Transform {
         let corner = self.corners.get(name).copied().unwrap_or(0);
