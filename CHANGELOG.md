@@ -20,10 +20,13 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   character beside the settings, not in the save. See
   [PLAYING.md](docs/PLAYING.md).
 - A hotbar in the Classic interface, sharing Modern's four sets and slots
-  (Settings > Interface > Classic hotbar turns it off). Shift+Up/Down
-  changes the set in both interfaces. A right click on a spell, ability
-  or item row puts it on the first empty slot, and an empty bar says how
-  to fill it.
+  (Settings > Interface > Classic hotbar: Off, Always, or Ctrl or Alt
+  held, the default, which shows the bar while Ctrl or Alt is held, while
+  a list is open to fill it and for a moment after a change; the slots
+  run on 1-0 even while it is hidden). It stands above the chat log.
+  Shift+Up/Down changes the set in both interfaces. A right click on a
+  spell, ability or item row puts it on the first empty slot, and an empty
+  bar says how to fill it.
 - A "Knocked out" window with a Return button; R and Enter (the gamepad's
   confirm) return as well.
 - Settings > Controls > Tab locks camera on target (also on the Ctrl+I
@@ -51,8 +54,18 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 - Only monsters that LandSandBoat gives a parry rank parry (the Dynamis
   vanguard beastmen); worms, bees and other monsters without weapons no
   longer parry.
+- Classic: the status icons stand centred across the top instead of in the
+  top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- A weapon skill never went off while engaged: the swing's recovery ran
+  until the next automatic swing. Engaged, a weapon skill now waits only
+  for the swing and the second after it.
+- Using an item (medicines, Echo Drops, Elixirs, Instant Warp) ended the
+  engagement; the swing now waits for the item and resumes.
+- Classic: the Target window's title touched the hotbar, and the party
+  list's HP and MP bars ran through the name and figures; the text now
+  stands above its bar.
 - The sky was covered in a fine hatching with natural light on: the
   lighting passes relit the unlit sky with a normal rebuilt from depth,
   which at the sky's distance is noise. They now leave the sky as drawn.

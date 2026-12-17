@@ -5451,7 +5451,18 @@ impl State {
         if self.selected_target != Some(round.opponent.npc_id()) {
             return Some("Select the engaged enemy");
         }
-        if round.player_swing.is_some() || round.cooldown > 0 {
+        // Engaged, the round's cooldown runs to the next automatic swing, so
+        // it is never zero when a command arrives: only the swing itself and
+        // the second after it starts hold a weapon skill back (ENGINE-AUTHORED:
+        // the same second a weapon skill's own recovery lasts). Practising
+        // without the engagement keeps the full cooldown.
+        let recovering = if self.auto_attack.is_some() {
+            round.cooldown > 0
+                && round.cycle_ticks.saturating_sub(round.cooldown) < ENGAGED_STRIKE_RECOVERY_TICKS
+        } else {
+            round.cooldown > 0
+        };
+        if round.player_swing.is_some() || recovering {
             return Some("Strike recovery");
         }
         if !combat_reachable(self) {
@@ -30190,6 +30201,9 @@ fn npc_reachable(state: &State, id: u32) -> bool {
 /// Original client targeting range (units): Tab, nearest-in-front and
 /// cycling all consider actors within 50 units.
 pub const TARGET_RANGE: f32 = 50.;
+/// Ticks after an engaged swing starts during which a weapon skill waits
+/// (ENGINE-AUTHORED; a weapon skill's own recovery is the same 60).
+const ENGAGED_STRIKE_RECOVERY_TICKS: u16 = 60;
 fn rival_near(world: &CollisionWorld, spawn: Vec3, npcs: &[Npc]) -> Option<Vec3> {
     let obstacles: Vec<_> = npcs
         .iter()
