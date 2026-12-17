@@ -420,7 +420,14 @@ at 3840x2160, where every frame took 20 to 30 ms and 75 to 115 ms
 before. `FFXI_FRAME_PROFILE=<file>` records each frame's CPU time by
 phase for measuring; while it is set the game keeps drawing behind other
 windows, and `FFXI_CAMERA_SPIN=<radians per second>` turns the play
-camera steadily so a profile covers every direction.
+camera steadily so a profile covers every direction. The blended
+triangles of the landscape (tens of thousands in an open field) are put
+in draw order by one integer key each instead of the general comparison:
+the same order, at a third to a half of the main thread's landscape
+cost (on a desktop CPU at 2560x1440, about 1.1 ms a frame became about
+0.4 ms in the Gustaberg fields). The `viewer` example `world_frame_cost`
+measures an area's landscape frame headless (see
+[TOOLS.md](TOOLS.md)).
 
 ### Tuning
 

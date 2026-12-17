@@ -172,6 +172,17 @@ drawing the windows in the engine's own layouts (the Classic windows
 setting's Engine). Each capture prints any text that did
 not fit its box (`clipped:`).
 
+The `viewer` example `world_frame_cost` measures an area's landscape and
+water without a window: `world_frame_cost BUNDLE [--zone N] [--size WxH]
+[--points N] [--headings N] [--frames N] [--hour H]` draws the bundle
+offscreen (default 2560x1440) from a play camera at several standing
+points and headings and prints, per view and over all views, the visible
+triangles, draw calls, the main thread's time to prepare and encode the
+frame and the GPU's time (timestamp queries). With `--zone` and
+`FFXI_WEATHER` naming a build's `ui/world.weather`, the zone's own light
+and fog are used. It writes nothing; actors, the sky and the interface are
+not drawn.
+
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging
 and motion), and `FFXI_VERIFY_EVENT_SKIP_AT=TICK` answers "Skip this
