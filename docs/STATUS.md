@@ -1184,6 +1184,16 @@ gem's trial is a field fight instead (at main level 95, defeat a monster
 that fights at your level or above). Prelude to Puissance and Beyond the
 Sun (Maat's Cap) are not carried.
 
+### Monsters that parry
+
+`content/lsb/mob-parry.tsv` (`world_core::monster_parry`; SOURCE/LICENSE
+header) names the monster pools LandSandBoat gives a parry rank (its
+`mob_pool_mods` CAN_PARRY rows: the Dynamis Vanguard beastmen, rank C).
+Only those monsters parry, with that grade's skill at their level, when
+they face their attacker in their fight. Every other monster (beasts,
+vermin, the field beastmen) has no parry, guard or shield skill and never
+parries; Maat keeps his job's defensive skills.
+
 ### Monsters' regen and rest
 
 `content/lsb/mob-regen.tsv`

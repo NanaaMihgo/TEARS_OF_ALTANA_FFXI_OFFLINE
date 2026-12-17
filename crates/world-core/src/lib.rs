@@ -72,6 +72,8 @@ pub mod limbus;
 /// Limbus's sectors: their floors, gates, crates and monsters.
 pub mod limbus_sectors;
 pub mod mixed_native;
+/// The monsters that may parry (LandSandBoat's parry ranks).
+pub mod monster_parry;
 /// Monsters' pets and what becomes of them when their master falls.
 pub mod monster_pets;
 /// Monsters' HP regeneration and their rest out of combat.

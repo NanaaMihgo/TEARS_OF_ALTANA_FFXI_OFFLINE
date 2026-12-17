@@ -10997,6 +10997,7 @@ impl Authority {
             return Err("Configure defenses after melee families, before creation".into());
         }
         crate::defensive_skills::validate_definition()?;
+        crate::monster_parry::validate_definition()?;
         crate::shield_gear::armor()?;
         self.state.defenses_available = available;
         Ok(self)
@@ -53624,7 +53625,7 @@ mod physical_authority_tests {
             .any(|e| matches!(e.kind, crate::battle::Kind::Defended { .. })));
     }
     #[test]
-    fn defenses_four_paid_weapon_skills_cancel_on_actual_npc_without_player_defense_training() {
+    fn defenses_four_paid_weapon_skills_meet_no_parry_from_an_unarmed_creature() {
         use crate::{
             inventory::Item,
             melee_skills::{self, Skill},
@@ -53697,7 +53698,9 @@ mod physical_authority_tests {
             h.state.selected_target = Some(ENEMY);
             let d = crate::physical::duel(&h.state, r, None).unwrap();
             assert_eq!(d.enemy_defense.recipient, ENEMY);
-            assert!(d.enemy_defense.eligible[2]);
+            // A monster carries no weapon and no parry rank: no defense at all.
+            assert_eq!(d.enemy_defense.eligible, [false; 3]);
+            assert_eq!(d.enemy_defense.skills, [0; 3]);
             let chance = crate::physical::player_hit_rate(&h.state, r);
             let mut selected = None;
             for _ in 0..10000 {
@@ -53710,13 +53713,14 @@ mod physical_authority_tests {
                 for _ in 0..count {
                     outcomes.push(d.resolve_defended(true, &mut rng));
                 }
-                if outcomes.iter().any(|o| o.defense == Some(Skill::Parry)) {
+                assert!(outcomes.iter().all(|o| o.defense.is_none()));
+                if outcomes.iter().all(|o| o.damage > 0) {
                     selected = Some((outcomes, rng));
                     break;
                 }
                 h.state.tactical.skills.roll(100);
             }
-            let (outcomes, rng) = selected.expect("landed WS with NPC parry");
+            let (outcomes, rng) = selected.expect("landed WS");
             let sum = outcomes
                 .iter()
                 .map(|o| match command {
@@ -53743,14 +53747,12 @@ mod physical_authority_tests {
                     h.state.inventory
                 )) * outcomes.iter().filter(|o| o.damage > 0).count() as u16
             );
-            assert!(h.state.battle.entries().iter().any(|e| matches!(
-                e.kind,
-                crate::battle::Kind::Defended {
-                    recipient: ENEMY,
-                    skill: Skill::Parry,
-                    ..
-                }
-            )));
+            assert!(!h
+                .state
+                .battle
+                .entries()
+                .iter()
+                .any(|e| matches!(e.kind, crate::battle::Kind::Defended { .. })));
             let paid = h.checkpoint();
             assert!(!send(&mut h, command));
             assert_eq!(h.checkpoint(), paid);

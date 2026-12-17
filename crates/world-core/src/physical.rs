@@ -1152,25 +1152,57 @@ fn opponent_pose(s: &State, id: u32) -> Option<(glam::Vec3, f32)> {
         .map(|p| (p.position, p.heading))
         .or_else(|| s.npcs.iter().find(|n| n.id == id).map(|n| (n.position, 0.)))
 }
+/// The defensive profile of the creature the party strikes.
+///
+/// Maat fights as a job, with that job's ranks and NPC weapon. A monster
+/// has no guard or shield skill, and parries only when LandSandBoat gives
+/// its pool a parry rank (`crate::monster_parry`: the Dynamis Vanguard
+/// beastmen); every other monster (beasts, vermin, the field beastmen) has
+/// an empty profile and its attackers' swings consume no defensive draws.
+/// A parrying monster is taken as armed and must face its attacker and be
+/// in its fight, as any defender.
 fn enemy_defense(s: &State, r: Round, attacker: glam::Vec3) -> DefenseProfile {
     let id = r.opponent.npc_id();
-    let job = if s.maat_opponent(id) {
-        s.maat.job().unwrap()
-    } else {
-        Job::Warrior
+    let facing = || opponent_pose(s, id).is_some_and(|(pos, h)| defense_facing(pos, h, attacker));
+    let level = melee_skills::foe_level(r);
+    let Some(job) = s.maat_opponent(id).then(|| s.maat.job()).flatten() else {
+        return monster_defense(
+            id,
+            level,
+            s.tactical.skills.defense_enabled(),
+            r.active() && facing(),
+        );
     };
-    let facing = opponent_pose(s, id).is_some_and(|(pos, h)| defense_facing(pos, h, attacker));
     profile(
         s,
         job,
-        melee_skills::foe_level(r),
+        level,
         melee_skills::npc_weapon(job),
         id,
-        facing,
+        facing(),
         r.active(),
         None,
         false,
     )
+}
+/// A monster's defensive profile: a parry only when its pool holds a parry
+/// rank (`crate::monster_parry`), eligible when it faces its attacker in its
+/// fight (`ready`); no guard or shield.
+fn monster_defense(id: u32, level: u8, enabled: bool, ready: bool) -> DefenseProfile {
+    let mut p = DefenseProfile {
+        recipient: id,
+        ..Default::default()
+    };
+    if !enabled {
+        return p;
+    }
+    let parry = Skill::DEFENSIVE
+        .iter()
+        .position(|v| *v == Skill::Parry)
+        .unwrap();
+    p.skills[parry] = crate::monster_parry::skill(id, level);
+    p.eligible[parry] = p.skills[parry] > 0 && ready;
+    p
 }
 fn incoming_defense(s: &State, r: Round, defender: Option<Member>) -> DefenseProfile {
     incoming_profile(s, r, defender, true)
@@ -1918,6 +1950,36 @@ mod defense_tests {
     fn pair() -> (Fighter, Fighter) {
         let a = fighter(1, Values([30; 7]), 0, 0, 98, 10, false, 0);
         (Fighter { attack: 100, ..a }, Fighter { defense: 100, ..a })
+    }
+    #[test]
+    fn defenses_only_a_parry_ranked_monster_parries() {
+        let vanguard = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .find(|s| crate::monster_parry::grade_of(s.id).is_some())
+            .expect("a parry-ranked field spawn");
+        let beast = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .find(|s| s.lsb.is_some() && crate::monster_parry::grade_of(s.id).is_none())
+            .expect("a field spawn without a parry rank");
+        let p = monster_defense(vanguard.id, 75, true, true);
+        assert_eq!(p.recipient, vanguard.id);
+        assert_eq!(p.eligible, [false, false, true]);
+        assert_eq!(p.skills[2], crate::melee_skills::grade_cap("C", 75));
+        assert!(p.shield.is_none());
+        // Turned away or out of its fight, or defenses not adopted: none.
+        assert_eq!(
+            monster_defense(vanguard.id, 75, true, false).eligible,
+            [false; 3]
+        );
+        assert_eq!(
+            monster_defense(vanguard.id, 75, false, true).eligible,
+            [false; 3]
+        );
+        // A monster with no parry rank never parries.
+        let p = monster_defense(beast.id, 75, true, true);
+        assert_eq!((p.eligible, p.skills), ([false; 3], [0; 3]));
     }
     #[test]
     fn defenses_actual_parry_cancels_before_damage_draw_and_guard_zero_floor() {
