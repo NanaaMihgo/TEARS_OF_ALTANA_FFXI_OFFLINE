@@ -9,9 +9,10 @@
 //!
 //! - plays the bank's first main-hand swing (`ati0`) for the first hand and
 //!   its first off-hand swing (`bti0`) for the second, every round, so the
-//!   right fist lands and then the left ([`swings`]). A bank without
-//!   off-hand swings (owned data: only the hand-to-hand banks hold them)
-//!   plays its first and second main-hand swings, as before;
+//!   right fist lands and then the left ([`swings`]). Only the hand-to-hand
+//!   banks hold off-hand swings (owned data); the bare-handed bank borrows
+//!   the body's hand-to-hand ones at bake time. A bank without them (a cache
+//!   baked before them) plays its first and second main-hand swings;
 //! - starts each swing part-way through its clip, so that its contact (its
 //!   routine's result hand-off, when known) meets its impact tick; an
 //!   off-hand swing, whose routine's hand-off is not loaded, takes the first

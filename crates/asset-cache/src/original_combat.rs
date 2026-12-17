@@ -273,6 +273,32 @@ impl Set {
         ];
         Self::load_from(root, race, animation, sources, true)
     }
+    /// The body's hand-to-hand bank: the lowest battle ordinal of its
+    /// verified sources whose bank holds off-hand swings ([`Set::off_hands`];
+    /// owned data: one ordinal per body, a different one per race). `None`
+    /// when no bank of the body has them.
+    pub fn load_hand_to_hand(root: &Path, race: LookRace) -> Result<Option<Self>> {
+        let mut ordinals: Vec<u8> = SOURCES
+            .lines()
+            .filter(|s| !s.starts_with('#'))
+            .filter_map(|line| {
+                let f: Vec<_> = line.split('\t').collect();
+                (f.len() == 6 && f[0].parse::<u8>().ok() == Some(race as u8) && f[2] == "0")
+                    .then(|| f[1].parse::<u8>().ok())
+                    .flatten()
+            })
+            .filter(|o| *o != UNARMED_ANIMATION.0)
+            .collect();
+        ordinals.sort_unstable();
+        ordinals.dedup();
+        for ordinal in ordinals {
+            let set = Self::load(root, race, (ordinal, 0))?;
+            if !set.off_hands.is_empty() {
+                return Ok(Some(set));
+            }
+        }
+        Ok(None)
+    }
     /// The unarmed bank of an original-clip body, from its own pinned sources.
     pub fn load_unarmed(root: &Path, race: LookRace) -> Result<Self> {
         let sources = UNARMED

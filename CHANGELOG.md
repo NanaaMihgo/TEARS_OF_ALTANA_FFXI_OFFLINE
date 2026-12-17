@@ -68,8 +68,8 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   the bank's off-hand swing, so the right fist lands and then the left. A
   build needs its avatars baked again (`build-game.py --only
   actors:avatars/`); until then the round plays as before. Bare hands
-  (no hand-to-hand weapon) have no off-hand swing in the client's data and
-  keep the old pair.
+  have no off-hand swing in the client's data, so a bare-handed round
+  borrows the body's hand-to-hand off-hand swing (the engine's choice).
 
 **Not seen in play.** Everything above was checked by the test suites, the
 back step and fists also against the reference install, and the Bastok

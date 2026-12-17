@@ -963,6 +963,26 @@ pub(crate) fn load_weapons(
                 draw_commands.push([dc, sc]);
             }
         }
+        // ENGINE-AUTHORED: bare hands have no off-hand swing of their own
+        // (owned data: the bare-handed bank holds `ati0` and `ati1`, both
+        // swung by the same arm), so they borrow the body's hand-to-hand
+        // bank's (`bti0`, `bti1`) for the second fist of a two-hand round.
+        if class == Armament::UNARMED.class && off_swings.is_empty() {
+            if let Some(set) = original_combat::Set::load_hand_to_hand(root, race)? {
+                for stage in set.off_hands() {
+                    for clip in stage.parts(0)? {
+                        insert(&mut clips, clip)?;
+                    }
+                    off_swings.push(stage.clip());
+                    off_swing_commands.push(
+                        stage
+                            .command()
+                            .map(|(_, _, data)| Command::from_data(&data))
+                            .ok_or("Missing original battle clip command")?,
+                    );
+                }
+            }
+        }
         banks.push(Bank {
             class,
             clips: clips.into_values().collect(),
@@ -1508,7 +1528,8 @@ pub(crate) mod tests {
     }
     /// Owned data: a hand-to-hand weapon (the engine table's Cesti model,
     /// main and paired sub) brings its bank's off-hand swings into every
-    /// body's armory, with their clip commands.
+    /// body's armory, with their clip commands; the bare-handed bank carries
+    /// the same off-hand swings.
     #[test]
     fn owned_hand_to_hand_banks_cache_their_off_hand_swings() {
         let Some(root) = owned_tests::reference() else {
@@ -1522,11 +1543,13 @@ pub(crate) mod tests {
             assert_eq!(bank.off_swings().len(), 2, "{race:?}");
             assert_eq!(bank.off_swing_commands.len(), 2, "{race:?}");
             assert!(bank.off_swings().iter().all(|s| !bank.swings().contains(s)));
-            assert!(armory
-                .bank(Armament::UNARMED.class)
-                .unwrap()
+            // Bare hands borrow the hand-to-hand bank's off-hand swings.
+            let unarmed = armory.bank(Armament::UNARMED.class).unwrap();
+            assert_eq!(unarmed.off_swings(), bank.off_swings(), "{race:?}");
+            assert!(unarmed
                 .off_swings()
-                .is_empty());
+                .iter()
+                .all(|s| !unarmed.swings().contains(s)));
         }
     }
     /// A swing index with the off-hand bit plays the bank's off-hand swings
