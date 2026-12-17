@@ -596,6 +596,83 @@ fn natural_light_reads_the_surfaces_own_normals() {
     assert!(high - low < 0.02, "{low}..{high}");
 }
 
+/// Unlit geometry that writes depth (the Classic sky dome) is left as drawn
+/// by the occlusion, shadows and natural light: the composite used to relight
+/// it by a normal rebuilt from the depth buffer, whose rounding at the dome's
+/// distance showed as a fine hatching over the whole sky, and tinted it as
+/// if the sun lit it. The lit ground under it is still relit.
+#[test]
+fn the_unlit_sky_dome_is_left_as_drawn() {
+    let Some(gpu) = crate::Headless::new() else {
+        return;
+    };
+    let mut root = MeshRenderer::new_with_cull(&gpu.device, FORMAT, None);
+    root.upload(&gpu.device, &gpu.queue, &ground());
+    root.set_lighting(Lighting {
+        sky: [0.2, 0.35, 0.6],
+        fog_color: None,
+        direction: [0.6, 0.75, 0.35],
+        ambient: 0.35,
+        strength: 1.,
+        fog: [1e9, 1e9 + 1.],
+    })
+    .unwrap();
+    root.set_celestial(Some(crate::lighting::celestial(0.4, 100, true)));
+    let eye = Vec3::new(0., 1.7, 6.);
+    // The dome follows the eye, far off and unlit, as the Classic sky does.
+    let mut dome = MeshRenderer::new_with_cull(&gpu.device, FORMAT, None);
+    dome.upload_dynamic(
+        &gpu.device,
+        &gpu.queue,
+        &sphere(eye.to_array(), 2000., [0.35, 0.55, 0.9]),
+    );
+    dome.set_unlit(true);
+    dome.set_fog_enabled(false);
+    let camera = (
+        crate::perspective(0.9, SIZE.0 as f32 / SIZE.1 as f32, 0.1, 2500.)
+            * Mat4::look_at_rh(eye, eye + Vec3::new(0., 0.25, -1.), Vec3::Y),
+        eye,
+    );
+    let mut render = |options: GraphicsOptions| {
+        root.set_graphics_options(options);
+        root.render_offscreen_with_actors(
+            &gpu.device,
+            &gpu.queue,
+            camera,
+            SIZE,
+            &mut [&mut dome],
+            None,
+        )
+    };
+    let plain = render(GraphicsOptions::default());
+    let lit = render(GraphicsOptions {
+        natural_light: true,
+        shadows: ShadowQuality::High,
+        ambient_occlusion: true,
+        ..Default::default()
+    });
+    // The sky: the frame's upper third, every pixel as drawn.
+    let sky = SIZE.1 / 3;
+    for y in 0..sky {
+        for x in 0..SIZE.0 {
+            let (p, q) = (plain.pixel(x, y), lit.pixel(x, y));
+            assert!(
+                p.iter().zip(&q).all(|(a, b)| a.abs_diff(*b) <= 1),
+                "sky pixel ({x}, {y}) relit: {p:?} -> {q:?}"
+            );
+        }
+    }
+    // The ground below is still relit by the sun.
+    let ground = (SIZE.1 * 3 / 4..SIZE.1)
+        .flat_map(|y| (0..SIZE.0).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let (p, q) = (plain.pixel(x, y), lit.pixel(x, y));
+            p.iter().zip(&q).any(|(a, b)| a.abs_diff(*b) > 3)
+        })
+        .count();
+    assert!(ground > 1000, "{ground} ground pixels relit");
+}
+
 /// Shade is darkened once: with shadows on, the natural light leaves a
 /// shadowed pixel about as bright as the shadow alone made it (its sky
 /// share), where it used to darken it again by almost half.

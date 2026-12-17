@@ -4,8 +4,12 @@
 // (Equal test, no depth write) and writes its shading normal, so the
 // composite lights a pixel by the surface's own smooth normal. A normal
 // rebuilt from the depth buffer shows every triangle as a flat facet and
-// turns the depth buffer's rounding into grain at a distance. Pixels this
-// pass does not reach (alpha 0) keep the depth-buffer normal.
+// turns the depth buffer's rounding into grain at a distance. Unlit
+// geometry that wrote depth (the Classic sky dome and its clouds, unlit
+// effects) is drawn after it with alpha 0.5: the composite leaves those
+// pixels as drawn (their depth-buffer normal far off showed as a fine
+// hatching across the sky). Pixels this pass does not reach (alpha 0) keep
+// the depth-buffer normal.
 //
 // The globals prefix and vertex math are the mesh shader's own (mesh.wgsl),
 // so the positions land exactly on the stored depth.
@@ -75,4 +79,10 @@ fn fs_normal(in: VertexOut) -> @location(0) vec4<f32> {
     var face = normalize(cross(dpdx(in.world_pos), dpdy(in.world_pos)));
     face = select(face, -face, dot(face, v) < 0.0);
     return vec4<f32>(face * 0.5 + vec3<f32>(0.5), 1.0);
+}
+
+// Unlit geometry: no normal, only the mark (alpha 0.5).
+@fragment
+fn fs_unlit(in: VertexOut) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.5, 0.5, 0.5, 0.5);
 }

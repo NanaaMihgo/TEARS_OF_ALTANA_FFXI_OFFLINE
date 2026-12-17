@@ -1861,6 +1861,32 @@ impl MeshRenderer {
             && !self.draw_ranges.is_empty()
     }
 
+    /// Unlit geometry that writes depth (the Classic sky dome and its
+    /// clouds, unlit effects): the post chain marks it so the occlusion,
+    /// shadows and natural light leave it as drawn. Without the mark such a
+    /// pixel took a normal rebuilt from the depth buffer, whose rounding
+    /// far off showed as a fine hatching over the whole sky.
+    fn unlit_depth_writer(&self) -> bool {
+        self.index_count > 0
+            && self.unlit
+            && self.backdrop.is_none()
+            && self.screen_projection.is_none()
+            && self.fire_distortion.is_none()
+            && !self.draw_ranges.is_empty()
+    }
+
+    /// This frame's visible index ranges that write depth: the opaque ones,
+    /// and every one of a surface whose blended triangles write depth too.
+    fn for_each_visible_depth_writer(&self, mut draw: impl FnMut(std::ops::Range<u32>)) {
+        if self.surface.as_ref().is_some_and(|s| s.blend_depth_write) {
+            for range in &self.draw_ranges {
+                draw(range.clone());
+            }
+        } else {
+            self.for_each_visible_opaque(draw);
+        }
+    }
+
     /// Lit opaque world geometry casts optional shadows; sky, effects,
     /// particles, overlays and translucent layers do not.
     fn casts_shadow(&self) -> bool {
