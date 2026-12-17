@@ -84,11 +84,22 @@ fn normal_at(px: vec2<i32>, p: vec3<f32>) -> vec3<f32> {
 fn surface_normal(px: vec2<i32>, p: vec3<f32>) -> vec3<f32> {
     if post.extra.z > 0.5 {
         let stored = textureLoad(normals, px, 0);
-        if stored.a > 0.5 {
+        if stored.a > 0.75 {
             return normalize(stored.xyz * 2.0 - vec3<f32>(1.0));
         }
     }
     return normal_at(px, p);
+}
+
+// Whether unlit geometry (the Classic sky dome and its clouds, unlit
+// effects) drew this pixel: the normals pass marks it with alpha 0.5. The
+// scene light never lit it, so no occlusion, shadow or relight applies.
+fn drawn_unlit(px: vec2<i32>) -> bool {
+    if post.extra.z > 0.5 {
+        let a = textureLoad(normals, px, 0).a;
+        return a > 0.25 && a < 0.75;
+    }
+    return false;
 }
 
 fn noise4(px: vec2<i32>) -> f32 {
@@ -110,7 +121,7 @@ var<private> KERNEL: array<vec3<f32>, 12> = array<vec3<f32>, 12>(
 fn fs_ssao(in: FullScreen) -> @location(0) vec4<f32> {
     let px = vec2<i32>(in.pos.xy);
     let d = load_depth(px);
-    if d >= 1.0 {
+    if d >= 1.0 || drawn_unlit(px) {
         return vec4<f32>(1.0);
     }
     let p = world_at(px, d);
@@ -346,7 +357,7 @@ fn fs_composite(in: FullScreen) -> @location(0) vec4<f32> {
     var c = base.rgb;
     let d = load_depth(px);
     let l = normalize(post.light_dir.xyz);
-    if d < 1.0 {
+    if d < 1.0 && !drawn_unlit(px) {
         if post.flags.x > 0.5 {
             var sum = 0.0;
             let size = vec2<i32>(textureDimensions(ao)) - vec2<i32>(1);

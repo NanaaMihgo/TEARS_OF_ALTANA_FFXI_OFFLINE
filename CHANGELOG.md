@@ -7,7 +7,8 @@ and still changing.
 ## 0.142.0
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
-(stairs everywhere); 0.142.0-rc3 (testers' reports on rc2).
+(stairs everywhere); 0.142.0-rc3 (testers' reports on rc2); 0.142.0-rc4
+(testers' reports on rc3).
 
 **Added.**
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
@@ -52,6 +53,14 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   longer parry.
 
 **Fixed.**
+- The sky was covered in a fine hatching with natural light on: the
+  lighting passes relit the unlit sky with a normal rebuilt from depth,
+  which at the sky's distance is noise. They now leave the sky as drawn.
+- Talking to some town residents made every other resident disappear
+  until the talk ended. Only the residents the event draws as its own
+  actors stand aside now; staged cutscenes still hide bystanders by the
+  client's own rule, and everyone returns when the event ends or a save
+  is restored during it.
 - rc1 and rc2 could not load any character saved by 0.141.0 ("noncanonical
   tail save"): the TP record's rules changed and the load's byte check
   refused the earlier ones. Those characters load again and are upgraded
