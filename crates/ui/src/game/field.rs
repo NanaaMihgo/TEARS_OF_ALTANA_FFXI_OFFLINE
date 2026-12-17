@@ -2392,6 +2392,7 @@ pub(super) mod tests {
             Element::ClassicParty,
             Element::ClassicLog,
             Element::ClassicTarget,
+            Element::ClassicStatus,
             Element::ClassicCast,
             Element::ClassicMap,
         ] {

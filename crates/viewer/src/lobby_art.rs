@@ -417,7 +417,6 @@ mod owned_hud_tests {
             mp: (1870, 2257),
             tp: 1870,
             statuses: vec![40, 41],
-            ..Member::default()
         };
         let mut slots = vec![HotbarSlot::default(); 10];
         slots[0].label = "Combo".into();

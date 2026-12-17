@@ -1322,6 +1322,26 @@ fn interface_toggle_key(
     key == Some(KeyCode::Insert) && !repeat && playing && !busy && (ctrl || bare)
 }
 
+/// Whether the Classic hotbar is drawn this frame by its setting: always,
+/// while Ctrl or Alt is held (the default, as the original client shows
+/// its macro palette), or while the HUD layout editor is open to place it.
+/// Off draws none. A list open for filling its slots shows it too
+/// (`PlayState::classic_hotbar_wanted`); its slots run on their number
+/// keys either way.
+fn classic_hotbar_shown(
+    shown: viewer::settings::HotbarShown,
+    modifiers: winit::keyboard::ModifiersState,
+    editing_layout: bool,
+) -> bool {
+    match shown {
+        viewer::settings::HotbarShown::Off => false,
+        viewer::settings::HotbarShown::Always => true,
+        viewer::settings::HotbarShown::Held => {
+            editing_layout || modifiers.control_key() || modifiers.alt_key()
+        }
+    }
+}
+
 /// re820: the Modern interface's fonts on a HUD (the HUD font stands in
 /// when no serif face is installed).
 fn add_modern_fonts(hud: &mut ui::hud::SceneHud, font: &[u8]) {
@@ -8943,11 +8963,19 @@ impl ApplicationHandler for App {
                 self.scroll(amount);
             }
             WindowEvent::ModifiersChanged(modifiers) => {
+                let before = self.target_modifiers;
                 self.target_modifiers = if self.focused {
                     modifiers.state()
                 } else {
                     winit::keyboard::ModifiersState::empty()
                 };
+                // The Classic hotbar shows while Ctrl or Alt is held.
+                let held = |m: winit::keyboard::ModifiersState| m.control_key() || m.alt_key();
+                if held(before) != held(self.target_modifiers) {
+                    if let Some(window) = &self.window {
+                        window.request_redraw();
+                    }
+                }
             }
             WindowEvent::Focused(focused) => {
                 if !focused {
@@ -9111,7 +9139,14 @@ impl ApplicationHandler for App {
                 // The Classic hotbar (verification routes keep the fixed
                 // action keys their key presses were written for).
                 let classic_hotbar =
-                    self.settings.gameplay.classic_hotbar && self.verification.is_none();
+                    self.settings.gameplay.classic_hotbar.on() && self.verification.is_none();
+                // While Ctrl or Alt is held (the default), always, or while
+                // the layout editor is open to place it.
+                let hotbar_shown = classic_hotbar_shown(
+                    self.settings.gameplay.classic_hotbar,
+                    self.target_modifiers,
+                    self.layout_edit.is_some(),
+                );
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
@@ -9764,7 +9799,11 @@ impl ApplicationHandler for App {
                                     }));
                                     hud.set_layout(shown_layout.0.clone(), shown_layout.1.clone());
                                     hud.set_field(field);
-                                    hud.set_classic_hotbar(state.classic_hotbar());
+                                    hud.set_classic_hotbar(
+                                        state.classic_hotbar().filter(|_| {
+                                            hotbar_shown || state.classic_hotbar_wanted()
+                                        }),
+                                    );
                                     hud.update_game(state.game_ui_model(name), size, dpi)
                                 }
                             } else if playing {
@@ -16321,6 +16360,35 @@ mod tests {
     /// button in any context (the player plays on a pad), and never while
     /// a dialogue is open. re900: Ctrl+Insert by default; bare Insert only
     /// when the player chose it.
+    /// The Classic hotbar shows always, never, or (the default) while Ctrl
+    /// or Alt is held or the layout editor is open.
+    #[test]
+    fn classic_hotbar_shows_by_its_setting_and_the_held_keys() {
+        use viewer::settings::HotbarShown;
+        use winit::keyboard::ModifiersState as M;
+        assert_eq!(
+            viewer::settings::GameplaySettings::default().classic_hotbar,
+            HotbarShown::Held
+        );
+        for m in [
+            M::empty(),
+            M::CONTROL,
+            M::ALT,
+            M::SHIFT,
+            M::CONTROL | M::ALT,
+        ] {
+            for edit in [false, true] {
+                assert!(classic_hotbar_shown(HotbarShown::Always, m, edit));
+                assert!(!classic_hotbar_shown(HotbarShown::Off, m, edit));
+                assert_eq!(
+                    classic_hotbar_shown(HotbarShown::Held, m, edit),
+                    edit || m.control_key() || m.alt_key(),
+                    "{m:?} {edit}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn only_ctrl_insert_in_a_free_field_switches_the_interface_style() {
         use gamepad::{Button, Context};
