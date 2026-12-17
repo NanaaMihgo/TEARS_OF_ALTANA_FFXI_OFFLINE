@@ -22,6 +22,21 @@ pub const OVERFLOW_SIZE: usize = (crate::area::EXTENSION_ACTORS - crate::area::L
 pub const OVERFLOW2_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::EXTENSION_ACTORS) * 32;
 pub const SPEED: f32 = 2.8;
 const STOP: f32 = 1.7;
+/// How much farther than its stop distance a standing pursuer lets its
+/// target get before it moves again (LandSandBoat: a monster moves once its
+/// target leaves melee range and closes to melee range less its default
+/// target-distance offset, 0.4). So a monster that has reached the player
+/// stands its ground while the player shuffles inside its reach.
+const RESUME: f32 = 0.4;
+/// ENGINE-AUTHORED: a pursuer runs its current leg and re-aims at its
+/// target each time it has run this far (0.4 s at [`SPEED`], the cadence of
+/// a monster's AI tick), instead of mirroring every step the target takes.
+/// The cadence is read from the pose's saved distance walked, so it adds no
+/// saved state.
+const REPATH_METRES: f32 = SPEED * 0.4;
+/// ENGINE-AUTHORED: a pursuer re-aims at once when its target has moved more
+/// than 45 degrees off the line it is running (cosine of the angle).
+const REAIM_COS: f32 = std::f32::consts::FRAC_1_SQRT_2;
 const RETURN_EPS: f32 = 0.001;
 type TargetParticipants<'a> = (
     &'a [Option<Round>],
@@ -777,10 +792,17 @@ impl Motion {
     ) {
         let (rounds, hidden, group, casting, targets) = participants;
         self.resolve_participants(Some(area), population, rounds);
+        // Whether each pose was running on the tick before: a pursuer that
+        // was running carries on its leg and closes to its stop distance; one
+        // that stood waits until its target leaves its reach.
+        let was_moving = self.poses[..self.count]
+            .iter()
+            .map(|p| p.moved)
+            .collect::<Vec<_>>();
         for pose in &mut self.poses[..self.count] {
             pose.moved = false;
         }
-        for index in 0..self.count {
+        for (index, was_moving) in was_moving.into_iter().enumerate() {
             let pose = self.poses[index];
             if hidden.contains(&pose.id) && pose.phase != Phase::Returning {
                 continue;
@@ -813,11 +835,21 @@ impl Motion {
                 _ => continue,
             };
             let delta = (target - pose.position).xz();
-            if delta.length() <= stop
+            let engaged = pose.phase == Phase::Engaged;
+            let reach = if engaged && !was_moving {
+                stop + RESUME
+            } else {
+                stop
+            };
+            if delta.length() <= reach
                 && world
                     .segment_hit(pose.position + Vec3::Y, target + Vec3::Y)
                     .is_none()
             {
+                // A pursuer in reach turns to face its target.
+                if engaged && delta.length_squared() > 1e-8 {
+                    self.poses[index].heading = delta.x.atan2(delta.y);
+                }
                 continue;
             }
             let mut obstacles = self.bodies_filtered(area, |id| !hidden.contains(&id));
@@ -847,6 +879,17 @@ impl Motion {
                 SPEED
             };
             let step = (delta.length() - stop).clamp(0., speed / 60.);
+            // A running pursuer keeps to its leg until the next re-aim.
+            let leg = Vec2::new(pose.heading.sin(), pose.heading.cos());
+            let aim = if engaged
+                && was_moving
+                && pose.walked.rem_euclid(REPATH_METRES) >= speed / 60. * 1.5
+                && leg.dot(delta.normalize_or_zero()) >= REAIM_COS
+            {
+                leg * delta.length()
+            } else {
+                delta
+            };
             let mut moving = Player {
                 position: pose.position,
                 heading: pose.heading,
@@ -855,7 +898,7 @@ impl Motion {
             };
             moving.tick_grounded_with_clearance(
                 world,
-                Vec2::new(delta.x, -delta.y),
+                Vec2::new(aim.x, -aim.y),
                 0.,
                 step / 4.,
                 &obstacles,
@@ -2199,6 +2242,102 @@ mod tests {
         assert!(motion.at_home(area.actor(17).unwrap()));
         assert_eq!(motion.pose(17).unwrap().phase, Phase::Ready);
         assert!(motion.pose(17).unwrap().walked > 16.);
+    }
+    /// Tester: pursuers followed too perfectly and too closely. A pursuer
+    /// now holds while its target stays within its reach, faces it, runs
+    /// legs that it re-aims on a cadence (or when the target swings well
+    /// off its line), and every step of that survives a save exactly.
+    #[test]
+    fn pursuit_holds_in_reach_faces_and_reaims_on_a_cadence() {
+        let world = std::sync::Arc::new(CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]));
+        let area = area();
+        let population = Population::new(&area);
+        let round = Some(Round::for_opponent(Opponent::Area(17), 100));
+        let mut motion = Motion::from_population(&area, &population, round);
+        let mut navigation = navigators(world.clone(), &area);
+        let home = area.actor(17).unwrap().home;
+        // Standing, with the target inside its reach (beyond the stop
+        // distance): it does not step, but turns to face the target.
+        let near = home + Vec3::new(0., 0., STOP + RESUME - 0.05);
+        motion.tick(&area, &population, round, &world, near, &mut navigation);
+        let pose = motion.pose(17).unwrap();
+        assert_eq!(pose.position, home);
+        assert!(!pose.moved);
+        assert!(pose.heading.abs() < 1e-5, "{}", pose.heading);
+        // Out of reach: it runs, and keeps its leg when the target moves a
+        // little off the line, until its next re-aim.
+        let mut player = home + Vec3::X * 12.;
+        for _ in 0..10 {
+            motion.tick(&area, &population, round, &world, player, &mut navigation);
+        }
+        assert!(motion.pose(17).unwrap().moved);
+        let leg = motion.pose(17).unwrap().heading;
+        player += Vec3::Z * 2.;
+        let mut kept = 0;
+        for _ in 0..120 {
+            let mut copied = Motion::decode(&motion.encode()).unwrap();
+            motion.tick(&area, &population, round, &world, player, &mut navigation);
+            copied.tick(
+                &area,
+                &population,
+                round,
+                &world,
+                player,
+                &mut navigators(world.clone(), &area),
+            );
+            assert_eq!(copied, motion);
+            if motion.pose(17).unwrap().heading != leg {
+                break;
+            }
+            kept += 1;
+        }
+        assert!(kept > 0, "re-aimed at once");
+        assert!(
+            (kept as f32) < REPATH_METRES / (SPEED / 60.) + 2.,
+            "kept its leg {kept} ticks"
+        );
+        // A target swinging far off the line is re-aimed at at once.
+        let leg = motion.pose(17).unwrap().heading;
+        let at = motion.pose(17).unwrap().position;
+        let side = Vec3::new(leg.cos(), 0., -leg.sin()) * 6.;
+        motion.tick(
+            &area,
+            &population,
+            round,
+            &world,
+            at + side,
+            &mut navigation,
+        );
+        assert!((motion.pose(17).unwrap().heading - leg).abs() > 0.5);
+        // It closes to its stop distance, then holds while the target
+        // shuffles inside its reach.
+        for _ in 0..600 {
+            motion.tick(&area, &population, round, &world, player, &mut navigation);
+            if !motion.pose(17).unwrap().moved {
+                break;
+            }
+        }
+        let held = motion.pose(17).unwrap();
+        assert!(held.position.distance(player) <= STOP + 0.01);
+        let away = (player - held.position).normalize();
+        for shuffle in [0.2, 0.35, 0.1] {
+            let shuffled = player + away * shuffle;
+            motion.tick(&area, &population, round, &world, shuffled, &mut navigation);
+            assert_eq!(motion.pose(17).unwrap().position, held.position);
+        }
+        // Beyond its reach it moves again.
+        motion.tick(
+            &area,
+            &population,
+            round,
+            &world,
+            player + away * (RESUME + 0.2),
+            &mut navigation,
+        );
+        assert!(motion.pose(17).unwrap().moved);
     }
     #[test]
     fn sloped_home_recovery_uses_a_reachable_grounded_return_threshold() {

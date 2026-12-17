@@ -7,7 +7,7 @@ and still changing.
 ## 0.142.0
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
-(stairs everywhere).
+(stairs everywhere); 0.142.0-rc3 (testers' reports on rc2).
 
 **Added.**
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
@@ -25,6 +25,9 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   to fill it.
 - A "Knocked out" window with a Return button; R and Enter (the gamepad's
   confirm) return as well.
+- Settings > Controls > Tab locks camera on target (also on the Ctrl+I
+  quick page). On by default; off, Tab and Shift+Tab only select, as in
+  the original game.
 
 **Changed.**
 - Engaging (C) draws the weapon on a field monster up to 30 m away (was
@@ -38,8 +41,26 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   the walk in reverse.
 - Resting keeps TP, and each rest pulse restores one more HP and MP than
   the last (5, 6, 7, ...). Both are the engine's own rules.
+- The Modern interface shows your status effects in a row at the top left
+  of the screen, 16 to a row, with the time left under each (they sat low
+  on the right, over the party list).
+- A monster chasing you stops at its reach, faces you and only moves again
+  once you are a little beyond it; while it runs it re-aims about every
+  metre (sooner when you turn sharply) instead of copying every step.
+- Only monsters that LandSandBoat gives a parry rank parry (the Dynamis
+  vanguard beastmen); worms, bees and other monsters without weapons no
+  longer parry.
 
 **Fixed.**
+- rc1 and rc2 could not load any character saved by 0.141.0 ("noncanonical
+  tail save"): the TP record's rules changed and the load's byte check
+  refused the earlier ones. Those characters load again and are upgraded
+  on their next save.
+- Backspace (clear target) while running stopped the player until the
+  movement keys were pressed again.
+- Wide open areas such as South Gustaberg spent about a millisecond a
+  frame sorting the landscape's see-through triangles; the same order now
+  costs about a third of that.
 - Opening a menu, a list, chat, the map or F1 no longer stops
   auto-attack; only pause, settings, shops and storage do.
 - Tab (and the gamepad's target button) no longer stops movement or
@@ -63,6 +84,13 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 - A Monk's two-fist round no longer snaps between the punches: the two
   swings blend, each lands on its hit, and the sound and spark follow the
   fist.
+- A Monk's two-fist round punched twice with the same arm: it played the
+  hand-to-hand bank's first two main-hand swings. The second hit now plays
+  the bank's off-hand swing, so the right fist lands and then the left. A
+  build needs its avatars baked again (`build-game.py --only
+  actors:avatars/`); until then the round plays as before. Bare hands
+  have no off-hand swing in the client's data, so a bare-handed round
+  borrows the body's hand-to-hand off-hand swing (the engine's choice).
 
 **Not seen in play.** Everything above was checked by the test suites, the
 back step and fists also against the reference install, and the Bastok

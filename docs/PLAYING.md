@@ -45,7 +45,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
-| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it; Backspace clears it |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it) |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |

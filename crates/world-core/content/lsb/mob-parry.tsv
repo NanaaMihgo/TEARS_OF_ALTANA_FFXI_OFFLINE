@@ -1,0 +1,52 @@
+FFXI_MOB_PARRY 1
+# Tears of Altana Offline: the monsters that may parry (world_core::monster_parry).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# sql/mob_pool_mods.sql (the CAN_PARRY rows, mob modifier 75: the pool,
+# its template name from the comment above the row, and the value, the
+# parry skill rank 1-5).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: the rows written as TSV, one per pool. A pool not listed here
+# has no parry rank, so its monsters never parry.
+# Columns: pool  template  rank
+4136	Vanguard_Armorer	3
+4137	Vanguard_Assassin	3
+4138	Vanguard_Backstabber	3
+4139	Vanguard_Beasttender	3
+4140	Vanguard_Bugler	3
+4141	Vanguard_Chanter	3
+4143	Vanguard_Defender	3
+4146	Vanguard_Drakekeeper	3
+4147	Vanguard_Enchanter	3
+4148	Vanguard_Exemplar	3
+4150	Vanguard_Footsoldier	3
+4152	Vanguard_Gutslasher	3
+4153	Vanguard_Hatamoto	3
+4154	Vanguard_Hawker	3
+4155	Vanguard_Hitman	3
+4156	Vanguard_Impaler	3
+4157	Vanguard_Inciter	3
+4158	Vanguard_Kusa	3
+4159	Vanguard_Liberator	3
+4160	Vanguard_Maestro	3
+4164	Vanguard_Minstrel	3
+4165	Vanguard_Neckchopper	3
+4167	Vanguard_Ogresoother	3
+4169	Vanguard_Partisan	3
+4170	Vanguard_Pathfinder	3
+4171	Vanguard_Persecutor	3
+4172	Vanguard_Pillager	3
+4177	Vanguard_Protector	3
+4178	Vanguard_Purloiner	3
+4179	Vanguard_Ronin	3
+4183	Vanguard_Skirmisher	3
+4184	Vanguard_Smithy	3
+4192	Vanguard_Tinkerer	3
+4193	Vanguard_Trooper	3
+4195	Vanguard_Vexer	3
+4196	Vanguard_Vigilante	3
+4197	Vanguard_Vindicator	3
+4198	Vanguard_Visionary	3
+4199	Vanguard_Welldigger	3
+4649	Vanguard_Dragontamer	3

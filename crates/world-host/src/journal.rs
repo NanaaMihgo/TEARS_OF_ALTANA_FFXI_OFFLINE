@@ -5207,12 +5207,15 @@ impl Journal {
     }
     /// The bytes a decoded journal must equal: re830's layout when its
     /// records carry recasts (only re830 wrote them into the journal).
+    /// TP records keep the rules identity they were read with.
     fn canonical_encode(&self) -> Result<Vec<u8>, String> {
-        if self.trust_recasts() {
-            crate::save::re830_layout(|| self.encode())
-        } else {
-            self.encode()
-        }
+        world_core::tactical::as_read(|| {
+            if self.trust_recasts() {
+                crate::save::re830_layout(|| self.encode())
+            } else {
+                self.encode()
+            }
+        })
     }
     /// re831 tests: the bytes re830 would have written for this journal.
     #[cfg(test)]

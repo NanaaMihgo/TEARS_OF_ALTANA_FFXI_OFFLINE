@@ -506,6 +506,137 @@ impl ScreenProjection {
     }
 }
 
+/// One blended triangle waiting for the back-to-front sort:
+/// ((screen, subtractive), owner, triangle, depth,
+/// (layered, stack height, rank, own depth)).
+type Transparent = ((bool, bool), usize, usize, f32, (bool, f32, usize, f32));
+
+/// The blended triangles' draw order. Stable centroid order is deterministic
+/// for equal-depth coplanar overlays. Subtractive triangles sort last;
+/// without them the order is unchanged. Screen overlays sort after every
+/// other triangle (the key compares `screen` before `subtractive`) and among
+/// themselves keep their supplied order; without them the order is
+/// unchanged.
+fn transparent_order(
+    groups: (Option<u32>, Option<u32>),
+    a: &Transparent,
+    b: &Transparent,
+) -> std::cmp::Ordering {
+    match groups {
+        (Some(a), Some(b)) => a.cmp(&b),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => a.0.cmp(&b.0).then_with(|| {
+            if a.0 .0 {
+                std::cmp::Ordering::Equal
+            } else {
+                b.3.total_cmp(&a.3).then_with(|| match (a.4, b.4) {
+                    // Layered objects in rank order, each back to
+                    // front; other ties keep the stable order.
+                    ((true, ha, ra, da), (true, hb, rb, db)) => ha
+                        .total_cmp(&hb)
+                        .then_with(|| ra.cmp(&rb))
+                        .then_with(|| db.total_cmp(&da)),
+                    ((true, ..), (false, ..)) => std::cmp::Ordering::Greater,
+                    ((false, ..), (true, ..)) => std::cmp::Ordering::Less,
+                    _ => std::cmp::Ordering::Equal,
+                })
+            }
+        }),
+    }
+}
+
+/// A key that orders `f32`s as `f32::total_cmp` does.
+fn total_order_bits(value: f32) -> u32 {
+    let bits = value.to_bits();
+    if bits & 0x8000_0000 != 0 {
+        !bits
+    } else {
+        bits | 0x8000_0000
+    }
+}
+
+/// Sort `transparent` into [`transparent_order`] (a stable sort). A frame of
+/// open landscape holds tens of thousands of blended triangles, and the
+/// general comparison cost about a millisecond a frame. When no triangle
+/// belongs to a particle group (the world's usual case) the same order comes
+/// from one integer key per triangle: screen, subtractive, depth far to
+/// near, layered after plain, then the gathered position, which keeps the
+/// stable order of ties. The layered objects' triangles all share one depth
+/// (the farthest of theirs), so they end in one run, which is then put in
+/// their stack order by the general comparison.
+fn sort_transparent(transparent: &mut Vec<Transparent>, group: impl Fn(usize) -> Option<u32>) {
+    if transparent.len() >= 1 << 29 || transparent.iter().any(|t| group(t.1).is_some()) {
+        transparent.sort_by(|a, b| transparent_order((group(a.1), group(b.1)), a, b));
+        return;
+    }
+    let key = |index: usize, t: &Transparent| -> u64 {
+        let ((screen, subtractive), depth, layered) = (t.0, t.3, t.4 .0);
+        // Screen overlays keep their supplied order: no depth, no layers.
+        let (depth, layered) = if screen {
+            (0, false)
+        } else {
+            (!total_order_bits(depth), layered)
+        };
+        u64::from(screen) << 63
+            | u64::from(subtractive) << 62
+            | u64::from(depth) << 30
+            | u64::from(layered) << 29
+            | index as u64
+    };
+    let mut keys: Vec<u64> = transparent
+        .iter()
+        .enumerate()
+        .map(|(index, t)| key(index, t))
+        .collect();
+    keys.sort_unstable();
+    let gathered = std::mem::take(transparent);
+    transparent.extend(
+        keys.into_iter()
+            .map(|key| gathered[(key & ((1 << 29) - 1)) as usize]),
+    );
+    // The layered run, in stack order: height low to high, rank, then each
+    // object's own depth far to near; ties keep the gathered order.
+    let stacked = |t: &Transparent| !t.0 .0 && t.4 .0;
+    if let Some(first) = transparent.iter().position(stacked) {
+        let end = first
+            + transparent[first..]
+                .iter()
+                .position(|t| !stacked(t))
+                .unwrap_or(transparent.len() - first);
+        let run = &mut transparent[first..end];
+        if run.iter().all(|t| t.4 .2 <= u32::MAX as usize) {
+            let mut keys: Vec<(u128, Transparent)> = run
+                .iter()
+                .enumerate()
+                .map(|(index, t)| {
+                    let (_, height, rank, own) = t.4;
+                    let key = u128::from(total_order_bits(height)) << 96
+                        | (rank as u128) << 64
+                        | u128::from(!total_order_bits(own)) << 32
+                        | index as u128;
+                    (key, *t)
+                })
+                .collect();
+            keys.sort_unstable_by_key(|k| k.0);
+            for (slot, (_, t)) in run.iter_mut().zip(keys) {
+                *slot = t;
+            }
+        } else {
+            run.sort_by(|a, b| transparent_order((None, None), a, b));
+        }
+    }
+}
+
+/// One benchmarked frame ([`MeshRenderer::benchmark_frame_costs`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameCost {
+    /// Main-thread milliseconds to prepare and encode the frame.
+    pub cpu_ms: f64,
+    /// GPU milliseconds between the frame's first and last pass.
+    pub gpu_ms: f64,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Lighting {
     pub sky: [f32; 3],
@@ -2769,7 +2900,7 @@ impl MeshRenderer {
         depth: (&wgpu::TextureView, wgpu::LoadOp<f32>, wgpu::StoreOp),
         timestamps: Option<wgpu::RenderPassTimestampWrites<'_>>,
     ) {
-        let mut transparent = Vec::new();
+        let mut transparent: Vec<Transparent> = Vec::new();
         for (owner, renderer) in renderers.iter().enumerate() {
             if let Some(surface) = &renderer.surface {
                 let screen = renderer.screen_projection.is_some();
@@ -2778,17 +2909,20 @@ impl MeshRenderer {
                 } else {
                     self.view_proj
                 } * renderer.model;
-                for (triangle, entry) in surface.blended.iter().enumerate() {
-                    let range_index = renderer
-                        .draw_ranges
-                        .partition_point(|range| range.end <= entry.start);
-                    if !renderer
-                        .draw_ranges
-                        .get(range_index)
-                        .is_some_and(|range| range.contains(&entry.start))
-                    {
-                        continue;
-                    }
+                // The blended triangles inside the frame's draw ranges (both
+                // ascending), in their own order, without visiting the culled
+                // ones.
+                let visible = renderer.draw_ranges.iter().flat_map(|range| {
+                    let first = surface
+                        .blended
+                        .partition_point(|entry| entry.start < range.start);
+                    surface.blended[first..]
+                        .iter()
+                        .take_while(|entry| entry.start < range.end)
+                        .enumerate()
+                        .map(move |(i, entry)| (first + i, entry))
+                });
+                for (triangle, entry) in visible {
                     let clip = transform * entry.center.extend(1.);
                     let depth = clip.z / clip.w;
                     if depth.is_finite() || renderer.particle_group_order.is_some() {
@@ -2825,37 +2959,8 @@ impl MeshRenderer {
                 t.3 = farthest;
             }
         }
-        // Stable centroid order is deterministic for equal-depth coplanar overlays.
-        // Subtractive triangles sort last; without them the order is unchanged.
-        // Screen overlays sort after every other triangle (the key compares
-        // `screen` before `subtractive`) and among themselves keep their
-        // supplied order; without them the order is unchanged.
-        transparent.sort_by(|a, b| {
-            match (
-                renderers[a.1].particle_group_order,
-                renderers[b.1].particle_group_order,
-            ) {
-                (Some(a), Some(b)) => a.cmp(&b),
-                (Some(_), None) => std::cmp::Ordering::Less,
-                (None, Some(_)) => std::cmp::Ordering::Greater,
-                (None, None) => a.0.cmp(&b.0).then_with(|| {
-                    if a.0 .0 {
-                        std::cmp::Ordering::Equal
-                    } else {
-                        b.3.total_cmp(&a.3).then_with(|| match (a.4, b.4) {
-                            // Layered objects in rank order, each back to
-                            // front; other ties keep the stable order.
-                            ((true, ha, ra, da), (true, hb, rb, db)) => ha
-                                .total_cmp(&hb)
-                                .then_with(|| ra.cmp(&rb))
-                                .then_with(|| db.total_cmp(&da)),
-                            ((true, ..), (false, ..)) => std::cmp::Ordering::Greater,
-                            ((false, ..), (true, ..)) => std::cmp::Ordering::Less,
-                            _ => std::cmp::Ordering::Equal,
-                        })
-                    }
-                }),
-            }
+        sort_transparent(&mut transparent, |owner| {
+            renderers[owner].particle_group_order
         });
         let mut indices = vec![Vec::<u32>::new(); renderers.len()];
         let mut runs: Vec<(usize, std::ops::Range<u32>)> = Vec::new();
@@ -3526,6 +3631,24 @@ impl MeshRenderer {
         warmup: u32,
         samples: u32,
     ) -> Option<Vec<f64>> {
+        self.benchmark_frame_costs(device, queue, camera, size, actors, warmup, samples)
+            .map(|costs| costs.into_iter().map(|c| c.gpu_ms).collect())
+    }
+
+    /// [`Self::benchmark_frames`] with the main thread's share beside the
+    /// GPU's: each sample's CPU time to prepare and encode the frame (the
+    /// work the play loop's `prepare` and `encode` phases measure).
+    #[allow(clippy::too_many_arguments)]
+    pub fn benchmark_frame_costs(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        camera: (Mat4, Vec3),
+        size: (u32, u32),
+        actors: &mut [&mut Self],
+        warmup: u32,
+        samples: u32,
+    ) -> Option<Vec<FrameCost>> {
         if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
             return None;
         }
@@ -3567,6 +3690,7 @@ impl MeshRenderer {
         };
         let mut out = Vec::new();
         for frame in 0..warmup + samples {
+            let started = std::time::Instant::now();
             let mut encoder = device.create_command_encoder(&Default::default());
             mark(&mut encoder, 0);
             self.encode_offscreen(
@@ -3579,6 +3703,7 @@ impl MeshRenderer {
                 (&color_view, &depth_view),
             );
             mark(&mut encoder, 1);
+            let cpu_ms = started.elapsed().as_secs_f64() * 1e3;
             let readback = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("frame benchmark readback"),
                 size: 16,
@@ -3592,10 +3717,12 @@ impl MeshRenderer {
             if frame >= warmup {
                 let start = u64::from_le_bytes(bytes[..8].try_into().unwrap());
                 let end = u64::from_le_bytes(bytes[8..16].try_into().unwrap());
-                out.push(
-                    end.saturating_sub(start) as f64 * f64::from(queue.get_timestamp_period())
+                out.push(FrameCost {
+                    cpu_ms,
+                    gpu_ms: end.saturating_sub(start) as f64
+                        * f64::from(queue.get_timestamp_period())
                         / 1.0e6,
-                );
+                });
             }
         }
         Some(out)
@@ -3722,6 +3849,98 @@ fn mean_emission(images: &[engine::surface::RgbaImage]) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The keyed sort of blended triangles gives exactly the general
+    /// comparison's stable order: plain, subtractive, screen and layered
+    /// triangles, repeated depths, signed zeros, and particle groups (which
+    /// take the general path).
+    #[test]
+    fn keyed_transparent_sort_matches_the_general_order() {
+        let mut seed = 0x2545_f491u32;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed
+        };
+        for round in 0..200 {
+            let owners = 1 + (next() % 5) as usize;
+            let layered: Vec<Option<f32>> = (0..owners)
+                .map(|_| (next() % 3 == 0).then(|| (next() % 4) as f32 * 0.5))
+                .collect();
+            let screen: Vec<bool> = (0..owners).map(|_| next() % 7 == 0).collect();
+            let subtractive: Vec<bool> = (0..owners).map(|_| next() % 4 == 0).collect();
+            let groups: Vec<Option<u32>> = (0..owners)
+                .map(|_| (round % 5 == 0 && next() % 3 == 0).then(|| next() % 3))
+                .collect();
+            let count = (next() % 300) as usize;
+            let depths = [-0., 0., 0.25, 0.5, 0.5, 0.75, 1., -0.3];
+            let mut transparent: Vec<Transparent> = (0..count)
+                .map(|triangle| {
+                    let owner = (next() as usize) % owners;
+                    let depth = if next() % 2 == 0 {
+                        depths[(next() as usize) % depths.len()]
+                    } else {
+                        (next() % 1000) as f32 / 1000.
+                    };
+                    (
+                        (
+                            screen[owner],
+                            subtractive[owner] && layered[owner].is_none(),
+                        ),
+                        owner,
+                        triangle,
+                        depth,
+                        (
+                            layered[owner].is_some(),
+                            layered[owner].unwrap_or(0.),
+                            owner,
+                            depth,
+                        ),
+                    )
+                })
+                .collect();
+            // As the pass does: layered objects share the farthest depth.
+            if let Some(farthest) = transparent
+                .iter()
+                .filter(|t| t.4 .0)
+                .map(|t| t.3)
+                .reduce(f32::max)
+            {
+                for t in transparent.iter_mut().filter(|t| t.4 .0) {
+                    t.3 = farthest;
+                }
+            }
+            let mut expected = transparent.clone();
+            expected.sort_by(|a, b| transparent_order((groups[a.1], groups[b.1]), a, b));
+            sort_transparent(&mut transparent, |owner| groups[owner]);
+            let order = |v: &[Transparent]| v.iter().map(|t| (t.1, t.2)).collect::<Vec<_>>();
+            assert_eq!(order(&transparent), order(&expected), "round {round}");
+        }
+    }
+
+    #[test]
+    fn total_order_bits_follow_total_cmp() {
+        let values = [
+            f32::NEG_INFINITY,
+            -2.5,
+            -f32::MIN_POSITIVE,
+            -0.,
+            0.,
+            f32::MIN_POSITIVE,
+            1.,
+            f32::INFINITY,
+        ];
+        for a in values {
+            for b in values {
+                assert_eq!(
+                    total_order_bits(a).cmp(&total_order_bits(b)),
+                    a.total_cmp(&b),
+                    "{a} {b}"
+                );
+            }
+        }
+    }
 
     fn ground_mesh() -> MeshData {
         let mut mesh = MeshData::new();

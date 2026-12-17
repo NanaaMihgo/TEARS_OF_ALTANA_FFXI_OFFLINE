@@ -420,6 +420,10 @@ pub const TARGET_SYSTEM_DIRECTIVE: &str = "#! target_system";
 /// The `[controls]` line that carries [`TargetRange`], written like
 /// [`TARGET_SYSTEM_DIRECTIVE`]: always, and as a comment for older builds.
 pub const TARGET_RANGE_DIRECTIVE: &str = "#! target_range";
+/// The `[controls]` line that carries [`ControlSettings::tab_lock`]
+/// (`#! tab_lock = false`). Written only when the lock is off, as a comment
+/// for older builds; a file without it keeps the lock on, as Tab always did.
+pub const TAB_LOCK_DIRECTIVE: &str = "#! tab_lock";
 /// The `[graphics]` line that carries [`DrawDistance`]
 /// (`#! draw_distance = "far"`), written always, and as a comment for
 /// builds before it.
@@ -1234,6 +1238,11 @@ pub struct ControlSettings {
     pub target_system: TargetSystem,
     /// How far Tab and the sub-target cursor reach for a target.
     pub target_range: TargetRange,
+    /// Whether Tab / Shift+Tab also lock the camera on the target they take
+    /// (on by default, as the engine always did). Off, Tab only selects; a
+    /// clicked name plate still locks. ENGINE-AUTHORED: the original
+    /// client's Tab selects without locking and has a separate lock-on.
+    pub tab_lock: bool,
     /// re728: swing the camera behind the moving player (the original's
     /// auto-recentre, on by default).
     pub auto_recentre: bool,
@@ -1260,6 +1269,7 @@ impl Default for ControlSettings {
             auto_target: AutoTarget::AnyDirection,
             target_system: TargetSystem::Modern,
             target_range: TargetRange::Standard,
+            tab_lock: true,
             auto_recentre: true,
             camera_smoothing: 100,
             field_of_view: FOV_DEFAULT,
@@ -2174,6 +2184,11 @@ pub fn serialize(s: &Settings) -> String {
         c.target_system.id(),
         c.target_range.id()
     ));
+    if !c.tab_lock {
+        out.push_str(&format!(
+            "# Tab locks the camera on its target: true (the default) or false.\n{TAB_LOCK_DIRECTIVE} = false\n"
+        ));
+    }
     // re728: camera behaviour.
     out.push_str(&format!(
         "auto_recentre = {}\ncamera_smoothing = {}\nfield_of_view = {}\n",
@@ -2419,6 +2434,23 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 _ => None,
             }
             .ok_or_else(bad)?;
+            continue;
+        }
+        // Whether Tab locks the camera (Settings > Controls), the same way.
+        if let Some(rest) = raw.trim().strip_prefix(TAB_LOCK_DIRECTIVE) {
+            if section != "controls" {
+                return Err(format!("line {line_no}: tab_lock outside [controls]"));
+            }
+            s.controls.tab_lock = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") => true,
+                Some("false") => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: tab_lock = {} is not a valid value",
+                        rest.trim()
+                    ))
+                }
+            };
             continue;
         }
         // re916: the fishing daily limit's directive line (a comment to
@@ -3380,6 +3412,36 @@ mod tests {
         .unwrap();
         assert_eq!(modern_with_classic.controls.auto_target, AutoTarget::InView);
         assert!(serialize(&modern_with_classic).contains("auto_target = \"in_view\"\n"));
+    }
+
+    /// Tab's camera lock is on by default and for every file written before
+    /// the setting; off is written as a directive line an older build reads
+    /// as a comment.
+    #[test]
+    fn tab_lock_defaults_on_and_round_trips_off() {
+        assert!(ControlSettings::default().tab_lock);
+        let text = serialize(&Settings::default());
+        assert!(!text.contains("tab_lock"), "{text}");
+        let old = parse("version = 1\n[controls]\ncamera_speed = 150\n").unwrap();
+        assert!(old.controls.tab_lock);
+        let mut off = Settings::default();
+        off.controls.tab_lock = false;
+        let text = serialize(&off);
+        assert!(text.contains("#! tab_lock = false\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), off);
+        assert!(
+            parse("version = 1\n[controls]\n#! tab_lock = true\n")
+                .unwrap()
+                .controls
+                .tab_lock
+        );
+        for bad in [
+            "version = 1\n[controls]\n#! tab_lock = maybe\n",
+            "version = 1\n[controls]\n#! tab_lock\n",
+            "version = 1\n[audio]\n#! tab_lock = false\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("tab_lock"), "{bad}");
+        }
     }
 
     /// The targeting reach is a new default for every file: a settings file

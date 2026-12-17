@@ -69,6 +69,10 @@ LandSandBoat spawn points too (a fixed point, or a point the engine chose
 inside the spawn's roam region), except the opponents a mission or quest
 module places itself; Notorious Monsters (lottery, timed,
 weather and quest-spawned);
+a monster that fights you runs at you in legs that it re-aims about every
+0.4 s (or at once when you move well off its line), stops a little short of
+you, turns to face you, and stands its ground while you move about inside
+its reach (the cadence and turn angle are the engine's own);
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
@@ -309,7 +313,11 @@ shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), in its own trim. Two text fonts: the client's own font
+client's map images), in its own trim. In both, the player's status
+icons, each with its time left, sit in rows at the top left of the
+screen: Classic on the client's `buff` window, nine to a row; Modern
+sixteen to a row (fewer, under the target window, when the HUD scale
+leaves less room), at most 32. Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
 and gamepad. In Classic, the field, command menus, magic and ability
 lists, items, equipment, shops and home storage are drawn on the
@@ -418,7 +426,16 @@ game data: `cargo test -p ui --release modern_frame_cost -- --ignored
 --nocapture`) a walking frame takes about 1.5 ms at 1920x1080 and 6 ms
 at 3840x2160, where every frame took 20 to 30 ms and 75 to 115 ms
 before. `FFXI_FRAME_PROFILE=<file>` records each frame's CPU time by
-phase for measuring.
+phase for measuring; while it is set the game keeps drawing behind other
+windows, and `FFXI_CAMERA_SPIN=<radians per second>` turns the play
+camera steadily so a profile covers every direction. The blended
+triangles of the landscape (tens of thousands in an open field) are put
+in draw order by one integer key each instead of the general comparison:
+the same order, at a third to a half of the main thread's landscape
+cost (on a desktop CPU at 2560x1440, about 1.1 ms a frame became about
+0.4 ms in the Gustaberg fields). The `viewer` example `world_frame_cost`
+measures an area's landscape frame headless (see
+[TOOLS.md](TOOLS.md)).
 
 ### Tuning
 
@@ -1183,6 +1200,16 @@ that no monster rig of the orb battlefield table can draw, so the soul
 gem's trial is a field fight instead (at main level 95, defeat a monster
 that fights at your level or above). Prelude to Puissance and Beyond the
 Sun (Maat's Cap) are not carried.
+
+### Monsters that parry
+
+`content/lsb/mob-parry.tsv` (`world_core::monster_parry`; SOURCE/LICENSE
+header) names the monster pools LandSandBoat gives a parry rank (its
+`mob_pool_mods` CAN_PARRY rows: the Dynamis Vanguard beastmen, rank C).
+Only those monsters parry, with that grade's skill at their level, when
+they face their attacker in their fight. Every other monster (beasts,
+vermin, the field beastmen) has no parry, guard or shield skill and never
+parries; Maat keeps his job's defensive skills.
 
 ### Monsters' regen and rest
 

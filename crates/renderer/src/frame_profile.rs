@@ -20,7 +20,8 @@ thread_local! {
     static PROFILE: RefCell<Option<Profile>> = RefCell::new(open());
 }
 
-fn enabled() -> bool {
+/// Whether `FFXI_FRAME_PROFILE` is set.
+pub fn enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("FFXI_FRAME_PROFILE").is_some())
 }

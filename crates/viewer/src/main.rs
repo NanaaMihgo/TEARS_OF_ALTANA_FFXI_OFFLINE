@@ -1556,13 +1556,14 @@ fn equipment_help_page_input(
 }
 
 /// Whether a handled field key leaves held movement and auto-run alone.
-/// Striking and target cycling happen on the move; any key handled while a
-/// list or window is open, and other field commands, drop held input.
+/// Striking, target cycling and clearing the target happen on the move; any
+/// key handled while a list or window is open, and other field commands,
+/// drop held input.
 fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
     !editing
         && matches!(
             key,
-            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab
+            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab | KeyCode::Backspace
         )
 }
 
@@ -6466,6 +6467,7 @@ impl App {
             // Settings: which of the two orders applies, and how far it reaches.
             state.target_system = self.settings.controls.target_system;
             state.target_range = self.settings.controls.target_range.units();
+            state.tab_lock = self.settings.controls.tab_lock;
             // Settings > Graphics: how far streamed actors are drawn.
             state.draw_range = self.settings.draw_distance.units();
             // re693 Settings: camera speed and inversion (1, 1 by default).
@@ -6500,6 +6502,9 @@ impl App {
                 return;
             }
             let dt = if state.storage_pending() { 0. } else { dt };
+            if let Some(spin) = camera_trace::camera_spin() {
+                state.orbit_horizontal(spin * dt);
+            }
             state.camera_tick(dt, camera_input);
             if let Some(cutscene) = &mut self.cutscene {
                 cutscene.step(state, dt);
@@ -8950,7 +8955,10 @@ impl ApplicationHandler for App {
                 if self.verification.is_some() {
                     log::info!("native verification window focused={focused}");
                 }
-                self.focused = focused;
+                // A frame profile keeps the game drawing (and the world
+                // running) behind other windows, so a measurement does not
+                // need the desktop's focus.
+                self.focused = focused || renderer::frame_profile::enabled();
                 self.pointer = None;
                 self.orbit_drag = false;
                 self.sync_host();
@@ -13936,6 +13944,14 @@ mod tests {
         assert!(keeps_held_input(KeyCode::Space, false));
         assert!(!keeps_held_input(KeyCode::Tab, true));
         assert!(!keeps_held_input(KeyCode::KeyH, false));
+    }
+    #[test]
+    fn clearing_the_target_keeps_running() {
+        // Tester: Backspace while running stopped the player until the
+        // movement keys were pressed again.
+        assert!(keeps_held_input(KeyCode::Backspace, false));
+        // In a window Backspace edits or goes back; held input still drops.
+        assert!(!keeps_held_input(KeyCode::Backspace, true));
     }
     #[test]
     fn a_pending_destination_shows_only_its_own_message() {

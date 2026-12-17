@@ -7,12 +7,39 @@ pub const RECORD_SIZE: usize = 16;
 pub const MAX_TP: u16 = 3000;
 pub const OUTGOING_TP: u16 = 100;
 const INCOMING_TP: u16 = 50;
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Tactical {
     enabled: bool,
     amount: u16,
     pub skills: crate::melee_skills::State,
     pub abilities: crate::job_abilities::State,
+    /// The rules identity the record was read with (`None`: the current
+    /// one). Only [`as_read`] writes it back; it is not part of the state.
+    read_identity: Option<u64>,
+}
+impl PartialEq for Tactical {
+    fn eq(&self, other: &Self) -> bool {
+        (self.enabled, self.amount, self.skills, self.abilities)
+            == (other.enabled, other.amount, other.skills, other.abilities)
+    }
+}
+impl Eq for Tactical {}
+thread_local! {
+    static AS_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+/// Runs `encode` with TP records written under the rules identity they were
+/// read with, to check that a decoded save is canonical in its own bytes. A
+/// save written before the current rules keeps its earlier identity there;
+/// any other write uses the current identity, which upgrades the save.
+pub fn as_read<T>(encode: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            AS_READ.with(|f| f.set(self.0));
+        }
+    }
+    let _restore = Restore(AS_READ.with(|f| f.replace(true)));
+    encode()
 }
 impl Tactical {
     /// Fresh job journeys start accumulating immediately; legacy decode stays disabled.
@@ -130,7 +157,11 @@ impl Tactical {
         let mut bytes = [0; RECORD_SIZE];
         bytes[..4].copy_from_slice(b"TPC1");
         bytes[4..6].copy_from_slice(&self.amount.to_le_bytes());
-        bytes[8..].copy_from_slice(&identity().to_le_bytes());
+        let rules = match self.read_identity {
+            Some(read) if AS_READ.with(std::cell::Cell::get) => read,
+            _ => identity(),
+        };
+        bytes[8..].copy_from_slice(&rules.to_le_bytes());
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
@@ -141,11 +172,11 @@ impl Tactical {
             return Ok(Self::default());
         }
         let amount = u16::from_le_bytes(bytes[4..6].try_into().unwrap());
+        let rules = u64::from_le_bytes(bytes[8..].try_into().unwrap());
         if &bytes[..4] != b"TPC1"
             || bytes[6..8] != [0; 2]
             || amount > MAX_TP
-            || ![identity(), v2_identity(), legacy_identity()]
-                .contains(&u64::from_le_bytes(bytes[8..].try_into().unwrap()))
+            || ![identity(), v2_identity(), legacy_identity()].contains(&rules)
         {
             return Err("Unknown or invalid tactical rules record.".into());
         }
@@ -154,6 +185,7 @@ impl Tactical {
             amount,
             skills: Default::default(),
             abilities: Default::default(),
+            read_identity: (rules != identity()).then_some(rules),
         })
     }
 }
@@ -220,6 +252,7 @@ mod tests {
     #[test]
     fn bounded_gains_codec_and_future_rules_rejection() {
         let mut state = Tactical {
+            read_identity: None,
             enabled: true,
             amount: 0,
             skills: Default::default(),
@@ -244,6 +277,14 @@ mod tests {
             Tactical::decode(&legacy).unwrap().encode()[8..],
             identity().to_le_bytes()
         );
+        // Checked as read, an earlier record is canonical in its own bytes.
+        for rules in [v2_identity(), legacy_identity(), identity()] {
+            legacy[8..].copy_from_slice(&rules.to_le_bytes());
+            let read = Tactical::decode(&legacy).unwrap();
+            assert_eq!(as_read(|| read.encode()), legacy);
+            assert_eq!(read.encode()[8..], identity().to_le_bytes());
+        }
+        assert_eq!(as_read(|| state.encode()), state.encode());
         for at in [0, 6, 8, 15] {
             let mut bytes = state.encode();
             bytes[at] ^= 1;

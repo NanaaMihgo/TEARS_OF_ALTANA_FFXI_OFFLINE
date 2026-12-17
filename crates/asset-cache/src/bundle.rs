@@ -1063,6 +1063,12 @@ const ARMORY_MARKER_13: &[u8; 8] = b"ARMORY13";
 /// armory's own marker, and only when the armory has them, so caches baked
 /// before the back step stay canonical and are still read.
 const ARMORY_BACK_MARKER: &[u8; 8] = b"ARMORYBK";
+/// The banks' off-hand swings (`original_armory::Bank::off_swings`): written
+/// first, and only when some bank has them, so caches baked before them stay
+/// canonical and are still read. Per such bank, in class order: its class,
+/// its off-hand swing families and their clip commands (the clips themselves
+/// are among the bank's clips).
+const ARMORY_OFF_HAND_MARKER: &[u8; 8] = b"ARMORYOH";
 /// Shared bounded particle encoding used by the separate action-effect cache.
 /// This reuses the exact visual/generator codec used by original emotes.
 pub(crate) fn encode_action_particles(
@@ -1627,6 +1633,23 @@ fn read_hooks(r: &mut Reader<'_>) -> Result<Vec<(u16, [u8; 4])>> {
     Ok(hooks)
 }
 fn write_armory(w: &mut Writer, a: &crate::original_armory::Armory) {
+    let off: Vec<_> = a
+        .banks
+        .iter()
+        .filter(|b| !b.off_swings.is_empty())
+        .collect();
+    if !off.is_empty() {
+        w.raw(ARMORY_OFF_HAND_MARKER);
+        w.count(off.len());
+        for bank in off {
+            w.u8(bank.class);
+            w.count(bank.off_swings.len());
+            for (swing, command) in bank.off_swings.iter().zip(&bank.off_swing_commands) {
+                w.raw(swing);
+                write_command(w, command);
+            }
+        }
+    }
     if !a.back_moves.is_empty() {
         w.raw(ARMORY_BACK_MARKER);
         w.count(a.back_moves.len());
@@ -1801,6 +1824,8 @@ fn read_bank(
         swings,
         draw_commands,
         swing_commands,
+        off_swings: Vec::new(),
+        off_swing_commands: Vec::new(),
         overlays,
     })
 }
@@ -1934,6 +1959,28 @@ pub(crate) fn decode_outfit_fragment(
 fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::Armory> {
     use crate::original_armory::{Armory, Weapon, BACK_TAGS};
     let mut marker = r.array::<8>()?;
+    let mut off_hands: Vec<(u8, Vec<[u8; 3]>, Vec<crate::original_blend::Command>)> = Vec::new();
+    if &marker == ARMORY_OFF_HAND_MARKER {
+        let count = r.count(16, 4)?;
+        if count == 0 {
+            return Err("Noncanonical original off-hand swings".into());
+        }
+        for _ in 0..count {
+            let class = r.u8()?;
+            let n = r.count(2, 9)?;
+            if n == 0 || off_hands.last().is_some_and(|(c, _, _)| *c >= class) {
+                return Err("Noncanonical original off-hand swings".into());
+            }
+            let mut swings = Vec::with_capacity(n);
+            let mut commands = Vec::with_capacity(n);
+            for _ in 0..n {
+                swings.push(r.array()?);
+                commands.push(read_command(r)?);
+            }
+            off_hands.push((class, swings, commands));
+        }
+        marker = r.array::<8>()?;
+    }
     let mut back_moves = Vec::new();
     if &marker == ARMORY_BACK_MARKER {
         let count = r.count(BACK_TAGS.len(), 13)?;
@@ -1967,6 +2014,14 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
     let mut banks = Vec::with_capacity(n);
     for _ in 0..n {
         banks.push(read_bank(r, nb, timed, staged)?);
+    }
+    for (class, swings, commands) in off_hands {
+        let bank = banks
+            .iter_mut()
+            .find(|b| b.class == class)
+            .ok_or("Original off-hand swings without their bank")?;
+        bank.off_swings = swings;
+        bank.off_swing_commands = commands;
     }
     let n = r.count(16, 27)?;
     let mut weapons = Vec::with_capacity(n);
@@ -3264,6 +3319,46 @@ mod tests {
         assert!(size_admitted(540_460_313));
         assert!(size_admitted(MAX_BYTES));
         assert!(!size_admitted(MAX_BYTES + 1));
+    }
+    #[test]
+    fn off_hand_swings_lead_the_armory_only_when_cached() {
+        use crate::original_armory::tests;
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &tests::extended_sample());
+        let without = w.0;
+        assert_ne!(&without[..8], ARMORY_OFF_HAND_MARKER);
+        let mut armory = tests::off_hand_sample();
+        armory.back_moves = crate::original_armory::BACK_TAGS
+            .iter()
+            .map(tests::clip)
+            .collect();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &armory);
+        let bytes = w.0;
+        assert_eq!(&bytes[..8], ARMORY_OFF_HAND_MARKER);
+        let mut r = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(read_armory(&mut r, 4).unwrap(), armory);
+        assert_eq!(r.at, bytes.len());
+        // An empty section, or one naming a bank the armory lacks, is refused.
+        for patch in [(8, 0u32), (12, 3)] {
+            let mut broken = bytes.clone();
+            if patch.0 == 8 {
+                broken[8..12].copy_from_slice(&patch.1.to_le_bytes());
+            } else {
+                broken[12] = patch.1 as u8;
+            }
+            assert!(read_armory(
+                &mut Reader {
+                    bytes: &broken,
+                    at: 0
+                },
+                4
+            )
+            .is_err());
+        }
     }
     #[test]
     fn back_step_clips_lead_the_armory_only_when_cached() {

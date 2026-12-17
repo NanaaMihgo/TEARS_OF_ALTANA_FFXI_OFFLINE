@@ -4526,12 +4526,16 @@ impl Snapshot {
             checkpoint.decode_mixed(&bytes[env + 4..end], snapshot.zone)?;
             snapshot.mixed = checkpoint.mixed.clone();
         }
-        let encoded = if snapshot.trust.recast_count() > 0 {
-            // re830's save: canonical in its own layout; converted on load.
-            re830_layout(|| snapshot.encode_mixed_save())?
-        } else {
-            snapshot.encode_mixed_save()?
-        };
+        // A TP record keeps the rules identity it was written with here; the
+        // next write upgrades it.
+        let encoded = world_core::tactical::as_read(|| {
+            if snapshot.trust.recast_count() > 0 {
+                // re830's save: canonical in its own layout; converted on load.
+                re830_layout(|| snapshot.encode_mixed_save())
+            } else {
+                snapshot.encode_mixed_save()
+            }
+        })?;
         if encoded != bytes {
             return Err("noncanonical tail save".into());
         }

@@ -221,23 +221,19 @@ impl Painter<'_> {
         y + wrapped.len().min(max) as f32 * pitch
     }
 
-    /// The player's status icons with their timers, a strip above the party
-    /// list (owned icons; the last-16-seconds blink is the engine's).
+    /// The player's status icons with their timers, a row at the top left
+    /// that wraps ([`Painter::buffs_grid`]; owned icons; the
+    /// last-16-seconds blink is the engine's).
     pub(super) fn statuses(&mut self, field: &FieldState) {
         if field.statuses.is_empty() {
             return;
         }
-        let members = field.party.len().max(1) as f32;
-        let party_top = self.h - 46. - members * 36.;
-        let (side, pitch, per) = (22., 25., 12usize);
-        let shown = field.statuses.len().min(2 * per);
-        let lines = shown.div_ceil(per);
-        let base = party_top - 34. - lines as f32 * 36.;
-        let x0 = self.w - 14. - per as f32 * pitch;
+        let side = 22.;
+        let (x0, y0, per, shown) = self.buffs_grid(field.statuses.len());
         for (i, st) in field.statuses.iter().take(shown).enumerate() {
             let (row, col) = (i / per, i % per);
-            let x = x0 + col as f32 * pitch;
-            let y = base + row as f32 * 36.;
+            let x = x0 + col as f32 * super::windows::BUFF_PITCH;
+            let y = y0 + row as f32 * super::windows::BUFF_ROW_PITCH;
             self.status_icon(st.id, x, y, side, if st.faded { 0.35 } else { 1. });
             if let Some(t) = st.seconds.and_then(crate::field::duration_label) {
                 self.text_centre(&t, x + side / 2., y + side + 11., 11., TEXT, false);
