@@ -599,7 +599,7 @@ impl BattleEffects {
                 // (crate::fist_pair), so its sound and spark match the fist.
                 let turn =
                     match (attacker == PLAYER).then(|| round_hand(self.player_round, entry.tick)) {
-                        Some(Some(hand)) => usize::from(crate::fist_pair::SWINGS[hand]),
+                        Some(Some(hand)) => usize::from(crate::fist_pair::ROUTINES[hand]),
                         _ => entry.sequence as usize,
                     };
                 let routine = swings
@@ -1240,7 +1240,7 @@ mod tests {
         assert_eq!(round_hand(Some((100, 1)), 115), None);
         assert_eq!(round_hand(None, 115), None);
         // The routine each hand plays is the body's swing for that hand.
-        assert_eq!(crate::fist_pair::SWINGS.map(usize::from), [0, 1]);
+        assert_eq!(crate::fist_pair::ROUTINES.map(usize::from), [0, 1]);
     }
     /// Owned caches (`FFXI_BATTLE_EFFECTS_TEST`): every PC body's bare-handed
     /// first swing routine hands its result off, so a two-hand round can
