@@ -14,7 +14,8 @@ use engine::mesh::MeshVertex;
 const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const BLOOM: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const AO: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
-/// The surface normals target: xyz as `n * 0.5 + 0.5`, alpha 1 where drawn.
+/// The surface normals target: xyz as `n * 0.5 + 0.5`, alpha 1 where lit
+/// geometry was drawn, 0.5 where unlit geometry wrote depth, else 0.
 const NORMALS: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 /// Light-space depth range of the shadow camera (world units).
@@ -293,10 +294,13 @@ impl Rim {
 }
 
 /// The lit opaque world geometry's shading normals, drawn against the
-/// scene's stored depth (depth `Equal`, no depth write) for the post chain.
+/// scene's stored depth (depth `Equal`, no depth write) for the post chain,
+/// and a mark where unlit geometry (the sky) wrote the depth.
 pub(crate) struct Normals {
     /// `[full-precision vertices, packed vertices]`.
     pipelines: [wgpu::RenderPipeline; 2],
+    /// The same for unlit depth-writing geometry: the "drawn unlit" mark.
+    unlit: [wgpu::RenderPipeline; 2],
 }
 
 impl Normals {
@@ -317,50 +321,56 @@ impl Normals {
             bind_group_layouts: &[Some(&bgl)],
             immediate_size: 0,
         });
-        let pipelines = vertex_layouts().map(|(stride, attributes)| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some("enhancement normals"),
-                layout: Some(&layout),
-                vertex: wgpu::VertexState {
-                    module: &shader,
-                    entry_point: Some("vs_normal"),
-                    compilation_options: Default::default(),
-                    buffers: &[Some(wgpu::VertexBufferLayout {
-                        array_stride: stride,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &attributes,
-                    })],
-                },
-                primitive: wgpu::PrimitiveState {
-                    cull_mode: None,
-                    ..Default::default()
-                },
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(false),
-                    depth_compare: Some(wgpu::CompareFunction::Equal),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: Default::default(),
-                fragment: Some(wgpu::FragmentState {
-                    module: &shader,
-                    entry_point: Some("fs_normal"),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: NORMALS,
-                        blend: None,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview_mask: None,
-                cache: None,
+        let create = |entry: &str| {
+            vertex_layouts().map(|(stride, attributes)| {
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some("enhancement normals"),
+                    layout: Some(&layout),
+                    vertex: wgpu::VertexState {
+                        module: &shader,
+                        entry_point: Some("vs_normal"),
+                        compilation_options: Default::default(),
+                        buffers: &[Some(wgpu::VertexBufferLayout {
+                            array_stride: stride,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: &attributes,
+                        })],
+                    },
+                    primitive: wgpu::PrimitiveState {
+                        cull_mode: None,
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: DEPTH,
+                        depth_write_enabled: Some(false),
+                        depth_compare: Some(wgpu::CompareFunction::Equal),
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: Default::default(),
+                    fragment: Some(wgpu::FragmentState {
+                        module: &shader,
+                        entry_point: Some(entry),
+                        compilation_options: Default::default(),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: NORMALS,
+                            blend: None,
+                            write_mask: wgpu::ColorWrites::ALL,
+                        })],
+                    }),
+                    multiview_mask: None,
+                    cache: None,
+                })
             })
-        });
-        Self { pipelines }
+        };
+        Self {
+            pipelines: create("fs_normal"),
+            unlit: create("fs_unlit"),
+        }
     }
 
-    /// One pass over the scene's and the actors' visible opaque triangles.
+    /// One pass over the scene's and the actors' visible opaque triangles,
+    /// then the unlit depth-writing ones (their mark).
     pub(super) fn encode(
         &self,
         encoder: &mut wgpu::CommandEncoder,
@@ -401,6 +411,16 @@ impl Normals {
             pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
             pass.set_index_buffer(mesh.index_buffer.slice(..), mesh.index_format);
             mesh.for_each_visible_opaque(|range| pass.draw_indexed(range, 0, 0..1));
+        }
+        for mesh in std::iter::once(scene)
+            .chain(actors.iter().map(|a| &**a))
+            .filter(|m| m.unlit_depth_writer())
+        {
+            pass.set_pipeline(&self.unlit[usize::from(mesh.packed)]);
+            pass.set_bind_group(0, &mesh.bind_group, &[]);
+            pass.set_vertex_buffer(0, mesh.vertex_buffer.slice(..));
+            pass.set_index_buffer(mesh.index_buffer.slice(..), mesh.index_format);
+            mesh.for_each_visible_depth_writer(|range| pass.draw_indexed(range, 0, 0..1));
         }
     }
 }
