@@ -367,3 +367,154 @@ pub fn load_music() -> Result<Option<Arc<asset_cache::ui_music::CreationMusic>>,
     );
     Ok(Some(Arc::new(music)))
 }
+
+#[cfg(test)]
+mod owned_hud_tests {
+    use ui::placement::Element;
+
+    /// The install's HUD records, baked as the game build bakes them.
+    fn owned_art() -> Option<ui::field::FieldArt> {
+        let root = owned_tests::install()?;
+        let read = |rel: &str| std::fs::read(std::path::Path::new(&root).join(rel)).unwrap();
+        let b = [
+            "ROM/119/51.DAT",
+            "ROM/0/14.DAT",
+            "ROM/178/46.DAT",
+            "ROM/165/75.DAT",
+        ]
+        .map(read);
+        let hud = asset_cache::ui_hud::convert([&b[0], &b[1], &b[2], &b[3]]).unwrap();
+        Some(super::hud_art(&hud).unwrap())
+    }
+
+    /// The Classic windows on the install's own records, at their default
+    /// places, keep apart at the common screen sizes and HUD scales: the
+    /// party list with its job blocks, the log, the target window with its
+    /// title, the status strip, the cast bar and the hotbar.
+    #[test]
+    fn owned_classic_windows_keep_apart_at_every_size_and_hud_scale() {
+        use ui::field::{ClassicHotbar, FieldState, HotbarSlot, JobLevel, Member, Status};
+        let Some(art) = owned_art() else {
+            return;
+        };
+        let Some(font) = [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        ]
+        .iter()
+        .find_map(|p| std::fs::read(p).ok()) else {
+            return;
+        };
+        // The target window's title stands this far above its rect.
+        let target = art.menu("targetwi").unwrap().rect(0);
+        let title = (target.1 - art.drawn_rect("targetwi").unwrap().1).max(0) as f32;
+        let art = std::sync::Arc::new(art);
+        let member = |name: &str, job: u8| Member {
+            name: name.into(),
+            job: Some(JobLevel { job, level: 2 }),
+            sub: Some(JobLevel { job: 1, level: 1 }),
+            hp: (101, 143),
+            mp: (1870, 2257),
+            tp: 1870,
+            statuses: vec![40, 41],
+        };
+        let mut slots = vec![HotbarSlot::default(); 10];
+        slots[0].label = "Combo".into();
+        let bar = ClassicHotbar {
+            set: 0,
+            sets: 4,
+            slots,
+            hint: None,
+        };
+        for screen in [(2510, 1346), (1920, 1080), (1280, 720), (3840, 2160)] {
+            for hud_scale in [1., 1.25, 1.5, 2.] {
+                let percent = ui::field::retail_ui_percent(screen.1, 1., hud_scale);
+                let unit = f32::from(percent) / 100.;
+                if (screen.1 as f32 / unit) < ui::field::DESIGN.1 as f32 {
+                    continue;
+                }
+                for party in 1..=6usize {
+                    let mut hud = ui::game::GameHud::new(font.clone()).unwrap();
+                    hud.set_field_art(Some(art.clone()));
+                    hud.set_retail_field(Some(ui::field::RetailField {
+                        log_rows: ui::field::LOG_LINES,
+                        ui_percent: percent,
+                    }));
+                    hud.set_field(FieldState {
+                        party: (0..party)
+                            .map(|i| member(["GrillThree", "Healer"][i % 2], 2 + i as u8))
+                            .collect(),
+                        statuses: (0..12)
+                            .map(|i| Status {
+                                id: 40 + i,
+                                seconds: Some(120),
+                                faded: false,
+                            })
+                            .collect(),
+                        cast: Some(("Cure".into(), 500)),
+                        log: vec!["Hello".into()],
+                        ..FieldState::default()
+                    });
+                    hud.set_hotbar(Some(bar.clone()));
+                    let model = ui::game::Model {
+                        gil: None,
+                        modal: None,
+                        name: "GrillThree".into(),
+                        job: "Monk".into(),
+                        hp: (101, 143),
+                        mp: (0, 0),
+                        tp: 1870,
+                        exp: None,
+                        status: String::new(),
+                        message: None,
+                        target: Some(ui::game::Target {
+                            name: "Huge Hornet".into(),
+                            detail: String::new(),
+                            hp: Some((83, 100)),
+                            hostile: true,
+                        }),
+                        objective: String::new(),
+                        objective_detail: String::new(),
+                        chat: vec![],
+                    };
+                    hud.update(model, screen, hud_scale).unwrap();
+                    let shown: Vec<(Element, (f32, f32, f32, f32))> = hud
+                        .layout_rects()
+                        .iter()
+                        .filter(|r| {
+                            matches!(
+                                r.element,
+                                Element::ClassicParty
+                                    | Element::ClassicLog
+                                    | Element::ClassicTarget
+                                    | Element::ClassicStatus
+                                    | Element::ClassicCast
+                                    | Element::ClassicHotbar
+                            )
+                        })
+                        .map(|r| {
+                            let mut rect = r.rect;
+                            if r.element == Element::ClassicTarget {
+                                rect.1 -= title * unit;
+                                rect.3 += title * unit;
+                            }
+                            (r.element, rect)
+                        })
+                        .collect();
+                    assert_eq!(shown.len(), 6, "{screen:?} x{hud_scale}: {shown:?}");
+                    let apart = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
+                        a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1
+                    };
+                    for (i, (ea, a)) in shown.iter().enumerate() {
+                        for (eb, b) in &shown[i + 1..] {
+                            assert!(
+                                apart(*a, *b),
+                                "{ea:?} {a:?} on {eb:?} {b:?}: {screen:?} x{hud_scale}, {party} in the party"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

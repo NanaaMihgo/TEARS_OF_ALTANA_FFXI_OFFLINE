@@ -38,11 +38,28 @@ const ROW_NUMBER_SCALE: f32 = 0.8;
 /// re910: the HUD text's baseline below its line top (the owned `fontshp`
 /// glyphs' capitals hang 0..11 below it; the outline font keeps that line).
 const HUD_BASELINE: f32 = 11.;
-/// re910: a party row's name and HP figure stand on the HP bar's foot
-/// (bar at row + 7, 3 high), its TP and MP figures on the MP bar's foot
-/// (row + 17, 3 high), as the retail window's figures sit on their bars.
-const ROW_NAME_BASELINE: i32 = 7 + ROW_GAUGE_H;
-const ROW_MP_BASELINE: i32 = 17 + ROW_GAUGE_H;
+/// A party row's HP bar (row + 26, row + 7) and MP bar (row + 49, row +
+/// 17), both [`ROW_GAUGE_H`] high.
+const ROW_HP_BAR: (i32, i32) = (26, 7);
+const ROW_MP_BAR: (i32, i32) = (49, 17);
+/// With the outline font a party row's name and HP figure stand on the HP
+/// bar's top, its TP and MP figures on the MP bar's top: the text sits
+/// over its bar, not through it (re910 stood them on the bars' feet, so the
+/// bars ran through the name and the figures).
+const ROW_NAME_BASELINE: i32 = ROW_HP_BAR.1;
+const ROW_MP_BASELINE: i32 = ROW_MP_BAR.1;
+/// The outline font's party name size (smaller still, to
+/// [`NAME_FIT_MIN`], when long): at full size its capitals reached the row
+/// above's MP bar.
+const ROW_NAME_SCALE: f32 = 0.85;
+/// The outline font's capital (and figure) height at size 1, measured on
+/// the drawn party rows, for the row layout's text boxes.
+const OUTLINE_CAP: f32 = 8.;
+/// Where the HP figure, the MP figure and the TP figure end (x), from the
+/// row's anchor.
+const ROW_HP_RIGHT: i32 = 88;
+const ROW_MP_RIGHT: i32 = 98;
+const ROW_TP_RIGHT: i32 = 48;
 /// re915: the game font's party name baseline: the HP bar's top.
 const ROW_GAME_NAME_BASELINE: i32 = 7;
 /// re915: how much smaller than its own size a long target or party name
@@ -53,6 +70,8 @@ const PARTY_FIT_MIN: f32 = 0.75;
 const JOB_GAP: i32 = 4;
 /// Gap kept between the log and the job/level blocks.
 const LOG_GAP: i32 = 4;
+/// The status strip's width: nine 26 px cells and its edges.
+const STATUS_WIDTH: i32 = 240;
 /// The engine-authored information panel (objective, status line, gil/EXP).
 const INFO: (i32, i32, i32, i32) = (16, 160, 288, 112);
 
@@ -63,6 +82,62 @@ fn rgb(c: [u8; 3]) -> [f32; 4] {
         f32::from(c[2]) / 254.,
         1.,
     ]
+}
+
+/// A box (x0, y0, x1, y1) in design pixels.
+pub(super) type Span = (f32, f32, f32, f32);
+
+/// Where the outline font's party row draws: the name's column width and
+/// the boxes the name, the HP, MP and TP figures (their capitals' height)
+/// and the two bars cover.
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub(super) struct RowLayout {
+    pub column: i32,
+    pub name: Span,
+    pub hp: Span,
+    pub mp: Option<Span>,
+    pub tp: Span,
+    pub hp_bar: Span,
+    pub mp_bar: Span,
+}
+
+/// The party row at `(ax, ay)` for a name `name_w` and figures
+/// `[hp, mp, tp]` that many pixels wide at size 1 (an MP width of 0: no MP
+/// figure).
+pub(super) fn row_layout((ax, ay): (i32, i32), name_w: i32, figures: [i32; 3]) -> RowLayout {
+    let s = ROW_NUMBER_SCALE;
+    let (ax, ay) = (ax as f32, ay as f32);
+    let figure = |right: i32, w: i32, foot: i32| -> Span {
+        let right = ax + right as f32;
+        (
+            right - w as f32 * s,
+            ay + foot as f32 - OUTLINE_CAP * s,
+            right,
+            ay + foot as f32,
+        )
+    };
+    let hp_w = (figures[0] as f32 * s).ceil() as i32;
+    let column = ROW_HP_RIGHT - hp_w - 3;
+    let name_x1 = (name_w as f32 * ROW_NAME_SCALE).min(column as f32);
+    let foot = ay + ROW_NAME_BASELINE as f32;
+    let bar = |(x, y): (i32, i32), len: i32| -> Span {
+        (
+            ax + x as f32,
+            ay + y as f32,
+            ax + (x + len) as f32,
+            ay + (y + ROW_GAUGE_H) as f32,
+        )
+    };
+    RowLayout {
+        column,
+        name: (ax, foot - OUTLINE_CAP * ROW_NAME_SCALE, ax + name_x1, foot),
+        hp: figure(ROW_HP_RIGHT, figures[0], ROW_NAME_BASELINE),
+        mp: (figures[1] > 0).then(|| figure(ROW_MP_RIGHT, figures[1], ROW_MP_BASELINE)),
+        tp: figure(ROW_TP_RIGHT, figures[2], ROW_MP_BASELINE),
+        hp_bar: bar(ROW_HP_BAR, ROW_HP_GAUGE),
+        mp_bar: bar(ROW_MP_BAR, ROW_MP_GAUGE),
+    }
 }
 
 /// The gauge texture: the image the cast bar's trough samples.
@@ -671,16 +746,44 @@ impl GameHud {
         }
     }
 
+    /// The status strip's rect in `buff` design units for `count` icons:
+    /// its rows of cells (nine to a row, 26 apart, each with its time
+    /// under it) from the first cell's top.
+    pub(super) fn status_rect(menu: &crate::layout::Menu, count: usize) -> (i32, i32, i32, i32) {
+        let (ax, _) = menu.anchor(0);
+        let top = if menu.elements.len() > 1 {
+            menu.rect(1).1 - 2
+        } else {
+            menu.anchor(0).1
+        };
+        let rows = count.div_ceil(9).max(1) as i32;
+        (ax, top, STATUS_WIDTH, 26 * rows + 6)
+    }
+    /// ENGINE-AUTHORED: the status strip's own place: centred across the
+    /// top of the screen at the record's height (the record's top-left
+    /// place put it in the corner, beside the help line).
+    pub(super) fn status_home(art: &FieldArt, screen: (u32, u32)) -> Transform {
+        let t = art.place("buff", screen);
+        let Some(menu) = art.menu("buff") else {
+            return t;
+        };
+        let (ax, _) = menu.anchor(0);
+        let x = ((screen.0 as i32 - STATUS_WIDTH) / 2).max(0);
+        Transform {
+            ox: (x - ax) as f32,
+            ..t
+        }
+    }
+
     fn status_strip(&mut self, art: &FieldArt, state: &FieldState, screen: (u32, u32)) {
         let Some(menu) = art.menu("buff") else {
             return;
         };
         let count = state.statuses.len().min(field::STATUS_CELLS);
-        let (ax, ay) = menu.anchor(0);
-        let strip = (ax, ay, 240, 2 + 26 * count.div_ceil(9).max(1) as i32);
+        let strip = Self::status_rect(menu, count);
         let t = self.placed_at(
             Element::ClassicStatus,
-            art.place("buff", screen),
+            Self::status_home(art, screen),
             strip,
             screen,
         );
@@ -722,13 +825,7 @@ impl GameHud {
                 art.paint_text(&mut self.canvas, small, &label, (0, 0), WHITE, 64);
             }
         }
-        let r = (
-            menu.anchor(0).0,
-            menu.anchor(0).1,
-            240,
-            2 + 26 * count.div_ceil(9) as i32,
-        );
-        let px = self.rect_px(t, r);
+        let px = self.rect_px(t, strip);
         self.bounds.push(px);
     }
 
@@ -1375,7 +1472,7 @@ impl GameHud {
                 self.owned_gauge(
                     art,
                     t,
-                    (ax + 26, ay + 7),
+                    (ax + ROW_HP_BAR.0, ay + ROW_HP_BAR.1),
                     ROW_HP_GAUGE,
                     ROW_GAUGE_H,
                     hp_f,
@@ -1386,7 +1483,7 @@ impl GameHud {
                 self.owned_gauge(
                     art,
                     t,
-                    (ax + 49, ay + 17),
+                    (ax + ROW_MP_BAR.0, ay + ROW_MP_BAR.1),
                     ROW_MP_GAUGE,
                     ROW_GAUGE_H,
                     mp_f,
@@ -1414,28 +1511,34 @@ impl GameHud {
             let tint = if member.tp >= 1000 { TP_READY } else { GREY };
             if outline {
                 // re910: the whole name when it fits its column (up to the
-                // HP figure), else cut by width with the ellipsis; never
-                // the sprites' fixed seven letters.
-                let column = 88 - hp_w - 3;
-                let top = ay + ROW_NAME_BASELINE - HUD_BASELINE as i32;
-                // re915: a long name is drawn smaller before it is cut.
+                // HP figure), else smaller, else cut by width with the
+                // ellipsis; never the sprites' fixed seven letters.
+                let mp = (member.mp.1 > 0).then(|| member.mp.0.to_string());
+                let row = row_layout(
+                    (ax, ay),
+                    art.text_width(&member.name),
+                    [
+                        art.text_width(&hp),
+                        mp.as_deref().map_or(0, |m| art.text_width(m)),
+                        art.text_width(&tp),
+                    ],
+                );
                 self.fitted_text(
                     art,
                     t,
                     &member.name,
-                    (ax, top),
+                    (ax, ay + ROW_NAME_BASELINE - HUD_BASELINE as i32),
                     WHITE,
-                    column,
-                    (1., NAME_FIT_MIN),
+                    row.column,
+                    (ROW_NAME_SCALE, NAME_FIT_MIN),
                 );
                 let foot = (ay + ROW_NAME_BASELINE) as f32;
-                self.number_on(art, t, &hp, (ax + 88, foot), s, colour);
+                self.number_on(art, t, &hp, (ax + ROW_HP_RIGHT, foot), s, colour);
                 let foot = (ay + ROW_MP_BASELINE) as f32;
-                if member.mp.1 > 0 {
-                    let mp = member.mp.0.to_string();
-                    self.number_on(art, t, &mp, (ax + 98, foot), s, WHITE);
+                if let Some(mp) = &mp {
+                    self.number_on(art, t, mp, (ax + ROW_MP_RIGHT, foot), s, WHITE);
                 }
-                self.number_on(art, t, &tp, (ax + 48, foot), s, tint);
+                self.number_on(art, t, &tp, (ax + ROW_TP_RIGHT, foot), s, tint);
                 continue;
             }
             // re915: the game font's name stands on the HP bar's top at the
@@ -2289,6 +2392,7 @@ pub(super) mod tests {
             Element::ClassicParty,
             Element::ClassicLog,
             Element::ClassicTarget,
+            Element::ClassicStatus,
             Element::ClassicCast,
             Element::ClassicMap,
         ] {
@@ -2635,9 +2739,13 @@ pub(super) mod tests {
             assert_eq!(px(c, 384 + dx + 1, 49)[..3], [200, 100, 50]);
             // Gauge panel (corner 0) as authored.
             assert_eq!(px(c, 17, 49)[..3], [200, 100, 50]);
-            // The status icon at cell (144, 50) + (1, 1), 24 px.
-            assert_eq!(px(c, 145 + 12, 51 + 12)[..3], [0, 255, 0]);
-            assert_eq!(px(c, 145 + 30, 51 + 12)[3], 0, "one cell only");
+            // The status strip (ENGINE-AUTHORED) centred across the top:
+            // the icon at cell (144, 50) + (1, 1), 24 px, moved from the
+            // record's 142 to the strip's centred left edge.
+            let sx = (w - STATUS_WIDTH as u32) / 2 - 142;
+            assert_eq!(px(c, sx + 145 + 12, 51 + 12)[..3], [0, 255, 0]);
+            assert_eq!(px(c, sx + 145 + 30, 51 + 12)[3], 0, "one cell only");
+            assert_eq!(px(c, 145 + 12, 51 + 12)[3], 0, "not in the corner");
             assert!(hud.covers((1152. + 5., 670. + 5.)) || w != 1280);
             let shown = hud.visible_lines().join(" ");
             for text in [
@@ -2851,6 +2959,55 @@ pub(super) mod tests {
                     .iter()
                     .all(|r| w2(&art, &long, r) <= art.text_width("Super"))
         );
+    }
+
+    /// The outline font's party rows: the name, the figures and the bars
+    /// stay inside the window's frame, the bars run under the text, not
+    /// through it, and no row's text reaches another row's.
+    #[test]
+    fn party_row_text_stays_in_its_frame_and_off_the_bars() {
+        let inside = |a: Span, f: Span| a.0 >= f.0 && a.1 >= f.1 && a.2 <= f.2 && a.3 <= f.3;
+        let apart = |a: Span, b: Span| a.2 <= b.0 || b.2 <= a.0 || a.3 <= b.1 || b.3 <= a.1;
+        // The client's party windows: 112 wide, rows 20 apart from 7
+        // below the top, 7 under the last row's 20.
+        let digit = 7;
+        for rows in 1..=6 {
+            let top = 432 - (14 + 20 * rows);
+            let frame = (384., top as f32, 496., 432.);
+            let mut boxes: Vec<Vec<Span>> = Vec::new();
+            for k in 0..rows {
+                let anchor = (387, top + 7 + 20 * k);
+                for (name_w, figures) in [
+                    (70, [3 * digit, 4 * digit, 4 * digit]),
+                    (400, [4 * digit, 4 * digit, 4 * digit]),
+                    (10, [2 * digit, 0, digit]),
+                ] {
+                    let r = row_layout(anchor, name_w, figures);
+                    let all: Vec<Span> = [r.name, r.hp, r.tp, r.hp_bar, r.mp_bar]
+                        .into_iter()
+                        .chain(r.mp)
+                        .collect();
+                    for (i, a) in all.iter().enumerate() {
+                        assert!(inside(*a, frame), "{a:?} outside {frame:?} ({rows} rows)");
+                        for b in &all[i + 1..] {
+                            assert!(apart(*a, *b), "{a:?} on {b:?} ({rows} rows, row {k})");
+                        }
+                    }
+                    if name_w == 70 {
+                        boxes.push(all);
+                    }
+                }
+            }
+            for (i, a) in boxes.iter().enumerate() {
+                for b in boxes.iter().skip(i + 1) {
+                    for x in a {
+                        for y in b {
+                            assert!(apart(*x, *y), "{x:?} on {y:?} ({rows} rows)");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fn w2(art: &FieldArt, chars: &[(char, [f32; 4])], r: &std::ops::Range<usize>) -> i32 {

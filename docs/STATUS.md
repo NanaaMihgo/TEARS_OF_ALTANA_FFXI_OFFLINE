@@ -308,14 +308,17 @@ art, and a Modern one (translucent windows, a hotbar); both movable
 with a HUD layout editor. Both have a hotbar of four sets of ten slots,
 kept in one file per character so the slots carry over between the two;
 Classic's (engine-authored, on the client's window theme, its list arrows
-and item icons; a setting turns it off) stands over the target window,
-shows each slot's key, name, count and recast in whole seconds, and
+and item icons) stands just above the chat log, shows while Ctrl or
+Alt is held (a setting shows it always or turns it off; its number keys
+work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
 client's map images), in its own trim. In both, the player's status
-icons, each with its time left, sit in rows at the top left of the
-screen: Classic on the client's `buff` window, nine to a row; Modern
+icons, each with its time left, sit in rows at the top of the
+screen: Classic on the client's `buff` window, nine to a row, centred
+(an engine place; the record's own is the top-left corner); Modern at
+the top left,
 sixteen to a row (fewer, under the target window, when the HUD scale
 leaves less room), at most 32. Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
