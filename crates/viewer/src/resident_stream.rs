@@ -12,9 +12,10 @@
 //! farthest held one only when it is [`SWAP_MARGIN`] nearer. A few bodies
 //! are built per frame ([`PER_FRAME`]); the initial set is built with the
 //! scene. A resident without a body is neither drawn, animated nor named
-//! (`play::resident_far`). Nothing streams while an event has the
-//! residents set aside. Presentation only: the authority's roster, saves
-//! and journals are unchanged.
+//! (`play::resident_far`). Nothing streams while an event plays (the
+//! residents it names stand aside, `play::set_aside_event_cast`).
+//! Presentation only: the authority's roster, saves and journals are
+//! unchanged.
 //!
 //! re772: the field spawns' bodies stream the same way ([`Hostiles`]). With
 //! the area bound at 384 actors (`world_core::area::MAX_ACTORS`) a grown

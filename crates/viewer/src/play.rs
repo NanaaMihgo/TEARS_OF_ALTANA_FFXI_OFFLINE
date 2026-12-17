@@ -290,9 +290,16 @@ pub struct PlayState {
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
-    /// re750: the town residents' bodies stand aside while an event plays
-    /// (`State::town_residents`): neither drawn nor named.
+    /// re750: an event plays, so the town residents do not stream
+    /// (`State::town_residents`); see `event_set_aside` for whose bodies
+    /// stand aside.
     pub residents_parked: bool,
+    /// The town residents the running event names (its cast) whose field
+    /// bodies stand aside while it plays, because the event draws its own
+    /// actor for each: neither drawn nor named. Every other resident stays
+    /// in the field; the event's own presentation mode (op 0x38) decides
+    /// whether a staged scene hides it (`set_aside_event_cast`).
+    pub event_set_aside: std::collections::HashSet<u32>,
     /// re763: the town residents whose bodies presentation holds (the
     /// nearest within the room the area's actor bound leaves,
     /// `resident_stream`); every other resident is neither drawn nor named.
@@ -781,6 +788,7 @@ impl PlayState {
             macros: Default::default(),
             event_pose: None,
             residents_parked: false,
+            event_set_aside: Default::default(),
             streamed_residents: Default::default(),
             field_streaming: Default::default(),
             streamed_field: Default::default(),
@@ -7330,8 +7338,45 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
     }
     state.town_residents.contains(&id)
         && (!state.streamed_residents.contains(&id)
-            || (state.residents_parked && state.talking_resident != Some(id))
+            || state.event_set_aside.contains(&id)
             || beyond(state, id, state.draw_range))
+}
+
+/// An event starts: the town residents stop streaming, and the field
+/// bodies of the residents it names (`in_cast`: its participants, which it
+/// draws as its own actors) stand aside, all but the resident whose own
+/// talk event it is. Every other resident stays drawn: an ordinary talk
+/// event (a message or a menu) hides no one, and a staged scene hides the
+/// non-participants itself through its presentation mode word (op 0x38,
+/// `engine::event::mode`), every frame, until it ends. Before, every town
+/// resident stood aside for any event, so talking to a resident whose talk
+/// is an owned event made all the others vanish.
+pub fn set_aside_event_cast(state: &mut PlayState, in_cast: impl Fn(u32) -> bool) {
+    state.residents_parked = true;
+    state.event_set_aside =
+        event_cast_set_aside(&state.town_residents, state.talking_resident, in_cast);
+}
+
+/// The residents among `residents` an event sets aside: those in its cast,
+/// but the `talking` resident whose own talk event it is.
+pub fn event_cast_set_aside(
+    residents: &[u32],
+    talking: Option<u32>,
+    in_cast: impl Fn(u32) -> bool,
+) -> std::collections::HashSet<u32> {
+    residents
+        .iter()
+        .copied()
+        .filter(|id| talking != Some(*id) && in_cast(*id))
+        .collect()
+}
+
+/// The event ended (finished, skipped or torn down): every resident it set
+/// aside returns and the residents stream again.
+pub fn return_event_cast(state: &mut PlayState) {
+    state.residents_parked = false;
+    state.talking_resident = None;
+    state.event_set_aside.clear();
 }
 
 /// Whether actor `id` stands farther than `range` from the player.
@@ -7401,9 +7446,7 @@ pub fn step_presence(state: &mut PlayState, id: u32, dt: f32) -> f32 {
         return 1.;
     }
     let near = !resident_far(state, id);
-    let parked = state.residents_parked
-        && state.town_residents.contains(&id)
-        && state.talking_resident != Some(id);
+    let parked = state.event_set_aside.contains(&id);
     let step = if dt.is_finite() && dt > 0. {
         dt / FADE_SECS
     } else {
@@ -14470,6 +14513,46 @@ mod tests {
         play.streamed_field.remove(&GUIDE);
         play.draw_range = distance + 1.;
         assert!(resident_far(&play, GUIDE));
+    }
+
+    /// Tester report: talking to some town residents made every other
+    /// resident vanish. Those are the residents whose talk is an owned
+    /// event; every event set all residents aside. Now only the residents
+    /// the event names (and draws as its own actors) stand aside; the rest
+    /// stay drawn (a staged scene hides them itself through op 0x38), and
+    /// everyone returns when the event ends.
+    #[test]
+    fn an_event_sets_aside_only_the_residents_it_names() {
+        use std::collections::HashSet;
+        const TALKER: u32 = 0x0100_0101;
+        const CAST: u32 = 0x0100_0102;
+        const BYSTANDER: u32 = 0x0100_0103;
+        let residents = [BYSTANDER, TALKER, CAST];
+        // A plain talk event of TALKER names TALKER alone: no one else
+        // stands aside, and the talker stays in the field.
+        assert!(event_cast_set_aside(&residents, Some(TALKER), |id| id == TALKER).is_empty());
+        // An event that names CAST too sets only CAST's field body aside.
+        assert_eq!(
+            event_cast_set_aside(&residents, Some(TALKER), |id| id == TALKER || id == CAST),
+            HashSet::from([CAST])
+        );
+        // A mission cue (no talking resident) sets aside its named cast.
+        assert_eq!(
+            event_cast_set_aside(&residents, None, |id| id != BYSTANDER),
+            HashSet::from([TALKER, CAST])
+        );
+        // Ids that are not residents never stand aside.
+        assert!(event_cast_set_aside(&[], None, |_| true).is_empty());
+
+        // The end (finished, skipped or dropped) returns everyone.
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        set_aside_event_cast(&mut play, |_| true);
+        assert!(play.residents_parked, "residents stop streaming");
+        play.talking_resident = Some(TALKER);
+        play.event_set_aside.insert(CAST);
+        return_event_cast(&mut play);
+        assert!(!play.residents_parked && play.talking_resident.is_none());
+        assert!(play.event_set_aside.is_empty());
     }
 
     #[test]

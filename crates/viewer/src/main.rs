@@ -5848,8 +5848,7 @@ impl App {
         if self.cutscene.as_ref().is_some_and(|c| c.finished()) {
             let ended = self.cutscene.take().unwrap();
             // re750: the town residents return (only this area's).
-            state.residents_parked = false;
-            state.talking_resident = None;
+            play::return_event_cast(state);
             for npc in self.parked_residents.drain(..) {
                 if state.town_residents.contains(&npc.id) && !npcs.iter().any(|n| n.id == npc.id) {
                     npcs.push(npc);
@@ -6163,14 +6162,16 @@ impl App {
                 if let Some(weather) = &mut self.weather {
                     weather.reset();
                 }
-                // re750: the town residents stand aside while it plays
-                // (re757: but the one whose own talk event it is).
+                // re750: the town residents the event names stand aside
+                // while it plays (it draws its own actors for them; re757:
+                // but the one whose own talk event it is). The others stay;
+                // a staged scene hides them by its mode word (op 0x38).
+                play::set_aside_event_cast(state, |id| c.player.actor(id).is_some());
                 let (parked, kept): (Vec<_>, Vec<_>) = std::mem::take(npcs)
                     .into_iter()
-                    .partition(|n| state.resident_set_aside(n.id));
+                    .partition(|n| state.event_set_aside.contains(&n.id));
                 *npcs = kept;
                 self.parked_residents = parked;
-                state.residents_parked = true;
                 self.cutscene = Some(c);
             }
             Err(error) => {
