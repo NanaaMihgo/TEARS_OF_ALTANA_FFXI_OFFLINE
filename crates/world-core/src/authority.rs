@@ -45,6 +45,8 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+#[cfg(test)]
+mod engaged_action_tests;
 mod event_answer_actions;
 mod event_placement_actions;
 mod expansion_actions;
@@ -12776,7 +12778,9 @@ impl Authority {
                 if self.state.medicine_item_blocker(item).is_some() || self.movement != Vec2::ZERO {
                     false
                 } else {
-                    self.state.auto_attack = None;
+                    // An engaged player stays engaged (as in the original
+                    // client): the swing waits while the item is used
+                    // (`player_weapon_blocked_before_tick`).
                     if let Some(r) = self.state.practice.as_mut() {
                         r.player_swing = None;
                     }
@@ -12827,7 +12831,8 @@ impl Authority {
                 if self.state.instant_warp_blocker().is_some() || self.movement != Vec2::ZERO {
                     false
                 } else {
-                    self.state.auto_attack = None;
+                    // Engagement is kept while the scroll is read; the warp
+                    // itself ends it, as any departure does.
                     if let Some(round) = self.state.practice.as_mut() {
                         round.player_swing = None;
                     }
@@ -16244,11 +16249,15 @@ impl Authority {
                 || auxiliary_casting_before_tick;
             // Singing suppresses weapon work but has no ordinary-damage
             // interruption or Aquaveil roll. Keep that spell-only flag exact.
+            // An item in use (and its aftercast) holds the weapon too: the
+            // player stays engaged and swings again once it is done.
             let player_weapon_blocked_before_tick = any_player_casting_before_tick
                 || state
                     .bard_runtime
                     .pending(crate::bard_music::Source::Player)
-                    .is_some();
+                    .is_some()
+                || state.item_use.busy()
+                || state.medicine.locked(0);
             let real_pending_before_tick =
                 state.real_magic.event() == crate::real_magic::Event::Pending;
             if state.career.real_spells_enabled()
