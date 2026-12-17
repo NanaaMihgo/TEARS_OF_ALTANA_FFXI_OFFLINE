@@ -355,6 +355,13 @@ impl crate::App {
                 }
             }
             self.cutscene = None;
+            // The dropped event's set-aside residents return.
+            crate::play::return_event_cast(state);
+            for npc in self.parked_residents.drain(..) {
+                if state.town_residents.contains(&npc.id) && !npcs.iter().any(|n| n.id == npc.id) {
+                    npcs.push(npc);
+                }
+            }
             self.event_request = None;
             self.event_scene = None;
             self.event_scene_failed = None;
