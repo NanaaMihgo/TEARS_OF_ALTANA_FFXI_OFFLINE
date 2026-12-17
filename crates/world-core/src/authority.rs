@@ -42565,6 +42565,54 @@ mod tests {
             })
         );
     }
+    /// Double Attack rolls for each fist of a paired hand-to-hand round: each
+    /// hand's swings are built on their own (LandSandBoat builds both fists'
+    /// attacks, each with its own multi-attack roll), so each impact takes
+    /// its own extra hit.
+    #[test]
+    fn double_attack_rolls_for_each_fist_of_a_paired_round() {
+        let impacts = |brazen: bool| {
+            let mut host = auto_scout();
+            // Earned traits need a nation campaign career.
+            host.state.career = crate::jobs::Career::start_campaign_encounters(
+                crate::jobs::Job::Warrior,
+                crate::campaign::Campaign::SanDoria,
+            )
+            .unwrap();
+            assert!(host
+                .state
+                .party_battle
+                .traits
+                .adopt(host.state.career, true)
+                .unwrap());
+            if brazen {
+                // Brazen Rush: +100 % Double Attack while it lasts.
+                host.state
+                    .post75_abilities
+                    .begin(crate::post75_abilities::Ability::BrazenRush);
+            }
+            let round = host.state.practice.as_mut().unwrap();
+            round.enemy_hp = 200;
+            assert!(round.attack_with_hands(20, 528, 2));
+            let mut drops = Vec::new();
+            let mut before = 200;
+            for tick in 1..=21 {
+                host.advance(1. / 60.).unwrap();
+                let hp = host.state.practice.unwrap().enemy_hp;
+                if hp != before {
+                    drops.push((tick, before - hp));
+                }
+                before = hp;
+            }
+            drops
+        };
+        assert_eq!(impacts(false), [(15, 20), (21, 20)]);
+        assert_eq!(
+            impacts(true),
+            [(15, 40), (21, 40)],
+            "each fist must take its own Double Attack"
+        );
+    }
     #[test]
     fn enspell_ii_adds_damage_only_to_the_first_hand_of_a_paired_attack_round() {
         let mut host = auto_scout();
