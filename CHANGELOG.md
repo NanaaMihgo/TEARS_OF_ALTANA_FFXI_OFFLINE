@@ -8,7 +8,7 @@ and still changing.
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (stairs everywhere); 0.142.0-rc3 (testers' reports on rc2); 0.142.0-rc4
-(testers' reports on rc3).
+(testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4).
 
 **Added.**
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
