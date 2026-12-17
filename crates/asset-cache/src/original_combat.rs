@@ -50,6 +50,12 @@ pub enum Kind {
     Draw,
     Sheathe,
     Melee(u8),
+    /// The off-hand swing routines (`bti0`, `bti1`). Owned data: only the
+    /// hand-to-hand banks hold them, and their clips swing the other arm
+    /// from `ati0..2`'s. Read as the left attack (LandSandBoat's attack
+    /// animation 1, beside 0 for the right); not confirmed in client code.
+    /// They are kept apart from [`Set::stages`].
+    OffHand(u8),
 }
 
 #[derive(Clone)]
@@ -108,6 +114,7 @@ impl Stage {
 pub struct Set {
     sources: [SourceFile; 3],
     stages: Vec<Stage>,
+    off_hands: Vec<Stage>,
 }
 /// Owned unarmed (default model-0 main, battle ordinal 10) banks for the four
 /// original-clip bodies: body, waist A and waist B parts.
@@ -336,59 +343,90 @@ impl Set {
             (Kind::Melee(0), *b"ati0"),
             (Kind::Melee(1), *b"ati1"),
             (Kind::Melee(2), *b"ati2"),
+            (Kind::OffHand(0), *b"bti0"),
+            (Kind::OffHand(1), *b"bti1"),
         ] {
             let matches: Vec<_> = programs.iter().filter(|(_, tag, _)| *tag == name).collect();
+            // Off-hand swings are optional: most banks hold none.
+            if matches.is_empty() && matches!(kind, Kind::OffHand(_)) {
+                continue;
+            }
             // Some unarmed banks hold fewer than three swings.
             if matches.is_empty() && !require_draw && matches!(kind, Kind::Melee(1 | 2)) {
                 continue;
             }
-            if matches.len() != 1 {
-                return Err(format!(
-                    "Missing/duplicate combat routine {}",
-                    String::from_utf8_lossy(&name)
-                ));
+            let stage = (|| -> Result<Stage> {
+                if matches.len() != 1 {
+                    return Err(format!(
+                        "Missing/duplicate combat routine {}",
+                        String::from_utf8_lossy(&name)
+                    ));
+                }
+                let (offset, _, program) = matches[0];
+                if [0, 2]
+                    .into_iter()
+                    .any(|p| program.sections[p].commands.iter().any(|c| c.opcode() == 5))
+                {
+                    return Err("Unexpected combat command section".into());
+                }
+                let commands: Vec<_> = program.sections[1]
+                    .commands
+                    .iter()
+                    .filter(|c| c.opcode() == 5)
+                    .collect();
+                if commands.len() != 1 {
+                    return Err("Unverified combat stage count".into());
+                }
+                let c = commands[0];
+                let clip: [u8; 3] = c
+                    .data
+                    .get(4..7)
+                    .ok_or("Truncated combat reference")?
+                    .try_into()
+                    .unwrap();
+                let data = original_action::play_clip(c, clip)?;
+                Ok(Stage {
+                    race,
+                    animation,
+                    kind,
+                    clip,
+                    routine: Some(name),
+                    command: Some((*offset, c.offset, data)),
+                    bank: Arc::clone(&bank),
+                })
+            })();
+            match stage {
+                Ok(stage) => stages.push(stage),
+                // An off-hand routine of another shape is left out.
+                Err(_) if matches!(kind, Kind::OffHand(_)) => (),
+                Err(e) => return Err(e),
             }
-            let (offset, _, program) = matches[0];
-            if [0, 2]
-                .into_iter()
-                .any(|p| program.sections[p].commands.iter().any(|c| c.opcode() == 5))
-            {
-                return Err("Unexpected combat command section".into());
-            }
-            let commands: Vec<_> = program.sections[1]
-                .commands
-                .iter()
-                .filter(|c| c.opcode() == 5)
-                .collect();
-            if commands.len() != 1 {
-                return Err("Unverified combat stage count".into());
-            }
-            let c = commands[0];
-            let clip: [u8; 3] = c
-                .data
-                .get(4..7)
-                .ok_or("Truncated combat reference")?
-                .try_into()
-                .unwrap();
-            let data = original_action::play_clip(c, clip)?;
-            stages.push(Stage {
-                race,
-                animation,
-                kind,
-                clip,
-                routine: Some(name),
-                command: Some((*offset, c.offset, data)),
-                bank: Arc::clone(&bank),
-            });
         }
         // Require the exact primary part pair before exposing any stage. Waist
         // availability/timing is checked against the requested outfit at sampling.
+        // An off-hand swing whose part pair is missing is left out.
+        let (off_hands, stages): (Vec<_>, Vec<_>) = stages
+            .into_iter()
+            .partition(|s| matches!(s.kind, Kind::OffHand(_)));
+        let off_hands = off_hands
+            .into_iter()
+            .filter(|s| s.parts(0).is_ok())
+            .collect();
         for stage in &stages {
             if require_draw || matches!(stage.kind, Kind::Stance | Kind::Melee(_)) {
                 stage.parts(0)?;
             }
         }
-        Ok(Self { sources, stages })
+        Ok(Self {
+            sources,
+            stages,
+            off_hands,
+        })
+    }
+    /// The bank's off-hand swing stages ([`Kind::OffHand`]) in routine
+    /// order, each with its part pair; empty when the bank has none.
+    pub fn off_hands(&self) -> &[Stage] {
+        &self.off_hands
     }
     pub fn sources(&self) -> &[SourceFile; 3] {
         &self.sources
@@ -473,5 +511,45 @@ mod tests {
         assert!(source(LookRace::HumeMale, 30, 0).is_err());
         assert!(source(LookRace::TarutaruMale, 127, 0).is_err());
         assert!(source(LookRace::Mithra, 0, 3).is_err());
+    }
+
+    /// Owned data: every body has a battle bank with off-hand swing routines
+    /// (`bti0`, `bti1`, the hand-to-hand bank), each with its part pair and
+    /// a clip none of the bank's main-hand swings (`ati0..2`) plays; the
+    /// bare-handed bank has none.
+    #[test]
+    fn owned_bodies_have_a_bank_with_off_hand_swings() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        for race in LookRace::ALL {
+            assert!(Set::load_unarmed(root, race)
+                .unwrap()
+                .off_hands()
+                .is_empty());
+            let mut found = false;
+            for class in 0..16 {
+                let Ok(set) = Set::load(root, race, (class, 0)) else {
+                    continue;
+                };
+                if set.off_hands().is_empty() {
+                    continue;
+                }
+                found = true;
+                let main: Vec<_> = set
+                    .stages()
+                    .iter()
+                    .filter(|s| matches!(s.kind(), Kind::Melee(_)))
+                    .map(Stage::clip)
+                    .collect();
+                for stage in set.off_hands() {
+                    assert!(matches!(stage.kind(), Kind::OffHand(_)), "{race:?}");
+                    assert!(!main.contains(&stage.clip()), "{race:?} {class}");
+                    assert_eq!(stage.parts(0).unwrap().len(), 2);
+                }
+            }
+            assert!(found, "{race:?}");
+        }
     }
 }

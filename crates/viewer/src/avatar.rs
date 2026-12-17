@@ -2091,30 +2091,34 @@ impl Playback {
     /// no bank to play them from.
     fn fist_pair(&self) -> Option<crate::fist_pair::Pair> {
         let armed = self.armed.as_ref()?;
-        let count = self
-            .character
-            .armory()?
-            .bank(armed.armament.class)?
-            .swings()
-            .len()
-            .max(1);
+        let bank = self.character.armory()?.bank(armed.armament.class)?;
+        let count = bank.swings().len().max(1);
         let fist = |swing: u8| {
             let timing = self
                 .character
                 .strike_timing(Some(armed.armament.with_swing(swing)))
                 .ok()?;
+            // Only the main-hand swing routines' contacts are loaded.
+            let contact = (swing & Armament::OFF_HAND == 0)
+                .then(|| self.swing_contacts.get(usize::from(swing) % count))
+                .flatten()
+                .copied()
+                .flatten();
             Some(crate::fist_pair::Fist {
                 swing,
                 timing,
-                contact: self
-                    .swing_contacts
-                    .get(usize::from(swing) % count)
-                    .copied()
-                    .flatten(),
+                contact,
             })
         };
-        let [first, second] = crate::fist_pair::SWINGS;
-        Some(crate::fist_pair::Pair::new([fist(first)?, fist(second)?]))
+        let [first, second] = crate::fist_pair::swings(!bank.off_swings().is_empty());
+        let first = fist(first)?;
+        let second = fist(second)?;
+        let second = if second.swing & Armament::OFF_HAND != 0 {
+            second.borrow(&first)
+        } else {
+            second
+        };
+        Some(crate::fist_pair::Pair::new([first, second]))
     }
     pub fn update_action(
         &mut self,

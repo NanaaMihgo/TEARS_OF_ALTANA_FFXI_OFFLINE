@@ -140,6 +140,11 @@ pub struct Bank {
     /// swing, in `swings` order. Empty in caches baked before S3n.
     pub(crate) draw_commands: Vec<[Command; 2]>,
     pub(crate) swing_commands: Vec<Command>,
+    /// The off-hand swing families in routine order (`bti0`, `bti1`; only
+    /// the hand-to-hand banks hold them) and their op 0x05 timing. Empty in
+    /// caches baked before them.
+    pub(crate) off_swings: Vec<[u8; 3]>,
+    pub(crate) off_swing_commands: Vec<Command>,
     /// Stage S3o: the part-2 companion's overlay pose clips
     /// ([`crate::original_states::BANK_OVERLAY_TAGS`], parry when the bank
     /// has one); empty in caches baked before S3o.
@@ -162,7 +167,10 @@ impl Bank {
     /// The clip command of the swing an armed Strike plays for `swing`.
     pub(crate) fn swing_command(&self, swing: u8) -> Option<Command> {
         let (index, _) = self.swing(swing)?;
-        self.swing_commands.get(index).copied()
+        match index.checked_sub(self.swings.len()) {
+            Some(off) => self.off_swing_commands.get(off).copied(),
+            None => self.swing_commands.get(index).copied(),
+        }
     }
     /// Whether the clip commands are cached.
     pub(crate) fn timed(&self) -> bool {
@@ -189,9 +197,23 @@ impl Bank {
     pub fn swings(&self) -> &[[u8; 3]] {
         &self.swings
     }
-    /// The swing family an armed Strike plays for swing index `swing`.
+    /// Off-hand swing families in routine order (`bti0`, `bti1`); empty
+    /// for a bank without them.
+    pub fn off_swings(&self) -> &[[u8; 3]] {
+        &self.off_swings
+    }
+    /// The swing family an armed Strike plays for swing index `swing`, with
+    /// its index: `0..swings` for the main-hand swings, and past them for
+    /// the off-hand swings, which a swing index with
+    /// [`Armament::OFF_HAND`] selects (the main-hand swings when the bank
+    /// has none).
     pub(crate) fn swing(&self, swing: u8) -> Option<(usize, [u8; 3])> {
-        let index = usize::from(swing) % self.swings.len().max(1);
+        let n = swing & !Armament::OFF_HAND;
+        if swing & Armament::OFF_HAND != 0 && !self.off_swings.is_empty() {
+            let k = usize::from(n) % self.off_swings.len();
+            return Some((self.swings.len() + k, self.off_swings[k]));
+        }
+        let index = usize::from(n) % self.swings.len().max(1);
         self.swings.get(index).map(|s| (index, *s))
     }
     /// (variant, draw family, stow family) per available draw variant.
@@ -334,9 +356,13 @@ pub struct Armament {
     /// A shield is carried: movement upper bodies come from the shield file.
     pub shield: bool,
     /// Swing index for an armed Strike; wraps over the bank's swings.
+    /// With [`Self::OFF_HAND`] set it picks an off-hand swing.
     pub swing: u8,
 }
 impl Armament {
+    /// The swing-index bit that selects the bank's off-hand swings
+    /// ([`Bank::off_swings`]; the main-hand swings when it has none).
+    pub const OFF_HAND: u8 = 0x80;
     pub const UNARMED: Self = Self {
         class: original_combat::UNARMED_ANIMATION.0,
         variant: original_combat::UNARMED_ANIMATION.1,
@@ -568,6 +594,12 @@ impl Armory {
                 || (bank.timed()
                     && (bank.draw_commands.len() != bank.draws.len()
                         || bank.swing_commands.len() != bank.swings.len()))
+                || bank.off_swing_commands.len() != bank.off_swings.len()
+                || bank
+                    .off_swings
+                    .iter()
+                    .enumerate()
+                    .any(|(i, s)| bank.parts(*s).is_none() || bank.off_swings[..i].contains(s))
                 || (self.staged() && !self.timed())
                 || !crate::original_states::bank_overlays_valid(
                     &bank.overlays.iter().map(|c| c.tag).collect::<Vec<_>>(),
@@ -864,6 +896,8 @@ pub(crate) fn load_weapons(
         let mut swings = Vec::new();
         let mut draw_commands = Vec::new();
         let mut swing_commands = Vec::new();
+        let mut off_swings = Vec::new();
+        let mut off_swing_commands = Vec::new();
         let mut overlays = BTreeMap::new();
         for variant in variants {
             let set = if class == Armament::UNARMED.class {
@@ -900,6 +934,16 @@ pub(crate) fn load_weapons(
                     _ => (),
                 }
             }
+            for stage in set.off_hands() {
+                if off_swings.contains(&stage.clip()) {
+                    continue;
+                }
+                for clip in stage.parts(0)? {
+                    insert(&mut clips, clip)?;
+                }
+                off_swings.push(stage.clip());
+                off_swing_commands.push(command(stage)?);
+            }
             for tag in MOVE_TAGS {
                 if let Some(clip) = set.clip(tag) {
                     insert(&mut clips, clip)?;
@@ -926,6 +970,8 @@ pub(crate) fn load_weapons(
             swings,
             draw_commands,
             swing_commands,
+            off_swings,
+            off_swing_commands,
             overlays: overlays.into_values().collect(),
         });
     }
@@ -1189,6 +1235,8 @@ pub(crate) mod tests {
             swings: vec![*b"at0"],
             draw_commands: Vec::new(),
             swing_commands: Vec::new(),
+            off_swings: Vec::new(),
+            off_swing_commands: Vec::new(),
             overlays: Vec::new(),
         }
     }
@@ -1254,6 +1302,17 @@ pub(crate) mod tests {
             .extend([*b"at10", *b"at11"].iter().map(clip));
         armory.banks[0].clips.sort_by_key(|c| c.tag);
         armory.banks[0].swings.push(*b"at1");
+        armory
+    }
+    /// The extended sample with two off-hand swings on its weapon bank.
+    pub(crate) fn off_hand_sample() -> Armory {
+        let mut armory = extended_sample();
+        let bank = &mut armory.banks[0];
+        bank.clips
+            .extend([*b"at20", *b"at21", *b"at40", *b"at41"].iter().map(clip));
+        bank.clips.sort_by_key(|c| c.tag);
+        bank.off_swings = vec![*b"at2", *b"at4"];
+        bank.off_swing_commands = vec![Command::new(70, 8, 16), Command::new(90, 8, 16)];
         armory
     }
     /// A minimal mono 4-bit SeWave of one block.
@@ -1446,6 +1505,61 @@ pub(crate) mod tests {
         let mut broken = extended_sample();
         broken.weapons[2].slot = 9;
         assert!(broken.validate(4).is_err());
+    }
+    /// Owned data: a hand-to-hand weapon (the engine table's Cesti model,
+    /// main and paired sub) brings its bank's off-hand swings into every
+    /// body's armory, with their clip commands.
+    #[test]
+    fn owned_hand_to_hand_banks_cache_their_off_hand_swings() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        for race in LookRace::ALL {
+            let models = [(ModelSlot::Main, 126), (ModelSlot::Sub, 126)];
+            let armory = load_models(Path::new(&root), race, 256, &models).unwrap();
+            let class = armory.weapon(6, 126).unwrap().motion_class().unwrap().0;
+            let bank = armory.bank(class).unwrap();
+            assert_eq!(bank.off_swings().len(), 2, "{race:?}");
+            assert_eq!(bank.off_swing_commands.len(), 2, "{race:?}");
+            assert!(bank.off_swings().iter().all(|s| !bank.swings().contains(s)));
+            assert!(armory
+                .bank(Armament::UNARMED.class)
+                .unwrap()
+                .off_swings()
+                .is_empty());
+        }
+    }
+    /// A swing index with the off-hand bit plays the bank's off-hand swings
+    /// (`bti0`, `bti1`) with their own clip commands; a bank without them
+    /// keeps its main-hand swings.
+    #[test]
+    fn the_off_hand_bit_picks_the_off_hand_swings() {
+        let armory = off_hand_sample();
+        armory.validate(4).unwrap();
+        let bank = armory.bank(4).unwrap();
+        let off = Armament::OFF_HAND;
+        assert_eq!(bank.swing(off), Some((2, *b"at2")));
+        assert_eq!(bank.swing(off | 1), Some((3, *b"at4")));
+        assert_eq!(bank.swing(off | 2), Some((2, *b"at2")));
+        assert_eq!(bank.swing(1), Some((1, *b"at1")));
+        assert_eq!(bank.swing_command(off | 1), Some(Command::new(90, 8, 16)));
+        assert_eq!(bank.swing_command(off), Some(Command::new(70, 8, 16)));
+        // No off-hand swings: the main-hand swing of the same number.
+        let unarmed = armory.bank(10).unwrap();
+        assert!(unarmed.off_swings().is_empty());
+        assert_eq!(unarmed.swing(off | 1), unarmed.swing(1));
+        // An off-hand swing needs its clips, its command and no repeat.
+        for broken in [
+            |b: &mut Bank| b.off_swings[1] = *b"at7",
+            |b: &mut Bank| {
+                b.off_swing_commands.pop();
+            },
+            |b: &mut Bank| b.off_swings[1] = *b"at2",
+        ] {
+            let mut armory = off_hand_sample();
+            broken(&mut armory.banks[0]);
+            assert!(armory.validate(4).is_err());
+        }
     }
     #[test]
     fn swings_rotate_over_the_bank_routines() {

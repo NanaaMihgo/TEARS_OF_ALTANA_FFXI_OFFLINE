@@ -7,24 +7,42 @@
 //! six ticks after its clip starts, so two whole swings cannot both land on
 //! hits six ticks apart. This presentation therefore:
 //!
-//! - plays the bank's first swing for the first hand and its second swing for
-//!   the second hand, every round (a fixed pair, so the two fists alternate);
+//! - plays the bank's first main-hand swing (`ati0`) for the first hand and
+//!   its first off-hand swing (`bti0`) for the second, every round, so the
+//!   right fist lands and then the left ([`swings`]). A bank without
+//!   off-hand swings (owned data: only the hand-to-hand banks hold them)
+//!   plays its first and second main-hand swings, as before;
 //! - starts each swing part-way through its clip, so that its contact (its
-//!   routine's result hand-off, when known) meets its impact tick; with no
-//!   known contact a swing starts at its beginning;
+//!   routine's result hand-off, when known) meets its impact tick; an
+//!   off-hand swing, whose routine's hand-off is not loaded, takes the first
+//!   swing's contact at the same share of its own span ([`Fist::borrow`]);
+//!   with no known contact a swing starts at its beginning;
 //! - weighs the first swing in from the stance by the time its impact lands,
 //!   and the second swing in over the first, by its impact, while the first
 //!   keeps playing underneath. Every weight is continuous, so the body never
 //!   jumps from one pose to another in a single frame.
 //!
 //! None of this is retail timing; nothing reaches the world.
-use asset_cache::character::StrikeTiming;
+use asset_cache::{character::StrikeTiming, original_armory::Armament};
 
 /// The world's impact ticks of a two-hand round (`world_core::practice`).
 pub(crate) const FIRST_HIT: f32 = 15.;
 pub(crate) const SECOND_HIT: f32 = 21.;
-/// The bank swings the two hands play (wrapped over the bank's swings).
-pub(crate) const SWINGS: [u8; 2] = [0, 1];
+/// The battle swing routines (`ati0`, `ati1`) whose hit sound and spark the
+/// two hands take. The off-hand routines (`bti0`, `bti1`) are not among the
+/// loaded battle routines, so the second hand keeps the second swing's.
+pub(crate) const ROUTINES: [u8; 2] = [0, 1];
+
+/// The swing indexes ([`Armament::swing`]) the two hands of a round play:
+/// the first main-hand swing, then the first off-hand swing when the bank
+/// has off-hand swings, else the second main-hand swing.
+pub(crate) fn swings(off_hand: bool) -> [u8; 2] {
+    if off_hand {
+        [0, Armament::OFF_HAND]
+    } else {
+        [0, 1]
+    }
+}
 
 /// One hand's swing: its bank swing index, its timing and the routine tick
 /// of its contact (the swing routine's result hand-off), when known.
@@ -35,6 +53,15 @@ pub(crate) struct Fist {
     pub contact: Option<f32>,
 }
 impl Fist {
+    /// This swing with `main`'s contact at the same share of this swing's
+    /// span, when this swing's own contact is not known.
+    pub fn borrow(self, main: &Fist) -> Self {
+        let contact = self.contact.or_else(|| {
+            let c = main.contact?;
+            (main.timing.span > 0.).then(|| c / main.timing.span * self.timing.span)
+        });
+        Self { contact, ..self }
+    }
     /// Routine ticks skipped at the swing's start so its contact comes
     /// `lead` ticks after it starts (none without a known contact).
     fn offset(&self, lead: f32) -> f32 {
@@ -208,9 +235,36 @@ mod tests {
         }
     }
 
+    /// A two-fist round lands the main hand and then the off hand: the
+    /// second hand plays the bank's off-hand swing (`bti0`), not a second
+    /// main-hand swing (0.142.0 played `ati0` then `ati1`, both swung by
+    /// the same arm).
+    #[test]
+    fn the_second_hand_plays_the_off_hand_swing() {
+        let [first, second] = swings(true);
+        assert_eq!(first, 0);
+        assert_ne!(second & Armament::OFF_HAND, 0);
+        assert_eq!(second & !Armament::OFF_HAND, 0);
+        // A bank without off-hand swings keeps two different main swings.
+        assert_eq!(swings(false), [0, 1]);
+        // The sounds stay the loaded swing routines'.
+        assert_eq!(ROUTINES, [0, 1]);
+    }
+
+    #[test]
+    fn an_off_hand_swing_borrows_the_main_contact_share() {
+        let main = fist(0, Some(40.));
+        let mut off = fist(Armament::OFF_HAND, None);
+        off.timing.span = 60.;
+        assert_eq!(off.borrow(&main).contact, Some(30.));
+        // Its own contact wins; nothing to borrow leaves it unknown.
+        assert_eq!(fist(1, Some(5.)).borrow(&main).contact, Some(5.));
+        assert_eq!(off.borrow(&fist(0, None)).contact, None);
+    }
+
     #[test]
     fn the_pair_is_the_same_every_round() {
-        assert_eq!(SWINGS, [0, 1]);
+        assert_eq!(swings(true), swings(true));
         let a = run(Pair::new([fist(0, Some(33.)), fist(1, Some(27.))]), 1.);
         let b = run(Pair::new([fist(0, Some(33.)), fist(1, Some(27.))]), 1.);
         assert_eq!(a, b);
