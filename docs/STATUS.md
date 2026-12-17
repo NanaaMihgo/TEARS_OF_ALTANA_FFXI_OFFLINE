@@ -418,7 +418,9 @@ game data: `cargo test -p ui --release modern_frame_cost -- --ignored
 --nocapture`) a walking frame takes about 1.5 ms at 1920x1080 and 6 ms
 at 3840x2160, where every frame took 20 to 30 ms and 75 to 115 ms
 before. `FFXI_FRAME_PROFILE=<file>` records each frame's CPU time by
-phase for measuring.
+phase for measuring; while it is set the game keeps drawing behind other
+windows, and `FFXI_CAMERA_SPIN=<radians per second>` turns the play
+camera steadily so a profile covers every direction.
 
 ### Tuning
 

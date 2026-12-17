@@ -17,7 +17,9 @@
 //!   by exactly that much ([`frame_dt`]) whatever time it took: a machine
 //!   that cannot draw 240 frames a second still steps its clips as one
 //!   that does (the host keeps real time, so only presentation-clock
-//!   figures such as clip phase per presented second are meaningful).
+//!   figures such as clip phase per presented second are meaningful);
+//! - `FFXI_CAMERA_SPIN=<radians per second>`: the play camera turns
+//!   steadily around the player ([`camera_spin`]), for frame profiles.
 use std::{cell::RefCell, fs::File, io::Write, time::Instant};
 
 struct Trace {
@@ -343,6 +345,26 @@ pub fn frame_dt(measured: f32) -> f32 {
         v
     });
     fixed.unwrap_or(measured)
+}
+
+/// `FFXI_CAMERA_SPIN=<radians per second>` turns the play camera steadily
+/// around the player (diagnostic: a frame profile then covers every
+/// direction of an area without anyone at the keys). `None` when unset.
+pub fn camera_spin() -> Option<f32> {
+    thread_local! {
+        static SPIN: std::cell::Cell<Option<Option<f32>>> = const { std::cell::Cell::new(None) };
+    }
+    SPIN.get().unwrap_or_else(|| {
+        let v = std::env::var("FFXI_CAMERA_SPIN")
+            .ok()
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v != 0. && v.abs() <= 10.);
+        if let Some(v) = v {
+            log::info!("camera spin: {v} radians per second (FFXI_CAMERA_SPIN)");
+        }
+        SPIN.set(Some(v));
+        v
+    })
 }
 
 #[cfg(test)]

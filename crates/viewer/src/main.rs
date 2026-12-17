@@ -6500,6 +6500,9 @@ impl App {
                 return;
             }
             let dt = if state.storage_pending() { 0. } else { dt };
+            if let Some(spin) = camera_trace::camera_spin() {
+                state.orbit_horizontal(spin * dt);
+            }
             state.camera_tick(dt, camera_input);
             if let Some(cutscene) = &mut self.cutscene {
                 cutscene.step(state, dt);
@@ -8950,7 +8953,10 @@ impl ApplicationHandler for App {
                 if self.verification.is_some() {
                     log::info!("native verification window focused={focused}");
                 }
-                self.focused = focused;
+                // A frame profile keeps the game drawing (and the world
+                // running) behind other windows, so a measurement does not
+                // need the desktop's focus.
+                self.focused = focused || renderer::frame_profile::enabled();
                 self.pointer = None;
                 self.orbit_drag = false;
                 self.sync_host();
