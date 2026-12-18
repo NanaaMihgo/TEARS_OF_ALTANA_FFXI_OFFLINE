@@ -17,7 +17,10 @@
 //! owned key-item table `formats::key_item`), under the reserved ids
 //! `formats::event::text::KEY_ITEM` + id and `KEY_ITEM_WITH_ARTICLE` + id.
 //! The layout and rules are unchanged (still version 2): an engine before
-//! re781 reads such a cache and never looks those ids up.
+//! re781 reads such a cache and never looks those ids up. The plural log
+//! names of the same items sit under `formats::event::text::ITEM_PLURAL` +
+//! id the same way (an older cache lacks them: plural and counted item
+//! segments then show the singular).
 //!
 //! The runtime reads only this cache (viewer `FFXI_EVENTS`); the bake reads
 //! the owned install. No owned bytes are embedded here.
@@ -641,20 +644,28 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
             // re777: weapon and armour names (the Orcish Axe) from their
             // own tables. Their records carry no grammar flag the reader
             // keeps; the article is engine-authored from the first letter.
-            equipment_name(root, id)
+            equipment_name(root, id).map(|(singular, an)| (singular, Vec::new(), an))
         } else if id < formats::general_item::ROWS as u32 {
             formats::general_item::GeneralItemRecord::read_owned(root, id)
-                .map(|r| (r.singular_bytes, r.grammar_raw == 1))
+                .map(|r| (r.singular_bytes, r.plural_bytes, r.grammar_raw == 1))
                 .map_err(|e| e.to_string())
         } else {
             formats::usable_item::UsableItemRecord::read_owned(root, id)
-                .map(|r| (r.singular_bytes, r.grammar_raw == 1))
+                .map(|r| (r.singular_bytes, r.plural_bytes, r.grammar_raw == 1))
                 .map_err(|e| e.to_string())
         };
         match record {
-            Ok((singular, an)) => {
+            Ok((singular, plural, an)) => {
                 let name = String::from_utf8_lossy(&singular).into_owned();
                 cache.items.insert(id, (name, an));
+                // The plural log name, for the plural and counted item
+                // segments (`text::ITEM_PLURAL` + id).
+                if !plural.is_empty() && plural != singular {
+                    let plural = String::from_utf8_lossy(&plural).into_owned();
+                    cache
+                        .items
+                        .insert(text::ITEM_PLURAL as u32 + id, (plural, false));
+                }
             }
             Err(e) => log::warn!("item {id}: no owned name ({e})"),
         }

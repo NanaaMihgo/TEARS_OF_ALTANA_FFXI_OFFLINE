@@ -568,6 +568,66 @@ mod tests {
         }
     }
 
+    /// Contract: the city zones' English dialogue expands with no raw
+    /// control byte left (only line breaks), every singular/plural pair
+    /// shows one of its forms, and a case code capitalises the name after it.
+    #[test]
+    fn owned_city_dialogue_expands_without_raw_codes() {
+        let Some(root) = owned_tests::install() else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = crate::ftable::FileTables::open(root).unwrap();
+        let mut ctx = text::Context {
+            player: "Ayame".into(),
+            speaker: "Kupipi".into(),
+            numbers: [2; 8],
+            ..Default::default()
+        };
+        ctx.items.insert(2, ("zz item".into(), false));
+        ctx.items
+            .insert(text::ITEM_PLURAL + 2, ("zz items".into(), false));
+        let (mut plurals, mut capitals) = (0, 0);
+        for zone in CITY_ZONES {
+            let r = tables
+                .resolve(message_file_id_english(zone) as usize)
+                .expect("zone message slot");
+            let bytes = std::fs::read(crate::ftable::FileTables::path_for(root, &r)).unwrap();
+            let file = text::MessageFile::parse(&bytes).unwrap();
+            for n in 0..file.len() {
+                let tokens = text::tokens(file.get(n).unwrap()).unwrap();
+                let f = text::format(&tokens, &ctx);
+                let all: String = f
+                    .pages
+                    .iter()
+                    .map(|p| p.0.as_str())
+                    .chain(f.options.iter().map(String::as_str))
+                    .collect();
+                assert!(
+                    !all.chars().any(|c| c < ' ' && c != '\n' || c == '\u{7f}'),
+                    "zone {zone} message {n}: raw control byte in {all:?}"
+                );
+                for t in &tokens {
+                    if let text::Token::Pager {
+                        code: 0x92,
+                        options,
+                        ..
+                    } = t
+                    {
+                        if options.len() == 2 && !options[1].is_empty() {
+                            plurals += 1;
+                            assert!(all.contains(&options[1]), "zone {zone} message {n}");
+                        }
+                    }
+                }
+                capitals += usize::from(all.contains("Zz item"));
+            }
+        }
+        assert!(plurals > 100, "{plurals} plural pairs");
+        assert!(capitals > 0, "no capitalised name");
+    }
+
     #[test]
     fn owned_opening_camera_and_fade_files_parse() {
         let bank = EFFECT_FAMILIES[0];
