@@ -355,6 +355,124 @@ mod tests {
         assert_eq!(shown, cast, "every cast member is shown");
     }
 
+    /// Who a watched run of `zone`/`event` draws, frame by frame, as the
+    /// viewer decides it: an event actor is drawn when its view is shown and
+    /// the mode word (op 0x38) does not hide it. Returns (frames, the event
+    /// actors drawn at some frame, those hidden by the mode word at some
+    /// frame, the frames a party seat or a field monster would be hidden,
+    /// named actors that ran code).
+    fn visibility_probe(
+        events: &asset_cache::events::Events,
+        zone: u32,
+        event: u16,
+    ) -> (
+        u32,
+        std::collections::BTreeSet<u32>,
+        std::collections::BTreeSet<u32>,
+        u32,
+        std::collections::BTreeSet<u32>,
+    ) {
+        use std::collections::BTreeSet;
+        // Ids the event never names: a party seat (engine id) and a field
+        // monster of another zone.
+        const SEAT: u32 = 0xfff0_0001;
+        const MONSTER: u32 = 0x0106_4001;
+        let params = world_core::opening::params(world_core::jobs::Job::Warrior);
+        let ground = floor();
+        let mut player = start(events, zone, event, params);
+        let (mut drawn, mut hidden, mut ran) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+        let (mut frames, mut bystanders_hidden) = (0u32, 0u32);
+        let (mut page, mut held) = (None, 0u32);
+        while !player.finished() && frames < 60 * 1800 {
+            pass(&mut player, &ground);
+            frames += 1;
+            for a in player.actors() {
+                if player.hides_non_participant(a.id) {
+                    hidden.insert(a.id);
+                } else if !a.hidden && a.alpha > 0. {
+                    drawn.insert(a.id);
+                }
+            }
+            ran.extend(
+                player
+                    .threads()
+                    .iter()
+                    .map(|t| t.actor)
+                    .filter(|id| !player.takes_part(*id)),
+            );
+            if player.hides_non_participant(SEAT) && player.hides_non_participant(MONSTER) {
+                bystanders_hidden += 1;
+            }
+            let key = player.dialogue().map(|d| (d.page, d.text.to_string()));
+            if key != page {
+                page = key;
+                held = 0;
+            }
+            held += 1;
+            if page.is_some() && held >= 90 {
+                player.confirm();
+            }
+            if player.choice().is_some() && held >= 120 {
+                player.choose(true);
+                held = 0;
+            }
+        }
+        assert!(player.finished(), "{zone}/{event} ends");
+        // The end shows everyone again.
+        assert!(player.actors().all(|a| !player.hides_non_participant(a.id)));
+        assert!(!player.hides_non_participant(SEAT) && !player.hides_non_participant(MONSTER));
+        (frames, drawn, hidden, bystanders_hidden, ran)
+    }
+
+    /// A headless visibility probe on two San d'Oria scenes (reference
+    /// install). Both set mode word 0x13 (hide other PCs and NPCs): a
+    /// party seat and a field monster are hidden while it holds, the
+    /// actors whose blocks join the event never are, and the actors the
+    /// event only names are, as in the client, which marks only joining
+    /// entities as taking part. The opening (230/503) names one such actor
+    /// (Avandale); the court scene 230/757 names eight.
+    #[test]
+    fn san_doria_scenes_draw_only_the_actors_that_join_them() {
+        let Some(events) = owned_events(&[230]) else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
+            return;
+        };
+        let z = events.zone(230).unwrap();
+        for (event, named_only) in [(503u16, 1usize), (757, 8)] {
+            let joining = z.data.joining(event);
+            let named: Vec<u32> = z
+                .data
+                .participants(event)
+                .into_iter()
+                .filter(|id| !joining.contains(id))
+                .collect();
+            assert_eq!(
+                named.len(),
+                named_only,
+                "230/{event} named only: {named:x?}"
+            );
+            let (frames, drawn, hidden, bystanders, ran) = visibility_probe(&events, 230, event);
+            let name = |id: &u32| z.names.get(id).cloned().unwrap_or_default();
+            eprintln!(
+                "230/{event}: {frames} frames; drawn {:?}; hidden by the mode word {:?}; \
+                 party seat and monster hidden {bystanders} frames; named actors that ran code {:?}",
+                drawn.iter().map(name).collect::<Vec<_>>(),
+                hidden.iter().map(name).collect::<Vec<_>>(),
+                ran.iter().map(name).collect::<Vec<_>>(),
+            );
+            assert!(bystanders > 0, "230/{event} hides bystanders");
+            assert!(
+                hidden.iter().all(|id| named.contains(id)),
+                "only non-joining actors hide"
+            );
+            assert!(
+                named.iter().all(|id| hidden.contains(id)),
+                "every named-only actor hides"
+            );
+            assert!(!drawn.is_empty() && drawn.iter().all(|id| joining.contains(id)));
+        }
+    }
+
     /// Every NPC participant's end pose of `player` (world frame).
     fn end_poses(p: &Player) -> Vec<(u32, Vec3, f32, bool, bool)> {
         p.npc_end_poses()

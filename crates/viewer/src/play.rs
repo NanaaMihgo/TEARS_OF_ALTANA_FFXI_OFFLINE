@@ -7502,6 +7502,27 @@ pub fn return_event_cast(state: &mut PlayState) {
     state.event_set_aside.clear();
 }
 
+/// Which hide bit of an event's presentation mode word (op 0x38) applies
+/// to the drawn actor `id`. The client goes by the entity id: player
+/// characters (a zero top byte) under bit 0x2, everything else (NPCs,
+/// monsters, pets, Trusts) under bit 0x10. The party seats have engine ids
+/// (from 0xfff00000): a Trust or an engine companion is an NPC, and an
+/// alter ego, another character of the saves folder, stands for another
+/// player's character and is a PC (ENGINE mapping).
+pub fn presentation_class(state: &PlayState, id: u32) -> engine::event::mode::Class {
+    use engine::event::mode::Class;
+    let alter_ego = id >= 0xfff0_0000
+        && world_core::party::Member::ALL
+            .into_iter()
+            .find(|m| 0xfff0_0000 + u32::from(*m as u8) == id)
+            .is_some_and(|m| state.trust.seat(m).kind == world_core::trust::Kind::AlterEgo);
+    if alter_ego {
+        Class::Pc
+    } else {
+        Class::of(id)
+    }
+}
+
 /// Whether actor `id` stands farther than `range` from the player.
 fn beyond(state: &PlayState, id: u32, range: f32) -> bool {
     state

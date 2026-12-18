@@ -1945,6 +1945,24 @@ impl Player {
                 set!(2, 0);
                 Advance(4)
             }
+            (0xAC, Some(s @ (2 | 3))) => {
+                // Sub 2 marks the actor A@2 as drawn whatever the mode
+                // word's hide bits (and, in the client, has its event pose
+                // kept at the end); sub 3 clears the mark. Any entity can
+                // be marked, taking part or not.
+                let raw = self.u32_at(r, ip + 2);
+                let id = match raw {
+                    OWNER_ACTOR => self.actors[owner].id,
+                    v if v < 0x0100_0000 => self.actors[owner].id,
+                    v => v,
+                };
+                if s == 2 {
+                    self.kept_drawn.insert(id);
+                } else {
+                    self.kept_drawn.remove(&id);
+                }
+                Advance(6)
+            }
             (0xAF, Some(s)) => {
                 let v = if s == 0 {
                     self.camera.target

@@ -244,6 +244,14 @@ Ascension's first four. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
 
+A staged cutscene hides whom the original client hides: while its
+presentation mode asks for it, every actor that does not join the event
+is not drawn, NPCs, monsters, pets, Trusts and the party seats among
+them, and an actor the event only names is hidden too. An alter ego
+counts as another player's character (ENGINE). Ordinary talk hides no
+one, and everyone shows again when the event ends. Not yet checked in a
+window.
+
 ### Crafts and fishing
 
 Synthesis in every craft to skill 110, with

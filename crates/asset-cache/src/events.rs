@@ -871,6 +871,76 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Contract (any install from the minimum client): every zone event's
+    /// presentation-mode word (op 0x38) resolves before it runs, so the
+    /// engine knows whom each staged scene hides (bits 0x2 and 0x10,
+    /// `engine::event::mode::hidden`). Every op 0x38 any event can reach
+    /// takes a constant its block holds; the census holds plain talk (no
+    /// op), PC-only words and words that hide NPCs too.
+    #[test]
+    fn owned_every_event_presentation_mode_resolves() {
+        use engine::event::{mode, ModeOperand};
+        let Some(root) = owned_tests::install() else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            return;
+        };
+        let root = Path::new(&root);
+        let tables = FileTables::open(root).unwrap();
+        let (mut zones, mut events, mut staged, mut pcs, mut npcs) = (0, 0, 0, 0, 0);
+        let mut unresolved = Vec::new();
+        for zone in 0..300u32 {
+            let Some(r) = tables.resolve(event::script_file_id(zone) as usize) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(FileTables::path_for(root, &r)) else {
+                continue;
+            };
+            let Ok(script) = script::ScriptFile::parse(&bytes) else {
+                continue;
+            };
+            zones += 1;
+            let data = ZoneData {
+                zone,
+                script: Arc::new(script),
+                messages: Arc::new(text::MessageFile::default()),
+                effects: Arc::new(BTreeMap::new()),
+                items: Arc::new(BTreeMap::new()),
+            };
+            let ids: BTreeSet<u16> = data
+                .script
+                .blocks
+                .iter()
+                .flat_map(|b| b.entries.iter().map(|e| e.id))
+                .filter(|id| *id != script::ANY_EVENT && *id != script::LABEL_ENTRY)
+                .collect();
+            for id in ids {
+                events += 1;
+                let words = data.presentation_words(id);
+                staged += usize::from(!words.is_empty());
+                for w in words {
+                    match w.word {
+                        ModeOperand::Word(word) => {
+                            let hidden = mode::hidden(word);
+                            pcs += usize::from(hidden.pcs);
+                            npcs += usize::from(hidden.npcs);
+                        }
+                        other => {
+                            unresolved.push(format!("{zone}/{id} {:#010x}: {other:?}", w.actor))
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!("{zones} zones, {events} events, {staged} set a mode word ({pcs} PC-hiding, {npcs} NPC-hiding words)");
+        assert!(zones >= 100, "{zones} zones with an event script");
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        assert!(staged > 0 && staged < events, "most events set no word");
+        assert!(
+            npcs > 0 && pcs > npcs,
+            "PC-only words exist beside NPC-hiding ones"
+        );
+    }
+
     #[test]
     fn owned_city_cache_loads_with_the_opening_files() {
         let Some(root) = owned_tests::reference() else {

@@ -1517,6 +1517,163 @@ fn presentation_mode_hides_non_participants_by_class_every_frame_until_the_end()
     assert!(!mode::hides(0x2001, OTHER_PC) && !mode::hides(0x2001, OTHER_NPC));
 }
 
+#[test]
+fn presentation_mode_values_hide_by_class() {
+    // Every mode word the reference install's zone events set (W | 0x2000),
+    // and the classes of non-participants each hides. Only bits 0x2 (PCs)
+    // and 0x10 (NPCs, monsters, pets, Trusts) decide who is drawn; the
+    // pose, tint and other bits do not.
+    use mode::{Class, Hidden};
+    let cases: [(u16, bool, bool); 21] = [
+        (0x000, false, false),
+        (0x001, false, false),
+        (0x002, true, false),
+        (0x003, true, false),
+        (0x004, false, false),
+        (0x006, true, false),
+        (0x008, false, false),
+        (0x00B, true, false),
+        (0x010, false, true),
+        (0x012, true, true),
+        (0x013, true, true),
+        (0x016, true, true),
+        (0x01B, true, true),
+        (0x093, true, true),
+        (0x09B, true, true),
+        (0x103, true, false),
+        (0x401, false, false),
+        (0x403, true, false),
+        (0x413, true, true),
+        (0x803, true, false),
+        (0x813, true, true),
+    ];
+    for (w, pcs, npcs) in cases {
+        let word = w | mode::SET_BY_SCRIPT;
+        assert_eq!(mode::hidden(word), Hidden { pcs, npcs }, "{w:#x}");
+        assert_eq!(mode::hides_class(word, Class::Pc), pcs, "{w:#x}");
+        assert_eq!(mode::hides_class(word, Class::Npc), npcs, "{w:#x}");
+        // The id decides the class: a zero top byte is a player character.
+        assert_eq!(mode::hides(word, 0x0001_0002), pcs, "{w:#x}");
+        assert_eq!(mode::hides(word, 0x0107_0002), npcs, "{w:#x}");
+        assert_eq!(mode::hides(word, 0xFFF0_0001), npcs, "{w:#x}");
+    }
+    assert_eq!(Class::of(0x00FF_FFFF), Class::Pc);
+    assert_eq!(Class::of(0x0100_0000), Class::Npc);
+}
+
+/// An event of NPC's block that sets the mode word to constant `word`,
+/// waits 10 ticks after `extra` and ends; NAMED is an actor the host
+/// provides that the event names but that has no joining block.
+fn named_actor_event(word: i32, extra: &[u8]) -> Player {
+    const NAMED: u32 = 0x010E_6002;
+    let mut rest = extra.to_vec();
+    rest.push(0x1C);
+    rest.extend(le16(0x8001));
+    rest.push(0x21);
+    let mut code = vec![0, 0x38];
+    code.extend(le16(0x8000));
+    code.extend(rest);
+    let mut s = setup();
+    s.actors.push(Actor {
+        id: NAMED,
+        name: "Named".into(),
+        position: Vec3::ZERO,
+        heading: 0.,
+        spawned: false,
+    });
+    Player::start(
+        data(vec![
+            block(NPC, &[(0, 0xffff), (1, 77)], &[word, 10], &code),
+            // NAMED's own block joins another event only.
+            block(NAMED, &[(0, 0xffff), (1, 78)], &[], &[0, 0x21]),
+        ]),
+        77,
+        s,
+    )
+    .unwrap()
+}
+
+#[test]
+fn presentation_mode_hides_an_actor_the_event_names_but_that_does_not_join() {
+    // The client marks as taking part only the entities whose block joins
+    // the event; the hide pass skips them alone. An actor the event merely
+    // names (a speaker, a look target, a block it starts code on) is hidden
+    // like any bystander. Before, the engine counted every actor it was
+    // handed as a participant, so these stayed drawn in staged scenes.
+    const NAMED: u32 = 0x010E_6002;
+    let mut p = named_actor_event(0x13, &[]);
+    p.step(1. / 60., &flat);
+    assert_eq!(p.presentation_mode(), 0x2013);
+    assert!(p.actor(NAMED).is_some(), "the host's actor is in the event");
+    assert!(!p.takes_part(NAMED));
+    assert!(p.takes_part(NPC) && p.takes_part(PLAYER_ACTOR));
+    assert!(p.hides_non_participant(NAMED));
+    assert!(!p.hides_non_participant(NPC), "the joining block is drawn");
+    assert!(
+        !p.hides_non_participant(PLAYER_ACTOR),
+        "the player is drawn"
+    );
+    // The host decides the class of its own party seats: an NPC-style id
+    // drawn as a player character follows bit 0x2.
+    let mut pcs = named_actor_event(0x3, &[]);
+    pcs.step(1. / 60., &flat);
+    assert!(!pcs.hides_non_participant(NAMED), "0x3 hides no NPC");
+    assert!(pcs.hides_as(NAMED, mode::Class::Pc));
+    assert!(!pcs.hides_as(NPC, mode::Class::Pc), "participants never");
+    // A word without the NPC bit leaves it drawn; the end shows everyone.
+    let mut plain = named_actor_event(0x1, &[]);
+    plain.step(1. / 60., &flat);
+    assert!(!plain.hides_non_participant(NAMED));
+    for _ in 0..20 {
+        p.step(1. / 60., &flat);
+    }
+    assert!(p.finished());
+    assert!(!p.hides_non_participant(NAMED));
+}
+
+#[test]
+fn op_ac_sub_2_keeps_an_actor_drawn_under_the_mode_word_until_sub_3() {
+    const NAMED: u32 = 0x010E_6002;
+    // 0xAC 2 <NAMED>: drawn whatever the hide bits.
+    let mut keep = vec![0xAC, 2];
+    keep.extend(NAMED.to_le_bytes());
+    let mut p = named_actor_event(0x13, &keep);
+    p.step(1. / 60., &flat);
+    assert!(!p.hides_non_participant(NAMED));
+    assert!(p.hides_non_participant(0x010E_6003), "others stay hidden");
+    assert!(!p
+        .notes()
+        .iter()
+        .any(|n| matches!(n, Note::Ignored(0xAC, _))));
+    // ... then 0xAC 3 <NAMED> takes it back.
+    let mut both = keep.clone();
+    both.extend([0xAC, 3]);
+    both.extend(NAMED.to_le_bytes());
+    let mut q = named_actor_event(0x13, &both);
+    q.step(1. / 60., &flat);
+    assert!(q.hides_non_participant(NAMED));
+}
+
+#[test]
+fn presentation_words_lists_every_reachable_op_0x38_and_its_operand() {
+    // Entry 1: 0x38 <constant 0>, 0x38 <constant 5 (missing)>, 0x38 <work
+    // 0x1002>, end.
+    let mut code = vec![0, 0x38];
+    code.extend(le16(0x8000));
+    code.push(0x38);
+    code.extend(le16(0x8005));
+    code.push(0x38);
+    code.extend(le16(0x1002));
+    code.push(0x21);
+    let zone = data(vec![block(NPC, &[(0, 0xffff), (1, 77)], &[0x1B], &code)]);
+    let words: Vec<_> = zone.presentation_words(77).iter().map(|w| w.word).collect();
+    assert_eq!(words.len(), 3);
+    assert!(words.contains(&ModeOperand::Word(0x201B)));
+    assert!(words.contains(&ModeOperand::MissingConstant));
+    assert!(words.contains(&ModeOperand::Variable));
+    assert!(zone.presentation_words(78).is_empty(), "no block joins 78");
+}
+
 /// A player event that sets the mode word `word`, warps the player to
 /// (5, `height` / 1000, 6) in the client frame and ends.
 fn player_warp_event(word: i32, height: i32) -> Player {
