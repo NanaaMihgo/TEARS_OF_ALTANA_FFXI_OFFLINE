@@ -10210,9 +10210,11 @@ impl ApplicationHandler for App {
                                 .cutscene
                                 .iter()
                                 .flat_map(|c| {
-                                    c.player
-                                        .hidden_names()
-                                        .chain(npcs.iter().map(|n| n.id).filter(|id| c.hides(*id)))
+                                    c.player.hidden_names().chain(
+                                        npcs.iter()
+                                            .map(|n| n.id)
+                                            .filter(|id| c.hides_in(state, *id)),
+                                    )
                                 })
                                 .collect();
                             // Op 0x38 bit 0x10: pets are NPCs.
@@ -10385,15 +10387,20 @@ impl ApplicationHandler for App {
                                 };
                                 // Op 0x38: a non-participant its mode word
                                 // hides is not drawn (SPEC-event-host-state
-                                // §2; recomputed every frame).
-                                let shown = |id: u32, base: bool| match event_player
-                                    .and_then(|p| p.actor(id))
-                                {
-                                    Some(view) => !view.hidden && view.alpha > 0.,
-                                    None => {
-                                        base && !event_player
-                                            .is_some_and(|p| p.hides_non_participant(id))
-                                    }
+                                // §2; recomputed every frame). An actor the
+                                // event names without joining it is not a
+                                // participant: the word hides it too.
+                                let hidden_by_mode = |id: u32| {
+                                    event_player.is_some_and(|p| {
+                                        p.hides_as(id, play::presentation_class(state, id))
+                                    })
+                                };
+                                let shown = |id: u32, base: bool| {
+                                    !hidden_by_mode(id)
+                                        && match event_player.and_then(|p| p.actor(id)) {
+                                            Some(view) => !view.hidden && view.alpha > 0.,
+                                            None => base,
+                                        }
                                 };
                                 let world_backed = |id| {
                                     !switched
@@ -12025,7 +12032,7 @@ fn verify_event(
             }
             // A non-participant the mode word hides is not drawn.
             let visible = |id: u32| {
-                !cut.hides(id)
+                !cut.hides_in(&prepared.state, id)
                     && cut
                         .player
                         .actor(id)

@@ -77,9 +77,53 @@ impl ZoneData {
     /// followed. Entity ids are recognised as `0x01ZZZnnn` values of this
     /// zone at any byte position of an instruction's operands.
     pub fn participants(&self, event: u16) -> Vec<u32> {
-        use formats::event::ops;
         let zone_tag = 0x0100_0000 | (self.zone << 12);
         let mut out: Vec<u32> = self.joining(event);
+        self.visit_reachable(event, |_, bytes| {
+            for w in bytes.windows(4).skip(1) {
+                let v = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+                if v & 0xFFFF_F000 == zone_tag && !out.contains(&v) {
+                    out.push(v);
+                }
+            }
+        });
+        out
+    }
+
+    /// Every op 0x38 (the presentation-mode word) the code of `event` can
+    /// reach, in the order [`Self::participants`] walks it.
+    pub fn presentation_words(&self, event: u16) -> Vec<PresentationWord> {
+        let mut out = Vec::new();
+        self.visit_reachable(event, |block, bytes| {
+            if bytes[0] == 0x38 && bytes.len() >= 3 {
+                let b = &self.script.blocks[block];
+                let operand = u16::from_le_bytes([bytes[1], bytes[2]]);
+                // A constant is the block's; any other operand reads a work
+                // variable at run time.
+                let word = if operand & 0x8000 == 0 {
+                    ModeOperand::Variable
+                } else {
+                    b.constant(operand)
+                        .map_or(ModeOperand::MissingConstant, |c| {
+                            ModeOperand::Word(c as u16 | mode::SET_BY_SCRIPT)
+                        })
+                };
+                out.push(PresentationWord {
+                    actor: b.actor,
+                    operand,
+                    word,
+                });
+            }
+        });
+        out
+    }
+
+    /// Walk the code `event` can reach (each joining block's init routine
+    /// and event entry, following branches, calls and the entries ops
+    /// 0x27..0x29 start on other blocks), calling `f` with the block index
+    /// and the bytes of every instruction once.
+    fn visit_reachable(&self, event: u16, mut f: impl FnMut(usize, &[u8])) {
+        use formats::event::ops;
         // Each joining block runs its init routine (entry 0) before its
         // event entry (`Player::new`), so both are scanned. The init
         // routines sit at the bottom of the work stack: actors that only
@@ -104,26 +148,16 @@ impl ZoneData {
                 continue;
             };
             let bytes = &b.code[ip..ip + ins.len];
-            for w in bytes.windows(4).skip(1) {
-                let v = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
-                if v & 0xFFFF_F000 == zone_tag && !out.contains(&v) {
-                    out.push(v);
-                }
-            }
+            f(block, bytes);
             if matches!(ins.op, 0x27..=0x29) {
                 let actor = u32::from_le_bytes([bytes[2], bytes[3], bytes[4], bytes[5]]);
-                let target = if actor == PLAYER_ACTOR {
-                    Some(PLAYER_ACTOR)
-                } else {
-                    Some(actor)
-                };
-                if let Some((i, tb)) = target.and_then(|a| {
-                    self.script
-                        .blocks
-                        .iter()
-                        .enumerate()
-                        .find(|(_, x)| x.actor == a)
-                }) {
+                if let Some((i, tb)) = self
+                    .script
+                    .blocks
+                    .iter()
+                    .enumerate()
+                    .find(|(_, x)| x.actor == actor)
+                {
                     if let Some(e) = tb.entries.get(bytes[6] as usize) {
                         todo.push((i, e.offset as usize));
                     }
@@ -139,8 +173,29 @@ impl ZoneData {
                 _ => {}
             }
         }
-        out
     }
+}
+
+/// One op 0x38 an event's code can reach ([`ZoneData::presentation_words`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PresentationWord {
+    /// The actor of the block holding the op.
+    pub actor: u32,
+    /// The raw operand W@1.
+    pub operand: u16,
+    /// What the operand gives.
+    pub word: ModeOperand,
+}
+
+/// What an op 0x38 operand gives before the event runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModeOperand {
+    /// A block constant: the word the op sets (W | 0x2000).
+    Word(u16),
+    /// A constant index the block does not hold (the VM reads 0).
+    MissingConstant,
+    /// A work variable, read when the op runs.
+    Variable,
 }
 
 /// A participating actor as the host knows it.
@@ -335,16 +390,62 @@ pub mod mode {
     /// The mode word the engine's server sends with every event.
     pub const SERVER: u16 = 0;
 
+    /// Which of the two hide bits applies to an actor. The client tells
+    /// them apart by the entity id alone: a zero top byte is a player
+    /// character, anything else (NPCs, monsters, pets, Trusts) an NPC.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Class {
+        Pc,
+        Npc,
+    }
+
+    impl Class {
+        /// The class of the entity id `id`.
+        pub fn of(id: u32) -> Self {
+            if id >> 24 == 0 {
+                Self::Pc
+            } else {
+                Self::Npc
+            }
+        }
+
+        /// The mode-word bit that hides a non-participant of this class.
+        pub fn bit(self) -> u16 {
+            match self {
+                Self::Pc => HIDE_OTHER_PCS,
+                Self::Npc => HIDE_OTHER_NPCS,
+            }
+        }
+    }
+
+    /// Who a mode word hides: the non-participating player characters, the
+    /// non-participating NPCs, or both. The event's own actors (blocks that
+    /// join it) are never hidden by the word.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+    pub struct Hidden {
+        pub pcs: bool,
+        pub npcs: bool,
+    }
+
+    /// The classes `word` hides (bits 0x2 and 0x10; no other bit of the
+    /// word decides who is drawn).
+    pub fn hidden(word: u16) -> Hidden {
+        Hidden {
+            pcs: word & HIDE_OTHER_PCS != 0,
+            npcs: word & HIDE_OTHER_NPCS != 0,
+        }
+    }
+
+    /// Whether `word` hides a non-participant of class `class`.
+    pub fn hides_class(word: u16, class: Class) -> bool {
+        word & class.bit() != 0
+    }
+
     /// Whether the client draws a non-participant whose actor id is `id`
     /// under `word`: ids whose top byte is zero are player characters,
     /// everything else is an NPC.
     pub fn hides(word: u16, id: u32) -> bool {
-        let bit = if id >> 24 == 0 {
-            HIDE_OTHER_PCS
-        } else {
-            HIDE_OTHER_NPCS
-        };
-        word & bit != 0
+        hides_class(word, Class::of(id))
     }
 }
 
@@ -777,6 +878,10 @@ pub struct Player {
     hold_kept: bool,
     /// Op 0x38's presentation-mode word (0: none).
     presentation_mode: u16,
+    /// Op 0xAC sub 2: actors the mode word does not hide (sub 3 removes
+    /// one). The client keeps this as an entity flag until sub 3 or the
+    /// entity is reset; the engine drops it with the event (ENGINE).
+    kept_drawn: BTreeSet<u32>,
     /// The combined mode word when the event went live (after the entry-0
     /// initializers), which decides the one-shot tint reset.
     live_mode: u16,
@@ -1007,6 +1112,7 @@ impl Player {
             interaction_hold: 0,
             hold_kept: false,
             presentation_mode: 0,
+            kept_drawn: BTreeSet::new(),
             live_mode: mode::SERVER,
             end_presentation: None,
             npc_end_poses: Vec::new(),
@@ -1136,15 +1242,40 @@ impl Player {
         self.presentation_mode
     }
 
-    /// Whether the event's mode word hides the actor `id` this frame: it is
-    /// not one of the event's actors (the player, the joining and named
-    /// actors) and the word's PC (0x2) or NPC (0x10) bit is set. The client
-    /// recomputes this every frame, so it ends with the event (or a later
-    /// op 0x38 without the bit).
+    /// Whether the event's mode word hides the actor `id` this frame: it
+    /// takes no part in the event and the word's PC (0x2) or NPC (0x10) bit
+    /// is set. The class follows the id ([`mode::Class::of`]).
     pub fn hides_non_participant(&self, id: u32) -> bool {
+        self.hides_as(id, mode::Class::of(id))
+    }
+
+    /// [`Self::hides_non_participant`] for an actor whose class the host
+    /// decides (an engine party member that stands for another player's
+    /// character has an NPC-style id but is a PC).
+    ///
+    /// The client marks as taking part only the entities whose script block
+    /// joins the event (its exact id or the wildcard entry) and the player;
+    /// an actor the event merely names (a speaker, a look or camera target,
+    /// a block it starts code on) without joining is hidden like any other
+    /// entity. Op 0xAC sub 2 exempts an actor (sub 3 takes that back). The
+    /// client recomputes this every frame, so it ends with the event (or a
+    /// later op 0x38 without the bit).
+    pub fn hides_as(&self, id: u32, class: mode::Class) -> bool {
         !self.finished
-            && !self.actors.iter().any(|a| a.id == id)
-            && mode::hides(self.presentation_mode | mode::SERVER, id)
+            && id != PLAYER_ACTOR
+            && mode::hides_class(self.presentation_mode | mode::SERVER, class)
+            && !self.takes_part(id)
+            && !self.kept_drawn.contains(&id)
+    }
+
+    /// Whether `id` takes part in the event: its block joins the event.
+    pub fn takes_part(&self, id: u32) -> bool {
+        id == PLAYER_ACTOR
+            || self.actors.iter().any(|a| {
+                a.id == id
+                    && a.block
+                        .is_some_and(|b| self.data.script.blocks[b].joins(self.event))
+            })
     }
 
     /// Whether the event hides non-participant NPCs (pets, party NPCs and
@@ -1684,6 +1815,7 @@ impl Player {
         // Teardown clears the presentation mode and, unless op 0x30 ran,
         // the interaction hold (SPEC-event-host-state).
         self.presentation_mode = 0;
+        self.kept_drawn.clear();
         if !self.hold_kept {
             self.interaction_hold = 0;
         }
