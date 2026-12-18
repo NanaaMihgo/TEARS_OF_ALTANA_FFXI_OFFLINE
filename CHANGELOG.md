@@ -79,6 +79,12 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- "Returned to safe footing after missing ground" while walking near
+  pits and steep hillsides (Gustaberg and elsewhere): the body stepped off
+  the floor into a slope too steep to stand on and hung there until it
+  was put back. A slope like that now stops you as a wall does, a fall
+  that hangs on one lands on the ground beside it, and an edge with
+  nothing below it holds you.
 - A weapon skill never went off while engaged: the swing's recovery ran
   until the next automatic swing. Engaged, a weapon skill now waits only
   for the swing and the second after it.
