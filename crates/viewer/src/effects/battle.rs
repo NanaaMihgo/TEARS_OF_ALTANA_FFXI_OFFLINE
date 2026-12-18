@@ -267,24 +267,6 @@ fn owners(body: Body, routine: usize) -> [Owner; 2] {
     }
 }
 
-/// The hand (0 or 1) of the player's two-hand `round` (its start tick and
-/// hands) whose impact a player melee result at `tick` is; `None` outside
-/// one.
-fn round_hand(round: Option<(u64, u16)>, tick: u64) -> Option<usize> {
-    use crate::fist_pair::{FIRST_HIT, SECOND_HIT};
-    let (start, hands) = round?;
-    let at = tick.checked_sub(start)? as f32;
-    // Between the two impacts (with a tick to spare either side) the nearer
-    // one is the result's.
-    (hands >= 2 && (FIRST_HIT - 1. ..=SECOND_HIT + 1.).contains(&at))
-        .then_some(usize::from(at * 2. >= FIRST_HIT + SECOND_HIT))
-}
-/// The presentation tick of a player melee result at host `tick`: a hand
-/// of a two-hand round lands with its fist ([`crate::fist_pair`]), the
-/// rest at once.
-fn hand_due(hand: Option<usize>, tick: u64) -> u64 {
-    tick + hand.map_or(0, crate::fist_pair::presented_delay)
-}
 /// The scheduler context of a melee routine run: its actor and other actor
 /// with the result variables `dada` reads (SPEC-battle-fx §3).
 fn melee_context(p: &Pending, seed: u64) -> vm::Context {
@@ -366,9 +348,12 @@ pub(crate) struct BattleEffects {
     /// re721: a creature's op 0x05 clips in its evade / defensive
     /// reactions, due at their dispatch tick.
     motions: Vec<Motion>,
-    /// The player's latest swing round: its start on the host clock and its
-    /// hands. A two-hand round's results take their hand's swing.
-    player_round: Option<(u64, u16)>,
+    /// The player's latest swing round as its body presents it. A two-hand
+    /// round's results take their hand's swing; every player melee result
+    /// lands when its hand's blow does (`crate::result_hold`).
+    player_round: Option<crate::result_hold::PlayerRound>,
+    /// Each creature model's swing contact (its `ati0` result hand-off).
+    creature_contacts: std::collections::HashMap<u16, Option<f32>>,
     /// The last body's swing contacts ([`BattleEffects::swing_contacts`]).
     contacts: Option<(Body, [Option<f32>; 3])>,
 }
@@ -476,12 +461,13 @@ impl BattleEffects {
             flinches: [0; 2],
             motions: Vec::new(),
             player_round: None,
+            creature_contacts: Default::default(),
             contacts: None,
         })
     }
     /// The player's swing round in progress, if any (its start tick and
     /// hands); the latest one is kept for results observed after it ends.
-    pub(crate) fn set_player_round(&mut self, round: Option<(u64, u16)>) {
+    pub(crate) fn set_player_round(&mut self, round: Option<crate::result_hold::PlayerRound>) {
         if round.is_some() {
             self.player_round = round;
         }
@@ -495,7 +481,24 @@ impl BattleEffects {
                 return contacts;
             }
         }
-        let contacts = battle::SWING.map(|routine| {
+        let contacts = self.contacts_of(body);
+        self.contacts = Some((body, contacts));
+        contacts
+    }
+    /// The swing contact of a creature model's first swing (`ati0`), the
+    /// clip its body plays for a melee swing; cached per model.
+    pub(crate) fn creature_contact(&mut self, model: u16) -> Option<f32> {
+        if let Some(contact) = self.creature_contacts.get(&model) {
+            return *contact;
+        }
+        let contact = self.contacts_of(Body::Creature(model))[0];
+        if self.creature_contacts.len() < MAX_PENDING {
+            self.creature_contacts.insert(model, contact);
+        }
+        contact
+    }
+    fn contacts_of(&self, body: Body) -> [Option<f32>; 3] {
+        battle::SWING.map(|routine| {
             let (_, key) = self.key(body, routine)?;
             let set = self.runtime.cache().entry(key)?.program.clone()?;
             let context = melee_context(
@@ -519,9 +522,7 @@ impl BattleEffects {
                 .iter()
                 .find(|h| h.name == battle::ROUTINES[battle::RESULT])
                 .map(|h| f32::from(h.at))
-        });
-        self.contacts = Some((body, contacts));
-        contacts
+        })
     }
     /// Routines started, starts with no baked routine or drawn body, and
     /// voices played / due with no stream or PCM.
@@ -602,21 +603,32 @@ impl BattleEffects {
                     .unwrap_or_default();
                 // ENGINE-AUTHORED: a hand of the player's two-hand round
                 // takes the swing its body plays for that hand
-                // (crate::fist_pair), so its sound and spark match the fist,
-                // and lands when that fist does.
+                // (crate::fist_pair), so its sound and spark match the fist.
                 let hand = (attacker == PLAYER)
-                    .then(|| round_hand(self.player_round, entry.tick))
-                    .flatten();
+                    .then(|| crate::result_hold::round_hand(self.player_round, entry.tick))
+                    .flatten()
+                    .filter(|_| self.player_round.is_some_and(|r| r.hands >= 2));
                 let turn = match hand {
                     Some(hand) => usize::from(crate::fist_pair::ROUTINES[hand]),
                     None => entry.sequence as usize,
+                };
+                // Every melee result lands when the attacker's blow does, as
+                // its number and log line are shown (crate::result_hold).
+                let due = if attacker == PLAYER {
+                    crate::result_hold::player_hit_tick(self.player_round, entry.tick)
+                } else {
+                    let contact = match bodies(attacker) {
+                        Some(Body::Creature(model)) => self.creature_contact(model),
+                        _ => None,
+                    };
+                    crate::result_hold::monster_hit_tick(contact, entry.tick)
                 };
                 let routine = swings
                     .get(turn % swings.len().max(1))
                     .copied()
                     .unwrap_or(battle::SWING[0]);
                 self.queue(Pending {
-                    due: hand_due(hand, entry.tick),
+                    due,
                     actor: attacker,
                     other: target,
                     routine,
@@ -1239,30 +1251,41 @@ mod tests {
     /// death routines.
     #[test]
     fn a_two_hand_round_result_takes_its_hands_swing() {
-        let round = Some((100, 2));
+        use crate::result_hold::{player_hit_tick, round_hand, PlayerRound};
+        let round = Some(PlayerRound {
+            start: 100,
+            hands: 2,
+            landings: [
+                Some(crate::fist_pair::FIRST_CONTACT),
+                Some(crate::fist_pair::SECOND_CONTACT),
+            ],
+        });
         assert_eq!(round_hand(round, 115), Some(0));
         assert_eq!(round_hand(round, 114), Some(0));
         assert_eq!(round_hand(round, 121), Some(1));
         assert_eq!(round_hand(round, 122), Some(1));
         assert_eq!(round_hand(round, 99), None);
         assert_eq!(round_hand(round, 130), None);
-        assert_eq!(round_hand(Some((100, 1)), 115), None);
         assert_eq!(round_hand(None, 115), None);
+        // A one-hand round's impact is its only hand.
+        let one = round.map(|r| PlayerRound { hands: 1, ..r });
+        assert_eq!(round_hand(one, 115), Some(0));
+        assert_eq!(round_hand(one, 121), None);
         // The routine each hand plays is the body's swing for that hand.
         assert_eq!(crate::fist_pair::ROUTINES.map(usize::from), [0, 1]);
         // Each hand's spark lands with its presented fist (tester: the
         // punches were too fast); other results land at once.
         let start = 100;
         assert_eq!(
-            hand_due(round_hand(round, 115), 115) - start,
+            player_hit_tick(round, 115) - start,
             crate::fist_pair::FIRST_CONTACT as u64
         );
         assert_eq!(
-            hand_due(round_hand(round, 121), 121) - start,
+            player_hit_tick(round, 121) - start,
             crate::fist_pair::SECOND_CONTACT as u64
         );
-        assert_eq!(hand_due(round_hand(round, 130), 130), 130);
-        assert_eq!(hand_due(None, 115), 115);
+        assert_eq!(player_hit_tick(round, 130), 130);
+        assert_eq!(player_hit_tick(None, 115), 115);
     }
     /// Owned caches (`FFXI_BATTLE_EFFECTS_TEST`): every PC body's bare-handed
     /// first swing routine hands its result off, so a two-hand round can

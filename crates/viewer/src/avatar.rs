@@ -2101,6 +2101,32 @@ impl Playback {
     pub fn set_swing_contacts(&mut self, contacts: [Option<f32>; 3]) {
         self.swing_contacts = contacts;
     }
+    /// The round ticks at which the player's round's hands visibly land on
+    /// this body (`crate::result_hold`): a two-hand pair's presented
+    /// contacts ([`crate::fist_pair`]); a one-hand swing's contact (its
+    /// routine's result hand-off, the swing starting with the round), the
+    /// second world hand no earlier than its impact; `None` for a body not
+    /// swinging or whose contact is not known (an authored body, no battle
+    /// routines).
+    pub fn hand_landings(&self) -> [Option<f32>; 2] {
+        use crate::fist_pair::{FIRST_CONTACT, SECOND_CONTACT, SECOND_HIT};
+        if self.pair.is_some() {
+            return [Some(FIRST_CONTACT), Some(SECOND_CONTACT)];
+        }
+        let contact = self
+            .armed
+            .as_ref()
+            .filter(|_| self.strike.is_some())
+            .and_then(|a| {
+                let bank = self.character.armory()?.bank(a.armament.class)?;
+                let count = bank.swings().len().max(1);
+                self.swing_contacts
+                    .get(usize::from(a.swing) % count)
+                    .copied()
+                    .flatten()
+            });
+        [contact, contact.map(|c| c.max(SECOND_HIT))]
+    }
     /// A two-hand round's swings for the armed body, or `None` when it has
     /// no bank to play them from.
     fn fist_pair(&self) -> Option<crate::fist_pair::Pair> {

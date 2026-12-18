@@ -1008,7 +1008,7 @@ impl Marks {
     }
 
     fn spawn_numbers(&mut self, device: &wgpu::Device, state: &PlayState, art: &NameColours) {
-        let entries = state.battle.entries();
+        let entries = state.shown_battle();
         let last = entries.back().map(|e| e.sequence);
         // The first observation only records where the feed stands: loading a
         // save or opening the view never replays old numbers. A feed that

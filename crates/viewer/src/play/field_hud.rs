@@ -1164,7 +1164,7 @@ impl PlayState {
                 level,
             }),
             sub,
-            hp: (u32::from(self.health.hp), u32::from(caps.hp)),
+            hp: (u32::from(self.shown_player_hp()), u32::from(caps.hp)),
             mp: (u32::from(self.magic.mana), u32::from(caps.mp)),
             tp: u32::from(self.tactical.amount()),
             statuses: Vec::new(),
