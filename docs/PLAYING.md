@@ -44,7 +44,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Q or numpad 7 | Autorun (A/D steer, S cancels) |
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
-| Numpad 5 | First-person view |
+| Numpad 5 | First-person view: A/D turn, the arrows and right stick look around (up to 81 degrees up or down, 108 to the side) and the view comes back ahead when you let go; right-drag turns and tilts |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
 | Space | Strike (hold to repeat) |
@@ -70,6 +70,12 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 
 The movement and camera keys can be rebound in Settings > Controls (the
 gamepad layout is fixed).
+
+A camera lock looks at the point between you and the target. It turns
+the view only when the camera has drifted too far off the line from the
+target through you, and keeps the camera at a distance that grows with
+how far apart you are and with the zoom, so both stay in frame. A wall
+in the way holds the camera in front of it (closer while locked).
 
 While the camera is locked on a target, or you are engaged, you keep
 facing the target as you move: forward closes in, left and right circle

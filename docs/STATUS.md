@@ -516,6 +516,22 @@ setting, a mount, Flee, Chocobo Jig or Bolter's Roll) the camera
 follows at the same distance as at the original's speed, and the slide
 along walls looks ahead by the player's own speed.
 
+### Camera
+
+The follow camera uses the original client's rules: its trail and
+minimum distances, look-at lag, turn and height speeds, auto-recentre,
+Home recentre, zoom range, floor and ceiling clearance and wall rule. A
+camera lock frames the player and the target the original's way (the
+look-at point between them, a cone the view may drift in, a distance
+band set by the separation and the zoom). First person looks around
+with the camera keys and springs back. Where the engine differs on
+purpose: an eye a wall pushed in eases back out to the player's
+distance, turning the camera releases a lock, the view's tilt is held to
+a range, and both zoom keys together (the original's zoom reset) is not
+bound (the wheel zooms). The lock framing takes the target's aim height
+as the player's. Checked by tests, including a headless probe of a
+tight room; not yet looked at in a window.
+
 ### Saves
 
 File saves in one folder; each newer build upgrades older
