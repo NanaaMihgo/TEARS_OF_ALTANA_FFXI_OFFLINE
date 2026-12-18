@@ -467,7 +467,11 @@ impl Nameplates {
                     if npc.id == round.opponent.npc_id()
                         && (round.active() || npc.id != world_core::rival::ID)
                     {
-                        lines.push(format!("HP {}/{}", round.enemy_hp, round.max_hp()));
+                        lines.push(format!(
+                            "HP {}/{}",
+                            state.shown_round_hp(round).1,
+                            round.max_hp()
+                        ));
                     }
                 }
                 if npc.id == world_core::rival::ID && state.combat_target() != Some(npc.id) {

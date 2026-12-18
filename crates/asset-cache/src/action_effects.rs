@@ -12,6 +12,7 @@ pub mod color;
 #[cfg(test)]
 mod event_mmb_tests;
 pub mod holds;
+pub mod knockback;
 #[cfg(test)]
 mod named_actor_tests;
 pub mod proxy;
@@ -101,14 +102,14 @@ impl CastFamily {
         Self::ALL.get(id as usize).copied()
     }
     pub fn spell(spell: u16) -> Option<Self> {
-        use crate::original_cast::{self, Family, Kind};
+        use crate::original_cast::{self, Family, Instrument, Kind};
         Some(match original_cast::kind(spell) {
             Kind::Family(Family::White) => Self::White,
             Kind::Family(Family::Black) => Self::Black,
             Kind::Family(Family::Summoning) => Self::Summoning,
             Kind::Family(Family::Ninjutsu) => Self::Ninjutsu,
             Kind::Family(Family::Blue) => Self::Blue,
-            Kind::Generic if (368..=511).contains(&spell) => Self::Song,
+            Kind::Instrument(Instrument::Song) => Self::Song,
             _ => return None,
         })
     }
@@ -2107,6 +2108,10 @@ mod tests {
         assert_eq!(CastFamily::spell(159), Some(CastFamily::Black));
         assert_eq!(CastFamily::spell(400), Some(CastFamily::Song));
         assert_eq!(CastFamily::spell(800), None);
+        // By the spell's group: Siren summons, Firaja is black magic.
+        assert_eq!(CastFamily::spell(355), Some(CastFamily::Summoning));
+        assert_eq!(CastFamily::spell(496), Some(CastFamily::Black));
+        assert_eq!(CastFamily::spell(896), None, "a Trust has its own");
         for family in CastFamily::ALL {
             for race in LookRace::ALL {
                 assert!(resource_slot(CAST_CATEGORY, family as u16, race, true).is_ok());

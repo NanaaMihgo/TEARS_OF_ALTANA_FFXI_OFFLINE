@@ -17,7 +17,10 @@
 //! owned key-item table `formats::key_item`), under the reserved ids
 //! `formats::event::text::KEY_ITEM` + id and `KEY_ITEM_WITH_ARTICLE` + id.
 //! The layout and rules are unchanged (still version 2): an engine before
-//! re781 reads such a cache and never looks those ids up.
+//! re781 reads such a cache and never looks those ids up. The plural log
+//! names of the same items sit under `formats::event::text::ITEM_PLURAL` +
+//! id the same way (an older cache lacks them: plural and counted item
+//! segments then show the singular).
 //!
 //! The runtime reads only this cache (viewer `FFXI_EVENTS`); the bake reads
 //! the owned install. No owned bytes are embedded here.
@@ -641,20 +644,28 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
             // re777: weapon and armour names (the Orcish Axe) from their
             // own tables. Their records carry no grammar flag the reader
             // keeps; the article is engine-authored from the first letter.
-            equipment_name(root, id)
+            equipment_name(root, id).map(|(singular, an)| (singular, Vec::new(), an))
         } else if id < formats::general_item::ROWS as u32 {
             formats::general_item::GeneralItemRecord::read_owned(root, id)
-                .map(|r| (r.singular_bytes, r.grammar_raw == 1))
+                .map(|r| (r.singular_bytes, r.plural_bytes, r.grammar_raw == 1))
                 .map_err(|e| e.to_string())
         } else {
             formats::usable_item::UsableItemRecord::read_owned(root, id)
-                .map(|r| (r.singular_bytes, r.grammar_raw == 1))
+                .map(|r| (r.singular_bytes, r.plural_bytes, r.grammar_raw == 1))
                 .map_err(|e| e.to_string())
         };
         match record {
-            Ok((singular, an)) => {
+            Ok((singular, plural, an)) => {
                 let name = String::from_utf8_lossy(&singular).into_owned();
                 cache.items.insert(id, (name, an));
+                // The plural log name, for the plural and counted item
+                // segments (`text::ITEM_PLURAL` + id).
+                if !plural.is_empty() && plural != singular {
+                    let plural = String::from_utf8_lossy(&plural).into_owned();
+                    cache
+                        .items
+                        .insert(text::ITEM_PLURAL as u32 + id, (plural, false));
+                }
             }
             Err(e) => log::warn!("item {id}: no owned name ({e})"),
         }
@@ -858,6 +869,76 @@ mod tests {
         std::fs::write(&path, &b).unwrap();
         assert!(read(&path).unwrap_err().contains("checksum"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Contract (any install from the minimum client): every zone event's
+    /// presentation-mode word (op 0x38) resolves before it runs, so the
+    /// engine knows whom each staged scene hides (bits 0x2 and 0x10,
+    /// `engine::event::mode::hidden`). Every op 0x38 any event can reach
+    /// takes a constant its block holds; the census holds plain talk (no
+    /// op), PC-only words and words that hide NPCs too.
+    #[test]
+    fn owned_every_event_presentation_mode_resolves() {
+        use engine::event::{mode, ModeOperand};
+        let Some(root) = owned_tests::install() else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset");
+            return;
+        };
+        let root = Path::new(&root);
+        let tables = FileTables::open(root).unwrap();
+        let (mut zones, mut events, mut staged, mut pcs, mut npcs) = (0, 0, 0, 0, 0);
+        let mut unresolved = Vec::new();
+        for zone in 0..300u32 {
+            let Some(r) = tables.resolve(event::script_file_id(zone) as usize) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(FileTables::path_for(root, &r)) else {
+                continue;
+            };
+            let Ok(script) = script::ScriptFile::parse(&bytes) else {
+                continue;
+            };
+            zones += 1;
+            let data = ZoneData {
+                zone,
+                script: Arc::new(script),
+                messages: Arc::new(text::MessageFile::default()),
+                effects: Arc::new(BTreeMap::new()),
+                items: Arc::new(BTreeMap::new()),
+            };
+            let ids: BTreeSet<u16> = data
+                .script
+                .blocks
+                .iter()
+                .flat_map(|b| b.entries.iter().map(|e| e.id))
+                .filter(|id| *id != script::ANY_EVENT && *id != script::LABEL_ENTRY)
+                .collect();
+            for id in ids {
+                events += 1;
+                let words = data.presentation_words(id);
+                staged += usize::from(!words.is_empty());
+                for w in words {
+                    match w.word {
+                        ModeOperand::Word(word) => {
+                            let hidden = mode::hidden(word);
+                            pcs += usize::from(hidden.pcs);
+                            npcs += usize::from(hidden.npcs);
+                        }
+                        other => {
+                            unresolved.push(format!("{zone}/{id} {:#010x}: {other:?}", w.actor))
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!("{zones} zones, {events} events, {staged} set a mode word ({pcs} PC-hiding, {npcs} NPC-hiding words)");
+        assert!(zones >= 100, "{zones} zones with an event script");
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        assert!(staged > 0 && staged < events, "most events set no word");
+        assert!(
+            npcs > 0 && pcs > npcs,
+            "PC-only words exist beside NPC-hiding ones"
+        );
     }
 
     #[test]

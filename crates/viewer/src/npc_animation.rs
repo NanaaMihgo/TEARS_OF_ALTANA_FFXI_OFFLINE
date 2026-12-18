@@ -11,22 +11,64 @@ fn area_defeat_elapsed(id: u32, remaining: u32) -> u16 {
         .saturating_sub(remaining)
         .min(u32::from(u16::MAX)) as u16
 }
-/// re708: how long a field monster defeated in area combat stays drawn in
-/// its owned death clip (`ded0`) before its body leaves the scene (engine
-/// policy: the client's `dead` reaches its corpse loop by tick 100; the
-/// server's despawn time is not in the client data).
+/// re708: how long a field monster defeated in area combat lies as a corpse
+/// (its owned death clip `ded0`, then its corpse loop `cor0` where the
+/// creature cache carries it) before it despawns (ENGINE-AUTHORED: the
+/// client's `dead` reaches its corpse loop by tick 100; the server's
+/// despawn time is not in the client data).
 const FIELD_DEATH_TICKS: u16 = 300;
+/// The despawn fade (the system routine `kesu`, which a server starts by
+/// name when an actor despawns): the corpse fades to clear over its 90
+/// ticks from [`FIELD_DEATH_TICKS`], then leaves the scene.
+const VANISH: asset_cache::body_vanish::Vanish = asset_cache::body_vanish::Vanish::STANDARD;
 /// re708: the ticks since a field monster fell in area combat, while its
-/// death is presented.
+/// death, corpse and despawn fade are presented.
 fn field_death_age(state: &PlayState, id: u32) -> Option<u16> {
+    field_defeat_age(state, id).filter(|elapsed| *elapsed < FIELD_DEATH_TICKS + VANISH.ticks())
+}
+/// The ticks since a monster fell in area combat, for as long as it waits
+/// to respawn.
+fn field_defeat_age(state: &PlayState, id: u32) -> Option<u16> {
     state
         .area_combat
         .remaining(id)
         .filter(|n| *n > 0)
         .map(|n| area_defeat_elapsed(id, n))
-        .filter(|elapsed| *elapsed < FIELD_DEATH_TICKS)
 }
+/// The opacity of a field monster's corpse `age` ticks after its fall: whole
+/// until it despawns, then the `kesu` fade.
+fn corpse_alpha(age: u16) -> f32 {
+    VANISH.alpha(f32::from(age.saturating_sub(FIELD_DEATH_TICKS)))
+}
+/// The clip and frame of a creature `elapsed` ticks after its fall: the
+/// death clip at its own rate, then (a creature cache with the corpse loop)
+/// the corpse loop from the tick the death clip ends, as the client's
+/// `dead` plays `ded?` then loops `cor?`. Without the loop the death clip
+/// holds its last frame.
+pub(crate) fn downed_pose(rig: &Creature, elapsed: u16) -> Result<(Motion, f32), CharacterError> {
+    let rate = rig.frames_per_tick(Motion::Downed)?;
+    let frame = f32::from(elapsed) * rate;
+    let period = rig.period(Motion::Downed)?;
+    if !rig.has_corpse() || frame < period {
+        return Ok((Motion::Downed, frame));
+    }
+    let after = f32::from(elapsed) - period / rate;
+    let corpse = rig.period(Motion::Corpse)?;
+    Ok((
+        Motion::Corpse,
+        (after.max(0.) * rig.frames_per_tick(Motion::Corpse)?).rem_euclid(corpse),
+    ))
+}
+/// The ticks since `id` fell, as shown: a defeat held until its last blow
+/// lands (`crate::result_hold`) starts its death clip that much later.
 fn downed_age(state: &PlayState, id: u32) -> Option<u16> {
+    let age = host_downed_age(state, id)?;
+    let lag = state.shown_death_lag(id)?;
+    u64::from(age)
+        .checked_sub(lag)
+        .map(|a| a.min(u64::from(u16::MAX)) as u16)
+}
+fn host_downed_age(state: &PlayState, id: u32) -> Option<u16> {
     state
         .rival
         .map(|r| r.record)
@@ -366,8 +408,25 @@ pub struct EventBody {
     /// An event 79 ordinary family selection and its clip from the actor's
     /// own resources; later ordinary pose choice samples it as the base.
     pub ordinary: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    /// Event A5 (walk) and A4 (run) family selections other than the
+    /// default variant 0, with their clips: the base the creature's move
+    /// motion samples (the run first: the cache's move slot is its run).
+    pub walk: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    pub run: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    /// Event BA: while set, movement does not replace the motion the body
+    /// is playing.
+    pub locked: bool,
 }
 impl EventBody {
+    /// The selected family clip the body samples for `motion` in place of
+    /// its ordinary clip: a walk or run selection while moving, else the
+    /// 79/8C ordinary selection.
+    pub fn base(&self, motion: Motion) -> Option<&formats::motion::Motion> {
+        let moving = (motion == Motion::Move)
+            .then(|| self.run.as_ref().or(self.walk.as_ref()))
+            .flatten();
+        moving.or(self.ordinary.as_ref()).map(|(_, m)| m.as_ref())
+    }
     pub fn service(&mut self, epoch: u64, tick: f32) -> Result<(), String> {
         if !tick.is_finite() || tick < 0. {
             return Err("Invalid non-PC event clock".into());
@@ -694,7 +753,7 @@ impl Playback {
                             ReactionBinding::Creature(b) => b.event_bone_frames(
                                 *motion,
                                 *frame,
-                                event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                                event_body.base(*motion),
                                 &event_body.controllers,
                                 &layers,
                                 amplitude,
@@ -707,7 +766,7 @@ impl Playback {
                     None => rig.event_controllers_bone_frames_with_base(
                         *motion,
                         *frame,
-                        event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                        event_body.base(*motion),
                         &event_body.controllers,
                     ),
                 },
@@ -862,6 +921,7 @@ impl Playback {
             Motion::Move => "move",
             Motion::Strike => "strike",
             Motion::Downed => "downed",
+            Motion::Corpse => "corpse",
         };
         Some((name, *frame, rig.period(*motion).ok()?))
     }
@@ -1012,7 +1072,7 @@ impl Playback {
                                 .event_mesh(
                                     *motion,
                                     *frame,
-                                    event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                                    event_body.base(*motion),
                                     &event_body.controllers,
                                     &layers,
                                     amplitude,
@@ -1027,7 +1087,7 @@ impl Playback {
                         .event_controllers_mesh_with_base(
                             *motion,
                             *frame,
-                            event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                            event_body.base(*motion),
                             &event_body.controllers,
                         )
                         .map_err(|e| e.to_string()),
@@ -1377,6 +1437,14 @@ impl Playback {
             } if f.generation == *generation => {
                 Some(fenrir_defeat_age(state, id).map_or(1., |age| f.binding.bank().alpha(age)))
             }
+            // A field monster's corpse fades out as it despawns (`kesu`),
+            // in eighths as the draw-distance fade, and stays clear until it
+            // respawns (a won practice round keeps the body drawn); whole
+            // otherwise, so a fade cut short leaves no faded body behind.
+            Self::Creature { mammet: None, .. } if state.area.is_some() => Some(
+                field_defeat_age(state, id)
+                    .map_or(1., |age| crate::play::fade_opacity(corpse_alpha(age))),
+            ),
             _ => None,
         }
     }
@@ -1540,6 +1608,7 @@ impl Playback {
                 swinging,
                 fade,
                 posed,
+                event_body,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1654,11 +1723,10 @@ impl Playback {
                 let (mut next, mut exact_frame) = if let Some(elapsed) = downed {
                     // re891: the death clip at its own rate (a rarab's or
                     // a bat's `ded0` at 0.5 reaches its corpse frame by
-                    // tick 100, as the client's `dead` does).
-                    (
-                        Motion::Downed,
-                        Some(f32::from(elapsed) * rig.frames_per_tick(Motion::Downed)?),
-                    )
+                    // tick 100, as the client's `dead` does), then the
+                    // corpse loop where the cache carries it.
+                    let (motion, frame) = downed_pose(rig, elapsed)?;
+                    (motion, Some(frame))
                 } else if let Some(elapsed) = gesture {
                     // Authored 30-tick windup/impact cycle, independent of retail timing units.
                     (
@@ -1689,7 +1757,9 @@ impl Playback {
                 *swinging = next == Motion::Strike && gesture.is_none();
                 // Explicit accepted action/KO clocks are forced consumers;
                 // only ordinary idle/movement status replacement is deferred.
-                if *holds > 0 && exact_frame.is_none() {
+                // An event's base-motion lock (op 0xBA) keeps the motion
+                // the same way.
+                if (*holds > 0 || event_body.locked) && exact_frame.is_none() {
                     next = *motion;
                     exact_frame = None;
                 }
@@ -1703,14 +1773,15 @@ impl Playback {
                     // the middle of a fade starts from the pose being left.
                     // A paused presentation (a fade could not advance) and a
                     // body that has not shown a pose yet cut to it instead.
-                    *fade = (next != Motion::Downed && active && *posed).then_some(Fade {
-                        motion: *motion,
-                        frame: *frame,
-                        age: 0.,
-                    });
+                    *fade = (!matches!(next, Motion::Downed | Motion::Corpse) && active && *posed)
+                        .then_some(Fade {
+                            motion: *motion,
+                            frame: *frame,
+                            age: 0.,
+                        });
                     *motion = next;
                     *frame = 0.;
-                } else if next == Motion::Downed {
+                } else if matches!(next, Motion::Downed | Motion::Corpse) {
                     *fade = None;
                 }
                 *posed = true;
@@ -2463,11 +2534,10 @@ mod tests {
         assert_eq!(
             playback.mesh().unwrap(),
             // re891: twenty ticks into the fall at `ded0`'s own rate.
-            rig.mesh(
-                Motion::Downed,
-                20. * rig.frames_per_tick(Motion::Downed).unwrap()
-            )
-            .unwrap()
+            {
+                let (motion, frame) = downed_pose(&rig, 20).unwrap();
+                rig.mesh(motion, frame).unwrap()
+            }
         );
         assert!(!state.npc_visible(world_core::rival::ID));
         assert!(playback.visible(&state, world_core::rival::ID));
@@ -2483,11 +2553,13 @@ mod tests {
         playback
             .update(&state, world_core::rival::ID, false, 0.)
             .unwrap();
-        assert_eq!(
-            playback.mesh().unwrap(),
-            rig.mesh(Motion::Downed, rig.period(Motion::Downed).unwrap())
+        assert_eq!(playback.mesh().unwrap(), {
+            // 599 ticks after the fall: the death clip's last frame, or the
+            // corpse loop where the rig carries it.
+            let (motion, frame) = downed_pose(&rig, 599).unwrap();
+            rig.mesh(motion, frame.min(rig.period(motion).unwrap()))
                 .unwrap()
-        );
+        });
         record.phase = world_core::rival::Phase::Patrol;
         record.timer = 0;
         saved.rival = Some(record);

@@ -1793,11 +1793,13 @@ impl Cutscene {
             self.subareas.is_some(),
         )
     }
-    /// Op 0x38's hide bits (SPEC-event-host-state §2): whether the actor
-    /// `id` is a non-participant the event's mode word hides this frame.
-    /// The host skips drawing it (and its name).
-    pub fn hides(&self, id: u32) -> bool {
-        self.player.hides_non_participant(id)
+    /// Op 0x38's hide bits (SPEC-event-host-state §2): whether the drawn
+    /// actor `id` is a non-participant the event's mode word hides this
+    /// frame; its class (PC or NPC) is `play::presentation_class`'s. The
+    /// host skips drawing it (and its name).
+    pub fn hides_in(&self, state: &crate::play::PlayState, id: u32) -> bool {
+        self.player
+            .hides_as(id, crate::play::presentation_class(state, id))
     }
     /// Whether the event draws actor `id` with a neutral tint (bit 0x200
     /// clear when the event went live).

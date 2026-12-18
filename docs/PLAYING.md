@@ -44,7 +44,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Q or numpad 7 | Autorun (A/D steer, S cancels) |
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
-| Numpad 5 | First-person view |
+| Numpad 5 | First-person view: A/D turn, the arrows and right stick look around (up to 81 degrees up or down, 108 to the side) and the view comes back ahead when you let go; right-drag turns and tilts |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
 | Space | Strike (hold to repeat) |
@@ -54,7 +54,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | I | Inventory |
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
-| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
+| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
@@ -71,12 +71,20 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 The movement and camera keys can be rebound in Settings > Controls (the
 gamepad layout is fixed).
 
+A camera lock looks at the point between you and the target. It turns
+the view only when the camera has drifted too far off the line from the
+target through you, and keeps the camera at a distance that grows with
+how far apart you are and with the zoom, so both stay in frame. A wall
+in the way holds the camera in front of it (closer while locked).
+
 While the camera is locked on a target, or you are engaged, you keep
 facing the target as you move: forward closes in, left and right circle
-it, and back steps away at half speed with the back-step animation instead
-of turning round. Turn the camera or clear the target to run freely; to
-run from a fight, disengage first. (The half speed is the engine's own
-choice; the original client's figure is not known.)
+it with the side-step animations at three quarters of the running speed
+(the original client's side-step speed), and back steps away at half
+speed with the back-step animation instead of turning round. Turn the
+camera or clear the target to run freely; to run from a fight, disengage
+first. (The half speed is the engine's own choice; the original client's
+back-step figure is not known.)
 
 ## Gamepad
 
@@ -116,7 +124,7 @@ Settings > Controls has the stick deadzone and invert Y.
   centred across the top of the screen; **Modern** has large gauges, its own larger hotbar, the clock and
   the weather. Both interfaces share the same four sets of slots, so a
   slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
-  foes, residents, your objective and the area's exits, and the levels of
+  foes, residents, your party's members, your objective and the area's exits, and the levels of
   the monsters that roam the area (for example "Lv 1-9"; notorious
   monsters and mission foes are not counted). Modern shows them on the
   map's range plate, Classic in the map's key. Fill a hotbar slot by opening a spell,

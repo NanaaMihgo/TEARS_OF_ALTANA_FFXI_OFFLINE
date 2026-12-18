@@ -55,12 +55,17 @@ use std::{collections::BTreeMap, path::Path};
 type Result<T> = std::result::Result<T, String>;
 
 /// Engaged movement upper-body clips kept from each battle bank (the back
-/// step's where the bank has one).
-pub(crate) const MOVE_TAGS: [[u8; 4]; 3] = [*b"wlk1", *b"run1", *b"mvb1"];
+/// and side steps' where the bank has them).
+pub(crate) const MOVE_TAGS: [[u8; 4]; 5] = [*b"wlk1", *b"run1", *b"mvb1", *b"mvl1", *b"mvr1"];
 /// The back step's clips: part 0 from the movement file, part 1 from
 /// movement + 1 (owned data: every body's movement files hold `mvb0` and
 /// `mvb1`, beside the side steps `mvl` and `mvr`).
 pub(crate) const BACK_TAGS: [[u8; 4]; 2] = [*b"mvb0", *b"mvb1"];
+/// The side steps' clips, left then right, each part 0 from the movement
+/// file and part 1 from movement + 1 (owned data, every body). The original
+/// client plays `mvl`/`mvr` for a step to the left/right of a body that
+/// keeps facing its target.
+pub(crate) const SIDE_TAGS: [[u8; 4]; 4] = [*b"mvl0", *b"mvl1", *b"mvr0", *b"mvr1"];
 /// Part-1 movement clips the bodies play that the shield file replaces
 /// (sorted).
 pub(crate) const SHIELD_TAGS: [[u8; 4]; 3] = [*b"idl1", *b"run1", *b"wlk1"];
@@ -345,6 +350,9 @@ pub struct Armory {
     /// The back step's clips ([`BACK_TAGS`], in order) or none: caches
     /// baked before the back step have none.
     pub(crate) back_moves: Vec<Motion>,
+    /// The side steps' clips ([`SIDE_TAGS`], in order) or none: caches
+    /// baked before the side steps have none.
+    pub(crate) side_moves: Vec<Motion>,
 }
 
 /// A selected motion class and draw variant, whether a shield is carried and
@@ -560,15 +568,26 @@ impl Armory {
     pub fn back_stepped(&self) -> bool {
         !self.back_moves.is_empty()
     }
-    /// The back step's clip of `tag`, when cached.
+    /// Contents of the side-step section (`bundle::ARMORY_SIDE_MARKER`):
+    /// the side steps' clips.
+    pub fn side_stepped(&self) -> bool {
+        !self.side_moves.is_empty()
+    }
+    /// The back or side step's clip of `tag`, when cached.
     pub(crate) fn back_clip(&self, tag: [u8; 4]) -> Option<&Motion> {
-        self.back_moves.iter().find(|c| c.tag == tag)
+        self.back_moves
+            .iter()
+            .chain(&self.side_moves)
+            .find(|c| c.tag == tag)
     }
     pub(crate) fn validate(&self, bones: usize) -> Result<()> {
         if !self.back_moves.is_empty() && self.back_moves.iter().map(|c| c.tag).ne(BACK_TAGS) {
             return Err("Invalid original back step clips".into());
         }
-        for clip in &self.back_moves {
+        if !self.side_moves.is_empty() && self.side_moves.iter().map(|c| c.tag).ne(SIDE_TAGS) {
+            return Err("Invalid original side step clips".into());
+        }
+        for clip in self.back_moves.iter().chain(&self.side_moves) {
             valid_clip(clip, bones)?;
         }
         if self.bank(Armament::UNARMED.class).is_none()
@@ -794,10 +813,27 @@ fn shield_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>
 /// The back step's clips of a body ([`BACK_TAGS`]) from its movement
 /// files, as the client's movement table names them.
 fn back_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>> {
+    step_moves(root, race, bones, &BACK_TAGS)
+}
+
+/// The side steps' clips of a body ([`SIDE_TAGS`]) from its movement files.
+fn side_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>> {
+    step_moves(root, race, bones, &SIDE_TAGS)
+}
+
+/// Movement clips `tags` of a body, each from movement + its part number
+/// (part 0 from the movement file, part 1 from movement + 1).
+fn step_moves(root: &Path, race: LookRace, bones: usize, tags: &[[u8; 4]]) -> Result<Vec<Motion>> {
     let tables = pc_geometry::Tables::open(root)?;
     let mut result = Vec::new();
-    for (offset, tag) in BACK_TAGS.into_iter().enumerate() {
-        let path = tables.movement_path(race, offset as u32)?;
+    for &tag in tags {
+        let offset = u32::from(
+            tag[3]
+                .checked_sub(b'0')
+                .filter(|p| *p <= 1)
+                .ok_or("Invalid step clip part")?,
+        );
+        let path = tables.movement_path(race, offset)?;
         let full = root.join(&path);
         if std::fs::metadata(&full).map_err(|e| e.to_string())?.len() > 32 << 20 {
             return Err(format!("{path} exceeds the movement file bound"));
@@ -807,7 +843,7 @@ fn back_moves(root: &Path, race: LookRace, bones: usize) -> Result<Vec<Motion>> 
         let mut found = clips.iter().filter(|c| c.tag == tag);
         let clip = match (found.next(), found.next()) {
             (Some(clip), None) => clip,
-            _ => return Err(format!("{path}: missing or duplicate back step clip")),
+            _ => return Err(format!("{path}: missing or duplicate step clip")),
         };
         let clip = Motion {
             record_offset: 0,
@@ -837,6 +873,7 @@ pub fn load_models(
     armory.states = Some(crate::original_states::load(root, race, bones)?);
     armory.emotes = Some(crate::original_emote::load_extra(root, race, bones)?);
     armory.back_moves = back_moves(root, race, bones)?;
+    armory.side_moves = side_moves(root, race, bones)?;
     armory.validate(bones)?;
     Ok(armory)
 }
@@ -1027,6 +1064,7 @@ pub(crate) fn load_weapons(
         states: None,
         emotes: None,
         back_moves: Vec::new(),
+        side_moves: Vec::new(),
     })
 }
 
@@ -1218,6 +1256,19 @@ pub(crate) mod tests {
             assert_eq!(clips.iter().map(|c| c.tag).collect::<Vec<_>>(), BACK_TAGS);
         }
     }
+    /// Contract: every body's movement files hold both side steps, both
+    /// parts, on its own skeleton, with frames to play.
+    #[test]
+    fn owned_bodies_have_the_side_steps() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for race in LookRace::ALL {
+            let clips = side_moves(Path::new(&root), race, 256).unwrap();
+            assert_eq!(clips.iter().map(|c| c.tag).collect::<Vec<_>>(), SIDE_TAGS);
+            assert!(clips.iter().all(|c| c.frame_count > 1), "{race:?}");
+        }
+    }
     pub(crate) fn clip(tag: &[u8; 4]) -> Motion {
         let track = |v: f32| Track {
             reference: 0,
@@ -1300,6 +1351,7 @@ pub(crate) mod tests {
             states: None,
             emotes: None,
             back_moves: Vec::new(),
+            side_moves: Vec::new(),
         }
     }
     /// The sample plus a shield (with its movement clips) and a ranged model.
@@ -1399,6 +1451,15 @@ pub(crate) mod tests {
         armory.back_moves.reverse();
         assert!(armory.validate(4).is_err());
         armory.back_moves.truncate(1);
+        assert!(armory.validate(4).is_err());
+        armory.back_moves.clear();
+        armory.side_moves = SIDE_TAGS.iter().map(clip).collect();
+        armory.validate(4).unwrap();
+        assert_eq!(armory.back_clip(*b"mvr0").unwrap().tag, *b"mvr0");
+        assert!(armory.side_stepped() && !armory.back_stepped());
+        armory.side_moves.swap(0, 2);
+        assert!(armory.validate(4).is_err());
+        armory.side_moves.truncate(2);
         assert!(armory.validate(4).is_err());
     }
     #[test]

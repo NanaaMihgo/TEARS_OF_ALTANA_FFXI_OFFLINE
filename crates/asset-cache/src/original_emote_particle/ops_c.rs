@@ -19,7 +19,10 @@
 //!   or y velocity of the generator's first update op 0x02 into its z.
 //! - Init 0x49, 0x4A, 0x79, 0x7A, 0x98 and 0x9D read the parent: scale,
 //!   texture offset, rotation added, scale added, life and the registers of
-//!   its init op 0x3E, sort bias.
+//!   its init op 0x3E, sort bias. Init 0x47 takes the parent's rotation,
+//!   0x48 its colour (all four bytes), and 0x46 its velocity: the
+//!   registers of the parent generator's first update op 0x02, times word
+//!   0, into registers N..N+2, with 1.0 in N+3.
 //! - Init 0x4E and 0x4F add one point of a point list (a type-0x3E chunk
 //!   the bake copies into the op) to the position: a random one, or the
 //!   generator's particle count modulo the list. A single-file generator
@@ -47,6 +50,9 @@ pub(super) fn init_op(code: u8) -> bool {
     matches!(
         code,
         0x1a | 0x39
+            | 0x46
+            | 0x47
+            | 0x48
             | 0x49
             | 0x4a
             | 0x4e
@@ -90,6 +96,7 @@ pub(super) struct Parent {
     scale: Option<Vec3>,
     uv: Option<[f32; 2]>,
     sort: Option<f32>,
+    colour: Option<[i32; 4]>,
     /// Remaining and total life.
     life: Option<(f32, f32)>,
     /// The parent's registers and generator.
@@ -104,6 +111,7 @@ impl Parent {
             scale: Some(p.scale),
             uv: Some(p.uv),
             sort: Some(p.sort),
+            colour: Some(p.colour),
             life: Some((p.life, p.total)),
             regs: Some((p.regs, p.generator)),
             light: p.light,
@@ -125,7 +133,7 @@ fn reads_parent(g: &Generator) -> bool {
     g.ops[Section::Init as usize].iter().any(|o| {
         matches!(
             o.code,
-            0x49 | 0x4a | 0x79 | 0x7a | 0x7e | 0x7f | 0x94 | 0x98 | 0x9d
+            0x46 | 0x47 | 0x48 | 0x49 | 0x4a | 0x79 | 0x7a | 0x7e | 0x7f | 0x94 | 0x98 | 0x9d
         )
     })
 }
@@ -242,6 +250,35 @@ pub(super) fn init(op: &Op, p: &mut Particle, rng: &mut Rng, cx: &InitContext<'_
                         p.regs[n + 2] = p.regs[n + usize::from(op.code - 0x50)];
                     }
                 }
+            }
+        }
+        0x46 => {
+            let Some((regs, generator)) = parent.and_then(|q| q.regs) else {
+                return;
+            };
+            let velocity = cx
+                .set
+                .generators
+                .get(generator)
+                .and_then(|g| {
+                    g.ops[Section::Update as usize]
+                        .iter()
+                        .find(|o| o.code == 0x02)
+                })
+                .map(|o| usize::from(o.reg));
+            if let Some(m) = velocity.filter(|m| m + 2 < REGISTERS && r + 3 < REGISTERS) {
+                set_vec(&mut p.regs, r, get_vec(&regs, m) * op.f(0));
+                p.regs[r + 3] = 1f32.to_bits();
+            }
+        }
+        0x47 => {
+            if let Some(rotation) = parent.and_then(|q| q.rotation) {
+                p.rotation = rotation;
+            }
+        }
+        0x48 => {
+            if let Some(colour) = parent.and_then(|q| q.colour) {
+                p.colour = colour;
             }
         }
         0x49 => {
@@ -667,6 +704,7 @@ mod tests {
             scale: Some(Vec3::splat(2.)),
             uv: Some([0.25, 0.5]),
             sort: Some(7.),
+            colour: None,
             life: Some((5., 9.)),
             regs: None,
             light: None,
@@ -699,6 +737,49 @@ mod tests {
         let cx = InitContext { parent: None, ..cx };
         init(&wop(0x49, 0, &[]), p, &mut rng, &cx);
         assert_eq!(p.scale, before);
+    }
+
+    #[test]
+    fn init_46_47_48_take_the_parents_velocity_rotation_and_colour() {
+        // The parent generator integrates its velocity from register 8.
+        let parent_g = generator(Vec::new(), vec![wop(0x02, 8, &[])]);
+        let g = generator(Vec::new(), Vec::new());
+        let s = set(vec![g.clone(), parent_g]);
+        let mut regs = [0u32; REGISTERS];
+        set_vec(&mut regs, 8, Vec3::new(1., -2., 3.));
+        let q = Parent {
+            rotation: Some(Vec3::new(0.1, 0.2, 0.3)),
+            colour: Some([10, 20, 30, 40]),
+            regs: Some((regs, 1)),
+            ..Parent::default()
+        };
+        let mut sim = born(&s, 1);
+        let mut rng = Rng(3);
+        let cx = InitContext {
+            set: &s,
+            generator: &g,
+            parent: Some(&q),
+            counter: 0,
+            handoff: None,
+            frame: Mat4::IDENTITY,
+            frame_scale: Vec3::ONE,
+        };
+        let p = &mut sim.particles[0];
+        p.rotation = Vec3::splat(1.);
+        init(&wop(0x46, 4, &f(&[0.5])), p, &mut rng, &cx);
+        init(&wop(0x47, 0, &[]), p, &mut rng, &cx);
+        init(&wop(0x48, 0, &[]), p, &mut rng, &cx);
+        assert_eq!(get_vec(&p.regs, 4), Vec3::new(0.5, -1., 1.5));
+        assert_eq!(f32::from_bits(p.regs[7]), 1.);
+        assert_eq!(p.rotation, Vec3::new(0.1, 0.2, 0.3), "replaced, not added");
+        assert_eq!(p.colour, [10, 20, 30, 40]);
+        // A parent generator without update 0x02 leaves the registers.
+        let s = set(vec![g.clone(), generator(Vec::new(), Vec::new())]);
+        let cx = InitContext { set: &s, ..cx };
+        let p = &mut sim.particles[0];
+        p.regs = [0; REGISTERS];
+        init(&wop(0x46, 4, &f(&[0.5])), p, &mut rng, &cx);
+        assert_eq!(p.regs, [0; REGISTERS]);
     }
 
     #[test]

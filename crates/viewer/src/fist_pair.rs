@@ -35,9 +35,10 @@
 //!   weight is continuous, so the body never jumps from one pose to another
 //!   in a single frame.
 //!
-//! The hit sparks and sounds of the two hands are shown at the presented
-//! contacts ([`presented_delay`], `effects::battle`), so each lands with its
-//! fist. None of this is retail timing; nothing reaches the world.
+//! The hit sparks and sounds of the two hands, and their results (log line,
+//! damage number, HP), are shown at the presented contacts
+//! (`crate::result_hold`, `effects::battle`), so each lands with its fist.
+//! None of this is retail timing; nothing reaches the world.
 use asset_cache::{character::StrikeTiming, original_armory::Armament};
 
 /// The world's impact ticks of a two-hand round (`world_core::practice`).
@@ -56,8 +57,9 @@ pub(crate) const SECOND_CONTACT: f32 = 60.;
 pub(crate) const ROUTINES: [u8; 2] = [0, 1];
 
 /// Ticks between the world's impact of `hand` (0 or 1) of a two-hand round
-/// and the presentation's contact of that fist: its spark and sound wait
-/// that long.
+/// and the presentation's contact of that fist: its spark, sound and result
+/// wait that long.
+#[cfg(test)]
 pub(crate) fn presented_delay(hand: usize) -> u64 {
     let [world, shown] = if hand == 0 {
         [FIRST_HIT, FIRST_CONTACT]

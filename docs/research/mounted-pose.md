@@ -12,7 +12,8 @@ motions, read from an owned install.
   1) holds a riding file at ordinal 0. It has one group and:
   - clips in the two usual parts (`…0` the legs, `…1` the upper body):
     `chi` (sitting still), `wlk` and `run` (the rider's own walk and run
-    in the saddle), `mvb`, `chh`, `ch1` and `ch2`;
+    in the saddle), `mvb` (the back step, as the movement files' `mvb` is
+    on foot), `chh`, `ch1` and `ch2`;
   - three routines: `coff` (plays `ch1`, then `ch2`: getting off), `chor`
     (plays `chh`) and `cdam` (plays `chd` and `bb1`: taking a hit).
 - **The seat is in the clips.** The riding clips lift the body's hip bone
@@ -22,12 +23,20 @@ motions, read from an owned install.
   attached to a bone of the mount: rider and mount stand at the same
   place.
 - **The mount.** In the client the chocobo is an ordinary skeleton actor
-  with no behaviour of its own.
+  with no behaviour of its own. When the rider gets off, the client plays
+  `coff` on the rider and on the mount and waits for both.
+- **`chor`.** Its clip `chh` keeps the rider at saddle height from start
+  to end, so it is not getting on; the client plays it on the rider and
+  the mount together, as a flourish in the saddle. What starts it was not
+  found. No getting-on clip is in the riding file.
+- **The bone that seats the rider.** The lifted root bone differs by
+  race (the hips for most, the bone above the root for a Hume female);
+  the lift is about 0.7 to 1.0.
 
 ## What is not known
 
 - Where the `chd` clip of `cdam` lives (it is not in the riding file).
-- What `mvb` and the `chor` routine are for.
+- What starts the `chor` routine.
 - Whether the rider and mount really share one origin: the clips say so,
   the client's code has not been read for it.
 
@@ -66,9 +75,13 @@ parts. The client picks the mount by a model kind and a number added to
 that file's place in the file table.
 
 Built: `asset_cache::creature::Creature::load_owned_mount` bakes that
-model with its still and running clips into `ui/mount.creature`, and the
-viewer draws it under the rider with its clip at the rider's own phase.
-Its walk clip, its getting-off clip and its routines are not used.
+model with its still, running, walking, back-step and getting-off clips
+into `ui/mount.creature` (a mount cache of its own; an older four-clip
+cache is still read, without the extra clips), and the viewer draws it
+under the rider playing the clip of the rider's clip's name, at the
+rider's own phase (`chocobo_ride::mount_clip`). When the ride ends, the
+mount plays its getting-off clip `ch10` where the ride ended while the
+rider plays `coff`. Its routines and hit clip are not used.
 
 The client asks for the second of the two models (an armoured chocobo
 in separate body parts) in the Wings of the Goddess past areas and for
@@ -81,6 +94,21 @@ rider's mounts only (ENGINE).
 
 ## How the engine differs
 
-The engine plays `chi` when still and `run` when moving (never `wlk`),
-does not play `cdam` or `chor`, and plays `coff` after the host has
-already ended the ride (ENGINE: the host ends a ride at once).
+The engine chooses the rider's clip as it chooses the clip on foot
+(`avatar::shows::ride_clip`): `chi` when still, `mvb` while stepping
+back (`wlk` from a `ui/body.shows` baked before the back step, which is
+still read), `wlk` while the measured speed is in the walk band (the band
+scaled by the mount's speed over the run's), else `run`. It does not
+play `cdam` or `chor`, and plays `coff` after the host has already ended
+the ride (ENGINE: the host ends a ride at once). The mount is not drawn
+once its getting-off clip has played (ENGINE-AUTHORED: what the original
+does with it afterwards is not known).
+
+The free camera's look-at point over a rider is 0.6 of the rider's
+height in the saddle, that height held at 2.5 as the client holds a
+mounted actor's. ENGINE: the height in the saddle is the standing height
+plus the riding clip's hips over the standing hips (taken as half the
+standing height); the client measures its actor's bounds, which were not
+read further. First person raises the eye by the same lift; the client's
+own first-person rule for a chocobo (other skeleton points and the
+mount's height) is not reproduced.

@@ -71,7 +71,7 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
                 Token::Text(options[usize::from(!one)].clone())
             }
             t if name_segment(&t) => match names.next() {
-                Some(name) => Token::Text(name.clone()),
+                Some(name) => Token::Name(name.clone()),
                 None => t,
             },
             t => t,

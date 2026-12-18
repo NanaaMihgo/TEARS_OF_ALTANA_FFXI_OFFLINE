@@ -143,14 +143,20 @@ impl Appear {
     }
     /// The `pop0` of one body file, `None` when it holds none.
     pub fn read(bytes: &[u8]) -> Result<Option<Self>> {
+        Self::read_named(bytes, ROUTINE)
+    }
+    /// The colour timeline of the routine `tag` of one file, `None` when it
+    /// holds none (also used for the system file's `kesu`, crate
+    /// `body_vanish`).
+    pub fn read_named(bytes: &[u8], tag: [u8; 4]) -> Result<Option<Self>> {
         let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
         let programs =
             formats::effect::collect_type7_programs(bytes, &records).map_err(|e| e.to_string())?;
-        let mut found = programs.iter().filter(|(_, tag, _)| *tag == ROUTINE);
+        let mut found = programs.iter().filter(|(_, t, _)| *t == tag);
         match (found.next(), found.next()) {
             (None, _) => Ok(None),
             (Some((_, _, p)), None) => Self::parse(p).map(Some),
-            _ => Err("duplicate pop0".into()),
+            _ => Err(format!("duplicate {}", String::from_utf8_lossy(&tag))),
         }
     }
     /// Whether this timeline has the standard shape: clear, then whole by

@@ -18,6 +18,7 @@ pub mod avatar;
 pub mod body_appear;
 pub mod body_probe;
 pub mod body_shows;
+pub mod body_vanish;
 pub mod bundle;
 #[cfg(feature = "camera-collision-probe")]
 pub mod camera_collision;

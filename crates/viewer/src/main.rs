@@ -54,6 +54,7 @@ mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
 mod resident_stream;
+mod result_hold;
 mod save;
 mod save_check;
 mod save_rebase;
@@ -1853,8 +1854,9 @@ struct App {
     /// mount is sized (`chocobo_ride::fit`): the body's race, whether the
     /// still clip gave it, and the height. Kept between rides.
     mount_fit: Option<(u8, bool, f32)>,
-    /// How far through its riding clip the rider is, for the mount.
-    mount_phase: Option<f32>,
+    /// What the mount shows (`chocobo_ride::MountPose`): the rider's clip
+    /// and how far through it the rider is, or getting off.
+    mount_pose: Option<chocobo_ride::MountPose>,
     /// The Trust call's cast bar on the last frame (elapsed, total), for
     /// the call's own cast effects.
     trust_cast_seen: Option<(u16, u16)>,
@@ -4317,7 +4319,7 @@ impl App {
             body_shows: None,
             rider_drawn: false,
             mount_fit: None,
-            mount_phase: None,
+            mount_pose: None,
             trust_cast_seen: None,
             synth_show: None,
             was_riding: false,
@@ -6647,9 +6649,47 @@ impl App {
                 }
             }
             self.last_target = target;
+            // Melee results are shown when their blow lands, not at the
+            // host's impact (result_hold): the player's by its body's
+            // contacts, a monster's by its swing routine's.
+            {
+                let now = state.clock.ticks();
+                let player =
+                    state
+                        .strike_round()
+                        .map(|(elapsed, hands)| result_hold::PlayerRound {
+                            start: now.saturating_sub(u64::from(elapsed)),
+                            hands,
+                            landings: animation
+                                .as_deref()
+                                .map_or([None; 2], |a| a.hand_landings()),
+                        });
+                let scene = state
+                    .online()
+                    .then(|| state.area.as_ref().map_or(0, |a| a.binding().scene));
+                let knocked_out = state.health.hp == 0;
+                let drawn = &*npcs;
+                let models = &self.battle_models;
+                let fx = &mut self.battle_fx;
+                let mut monster_contact = |id: u32| {
+                    let npc = drawn.iter().find(|n| n.id == id)?;
+                    let (_, generation) = npc.animation.creature_rig()?;
+                    let model = (*models.get(&(id, generation))?)?;
+                    fx.as_mut()?.creature_contact(model)
+                };
+                let present = |id: u32| drawn.iter().any(|n| n.id == id);
+                state.update_result_hold(result_hold::Inputs {
+                    now,
+                    scene,
+                    player,
+                    monster_contact: &mut monster_contact,
+                    present: &present,
+                    knocked_out,
+                });
+            }
             // Stage S3k: the owned level-up / level-down sound.
             if let (Some(sfx), Some(bgm)) = (&mut self.ui_sfx, &self.bgm) {
-                sfx.observe_level(state.battle.entries(), bgm);
+                sfx.observe_level(state.shown_battle(), bgm);
             }
             state.repeat_strike(self.keys.contains(&KeyCode::Space));
             if let Some(audio) = &mut self.bgm {
@@ -6679,19 +6719,27 @@ impl App {
                     effects: effects.synthesis_lengths(request, &hold_poses),
                 };
                 self.synth_show = synth_show::SynthShow::new(request, now, times);
+                // The result's lines show when the show reaches them.
+                if let Some(show) = &self.synth_show {
+                    state.hold_synthesis_result(show.result_shown_at());
+                }
             }
             if let Some(show) = &mut self.synth_show {
                 if show.done(now) {
                     self.synth_show = None;
                 } else if state.moving || !state.online() || self.cutscene.is_some() {
+                    // Cut short: the work's effects end (the client's
+                    // `stcr`); the result's lines show at once.
                     effects.stop_synthesis();
                     self.synth_show = None;
+                    state.release_synthesis_result(u64::MAX);
                 } else {
                     for action in show.cues(now) {
                         effects.present_synthesis(action, now);
                     }
                 }
             }
+            state.release_synthesis_result(now);
             // A Trust call's own cast effects: the start as the call begins,
             // the finish when it ends completed. ENGINE: a call that ended
             // within a few ticks of its full time counts as completed.
@@ -6788,6 +6836,37 @@ impl App {
                 }
             }
             self.moogle_talking = talking;
+            // Op 0x5E: a knockback displaces the pushed body as drawn,
+            // from where the host keeps both actors.
+            for knock in effects.take_knockbacks(state.clock.ticks()) {
+                let place = |id| match id {
+                    effects::ActorId::Player => {
+                        Some((combat_presence::PLAYER_ENTITY, state.player.position))
+                    }
+                    effects::ActorId::Npc(n) => state
+                        .npcs
+                        .iter()
+                        .find(|npc| npc.id == n)
+                        .map(|npc| (n, npc.position)),
+                    effects::ActorId::Companion(m) => Some((
+                        combat_presence::companion_entity(m),
+                        state.party_battle.actor(m).position,
+                    )),
+                };
+                if let (Some((_, from)), Some((entity, to))) =
+                    (place(knock.source), place(knock.target))
+                {
+                    state.knockback.start(
+                        entity,
+                        knock.started as f32,
+                        knock.push,
+                        knock.pull,
+                        from,
+                        to,
+                    );
+                }
+            }
+            state.knockback.set_now(state.clock.ticks() as f32);
             // re708: field reactions face the other actor by the host's
             // own headings and positions.
             let field_front = |recipient: effects::ActorId, other: effects::ActorId| {
@@ -7007,9 +7086,11 @@ impl App {
                 animation
                     .set_stride_scale(f32::from(state.session_rules.movement_percent()) / 100.);
                 animation.observe_position(position, moving, dt);
-                // A body the event or the room walks never back steps.
-                animation.set_back_step(
-                    event_view.is_none() && state.room().is_none() && state.back_stepping(),
+                // A body the event or the room walks never back or side steps.
+                animation.set_step_side(
+                    state
+                        .step_side()
+                        .filter(|_| event_view.is_none() && state.room().is_none()),
                 );
                 camera_trace::record(|| {
                     let aspect = self.ctx.as_ref().map_or(16. / 9., |ctx| {
@@ -7051,7 +7132,7 @@ impl App {
                 animation.set_cast(state.cast_phase());
                 // Stage S4b: the engine-authored cast family of the spell.
                 animation.install_cast_motions(self.cast_motions.as_ref());
-                animation.set_cast_family(state.cast_family());
+                animation.set_cast_kind(state.cast_kind());
                 animation.set_cast_host_age(effects::cast_host_age(state.real_magic));
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
@@ -7079,17 +7160,30 @@ impl App {
                         self.getting_off = None;
                     }
                 }
-                animation.set_ride(
-                    riding.then_some(if moving {
-                        asset_cache::body_shows::Ride::Run
-                    } else {
-                        asset_cache::body_shows::Ride::Still
-                    }),
-                    dt * 60.,
+                // The rider's clip as on foot: still, walking, running or
+                // the back step, the walk band at the mount's speed.
+                let ride_clip = avatar::shows::ride_clip(
+                    moving,
+                    state.back_stepping(),
+                    animation.measured_rate(),
+                    f32::from(state.session_rules.movement_percent()) / 100.
+                        * world_core::chocobo::speed_scale(),
                 );
+                animation.set_ride(riding.then_some(ride_clip), dt * 60.);
+                // The mount plays the rider's clip in step with the rider,
+                // or gets off with it.
+                self.mount_pose = if riding {
+                    Some(chocobo_ride::MountPose::Ride(
+                        ride_clip,
+                        animation.ride_phase().filter(|_| self.rider_drawn),
+                    ))
+                } else {
+                    self.getting_off
+                        .filter(|_| state.ride.is_none() && self.cutscene.is_none())
+                        .map(chocobo_ride::MountPose::GetOff)
+                };
                 // The mount is sized by the rider's seat: the still clip's
                 // when it has been seen, else the running clip's.
-                self.mount_phase = animation.ride_phase().filter(|_| riding);
                 if riding {
                     let race = animation.look_race() as u8;
                     if self.mount_fit.is_some_and(|(r, _, _)| r != race) {
@@ -7101,6 +7195,12 @@ impl App {
                         }
                     }
                 }
+                // The camera looks at a rider in the saddle.
+                state.set_ride_seat(
+                    self.mount_fit
+                        .filter(|_| riding && self.rider_drawn)
+                        .map(|(_, _, hips)| hips),
+                );
                 // A ride asks for the body each frame; off a ride the sit,
                 // the getting off or the crafting does.
                 if !riding {
@@ -7112,7 +7212,7 @@ impl App {
                     animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off).or(craft));
                 }
                 // Stage S4b: the level visual with the level jingle.
-                let entries = state.battle.entries();
+                let entries = state.shown_battle();
                 let newest = entries.back().map(|e| e.sequence);
                 if let Some(since) = self.level_visual_seen.replace(newest) {
                     if !since.is_some_and(|s| newest < Some(s)) {
@@ -7123,8 +7223,10 @@ impl App {
                         }
                     }
                 }
-                let hurt = self.last_hp.is_some_and(|hp| state.health.hp < hp);
-                self.last_hp = Some(state.health.hp);
+                // The HP shown (a held hit's damage shows with its blow).
+                let shown_hp = state.shown_player_hp();
+                let hurt = self.last_hp.is_some_and(|hp| shown_hp < hp);
+                self.last_hp = Some(shown_hp);
                 let (reactions, seen) = state.player_reactions(self.last_reaction, hurt);
                 self.last_reaction = seen;
                 // re708: with the battle routines loaded, a melee hit's
@@ -7151,11 +7253,11 @@ impl App {
                         animation.look().face_model(),
                     );
                     animation.set_swing_contacts(fx.swing_contacts(body));
-                    fx.set_player_round(round.map(|(elapsed, hands)| {
-                        (
-                            state.clock.ticks().saturating_sub(u64::from(elapsed)),
-                            hands,
-                        )
+                    let landings = animation.hand_landings();
+                    fx.set_player_round(round.map(|(elapsed, hands)| result_hold::PlayerRound {
+                        start: state.clock.ticks().saturating_sub(u64::from(elapsed)),
+                        hands,
+                        landings,
                     }));
                 }
                 let result = animation
@@ -10210,9 +10312,11 @@ impl ApplicationHandler for App {
                                 .cutscene
                                 .iter()
                                 .flat_map(|c| {
-                                    c.player
-                                        .hidden_names()
-                                        .chain(npcs.iter().map(|n| n.id).filter(|id| c.hides(*id)))
+                                    c.player.hidden_names().chain(
+                                        npcs.iter()
+                                            .map(|n| n.id)
+                                            .filter(|id| c.hides_in(state, *id)),
+                                    )
                                 })
                                 .collect();
                             // Op 0x38 bit 0x10: pets are NPCs.
@@ -10328,8 +10432,9 @@ impl ApplicationHandler for App {
                                         }
                                     }
                                 }
-                                // The rented chocobo under the player.
-                                if !switched && riding {
+                                // The rented chocobo under the player, and
+                                // getting off when the ride ends.
+                                if !switched {
                                     match self.chocobo_ride.update(
                                         &ctx.device,
                                         &ctx.queue,
@@ -10338,7 +10443,7 @@ impl ApplicationHandler for App {
                                         self.mount_fit
                                             .filter(|_| self.rider_drawn)
                                             .map(|(_, _, hips)| hips),
-                                        self.mount_phase.filter(|_| self.rider_drawn),
+                                        self.mount_pose.filter(|_| self.cutscene.is_none()),
                                     ) {
                                         Ok(Some(r)) => {
                                             actors.push(weather::light_actor(r, player_light))
@@ -10385,15 +10490,20 @@ impl ApplicationHandler for App {
                                 };
                                 // Op 0x38: a non-participant its mode word
                                 // hides is not drawn (SPEC-event-host-state
-                                // §2; recomputed every frame).
-                                let shown = |id: u32, base: bool| match event_player
-                                    .and_then(|p| p.actor(id))
-                                {
-                                    Some(view) => !view.hidden && view.alpha > 0.,
-                                    None => {
-                                        base && !event_player
-                                            .is_some_and(|p| p.hides_non_participant(id))
-                                    }
+                                // §2; recomputed every frame). An actor the
+                                // event names without joining it is not a
+                                // participant: the word hides it too.
+                                let hidden_by_mode = |id: u32| {
+                                    event_player.is_some_and(|p| {
+                                        p.hides_as(id, play::presentation_class(state, id))
+                                    })
+                                };
+                                let shown = |id: u32, base: bool| {
+                                    !hidden_by_mode(id)
+                                        && match event_player.and_then(|p| p.actor(id)) {
+                                            Some(view) => !view.hidden && view.alpha > 0.,
+                                            None => base,
+                                        }
                                 };
                                 let world_backed = |id| {
                                     !switched
@@ -12025,7 +12135,7 @@ fn verify_event(
             }
             // A non-participant the mode word hides is not drawn.
             let visible = |id: u32| {
-                !cut.hides(id)
+                !cut.hides_in(&prepared.state, id)
                     && cut
                         .player
                         .actor(id)

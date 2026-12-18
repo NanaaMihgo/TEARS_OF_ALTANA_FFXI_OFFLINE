@@ -458,6 +458,12 @@ impl Effects {
             .as_mut()
             .map_or_else(Vec::new, |o| o.take_field_reactions(tick, front))
     }
+    /// The owned actions' op 0x5E knockbacks due by `tick`.
+    pub(crate) fn take_knockbacks(&mut self, tick: u64) -> Vec<owned::KnockbackEvent> {
+        self.owned_actions
+            .as_mut()
+            .map_or_else(Vec::new, |o| o.take_knockbacks(tick))
+    }
     /// re714: the owned actions' op 0x05 body clips due by `tick`.
     pub(crate) fn take_action_motions(&mut self, tick: u64) -> Vec<owned::MotionEvent> {
         self.owned_actions

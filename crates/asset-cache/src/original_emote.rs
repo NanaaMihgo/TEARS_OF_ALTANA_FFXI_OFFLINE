@@ -3402,6 +3402,11 @@ fn resolve_action_program_inner(
                     0 | 1 | 5 | 0x1f | 0x20 | 0x21 | 0x22 | 0x25 | 0x29 | 0x2e | 0x2f | 0x31
                     | 0x32 | 0x79 | 0x3d | 0x3e | 0x50 | 0x56 | 0x59 | 0x75 | 0x89 | 0x64
                     | 0x65 | 0x67 | 0x69 | 0x6a | 0x6b | 0xaf | 0xb3 | 0xb4 => Ok(None),
+                    // Presented from their words: stop a named routine
+                    // (85), slot visibility (A3), base-motion lock (BA),
+                    // walk/idle/run families (A5/8C/A4), stop a type-6
+                    // object (B0) and knockback (5E).
+                    0x85 | 0xa3 | 0xba | 0xa5 | 0x8c | 0xa4 | 0xb0 | 0x5e => Ok(None),
                     op => Err(format!("Action scheduler op {op:02x} is not yet presented")),
                 }
             })();

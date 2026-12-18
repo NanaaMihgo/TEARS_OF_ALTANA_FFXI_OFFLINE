@@ -123,13 +123,22 @@ every five minutes).
 ### Jobs and combat
 
 Locked on a target (the camera lock, which the host is told of) or
-engaged, the player keeps facing the target while moving; a step away is
-a back step at half the running speed (an engine figure) that plays the
-movement files' back-step clips (`mvb0`/`mvb1`, cached in the avatar
-armory; an avatar cache baked before them plays the walk backwards until
-the avatar step is baked again). The side steps' clips (`mvl`/`mvr`) are
-not used yet: strafing plays the walk or run. Checked by tests; not yet
-looked at in a window.
+engaged, the player keeps facing the target while moving. As in the
+original client, a step falls in one of four quarters against the facing
+(forward, right, back, left; both diagonals ahead count as forward, those
+behind as side steps). A forward step keeps the speed. A side step goes
+at the original client's fixed side-step speed, 3.75 units a second
+(three quarters of the default run; the engine never lets it exceed the
+step it replaces) and plays the movement files' side-step clips
+(`mvl0`/`mvl1`, `mvr0`/`mvr1`) at the walk/run playback rule. A back
+step goes at half the running speed (an engine figure) and plays the
+back-step clips (`mvb0`/`mvb1`). The clips are cached in the avatar
+armory; an avatar cache baked before the back step plays the walk
+backwards, and one baked before the side steps keeps the walk or run for
+them, until the avatar step is baked again. The original client also
+plays a forward step for two ticks when a step turns straight from one
+side to the other; the engine does not. Checked by tests and an
+off-screen render; not yet looked at in a window.
 
 Engaging (C) draws the weapon and holds a field monster up to 30 m away
 (an engine rule, `world_core::authority` `engage_actions`; battlefield and
@@ -163,6 +172,16 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
+A spell's cast motion follows its magic type, which is LandSandBoat's
+spell group (`world_core::spell_groups`): white, black, summoning,
+ninjutsu and blue magic play their own start and release clips. Songs
+and geomancy play the body routine the caster's ranged item selects, as
+the original client does: a song sings with no instrument (or with a
+ranged item of another kind) and has a pose for each of the two
+instrument classes; geomancy has one for the handbell and one without
+it. A cast motion cache baked before songs and geomancy keeps the generic
+cast for them until it is baked again. Checked by tests; not yet looked
+at in a window.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
 those routines' own effects from `ui/show.effects`: the motes and the
@@ -224,6 +243,14 @@ nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
 Ascension's first four. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
+
+A staged cutscene hides whom the original client hides: while its
+presentation mode asks for it, every actor that does not join the event
+is not drawn, NPCs, monsters, pets, Trusts and the party seats among
+them, and an actor the event only names is hidden too. An alter ego
+counts as another player's character (ENGINE). Ordinary talk hides no
+one, and everyone shows again when the event ends. Not yet checked in a
+window.
 
 ### Crafts and fishing
 
@@ -324,7 +351,10 @@ number keys work while it is hidden), shows each slot's key, name, count and rec
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), in its own trim. In both, the player's status
+client's map images), in its own trim, with the party's members marked
+in light blue (an engine colour). The window shown while knocked out
+offers Reraise, and the HP share it restores, while the player holds
+Reraise (the same button would otherwise return home). In both, the player's status
 icons, each with its time left, sit in rows at the top of the
 screen: Classic on the client's `buff` window, nine to a row, centred
 (an engine place; the record's own is the top-left corner); Modern at
@@ -368,6 +398,17 @@ Settings > Interface > Classic windows = Engine keeps the engine's own
 layouts for every one of these windows instead (saved in
 `interface.toml`); verification routes always use them).
 
+Event dialogue expands the owned text's control codes as the client's
+text parser does: colour switches and the element and auto-translate
+gaiji, player, speaker, item, key-item, title and area names, numbers and
+picks, singular/plural pairs (plural unless the number is exactly 1), the
+capital a name takes at the start of a sentence, counted items ("a bronze
+sword" / "3 bronze swords", plural names from the events cache), times as
+`h:mm:ss`, and the client's accented Latin letters. Still left out (the
+engine has no values for them): weather names, the event's string slots
+(names a server sends as text), Trust and monster-family names, the Mog
+Locker's dates and times, and the speaker's compass direction.
+
 ### Graphics
 
 Optional rim light, anti-aliasing, shadows, ambient
@@ -396,9 +437,28 @@ not under a zone's own weather light, and not tuned across every area
 and weather. Every actor is drawn
 between the host's 60 Hz ticks, so motion is smooth at any frame rate.
 A monster's melee swing plays its attack clip at the clip's own rate
-(about 1.2 s for a rarab); the hit still lands a quarter of a second
-into the swing, so on a long clip the damage shows before the blow
-visibly connects. A monster changing motion (a swing ending in its
+(about 1.2 s for a rarab); the host resolves the hit a quarter of a
+second into the swing, and its result is shown when the swing's own
+routine reaches its contact (see below).
+
+Melee results are shown when the blow lands, as the original client
+applies a result only when the attack's routine reaches its result step
+(`dada`), not when the action arrives. The host resolves a hit at its own
+impact tick, earlier than the bodies' contacts, so the viewer holds each
+melee result until then: the player's one-hand swing until its swing
+routine's contact, each fist of a hand-to-hand round until that fist
+lands, a monster's swing until its first swing routine's contact. The
+battle log line, the damage number, the target window's and party list's
+HP, the player's own HP and hit reaction, the hit spark and the flinch
+all wait together, in Classic and Modern; results stay in the feed's
+order (a defeat line and the monster's death clip wait for the killing
+blow), no result waits more than a second (ENGINE-AUTHORED cap), and a
+zone change, a knockout or a target that is no longer there shows
+everything at once. Presentation only: the host's rules and timing do
+not change. Spells, weapon skills, abilities, ranged attacks and kicks
+are still shown at the host's tick. Checked by tests (a host fight, both
+fists of a round, order, the cap, the flushes); not yet seen in a
+window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
 of a second (ENGINE) rather than cutting; its death clip is not faded,
 and a body just drawn for the first time, or a paused game, cuts.
@@ -412,18 +472,37 @@ monster that comes back from its respawn wait fades in over the timing
 of its body's own appearing routine (`pop0`: clear, then whole over 86
 ticks), in eighths like the draw-distance fade; every body is shown
 with that one timing (a few monster files appear through their own
-effects instead, which are not played). Checked by unit and owned
+effects instead, which are not played). A defeated field monster plays
+its death clip and then loops its corpse clip (`cor0`, as the client's
+`dead` routine does) until it despawns five seconds after its fall
+(ENGINE-AUTHORED), then fades out over the 90 ticks of the client's
+despawn fade (`kesu`, which a server starts by name; LandSandBoat sends
+it as a monster despawns) instead of vanishing. The corpse loop needs a
+creature cache baked by this version (cache version 2, rebuilt by the
+build steps `world:rigs` and `events:events/creatures/`); an older cache
+still holds the death clip's last frame. Checked by unit and owned
 tests, not in a window.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
 cuts the CPU time of a busy town frame.
 Effect particles (spells, abilities, emotes, area effects and weather)
-run the client's particle programs. Every particle op the client's
-interpreters carry out is played except one (an actor anchor point the
-engine does not model: 4 generators of the reference install's 326,725),
-and the ops the client skips are skipped; the behaviour was read from the
-client as a reference, not copied. With it, particle point lights light
+run the client's particle programs. The bake admits every particle op
+in the install's generators except one (an actor anchor point the engine
+does not model: 4 generators of the reference install's 326,725), and
+the ops the client skips are skipped; the behaviour was read from the
+client as a reference, not copied. Admitted is not always played:
+`audit_particle_ops` prints the parity of each op (compared with the
+client's handler, not yet compared, played in part, or not played) with
+how many generators hold it. Not played: the distortion strength (no
+distortion is drawn), a field of two flag-21 particle classes, the
+flare's own parameters and the path release on death. Played in part:
+the closed-form quad clusters of single-file generators (drawn for
+sprites on every path, not for null or line particles or clusters with
+a point list), the high byte of the blend word, the box cull's
+occlusion query and the occlusion query of update 0x53 (weather only).
+About an eighth of the op commands in the reference install run ops
+that work but have not yet been compared with the client's handler. With it, particle point lights light
 their surroundings (with Dynamic lighting on), particle meshes draw their
 reflection layer, sound particles follow their day volume, distance
 modes and placement along a line, and actions, emotes, cutscene and area
@@ -469,6 +548,22 @@ skill limit in Settings > Gameplay. At a raised movement speed (the
 setting, a mount, Flee, Chocobo Jig or Bolter's Roll) the camera
 follows at the same distance as at the original's speed, and the slide
 along walls looks ahead by the player's own speed.
+
+### Camera
+
+The follow camera uses the original client's rules: its trail and
+minimum distances, look-at lag, turn and height speeds, auto-recentre,
+Home recentre, zoom range, floor and ceiling clearance and wall rule. A
+camera lock frames the player and the target the original's way (the
+look-at point between them, a cone the view may drift in, a distance
+band set by the separation and the zoom). First person looks around
+with the camera keys and springs back. Where the engine differs on
+purpose: an eye a wall pushed in eases back out to the player's
+distance, turning the camera releases a lock, the view's tilt is held to
+a range, and both zoom keys together (the original's zoom reset) is not
+bound (the wheel zooms). The lock framing takes the target's aim height
+as the player's. Checked by tests, including a headless probe of a
+tight room; not yet looked at in a window.
 
 ### Saves
 
@@ -1068,25 +1163,35 @@ the character. Curbs and steps beside walls or objects may still stop
 the character where the original steps up, and none of this has been
 checked against the original client.
 
-Footing. ENGINE: walking into a slope too steep to stand on (a pit wall or
-hillside in Gustaberg, steeper than about 49 degrees) stops the
-character at its foot instead of stepping it off the floor into the
-slope, and an edge with nothing below it within the 64 m a fall may last
-(an edge the collision leaves without a wall, as on Lower Jeuno's lower
-walkways, with no floor within 8 m ahead either) holds it like a wall. A
-slope falling away ahead, a drop to a floor below and a run across a gap
-are still falls. A fall that hangs on faces the character
-cannot stand on (a gully, the lip of an overhang) settles on the
-walkable ground beside it, up to 4 m across and 16 m down with nothing in
-between, instead of hanging for ten seconds and being put back ("return
-to safe footing"). Before this a survey of every admitted area
+Footing. The player's body follows the original client where it has
+been read: after each tick's movement there must be some face (of any
+slope) from half a unit above the feet to 40 below them, or the tick is
+undone and the fall speed cleared, so an edge over nothing, or over a
+drop deeper than 40, holds the character like a wall (as on Lower
+Jeuno's lower walkways, where the collision has no wall). Walking into
+a slope too steep to stand on (a pit wall or hillside in Gustaberg)
+stops the character at its foot, as the original's walls do. Still
+different from the original: it treats faces steeper than about 45
+degrees as walls (the engine's walkable limit is about 49 degrees), a
+steep face pushes a falling body off it sideways so that it slides down
+(the engine's body hangs or settles), and a walk off an edge gains fall
+speed no faster than the walk covers ground.
+ENGINE: a fall steered over nothing falls on where it was (the original
+hangs in the air while the steering holds); the character does not take
+off into a fall that, steered as it is, would not land within about
+seven seconds (it would hang on faces it cannot stand on until the bounded
+recovery put it back), and a fall that still hangs on such faces settles
+on the walkable ground beside it, up to 4 m across and 16 m down with
+nothing in between, instead of hanging for ten seconds and being put
+back ("return to safe footing"). A survey of every admitted area
 (`fall_survey`, on the reference install) found about 45,000 takeoff
-points from which the character was put back (about as many with the
-movement rules of 0.141.0, so the stair changes did not add them);
-afterwards about 1,800 remain (23 of them in the three Gustaberg areas,
-from about 4,300): falls that hang beyond the settling reach, steep faces
-that run down into nothing, and edges with a floor ahead the run does
-not reach. Not yet played by hand.
+points from which the character was put back before the footing rules
+and about 1,800 with 0.142.0's first ones. Now the walks it makes find
+none (the survey holds its heading, as the takeoff check does, so a
+player who turns mid-fall can still meet one), and the poses it reaches
+are 0.05 % fewer than before; most of that is Upper Delkfutt's Tower,
+whose drops through its holes are deeper than 40, and Port Bastok. Not
+yet played by hand.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
@@ -1336,15 +1441,24 @@ and every race can eat raw fish and meat.
 Creatures whose bodies never walk (worms and the like) hold their ground
 when engaged; they do not yet cast at a target that moves out of reach.
 
-Combat motion the client's data holds that the engine does not play
-yet: a defeated monster holds the last frame of its death clip instead
-of its corpse loop (`cor0`; the four-clip monster cache has no slot for
-it) and vanishes at once when its body leaves instead of fading out;
-knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
-which needs a knockback level per hit the host does not give); a
-monster form's own idle, walk, run and battle stance families (ops
-0xA5, 0x8C, 0xA4, 0x79); weapon slot visibility by op 0xA3; and op
-0x85, which ends a named looping routine (auras, cast and weapon glows).
+Action routines now play six more scheduler ops, checked by unit tests
+and an offscreen capture, not in a window. Knockback (op 0x5E) pushes
+the drawn body of an action's target away from its user, or pulls it
+in, and eases it back to where the host keeps it (ENGINE-AUTHORED
+return; the host moves no one): explicit pushes always, and a monster
+TP move by the knockback level LandSandBoat gives the move (other
+actions have no level, as the host sends none). The pushed body does
+not yet play its `bb0?`/`bf0?` clip and is not set back on the ground
+while displaced. Op 0x85 ends a named running routine on the same pair
+of actors (its later effects and sounds never come due). In events,
+ops 0xA5, 0xA4, 0x8C and 0x79 choose a creature body's walk, run, idle
+and battle-stance clips, op 0xBA keeps a creature body's motion while
+locked, and op 0xA3 hides or shows a character body's weapon slots;
+a monster form's props (slots 3 and up) are not drawn separately, a
+character body's own motion lock is not applied, and op 0xB0 (which
+stops a type-6 object, which the engine does not have) is only
+counted. Field monster bodies keep their four cached clips, so a form
+change there does not switch their families.
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the
@@ -3300,15 +3414,17 @@ runs of the game (a wind crystal synthesis in Southern San d'Oria and
 in the Mog House, where the player's own effects now play too). Its
 sound was measured at the game's audio output during the show, not
 listened to. The engine differs in order, by design: the host resolves
-the synthesis at once, so crafting stays quick; the result line and the
-items come first and the show follows; a new synthesis replaces a show still running and moving
-ends it. Some of the effect schedulers' commands are not played (the
+the synthesis at once, so crafting stays quick; the items come first and
+the show follows, and the result's log line and notice wait until the
+result's effect has run (not seen in a run of the game yet); a new
+synthesis replaces a show still running and moving ends it. Some of the effect schedulers' commands are not played (the
 bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
 and crafting pose were checked on every body in off-screen renders, and
 all eight crystals' work effects and the fire crystal's high-quality
-effect were looked at in an off-screen capture through the game's own
-presenter, with their sounds submitted and none of them silent.
+effect, with its success and break effects, were looked at in an
+off-screen capture through the game's own presenter, with their sounds
+submitted and none of them silent.
 
 ### Gathering points
 
@@ -3322,10 +3438,10 @@ saved. Not play tested.
 
 ### Chocobos
 
-The rider is drawn in the saddle with the body's own riding clips (still
-and running; the walk clip is baked but not chosen), read from the
+The rider is drawn in the saddle with the body's own riding clips (still,
+walking, running and the back step, chosen as on foot), read from the
 install into `ui/body.shows`, and gets off with its own routine as the
-ride ends; rider and mount stand at one place, as the clips are made for
+ride ends, the mount getting off with its own clip where the ride ended; rider and mount stand at one place, as the clips are made for
 (`docs/research/mounted-pose.md`). The clips seat each body at its own
 height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
 mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
@@ -3345,8 +3461,10 @@ or to an NPC, for testing. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The chocobo drawn is the model the install keeps for riders
-(`ui/mount.creature`), its still and running clips kept in step with the
-rider's; a build without that cache draws the stables' NPC chocobo. In
+(`ui/mount.creature`), its still, walking, running and back-step clips
+kept in step with the rider's (the walk, back step, getting off and the
+camera's raised look-at point over a rider were checked in off-screen
+renders and tests, not seen in play); a build without that cache draws the stables' NPC chocobo. In
 the Wings of the Goddess past areas it is the install's armoured
 rider's chocobo (`ui/mount-past.creature`), as the client asks for
 there; rendered off-screen with each race, not seen in play. The ride is

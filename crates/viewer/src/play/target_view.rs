@@ -11,15 +11,21 @@
 //! - right beside the target (horizontal distance under [`NEAR`]) the
 //!   bearing turns proportionally more slowly, and under [`HOLD`] it is
 //!   held, so circling or brushing past the target does not whip the view;
-//! - the close-lock side angle and its minimum distance ease in and out
-//!   ([`FRAME`]) instead of appearing at once on lock and vanishing on
-//!   release;
 //! - when the lock ends the free camera continues from the drawn bearing
 //!   (plus any turn the player gave since), so a release never snaps.
 //!
+//! The framing is the original client's ([`Aim::framed`]): the camera looks
+//! at the point midway between the player and the target, the eye is only
+//! turned when it leaves a cone around the line from the target through the
+//! player ([`cone`]), and its distance is kept within a band that grows
+//! with the separation and the zoom ([`band`]). The framing eases in and
+//! out over [`FRAME`] (the original applies it at once; engine smoothing).
+//!
 //! [`Glide`] moves the target cursor from the old target to a new one over
 //! [`GLIDE`] seconds instead of jumping.
-use super::follow_camera::{critically_damped, wrap, MAX_FRAME_TICKS, TICKS_PER_SECOND};
+use super::follow_camera::{
+    approach, critically_damped, wrap, LOOK_LAG, MAX_FRAME_TICKS, TICKS_PER_SECOND,
+};
 use glam::{Vec2, Vec3};
 
 /// Smoothing time (seconds) of the drawn lock bearing: a new target is
@@ -41,25 +47,64 @@ pub const NEAR_MAX_TURN: f32 = 3.;
 /// The drawn bearing never trails the lock's by more than this (radians):
 /// a circle faster than [`NEAR_MAX_TURN`] keeps the view turning its way.
 const MAX_LAG: f32 = 0.9 * std::f32::consts::PI;
-/// Smoothing time (seconds) of the close-lock side angle and minimum
-/// distance easing in and out.
+/// Smoothing time (seconds) of the lock framing (look-at shift and distance
+/// band) easing in and out (engine-authored: the original applies them at
+/// once).
 pub const FRAME: f32 = 0.1;
-/// The close-lock side angle at [`SIDE_REACH`] and nearer (re719: a
-/// straight rear view puts a nearby opponent behind the avatar).
-pub const SIDE_ANGLE: f32 = 40.;
-/// The side angle fades as `SIDE_REACH / distance` beyond this.
-pub const SIDE_REACH: f32 = 4.;
-/// The locked eye keeps at least this distance (presentation only).
-pub const MIN_DISTANCE: f32 = 4.;
+/// The original's lock framing: the near edge of the distance band is
+/// `(BAND_NEAR + separation / 8) × focal / 1000` beyond half the
+/// separation ...
+pub const BAND_NEAR: f32 = 7.2;
+/// ... the far edge the same with this ...
+pub const BAND_FAR: f32 = 8.6;
+/// ... and the cone's half-angle is `atan(CONE_REACH / (near edge +
+/// separation))`.
+pub const CONE_REACH: f32 = 4.;
 /// A spring this close to rest is settled.
 const SETTLED: f32 = 1e-4;
 /// The target cursor glides to a new target over this many seconds.
 pub const GLIDE: f32 = 0.12;
 
-/// re719's close-lock side angle (radians, before the viewport's aspect
-/// factor) for a target `distance` away.
-pub fn side_angle(distance: f32) -> f32 {
-    SIDE_ANGLE.to_radians() * (SIDE_REACH / distance.max(SIDE_REACH))
+/// The original's lock band term `(base + separation / 8) × focal / 1000`.
+fn band_edge(base: f32, separation: f32, focal: f32) -> f32 {
+    (base + separation / 8.) * focal / 1000.
+}
+
+/// The original's locked distance band for players `separation` apart at
+/// zoom (focal value) `focal`: from the look-at point (midway between
+/// them), the eye is kept between these distances.
+pub fn band(separation: f32, focal: f32) -> (f32, f32) {
+    let (d, f) = framing_inputs(separation, focal);
+    (
+        band_edge(BAND_NEAR, d, f) + d / 2.,
+        band_edge(BAND_FAR, d, f) + d / 2.,
+    )
+}
+
+/// The original's lock cone half-angle (radians): the eye is turned only
+/// once the angle between it and the line from the target through the
+/// player exceeds this.
+pub fn cone(separation: f32, focal: f32) -> f32 {
+    let (d, f) = framing_inputs(separation, focal);
+    (CONE_REACH / (band_edge(BAND_NEAR, d, f) + d)).atan()
+}
+
+/// The separation (floored at the original's 0.01) and a usable focal value.
+fn framing_inputs(separation: f32, focal: f32) -> (f32, f32) {
+    let d = if separation.is_finite() {
+        separation.max(0.01)
+    } else {
+        0.01
+    };
+    let f = if focal.is_finite() {
+        focal.clamp(
+            super::follow_camera::FOCAL_MIN,
+            super::follow_camera::FOCAL_MAX,
+        )
+    } else {
+        super::follow_camera::FOCAL_DEFAULT
+    };
+    (d, f)
 }
 
 /// Where the lock aims this frame, from drawn positions.
@@ -70,21 +115,44 @@ pub struct Aim {
     pub bearing: Option<f32>,
     /// Horizontal distance between them.
     pub flat: f32,
-    /// The close-lock side angle ([`side_angle`]).
-    pub side: f32,
+    /// The cone's half-angle ([`cone`]); 0 frames the exact bearing.
+    pub cone: f32,
+    /// The distance band ([`band`]); `(0, ∞)` keeps the player's distance.
+    pub band: (f32, f32),
+    /// How far the look-at point moves from the player's toward the
+    /// target's (half the way in the original's framing).
+    pub shift: Vec3,
 }
 impl Aim {
+    /// The exact bearing from `player` to `target`, without the framing.
     pub fn between(player: Vec3, target: Vec3) -> Self {
         let delta = target - player;
         let flat = Vec2::new(delta.x, delta.z).length();
         Self {
             bearing: (flat.is_finite() && flat > HOLD).then(|| (-delta.x).atan2(-delta.z)),
             flat: if flat.is_finite() { flat } else { 0. },
-            side: side_angle(if delta.is_finite() {
-                delta.length()
-            } else {
-                0.
-            }),
+            cone: 0.,
+            band: (0., f32::INFINITY),
+            shift: Vec3::ZERO,
+        }
+    }
+    /// The original's framing of a lock from the player's feet `player` to
+    /// the target's `target` at zoom `focal`: the look-at point midway
+    /// between them (engine: at the player's look-at height above that
+    /// midpoint; the original raises the target's end by the target's own
+    /// aim point), the cone and the distance band.
+    pub fn framed(player: Vec3, target: Vec3, focal: f32) -> Self {
+        let aim = Self::between(player, target);
+        let shift = (target - player) * 0.5;
+        if !shift.is_finite() {
+            return aim;
+        }
+        let separation = (target - player).length();
+        Self {
+            cone: cone(separation, focal),
+            band: band(separation, focal),
+            shift,
+            ..aim
         }
     }
 }
@@ -115,21 +183,37 @@ impl Spring {
 }
 
 /// The drawn lock view beside the saved camera yaw.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LockView {
     /// The drawn bearing while locked; `None` when free.
     yaw: Option<Spring>,
     /// The bearing it heads for, unwrapped beside it (so a view that trails
     /// a fast circle keeps turning the same way rather than reversing).
     goal: f32,
-    /// The close-lock side angle (radians, before the aspect factor).
-    side: Spring,
-    /// How much of the close-lock minimum distance applies (0-1).
+    /// How much of the lock framing applies (0-1).
     reach: Spring,
+    /// The look-at shift toward the target, eased at the original's look
+    /// lag; kept while the framing eases out.
+    shift: Vec3,
+    /// The distance band of the last aim.
+    band: (f32, f32),
     /// The yaw the lock last set (the host's steering bearing).
     raw: f32,
     /// The free camera's last yaw: a new lock turns from there.
     free: Option<f32>,
+}
+impl Default for LockView {
+    fn default() -> Self {
+        Self {
+            yaw: None,
+            goal: 0.,
+            reach: Spring::default(),
+            shift: Vec3::ZERO,
+            band: (0., f32::INFINITY),
+            raw: 0.,
+            free: None,
+        }
+    }
 }
 impl LockView {
     /// Travel, respawn, first person: start over.
@@ -168,7 +252,17 @@ impl LockView {
                         (Spring { x, v: 0. }, x)
                     }
                 };
-                let goal = aim.bearing.map_or(goal, |b| goal + wrap(b - goal));
+                let goal = aim.bearing.map_or(goal, |b| {
+                    let b = goal + wrap(b - goal);
+                    // The original's cone: inside it the view stays where it
+                    // is; outside it turns only to the cone's edge.
+                    let cone = if aim.cone.is_finite() {
+                        aim.cone.clamp(0., std::f32::consts::FRAC_PI_2)
+                    } else {
+                        0.
+                    };
+                    b + wrap(start.x - b).clamp(-cone, cone)
+                });
                 let goal = start.x + (goal - start.x).clamp(-MAX_LAG, MAX_LAG);
                 let near = (NEAR / aim.flat.max(1e-3)).clamp(1., NEAR_SLOWEST);
                 let max = if aim.flat < NEAR && s > 0. {
@@ -182,7 +276,17 @@ impl LockView {
                 next.x -= shift;
                 self.goal = goal - shift;
                 self.yaw = Some(next);
-                self.side = self.side.toward(aim.side, FRAME * s, dt);
+                // The look-at point moves toward the midpoint at the
+                // original's look lag; a first lock frames it at once.
+                let k = if self.reach.x <= 0. || s <= 1e-3 {
+                    1.
+                } else {
+                    approach(LOOK_LAG, dt * TICKS_PER_SECOND / s)
+                };
+                if aim.shift.is_finite() {
+                    self.shift += (aim.shift - self.shift) * k;
+                }
+                self.band = aim.band;
                 self.reach = self.reach.toward(1., FRAME * s, dt);
                 self.raw = yaw;
                 self.free = None;
@@ -193,8 +297,11 @@ impl LockView {
                     Some(p) if yaw.is_finite() => wrap(p.x + wrap(yaw - self.raw)),
                     _ => yaw,
                 };
-                self.side = self.side.toward(0., FRAME * s, dt);
                 self.reach = self.reach.toward(0., FRAME * s, dt);
+                if self.reach.x <= 0. {
+                    self.shift = Vec3::ZERO;
+                    self.band = (0., f32::INFINITY);
+                }
                 self.free = Some(yaw);
                 yaw
             }
@@ -204,20 +311,26 @@ impl LockView {
     pub fn presented(&self) -> bool {
         self.yaw.is_some()
     }
-    /// The drawn bearing (`yaw` when free), the side angle (before the
-    /// aspect factor) and the weight of the close-lock minimum distance.
-    pub fn view(&self, yaw: f32) -> (f32, f32, f32) {
-        (
-            self.yaw.map_or(yaw, |p| p.x),
-            self.side.x,
-            self.reach.x.clamp(0., 1.),
-        )
+    /// The drawn bearing (`yaw` when free) and the weight of the lock
+    /// framing.
+    pub fn view(&self, yaw: f32) -> (f32, f32) {
+        (self.yaw.map_or(yaw, |p| p.x), self.reach.x.clamp(0., 1.))
+    }
+    /// The look-at shift toward the target and the distance band, before
+    /// the framing weight.
+    pub fn framing(&self) -> (Vec3, (f32, f32)) {
+        (self.shift, self.band)
     }
 }
 
-/// The eye distance with `reach` of the close-lock minimum applied.
-pub fn locked_distance(distance: f32, reach: f32) -> f32 {
-    distance + reach * (MIN_DISTANCE - distance).max(0.)
+/// The eye distance with `reach` of the lock's distance band applied: a
+/// distance inside the band is kept, one outside it moves to its edge.
+pub fn locked_distance(distance: f32, reach: f32, band: (f32, f32)) -> f32 {
+    let (lo, hi) = band;
+    if !(lo.is_finite() && lo >= 0. && hi >= lo && reach.is_finite()) {
+        return distance;
+    }
+    distance + reach.clamp(0., 1.) * (distance.clamp(lo, hi) - distance)
 }
 
 /// The target cursor's glide between targets.
@@ -323,8 +436,8 @@ mod tests {
             let aim = locked.then(|| Aim::between(dp, dtg));
             let dt = if i == 0 { 0. } else { 1. / hz };
             yaw = view.step(dt, yaw, aim, 1.);
-            let (drawn, side, _) = view.view(yaw);
-            let dir = Vec3::new((drawn + side).sin(), 0.3, (drawn + side).cos());
+            let (drawn, _) = view.view(yaw);
+            let dir = Vec3::new(drawn.sin(), 0.3, drawn.cos());
             out.push(Frame {
                 now: now - 5.,
                 dt,
@@ -497,7 +610,7 @@ mod tests {
 
     /// Clearing the lock hands the free camera the drawn bearing plus any
     /// turn given since (so a drag that breaks the lock turns from what is
-    /// on screen), and the side angle eases out.
+    /// on screen), and the framing eases out.
     #[test]
     fn releasing_the_lock_continues_from_the_drawn_view() {
         let mut view = LockView::default();
@@ -505,12 +618,12 @@ mod tests {
         assert_eq!(aim.bearing, Some(0.));
         assert_eq!(view.step(0., 1., None, 1.), 1.);
         assert_eq!(view.step(1. / 60., 0., Some(aim), 1.), 0.);
-        let (drawn, side, reach) = view.view(0.);
+        let (drawn, reach) = view.view(0.);
         assert!(
             drawn > 0.5 && drawn < 1.,
             "turning from the free 1.0: {drawn}"
         );
-        assert!(side > 0. && side < side_angle(2.) && reach > 0. && reach < 1.);
+        assert!(reach > 0. && reach < 1.);
         // A drag of 0.1 broke the lock between frames.
         view.set_raw(0.);
         let handed = view.step(1. / 60., 0.1, None, 1.);
@@ -519,19 +632,92 @@ mod tests {
         for _ in 0..60 {
             view.step(1. / 60., handed, None, 1.);
         }
-        assert_eq!(view.view(handed), (handed, 0., 0.));
+        assert_eq!(view.view(handed), (handed, 0.));
+        assert_eq!(view.framing(), (Vec3::ZERO, (0., f32::INFINITY)));
         // Settings smoothing 0 snaps.
         let mut snap = LockView::default();
         snap.step(1. / 60., 0., Some(aim), 0.);
-        assert_eq!(snap.view(0.), (0., aim.side, 1.));
-        assert_eq!(locked_distance(2.5, 1.), MIN_DISTANCE);
-        assert_eq!(locked_distance(6., 1.), 6.);
-        assert_eq!(locked_distance(2., 0.5), 3.);
+        assert_eq!(snap.view(0.), (0., 1.));
         // Too close to tell: held.
         assert_eq!(
             Aim::between(Vec3::ZERO, Vec3::new(0.1, 3., 0.)).bearing,
             None
         );
+    }
+
+    /// The original's lock band and cone: at the default zoom, 3 apart the
+    /// eye keeps 4.15..4.64 from the midpoint and turns only beyond 35
+    /// degrees off the line; 10 apart 7.96..8.45 and 17 degrees. A
+    /// narrower view (higher focal value) keeps the eye farther out.
+    #[test]
+    fn lock_band_and_cone_follow_the_original_figures() {
+        let (lo, hi) = band(3., 350.);
+        assert!(
+            (lo - 4.151).abs() < 0.01 && (hi - 4.641).abs() < 0.01,
+            "{lo} {hi}"
+        );
+        assert!((cone(3., 350.).to_degrees() - 35.3).abs() < 0.2);
+        let (lo, hi) = band(10., 350.);
+        assert!(
+            (lo - 7.957).abs() < 0.01 && (hi - 8.447).abs() < 0.01,
+            "{lo} {hi}"
+        );
+        assert!((cone(10., 350.).to_degrees() - 17.1).abs() < 0.2);
+        assert!(band(3., 900.).0 > band(3., 350.).0 + 3.);
+        assert!(cone(3., 900.) < cone(3., 350.));
+        // Bad input falls back to the original's floors and default zoom.
+        assert!(band(f32::NAN, f32::NAN).0.is_finite());
+        assert!(cone(0., 350.) > 0. && cone(0., 350.) < 1.6);
+        // The distance: kept inside the band, moved to its edge outside,
+        // weighted by the framing; no band keeps the player's distance.
+        assert_eq!(locked_distance(4.3, 1., (4., 5.)), 4.3);
+        assert_eq!(locked_distance(2., 1., (4., 5.)), 4.);
+        assert_eq!(locked_distance(9., 1., (4., 5.)), 5.);
+        assert_eq!(locked_distance(2., 0.5, (4., 5.)), 3.);
+        assert_eq!(locked_distance(2., 1., (0., f32::INFINITY)), 2.);
+        assert_eq!(locked_distance(2., 1., (f32::NAN, 5.)), 2.);
+    }
+
+    /// A lock taken while the eye is already roughly behind the player (in
+    /// the cone) does not turn the view; one taken from the side turns it
+    /// only to the cone's edge. The look-at point moves to the midpoint.
+    #[test]
+    fn a_framed_lock_turns_the_view_only_out_of_its_cone() {
+        let target = Vec3::new(0., 0., -4.);
+        let aim = Aim::framed(Vec3::ZERO, target, 350.);
+        assert_eq!(aim.bearing, Some(0.));
+        assert_eq!(aim.shift, Vec3::new(0., 0., -2.));
+        let cone = aim.cone;
+        assert!(cone > 0.4 && cone < 0.6, "{cone}");
+        // Free at 0.3 rad off the line: inside the cone, held.
+        let mut view = LockView::default();
+        view.step(0., 0.3, None, 1.);
+        for _ in 0..120 {
+            view.step(1. / 60., 0., Some(aim), 1.);
+        }
+        assert!((view.view(0.).0 - 0.3).abs() < 1e-3, "{:?}", view.view(0.));
+        let (shift, band) = view.framing();
+        assert!(shift.distance(aim.shift) < 1e-3);
+        assert_eq!(band, aim.band);
+        // Free at 1.5 rad: turned to the cone's edge and no further.
+        let mut view = LockView::default();
+        view.step(0., 1.5, None, 1.);
+        for _ in 0..120 {
+            view.step(1. / 60., 0., Some(aim), 1.);
+        }
+        assert!((view.view(0.).0 - cone).abs() < 1e-3, "{:?}", view.view(0.));
+        // From the other side.
+        let mut view = LockView::default();
+        view.step(0., -2.5, None, 1.);
+        for _ in 0..120 {
+            view.step(1. / 60., 0., Some(aim), 1.);
+        }
+        assert!((view.view(0.).0 + cone).abs() < 1e-3, "{:?}", view.view(0.));
+        // A target switch moves the look-at shift at the look lag, not at once.
+        let other = Aim::framed(Vec3::ZERO, Vec3::new(4., 0., 0.), 350.);
+        view.step(1. / 60., 0., Some(other), 1.);
+        let (shift, _) = view.framing();
+        assert!(shift.distance(other.shift) > 1. && shift.distance(aim.shift) > 0.3);
     }
 
     /// The target cursor glides from the old target to the new one with a

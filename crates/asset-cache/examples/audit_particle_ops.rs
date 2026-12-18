@@ -24,9 +24,16 @@
 //! applied) by reason: what a generator would still lose if that path
 //! played it.
 //!
+//! Then the parity of every op seen (`original_emote_particle::parity`:
+//! checked against the client's handler, unchecked, partial, ignored, or
+//! skipped by the client too) with its census, and the gaps (partial,
+//! ignored, unchecked) ranked by the generators holding them.
+//!
 //! Usage: `audit_particle_ops <owned-root>`.
 use asset_cache::original_emote_particle::{
-    ops_j::BAKE_PATHS, research_known, research_path_refusals, research_program_ops, Section,
+    ops_j::BAKE_PATHS,
+    parity::{parity, Parity},
+    research_create, research_known, research_path_refusals, research_program_ops, Section,
 };
 use formats::ftable::FileTables;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -52,6 +59,10 @@ struct OpStat {
     unique: HashSet<u64>,
     files: BTreeSet<usize>,
     groups: BTreeMap<&'static str, u64>,
+    /// Generators holding the op by create kind.
+    kinds: BTreeMap<u8, u64>,
+    /// Generators holding the op with the single-file flag (bit 29).
+    single: u64,
     examples: Vec<(usize, [u8; 4])>,
 }
 
@@ -77,6 +88,8 @@ struct Census {
     /// The exact set of unknown ops of a blocked generator -> generators.
     sets: HashMap<Vec<(u8, u8)>, u64>,
     ops: HashMap<(u8, u8), OpStat>,
+    /// Generators by create kind.
+    kinds: BTreeMap<u8, u64>,
     /// Per bake path: fully known generators admitted, and refusals by reason.
     path_admitted: [u64; 4],
     path_refused: [BTreeMap<String, Refusals>; 4],
@@ -114,6 +127,9 @@ impl Census {
                 e.1.truncate(EXAMPLES);
             }
         }
+        for (k, v) in o.kinds {
+            *self.kinds.entry(k).or_default() += v;
+        }
         for (k, v) in o.sets {
             *self.sets.entry(k).or_default() += v;
         }
@@ -123,10 +139,14 @@ impl Census {
             s.generators += v.generators;
             s.sole += v.sole;
             s.sole_weather += v.sole_weather;
+            s.single += v.single;
             s.unique.extend(v.unique);
             s.files.extend(v.files);
             for (g, n) in v.groups {
                 *s.groups.entry(g).or_default() += n;
+            }
+            for (g, n) in v.kinds {
+                *s.kinds.entry(g).or_default() += n;
             }
             s.examples.extend(v.examples);
             s.examples.sort();
@@ -197,6 +217,11 @@ fn scan(index: usize, slot: usize, path: &Path, c: &mut Census) {
                 continue;
             }
         };
+        let kind = research_create(payload).map_or(0, |(k, _)| k);
+        let single = payload
+            .get(0x68..0x6c)
+            .is_some_and(|w| u32::from_le_bytes(w.try_into().unwrap()) & (1 << 29) != 0);
+        *c.kinds.entry(kind).or_default() += 1;
         let mut seen: BTreeSet<(u8, u8)> = BTreeSet::new();
         let mut unknown: BTreeSet<(u8, u8)> = BTreeSet::new();
         for (s, list) in ops.iter().enumerate() {
@@ -215,6 +240,8 @@ fn scan(index: usize, slot: usize, path: &Path, c: &mut Census) {
             s.unique.insert(h);
             s.files.insert(index);
             *s.groups.entry(group(slot)).or_default() += 1;
+            *s.kinds.entry(kind).or_default() += 1;
+            s.single += u64::from(single);
             if s.examples.len() < EXAMPLES {
                 s.examples.push((index, r.tag));
             }
@@ -341,6 +368,12 @@ fn main() -> Result<(), String> {
         "GENERATORS\tblocked-only-by-weather-admitted-ops={} (playable on the weather path)",
         c.weather_only
     );
+    let kinds: Vec<String> = c
+        .kinds
+        .iter()
+        .map(|(k, n)| format!("{k:02x}={n}"))
+        .collect();
+    println!("KINDS\t{}", kinds.join(","));
     for (n, g) in &c.blockers {
         println!("BLOCKERS\t{n} distinct unknown op(s)\tgenerators={g}");
     }
@@ -355,7 +388,7 @@ fn main() -> Result<(), String> {
         println!();
         println!("{title}");
         println!(
-            "op\tknown\tcommands\tgenerators\tdistinct\tfiles\tsole-blocker\tsole-with-weather-admitted\tgroups\texamples"
+            "op\tknown\tcommands\tgenerators\tdistinct\tfiles\tsole-blocker\tsole-with-weather-admitted\tsingle-file\tgroups\tkinds\texamples"
         );
         for key in keys {
             let s = &c.ops[key];
@@ -367,13 +400,18 @@ fn main() -> Result<(), String> {
                 "no"
             };
             let groups: Vec<String> = s.groups.iter().map(|(g, n)| format!("{g}={n}")).collect();
+            let kinds: Vec<String> = s
+                .kinds
+                .iter()
+                .map(|(k, n)| format!("{k:02x}={n}"))
+                .collect();
             let ex: Vec<String> = s
                 .examples
                 .iter()
                 .map(|(i, t)| format!("{}:{}", files[*i].1, tag(*t)))
                 .collect();
             println!(
-                "{}\t{known}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{known}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 op_name(*key),
                 s.commands,
                 s.generators,
@@ -381,7 +419,9 @@ fn main() -> Result<(), String> {
                 s.files.len(),
                 s.sole,
                 s.sole_weather,
+                s.single,
                 groups.join(","),
+                kinds.join(","),
                 ex.join(" ")
             );
         }
@@ -429,5 +469,59 @@ fn main() -> Result<(), String> {
     let mut all: Vec<(u8, u8)> = c.ops.keys().copied().collect();
     all.sort();
     print("EVERY OP SEEN", &all);
+    // Parity with the client's handlers, joined with the census.
+    let parity_of = |k: &(u8, u8)| parity(SECTIONS[k.0 as usize], k.1);
+    let line = |k: &(u8, u8)| {
+        let s = &c.ops[k];
+        let (p, why) = parity_of(k).map_or(("refused", ""), |(p, w)| (p.name(), w));
+        let groups: Vec<String> = s.groups.iter().map(|(g, n)| format!("{g}={n}")).collect();
+        let kinds: Vec<String> = s
+            .kinds
+            .iter()
+            .map(|(k, n)| format!("{k:02x}={n}"))
+            .collect();
+        println!(
+            "{}\t{p}\t{}\t{}\t{}\t{}\t{}\t{why}",
+            op_name(*k),
+            s.commands,
+            s.generators,
+            s.files.len(),
+            groups.join(","),
+            kinds.join(",")
+        );
+    };
+    println!();
+    println!("PARITY (every op seen)");
+    println!("op\tparity\tcommands\tgenerators\tfiles\tgroups\tkinds\treason");
+    for k in &all {
+        line(k);
+    }
+    let mut totals: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
+    for k in &all {
+        let name = parity_of(k).map_or("refused", |(p, _)| p.name());
+        let t = totals.entry(name).or_default();
+        t.0 += 1;
+        t.1 += c.ops[k].commands;
+    }
+    println!();
+    for (name, (ops, commands)) in &totals {
+        println!("PARITY-TOTAL\t{name}\tops={ops}\tcommands={commands}");
+    }
+    let mut gaps: Vec<(u8, u8)> = all
+        .iter()
+        .copied()
+        .filter(|k| {
+            parity_of(k).is_none_or(|(p, _)| {
+                matches!(p, Parity::Partial | Parity::Ignored | Parity::Unchecked)
+            })
+        })
+        .collect();
+    gaps.sort_by_key(|k| (std::cmp::Reverse(c.ops[k].generators), *k));
+    println!();
+    println!("GAPS BY GENERATORS (partial, ignored, unchecked, refused)");
+    println!("op\tparity\tcommands\tgenerators\tfiles\tgroups\tkinds\treason");
+    for k in &gaps {
+        line(k);
+    }
     Ok(())
 }

@@ -596,6 +596,10 @@ struct Running {
     next_motion: usize,
     visibility: Vec<vm::VisibilityRequest>,
     next_visibility: usize,
+    /// Op 0x5E knockbacks, in dispatch order, and the next not yet handed
+    /// out.
+    knockbacks: Vec<vm::KnockbackRequest>,
+    next_knockback: usize,
     visibility_live: bool,
     next_sound: usize,
     mute_initial_audio: bool,
@@ -791,6 +795,16 @@ struct Life {
     base: u64,
     external_control_holds: Option<u32>,
     handle: holds::ActorHandle,
+}
+/// One knockback (op 0x5E) an owned action presents: `target` pushed from
+/// `source` (pulled toward it when `pull`) from host tick `started`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct KnockbackEvent {
+    pub source: ActorId,
+    pub target: ActorId,
+    pub started: u64,
+    pub push: asset_cache::action_effects::knockback::Push,
+    pub pull: bool,
 }
 /// re714: one op 0x05 body clip an owned action asks its actor to play:
 /// the actor, its generation, the host tick the request is due and the
@@ -1103,6 +1117,61 @@ impl Owned {
                         started: running.accepted.tick.saturating_add(u64::from(request.at)),
                         file: self.cache.entries[running.entry].slot,
                         request: *request,
+                    });
+                }
+            }
+        }
+        out.sort_by_key(|event| event.started);
+        out
+    }
+    /// The op 0x5E knockbacks of the running actions due by `now`, between
+    /// actors still alive in their generation (a reconstructed run hands
+    /// out none). The action form takes the action's knockback level: a
+    /// monster TP move's is the one LandSandBoat gives the move
+    /// (`world_core::monster_skills::knockback_of_animation`); every other
+    /// action's is 0 (the host gives none), so only the explicit form
+    /// pushes.
+    pub(crate) fn take_knockbacks(&mut self, now: u64) -> Vec<KnockbackEvent> {
+        use asset_cache::action_effects::knockback::Push;
+        let mut out = Vec::new();
+        for running in &mut self.running {
+            let age = now.saturating_sub(running.accepted.tick);
+            while let Some(request) = running
+                .knockbacks
+                .get(running.next_knockback)
+                .filter(|k| u64::from(k.at) <= age)
+            {
+                running.next_knockback += 1;
+                if running.mute_initial_audio {
+                    continue;
+                }
+                let life = |entity, handle| {
+                    self.lives
+                        .iter()
+                        .find(|l| l.handle.entity == entity && Some(l.handle) == handle)
+                        .map(|l| l.id)
+                };
+                let (Some(source), Some(target)) = (
+                    life(request.source, request.source_life),
+                    life(request.target, request.target_life),
+                ) else {
+                    continue;
+                };
+                let level = if running.accepted.category == world_core::monster_skills::CATEGORY {
+                    world_core::monster_skills::knockback_of_animation(running.accepted.action)
+                } else {
+                    0
+                };
+                let Some(push) = request.push.or_else(|| Push::level(level)) else {
+                    continue;
+                };
+                if out.len() < 256 {
+                    out.push(KnockbackEvent {
+                        source,
+                        target,
+                        started: running.accepted.tick.saturating_add(u64::from(request.at)),
+                        push,
+                        pull: request.pull,
                     });
                 }
             }
@@ -1498,6 +1567,7 @@ impl Owned {
         let mut reactions = Vec::new();
         let mut motions = Vec::new();
         let mut visibility = Vec::new();
+        let mut knockbacks = Vec::new();
         let mut fire = None;
         let mut census = TransferCensus::default();
         if let Some(program) = &asset.program {
@@ -1529,6 +1599,8 @@ impl Owned {
                 motions.sort_by_key(|m| m.at);
             }
             visibility = evaluated.visibility;
+            knockbacks = evaluated.knockbacks;
+            knockbacks.sort_by_key(|k| k.at);
             hold_events = evaluated.holds;
             sounds = evaluated.sounds;
             for diagnostic in evaluated.diagnostics {
@@ -1646,6 +1718,8 @@ impl Owned {
             next_motion: 0,
             visibility,
             next_visibility: 0,
+            knockbacks,
+            next_knockback: 0,
             visibility_live: !reconstruct,
             next_sound: 0,
             mute_initial_audio: reconstruct,

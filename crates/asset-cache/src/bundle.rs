@@ -1063,6 +1063,11 @@ const ARMORY_MARKER_13: &[u8; 8] = b"ARMORY13";
 /// armory's own marker, and only when the armory has them, so caches baked
 /// before the back step stay canonical and are still read.
 const ARMORY_BACK_MARKER: &[u8; 8] = b"ARMORYBK";
+/// The side steps' clips (`original_armory::SIDE_TAGS`): written after the
+/// back step's section, before the armory's own marker, and only when the
+/// armory has them, so caches baked before the side steps stay canonical
+/// and are still read.
+const ARMORY_SIDE_MARKER: &[u8; 8] = b"ARMORYSD";
 /// The banks' off-hand swings (`original_armory::Bank::off_swings`): written
 /// first, and only when some bank has them, so caches baked before them stay
 /// canonical and are still read. Per such bank, in class order: its class,
@@ -1657,6 +1662,13 @@ fn write_armory(w: &mut Writer, a: &crate::original_armory::Armory) {
             write_clip(w, clip);
         }
     }
+    if !a.side_moves.is_empty() {
+        w.raw(ARMORY_SIDE_MARKER);
+        w.count(a.side_moves.len());
+        for clip in &a.side_moves {
+            write_clip(w, clip);
+        }
+    }
     let morphed = a.morphed();
     let particled = a.particled() || morphed;
     let effected = a.effected() || particled;
@@ -1957,7 +1969,7 @@ pub(crate) fn decode_outfit_fragment(
     ))
 }
 fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::Armory> {
-    use crate::original_armory::{Armory, Weapon, BACK_TAGS};
+    use crate::original_armory::{Armory, Weapon, BACK_TAGS, SIDE_TAGS};
     let mut marker = r.array::<8>()?;
     let mut off_hands: Vec<(u8, Vec<[u8; 3]>, Vec<crate::original_blend::Command>)> = Vec::new();
     if &marker == ARMORY_OFF_HAND_MARKER {
@@ -1990,6 +2002,18 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         for _ in 0..count {
             let clip = read_clip(r, nb, &back_moves)?;
             back_moves.push(clip);
+        }
+        marker = r.array::<8>()?;
+    }
+    let mut side_moves = Vec::new();
+    if &marker == ARMORY_SIDE_MARKER {
+        let count = r.count(SIDE_TAGS.len(), 13)?;
+        if count == 0 {
+            return Err("Noncanonical original side step clips".into());
+        }
+        for _ in 0..count {
+            let clip = read_clip(r, nb, &side_moves)?;
+            side_moves.push(clip);
         }
         marker = r.array::<8>()?;
     }
@@ -2094,6 +2118,7 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         states,
         emotes,
         back_moves,
+        side_moves,
     };
     let decoded = &marker == ARMORY_MARKER_10 || (effected && armory.decoded());
     if armory.morphed() != morphed
@@ -2455,15 +2480,31 @@ pub(crate) fn decode_creature_reactions(bytes: &[u8]) -> Result<crate::creature_
     Ok(bank)
 }
 
+/// The four presentation clips of every creature cache, then (version 2
+/// only) the corpse loop.
+const CREATURE_TAGS: [[u8; 4]; 5] = [
+    *b"idl0",
+    *b"run0",
+    *b"at00",
+    *b"ded0",
+    crate::creature::CORPSE,
+];
+/// A standalone creature cache is version 1 (the four presentation clips,
+/// byte-identical to the caches written before the corpse loop) or version
+/// 2 (the four, then the corpse loop `cor0`). The identity covers the four
+/// alone, so a rebake that adds the corpse loop keeps every fingerprint the
+/// tables and registries name; a version-1 cache keeps holding the death
+/// clip's last frame until it is baked again.
 pub(crate) fn encode_creature(creature: &crate::creature::Creature) -> Result<Vec<u8>> {
     let identity = creature_identity(creature)?;
+    let corpse = creature.has_corpse();
     let mut w = Writer(b"FFXICREA".to_vec());
-    w.u32(1);
+    w.u32(if corpse { 2 } else { 1 });
     w.raw(&identity.to_le_bytes());
     write_actor(
         &mut w,
         &creature.character,
-        &[*b"idl0", *b"run0", *b"at00", *b"ded0"],
+        &CREATURE_TAGS[..if corpse { 5 } else { 4 }],
     )?;
     let checksum = world_core::area::fingerprint(&w.0);
     w.raw(&checksum.to_le_bytes());
@@ -2473,21 +2514,74 @@ pub(crate) fn encode_creature(creature: &crate::creature::Creature) -> Result<Ve
     Ok(w.0)
 }
 
-pub(crate) fn decode_creature(bytes: &[u8]) -> Result<crate::creature::Creature> {
+/// The rider's mount: a creature cache that also keeps the rider's
+/// walking, back-step and getting-off clips
+/// (`crate::creature::MOUNT_EXTRA_CLIPS`). Its own magic, so a four-clip
+/// creature cache is never read as one.
+fn mount_tags() -> [[u8; 4]; 7] {
+    let e = crate::creature::MOUNT_EXTRA_CLIPS;
+    [*b"idl0", *b"run0", *b"at00", *b"ded0", e[0], e[1], e[2]]
+}
+fn mount_identity(creature: &crate::creature::Creature) -> Result<u64> {
+    creature.validate().map_err(|e| e.to_string())?;
+    let mut w = Writer(b"own-riders-mount-presentation-v1".to_vec());
+    write_actor(&mut w, &creature.character, &mount_tags())?;
+    Ok(world_core::area::fingerprint(&w.0))
+}
+pub(crate) fn encode_mount(creature: &crate::creature::Creature) -> Result<Vec<u8>> {
+    let identity = mount_identity(creature)?;
+    let mut w = Writer(b"FFXIMOUN".to_vec());
+    w.u32(1);
+    w.raw(&identity.to_le_bytes());
+    write_actor(&mut w, &creature.character, &mount_tags())?;
+    let checksum = world_core::area::fingerprint(&w.0);
+    w.raw(&checksum.to_le_bytes());
+    if identity == 0 || w.0.len() > crate::creature::MAX_CACHE_BYTES {
+        return Err("Reserved mount identity or oversized mount cache.".into());
+    }
+    Ok(w.0)
+}
+pub(crate) fn decode_mount(bytes: &[u8]) -> Result<crate::creature::Creature> {
     if !(28..=crate::creature::MAX_CACHE_BYTES).contains(&bytes.len())
-        || &bytes[..8] != b"FFXICREA"
+        || &bytes[..8] != b"FFXIMOUN"
         || bytes[8..12] != 1u32.to_le_bytes()
         || world_core::area::fingerprint(&bytes[..bytes.len() - 8])
             != u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap())
     {
-        return Err("Invalid creature cache header/extent/checksum.".into());
+        return Err("Invalid mount cache header/extent/checksum.".into());
     }
     let mut r = Reader {
         bytes: &bytes[20..bytes.len() - 8],
         at: 0,
     };
     let creature = crate::creature::Creature {
-        character: read_actor(&mut r, &[4])?,
+        character: read_actor(&mut r, &[7])?,
+    };
+    if r.at != r.bytes.len()
+        || mount_identity(&creature)? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
+        || encode_mount(&creature)? != bytes
+    {
+        return Err("Noncanonical mount cache or identity mismatch.".into());
+    }
+    Ok(creature)
+}
+
+pub(crate) fn decode_creature(bytes: &[u8]) -> Result<crate::creature::Creature> {
+    if !(28..=crate::creature::MAX_CACHE_BYTES).contains(&bytes.len())
+        || &bytes[..8] != b"FFXICREA"
+        || ![1u32.to_le_bytes(), 2u32.to_le_bytes()].contains(&bytes[8..12].try_into().unwrap())
+        || world_core::area::fingerprint(&bytes[..bytes.len() - 8])
+            != u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap())
+    {
+        return Err("Invalid creature cache header/extent/checksum.".into());
+    }
+    let clips = if bytes[8] == 2 { 5 } else { 4 };
+    let mut r = Reader {
+        bytes: &bytes[20..bytes.len() - 8],
+        at: 0,
+    };
+    let creature = crate::creature::Creature {
+        character: read_actor(&mut r, &[clips])?,
     };
     if r.at != r.bytes.len()
         || creature.identity()? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
@@ -3403,6 +3497,54 @@ mod tests {
             )
             .is_err());
         }
+    }
+    #[test]
+    fn side_step_clips_follow_the_back_step_only_when_cached() {
+        use crate::original_armory::{tests, BACK_TAGS, SIDE_TAGS};
+        let read = |bytes: &[u8]| read_armory(&mut Reader { bytes, at: 0 }, 4);
+        let mut armory = tests::staged_sample();
+        armory.back_moves = BACK_TAGS.iter().map(tests::clip).collect();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &armory);
+        let without = w.0;
+        assert!(!without.windows(8).any(|m| m == ARMORY_SIDE_MARKER));
+        armory.side_moves = SIDE_TAGS.iter().map(tests::clip).collect();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &armory);
+        let bytes = w.0;
+        assert_eq!(&bytes[..8], ARMORY_BACK_MARKER);
+        let mut r = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(read_armory(&mut r, 4).unwrap(), armory);
+        assert_eq!(r.at, bytes.len());
+        // The side steps alone (no back step) round-trip too.
+        let mut alone = armory.clone();
+        alone.back_moves.clear();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &alone);
+        assert_eq!(&w.0[..8], ARMORY_SIDE_MARKER);
+        assert_eq!(read(&w.0).unwrap(), alone);
+        // Out of order (side before back), empty or repeated: refused.
+        let back_len = bytes
+            .windows(8)
+            .position(|m| m == ARMORY_SIDE_MARKER)
+            .unwrap();
+        let side_len = bytes.len() - back_len - (without.len() - back_len);
+        let side = &bytes[back_len..back_len + side_len];
+        let mut swapped = side.to_vec();
+        swapped.extend(&bytes[..back_len]);
+        swapped.extend(&without[back_len..]);
+        assert!(read(&swapped).is_err());
+        let mut empty = bytes[..back_len].to_vec();
+        empty.extend(ARMORY_SIDE_MARKER);
+        empty.extend(0u32.to_le_bytes());
+        empty.extend(&without[back_len..]);
+        assert!(read(&empty).is_err());
+        let mut twice = bytes[..back_len + side_len].to_vec();
+        twice.extend(&bytes[back_len..]);
+        assert!(read(&twice).is_err());
     }
     #[test]
     fn armory_extension_round_trips_canonically_and_rejects_damage() {
@@ -4925,6 +5067,44 @@ mod tests {
             clip.tag = tag;
         }
         crate::creature::Creature { character }
+    }
+    /// A creature with its corpse loop writes a version-2 cache that keeps
+    /// the four-clip identity; without one the cache stays version 1, byte
+    /// for byte, and a version-1 cache decodes without a corpse loop.
+    #[test]
+    fn standalone_creature_corpse_loop_is_version_two_with_the_same_identity() {
+        use crate::creature::{Creature, Motion};
+        let plain = synthetic_creature();
+        let v1 = plain.encode().unwrap();
+        assert_eq!(v1[8..12], 1u32.to_le_bytes());
+        assert!(!Creature::decode(&v1).unwrap().has_corpse());
+        let mut with = synthetic_creature();
+        let mut corpse = with.character.clips[3].clone();
+        corpse.tag = crate::creature::CORPSE;
+        with.character.clips.push(corpse);
+        let v2 = with.encode().unwrap();
+        assert_eq!(v2[8..12], 2u32.to_le_bytes());
+        assert!(v2.len() > v1.len());
+        let decoded = Creature::decode(&v2).unwrap();
+        assert!(decoded.has_corpse());
+        assert_eq!(decoded.identity().unwrap(), plain.identity().unwrap());
+        assert_eq!(
+            decoded.mesh(Motion::Corpse, 1.).unwrap(),
+            with.mesh(Motion::Corpse, 1.).unwrap()
+        );
+        // The version word must agree with the clip count.
+        let mut lying = v1.clone();
+        lying[8] = 2;
+        let end = lying.len() - 8;
+        let hash = world_core::area::fingerprint(&lying[..end]);
+        lying[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Creature::decode(&lying).is_err());
+        let mut lying = v2.clone();
+        lying[8] = 1;
+        let end = lying.len() - 8;
+        let hash = world_core::area::fingerprint(&lying[..end]);
+        lying[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Creature::decode(&lying).is_err());
     }
     #[test]
     fn standalone_creature_preserves_all_frames_and_rejects_resealed_corruption() {

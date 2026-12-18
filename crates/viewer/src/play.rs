@@ -8,6 +8,8 @@ mod abilities;
 mod admitted_jobs;
 mod bard;
 mod beastmaster;
+#[cfg(test)]
+mod corpse_owned_capture;
 mod dragoon;
 mod emotes;
 #[cfg(test)]
@@ -93,14 +95,34 @@ pub const FIRST_PERSON_FOCAL: f32 = 280.;
 pub const FIRST_PERSON_EYE: f32 = 0.92;
 /// ... turning at the original's 2 degrees per tick per unit of side input ...
 pub const FIRST_PERSON_TURN: f32 = 2. * 60. * std::f32::consts::PI / 180.;
-/// ... tilting this much per tick of the height arrows ...
-pub const FIRST_PERSON_TILT: f32 = 0.025;
-/// ... within this of level.
+/// ... the mouse tilting it within this of level (engine-authored; the
+/// camera keys and stick look around instead, see
+/// [`follow_camera::head_look`]).
 pub const FIRST_PERSON_PITCH: f32 = 1.3;
 
 /// Model height used until the player's own bounds are known: our authored
 /// look-at height 1.15 = 0.6 × this (stage G1 keeps that standing view).
 pub const DEFAULT_MODEL_HEIGHT: f32 = 1.15 / follow_camera::LOOK_HEIGHT;
+/// The client holds a mounted actor's height at 2.5 when it places the
+/// free camera's look-at point.
+pub const MOUNTED_LOOK_SPAN: f32 = 2.5;
+
+/// How much higher a rider's body of `model_height` (sized by
+/// `player_scale`) is than on foot, when its hips ride `hips` above the
+/// ground in its riding clip (the body's own units). ENGINE: the standing
+/// hips are taken as half the model height.
+pub fn ride_lift(hips: Option<f32>, player_scale: f32, model_height: f32) -> f32 {
+    hips.filter(|h| h.is_finite() && *h > 0.)
+        .map(|hips| hips * player_scale - 0.5 * model_height)
+        .filter(|lift| lift.is_finite())
+        .map_or(0., |lift| lift.max(0.))
+}
+
+/// The free camera's look-at height over a rider: 0.6 of its height in
+/// the saddle, that height held at [`MOUNTED_LOOK_SPAN`].
+pub fn mounted_look_height(model_height: f32, lift: f32) -> f32 {
+    follow_camera::LOOK_HEIGHT * (model_height + lift).min(MOUNTED_LOOK_SPAN)
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum KeyAction {
@@ -181,6 +203,9 @@ pub struct PlayState {
     synthesis_menu: Option<synthesis::SynthesisMenu>,
     /// A synthesis the host resolved that the show has not taken yet.
     synthesis_shown: Option<crate::synth_show::Request>,
+    /// That synthesis's log lines and notice, which the show may hold
+    /// until its result (`synthesis::ResultLines`).
+    synthesis_result: Option<synthesis::ResultLines>,
     /// The trade window (the main menu's Trade).
     trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
@@ -259,8 +284,11 @@ pub struct PlayState {
     /// re728 Settings: auto-recentre, smoothing and rest zoom.
     camera_prefs: follow_camera::Prefs,
     /// re728: the original's first-person view (Num5), with its own look
-    /// pitch (+ looks down). Presentation only; never saved.
+    /// pitch (+ looks down) from the mouse. Presentation only; never saved.
     first_person: Option<f32>,
+    /// First person: the original's head-look (x yaw, y pitch; + looks left
+    /// and up) the camera keys and stick give, easing back when released.
+    first_person_look: Vec2,
     /// Player model height (feet to top) the look-at point is taken from.
     model_height: f32,
     /// The appearance `model_height` was measured from.
@@ -270,6 +298,10 @@ pub struct PlayState {
     /// Uniform root scale of the player's size over the body as built
     /// (1 at medium). Presentation only: collision and rules are unchanged.
     player_scale: f32,
+    /// The rider's hips above the ground in its riding clip (the body's
+    /// own units), while the body is drawn on the mount
+    /// ([`Self::set_ride_seat`]).
+    ride_seat: Option<f32>,
     /// The character name the original battle messages write.
     log_name: Option<String>,
     /// re721: the character's body takes the feminine pronoun (the parry
@@ -322,6 +354,9 @@ pub struct PlayState {
     /// The appearing fades (`pop0`) of actors back from a defeat
     /// ([`crate::combat_presence::Appearing`]).
     pub appearing: crate::combat_presence::Appearing,
+    /// Knockbacks being drawn (scheduler op 0x5E,
+    /// [`crate::combat_presence::Knockbacks`]); presentation only.
+    pub knockback: crate::combat_presence::Knockbacks,
     /// re757: the town resident whose own owned event plays because the
     /// player talked to it: it stays in the field and is the event's actor
     /// at its field spot. Presentation only.
@@ -336,6 +371,9 @@ pub struct PlayState {
     /// re796: the newest battle-feed sequence read for released Geomancy
     /// and Foil casts (their magic effect presents at release).
     expansion_seen: Option<u64>,
+    /// Melee results held until their blow lands (`result_hold`);
+    /// presentation only.
+    result_hold: crate::result_hold::Hold,
 }
 /// re711: one accepted job-ability use: the owned client ability id, the
 /// host tick it was accepted at and its target (`None`: the user).
@@ -356,6 +394,53 @@ impl std::ops::Deref for PlayState {
     }
 }
 impl PlayState {
+    /// The battle feed as presented: every host entry up to the first one
+    /// still held until its blow lands (`result_hold`). Before the hold has
+    /// run (checks and tests that step the host) it is the host feed.
+    pub fn shown_battle(&self) -> &std::collections::VecDeque<world_core::battle::Entry> {
+        if self.result_hold.primed() {
+            self.result_hold.shown()
+        } else {
+            self.battle.entries()
+        }
+    }
+    /// Take the host feed's new results into the hold and show those whose
+    /// blow has landed (`result_hold`).
+    pub fn update_result_hold(&mut self, inputs: crate::result_hold::Inputs<'_>) {
+        if let Some(state) = self.authority.state() {
+            self.result_hold.update(state.battle.entries(), inputs);
+        }
+    }
+    /// The player's HP as shown: the host's with the held results' damage
+    /// added back.
+    pub fn shown_player_hp(&self) -> u16 {
+        crate::result_hold::shown_hp(
+            self.health.hp,
+            self.result_hold.held_player_damage(),
+            self.resource_caps().hp,
+        )
+    }
+    /// A round's HP as shown (player, monster): the host's with the held
+    /// results' damage added back.
+    pub fn shown_round_hp(&self, round: &world_core::practice::Round) -> (u16, u16) {
+        (
+            crate::result_hold::shown_hp(
+                round.player_hp,
+                self.result_hold.held_player_damage(),
+                self.resource_caps().hp,
+            ),
+            crate::result_hold::shown_hp(
+                round.enemy_hp,
+                self.result_hold.held_enemy_damage(round.opponent.npc_id()),
+                round.max_hp(),
+            ),
+        )
+    }
+    /// How much later than the host monster `id`'s defeat is shown, `None`
+    /// while it is still held (`result_hold`).
+    pub fn shown_death_lag(&self, id: u32) -> Option<u64> {
+        self.result_hold.death_lag(id)
+    }
     /// re757: the text the open conversation shows: a talked-to resident's
     /// owned line in place of its engine page.
     pub fn resident_text<'a>(&'a self, page: &'a str) -> &'a str {
@@ -777,10 +862,12 @@ impl PlayState {
             drawn_epoch: std::time::Instant::now(),
             camera_prefs: follow_camera::Prefs::default(),
             first_person: None,
+            first_person_look: Vec2::ZERO,
             model_height: DEFAULT_MODEL_HEIGHT,
             model_height_of: None,
             model_height_look: None,
             player_scale: 1.,
+            ride_seat: None,
             log_name: None,
             log_female: false,
             saving: None,
@@ -802,16 +889,19 @@ impl PlayState {
             draw_range: viewer::settings::DrawDistance::default().units(),
             presence: Default::default(),
             appearing: Default::default(),
+            knockback: Default::default(),
             talking_resident: None,
             resident_line: None,
             ability_uses: Vec::new(),
             expansion_seen: None,
+            result_hold: Default::default(),
             room: None,
             room_menu: None,
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
             synthesis_shown: None,
+            synthesis_result: None,
             trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
@@ -920,12 +1010,19 @@ impl PlayState {
     /// (`asset_cache::original_cast::FAMILY_TABLE`); the prototype's healing
     /// spell casts white, its strike black. `None`: the generic cast.
     pub fn cast_family(&self) -> Option<asset_cache::original_cast::Family> {
-        use asset_cache::original_cast::{kind, Family};
+        self.cast_kind().and_then(|k| k.motion())
+    }
+    /// The cast kind of the spell being cast (or last cast): its family, or
+    /// for songs and geomancy the family the caster's ranged item selects
+    /// (`asset_cache::original_cast::Kind::motion_with`). `None`: the
+    /// generic cast.
+    pub fn cast_kind(&self) -> Option<asset_cache::original_cast::Kind> {
+        use asset_cache::original_cast::{kind, Family, Kind};
         // A Trust call casts with the Trust magic's own routines, which
         // play the summoning clips (ENGINE: a character companion's call
         // takes the same).
         if self.trust_casting().is_some() {
-            return kind(asset_cache::original_cast::TRUST_FIRST).motion();
+            return Some(kind(asset_cache::original_cast::TRUST_FIRST));
         }
         let spell = self
             .real_magic
@@ -933,14 +1030,14 @@ impl PlayState {
             .map(|c| c.spell)
             .or_else(|| self.real_magic.spell());
         if let Some(spell) = spell {
-            return kind(spell as u16).motion();
+            return Some(kind(spell as u16));
         }
         if self.magic.casting.is_some() || self.magic.event != world_core::magic::Event::Ready {
-            return Some(if self.magic.spell.healing() {
+            return Some(Kind::Family(if self.magic.spell.healing() {
                 Family::White
             } else {
                 Family::Black
-            });
+            }));
         }
         None
     }
@@ -959,7 +1056,7 @@ impl PlayState {
     ) {
         use asset_cache::original_states::Reaction;
         use world_core::battle::Kind;
-        let entries = self.battle.entries();
+        let entries = self.shown_battle();
         let newest = entries.back().map(|e| e.sequence).or(after);
         let Some(after) = after else {
             // First observation: history never replays.
@@ -1074,7 +1171,7 @@ impl PlayState {
         if self.battle_view && !self.chat.open() {
             let mut lines = vec!["Battle | F3 Local chat | PgUp/PgDn History | T Type".into()];
             lines.extend(self.battle_rows(3));
-            if self.battle.entries().is_empty() && self.system_lines().is_empty() {
+            if self.shown_battle().is_empty() && self.system_lines().is_empty() {
                 lines.push("No battle events in this session.".into());
             }
             lines
@@ -1153,7 +1250,13 @@ impl PlayState {
     }
     /// The newest `rows` rendered battle-log rows at the current scroll.
     pub(super) fn battle_rows(&self, rows: usize) -> Vec<String> {
-        let entries = self.battle.entries();
+        // Melee results wait for their blow (`shown_battle`); a synthesis's
+        // result lines wait for its show (`hold_synthesis_result`).
+        let entries: Vec<&world_core::battle::Entry> = self
+            .shown_battle()
+            .iter()
+            .filter(|e| !self.synthesis_line_held(e.sequence))
+            .collect();
         let end = entries
             .len()
             .saturating_sub(self.battle_scroll.min(entries.len().saturating_sub(1)));
@@ -1162,6 +1265,7 @@ impl PlayState {
         // still fill the rows.
         let window: Vec<_> = entries
             .iter()
+            .copied()
             .take(end)
             .skip(end.saturating_sub(if table.is_some() { rows * 2 } else { rows }))
             .collect();
@@ -1247,7 +1351,7 @@ impl PlayState {
             if self.battle_view && matches!(key, Some(KeyCode::PageUp | KeyCode::PageDown)) {
                 if !repeat {
                     self.battle_scroll = if key == Some(KeyCode::PageUp) {
-                        (self.battle_scroll + 1).min(self.battle.entries().len().saturating_sub(1))
+                        (self.battle_scroll + 1).min(self.shown_battle().len().saturating_sub(1))
                     } else {
                         self.battle_scroll.saturating_sub(1)
                     };
@@ -1561,22 +1665,27 @@ impl PlayState {
     /// that movement keeps facing it (a back step rather than a turn). The
     /// host takes the lock in every state, so a failure is only a lost
     /// connection; the next frame tries again.
-    /// Whether the player is stepping away from the target it keeps facing
-    /// (`State::movement_facing`): the body plays its back step rather
-    /// than turning round. A step more than 120 degrees off the facing is a
-    /// back step; a sideways one keeps the walk or run.
-    pub fn back_stepping(&self) -> bool {
-        let Some(face) = self.movement_facing() else {
-            return false;
-        };
+    /// The way the player steps against the target it keeps facing
+    /// (`State::movement_facing`), by the host's own quarters
+    /// (`world_core::collision::step_side`): the body plays its back or
+    /// side step rather than turning. `None` when it is not moving, keeps
+    /// no facing, or steps forward.
+    pub fn step_side(&self) -> Option<world_core::collision::StepSide> {
+        use world_core::collision::StepSide;
+        let face = self.movement_facing()?;
         if !self.moving || self.sent_input == Vec2::ZERO {
-            return false;
+            return None;
         }
         let forward = Vec3::new(-self.yaw.sin(), 0., -self.yaw.cos());
         let right = Vec3::new(self.yaw.cos(), 0., -self.yaw.sin());
-        let step = (right * self.sent_input.x + forward * self.sent_input.y).normalize_or_zero();
-        let facing = (face - self.player.position).with_y(0.).normalize_or_zero();
-        step.dot(facing) < -0.5
+        let step = right * self.sent_input.x + forward * self.sent_input.y;
+        let facing = (face - self.player.position).with_y(0.);
+        world_core::collision::step_side(step, facing).filter(|s| *s != StepSide::Forward)
+    }
+    /// Whether the player steps away from the target it keeps facing (the
+    /// rider's back step reads it too).
+    pub fn back_stepping(&self) -> bool {
+        self.step_side() == Some(world_core::collision::StepSide::Back)
     }
     fn sync_facing_lock(&mut self) {
         let locked = self.camera_lock.is_some();
@@ -2497,7 +2606,9 @@ impl PlayState {
                     };
                     Some(
                         self.round_for_actor(npc.id)
-                            .map_or((maximum, maximum), |r| (r.enemy_hp, r.max_hp())),
+                            .map_or((maximum, maximum), |r| {
+                                (self.shown_round_hp(&r).1, r.max_hp())
+                            }),
                     )
                 } else {
                     None
@@ -2549,7 +2660,7 @@ impl PlayState {
                     support_label
                 )
             }),
-            hp: (self.health.hp, caps.hp),
+            hp: (self.shown_player_hp(), caps.hp),
             mp: (self.magic.mana, caps.mp),
             tp: self.tactical.amount(),
             exp: progress.and_then(|p| p.next_level_xp.map(|next| (p.level_xp, next))),
@@ -5577,6 +5688,7 @@ impl PlayState {
             .as_ref()
             .filter(|_| !self.conversation.is_open())
         {
+            let (shown_player_hp, shown_enemy_hp) = self.shown_round_hp(round);
             let mut lines = vec![
                 {
                     let mut line = if self.health.resting.is_some() || self.health.hp == 0 {
@@ -5584,7 +5696,7 @@ impl PlayState {
                             "{} | {} {}/{}",
                             self.health_line(),
                             self.opponent_name(round.opponent),
-                            round.enemy_hp,
+                            shown_enemy_hp,
                             round.max_hp()
                         )
                     } else {
@@ -5604,10 +5716,10 @@ impl PlayState {
                             } else {
                                 "OFF"
                             },
-                            round.player_hp,
+                            shown_player_hp,
                             self.resource_caps().hp,
                             self.opponent_name(round.opponent),
-                            round.enemy_hp,
+                            shown_enemy_hp,
                             round.max_hp()
                         )
                     };
@@ -6818,6 +6930,7 @@ impl PlayState {
         if !self.online() || self.editing() || self.conversation.is_open() {
             return false;
         }
+        self.first_person_look = Vec2::ZERO;
         self.first_person = match self.first_person {
             Some(_) => None,
             None => {
@@ -6924,14 +7037,34 @@ impl PlayState {
             .filter(|h| h.is_finite() && (0.3..=6.).contains(h))
             .unwrap_or(DEFAULT_MODEL_HEIGHT);
     }
+    /// The rider's hips in its riding clip, while its body is drawn on the
+    /// mount (`None`: not riding, or the mount stands in for the body).
+    pub fn set_ride_seat(&mut self, hips: Option<f32>) {
+        self.ride_seat = hips.filter(|h| h.is_finite() && *h > 0.);
+    }
+    /// How much higher a rider's body is than on foot: its hips in the
+    /// riding clip over its standing hips (ENGINE: half the model height).
+    fn ride_lift(&self) -> f32 {
+        if self.ride.is_none() {
+            return 0.;
+        }
+        ride_lift(self.ride_seat, self.player_scale, self.model_height)
+    }
     /// Where the look-at point is headed: the player raised by 0.6 × the
-    /// model height (lower for the rest and downed poses).
+    /// model height (lower for the rest and downed poses). A rider's is
+    /// raised by 0.6 × its height in the saddle, held at
+    /// [`MOUNTED_LOOK_SPAN`] as the client holds a mounted actor's
+    /// (ENGINE: the height in the saddle is the standing height plus
+    /// [`Self::ride_lift`]).
     fn look_target(&self) -> Vec3 {
         let scale = self.model_height / DEFAULT_MODEL_HEIGHT;
+        let lift = self.ride_lift();
         let height = if self.health.hp == 0 {
             0.3 * scale
         } else if self.health.resting.is_some() {
             0.65 * scale
+        } else if lift > 0. {
+            mounted_look_height(self.model_height, lift)
         } else {
             follow_camera::LOOK_HEIGHT * self.model_height
         };
@@ -6969,13 +7102,16 @@ impl PlayState {
     pub fn npc_drawn_position(&self, npc: &Npc) -> Vec3 {
         self.drawn
             .actor_position(npc.id, npc_host_position(self, npc))
+            + self.knockback.offset(npc.id)
     }
     /// re891: where companion seat `member` is drawn this frame.
     pub fn companion_drawn_position(&self, member: world_core::party::Member) -> Vec3 {
         self.drawn.actor_position(
             tick_lerp::companion_key(member),
             self.party_battle.actor(member).position,
-        )
+        ) + self
+            .knockback
+            .offset(crate::combat_presence::companion_entity(member))
     }
     /// re775: the collision the camera meets: the room's in the Mog House.
     fn view_collision(&self) -> &CollisionWorld {
@@ -7008,17 +7144,13 @@ impl PlayState {
         } else {
             input
         };
-        if let Some(look) = &mut self.first_person {
-            // re728 first person: the arrows turn and tilt the view; the
-            // follow rig waits (it snaps back to the player on return).
-            let n = follow_camera::ticks(dt);
-            if input.yaw.is_finite() {
-                self.yaw += input.yaw * follow_camera::YAW_PER_TICK * n;
-            }
-            if input.height.is_finite() {
-                *look = (*look - input.height * FIRST_PERSON_TILT * n)
-                    .clamp(-FIRST_PERSON_PITCH, FIRST_PERSON_PITCH);
-            }
+        if self.first_person.is_some() {
+            // First person: as in the original the camera keys and stick
+            // look around without turning the body, and the view springs
+            // back ahead when they are released; the follow rig waits (it
+            // snaps back to the player on return).
+            self.first_person_look =
+                follow_camera::head_look(self.first_person_look, input, dt, self.camera_prefs);
             self.camera_rig.look = None;
             self.camera_rig.clear = None;
             self.camera_rig.heading = None;
@@ -7149,9 +7281,10 @@ impl PlayState {
             .npcs
             .iter()
             .find(|npc| npc.id == id && self.npc_visible(id) && self.lock_reach(npc))?;
-        Some(target_view::Aim::between(
+        Some(target_view::Aim::framed(
             self.drawn_position(),
             self.npc_drawn_position(npc),
+            self.camera_rig.focal,
         ))
     }
     /// re899: the drawn lock bearing (the camera yaw when free), for the
@@ -7172,7 +7305,27 @@ impl PlayState {
             .look
             .filter(|l| l.is_finite() && l.distance(now) < follow_camera::LOOK_SNAP)
             .unwrap_or(now);
-        (target, follow_camera::vertical_fov(self.camera_rig.focal))
+        let (_, reach, shift, _) = self.lock_framing();
+        (
+            target + shift * reach,
+            follow_camera::vertical_fov(self.camera_rig.focal),
+        )
+    }
+    /// The drawn bearing, the weight of the lock framing, the look-at shift
+    /// toward the target and the lock's distance band (see
+    /// [`target_view::Aim::framed`]). A lock no camera frame has drawn yet
+    /// frames exactly.
+    fn lock_framing(&self) -> (f32, f32, Vec3, (f32, f32)) {
+        if self.lock_view.presented() || self.camera_lock.is_none() {
+            let (yaw, reach) = self.lock_view.view(self.yaw);
+            let (shift, band) = self.lock_view.framing();
+            (yaw, reach, shift, band)
+        } else {
+            self.lock_aim()
+                .map_or((self.yaw, 0., Vec3::ZERO, (0., f32::INFINITY)), |aim| {
+                    (self.yaw, 1., aim.shift, aim.band)
+                })
+        }
     }
     /// The eye's ray this frame: the look-at point, the direction toward
     /// the eye, the unobstructed distance and the near-plane sphere radius.
@@ -7183,21 +7336,15 @@ impl PlayState {
             .look
             .filter(|l| l.is_finite() && l.distance(now) < follow_camera::LOOK_SNAP)
             .unwrap_or(now);
-        // A straight rear view puts a nearby locked opponent behind the avatar.
-        // Keep the input bearing unchanged, but present close locks from the side.
-        // Fade the angle with distance so distant targets stay within the view.
-        // re895: the bearing, side angle and close-lock minimum distance are
-        // the lock view's, drawn from the drawn positions and eased in and
-        // out (a lock no camera frame has drawn yet frames exactly).
-        let (yaw, side, reach) = if self.lock_view.presented() || self.camera_lock.is_none() {
-            self.lock_view.view(self.yaw)
-        } else {
-            self.lock_aim()
-                .map_or((self.yaw, 0., 0.), |aim| (self.yaw, aim.side, 1.))
-        };
-        let dir = Self::camera_direction(yaw + side * aspect.min(1.), self.pitch);
-        // The close-lock minimum is presentation only; retain the user's zoom.
-        let distance = target_view::locked_distance(self.distance, reach);
+        // The original's lock framing: the camera looks at the point midway
+        // between the player and the target, the eye stays in a cone behind
+        // the player and within a distance band (re895: drawn from the drawn
+        // positions and eased in and out). Presentation only: the saved
+        // distance (the player's zoom) is kept.
+        let (yaw, reach, shift, band) = self.lock_framing();
+        let target = target + shift * reach;
+        let dir = Self::camera_direction(yaw, self.pitch);
+        let distance = target_view::locked_distance(self.distance, reach, band);
         let fov = follow_camera::vertical_fov(self.camera_rig.focal);
         // Enclose the complete near plane, including ultrawide viewports, and
         // the original's ±0.17 side probes.
@@ -7210,9 +7357,14 @@ impl PlayState {
     }
     /// How far along the eye ray the eye may sit before wall collision.
     fn wall_travel(&self, target: Vec3, dir: Vec3, distance: f32, radius: f32) -> f32 {
-        // A blocked eye sits 0.2 in front of the hit (the sphere radius
-        // already keeps part of that).
-        let back_off = (follow_camera::WALL_CLEARANCE - radius).max(0.01);
+        // A blocked eye sits 0.5 in front of the hit, 0.2 while locked (the
+        // original's two wall rules; the sphere radius keeps part of that).
+        let clearance = if self.camera_lock.is_some() {
+            follow_camera::LOCK_WALL_CLEARANCE
+        } else {
+            follow_camera::WALL_CLEARANCE
+        };
+        let back_off = (clearance - radius).max(0.01);
         self.view_collision()
             .swept_sphere_hit(target, target + dir * distance, radius)
             .map_or(distance, |t| (distance * t - back_off).max(0.001))
@@ -7228,8 +7380,14 @@ impl PlayState {
             // re728: the original's first person (focal 280, about 69
             // degrees), the eye at the player's eye height.
             let fov = follow_camera::vertical_fov(FIRST_PERSON_FOCAL);
-            let eye = self.drawn_position() + Vec3::Y * (FIRST_PERSON_EYE * self.model_height);
-            let forward = -Self::camera_direction(self.yaw, look);
+            let eye = self.drawn_position()
+                + Vec3::Y * (FIRST_PERSON_EYE * self.model_height + self.ride_lift());
+            let head = self.first_person_look;
+            let pitch = (look - head.y).clamp(
+                -follow_camera::HEAD_LOOK_PITCH,
+                follow_camera::HEAD_LOOK_PITCH,
+            );
+            let forward = -Self::camera_direction(self.yaw + head.x, pitch);
             let view = Mat4::look_at_rh(eye, eye + forward, Vec3::Y);
             return (renderer::perspective(fov, aspect, near, 2500.0) * view, eye);
         }
@@ -7299,8 +7457,10 @@ impl PlayState {
             .filter(|h| h.is_finite())
             .unwrap_or(self.player.heading);
         let rotation = glam::Quat::from_rotation_y(heading);
-        // re880: drawn between host ticks.
-        let position = self.drawn_position();
+        // re880: drawn between host ticks; a knockback displaces the body
+        // (not the camera).
+        let position =
+            self.drawn_position() + self.knockback.offset(crate::combat_presence::PLAYER_ENTITY);
         if self.health.hp == 0 || self.health.resting.is_some() {
             if let Some(hit) = self
                 .collision
@@ -7397,6 +7557,27 @@ pub fn return_event_cast(state: &mut PlayState) {
     state.residents_parked = false;
     state.talking_resident = None;
     state.event_set_aside.clear();
+}
+
+/// Which hide bit of an event's presentation mode word (op 0x38) applies
+/// to the drawn actor `id`. The client goes by the entity id: player
+/// characters (a zero top byte) under bit 0x2, everything else (NPCs,
+/// monsters, pets, Trusts) under bit 0x10. The party seats have engine ids
+/// (from 0xfff00000): a Trust or an engine companion is an NPC, and an
+/// alter ego, another character of the saves folder, stands for another
+/// player's character and is a PC (ENGINE mapping).
+pub fn presentation_class(state: &PlayState, id: u32) -> engine::event::mode::Class {
+    use engine::event::mode::Class;
+    let alter_ego = id >= 0xfff0_0000
+        && world_core::party::Member::ALL
+            .into_iter()
+            .find(|m| 0xfff0_0000 + u32::from(*m as u8) == id)
+            .is_some_and(|m| state.trust.seat(m).kind == world_core::trust::Kind::AlterEgo);
+    if alter_ego {
+        Class::Pc
+    } else {
+        Class::of(id)
+    }
 }
 
 /// Whether actor `id` stands farther than `range` from the player.
@@ -13351,6 +13532,97 @@ mod tests {
         }
     }
 
+    /// A closed room 3 units across and 2.6 high around the player (a
+    /// tight interior: a Mog House corner, a ship cabin).
+    fn tight_room() -> MeshData {
+        let mut mesh = lock_test_floor(false);
+        let (h, top) = (1.5f32, 2.6f32);
+        let quad = |mesh: &mut MeshData, c: [[f32; 3]; 4], n: [f32; 3]| {
+            mesh.push_triangle(c[0], c[1], c[2], n, [1.; 3]);
+            mesh.push_triangle(c[0], c[2], c[3], n, [1.; 3]);
+        };
+        quad(
+            &mut mesh,
+            [[h, 0., -h], [h, top, -h], [h, top, h], [h, 0., h]],
+            [-1., 0., 0.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., -h], [-h, 0., h], [-h, top, h], [-h, top, -h]],
+            [1., 0., 0.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., h], [h, 0., h], [h, top, h], [-h, top, h]],
+            [0., 0., -1.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., -h], [-h, top, -h], [h, top, -h], [h, 0., -h]],
+            [0., 0., 1.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, top, -h], [-h, top, h], [h, top, h], [h, top, -h]],
+            [0., -1., 0.],
+        );
+        mesh
+    }
+    /// Headless probe of a tight interior: whatever the bearing, pitch,
+    /// distance and zoom, and while orbiting, the eye and the whole near
+    /// plane stay inside the room (the camera never clips through a wall,
+    /// the floor or the ceiling).
+    #[test]
+    fn the_camera_never_leaves_a_tight_room() {
+        let mut play = PlayState::new(&tight_room()).unwrap();
+        let mut saved = play.snapshot(42);
+        saved.position = [0.3, 0., -0.2];
+        play.restore(saved, 42).unwrap();
+        let inside = |p: Vec3| p.x.abs() < 1.5 && p.z.abs() < 1.5 && p.y > 0. && p.y < 2.6;
+        let mut checked = 0;
+        for focal in [follow_camera::FOCAL_MIN, follow_camera::FOCAL_MAX] {
+            for pitch in [-0.1f32, 0.4, 1.2] {
+                for distance in [2f32, 6., 18.] {
+                    play.camera_rig = follow_camera::Rig {
+                        focal,
+                        focal_target: focal,
+                        ..follow_camera::Rig::default()
+                    };
+                    play.pitch = pitch;
+                    play.distance = distance;
+                    play.yaw = 0.;
+                    for frame in 0..90 {
+                        // Orbit a full turn over the 90 frames.
+                        play.orbit_horizontal(std::f32::consts::TAU / 90.);
+                        play.camera_tick(1. / 60., follow_camera::Input::default());
+                        play.pitch = pitch;
+                        for aspect in [16. / 9., 3.5] {
+                            let (vp, eye) = play.camera(aspect);
+                            assert!(vp.is_finite());
+                            assert!(
+                                inside(eye),
+                                "f {focal} pitch {pitch} d {distance} frame {frame}: {eye:?}"
+                            );
+                            let inverse = vp.inverse();
+                            for x in [-1f32, 1.] {
+                                for y in [-1f32, 1.] {
+                                    let corner = inverse.project_point3(Vec3::new(x, y, 0.));
+                                    assert!(
+                                        inside(corner),
+                                        "near plane out at f {focal} pitch {pitch} d {distance} \
+                                         frame {frame}: {corner:?}"
+                                    );
+                                }
+                            }
+                            checked += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, 2 * 3 * 3 * 90 * 2);
+    }
+
     #[test]
     fn own_sounds_fall_off_with_the_follow_camera_distance() {
         // Stage S3q: the player's emote sounds use the creation falloff.
@@ -13362,6 +13634,24 @@ mod tests {
         let far = play.own_sound_gain(16. / 9.);
         assert!(near > 0.9 && near <= 1., "{near}");
         assert!(far > 0. && far < near, "{far}");
+    }
+    #[test]
+    fn the_camera_looks_at_a_rider_in_the_saddle() {
+        // A Hume-sized body whose hips ride 1.7 up: 0.74 above its
+        // standing hips; the saddle height is held at 2.5.
+        let lift = ride_lift(Some(1.7), 1., 1.92);
+        assert!((lift - 0.74).abs() < 1e-5, "{lift}");
+        assert!((mounted_look_height(1.92, lift) - 1.5).abs() < 1e-5);
+        // A small body is not held: 0.6 of its height in the saddle.
+        let small = ride_lift(Some(1.1), 1., 1.0);
+        assert!((mounted_look_height(1.0, small) - 0.6 * 1.6).abs() < 1e-5);
+        // A larger size scales the hips with the body.
+        assert!((ride_lift(Some(1.0), 2., 2.0) - 1.).abs() < 1e-5);
+        // No seat, a seat below the standing hips, or nonsense: no lift.
+        assert_eq!(ride_lift(None, 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(0.5), 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(f32::NAN), 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(1.7), 1., f32::INFINITY), 0.);
     }
     #[test]
     fn follow_camera_trails_zooms_by_focal_value_and_keeps_save_ranges() {
@@ -13494,9 +13784,16 @@ mod tests {
         };
         let player = project(play.player.position + Vec3::Y * 1.15);
         let opponent = project(guide + Vec3::Y * 1.15);
-        assert!((player.x - opponent.x).abs() > 0.2);
+        // The original's framing: both in view and apart on screen, the
+        // camera looking at the point between them from within its band.
+        assert!(player.truncate().distance(opponent.truncate()) > 0.2);
         assert!(opponent.x.abs() < 0.95 && opponent.y.abs() < 0.95);
-        assert!(eye.distance(play.player.position + Vec3::Y * 1.15) > 3.99);
+        assert!(player.x.abs() < 0.95 && player.y.abs() < 0.95);
+        let mid = (play.player.position + guide) * 0.5 + Vec3::Y * 1.15;
+        let (lo, hi) = target_view::band(guide.distance(play.player.position), 350.);
+        let d = eye.distance(mid);
+        assert!(d > lo - 1e-3 && d < hi + 1e-3, "{d} not in {lo}..{hi}");
+        assert!(play.camera_look().0.distance(mid) < 1e-4);
         assert_eq!(play.snapshot(42), before);
         play.orbit_horizontal(0.);
         assert_eq!(play.locked_npc(), None);
@@ -13532,6 +13829,89 @@ mod tests {
             }
         }
         assert_eq!(play.snapshot(42), before);
+    }
+
+    /// A real host fight: the player's melee results reach the battle log,
+    /// the target's shown HP and the feed consumers only when their blow
+    /// lands on the body (`result_hold`), never before, the killing blow
+    /// (which ends the round) included, and the defeat waits for it.
+    #[test]
+    fn a_host_melee_result_is_shown_when_the_blow_lands() {
+        use crate::result_hold::{Inputs, PlayerRound};
+        const LANDING: f32 = 36.;
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let scout = play
+            .npcs
+            .iter()
+            .find(|npc| npc.id == SCOUT)
+            .unwrap()
+            .position;
+        walk_to(&mut play, scout, 1.2);
+        assert!(play.select_camera_npc(SCOUT));
+        let hold = |play: &mut PlayState| {
+            let now = play.clock.ticks();
+            let player = play.strike_round().map(|(elapsed, hands)| PlayerRound {
+                start: now - u64::from(elapsed),
+                hands,
+                landings: [Some(LANDING), Some(LANDING)],
+            });
+            play.update_result_hold(Inputs {
+                now,
+                scene: Some(1),
+                player,
+                monster_contact: &mut |_| None,
+                present: &|_| true,
+                knocked_out: false,
+            });
+        };
+        hold(&mut play);
+        assert!(play.result_hold.primed());
+        play.key(KeyCode::KeyC, false);
+        let max = play.practice.unwrap().max_hp();
+        let mut checked = 0;
+        let mut defeat_held = false;
+        for _ in 0..240 {
+            play.update(Vec2::ZERO, 1. / 60.);
+            hold(&mut play);
+            let round = play.practice.unwrap();
+            let now = play.clock.ticks();
+            for entry in play.battle.entries() {
+                let world_core::battle::Kind::Hit {
+                    outgoing: true,
+                    source: world_core::battle::Source::Strike,
+                    ..
+                } = entry.kind
+                else {
+                    continue;
+                };
+                let shown = play
+                    .shown_battle()
+                    .iter()
+                    .any(|e| e.sequence == entry.sequence);
+                // The impact is 15 ticks into the round; the blow lands at
+                // LANDING.
+                let lands = entry.tick - 15 + LANDING as u64;
+                assert_eq!(shown, now >= lands, "entry at {} seen at {now}", entry.tick);
+                if !shown {
+                    checked += 1;
+                    // The target window keeps the HP from before the hit.
+                    assert!(play.shown_round_hp(&round).1 >= round.enemy_hp);
+                }
+            }
+            // A defeat is not shown (nor its death clip started) before its
+            // killing blow lands.
+            let won_held = play.battle.entries().iter().any(|e| {
+                matches!(e.kind, world_core::battle::Kind::Won { .. })
+                    && !play.shown_battle().iter().any(|s| s.sequence == e.sequence)
+            });
+            if won_held {
+                defeat_held = true;
+                assert_eq!(play.shown_death_lag(SCOUT), None);
+            }
+            assert!(play.shown_round_hp(&round).1 <= max);
+        }
+        assert!(checked > 0, "no player hit was held");
+        assert!(defeat_held, "the defeat was not held for its blow");
     }
 
     #[test]
@@ -14251,17 +14631,34 @@ mod tests {
             play.first_person_turn(-1., 0.1);
         }
         assert!((play.yaw - yaw - 60f32.to_radians()).abs() < 1e-4);
-        // The arrows tilt the look; it stays in range.
+        // The arrows look around (the original's head-look: 81 degrees up
+        // or down, 108 to the side) without turning the body, and the view
+        // springs back ahead when they are released.
+        let yaw = play.yaw;
+        let ahead = play.camera(16. / 9.).0;
         for _ in 0..600 {
             play.camera_tick(
                 1. / 60.,
                 follow_camera::Input {
-                    yaw: 0.,
+                    yaw: 1.,
                     height: -1.,
                 },
             );
         }
-        assert_eq!(play.first_person, Some(FIRST_PERSON_PITCH));
+        assert_eq!(play.yaw, yaw);
+        assert_eq!(
+            play.first_person_look,
+            Vec2::new(
+                follow_camera::HEAD_LOOK_YAW,
+                -follow_camera::HEAD_LOOK_PITCH
+            )
+        );
+        assert_ne!(play.camera(16. / 9.).0, ahead);
+        for _ in 0..120 {
+            play.camera_tick(1. / 60., follow_camera::Input::default());
+        }
+        assert_eq!(play.first_person_look, Vec2::ZERO);
+        assert_eq!(play.camera(16. / 9.).0, ahead);
         // Leaving restores the follow camera; nothing in the world moved.
         assert!(play.toggle_first_person());
         assert!(!play.first_person());
@@ -14286,10 +14683,17 @@ mod tests {
             let (vp, eye) = play.camera(16. / 9.);
             let clip = vp * (scout + Vec3::Y * 1.15).extend(1.);
             assert!(eye.is_finite() && clip.w > 0.);
-            assert!((clip.x / clip.w).abs() < 0.95);
+            assert!((clip.x / clip.w).abs() < 0.95 && (clip.y / clip.w).abs() < 0.95);
+            // The original's framing looks between the two: the opponent
+            // stands apart from the avatar on screen (above it, from behind).
+            let own = vp * (play.drawn_position() + Vec3::Y * 1.15).extend(1.);
+            let apart = Vec2::new(
+                clip.x / clip.w - own.x / own.w,
+                clip.y / clip.w - own.y / own.w,
+            );
             assert!(
-                (clip.x / clip.w).abs() > 0.04,
-                "locked opponent overlaps avatar center"
+                apart.length() > 0.1,
+                "locked opponent overlaps avatar: {apart}"
             );
             assert_eq!(play.locked_npc(), Some(SCOUT));
         }
@@ -14317,6 +14721,7 @@ mod tests {
     /// with the lock released the same input turns round and runs.
     #[test]
     fn locked_back_input_back_steps_facing_the_target() {
+        use world_core::collision::StepSide;
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
         let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
         walk_to(&mut play, scout, 3.);
@@ -14335,10 +14740,20 @@ mod tests {
         assert!(play.back_stepping());
         assert!(facing(&play) > 0.999, "the body keeps facing the target");
         assert!(play.player.position.distance(scout) > start);
-        // A side step faces the target but is no back step.
+        // A side step faces the target and plays the side step of its side.
         play.update(Vec2::X, 1. / 60.);
         assert!(!play.back_stepping());
+        assert_eq!(play.step_side(), Some(StepSide::Right));
         assert!(facing(&play) > 0.999);
+        play.update(-Vec2::X, 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Left));
+        // Diagonals ahead are forward steps, behind side steps.
+        play.update(Vec2::new(0.6, 0.8), 1. / 60.);
+        assert_eq!(play.step_side(), None);
+        play.update(Vec2::new(-0.8, -0.6), 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Left));
+        play.update(Vec2::new(0.6, -0.8), 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Back));
         play.update(Vec2::ZERO, 1. / 60.);
         // Released, the same input turns round and runs.
         play.orbit_horizontal(0.);
@@ -14463,16 +14878,20 @@ mod tests {
             }
             // The old view jumped about 8 units in the Tab frame.
             assert!(fastest < 100., "{hz} fps: eye at {fastest} u/s");
+            // The original's cone: a view 1.5 rad off the line turns only
+            // to the cone's edge.
+            let cone =
+                target_view::cone(scout.distance(play.drawn_position()), play.camera_focal());
             assert!(
-                follow_camera::wrap(at_quarter - play.yaw).abs() < 0.08,
-                "{hz} fps: {at_quarter} vs {}",
+                (follow_camera::wrap(at_quarter - play.yaw).abs() - cone).abs() < 0.08,
+                "{hz} fps: {at_quarter} vs {} and cone {cone}",
                 play.yaw
             );
-            let (drawn, side, reach) = play.lock_view.view(play.yaw);
-            assert!(follow_camera::wrap(drawn - play.yaw).abs() < 1e-3);
-            assert!(side > 0. && reach > 0.99);
+            let (drawn, reach) = play.lock_view.view(play.yaw);
+            assert!((follow_camera::wrap(drawn - play.yaw).abs() - cone).abs() < 1e-3);
+            assert!(reach > 0.99);
             settled.push(at_quarter);
-            // Clearing: the side angle and close distance ease back out.
+            // Clearing: the framing eases back out.
             play.clear_target();
             assert_eq!(play.locked_npc(), None);
             let mut fastest = 0f32;
@@ -14482,7 +14901,7 @@ mod tests {
                 last = eye;
             }
             assert!(fastest < 40., "{hz} fps: release at {fastest} u/s");
-            assert_eq!(play.lock_view.view(play.yaw), (play.yaw, 0., 0.));
+            assert_eq!(play.lock_view.view(play.yaw), (play.yaw, 0.));
         }
         for s in &settled {
             assert!(

@@ -62,7 +62,14 @@ pub enum Motion {
     Move,
     Strike,
     Downed,
+    /// The corpse loop `cor0` the client's `dead` routine plays after the
+    /// death clip. Only a version-2 creature cache carries it
+    /// ([`Creature::has_corpse`]); an older cache holds the death clip's
+    /// last frame instead.
+    Corpse,
 }
+/// The corpse loop's tag.
+pub const CORPSE: [u8; 4] = *b"cor0";
 impl Motion {
     fn tag(self) -> [u8; 4] {
         match self {
@@ -70,10 +77,11 @@ impl Motion {
             Self::Move => *b"run0",
             Self::Strike => *b"at00",
             Self::Downed => *b"ded0",
+            Self::Corpse => CORPSE,
         }
     }
     pub(crate) fn looping(self) -> bool {
-        matches!(self, Self::Idle | Self::Move)
+        matches!(self, Self::Idle | Self::Move | Self::Corpse)
     }
 }
 
@@ -261,6 +269,10 @@ fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterErro
 /// The file-table slot of the chocobo model the install keeps for riders
 /// (the client's model kind 1, number 0).
 pub const MOUNT_FILE: u32 = 39275;
+/// The rider's mount's clips kept beside its still (`chi0`, the idle) and
+/// running (`run0`) ones: walking, the back step and getting off (part of
+/// its `coff`), the same names as the rider's.
+pub const MOUNT_EXTRA_CLIPS: [[u8; 4]; 3] = [*b"wlk0", *b"mvb0", *b"ch10"];
 
 /// Whether the client asks for the second rider's mount in a zone: the
 /// Wings of the Goddess past areas (zone ids 80 to 99, 136 and 137).
@@ -291,6 +303,27 @@ impl Creature {
     }
     pub fn write(&self, path: &std::path::Path) -> Result<(), String> {
         crate::area::write_payload(path, &self.encode()?)
+    }
+    /// The rider's mount's cache ([`Self::load_owned_mount`]): the four
+    /// presented clips and [`MOUNT_EXTRA_CLIPS`].
+    pub fn write_mount(&self, path: &std::path::Path) -> Result<(), String> {
+        crate::area::write_payload(path, &crate::bundle::encode_mount(self)?)
+    }
+    /// Read a mount cache ([`Self::write_mount`]); an older four-clip
+    /// creature cache of the mount is read too (it has no extra clips).
+    pub fn read_mount(path: &std::path::Path) -> Result<Self, String> {
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .map_err(|e| format!("Open mount cache: {e}"))?
+            .take(MAX_CACHE_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Read bounded mount cache: {e}"))?;
+        if bytes.starts_with(b"FFXIMOUN") {
+            crate::bundle::decode_mount(&bytes)
+        } else {
+            Self::decode(&bytes)
+        }
     }
     /// Fingerprint of the canonical converted rig/parts/images and four selected
     /// presentation clips (idle, run, strike and downed).
@@ -566,7 +599,7 @@ impl Creature {
         if skeletons.len() != 1 {
             return Err(CharacterError::Invalid("expected one mount rig"));
         }
-        Self::assemble_with(
+        let mut mount = Self::assemble_with(
             &bytes,
             None,
             skeletons.remove(0),
@@ -578,7 +611,25 @@ impl Creature {
                 edge_overshoot: true,
                 ..Fit::default()
             },
-        )
+        )?;
+        // The rider's walking, back-step and getting-off clips, kept by
+        // their own tags beside the presented slots (`Creature::tagged`).
+        let all = formats::motion::collect(&bytes)?;
+        let bones = mount.bone_count();
+        for tag in MOUNT_EXTRA_CLIPS {
+            let mut found = all.iter().filter(|c| c.tag == tag);
+            let (Some(clip), None) = (found.next(), found.next()) else {
+                return Err(CharacterError::Invalid(
+                    "the mount file lacks one of the rider's clips",
+                ));
+            };
+            if clip.frame_count < 2 || clip.bones.iter().any(|b| b.bone_index as usize >= bones) {
+                return Err(CharacterError::Invalid("a mount clip does not fit its rig"));
+            }
+            mount.character.clips.push(clip.clone());
+        }
+        mount.tagged_mesh(MOUNT_EXTRA_CLIPS[0], 0., true)?;
+        Ok(mount)
     }
     /// re767: explicit hostile export for an owned body split into three
     /// disjoint bone layers like a PC body (`Defeat::Layered`: the shadow
@@ -1014,6 +1065,18 @@ impl Creature {
             let extra = clips[extra[0]].clone();
             merge_complementary(&mut clips[death[0]], &extra, bones)?;
         }
+        // The corpse loop follows the death clip only where Downed is the
+        // rig's own `ded0` (not an alias of another clip or a rebuilt set).
+        let own_death = !interactable
+            && matches!(
+                defeat,
+                Defeat::Clip
+                    | Defeat::AttackVariant
+                    | Defeat::Stationary
+                    | Defeat::LayeredDeath
+                    | Defeat::DeathOverlay
+            );
+        select_corpse(&mut clips, bones, own_death);
         let mut images = Vec::new();
         let mut textures = formats::texture::textures(bytes)?;
         if let Some(look) = look {
@@ -1062,6 +1125,10 @@ impl Creature {
         }
         Ok(clip)
     }
+    /// Whether the creature carries its corpse loop ([`Motion::Corpse`]).
+    pub fn has_corpse(&self) -> bool {
+        self.character.clips.iter().any(|c| c.tag == CORPSE)
+    }
     pub fn period(&self, motion: Motion) -> Result<f32, CharacterError> {
         Ok(f32::from(
             self.clip(motion)?.frame_count.saturating_sub(1).max(1),
@@ -1081,6 +1148,38 @@ impl Creature {
     }
     pub fn mesh(&self, motion: Motion, frame: f32) -> Result<MeshData, CharacterError> {
         self.posed(self.clip(motion)?, frame, motion.looping())
+    }
+    /// A clip of the rig by its own tag, when it holds exactly one (the
+    /// rider's mount's walking, back-step and getting-off clips, which no
+    /// [`Motion`] names).
+    pub fn tagged(&self, tag: [u8; 4]) -> Option<&formats::motion::Motion> {
+        let mut matching = self.character.clips.iter().filter(|c| c.tag == tag);
+        let clip = matching.next()?;
+        matching.next().is_none().then_some(clip)
+    }
+    /// The last frame of the tagged clip (its period when it loops).
+    pub fn tagged_period(&self, tag: [u8; 4]) -> Option<f32> {
+        Some(f32::from(
+            self.tagged(tag)?.frame_count.saturating_sub(1).max(1),
+        ))
+    }
+    /// The tagged clip's own rate, in clip frames per 60 Hz tick.
+    pub fn tagged_frames_per_tick(&self, tag: [u8; 4]) -> Option<f32> {
+        let timing = self.tagged(tag)?.timing;
+        (timing.is_finite() && timing > 0.)
+            .then_some(timing * crate::original_blend::FRAMES_PER_TICK)
+    }
+    /// The rig posed at `frame` of the tagged clip.
+    pub fn tagged_mesh(
+        &self,
+        tag: [u8; 4],
+        frame: f32,
+        looping: bool,
+    ) -> Result<MeshData, CharacterError> {
+        let clip = self
+            .tagged(tag)
+            .ok_or(CharacterError::Invalid("missing creature clip"))?;
+        self.posed(clip, frame, looping)
     }
     pub fn bone_count(&self) -> usize {
         self.character.skeleton.bones.len()
@@ -1311,7 +1410,11 @@ impl Creature {
         }) {
             return Err(CharacterError::Invalid("invalid creature image dimensions"));
         }
-        for motion in [Motion::Idle, Motion::Move, Motion::Strike, Motion::Downed] {
+        let corpse = self.has_corpse().then_some(Motion::Corpse);
+        for motion in [Motion::Idle, Motion::Move, Motion::Strike, Motion::Downed]
+            .into_iter()
+            .chain(corpse)
+        {
             let clip = self.clip(motion)?;
             if clip.frame_count == 0 || clip.frame_count > 4096 || clip.bones.is_empty() {
                 return Err(CharacterError::Invalid("invalid creature motion counts"));
@@ -1593,6 +1696,48 @@ fn validate_death_overlay(
     Ok(())
 }
 
+/// Keep the rig's corpse loop `cor0` (the clip the client's `dead` routine
+/// loops after `ded?`) when `own_death` holds and it fits the death clip:
+/// one `cor0`, joined with its complementary `cor1` where the death clip was
+/// joined with `ded1`, tracking exactly the bones the death clip tracks.
+/// Otherwise every `cor0` is dropped and the cache holds the death clip's
+/// last frame, as before.
+fn select_corpse(clips: &mut Vec<formats::motion::Motion>, bones: usize, own_death: bool) {
+    let indices = |clip: &formats::motion::Motion| {
+        let mut i: Vec<u32> = clip.bones.iter().map(|b| b.bone_index).collect();
+        i.sort_unstable();
+        i
+    };
+    let one = |clips: &[formats::motion::Motion], tag: [u8; 4]| {
+        let found: Vec<usize> = (0..clips.len()).filter(|i| clips[*i].tag == tag).collect();
+        (found.len() == 1).then(|| found[0])
+    };
+    let corpse = (|| {
+        if !own_death {
+            return None;
+        }
+        let death = one(clips, *b"ded0")?;
+        let mut corpse = clips[one(clips, CORPSE)?].clone();
+        if one(clips, *b"ded1").is_some() && clips[death].bones.len() == bones {
+            if let Some(layer) = one(clips, *b"cor1") {
+                if corpse.bones.len() < bones {
+                    let layer = clips[layer].clone();
+                    merge_complementary(&mut corpse, &layer, bones).ok()?;
+                }
+            }
+        }
+        let rate = corpse.timing;
+        (corpse.frame_count > 0
+            && corpse.frame_count <= 4096
+            && rate.is_finite()
+            && rate > 0.
+            && indices(&corpse) == indices(&clips[death]))
+        .then_some(corpse)
+    })();
+    clips.retain(|c| c.tag != CORPSE);
+    clips.extend(corpse);
+}
+
 fn merge_complementary(
     main: &mut formats::motion::Motion,
     extra: &formats::motion::Motion,
@@ -1620,6 +1765,124 @@ fn merge_complementary(
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The corpse loop is kept only when it tracks the death clip's bones,
+    /// joined with `cor1` where the death clip was joined with `ded1`.
+    #[test]
+    fn corpse_loop_follows_the_death_clip_or_is_dropped() {
+        use formats::motion::{BoneTracks, Motion, Track};
+        let bone = |index| BoneTracks {
+            bone_index: index,
+            rotation: std::array::from_fn(|_| Track {
+                reference: 0,
+                constant: 0.,
+                samples: vec![],
+            }),
+            translation: std::array::from_fn(|_| Track {
+                reference: 0,
+                constant: 0.,
+                samples: vec![],
+            }),
+            scale: std::array::from_fn(|_| Track {
+                reference: 0,
+                constant: 1.,
+                samples: vec![],
+            }),
+        };
+        let clip = |tag: &[u8; 4], bones: &[u32]| Motion {
+            tag: *tag,
+            frame_count: 4,
+            timing: 0.5,
+            record_offset: 0,
+            header_word: 0,
+            bones: bones.iter().map(|b| bone(*b)).collect(),
+        };
+        let tags = |clips: &[Motion]| clips.iter().map(|c| c.tag).collect::<Vec<_>>();
+        // Full-rig death and corpse: kept.
+        let mut clips = vec![clip(b"ded0", &[0, 1, 2]), clip(b"cor0", &[0, 1, 2])];
+        select_corpse(&mut clips, 3, true);
+        assert!(tags(&clips).contains(&CORPSE));
+        // Not the rig's own death: dropped.
+        let mut clips = vec![clip(b"ded0", &[0, 1, 2]), clip(b"cor0", &[0, 1, 2])];
+        select_corpse(&mut clips, 3, false);
+        assert!(!tags(&clips).contains(&CORPSE));
+        // A corpse over other bones than the death clip: dropped.
+        let mut clips = vec![clip(b"ded0", &[0, 1, 2]), clip(b"cor0", &[0, 1])];
+        select_corpse(&mut clips, 3, true);
+        assert!(!tags(&clips).contains(&CORPSE));
+        // Two corpse loops: dropped.
+        let mut clips = vec![
+            clip(b"ded0", &[0, 1, 2]),
+            clip(b"cor0", &[0, 1, 2]),
+            clip(b"cor0", &[0, 1, 2]),
+        ];
+        select_corpse(&mut clips, 3, true);
+        assert!(!tags(&clips).contains(&CORPSE));
+        // A death joined with ded1: the corpse is joined with cor1.
+        let mut clips = vec![
+            clip(b"ded0", &[0, 1, 2]),
+            clip(b"ded1", &[2]),
+            clip(b"cor0", &[0, 1]),
+            clip(b"cor1", &[2]),
+        ];
+        select_corpse(&mut clips, 3, true);
+        let corpse = clips.iter().find(|c| c.tag == CORPSE).unwrap();
+        assert_eq!(corpse.bones.len(), 3);
+    }
+
+    /// Owned contract: the monster bodies of the engine's table that hold
+    /// a death clip `ded0` mostly hold the corpse loop `cor0` too, and an
+    /// ordinary owned conversion keeps it (a version-2 cache). Prints the
+    /// counts; a few rigs have none or one over other bones.
+    #[test]
+    fn owned_monster_bodies_with_ded0_hold_cor0() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let rows = crate::monster_models::table().unwrap();
+        let mut seen = std::collections::BTreeSet::new();
+        let (mut with_death, mut with_corpse, mut converted, mut kept) = (0, 0, 0, 0);
+        for row in &rows {
+            if row.model.is_none() || !seen.insert(row.source.clone()) {
+                continue;
+            }
+            let Ok(bytes) = std::fs::read(root.join(&row.source)) else {
+                continue;
+            };
+            let Ok(clips) = formats::motion::collect(&bytes) else {
+                continue;
+            };
+            if !clips.iter().any(|c| c.tag == *b"ded0") {
+                continue;
+            }
+            with_death += 1;
+            if clips.iter().any(|c| c.tag == CORPSE) {
+                with_corpse += 1;
+                // Convert a sample of the plain owned rows.
+                if converted < 24 && row.export == crate::monster_models::Export::Owned {
+                    if let Ok(creature) =
+                        row.export
+                            .load_fitted(root, std::path::Path::new(&row.source), row.fit)
+                    {
+                        converted += 1;
+                        if creature.has_corpse() {
+                            kept += 1;
+                            let bytes = creature.encode().unwrap();
+                            assert_eq!(bytes[8..12], 2u32.to_le_bytes());
+                            let back = Creature::decode(&bytes).unwrap();
+                            assert!(back.has_corpse());
+                            assert!(back.period(Motion::Corpse).unwrap() > 0.);
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!(
+            "cor0: {with_corpse} of {with_death} monster files with ded0; kept by {kept} of {converted} converted"
+        );
+        assert!(with_death > 0 && with_corpse * 2 > with_death);
+        assert!(converted > 0 && kept * 2 > converted);
+    }
     #[test]
     fn complementary_motion_preserves_tracks_and_rejects_overlap_or_timing_mismatch() {
         use formats::motion::{BoneTracks, Motion, Track};
@@ -2006,5 +2269,33 @@ mod tests {
         }
         assert_ne!(first, creature.mesh(Motion::Idle, 12.).unwrap());
         assert!(creature.mesh(Motion::Idle, f32::NAN).is_err());
+    }
+
+    /// Owned contract: on any install both riders' mounts hold one each of
+    /// the clips the rider's clips are kept in step with: still (read as
+    /// the idle), walking, running, the back step and getting off.
+    #[test]
+    fn the_riders_mounts_hold_the_riders_clip_names() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for past in [false, true] {
+            let mount = Creature::load_owned_mount(std::path::Path::new(&root), past).unwrap();
+            assert!(mount.period(Motion::Idle).is_ok() && mount.period(Motion::Move).is_ok());
+            for tag in [*b"wlk0", *b"mvb0", *b"ch10"] {
+                assert!(
+                    mount.tagged_period(tag).is_some_and(|p| p >= 1.)
+                        && mount.tagged_frames_per_tick(tag).is_some(),
+                    "past {past}: {}",
+                    String::from_utf8_lossy(&tag)
+                );
+                assert!(mount.tagged_mesh(tag, 0., false).is_ok());
+            }
+            assert!(mount.tagged(*b"none").is_none());
+            let bytes = crate::bundle::encode_mount(&mount).unwrap();
+            let back = crate::bundle::decode_mount(&bytes).unwrap();
+            assert!(MOUNT_EXTRA_CLIPS.iter().all(|t| back.tagged(*t).is_some()));
+            assert!(crate::bundle::decode_creature(&bytes).is_err());
+        }
     }
 }

@@ -34,10 +34,11 @@
 //! its ground ray against the zone collision, both doing nothing without a
 //! zone.
 //!
-//! Not simulated (kept as data, drawn without them): the closed-form quad
-//! clusters of single-file generators (flag bit 29 emits one particle a
-//! batch; only RUN, which has no engine job, uses them), occlusion tests
-//! (update 0x53 treats every particle as visible). Init op 0x55's
+//! A single-file generator (flag bit 29) emits one particle a batch; a
+//! sprite one with init 0x56 draws its closed-form quad cluster
+//! (`cluster`). Not simulated (kept as data, drawn without them): the
+//! point-list term of such a cluster, occlusion tests (update 0x53 treats
+//! every particle as visible off the weather). Init op 0x55's
 //! environment map is drawn (`ops_i`). Sounds (kind 0x3D) are played by
 //! the routine's cue path (`Routine::cues`).
 use crate::original_emote_effect::{evaluate, placement, rigid};
@@ -48,6 +49,7 @@ use std::f32::consts::{PI, TAU};
 /// Bounds on the cached particle data.
 pub const MAX_VISUALS: usize = 192;
 pub mod cast_checkpoint;
+pub mod cluster;
 pub mod event_mmb;
 mod ops_a;
 mod ops_b;
@@ -56,6 +58,8 @@ pub(crate) mod ops_d;
 pub(crate) mod ops_e;
 pub(crate) mod ops_g;
 pub(crate) mod ops_h;
+mod ops_k;
+pub mod parity;
 pub use ops_g::{SoundDistance, SoundLevel, SoundRange};
 mod ops_f;
 pub(crate) mod ops_i;
@@ -794,6 +798,19 @@ pub fn research_program_ops(payload: &[u8]) -> Result<[Vec<u8>; 4], String> {
     }
     out[1].remove(0);
     Ok(out)
+}
+
+/// Research only (the `audit_particle_ops` example): the create op's kind
+/// byte and flags of type-5 generator `payload`. Not used by any bake.
+pub fn research_create(payload: &[u8]) -> Result<(u8, u32), String> {
+    let program = formats::effect::parse_type5_program(payload).map_err(|e| e.to_string())?;
+    let first = program.sections[1]
+        .commands
+        .first()
+        .filter(|c| c.opcode() == 1)
+        .ok_or("no particle")?;
+    let (c, _) = create(first.data)?;
+    Ok((c.kind, c.flags))
 }
 
 /// The create op 0x01: particle flags, initial position, kind, life and
@@ -2287,25 +2304,39 @@ impl Simulation {
     /// [`Self::draws`] with each particle's update-local 2E factor applied,
     /// quantized once for MMB visuals as the weather draws are.
     pub fn event_draws(&self, set: &Particles) -> Vec<Draw> {
-        self.particles
-            .iter()
-            .filter_map(|p| {
-                let mut draw = self.draw_particle(set, p)?;
-                let Some(&factor) = self.weather_factors.get(&p.id) else {
-                    return Some(draw);
-                };
-                if set.visuals[draw.visual].kind.is_mmb() {
-                    draw.tint[3] = if factor < 1. {
-                        (p.colour[3] as f32 * factor).max(0.).trunc() / 255.
-                    } else {
-                        p.colour[3] as f32 / 255.
-                    };
-                } else {
-                    draw.tint[3] *= factor;
-                }
-                (draw.tint[3] > 1e-3).then_some(draw)
-            })
-            .collect()
+        let mut budget = cluster::MAX_CLUSTER_QUADS;
+        let mut out = Vec::new();
+        for p in &self.particles {
+            let Some(draw) = self.faded_draw(set, p) else {
+                continue;
+            };
+            // A single-file sprite draws its init 0x56 cluster (cluster.rs).
+            let quads = cluster::expand(set, p, self.instance_frame(p), &draw, &mut budget);
+            if quads.is_empty() {
+                out.push(draw);
+            } else {
+                out.extend(quads);
+            }
+        }
+        out
+    }
+
+    /// [`Self::draw_particle`] with the update factor of the fade ops.
+    fn faded_draw(&self, set: &Particles, p: &Particle) -> Option<Draw> {
+        let mut draw = self.draw_particle(set, p)?;
+        let Some(&factor) = self.weather_factors.get(&p.id) else {
+            return Some(draw);
+        };
+        if set.visuals[draw.visual].kind.is_mmb() {
+            draw.tint[3] = if factor < 1. {
+                (p.colour[3] as f32 * factor).max(0.).trunc() / 255.
+            } else {
+                p.colour[3] as f32 / 255.
+            };
+        } else {
+            draw.tint[3] *= factor;
+        }
+        (draw.tint[3] > 1e-3).then_some(draw)
     }
     /// Service fresh scene-owned commands once, in arrival order. The caller
     /// owns this simulation's resource namespace and dispatch clock. D0 emits
@@ -3604,6 +3635,9 @@ impl Simulation {
                     let d = Vec3::new(rng.rpm(op.f(0)), rng.rpm(op.f(1)), rng.rpm(op.f(2)));
                     add_vec(&mut p.regs, r, d);
                 }
+                // The client skips 0x06 (not 0x07) for a single-file
+                // generator: its cluster reads the radius (cluster.rs).
+                0x06 if single => (),
                 0x06 | 0x07 => {
                     let radius = (op.f(1) + rng.r0(op.f(0))) / anchor_scale;
                     let z = rng.rpm(1.);
@@ -3616,6 +3650,8 @@ impl Simulation {
                     }
                     p.position += v;
                 }
+                // The direction from the particle's birth place (the
+                // create op's position) to where the init list has moved it.
                 0x08 | 0x41 => {
                     if !single {
                         let speed = if op.code == 0x08 {
@@ -3623,7 +3659,8 @@ impl Simulation {
                         } else {
                             rng.rpm(op.f(0))
                         };
-                        add_vec(&mut p.regs, r, p.position.normalize_or_zero() * speed);
+                        let away = (p.position - spawn).normalize_or_zero();
+                        add_vec(&mut p.regs, r, away * speed);
                     }
                 }
                 0x09 => p.rotation = op.v3(0),
@@ -3631,24 +3668,27 @@ impl Simulation {
                     let d = Vec3::new(rng.rpm(op.f(0)), rng.rpm(op.f(1)), rng.rpm(op.f(2)));
                     p.rotation = (p.rotation + d).to_array().map(wrap).into();
                 }
+                // The client counts the particle being made (n + 1) and
+                // keeps fmod(angle, 2 pi) - pi, not a wrap: a half turn.
                 0x3b => {
-                    let d = op.v3(0) * counter as f32;
-                    p.rotation = (p.rotation + d).to_array().map(wrap).into();
+                    let d = op.v3(0) * (counter + 1) as f32;
+                    p.rotation = (p.rotation + d).to_array().map(ops_k::fmod_turn).into();
                 }
                 0x0f => p.scale = op.v3(0),
                 0x10 => p.scale += Vec3::new(rng.r0(op.f(0)), rng.r0(op.f(1)), rng.r0(op.f(2))),
                 0x11 => p.scale += Vec3::splat(rng.r0(op.f(0))),
                 0x16 => p.colour = bytes(op.word(0)),
+                // The client adds into the colour bytes: they wrap (ops_k).
                 0x17 => {
                     let b = bytes(op.word(0));
                     for (c, n) in p.colour.iter_mut().zip(b).take(3) {
-                        *c = (*c + rng.rn(n)).min(255);
+                        *c = (*c + rng.rn(n)) & 0xff;
                     }
                 }
                 0x18 => {
                     let g = rng.rn(bytes(op.word(0))[0]);
                     for c in p.colour.iter_mut().take(3) {
-                        *c = (*c + g).min(255);
+                        *c = (*c + g) & 0xff;
                     }
                 }
                 0x19 => {
@@ -3762,7 +3802,8 @@ impl Simulation {
                 0x7c | 0x7d => ops_b::init_light_curve(&mut p, op),
                 0x3d => {
                     if r + 3 < REGISTERS {
-                        p.regs[r + 3] = (-p.position.z.atan2(p.position.x)).to_bits();
+                        let d = p.position - spawn;
+                        p.regs[r + 3] = (-d.z.atan2(d.x)).to_bits();
                     }
                 }
                 0x3e..=0x40 => {
@@ -3819,12 +3860,6 @@ impl Simulation {
                             p.rotation = rotation;
                             p.scale = scale;
                         }
-                    }
-                }
-                // 3F parent inheritance: the parent's Euler rotation.
-                0x47 => {
-                    if let Some(parent) = transfer {
-                        p.rotation = parent.rotation;
                     }
                 }
                 0x30 => p.sort = op.f(0),
@@ -4539,10 +4574,16 @@ impl Simulation {
                             p.scale[usize::from(op.code - 0x15)] = c.at(mode, Some(base), p.t);
                         }
                     }
+                    // No curve gives 0; the byte is the truncated value,
+                    // 0 below zero, wrapping past 255 (ops_k).
                     0x18..=0x1b => {
-                        if let Some((c, mode, base)) = curve(p) {
-                            let v = c.at(mode, Some(base), p.t) * 255.;
-                            p.colour[usize::from(op.code - 0x18)] = v.clamp(0., 255.) as i32;
+                        let v = if p.regs.get(r) == Some(&0) {
+                            Some(0.)
+                        } else {
+                            curve(p).map(|(c, mode, base)| c.at(mode, Some(base), p.t) * 255.)
+                        };
+                        if let Some(v) = v {
+                            p.colour[usize::from(op.code - 0x18)] = ops_k::colour_byte(v);
                         }
                     }
                     0x0b => {
@@ -4594,12 +4635,17 @@ impl Simulation {
                         let k = usize::from(op.code - 0x27);
                         p.uv[k] = (p.uv[k] + op.f(0) * DT).rem_euclid(1.);
                     }
+                    // The sprite draw starts the flip-book again once the
+                    // frame passes the last (a restarted life loops it).
                     0x0d => {
                         if p.frame_time > 0. {
                             p.frame_timer -= DT;
                             while p.frame_timer <= 0. {
-                                p.frame = (p.frame + 1).min(p.frames.saturating_sub(1));
+                                p.frame += 1;
                                 p.frame_timer += p.frame_time;
+                            }
+                            if p.frame >= p.frames {
+                                p.frame = 0;
                             }
                         }
                     }
@@ -6304,6 +6350,59 @@ mod tests {
             other.drain_sound_events().is_empty(),
             "paused clock does not replay starts"
         );
+    }
+
+    #[test]
+    fn single_file_sprite_with_init56_draws_its_cluster() {
+        let bones = [Mat4::IDENTITY];
+        // Five quads a batch (flags 4 + single file), radius 2, flying out
+        // at 0.5 a tick; init 0x06 must not move the particle itself.
+        let mut g = generator(
+            vec![
+                op(0x06, 0, &[2.]),
+                op(0x08, 12, &[0.5]),
+                op(0x02, 12, &[0., -1., 0.]),
+                wop(0x56, 0, &[]),
+            ],
+            vec![wop(0x0e, 0, &[]), wop(0x02, 12, &[])],
+            [999, 0],
+            GEN_SINGLE_FILE | 4,
+        );
+        g.create.kind = 0x0e;
+        let set = Particles {
+            visuals: vec![white_visual(VisualKind::Sprite, 1)],
+            curves: Vec::new(),
+            generators: vec![g],
+        };
+        let schedule = Schedule {
+            launches: vec![Launch {
+                at: 0,
+                duration: 1,
+                generator: 0,
+            }],
+            stops: Vec::new(),
+            handoffs: Vec::new(),
+        };
+        let mut sim = Simulation::new(7);
+        sim.advance_to(&set, &schedule, 4, &pose(&bones));
+        assert_eq!(sim.particles.len(), 1);
+        let p = &sim.particles[0];
+        assert_eq!(p.position, Vec3::ZERO, "0x06 and 0x02 skip the particle");
+        let d = sim.draws(&set);
+        assert_eq!(d.len(), 5);
+        let parameters = cluster::read(&set.generators[0]);
+        let age = (p.total - p.life - 1.).max(0.);
+        let quads = cluster::subquads(cluster::SEED, p.id, 0, 5, parameters);
+        for (draw, quad) in d.iter().zip(quads) {
+            let at = draw.matrix.transform_point3(Vec3::ZERO);
+            assert!((at - parameters.position(quad, age)).length() < 1e-4);
+        }
+        // Without init 0x56 the particle draws one quad, as before.
+        let mut plain = set.clone();
+        plain.generators[0].ops[1].retain(|o| o.code != 0x56);
+        let mut sim = Simulation::new(7);
+        sim.advance_to(&plain, &schedule, 4, &pose(&bones));
+        assert_eq!(sim.draws(&plain).len(), 1);
     }
 
     #[test]
