@@ -6442,6 +6442,10 @@ impl App {
                 controls.invert_x,
                 controls.stick_invert_y,
             );
+            // `/follow` took over from autorun (whose run would end it).
+            if state.take_follow_started() {
+                self.autorun = false;
+            }
             let steer = if self.autorun { pad_side } else { 0. };
             let keyed = movement_intent(
                 &self.keys,
@@ -6473,6 +6477,9 @@ impl App {
             } else {
                 input
             };
+            // `/follow`: the run toward the followed actor; any movement
+            // input (or an event) ends it.
+            let input = state.follow_input(input, self.walking, locked);
             // re728 Settings: auto-recentre, smoothing, rest field of view.
             let controls = &self.settings.controls;
             state.set_camera_prefs(play::follow_camera::Prefs {

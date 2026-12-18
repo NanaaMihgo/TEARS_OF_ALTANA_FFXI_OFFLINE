@@ -14,6 +14,10 @@
 //! - `/target <bt>` (`/ta`): target the battle target (`<st>`: the next
 //!   target, as Tab does);
 //! - `/heal`: rest, as H does;
+//! - `/follow [<t>|name]`: run after that actor (the current target when
+//!   none is given) until a movement key is pressed or it is lost;
+//! - `/assist [<t>|name]` (`/as`): target what that actor is fighting;
+//! - `/lockon`: turn the camera lock on the current target on or off;
 //! - `/wait N`: wait N seconds (0..60, decimals allowed; macros only), and a
 //!   trailing `<wait N>` after any macro line;
 //! - `/echo text`: a line in the log for yourself only;
@@ -27,7 +31,9 @@
 //! names the player's own lists show, ignoring case, spaces and
 //! punctuation. Targets: `<t>` (the current target), `<me>`, `<bt>` (the
 //! enemy being fought), `<st>` / `<stnpc>` / `<stpc>` / `<stal>` / `<stpt>`
-//! (choose with the sub-target cursor); no target keeps the menus' own
+//! (choose with the sub-target cursor), `<lastst>` (the last target chosen
+//! with the sub-target cursor), `<p0>` (yourself) and `<p1>`..`<p5>` (the
+//! party members in the party list's order); no target keeps the menus' own
 //! choice. Every other macro line goes through the chat line unchanged
 //! (emotes, `/fish`, plain chat).
 //!
@@ -74,6 +80,20 @@ pub enum Token {
     Battle,
     /// `<st>` and its kin: the sub-target cursor.
     Sub,
+    /// `<lastst>`: the last target chosen with the sub-target cursor.
+    LastSub,
+    /// `<p0>`..`<p5>`: a party row (0 is the player, then the party list's
+    /// members in order).
+    Party(u8),
+}
+
+/// The actor a `/follow` or `/assist` names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Aim {
+    /// A target token (`Token::Default`: the current target).
+    Token(Token),
+    /// A name: a party member's, else an actor's in view.
+    Name(String),
 }
 
 /// Which of the player's lists a name is looked up in.
@@ -112,6 +132,12 @@ pub enum Act {
     Attack(Token),
     Target(Token),
     Heal,
+    /// `/follow`: run after an actor.
+    Follow(Aim),
+    /// `/assist`: target what an actor is fighting.
+    Assist(Aim),
+    /// `/lockon`: toggle the camera lock on the current target.
+    LockOn,
     Echo(String),
     /// Said in the local chat.
     Say(String),
@@ -143,9 +169,16 @@ fn parse_token(word: &str) -> Result<Token, String> {
         "me" => Token::Me,
         "bt" => Token::Battle,
         "st" | "stnpc" | "stpc" | "stal" | "stpt" => Token::Sub,
+        "lastst" => Token::LastSub,
+        "p0" => Token::Party(0),
+        "p1" => Token::Party(1),
+        "p2" => Token::Party(2),
+        "p3" => Token::Party(3),
+        "p4" => Token::Party(4),
+        "p5" => Token::Party(5),
         _ => {
             return Err(format!(
-                "Unknown target {word}: use <t>, <me>, <bt> or <st>."
+                "Unknown target {word}: use <t>, <me>, <bt>, <st>, <lastst> or <p0> to <p5>."
             ))
         }
     })
@@ -184,6 +217,24 @@ fn lone_target(command: &str, rest: &str) -> Result<Token, String> {
         [one] => parse_token(one),
         _ => Err(format!("/{command} takes only a target, e.g. <bt>.")),
     }
+}
+
+/// The actor after `/follow` or `/assist`: a target token, a name, or
+/// nothing (the current target).
+fn aim(command: &str, rest: &str) -> Result<Aim, String> {
+    let rest = rest.trim();
+    if rest.starts_with('<') {
+        return match rest.split_whitespace().collect::<Vec<_>>().as_slice() {
+            [one] => parse_token(one).map(Aim::Token),
+            _ => Err(format!("/{command} takes one target, e.g. <t> or <p1>.")),
+        };
+    }
+    let name = rest.trim_matches('"').trim();
+    Ok(if name.is_empty() {
+        Aim::Token(Token::Default)
+    } else {
+        Aim::Name(name.to_string())
+    })
 }
 
 /// `/wait`'s seconds in ticks.
@@ -227,6 +278,15 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
             other => other.map(|t| Step::Act(Act::Target(t))),
         },
         "heal" => Ok(Step::Act(Act::Heal)),
+        "follow" => aim(&head, rest).map(|a| Step::Act(Act::Follow(a))),
+        "assist" | "as" => aim(&head, rest).map(|a| Step::Act(Act::Assist(a))),
+        "lockon" => {
+            if rest.trim().is_empty() {
+                Ok(Step::Act(Act::LockOn))
+            } else {
+                Err("/lockon takes no target: it locks onto the current target.".into())
+            }
+        }
         "wait" => wait_ticks(rest).map(Step::Wait),
         "echo" => Ok(Step::Act(Act::Echo(rest.trim().to_string()))),
         "s" | "say" | "sh" | "shout" | "y" | "yell" => {
@@ -667,6 +727,63 @@ mod tests {
     }
 
     #[test]
+    fn follow_assist_lockon_and_the_party_and_last_sub_target_tokens() {
+        assert_eq!(act("/follow"), Act::Follow(Aim::Token(Token::Default)));
+        assert_eq!(act("/follow <t>"), Act::Follow(Aim::Token(Token::Target)));
+        assert_eq!(
+            act("/FOLLOW <P2>"),
+            Act::Follow(Aim::Token(Token::Party(2)))
+        );
+        assert_eq!(
+            act("/follow Some Name"),
+            Act::Follow(Aim::Name("Some Name".into()))
+        );
+        assert_eq!(
+            act("/follow \"Quoted\""),
+            Act::Follow(Aim::Name("Quoted".into()))
+        );
+        assert_eq!(act("/assist"), Act::Assist(Aim::Token(Token::Default)));
+        assert_eq!(act("/as <p1>"), Act::Assist(Aim::Token(Token::Party(1))));
+        assert_eq!(act("/assist <me>"), Act::Assist(Aim::Token(Token::Me)));
+        assert_eq!(act("/assist Name"), Act::Assist(Aim::Name("Name".into())));
+        assert_eq!(act("/lockon"), Act::LockOn);
+        for (word, token) in [
+            ("<lastst>", Token::LastSub),
+            ("<p0>", Token::Party(0)),
+            ("<p1>", Token::Party(1)),
+            ("<p5>", Token::Party(5)),
+        ] {
+            assert_eq!(
+                act(&format!("/ma \"X\" {word}")),
+                list(Kind::Magic, "X", token)
+            );
+            assert_eq!(act(&format!("/ta {word}")), Act::Target(token));
+        }
+        let err = |t: &str| match parse_command(t) {
+            Some(Err(e)) => e,
+            other => panic!("{t}: {other:?}"),
+        };
+        assert!(err("/ma \"X\" <p6>").contains("Unknown target <p6>"));
+        assert!(err("/follow <t> <me>").contains("one target"));
+        assert!(err("/follow <zz>").contains("Unknown target"));
+        assert!(err("/lockon <t>").contains("no target"));
+        // The chat line takes them too.
+        assert_eq!(parse_chat("/lockon"), Some(Ok(Act::LockOn)));
+        assert_eq!(
+            parse_chat("/follow <p1>"),
+            Some(Ok(Act::Follow(Aim::Token(Token::Party(1)))))
+        );
+        // A macro line with a trailing wait.
+        assert_eq!(
+            line_steps("/assist <p1> <wait 1>"),
+            vec![
+                Step::Act(Act::Assist(Aim::Token(Token::Party(1)))),
+                Step::Wait(60)
+            ]
+        );
+    }
+
+    #[test]
     fn malformed_commands_give_clear_errors() {
         let err = |t: &str| match parse_command(t) {
             Some(Err(e)) => e,
@@ -733,6 +850,10 @@ mod tests {
             "tell",
             "macro",
             "macros",
+            "follow",
+            "assist",
+            "as",
+            "lockon",
         ] {
             assert!(
                 world_core::emote::Request::from_chat(&format!("/{head}")).is_none(),

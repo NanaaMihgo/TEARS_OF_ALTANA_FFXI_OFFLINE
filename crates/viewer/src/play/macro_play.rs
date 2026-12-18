@@ -611,6 +611,9 @@ impl PlayState {
                 self.key(KeyCode::KeyH, false);
                 Ok(())
             }
+            Act::Follow(aim) => self.start_follow(&aim),
+            Act::Assist(aim) => self.assist(&aim),
+            Act::LockOn => self.lock_on(),
             Act::Echo(text) => {
                 if !text.is_empty() {
                     self.set_notice(Some(text));
@@ -644,14 +647,14 @@ impl PlayState {
         result
     }
     /// The enemy being fought (`<bt>`).
-    fn battle_target(&self) -> Option<u32> {
+    pub(super) fn battle_target(&self) -> Option<u32> {
         self.auto_attack
             .as_ref()
             .map(|o| o.npc_id())
             .or_else(|| self.combat_target())
     }
     /// Selects `id` through the ordinary target command (as Tab does).
-    fn macro_select(&mut self, id: u32) -> Result<(), String> {
+    pub(super) fn macro_select(&mut self, id: u32) -> Result<(), String> {
         if self.selected_target == Some(id) {
             return Ok(());
         }
@@ -666,20 +669,47 @@ impl PlayState {
                 .into())
         }
     }
-    /// `<bt>` targets the battle target before the action runs.
+    /// `<bt>` targets the battle target before the action runs, and
+    /// `<lastst>` an enemy last chosen with the sub-target cursor; `<pN>`
+    /// must name a party row.
     fn macro_pretarget(&mut self, target: Token) -> Result<(), String> {
-        if target != Token::Battle {
-            return Ok(());
+        match target {
+            Token::Battle => {
+                let id = self
+                    .battle_target()
+                    .ok_or("You are not fighting anything (<bt>).")?;
+                self.macro_select(id)
+            }
+            Token::LastSub => match self
+                .last_sub_target()
+                .ok_or("No sub-target has been chosen yet (<lastst>).")?
+            {
+                Candidate::Npc(id) => self.macro_select(id),
+                _ => Ok(()),
+            },
+            Token::Party(n) => self.party_token(n).map(|_| ()),
+            _ => Ok(()),
         }
-        let id = self
-            .battle_target()
-            .ok_or("You are not fighting anything (<bt>).")?;
-        self.macro_select(id)
     }
     fn macro_target(&mut self, target: Token) -> Result<(), String> {
         match target {
             Token::Battle => self.macro_pretarget(target),
-            Token::Me => Err("Targeting yourself is not available; use <t>, <bt> or <st>.".into()),
+            Token::Me | Token::Party(0) => {
+                Err("Targeting yourself is not available; use <t>, <bt> or <st>.".into())
+            }
+            Token::Party(n) => self.party_token(n).and_then(|_| {
+                Err(format!(
+                    "Party members are not targets; name them in an action, e.g. /ma \"Name\" <p{n}>."
+                ))
+            }),
+            Token::LastSub => match self.last_sub_target() {
+                Some(Candidate::Npc(id)) => self.macro_select(id),
+                Some(_) => Err(
+                    "The last sub-target was not an enemy or other actor; /ta cannot take it."
+                        .into(),
+                ),
+                None => Err("No sub-target has been chosen yet (<lastst>).".into()),
+            },
             Token::Sub => {
                 self.cycle_target(false, false);
                 Ok(())
@@ -761,8 +791,8 @@ impl PlayState {
         self.run_hotbar_list(list, row.id, &row.label);
         self.macro_sub_target(target, &row.label)
     }
-    /// A sub-target the action opened: `<me>`, `<t>` and `<bt>` choose it
-    /// and confirm; `<st>` (and no target) leave it to the player.
+    /// A sub-target the action opened: `<me>`, `<t>`, `<bt>`, `<lastst>`
+    /// and `<p0>`..`<p5>` choose it and confirm; `<st>` (and no target) leave it to the player.
     fn macro_sub_target(&mut self, target: Token, label: &str) -> Result<(), String> {
         let Some(sub) = self.sub_target else {
             return Ok(());
@@ -772,6 +802,8 @@ impl PlayState {
             Token::Me => Some(Candidate::Own),
             Token::Target => self.selected_target.map(Candidate::Npc),
             Token::Battle => self.battle_target().map(Candidate::Npc),
+            Token::LastSub => self.last_sub_target(),
+            Token::Party(n) => self.party_token(n).ok(),
         };
         match candidate.filter(|c| self.sub_candidates(sub.action).contains(c)) {
             Some(candidate) => {

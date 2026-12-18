@@ -55,7 +55,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
-| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below, ...) |
+| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |
@@ -143,12 +143,24 @@ Settings > Controls has the stick deadzone and invert Y.
     command; `/item "Name" <me>` an item you carry. Names ignore case and
     punctuation; quotes are needed only around a name with spaces when a
     target follows it. Targets: `<t>` the current target, `<me>`, `<bt>`
-    the enemy you are fighting, `<st>` choose with the target cursor; no
+    the enemy you are fighting, `<st>` choose with the target cursor,
+    `<lastst>` the last target you chose with the cursor, `<p0>` yourself
+    and `<p1>` to `<p5>` your party members in the party list's order; no
     target works like the menus.
   - `/attack` (engage or disengage, as C; `/attack <bt>` targets the
     battle target first), `/ta <bt>` or `/ta <st>` (target), `/heal`
     (rest, as H), `/wait N` (N seconds, up to 60; or `<wait N>` at the end
     of a line), `/echo text` (a log line for yourself).
+  - `/follow` (or `/follow <t>`, `/follow <p1>`, `/follow Name`) runs
+    after that actor, the current target when none is named, as the
+    original's follow does: it stops a body's width or so short, waits,
+    and runs again when the actor moves off. Any movement key, the stick
+    or autorun ends it, and so does losing the actor (gone, downed or
+    more than 50 units off), changing zone, being knocked out, resting
+    or an event. `/assist` (`/as`, with the same targets or a name)
+    targets what that actor is fighting: you or a party member assists
+    onto your fight. `/lockon` turns the camera lock on the current target
+    on or off without engaging it.
   - `/p`, `/l` and `/t` lines are skipped (no party, linkshell or tell
     chat offline); any other line, an emote or plain chat, is typed as if
     on the chat line.

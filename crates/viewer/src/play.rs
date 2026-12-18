@@ -60,6 +60,7 @@ pub mod target_view;
 mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
+mod follow;
 // The macro palette: its keys, the chat line's action commands, its window.
 mod macro_play;
 mod warp;
@@ -287,6 +288,8 @@ pub struct PlayState {
     /// The macro palette (viewer-side, per character), the running macro
     /// and the macro window.
     macros: macro_play::Macros,
+    /// `/follow`, `<lastst>` (viewer-side, never saved).
+    targets: follow::Targets,
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
@@ -786,6 +789,7 @@ impl PlayState {
             hud_nav: Default::default(),
             hotbar: Default::default(),
             macros: Default::default(),
+            targets: Default::default(),
             event_pose: None,
             residents_parked: false,
             event_set_aside: Default::default(),
@@ -13215,7 +13219,7 @@ mod tests {
         );
     }
 
-    fn lock_test_floor(wall: bool) -> MeshData {
+    pub(super) fn lock_test_floor(wall: bool) -> MeshData {
         let mut mesh = MeshData::new();
         for t in [
             [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],
