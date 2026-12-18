@@ -24,6 +24,7 @@ mod items;
 mod journal;
 mod menus;
 mod owned_items;
+mod palette;
 mod panels;
 mod parts;
 mod passage;
@@ -561,6 +562,9 @@ pub enum Hit {
     HotbarSlot(u8),
     /// The Classic hotbar's set arrows: the next (true) or previous set.
     HotbarSet(bool),
+    /// A cell of the macro palette: the shown set's slot (0..20, the Ctrl
+    /// row then the Alt row).
+    MacroSlot(u8),
     OpenSupplies(u32),
     ShopTab(bool),
     ShopChoose(u32),
@@ -833,6 +837,7 @@ type WindowKey = (
     crate::placement::Layout,
     Option<crate::placement::EditOverlay>,
     Option<crate::field::ClassicHotbar>,
+    Option<crate::field::MacroPalette>,
 );
 pub struct GameHud {
     hits: Vec<(Rect, Hit)>,
@@ -884,6 +889,8 @@ pub struct GameHud {
     layout_rects: Vec<crate::placement::LayoutRect>,
     /// The Classic hotbar to draw over the owned field (`hotbar`).
     hotbar: Option<crate::field::ClassicHotbar>,
+    /// The macro palette to draw over the owned field (`palette`).
+    macros: Option<crate::field::MacroPalette>,
 }
 impl GameHud {
     pub fn new(font: Vec<u8>) -> Result<Self, String> {
@@ -923,6 +930,7 @@ impl GameHud {
             placed: Vec::new(),
             layout_rects: Vec::new(),
             hotbar: None,
+            macros: None,
         })
     }
     /// re843: the player's HUD layout and, in edit mode, its overlay.
@@ -1448,6 +1456,7 @@ impl GameHud {
             self.layout.clone(),
             self.edit.clone(),
             self.hotbar.clone(),
+            self.macros.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;

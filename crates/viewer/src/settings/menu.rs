@@ -2043,22 +2043,22 @@ mod tests {
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::Camera
         );
-        // The Classic hotbar: shown while Ctrl or Alt is held by default;
-        // Confirm turns it off, Right then shows it always.
+        // The Classic hotbar: always shown by default; Confirm shows it
+        // only while Ctrl or Alt is held, Right then turns it off.
         m.select(17);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Always"));
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Held);
         assert!(shown(&m)
             .2
             .iter()
             .any(|r| r == "Classic hotbar=Ctrl or Alt held"));
-        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Off);
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
-        assert_eq!(m.input(Input::Right), Outcome::Changed);
-        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Always);
-        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Always"));
         m.select(18);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
-        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Held);
+        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Always);
         assert_eq!(
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::North

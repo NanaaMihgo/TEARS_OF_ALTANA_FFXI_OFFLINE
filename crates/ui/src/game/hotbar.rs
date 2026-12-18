@@ -408,7 +408,8 @@ mod tests {
     }
 
     /// The Classic windows as drawn by default (party with job blocks,
-    /// log, target, status strip, cast bar and hotbar) keep apart at the
+    /// log, target, status strip, cast bar, hotbar and the macro palette
+    /// shown while Ctrl or Alt is held) keep apart at the
     /// common screen sizes and HUD scales; the hotbar stands above the log
     /// where there is room beside the left column, and the status strip is
     /// centred across the top.
@@ -462,6 +463,7 @@ mod tests {
                     ..FieldState::default()
                 });
                 hud.set_hotbar(Some(bar()));
+                hud.set_macro_palette(Some(super::super::palette::tests::palette(true)));
                 hud.update(super::super::field::tests::model(), screen, hud_scale)
                     .unwrap();
                 let rects = hud.layout_rects().to_vec();
@@ -476,10 +478,11 @@ mod tests {
                                 | Element::ClassicStatus
                                 | Element::ClassicCast
                                 | Element::ClassicHotbar
+                                | Element::ClassicMacros
                         )
                     })
                     .collect();
-                assert_eq!(shown.len(), 6, "{screen:?} x{hud_scale}: {shown:?}");
+                assert_eq!(shown.len(), 7, "{screen:?} x{hud_scale}: {shown:?}");
                 for (i, a) in shown.iter().enumerate() {
                     let pa = as_px(a.rect);
                     assert!(

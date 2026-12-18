@@ -628,6 +628,11 @@ impl GameHud {
         if !dialogue && !windows {
             self.classic_hotbar(&art, screen);
         }
+        // The macro palette while Ctrl or Alt is held (the viewer sets it
+        // only while a macro can run).
+        if !dialogue {
+            self.macro_palette(&art, screen);
+        }
         if let Some(view) = &state.menu {
             self.owned_open_menu(&art, view, screen);
             self.help_window(&art, view, screen);

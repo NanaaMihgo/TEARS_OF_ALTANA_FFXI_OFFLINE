@@ -642,6 +642,11 @@ impl SceneHud {
     pub fn set_classic_hotbar(&mut self, hotbar: Option<crate::field::ClassicHotbar>) {
         self.game.set_hotbar(hotbar);
     }
+    /// The Classic macro palette to draw while Ctrl or Alt is held
+    /// (Modern takes its own with its state).
+    pub fn set_classic_macro_palette(&mut self, palette: Option<crate::field::MacroPalette>) {
+        self.game.set_macro_palette(palette);
+    }
     /// A Classic field target under the pointer (the hotbar's slots and
     /// set arrows, an action list's rows), modal or not; `None` while the
     /// Modern layer draws.

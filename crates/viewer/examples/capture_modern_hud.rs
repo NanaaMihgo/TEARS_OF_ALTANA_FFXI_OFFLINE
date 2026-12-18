@@ -4,7 +4,9 @@
 //! `capture_modern_hud <exclusive-output-dir> [WxH ...]`
 //! Optional: `FFXI_UI_GAME_FONT` (re840 owned font cache), `FFXI_UI_HUD` (owned command records), `FFXI_UI_ITEMS` (owned
 //! item names and icons), `FFXI_MODERN_BACKDROP` (a directory of raw RGB24
-//! frames named `WxH.rgb` to draw over, else a flat backdrop).
+//! frames named `WxH.rgb` to draw over, else a flat backdrop),
+//! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`: a sample macro palette of that row
+//! over the Modern scenes).
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, FieldState, ItemInfo, ItemRow, ItemScreen, ItemStage, ItemView,
@@ -184,6 +186,7 @@ fn state() -> ModernState {
         layout: Default::default(),
         edit: None,
         log_rows: None,
+        macros: None,
         list_recasts: vec![(3, 900, 1800)],
         status_lines: vec![
             "STR 9  DEX 8  VIT 8  AGI 7  INT 9  MND 9  CHR 8".into(),
@@ -1405,7 +1408,32 @@ fn main() -> Result<(), String> {
                 g.set_ui_art(menu_art.clone());
             }
             g.set_modern_fonts(regular.clone().unwrap_or(font.clone()), italic.clone())?;
-            g.set_modern(modern.then(|| ModernState { hover, ..state() }));
+            // `FFXI_CAPTURE_MACROS`: a sample palette of the held row.
+            let macros = std::env::var("FFXI_CAPTURE_MACROS").ok().map(|row| {
+                let alt = row == "alt";
+                let titles = if alt {
+                    [
+                        "Provoke", "", "Berserk", "", "", "Warcry", "", "", "", "Warp",
+                    ]
+                } else {
+                    [
+                        "Cure", "Cure II", "Dia", "", "Protect", "", "Sneak", "Invisibl", "",
+                        "Warp",
+                    ]
+                };
+                ui::field::MacroPalette {
+                    book: 0,
+                    set: 2,
+                    alt,
+                    keys: if alt { "Alt" } else { "Ctrl+Shift" }.into(),
+                    titles: titles.iter().map(|t| t.to_string()).collect(),
+                }
+            });
+            g.set_modern(modern.then(|| ModernState {
+                hover,
+                macros,
+                ..state()
+            }));
             g.set_field(f);
             // re841: Classic takes the retail field (its whole-factor scale).
             if name.starts_with("re841-classic")
