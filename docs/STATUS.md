@@ -1344,12 +1344,24 @@ and every race can eat raw fish and meat.
 Creatures whose bodies never walk (worms and the like) hold their ground
 when engaged; they do not yet cast at a target that moves out of reach.
 
-Combat motion the client's data holds that the engine does not play
-yet: knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
-which needs a knockback level per hit the host does not give); a
-monster form's own idle, walk, run and battle stance families (ops
-0xA5, 0x8C, 0xA4, 0x79); weapon slot visibility by op 0xA3; and op
-0x85, which ends a named looping routine (auras, cast and weapon glows).
+Action routines now play six more scheduler ops, checked by unit tests
+and an offscreen capture, not in a window. Knockback (op 0x5E) pushes
+the drawn body of an action's target away from its user, or pulls it
+in, and eases it back to where the host keeps it (ENGINE-AUTHORED
+return; the host moves no one): explicit pushes always, and a monster
+TP move by the knockback level LandSandBoat gives the move (other
+actions have no level, as the host sends none). The pushed body does
+not yet play its `bb0?`/`bf0?` clip and is not set back on the ground
+while displaced. Op 0x85 ends a named running routine on the same pair
+of actors (its later effects and sounds never come due). In events,
+ops 0xA5, 0xA4, 0x8C and 0x79 choose a creature body's walk, run, idle
+and battle-stance clips, op 0xBA keeps a creature body's motion while
+locked, and op 0xA3 hides or shows a character body's weapon slots;
+a monster form's props (slots 3 and up) are not drawn separately, a
+character body's own motion lock is not applied, and op 0xB0 (which
+stops a type-6 object, which the engine does not have) is only
+counted. Field monster bodies keep their four cached clips, so a form
+change there does not switch their families.
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the

@@ -489,6 +489,104 @@ pub struct Evaluation {
     pub motions: Vec<MotionRequest>,
     /// 3F transitions of matching active generator work into a replacement.
     pub transitions: Vec<TransitionRequest>,
+    /// 85: named routines stopped on the task's actor pair. Instances in
+    /// this evaluation are destroyed here; a caller stops its own running
+    /// instances (another action's aura or cast loop) by these.
+    pub stops: Vec<RoutineStop>,
+    /// A3: weapon/attachment slot hide or show on the task's own actor.
+    pub slots: Vec<SlotRequest>,
+    /// BA: base-motion lock or unlock on the task's own actor.
+    pub locks: Vec<MotionLock>,
+    /// B0: stop the live type-6 objects built from a named chunk.
+    pub object_stops: Vec<ObjectStop>,
+    /// 5E: knock the other actor back or pull it in.
+    pub knockbacks: Vec<KnockbackRequest>,
+}
+/// 85: stop every running instance of routine `name` on this actor pair.
+/// `stopped` counts the instances this evaluation destroyed itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RoutineStop {
+    pub at: u16,
+    pub name: [u8; 4],
+    pub source: u32,
+    pub target: u32,
+    pub stopped: u16,
+}
+/// A3: hide (or show) attachment slot `wep<slot>` of `actor`. This is the
+/// routine's own hide reason, separate from op 0x75's (the slot is hidden
+/// while either holds).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SlotRequest {
+    pub at: u16,
+    pub actor: u32,
+    pub life: Option<holds::ActorHandle>,
+    pub slot: u8,
+    pub hide: bool,
+}
+/// BA: while `locked`, movement does not replace the clip `actor` plays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MotionLock {
+    pub at: u16,
+    pub actor: u32,
+    pub life: Option<holds::ActorHandle>,
+    pub locked: bool,
+}
+/// B0: stop the live objects of the type-6 chunk `name` (the engine has no
+/// type-6 objects; the request is kept for diagnostics).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ObjectStop {
+    pub at: u16,
+    pub name: [u8; 4],
+}
+/// 5E: push `target` away from `source` (or pull it in). `push` is the
+/// explicit form's values; `None` takes the action's knockback level for
+/// this target, which the caller supplies ([`super::knockback::Push::level`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct KnockbackRequest {
+    pub at: u16,
+    pub source: u32,
+    pub target: u32,
+    pub source_life: Option<holds::ActorHandle>,
+    pub target_life: Option<holds::ActorHandle>,
+    pub pull: bool,
+    pub push: Option<super::knockback::Push>,
+}
+/// Which locomotion family a family select sets: 8C idle, A5 walk, A4 run,
+/// 79 battle stance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FamilySlot {
+    Idle,
+    Walk,
+    Run,
+    Battle,
+}
+impl FamilySlot {
+    /// The slot an opcode selects.
+    pub fn of(opcode: u8) -> Option<Self> {
+        Some(match opcode {
+            0x8c => Self::Idle,
+            0xa5 => Self::Walk,
+            0xa4 => Self::Run,
+            0x79 => Self::Battle,
+            _ => return None,
+        })
+    }
+    /// The client's family name for variant 0..3 (`idl`/`1dl`/`2dl`/`3dl`
+    /// and so on: the variant's digit replaces the first letter), padded
+    /// with a space; `None` past 3.
+    pub fn family(self, variant: u32) -> Option<[u8; 4]> {
+        let base = match self {
+            Self::Idle => *b"idl ",
+            Self::Walk => *b"wlk ",
+            Self::Run => *b"run ",
+            Self::Battle => *b"btl ",
+        };
+        match variant {
+            0 => Some(base),
+            1..=3 => Some([b'0' + variant as u8, base[1], base[2], b' ']),
+            _ => None,
+        }
+    }
 }
 /// 3F: transfer existing `from` generator work (exact source/target scope)
 /// into the `to` program. With no matching active work it transfers nothing;
@@ -532,14 +630,16 @@ pub struct CounterRequest {
     pub counter: u8,
     pub remaining: f32,
 }
-/// 79: the source's ordinary engaged/battle family selector for later pose
-/// choice. It installs no clip and changes no gameplay battle state.
+/// 79, 8C, A4, A5: the source's ordinary locomotion family for later pose
+/// choice (`slot`: battle stance, idle, run, walk). It installs no clip and
+/// changes no gameplay state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FamilyRequest {
     pub at: u16,
     pub actor: u32,
     pub life: Option<holds::ActorHandle>,
     pub family: [u8; 4],
+    pub slot: FamilySlot,
 }
 
 /// re714 (SPEC-motion-blend §2.1): one op 0x05 "play clip family" on the
@@ -1263,6 +1363,7 @@ impl ProgramSet {
                         context.category == 6 && matches!(i.opcode, 0x43 | 0x46 | 0x54);
                     if let Some(issue) = &i.issue {
                         if !resource_consumer(i.opcode)
+                            && !late_presented(i.opcode)
                             && !proxy_trace_command
                             && !owned_body_step
                             && !ability_tint
@@ -1429,6 +1530,7 @@ impl ProgramSet {
                         }
                         if let Some(issue) = i.issue.as_ref().filter(|_| {
                             !matches!(i.opcode, 0x1f | 0x21 | 0x25 | 0x59)
+                                && !late_presented(i.opcode)
                                 && !ability_tint
                                 && !proxy_trace_command
                                 && !(context.body_steps_owned && matches!(i.opcode, 7 | 8 | 0x28))
@@ -1679,12 +1781,69 @@ impl ProgramSet {
                                         out.diagnostics.push("independent generator transition capacity exhausted; caller continues".into());
                                     }
                                 }
-                                0x79 => {
-                                    // The only established native table entry: arg0 -> "btl ".
-                                    match (i.args.first(), source_actor(&t, context)) {
-                                        (Some(0), Some(actor)) if out.families.len() < 1024 => out.families.push(FamilyRequest { at: t.at as u16, actor: actor.entity, life: actor.state, family: *b"btl " }),
-                                        (Some(0), None) => {}
-                                        _ => out.diagnostics.push("independent motion-family selector79 has an unestablished table entry or capacity; caller continues".into()),
+                                0x79 | 0x8c | 0xa4 | 0xa5 => {
+                                    // The client's four-entry tables: variant
+                                    // 0..3 -> `btl`/`1tl`/`2tl`/`3tl` (79),
+                                    // `idl`.. (8C), `run`/`1un`.. (A4),
+                                    // `wlk`/`1lk`.. (A5).
+                                    let slot = FamilySlot::of(i.opcode).expect("family opcode");
+                                    match (i.args.first().and_then(|v| slot.family(*v)), source_actor(&t, context)) {
+                                        (Some(family), Some(actor)) if out.families.len() < 1024 => out.families.push(FamilyRequest { at: t.at as u16, actor: actor.entity, life: actor.state, family, slot }),
+                                        (Some(_), None) => {}
+                                        _ => out.diagnostics.push(format!("motion-family select op{:02x} has a variant past the client's table or capacity; caller continues", i.opcode)),
+                                    }
+                                }
+                                0x85 => {
+                                    // Stop every instance of the named routine
+                                    // on this actor pair (not this task).
+                                    let name = i.args.first().ok_or("truncated routine stop")?.to_le_bytes();
+                                    let victims: Vec<usize> = tasks
+                                        .iter()
+                                        .filter(|o| o.id != t.id && o.swapped == t.swapped && o.target == t.target && registry.nodes[o.id].alive && self.programs.get(o.program).is_some_and(|p| p.name == name))
+                                        .map(|o| o.id)
+                                        .collect();
+                                    for id in &victims {
+                                        registry.destroy(*id, t.at);
+                                    }
+                                    if out.stops.len() < 1024 {
+                                        out.stops.push(RoutineStop { at: t.at as u16, name, source: source_actor(&t, context).map_or(0, |a| a.entity), target: target_actor(&t, context).map_or(0, |a| a.entity), stopped: victims.len() as u16 });
+                                    }
+                                }
+                                0xa3 => {
+                                    let hide = *i.args.first().ok_or("truncated slot visibility")? != 0;
+                                    let slot = i.args.get(1).map_or(0, |v| *v as u16 as i16);
+                                    match (u8::try_from(slot).ok().filter(|s| *s <= 9), source_actor(&t, context)) {
+                                        (Some(slot), Some(actor)) if out.slots.len() < 1024 => out.slots.push(SlotRequest { at: t.at as u16, actor: actor.entity, life: actor.state, slot, hide }),
+                                        (Some(_), None) => {}
+                                        _ => out.diagnostics.push("slot visibility opa3 names a slot past wep9 or capacity; caller continues".into()),
+                                    }
+                                }
+                                0xba => {
+                                    let locked = *i.args.first().ok_or("truncated motion lock")? != 0;
+                                    if let Some(actor) = source_actor(&t, context) {
+                                        if out.locks.len() < 1024 {
+                                            out.locks.push(MotionLock { at: t.at as u16, actor: actor.entity, life: actor.state, locked });
+                                        }
+                                    }
+                                }
+                                0xb0 => {
+                                    let name = i.args.first().ok_or("truncated object stop")?.to_le_bytes();
+                                    if out.object_stops.len() < 1024 {
+                                        out.object_stops.push(ObjectStop { at: t.at as u16, name });
+                                    }
+                                }
+                                0x5e => {
+                                    let mode = *i.args.first().ok_or("truncated knockback")?;
+                                    let push = if mode & 0xffff == 0 {
+                                        None
+                                    } else {
+                                        let word = |n: usize| i.args.get(n).map_or(0., |v| f32::from_bits(*v));
+                                        Some(super::knockback::Push::explicit(word(1), word(2), word(3)).ok_or("invalid explicit knockback values")?)
+                                    };
+                                    if let (Some(own), Some(other)) = (source_actor(&t, context), target_actor(&t, context)) {
+                                        if out.knockbacks.len() < 1024 {
+                                            out.knockbacks.push(KnockbackRequest { at: t.at as u16, source: own.entity, target: other.entity, source_life: own.state, target_life: other.state, pull: mode >> 16 != 0, push });
+                                        }
                                     }
                                 }
                                 5 => {
@@ -1777,6 +1936,14 @@ fn numeric_name(word: u32) -> bool {
 }
 /// A missing resource prevents that independent launch, not the caller's next
 /// instruction. This never permits an unknown control/guard to fall through.
+/// Ops a cache baked before they were presented marks with an issue
+/// although their words are whole: they are presented from those words.
+fn late_presented(opcode: u8) -> bool {
+    matches!(
+        opcode,
+        0x5e | 0x85 | 0x8c | 0xa3 | 0xa4 | 0xa5 | 0xb0 | 0xba
+    )
+}
 fn resource_consumer(opcode: u8) -> bool {
     matches!(
         opcode,
@@ -3437,6 +3604,158 @@ mod tests {
                 (false, 2, 208, 99),
                 (false, 2, 251, 12)
             ]
+        );
+    }
+    fn word(opcode: u8, delay: i16, args: Vec<u32>) -> Instruction {
+        let mut i = node(opcode);
+        i.delay = delay;
+        i.args = args;
+        i
+    }
+    #[test]
+    fn op85_stops_the_named_routine_on_the_same_actor_pair() {
+        // `main` starts the loop `lop0` (op 0x57), waits 20 ticks and stops
+        // it: the loop's launch at tick 10 plays, the one at tick 50 not.
+        let mut stop = word(0x85, 0, vec![u32::from_le_bytes(*b"lop0"), 0]);
+        // A cache baked before 85 was presented carries an issue; its words
+        // are whole, so it is presented all the same.
+        stop.issue = Some("Action scheduler op 85 is not yet presented".into());
+        let mut start = call(0x57, 1);
+        start.args = vec![u32::from_le_bytes(*b"lop0")];
+        let mut s = set(vec![start, word(0, 20, vec![]), stop]);
+        let mut first = emit(0);
+        first.delay = 40;
+        s.programs.push(Program {
+            name: *b"lop0",
+            resource: 0,
+            commands: vec![word(0, 10, vec![]), first, emit(1)],
+        });
+        let out = s.evaluate(&context(), 300);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert_eq!(launches(&out).len(), 1, "{:?}", launches(&out));
+        assert_eq!(launches(&out)[0].2, 10);
+        assert_eq!(
+            out.stops,
+            [RoutineStop {
+                at: 20,
+                name: *b"lop0",
+                source: 0,
+                target: 0x01000001,
+                stopped: 1
+            }]
+        );
+        // Without the stop both launches play.
+        let mut s2 = s.clone();
+        s2.programs[0].commands.pop();
+        assert_eq!(launches(&s2.evaluate(&context(), 300)).len(), 2);
+    }
+    #[test]
+    fn opa3_hides_or_shows_a_slot_on_the_own_actor() {
+        let mut c = context();
+        c.source.entity = 9;
+        let out = set(vec![
+            word(0xa3, 1, vec![1, 3]),
+            word(0xa3, 0, vec![0, 3]),
+            word(0xa3, 0, vec![1, 12]),
+        ])
+        .evaluate(&c, 300);
+        let got: Vec<_> = out
+            .slots
+            .iter()
+            .map(|r| (r.at, r.actor, r.slot, r.hide))
+            .collect();
+        assert_eq!(got, [(0, 9, 3, true), (1, 9, 3, false)]);
+        assert_eq!(out.diagnostics.len(), 1, "a slot past wep9 is diagnosed");
+    }
+    #[test]
+    fn opba_locks_and_unlocks_the_base_motion() {
+        let out =
+            set(vec![word(0xba, 30, vec![1]), word(0xba, 0, vec![0])]).evaluate(&context(), 300);
+        assert!(out.diagnostics.is_empty());
+        let got: Vec<_> = out
+            .locks
+            .iter()
+            .map(|l| (l.at, l.actor, l.locked))
+            .collect();
+        assert_eq!(got, [(0, 0, true), (30, 0, false)]);
+    }
+    #[test]
+    fn opb0_records_the_type6_stop() {
+        let out = set(vec![word(
+            0xb0,
+            0,
+            vec![u32::from_le_bytes(*b"c083"), 0, 0, 0],
+        )])
+        .evaluate(&context(), 300);
+        assert!(out.diagnostics.is_empty());
+        assert_eq!(
+            out.object_stops,
+            [ObjectStop {
+                at: 0,
+                name: *b"c083"
+            }]
+        );
+    }
+    #[test]
+    fn family_selects_follow_the_client_tables() {
+        // A monster form routine (`ids1`): idle, battle, run and walk
+        // variant 1 together.
+        let out = set(vec![
+            word(0x8c, 0, vec![1]),
+            word(0x79, 0, vec![1]),
+            word(0xa4, 0, vec![1]),
+            word(0xa5, 0, vec![1]),
+            word(0xa5, 0, vec![0]),
+            word(0xa5, 0, vec![4]),
+        ])
+        .evaluate(&context(), 300);
+        let got: Vec<_> = out.families.iter().map(|f| (f.slot, f.family)).collect();
+        assert_eq!(
+            got,
+            [
+                (FamilySlot::Idle, *b"1dl "),
+                (FamilySlot::Battle, *b"1tl "),
+                (FamilySlot::Run, *b"1un "),
+                (FamilySlot::Walk, *b"1lk "),
+                (FamilySlot::Walk, *b"wlk "),
+            ]
+        );
+        assert_eq!(out.diagnostics.len(), 1, "variant 4 is past the table");
+        assert_eq!(FamilySlot::Battle.family(0), Some(*b"btl "));
+        assert_eq!(FamilySlot::Idle.family(3), Some(*b"3dl "));
+    }
+    #[test]
+    fn op5e_pushes_the_other_actor_from_the_own_actor() {
+        let f = |v: f32| v.to_bits();
+        let mut action = word(0x5e, 0, vec![0, 0, 0, 0]);
+        action.issue = Some("Action scheduler op 5e is not yet presented".into());
+        let out = set(vec![
+            action,
+            word(0x5e, 0, vec![1, f(12.), f(0.125), f(0.)]),
+            word(0x5e, 0, vec![1 | (1 << 16), f(12.), f(0.125), f(0.)]),
+        ])
+        .evaluate(&context(), 300);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert_eq!(out.knockbacks.len(), 3);
+        let k = &out.knockbacks;
+        assert_eq!(
+            (k[0].source, k[0].target, k[0].pull, k[0].push),
+            (0, 0x01000001, false, None)
+        );
+        let explicit = super::super::knockback::Push::explicit(12., 0.125, 0.);
+        assert_eq!((k[1].pull, k[1].push), (false, explicit));
+        assert_eq!((k[2].pull, k[2].push), (true, explicit));
+        // A task swapped onto the target pushes the source.
+        let mut swapped = set(vec![call(9, 1)]);
+        swapped.programs.push(Program {
+            name: *b"tgt0",
+            resource: 0,
+            commands: vec![word(0x5e, 0, vec![0, 0, 0, 0])],
+        });
+        let out = swapped.evaluate(&context(), 300);
+        assert_eq!(
+            (out.knockbacks[0].source, out.knockbacks[0].target),
+            (0x01000001, 0)
         );
     }
     #[test]

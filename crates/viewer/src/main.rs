@@ -6788,6 +6788,37 @@ impl App {
                 }
             }
             self.moogle_talking = talking;
+            // Op 0x5E: a knockback displaces the pushed body as drawn,
+            // from where the host keeps both actors.
+            for knock in effects.take_knockbacks(state.clock.ticks()) {
+                let place = |id| match id {
+                    effects::ActorId::Player => {
+                        Some((combat_presence::PLAYER_ENTITY, state.player.position))
+                    }
+                    effects::ActorId::Npc(n) => state
+                        .npcs
+                        .iter()
+                        .find(|npc| npc.id == n)
+                        .map(|npc| (n, npc.position)),
+                    effects::ActorId::Companion(m) => Some((
+                        combat_presence::companion_entity(m),
+                        state.party_battle.actor(m).position,
+                    )),
+                };
+                if let (Some((_, from)), Some((entity, to))) =
+                    (place(knock.source), place(knock.target))
+                {
+                    state.knockback.start(
+                        entity,
+                        knock.started as f32,
+                        knock.push,
+                        knock.pull,
+                        from,
+                        to,
+                    );
+                }
+            }
+            state.knockback.set_now(state.clock.ticks() as f32);
             // re708: field reactions face the other actor by the host's
             // own headings and positions.
             let field_front = |recipient: effects::ActorId, other: effects::ActorId| {

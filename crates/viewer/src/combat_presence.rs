@@ -85,9 +85,145 @@ impl Appearing {
     }
 }
 
+/// The presentation entity of the player (the owned effects' identity).
+pub const PLAYER_ENTITY: u32 = 0;
+/// The presentation entity of companion seat `member` (the owned effects'
+/// identity policy: companions are NPC presentation actors).
+pub fn companion_entity(member: world_core::party::Member) -> u32 {
+    0x01000000 | u32::from(member as u8)
+}
+/// Knockbacks in progress (scheduler op 0x5E): each pushed body is drawn
+/// displaced from where the host keeps it along the push, then eases back
+/// ([`asset_cache::action_effects::knockback::Push::presented`]).
+/// Presentation only: the host's positions never move. The displaced body
+/// is not set back on the ground (ENGINE: a push of a yalm or two on a
+/// slope may float or sink a little).
+#[derive(Debug, Default)]
+pub struct Knockbacks {
+    active: HashMap<u32, Knock>,
+    now: f32,
+}
+#[derive(Clone, Copy, Debug)]
+struct Knock {
+    started: f32,
+    push: Push,
+    /// Unit ground direction of the displacement.
+    direction: glam::Vec3,
+    /// The farthest the body may be drawn from its place (a pull stops
+    /// [`PULL_NEAREST`] short of the puller).
+    limit: f32,
+}
+use asset_cache::action_effects::knockback::{Push, PULL_NEAREST};
+
+impl Knockbacks {
+    /// Start a push of entity `target` at host tick `started`, away from
+    /// `from` (toward it for a pull). A later push of the same body replaces
+    /// the earlier one. Nothing starts when the two stand on one spot.
+    pub fn start(
+        &mut self,
+        target: u32,
+        started: f32,
+        push: Push,
+        pull: bool,
+        from: glam::Vec3,
+        to: glam::Vec3,
+    ) -> bool {
+        let flat = glam::Vec3::new(to.x - from.x, 0., to.z - from.z);
+        let Some(away) = flat.try_normalize() else {
+            return false;
+        };
+        let (direction, limit) = if pull {
+            (-away, (flat.length() - PULL_NEAREST).max(0.))
+        } else {
+            (away, f32::INFINITY)
+        };
+        if limit <= 0. || !started.is_finite() {
+            return false;
+        }
+        self.active.insert(
+            target,
+            Knock {
+                started,
+                push,
+                direction,
+                limit,
+            },
+        );
+        true
+    }
+    /// Set the host time (ticks, fractional between ticks) the offsets are
+    /// drawn at, and forget the pushes that have ended.
+    pub fn set_now(&mut self, now: f32) {
+        if !now.is_finite() {
+            return;
+        }
+        self.now = now;
+        self.active
+            .retain(|_, k| now < k.started + f32::from(k.push.length()));
+    }
+    /// The displacement entity `id` is drawn with now (zero when none).
+    pub fn offset(&self, id: u32) -> glam::Vec3 {
+        let Some(k) = self.active.get(&id) else {
+            return glam::Vec3::ZERO;
+        };
+        let age = self.now - k.started;
+        if age < 0. {
+            return glam::Vec3::ZERO;
+        }
+        k.push
+            .presented(age)
+            .map_or(glam::Vec3::ZERO, |d| k.direction * d.min(k.limit))
+    }
+    /// Whether entity `id` is being pushed.
+    #[cfg(test)]
+    pub fn active(&self, id: u32) -> bool {
+        self.active.contains_key(&id)
+    }
+    /// Forget everything (a new area or session).
+    pub fn clear(&mut self) {
+        self.active.clear();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_push_displaces_away_then_eases_back() {
+        let mut k = Knockbacks::default();
+        let push = Push::level(2).unwrap();
+        let from = glam::Vec3::new(0., 0., 0.);
+        let to = glam::Vec3::new(0., 3., 2.);
+        assert!(k.start(7, 100., push, false, from, to));
+        k.set_now(99.);
+        assert_eq!(k.offset(7), glam::Vec3::ZERO);
+        k.set_now(103.);
+        let o = k.offset(7);
+        assert!(o.z > 0. && o.x == 0. && o.y == 0.);
+        k.set_now(100. + f32::from(push.settled()));
+        assert!((k.offset(7).length() - push.total()).abs() < 1e-3);
+        k.set_now(100. + f32::from(push.length()));
+        assert_eq!(k.offset(7), glam::Vec3::ZERO);
+        assert!(!k.active(7));
+        assert_eq!(k.offset(8), glam::Vec3::ZERO);
+    }
+
+    #[test]
+    fn a_pull_comes_toward_and_stops_short() {
+        let mut k = Knockbacks::default();
+        let push = Push::level(7).unwrap();
+        let from = glam::Vec3::new(1., 0., 0.);
+        let to = glam::Vec3::new(2.5, 0., 0.);
+        assert!(k.start(3, 0., push, true, from, to));
+        k.set_now(f32::from(push.settled()));
+        let o = k.offset(3);
+        assert!(o.x < 0.);
+        assert!((o.length() - (1.5 - PULL_NEAREST)).abs() < 1e-4);
+        // Too near to pull, or on one spot: nothing.
+        assert!(!k.start(4, 0., push, true, from, from + glam::Vec3::X * 0.5));
+        assert!(!k.start(5, 0., push, false, from, from));
+    }
 
     #[test]
     fn companions_engage_with_the_player() {

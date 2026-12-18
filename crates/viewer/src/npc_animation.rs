@@ -24,12 +24,16 @@ const VANISH: asset_cache::body_vanish::Vanish = asset_cache::body_vanish::Vanis
 /// re708: the ticks since a field monster fell in area combat, while its
 /// death, corpse and despawn fade are presented.
 fn field_death_age(state: &PlayState, id: u32) -> Option<u16> {
+    field_defeat_age(state, id).filter(|elapsed| *elapsed < FIELD_DEATH_TICKS + VANISH.ticks())
+}
+/// The ticks since a monster fell in area combat, for as long as it waits
+/// to respawn.
+fn field_defeat_age(state: &PlayState, id: u32) -> Option<u16> {
     state
         .area_combat
         .remaining(id)
         .filter(|n| *n > 0)
         .map(|n| area_defeat_elapsed(id, n))
-        .filter(|elapsed| *elapsed < FIELD_DEATH_TICKS + VANISH.ticks())
 }
 /// The opacity of a field monster's corpse `age` ticks after its fall: whole
 /// until it despawns, then the `kesu` fade.
@@ -395,8 +399,25 @@ pub struct EventBody {
     /// An event 79 ordinary family selection and its clip from the actor's
     /// own resources; later ordinary pose choice samples it as the base.
     pub ordinary: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    /// Event A5 (walk) and A4 (run) family selections other than the
+    /// default variant 0, with their clips: the base the creature's move
+    /// motion samples (the run first: the cache's move slot is its run).
+    pub walk: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    pub run: Option<([u8; 4], std::sync::Arc<formats::motion::Motion>)>,
+    /// Event BA: while set, movement does not replace the motion the body
+    /// is playing.
+    pub locked: bool,
 }
 impl EventBody {
+    /// The selected family clip the body samples for `motion` in place of
+    /// its ordinary clip: a walk or run selection while moving, else the
+    /// 79/8C ordinary selection.
+    pub fn base(&self, motion: Motion) -> Option<&formats::motion::Motion> {
+        let moving = (motion == Motion::Move)
+            .then(|| self.run.as_ref().or(self.walk.as_ref()))
+            .flatten();
+        moving.or(self.ordinary.as_ref()).map(|(_, m)| m.as_ref())
+    }
     pub fn service(&mut self, epoch: u64, tick: f32) -> Result<(), String> {
         if !tick.is_finite() || tick < 0. {
             return Err("Invalid non-PC event clock".into());
@@ -723,7 +744,7 @@ impl Playback {
                             ReactionBinding::Creature(b) => b.event_bone_frames(
                                 *motion,
                                 *frame,
-                                event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                                event_body.base(*motion),
                                 &event_body.controllers,
                                 &layers,
                                 amplitude,
@@ -736,7 +757,7 @@ impl Playback {
                     None => rig.event_controllers_bone_frames_with_base(
                         *motion,
                         *frame,
-                        event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                        event_body.base(*motion),
                         &event_body.controllers,
                     ),
                 },
@@ -1042,7 +1063,7 @@ impl Playback {
                                 .event_mesh(
                                     *motion,
                                     *frame,
-                                    event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                                    event_body.base(*motion),
                                     &event_body.controllers,
                                     &layers,
                                     amplitude,
@@ -1057,7 +1078,7 @@ impl Playback {
                         .event_controllers_mesh_with_base(
                             *motion,
                             *frame,
-                            event_body.ordinary.as_ref().map(|(_, m)| m.as_ref()),
+                            event_body.base(*motion),
                             &event_body.controllers,
                         )
                         .map_err(|e| e.to_string()),
@@ -1408,10 +1429,11 @@ impl Playback {
                 Some(fenrir_defeat_age(state, id).map_or(1., |age| f.binding.bank().alpha(age)))
             }
             // A field monster's corpse fades out as it despawns (`kesu`),
-            // in eighths as the draw-distance fade; whole otherwise, so a
-            // fade cut short leaves no faded body behind.
+            // in eighths as the draw-distance fade, and stays clear until it
+            // respawns (a won practice round keeps the body drawn); whole
+            // otherwise, so a fade cut short leaves no faded body behind.
             Self::Creature { mammet: None, .. } if state.area.is_some() => Some(
-                field_death_age(state, id)
+                field_defeat_age(state, id)
                     .map_or(1., |age| crate::play::fade_opacity(corpse_alpha(age))),
             ),
             _ => None,
@@ -1577,6 +1599,7 @@ impl Playback {
                 swinging,
                 fade,
                 posed,
+                event_body,
                 ..
             } => {
                 // re765: the drawn ground speed, for the move clip's rate.
@@ -1725,7 +1748,9 @@ impl Playback {
                 *swinging = next == Motion::Strike && gesture.is_none();
                 // Explicit accepted action/KO clocks are forced consumers;
                 // only ordinary idle/movement status replacement is deferred.
-                if *holds > 0 && exact_frame.is_none() {
+                // An event's base-motion lock (op 0xBA) keeps the motion
+                // the same way.
+                if (*holds > 0 || event_body.locked) && exact_frame.is_none() {
                     next = *motion;
                     exact_frame = None;
                 }

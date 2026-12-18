@@ -470,6 +470,12 @@ impl Move {
         self.lsb_skill()
             .map_or(0, |s| (u32::from(s.prepare_ms) * 60 / 1000) as u16)
     }
+    /// The knockback level LandSandBoat gives the move (0 when it has none
+    /// or no LandSandBoat skill matches); presentation only: the host moves
+    /// no one.
+    pub fn knockback(&self) -> u8 {
+        self.lsb_skill().map_or(0, |s| s.knockback)
+    }
     /// re830: whether its readying shows the "readies" line (LandSandBoat's
     /// `SKILLFLAG_NO_START_MSG` unset).
     pub fn readies_message(&self) -> bool {
@@ -707,6 +713,16 @@ fn parse(source: &'static str) -> Result<Table, String> {
     Ok(table)
 }
 
+/// The knockback level of the move presented by `animation`
+/// ([`Move::knockback`]; an animation names one move).
+pub fn knockback_of_animation(animation: u16) -> u8 {
+    let t = table();
+    t.moves
+        .iter()
+        .chain(&t.derived.moves)
+        .find(|m| m.animation == animation)
+        .map_or(0, Move::knockback)
+}
 pub fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
     TABLE.get_or_init(|| parse(SOURCE).expect("validated monster skill table"))
@@ -1068,6 +1084,24 @@ impl Book {
 mod tests {
     use super::*;
 
+    #[test]
+    fn knockback_levels_come_from_landsandboat() {
+        let lsb = crate::lsb_battle::tables();
+        assert!(lsb.mob_skills.values().all(|s| s.knockback <= 7));
+        assert!(lsb.mob_skills.values().any(|s| s.knockback > 0));
+        let t = table();
+        let pushing = t
+            .moves
+            .iter()
+            .chain(&t.derived.moves)
+            .filter(|m| m.knockback() > 0)
+            .collect::<Vec<_>>();
+        assert!(!pushing.is_empty());
+        for m in pushing.iter().take(8) {
+            assert_eq!(knockback_of_animation(m.animation), m.knockback());
+        }
+        assert_eq!(knockback_of_animation(u16::MAX), 0);
+    }
     #[test]
     fn the_table_parses_and_every_family_has_moves() {
         let t = table();
