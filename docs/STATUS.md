@@ -419,11 +419,22 @@ ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
 cuts the CPU time of a busy town frame.
 Effect particles (spells, abilities, emotes, area effects and weather)
-run the client's particle programs. Every particle op the client's
-interpreters carry out is played except one (an actor anchor point the
-engine does not model: 4 generators of the reference install's 326,725),
-and the ops the client skips are skipped; the behaviour was read from the
-client as a reference, not copied. With it, particle point lights light
+run the client's particle programs. The bake admits every particle op
+in the install's generators except one (an actor anchor point the engine
+does not model: 4 generators of the reference install's 326,725), and
+the ops the client skips are skipped; the behaviour was read from the
+client as a reference, not copied. Admitted is not always played:
+`audit_particle_ops` prints the parity of each op (compared with the
+client's handler, not yet compared, played in part, or not played) with
+how many generators hold it. Not played: the distortion strength (no
+distortion is drawn), a field of two flag-21 particle classes, the
+flare's own parameters and the path release on death. Played in part:
+the closed-form quad clusters of single-file generators (drawn for
+sprites on every path, not for null or line particles or clusters with
+a point list), the high byte of the blend word, the box cull's
+occlusion query and the occlusion query of update 0x53 (weather only).
+About an eighth of the op commands in the reference install run ops
+that work but have not yet been compared with the client's handler. With it, particle point lights light
 their surroundings (with Dynamic lighting on), particle meshes draw their
 reflection layer, sound particles follow their day volume, distance
 modes and placement along a line, and actions, emotes, cutscene and area

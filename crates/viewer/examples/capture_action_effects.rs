@@ -1,5 +1,11 @@
 //! Owned action/cast-release particles through the production particle pool, with actual
 //! owned PC rigs at separated endpoints. No profiles or game authority mutation.
+//!
+//! `capture_action_effects ACTION.cache AVATARS.registry NEW_OUTPUT [ninjutsu]` renders the
+//! fixed cases; `... NEW_OUTPUT keys CATEGORY:ACTION[,...]` renders the HumeM entries named
+//! (decimal); `... NEW_OUTPUT scan` writes no image and lists the entries whose generators
+//! use the generator ops of the particle parity work (single-file clusters, init 0x3B,
+//! 0x46-0x48, 0x08/0x41 from an offset birth place) to `scan.txt`.
 use asset_cache::{
     action_effects::{scheduler as vm, Cache, CastFamily, Entry, Key, CAST_CATEGORY},
     character::{AnimatedCharacter, Locomotion},
@@ -135,6 +141,53 @@ fn draws(
     }
     Ok(out)
 }
+/// The HumeM entries whose generators use the ops of the particle parity
+/// work, one line each with what they use.
+fn scan(cache: &Cache) -> Vec<String> {
+    use px::Section::{Init, Update};
+    let mut out = Vec::new();
+    for category in 0..=255u8 {
+        for action in 0..=4095u16 {
+            let Some(entry) = cache.entry(Key {
+                category,
+                action,
+                race: 1,
+            }) else {
+                continue;
+            };
+            let mut uses = std::collections::BTreeMap::<&str, usize>::new();
+            for g in entry.particles.generators() {
+                let init = g.ops(Init);
+                let has = |code: u8| init.iter().any(|o| o.code() == code);
+                if g.flags() & (1 << 29) != 0
+                    && matches!(g.create().kind(), 0x0e | 0x21)
+                    && has(0x56)
+                {
+                    *uses.entry("cluster").or_default() += 1;
+                }
+                if has(0x3b) {
+                    *uses.entry("init3b").or_default() += 1;
+                }
+                if has(0x46) || has(0x47) || has(0x48) {
+                    *uses.entry("parent46-48").or_default() += 1;
+                }
+                if (has(0x08) || has(0x41)) && g.create().position() != [0.; 3] {
+                    *uses.entry("push-offset-birth").or_default() += 1;
+                }
+                if g.ops(Update).iter().any(|o| o.code() == 0x0d)
+                    && g.ops(px::Section::Death).iter().any(|o| o.code() == 0x05)
+                {
+                    *uses.entry("looping-flipbook").or_default() += 1;
+                }
+            }
+            if !uses.is_empty() {
+                let list: Vec<String> = uses.iter().map(|(k, n)| format!("{k}={n}")).collect();
+                out.push(format!("{category}:{action}\t{}", list.join(" ")));
+            }
+        }
+    }
+    out
+}
 fn changed(a: &renderer::OffscreenFrame, b: &renderer::OffscreenFrame) -> usize {
     (0..a.height)
         .flat_map(|y| (0..a.width).map(move |x| (x, y)))
@@ -163,12 +216,28 @@ fn changed_near(
 }
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if !(args.len() == 3 || args.len() == 4 && args[3] == "ninjutsu") {
-        return Err(
-            "capture_action_effects ACTION.cache AVATARS.registry NEW_OUTPUT [ninjutsu]".into(),
-        );
+    let usage = "capture_action_effects ACTION.cache AVATARS.registry NEW_OUTPUT [ninjutsu | scan | keys CATEGORY:ACTION[,...]]";
+    let mode = args.get(3).map(String::as_str);
+    let valid = match mode {
+        None | Some("ninjutsu" | "scan") => args.len() <= 4,
+        Some("keys") => args.len() == 5,
+        _ => false,
+    };
+    if args.len() < 3 || !valid {
+        return Err(usage.into());
     }
-    let ninjutsu = args.len() == 4;
+    let ninjutsu = mode == Some("ninjutsu");
+    let chosen: Vec<(u8, u16)> = if mode == Some("keys") {
+        args[4]
+            .split(',')
+            .map(|k| {
+                let (c, a) = k.split_once(':').ok_or(usage)?;
+                Ok((c.parse().map_err(|_| usage)?, a.parse().map_err(|_| usage)?))
+            })
+            .collect::<Result<_, &str>>()?
+    } else {
+        Vec::new()
+    };
     let out = Path::new(&args[2]);
     if out.exists() {
         return Err("Capture output already exists".into());
@@ -186,6 +255,12 @@ fn main() -> Result<(), String> {
         return Err("Private captures belong outside repository".into());
     }
     let cache = Cache::read(Path::new(&args[0]))?;
+    if mode == Some("scan") {
+        std::fs::create_dir(out).map_err(|e| e.to_string())?;
+        std::fs::write(out.join("scan.txt"), scan(&cache).join("\n")).map_err(|e| e.to_string())?;
+        println!("SCAN {}", out.display());
+        return Ok(());
+    }
     let registry = asset_cache::avatar::Registry::read(Path::new(&args[1]))?;
     let source = registry
         .presentation(BodyKey::HumeMale)
@@ -211,7 +286,15 @@ fn main() -> Result<(), String> {
         * Mat4::look_at_rh(eye, Vec3::Y, Vec3::Y);
     let mut report=vec![format!("adapter={:?}",gpu.adapter_info),"Scope: actual baked owned effect resources and PC rigs, production particle renderer; fixed standing pose fixture, not an earned combat route.".into()];
     let acceptance = (|| -> Result<(), String> {
-        let cases = if ninjutsu {
+        let cases = if !chosen.is_empty() {
+            chosen
+                .iter()
+                .map(|&(c, a)| {
+                    let name: &'static str = Box::leak(format!("key-{c}-{a}").into_boxed_str());
+                    (name, c, a, false)
+                })
+                .collect()
+        } else if ninjutsu {
             vec![(
                 "ninjutsu-release",
                 CAST_CATEGORY,

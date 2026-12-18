@@ -80,28 +80,8 @@ pub fn mmb_queue_order(keys: &[f32]) -> Result<Vec<usize>, String> {
     mmb::queue_order(keys)
 }
 
-/// Confirmed init56 coefficients. Shared quad scale never scales this volume.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ClusterParameters {
-    pub radius: f32,
-    pub ellipsoid: Vec3,
-    pub velocity: Vec3,
-    pub radial_speed: f32,
-    pub acceleration: Vec3,
-    pub radial_acceleration: f32,
-}
-impl Default for ClusterParameters {
-    fn default() -> Self {
-        Self {
-            radius: 0.,
-            ellipsoid: Vec3::ONE,
-            velocity: Vec3::ZERO,
-            radial_speed: 0.,
-            acceleration: Vec3::ZERO,
-            radial_acceleration: 0.,
-        }
-    }
-}
+pub use super::cluster::{ClusterParameters, Subquad};
+
 impl ClusterParameters {
     fn of(generator: &Generator) -> Result<Option<Self>, String> {
         if !generator.single_file() {
@@ -116,56 +96,12 @@ impl ClusterParameters {
         {
             return Err("auxiliary weather cluster geometry is not implemented".into());
         }
-        let mut parameters = Self::default();
-        for op in &generator.ops[1] {
-            match op.code {
-                0x02 => parameters.velocity = op.v3(0),
-                0x06 => parameters.radius = op.f(0),
-                0x07 => {
-                    parameters.radius = op.f(0);
-                    parameters.ellipsoid = op.v3(2);
-                }
-                0x08 => parameters.radial_speed = op.f(0),
-                _ => (),
-            }
-        }
-        for op in &generator.ops[2] {
-            match op.code {
-                0x03 => parameters.acceleration = op.v3(0),
-                0x2c => parameters.radial_acceleration = op.f(0) - 1.,
-                _ => (),
-            }
-        }
-        if !parameters.radius.is_finite()
-            || !parameters.ellipsoid.is_finite()
-            || !parameters.velocity.is_finite()
-            || !parameters.radial_speed.is_finite()
-            || !parameters.acceleration.is_finite()
-            || !parameters.radial_acceleration.is_finite()
-        {
+        let parameters = super::cluster::read(generator);
+        if !parameters.finite() {
             return Err("nonfinite cluster parameters".into());
         }
         Ok(Some(parameters))
     }
-    pub fn subquad(self, random: Vec3) -> Subquad {
-        let direction = random.normalize_or_zero();
-        Subquad {
-            offset: random * self.radius * self.ellipsoid,
-            direction,
-            velocity: self.velocity + direction * self.radial_speed,
-        }
-    }
-    pub fn position(self, quad: Subquad, age: f32) -> Vec3 {
-        quad.offset
-            + age * quad.velocity
-            + 0.5 * age * age * (self.acceleration + self.radial_acceleration * quad.direction)
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Subquad {
-    pub offset: Vec3,
-    pub direction: Vec3,
-    pub velocity: Vec3,
 }
 
 /// Camera-space matrices use the source Y-down frame. The decoder never
@@ -384,16 +320,7 @@ impl WeatherSimulation {
         parameters: ClusterParameters,
     ) -> Vec<Subquad> {
         let count = (source.generators[generator].flags & 0x1ff) + 1;
-        let mut random =
-            Rng(seed ^ u64::from(id).wrapping_mul(0xd6e8_feb8_6659_fd93) ^ generator as u64);
-        (0..count)
-            .map(|_| {
-                let z = (random.next() % 200_000) as f32 * 1e-5 - 1.;
-                let y = (random.next() % 200_000) as f32 * 1e-5 - 1.;
-                let x = (random.next() % 200_000) as f32 * 1e-5 - 1.;
-                parameters.subquad(Vec3::new(x, y, z))
-            })
-            .collect()
+        super::cluster::subquads(seed, id, generator, count, parameters)
     }
     pub fn tick(&self) -> u32 {
         self.simulation.tick()
