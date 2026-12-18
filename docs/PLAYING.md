@@ -73,10 +73,12 @@ gamepad layout is fixed).
 
 While the camera is locked on a target, or you are engaged, you keep
 facing the target as you move: forward closes in, left and right circle
-it, and back steps away at half speed with the back-step animation instead
-of turning round. Turn the camera or clear the target to run freely; to
-run from a fight, disengage first. (The half speed is the engine's own
-choice; the original client's figure is not known.)
+it with the side-step animations at three quarters of the running speed
+(the original client's side-step speed), and back steps away at half
+speed with the back-step animation instead of turning round. Turn the
+camera or clear the target to run freely; to run from a fight, disengage
+first. (The half speed is the engine's own choice; the original client's
+back-step figure is not known.)
 
 ## Gamepad
 

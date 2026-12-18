@@ -1063,6 +1063,11 @@ const ARMORY_MARKER_13: &[u8; 8] = b"ARMORY13";
 /// armory's own marker, and only when the armory has them, so caches baked
 /// before the back step stay canonical and are still read.
 const ARMORY_BACK_MARKER: &[u8; 8] = b"ARMORYBK";
+/// The side steps' clips (`original_armory::SIDE_TAGS`): written after the
+/// back step's section, before the armory's own marker, and only when the
+/// armory has them, so caches baked before the side steps stay canonical
+/// and are still read.
+const ARMORY_SIDE_MARKER: &[u8; 8] = b"ARMORYSD";
 /// The banks' off-hand swings (`original_armory::Bank::off_swings`): written
 /// first, and only when some bank has them, so caches baked before them stay
 /// canonical and are still read. Per such bank, in class order: its class,
@@ -1657,6 +1662,13 @@ fn write_armory(w: &mut Writer, a: &crate::original_armory::Armory) {
             write_clip(w, clip);
         }
     }
+    if !a.side_moves.is_empty() {
+        w.raw(ARMORY_SIDE_MARKER);
+        w.count(a.side_moves.len());
+        for clip in &a.side_moves {
+            write_clip(w, clip);
+        }
+    }
     let morphed = a.morphed();
     let particled = a.particled() || morphed;
     let effected = a.effected() || particled;
@@ -1957,7 +1969,7 @@ pub(crate) fn decode_outfit_fragment(
     ))
 }
 fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::Armory> {
-    use crate::original_armory::{Armory, Weapon, BACK_TAGS};
+    use crate::original_armory::{Armory, Weapon, BACK_TAGS, SIDE_TAGS};
     let mut marker = r.array::<8>()?;
     let mut off_hands: Vec<(u8, Vec<[u8; 3]>, Vec<crate::original_blend::Command>)> = Vec::new();
     if &marker == ARMORY_OFF_HAND_MARKER {
@@ -1990,6 +2002,18 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         for _ in 0..count {
             let clip = read_clip(r, nb, &back_moves)?;
             back_moves.push(clip);
+        }
+        marker = r.array::<8>()?;
+    }
+    let mut side_moves = Vec::new();
+    if &marker == ARMORY_SIDE_MARKER {
+        let count = r.count(SIDE_TAGS.len(), 13)?;
+        if count == 0 {
+            return Err("Noncanonical original side step clips".into());
+        }
+        for _ in 0..count {
+            let clip = read_clip(r, nb, &side_moves)?;
+            side_moves.push(clip);
         }
         marker = r.array::<8>()?;
     }
@@ -2094,6 +2118,7 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         states,
         emotes,
         back_moves,
+        side_moves,
     };
     let decoded = &marker == ARMORY_MARKER_10 || (effected && armory.decoded());
     if armory.morphed() != morphed
@@ -3403,6 +3428,54 @@ mod tests {
             )
             .is_err());
         }
+    }
+    #[test]
+    fn side_step_clips_follow_the_back_step_only_when_cached() {
+        use crate::original_armory::{tests, BACK_TAGS, SIDE_TAGS};
+        let read = |bytes: &[u8]| read_armory(&mut Reader { bytes, at: 0 }, 4);
+        let mut armory = tests::staged_sample();
+        armory.back_moves = BACK_TAGS.iter().map(tests::clip).collect();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &armory);
+        let without = w.0;
+        assert!(!without.windows(8).any(|m| m == ARMORY_SIDE_MARKER));
+        armory.side_moves = SIDE_TAGS.iter().map(tests::clip).collect();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &armory);
+        let bytes = w.0;
+        assert_eq!(&bytes[..8], ARMORY_BACK_MARKER);
+        let mut r = Reader {
+            bytes: &bytes,
+            at: 0,
+        };
+        assert_eq!(read_armory(&mut r, 4).unwrap(), armory);
+        assert_eq!(r.at, bytes.len());
+        // The side steps alone (no back step) round-trip too.
+        let mut alone = armory.clone();
+        alone.back_moves.clear();
+        let mut w = Writer(Vec::new());
+        write_armory(&mut w, &alone);
+        assert_eq!(&w.0[..8], ARMORY_SIDE_MARKER);
+        assert_eq!(read(&w.0).unwrap(), alone);
+        // Out of order (side before back), empty or repeated: refused.
+        let back_len = bytes
+            .windows(8)
+            .position(|m| m == ARMORY_SIDE_MARKER)
+            .unwrap();
+        let side_len = bytes.len() - back_len - (without.len() - back_len);
+        let side = &bytes[back_len..back_len + side_len];
+        let mut swapped = side.to_vec();
+        swapped.extend(&bytes[..back_len]);
+        swapped.extend(&without[back_len..]);
+        assert!(read(&swapped).is_err());
+        let mut empty = bytes[..back_len].to_vec();
+        empty.extend(ARMORY_SIDE_MARKER);
+        empty.extend(0u32.to_le_bytes());
+        empty.extend(&without[back_len..]);
+        assert!(read(&empty).is_err());
+        let mut twice = bytes[..back_len + side_len].to_vec();
+        twice.extend(&bytes[back_len..]);
+        assert!(read(&twice).is_err());
     }
     #[test]
     fn armory_extension_round_trips_canonically_and_rejects_damage() {

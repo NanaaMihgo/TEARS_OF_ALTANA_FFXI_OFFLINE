@@ -29838,7 +29838,7 @@ impl State {
     /// target while the camera lock holds it, else the engaged opponent.
     /// None when the player is down, riding, or the target is gone, hidden
     /// or past the targeting range. ENGINE-AUTHORED (tester request): the
-    /// original client's lock-on back step; see `collision::BACK_STEP_STRIDE`.
+    /// original client's lock-on steps; see `collision::step_side`.
     pub fn movement_facing(&self) -> Option<Vec3> {
         if self.health.hp == 0 || self.ride.is_some() {
             return None;
@@ -36486,14 +36486,16 @@ mod tests {
             "back step at {back} against a run of {free_walked}"
         );
         assert!(locked.state.player.position.distance(scout) > start.distance(scout));
-        // A side step keeps the full speed and still faces the target.
+        // A side step goes at the original client's side-step speed and
+        // still faces the target.
         let side = walk(&mut locked, Vec2::X, yaw, 6);
         assert!(faces(&locked, SCOUT));
         let free_side = walk(&mut free, Vec2::X, yaw, 6);
-        // Nearly the full speed: the step turns a little away as the body
+        // Nearly that speed: the step turns a little away as the body
         // circles the target.
+        let share = crate::collision::SIDE_STEP_SPEED / crate::collision::RUN_SPEED;
         assert!(
-            (side / free_side - 1.).abs() < 0.05,
+            (side / free_side - share).abs() < 0.05,
             "{side} against {free_side}"
         );
         // The lock is session input: a checkpoint does not keep it.

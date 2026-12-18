@@ -18,7 +18,23 @@
 //! | blue | `cabl` (`ma0?`) | `shbl` → `ssb1`/`ssbl` (`ma1?`, `ma2?`) | |
 //!
 //! Songs (`caso`/`shso`) and geomancy (`cage`/`shge`) have no clip of their
-//! own (only weapon show/hide), so they keep the generic `cast` routine.
+//! own: their one command (op 0x76 to start, op 0x77 to finish) plays the
+//! body routine `lc##` / `ls##` that the caster's ranged item selects (the
+//! original client: a song takes the ranged model's class, 0 for one above
+//! 2, so 0 sings with no instrument; geomancy takes class 11, the handbell,
+//! and 10 for any other). The ranged attack uses the same routines by class
+//! (`original_ranged`). So songs and geomancy are families of their own:
+//!
+//! | family | start | release | clips |
+//! |---|---|---|---|
+//! | song, class 0 | `lc00` (`sk1?`) | `ls00` (`sk2?`) | |
+//! | song, class 1 | `lc01` (`sf0?`, `sf1?`) | `ls01` (`sf2?`) | |
+//! | song, class 2 | `lc02` (`sh0?`, `sh1?`) | `ls02` (`sh2?`) | |
+//! | geomancy | `lc10` (`gh0?`, `gh1?`) | `ls10` (`gh2?`) | |
+//! | geomancy, handbell | `lc11` (`gc0?`, `gc1?`) | `ls11` (`gc2?`) | |
+//!
+//! The spell's magic type comes from LandSandBoat's spell groups
+//! (`world_core::spell_groups`), as the server's cast-start message names it.
 //! The routines' hooks (`hwmg`, `ner?`, `st??`, `eis#`) are not run.
 //!
 //! The cast motions are a separate private cache (`FFXICAST`), so the body
@@ -46,16 +62,35 @@ pub enum Family {
     Summoning,
     Ninjutsu,
     Blue,
+    /// A song with ranged class 0 (no instrument): `lc00` / `ls00`.
+    Song0,
+    /// A song with a class 1 instrument: `lc01` / `ls01`.
+    Song1,
+    /// A song with a class 2 instrument: `lc02` / `ls02`.
+    Song2,
+    /// Geomancy without the class 11 handbell: `lc10` / `ls10`.
+    Geomancy10,
+    /// Geomancy with the class 11 handbell: `lc11` / `ls11`.
+    Geomancy11,
 }
 impl Family {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 10] = [
         Self::White,
         Self::Black,
         Self::Summoning,
         Self::Ninjutsu,
         Self::Blue,
+        Self::Song0,
+        Self::Song1,
+        Self::Song2,
+        Self::Geomancy10,
+        Self::Geomancy11,
     ];
-    /// The start routine (`ca??`) and the finish routine (`sh??`).
+    /// The families a version 1 cache holds (before songs and geomancy).
+    const FIRST: usize = 5;
+    /// The start routine and the finish routine: `ca??` and `sh??` (whose
+    /// `ss??` hook is the release), or for songs and geomancy `lc##` and
+    /// `ls##` (the release itself).
     pub fn routines(self) -> ([u8; 4], [u8; 4]) {
         match self {
             Self::White => (*b"cawh", *b"shwh"),
@@ -63,13 +98,48 @@ impl Family {
             Self::Summoning => (*b"casm", *b"shsm"),
             Self::Ninjutsu => (*b"canj", *b"shnj"),
             Self::Blue => (*b"cabl", *b"shbl"),
+            Self::Song0 => (*b"lc00", *b"ls00"),
+            Self::Song1 => (*b"lc01", *b"ls01"),
+            Self::Song2 => (*b"lc02", *b"ls02"),
+            Self::Geomancy10 => (*b"lc10", *b"ls10"),
+            Self::Geomancy11 => (*b"lc11", *b"ls11"),
         }
+    }
+    /// Whether the finish routine is the release itself (`ls##`), rather
+    /// than an `sh??` that hooks its `ss??` release.
+    fn direct_release(self) -> bool {
+        self.routines().1.starts_with(b"ls")
     }
     fn code(self) -> u8 {
         self as u8
     }
     fn from_code(code: u8) -> Option<Self> {
         Self::ALL.get(code as usize).copied()
+    }
+}
+
+/// A magic type whose body routine the caster's ranged item selects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Instrument {
+    /// Songs (`caso`/`shso`, op 0x76/0x77 mode 1).
+    Song,
+    /// Geomancy (`cage`/`shge`, mode 2).
+    Geomancy,
+}
+impl Instrument {
+    /// The family for a caster whose ranged model has class `class` (the
+    /// original client's op 0x76 rule): a song plays class 0, 1 or 2 (any
+    /// class above 2 as 0; none without a ranged model), geomancy the
+    /// handbell's class 11 or else 10.
+    pub fn family(self, class: i8) -> Option<Family> {
+        Some(match (self, class) {
+            (Self::Song, c) if c < 0 => return None,
+            (Self::Song, 1) => Family::Song1,
+            (Self::Song, 2) => Family::Song2,
+            (Self::Song, _) => Family::Song0,
+            (Self::Geomancy, 11) => Family::Geomancy11,
+            (Self::Geomancy, _) => Family::Geomancy10,
+        })
     }
 }
 
@@ -82,14 +152,25 @@ pub enum Kind {
     /// effects of its own: the body takes that family's motions, the
     /// family's effects are not played.
     Motion(Family),
-    /// Songs (`caso`) and geomancy (`cage`): no clip; generic `cast`.
+    /// Songs and geomancy: the family follows the caster's ranged item
+    /// ([`Kind::motion_with`]).
+    Instrument(Instrument),
+    /// No family: the generic `cast`.
     Generic,
 }
 impl Kind {
-    /// The family whose clips the body plays, if any.
+    /// The family whose clips the body plays, if any, without knowing the
+    /// caster's ranged item (songs and geomancy: none, the generic cast).
     pub fn motion(self) -> Option<Family> {
+        self.motion_with(None)
+    }
+    /// The family whose clips the body plays for a caster whose ranged
+    /// model has class `ranged` (`None`: not known, so songs and geomancy
+    /// keep the generic cast).
+    pub fn motion_with(self, ranged: Option<i8>) -> Option<Family> {
         match self {
             Self::Family(f) | Self::Motion(f) => Some(f),
+            Self::Instrument(i) => ranged.and_then(|c| i.family(c)),
             Self::Generic => None,
         }
     }
@@ -125,8 +206,8 @@ pub const FAMILY_TABLE: &[(u16, u16, Kind, &str)] = &[
     (
         368,
         511,
-        Kind::Generic,
-        "songs: caso has no clip (instrument show only); generic cast",
+        Kind::Instrument(Instrument::Song),
+        "songs: caso / shso play lc0# / ls0# by the ranged item",
     ),
     (
         512,
@@ -137,8 +218,8 @@ pub const FAMILY_TABLE: &[(u16, u16, Kind, &str)] = &[
     (
         768,
         895,
-        Kind::Generic,
-        "geomancy: cage has no clip; generic cast",
+        Kind::Instrument(Instrument::Geomancy),
+        "geomancy: cage / shge play lc1# / ls1# by the ranged item",
     ),
     (
         TRUST_FIRST,
@@ -151,13 +232,26 @@ pub const FAMILY_TABLE: &[(u16, u16, Kind, &str)] = &[
 /// The first Trust spell id.
 pub const TRUST_FIRST: u16 = 896;
 
-/// The cast kind of a spell by its retail id; ids outside the table play
-/// the generic cast.
+/// The cast kind of a spell by its retail id: by the spell's magic type
+/// (`world_core::spell_groups`, LandSandBoat's spell groups, which is what
+/// names the original's cast routines), else (ENGINE) by [`FAMILY_TABLE`]'s
+/// id ranges; ids outside both play the generic cast.
 pub fn kind(spell_id: u16) -> Kind {
-    FAMILY_TABLE
-        .iter()
-        .find(|(from, to, _, _)| (*from..=*to).contains(&spell_id))
-        .map_or(Kind::Generic, |row| row.2)
+    use world_core::spell_groups::{magic_type, MagicType};
+    match magic_type(spell_id) {
+        Some(MagicType::White) => Kind::Family(Family::White),
+        Some(MagicType::Black) => Kind::Family(Family::Black),
+        Some(MagicType::Summoning) => Kind::Family(Family::Summoning),
+        Some(MagicType::Ninjutsu) => Kind::Family(Family::Ninjutsu),
+        Some(MagicType::Blue) => Kind::Family(Family::Blue),
+        Some(MagicType::Song) => Kind::Instrument(Instrument::Song),
+        Some(MagicType::Geomancy) => Kind::Instrument(Instrument::Geomancy),
+        Some(MagicType::Trust) => Kind::Motion(Family::Summoning),
+        None => FAMILY_TABLE
+            .iter()
+            .find(|(from, to, _, _)| (*from..=*to).contains(&spell_id))
+            .map_or(Kind::Generic, |row| row.2),
+    }
 }
 
 /// One race's family: start and release routines and their clips.
@@ -289,15 +383,20 @@ pub fn load(root: &Path, race: LookRace) -> Result<Vec<Motions>> {
     for family in Family::ALL {
         let (start_name, finish_name) = family.routines();
         let (start, _) = parse(find(start_name)?)?;
-        let (_, hooks) = parse(find(finish_name)?)?;
-        let mut releases = hooks.iter().filter(|h| h.starts_with(b"ss"));
-        let (Some(release_name), None) = (releases.next(), releases.next()) else {
-            return Err(format!(
-                "{} has no single ss?? release",
-                String::from_utf8_lossy(&finish_name)
-            ));
+        let release_name = if family.direct_release() {
+            finish_name
+        } else {
+            let (_, hooks) = parse(find(finish_name)?)?;
+            let mut releases = hooks.iter().filter(|h| h.starts_with(b"ss"));
+            let (Some(release_name), None) = (releases.next(), releases.next()) else {
+                return Err(format!(
+                    "{} has no single ss?? release",
+                    String::from_utf8_lossy(&finish_name)
+                ));
+            };
+            *release_name
         };
-        let (release, _) = parse(find(*release_name)?)?;
+        let (release, _) = parse(find(release_name)?)?;
         if start.steps.is_empty() || release.steps.is_empty() {
             return Err("Cast family without clips".into());
         }
@@ -330,10 +429,18 @@ pub fn load_all(root: &Path) -> Result<CastMotions> {
 }
 
 const MAGIC: &[u8; 8] = b"FFXICAST";
-const VERSION: u32 = 1;
+/// Version 2 adds the song and geomancy families (`lc##`/`ls##`); a
+/// version 1 cache (the first five families) is still read.
+const VERSION: u32 = 2;
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
-fn rules() -> u64 {
+fn rules_v1() -> u64 {
     fingerprint(b"engine-cast-motions-v1:ca-sh-ss-routines:white-black-summon-ninjutsu-blue")
+}
+fn rules() -> u64 {
+    fingerprint(
+        b"engine-cast-motions-v2:ca-sh-ss-routines:white-black-summon-ninjutsu-blue:\
+          lc-ls-routines:song-0-1-2-geomancy-10-11",
+    )
 }
 
 pub(crate) struct W(pub(crate) Vec<u8>);
@@ -521,14 +628,21 @@ impl CastMotions {
             return Err(bad());
         }
         let mut r = R(body, 0);
-        if r.take(8)? != MAGIC || r.u32()? != VERSION || r.take(8)? != rules().to_le_bytes() {
+        if r.take(8)? != MAGIC {
             return Err(bad());
         }
-        let n = r.count(64)?;
+        let families = match (r.u32()?, r.take(8)?) {
+            (1, rules) if rules == rules_v1().to_le_bytes() => Family::FIRST,
+            (VERSION, rules) if rules == self::rules().to_le_bytes() => Family::ALL.len(),
+            _ => return Err(bad()),
+        };
+        let n = r.count(128)?;
         let mut entries = Vec::with_capacity(n);
         for _ in 0..n {
             let race = race_from(r.u8()?).ok_or_else(bad)?;
-            let family = Family::from_code(r.u8()?).ok_or_else(bad)?;
+            let family = Family::from_code(r.u8()?)
+                .filter(|f| (f.code() as usize) < families)
+                .ok_or_else(bad)?;
             let start = r.routine()?;
             let release = r.routine()?;
             let count = r.count(16)?;
@@ -580,18 +694,55 @@ mod tests {
         assert_eq!(kind(245), Kind::Family(Family::Black), "Drain");
         assert_eq!(kind(296), Kind::Family(Family::Summoning));
         assert_eq!(kind(338), Kind::Family(Family::Ninjutsu), "Utsusemi: Ichi");
-        assert_eq!(kind(389), Kind::Generic, "a song");
+        assert_eq!(kind(389), Kind::Instrument(Instrument::Song), "a song");
         assert_eq!(kind(577), Kind::Family(Family::Blue));
+        assert_eq!(kind(768), Kind::Instrument(Instrument::Geomancy));
         // A Trust is called with the summoning clips, not its effects.
         assert_eq!(kind(896), Kind::Motion(Family::Summoning));
-        assert_eq!(kind(1023), Kind::Motion(Family::Summoning));
+        assert_eq!(kind(1019), Kind::Motion(Family::Summoning));
         assert_eq!(kind(896).motion(), Some(Family::Summoning));
         assert_eq!(kind(1024), Kind::Generic);
-        assert_eq!(kind(389).motion(), None);
+        assert_eq!(kind(389).motion(), None, "a song without the ranged item");
         assert_eq!(kind(0), Kind::Generic);
         assert_eq!(kind(4000), Kind::Generic);
+        // The spell's group decides where its id range would not.
+        assert_eq!(kind(355), Kind::Family(Family::Summoning), "Siren");
+        assert_eq!(kind(356), Kind::Family(Family::White), "Paralyga");
+        assert_eq!(kind(474), Kind::Family(Family::White), "Cura II");
+        assert_eq!(kind(496), Kind::Family(Family::Black), "Firaja");
+        assert_eq!(kind(505), Kind::Family(Family::Ninjutsu), "Gekka: Ichi");
+        assert_eq!(kind(828), Kind::Family(Family::Black), "Fira");
+        assert_eq!(kind(840), Kind::Family(Family::White), "Foil");
         for w in FAMILY_TABLE.windows(2) {
             assert!(w[0].1 < w[1].0, "ranges ascend without overlap");
+        }
+    }
+
+    /// The original client's op 0x76/0x77 rule: a song takes the ranged
+    /// class (0, 1, 2; above 2 as 0; nothing without a ranged model),
+    /// geomancy the handbell's 11 or else 10.
+    #[test]
+    fn songs_and_geomancy_follow_the_ranged_class() {
+        let song = Kind::Instrument(Instrument::Song);
+        let geo = Kind::Instrument(Instrument::Geomancy);
+        assert_eq!(song.motion_with(Some(0)), Some(Family::Song0));
+        assert_eq!(song.motion_with(Some(1)), Some(Family::Song1));
+        assert_eq!(song.motion_with(Some(2)), Some(Family::Song2));
+        assert_eq!(song.motion_with(Some(3)), Some(Family::Song0), "a gun");
+        assert_eq!(song.motion_with(Some(11)), Some(Family::Song0));
+        assert_eq!(song.motion_with(Some(-1)), None);
+        assert_eq!(song.motion_with(None), None);
+        assert_eq!(geo.motion_with(Some(11)), Some(Family::Geomancy11));
+        assert_eq!(geo.motion_with(Some(0)), Some(Family::Geomancy10));
+        assert_eq!(geo.motion_with(Some(-1)), Some(Family::Geomancy10));
+        assert_eq!(geo.motion_with(None), None);
+        let white = Kind::Family(Family::White);
+        assert_eq!(white.motion_with(Some(1)), Some(Family::White));
+        for f in Family::ALL {
+            assert_eq!(Family::from_code(f.code()), Some(f));
+            let (start, finish) = f.routines();
+            assert_eq!(f.direct_release(), start.starts_with(b"lc"));
+            assert_eq!(start[2..], finish[2..]);
         }
     }
 
@@ -659,6 +810,67 @@ mod tests {
         assert!(set.get(LookRace::Mithra, Family::White).is_none());
     }
 
+    /// A version 1 cache (before songs and geomancy) is still read; it
+    /// cannot name the newer families.
+    #[test]
+    fn a_version_1_cache_is_still_read() {
+        let v1 = |set: &CastMotions| {
+            let mut bytes = set.encode().unwrap();
+            bytes.truncate(bytes.len() - 8);
+            bytes[8..12].copy_from_slice(&1u32.to_le_bytes());
+            bytes[12..20].copy_from_slice(&rules_v1().to_le_bytes());
+            let sum = fingerprint(&bytes);
+            bytes.extend(sum.to_le_bytes());
+            bytes
+        };
+        let old = CastMotions {
+            entries: vec![(LookRace::Galka, motions(Family::Blue, b"ma"))],
+        };
+        assert_eq!(CastMotions::decode(&v1(&old)).unwrap(), old);
+        let new = CastMotions {
+            entries: vec![(LookRace::Galka, motions(Family::Song1, b"sf"))],
+        };
+        assert_eq!(CastMotions::decode(&new.encode().unwrap()).unwrap(), new);
+        assert!(CastMotions::decode(&v1(&new)).is_err());
+    }
+
+    /// Contract: every race's movement file holds every family's routines
+    /// with clips, the song and geomancy `lc##`/`ls##` among them.
+    #[test]
+    fn owned_cast_families_exist_for_every_race() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for race in LookRace::ALL {
+            let families = load(Path::new(&root), race).unwrap();
+            assert_eq!(
+                families.iter().map(|m| m.family).collect::<Vec<_>>(),
+                Family::ALL,
+                "{race:?}"
+            );
+            for m in &families {
+                assert!(!m.start.steps.is_empty() && !m.release.steps.is_empty());
+                assert!(m.clips.len() <= 16, "{race:?} {:?}", m.family);
+            }
+        }
+    }
+    /// Contract: an empty ranged slot is class 0 on every race (the
+    /// viewer's song and geomancy choice for a body with no ranged item).
+    #[test]
+    fn owned_empty_ranged_model_is_class_0() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        let tables = pc_geometry::Tables::open(root).unwrap();
+        for race in LookRace::ALL {
+            let (_, _, bytes) = tables
+                .slot_file(root, race, formats::pc_tables::ModelSlot::Ranged, 0)
+                .unwrap();
+            let info = formats::equipment_info::collect(&bytes).unwrap().unwrap();
+            assert_eq!(info.raw[14] as i8, 0, "{race:?}");
+        }
+    }
     #[test]
     fn owned_cast_families_load_for_every_race() {
         let Ok(root) = owned_tests::reference_var() else {
@@ -672,6 +884,22 @@ mod tests {
         assert_eq!(hume.release.length, 180);
         let black = all.get(LookRace::HumeMale, Family::Black).unwrap();
         assert_eq!(black.release.steps[1].family, *b"mb2");
+        // The second halves of ninjutsu, summoning and blue magic (`ssnj`,
+        // `sssm`, `ssb1`) are their releases.
+        for (family, release) in [
+            (Family::Ninjutsu, [*b"mn1", *b"mn2"]),
+            (Family::Summoning, [*b"ms1", *b"ms2"]),
+            (Family::Blue, [*b"ma1", *b"ma2"]),
+        ] {
+            let steps = &all.get(LookRace::HumeMale, family).unwrap().release.steps;
+            assert_eq!(steps.iter().map(|s| s.family).collect::<Vec<_>>(), release);
+        }
+        let sung = all.get(LookRace::HumeMale, Family::Song0).unwrap();
+        assert_eq!(sung.start.steps[0].family, *b"sk1");
+        assert_eq!(sung.release.steps[0].family, *b"sk2");
+        let bell = all.get(LookRace::HumeMale, Family::Geomancy11).unwrap();
+        assert_eq!(bell.start.steps[0].family, *b"gc0");
+        assert_eq!(bell.release.steps[0].family, *b"gc2");
         let decoded = CastMotions::decode(&all.encode().unwrap()).unwrap();
         assert_eq!(decoded, all);
     }

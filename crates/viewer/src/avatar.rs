@@ -40,9 +40,10 @@ pub struct Playback {
     /// re880: the actor's walk and run speed over the original's (the
     /// player's Gameplay movement rate; 1 for everyone else).
     stride_scale: f32,
-    /// The body steps away from a target it keeps facing (the player's
-    /// lock-on and engaged movement): the back step loop plays.
-    back_step: bool,
+    /// The body steps away from or beside a target it keeps facing (the
+    /// player's lock-on and engaged movement): the back or side step loop
+    /// plays. Never `Forward`.
+    step_side: Option<world_core::collision::StepSide>,
     /// Weapon/engagement presentation of bodies with an original armory;
     /// `None` for every other body (their presentation is unchanged).
     armed: Option<Armed>,
@@ -437,7 +438,12 @@ impl Layer {
 fn locomotion(state: Locomotion) -> bool {
     matches!(
         state,
-        Locomotion::Idle | Locomotion::Walk | Locomotion::Run | Locomotion::Back
+        Locomotion::Idle
+            | Locomotion::Walk
+            | Locomotion::Run
+            | Locomotion::Back
+            | Locomotion::Left
+            | Locomotion::Right
     )
 }
 
@@ -673,6 +679,28 @@ pub fn back_gait(r: f32, has_back: bool) -> (Locomotion, f32) {
     }
 }
 
+/// A side step's loop and playback speed at locomotion rate `r` (the
+/// original client: the `mvl`/`mvr` loop takes the place of the walk or
+/// run and plays at the speed the walk/run rule gives that rate, so 1 at the
+/// run's speed and the side step's three quarters of it at 0.75). A body
+/// without the side clips (`has_side` false: caches baked before them,
+/// authored bodies) keeps the walk or run (ENGINE).
+pub fn side_gait(r: f32, scale: f32, left: bool, has_side: bool) -> Option<(Locomotion, f32)> {
+    let (state, speed) = gait_at(r, scale)?;
+    Some(if has_side {
+        (
+            if left {
+                Locomotion::Left
+            } else {
+                Locomotion::Right
+            },
+            speed,
+        )
+    } else {
+        (state, speed)
+    })
+}
+
 /// Measured locomotion rate from successive positions.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RateMeter {
@@ -829,7 +857,7 @@ impl Playback {
             snap_dialogue: false,
             meter: None,
             stride_scale: 1.,
-            back_step: false,
+            step_side: None,
             armed: None,
             action_generation: crate::effects::fresh_actor_generation(),
             action_holds: 0,
@@ -2238,6 +2266,20 @@ impl Playback {
     pub fn set_cast_family(&mut self, family: Option<asset_cache::original_cast::Family>) {
         self.cast_family = family;
     }
+    /// The cast kind of the world's spell (`None`: the generic `cast`):
+    /// songs and geomancy take the family this body's ranged item selects
+    /// (an empty ranged slot is class 0, the empty model's class on every
+    /// race of the reference install; a body whose ranged item is not
+    /// known keeps the generic cast).
+    pub fn set_cast_kind(&mut self, kind: Option<asset_cache::original_cast::Kind>) {
+        use asset_cache::action_effects::RangedEquipment;
+        let ranged = match self.action_effect_resources().1 {
+            RangedEquipment::Empty => Some(0),
+            RangedEquipment::Class(c) => Some(c),
+            RangedEquipment::Unknown => None,
+        };
+        self.cast_family = kind.and_then(|k| k.motion_with(ranged));
+    }
     /// re714: the action clip cache (`FFXI_ACTION_MOTIONS`).
     pub fn install_action_motions(
         &mut self,
@@ -2836,14 +2878,36 @@ impl Playback {
             1.
         };
     }
-    /// Whether the body steps away from a target it keeps facing.
-    pub fn set_back_step(&mut self, back: bool) {
-        self.back_step = back;
+    /// Which way the body steps against a target it keeps facing (`None`
+    /// or `Forward`: it does not).
+    pub fn set_step_side(&mut self, side: Option<world_core::collision::StepSide>) {
+        use world_core::collision::StepSide;
+        self.step_side = side.filter(|s| *s != StepSide::Forward);
     }
     /// The moving loop and its playback speed.
     fn moving_gait(&self) -> (Locomotion, f32) {
-        if self.back_step {
-            return self.back_gait();
+        use world_core::collision::StepSide;
+        match self.step_side {
+            Some(StepSide::Back) => return self.back_gait(),
+            Some(side @ (StepSide::Left | StepSide::Right)) => {
+                let left = side == StepSide::Left;
+                let state = if left {
+                    Locomotion::Left
+                } else {
+                    Locomotion::Right
+                };
+                let has_side = self.character.period(state).is_ok();
+                let rate = self.meter.map_or(
+                    world_core::collision::SIDE_STEP_SPEED / REFERENCE_SPEED,
+                    |m| m.rate(),
+                );
+                if has_side {
+                    if let Some(g) = side_gait(rate, self.stride_scale, left, true) {
+                        return g;
+                    }
+                }
+            }
+            Some(StepSide::Forward) | None => (),
         }
         let Some(meter) = self.meter else {
             return (Locomotion::Run, 1.);
@@ -3145,11 +3209,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
-            moving_speed
-        } else {
-            1.
-        };
+        let speed = if next.moving() { moving_speed } else { 1. };
         if self.snap_body
             || snap_dialogue
             || (!active
@@ -3245,11 +3305,7 @@ impl Playback {
         } else {
             Locomotion::Idle
         };
-        let speed = if matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
-            moving_speed
-        } else {
-            1.
-        };
+        let speed = if next.moving() { moving_speed } else { 1. };
         if self.snap_body
             || snap_dialogue
             || (!active
@@ -3511,7 +3567,7 @@ impl Playback {
         if self.act.is_some_and(|a| states.finished(a.act, a.ticks)) {
             self.act = None;
         }
-        let moving = matches!(next, Locomotion::Walk | Locomotion::Run | Locomotion::Back);
+        let moving = next.moving();
         let current = self.act.map(|a| a.act);
         self.act = match (self.state, next) {
             (_, Locomotion::Downed) if current == Some(Act::Death) => self.act,
@@ -4192,6 +4248,129 @@ mod tests {
         let (walk, speed) = back_gait(0.2, false);
         assert!(walk == Locomotion::Walk && (speed + 0.6).abs() < 1e-6);
         assert_eq!(back_gait(f32::NAN, true), (Locomotion::Back, 0.));
+    }
+    /// A side step takes the walk or run's place with the playback speed
+    /// the walk/run rule gives its rate (the original client), or keeps the
+    /// walk or run on bodies without the side clips.
+    #[test]
+    fn side_step_gait_plays_the_side_loop_at_the_walk_or_run_speed() {
+        let side = world_core::collision::SIDE_STEP_SPEED / REFERENCE_SPEED;
+        assert_eq!(
+            side_gait(side, 1., false, true),
+            Some((Locomotion::Right, side))
+        );
+        assert_eq!(
+            side_gait(side, 1., true, true),
+            Some((Locomotion::Left, side))
+        );
+        assert_eq!(side_gait(1., 1., true, true), Some((Locomotion::Left, 1.)));
+        // Slow, it plays at three times the rate, as the walk would.
+        let (slow, speed) = side_gait(0.2, 1., true, true).unwrap();
+        assert!(slow == Locomotion::Left && (speed - 0.6).abs() < 1e-6);
+        assert_eq!(
+            side_gait(side, 1., true, false),
+            Some((Locomotion::Run, side))
+        );
+        assert_eq!(
+            side_gait(0.2, 1., false, false).unwrap().0,
+            Locomotion::Walk
+        );
+        assert_eq!(side_gait(0., 1., true, true), None);
+        assert_eq!(
+            side_gait(9., 1., true, true),
+            Some((Locomotion::Left, MAX_PLAYBACK))
+        );
+    }
+    /// Reference: an owned body steps left and right with its own clips
+    /// (and keeps facing), runs again without the side, and the side
+    /// poses render offscreen (written as PNG files to the new folder
+    /// `FFXI_SIDE_STEP_CAPTURE` when it is set; outside the repository).
+    #[test]
+    fn owned_side_steps_play_their_clips_and_render() {
+        use world_core::collision::StepSide;
+        let Ok(root) = owned_tests::reference_var() else {
+            return;
+        };
+        let appearance = asset_cache::original_avatar::BODIES[0];
+        let character = std::sync::Arc::new(
+            asset_cache::original_avatar::load(std::path::Path::new(&root), appearance).unwrap(),
+        );
+        let mut p = Playback::from_shared(character.clone());
+        let mut at = glam::Vec3::ZERO;
+        let mut walk = |p: &mut Playback, side: Option<StepSide>| {
+            p.set_step_side(side);
+            for _ in 0..30 {
+                at.x += world_core::collision::SIDE_STEP_SPEED / 60.;
+                p.observe_position(at, true, 1. / 60.);
+                p.update(true, true, 1. / 60.).unwrap();
+            }
+            p.pose_state()
+        };
+        assert_eq!(walk(&mut p, Some(StepSide::Right)), Locomotion::Right);
+        assert_eq!(walk(&mut p, Some(StepSide::Left)), Locomotion::Left);
+        assert_eq!(walk(&mut p, Some(StepSide::Back)), Locomotion::Back);
+        assert_eq!(walk(&mut p, Some(StepSide::Forward)), Locomotion::Run);
+        assert_eq!(walk(&mut p, None), Locomotion::Run);
+        let frame = |state| character.period(state).unwrap() * 0.3;
+        let meshes: Vec<_> = [Locomotion::Left, Locomotion::Right, Locomotion::Run]
+            .into_iter()
+            .map(|state| character.mesh(state, frame(state)).unwrap())
+            .collect();
+        assert_ne!(meshes[0], meshes[1]);
+        assert_ne!(meshes[0], meshes[2]);
+        let Some(gpu) = renderer::Headless::new() else {
+            return;
+        };
+        let output = std::env::var_os("FFXI_SIDE_STEP_CAPTURE").map(std::path::PathBuf::from);
+        if let Some(output) = &output {
+            std::fs::create_dir(output).unwrap();
+        }
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let surface = character.surface().unwrap();
+        let eye = glam::Vec3::new(0., 1.5, 4.);
+        let vp = renderer::perspective(0.7, 1., 0.05, 100.)
+            * glam::Mat4::look_at_rh(eye, glam::Vec3::new(0., 0.85, 0.), glam::Vec3::Y);
+        let mut scene = renderer::mesh::MeshRenderer::new(&gpu.device, format);
+        let empty = scene.render_offscreen_with_actors(
+            &gpu.device,
+            &gpu.queue,
+            (vp, eye),
+            (256, 256),
+            &mut [],
+            None,
+        );
+        let mut frames = Vec::new();
+        for (mesh, name) in meshes.iter().zip(["left", "right", "run"]) {
+            let mut actor = renderer::mesh::MeshRenderer::new(&gpu.device, format);
+            actor.upload_dynamic(&gpu.device, &gpu.queue, mesh);
+            actor
+                .attach_surface(&gpu.device, &gpu.queue, mesh, &surface)
+                .unwrap();
+            let frame = scene.render_offscreen_with_actors(
+                &gpu.device,
+                &gpu.queue,
+                (vp, eye),
+                (256, 256),
+                &mut [&mut actor],
+                None,
+            );
+            let drawn = frame
+                .pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(empty.pixels.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count();
+            assert!(drawn > 500, "{name}: {drawn} body pixels");
+            if let Some(output) = &output {
+                frame
+                    .write_png(&output.join(format!("{name}.png")))
+                    .unwrap();
+            }
+            frames.push(frame.pixels);
+        }
+        assert_ne!(frames[0], frames[1], "left and right differ on screen");
     }
     /// re880: playback = speed / the loop's natural stride speed up to
     /// the cap, at every Gameplay movement rate; walking stays the walk.

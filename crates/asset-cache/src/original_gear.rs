@@ -438,6 +438,8 @@ impl Prepared {
             Locomotion::Rest => *b"si1",
             Locomotion::Downed => *b"ded",
             Locomotion::Back => *b"mvb",
+            Locomotion::Left => *b"mvl",
+            Locomotion::Right => *b"mvr",
         };
         self.local_family(family, fraction, false)
     }

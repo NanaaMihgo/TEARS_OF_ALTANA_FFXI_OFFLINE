@@ -852,6 +852,8 @@ impl AnimatedCharacter {
                 let tag = match state {
                     Locomotion::Walk => *b"wlk1",
                     Locomotion::Back => *b"mvb1",
+                    Locomotion::Left => *b"mvl1",
+                    Locomotion::Right => *b"mvr1",
                     _ => *b"run1",
                 };
                 vec![
@@ -993,7 +995,7 @@ impl AnimatedCharacter {
                 .clip([step.family[0], step.family[1], step.family[2], p])
                 .ok_or(CharacterError::Invalid("missing original state clip"))
         };
-        let clips = if matches!(state, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
+        let clips = if state.moving() {
             vec![part(b'1')?]
         } else {
             vec![part(b'0')?, part(b'1')?]
@@ -1029,12 +1031,7 @@ impl AnimatedCharacter {
                 "action motion outside the skeleton",
             ));
         }
-        let clips: &[&Motion] =
-            if matches!(state, Locomotion::Walk | Locomotion::Run | Locomotion::Back) {
-                &parts[1..]
-            } else {
-                &parts
-            };
+        let clips: &[&Motion] = if state.moving() { &parts[1..] } else { &parts };
         let layers: Vec<_> = clips
             .iter()
             .map(|c| (*c, fraction * crate::original_blend::cycle_ticks(c), false))
@@ -1552,6 +1549,20 @@ pub enum Locomotion {
     /// from a target the body keeps facing. Only original-clip bodies whose
     /// armory caches the clips have it ([`AnimatedCharacter::period`]).
     Back,
+    /// The side steps (`mvl0`/`mvl1` and `mvr0`/`mvr1`): stepping to the
+    /// body's left or right while it keeps facing a target. Only
+    /// original-clip bodies whose armory caches the clips have them.
+    Left,
+    Right,
+}
+impl Locomotion {
+    /// A moving loop: walk, run, the back step or a side step.
+    pub fn moving(self) -> bool {
+        matches!(
+            self,
+            Self::Walk | Self::Run | Self::Back | Self::Left | Self::Right
+        )
+    }
 }
 
 /// An original Strike's swing timing in routine ticks
@@ -2327,6 +2338,8 @@ impl AnimatedCharacter {
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
             Locomotion::Back => [*b"mvb0", *b"mvb1"],
+            Locomotion::Left => [*b"mvl0", *b"mvl1"],
+            Locomotion::Right => [*b"mvr0", *b"mvr1"],
         }
     }
     pub fn sample_locomotion(
@@ -2361,6 +2374,8 @@ impl AnimatedCharacter {
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
             Locomotion::Back => [*b"mvb0", *b"mvb1"],
+            Locomotion::Left => [*b"mvl0", *b"mvl1"],
+            Locomotion::Right => [*b"mvr0", *b"mvr1"],
         };
         let clips = tags
             .iter()
@@ -3005,6 +3020,8 @@ impl AnimatedCharacter {
             Locomotion::Rest => *b"si10",
             Locomotion::Downed => *b"ded0",
             Locomotion::Back => *b"mvb0",
+            Locomotion::Left => *b"mvl0",
+            Locomotion::Right => *b"mvr0",
         };
         let clip = self
             .locomotion_clip(tag)
