@@ -9,9 +9,32 @@ and still changing.
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (stairs everywhere); 0.142.0-rc3 (testers' reports on rc2); 0.142.0-rc4
 (testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4);
-0.142.0-rc6 (client-side systems and the punch pace).
+0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
+(more of the original client's behaviour).
 
 **Added.**
+- Side steps: engaged or locked on, a step to the side plays the movement
+  files' side-step clips at the original's side-step speed (3.75 units a
+  second); diagonals ahead stay forward steps, as in the original. Needs
+  `build-game.py --only actors:avatars/`; an older avatar cache plays the
+  walk or run.
+- Riding: the rider walks and steps back as well as standing and running,
+  the chocobo plays the same clip and its getting-off clip at the end, and
+  the camera sits higher over a rider. Rebuild `effects:ui/body.shows`,
+  `effects:ui/mount.creature` and `effects:ui/mount-past.creature` for the
+  new clips; older caches keep the walk for the back step and have no
+  getting off.
+- Monster corpses: after the death clip a monster plays its corpse loop and
+  then fades out over the original's `kesu` fade instead of vanishing.
+  Needs `world:rigs` and `events:events/creatures/` rebuilt; older caches
+  hold the death clip's last frame.
+- Knockback: a monster move that knocks back pushes the struck body away
+  and eases it back, by LandSandBoat's knockback level (presentation only).
+  Action scripts also stop named routines, hide and show weapons, lock a
+  body's motion and choose a walk style, as the original does.
+- Party members and alter egos are marked on the field map.
+- The knocked-out window offers Reraise when you hold it.
+- A client parity checklist by feature: `docs/research/client-parity.md`.
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
   macros. Social > Macros (or `/macros`) opens the editor. A macro runs
   `/ma`, `/ja`, `/ws`, `/item`, `/pet`, `/attack`, `/ta`, `/heal`,
@@ -46,6 +69,23 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   the original game.
 
 **Changed.**
+- Melee results (damage numbers, battle log lines, HP bars and the hit
+  reaction) now show when the blow lands, each fist of a hand-to-hand
+  round on its own, instead of when the host decides them; a monster's
+  death waits for its killing blow. Spells, weapon skills and abilities
+  still show at once.
+- Camera: a lock on a target frames the player and target as the original
+  does, turning only when the target leaves its cone; in first person the
+  camera keys look around and spring back; the camera keeps 0.5 off walls.
+- Cast animations follow LandSandBoat's spell groups (107 spells were in
+  the wrong family); songs and geomancy play their instrument and handbell
+  poses. Needs `build-game.py --only effects:ui/cast.motions`.
+- Cutscenes hide the actors an event only names (speakers, look targets)
+  and alter egos where the event hides players, as the original does.
+- Footing follows the original's ground check: an edge with nothing
+  within 40 below holds you, and you do not step into a fall that would
+  not land.
+- Synthesis results show in the log once the result effect has played.
 - Melee reach follows the target's body size, from LandSandBoat's monster
   sizes: 2.0 plus both bodies (an Orcish Fodder is reached from 3.6
   units; a monster without a size from 2.5, as before). A pursuing monster
@@ -79,6 +119,11 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- Event dialogue lost plural words ("within 5 minute."), capitals on
+  names at a sentence start, counted items ("Deliver 3 ___"), accented
+  letters (printed "?") and several codes that take a value, which cut
+  lines short or printed the player's name. Rebuild
+  `events:events/events.cache` for items' plural names.
 - "Returned to safe footing after missing ground" while walking near
   pits and steep hillsides (Gustaberg and elsewhere): the body stepped off
   the floor into a slope too steep to stand on and hung there until it
