@@ -372,10 +372,10 @@ impl crate::App {
                 audio.set_event_track(None);
             }
             state.event_pose = None;
-            self.last_hp = Some(state.health.hp);
+            self.last_hp = Some(state.shown_player_hp());
             self.last_target = state.selected_target;
             self.last_reaction = state.player_reactions(None, false).1;
-            self.level_visual_seen = Some(state.battle.entries().back().map(|e| e.sequence));
+            self.level_visual_seen = Some(state.shown_battle().back().map(|e| e.sequence));
             self.mission_cues = state.mission_cues(None).1;
             crate::clear_held_input(&mut self.keys, &mut self.autorun);
             self.orbit_drag = false;

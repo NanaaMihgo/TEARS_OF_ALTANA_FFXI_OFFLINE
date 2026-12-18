@@ -54,6 +54,7 @@ mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
 mod resident_stream;
+mod result_hold;
 mod save;
 mod save_check;
 mod save_rebase;
@@ -6647,9 +6648,47 @@ impl App {
                 }
             }
             self.last_target = target;
+            // Melee results are shown when their blow lands, not at the
+            // host's impact (result_hold): the player's by its body's
+            // contacts, a monster's by its swing routine's.
+            {
+                let now = state.clock.ticks();
+                let player =
+                    state
+                        .strike_round()
+                        .map(|(elapsed, hands)| result_hold::PlayerRound {
+                            start: now.saturating_sub(u64::from(elapsed)),
+                            hands,
+                            landings: animation
+                                .as_deref()
+                                .map_or([None; 2], |a| a.hand_landings()),
+                        });
+                let scene = state
+                    .online()
+                    .then(|| state.area.as_ref().map_or(0, |a| a.binding().scene));
+                let knocked_out = state.health.hp == 0;
+                let drawn = &*npcs;
+                let models = &self.battle_models;
+                let fx = &mut self.battle_fx;
+                let mut monster_contact = |id: u32| {
+                    let npc = drawn.iter().find(|n| n.id == id)?;
+                    let (_, generation) = npc.animation.creature_rig()?;
+                    let model = (*models.get(&(id, generation))?)?;
+                    fx.as_mut()?.creature_contact(model)
+                };
+                let present = |id: u32| drawn.iter().any(|n| n.id == id);
+                state.update_result_hold(result_hold::Inputs {
+                    now,
+                    scene,
+                    player,
+                    monster_contact: &mut monster_contact,
+                    present: &present,
+                    knocked_out,
+                });
+            }
             // Stage S3k: the owned level-up / level-down sound.
             if let (Some(sfx), Some(bgm)) = (&mut self.ui_sfx, &self.bgm) {
-                sfx.observe_level(state.battle.entries(), bgm);
+                sfx.observe_level(state.shown_battle(), bgm);
             }
             state.repeat_strike(self.keys.contains(&KeyCode::Space));
             if let Some(audio) = &mut self.bgm {
@@ -7112,7 +7151,7 @@ impl App {
                     animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off).or(craft));
                 }
                 // Stage S4b: the level visual with the level jingle.
-                let entries = state.battle.entries();
+                let entries = state.shown_battle();
                 let newest = entries.back().map(|e| e.sequence);
                 if let Some(since) = self.level_visual_seen.replace(newest) {
                     if !since.is_some_and(|s| newest < Some(s)) {
@@ -7123,8 +7162,10 @@ impl App {
                         }
                     }
                 }
-                let hurt = self.last_hp.is_some_and(|hp| state.health.hp < hp);
-                self.last_hp = Some(state.health.hp);
+                // The HP shown (a held hit's damage shows with its blow).
+                let shown_hp = state.shown_player_hp();
+                let hurt = self.last_hp.is_some_and(|hp| shown_hp < hp);
+                self.last_hp = Some(shown_hp);
                 let (reactions, seen) = state.player_reactions(self.last_reaction, hurt);
                 self.last_reaction = seen;
                 // re708: with the battle routines loaded, a melee hit's
@@ -7151,11 +7192,11 @@ impl App {
                         animation.look().face_model(),
                     );
                     animation.set_swing_contacts(fx.swing_contacts(body));
-                    fx.set_player_round(round.map(|(elapsed, hands)| {
-                        (
-                            state.clock.ticks().saturating_sub(u64::from(elapsed)),
-                            hands,
-                        )
+                    let landings = animation.hand_landings();
+                    fx.set_player_round(round.map(|(elapsed, hands)| result_hold::PlayerRound {
+                        start: state.clock.ticks().saturating_sub(u64::from(elapsed)),
+                        hands,
+                        landings,
                     }));
                 }
                 let result = animation

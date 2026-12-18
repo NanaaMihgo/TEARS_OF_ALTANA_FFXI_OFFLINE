@@ -396,9 +396,28 @@ not under a zone's own weather light, and not tuned across every area
 and weather. Every actor is drawn
 between the host's 60 Hz ticks, so motion is smooth at any frame rate.
 A monster's melee swing plays its attack clip at the clip's own rate
-(about 1.2 s for a rarab); the hit still lands a quarter of a second
-into the swing, so on a long clip the damage shows before the blow
-visibly connects. A monster changing motion (a swing ending in its
+(about 1.2 s for a rarab); the host resolves the hit a quarter of a
+second into the swing, and its result is shown when the swing's own
+routine reaches its contact (see below).
+
+Melee results are shown when the blow lands, as the original client
+applies a result only when the attack's routine reaches its result step
+(`dada`), not when the action arrives. The host resolves a hit at its own
+impact tick, earlier than the bodies' contacts, so the viewer holds each
+melee result until then: the player's one-hand swing until its swing
+routine's contact, each fist of a hand-to-hand round until that fist
+lands, a monster's swing until its first swing routine's contact. The
+battle log line, the damage number, the target window's and party list's
+HP, the player's own HP and hit reaction, the hit spark and the flinch
+all wait together, in Classic and Modern; results stay in the feed's
+order (a defeat line and the monster's death clip wait for the killing
+blow), no result waits more than a second (ENGINE-AUTHORED cap), and a
+zone change, a knockout or a target that is no longer there shows
+everything at once. Presentation only: the host's rules and timing do
+not change. Spells, weapon skills, abilities, ranged attacks and kicks
+are still shown at the host's tick. Checked by tests (a host fight, both
+fists of a round, order, the cap, the flushes); not yet seen in a
+window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
 of a second (ENGINE) rather than cutting; its death clip is not faded,
 and a body just drawn for the first time, or a paused game, cuts.

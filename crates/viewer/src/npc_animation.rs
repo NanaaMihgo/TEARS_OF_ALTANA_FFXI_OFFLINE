@@ -26,7 +26,16 @@ fn field_death_age(state: &PlayState, id: u32) -> Option<u16> {
         .map(|n| area_defeat_elapsed(id, n))
         .filter(|elapsed| *elapsed < FIELD_DEATH_TICKS)
 }
+/// The ticks since `id` fell, as shown: a defeat held until its last blow
+/// lands (`crate::result_hold`) starts its death clip that much later.
 fn downed_age(state: &PlayState, id: u32) -> Option<u16> {
+    let age = host_downed_age(state, id)?;
+    let lag = state.shown_death_lag(id)?;
+    u64::from(age)
+        .checked_sub(lag)
+        .map(|a| a.min(u64::from(u16::MAX)) as u16)
+}
+fn host_downed_age(state: &PlayState, id: u32) -> Option<u16> {
     state
         .rival
         .map(|r| r.record)

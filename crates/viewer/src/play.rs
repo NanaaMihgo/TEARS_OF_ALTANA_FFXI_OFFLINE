@@ -336,6 +336,9 @@ pub struct PlayState {
     /// re796: the newest battle-feed sequence read for released Geomancy
     /// and Foil casts (their magic effect presents at release).
     expansion_seen: Option<u64>,
+    /// Melee results held until their blow lands (`result_hold`);
+    /// presentation only.
+    result_hold: crate::result_hold::Hold,
 }
 /// re711: one accepted job-ability use: the owned client ability id, the
 /// host tick it was accepted at and its target (`None`: the user).
@@ -356,6 +359,53 @@ impl std::ops::Deref for PlayState {
     }
 }
 impl PlayState {
+    /// The battle feed as presented: every host entry up to the first one
+    /// still held until its blow lands (`result_hold`). Before the hold has
+    /// run (checks and tests that step the host) it is the host feed.
+    pub fn shown_battle(&self) -> &std::collections::VecDeque<world_core::battle::Entry> {
+        if self.result_hold.primed() {
+            self.result_hold.shown()
+        } else {
+            self.battle.entries()
+        }
+    }
+    /// Take the host feed's new results into the hold and show those whose
+    /// blow has landed (`result_hold`).
+    pub fn update_result_hold(&mut self, inputs: crate::result_hold::Inputs<'_>) {
+        if let Some(state) = self.authority.state() {
+            self.result_hold.update(state.battle.entries(), inputs);
+        }
+    }
+    /// The player's HP as shown: the host's with the held results' damage
+    /// added back.
+    pub fn shown_player_hp(&self) -> u16 {
+        crate::result_hold::shown_hp(
+            self.health.hp,
+            self.result_hold.held_player_damage(),
+            self.resource_caps().hp,
+        )
+    }
+    /// A round's HP as shown (player, monster): the host's with the held
+    /// results' damage added back.
+    pub fn shown_round_hp(&self, round: &world_core::practice::Round) -> (u16, u16) {
+        (
+            crate::result_hold::shown_hp(
+                round.player_hp,
+                self.result_hold.held_player_damage(),
+                self.resource_caps().hp,
+            ),
+            crate::result_hold::shown_hp(
+                round.enemy_hp,
+                self.result_hold.held_enemy_damage(round.opponent.npc_id()),
+                round.max_hp(),
+            ),
+        )
+    }
+    /// How much later than the host monster `id`'s defeat is shown, `None`
+    /// while it is still held (`result_hold`).
+    pub fn shown_death_lag(&self, id: u32) -> Option<u64> {
+        self.result_hold.death_lag(id)
+    }
     /// re757: the text the open conversation shows: a talked-to resident's
     /// owned line in place of its engine page.
     pub fn resident_text<'a>(&'a self, page: &'a str) -> &'a str {
@@ -806,6 +856,7 @@ impl PlayState {
             resident_line: None,
             ability_uses: Vec::new(),
             expansion_seen: None,
+            result_hold: Default::default(),
             room: None,
             room_menu: None,
             merit_menu: None,
@@ -959,7 +1010,7 @@ impl PlayState {
     ) {
         use asset_cache::original_states::Reaction;
         use world_core::battle::Kind;
-        let entries = self.battle.entries();
+        let entries = self.shown_battle();
         let newest = entries.back().map(|e| e.sequence).or(after);
         let Some(after) = after else {
             // First observation: history never replays.
@@ -1074,7 +1125,7 @@ impl PlayState {
         if self.battle_view && !self.chat.open() {
             let mut lines = vec!["Battle | F3 Local chat | PgUp/PgDn History | T Type".into()];
             lines.extend(self.battle_rows(3));
-            if self.battle.entries().is_empty() && self.system_lines().is_empty() {
+            if self.shown_battle().is_empty() && self.system_lines().is_empty() {
                 lines.push("No battle events in this session.".into());
             }
             lines
@@ -1153,7 +1204,7 @@ impl PlayState {
     }
     /// The newest `rows` rendered battle-log rows at the current scroll.
     pub(super) fn battle_rows(&self, rows: usize) -> Vec<String> {
-        let entries = self.battle.entries();
+        let entries = self.shown_battle();
         let end = entries
             .len()
             .saturating_sub(self.battle_scroll.min(entries.len().saturating_sub(1)));
@@ -1247,7 +1298,7 @@ impl PlayState {
             if self.battle_view && matches!(key, Some(KeyCode::PageUp | KeyCode::PageDown)) {
                 if !repeat {
                     self.battle_scroll = if key == Some(KeyCode::PageUp) {
-                        (self.battle_scroll + 1).min(self.battle.entries().len().saturating_sub(1))
+                        (self.battle_scroll + 1).min(self.shown_battle().len().saturating_sub(1))
                     } else {
                         self.battle_scroll.saturating_sub(1)
                     };
@@ -2497,7 +2548,9 @@ impl PlayState {
                     };
                     Some(
                         self.round_for_actor(npc.id)
-                            .map_or((maximum, maximum), |r| (r.enemy_hp, r.max_hp())),
+                            .map_or((maximum, maximum), |r| {
+                                (self.shown_round_hp(&r).1, r.max_hp())
+                            }),
                     )
                 } else {
                     None
@@ -2549,7 +2602,7 @@ impl PlayState {
                     support_label
                 )
             }),
-            hp: (self.health.hp, caps.hp),
+            hp: (self.shown_player_hp(), caps.hp),
             mp: (self.magic.mana, caps.mp),
             tp: self.tactical.amount(),
             exp: progress.and_then(|p| p.next_level_xp.map(|next| (p.level_xp, next))),
@@ -5577,6 +5630,7 @@ impl PlayState {
             .as_ref()
             .filter(|_| !self.conversation.is_open())
         {
+            let (shown_player_hp, shown_enemy_hp) = self.shown_round_hp(round);
             let mut lines = vec![
                 {
                     let mut line = if self.health.resting.is_some() || self.health.hp == 0 {
@@ -5584,7 +5638,7 @@ impl PlayState {
                             "{} | {} {}/{}",
                             self.health_line(),
                             self.opponent_name(round.opponent),
-                            round.enemy_hp,
+                            shown_enemy_hp,
                             round.max_hp()
                         )
                     } else {
@@ -5604,10 +5658,10 @@ impl PlayState {
                             } else {
                                 "OFF"
                             },
-                            round.player_hp,
+                            shown_player_hp,
                             self.resource_caps().hp,
                             self.opponent_name(round.opponent),
-                            round.enemy_hp,
+                            shown_enemy_hp,
                             round.max_hp()
                         )
                     };
@@ -13532,6 +13586,89 @@ mod tests {
             }
         }
         assert_eq!(play.snapshot(42), before);
+    }
+
+    /// A real host fight: the player's melee results reach the battle log,
+    /// the target's shown HP and the feed consumers only when their blow
+    /// lands on the body (`result_hold`), never before, the killing blow
+    /// (which ends the round) included, and the defeat waits for it.
+    #[test]
+    fn a_host_melee_result_is_shown_when_the_blow_lands() {
+        use crate::result_hold::{Inputs, PlayerRound};
+        const LANDING: f32 = 36.;
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let scout = play
+            .npcs
+            .iter()
+            .find(|npc| npc.id == SCOUT)
+            .unwrap()
+            .position;
+        walk_to(&mut play, scout, 1.2);
+        assert!(play.select_camera_npc(SCOUT));
+        let hold = |play: &mut PlayState| {
+            let now = play.clock.ticks();
+            let player = play.strike_round().map(|(elapsed, hands)| PlayerRound {
+                start: now - u64::from(elapsed),
+                hands,
+                landings: [Some(LANDING), Some(LANDING)],
+            });
+            play.update_result_hold(Inputs {
+                now,
+                scene: Some(1),
+                player,
+                monster_contact: &mut |_| None,
+                present: &|_| true,
+                knocked_out: false,
+            });
+        };
+        hold(&mut play);
+        assert!(play.result_hold.primed());
+        play.key(KeyCode::KeyC, false);
+        let max = play.practice.unwrap().max_hp();
+        let mut checked = 0;
+        let mut defeat_held = false;
+        for _ in 0..240 {
+            play.update(Vec2::ZERO, 1. / 60.);
+            hold(&mut play);
+            let round = play.practice.unwrap();
+            let now = play.clock.ticks();
+            for entry in play.battle.entries() {
+                let world_core::battle::Kind::Hit {
+                    outgoing: true,
+                    source: world_core::battle::Source::Strike,
+                    ..
+                } = entry.kind
+                else {
+                    continue;
+                };
+                let shown = play
+                    .shown_battle()
+                    .iter()
+                    .any(|e| e.sequence == entry.sequence);
+                // The impact is 15 ticks into the round; the blow lands at
+                // LANDING.
+                let lands = entry.tick - 15 + LANDING as u64;
+                assert_eq!(shown, now >= lands, "entry at {} seen at {now}", entry.tick);
+                if !shown {
+                    checked += 1;
+                    // The target window keeps the HP from before the hit.
+                    assert!(play.shown_round_hp(&round).1 >= round.enemy_hp);
+                }
+            }
+            // A defeat is not shown (nor its death clip started) before its
+            // killing blow lands.
+            let won_held = play.battle.entries().iter().any(|e| {
+                matches!(e.kind, world_core::battle::Kind::Won { .. })
+                    && !play.shown_battle().iter().any(|s| s.sequence == e.sequence)
+            });
+            if won_held {
+                defeat_held = true;
+                assert_eq!(play.shown_death_lag(SCOUT), None);
+            }
+            assert!(play.shown_round_hp(&round).1 <= max);
+        }
+        assert!(checked > 0, "no player hit was held");
+        assert!(defeat_held, "the defeat was not held for its blow");
     }
 
     #[test]

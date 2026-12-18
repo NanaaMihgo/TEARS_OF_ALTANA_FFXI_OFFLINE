@@ -171,6 +171,12 @@ fn career_resources(mut model: Model, career: world_core::jobs::Career, mana: u1
     }
     model
 }
+/// `round` with the HP the presentation shows (held results added back,
+/// `crate::result_hold`).
+fn shown_round(state: &PlayState, mut round: Round) -> Round {
+    (round.player_hp, round.enemy_hp) = state.shown_round_hp(&round);
+    round
+}
 fn model_for_state(round: Round, state: &world_core::authority::State) -> Model {
     // Adapt a presentation copy only. The authoritative Round keeps its exact
     // base-cycle/pending proof, while the HUD shows this retained payment.
@@ -281,7 +287,7 @@ impl Encounter {
             return Ok(());
         };
         let d = scale(view.dpi);
-        let model = model_for_state(round, state);
+        let model = model_for_state(shown_round(state, round), state);
         let label_width = (216. * d).ceil() as u32;
         if let Some(canvas) = self
             .text
@@ -328,9 +334,9 @@ impl Encounter {
             })
     }
     pub fn matches(&self, state: &PlayState) -> bool {
-        state
-            .practice
-            .is_some_and(|r| self.shown.as_ref() == Some(&model_for_state(r, state)))
+        state.practice.is_some_and(|r| {
+            self.shown.as_ref() == Some(&model_for_state(shown_round(state, r), state))
+        })
     }
     pub fn input_point(&self) -> Option<(f32, f32)> {
         self.bounds
