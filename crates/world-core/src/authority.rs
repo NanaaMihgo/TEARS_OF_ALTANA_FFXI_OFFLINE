@@ -45,6 +45,8 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+#[cfg(test)]
+mod engaged_action_tests;
 mod event_answer_actions;
 mod event_placement_actions;
 mod expansion_actions;
@@ -5449,7 +5451,18 @@ impl State {
         if self.selected_target != Some(round.opponent.npc_id()) {
             return Some("Select the engaged enemy");
         }
-        if round.player_swing.is_some() || round.cooldown > 0 {
+        // Engaged, the round's cooldown runs to the next automatic swing, so
+        // it is never zero when a command arrives: only the swing itself and
+        // the second after it starts hold a weapon skill back (ENGINE-AUTHORED:
+        // the same second a weapon skill's own recovery lasts). Practising
+        // without the engagement keeps the full cooldown.
+        let recovering = if self.auto_attack.is_some() {
+            round.cooldown > 0
+                && round.cycle_ticks.saturating_sub(round.cooldown) < ENGAGED_STRIKE_RECOVERY_TICKS
+        } else {
+            round.cooldown > 0
+        };
+        if round.player_swing.is_some() || recovering {
             return Some("Strike recovery");
         }
         if !combat_reachable(self) {
@@ -12776,7 +12789,9 @@ impl Authority {
                 if self.state.medicine_item_blocker(item).is_some() || self.movement != Vec2::ZERO {
                     false
                 } else {
-                    self.state.auto_attack = None;
+                    // An engaged player stays engaged (as in the original
+                    // client): the swing waits while the item is used
+                    // (`player_weapon_blocked_before_tick`).
                     if let Some(r) = self.state.practice.as_mut() {
                         r.player_swing = None;
                     }
@@ -12827,7 +12842,8 @@ impl Authority {
                 if self.state.instant_warp_blocker().is_some() || self.movement != Vec2::ZERO {
                     false
                 } else {
-                    self.state.auto_attack = None;
+                    // Engagement is kept while the scroll is read; the warp
+                    // itself ends it, as any departure does.
                     if let Some(round) = self.state.practice.as_mut() {
                         round.player_swing = None;
                     }
@@ -16244,11 +16260,15 @@ impl Authority {
                 || auxiliary_casting_before_tick;
             // Singing suppresses weapon work but has no ordinary-damage
             // interruption or Aquaveil roll. Keep that spell-only flag exact.
+            // An item in use (and its aftercast) holds the weapon too: the
+            // player stays engaged and swings again once it is done.
             let player_weapon_blocked_before_tick = any_player_casting_before_tick
                 || state
                     .bard_runtime
                     .pending(crate::bard_music::Source::Player)
-                    .is_some();
+                    .is_some()
+                || state.item_use.busy()
+                || state.medicine.locked(0);
             let real_pending_before_tick =
                 state.real_magic.event() == crate::real_magic::Event::Pending;
             if state.career.real_spells_enabled()
@@ -30181,6 +30201,9 @@ fn npc_reachable(state: &State, id: u32) -> bool {
 /// Original client targeting range (units): Tab, nearest-in-front and
 /// cycling all consider actors within 50 units.
 pub const TARGET_RANGE: f32 = 50.;
+/// Ticks after an engaged swing starts during which a weapon skill waits
+/// (ENGINE-AUTHORED; a weapon skill's own recovery is the same 60).
+const ENGAGED_STRIKE_RECOVERY_TICKS: u16 = 60;
 fn rival_near(world: &CollisionWorld, spawn: Vec3, npcs: &[Npc]) -> Option<Vec3> {
     let obstacles: Vec<_> = npcs
         .iter()

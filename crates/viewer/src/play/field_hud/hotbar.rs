@@ -893,6 +893,20 @@ impl PlayState {
         })
     }
 
+    /// The Classic hotbar should show whatever its setting says: a list
+    /// (spells, abilities, items) is open for filling its slots, or a slot
+    /// or set just changed (its line over the bar is fresh).
+    pub fn classic_hotbar_wanted(&self) -> bool {
+        let now = self.clock.ticks();
+        self.hud_nav.list.is_some()
+            || (self.inventory_open && self.items.is_some())
+            || self
+                .hotbar
+                .hint
+                .as_ref()
+                .is_some_and(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
+    }
+
     /// The action-list row a Classic field hit stands for (its choose or
     /// confirm target), for a right click that puts the row on the bar.
     pub fn classic_list_row(&self, hit: ui::game::Hit) -> Option<u16> {
@@ -1022,7 +1036,11 @@ mod tests {
         play.set_modern_ui(true, Some(dir.join("character-test.hotbar")));
         let (_, hint) = play.modern_hotbar();
         assert!(hint.unwrap().starts_with("Hotbar empty"));
+        // The Classic bar held hidden shows only for a list to fill it
+        // from or a fresh change, not for the "empty" line.
+        assert!(!play.classic_hotbar_wanted());
         play.open_field_list(ListKind::Emotes, super::super::MenuKind::Main, 0);
+        assert!(play.classic_hotbar_wanted(), "a list open to fill slots");
         let rows = play.field_action_list().expect("the emote list").rows;
         let id = rows.first().expect("an emote row").id;
         assert!(play.hotbar_add_row(id));

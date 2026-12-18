@@ -787,7 +787,10 @@ impl Menu {
             Row::StyleSwitch => s.gameplay.bare_insert = !s.gameplay.bare_insert,
             Row::FieldPanels => s.gameplay.field_panels = s.gameplay.field_panels.toggled(),
             Row::ClassicWindows => s.gameplay.engine_windows = !s.gameplay.engine_windows,
-            Row::ClassicHotbar => s.gameplay.classic_hotbar = !s.gameplay.classic_hotbar,
+            Row::ClassicHotbar => {
+                s.gameplay.classic_hotbar =
+                    cycle(&HotbarShown::ALL, s.gameplay.classic_hotbar, forward)
+            }
             Row::TextFont => {
                 s.gameplay.text_font = cycle(&TextFont::ALL, s.gameplay.text_font, forward)
             }
@@ -1170,12 +1173,7 @@ impl Menu {
                 "Retail"
             }
             .into(),
-            Row::ClassicHotbar => if s.gameplay.classic_hotbar {
-                "Shown"
-            } else {
-                "Off"
-            }
-            .into(),
+            Row::ClassicHotbar => s.gameplay.classic_hotbar.label().into(),
             Row::TextFont => s.gameplay.text_font.label().into(),
             Row::FigureStyle => s.gameplay.figure_style.label().into(),
             Row::NamePlates => if s.gameplay.name_plates {
@@ -1389,7 +1387,7 @@ impl Menu {
                     .into()
             }
             Row::ClassicHotbar => {
-                "Applies now. A ten-slot bar in Classic, the same slots as Modern's: fill a slot from an open list with 1-0, run it with 1-0 or a click; Shift+Up/Down switch sets. Off: the fixed keys only."
+                "Applies now. A ten-slot bar in Classic: fill a slot from an open list with 1-0, run it with 1-0 or a click. Ctrl or Alt held: shown while either is held or a list is open; 1-0 work hidden too. Off: the fixed keys only."
                     .into()
             }
             Row::TextFont => {
@@ -2045,15 +2043,22 @@ mod tests {
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::Camera
         );
-        // The Classic hotbar: shown by default, Confirm turns it off.
+        // The Classic hotbar: shown while Ctrl or Alt is held by default;
+        // Confirm turns it off, Right then shows it always.
         m.select(17);
-        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Shown"));
+        assert!(shown(&m)
+            .2
+            .iter()
+            .any(|r| r == "Classic hotbar=Ctrl or Alt held"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
-        assert!(!m.settings().gameplay.classic_hotbar);
+        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Off);
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Always);
+        assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Always"));
         m.select(18);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
-        assert!(m.settings().gameplay.classic_hotbar);
+        assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Held);
         assert_eq!(
             m.settings().gameplay.minimap_rotation,
             MinimapRotation::North

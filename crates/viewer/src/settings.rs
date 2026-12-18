@@ -105,22 +105,26 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             "# The Classic windows' layouts (retail, the default: the client's own windows; engine: the engine's layouts); older builds ignore it.\nclassic_windows = \"engine\"\n",
         );
     }
-    // Only when the Classic hotbar is turned off (the default is on), so
-    // a default file is unchanged.
-    if !g.classic_hotbar {
-        text.push_str(
-            "# The Classic interface's hotbar (on, the default; off: the fixed action keys only); older builds ignore it.\nclassic_hotbar = \"off\"\n",
-        );
+    // Only when the Classic hotbar is not shown while Ctrl or Alt is held
+    // (the default), so a default file is unchanged. Builds that knew only
+    // on and off read "off" as before and keep the bar on for "always".
+    if g.classic_hotbar != HotbarShown::Held {
+        text.push_str(&format!(
+            "# The Classic interface's hotbar: held (the default: shown while Ctrl or Alt is held), always, or off (the fixed action keys only); older builds read only off.\nclassic_hotbar = \"{}\"\n",
+            g.classic_hotbar.id()
+        ));
     }
     text
 }
 
-/// Whether `interface.toml` text turns the Classic hotbar on; `None` when
-/// it names no valid choice (older files: on).
-pub fn parse_classic_hotbar(text: &str) -> Option<bool> {
+/// When `interface.toml` text shows the Classic hotbar; `None` when it
+/// names no valid choice (older files: the default). "on", which older
+/// builds also read, is always.
+pub fn parse_classic_hotbar(text: &str) -> Option<HotbarShown> {
     match interface_value(text, "classic_hotbar")? {
-        "on" => Some(true),
-        "off" => Some(false),
+        "on" | "always" => Some(HotbarShown::Always),
+        "held" => Some(HotbarShown::Held),
+        "off" => Some(HotbarShown::Off),
         _ => None,
     }
 }
@@ -1539,6 +1543,43 @@ impl MinimapRotation {
     }
 }
 
+/// When the Classic interface's hotbar shows (ENGINE-AUTHORED). Held, the
+/// default, shows it while Ctrl or Alt is held, as the original client
+/// shows its macro palette, and while the HUD layout editor or a list
+/// for filling its slots is open; its slots run on their number keys
+/// whether it shows or not. Stored in `interface.toml` only, as
+/// `classic_hotbar`, and only when not the default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum HotbarShown {
+    /// No hotbar: the fixed action keys only.
+    Off,
+    Always,
+    #[default]
+    Held,
+}
+impl HotbarShown {
+    /// The menu's order.
+    pub const ALL: [HotbarShown; 3] = [Self::Off, Self::Always, Self::Held];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Always => "Always",
+            Self::Held => "Ctrl or Alt held",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Always => "always",
+            Self::Held => "held",
+        }
+    }
+    /// The bar is on (its keys run, whether it shows or not).
+    pub fn on(self) -> bool {
+        self != Self::Off
+    }
+}
+
 /// re896: the field map's view range (the Modern round map and the
 /// Classic terrain map share it). Default is each style's own (Classic
 /// 64 m, Modern 96 m, as before re896); the wheel over the map or
@@ -1663,9 +1704,10 @@ pub struct GameplaySettings {
     /// windows and parts where the owned art has them; in `interface.toml`
     /// only).
     pub engine_windows: bool,
-    /// The Classic interface's hotbar (ENGINE-AUTHORED; on by default; in
-    /// `interface.toml` only). Modern always has its own.
-    pub classic_hotbar: bool,
+    /// The Classic interface's hotbar and when it shows (ENGINE-AUTHORED;
+    /// shown while Ctrl or Alt is held by default; in `interface.toml`
+    /// only). Modern always has its own.
+    pub classic_hotbar: HotbarShown,
 }
 
 /// re843: the log hold choices in seconds (0 = always open; 15 is re837's).
@@ -1690,7 +1732,7 @@ impl Default for GameplaySettings {
             minimap_rotation: MinimapRotation::North,
             bare_insert: false,
             engine_windows: false,
-            classic_hotbar: true,
+            classic_hotbar: HotbarShown::Held,
         }
     }
 }
@@ -1982,8 +2024,8 @@ pub fn load(root: &Path) -> Loaded {
         if let Some(engine) = parse_engine_windows(&text) {
             loaded.settings.gameplay.engine_windows = engine;
         }
-        if let Some(on) = parse_classic_hotbar(&text) {
-            loaded.settings.gameplay.classic_hotbar = on;
+        if let Some(shown) = parse_classic_hotbar(&text) {
+            loaded.settings.gameplay.classic_hotbar = shown;
         }
     }
     loaded
@@ -2930,7 +2972,7 @@ mod tests {
             minimap_rotation: MinimapRotation::Camera,
             bare_insert: true,
             engine_windows: true,
-            classic_hotbar: false,
+            classic_hotbar: HotbarShown::Always,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -4604,41 +4646,67 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
-    /// The Classic hotbar: on by default and absent from a default file,
-    /// off round-trips through `interface.toml`, and older readers find
-    /// the same values with or without it.
+    /// The Classic hotbar: shown while Ctrl or Alt is held by default and
+    /// absent from a default file; always and off round-trip through
+    /// `interface.toml`; older readers find the same values with or without
+    /// the line, and files from builds that knew only on and off read as
+    /// they meant.
     #[test]
     fn classic_hotbar_default_on_round_trips_and_older_readers_ignore_it() {
         let default = GameplaySettings::default();
-        assert!(default.classic_hotbar);
+        assert_eq!(default.classic_hotbar, HotbarShown::Held);
+        assert!(default.classic_hotbar.on());
         let plain = serialize_interface_file(&default);
         assert!(!plain.contains("classic_hotbar"));
         assert_eq!(parse_classic_hotbar(&plain), None);
-        let off = GameplaySettings {
-            classic_hotbar: false,
-            ..default
-        };
-        let file = serialize_interface_file(&off);
-        assert_eq!(parse_classic_hotbar(&file), Some(false));
+        for shown in [HotbarShown::Off, HotbarShown::Always] {
+            let g = GameplaySettings {
+                classic_hotbar: shown,
+                ..default
+            };
+            let file = serialize_interface_file(&g);
+            assert_eq!(parse_classic_hotbar(&file), Some(shown));
+            let without: String = file
+                .lines()
+                .filter(|l| {
+                    !l.contains("classic_hotbar") && !l.contains("Classic interface's hotbar")
+                })
+                .map(|l| format!("{l}\n"))
+                .collect();
+            assert_eq!(without, plain);
+            assert!(!serialize(&Settings {
+                gameplay: g,
+                ..Settings::default()
+            })
+            .contains("classic_hotbar"));
+        }
+        // Older builds' values: "off" (all they wrote) and "on".
+        assert_eq!(
+            parse_classic_hotbar("classic_hotbar = \"off\"\n"),
+            Some(HotbarShown::Off)
+        );
         assert_eq!(
             parse_classic_hotbar("classic_hotbar = \"on\"\n"),
-            Some(true)
+            Some(HotbarShown::Always)
+        );
+        assert_eq!(
+            parse_classic_hotbar("classic_hotbar = \"held\"\n"),
+            Some(HotbarShown::Held)
         );
         assert_eq!(parse_classic_hotbar("classic_hotbar = \"maybe\"\n"), None);
-        let without: String = file
-            .lines()
-            .filter(|l| !l.contains("classic_hotbar") && !l.contains("Classic interface's hotbar"))
-            .map(|l| format!("{l}\n"))
-            .collect();
-        assert_eq!(without, plain);
-        assert!(!serialize(&Settings {
-            gameplay: off,
-            ..Settings::default()
-        })
-        .contains("classic_hotbar"));
+        // An older build's reader (on/off only) keeps the bar on for
+        // "always": it ignores the value it does not know.
+        let always = serialize_interface_file(&GameplaySettings {
+            classic_hotbar: HotbarShown::Always,
+            ..default
+        });
+        assert!(always.contains("classic_hotbar = \"always\""));
         let root = temp_root("classic-hotbar");
         let mut s = Settings::default();
-        s.gameplay.classic_hotbar = false;
+        s.gameplay.classic_hotbar = HotbarShown::Off;
+        save(&root, &s).unwrap();
+        assert_eq!(load(&root).settings, s);
+        s.gameplay.classic_hotbar = HotbarShown::Always;
         save(&root, &s).unwrap();
         assert_eq!(load(&root).settings, s);
         std::fs::remove_dir_all(root).unwrap();
