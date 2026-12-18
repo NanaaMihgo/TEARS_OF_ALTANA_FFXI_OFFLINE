@@ -7071,8 +7071,10 @@ impl App {
                     }
                     animation.react(reaction, front);
                 }
-                // A two-hand round's swings land on its two impacts, timed
-                // by the body's own swing routines when they are loaded.
+                // A two-hand round's swings play at their own pace and land
+                // on the presentation's two contacts (crate::fist_pair),
+                // timed by the body's own swing routines when they are
+                // loaded; the hands' sparks wait for them.
                 let round = state.strike_round();
                 animation.set_strike_hands(round.map_or(1, |(_, hands)| hands));
                 if let Some(fx) = self.battle_fx.as_mut() {

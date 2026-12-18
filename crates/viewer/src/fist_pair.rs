@@ -1,11 +1,15 @@
 //! The body's presentation of a two-hand (hand-to-hand) round on an
-//! original-clip body: one swing per fist, each landing on its own impact.
+//! original-clip body: one swing per fist, each played at its own pace.
 //!
 //! ENGINE-AUTHORED. The world lands a round's two hands at elapsed ticks 15
-//! and 21 (`world_core::practice`, authored gameplay timing); a swing
-//! routine reaches its result hand-off (`dada`, the contact) much later than
-//! six ticks after its clip starts, so two whole swings cannot both land on
-//! hits six ticks apart. This presentation therefore:
+//! and 21 (`world_core::practice`, authored gameplay timing that the
+//! hand-to-hand rules' identity carries). A swing reaches its contact (its
+//! routine's result hand-off, `dada`) 30 to 44 ticks after its clip starts
+//! (owned data), so two whole swings cannot land six ticks apart: 0.142.0
+//! started each swing that late into its clip that its contact met the
+//! world's impact, which cut most of each wind-up and showed the second
+//! fist a tenth of a second after the first (tester: "way too fast"). This
+//! presentation therefore:
 //!
 //! - plays the bank's first main-hand swing (`ati0`) for the first hand and
 //!   its first off-hand swing (`bti0`) for the second, every round, so the
@@ -13,26 +17,55 @@
 //!   banks hold off-hand swings (owned data); the bare-handed bank borrows
 //!   the body's hand-to-hand ones at bake time. A bank without them (a cache
 //!   baked before them) plays its first and second main-hand swings;
-//! - starts each swing part-way through its clip, so that its contact (its
-//!   routine's result hand-off, when known) meets its impact tick; an
-//!   off-hand swing, whose routine's hand-off is not loaded, takes the first
-//!   swing's contact at the same share of its own span ([`Fist::borrow`]);
-//!   with no known contact a swing starts at its beginning;
-//! - weighs the first swing in from the stance by the time its impact lands,
-//!   and the second swing in over the first, by its impact, while the first
-//!   keeps playing underneath. Every weight is continuous, so the body never
-//!   jumps from one pose to another in a single frame.
+//! - plays every swing at its own rate (its clip over its command's D, one
+//!   routine tick per 60 Hz tick, as a one-hand swing plays) and lands the
+//!   fists at their own presented contacts, [`FIRST_CONTACT`] and
+//!   [`SECOND_CONTACT`] ticks into the round, half a second apart. A swing
+//!   starts so that its contact (its routine's result hand-off when known;
+//!   an off-hand swing, whose routine's hand-off is not loaded, takes the
+//!   first swing's contact at the same share of its own span,
+//!   [`Fist::borrow`]) meets its presented contact; only a wind-up longer
+//!   than the time before that contact is trimmed at its start. The second
+//!   swing never starts before the first fist has landed. With no known
+//!   contact a swing starts at the round's start (the first) or at the
+//!   first fist's contact (the second);
+//! - weighs the first swing in from the stance over its blend-in, and the
+//!   second in over the first over its blend-in (shortened so it is fully
+//!   in by its contact), while the first keeps playing underneath. Every
+//!   weight is continuous, so the body never jumps from one pose to another
+//!   in a single frame.
 //!
-//! None of this is retail timing; nothing reaches the world.
+//! The hit sparks and sounds of the two hands are shown at the presented
+//! contacts ([`presented_delay`], `effects::battle`), so each lands with its
+//! fist. None of this is retail timing; nothing reaches the world.
 use asset_cache::{character::StrikeTiming, original_armory::Armament};
 
 /// The world's impact ticks of a two-hand round (`world_core::practice`).
 pub(crate) const FIRST_HIT: f32 = 15.;
 pub(crate) const SECOND_HIT: f32 = 21.;
+/// ENGINE-AUTHORED: the round ticks at which the presentation lands the
+/// first and the second fist. The measured contacts of the bare-handed and
+/// hand-to-hand swings (32 to 42 ticks for `ati0`, about 18 to 43 for the
+/// off-hand swing) mostly fit before them, so a swing keeps (nearly) all
+/// of its wind-up; half a second between the fists.
+pub(crate) const FIRST_CONTACT: f32 = 30.;
+pub(crate) const SECOND_CONTACT: f32 = 60.;
 /// The battle swing routines (`ati0`, `ati1`) whose hit sound and spark the
 /// two hands take. The off-hand routines (`bti0`, `bti1`) are not among the
 /// loaded battle routines, so the second hand keeps the second swing's.
 pub(crate) const ROUTINES: [u8; 2] = [0, 1];
+
+/// Ticks between the world's impact of `hand` (0 or 1) of a two-hand round
+/// and the presentation's contact of that fist: its spark and sound wait
+/// that long.
+pub(crate) fn presented_delay(hand: usize) -> u64 {
+    let [world, shown] = if hand == 0 {
+        [FIRST_HIT, FIRST_CONTACT]
+    } else {
+        [SECOND_HIT, SECOND_CONTACT]
+    };
+    (shown - world).max(0.) as u64
+}
 
 /// The swing indexes ([`Armament::swing`]) the two hands of a round play:
 /// the first main-hand swing, then the first off-hand swing when the bank
@@ -63,11 +96,23 @@ impl Fist {
         });
         Self { contact, ..self }
     }
-    /// Routine ticks skipped at the swing's start so its contact comes
-    /// `lead` ticks after it starts (none without a known contact).
-    fn offset(&self, lead: f32) -> f32 {
-        self.contact
-            .map_or(0., |c| (c - lead).clamp(0., self.timing.span))
+    /// (round tick the swing starts at, routine ticks trimmed from its
+    /// start) for a swing that may start no earlier than `earliest` and
+    /// lands at round tick `at`. Without a known contact it starts at
+    /// `earliest`, untrimmed.
+    fn start(&self, earliest: f32, at: f32) -> (f32, f32) {
+        match self.contact {
+            Some(c) => {
+                let c = c.clamp(0., self.timing.span);
+                let start = at - c;
+                if start >= earliest {
+                    (start, 0.)
+                } else {
+                    (earliest, earliest - start)
+                }
+            }
+            None => (earliest, 0.),
+        }
     }
     /// The swing's own weight `ticks` routine ticks in: held until its D
     /// ends, then out over its blend-out.
@@ -94,35 +139,39 @@ impl Pair {
             self.elapsed += ticks;
         }
     }
-    /// The first hand's ramp in from the stance: its blend-in, shortened so
-    /// it is fully in when its impact lands.
+    /// Each swing's (start round tick, trimmed routine ticks).
+    fn starts(&self) -> [(f32, f32); 2] {
+        [
+            self.fists[0].start(0., FIRST_CONTACT),
+            self.fists[1].start(FIRST_CONTACT, SECOND_CONTACT),
+        ]
+    }
+    /// The first hand's ramp in from the stance: its blend-in.
     fn first_ramp(&self) -> f32 {
-        self.fists[0].timing.blend_in.clamp(1., FIRST_HIT)
+        self.fists[0].timing.blend_in.max(1.)
     }
     /// The second hand's ramp in over the first: its blend-in, shortened so
-    /// it is fully in when its impact lands.
-    fn second_ramp(&self) -> f32 {
+    /// it is fully in when its fist lands.
+    fn second_ramp(&self, start: f32) -> f32 {
         self.fists[1]
             .timing
             .blend_in
-            .clamp(1., SECOND_HIT - FIRST_HIT)
+            .clamp(1., (SECOND_CONTACT - start).max(1.))
     }
     /// The swings to lay over the body, oldest first: (bank swing, routine
     /// ticks into it, weight).
     pub fn layers(&self) -> [(u8, f32, f32); 2] {
         let [first, second] = self.fists;
+        let [(start1, trim1), (start2, trim2)] = self.starts();
         let e = self.elapsed.max(0.);
-        let first_ticks = first.offset(FIRST_HIT) + e;
-        let since = (e - FIRST_HIT).max(0.);
-        let second_ticks = second.offset(SECOND_HIT - FIRST_HIT) + since;
-        let handoff = if e < FIRST_HIT {
-            0.
-        } else {
-            (since / self.second_ramp()).clamp(0., 1.)
-        };
+        let since1 = (e - start1).max(0.);
+        let since2 = (e - start2).max(0.);
+        let first_ticks = trim1 + since1;
+        let second_ticks = trim2 + since2;
+        let handoff = (since2 / self.second_ramp(start2)).clamp(0., 1.);
         // The first swing retires under the second as the second comes in.
         let first_weight =
-            (e / self.first_ramp()).clamp(0., 1.) * first.out(first_ticks) * (1. - handoff);
+            (since1 / self.first_ramp()).clamp(0., 1.) * first.out(first_ticks) * (1. - handoff);
         let second_weight = handoff * second.out(second_ticks);
         [
             (first.swing, first_ticks, first_weight),
@@ -131,18 +180,16 @@ impl Pair {
     }
     /// The second swing has played out (the body is back on its stance).
     pub fn finished(&self) -> bool {
-        let second = self.fists[1];
-        let since = self.elapsed - FIRST_HIT;
-        since > 0. && second.offset(SECOND_HIT - FIRST_HIT) + since >= second.end()
+        let (start, trim) = self.starts()[1];
+        let since = self.elapsed - start;
+        since > 0. && trim + since >= self.fists[1].end()
     }
-    /// Routine ticks of each swing at its impact (for checks): the contact
-    /// meets the impact when the contact is known and inside the clip.
+    /// Routine ticks of each swing at its presented contact (for checks):
+    /// the contact meets it when the contact is known and inside the clip.
     #[cfg(test)]
-    fn at_impacts(&self) -> [f32; 2] {
-        [
-            self.fists[0].offset(FIRST_HIT) + FIRST_HIT,
-            self.fists[1].offset(SECOND_HIT - FIRST_HIT) + (SECOND_HIT - FIRST_HIT),
-        ]
+    fn at_contacts(&self) -> [f32; 2] {
+        let [(s1, t1), (s2, t2)] = self.starts();
+        [t1 + FIRST_CONTACT - s1, t2 + SECOND_CONTACT - s2]
     }
 }
 
@@ -173,29 +220,91 @@ mod tests {
     }
 
     #[test]
-    fn each_contact_meets_its_impact() {
+    fn each_contact_meets_its_presented_contact() {
         let pair = Pair::new([fist(0, Some(33.)), fist(1, Some(27.))]);
-        assert_eq!(pair.at_impacts(), [33., 27.]);
-        // Both hands are fully in at their impacts.
+        assert_eq!(pair.at_contacts(), [33., 27.]);
+        // Both hands are fully in at their contacts.
         let mut p = pair;
-        p.advance(FIRST_HIT);
+        p.advance(FIRST_CONTACT);
         assert_eq!(p.layers()[0].2, 1.);
         assert_eq!(p.layers()[0].1, 33.);
-        p.advance(SECOND_HIT - FIRST_HIT);
+        p.advance(SECOND_CONTACT - FIRST_CONTACT);
         assert_eq!(p.layers()[1], (1, 27., 1.));
         assert_eq!(p.layers()[0].2, 0.);
     }
 
+    /// Tester (0.142.0-rc4, Monk): the punches looked far too fast. A
+    /// swing plays one routine tick per tick, keeps its wind-up when it
+    /// fits before its contact, and the fists land half a second apart.
     #[test]
-    fn an_unknown_or_early_contact_starts_the_swing_at_its_beginning() {
-        let pair = Pair::new([fist(0, None), fist(1, Some(2.))]);
+    fn each_swing_plays_at_its_own_rate_with_its_wind_up() {
+        // A long wind-up pair (authored values of the measured size): a
+        // main swing with its contact, an off-hand swing borrowing it.
+        let main = Fist {
+            swing: 0,
+            timing: StrikeTiming {
+                span: 94.,
+                blend_in: 10.,
+                blend_out: 20.,
+            },
+            contact: Some(42.),
+        };
+        let off = Fist {
+            swing: Armament::OFF_HAND,
+            timing: StrikeTiming {
+                span: 86.,
+                blend_in: 10.,
+                blend_out: 20.,
+            },
+            contact: None,
+        }
+        .borrow(&main);
+        let frames = run(Pair::new([main, off]), 1.);
+        for w in frames.windows(2) {
+            for layer in 0..2 {
+                let rate = w[1][layer].1 - w[0][layer].1;
+                assert!(rate == 0. || (rate - 1.).abs() < 1e-4, "{w:?}");
+            }
+        }
+        let pair = Pair::new([main, off]);
+        // Most of each wind-up plays: 12 of 42 ticks trimmed from the first,
+        // under 9 of about 38 from the second (0.142.0-rc4 trimmed 27 and
+        // over 32).
+        let [(_, trim1), (start2, trim2)] = pair.starts();
+        assert_eq!(trim1, 12.);
+        assert!(trim2 < 9., "{trim2}");
+        // The second swing starts no earlier than the first fist lands.
+        assert!(start2 >= FIRST_CONTACT);
+        assert_eq!(SECOND_CONTACT - FIRST_CONTACT, 30.);
+        // A swing whose wind-up fits plays all of it.
+        let short = Pair::new([fist(0, Some(20.)), fist(1, Some(20.))]);
+        assert_eq!(short.starts(), [(10., 0.), (40., 0.)]);
+        assert_eq!(short.at_contacts(), [20., 20.]);
+        // The whole round, follow-through and blend-out included, lasts
+        // about two seconds: the second swing's D after it starts.
+        let ticks = frames.len() as f32;
+        assert!((start2 - trim2 + 86. + 20. - ticks).abs() <= 2., "{ticks}");
+    }
+
+    #[test]
+    fn an_unknown_contact_starts_the_swing_at_its_earliest() {
+        let pair = Pair::new([fist(0, None), fist(1, None)]);
+        assert_eq!(pair.starts(), [(0., 0.), (FIRST_CONTACT, 0.)]);
         assert_eq!(pair.layers()[0].1, 0.);
-        let mut p = pair;
-        p.advance(FIRST_HIT);
-        assert_eq!(p.layers()[1].1, 0.);
-        // A contact past the clip holds its last frame.
+        // A contact past the clip is taken as its end.
         let late = Pair::new([fist(0, Some(500.)), fist(1, None)]);
-        assert_eq!(late.layers()[0].1, 80.);
+        assert_eq!(late.layers()[0].1, 80. - FIRST_CONTACT);
+    }
+
+    /// The world's impacts are where they were; the sparks wait for the
+    /// fists.
+    #[test]
+    fn the_sparks_wait_for_the_presented_contacts() {
+        assert_eq!((FIRST_HIT, SECOND_HIT), (15., 21.));
+        assert_eq!(presented_delay(0), 15);
+        assert_eq!(presented_delay(1), 39);
+        assert_eq!(FIRST_HIT + presented_delay(0) as f32, FIRST_CONTACT);
+        assert_eq!(SECOND_HIT + presented_delay(1) as f32, SECOND_CONTACT);
     }
 
     #[test]
@@ -223,9 +332,9 @@ mod tests {
                 for w in frames.windows(2) {
                     for layer in 0..2 {
                         let jump = (w[1][layer].2 - w[0][layer].2).abs();
-                        // The fastest ramp is the second hand's six ticks.
+                        // The fastest ramp is a blend-in of ten ticks.
                         assert!(
-                            jump <= step / (SECOND_HIT - FIRST_HIT) + 1e-4,
+                            jump <= step / 10. + 1e-4,
                             "{contacts:?} step {step} layer {layer}: {w:?}"
                         );
                     }
