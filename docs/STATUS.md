@@ -3382,14 +3382,20 @@ body standing while the host counts it as seated.
 Macros (ENGINE-AUTHORED, in the manner of the original's macro palette):
 20 books of 10 sets of 20 macros, each a title and six lines of the chat
 commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
-`/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
+`/follow`, `/assist`, `/lockon`, `/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
 (Ctrl+Shift+1..0 in Modern) and edited in a list window from the Social
 menu or `/macros`. A command replays the Modern hotbar's path through the
 action lists, so it has the menus' rules; names match the rows the
 player's own lists show. Checked by tests (parsing, the file, a cast
-from a macro with its wait, the editor); not yet tried in a window. The
-original's palette shown while Ctrl or Alt is held, the `<p1>`-style
-party targets, `/recast`, `/equip` and macro icons are not there.
+from a macro with its wait, the editor); not yet tried in a window.
+Targets include `<lastst>` and `<p0>`..`<p5>`. `/follow` steers the
+viewer's run intent at the actor (the host checks each step) and keeps an
+engine-chosen gap, because the engine has no per-body radius for every
+actor (the original adds the two bodies' radii); it is checked by tests
+and not yet tried in a window. `/assist` reads the fight from the
+snapshot (the player's and the party's opponent), so assisting a monster
+finds nothing to select. The original's palette shown while Ctrl or Alt
+is held, `/recast`, `/equip` and macro icons are not there.
 
 ### Audio
 

@@ -460,6 +460,8 @@ impl PlayState {
             self.set_notice(Some("Target no longer available".into()));
             return false;
         }
+        // `<lastst>`: the candidate the cursor chose.
+        self.remember_sub_target(sub.candidate);
         let member = match sub.candidate {
             Candidate::Member(m) => Some(m),
             _ => None,
