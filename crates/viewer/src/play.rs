@@ -93,9 +93,9 @@ pub const FIRST_PERSON_FOCAL: f32 = 280.;
 pub const FIRST_PERSON_EYE: f32 = 0.92;
 /// ... turning at the original's 2 degrees per tick per unit of side input ...
 pub const FIRST_PERSON_TURN: f32 = 2. * 60. * std::f32::consts::PI / 180.;
-/// ... tilting this much per tick of the height arrows ...
-pub const FIRST_PERSON_TILT: f32 = 0.025;
-/// ... within this of level.
+/// ... the mouse tilting it within this of level (engine-authored; the
+/// camera keys and stick look around instead, see
+/// [`follow_camera::head_look`]).
 pub const FIRST_PERSON_PITCH: f32 = 1.3;
 
 /// Model height used until the player's own bounds are known: our authored
@@ -259,8 +259,11 @@ pub struct PlayState {
     /// re728 Settings: auto-recentre, smoothing and rest zoom.
     camera_prefs: follow_camera::Prefs,
     /// re728: the original's first-person view (Num5), with its own look
-    /// pitch (+ looks down). Presentation only; never saved.
+    /// pitch (+ looks down) from the mouse. Presentation only; never saved.
     first_person: Option<f32>,
+    /// First person: the original's head-look (x yaw, y pitch; + looks left
+    /// and up) the camera keys and stick give, easing back when released.
+    first_person_look: Vec2,
     /// Player model height (feet to top) the look-at point is taken from.
     model_height: f32,
     /// The appearance `model_height` was measured from.
@@ -777,6 +780,7 @@ impl PlayState {
             drawn_epoch: std::time::Instant::now(),
             camera_prefs: follow_camera::Prefs::default(),
             first_person: None,
+            first_person_look: Vec2::ZERO,
             model_height: DEFAULT_MODEL_HEIGHT,
             model_height_of: None,
             model_height_look: None,
@@ -6818,6 +6822,7 @@ impl PlayState {
         if !self.online() || self.editing() || self.conversation.is_open() {
             return false;
         }
+        self.first_person_look = Vec2::ZERO;
         self.first_person = match self.first_person {
             Some(_) => None,
             None => {
@@ -7008,17 +7013,13 @@ impl PlayState {
         } else {
             input
         };
-        if let Some(look) = &mut self.first_person {
-            // re728 first person: the arrows turn and tilt the view; the
-            // follow rig waits (it snaps back to the player on return).
-            let n = follow_camera::ticks(dt);
-            if input.yaw.is_finite() {
-                self.yaw += input.yaw * follow_camera::YAW_PER_TICK * n;
-            }
-            if input.height.is_finite() {
-                *look = (*look - input.height * FIRST_PERSON_TILT * n)
-                    .clamp(-FIRST_PERSON_PITCH, FIRST_PERSON_PITCH);
-            }
+        if self.first_person.is_some() {
+            // First person: as in the original the camera keys and stick
+            // look around without turning the body, and the view springs
+            // back ahead when they are released; the follow rig waits (it
+            // snaps back to the player on return).
+            self.first_person_look =
+                follow_camera::head_look(self.first_person_look, input, dt, self.camera_prefs);
             self.camera_rig.look = None;
             self.camera_rig.clear = None;
             self.camera_rig.heading = None;
@@ -7149,9 +7150,10 @@ impl PlayState {
             .npcs
             .iter()
             .find(|npc| npc.id == id && self.npc_visible(id) && self.lock_reach(npc))?;
-        Some(target_view::Aim::between(
+        Some(target_view::Aim::framed(
             self.drawn_position(),
             self.npc_drawn_position(npc),
+            self.camera_rig.focal,
         ))
     }
     /// re899: the drawn lock bearing (the camera yaw when free), for the
@@ -7172,7 +7174,27 @@ impl PlayState {
             .look
             .filter(|l| l.is_finite() && l.distance(now) < follow_camera::LOOK_SNAP)
             .unwrap_or(now);
-        (target, follow_camera::vertical_fov(self.camera_rig.focal))
+        let (_, reach, shift, _) = self.lock_framing();
+        (
+            target + shift * reach,
+            follow_camera::vertical_fov(self.camera_rig.focal),
+        )
+    }
+    /// The drawn bearing, the weight of the lock framing, the look-at shift
+    /// toward the target and the lock's distance band (see
+    /// [`target_view::Aim::framed`]). A lock no camera frame has drawn yet
+    /// frames exactly.
+    fn lock_framing(&self) -> (f32, f32, Vec3, (f32, f32)) {
+        if self.lock_view.presented() || self.camera_lock.is_none() {
+            let (yaw, reach) = self.lock_view.view(self.yaw);
+            let (shift, band) = self.lock_view.framing();
+            (yaw, reach, shift, band)
+        } else {
+            self.lock_aim()
+                .map_or((self.yaw, 0., Vec3::ZERO, (0., f32::INFINITY)), |aim| {
+                    (self.yaw, 1., aim.shift, aim.band)
+                })
+        }
     }
     /// The eye's ray this frame: the look-at point, the direction toward
     /// the eye, the unobstructed distance and the near-plane sphere radius.
@@ -7183,21 +7205,15 @@ impl PlayState {
             .look
             .filter(|l| l.is_finite() && l.distance(now) < follow_camera::LOOK_SNAP)
             .unwrap_or(now);
-        // A straight rear view puts a nearby locked opponent behind the avatar.
-        // Keep the input bearing unchanged, but present close locks from the side.
-        // Fade the angle with distance so distant targets stay within the view.
-        // re895: the bearing, side angle and close-lock minimum distance are
-        // the lock view's, drawn from the drawn positions and eased in and
-        // out (a lock no camera frame has drawn yet frames exactly).
-        let (yaw, side, reach) = if self.lock_view.presented() || self.camera_lock.is_none() {
-            self.lock_view.view(self.yaw)
-        } else {
-            self.lock_aim()
-                .map_or((self.yaw, 0., 0.), |aim| (self.yaw, aim.side, 1.))
-        };
-        let dir = Self::camera_direction(yaw + side * aspect.min(1.), self.pitch);
-        // The close-lock minimum is presentation only; retain the user's zoom.
-        let distance = target_view::locked_distance(self.distance, reach);
+        // The original's lock framing: the camera looks at the point midway
+        // between the player and the target, the eye stays in a cone behind
+        // the player and within a distance band (re895: drawn from the drawn
+        // positions and eased in and out). Presentation only: the saved
+        // distance (the player's zoom) is kept.
+        let (yaw, reach, shift, band) = self.lock_framing();
+        let target = target + shift * reach;
+        let dir = Self::camera_direction(yaw, self.pitch);
+        let distance = target_view::locked_distance(self.distance, reach, band);
         let fov = follow_camera::vertical_fov(self.camera_rig.focal);
         // Enclose the complete near plane, including ultrawide viewports, and
         // the original's ±0.17 side probes.
@@ -7210,9 +7226,14 @@ impl PlayState {
     }
     /// How far along the eye ray the eye may sit before wall collision.
     fn wall_travel(&self, target: Vec3, dir: Vec3, distance: f32, radius: f32) -> f32 {
-        // A blocked eye sits 0.2 in front of the hit (the sphere radius
-        // already keeps part of that).
-        let back_off = (follow_camera::WALL_CLEARANCE - radius).max(0.01);
+        // A blocked eye sits 0.5 in front of the hit, 0.2 while locked (the
+        // original's two wall rules; the sphere radius keeps part of that).
+        let clearance = if self.camera_lock.is_some() {
+            follow_camera::LOCK_WALL_CLEARANCE
+        } else {
+            follow_camera::WALL_CLEARANCE
+        };
+        let back_off = (clearance - radius).max(0.01);
         self.view_collision()
             .swept_sphere_hit(target, target + dir * distance, radius)
             .map_or(distance, |t| (distance * t - back_off).max(0.001))
@@ -7229,7 +7250,12 @@ impl PlayState {
             // degrees), the eye at the player's eye height.
             let fov = follow_camera::vertical_fov(FIRST_PERSON_FOCAL);
             let eye = self.drawn_position() + Vec3::Y * (FIRST_PERSON_EYE * self.model_height);
-            let forward = -Self::camera_direction(self.yaw, look);
+            let head = self.first_person_look;
+            let pitch = (look - head.y).clamp(
+                -follow_camera::HEAD_LOOK_PITCH,
+                follow_camera::HEAD_LOOK_PITCH,
+            );
+            let forward = -Self::camera_direction(self.yaw + head.x, pitch);
             let view = Mat4::look_at_rh(eye, eye + forward, Vec3::Y);
             return (renderer::perspective(fov, aspect, near, 2500.0) * view, eye);
         }
@@ -13351,6 +13377,97 @@ mod tests {
         }
     }
 
+    /// A closed room 3 units across and 2.6 high around the player (a
+    /// tight interior: a Mog House corner, a ship cabin).
+    fn tight_room() -> MeshData {
+        let mut mesh = lock_test_floor(false);
+        let (h, top) = (1.5f32, 2.6f32);
+        let quad = |mesh: &mut MeshData, c: [[f32; 3]; 4], n: [f32; 3]| {
+            mesh.push_triangle(c[0], c[1], c[2], n, [1.; 3]);
+            mesh.push_triangle(c[0], c[2], c[3], n, [1.; 3]);
+        };
+        quad(
+            &mut mesh,
+            [[h, 0., -h], [h, top, -h], [h, top, h], [h, 0., h]],
+            [-1., 0., 0.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., -h], [-h, 0., h], [-h, top, h], [-h, top, -h]],
+            [1., 0., 0.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., h], [h, 0., h], [h, top, h], [-h, top, h]],
+            [0., 0., -1.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, 0., -h], [-h, top, -h], [h, top, -h], [h, 0., -h]],
+            [0., 0., 1.],
+        );
+        quad(
+            &mut mesh,
+            [[-h, top, -h], [-h, top, h], [h, top, h], [h, top, -h]],
+            [0., -1., 0.],
+        );
+        mesh
+    }
+    /// Headless probe of a tight interior: whatever the bearing, pitch,
+    /// distance and zoom, and while orbiting, the eye and the whole near
+    /// plane stay inside the room (the camera never clips through a wall,
+    /// the floor or the ceiling).
+    #[test]
+    fn the_camera_never_leaves_a_tight_room() {
+        let mut play = PlayState::new(&tight_room()).unwrap();
+        let mut saved = play.snapshot(42);
+        saved.position = [0.3, 0., -0.2];
+        play.restore(saved, 42).unwrap();
+        let inside = |p: Vec3| p.x.abs() < 1.5 && p.z.abs() < 1.5 && p.y > 0. && p.y < 2.6;
+        let mut checked = 0;
+        for focal in [follow_camera::FOCAL_MIN, follow_camera::FOCAL_MAX] {
+            for pitch in [-0.1f32, 0.4, 1.2] {
+                for distance in [2f32, 6., 18.] {
+                    play.camera_rig = follow_camera::Rig {
+                        focal,
+                        focal_target: focal,
+                        ..follow_camera::Rig::default()
+                    };
+                    play.pitch = pitch;
+                    play.distance = distance;
+                    play.yaw = 0.;
+                    for frame in 0..90 {
+                        // Orbit a full turn over the 90 frames.
+                        play.orbit_horizontal(std::f32::consts::TAU / 90.);
+                        play.camera_tick(1. / 60., follow_camera::Input::default());
+                        play.pitch = pitch;
+                        for aspect in [16. / 9., 3.5] {
+                            let (vp, eye) = play.camera(aspect);
+                            assert!(vp.is_finite());
+                            assert!(
+                                inside(eye),
+                                "f {focal} pitch {pitch} d {distance} frame {frame}: {eye:?}"
+                            );
+                            let inverse = vp.inverse();
+                            for x in [-1f32, 1.] {
+                                for y in [-1f32, 1.] {
+                                    let corner = inverse.project_point3(Vec3::new(x, y, 0.));
+                                    assert!(
+                                        inside(corner),
+                                        "near plane out at f {focal} pitch {pitch} d {distance} \
+                                         frame {frame}: {corner:?}"
+                                    );
+                                }
+                            }
+                            checked += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, 2 * 3 * 3 * 90 * 2);
+    }
+
     #[test]
     fn own_sounds_fall_off_with_the_follow_camera_distance() {
         // Stage S3q: the player's emote sounds use the creation falloff.
@@ -13494,9 +13611,16 @@ mod tests {
         };
         let player = project(play.player.position + Vec3::Y * 1.15);
         let opponent = project(guide + Vec3::Y * 1.15);
-        assert!((player.x - opponent.x).abs() > 0.2);
+        // The original's framing: both in view and apart on screen, the
+        // camera looking at the point between them from within its band.
+        assert!(player.truncate().distance(opponent.truncate()) > 0.2);
         assert!(opponent.x.abs() < 0.95 && opponent.y.abs() < 0.95);
-        assert!(eye.distance(play.player.position + Vec3::Y * 1.15) > 3.99);
+        assert!(player.x.abs() < 0.95 && player.y.abs() < 0.95);
+        let mid = (play.player.position + guide) * 0.5 + Vec3::Y * 1.15;
+        let (lo, hi) = target_view::band(guide.distance(play.player.position), 350.);
+        let d = eye.distance(mid);
+        assert!(d > lo - 1e-3 && d < hi + 1e-3, "{d} not in {lo}..{hi}");
+        assert!(play.camera_look().0.distance(mid) < 1e-4);
         assert_eq!(play.snapshot(42), before);
         play.orbit_horizontal(0.);
         assert_eq!(play.locked_npc(), None);
@@ -14251,17 +14375,34 @@ mod tests {
             play.first_person_turn(-1., 0.1);
         }
         assert!((play.yaw - yaw - 60f32.to_radians()).abs() < 1e-4);
-        // The arrows tilt the look; it stays in range.
+        // The arrows look around (the original's head-look: 81 degrees up
+        // or down, 108 to the side) without turning the body, and the view
+        // springs back ahead when they are released.
+        let yaw = play.yaw;
+        let ahead = play.camera(16. / 9.).0;
         for _ in 0..600 {
             play.camera_tick(
                 1. / 60.,
                 follow_camera::Input {
-                    yaw: 0.,
+                    yaw: 1.,
                     height: -1.,
                 },
             );
         }
-        assert_eq!(play.first_person, Some(FIRST_PERSON_PITCH));
+        assert_eq!(play.yaw, yaw);
+        assert_eq!(
+            play.first_person_look,
+            Vec2::new(
+                follow_camera::HEAD_LOOK_YAW,
+                -follow_camera::HEAD_LOOK_PITCH
+            )
+        );
+        assert_ne!(play.camera(16. / 9.).0, ahead);
+        for _ in 0..120 {
+            play.camera_tick(1. / 60., follow_camera::Input::default());
+        }
+        assert_eq!(play.first_person_look, Vec2::ZERO);
+        assert_eq!(play.camera(16. / 9.).0, ahead);
         // Leaving restores the follow camera; nothing in the world moved.
         assert!(play.toggle_first_person());
         assert!(!play.first_person());
@@ -14286,10 +14427,17 @@ mod tests {
             let (vp, eye) = play.camera(16. / 9.);
             let clip = vp * (scout + Vec3::Y * 1.15).extend(1.);
             assert!(eye.is_finite() && clip.w > 0.);
-            assert!((clip.x / clip.w).abs() < 0.95);
+            assert!((clip.x / clip.w).abs() < 0.95 && (clip.y / clip.w).abs() < 0.95);
+            // The original's framing looks between the two: the opponent
+            // stands apart from the avatar on screen (above it, from behind).
+            let own = vp * (play.drawn_position() + Vec3::Y * 1.15).extend(1.);
+            let apart = Vec2::new(
+                clip.x / clip.w - own.x / own.w,
+                clip.y / clip.w - own.y / own.w,
+            );
             assert!(
-                (clip.x / clip.w).abs() > 0.04,
-                "locked opponent overlaps avatar center"
+                apart.length() > 0.1,
+                "locked opponent overlaps avatar: {apart}"
             );
             assert_eq!(play.locked_npc(), Some(SCOUT));
         }
@@ -14463,16 +14611,20 @@ mod tests {
             }
             // The old view jumped about 8 units in the Tab frame.
             assert!(fastest < 100., "{hz} fps: eye at {fastest} u/s");
+            // The original's cone: a view 1.5 rad off the line turns only
+            // to the cone's edge.
+            let cone =
+                target_view::cone(scout.distance(play.drawn_position()), play.camera_focal());
             assert!(
-                follow_camera::wrap(at_quarter - play.yaw).abs() < 0.08,
-                "{hz} fps: {at_quarter} vs {}",
+                (follow_camera::wrap(at_quarter - play.yaw).abs() - cone).abs() < 0.08,
+                "{hz} fps: {at_quarter} vs {} and cone {cone}",
                 play.yaw
             );
-            let (drawn, side, reach) = play.lock_view.view(play.yaw);
-            assert!(follow_camera::wrap(drawn - play.yaw).abs() < 1e-3);
-            assert!(side > 0. && reach > 0.99);
+            let (drawn, reach) = play.lock_view.view(play.yaw);
+            assert!((follow_camera::wrap(drawn - play.yaw).abs() - cone).abs() < 1e-3);
+            assert!(reach > 0.99);
             settled.push(at_quarter);
-            // Clearing: the side angle and close distance ease back out.
+            // Clearing: the framing eases back out.
             play.clear_target();
             assert_eq!(play.locked_npc(), None);
             let mut fastest = 0f32;
@@ -14482,7 +14634,7 @@ mod tests {
                 last = eye;
             }
             assert!(fastest < 40., "{hz} fps: release at {fastest} u/s");
-            assert_eq!(play.lock_view.view(play.yaw), (play.yaw, 0., 0.));
+            assert_eq!(play.lock_view.view(play.yaw), (play.yaw, 0.));
         }
         for s in &settled {
             assert!(

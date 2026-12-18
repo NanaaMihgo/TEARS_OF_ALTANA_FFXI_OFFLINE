@@ -21,6 +21,13 @@
 //! once and it eases back out; the drawn body turns smoothly while moving.
 //! [`Prefs`] carries the Settings > Controls choices (auto-recentre,
 //! smoothing, rest field of view); its defaults are the original's.
+//!
+//! Where the engine differs from the original on purpose: an eye a wall
+//! pushed in eases back out to the player's distance (the original keeps
+//! the nearer distance until the trail or the player's running restores
+//! it, or flies back to a remembered clear position when idle); the
+//! "pitch" is held to a band of angles (the original bounds the eye only by
+//! floors, ceilings and its height rule).
 use glam::{Vec2, Vec3};
 
 /// Gameplay ticks per second.
@@ -67,8 +74,12 @@ pub const RECENTRE_RATE: f32 = 0.125;
 pub const RECENTRE_SECONDS: f32 = 8. / 30.;
 /// ... or until its bearing is within this of behind.
 pub const RECENTRE_DONE: f32 = 0.05;
-/// A blocked eye sits this far in front of the hit, toward the look-at.
-pub const WALL_CLEARANCE: f32 = 0.2;
+/// A blocked eye sits this far in front of the hit, toward the look-at (the
+/// original's free camera moves a blocked eye to 0.5 in front of the hit).
+pub const WALL_CLEARANCE: f32 = 0.5;
+/// While locked on a target the original keeps a blocked eye 0.2 in front
+/// of the hit (its lock framing's own wall rule).
+pub const LOCK_WALL_CLEARANCE: f32 = 0.2;
 /// The eye keeps this far above floors and below ceilings ...
 pub const FLOOR_CLEARANCE: f32 = 0.17;
 /// ... probed within this distance of the eye.
@@ -133,6 +144,38 @@ pub const GROUND_PROBE_MARGIN: f32 = 0.5;
 /// re880: ... and at most this far below the eye (ground rising mid-ray,
 /// a crest the player runs over, is met before it cuts the ray).
 pub const GROUND_PROBE: f32 = 1.5;
+
+/// First person: the camera keys and stick look around without turning the
+/// body. The original eases the head-look toward the input times these
+/// limits (pitch 81 degrees, yaw 108 degrees) ...
+pub const HEAD_LOOK_PITCH: f32 = 1.413_67;
+pub const HEAD_LOOK_YAW: f32 = 1.884_9;
+/// ... by this fraction of the gap per frame of its normal 30 fps, so the
+/// view springs back ahead when they are released.
+pub const HEAD_LOOK_EASE: f32 = 0.25;
+pub const HEAD_LOOK_FRAMES_PER_SECOND: f32 = 30.;
+
+/// First person: the head-look offsets (x yaw, y pitch; + looks left and
+/// up) after `dt` seconds of camera `input` (each axis held to -1..1).
+pub fn head_look(look: Vec2, input: Input, dt: f32, prefs: Prefs) -> Vec2 {
+    let axis = |v: f32| if v.is_finite() { v.clamp(-1., 1.) } else { 0. };
+    let goal = Vec2::new(
+        axis(input.yaw) * HEAD_LOOK_YAW,
+        axis(input.height) * HEAD_LOOK_PITCH,
+    );
+    let look = if look.is_finite() { look } else { Vec2::ZERO };
+    let frames = if dt.is_finite() {
+        (dt.max(0.) * HEAD_LOOK_FRAMES_PER_SECOND).min(MAX_FRAME_TICKS)
+    } else {
+        0.
+    };
+    let next = look + (goal - look) * prefs.ease(HEAD_LOOK_EASE, frames);
+    if next.distance(goal) < 1e-4 {
+        goal
+    } else {
+        next
+    }
+}
 
 /// ENGINE-AUTHORED: the most a faster actor quickens the follow
 /// ([`Rig::pace`]): the Gameplay page's 2x movement on a mount.
@@ -1058,6 +1101,55 @@ mod tests {
         };
         assert!((pushed(1.) - (10. - 6. * COLLISION_PUSH_IN)).abs() < 1e-4);
         assert!(pushed(2.) < pushed(1.) - 1.);
+    }
+
+    #[test]
+    fn first_person_head_look_eases_to_the_original_limits_and_springs_back() {
+        let prefs = Prefs::default();
+        let left_up = Input {
+            yaw: 1.,
+            height: 1.,
+        };
+        // One original frame (1/30 s) covers a quarter of the way.
+        let one = head_look(Vec2::ZERO, left_up, 1. / 30., prefs);
+        assert!((one.x - 0.25 * HEAD_LOOK_YAW).abs() < 1e-4, "{one}");
+        assert!((one.y - 0.25 * HEAD_LOOK_PITCH).abs() < 1e-4, "{one}");
+        // Held: it settles on 108 and 81 degrees, never beyond, even when
+        // a fast camera-speed setting sends more than full deflection.
+        let mut look = Vec2::ZERO;
+        for _ in 0..120 {
+            look = head_look(
+                look,
+                Input {
+                    yaw: 3.,
+                    height: -3.,
+                },
+                1. / 60.,
+                prefs,
+            );
+        }
+        assert_eq!(look, Vec2::new(HEAD_LOOK_YAW, -HEAD_LOOK_PITCH));
+        assert!((HEAD_LOOK_YAW.to_degrees() - 108.).abs() < 0.1);
+        assert!((HEAD_LOOK_PITCH.to_degrees() - 81.).abs() < 0.1);
+        // Released: back to straight ahead.
+        for _ in 0..120 {
+            look = head_look(look, Input::default(), 1. / 60., prefs);
+        }
+        assert_eq!(look, Vec2::ZERO);
+        // Frame-rate independent; bad input is ignored.
+        let run = |hz: f32| {
+            let mut l = Vec2::ZERO;
+            for _ in 0..(hz / 5.) as usize {
+                l = head_look(l, left_up, 1. / hz, prefs);
+            }
+            l
+        };
+        assert!(run(30.).distance(run(120.)) < 1e-3);
+        let bad = Input {
+            yaw: f32::NAN,
+            height: f32::INFINITY,
+        };
+        assert!(head_look(Vec2::NAN, bad, f32::NAN, prefs).is_finite());
     }
 
     #[test]
