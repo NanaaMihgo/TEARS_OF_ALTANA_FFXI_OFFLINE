@@ -42,6 +42,9 @@ pub const FILE_NAME: &str = "body.shows";
 pub const RIDING_ORDINAL: u16 = 0;
 const MAGIC: &[u8; 8] = b"FFXIBSHW";
 const VERSION: u32 = 3;
+/// The cache before the back step: still read, so that a build updated
+/// without a rebake keeps its riders ([`RaceShows::ride_played`]).
+const VERSION_2: u32 = 2;
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 const MAX_STEPS: usize = 8;
@@ -50,6 +53,12 @@ const MAX_CLIPS: usize = 32;
 fn rules() -> u64 {
     fingerprint(
         b"engine-body-shows-v3:movement-sit0-sit2:action-ordinal0-chi-wlk-run-mvb-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
+    )
+}
+
+fn rules_v2() -> u64 {
+    fingerprint(
+        b"engine-body-shows-v2:movement-sit0-sit2:action-ordinal0-chi-wlk-run-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
     )
 }
 
@@ -157,6 +166,15 @@ impl RaceShows {
     pub fn ride(&self, ride: Ride) -> Option<[&Motion; 2]> {
         Self::pair(&self.ride_clips, ride.family())
     }
+    /// The clip played for the rider's clip: the clip itself, or for the
+    /// back step of a version-2 cache (which has none) the walk.
+    pub fn ride_played(&self, ride: Ride) -> Option<(Ride, [&Motion; 2])> {
+        match self.ride(ride) {
+            Some(clips) => Some((ride, clips)),
+            None if ride == Ride::Back => Some((Ride::Walk, self.ride(Ride::Walk)?)),
+            None => None,
+        }
+    }
     /// Whether every clip fits a skeleton of `bones` bones.
     pub fn fits(&self, bones: usize) -> bool {
         self.sit_clips
@@ -204,7 +222,11 @@ impl RaceShows {
                 return Err("Invalid body show routine end".into());
             }
         }
-        if Ride::ALL.iter().any(|r| self.ride(*r).is_none()) {
+        // The back step is required of a new cache only (`BodyShows::decode`).
+        if Ride::ALL
+            .iter()
+            .any(|r| *r != Ride::Back && self.ride(*r).is_none())
+        {
             return Err("Body shows lack a riding clip".into());
         }
         Ok(())
@@ -227,11 +249,17 @@ impl BodyShows {
         self.races.iter().try_for_each(RaceShows::validate)
     }
     pub fn encode(&self) -> Result<Vec<u8>> {
+        if self.races.iter().any(|r| r.ride(Ride::Back).is_none()) {
+            return Err("Body shows lack the back step".into());
+        }
+        self.encode_as(VERSION, rules())
+    }
+    fn encode_as(&self, version: u32, rules: u64) -> Result<Vec<u8>> {
         self.validate()?;
         let mut w = original_cast::W(Vec::new());
         w.0.extend(MAGIC);
-        w.u32(VERSION);
-        w.0.extend(rules().to_le_bytes());
+        w.u32(version);
+        w.0.extend(rules.to_le_bytes());
         w.u32(self.races.len() as u32);
         for r in &self.races {
             w.u8(r.race);
@@ -270,7 +298,16 @@ impl BodyShows {
             return Err(bad());
         }
         let mut r = original_cast::R(body, 0);
-        if r.take(8)? != MAGIC || r.u32()? != VERSION || r.take(8)? != rules().to_le_bytes() {
+        if r.take(8)? != MAGIC {
+            return Err(bad());
+        }
+        let version = r.u32()?;
+        let expected = match version {
+            VERSION => rules(),
+            VERSION_2 => rules_v2(),
+            _ => return Err(bad()),
+        };
+        if r.take(8)? != expected.to_le_bytes() {
             return Err(bad());
         }
         let n = r.count(LookRace::ALL.len() as u32)?;
@@ -314,6 +351,9 @@ impl BodyShows {
         }
         let out = Self { races };
         out.validate().map_err(|_| bad())?;
+        if version == VERSION && out.races.iter().any(|r| r.ride(Ride::Back).is_none()) {
+            return Err(bad());
+        }
         Ok(out)
     }
 }
@@ -549,6 +589,39 @@ mod tests {
             assert!(!r.routine(Show::Craft).steps().is_empty());
             assert!(!r.routine(Show::Rise).steps().is_empty());
         }
+    }
+
+    /// Owned contract: a version-2 cache (before the back step) still
+    /// loads, and its riders step back on the walk; a version-3 cache
+    /// without the back step is refused.
+    #[test]
+    fn a_version_2_cache_still_rides() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let (mut shows, _) = bake(Path::new(&root)).unwrap();
+        for r in &mut shows.races {
+            r.ride_clips.retain(|c| c.tag[..3] != *b"mvb");
+        }
+        assert!(shows.encode().is_err());
+        let old = shows.encode_as(VERSION_2, rules_v2()).unwrap();
+        let read = BodyShows::decode(&old).unwrap();
+        assert_eq!(read.races.len(), LookRace::ALL.len());
+        for r in &read.races {
+            assert!(r.ride(Ride::Back).is_none());
+            for ride in [Ride::Still, Ride::Walk, Ride::Run] {
+                assert_eq!(r.ride_played(ride).map(|(p, _)| p), Some(ride));
+            }
+            let (played, [legs, _]) = r.ride_played(Ride::Back).unwrap();
+            assert_eq!(played, Ride::Walk);
+            assert_eq!(legs.tag, *b"wlk0");
+        }
+        // The same clips under the new version are refused, as are the
+        // old rules under it.
+        let bad = shows.encode_as(VERSION, rules()).unwrap();
+        assert!(BodyShows::decode(&bad).is_err());
+        let mixed = shows.encode_as(VERSION_2, rules()).unwrap();
+        assert!(BodyShows::decode(&mixed).is_err());
     }
 
     /// Owned data: every race has its sit and riding motions; prints the

@@ -228,7 +228,8 @@ impl Playback {
         let Some(race) = self.race_shows() else {
             return;
         };
-        let Some([legs, upper]) = race.ride(ride) else {
+        // A cache baked before the back step plays the walk for it.
+        let Some((ride, [legs, upper])) = race.ride_played(ride) else {
             return;
         };
         // One cycle of the clip at its own rate, as a held loop.

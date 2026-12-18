@@ -96,7 +96,8 @@ rider's mounts only (ENGINE).
 
 The engine chooses the rider's clip as it chooses the clip on foot
 (`avatar::shows::ride_clip`): `chi` when still, `mvb` while stepping
-back, `wlk` while the measured speed is in the walk band (the band
+back (`wlk` from a `ui/body.shows` baked before the back step, which is
+still read), `wlk` while the measured speed is in the walk band (the band
 scaled by the mount's speed over the run's), else `run`. It does not
 play `cdam` or `chor`, and plays `coff` after the host has already ended
 the ride (ENGINE: the host ends a ride at once). The mount is not drawn
