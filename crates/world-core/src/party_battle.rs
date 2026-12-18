@@ -554,6 +554,8 @@ pub(crate) struct Movement {
     pub scene: u64,
     pub owner: glam::Vec3,
     pub enemy: Option<glam::Vec3>,
+    /// The melee reach to `enemy` (`crate::monster_size::melee_reach`).
+    pub enemy_reach: f32,
     pub asleep: [bool; 6],
     /// re834/re836: the seated alter egos have engaged `enemy` (once the
     /// master has engaged it or the party has claimed it). Until then they
@@ -4138,6 +4140,7 @@ impl State {
             scene,
             owner,
             enemy,
+            enemy_reach,
             asleep,
             engaged,
         } = context;
@@ -4275,7 +4278,7 @@ impl State {
             let fighting = match (stance, enemy) {
                 (Some(stance), Some(at)) if self.order == Order::Assist && engaged => {
                     let ground = (&**world, owner.y.max(at.y) + 8.);
-                    match crate::trust_movement::step(
+                    match crate::trust_movement::step_reaching(
                         &ground,
                         stance,
                         i,
@@ -4283,6 +4286,7 @@ impl State {
                         current.moving,
                         owner,
                         at,
+                        enemy_reach,
                     ) {
                         crate::trust_movement::Step::Hold => {
                             // re834: LandSandBoat's declump: an alter ego
@@ -4555,7 +4559,10 @@ impl State {
             })
         })
     }
-    pub fn action_reach(self, p: Party, enemy: Option<glam::Vec3>) -> [bool; 6] {
+    /// Which members can act on the enemy at `enemy`: a caster within its
+    /// spell range, any other within `melee_reach`
+    /// (`crate::monster_size::melee_reach`).
+    pub fn action_reach(self, p: Party, enemy: Option<glam::Vec3>, melee_reach: f32) -> [bool; 6] {
         Member::ALL.map(|m| {
             let a = self.actor(m);
             p.is_active(m)
@@ -4566,7 +4573,7 @@ impl State {
                         <= if matches!(self.seat_job(m), Job::BlackMage | Job::RedMage) {
                             crate::spellbook::STARTER_RANGE_METRES
                         } else {
-                            2.5
+                            melee_reach
                         }
                 })
         })
@@ -5841,6 +5848,7 @@ mod tests {
                     scene: 7,
                     owner,
                     enemy,
+                    enemy_reach: crate::monster_size::DEFAULT_REACH,
                     asleep: [false; 6],
                     engaged: true,
                 },
@@ -6025,6 +6033,7 @@ mod tests {
                         scene: 7,
                         owner,
                         enemy: Some(enemy),
+                        enemy_reach: crate::monster_size::DEFAULT_REACH,
                         asleep: [false; 6],
                         engaged: true,
                     },

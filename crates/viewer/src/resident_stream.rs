@@ -240,6 +240,7 @@ impl Stream {
             return;
         }
         state.presence.clear();
+        state.appearing.clear();
         for npc in npcs {
             if crate::play::is_streamed(state, npc.id) && !crate::play::resident_far(state, npc.id)
             {

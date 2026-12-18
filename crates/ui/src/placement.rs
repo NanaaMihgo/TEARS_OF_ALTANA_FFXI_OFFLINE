@@ -55,6 +55,9 @@ pub enum Element {
     /// The Classic hotbar (ENGINE-AUTHORED; its set tab and hint move
     /// with it).
     ClassicHotbar,
+    /// The macro palette shown while Ctrl or Alt is held (its tab moves
+    /// with it).
+    ClassicMacros,
     /// A Modern hotbar set (0-based; the cast bar and hint over it move
     /// with it).
     ModernHotbar(u8),
@@ -71,6 +74,8 @@ pub enum Element {
     ModernBuffs,
     /// The quick buttons.
     ModernQuick,
+    /// The macro palette shown while Alt or Ctrl+Shift is held.
+    ModernMacros,
     /// re844: a Classic window (the full log, the event and dialogue
     /// windows, the item, equipment, shop, storage and engine windows).
     ClassicWindow(Window),
@@ -172,7 +177,7 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 21] = [
+    pub const CLASSIC: [Element; 22] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
@@ -181,6 +186,7 @@ impl Element {
         Self::ClassicMap,
         Self::ClassicMenus,
         Self::ClassicHotbar,
+        Self::ClassicMacros,
         Self::ClassicWindow(Window::FullLog),
         Self::ClassicWindow(Window::Event),
         Self::ClassicWindow(Window::Dialogue),
@@ -195,7 +201,7 @@ impl Element {
         Self::ClassicWindow(Window::Status),
         Self::ClassicWindow(Window::Party),
     ];
-    pub const MODERN: [Element; 24] = [
+    pub const MODERN: [Element; 25] = [
         Self::ModernHotbar(0),
         Self::ModernHotbar(1),
         Self::ModernHotbar(2),
@@ -208,6 +214,7 @@ impl Element {
         Self::ModernTrust,
         Self::ModernBuffs,
         Self::ModernQuick,
+        Self::ModernMacros,
         Self::ModernWindow(Window::Event),
         Self::ModernWindow(Window::Dialogue),
         Self::ModernWindow(Window::Items),
@@ -231,6 +238,7 @@ impl Element {
             | Self::ClassicMap
             | Self::ClassicMenus
             | Self::ClassicHotbar
+            | Self::ClassicMacros
             | Self::ClassicWindow(_) => Style::Classic,
             _ => Style::Modern,
         }
@@ -246,6 +254,7 @@ impl Element {
             Self::ClassicMap => "map",
             Self::ClassicMenus => "menus",
             Self::ClassicHotbar => "hotbar",
+            Self::ClassicMacros | Self::ModernMacros => "macros",
             Self::ModernHotbar(0) => "hotbar1",
             Self::ModernHotbar(1) => "hotbar2",
             Self::ModernHotbar(2) => "hotbar3",
@@ -272,6 +281,7 @@ impl Element {
             Self::ClassicMap => "Map",
             Self::ClassicMenus => "Menus",
             Self::ClassicHotbar => "Hotbar",
+            Self::ClassicMacros | Self::ModernMacros => "Macro palette",
             Self::ModernHotbar(0) => "Hotbar set 1",
             Self::ModernHotbar(1) => "Hotbar set 2",
             Self::ModernHotbar(2) => "Hotbar set 3",

@@ -60,6 +60,7 @@ pub mod target_view;
 mod trade;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
+mod follow;
 // The macro palette: its keys, the chat line's action commands, its window.
 mod macro_play;
 mod warp;
@@ -287,6 +288,8 @@ pub struct PlayState {
     /// The macro palette (viewer-side, per character), the running macro
     /// and the macro window.
     macros: macro_play::Macros,
+    /// `/follow`, `<lastst>` (viewer-side, never saved).
+    targets: follow::Targets,
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
@@ -316,6 +319,9 @@ pub struct PlayState {
     /// whole); see [`step_presence`]. An actor that does not stream is
     /// always whole.
     pub presence: std::collections::HashMap<u32, f32>,
+    /// The appearing fades (`pop0`) of actors back from a defeat
+    /// ([`crate::combat_presence::Appearing`]).
+    pub appearing: crate::combat_presence::Appearing,
     /// re757: the town resident whose own owned event plays because the
     /// player talked to it: it stays in the field and is the event's actor
     /// at its field spot. Presentation only.
@@ -786,6 +792,7 @@ impl PlayState {
             hud_nav: Default::default(),
             hotbar: Default::default(),
             macros: Default::default(),
+            targets: Default::default(),
             event_pose: None,
             residents_parked: false,
             event_set_aside: Default::default(),
@@ -794,6 +801,7 @@ impl PlayState {
             streamed_field: Default::default(),
             draw_range: viewer::settings::DrawDistance::default().units(),
             presence: Default::default(),
+            appearing: Default::default(),
             talking_resident: None,
             resident_line: None,
             ability_uses: Vec::new(),
@@ -993,6 +1001,18 @@ impl PlayState {
             }
         }
         (out, newest)
+    }
+    /// Whether companion `member`'s body is drawn engaged: it stands in the
+    /// party, is alive, and the player is engaged (the companions fight the
+    /// player's target, `world_core::party_battle`). Presentation only
+    /// (ENGINE-AUTHORED: the host keeps no engagement flag per companion;
+    /// in the original a server sets each actor's battle state).
+    pub fn companion_engaged(&self, member: world_core::party::Member) -> bool {
+        crate::combat_presence::companion_engaged(
+            self.online() && self.auto_attack.is_some(),
+            self.party_battle.used() && self.career.party().is_active(member),
+            self.party_battle.actor(member).hp,
+        )
     }
     /// The player's swing round in progress: the ticks since it began and
     /// its hands (2 for a hand-to-hand pair, landing at 15 and 21).
@@ -13215,7 +13235,7 @@ mod tests {
         );
     }
 
-    fn lock_test_floor(wall: bool) -> MeshData {
+    pub(super) fn lock_test_floor(wall: bool) -> MeshData {
         let mut mesh = MeshData::new();
         for t in [
             [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],

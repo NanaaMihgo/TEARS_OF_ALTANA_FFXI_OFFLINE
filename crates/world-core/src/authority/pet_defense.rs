@@ -672,8 +672,10 @@ pub(super) fn npc_physical_impact(
         || !state
             .round_for_actor(owner)
             .is_some_and(|r| r.active() && r.enemy_hp > 0)
-        || !pet_actions::target_position(state, pending.target)
-            .is_some_and(|p| pet_actions::reaches(state, current.position(), p, 2.5))
+        || !pet_actions::target_position(state, pending.target).is_some_and(|p| {
+            let reach = pet_actions::melee_reach(pending.target);
+            pet_actions::reaches(state, current.position(), p, reach)
+        })
     {
         return Ok((0, false));
     }

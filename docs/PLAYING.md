@@ -46,7 +46,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
-| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
+| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
@@ -55,7 +55,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
-| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below, ...) |
+| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |
@@ -64,8 +64,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+Insert | Switch Classic / Modern interface |
 | 1-9, 0 | Hotbar slots (Modern, and Classic unless Settings > Interface > Classic hotbar is Off; they run while the Classic bar is hidden too); an empty slot keeps the number's fixed action (1 Salve, 2 Cure...) |
 | Shift+Up / Shift+Down | Previous / next hotbar set (either interface) |
-| Alt+1..0 | Run the Alt row of the shown macro set |
-| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
+| Alt+1..0 | Run the Alt row of the shown macro set (holding Alt shows the macro palette) |
+| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (holding the keys shows the macro palette; Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | M, F6 / F7 | Mute, volume down / up |
 
 The movement and camera keys can be rebound in Settings > Controls (the
@@ -108,11 +108,11 @@ Settings > Controls has the stick deadzone and invert Y.
 
 - **Classic** is the original layout drawn with the client's own window
   art, with a ten-slot hotbar just above the chat log (an engine addition:
-  the original has none). By default the bar shows while Ctrl or Alt is
-  held, as the original shows its macro palette, and while a spell,
-  ability or item list is open or the layout editor (Ctrl+L) is; its slots
-  run on their numbers when it is hidden too. Settings > Interface >
-  Classic hotbar shows it always or turns it off. The status icons stand
+  the original has none). The bar shows all the time by default;
+  Settings > Interface > Classic hotbar shows it only while Ctrl or Alt is
+  held (and while a spell, ability or item list is open or the layout
+  editor, Ctrl+L, is), or turns it off; its slots run on their numbers
+  when it is hidden too. The status icons stand
   centred across the top of the screen; **Modern** has large gauges, its own larger hotbar, the clock and
   the weather. Both interfaces share the same four sets of slots, so a
   slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
@@ -136,19 +136,38 @@ Settings > Controls has the stick deadzone and invert Y.
   it: a title of up to eight letters and six lines. Enter on a row types
   in it (Enter keeps the text, Esc undoes it); Save keeps the macro. A
   macro runs its lines in order; a new macro stops a running one, and
-  opening a window stops it too. Each line is one of:
+  opening a window stops it too. While Ctrl or Alt is held in the field,
+  the macro palette shows the shown book and set and the ten titles of
+  that row (a macro without a title shows its first command); a click on
+  a title runs that macro. Classic draws it on the client's own palette
+  window (the key caps "Ctrl1".."Alt0") centred above the hotbar; Modern
+  has its own, shown while Alt or Ctrl+Shift (its keys) is held. It does
+  not show over a window, a list or a conversation. Ctrl+L moves it
+  ("Macro palette"). Each line is one of:
   - `/ma "Name" <t>` (also `/nin`, `/song`): a spell, song, ninjutsu,
     summon or Trust you have in your Magic lists; `/ja "Name" <t>` a job
     ability; `/ws "Name" <t>` a weapon skill; `/pet "Name" <t>` a pet
     command; `/item "Name" <me>` an item you carry. Names ignore case and
     punctuation; quotes are needed only around a name with spaces when a
     target follows it. Targets: `<t>` the current target, `<me>`, `<bt>`
-    the enemy you are fighting, `<st>` choose with the target cursor; no
+    the enemy you are fighting, `<st>` choose with the target cursor,
+    `<lastst>` the last target you chose with the cursor, `<p0>` yourself
+    and `<p1>` to `<p5>` your party members in the party list's order; no
     target works like the menus.
   - `/attack` (engage or disengage, as C; `/attack <bt>` targets the
     battle target first), `/ta <bt>` or `/ta <st>` (target), `/heal`
     (rest, as H), `/wait N` (N seconds, up to 60; or `<wait N>` at the end
     of a line), `/echo text` (a log line for yourself).
+  - `/follow` (or `/follow <t>`, `/follow <p1>`, `/follow Name`) runs
+    after that actor, the current target when none is named, as the
+    original's follow does: it stops a body's width or so short, waits,
+    and runs again when the actor moves off. Any movement key, the stick
+    or autorun ends it, and so does losing the actor (gone, downed or
+    more than 50 units off), changing zone, being knocked out, resting
+    or an event. `/assist` (`/as`, with the same targets or a name)
+    targets what that actor is fighting: you or a party member assists
+    onto your fight. `/lockon` turns the camera lock on the current target
+    on or off without engaging it.
   - `/p`, `/l` and `/t` lines are skipped (no party, linkshell or tell
     chat offline); any other line, an emote or plain chat, is typed as if
     on the chat line.
@@ -163,9 +182,9 @@ Settings > Controls has the stick deadzone and invert Y.
   HUD scale, name plates, damage numbers, log lines, camera, Return to
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
-  style keeps its own layout. In Classic that is the hotbar, the status
-  icons, the target window, the party list, the log, the cast bar, the map,
-  the menus and the windows that open.
+  style keeps its own layout. In Classic that is the hotbar, the macro
+  palette, the status icons, the target window, the party list, the log,
+  the cast bar, the map, the menus and the windows that open.
 - Loading screens show the destination in the chosen style. Field messages
   fade after a few seconds and stay in the log.
 

@@ -1109,6 +1109,7 @@ fn puppetmaster_circuits_native_hostile_bash_stuns_only_its_actual_hero_or_compa
                 scene,
                 owner: owner_position,
                 enemy: enemy_position,
+                enemy_reach: crate::monster_size::DEFAULT_REACH,
                 asleep: [false; 6],
                 engaged: true,
             },
@@ -1117,10 +1118,11 @@ fn puppetmaster_circuits_native_hostile_bash_stuns_only_its_actual_hero_or_compa
         );
         let healer = Member::SanDoriaHealer;
         let vanguard = Member::SanDoriaVanguard;
-        let reach = h
-            .state
-            .party_battle
-            .action_reach(h.state.career.party(), enemy_position);
+        let reach = h.state.party_battle.action_reach(
+            h.state.career.party(),
+            enemy_position,
+            crate::monster_size::DEFAULT_REACH,
+        );
         let heal_reach = h.state.party_battle.healing_reach(
             &h.state.collision,
             h.state.career.party(),

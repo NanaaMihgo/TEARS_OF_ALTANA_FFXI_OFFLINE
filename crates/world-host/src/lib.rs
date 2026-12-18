@@ -3835,7 +3835,14 @@ mod tests {
         entry.enter("VoidWalker".into()).unwrap();
         host.begin_shared_character(&entry).unwrap();
         let mut seed = host.checkpoint();
-        seed.position = Vec3::new(-0.2, 0., 12.);
+        // The player's body does not walk off an edge with nothing below
+        // it, so the fall over the void starts from a saved takeoff.
+        seed.position = Vec3::new(0.2, -0.1, 12.);
+        seed.motion = Motion::Falling {
+            origin: Vec3::new(-0.2, 0., 12.),
+            velocity: -1.,
+            ticks: 1,
+        };
         seed.rival = None;
         seed.health.hp = 70;
         host.restore(seed.clone()).unwrap();

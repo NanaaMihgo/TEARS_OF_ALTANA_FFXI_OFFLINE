@@ -73,6 +73,16 @@ a monster that fights you runs at you in legs that it re-aims about every
 0.4 s (or at once when you move well off its line), stops a little short of
 you, turns to face you, and stands its ground while you move about inside
 its reach (the cadence and turn angle are the engine's own);
+melee reach depends on the monster's size, as in the original: 2.0 units
+plus your body size (0.4) plus the monster's (its LandSandBoat pool's
+hitbox size, `content/lsb/mob-size.tsv` and `world_core::monster_size`),
+so a big monster is hit from farther away, and a pursuer stops at its
+reach less 0.4. Every character
+and party member counts as 0.4 (Tarutaru and Galka are not sized apart
+yet), and a monster without a LandSandBoat size counts as 0.1 (a reach
+of 2.5; both engine figures). Weapon skills, Shield Bash, Weapon Bash,
+the alter egos' melee and the monster's own swings use the same reach;
+saves written before keep loading;
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
@@ -308,9 +318,9 @@ art, and a Modern one (translucent windows, a hotbar); both movable
 with a HUD layout editor. Both have a hotbar of four sets of ten slots,
 kept in one file per character so the slots carry over between the two;
 Classic's (engine-authored, on the client's window theme, its list arrows
-and item icons) stands just above the chat log, shows while Ctrl or
-Alt is held (a setting shows it always or turns it off; its number keys
-work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
+and item icons) stands just above the chat log, shows all the time (a
+setting shows it only while Ctrl or Alt is held, or turns it off; its
+number keys work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
@@ -393,6 +403,17 @@ idle, a stop, a start) cross-fades between the two clips over a quarter
 of a second (ENGINE) rather than cutting; its death clip is not faded,
 and a body just drawn for the first time, or a paused game, cuts.
 A Trust alter ego's own body still cuts between its clips.
+An alter ego dressed as a character draws its weapon with its body's
+own draw routine when the player engages and stows it when the player
+disengages or it falls, as the player's body does, and its real weapon
+models are drawn in its hands (ENGINE-AUTHORED: the host keeps no
+engagement per companion, so they engage with the player). A field
+monster that comes back from its respawn wait fades in over the timing
+of its body's own appearing routine (`pop0`: clear, then whole over 86
+ticks), in eighths like the draw-distance fade; every body is shown
+with that one timing (a few monster files appear through their own
+effects instead, which are not played). Checked by unit and owned
+tests, not in a window.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
@@ -1047,6 +1068,26 @@ the character. Curbs and steps beside walls or objects may still stop
 the character where the original steps up, and none of this has been
 checked against the original client.
 
+Footing. ENGINE: walking into a slope too steep to stand on (a pit wall or
+hillside in Gustaberg, steeper than about 49 degrees) stops the
+character at its foot instead of stepping it off the floor into the
+slope, and an edge with nothing below it within the 64 m a fall may last
+(an edge the collision leaves without a wall, as on Lower Jeuno's lower
+walkways, with no floor within 8 m ahead either) holds it like a wall. A
+slope falling away ahead, a drop to a floor below and a run across a gap
+are still falls. A fall that hangs on faces the character
+cannot stand on (a gully, the lip of an overhang) settles on the
+walkable ground beside it, up to 4 m across and 16 m down with nothing in
+between, instead of hanging for ten seconds and being put back ("return
+to safe footing"). Before this a survey of every admitted area
+(`fall_survey`, on the reference install) found about 45,000 takeoff
+points from which the character was put back (about as many with the
+movement rules of 0.141.0, so the stair changes did not add them);
+afterwards about 1,800 remain (23 of them in the three Gustaberg areas,
+from about 4,300): falls that hang beyond the settling reach, steep faces
+that run down into nothing, and edges with a floor ahead the run does
+not reach. Not yet played by hand.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -1294,6 +1335,16 @@ and every race can eat raw fish and meat.
 
 Creatures whose bodies never walk (worms and the like) hold their ground
 when engaged; they do not yet cast at a target that moves out of reach.
+
+Combat motion the client's data holds that the engine does not play
+yet: a defeated monster holds the last frame of its death clip instead
+of its corpse loop (`cor0`; the four-clip monster cache has no slot for
+it) and vanishes at once when its body leaves instead of fading out;
+knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
+which needs a knockback level per hit the host does not give); a
+monster form's own idle, walk, run and battle stance families (ops
+0xA5, 0x8C, 0xA4, 0x79); weapon slot visibility by op 0xA3; and op
+0x85, which ends a named looping routine (auras, cast and weapon glows).
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the
@@ -3382,14 +3433,28 @@ body standing while the host counts it as seated.
 Macros (ENGINE-AUTHORED, in the manner of the original's macro palette):
 20 books of 10 sets of 20 macros, each a title and six lines of the chat
 commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
-`/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
+`/follow`, `/assist`, `/lockon`, `/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
 (Ctrl+Shift+1..0 in Modern) and edited in a list window from the Social
 menu or `/macros`. A command replays the Modern hotbar's path through the
 action lists, so it has the menus' rules; names match the rows the
 player's own lists show. Checked by tests (parsing, the file, a cast
-from a macro with its wait, the editor); not yet tried in a window. The
-original's palette shown while Ctrl or Alt is held, the `<p1>`-style
-party targets, `/recast`, `/equip` and macro icons are not there.
+from a macro with its wait, the editor); not yet tried in a window.
+Targets include `<lastst>` and `<p0>`..`<p5>`. `/follow` steers the
+viewer's run intent at the actor (the host checks each step) and keeps an
+engine-chosen gap, because the engine has no per-body radius for every
+actor (the original adds the two bodies' radii); it is checked by tests
+and not yet tried in a window. `/assist` reads the fight from the
+snapshot (the player's and the party's opponent), so assisting a monster
+finds nothing to select.
+While Ctrl or Alt is held (Modern: Alt or Ctrl+Shift) the palette shows
+the book, the set and the held row's ten titles, and a click on a title
+runs it: Classic on the client's own palette windows (`mcr1pall` and
+`mcr2pall`, HUD cache version 7; an older cache draws an engine window
+of the same size), centred above the hotbar's place (ENGINE: the
+record's own corner is under the status strip); Modern in its own style;
+both movable with Ctrl+L. Checked by tests and in off-screen captures on
+the install's records; not yet seen in a window. `/recast`, `/equip` and
+macro icons are not there.
 
 ### Audio
 

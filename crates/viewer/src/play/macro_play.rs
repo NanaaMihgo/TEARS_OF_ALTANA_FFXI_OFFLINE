@@ -473,6 +473,19 @@ impl Macros {
     }
 }
 
+/// A palette cell's text: the macro's title, or (untitled) the first word
+/// of its first line, kept to a title's length.
+fn macro_cell_title(m: &Macro) -> String {
+    if !m.title.trim().is_empty() {
+        return m.title.clone();
+    }
+    m.lines
+        .iter()
+        .find_map(|l| l.split_whitespace().next())
+        .map(|w| w.chars().take(macros::TITLE_MAX).collect())
+        .unwrap_or_default()
+}
+
 impl PlayState {
     /// This character's macro file (`None`: this launch saves no settings).
     pub fn set_macro_store(&mut self, store: Option<PathBuf>) {
@@ -534,6 +547,18 @@ impl PlayState {
         }
     }
 
+    /// Whether a macro can start now from its keys, the palette or a
+    /// click (not over a window, a list, a conversation or the sub-target
+    /// cursor).
+    fn macros_ready(&self) -> bool {
+        self.macros.window.is_none()
+            && !self.editing()
+            && self.online()
+            && !self.dialogue_open()
+            && self.sub_target.is_none()
+            && self.game_modal().is_none()
+            && self.hud_context() == HudContext::World
+    }
     /// Ctrl/Alt with a digit: runs that macro of the shown set (`alt`: the
     /// Alt row). False when macros cannot start now (the key keeps its
     /// other meaning).
@@ -541,18 +566,48 @@ impl PlayState {
         let Some(index) = macros::digit_index(key) else {
             return false;
         };
-        if self.macros.window.is_some()
-            || self.editing()
-            || !self.online()
-            || self.dialogue_open()
-            || self.sub_target.is_some()
-            || self.game_modal().is_some()
-            || self.hud_context() != HudContext::World
-        {
+        if !self.macros_ready() {
             return false;
         }
         self.run_macro(index + if alt { ROW } else { 0 });
         true
+    }
+    /// A click on a palette cell: runs the shown set's `slot` (0..20).
+    /// False when macros cannot start now.
+    pub fn run_macro_slot(&mut self, slot: usize) -> bool {
+        if slot >= SLOTS || !self.macros_ready() {
+            return false;
+        }
+        self.run_macro(slot);
+        true
+    }
+    /// The macro palette to show while the row's keys (`keys`, "Ctrl",
+    /// "Alt", "Ctrl+Shift") are held: the shown book and set and the
+    /// row's ten titles (`alt`: the Alt row). `None` when no macro can
+    /// start now, so the palette never shows over a window or a list. A
+    /// macro without a title shows its first line's command.
+    pub fn macro_palette(&self, alt: bool, keys: &str) -> Option<ui::field::MacroPalette> {
+        if !self.macros_ready() {
+            return None;
+        }
+        let (book, set) = self.macros.place();
+        let base = if alt { ROW } else { 0 };
+        let titles = (0..ROW)
+            .map(|i| {
+                self.macros
+                    .palette
+                    .get(book, set, base + i)
+                    .map(macro_cell_title)
+                    .unwrap_or_default()
+            })
+            .collect();
+        Some(ui::field::MacroPalette {
+            book: book as u8,
+            set: set as u8,
+            alt,
+            keys: keys.into(),
+            titles,
+        })
     }
     /// Runs the shown set's macro `slot` (a running macro stops).
     pub(super) fn run_macro(&mut self, slot: usize) {
@@ -611,6 +666,9 @@ impl PlayState {
                 self.key(KeyCode::KeyH, false);
                 Ok(())
             }
+            Act::Follow(aim) => self.start_follow(&aim),
+            Act::Assist(aim) => self.assist(&aim),
+            Act::LockOn => self.lock_on(),
             Act::Echo(text) => {
                 if !text.is_empty() {
                     self.set_notice(Some(text));
@@ -644,14 +702,14 @@ impl PlayState {
         result
     }
     /// The enemy being fought (`<bt>`).
-    fn battle_target(&self) -> Option<u32> {
+    pub(super) fn battle_target(&self) -> Option<u32> {
         self.auto_attack
             .as_ref()
             .map(|o| o.npc_id())
             .or_else(|| self.combat_target())
     }
     /// Selects `id` through the ordinary target command (as Tab does).
-    fn macro_select(&mut self, id: u32) -> Result<(), String> {
+    pub(super) fn macro_select(&mut self, id: u32) -> Result<(), String> {
         if self.selected_target == Some(id) {
             return Ok(());
         }
@@ -666,20 +724,47 @@ impl PlayState {
                 .into())
         }
     }
-    /// `<bt>` targets the battle target before the action runs.
+    /// `<bt>` targets the battle target before the action runs, and
+    /// `<lastst>` an enemy last chosen with the sub-target cursor; `<pN>`
+    /// must name a party row.
     fn macro_pretarget(&mut self, target: Token) -> Result<(), String> {
-        if target != Token::Battle {
-            return Ok(());
+        match target {
+            Token::Battle => {
+                let id = self
+                    .battle_target()
+                    .ok_or("You are not fighting anything (<bt>).")?;
+                self.macro_select(id)
+            }
+            Token::LastSub => match self
+                .last_sub_target()
+                .ok_or("No sub-target has been chosen yet (<lastst>).")?
+            {
+                Candidate::Npc(id) => self.macro_select(id),
+                _ => Ok(()),
+            },
+            Token::Party(n) => self.party_token(n).map(|_| ()),
+            _ => Ok(()),
         }
-        let id = self
-            .battle_target()
-            .ok_or("You are not fighting anything (<bt>).")?;
-        self.macro_select(id)
     }
     fn macro_target(&mut self, target: Token) -> Result<(), String> {
         match target {
             Token::Battle => self.macro_pretarget(target),
-            Token::Me => Err("Targeting yourself is not available; use <t>, <bt> or <st>.".into()),
+            Token::Me | Token::Party(0) => {
+                Err("Targeting yourself is not available; use <t>, <bt> or <st>.".into())
+            }
+            Token::Party(n) => self.party_token(n).and_then(|_| {
+                Err(format!(
+                    "Party members are not targets; name them in an action, e.g. /ma \"Name\" <p{n}>."
+                ))
+            }),
+            Token::LastSub => match self.last_sub_target() {
+                Some(Candidate::Npc(id)) => self.macro_select(id),
+                Some(_) => Err(
+                    "The last sub-target was not an enemy or other actor; /ta cannot take it."
+                        .into(),
+                ),
+                None => Err("No sub-target has been chosen yet (<lastst>).".into()),
+            },
             Token::Sub => {
                 self.cycle_target(false, false);
                 Ok(())
@@ -761,8 +846,8 @@ impl PlayState {
         self.run_hotbar_list(list, row.id, &row.label);
         self.macro_sub_target(target, &row.label)
     }
-    /// A sub-target the action opened: `<me>`, `<t>` and `<bt>` choose it
-    /// and confirm; `<st>` (and no target) leave it to the player.
+    /// A sub-target the action opened: `<me>`, `<t>`, `<bt>`, `<lastst>`
+    /// and `<p0>`..`<p5>` choose it and confirm; `<st>` (and no target) leave it to the player.
     fn macro_sub_target(&mut self, target: Token, label: &str) -> Result<(), String> {
         let Some(sub) = self.sub_target else {
             return Ok(());
@@ -772,6 +857,8 @@ impl PlayState {
             Token::Me => Some(Candidate::Own),
             Token::Target => self.selected_target.map(Candidate::Npc),
             Token::Battle => self.battle_target().map(Candidate::Npc),
+            Token::LastSub => self.last_sub_target(),
+            Token::Party(n) => self.party_token(n).ok(),
         };
         match candidate.filter(|c| self.sub_candidates(sub.action).contains(c)) {
             Some(candidate) => {
@@ -909,6 +996,52 @@ mod tests {
         press(&mut again, KeyCode::Delete);
         assert!(again.macros.palette.shown(1).is_none());
         assert!(!std::fs::read_to_string(&file).unwrap().contains("c2"));
+        std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+    }
+
+    /// The palette holds the shown book and set and the held row's ten
+    /// titles (an untitled macro its first command), and shows only
+    /// while a macro can start; a click on a cell runs that slot.
+    #[test]
+    fn the_palette_shows_the_held_rows_titles_while_a_macro_can_start() {
+        let file = store("palette");
+        std::fs::write(
+            &file,
+            "version = 1\nbook = 3\nset = 5\n3.5.c1.title = Cure\n3.5.c1.1 = /echo one\n\
+             3.5.c10.1 = /echo ten\n3.5.a2.title = Provoke\n3.5.a2.1 = /echo two\n\
+             3.4.c2.title = Other\n3.4.c2.1 = /echo other\n",
+        )
+        .unwrap();
+        let mut play = super::super::tests::menu_play(Job::Warrior);
+        play.set_macro_store(Some(file.clone()));
+        let ctrl = play.macro_palette(false, "Ctrl").unwrap();
+        assert_eq!(
+            (ctrl.book, ctrl.set, ctrl.alt, ctrl.keys.as_str()),
+            (2, 4, false, "Ctrl")
+        );
+        assert_eq!(ctrl.titles.len(), ROW);
+        assert_eq!(ctrl.titles[0], "Cure");
+        assert_eq!(ctrl.titles[9], "/echo");
+        assert!(ctrl.titles[1..9].iter().all(String::is_empty), "{ctrl:?}");
+        assert_eq!(ctrl.heading(), "Ctrl  Book 3  Set 5");
+        let alt = play.macro_palette(true, "Alt").unwrap();
+        assert!(alt.alt);
+        assert_eq!(alt.titles[1], "Provoke");
+        assert_eq!(alt.slot(1), 11);
+        assert!(alt.titles[0].is_empty());
+        // Not over the macro window (nor any other window or list).
+        play.open_macros();
+        assert!(play.macro_palette(false, "Ctrl").is_none());
+        assert!(!play.run_macro_slot(0));
+        press(&mut play, KeyCode::Escape);
+        assert!(!play.macro_window_open());
+        assert!(play.macro_palette(false, "Ctrl").is_some());
+        // A click on a cell runs that slot of the shown set.
+        assert!(!play.run_macro_slot(SLOTS));
+        assert!(play.run_macro_slot(0));
+        assert_eq!(play.notice.as_deref(), Some("one"));
+        assert!(play.run_macro_slot(11));
+        assert_eq!(play.notice.as_deref(), Some("two"));
         std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
     }
 

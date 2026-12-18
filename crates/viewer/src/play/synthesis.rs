@@ -1033,6 +1033,7 @@ mod tests {
                 layout: Default::default(),
                 edit: None,
                 log_rows: None,
+                macros: None,
             }));
             let canvas = hud
                 .update_game(play.game_ui_model("Aldric"), screen, 1.)

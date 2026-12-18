@@ -105,12 +105,14 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             "# The Classic windows' layouts (retail, the default: the client's own windows; engine: the engine's layouts); older builds ignore it.\nclassic_windows = \"engine\"\n",
         );
     }
-    // Only when the Classic hotbar is not shown while Ctrl or Alt is held
-    // (the default), so a default file is unchanged. Builds that knew only
-    // on and off read "off" as before and keep the bar on for "always".
-    if g.classic_hotbar != HotbarShown::Held {
+    // Only when the Classic hotbar is not always shown (the default), so a
+    // default file is unchanged. Builds that knew only on and off read
+    // "off" as before and keep the bar on for "held" (a value they do not
+    // know); the builds whose default was "held" read a file without the
+    // line as "held".
+    if g.classic_hotbar != HotbarShown::Always {
         text.push_str(&format!(
-            "# The Classic interface's hotbar: held (the default: shown while Ctrl or Alt is held), always, or off (the fixed action keys only); older builds read only off.\nclassic_hotbar = \"{}\"\n",
+            "# The Classic interface's hotbar: always (the default), held (shown while Ctrl or Alt is held), or off (the fixed action keys only); older builds read only off.\nclassic_hotbar = \"{}\"\n",
             g.classic_hotbar.id()
         ));
     }
@@ -1543,18 +1545,19 @@ impl MinimapRotation {
     }
 }
 
-/// When the Classic interface's hotbar shows (ENGINE-AUTHORED). Held, the
-/// default, shows it while Ctrl or Alt is held, as the original client
-/// shows its macro palette, and while the HUD layout editor or a list
-/// for filling its slots is open; its slots run on their number keys
-/// whether it shows or not. Stored in `interface.toml` only, as
-/// `classic_hotbar`, and only when not the default.
+/// When the Classic interface's hotbar shows (ENGINE-AUTHORED). Always is
+/// the default (the macro palette, not the bar, is what shows while Ctrl
+/// or Alt is held); Held shows it only while Ctrl or Alt is held, and
+/// while the HUD layout editor or a list for filling its slots is open;
+/// its slots run on their number keys whether it shows or not. Stored in
+/// `interface.toml` only, as `classic_hotbar`, and only when not the
+/// default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum HotbarShown {
     /// No hotbar: the fixed action keys only.
     Off,
-    Always,
     #[default]
+    Always,
     Held,
 }
 impl HotbarShown {
@@ -1705,8 +1708,8 @@ pub struct GameplaySettings {
     /// only).
     pub engine_windows: bool,
     /// The Classic interface's hotbar and when it shows (ENGINE-AUTHORED;
-    /// shown while Ctrl or Alt is held by default; in `interface.toml`
-    /// only). Modern always has its own.
+    /// always shown by default; in `interface.toml` only). Modern always
+    /// has its own.
     pub classic_hotbar: HotbarShown,
 }
 
@@ -1732,7 +1735,7 @@ impl Default for GameplaySettings {
             minimap_rotation: MinimapRotation::North,
             bare_insert: false,
             engine_windows: false,
-            classic_hotbar: HotbarShown::Held,
+            classic_hotbar: HotbarShown::Always,
         }
     }
 }
@@ -2972,7 +2975,7 @@ mod tests {
             minimap_rotation: MinimapRotation::Camera,
             bare_insert: true,
             engine_windows: true,
-            classic_hotbar: HotbarShown::Always,
+            classic_hotbar: HotbarShown::Held,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -4646,20 +4649,20 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
-    /// The Classic hotbar: shown while Ctrl or Alt is held by default and
-    /// absent from a default file; always and off round-trip through
-    /// `interface.toml`; older readers find the same values with or without
-    /// the line, and files from builds that knew only on and off read as
-    /// they meant.
+    /// The Classic hotbar: always shown by default and absent from a
+    /// default file; held and off round-trip through `interface.toml`;
+    /// older readers find the same values with or without the line, and
+    /// files from builds that knew only on and off read as they meant.
     #[test]
     fn classic_hotbar_default_on_round_trips_and_older_readers_ignore_it() {
         let default = GameplaySettings::default();
-        assert_eq!(default.classic_hotbar, HotbarShown::Held);
+        assert_eq!(default.classic_hotbar, HotbarShown::Always);
         assert!(default.classic_hotbar.on());
         let plain = serialize_interface_file(&default);
         assert!(!plain.contains("classic_hotbar"));
+        // A file without the line reads as the default (always).
         assert_eq!(parse_classic_hotbar(&plain), None);
-        for shown in [HotbarShown::Off, HotbarShown::Always] {
+        for shown in [HotbarShown::Off, HotbarShown::Held] {
             let g = GameplaySettings {
                 classic_hotbar: shown,
                 ..default
@@ -4680,7 +4683,13 @@ mod tests {
             })
             .contains("classic_hotbar"));
         }
-        // Older builds' values: "off" (all they wrote) and "on".
+        let held = serialize_interface_file(&GameplaySettings {
+            classic_hotbar: HotbarShown::Held,
+            ..default
+        });
+        assert!(held.contains("classic_hotbar = \"held\""));
+        // Every value a build has written: "off" and "on" (the on/off
+        // builds), "always" and "held".
         assert_eq!(
             parse_classic_hotbar("classic_hotbar = \"off\"\n"),
             Some(HotbarShown::Off)
@@ -4690,25 +4699,27 @@ mod tests {
             Some(HotbarShown::Always)
         );
         assert_eq!(
+            parse_classic_hotbar("classic_hotbar = \"always\"\n"),
+            Some(HotbarShown::Always)
+        );
+        assert_eq!(
             parse_classic_hotbar("classic_hotbar = \"held\"\n"),
             Some(HotbarShown::Held)
         );
         assert_eq!(parse_classic_hotbar("classic_hotbar = \"maybe\"\n"), None);
-        // An older build's reader (on/off only) keeps the bar on for
-        // "always": it ignores the value it does not know.
-        let always = serialize_interface_file(&GameplaySettings {
-            classic_hotbar: HotbarShown::Always,
-            ..default
-        });
-        assert!(always.contains("classic_hotbar = \"always\""));
+        // An on/off build's reader returns nothing for "held" (it is not
+        // "off"), so it keeps its default: the bar on.
+        assert_ne!(
+            parse_classic_hotbar("classic_hotbar = \"held\"\n"),
+            Some(HotbarShown::Off)
+        );
         let root = temp_root("classic-hotbar");
         let mut s = Settings::default();
-        s.gameplay.classic_hotbar = HotbarShown::Off;
-        save(&root, &s).unwrap();
-        assert_eq!(load(&root).settings, s);
-        s.gameplay.classic_hotbar = HotbarShown::Always;
-        save(&root, &s).unwrap();
-        assert_eq!(load(&root).settings, s);
+        for shown in [HotbarShown::Off, HotbarShown::Held, HotbarShown::Always] {
+            s.gameplay.classic_hotbar = shown;
+            save(&root, &s).unwrap();
+            assert_eq!(load(&root).settings, s);
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 }

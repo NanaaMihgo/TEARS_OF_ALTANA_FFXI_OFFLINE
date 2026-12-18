@@ -15,6 +15,7 @@ pub mod area_presentation;
 pub mod automaton;
 pub mod automaton_sources;
 pub mod avatar;
+pub mod body_appear;
 pub mod body_probe;
 pub mod body_shows;
 pub mod bundle;

@@ -540,8 +540,10 @@ pub(super) fn defender_position(state: &State, enemy: u32) -> Option<Vec3> {
     defender(state, enemy).map(|p| p.position())
 }
 pub(super) fn incoming_reach(state: &State, enemy: u32) -> Option<bool> {
-    defender_position(state, enemy)
-        .map(|p| control_position(state, enemy).is_some_and(|e| reaches(state, e, p, 2.5)))
+    defender_position(state, enemy).map(|p| {
+        control_position(state, enemy)
+            .is_some_and(|e| reaches(state, e, p, crate::monster_size::melee_reach(enemy)))
+    })
 }
 /// Pet profiles use the shared physical formula with explicit authored Hume/WAR
 /// base attributes and B weapon/evasion ranks. Charmed damage is its native row.
@@ -1402,6 +1404,14 @@ fn move_pet(
         p.set_position(body.position, body.heading);
     }
 }
+/// The melee reach to `target`: a monster's by its size
+/// (`crate::monster_size`), any other body's the default.
+pub(super) fn melee_reach(target: Target) -> f32 {
+    match target {
+        Target::Enemy(id) => crate::monster_size::melee_reach(id),
+        Target::Friendly(_) => crate::monster_size::DEFAULT_REACH,
+    }
+}
 pub(super) fn target_position(state: &State, target: Target) -> Option<Vec3> {
     match target {
         Target::Enemy(id) if !dragoon_actions::npc_targetable(state, id) => return None,
@@ -1587,7 +1597,9 @@ pub(super) fn tick(
         let Some(target) = pet.target() else {
             continue;
         };
-        if !target_position(state, target).is_some_and(|p| reaches(state, pet.position(), p, 2.5)) {
+        if !target_position(state, target)
+            .is_some_and(|p| reaches(state, pet.position(), p, melee_reach(target)))
+        {
             continue;
         }
         if pet.remaining(Status::Paralyze) > 0 && state.tactical.skills.roll(20) {
@@ -1688,7 +1700,7 @@ fn impact(
         || pending.generation != pet.generation()
         || pending.scene != scene(state).0
         || !target_position(state, pending.target)
-            .is_some_and(|p| reaches(state, pet.position(), p, 2.5))
+            .is_some_and(|p| reaches(state, pet.position(), p, melee_reach(pending.target)))
     {
         return Ok(false);
     }

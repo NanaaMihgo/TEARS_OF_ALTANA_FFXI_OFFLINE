@@ -1572,6 +1572,7 @@ mod tests {
                 scene: 1,
                 owner: glam::Vec3::ZERO,
                 enemy: Some(glam::Vec3::X),
+                enemy_reach: crate::monster_size::DEFAULT_REACH,
                 asleep: [false; 6],
                 engaged: true,
             },

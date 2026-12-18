@@ -623,6 +623,7 @@ mod tests {
                 scene: GARLAIGE,
                 owner: p,
                 enemy: None,
+                enemy_reach: crate::monster_size::DEFAULT_REACH,
                 asleep: [false; 6],
                 engaged: true,
             },

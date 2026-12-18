@@ -14,6 +14,7 @@ mod camera_trace;
 mod catalog_check;
 mod chat;
 mod chocobo_ride;
+mod combat_presence;
 mod cutscene;
 mod dancer;
 mod effects;
@@ -620,6 +621,7 @@ fn update_seat_bodies(
         match seat_body(gpu, state, base, member) {
             Ok((animation, renderer, weapon)) => {
                 log::info!("alter-ego body: {member:?} presents \"{key}\"");
+                npc.arms = npc_arms(gpu.0, gpu.1, gpu.2, &animation);
                 npc.animation = animation;
                 npc.renderer = renderer;
                 npc.weapon = weapon;
@@ -643,6 +645,22 @@ struct SceneNpc {
     arms: Vec<MeshRenderer>,
 }
 
+/// The PC-skeleton body whose real weapon models are drawn beside it: a
+/// town NPC's, or an alter ego's dressed in its character's gear (which
+/// draws and stows them with the party's engagement).
+fn armed_body(animation: &npc_animation::Playback) -> Option<&avatar::Playback> {
+    match animation {
+        npc_animation::Playback::Hume(p)
+        | npc_animation::Playback::BoundHume(p)
+        | npc_animation::Playback::Companion {
+            playback: p,
+            rig: None,
+            ..
+        } => Some(p),
+        _ => None,
+    }
+}
+
 /// re756: the renderers of a town NPC body's real weapon models (the main
 /// models, then the sub and ranged ones), posed with the body; none for any
 /// other playback or a body without real weapons.
@@ -652,8 +670,7 @@ fn npc_arms(
     format: wgpu::TextureFormat,
     animation: &npc_animation::Playback,
 ) -> Vec<MeshRenderer> {
-    let (npc_animation::Playback::Hume(p) | npc_animation::Playback::BoundHume(p)) = animation
-    else {
+    let Some(p) = armed_body(animation) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -681,8 +698,7 @@ fn npc_arms(
 /// re756: pose a town NPC's weapon renderers with its body (same order as
 /// [`npc_arms`]) and place them with it.
 fn update_npc_arms(queue: &wgpu::Queue, npc: &mut SceneNpc, model: glam::Mat4) {
-    let (npc_animation::Playback::Hume(p) | npc_animation::Playback::BoundHume(p)) = &npc.animation
-    else {
+    let Some(p) = armed_body(&npc.animation) else {
         return;
     };
     let meshes = [
@@ -1322,12 +1338,35 @@ fn interface_toggle_key(
     key == Some(KeyCode::Insert) && !repeat && playing && !busy && (ctrl || bare)
 }
 
-/// Whether the Classic hotbar is drawn this frame by its setting: always,
-/// while Ctrl or Alt is held (the default, as the original client shows
-/// its macro palette), or while the HUD layout editor is open to place it.
-/// Off draws none. A list open for filling its slots shows it too
+/// Whether the Classic hotbar is drawn this frame by its setting: always
+/// (the default), while Ctrl or Alt is held, or while the HUD layout
+/// editor is open to place it. Off draws none. The macro palette shows
+/// while Ctrl or Alt is held whatever this is ([`macro_row`]). A list open for filling its slots shows it too
 /// (`PlayState::classic_hotbar_wanted`); its slots run on their number
 /// keys either way.
+/// The macro row the held keys run and the palette shows: Alt alone the
+/// Alt row (true); Ctrl alone the Ctrl row in Classic, Ctrl+Shift in
+/// either interface (Modern keeps Ctrl+1..4 for its hotbar sets). `None`:
+/// no row (nothing held, or Ctrl and Alt together).
+fn macro_row(m: winit::keyboard::ModifiersState, modern: bool) -> Option<bool> {
+    if m.alt_key() && !m.control_key() {
+        Some(true)
+    } else if m.control_key() && !m.alt_key() && (m.shift_key() || !modern) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// The keys a macro row runs on, as the palette's tab names them.
+fn macro_row_keys(alt: bool, modern: bool) -> &'static str {
+    match (alt, modern) {
+        (true, _) => "Alt",
+        (false, false) => "Ctrl",
+        (false, true) => "Ctrl+Shift",
+    }
+}
+
 fn classic_hotbar_shown(
     shown: viewer::settings::HotbarShown,
     modifiers: winit::keyboard::ModifiersState,
@@ -2253,13 +2292,33 @@ impl App {
             self.orbit_drag = false;
         }
     }
+    /// Whether the pointer is on a cell of the macro palette as last drawn.
+    fn macro_cell_under_pointer(&self) -> bool {
+        let (Some(point), Some(window), Some(ctx), Some(Mode::Play { hud, .. })) =
+            (self.pointer, &self.window, &self.ctx, &self.mode)
+        else {
+            return false;
+        };
+        let dpi = window.scale_factor() as f32 * self.settings.gameplay.hud_factor();
+        let screen = (ctx.config.width, ctx.config.height);
+        matches!(hud.modern_pick(point), Some(ui::modern::Pick::Macro(_)))
+            || matches!(
+                hud.classic_field_hit(point, screen, dpi),
+                Some(ui::game::Hit::MacroSlot(_))
+            )
+    }
     fn press_pointer(&mut self) {
         if self.presentation_frozen() {
             return;
         }
         // re844: Alt+drag moves a HUD element or an open window during
-        // play (an event's window too); a plain drag never does.
-        if self.target_modifiers.alt_key() && self.layout_drag_press() {
+        // play (an event's window too); a plain drag never does. A press on
+        // a macro palette cell (shown while Alt is held) runs its macro
+        // instead (the palette's tab still drags it).
+        if self.target_modifiers.alt_key()
+            && !self.macro_cell_under_pointer()
+            && self.layout_drag_press()
+        {
             return;
         }
         if self.cutscene.is_some() {
@@ -2370,6 +2429,8 @@ impl App {
                 match hud.classic_field_hit(point, screen, hud_dpi)? {
                     ui::game::Hit::HotbarSlot(i) => Some(ui::modern::Pick::Hotbar(usize::from(i))),
                     ui::game::Hit::HotbarSet(forward) => Some(ui::modern::Pick::HotbarSet(forward)),
+                    // The macro palette's cells answer as Modern's.
+                    ui::game::Hit::MacroSlot(slot) => Some(ui::modern::Pick::Macro(slot)),
                     _ => None,
                 }
             }
@@ -2492,6 +2553,11 @@ impl App {
                 })
             }
             Pick::Back => state.field_list_open().then_some(KeyCode::Escape),
+            // A macro palette cell runs that macro of the shown set.
+            Pick::Macro(slot) => {
+                state.run_macro_slot(usize::from(slot));
+                None
+            }
         };
         if let Some(key) = key {
             let held = self.keys.contains(&key);
@@ -4724,14 +4790,7 @@ impl App {
         if let (Some(key), false) = (key, repeat) {
             let m = self.target_modifiers;
             if let Some(Mode::Play { state, session, .. }) = &mut self.mode {
-                let row = if m.alt_key() && !m.control_key() {
-                    Some(true)
-                } else if m.control_key() && !m.alt_key() && (m.shift_key() || !state.modern_ui()) {
-                    Some(false)
-                } else {
-                    None
-                };
-                if let Some(alt) = row {
+                if let Some(alt) = macro_row(m, state.modern_ui()) {
                     if session.playing && !state.pause_menu_open() && state.run_macro_key(alt, key)
                     {
                         clear_held_input(&mut self.keys, &mut self.autorun);
@@ -6442,6 +6501,10 @@ impl App {
                 controls.invert_x,
                 controls.stick_invert_y,
             );
+            // `/follow` took over from autorun (whose run would end it).
+            if state.take_follow_started() {
+                self.autorun = false;
+            }
             let steer = if self.autorun { pad_side } else { 0. };
             let keyed = movement_intent(
                 &self.keys,
@@ -6473,6 +6536,9 @@ impl App {
             } else {
                 input
             };
+            // `/follow`: the run toward the followed actor; any movement
+            // input (or an event) ends it.
+            let input = state.follow_input(input, self.walking, locked);
             // re728 Settings: auto-recentre, smoothing, rest field of view.
             let controls = &self.settings.controls;
             state.set_camera_prefs(play::follow_camera::Prefs {
@@ -7071,8 +7137,10 @@ impl App {
                     }
                     animation.react(reaction, front);
                 }
-                // A two-hand round's swings land on its two impacts, timed
-                // by the body's own swing routines when they are loaded.
+                // A two-hand round's swings play at their own pace and land
+                // on the presentation's two contacts (crate::fist_pair),
+                // timed by the body's own swing routines when they are
+                // loaded; the hands' sparks wait for them.
                 let round = state.strike_round();
                 animation.set_strike_hands(round.map_or(1, |(_, hands)| hands));
                 if let Some(fx) = self.battle_fx.as_mut() {
@@ -7188,6 +7256,23 @@ impl App {
                 // re750: a far town resident is neither drawn nor animated,
                 // once it has faded out.
                 let presence = play::step_presence(state, npc.id, dt);
+                // The appearing fade (`pop0`) of a field monster back from
+                // its respawn wait (`combat_presence`), on the host clock.
+                let appear = if matches!(npc.animation, npc_animation::Playback::Creature { .. }) {
+                    let drawn = npc.animation.visible(state, npc.id);
+                    let waiting =
+                        !drawn && state.area_combat.remaining(npc.id).is_some_and(|n| n > 0);
+                    let ticking = state.online() && !state.paused;
+                    let ticks = if ticking { dt.min(0.1) * 60. } else { 0. };
+                    // In eighths, as the draw-distance fade (one layer per
+                    // opacity).
+                    state
+                        .appearing
+                        .step(npc.id, waiting, drawn, ticks)
+                        .map(play::fade_opacity)
+                } else {
+                    None
+                };
                 if play::resident_far(state, npc.id) && presence <= 0. {
                     continue;
                 }
@@ -7236,17 +7321,28 @@ impl App {
                     // Companion presentation retains its independent layer policy.
                     // re891: drawn between the host's ticks.
                     let pose = state.party_battle.actor(*member);
-                    npc.renderer
-                        .set_model(glam::Mat4::from_rotation_translation(
-                            glam::Quat::from_rotation_y(pose.heading),
-                            state.companion_drawn_position(*member),
-                        ));
+                    let model = glam::Mat4::from_rotation_translation(
+                        glam::Quat::from_rotation_y(pose.heading),
+                        state.companion_drawn_position(*member),
+                    );
+                    npc.renderer.set_model(model);
+                    // An alter ego's own weapons, posed with its body.
+                    if !npc.arms.is_empty() {
+                        if posed.is_some() {
+                            update_npc_arms(&self.ctx.as_ref().unwrap().queue, npc, model);
+                        } else {
+                            for arm in &mut npc.arms {
+                                arm.set_model(model);
+                            }
+                        }
+                    }
                 }
                 if play::is_streamed(state, npc.id) {
                     // Fading in or out at the draw distance, with its
                     // weapon and arms (one layer per opacity).
                     let alpha = play::fade_opacity(presence)
-                        * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.);
+                        * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.)
+                        * appear.unwrap_or(1.);
                     npc.renderer.set_layer_opacity(alpha);
                     if let Some((_, weapon)) = &mut npc.weapon {
                         weapon.set_layer_opacity(alpha);
@@ -7255,7 +7351,12 @@ impl App {
                         arm.set_layer_opacity(alpha);
                     }
                 } else if let Some(alpha) = npc.animation.defeat_alpha(state, npc.id) {
+                    npc.renderer.set_layer_opacity(alpha * appear.unwrap_or(1.));
+                } else if let Some(alpha) = appear {
                     npc.renderer.set_layer_opacity(alpha);
+                    for arm in &mut npc.arms {
+                        arm.set_layer_opacity(alpha);
+                    }
                 }
                 if let (
                     npc_animation::Playback::Companion {
@@ -8969,8 +9070,14 @@ impl ApplicationHandler for App {
                 } else {
                     winit::keyboard::ModifiersState::empty()
                 };
-                // The Classic hotbar shows while Ctrl or Alt is held.
-                let held = |m: winit::keyboard::ModifiersState| m.control_key() || m.alt_key();
+                // The macro palette (and a Classic hotbar set to show
+                // while Ctrl or Alt is held) shows while its keys are held.
+                let held = |m: winit::keyboard::ModifiersState| {
+                    (
+                        m.control_key() || m.alt_key(),
+                        m.shift_key() && m.control_key(),
+                    )
+                };
                 if held(before) != held(self.target_modifiers) {
                     if let Some(window) = &self.window {
                         window.request_redraw();
@@ -9140,13 +9247,16 @@ impl ApplicationHandler for App {
                 // action keys their key presses were written for).
                 let classic_hotbar =
                     self.settings.gameplay.classic_hotbar.on() && self.verification.is_none();
-                // While Ctrl or Alt is held (the default), always, or while
+                // Always (the default), while Ctrl or Alt is held, or while
                 // the layout editor is open to place it.
                 let hotbar_shown = classic_hotbar_shown(
                     self.settings.gameplay.classic_hotbar,
                     self.target_modifiers,
                     self.layout_edit.is_some(),
                 );
+                // The macro row whose keys are held (its palette shows).
+                let macro_held = macro_row(self.target_modifiers, modern_ui);
+                let editing_layout = self.layout_edit.is_some();
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
@@ -9729,6 +9839,23 @@ impl ApplicationHandler for App {
                                         .log_rows;
                                     (most, open)
                                 });
+                                // The macro palette while its keys are held
+                                // and a macro can start (the Ctrl row as a
+                                // sample while the layout editor places it).
+                                let macro_palette = if editing_layout {
+                                    let keys = macro_row_keys(false, modern_ui);
+                                    Some(state.macro_palette(false, keys).unwrap_or_else(|| {
+                                        ui::field::MacroPalette {
+                                            keys: keys.into(),
+                                            titles: vec![String::new(); 10],
+                                            ..Default::default()
+                                        }
+                                    }))
+                                } else {
+                                    macro_held.and_then(|alt| {
+                                        state.macro_palette(alt, macro_row_keys(alt, modern_ui))
+                                    })
+                                };
                                 // re820: the Modern interface's extras (None:
                                 // Classic draws, unchanged).
                                 hud.set_modern(modern_ui.then(|| {
@@ -9740,7 +9867,7 @@ impl ApplicationHandler for App {
                                             w.weather_id(area, None, state.clock.ticks())
                                         })
                                         .map(viewer::modern_ui::weather_label);
-                                    modern_hud::state(
+                                    let mut modern = modern_hud::state(
                                         state,
                                         modern_map,
                                         modern_hud::Inputs {
@@ -9760,7 +9887,9 @@ impl ApplicationHandler for App {
                                                 .get(&save.zone)
                                                 .map_or(&[], Vec::as_slice),
                                         },
-                                    )
+                                    );
+                                    modern.macros = macro_palette.clone();
+                                    modern
                                 }));
                                 if let Some(cut) = self.cutscene.as_mut() {
                                     // Gate E1: only the event's message
@@ -9779,6 +9908,7 @@ impl ApplicationHandler for App {
                                     hud.set_field(field);
                                     hud.set_retail_field(None);
                                     hud.set_classic_hotbar(None);
+                                    hud.set_classic_macro_palette(None);
                                     hud.set_engine_windows(engine_windows);
                                     // re844: the event window where the
                                     // player moved it (no editor here).
@@ -9803,6 +9933,9 @@ impl ApplicationHandler for App {
                                         state.classic_hotbar().filter(|_| {
                                             hotbar_shown || state.classic_hotbar_wanted()
                                         }),
+                                    );
+                                    hud.set_classic_macro_palette(
+                                        macro_palette.filter(|_| !modern_ui),
                                     );
                                     hud.update_game(state.game_ui_model(name), size, dpi)
                                 }
@@ -16360,7 +16493,7 @@ mod tests {
     /// button in any context (the player plays on a pad), and never while
     /// a dialogue is open. re900: Ctrl+Insert by default; bare Insert only
     /// when the player chose it.
-    /// The Classic hotbar shows always, never, or (the default) while Ctrl
+    /// The Classic hotbar shows always (the default), never, or while Ctrl
     /// or Alt is held or the layout editor is open.
     #[test]
     fn classic_hotbar_shows_by_its_setting_and_the_held_keys() {
@@ -16368,7 +16501,7 @@ mod tests {
         use winit::keyboard::ModifiersState as M;
         assert_eq!(
             viewer::settings::GameplaySettings::default().classic_hotbar,
-            HotbarShown::Held
+            HotbarShown::Always
         );
         for m in [
             M::empty(),
@@ -16387,6 +16520,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// The palette's row follows the keys that run it: Alt alone the Alt
+    /// row; Ctrl alone the Ctrl row in Classic, Ctrl+Shift in Modern (and
+    /// in Classic); nothing, Shift alone or Ctrl with Alt none.
+    #[test]
+    fn the_macro_row_is_the_held_keys_row() {
+        use winit::keyboard::ModifiersState as M;
+        for modern in [false, true] {
+            assert_eq!(macro_row(M::empty(), modern), None);
+            assert_eq!(macro_row(M::SHIFT, modern), None);
+            assert_eq!(macro_row(M::CONTROL | M::ALT, modern), None);
+            assert_eq!(macro_row(M::ALT, modern), Some(true));
+            assert_eq!(macro_row(M::ALT | M::SHIFT, modern), Some(true));
+            assert_eq!(macro_row(M::CONTROL | M::SHIFT, modern), Some(false));
+            assert_eq!(macro_row(M::CONTROL, modern), (!modern).then_some(false));
+        }
+        assert_eq!(macro_row_keys(false, false), "Ctrl");
+        assert_eq!(macro_row_keys(false, true), "Ctrl+Shift");
+        assert_eq!(macro_row_keys(true, true), "Alt");
     }
 
     #[test]

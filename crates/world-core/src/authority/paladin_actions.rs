@@ -85,7 +85,8 @@ impl State {
                 let Some(npc) = self.npcs.iter().find(|n| n.id == target) else {
                     return Some("Select a hostile target");
                 };
-                if npc.position.distance_squared(self.player.position) > 2.5 * 2.5
+                if npc.position.distance_squared(self.player.position)
+                    > crate::monster_size::melee_reach(target).powi(2)
                     || self
                         .collision
                         .segment_hit(npc.position + Vec3::Y, self.player.position + Vec3::Y)
@@ -815,6 +816,7 @@ pub(super) mod tests {
                 scene,
                 owner: h.state.player.position,
                 enemy: None,
+                enemy_reach: crate::monster_size::DEFAULT_REACH,
                 asleep: [false; 6],
                 engaged: true,
             },
