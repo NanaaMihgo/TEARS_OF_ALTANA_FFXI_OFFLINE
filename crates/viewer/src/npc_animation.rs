@@ -1479,6 +1479,9 @@ impl Playback {
                 member, playback, ..
             } => {
                 let actor = state.party_battle.actor(*member);
+                // The weapon is drawn and stowed with the party's
+                // engagement (`combat_presence::companion_engaged`).
+                playback.set_engaged(state.companion_engaged(*member));
                 playback.set_face_seed(id);
                 playback.set_health(world_core::health::Health {
                     hp: if state.party_battle.used() {

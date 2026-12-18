@@ -14,6 +14,7 @@ mod camera_trace;
 mod catalog_check;
 mod chat;
 mod chocobo_ride;
+mod combat_presence;
 mod cutscene;
 mod dancer;
 mod effects;
@@ -620,6 +621,7 @@ fn update_seat_bodies(
         match seat_body(gpu, state, base, member) {
             Ok((animation, renderer, weapon)) => {
                 log::info!("alter-ego body: {member:?} presents \"{key}\"");
+                npc.arms = npc_arms(gpu.0, gpu.1, gpu.2, &animation);
                 npc.animation = animation;
                 npc.renderer = renderer;
                 npc.weapon = weapon;
@@ -643,6 +645,22 @@ struct SceneNpc {
     arms: Vec<MeshRenderer>,
 }
 
+/// The PC-skeleton body whose real weapon models are drawn beside it: a
+/// town NPC's, or an alter ego's dressed in its character's gear (which
+/// draws and stows them with the party's engagement).
+fn armed_body(animation: &npc_animation::Playback) -> Option<&avatar::Playback> {
+    match animation {
+        npc_animation::Playback::Hume(p)
+        | npc_animation::Playback::BoundHume(p)
+        | npc_animation::Playback::Companion {
+            playback: p,
+            rig: None,
+            ..
+        } => Some(p),
+        _ => None,
+    }
+}
+
 /// re756: the renderers of a town NPC body's real weapon models (the main
 /// models, then the sub and ranged ones), posed with the body; none for any
 /// other playback or a body without real weapons.
@@ -652,8 +670,7 @@ fn npc_arms(
     format: wgpu::TextureFormat,
     animation: &npc_animation::Playback,
 ) -> Vec<MeshRenderer> {
-    let (npc_animation::Playback::Hume(p) | npc_animation::Playback::BoundHume(p)) = animation
-    else {
+    let Some(p) = armed_body(animation) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -681,8 +698,7 @@ fn npc_arms(
 /// re756: pose a town NPC's weapon renderers with its body (same order as
 /// [`npc_arms`]) and place them with it.
 fn update_npc_arms(queue: &wgpu::Queue, npc: &mut SceneNpc, model: glam::Mat4) {
-    let (npc_animation::Playback::Hume(p) | npc_animation::Playback::BoundHume(p)) = &npc.animation
-    else {
+    let Some(p) = armed_body(&npc.animation) else {
         return;
     };
     let meshes = [
@@ -7190,6 +7206,23 @@ impl App {
                 // re750: a far town resident is neither drawn nor animated,
                 // once it has faded out.
                 let presence = play::step_presence(state, npc.id, dt);
+                // The appearing fade (`pop0`) of a field monster back from
+                // its respawn wait (`combat_presence`), on the host clock.
+                let appear = if matches!(npc.animation, npc_animation::Playback::Creature { .. }) {
+                    let drawn = npc.animation.visible(state, npc.id);
+                    let waiting =
+                        !drawn && state.area_combat.remaining(npc.id).is_some_and(|n| n > 0);
+                    let ticking = state.online() && !state.paused;
+                    let ticks = if ticking { dt.min(0.1) * 60. } else { 0. };
+                    // In eighths, as the draw-distance fade (one layer per
+                    // opacity).
+                    state
+                        .appearing
+                        .step(npc.id, waiting, drawn, ticks)
+                        .map(play::fade_opacity)
+                } else {
+                    None
+                };
                 if play::resident_far(state, npc.id) && presence <= 0. {
                     continue;
                 }
@@ -7238,17 +7271,28 @@ impl App {
                     // Companion presentation retains its independent layer policy.
                     // re891: drawn between the host's ticks.
                     let pose = state.party_battle.actor(*member);
-                    npc.renderer
-                        .set_model(glam::Mat4::from_rotation_translation(
-                            glam::Quat::from_rotation_y(pose.heading),
-                            state.companion_drawn_position(*member),
-                        ));
+                    let model = glam::Mat4::from_rotation_translation(
+                        glam::Quat::from_rotation_y(pose.heading),
+                        state.companion_drawn_position(*member),
+                    );
+                    npc.renderer.set_model(model);
+                    // An alter ego's own weapons, posed with its body.
+                    if !npc.arms.is_empty() {
+                        if posed.is_some() {
+                            update_npc_arms(&self.ctx.as_ref().unwrap().queue, npc, model);
+                        } else {
+                            for arm in &mut npc.arms {
+                                arm.set_model(model);
+                            }
+                        }
+                    }
                 }
                 if play::is_streamed(state, npc.id) {
                     // Fading in or out at the draw distance, with its
                     // weapon and arms (one layer per opacity).
                     let alpha = play::fade_opacity(presence)
-                        * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.);
+                        * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.)
+                        * appear.unwrap_or(1.);
                     npc.renderer.set_layer_opacity(alpha);
                     if let Some((_, weapon)) = &mut npc.weapon {
                         weapon.set_layer_opacity(alpha);
@@ -7257,7 +7301,12 @@ impl App {
                         arm.set_layer_opacity(alpha);
                     }
                 } else if let Some(alpha) = npc.animation.defeat_alpha(state, npc.id) {
+                    npc.renderer.set_layer_opacity(alpha * appear.unwrap_or(1.));
+                } else if let Some(alpha) = appear {
                     npc.renderer.set_layer_opacity(alpha);
+                    for arm in &mut npc.arms {
+                        arm.set_layer_opacity(alpha);
+                    }
                 }
                 if let (
                     npc_animation::Playback::Companion {

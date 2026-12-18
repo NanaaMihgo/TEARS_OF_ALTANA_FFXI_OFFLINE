@@ -393,6 +393,17 @@ idle, a stop, a start) cross-fades between the two clips over a quarter
 of a second (ENGINE) rather than cutting; its death clip is not faded,
 and a body just drawn for the first time, or a paused game, cuts.
 A Trust alter ego's own body still cuts between its clips.
+An alter ego dressed as a character draws its weapon with its body's
+own draw routine when the player engages and stows it when the player
+disengages or it falls, as the player's body does, and its real weapon
+models are drawn in its hands (ENGINE-AUTHORED: the host keeps no
+engagement per companion, so they engage with the player). A field
+monster that comes back from its respawn wait fades in over the timing
+of its body's own appearing routine (`pop0`: clear, then whole over 86
+ticks), in eighths like the draw-distance fade; every body is shown
+with that one timing (a few monster files appear through their own
+effects instead, which are not played). Checked by unit and owned
+tests, not in a window.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
 second, their clips keeping their timing (`viewer::pose_rate`), which
@@ -1294,6 +1305,16 @@ and every race can eat raw fish and meat.
 
 Creatures whose bodies never walk (worms and the like) hold their ground
 when engaged; they do not yet cast at a target that moves out of reach.
+
+Combat motion the client's data holds that the engine does not play
+yet: a defeated monster holds the last frame of its death clip instead
+of its corpse loop (`cor0`; the four-clip monster cache has no slot for
+it) and vanishes at once when its body leaves instead of fading out;
+knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
+which needs a knockback level per hit the host does not give); a
+monster form's own idle, walk, run and battle stance families (ops
+0xA5, 0x8C, 0xA4, 0x79); weapon slot visibility by op 0xA3; and op
+0x85, which ends a named looping routine (auras, cast and weapon glows).
 
 The field Aerns LandSandBoat raises (its Aern family
 mixin, `mixins/families/aern.lua`: Al'Taieu's Ul'aern and Om'aern, the
