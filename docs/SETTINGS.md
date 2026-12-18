@@ -105,9 +105,11 @@ aggression = true               # monster aggression and linking
 `figure_style` (italic; absent = upright), `minimap_range` (default | 32 |
 64 | 96 | 128 | 192 | 256 | area), `minimap_rotation` (camera | facing;
 absent = north up), `style_switch` (insert; absent = Ctrl+Insert),
-`classic_windows` (engine; absent = retail) and `classic_hotbar` (always |
-off; absent = held: shown while Ctrl or Alt is held; builds before this
-one read only off, and "on" reads as always).
+`classic_windows` (engine; absent = retail) and `classic_hotbar` (held:
+shown while Ctrl or Alt is held | off; absent = always; "on" and
+"always" read as always; builds that knew only on and off read "held" as
+their default, on; a file without the line written by a build whose
+default was held now reads as always).
 
 ## Graphics
 
@@ -239,7 +241,8 @@ showing the real directions. Turn with camera also draws the camera's view
 as a pale cone pointing up, and the player's arrow shows the character's
 facing inside it. The whole-area view always stays north up), the style
 switch key, and Classic hotbar (the ten-slot bar just above the Classic
-log: Ctrl or Alt held, the default, shows it while either key is held and
-while a list is open to fill its slots or the layout editor is open, and
-its number keys run its slots while it is hidden; Always shows it all the
-time; Off leaves the number keys to the fixed actions only).
+log: Always, the default, shows it all the time; Ctrl or Alt held shows
+it while either key is held and while a list is open to fill its slots or
+the layout editor is open, and its number keys run its slots while it is
+hidden; Off leaves the number keys to the fixed actions only; the macro
+palette shows while Ctrl or Alt is held whatever this is).

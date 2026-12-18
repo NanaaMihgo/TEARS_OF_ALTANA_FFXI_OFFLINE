@@ -90,6 +90,11 @@ pub const WINDOW_MENUS: [&str; 78] = [
     "conf13wi", "conftxtc", "emote", "emosortw", "maplist", "region", "arealist", "levelsyn",
     "evitem01", "auc1", "auclist", "aucyn",
 ];
+/// Version 7: the macro palette's two rows, `mcr1pall` (the Ctrl row) and
+/// `mcr2pall` (the Alt row): a 480x42 window of ten 40x32 cells, each
+/// with its key's label sprite. Kept after the [`WINDOW_MENUS`] when the
+/// menu set has them, in this order.
+pub const MACRO_MENUS: [&str; 2] = ["mcr1pall", "mcr2pall"];
 /// The text sheet: glyph sprite = character - 0x20 (HUD study §4.3).
 pub const TEXT_SHEET: &str = "fontshp";
 /// The party list's job/level label sheet (UI resource slot 3).
@@ -134,7 +139,7 @@ pub const MOVE_STATUS_IDS: [u16; 12] = [10, 11, 136, 137, 138, 139, 140, 141, 14
 pub fn status_ids_v5() -> Vec<u16> {
     STATUS_IDS.iter().chain(&MOVE_STATUS_IDS).copied().collect()
 }
-const VERSION: u32 = 6;
+const VERSION: u32 = 7;
 
 fn legacy_rules() -> u64 {
     fingerprint(b"owned-hud-v2:menus-119-51:frames-as-framesus:text-fontshp:pname-0-22-30-39:sheets-menu:textures-own-then-menu-theme-nocase:raw-0x30-0x31:rgba:status-icons-0x1800-records:help-165-75-first-string-ids")
@@ -152,17 +157,44 @@ fn v5_rules() -> u64 {
     fingerprint(b"owned-hud-v5:owned-hud-v4-plus-move-status-icons-10-11-136-142-147-149-re768")
 }
 
-fn rules() -> u64 {
+fn v6_rules() -> u64 {
     fingerprint(b"owned-hud-v6:owned-hud-v5-plus-present-window-menus-in-order")
 }
 
-/// Whether `names` is [`MENUS`] then some of [`WINDOW_MENUS`], in order.
+fn rules() -> u64 {
+    fingerprint(b"owned-hud-v7:owned-hud-v6-plus-present-macro-palette-menus-in-order")
+}
+
+/// Whether `names` is [`MENUS`] then some of [`WINDOW_MENUS`] (at least
+/// one), in order.
 fn v6_names(names: &[&str]) -> bool {
     let Some(rest) = names.strip_prefix(&MENUS[..]) else {
         return false;
     };
     let mut want = WINDOW_MENUS.iter();
     !rest.is_empty() && rest.iter().all(|n| want.any(|w| w == n))
+}
+
+/// Whether the cache holds any of the [`MACRO_MENUS`] (a version 7 cache).
+fn has_macro_menus(names: &[&str]) -> bool {
+    names.iter().any(|n| MACRO_MENUS.contains(n))
+}
+
+/// Whether `names` is [`MENUS`], then some of [`WINDOW_MENUS`], then some
+/// of [`MACRO_MENUS`] (at least one), each in order.
+fn v7_names(names: &[&str]) -> bool {
+    let Some(rest) = names.strip_prefix(&MENUS[..]) else {
+        return false;
+    };
+    let split = rest
+        .iter()
+        .position(|n| MACRO_MENUS.contains(n))
+        .unwrap_or(rest.len());
+    let (windows, macros) = rest.split_at(split);
+    let mut want = WINDOW_MENUS.iter();
+    let windows_ok = windows.iter().all(|n| want.any(|w| w == n));
+    let mut want = MACRO_MENUS.iter();
+    windows_ok && !macros.is_empty() && macros.iter().all(|n| want.any(|w| w == n))
 }
 
 /// The help id an element names: its first string as a non-negative
@@ -263,7 +295,12 @@ impl Hud {
             return Err("Invalid HUD source fingerprints.".into());
         }
         let names: Vec<_> = self.menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        if names != MENUS && names != V3_MENUS && names != LEGACY_MENUS && !v6_names(&names) {
+        if names != MENUS
+            && names != V3_MENUS
+            && names != LEGACY_MENUS
+            && !v6_names(&names)
+            && !v7_names(&names)
+        {
             return Err("HUD menus are not exactly the selected set in order.".into());
         }
         for (raw, m) in &self.menus {
@@ -338,8 +375,12 @@ impl Hud {
         self.validate()?;
         // A cache without the re732 windows keeps its v3 form byte for byte,
         // one without the re768 move status icons its v4 form.
-        let (version, rules) = if self.menus.len() > MENUS.len() {
+        // One without the macro palette keeps its v6 form.
+        let names: Vec<_> = self.menus.iter().map(|(_, m)| name_str(&m.name)).collect();
+        let (version, rules) = if has_macro_menus(&names) {
             (VERSION, rules())
+        } else if self.menus.len() > MENUS.len() {
+            (6, v6_rules())
         } else if self.v5_icons() {
             (5, v5_rules())
         } else if self.menus.len() == MENUS.len() {
@@ -421,13 +462,14 @@ impl Hud {
                 3 => v3_rules(),
                 4 => v4_rules(),
                 5 => v5_rules(),
+                6 => v6_rules(),
                 _ => rules(),
             }
         {
             return Err(bad());
         }
         let mut menus = Vec::new();
-        for _ in 0..r.count(MENUS.len() + WINDOW_MENUS.len())? {
+        for _ in 0..r.count(MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len())? {
             let n = r.u32()? as usize;
             let raw = r.take(n)?.to_vec();
             let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
@@ -480,6 +522,11 @@ impl Hud {
             help.push((id, r.take(n)?.to_vec()));
         }
         if r.o != body.len() {
+            return Err(bad());
+        }
+        // Version 7 exactly when the macro palette's records are held.
+        let names: Vec<_> = menus.iter().map(|(_, m)| name_str(&m.name)).collect();
+        if (version == 7) != has_macro_menus(&names) {
             return Err(bad());
         }
         let hud = Self {
@@ -590,6 +637,20 @@ pub fn convert(sources: [&[u8]; 4]) -> Result<Hud, String> {
     }
     // Version 6: the retail windows this menu set has, in order.
     for want in WINDOW_MENUS {
+        let mut hits = menu_records
+            .iter()
+            .filter(|p| p.get(8..16) == Some(&menu_layout::name(want)[..]));
+        let Some(raw) = hits.next().cloned() else {
+            continue;
+        };
+        if hits.next().is_some() {
+            return Err(format!("The menu source has two menus named {want:?}."));
+        }
+        let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
+        menus.push((raw, m));
+    }
+    // Version 7: the macro palette's rows this menu set has, in order.
+    for want in MACRO_MENUS {
         let mut hits = menu_records
             .iter()
             .filter(|p| p.get(8..16) == Some(&menu_layout::name(want)[..]));
@@ -801,8 +862,42 @@ mod tests {
         // Version 6: every retail window of this menu set, in order. The
         // shop list is ten 132x16 rows at (0, 5 + 18k); a Yes/No prompt is
         // the root and two choices.
-        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 6);
-        assert_eq!(hud.menus.len(), MENUS.len() + WINDOW_MENUS.len());
+        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 7);
+        assert_eq!(
+            hud.menus.len(),
+            MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len()
+        );
+        // Version 7: the macro palette's rows, a 480x42 window of ten
+        // 40x32 cells 48 apart, each with its key's label sprite.
+        for name in MACRO_MENUS {
+            let m = hud.menu(name).unwrap();
+            assert_eq!(m.rect(0), Some((16, 48, 480, 42)), "{name}");
+            assert_eq!(m.elements.len(), 11, "{name}");
+            for k in 1..=10 {
+                let (x, y, w, h) = m.rect(k).unwrap();
+                assert_eq!(
+                    (x, y, w, h),
+                    (20 + 48 * (k as i32 - 1), 52, 40, 32),
+                    "{name}"
+                );
+                assert!(!m.elements[k].refs.is_empty(), "{name} {k}");
+            }
+        }
+        // Without them the cache keeps its version 6 bytes and reads back.
+        let mut v6 = hud.clone();
+        v6.menus.truncate(MENUS.len() + WINDOW_MENUS.len());
+        v6.help.retain(|(id, _)| help_ids(&v6.menus).contains(id));
+        let (sheets, textures) = closure(&v6.menus, |n| hud.sheet(n)).unwrap();
+        v6.sheets.retain(|s| sheets.contains(&s.sheet.name));
+        v6.textures.retain(|t| textures.contains(&t.name));
+        let v6_bytes = v6.encode().unwrap();
+        assert_eq!(u32::from_le_bytes(v6_bytes[8..12].try_into().unwrap()), 6);
+        assert_eq!(Hud::decode(&v6_bytes).unwrap(), v6);
+        // The palette's rows keep their order.
+        let mut swapped = hud.clone();
+        let n = swapped.menus.len();
+        swapped.menus.swap(n - 2, n - 1);
+        assert!(swapped.encode().is_err(), "palette order");
         let shop = hud.menu("shop").unwrap();
         assert_eq!(shop.elements.len(), 11);
         assert_eq!(

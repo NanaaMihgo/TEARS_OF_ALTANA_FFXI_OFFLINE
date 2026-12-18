@@ -416,6 +416,7 @@ pub fn state(
         layout: inputs.layout,
         edit: inputs.edit,
         log_rows: inputs.log_rows,
+        macros: None,
     }
 }
 

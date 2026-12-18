@@ -64,8 +64,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+Insert | Switch Classic / Modern interface |
 | 1-9, 0 | Hotbar slots (Modern, and Classic unless Settings > Interface > Classic hotbar is Off; they run while the Classic bar is hidden too); an empty slot keeps the number's fixed action (1 Salve, 2 Cure...) |
 | Shift+Up / Shift+Down | Previous / next hotbar set (either interface) |
-| Alt+1..0 | Run the Alt row of the shown macro set |
-| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
+| Alt+1..0 | Run the Alt row of the shown macro set (holding Alt shows the macro palette) |
+| Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (holding the keys shows the macro palette; Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | M, F6 / F7 | Mute, volume down / up |
 
 The movement and camera keys can be rebound in Settings > Controls (the
@@ -108,11 +108,11 @@ Settings > Controls has the stick deadzone and invert Y.
 
 - **Classic** is the original layout drawn with the client's own window
   art, with a ten-slot hotbar just above the chat log (an engine addition:
-  the original has none). By default the bar shows while Ctrl or Alt is
-  held, as the original shows its macro palette, and while a spell,
-  ability or item list is open or the layout editor (Ctrl+L) is; its slots
-  run on their numbers when it is hidden too. Settings > Interface >
-  Classic hotbar shows it always or turns it off. The status icons stand
+  the original has none). The bar shows all the time by default;
+  Settings > Interface > Classic hotbar shows it only while Ctrl or Alt is
+  held (and while a spell, ability or item list is open or the layout
+  editor, Ctrl+L, is), or turns it off; its slots run on their numbers
+  when it is hidden too. The status icons stand
   centred across the top of the screen; **Modern** has large gauges, its own larger hotbar, the clock and
   the weather. Both interfaces share the same four sets of slots, so a
   slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
@@ -136,7 +136,14 @@ Settings > Controls has the stick deadzone and invert Y.
   it: a title of up to eight letters and six lines. Enter on a row types
   in it (Enter keeps the text, Esc undoes it); Save keeps the macro. A
   macro runs its lines in order; a new macro stops a running one, and
-  opening a window stops it too. Each line is one of:
+  opening a window stops it too. While Ctrl or Alt is held in the field,
+  the macro palette shows the shown book and set and the ten titles of
+  that row (a macro without a title shows its first command); a click on
+  a title runs that macro. Classic draws it on the client's own palette
+  window (the key caps "Ctrl1".."Alt0") centred above the hotbar; Modern
+  has its own, shown while Alt or Ctrl+Shift (its keys) is held. It does
+  not show over a window, a list or a conversation. Ctrl+L moves it
+  ("Macro palette"). Each line is one of:
   - `/ma "Name" <t>` (also `/nin`, `/song`): a spell, song, ninjutsu,
     summon or Trust you have in your Magic lists; `/ja "Name" <t>` a job
     ability; `/ws "Name" <t>` a weapon skill; `/pet "Name" <t>` a pet
@@ -163,9 +170,9 @@ Settings > Controls has the stick deadzone and invert Y.
   HUD scale, name plates, damage numbers, log lines, camera, Return to
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
-  style keeps its own layout. In Classic that is the hotbar, the status
-  icons, the target window, the party list, the log, the cast bar, the map,
-  the menus and the windows that open.
+  style keeps its own layout. In Classic that is the hotbar, the macro
+  palette, the status icons, the target window, the party list, the log,
+  the cast bar, the map, the menus and the windows that open.
 - Loading screens show the destination in the chosen style. Field messages
   fade after a few seconds and stay in the log.
 

@@ -8,6 +8,8 @@
 //! `FFXI_UI_ITEMS` adds the owned item names and icons;
 //! `FFXI_CAPTURE_ONLY=a,b` keeps only the captures whose names start so.
 //! `FFXI_CAPTURE_HOTBAR=1` adds a sample Classic hotbar over the retail field.
+//! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`) adds a sample macro palette of that
+//! row over the retail field.
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
@@ -650,6 +652,26 @@ fn sample_hotbar() -> ui::field::ClassicHotbar {
     }
 }
 
+/// A macro palette of the `alt` row with made-up titles.
+fn sample_palette(alt: bool) -> ui::field::MacroPalette {
+    let titles = if alt {
+        [
+            "Provoke", "", "Berserk", "", "", "Warcry", "", "", "", "Warp",
+        ]
+    } else {
+        [
+            "Cure", "Cure II", "Dia", "", "Protect", "", "Sneak", "Invisibl", "", "Warp",
+        ]
+    };
+    ui::field::MacroPalette {
+        book: 0,
+        set: 2,
+        alt,
+        keys: if alt { "Alt" } else { "Ctrl" }.into(),
+        titles: titles.iter().map(|t| t.to_string()).collect(),
+    }
+}
+
 fn main() -> Result<(), String> {
     // re872: `FFXI_UI_FONT_CHOICE=engine` captures with the engine (sharp)
     // font, as `interface.toml`'s `ui_font = "engine"` does in the viewer.
@@ -1236,6 +1258,13 @@ fn main() -> Result<(), String> {
                     ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
                 }));
                 g.set_classic_hotbar(Some(sample_hotbar()));
+            }
+            if let Ok(row) = std::env::var("FFXI_CAPTURE_MACROS") {
+                g.set_retail_field(Some(ui::field::RetailField {
+                    log_rows: ui::field::LOG_LINES,
+                    ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
+                }));
+                g.set_classic_macro_palette(Some(sample_palette(row == "alt")));
             }
             g.set_gameplay_mode(true);
             let mut presentation = model(target);

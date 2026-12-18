@@ -308,9 +308,9 @@ art, and a Modern one (translucent windows, a hotbar); both movable
 with a HUD layout editor. Both have a hotbar of four sets of ten slots,
 kept in one file per character so the slots carry over between the two;
 Classic's (engine-authored, on the client's window theme, its list arrows
-and item icons) stands just above the chat log, shows while Ctrl or
-Alt is held (a setting shows it always or turns it off; its number keys
-work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
+and item icons) stands just above the chat log, shows all the time (a
+setting shows it only while Ctrl or Alt is held, or turns it off; its
+number keys work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
@@ -3387,9 +3387,16 @@ commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
 menu or `/macros`. A command replays the Modern hotbar's path through the
 action lists, so it has the menus' rules; names match the rows the
 player's own lists show. Checked by tests (parsing, the file, a cast
-from a macro with its wait, the editor); not yet tried in a window. The
-original's palette shown while Ctrl or Alt is held, the `<p1>`-style
-party targets, `/recast`, `/equip` and macro icons are not there.
+from a macro with its wait, the editor); not yet tried in a window.
+While Ctrl or Alt is held (Modern: Alt or Ctrl+Shift) the palette shows
+the book, the set and the held row's ten titles, and a click on a title
+runs it: Classic on the client's own palette windows (`mcr1pall` and
+`mcr2pall`, HUD cache version 7; an older cache draws an engine window
+of the same size), centred above the hotbar's place (ENGINE: the
+record's own corner is under the status strip); Modern in its own style;
+both movable with Ctrl+L. Checked by tests and in off-screen captures on
+the install's records; not yet seen in a window. The `<p1>`-style party
+targets, `/recast`, `/equip` and macro icons are not there.
 
 ### Audio
 

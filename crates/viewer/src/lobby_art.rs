@@ -390,7 +390,8 @@ mod owned_hud_tests {
     /// The Classic windows on the install's own records, at their default
     /// places, keep apart at the common screen sizes and HUD scales: the
     /// party list with its job blocks, the log, the target window with its
-    /// title, the status strip, the cast bar and the hotbar.
+    /// title, the status strip, the cast bar, the hotbar and the macro
+    /// palette (on the install's own `mcr1pall`/`mcr2pall` windows).
     #[test]
     fn owned_classic_windows_keep_apart_at_every_size_and_hud_scale() {
         use ui::field::{ClassicHotbar, FieldState, HotbarSlot, JobLevel, Member, Status};
@@ -405,6 +406,10 @@ mod owned_hud_tests {
         .find_map(|p| std::fs::read(p).ok()) else {
             return;
         };
+        // The macro palette's two rows are the client's own windows.
+        for name in ["mcr1pall", "mcr2pall"] {
+            assert_eq!(art.menu(name).map(|m| m.elements.len()), Some(11), "{name}");
+        }
         // The target window's title stands this far above its rect.
         let target = art.menu("targetwi").unwrap().rect(0);
         let title = (target.1 - art.drawn_rect("targetwi").unwrap().1).max(0) as f32;
@@ -456,6 +461,13 @@ mod owned_hud_tests {
                         ..FieldState::default()
                     });
                     hud.set_hotbar(Some(bar.clone()));
+                    hud.set_macro_palette(Some(ui::field::MacroPalette {
+                        book: 0,
+                        set: 0,
+                        alt: party % 2 == 0,
+                        keys: "Ctrl".into(),
+                        titles: vec!["Combo".into(); 10],
+                    }));
                     let model = ui::game::Model {
                         gil: None,
                         modal: None,
@@ -490,6 +502,7 @@ mod owned_hud_tests {
                                     | Element::ClassicStatus
                                     | Element::ClassicCast
                                     | Element::ClassicHotbar
+                                    | Element::ClassicMacros
                             )
                         })
                         .map(|r| {
@@ -501,7 +514,7 @@ mod owned_hud_tests {
                             (r.element, rect)
                         })
                         .collect();
-                    assert_eq!(shown.len(), 6, "{screen:?} x{hud_scale}: {shown:?}");
+                    assert_eq!(shown.len(), 7, "{screen:?} x{hud_scale}: {shown:?}");
                     let apart = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
                         a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1
                     };

@@ -1194,6 +1194,38 @@ pub struct ClassicHotbar {
     pub hint: Option<String>,
 }
 
+/// The macro palette shown while Ctrl or Alt is held, as the original
+/// client shows its own (Classic: its `mcr1pall`/`mcr2pall` windows when
+/// the UI data has them; the book and set tab, the title text in the
+/// cells and the Modern look are ENGINE-AUTHORED).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MacroPalette {
+    /// The shown book and set (0-based).
+    pub book: u8,
+    pub set: u8,
+    /// The held row: Alt (true) or Ctrl.
+    pub alt: bool,
+    /// The keys that run the row ("Ctrl", "Alt", "Ctrl+Shift").
+    pub keys: String,
+    /// The row's ten titles, keys 1..9 then 0 ("": an empty slot).
+    pub titles: Vec<String>,
+}
+impl MacroPalette {
+    /// The set slot (0..20: the Ctrl row then the Alt row) of cell `i`.
+    pub fn slot(&self, i: usize) -> u8 {
+        (i + if self.alt { 10 } else { 0 }) as u8
+    }
+    /// The tab's line: "Ctrl  Book 1  Set 3".
+    pub fn heading(&self) -> String {
+        format!(
+            "{}  Book {}  Set {}",
+            self.keys,
+            u16::from(self.book) + 1,
+            u16::from(self.set) + 1
+        )
+    }
+}
+
 /// The engine's state as the owned HUD shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FieldState {

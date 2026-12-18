@@ -36,6 +36,7 @@ mod career;
 pub mod draw;
 mod gear;
 pub mod loading;
+mod macros;
 mod panels;
 // re878: the fishing window.
 mod fishing;
@@ -112,6 +113,9 @@ pub enum Pick {
     ListAdjust(u16, bool),
     /// The open list's or menu's Back.
     Back,
+    /// A macro palette cell: the shown set's slot (0..20, the Ctrl row
+    /// then the Alt row).
+    Macro(u8),
 }
 impl HotbarSlot {
     pub fn empty() -> Self {
@@ -211,6 +215,9 @@ pub struct ModernState {
     /// Log lines setting, at most 7) and the rows open now (the hold);
     /// `None` is all 7 open (as before re844).
     pub log_rows: Option<(usize, usize)>,
+    /// The macro palette while Alt or Ctrl+Shift is held (or a sample
+    /// while the layout editor places it).
+    pub macros: Option<crate::field::MacroPalette>,
 }
 
 type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
@@ -1002,6 +1009,16 @@ impl Painter<'_> {
             |p| p.hotbar_rect(state),
             |p| p.hotbar(state, field),
         );
+        // The macro palette while its keys are held (a sample while the
+        // layout editor places it).
+        if let Some(palette) = &state.macros {
+            self.element(
+                E::ModernMacros,
+                state,
+                |p| p.macros_rect(state),
+                |p| p.macro_palette(palette, state),
+            );
+        }
         self.element(
             E::ModernMinimap,
             state,
@@ -1649,7 +1666,7 @@ impl Painter<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     #[test]
     fn job_lines_split_into_name_level_and_support() {
@@ -1667,7 +1684,7 @@ mod tests {
         assert_eq!(job_abbreviation(0), None);
         assert_eq!(job_abbreviation(23), None);
     }
-    fn model() -> Model {
+    pub(super) fn model() -> Model {
         Model {
             gil: None,
             modal: None,
@@ -1685,7 +1702,7 @@ mod tests {
             chat: vec![],
         }
     }
-    fn state() -> ModernState {
+    pub(super) fn state() -> ModernState {
         let mut hotbar = vec![HotbarSlot {
             label: "Cure".into(),
             icon: SlotIcon::Glyph {
@@ -1712,6 +1729,7 @@ mod tests {
             layout: Default::default(),
             edit: None,
             log_rows: None,
+            macros: None,
         }
     }
     fn font() -> Option<Vec<u8>> {
@@ -2760,6 +2778,7 @@ mod bench {
             layout: Default::default(),
             edit: None,
             log_rows: None,
+            macros: None,
         }
     }
 
