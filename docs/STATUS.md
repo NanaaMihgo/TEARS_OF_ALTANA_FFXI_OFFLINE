@@ -412,7 +412,15 @@ monster that comes back from its respawn wait fades in over the timing
 of its body's own appearing routine (`pop0`: clear, then whole over 86
 ticks), in eighths like the draw-distance fade; every body is shown
 with that one timing (a few monster files appear through their own
-effects instead, which are not played). Checked by unit and owned
+effects instead, which are not played). A defeated field monster plays
+its death clip and then loops its corpse clip (`cor0`, as the client's
+`dead` routine does) until it despawns five seconds after its fall
+(ENGINE-AUTHORED), then fades out over the 90 ticks of the client's
+despawn fade (`kesu`, which a server starts by name; LandSandBoat sends
+it as a monster despawns) instead of vanishing. The corpse loop needs a
+creature cache baked by this version (cache version 2, rebuilt by the
+build steps `world:rigs` and `events:events/creatures/`); an older cache
+still holds the death clip's last frame. Checked by unit and owned
 tests, not in a window.
 NPC bodies on screen within 40 yalms are posed every frame; farther
 ones at most 30 times a second and ones off screen about four times a
@@ -1337,10 +1345,7 @@ Creatures whose bodies never walk (worms and the like) hold their ground
 when engaged; they do not yet cast at a target that moves out of reach.
 
 Combat motion the client's data holds that the engine does not play
-yet: a defeated monster holds the last frame of its death clip instead
-of its corpse loop (`cor0`; the four-clip monster cache has no slot for
-it) and vanishes at once when its body leaves instead of fading out;
-knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
+yet: knockback (scheduler op 0x5E: the target's `bb0?`/`bf0?` clip and push,
 which needs a knockback level per hit the host does not give); a
 monster form's own idle, walk, run and battle stance families (ops
 0xA5, 0x8C, 0xA4, 0x79); weapon slot visibility by op 0xA3; and op

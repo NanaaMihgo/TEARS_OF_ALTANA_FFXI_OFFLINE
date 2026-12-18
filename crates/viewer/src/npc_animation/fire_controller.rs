@@ -115,6 +115,7 @@ impl Playback {
             Motion::Move => 1,
             Motion::Strike => 2,
             Motion::Downed => 3,
+            Motion::Corpse => 4,
         });
         out.extend(frame.to_bits().to_le_bytes());
         out.extend(holds.to_le_bytes());
@@ -143,6 +144,7 @@ impl Playback {
             1 => Motion::Move,
             2 => Motion::Strike,
             3 => Motion::Downed,
+            4 => Motion::Corpse,
             _ => return Err("invalid creature motion".into()),
         };
         let frame = f32::from_bits(u32::from_le_bytes(bytes[17..21].try_into().unwrap()));
