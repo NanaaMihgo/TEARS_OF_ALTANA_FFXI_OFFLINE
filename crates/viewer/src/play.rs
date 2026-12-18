@@ -977,12 +977,19 @@ impl PlayState {
     /// (`asset_cache::original_cast::FAMILY_TABLE`); the prototype's healing
     /// spell casts white, its strike black. `None`: the generic cast.
     pub fn cast_family(&self) -> Option<asset_cache::original_cast::Family> {
-        use asset_cache::original_cast::{kind, Family};
+        self.cast_kind().and_then(|k| k.motion())
+    }
+    /// The cast kind of the spell being cast (or last cast): its family, or
+    /// for songs and geomancy the family the caster's ranged item selects
+    /// (`asset_cache::original_cast::Kind::motion_with`). `None`: the
+    /// generic cast.
+    pub fn cast_kind(&self) -> Option<asset_cache::original_cast::Kind> {
+        use asset_cache::original_cast::{kind, Family, Kind};
         // A Trust call casts with the Trust magic's own routines, which
         // play the summoning clips (ENGINE: a character companion's call
         // takes the same).
         if self.trust_casting().is_some() {
-            return kind(asset_cache::original_cast::TRUST_FIRST).motion();
+            return Some(kind(asset_cache::original_cast::TRUST_FIRST));
         }
         let spell = self
             .real_magic
@@ -990,14 +997,14 @@ impl PlayState {
             .map(|c| c.spell)
             .or_else(|| self.real_magic.spell());
         if let Some(spell) = spell {
-            return kind(spell as u16).motion();
+            return Some(kind(spell as u16));
         }
         if self.magic.casting.is_some() || self.magic.event != world_core::magic::Event::Ready {
-            return Some(if self.magic.spell.healing() {
+            return Some(Kind::Family(if self.magic.spell.healing() {
                 Family::White
             } else {
                 Family::Black
-            });
+            }));
         }
         None
     }
@@ -1618,22 +1625,27 @@ impl PlayState {
     /// that movement keeps facing it (a back step rather than a turn). The
     /// host takes the lock in every state, so a failure is only a lost
     /// connection; the next frame tries again.
-    /// Whether the player is stepping away from the target it keeps facing
-    /// (`State::movement_facing`): the body plays its back step rather
-    /// than turning round. A step more than 120 degrees off the facing is a
-    /// back step; a sideways one keeps the walk or run.
-    pub fn back_stepping(&self) -> bool {
-        let Some(face) = self.movement_facing() else {
-            return false;
-        };
+    /// The way the player steps against the target it keeps facing
+    /// (`State::movement_facing`), by the host's own quarters
+    /// (`world_core::collision::step_side`): the body plays its back or
+    /// side step rather than turning. `None` when it is not moving, keeps
+    /// no facing, or steps forward.
+    pub fn step_side(&self) -> Option<world_core::collision::StepSide> {
+        use world_core::collision::StepSide;
+        let face = self.movement_facing()?;
         if !self.moving || self.sent_input == Vec2::ZERO {
-            return false;
+            return None;
         }
         let forward = Vec3::new(-self.yaw.sin(), 0., -self.yaw.cos());
         let right = Vec3::new(self.yaw.cos(), 0., -self.yaw.sin());
-        let step = (right * self.sent_input.x + forward * self.sent_input.y).normalize_or_zero();
-        let facing = (face - self.player.position).with_y(0.).normalize_or_zero();
-        step.dot(facing) < -0.5
+        let step = right * self.sent_input.x + forward * self.sent_input.y;
+        let facing = (face - self.player.position).with_y(0.);
+        world_core::collision::step_side(step, facing).filter(|s| *s != StepSide::Forward)
+    }
+    /// Whether the player steps away from the target it keeps facing.
+    #[cfg(test)]
+    pub fn back_stepping(&self) -> bool {
+        self.step_side() == Some(world_core::collision::StepSide::Back)
     }
     fn sync_facing_lock(&mut self) {
         let locked = self.camera_lock.is_some();
@@ -14465,6 +14477,7 @@ mod tests {
     /// with the lock released the same input turns round and runs.
     #[test]
     fn locked_back_input_back_steps_facing_the_target() {
+        use world_core::collision::StepSide;
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
         let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
         walk_to(&mut play, scout, 3.);
@@ -14483,10 +14496,20 @@ mod tests {
         assert!(play.back_stepping());
         assert!(facing(&play) > 0.999, "the body keeps facing the target");
         assert!(play.player.position.distance(scout) > start);
-        // A side step faces the target but is no back step.
+        // A side step faces the target and plays the side step of its side.
         play.update(Vec2::X, 1. / 60.);
         assert!(!play.back_stepping());
+        assert_eq!(play.step_side(), Some(StepSide::Right));
         assert!(facing(&play) > 0.999);
+        play.update(-Vec2::X, 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Left));
+        // Diagonals ahead are forward steps, behind side steps.
+        play.update(Vec2::new(0.6, 0.8), 1. / 60.);
+        assert_eq!(play.step_side(), None);
+        play.update(Vec2::new(-0.8, -0.6), 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Left));
+        play.update(Vec2::new(0.6, -0.8), 1. / 60.);
+        assert_eq!(play.step_side(), Some(StepSide::Back));
         play.update(Vec2::ZERO, 1. / 60.);
         // Released, the same input turns round and runs.
         play.orbit_horizontal(0.);

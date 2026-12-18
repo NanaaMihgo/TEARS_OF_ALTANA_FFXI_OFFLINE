@@ -7077,9 +7077,11 @@ impl App {
                 animation
                     .set_stride_scale(f32::from(state.session_rules.movement_percent()) / 100.);
                 animation.observe_position(position, moving, dt);
-                // A body the event or the room walks never back steps.
-                animation.set_back_step(
-                    event_view.is_none() && state.room().is_none() && state.back_stepping(),
+                // A body the event or the room walks never back or side steps.
+                animation.set_step_side(
+                    state
+                        .step_side()
+                        .filter(|_| event_view.is_none() && state.room().is_none()),
                 );
                 camera_trace::record(|| {
                     let aspect = self.ctx.as_ref().map_or(16. / 9., |ctx| {
@@ -7121,7 +7123,7 @@ impl App {
                 animation.set_cast(state.cast_phase());
                 // Stage S4b: the engine-authored cast family of the spell.
                 animation.install_cast_motions(self.cast_motions.as_ref());
-                animation.set_cast_family(state.cast_family());
+                animation.set_cast_kind(state.cast_kind());
                 animation.set_cast_host_age(effects::cast_host_age(state.real_magic));
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());

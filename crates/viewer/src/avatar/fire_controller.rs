@@ -91,6 +91,8 @@ fn state(v: Locomotion) -> u8 {
         Locomotion::Rest => 3,
         Locomotion::Downed => 4,
         Locomotion::Back => 5,
+        Locomotion::Left => 6,
+        Locomotion::Right => 7,
     }
 }
 fn read_state(r: &mut R<'_>) -> Result<Locomotion, String> {
@@ -101,6 +103,8 @@ fn read_state(r: &mut R<'_>) -> Result<Locomotion, String> {
         3 => Ok(Locomotion::Rest),
         4 => Ok(Locomotion::Downed),
         5 => Ok(Locomotion::Back),
+        6 => Ok(Locomotion::Left),
+        7 => Ok(Locomotion::Right),
         _ => Err("invalid locomotion".into()),
     }
 }

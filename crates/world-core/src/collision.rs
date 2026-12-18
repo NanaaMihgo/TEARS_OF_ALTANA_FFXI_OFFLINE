@@ -98,10 +98,56 @@ pub const WALK_INPUT: f32 = 0.5;
 /// Horizontal sweeps still use <=0.1m substeps and gravity uses real frame time.
 pub const MAX_STATUS_STRIDE: f32 = 2.;
 /// ENGINE-AUTHORED: the share of the running speed a body facing a target
-/// keeps while it steps straight away from it (a back step). Neither the
-/// install's data nor LandSandBoat gives the original client's figure;
-/// sideways steps keep the full speed and the share eases between the two.
+/// keeps while it steps away from it (a back step, [`StepSide::Back`]).
+/// The install's data and LandSandBoat do not give the original client's
+/// figure.
 pub const BACK_STEP_STRIDE: f32 = 0.5;
+/// Original client: the ground speed of a side step ([`StepSide::Left`],
+/// [`StepSide::Right`]) of a body facing a target, in units a second. The
+/// client sets a sideways step to a fixed 0.0625 units each 1/60 s tick,
+/// whatever the body's own speed (three quarters of the default run).
+/// ENGINE: a side step is never faster than the step it replaces, so a
+/// slowed or walking body is not sped up by stepping sideways.
+pub const SIDE_STEP_SPEED: f32 = 0.0625 * 60.;
+
+/// Which way a body that keeps facing a target steps (the original
+/// client's four quarters: forward, right, back, left; each spans 90
+/// degrees about its axis, so a diagonal forward step is forward).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StepSide {
+    Forward,
+    Right,
+    Back,
+    Left,
+}
+
+/// The quarter of a step `step` (any length) taken by a body facing along
+/// `facing` (horizontal; both are read on X/Z). Original client: the step is
+/// compared with the facing turned 45 degrees each way, so the forward
+/// quarter keeps both diagonals ahead of the body, and the diagonals behind
+/// it are side steps. `None` for a step too short to have a side, or a
+/// facing of no length.
+pub fn step_side(step: Vec3, facing: Vec3) -> Option<StepSide> {
+    let step = Vec2::new(step.x, step.z);
+    let facing = Vec2::new(facing.x, facing.z).normalize_or_zero();
+    if !step.is_finite() || step.length_squared() < 1e-12 || facing == Vec2::ZERO {
+        return None;
+    }
+    // The body's right: the facing turned a quarter clockwise seen from
+    // above (`right` of a camera yaw, as `Player::tick_facing` builds it).
+    let right = Vec2::new(-facing.y, facing.x);
+    let along = step.dot(facing);
+    let across = step.dot(right);
+    Some(if along >= across.abs() {
+        StepSide::Forward
+    } else if -along > across.abs() {
+        StepSide::Back
+    } else if across > 0. {
+        StepSide::Right
+    } else {
+        StepSide::Left
+    })
+}
 /// Areas whose collision uses riser landing rule 2 (checkpoint 28D2), which
 /// is fixed per area when it is admitted. Nashmau's stair treads rise 0.02 m
 /// over their 0.67 m depth, so the floor 0.05 m beside a riser edge sits
@@ -1329,9 +1375,11 @@ impl Player {
     }
     /// [`Self::tick_with_rules`] for a body that keeps facing `face` (a
     /// point in the world) while it moves: the step is still camera-relative,
-    /// but the heading turns to `face` instead of to the step, and a step
-    /// away from it is slower ([`BACK_STEP_STRIDE`]). ENGINE-AUTHORED: the
-    /// player's lock-on and engaged movement.
+    /// but the heading turns to `face` instead of to the step. As in the
+    /// original client the step's quarter ([`step_side`]) sets its speed: a
+    /// forward step keeps it, a side step goes at [`SIDE_STEP_SPEED`] and a
+    /// back step at [`BACK_STEP_STRIDE`] of it (ENGINE-AUTHORED share).
+    /// The player's lock-on and engaged movement.
     #[allow(clippy::too_many_arguments)]
     pub fn tick_facing(
         &mut self,
@@ -1373,10 +1421,13 @@ impl Player {
             .filter(|f| f.length_squared() > 1e-6)
             .map(Vec3::normalize);
         if let Some(facing) = facing {
-            let length = delta.length();
-            if length > 1e-10 {
-                let away = (-delta.dot(facing) / length).max(0.);
-                delta *= 1. - (1. - BACK_STEP_STRIDE) * away;
+            match step_side(delta, facing) {
+                Some(StepSide::Back) => delta *= BACK_STEP_STRIDE,
+                Some(StepSide::Left | StepSide::Right) => {
+                    let length = delta.length();
+                    delta *= length.min(SIDE_STEP_SPEED * dt) / length;
+                }
+                Some(StepSide::Forward) | None => (),
             }
         }
         let held_for_recovery = matches!(
@@ -2866,6 +2917,71 @@ mod tests {
         }
         assert!(w.position.x <= 0.701 && w.position.x > 0.5);
         assert!(b.position.x <= 0.401 && b.position.x > 0.2);
+    }
+    /// The original client's four quarters of a step against the facing:
+    /// both forward diagonals are forward, the back diagonals side steps.
+    #[test]
+    fn step_quarters_follow_the_facing_with_forward_diagonals() {
+        let f = Vec3::new(0., 0., -1.);
+        // The right of a body facing -Z (camera yaw 0) is +X.
+        let quarter = |x: f32, z: f32| step_side(Vec3::new(x, 0.3, z), f);
+        assert_eq!(quarter(0., -1.), Some(StepSide::Forward));
+        assert_eq!(quarter(1., 0.), Some(StepSide::Right));
+        assert_eq!(quarter(-1., 0.), Some(StepSide::Left));
+        assert_eq!(quarter(0., 1.), Some(StepSide::Back));
+        assert_eq!(quarter(1., -1.), Some(StepSide::Forward), "ahead right");
+        assert_eq!(quarter(-1., -1.), Some(StepSide::Forward), "ahead left");
+        assert_eq!(quarter(1., 1.), Some(StepSide::Right), "behind right");
+        assert_eq!(quarter(-1., 1.), Some(StepSide::Left), "behind left");
+        assert_eq!(quarter(1., -0.9), Some(StepSide::Right));
+        assert_eq!(quarter(0.9, 1.), Some(StepSide::Back));
+        // Read on X/Z only; a turned facing turns the quarters with it.
+        let east = Vec3::X * 4.;
+        assert_eq!(
+            step_side(Vec3::new(0., 0., 1.), east),
+            Some(StepSide::Right)
+        );
+        assert_eq!(
+            step_side(Vec3::new(0., 0., -1.), east),
+            Some(StepSide::Left)
+        );
+        assert_eq!(step_side(Vec3::Y, f), None);
+        assert_eq!(step_side(Vec3::X, Vec3::Y), None);
+        assert_eq!(step_side(Vec3::new(f32::NAN, 0., 0.), f), None);
+    }
+    /// Facing a point, a forward step keeps the speed, a side step goes at
+    /// the client's fixed side speed (never faster than the step), a back
+    /// step at the back-step share.
+    #[test]
+    fn facing_steps_take_the_speed_of_their_quarter() {
+        let world = CollisionWorld::new(ground());
+        let walked = |input: Vec2, stride: f32| {
+            let mut p = Player::new(Vec3::ZERO);
+            for _ in 0..30 {
+                // A far point ahead (-Z, camera yaw 0) stays ahead.
+                let face = p.position + Vec3::new(0., 0., -1000.);
+                p.tick_facing(
+                    &world,
+                    input,
+                    (0., stride),
+                    1. / 60.,
+                    &[],
+                    Rules::ORIGINAL,
+                    Some(face),
+                );
+            }
+            p.distance_walked * 2.
+        };
+        assert!((walked(Vec2::Y, 1.) - RUN_SPEED).abs() < 1e-3);
+        assert!((walked(Vec2::X, 1.) - SIDE_STEP_SPEED).abs() < 1e-3);
+        assert!((walked(-Vec2::X, 1.) - SIDE_STEP_SPEED).abs() < 1e-3);
+        assert!((walked(-Vec2::Y, 1.) - RUN_SPEED * BACK_STEP_STRIDE).abs() < 1e-3);
+        assert!((walked(Vec2::new(1., 1.), 1.) - RUN_SPEED).abs() < 1e-3);
+        // Faster gear does not speed a side step; a slowed body is not
+        // sped up by one.
+        assert!((walked(Vec2::X, 1.5) - SIDE_STEP_SPEED).abs() < 1e-3);
+        assert!((walked(Vec2::X, 0.5) - RUN_SPEED * 0.5).abs() < 1e-3);
+        const { assert!(SIDE_STEP_SPEED < RUN_SPEED) };
     }
     #[test]
     fn player_follows_original_speed_stick_steps_gravity_and_ground_glue() {

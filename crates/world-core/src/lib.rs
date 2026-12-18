@@ -293,6 +293,7 @@ pub mod job_content;
 
 pub mod resources;
 
+pub mod spell_groups;
 pub mod spellbook;
 
 pub mod additional_magic;

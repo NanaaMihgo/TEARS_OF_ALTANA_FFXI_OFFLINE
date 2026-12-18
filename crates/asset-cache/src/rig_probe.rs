@@ -1346,6 +1346,8 @@ pub fn audit(candidate: Candidate, character: &AnimatedCharacter) -> Result<Repo
             Locomotion::Rest => [*b"si10", *b"si11"],
             Locomotion::Downed => [*b"ded0", *b"ded1"],
             Locomotion::Back => [*b"mvb0", *b"mvb1"],
+            Locomotion::Left => [*b"mvl0", *b"mvl1"],
+            Locomotion::Right => [*b"mvr0", *b"mvr1"],
         };
         let clips: Vec<_> = required
             .iter()

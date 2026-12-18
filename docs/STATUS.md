@@ -123,13 +123,22 @@ every five minutes).
 ### Jobs and combat
 
 Locked on a target (the camera lock, which the host is told of) or
-engaged, the player keeps facing the target while moving; a step away is
-a back step at half the running speed (an engine figure) that plays the
-movement files' back-step clips (`mvb0`/`mvb1`, cached in the avatar
-armory; an avatar cache baked before them plays the walk backwards until
-the avatar step is baked again). The side steps' clips (`mvl`/`mvr`) are
-not used yet: strafing plays the walk or run. Checked by tests; not yet
-looked at in a window.
+engaged, the player keeps facing the target while moving. As in the
+original client, a step falls in one of four quarters against the facing
+(forward, right, back, left; both diagonals ahead count as forward, those
+behind as side steps). A forward step keeps the speed. A side step goes
+at the original client's fixed side-step speed, 3.75 units a second
+(three quarters of the default run; the engine never lets it exceed the
+step it replaces) and plays the movement files' side-step clips
+(`mvl0`/`mvl1`, `mvr0`/`mvr1`) at the walk/run playback rule. A back
+step goes at half the running speed (an engine figure) and plays the
+back-step clips (`mvb0`/`mvb1`). The clips are cached in the avatar
+armory; an avatar cache baked before the back step plays the walk
+backwards, and one baked before the side steps keeps the walk or run for
+them, until the avatar step is baked again. The original client also
+plays a forward step for two ticks when a step turns straight from one
+side to the other; the engine does not. Checked by tests and an
+off-screen render; not yet looked at in a window.
 
 Engaging (C) draws the weapon and holds a field monster up to 30 m away
 (an engine rule, `world_core::authority` `engage_actions`; battlefield and
@@ -163,6 +172,16 @@ GK, Jailer of Justice, Ve'Lugannon Palace's Detectors, and 728 field
 beastmasters, summoners and dragoons: Goblins, Gigas, Yagudo,
 Tonberries, Demons, the Kindred, the Dynamis Vanguard, the Sea's
 Aerns and others).
+A spell's cast motion follows its magic type, which is LandSandBoat's
+spell group (`world_core::spell_groups`): white, black, summoning,
+ninjutsu and blue magic play their own start and release clips. Songs
+and geomancy play the body routine the caster's ranged item selects, as
+the original client does: a song sings with no instrument (or with a
+ranged item of another kind) and has a pose for each of the two
+instrument classes; geomancy has one for the handbell and one without
+it. A cast motion cache baked before songs and geomancy keeps the generic
+cast for them until it is baked again. Checked by tests; not yet looked
+at in a window.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
 those routines' own effects from `ui/show.effects`: the motes and the
