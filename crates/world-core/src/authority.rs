@@ -11011,6 +11011,7 @@ impl Authority {
         }
         crate::defensive_skills::validate_definition()?;
         crate::monster_parry::validate_definition()?;
+        crate::monster_size::validate_definition()?;
         crate::shield_gear::armor()?;
         self.state.defenses_available = available;
         Ok(self)
@@ -16759,6 +16760,12 @@ impl Authority {
                 .filter(|r| r.active())
                 .and_then(|r| state.npcs.iter().find(|n| n.id == r.opponent.npc_id()))
                 .map(|n| n.position);
+            let party_reach = crate::monster_size::melee_reach(
+                state
+                    .practice
+                    .filter(|r| r.active())
+                    .map_or(0, |r| r.opponent.npc_id()),
+            );
             // re836: an alter ego engages the master's target once the
             // master has engaged it or the party has claimed it, and stays
             // engaged until the round ends (`trust_engagement`).
@@ -16772,6 +16779,7 @@ impl Authority {
                     scene: state.area.as_ref().map_or(0, |a| a.binding().scene),
                     owner: state.player.position,
                     enemy: party_enemy,
+                    enemy_reach: party_reach,
                     asleep: std::array::from_fn(|i| {
                         state
                             .battle_magic
@@ -16795,7 +16803,7 @@ impl Authority {
                 let mut companion_reach = std::array::from_fn(|i| {
                     state
                         .party_battle
-                        .action_reach(state.career.party(), party_enemy)[i]
+                        .action_reach(state.career.party(), party_enemy, party_reach)[i]
                         && party_enemy.is_some_and(|pos| {
                             state
                                 .collision
@@ -17120,7 +17128,7 @@ impl Authority {
                     .map(|m| state.party_battle.actor(m).position)
                     .unwrap_or(state.player.position);
                 state.npcs.iter().find(|n| n.id == id).is_some_and(|n| {
-                    n.position.distance(defender_position) <= 2.5
+                    n.position.distance(defender_position) <= crate::monster_size::melee_reach(id)
                         && state
                             .collision
                             .segment_hit(n.position + Vec3::Y, defender_position + Vec3::Y)
@@ -17301,7 +17309,8 @@ impl Authority {
                                 .iter()
                                 .find(|n| n.id == r.opponent.npc_id())
                                 .is_some_and(|n| {
-                                    n.position.distance(pos) <= 2.5
+                                    n.position.distance(pos)
+                                        <= crate::monster_size::melee_reach(n.id)
                                         && state
                                             .collision
                                             .segment_hit(n.position + Vec3::Y, pos + Vec3::Y)
@@ -17896,7 +17905,7 @@ impl Authority {
                         .iter()
                         .find(|n| n.id == r.opponent.npc_id())
                         .is_some_and(|n| {
-                            n.position.distance(pos) <= 2.5
+                            n.position.distance(pos) <= crate::monster_size::melee_reach(n.id)
                                 && state
                                     .collision
                                     .segment_hit(n.position + Vec3::Y, pos + Vec3::Y)
@@ -27636,7 +27645,7 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
         return Ok(());
     };
     if control_position(state, target).is_none_or(|p| {
-        p.distance(state.player.position) > 2.5
+        p.distance(state.player.position) > crate::monster_size::melee_reach(target)
             || state
                 .collision
                 .segment_hit(p + Vec3::Y, state.player.position + Vec3::Y)
@@ -30191,7 +30200,8 @@ fn npc_reachable(state: &State, id: u32) -> bool {
     }
 
     state.npcs.iter().find(|n| n.id == id).is_some_and(|npc| {
-        npc.position.distance_squared(state.player.position) <= 2.5 * 2.5
+        npc.position.distance_squared(state.player.position)
+            <= crate::monster_size::melee_reach(id).powi(2)
             && state
                 .collision
                 .segment_hit(state.player.position + Vec3::Y, npc.position + Vec3::Y)
@@ -45156,6 +45166,7 @@ mod ordinary_job_ability_tests {
                     scene: h.state.area.as_ref().unwrap().binding().scene,
                     owner: h.state.player.position + Vec3::new(distance, 0., 0.),
                     enemy: None,
+                    enemy_reach: crate::monster_size::DEFAULT_REACH,
                     asleep: [false; 6],
                     engaged: true,
                 },

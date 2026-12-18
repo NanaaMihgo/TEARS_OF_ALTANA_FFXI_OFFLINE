@@ -554,12 +554,14 @@ impl Round {
                     && crate::weapon_timing::puppetmaster_pair_cycle(self.cycle_ticks))
             || self.cooldown > self.cycle_ticks
             || self.counter > counter_ceiling
-            || !(20..=if self.enemy_definition.is_some() {
-                999
+            // A campaign encounter's strike can be below 20 (a roster job's
+            // low unarmed row at a low level: a level-5 Bard strikes for 10).
+            || !(if self.enemy_definition.is_some() {
+                1..=999
             } else {
-                39
+                20..=39
             })
-                .contains(&self.player_damage)
+            .contains(&self.player_damage)
             || !matches!(self.player_hands, 1 | 2)
             || (self.player_hands == 2 && !crate::hand_to_hand::pair_cycle(self.cycle_ticks))
             || self.companion_cure_elapsed.is_some_and(|elapsed| {

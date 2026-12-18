@@ -32,8 +32,10 @@ pub const NO_MOVE_REPOSITION: f32 = 7.;
 /// The band around a ranged distance an alter ego holds in (LandSandBoat's
 /// `amount +/- 2.5`).
 pub const RANGE_BAND: f32 = 2.5;
-/// The ring a melee alter ego stands on around its target, and the farthest
-/// it stays from it (the companion melee reach is 2.5).
+/// The ring a melee alter ego stands on around a target of the default
+/// size, and the farthest it stays from it (the companion melee reach is
+/// then 2.5, `crate::monster_size::DEFAULT_REACH`). A larger target moves
+/// both out by its extra reach.
 pub const MELEE_RING: f32 = 1.8;
 pub const MELEE_HOLD: f32 = 2.2;
 /// Beyond this an idle alter ego is placed beside its master again
@@ -136,8 +138,10 @@ fn ring(
 
 /// LandSandBoat's movement for `stance` in seat `slot` (0-5), at
 /// `position` (`moving`: it walked last tick, so a reposition carries on to
-/// its spot), with the master at `owner` and the target at `enemy`.
-pub fn step(
+/// its spot), with the master at `owner` and the target at `enemy`, whose
+/// melee reach is `reach` (`crate::monster_size::melee_reach`).
+#[allow(clippy::too_many_arguments)]
+pub fn step_reaching(
     world: &impl Ground,
     stance: Stance,
     slot: usize,
@@ -145,17 +149,20 @@ pub fn step(
     moving: bool,
     owner: Vec3,
     enemy: Vec3,
+    reach: f32,
 ) -> Step {
     let to_enemy = position.distance(enemy);
+    // A bigger target is reached from farther away.
+    let extra = (reach - crate::monster_size::DEFAULT_REACH).max(0.);
     // Seats spread a little around the target so they do not stack.
     let spread = (slot as f32 - 2.5) * 0.45;
     match stance {
         Stance::NonCombat => Step::Follow,
         Stance::Melee => {
-            if to_enemy <= MELEE_HOLD {
+            if to_enemy <= MELEE_HOLD + extra {
                 return Step::Hold;
             }
-            ring(world, enemy, position, MELEE_RING, spread, |_| true)
+            ring(world, enemy, position, MELEE_RING + extra, spread, |_| true)
                 .map_or(Step::Goal(enemy), Step::Goal)
         }
         Stance::NoMove => {
@@ -283,6 +290,58 @@ mod tests {
             trust: Some(trust),
             role: crate::gambit::Role::default(),
         }
+    }
+
+    /// A step against a target of the default size.
+    fn step(
+        world: &impl Ground,
+        stance: Stance,
+        slot: usize,
+        position: Vec3,
+        moving: bool,
+        owner: Vec3,
+        enemy: Vec3,
+    ) -> Step {
+        let reach = crate::monster_size::DEFAULT_REACH;
+        step_reaching(world, stance, slot, position, moving, owner, enemy, reach)
+    }
+
+    #[test]
+    fn melee_rings_a_big_target_farther_out() {
+        let enemy = Vec3::new(10., 0., 0.);
+        let reach = crate::monster_size::DEFAULT_REACH + 2.;
+        let Step::Goal(g) = step_reaching(
+            &OPEN,
+            Stance::Melee,
+            2,
+            Vec3::ZERO,
+            false,
+            Vec3::ZERO,
+            enemy,
+            reach,
+        ) else {
+            panic!("melee closes");
+        };
+        assert!((g.distance(enemy) - (MELEE_RING + 2.)).abs() < 0.01);
+        // It holds where a small target's ring would have made it close in.
+        let here = enemy - Vec3::X * (MELEE_HOLD + 1.5);
+        assert_eq!(
+            step_reaching(
+                &OPEN,
+                Stance::Melee,
+                2,
+                here,
+                false,
+                Vec3::ZERO,
+                enemy,
+                reach
+            ),
+            Step::Hold
+        );
+        assert_ne!(
+            step(&OPEN, Stance::Melee, 2, here, false, Vec3::ZERO, enemy),
+            Step::Hold
+        );
     }
 
     #[test]

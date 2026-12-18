@@ -48,7 +48,8 @@ impl State {
         let Some(enemy) = self.npcs.iter().find(|npc| npc.id == target) else {
             return Some("Select a loaded hostile target");
         };
-        if enemy.position.distance_squared(self.player.position) > 2.5 * 2.5
+        if enemy.position.distance_squared(self.player.position)
+            > crate::monster_size::melee_reach(target).powi(2)
             || self
                 .collision
                 .segment_hit(enemy.position + Vec3::Y, self.player.position + Vec3::Y)

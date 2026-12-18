@@ -36,7 +36,7 @@ pub(super) fn companion_hit(
     };
     let source = state.party_battle.actor(member);
     if !source.placed
-        || source.position.distance(position) > 2.5
+        || source.position.distance(position) > crate::monster_size::melee_reach(enemy)
         || state
             .collision
             .segment_hit(source.position + Vec3::Y, position + Vec3::Y)

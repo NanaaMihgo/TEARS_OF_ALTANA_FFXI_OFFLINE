@@ -27,10 +27,11 @@ impl Eq for Tactical {}
 thread_local! {
     static AS_READ: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
-/// Runs `encode` with TP records written under the rules identity they were
-/// read with, to check that a decoded save is canonical in its own bytes. A
-/// save written before the current rules keeps its earlier identity there;
-/// any other write uses the current identity, which upgrades the save.
+/// Runs `encode` with TP records (and area motion records,
+/// `crate::area_motion`) written under the rules identity they were read
+/// with, to check that a decoded save is canonical in its own bytes. A save
+/// written before the current rules keeps its earlier identity there; any
+/// other write uses the current identity, which upgrades the save.
 pub fn as_read<T>(encode: impl FnOnce() -> T) -> T {
     struct Restore(bool);
     impl Drop for Restore {
@@ -40,6 +41,10 @@ pub fn as_read<T>(encode: impl FnOnce() -> T) -> T {
     }
     let _restore = Restore(AS_READ.with(|f| f.replace(true)));
     encode()
+}
+/// Whether records are being written as read (inside [`as_read`]).
+pub(crate) fn writing_as_read() -> bool {
+    AS_READ.with(std::cell::Cell::get)
 }
 impl Tactical {
     /// Fresh job journeys start accumulating immediately; legacy decode stays disabled.

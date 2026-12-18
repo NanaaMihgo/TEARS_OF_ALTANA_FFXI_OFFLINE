@@ -21,13 +21,16 @@ pub const OVERFLOW_SIZE: usize = (crate::area::EXTENSION_ACTORS - crate::area::L
 /// (the second actor extension record, AXT2, of save167).
 pub const OVERFLOW2_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::EXTENSION_ACTORS) * 32;
 pub const SPEED: f32 = 2.8;
-const STOP: f32 = 1.7;
+/// The stop distance of a monster without a size of its own
+/// (`crate::monster_size::stop_distance`); a pursuer stops at its own.
+#[cfg(test)]
+const STOP: f32 = crate::monster_size::DEFAULT_REACH - crate::monster_size::STOP_OFFSET;
 /// How much farther than its stop distance a standing pursuer lets its
 /// target get before it moves again (LandSandBoat: a monster moves once its
 /// target leaves melee range and closes to melee range less its default
 /// target-distance offset, 0.4). So a monster that has reached the player
 /// stands its ground while the player shuffles inside its reach.
-const RESUME: f32 = 0.4;
+const RESUME: f32 = crate::monster_size::STOP_OFFSET;
 /// ENGINE-AUTHORED: a pursuer runs its current leg and re-aims at its
 /// target each time it has run this far (0.4 s at [`SPEED`], the cadence of
 /// a monster's AI tick), instead of mirroring every step the target takes.
@@ -65,11 +68,20 @@ pub struct Pose {
     /// Persist through terminal return/defeat after the group has retired.
     pub(crate) room_policy: u32,
 }
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct Motion {
     enabled: bool,
     count: usize,
     poses: [Pose; crate::area::MAX_ACTORS],
+    /// The AMO1 rules identity the record was read with (`None`: the
+    /// current one). Only `crate::tactical::as_read` writes it back; it is
+    /// not part of the state.
+    read_identity: Option<u64>,
+}
+impl PartialEq for Motion {
+    fn eq(&self, other: &Self) -> bool {
+        (self.enabled, self.count, self.poses) == (other.enabled, other.count, other.poses)
+    }
 }
 impl Default for Motion {
     fn default() -> Self {
@@ -77,6 +89,7 @@ impl Default for Motion {
             enabled: false,
             count: 0,
             poses: [Pose::default(); crate::area::MAX_ACTORS],
+            read_identity: None,
         }
     }
 }
@@ -829,7 +842,9 @@ impl Motion {
                         .iter()
                         .find(|(id, _)| *id == pose.id)
                         .map_or(player, |(_, point)| *point),
-                    STOP.max(actor.radius + 0.3 + 0.05),
+                    // Its own size sets where it stops (its melee reach
+                    // less LandSandBoat's offset), never inside the bodies.
+                    crate::monster_size::stop_distance(pose.id).max(actor.radius + 0.3 + 0.05),
                 ),
                 Phase::Returning => (actor.home, RETURN_EPS * 0.5),
                 _ => continue,
@@ -965,7 +980,10 @@ impl Motion {
             &(if extended {
                 room_identity()
             } else {
-                identity()
+                match self.read_identity {
+                    Some(read) if crate::tactical::writing_as_read() => read,
+                    _ => identity(),
+                }
             })
             .to_le_bytes(),
         );
@@ -1045,14 +1063,14 @@ impl Motion {
             );
         }
         let extended = &bytes[..4] == b"AMO2";
+        let rules = u64::from_le_bytes(bytes[8..16].try_into().unwrap());
         if (!extended && &bytes[..4] != b"AMO1")
             || bytes[6..8] != [0; 2]
-            || u64::from_le_bytes(bytes[8..16].try_into().unwrap())
-                != if extended {
-                    room_identity()
-                } else {
-                    identity()
-                }
+            || if extended {
+                rules != room_identity()
+            } else {
+                rules != identity() && rules != v1_identity()
+            }
             || count > crate::area::MAX_ACTORS
         {
             return Err("Invalid area motion header".into());
@@ -1067,6 +1085,7 @@ impl Motion {
         let mut value = Self {
             enabled: true,
             count,
+            read_identity: (!extended && rules != identity()).then_some(rules),
             ..Self::default()
         };
         let rows = bytes[16..]
@@ -1491,7 +1510,14 @@ fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, stairs: 
 fn room_identity() -> u64 {
     crate::area::fingerprint(b"own-area-motion-v2:AMO1-exact:room-policy-u32:saintly1:union-member-home16:y-home-band2:segment-interval:clearance0.6:durable-return-defeat:ready-clears")
 }
+/// The AMO1 rules: a pursuer stops at its body-size melee reach less 0.4
+/// (`crate::monster_size`).
 pub fn identity() -> u64 {
+    crate::area::fingerprint(b"own-area-motion-v2:explicit-engagement:no-aggro:grounded-collision:bounded-navigator17x17:2.8mps:stop-body-reach-less0.4:home16:return-stop0.0005:home-xz-eps0.001:y0.02:return-no-teleport:recovery-waits-home:respawn-occupied-home-deferred:exact-pose-walked:no-drops")
+}
+/// Saves written while every pursuer stopped at 1.7; their poses read
+/// unchanged and the next write carries [`identity`].
+fn v1_identity() -> u64 {
     crate::area::fingerprint(b"own-area-motion-v1:explicit-engagement:no-aggro:grounded-collision:bounded-navigator17x17:2.8mps:stop1.7:home16:return-stop0.0005:home-xz-eps0.001:y0.02:return-no-teleport:recovery-waits-home:respawn-occupied-home-deferred:exact-pose-walked:no-drops")
 }
 
@@ -1851,8 +1877,10 @@ mod tests {
                 .validate_scene_participants(&area, &population, &rounds, &world, player)
                 .unwrap();
         }
-        assert!(motion.pose(17).unwrap().position.x > 2.);
-        assert!(motion.pose(18).unwrap().position.x < -10.);
+        // Each closes on its own victim (to its stop distance, 2.1 for a
+        // monster without a size of its own).
+        assert!(motion.pose(17).unwrap().position.x > 1.5);
+        assert!(motion.pose(18).unwrap().position.x < -9.5);
         // The frozen navigator may take one full fallback step near its stop
         // radius. Require the existing one-tick band, not an exact endpoint.
         for (id, target) in targets {
@@ -2242,6 +2270,78 @@ mod tests {
         assert!(motion.at_home(area.actor(17).unwrap()));
         assert_eq!(motion.pose(17).unwrap().phase, Phase::Ready);
         assert!(motion.pose(17).unwrap().walked > 16.);
+    }
+    /// Tester: enemies followed too closely. A pursuer stops at its own
+    /// melee reach less 0.4: a big monster farther out than a small one.
+    #[test]
+    fn a_pursuer_stops_at_a_distance_its_body_size_sets() {
+        let world = std::sync::Arc::new(CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]));
+        let lsb = crate::lsb_mobs::tables().unwrap();
+        let sized: Vec<(u32, f32)> = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .filter_map(|s| {
+                let pool = lsb.pool(lsb.spawn(s.lsb?)?)?.pool;
+                crate::monster_size::pool_body(pool).map(|b| (s.id, b))
+            })
+            .filter(|(_, b)| *b <= 4.)
+            .collect();
+        let small = sized.iter().min_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0;
+        let big = sized.iter().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap().0;
+        let stopped = |id: u32| {
+            let area = Definition::new(
+                area().binding(),
+                vec![Actor {
+                    id,
+                    home: Vec3::NEG_X * 10.,
+                    ..area().actor(17).unwrap().clone()
+                }],
+            )
+            .unwrap();
+            let population = Population::new(&area);
+            let round = Some(Round::for_opponent(Opponent::Area(id), 100));
+            let mut motion = Motion::from_population(&area, &population, round);
+            let mut navigation = navigators(world.clone(), &area);
+            let player = Vec3::X * 2.;
+            for _ in 0..600 {
+                motion.tick(&area, &population, round, &world, player, &mut navigation);
+            }
+            motion.pose(id).unwrap().position.distance(player)
+        };
+        let (near, far) = (stopped(small), stopped(big));
+        for (id, at) in [(small, near), (big, far)] {
+            let stop = crate::monster_size::stop_distance(id);
+            assert!(
+                (stop - SPEED / 60. - 0.001..=stop + 0.001).contains(&at),
+                "{id:#x} stopped at {at}, its stop is {stop}"
+            );
+            assert!(at < crate::monster_size::melee_reach(id));
+        }
+        assert!(far > near + 1., "{near} {far}");
+    }
+    #[test]
+    fn a_record_from_before_body_size_stops_reads_and_upgrades() {
+        let area = area();
+        let population = Population::new(&area);
+        let motion = Motion::from_population(&area, &population, None);
+        let current = motion.encode();
+        assert_eq!(current[8..16], identity().to_le_bytes());
+        let mut old = current;
+        old[8..16].copy_from_slice(&v1_identity().to_le_bytes());
+        let read = Motion::decode(&old).unwrap();
+        assert_eq!(read, motion);
+        // Checked as read, the earlier record is canonical in its own bytes;
+        // any other write carries the current rules.
+        assert_eq!(crate::tactical::as_read(|| read.encode()), old);
+        assert_eq!(read.encode(), current);
+        assert_eq!(crate::tactical::as_read(|| motion.encode()), current);
+        let mut unknown = current;
+        unknown[8] ^= 1;
+        assert!(Motion::decode(&unknown).is_err());
+        assert_ne!(identity(), v1_identity());
     }
     /// Tester: pursuers followed too perfectly and too closely. A pursuer
     /// now holds while its target stays within its reach, faces it, runs
