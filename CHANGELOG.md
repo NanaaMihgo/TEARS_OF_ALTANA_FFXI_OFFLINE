@@ -8,7 +8,8 @@ and still changing.
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (stairs everywhere); 0.142.0-rc3 (testers' reports on rc2); 0.142.0-rc4
-(testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4).
+(testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4);
+0.142.0-rc6 (client-side systems and the punch pace).
 
 **Added.**
 - Macros: 20 books of 10 sets, each a Ctrl row and an Alt row of ten
@@ -19,11 +20,22 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   Classic, Ctrl+Shift+1-0 in either interface. Macros are kept per
   character beside the settings, not in the save. See
   [PLAYING.md](docs/PLAYING.md).
+- The macro palette: while Ctrl or Alt is held (Modern: Alt or
+  Ctrl+Shift) it shows the book, the set and the held row's ten titles; a
+  click on a title runs it, and Ctrl+L moves it. Classic draws it on the
+  client's own palette windows once the build's `ui_hud` step is rebuilt
+  (`build-game.py --only ui_hud`); until then on an engine window of the
+  same size.
+- `/follow` (or `/follow <t>`) runs after an actor and keeps a gap; any
+  movement, losing the actor, a zone change, being knocked out or resting
+  ends it. `/assist` targets what you or your party are fighting;
+  `/lockon` locks the camera without engaging. Macros and the chat line
+  take the `<lastst>` and `<p0>`-`<p5>` targets.
 - A hotbar in the Classic interface, sharing Modern's four sets and slots
-  (Settings > Interface > Classic hotbar: Off, Always, or Ctrl or Alt
-  held, the default, which shows the bar while Ctrl or Alt is held, while
-  a list is open to fill it and for a moment after a change; the slots
-  run on 1-0 even while it is hidden). It stands above the chat log.
+  (Settings > Interface > Classic hotbar: Always, the default; Off; or
+  Ctrl or Alt held, which shows the bar while Ctrl or Alt is held, while
+  a list is open to fill it and for a moment after a change, the slots
+  running on 1-0 even while it is hidden). It stands above the chat log.
   Shift+Up/Down changes the set in both interfaces. A right click on a
   spell, ability or item row puts it on the first empty slot, and an empty
   bar says how to fill it.
@@ -34,6 +46,15 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   the original game.
 
 **Changed.**
+- Melee reach follows the target's body size, from LandSandBoat's monster
+  sizes: 2.0 plus both bodies (an Orcish Fodder is reached from 3.6
+  units; a monster without a size from 2.5, as before). A pursuing monster
+  stops 0.4 inside its reach instead of at 1.7 for every monster, so big
+  monsters stand off farther and none crowds the player as closely. Alter
+  egos ring a big target farther out. Saves from earlier builds load.
+- Alter egos draw their weapons when you engage and stow them when you
+  disengage, with their real weapon models in hand. A monster returning
+  from its respawn fades in over its body's own appearing time.
 - Engaging (C) draws the weapon on a field monster up to 30 m away (was
   10 m). A monster that does not aggro waits until you reach it or act on
   it (spell, ability, weapon skill, ranged attack); monsters that aggro
@@ -113,6 +134,12 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   actors:avatars/`); until then the round plays as before. Bare hands
   have no off-hand swing in the client's data, so a bare-handed round
   borrows the body's hand-to-hand off-hand swing (the engine's choice).
+- A Monk's punches looked far too fast: the round cut most of each swing's
+  wind-up to land the two fists 0.1 s apart. Each punch now plays its
+  whole motion at its own pace and the fists land half a second apart;
+  the spark and sound follow each fist. No new bake is needed.
+- A save taken after a very weak campaign strike (under 20 damage) could
+  not be loaded.
 
 **Not seen in play.** Everything above was checked by the test suites, the
 back step and fists also against the reference install, and the Bastok
