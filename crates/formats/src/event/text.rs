@@ -112,9 +112,9 @@ pub enum Token {
     /// 0x02 / 0x03: message window position.
     WindowX(u16),
     WindowY(u16),
-    /// 0x05, 0x10, 0x11, 0x12 (and the unlisted 0x18, 0x19, 0x1C, which
-    /// carry one argument byte in owned data): name or number from a
-    /// parameter slot.
+    /// 0x05, 0x10, 0x11, 0x12, 0x13, 0x16, 0x18, 0x19, 0x1A, 0x1C: a name
+    /// or number from a parameter slot (one argument byte each; the
+    /// client's message parser, see the module notes).
     Parameter {
         code: u8,
         slot: u8,
@@ -124,8 +124,34 @@ pub enum Token {
         code: u8,
         slot: u8,
     },
-    /// 0x14: elapsed time.
-    Elapsed,
+    /// 0x14 n: the seconds in numeric parameter n as `h:mm:ss` (the
+    /// client's parser reads one argument byte; it was read as none before).
+    Elapsed(u8),
+    /// 0x17 n: the speaker plays routine n of the client's 21-tag list
+    /// (`exp0` .. `daz0`, the Mog House moogle's). No text.
+    Routine(u8),
+    /// 0x01 L `%` (0x25) and 0x80 + n: the plural name of the item whose id
+    /// is numeric parameter n ("Fire crystals are not suitable ..."). Slot
+    /// as [`Token::ItemName`]'s.
+    ItemPlural {
+        slot: u8,
+        flags: Vec<u8>,
+    },
+    /// 0x01 L `)` (0x29) <count> <item>: the item named by the second
+    /// operand's parameter, singular when the first operand's parameter is
+    /// 1, plural otherwise ("Deliver 3 <bronze swords> to ..."). Operands
+    /// as [`Token::TitleName`]'s.
+    CountedItem {
+        count: Operand,
+        item: Operand,
+    },
+    /// 0x01 L 0x03 <operand>: a count before an item name: the article of
+    /// the item that follows when the operand's parameter is 1, otherwise
+    /// the number ("You obtain <a> bronze sword" / "<3> bronze swords").
+    Count(Operand),
+    /// A name the caller has filled in for a name segment (owned lines);
+    /// formatted like a name, so a preceding `7F 80` capital applies.
+    Name(String),
     /// 0x1E / 0x1F x: colour / style change.
     Style {
         code: u8,
@@ -177,7 +203,9 @@ pub enum Token {
     /// ("a"/"an" from the item's grammar). Reading of owned text: LIKELY.
     Article,
     /// Other 0x7F codes, passed to the pager, with any alternative list
-    /// that follows them.
+    /// that follows them. [`format`] expands `7F 80 n` (the next name's
+    /// case), `7F 92 n [one/many]` (a plural pair) and `7F 94 n` (two
+    /// digits).
     Pager {
         code: u8,
         args: Vec<u8>,
@@ -218,9 +246,15 @@ fn two_byte(lead: u8, trail: u8) -> &'static str {
 
 /// re841: a two-byte code as text; the client's gaiji (0xEF1F..0xEF2F:
 /// element icons, auto-translate brackets) as `text_codes` characters.
+///
+/// The client's Latin letters `85 9F` .. `85 DE` are Latin-1 0xC0 .. 0xFF
+/// (its case routine moves `85 BF..D5` down by 0x20 to the capitals; the
+/// German and French tables write é as `85 C8`, ü as `85 DB`, ß as `85 BE`,
+/// × as `85 B6`).
 fn push_two_byte(s: &mut String, lead: u8, trail: u8) {
     match crate::text_codes::gaiji(u16::from_be_bytes([lead, trail])) {
         Some(c) => s.push(c),
+        None if lead == 0x85 && (0x9F..=0xDE).contains(&trail) => s.push(char::from(trail + 0x21)),
         None => s.push_str(two_byte(lead, trail)),
     }
 }
@@ -312,6 +346,20 @@ pub fn tokens(raw: &[u8]) -> FormatResult<Vec<Token>> {
                         slot: slot & 0x7F,
                         flags: flags.to_vec(),
                     },
+                    [0x25, slot @ 0x80..=0xFF, flags @ ..] => Token::ItemPlural {
+                        slot: slot & 0x7F,
+                        flags: flags.to_vec(),
+                    },
+                    [0x03, rest @ ..] => match Operand::read(rest) {
+                        Some((op, _)) => Token::Count(op),
+                        None => Token::Embedded(seg.to_vec()),
+                    },
+                    [0x29, rest @ ..] => match Operand::read(rest).and_then(|(count, used)| {
+                        Operand::read(&rest[used..]).map(|(item, _)| (count, item))
+                    }) {
+                        Some((count, item)) => Token::CountedItem { count, item },
+                        None => Token::Embedded(seg.to_vec()),
+                    },
                     [mode @ (0x33 | 0x36), slot @ 0x80..=0xFF, flags @ ..] => Token::KeyItemName {
                         article: *mode == 0x36,
                         slot: slot & 0x7F,
@@ -359,7 +407,7 @@ pub fn tokens(raw: &[u8]) -> FormatResult<Vec<Token>> {
                 });
                 i += 3;
             }
-            0x05 | 0x10 | 0x11 | 0x12 | 0x18 | 0x19 | 0x1C => {
+            0x05 | 0x10 | 0x11 | 0x12 | 0x13 | 0x16 | 0x18 | 0x19 | 0x1A | 0x1C => {
                 out.push(Token::Parameter {
                     code: b,
                     slot: arg(i + 1)?,
@@ -406,8 +454,12 @@ pub fn tokens(raw: &[u8]) -> FormatResult<Vec<Token>> {
                 i += 2;
             }
             0x14 => {
-                out.push(Token::Elapsed);
-                i += 1;
+                out.push(Token::Elapsed(arg(i + 1)?));
+                i += 2;
+            }
+            0x17 => {
+                out.push(Token::Routine(arg(i + 1)?));
+                i += 2;
             }
             0x1E | 0x1F => {
                 out.push(Token::Style {
@@ -522,6 +574,22 @@ pub const KEY_ITEM: i32 = 0x4000_0000;
 pub const KEY_ITEM_WITH_ARTICLE: i32 = 0x5000_0000;
 /// Largest key-item id the shared map holds.
 pub const KEY_ITEM_IDS: i32 = 0x0100_0000;
+/// Where item plural names sit in [`Context::items`] (and the events
+/// cache's item table): item `id` (below [`ITEM_IDS`]) at `ITEM_PLURAL + id`.
+pub const ITEM_PLURAL: i32 = 0x6000_0000;
+/// Item ids stay below this.
+pub const ITEM_IDS: i32 = 0x0001_0000;
+
+/// `s` with its first letter's case set by a `7F 80` mode: 1 and 2 upper,
+/// 3 lower, anything else as it is.
+fn with_case(s: &str, mode: u8) -> String {
+    let mut chars = s.chars();
+    match (mode, chars.next()) {
+        (1 | 2, Some(c)) => c.to_uppercase().chain(chars).collect(),
+        (3, Some(c)) => c.to_lowercase().chain(chars).collect(),
+        _ => s.to_string(),
+    }
+}
 
 impl Context {
     /// re848: numeric parameter slot `n` (0..7: 0x1002..0x1009, 8..39:
@@ -549,6 +617,28 @@ impl Context {
     /// sixteen rows a page: owned Port San d'Oria 567).
     fn number(&self, n: u8) -> Option<i32> {
         self.slot(u16::from(n))
+    }
+    /// The parameter an operand names (a reference operand reads its
+    /// slot number from the parameter it names first).
+    fn operand(&self, op: Operand) -> Option<i32> {
+        let n = if op.literal {
+            op.value
+        } else {
+            u16::try_from(self.slot(op.value)?).ok()?
+        };
+        self.slot(n)
+    }
+    /// Item `id`'s singular log name, or with `plural` its plural (the
+    /// singular when the table holds no plural for it).
+    fn item_form(&self, id: i32, plural: bool) -> Option<&str> {
+        if !(0..ITEM_IDS).contains(&id) {
+            return None;
+        }
+        plural
+            .then(|| self.items.get(&(ITEM_PLURAL + id)))
+            .flatten()
+            .or_else(|| self.items.get(&id))
+            .map(|(name, _)| name.as_str())
     }
     fn item(&self, slot: u8) -> Option<&(String, bool)> {
         let id = self.number(slot)?;
@@ -593,6 +683,40 @@ impl Context {
     }
 }
 
+/// A segment operand (the client's 16-bit operand form): a literal slot
+/// number (`0x82 b1 b2 b3`, 7 bits a byte) or, with bit 0x40, a reference
+/// slot whose parameter holds the slot number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Operand {
+    pub literal: bool,
+    pub value: u16,
+}
+
+impl Operand {
+    /// Read one operand at the start of `b`: the operand and its length.
+    pub fn read(b: &[u8]) -> Option<(Operand, usize)> {
+        match b {
+            [x, ..] if x & 0x40 != 0 => Some((
+                Operand {
+                    literal: false,
+                    value: u16::from(x & 0x3F),
+                },
+                1,
+            )),
+            [x, b1, b2, b3, ..] if x & 0x3F == 2 => Some((
+                Operand {
+                    literal: true,
+                    value: u16::from(b1 & 0x7F)
+                        | u16::from(b2 & 0x7F) << 7
+                        | u16::from(b3 & 3) << 14,
+                },
+                4,
+            )),
+            _ => None,
+        }
+    }
+}
+
 /// How a page ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PageEnd {
@@ -627,6 +751,11 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             page.push_str(s);
         }
     };
+    // `7F 80 n`: the case of the next name's first letter (the client
+    // applies it to the next name or segment phrase it writes, then
+    // clears it).
+    let case = std::cell::Cell::new(0u8);
+    let cased = |s: &str| -> String { with_case(s, case.take()) };
     for (at, t) in tokens.iter().enumerate() {
         match t {
             Token::Text(s) => {
@@ -641,7 +770,43 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             }
             Token::ItemName { slot, flags, .. } => {
                 if let Some((name, _)) = ctx.item(ctx.item_slot(*slot, flags)) {
-                    push(name, &mut page, &mut option, in_choice)
+                    push(&cased(name), &mut page, &mut option, in_choice)
+                }
+            }
+            Token::ItemPlural { slot, flags } => {
+                let n = ctx.item_slot(*slot, flags);
+                if let Some(name) = ctx.number(n).and_then(|id| ctx.item_form(id, true)) {
+                    push(&cased(name), &mut page, &mut option, in_choice)
+                }
+            }
+            Token::CountedItem { count, item } => {
+                let many = ctx.operand(*count).is_some_and(|c| c != 1);
+                if let Some(name) = ctx.operand(*item).and_then(|id| ctx.item_form(id, many)) {
+                    push(&cased(name), &mut page, &mut option, in_choice)
+                }
+            }
+            Token::Name(name) => push(&cased(name), &mut page, &mut option, in_choice),
+            Token::Count(op) => {
+                let v = ctx.operand(*op).unwrap_or(0);
+                if v == 1 {
+                    // The article of the item that follows.
+                    let an = tokens[at + 1..].iter().find_map(|t| match t {
+                        Token::CountedItem { item, .. } => Some(
+                            ctx.operand(*item)
+                                .and_then(|id| ctx.items.get(&id))
+                                .is_some_and(|(_, an)| *an),
+                        ),
+                        Token::ItemName { slot, flags, .. } => Some(
+                            ctx.item(ctx.item_slot(*slot, flags))
+                                .is_some_and(|(_, an)| *an),
+                        ),
+                        Token::Text(s) if s.trim().is_empty() => None,
+                        _ => Some(false),
+                    });
+                    let word = if an == Some(true) { "an" } else { "a" };
+                    push(&cased(word), &mut page, &mut option, in_choice)
+                } else {
+                    push(&cased(&v.to_string()), &mut page, &mut option, in_choice)
                 }
             }
             Token::KeyItemName {
@@ -651,7 +816,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             } => {
                 let n = ctx.key_item_slot(*slot, flags, *article);
                 if let Some((name, _)) = ctx.key_item(n, *article) {
-                    push(name, &mut page, &mut option, in_choice)
+                    push(&cased(name), &mut page, &mut option, in_choice)
                 }
             }
             Token::TitleName { literal, value } => {
@@ -659,7 +824,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                     .title(*literal, *value)
                     .and_then(|id| TITLE_NAMES.get().and_then(|f| f(id)))
                 {
-                    push(&name, &mut page, &mut option, in_choice)
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             Token::ZoneName { literal, value } => {
@@ -667,7 +832,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                     .title(*literal, *value)
                     .and_then(|zone| ZONE_NAMES.get().and_then(|f| f(zone)))
                 {
-                    push(&name, &mut page, &mut option, in_choice)
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             Token::Article => {
@@ -678,7 +843,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                 });
                 if let Some((_, an)) = next.and_then(|slot| ctx.item(slot)) {
                     push(
-                        if *an { "an" } else { "a" },
+                        &cased(if *an { "an" } else { "a" }),
                         &mut page,
                         &mut option,
                         in_choice,
@@ -687,8 +852,34 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             }
             Token::Parameter { code: 0x05, slot } => {
                 if let Some((name, _)) = ctx.item(*slot) {
-                    push(name, &mut page, &mut option, in_choice)
+                    push(&cased(name), &mut page, &mut option, in_choice)
                 }
+            }
+            // `7F 80 n`: the next name's case.
+            Token::Pager {
+                code: 0x80, args, ..
+            } => case.set(args.first().copied().unwrap_or(0)),
+            // `7F 92 n [one/many]`: the English client takes the second
+            // form unless numeric parameter n is exactly 1 ("0 minutes").
+            Token::Pager {
+                code: 0x92,
+                args,
+                options,
+            } if options.len() == 2 => {
+                let one = args.first().and_then(|n| ctx.number(*n)) == Some(1);
+                push(
+                    &options[usize::from(!one)],
+                    &mut page,
+                    &mut option,
+                    in_choice,
+                )
+            }
+            // `7F 94 n`: numeric parameter n with two digits at least.
+            Token::Pager {
+                code: 0x94, args, ..
+            } => {
+                let v = args.first().and_then(|n| ctx.number(*n)).unwrap_or(0);
+                push(&format!("{v:02}"), &mut page, &mut option, in_choice)
             }
             Token::NewLine => {
                 if in_choice {
@@ -741,7 +932,11 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             Token::AutoAdvance { units, .. } => end.auto_units = Some(*units),
             Token::WindowX(x) => out.window.0 = Some(*x),
             Token::WindowY(y) => out.window.1 = Some(*y),
-            Token::Elapsed => push("0:00:00", &mut page, &mut option, in_choice),
+            Token::Elapsed(n) => {
+                let v = ctx.number(*n).unwrap_or(0).max(0);
+                let hms = format!("{}:{:02}:{:02}", v / 3600, v % 3600 / 60, v % 60);
+                push(&hms, &mut page, &mut option, in_choice)
+            }
             // re841: the client's colour switches, kept for the painters.
             Token::Style { code, value } => {
                 if let Some(c) = crate::text_codes::colour(*code, *value) {
@@ -754,6 +949,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                 }
             }
             Token::Parameter { .. }
+            | Token::Routine(_)
             | Token::Sound { .. }
             | Token::Embedded(_)
             | Token::Pager { .. }
@@ -1016,5 +1212,160 @@ mod tests {
         ctx.numbers[1] = -1;
         ctx.numbers[2] = KEY_ITEM_IDS;
         assert_eq!(format(&t, &ctx).pages[0].0, "Quick, show me the . Take .");
+    }
+
+    /// `7F 92 n [one/many]`: the English client's plural rule (the second
+    /// form unless parameter n is exactly 1, so "0 minutes").
+    #[test]
+    fn plural_pairs_follow_their_parameter() {
+        let raw = b"within \x0a\x01 minute\x7f\x92\x01[/s].\x7f1\x00";
+        let t = tokens(raw).unwrap();
+        let mut ctx = Context::default();
+        for (n, want) in [
+            (1, "within 1 minute."),
+            (5, "within 5 minutes."),
+            (0, "within 0 minutes."),
+        ] {
+            ctx.numbers[1] = n;
+            assert_eq!(format(&t, &ctx).pages[0].0, want);
+        }
+        // Slots past 7 read zone work 0x1700.. as the number codes do.
+        let t = tokens(b"\x7f\x92\x09[portion/portions]").unwrap();
+        ctx.work_1700[1] = 1;
+        assert_eq!(format(&t, &ctx).pages[0].0, "portion");
+    }
+
+    /// `7F 80 n`: the case of the next name's first letter (1 and 2 upper,
+    /// 3 lower), cleared once a name took it; plain text keeps it waiting.
+    #[test]
+    fn a_case_code_capitalises_the_next_name_only() {
+        let raw =
+            b"\x7f\x80\x01\x01\x05\x24\x82\x87\x80\x80 set. Use \x01\x05\x24\x82\x87\x80\x80.";
+        let mut ctx = Context::default();
+        ctx.numbers[7] = 4096;
+        ctx.items.insert(4096, ("fire crystal".into(), false));
+        let f = format(&tokens(raw).unwrap(), &ctx);
+        assert_eq!(f.pages[0].0, "Fire crystal set. Use fire crystal.");
+        // The article takes it when it comes first ("A fire crystal").
+        let raw = b"\x7f\x80\x01\x01\x01\x01 \x01\x05\x24\x82\x87\x80\x80 is here.";
+        let f = format(&tokens(raw).unwrap(), &ctx);
+        assert_eq!(f.pages[0].0, "A fire crystal is here.");
+        // A name the caller filled in takes it too.
+        let t = [
+            Token::Pager {
+                code: 0x80,
+                args: vec![1],
+                options: vec![],
+            },
+            Token::Text("".into()),
+            Token::Name("zeruhn report".into()),
+        ];
+        assert_eq!(format(&t, &ctx).pages[0].0, "Zeruhn report");
+        assert_eq!(with_case("Fire", 3), "fire");
+        assert_eq!(with_case("fire", 0), "fire");
+        assert_eq!(with_case("", 1), "");
+    }
+
+    /// `01 L %`: the plural name; `01 L )` <count> <item>: singular or
+    /// plural by the count's parameter. Without a plural the singular shows.
+    #[test]
+    fn plural_and_counted_item_names() {
+        let raw = b"\x01\x05\x25\x82\x84\x80\x80 are not suitable. Deliver \x0a\x01 \x01\x09\x29\x82\x81\x80\x80\x82\x80\x80\x80.";
+        let t = tokens(raw).unwrap();
+        assert!(t.contains(&Token::CountedItem {
+            count: Operand {
+                literal: true,
+                value: 1
+            },
+            item: Operand {
+                literal: true,
+                value: 0
+            },
+        }));
+        let mut ctx = Context::default();
+        ctx.numbers[0] = 16535;
+        ctx.numbers[1] = 3;
+        ctx.numbers[4] = 16535;
+        ctx.items.insert(16535, ("bronze sword".into(), false));
+        ctx.items
+            .insert(ITEM_PLURAL + 16535, ("bronze swords".into(), false));
+        assert_eq!(
+            format(&t, &ctx).pages[0].0,
+            "bronze swords are not suitable. Deliver 3 bronze swords."
+        );
+        ctx.numbers[1] = 1;
+        assert_eq!(
+            format(&t, &ctx).pages[0].0,
+            "bronze swords are not suitable. Deliver 1 bronze sword."
+        );
+        // `01 L 03`: the count's article or number.
+        let obtain = tokens(b"You obtain \x01\x05\x03\x82\x81\x80\x80 \x01\x09\x29\x82\x81\x80\x80\x82\x80\x80\x80!").unwrap();
+        assert_eq!(
+            format(&obtain, &ctx).pages[0].0,
+            "You obtain a bronze sword!"
+        );
+        ctx.items.insert(16535, ("iron sword".into(), true));
+        assert_eq!(
+            format(&obtain, &ctx).pages[0].0,
+            "You obtain an iron sword!"
+        );
+        ctx.items.insert(16535, ("bronze sword".into(), false));
+        ctx.numbers[1] = 12;
+        assert_eq!(
+            format(&obtain, &ctx).pages[0].0,
+            "You obtain 12 bronze swords!"
+        );
+        ctx.numbers[1] = 2;
+        ctx.items.remove(&(ITEM_PLURAL + 16535));
+        assert!(format(&t, &ctx).pages[0]
+            .0
+            .ends_with("Deliver 2 bronze sword."));
+        // A reference operand reads the slot number from a slot.
+        assert_eq!(
+            Operand::read(&[0x41]),
+            Some((
+                Operand {
+                    literal: false,
+                    value: 1
+                },
+                1
+            ))
+        );
+        assert_eq!(Operand::read(&[0x80, 0, 0, 0]), None);
+    }
+
+    /// The one-argument codes the client's parser reads (0x13, 0x14, 0x16,
+    /// 0x17, 0x1A): their argument is never read as text or as a code of
+    /// its own (0x17 0x08 is not the player's name).
+    #[test]
+    fn one_argument_codes_consume_their_argument() {
+        let t =
+            tokens(b"\x1f\x8d\x17\x08You have new deliveries!\x13\x01\x16\x00\x1a\x00").unwrap();
+        assert_eq!(t[1], Token::Routine(8));
+        assert_eq!(t[2], Token::Text("You have new deliveries!".into()));
+        let mut ctx = Context {
+            player: "Ayame".into(),
+            ..Default::default()
+        };
+        let f = format(&t, &ctx);
+        assert_eq!(
+            crate::text_codes::strip(&f.pages[0].0),
+            "You have new deliveries!"
+        );
+        // 0x14 n: the seconds in parameter n as h:mm:ss.
+        let t = tokens(b"Time left: (\x14\x00)\x7f1\x00").unwrap();
+        ctx.numbers[0] = 3 * 3600 + 4 * 60 + 5;
+        assert_eq!(format(&t, &ctx).pages[0].0, "Time left: (3:04:05)");
+        // 7F 94 n: two digits at least.
+        let t = tokens(b"\xef\x1f\x7f\x94\x00").unwrap();
+        ctx.numbers[0] = 7;
+        assert_eq!(format(&t, &ctx).pages[0].0, "\u{E01F}07");
+    }
+
+    /// The client's Latin letters (`85 xx`) read as Latin-1.
+    #[test]
+    fn latin_letters_decode() {
+        let t = tokens(b"caf\x85\xc8, \x85\xbe, 3 \x85\xb6 2, \x85\xa8").unwrap();
+        assert_eq!(t[0], Token::Text("café, ß, 3 × 2, É".into()));
     }
 }

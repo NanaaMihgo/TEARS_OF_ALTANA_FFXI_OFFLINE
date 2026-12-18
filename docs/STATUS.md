@@ -387,6 +387,17 @@ Settings > Interface > Classic windows = Engine keeps the engine's own
 layouts for every one of these windows instead (saved in
 `interface.toml`); verification routes always use them).
 
+Event dialogue expands the owned text's control codes as the client's
+text parser does: colour switches and the element and auto-translate
+gaiji, player, speaker, item, key-item, title and area names, numbers and
+picks, singular/plural pairs (plural unless the number is exactly 1), the
+capital a name takes at the start of a sentence, counted items ("a bronze
+sword" / "3 bronze swords", plural names from the events cache), times as
+`h:mm:ss`, and the client's accented Latin letters. Still left out (the
+engine has no values for them): weather names, the event's string slots
+(names a server sends as text), Trust and monster-family names, the Mog
+Locker's dates and times, and the speaker's compass direction.
+
 ### Graphics
 
 Optional rim light, anti-aliasing, shadows, ambient
