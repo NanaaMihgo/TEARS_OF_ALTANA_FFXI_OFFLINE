@@ -24,7 +24,7 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   Ctrl+Shift) it shows the book, the set and the held row's ten titles; a
   click on a title runs it, and Ctrl+L moves it. Classic draws it on the
   client's own palette windows once the build's `ui_hud` step is rebuilt
-  (`build-game.py --only ui_hud`); until then on an engine window of the
+  (`build-game.py --only frontend:ui/hud.ui`); until then on an engine window of the
   same size.
 - `/follow` (or `/follow <t>`) runs after an actor and keeps a gap; any
   movement, losing the actor, a zone change, being knocked out or resting
