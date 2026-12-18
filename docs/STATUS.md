@@ -324,7 +324,10 @@ number keys work while it is hidden), shows each slot's key, name, count and rec
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
 macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), in its own trim. In both, the player's status
+client's map images), in its own trim, with the party's members marked
+in light blue (an engine colour). The window shown while knocked out
+offers Reraise, and the HP share it restores, while the player holds
+Reraise (the same button would otherwise return home). In both, the player's status
 icons, each with its time left, sit in rows at the top of the
 screen: Classic on the client's `buff` window, nine to a row, centred
 (an engine place; the record's own is the top-left corner); Modern at

@@ -54,7 +54,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | I | Inventory |
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
-| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too) |
+| R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
@@ -116,7 +116,7 @@ Settings > Controls has the stick deadzone and invert Y.
   centred across the top of the screen; **Modern** has large gauges, its own larger hotbar, the clock and
   the weather. Both interfaces share the same four sets of slots, so a
   slot filled in one is there in the other. Both show a round field map (F2): the ground around you,
-  foes, residents, your objective and the area's exits, and the levels of
+  foes, residents, your party's members, your objective and the area's exits, and the levels of
   the monsters that roam the area (for example "Lv 1-9"; notorious
   monsters and mission foes are not counted). Modern shows them on the
   map's range plate, Classic in the map's key. Fill a hotbar slot by opening a spell,

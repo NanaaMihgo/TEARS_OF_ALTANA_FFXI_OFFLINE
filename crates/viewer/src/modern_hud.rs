@@ -8,7 +8,8 @@
 //! player shading it, steep height changes (walls, ledges) drawn as dark
 //! ink, and places with no ground left blank. North is up. Characters use
 //! the local map's own colours (`local_map::npc_marker`): red foes, green
-//! residents, a gold diamond for the current objective.
+//! residents, a gold diamond for the current objective; the party's
+//! members are light blue (an ENGINE-AUTHORED colour).
 use crate::play::PlayState;
 use glam::{Vec2, Vec3};
 use std::sync::Arc;
@@ -105,6 +106,35 @@ pub(crate) fn rim(x: f32, y: f32, pin: bool) -> Option<(f32, f32)> {
     }
     let scale = if length > 0.97 { 0.97 / length } else { 1. };
     Some((x * scale, y * scale))
+}
+
+/// ENGINE-AUTHORED: the colour of a party member's mark (a light blue,
+/// apart from the foes' red and the residents' green).
+pub(crate) const PARTY_MARK: [u8; 3] = [110, 178, 255];
+
+/// The marks of the party's members standing at `places`: on the map only
+/// (a member beyond the rim is not pinned to it).
+pub(crate) fn party_marks(
+    places: impl IntoIterator<Item = Vec3>,
+    player: Vec3,
+    view: View,
+    turn: f32,
+) -> Vec<ui::modern::MapMark> {
+    places
+        .into_iter()
+        .filter(|at| at.is_finite())
+        .filter_map(|at| {
+            let (x, y) = ui::modern::turned(turn, view.project(player, at));
+            let (x, y) = rim(x, y, false)?;
+            Some(ui::modern::MapMark {
+                x,
+                y,
+                color: PARTY_MARK,
+                target: false,
+                exit: false,
+            })
+        })
+        .collect()
 }
 
 /// An area as the level cache knows it: its ordinal and actor count.
@@ -337,6 +367,19 @@ impl MinimapCache {
                 exit: false,
             });
         }
+        // The party's members where they stand, as the original's map
+        // shows its party (its server sends their places while the map is
+        // open; here the host's party state already holds them).
+        if state.party_battle.used() {
+            let party = state.career.party();
+            let places = world_core::party::Member::ALL
+                .into_iter()
+                .filter(|m| party.is_active(*m))
+                .map(|m| state.party_battle.actor(m))
+                .filter(|a| a.placed)
+                .map(|a| a.position);
+            marks.extend(party_marks(places, p, view, turn));
+        }
         ui::modern::Minimap {
             size: CELLS as u32,
             rgba,
@@ -473,6 +516,26 @@ mod tests {
         assert_eq!(View::of(MinimapRange::Area, None), View::Around(256.));
         assert_eq!(View::of(MinimapRange::Default, None), View::Around(96.));
         assert_eq!(rim(f32::NAN, 0., true), None);
+    }
+
+    /// The party's members show on the map where they stand, in their own
+    /// colour; one beyond the rim or with no place is left off.
+    #[test]
+    fn party_members_are_marked_on_the_map() {
+        let player = Vec3::new(10., 0., -20.);
+        let view = View::Around(96.);
+        let near = player + Vec3::X * 24.;
+        let far = player + Vec3::Z * 500.;
+        let marks = party_marks([near, far, Vec3::NAN], player, view, 0.);
+        assert_eq!(marks.len(), 1);
+        let m = &marks[0];
+        assert!((m.x - 0.5).abs() < 1e-5 && m.y.abs() < 1e-5, "{m:?}");
+        assert_eq!(m.color, PARTY_MARK);
+        assert!(!m.target && !m.exit);
+        // A turned map turns the members' marks with it.
+        let turned = party_marks([near], player, view, std::f32::consts::FRAC_PI_2);
+        let expect = ui::modern::turned(std::f32::consts::FRAC_PI_2, (0.5, 0.));
+        assert!((turned[0].x - expect.0).abs() < 1e-5 && (turned[0].y - expect.1).abs() < 1e-5);
     }
 
     /// re896: each range samples the ground once at its own cell size and
