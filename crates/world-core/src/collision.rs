@@ -20,10 +20,20 @@ const STEEP_FLOOR_LEAN: f32 = 0.05;
 const SETTLE_REACH: f32 = 4.;
 /// ENGINE: and at most this far below it.
 const SETTLE_DROP: f32 = 16.;
-/// ENGINE: how far ahead of an edge a running fall may land: a bounded
-/// fall (64 m) lasts about 1.3 s, 6.5 m at running speed; more for a
-/// faster stride ([`Player::try_walk_or_fall`]).
-const VOID_REACH: f32 = 8.;
+/// Original client: after each frame's moves the player's feet must have a
+/// face (of any slope, either side) on the vertical line from
+/// [`GROUND_ABOVE`] above them to this far below, or the whole frame is
+/// undone and the fall speed cleared ([`CollisionWorld::ground_below`]).
+const GROUND_REACH: f32 = 40.;
+/// ENGINE: how long, in 1/60 s ticks, a fall the player's body takes off
+/// into may take to land ([`Player::tick_facing`]): a free fall of the
+/// full [`GROUND_REACH`] lasts under a second, a slide down a long steep
+/// face longer; well inside the bounded recovery's [`crate::falling::MAX_TICKS`].
+/// A fall that stops moving at full speed for a sixth of a second before
+/// then hangs, and fails at once.
+const LANDING_TICKS: usize = 400;
+/// Original client: where that line starts above the feet.
+const GROUND_ABOVE: f32 = 0.5;
 /// ENGINE: a stair tread slopes by at most about 37 degrees
 /// ([`CollisionWorld::step_contact`]).
 const STEP_TREAD: f32 = 0.8;
@@ -769,6 +779,18 @@ impl CollisionWorld {
             .or_else(|| self.vertical_segment(feet.xz(), feet.y - margin, feet.y - margin + 15.))
     }
 
+    /// The original client's ground check for the player's feet: whether
+    /// any face (of any slope, facing either way) crosses the vertical
+    /// line from [`GROUND_ABOVE`] above them to [`GROUND_REACH`] below.
+    /// Where none does the client undoes the frame's movement: an edge
+    /// over nothing, or over a drop deeper than that, holds like a wall.
+    pub fn ground_below(&self, feet: Vec3) -> bool {
+        feet.is_finite()
+            && self
+                .vertical_segment(feet.xz(), feet.y + GROUND_ABOVE, feet.y - GROUND_REACH)
+                .is_some()
+    }
+
     fn vertical_segment(&self, xz: Vec2, start: f32, end: f32) -> Option<f32> {
         let descending = start > end;
         self.cells
@@ -1391,6 +1413,101 @@ impl Player {
         rules: Rules,
         face: Option<Vec3>,
     ) {
+        use crate::falling::Motion;
+        let (start, motion, walked) = (self.position, self.motion, self.distance_walked);
+        self.advance(world, input, view_and_stride, dt, obstacles, rules, face);
+        // Original client: a frame that leaves the feet with no face from
+        // half a unit above them to 40 below is undone and the fall speed
+        // cleared. Walking off an edge over nothing (or over a deeper
+        // drop) stops there as at a wall.
+        let lost = |p: &Self| {
+            rules.footing
+                && motion != Motion::Recovering
+                && p.motion != Motion::Recovering
+                && p.position != start
+                && !world.ground_below(p.position)
+        };
+        if lost(self) && motion.airborne() && input != Vec2::ZERO {
+            // ENGINE: in the original a fall steered over such a place
+            // hangs in the air, every frame undone, for as long as the
+            // steering holds. Here the steering is what is refused: the
+            // body falls on where it was, as with no input.
+            let heading = self.heading;
+            (self.position, self.motion, self.distance_walked) = (start, motion, walked);
+            self.advance(
+                world,
+                Vec2::ZERO,
+                view_and_stride,
+                dt,
+                obstacles,
+                rules,
+                face,
+            );
+            self.heading = heading;
+        }
+        // ENGINE: nor does the player's body take off into a fall that
+        // cannot land: one that, steered on as now, would still be falling
+        // after [`LANDING_TICKS`] (hung on faces it cannot stand on, or
+        // pushed out over nothing where the original would hang in the
+        // air), which only the bounded recovery would end. The edge
+        // holds like a wall instead.
+        if rules.footing && motion == Motion::Grounded && self.motion.airborne() {
+            let mut fall = *self;
+            let mut still = 0;
+            for _ in 0..LANDING_TICKS {
+                let before = fall.position;
+                fall.tick_facing(
+                    world,
+                    input,
+                    view_and_stride,
+                    1. / 60.,
+                    obstacles,
+                    rules,
+                    face,
+                );
+                // A body at full fall speed that has not moved for a sixth
+                // of a second (past the settling) hangs.
+                let full = matches!(fall.motion, Motion::Falling { velocity, .. } if velocity <= -rules.terminal);
+                still = if full && fall.position == before {
+                    still + 1
+                } else {
+                    0
+                };
+                if !fall.motion.airborne() || still >= 10 {
+                    break;
+                }
+            }
+            if fall.motion != Motion::Grounded {
+                (self.position, self.motion, self.distance_walked) = (start, motion, walked);
+                return;
+            }
+        }
+        if lost(self) {
+            self.position = start;
+            self.distance_walked = walked;
+            self.motion = match (motion, self.motion) {
+                (Motion::Grounded, _) => Motion::Grounded,
+                (_, Motion::Falling { origin, ticks, .. }) => Motion::Falling {
+                    origin,
+                    velocity: 0.,
+                    ticks,
+                },
+                (before, _) => before,
+            };
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn advance(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+        face: Option<Vec3>,
+    ) {
         let (camera_yaw, stride) = view_and_stride;
         if !stride.is_finite() || !(0.0..=MAX_STATUS_STRIDE).contains(&stride) {
             return;
@@ -1607,43 +1724,29 @@ impl Player {
         {
             return false; // A blocked wall/step is not a takeoff.
         }
-        // ENGINE: nor is a slope too steep to stand on that rises (or runs
-        // level) ahead, such as a pit wall or hillside steeper than
-        // [`MIN_UP`] at the edge of walkable ground. Without this the body
-        // stepped off the floor into the crease below the slope, hung there
-        // on faces it cannot stand on, and after ten seconds was put back
-        // ("return to safe footing"), as testers met in Gustaberg. A slope
-        // falling away ahead is still a takeoff.
+        // Nor is a slope too steep to stand on that rises (or runs level)
+        // ahead, such as a pit wall or hillside steeper than [`MIN_UP`] at
+        // the edge of walkable ground: the original client treats a face
+        // steeper than about 45 degrees as a wall, which pushes the body
+        // back sideways and lifts it a fifth as much, so walking into one
+        // is blocked. Without this the body stepped off the floor into the
+        // crease below the slope, hung there and after ten seconds was
+        // put back ("return to safe footing"), as testers met in
+        // Gustaberg. A slope falling away ahead is still a takeoff.
         if self.motion == Motion::Grounded && rules.footing {
             let ceiling = self.position.y + STEP_HEIGHT;
             let steep = world.steep_floor(candidate.xz(), ceiling);
             if steep.is_some_and(|h| h >= self.position.y) {
                 return false;
             }
-            // ENGINE: nor is an edge with nothing beyond it: no face to land
-            // or slide on within [`MAX_DROP`] below, under the step or
-            // anywhere a running fall could carry the body
-            // ([`VOID_REACH`]), so the fall could only end in the bounded
-            // recovery. Such edges are where the collision has no wall (the
-            // original's area bounds hold the body there), as on Lower
-            // Jeuno's lower walkways. A gap with floor beyond it is still a
-            // run and a fall.
-            let ahead = delta.xz().normalize_or_zero();
-            let lands = (0..=(VOID_REACH / 0.25) as usize).any(|k| {
-                let xz = candidate.xz() + ahead * (k as f32 * 0.25);
-                let floor = world.walk_ground(xz, ceiling).map(|g| g.height);
-                let steep = world.steep_floor(xz, ceiling);
-                [floor, steep]
-                    .into_iter()
-                    .flatten()
-                    .any(|h| self.position.y - h <= crate::falling::MAX_DROP)
-            });
-            if !lands {
-                return false;
-            }
         }
         let candidate = world.slide_body(self.position, delta);
+        // The original client's ground check ([`CollisionWorld::ground_below`])
+        // would undo the frame of a step off an edge over nothing; checked
+        // here per step as well, so that a step along such an edge slides
+        // along it like a wall (the engine's slide) instead of stopping.
         if candidate.y > self.position.y + 1e-5
+            || (rules.footing && self.motion == Motion::Grounded && !world.ground_below(candidate))
             || !world.can_stand(candidate, 0.3)
             || obstacles.iter().any(|b| b.blocks(candidate))
         {
@@ -2888,8 +2991,8 @@ mod tests {
     fn accelerated_stride_keeps_distance_wall_body_and_diagonal_sweeps() {
         let world = CollisionWorld::new(ground());
         for stride in [1., 1.12, 1.25, 1.5, MAX_STATUS_STRIDE] {
-            let mut straight = Player::new(Vec3::ZERO);
-            let mut diagonal = straight;
+            let mut straight = Player::new(Vec3::X * -9.);
+            let mut diagonal = Player::new(Vec3::ZERO);
             for _ in 0..10 {
                 straight.tick_with_stride(&world, Vec2::X, (0., stride), 0.1, &[]);
                 diagonal.tick_with_stride(&world, Vec2::new(-1., 1.), (0., stride), 0.1, &[]);
@@ -3006,9 +3109,9 @@ mod tests {
         }
         assert!((npc.distance_walked - 4.).abs() < 1e-3);
         // Fall speed grows 0.0408333 units per tick each 1/60 s tick and
-        // is capped at 1 unit per tick.
-        let deep =
-            CollisionWorld::new(ground().into_iter().map(|t| t.map(|p| [p[0], -500., p[2]])));
+        // is capped at 1 unit per tick (the floor 35 below is inside the
+        // client's 40-unit ground check, and the fall does not reach it).
+        let deep = CollisionWorld::new(ground().into_iter().map(|t| t.map(|p| [p[0], -35., p[2]])));
         let mut p = Player::new(Vec3::ZERO);
         p.motion = Motion::Falling {
             origin: Vec3::ZERO,
@@ -3344,10 +3447,11 @@ mod tests {
         assert!(p.position.y == 0. && p.position.x < 0., "{p:?}");
     }
 
-    /// An edge with nothing under it (no wall in the collision, as on
-    /// Lower Jeuno's lower walkways) holds the player's body like a wall;
-    /// an edge over a floor within reach is still a fall. The authored
-    /// rules keep walking off it into the bounded recovery.
+    /// An edge with nothing under it within the original client's ground
+    /// check (no wall in the collision, as on Lower Jeuno's lower
+    /// walkways) holds the player's body like a wall; an edge over a floor
+    /// within it is still a fall. The authored rules keep walking off it
+    /// into the bounded recovery.
     #[test]
     fn the_player_does_not_walk_off_an_edge_over_nothing() {
         use crate::falling::{Motion, MAX_DROP};
@@ -3384,32 +3488,33 @@ mod tests {
                     [[12., -4., -4.], [0.6, -4., 4.], [12., -4., 4.]],
                 ]),
         );
+        // Over the gap itself there is nothing below, so, as in the
+        // original client, it cannot be crossed.
         let (p, fell) = walk(&gap, -FRAC_PI_2);
+        assert!(!fell && p.position.y == 0. && p.position.x <= 0., "{p:?}");
+        // A floor deeper than the client's 40-unit ground check is nothing
+        // to fall to; one just within it is a fall.
+        let floor_at = |depth: f32| {
+            CollisionWorld::new(
+                drop_world(false)
+                    .triangles
+                    .iter()
+                    .map(|t| t.vertices.map(|v| v.to_array()))
+                    .chain([
+                        [[0., -depth, -4.], [0., -depth, 4.], [12., -depth, -4.]],
+                        [[12., -depth, -4.], [0., -depth, 4.], [12., -depth, 4.]],
+                    ]),
+            )
+        };
+        for depth in [GROUND_REACH + 1., MAX_DROP + 1.] {
+            let (p, fell) = walk(&floor_at(depth), -FRAC_PI_2);
+            assert!(!fell && p.position.y == 0., "{depth} {p:?}");
+        }
+        let (p, fell) = walk(&floor_at(GROUND_REACH - 1.), -FRAC_PI_2);
         assert!(
-            fell && p.position.y == -4. && p.motion == Motion::Grounded,
+            fell && p.position.y == 1. - GROUND_REACH && p.motion == Motion::Grounded,
             "{p:?}"
         );
-        // A floor deeper than the bounded fall is nothing to fall to.
-        let deep = CollisionWorld::new(
-            drop_world(false)
-                .triangles
-                .iter()
-                .map(|t| t.vertices.map(|v| v.to_array()))
-                .chain([
-                    [
-                        [0., -MAX_DROP - 1., -4.],
-                        [0., -MAX_DROP - 1., 4.],
-                        [12., -MAX_DROP - 1., -4.],
-                    ],
-                    [
-                        [12., -MAX_DROP - 1., -4.],
-                        [0., -MAX_DROP - 1., 4.],
-                        [12., -MAX_DROP - 1., 4.],
-                    ],
-                ]),
-        );
-        let (p, fell) = walk(&deep, -FRAC_PI_2);
-        assert!(!fell && p.position.y == 0., "{p:?}");
         // The authored rules are unchanged.
         let mut p = Player::new(Vec3::new(-0.4, 0., 0.));
         for _ in 0..30 {
@@ -3467,44 +3572,34 @@ mod tests {
         t
     }
     /// A body that walks off a floor's edge into a gully too steep to stand
-    /// in wedges between its walls. It no longer hangs there for ten
-    /// seconds to be put back: it settles on the walkable floor beside it,
-    /// but never through a wall.
+    /// in would wedge between its walls. Where it could only hang there
+    /// until the bounded recovery put it back, the edge holds it instead
+    /// (the fall could not land); with walkable floor beside the gully it
+    /// takes off and settles there, never through a wall.
     #[test]
     fn a_body_hanging_in_a_steep_gully_settles_on_the_floor_beside_it() {
         use crate::falling::{Motion, MAX_TICKS};
         use std::f32::consts::FRAC_PI_2;
         let walk_in = |world: &CollisionWorld| {
             let mut p = Player::new(Vec3::new(-2., 0., 0.));
-            let mut wedged = None;
+            let mut fell = false;
             for tick in 0..MAX_TICKS as usize + 60 {
                 // Into the gully, then hands off the controls.
                 let input = if tick < 40 { Vec2::Y } else { Vec2::ZERO };
-                let before = p;
                 p.tick_with_stride(world, input, (-FRAC_PI_2, 1.), 1. / 60., &[]);
-                if before.motion.airborne() && p.position == before.position {
-                    wedged.get_or_insert(before.position);
-                }
-                if p.motion == Motion::Recovering {
-                    break;
-                }
+                fell |= p.motion.airborne();
+                assert_ne!(p.motion, Motion::Recovering, "{p:?}");
             }
-            (p, wedged)
+            (p, fell)
         };
-        // Without the floor beside it the body does wedge in the gully,
-        // and is put back by the bounded recovery.
-        let (p, wedged) = walk_in(&CollisionWorld::new(gully(true)));
-        let wedged = wedged.expect("the body wedges in the gully");
-        assert!(wedged.y < -0.5 && wedged.x.abs() < 0.5, "{wedged:?}");
-        assert_eq!(
-            p.motion,
-            Motion::Recovering,
-            "the wall keeps it from the floor"
-        );
-        assert!(p.position.y.abs() < 0.01 && p.position.z < 2., "{p:?}");
-        // With the floor in reach, it settles there at once.
+        // With a wall between the gully and the floor beyond it, the
+        // body stops at the gully's edge.
+        let (p, fell) = walk_in(&CollisionWorld::new(gully(true)));
+        assert!(!fell && p.position.y == 0. && p.position.x < -0.99, "{p:?}");
+        // With the floor in reach, it settles there.
         let world = CollisionWorld::new(gully(false));
-        let (p, _) = walk_in(&world);
+        let (p, fell) = walk_in(&world);
+        assert!(fell);
         assert_eq!(p.motion, Motion::Grounded, "{p:?}");
         assert!(
             (p.position.y + 1.8).abs() < 0.001 && p.position.z > 2.,
@@ -3513,5 +3608,45 @@ mod tests {
         assert!(world.can_stand(p.position, 0.3));
         let ground = world.ground(p.position.xz(), p.position.y + 0.05).unwrap();
         assert!((ground.height - p.position.y).abs() < 0.001);
+    }
+
+    /// ENGINE: steering the player's fall over a place with nothing below
+    /// (within the original client's ground check) refuses the steering,
+    /// not the fall: the body falls on where it was and lands.
+    #[test]
+    fn steering_a_fall_over_nothing_falls_on_where_it_was() {
+        use crate::falling::Motion;
+        // A floor at -4 that ends at x = 2; beyond it nothing.
+        let world = CollisionWorld::new(
+            drop_world(false)
+                .triangles
+                .iter()
+                .map(|t| t.vertices.map(|v| v.to_array()))
+                .chain(quad(
+                    [0., -4., -4.],
+                    [0., -4., 4.],
+                    [2., -4., 4.],
+                    [2., -4., -4.],
+                )),
+        );
+        let mut p = Player::new(Vec3::new(1.9, -1., 0.));
+        p.motion = Motion::Falling {
+            origin: Vec3::new(-0.1, 0., 0.),
+            velocity: 0.,
+            ticks: 10,
+        };
+        for _ in 0..60 {
+            p.tick_with_stride(
+                &world,
+                Vec2::Y,
+                (-std::f32::consts::FRAC_PI_2, 1.),
+                1. / 60.,
+                &[],
+            );
+        }
+        assert_eq!(p.motion, Motion::Grounded, "{p:?}");
+        assert!(p.position.y == -4. && p.position.x <= 2., "{p:?}");
+        assert!(world.ground_below(p.position));
+        assert!(!world.ground_below(Vec3::new(2.5, -1., 0.)));
     }
 }

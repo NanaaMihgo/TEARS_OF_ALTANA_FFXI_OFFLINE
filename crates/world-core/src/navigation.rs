@@ -1165,12 +1165,20 @@ mod tests {
                 [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
             ]
         };
-        // An upper floor ending at x 10.4, nothing under x 10.4 to 11.1
-        // (the cells at x 11 have no floor), and a lower floor from x 11.1
-        // on, `depth` below; with `wall`, a wall standing in the gap.
+        // An upper floor ending at x 10.4, no floor to stand on under x
+        // 10.4 to 11.1 (the cells at x 11 have none: only the steep sides
+        // of a pit's narrow bottom 30 below, inside the original client's
+        // 40-unit ground check, so the gap is not a place over nothing,
+        // which would hold the body like a wall), and a lower floor from
+        // x 11.1 on, `depth` below; with `wall`, a wall standing in the gap.
         let world = |depth: f32, wall: bool| {
             let mut triangles: Vec<[[f32; 3]; 3]> = Vec::new();
             triangles.extend(quad(0., 0., 10.4, 10., 4.));
+            for (x0, x1) in [(10.4, 10.75), (10.75, 11.1)] {
+                let y = |x: f32| if x == 10.75 { -30. } else { -26. };
+                triangles.push([[x0, y(x0), 0.], [x0, y(x0), 10.], [x1, y(x1), 10.]]);
+                triangles.push([[x0, y(x0), 0.], [x1, y(x1), 10.], [x1, y(x1), 0.]]);
+            }
             triangles.extend(quad(11.1, 0., 30., 10., 4. - depth));
             if wall {
                 for t in [
