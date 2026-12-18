@@ -1389,6 +1389,20 @@ impl Playback {
         current.models = models;
         current.sidearms = sidearms;
     }
+    /// The engagement alone, keeping the presented weapons (an alter ego's
+    /// or a dressed NPC's): an engaged body draws its weapon through its
+    /// battle bank's `in N` and stows it through `outN` when it disengages,
+    /// as the player's does ([`Self::advance_stance`]). Bodies without an
+    /// armory ignore it. Returns whether the engagement changed.
+    pub fn set_engaged(&mut self, engaged: bool) -> bool {
+        match &mut self.armed {
+            Some(a) if a.engaged != engaged => {
+                a.engaged = engaged;
+                true
+            }
+            _ => false,
+        }
+    }
     /// Whether the currently installed presentation was selected from exactly
     /// these host equipment inputs before this update.
     pub fn equipment_matches(&self, items: [Option<world_core::inventory::Item>; 3]) -> bool {
@@ -3684,6 +3698,46 @@ mod tests {
                 matches!(p.stance(), Some(Stance::Stowing(_))),
                 "forced event/status path bypasses readiness independently"
             );
+        }
+    }
+    /// An alter ego's body keeps its weapons and draws them through its
+    /// bank's `in N` when the party engages, then stows them through `outN`
+    /// ([`Playback::set_engaged`]).
+    #[test]
+    fn engagement_alone_draws_and_stows_the_presented_weapon() {
+        use super::*;
+        let axe = world_core::artifact_chains::tables()
+            .iter()
+            .find(|s| {
+                s.piece == world_core::artifact_chains::Piece::Weapon
+                    && s.chain == world_core::artifact_chains::Chain::Warrior
+            })
+            .unwrap()
+            .item;
+        for (name, character) in blend_bodies() {
+            let mut p = Playback::from_shared(character.clone());
+            p.set_equipment([Some(axe), None, None], false);
+            let armament = p.armament().unwrap();
+            assert_eq!(p.stance(), Some(Stance::Sheathed), "{name}");
+            assert!(p.set_engaged(true), "{name}");
+            assert!(!p.set_engaged(true), "{name}: no change twice");
+            p.advance_stance(1.).unwrap();
+            assert!(matches!(p.stance(), Some(Stance::Drawing(_))), "{name}");
+            let draw = character.stance_ticks(armament, true).unwrap();
+            for _ in 0..(draw.ceil() as usize + 2) {
+                p.advance_stance(1.).unwrap();
+            }
+            assert_eq!(p.stance(), Some(Stance::Engaged), "{name}");
+            // The weapons stayed the presented ones.
+            assert!(p.equipment_matches([Some(axe), None, None]), "{name}");
+            assert!(p.set_engaged(false), "{name}");
+            p.advance_stance(1.).unwrap();
+            assert!(matches!(p.stance(), Some(Stance::Stowing(_))), "{name}");
+            let stow = character.stance_ticks(armament, false).unwrap();
+            for _ in 0..(stow.ceil() as usize + 2) {
+                p.advance_stance(1.).unwrap();
+            }
+            assert_eq!(p.stance(), Some(Stance::Sheathed), "{name}");
         }
     }
     #[test]

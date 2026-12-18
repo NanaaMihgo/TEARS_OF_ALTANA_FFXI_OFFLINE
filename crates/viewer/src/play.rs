@@ -319,6 +319,9 @@ pub struct PlayState {
     /// whole); see [`step_presence`]. An actor that does not stream is
     /// always whole.
     pub presence: std::collections::HashMap<u32, f32>,
+    /// The appearing fades (`pop0`) of actors back from a defeat
+    /// ([`crate::combat_presence::Appearing`]).
+    pub appearing: crate::combat_presence::Appearing,
     /// re757: the town resident whose own owned event plays because the
     /// player talked to it: it stays in the field and is the event's actor
     /// at its field spot. Presentation only.
@@ -798,6 +801,7 @@ impl PlayState {
             streamed_field: Default::default(),
             draw_range: viewer::settings::DrawDistance::default().units(),
             presence: Default::default(),
+            appearing: Default::default(),
             talking_resident: None,
             resident_line: None,
             ability_uses: Vec::new(),
@@ -997,6 +1001,18 @@ impl PlayState {
             }
         }
         (out, newest)
+    }
+    /// Whether companion `member`'s body is drawn engaged: it stands in the
+    /// party, is alive, and the player is engaged (the companions fight the
+    /// player's target, `world_core::party_battle`). Presentation only
+    /// (ENGINE-AUTHORED: the host keeps no engagement flag per companion;
+    /// in the original a server sets each actor's battle state).
+    pub fn companion_engaged(&self, member: world_core::party::Member) -> bool {
+        crate::combat_presence::companion_engaged(
+            self.online() && self.auto_attack.is_some(),
+            self.party_battle.used() && self.career.party().is_active(member),
+            self.party_battle.actor(member).hp,
+        )
     }
     /// The player's swing round in progress: the ticks since it began and
     /// its hands (2 for a hand-to-hand pair, landing at 15 and 21).
