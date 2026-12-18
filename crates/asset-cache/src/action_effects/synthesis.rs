@@ -104,6 +104,10 @@ pub fn bake(
 /// How long an entry's scheduler runs: its own commands' delays, in
 /// ticks. The original starts the result scheduler when `frst` has run
 /// through.
+///
+/// The files' `stcr`, which the client starts when a synthesis is cut
+/// short, only stops `frst`, `strt` and `loop` and ends their generators:
+/// the engine stops the show's effects itself (`stop_show`).
 pub fn length(entry: &Entry) -> Option<u16> {
     let set = entry.program.as_ref()?;
     let root = set.programs.get(usize::from(set.entry))?;
@@ -139,7 +143,7 @@ mod tests {
 
     #[test]
     fn owned_crystal_effects_bake_their_work_and_result_schedulers() {
-        let Some(root) = std::env::var_os("FFXI_DATA_DIR") else {
+        let Some(root) = owned_tests::install() else {
             return;
         };
         let root = Path::new(&root);

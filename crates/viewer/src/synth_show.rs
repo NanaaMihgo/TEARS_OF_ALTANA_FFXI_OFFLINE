@@ -6,10 +6,22 @@
 //! follows, and the body stands. The parts come from an owned install
 //! (`asset_cache::action_effects::synthesis`, `asset_cache::body_shows`).
 //!
+//! The client's result scheduler is picked by the result the server sent
+//! with the start (`ednn` success, `edmm` break, `edxx` high quality). When
+//! the synthesis is interrupted during the work, the client stops `frst`
+//! and starts `stcr`, which ends the work's effects; the body stands. The
+//! result's
+//! message reaches the client from the server after the show has ended
+//! (the client reports the end; LandSandBoat sends the result on its own
+//! timer): [`SynthShow::result_shown_at`] is when the log shows it.
+//!
 //! ENGINE: the host resolves a synthesis at once, so the show follows the
-//! result instead of leading to it; a new synthesis replaces a show still
-//! running, and moving ends it. The work scheduler starts so that its own
-//! request for the crafting clip (20 ticks in) falls where the kneel ends.
+//! result instead of leading to it, and the log holds the result's lines
+//! until the result scheduler has run (`PlayState::hold_synthesis_result`);
+//! a new synthesis replaces a show still running, and moving ends it (the
+//! original's server keeps the body kneeling). The work scheduler starts
+//! so that its own request for the crafting clip (20 ticks in) falls where
+//! the kneel ends.
 use asset_cache::action_effects::synthesis::{self, Stage};
 use asset_cache::body_shows::{Show as BodyShow, CRAFT_CLIP_DELAY};
 
@@ -114,6 +126,11 @@ impl SynthShow {
     pub fn done(&self, now: u64) -> bool {
         self.elapsed(now).is_none_or(|t| t >= self.end())
     }
+    /// The host tick from which the result's message shows: when the
+    /// result scheduler has run and the body stands.
+    pub fn result_shown_at(&self) -> u64 {
+        self.started + self.rise_at()
+    }
     /// The effect entries (`synthesis::action`) due at `now`, each once.
     pub fn cues(&mut self, now: u64) -> Vec<u16> {
         let (Some(t), Some(_)) = (self.elapsed(now), self.times.effects) else {
@@ -211,6 +228,32 @@ mod tests {
         // A clock that went back ends the show.
         assert!(show.done(999));
         assert_eq!(show.body(999), None);
+    }
+
+    #[test]
+    fn the_result_shows_when_the_body_stands() {
+        let show = SynthShow::new(
+            request(Stage::HighQuality),
+            1000,
+            Times {
+                body: Some((52, 56)),
+                effects: Some((630, 200)),
+            },
+        )
+        .unwrap();
+        // 32 ticks to the work, 630 of work, 200 of the result.
+        assert_eq!(show.result_shown_at(), 1862);
+        assert_eq!(show.body(1862), Some((BodyShow::Rise, 0.)));
+        let fx = SynthShow::new(
+            request(Stage::Failure),
+            0,
+            Times {
+                body: None,
+                effects: Some((630, 100)),
+            },
+        )
+        .unwrap();
+        assert_eq!(fx.result_shown_at(), 730);
     }
 
     #[test]

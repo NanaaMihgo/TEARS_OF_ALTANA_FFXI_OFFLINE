@@ -63,8 +63,11 @@ Read from the files with the engine's scheduler reader:
 
 - The host resolves a synthesis at once (ENGINE, a design decision: a
   synthesis that took the show's time would slow crafting to the
-  original's pace), so the show follows the result line and the items
-  instead of leading to them.
+  original's pace), so the items arrive before the show. The result's
+  log lines and the menu's notice are held until the result scheduler
+  has run, about where the client would report the end and LandSandBoat
+  would send the result (its own timer is 16 seconds); a synthesis cut
+  short, or a new one, shows them at once (`PlayState::hold_synthesis_result`).
 - The body kneels with `res0`'s first clip and then holds the crafting
   clip as a loop; the work scheduler starts 20 ticks before the kneel
   ends, so its own request for the clip falls where the kneel ends. The
@@ -88,7 +91,8 @@ stand), and again in the Mog House. Its sound was measured at the
 game's audio output for the length of the show, not listened to. The
 kneel and the crafting
 pose were checked on every body in off-screen renders, and the fire
-crystal's work and high-quality effects were looked at in an off-screen
-capture through the game's own presenter, with their sounds submitted,
+crystal's work, success, break and high-quality effects were looked at
+in an off-screen capture through the game's own presenter, with their
+sounds submitted,
 as were the work effects of all eight crystals, each showing its own
 element.

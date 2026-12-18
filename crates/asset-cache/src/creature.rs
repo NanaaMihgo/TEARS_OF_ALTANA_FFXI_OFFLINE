@@ -269,6 +269,10 @@ fn single_rig(bytes: &[u8]) -> Result<formats::skeleton::Skeleton, CharacterErro
 /// The file-table slot of the chocobo model the install keeps for riders
 /// (the client's model kind 1, number 0).
 pub const MOUNT_FILE: u32 = 39275;
+/// The rider's mount's clips kept beside its still (`chi0`, the idle) and
+/// running (`run0`) ones: walking, the back step and getting off (part of
+/// its `coff`), the same names as the rider's.
+pub const MOUNT_EXTRA_CLIPS: [[u8; 4]; 3] = [*b"wlk0", *b"mvb0", *b"ch10"];
 
 /// Whether the client asks for the second rider's mount in a zone: the
 /// Wings of the Goddess past areas (zone ids 80 to 99, 136 and 137).
@@ -299,6 +303,27 @@ impl Creature {
     }
     pub fn write(&self, path: &std::path::Path) -> Result<(), String> {
         crate::area::write_payload(path, &self.encode()?)
+    }
+    /// The rider's mount's cache ([`Self::load_owned_mount`]): the four
+    /// presented clips and [`MOUNT_EXTRA_CLIPS`].
+    pub fn write_mount(&self, path: &std::path::Path) -> Result<(), String> {
+        crate::area::write_payload(path, &crate::bundle::encode_mount(self)?)
+    }
+    /// Read a mount cache ([`Self::write_mount`]); an older four-clip
+    /// creature cache of the mount is read too (it has no extra clips).
+    pub fn read_mount(path: &std::path::Path) -> Result<Self, String> {
+        use std::io::Read;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .map_err(|e| format!("Open mount cache: {e}"))?
+            .take(MAX_CACHE_BYTES as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Read bounded mount cache: {e}"))?;
+        if bytes.starts_with(b"FFXIMOUN") {
+            crate::bundle::decode_mount(&bytes)
+        } else {
+            Self::decode(&bytes)
+        }
     }
     /// Fingerprint of the canonical converted rig/parts/images and four selected
     /// presentation clips (idle, run, strike and downed).
@@ -574,7 +599,7 @@ impl Creature {
         if skeletons.len() != 1 {
             return Err(CharacterError::Invalid("expected one mount rig"));
         }
-        Self::assemble_with(
+        let mut mount = Self::assemble_with(
             &bytes,
             None,
             skeletons.remove(0),
@@ -586,7 +611,25 @@ impl Creature {
                 edge_overshoot: true,
                 ..Fit::default()
             },
-        )
+        )?;
+        // The rider's walking, back-step and getting-off clips, kept by
+        // their own tags beside the presented slots (`Creature::tagged`).
+        let all = formats::motion::collect(&bytes)?;
+        let bones = mount.bone_count();
+        for tag in MOUNT_EXTRA_CLIPS {
+            let mut found = all.iter().filter(|c| c.tag == tag);
+            let (Some(clip), None) = (found.next(), found.next()) else {
+                return Err(CharacterError::Invalid(
+                    "the mount file lacks one of the rider's clips",
+                ));
+            };
+            if clip.frame_count < 2 || clip.bones.iter().any(|b| b.bone_index as usize >= bones) {
+                return Err(CharacterError::Invalid("a mount clip does not fit its rig"));
+            }
+            mount.character.clips.push(clip.clone());
+        }
+        mount.tagged_mesh(MOUNT_EXTRA_CLIPS[0], 0., true)?;
+        Ok(mount)
     }
     /// re767: explicit hostile export for an owned body split into three
     /// disjoint bone layers like a PC body (`Defeat::Layered`: the shadow
@@ -1105,6 +1148,38 @@ impl Creature {
     }
     pub fn mesh(&self, motion: Motion, frame: f32) -> Result<MeshData, CharacterError> {
         self.posed(self.clip(motion)?, frame, motion.looping())
+    }
+    /// A clip of the rig by its own tag, when it holds exactly one (the
+    /// rider's mount's walking, back-step and getting-off clips, which no
+    /// [`Motion`] names).
+    pub fn tagged(&self, tag: [u8; 4]) -> Option<&formats::motion::Motion> {
+        let mut matching = self.character.clips.iter().filter(|c| c.tag == tag);
+        let clip = matching.next()?;
+        matching.next().is_none().then_some(clip)
+    }
+    /// The last frame of the tagged clip (its period when it loops).
+    pub fn tagged_period(&self, tag: [u8; 4]) -> Option<f32> {
+        Some(f32::from(
+            self.tagged(tag)?.frame_count.saturating_sub(1).max(1),
+        ))
+    }
+    /// The tagged clip's own rate, in clip frames per 60 Hz tick.
+    pub fn tagged_frames_per_tick(&self, tag: [u8; 4]) -> Option<f32> {
+        let timing = self.tagged(tag)?.timing;
+        (timing.is_finite() && timing > 0.)
+            .then_some(timing * crate::original_blend::FRAMES_PER_TICK)
+    }
+    /// The rig posed at `frame` of the tagged clip.
+    pub fn tagged_mesh(
+        &self,
+        tag: [u8; 4],
+        frame: f32,
+        looping: bool,
+    ) -> Result<MeshData, CharacterError> {
+        let clip = self
+            .tagged(tag)
+            .ok_or(CharacterError::Invalid("missing creature clip"))?;
+        self.posed(clip, frame, looping)
     }
     pub fn bone_count(&self) -> usize {
         self.character.skeleton.bones.len()
@@ -2194,5 +2269,33 @@ mod tests {
         }
         assert_ne!(first, creature.mesh(Motion::Idle, 12.).unwrap());
         assert!(creature.mesh(Motion::Idle, f32::NAN).is_err());
+    }
+
+    /// Owned contract: on any install both riders' mounts hold one each of
+    /// the clips the rider's clips are kept in step with: still (read as
+    /// the idle), walking, running, the back step and getting off.
+    #[test]
+    fn the_riders_mounts_hold_the_riders_clip_names() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for past in [false, true] {
+            let mount = Creature::load_owned_mount(std::path::Path::new(&root), past).unwrap();
+            assert!(mount.period(Motion::Idle).is_ok() && mount.period(Motion::Move).is_ok());
+            for tag in [*b"wlk0", *b"mvb0", *b"ch10"] {
+                assert!(
+                    mount.tagged_period(tag).is_some_and(|p| p >= 1.)
+                        && mount.tagged_frames_per_tick(tag).is_some(),
+                    "past {past}: {}",
+                    String::from_utf8_lossy(&tag)
+                );
+                assert!(mount.tagged_mesh(tag, 0., false).is_ok());
+            }
+            assert!(mount.tagged(*b"none").is_none());
+            let bytes = crate::bundle::encode_mount(&mount).unwrap();
+            let back = crate::bundle::decode_mount(&bytes).unwrap();
+            assert!(MOUNT_EXTRA_CLIPS.iter().all(|t| back.tagged(*t).is_some()));
+            assert!(crate::bundle::decode_creature(&bytes).is_err());
+        }
     }
 }

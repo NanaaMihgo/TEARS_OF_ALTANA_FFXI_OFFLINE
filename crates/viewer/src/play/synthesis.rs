@@ -43,6 +43,17 @@ pub(super) enum SynthPage {
     KeyItems,
 }
 
+/// A resolved synthesis's log lines (`first..=last`) and its notice, held
+/// from the show's start until host tick `until` (`None`: not held;
+/// `PlayState::hold_synthesis_result`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ResultLines {
+    first: u64,
+    last: u64,
+    notice: Option<String>,
+    until: Option<u64>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct SynthesisMenu {
     pub page: SynthPage,
@@ -560,35 +571,81 @@ impl PlayState {
     }
     /// The battle-log lines a command pushed (the notice of the menu).
     fn synth_command(&mut self, intent: CraftIntent) -> bool {
+        // A result still held shows now.
+        self.release_synthesis_result(u64::MAX);
         let seen = self.battle.entries().back().map(|e| e.sequence);
         let changed = self.command(Command::Craft(intent));
-        // A resolved synthesis is shown on the player (`synth_show`).
-        if let CraftIntent::Synthesize { crystal, .. } = intent {
-            let request = crate::synth_show::Request::of(
-                crystal,
-                self.battle
-                    .entries()
-                    .iter()
-                    .filter(|e| seen.is_none_or(|s| e.sequence > s))
-                    .map(|e| &e.kind),
-            );
-            if request.is_some() {
-                self.synthesis_shown = request;
-            }
-        }
+        let fresh = |e: &&world_core::battle::Entry| seen.is_none_or(|s| e.sequence > s);
         let pushed: Vec<String> = self
             .battle
             .entries()
             .iter()
-            .filter(|e| seen.is_none_or(|s| e.sequence > s))
+            .filter(fresh)
             .map(|e| crate::battle_log::craft_notice(&e.kind))
             .collect();
-        self.set_notice((!pushed.is_empty()).then(|| pushed.join(" ")));
+        let notice = (!pushed.is_empty()).then(|| pushed.join(" "));
+        // A resolved synthesis is shown on the player (`synth_show`).
+        if let CraftIntent::Synthesize { crystal, .. } = intent {
+            let request = crate::synth_show::Request::of(
+                crystal,
+                self.battle.entries().iter().filter(fresh).map(|e| &e.kind),
+            );
+            if request.is_some() {
+                self.synthesis_shown = request;
+                let mut lines = self.battle.entries().iter().filter(fresh);
+                self.synthesis_result = lines.next().map(|first| ResultLines {
+                    first: first.sequence,
+                    last: lines.next_back().map_or(first.sequence, |e| e.sequence),
+                    notice: notice.clone(),
+                    until: None,
+                });
+            }
+        }
+        self.set_notice(notice);
         changed
     }
     /// The synthesis resolved since the last call, for the show.
     pub fn take_synthesis_shown(&mut self) -> Option<crate::synth_show::Request> {
         self.synthesis_shown.take()
+    }
+    /// The show of the synthesis just taken holds its result's log lines
+    /// and notice until host tick `until` (`synth_show`). ENGINE: the host
+    /// has already resolved it.
+    pub fn hold_synthesis_result(&mut self, until: u64) {
+        let Some(result) = &mut self.synthesis_result else {
+            return;
+        };
+        if result.until.is_none() {
+            if result.notice.is_some() && self.notice == result.notice {
+                self.notice = None;
+            } else {
+                // The notice has changed since: it is not held.
+                result.notice = None;
+            }
+        }
+        result.until = Some(until);
+    }
+    /// Shows a held result once host tick `now` reaches its time (`now` =
+    /// `u64::MAX`: at once, the show ended early). A result never held is
+    /// let go.
+    pub fn release_synthesis_result(&mut self, now: u64) {
+        let Some(result) = &self.synthesis_result else {
+            return;
+        };
+        if result.until.is_some_and(|until| now < until) {
+            return;
+        }
+        let notice = result.notice.clone().filter(|_| result.until.is_some());
+        self.synthesis_result = None;
+        if notice.is_some() {
+            self.set_notice(notice);
+        }
+    }
+    /// Whether the log entry `sequence` is a held synthesis result line.
+    pub(crate) fn synthesis_line_held(&self, sequence: u64) -> bool {
+        self.synthesis_result
+            .as_ref()
+            .is_some_and(|r| r.until.is_some() && (r.first..=r.last).contains(&sequence))
     }
     fn synthesis_action(&mut self, index: usize) -> bool {
         let Some(menu) = self.synthesis_menu else {
@@ -991,6 +1048,69 @@ mod tests {
         assert!(rows[1].starts_with("Woodworking"), "{rows:?}");
         play.key(KeyCode::Escape, false);
         assert!(play.synthesis_menu.is_none());
+    }
+
+    /// The result's log lines and notice wait for the show's result; a
+    /// result no show holds is let go.
+    #[test]
+    fn a_shown_synthesis_holds_its_result_until_the_show_reaches_it() {
+        let synthesize = |play: &mut PlayState| {
+            play.open_synthesis();
+            for _ in 0..RECIPES_ROW {
+                play.key(KeyCode::ArrowDown, false);
+            }
+            play.key(KeyCode::Enter, false);
+            play.key(KeyCode::Enter, false);
+            let Some(Modal::Warp { rows, .. }) = play.game_modal() else {
+                panic!("recipes missing");
+            };
+            let at = rows
+                .iter()
+                .position(|r| r.label.contains("Arrowwood Lumber"))
+                .expect("Arrowwood Lumber listed");
+            for _ in 0..at {
+                play.key(KeyCode::ArrowDown, false);
+            }
+            play.key(KeyCode::Enter, false);
+            play.key(KeyCode::Enter, false);
+        };
+        let result = |line: &String| line.contains("synthesized") || line.contains("failed");
+        let mut play = crafting_play(10_000);
+        synthesize(&mut play);
+        assert!(play.take_synthesis_shown().is_some());
+        assert!(
+            play.notice.as_ref().is_some_and(result),
+            "{:?}",
+            play.notice
+        );
+        play.hold_synthesis_result(500);
+        assert_eq!(play.notice, None);
+        assert!(!play.battle_rows(8).iter().any(result));
+        play.release_synthesis_result(499);
+        assert!(!play.battle_rows(8).iter().any(result));
+        play.release_synthesis_result(500);
+        assert!(
+            play.notice.as_ref().is_some_and(result),
+            "{:?}",
+            play.notice
+        );
+        assert!(play.battle_rows(8).iter().any(result));
+
+        // No show: nothing is held.
+        let mut play = crafting_play(10_000);
+        synthesize(&mut play);
+        play.release_synthesis_result(0);
+        assert!(play.notice.as_ref().is_some_and(result));
+        assert!(play.battle_rows(8).iter().any(result));
+        play.hold_synthesis_result(500);
+        assert!(play.battle_rows(8).iter().any(result));
+
+        // Ended early: shown at once.
+        let mut play = crafting_play(10_000);
+        synthesize(&mut play);
+        play.hold_synthesis_result(500);
+        play.release_synthesis_result(u64::MAX);
+        assert!(play.battle_rows(8).iter().any(result));
     }
 
     /// Opt-in capture of the Synthesis menu, a synthesis with its skill-up

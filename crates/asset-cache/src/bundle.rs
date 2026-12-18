@@ -2514,6 +2514,58 @@ pub(crate) fn encode_creature(creature: &crate::creature::Creature) -> Result<Ve
     Ok(w.0)
 }
 
+/// The rider's mount: a creature cache that also keeps the rider's
+/// walking, back-step and getting-off clips
+/// (`crate::creature::MOUNT_EXTRA_CLIPS`). Its own magic, so a four-clip
+/// creature cache is never read as one.
+fn mount_tags() -> [[u8; 4]; 7] {
+    let e = crate::creature::MOUNT_EXTRA_CLIPS;
+    [*b"idl0", *b"run0", *b"at00", *b"ded0", e[0], e[1], e[2]]
+}
+fn mount_identity(creature: &crate::creature::Creature) -> Result<u64> {
+    creature.validate().map_err(|e| e.to_string())?;
+    let mut w = Writer(b"own-riders-mount-presentation-v1".to_vec());
+    write_actor(&mut w, &creature.character, &mount_tags())?;
+    Ok(world_core::area::fingerprint(&w.0))
+}
+pub(crate) fn encode_mount(creature: &crate::creature::Creature) -> Result<Vec<u8>> {
+    let identity = mount_identity(creature)?;
+    let mut w = Writer(b"FFXIMOUN".to_vec());
+    w.u32(1);
+    w.raw(&identity.to_le_bytes());
+    write_actor(&mut w, &creature.character, &mount_tags())?;
+    let checksum = world_core::area::fingerprint(&w.0);
+    w.raw(&checksum.to_le_bytes());
+    if identity == 0 || w.0.len() > crate::creature::MAX_CACHE_BYTES {
+        return Err("Reserved mount identity or oversized mount cache.".into());
+    }
+    Ok(w.0)
+}
+pub(crate) fn decode_mount(bytes: &[u8]) -> Result<crate::creature::Creature> {
+    if !(28..=crate::creature::MAX_CACHE_BYTES).contains(&bytes.len())
+        || &bytes[..8] != b"FFXIMOUN"
+        || bytes[8..12] != 1u32.to_le_bytes()
+        || world_core::area::fingerprint(&bytes[..bytes.len() - 8])
+            != u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap())
+    {
+        return Err("Invalid mount cache header/extent/checksum.".into());
+    }
+    let mut r = Reader {
+        bytes: &bytes[20..bytes.len() - 8],
+        at: 0,
+    };
+    let creature = crate::creature::Creature {
+        character: read_actor(&mut r, &[7])?,
+    };
+    if r.at != r.bytes.len()
+        || mount_identity(&creature)? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
+        || encode_mount(&creature)? != bytes
+    {
+        return Err("Noncanonical mount cache or identity mismatch.".into());
+    }
+    Ok(creature)
+}
+
 pub(crate) fn decode_creature(bytes: &[u8]) -> Result<crate::creature::Creature> {
     if !(28..=crate::creature::MAX_CACHE_BYTES).contains(&bytes.len())
         || &bytes[..8] != b"FFXICREA"

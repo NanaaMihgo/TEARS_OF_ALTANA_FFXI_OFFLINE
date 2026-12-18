@@ -2890,6 +2890,11 @@ impl Playback {
     }
     /// re880: the locomotion loop and playback speed the meter asks for
     /// now (`None` while it measures standing), for the camera trace.
+    /// The measured locomotion rate (speed over [`REFERENCE_SPEED`]), once
+    /// measured.
+    pub fn measured_rate(&self) -> Option<f32> {
+        self.meter.map(|m| m.rate())
+    }
     pub fn measured_gait(&self) -> Option<(Locomotion, f32)> {
         self.meter
             .and_then(|m| gait(m.rate()))
