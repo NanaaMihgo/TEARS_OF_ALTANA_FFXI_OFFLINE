@@ -2455,15 +2455,31 @@ pub(crate) fn decode_creature_reactions(bytes: &[u8]) -> Result<crate::creature_
     Ok(bank)
 }
 
+/// The four presentation clips of every creature cache, then (version 2
+/// only) the corpse loop.
+const CREATURE_TAGS: [[u8; 4]; 5] = [
+    *b"idl0",
+    *b"run0",
+    *b"at00",
+    *b"ded0",
+    crate::creature::CORPSE,
+];
+/// A standalone creature cache is version 1 (the four presentation clips,
+/// byte-identical to the caches written before the corpse loop) or version
+/// 2 (the four, then the corpse loop `cor0`). The identity covers the four
+/// alone, so a rebake that adds the corpse loop keeps every fingerprint the
+/// tables and registries name; a version-1 cache keeps holding the death
+/// clip's last frame until it is baked again.
 pub(crate) fn encode_creature(creature: &crate::creature::Creature) -> Result<Vec<u8>> {
     let identity = creature_identity(creature)?;
+    let corpse = creature.has_corpse();
     let mut w = Writer(b"FFXICREA".to_vec());
-    w.u32(1);
+    w.u32(if corpse { 2 } else { 1 });
     w.raw(&identity.to_le_bytes());
     write_actor(
         &mut w,
         &creature.character,
-        &[*b"idl0", *b"run0", *b"at00", *b"ded0"],
+        &CREATURE_TAGS[..if corpse { 5 } else { 4 }],
     )?;
     let checksum = world_core::area::fingerprint(&w.0);
     w.raw(&checksum.to_le_bytes());
@@ -2476,18 +2492,19 @@ pub(crate) fn encode_creature(creature: &crate::creature::Creature) -> Result<Ve
 pub(crate) fn decode_creature(bytes: &[u8]) -> Result<crate::creature::Creature> {
     if !(28..=crate::creature::MAX_CACHE_BYTES).contains(&bytes.len())
         || &bytes[..8] != b"FFXICREA"
-        || bytes[8..12] != 1u32.to_le_bytes()
+        || ![1u32.to_le_bytes(), 2u32.to_le_bytes()].contains(&bytes[8..12].try_into().unwrap())
         || world_core::area::fingerprint(&bytes[..bytes.len() - 8])
             != u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap())
     {
         return Err("Invalid creature cache header/extent/checksum.".into());
     }
+    let clips = if bytes[8] == 2 { 5 } else { 4 };
     let mut r = Reader {
         bytes: &bytes[20..bytes.len() - 8],
         at: 0,
     };
     let creature = crate::creature::Creature {
-        character: read_actor(&mut r, &[4])?,
+        character: read_actor(&mut r, &[clips])?,
     };
     if r.at != r.bytes.len()
         || creature.identity()? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
@@ -4925,6 +4942,44 @@ mod tests {
             clip.tag = tag;
         }
         crate::creature::Creature { character }
+    }
+    /// A creature with its corpse loop writes a version-2 cache that keeps
+    /// the four-clip identity; without one the cache stays version 1, byte
+    /// for byte, and a version-1 cache decodes without a corpse loop.
+    #[test]
+    fn standalone_creature_corpse_loop_is_version_two_with_the_same_identity() {
+        use crate::creature::{Creature, Motion};
+        let plain = synthetic_creature();
+        let v1 = plain.encode().unwrap();
+        assert_eq!(v1[8..12], 1u32.to_le_bytes());
+        assert!(!Creature::decode(&v1).unwrap().has_corpse());
+        let mut with = synthetic_creature();
+        let mut corpse = with.character.clips[3].clone();
+        corpse.tag = crate::creature::CORPSE;
+        with.character.clips.push(corpse);
+        let v2 = with.encode().unwrap();
+        assert_eq!(v2[8..12], 2u32.to_le_bytes());
+        assert!(v2.len() > v1.len());
+        let decoded = Creature::decode(&v2).unwrap();
+        assert!(decoded.has_corpse());
+        assert_eq!(decoded.identity().unwrap(), plain.identity().unwrap());
+        assert_eq!(
+            decoded.mesh(Motion::Corpse, 1.).unwrap(),
+            with.mesh(Motion::Corpse, 1.).unwrap()
+        );
+        // The version word must agree with the clip count.
+        let mut lying = v1.clone();
+        lying[8] = 2;
+        let end = lying.len() - 8;
+        let hash = world_core::area::fingerprint(&lying[..end]);
+        lying[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Creature::decode(&lying).is_err());
+        let mut lying = v2.clone();
+        lying[8] = 1;
+        let end = lying.len() - 8;
+        let hash = world_core::area::fingerprint(&lying[..end]);
+        lying[end..].copy_from_slice(&hash.to_le_bytes());
+        assert!(Creature::decode(&lying).is_err());
     }
     #[test]
     fn standalone_creature_preserves_all_frames_and_rejects_resealed_corruption() {

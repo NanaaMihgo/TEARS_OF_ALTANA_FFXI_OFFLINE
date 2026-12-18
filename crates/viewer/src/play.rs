@@ -8,6 +8,8 @@ mod abilities;
 mod admitted_jobs;
 mod bard;
 mod beastmaster;
+#[cfg(test)]
+mod corpse_owned_capture;
 mod dragoon;
 mod emotes;
 #[cfg(test)]
@@ -322,6 +324,9 @@ pub struct PlayState {
     /// The appearing fades (`pop0`) of actors back from a defeat
     /// ([`crate::combat_presence::Appearing`]).
     pub appearing: crate::combat_presence::Appearing,
+    /// Knockbacks being drawn (scheduler op 0x5E,
+    /// [`crate::combat_presence::Knockbacks`]); presentation only.
+    pub knockback: crate::combat_presence::Knockbacks,
     /// re757: the town resident whose own owned event plays because the
     /// player talked to it: it stays in the field and is the event's actor
     /// at its field spot. Presentation only.
@@ -852,6 +857,7 @@ impl PlayState {
             draw_range: viewer::settings::DrawDistance::default().units(),
             presence: Default::default(),
             appearing: Default::default(),
+            knockback: Default::default(),
             talking_resident: None,
             resident_line: None,
             ability_uses: Vec::new(),
@@ -7023,13 +7029,16 @@ impl PlayState {
     pub fn npc_drawn_position(&self, npc: &Npc) -> Vec3 {
         self.drawn
             .actor_position(npc.id, npc_host_position(self, npc))
+            + self.knockback.offset(npc.id)
     }
     /// re891: where companion seat `member` is drawn this frame.
     pub fn companion_drawn_position(&self, member: world_core::party::Member) -> Vec3 {
         self.drawn.actor_position(
             tick_lerp::companion_key(member),
             self.party_battle.actor(member).position,
-        )
+        ) + self
+            .knockback
+            .offset(crate::combat_presence::companion_entity(member))
     }
     /// re775: the collision the camera meets: the room's in the Mog House.
     fn view_collision(&self) -> &CollisionWorld {
@@ -7353,8 +7362,10 @@ impl PlayState {
             .filter(|h| h.is_finite())
             .unwrap_or(self.player.heading);
         let rotation = glam::Quat::from_rotation_y(heading);
-        // re880: drawn between host ticks.
-        let position = self.drawn_position();
+        // re880: drawn between host ticks; a knockback displaces the body
+        // (not the camera).
+        let position =
+            self.drawn_position() + self.knockback.offset(crate::combat_presence::PLAYER_ENTITY);
         if self.health.hp == 0 || self.health.resting.is_some() {
             if let Some(hit) = self
                 .collision

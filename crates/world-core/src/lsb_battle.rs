@@ -51,6 +51,9 @@ pub struct MobSkill {
     pub prepare_ms: u16,
     /// re830: LandSandBoat's skill flags (`SKILLFLAG_NO_START_MSG` is 16).
     pub flag: u16,
+    /// LandSandBoat's knockback level (0 none, 1..7 the client's table of
+    /// scheduler op 0x5E); presentation only.
+    pub knockback: u8,
 }
 #[derive(Debug)]
 pub struct Tables {
@@ -138,6 +141,7 @@ fn parse() -> Result<Tables, String> {
             targets: num(f[8])?,
             prepare_ms: num(f[7])?,
             flag: skill_flag(f[9])?,
+            knockback: num(f[11])?,
         };
         if mob_skills.insert(s.id, s).is_some() {
             return Err(format!("duplicate LandSandBoat mob skill {}", s.id));

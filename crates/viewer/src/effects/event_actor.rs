@@ -53,6 +53,8 @@ struct Track {
 }
 struct Run {
     instance: u64,
+    /// The routine's name (its program set's entry), for op 0x85 stops.
+    name: [u8; 4],
     sounds: Vec<vm::Sound>,
     next_sound: usize,
     entry: usize,
@@ -79,6 +81,10 @@ pub(crate) struct EventActorEffects {
     /// position, `None` for a non-spatial 60 sound) and (key, total).
     pending_starts: Vec<(super::voices::Key, usize, u32, Option<Vec3>)>,
     pending_stops: Vec<(super::voices::Key, f32)>,
+    /// Op 0x85 stops awaiting their tick: (tick, routine, own actor, other
+    /// actor, the stopping run's instance), and how many runs they cut.
+    routine_stops: Vec<(f32, [u8; 4], u32, u32, u64)>,
+    routines_stopped: usize,
     voices_played: usize,
     voices_unplayed: usize,
     /// Event-bank starts with no baked entry (reported unpresented).
@@ -195,6 +201,8 @@ impl EventActorEffects {
             next_instance: 1,
             pending_starts: Vec::new(),
             pending_stops: Vec::new(),
+            routine_stops: Vec::new(),
+            routines_stopped: 0,
             voices_played: 0,
             voices_unplayed: 0,
             unbaked: 0,
@@ -279,11 +287,50 @@ impl EventActorEffects {
             .retain(|r| r.source != source || !keys.contains(&cache.entries[r.entry].key));
         before - self.runs.len()
     }
+    /// Op 0x85: a routine stopping another running routine by name on the
+    /// same actor pair ends that run's pending work at the stop's tick: its
+    /// later commands, transfers and sounds never come due (what it already
+    /// launched plays out, as the client's killed scheduler leaves its
+    /// particles). Returns how many runs were cut.
+    fn apply_routine_stops(&mut self, tick: f32) -> usize {
+        let (due, pending): (Vec<_>, Vec<_>) = std::mem::take(&mut self.routine_stops)
+            .into_iter()
+            .partition(|s| s.0 <= tick);
+        self.routine_stops = pending;
+        let mut cut = 0;
+        for (at, name, source, target, stopper) in due {
+            for run in self.runs.iter_mut().filter(|r| {
+                r.instance != stopper
+                    && r.name == name
+                    && r.source == source
+                    && r.target == target
+                    && r.start <= at
+            }) {
+                let age = (at - run.start).clamp(0., f32::from(u16::MAX)) as u16;
+                for track in &mut run.tracks {
+                    track.commands.retain(|c| c.at <= age);
+                    track.transfers.retain(|x| x.at <= age);
+                }
+                run.sounds.retain(|s| s.at <= age);
+                run.next_sound = run.next_sound.min(run.sounds.len());
+                run.last_command = run.last_command.min(age);
+                cut += 1;
+            }
+        }
+        self.routines_stopped += cut;
+        cut
+    }
+    /// Runs cut by op 0x85 stops so far.
+    #[allow(dead_code)]
+    pub(crate) fn routines_stopped(&self) -> usize {
+        self.routines_stopped
+    }
     /// Drop every run and voice (a scene change or a new session).
     pub(crate) fn clear(&mut self, audio: Option<&crate::music::Bgm>) {
         self.runs.clear();
         self.pending_starts.clear();
         self.pending_stops.clear();
+        self.routine_stops.clear();
         let _ = self.voices.refresh(audio, Vec3::ZERO, &[]);
     }
     /// Generator launches scheduled by every run started so far.
@@ -386,8 +433,23 @@ impl EventActorEffects {
         }
         let instance = self.next_instance;
         self.next_instance += 1;
+        for stop in &evaluation.stops {
+            if self.routine_stops.len() < 1024 {
+                self.routine_stops.push((
+                    tick + f32::from(stop.at),
+                    stop.name,
+                    stop.source,
+                    stop.target,
+                    instance,
+                ));
+            }
+        }
         self.runs.push(Run {
             instance,
+            name: set
+                .programs
+                .get(usize::from(set.entry))
+                .map_or(*b"\0\0\0\0", |p| p.name),
             sounds: evaluation.sounds.clone(),
             next_sound: 0,
             entry,
@@ -503,6 +565,7 @@ impl EventActorEffects {
             day_phase: self.day.0,
             calendar: px::ops_j::calendar(self.day.1, self.day.0),
         });
+        self.apply_routine_stops(tick);
         let local = self.local;
         let cache = &self.cache;
         let voices = &self.voices;

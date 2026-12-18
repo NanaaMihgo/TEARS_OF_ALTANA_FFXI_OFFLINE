@@ -12,6 +12,7 @@ pub mod color;
 #[cfg(test)]
 mod event_mmb_tests;
 pub mod holds;
+pub mod knockback;
 #[cfg(test)]
 mod named_actor_tests;
 pub mod proxy;

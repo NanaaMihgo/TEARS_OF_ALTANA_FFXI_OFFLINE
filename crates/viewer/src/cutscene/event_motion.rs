@@ -50,8 +50,18 @@ pub(super) struct Host {
     actions: Vec<ActionStart>,
     /// Live 2E/2F contributions: (start tick, actor, counter, remaining).
     counters: Vec<(f32, u32, u8, f32)>,
-    /// 79 family selections awaiting their tick: (tick, actor, family).
-    families: Vec<(f32, u32, [u8; 4])>,
+    /// 79/8C/A4/A5 family selections awaiting their tick: (tick, actor,
+    /// family, slot).
+    families: Vec<(f32, u32, [u8; 4], FamilySlot)>,
+    /// BA base-motion locks awaiting their tick: (tick, actor, locked), and
+    /// A3 slot requests: (tick, request).
+    locks: Vec<(f32, u32, bool)>,
+    slots: Vec<(f32, asset_cache::action_effects::scheduler::SlotRequest)>,
+    /// (BA locks and A3 slot requests applied, not applied for lack of a
+    /// body that presents them), and B0 type-6 stops seen (the engine has
+    /// no type-6 objects).
+    lock_slot_stats: (usize, usize),
+    object_stops: usize,
     families_applied: usize,
     families_unapplied: usize,
     /// Area-task starts: (index into `actions`, area id).
@@ -104,6 +114,7 @@ impl<R, K: Clone> RigKeys<R, K> {
 }
 /// Native idle/battle/corpse/rx1 family names that survive a 2E destruction's
 /// motion-family re-evaluation (SPEC-shadow152-model-init-closure).
+use asset_cache::action_effects::scheduler::FamilySlot;
 const KEPT_FAMILIES: [&[u8; 3]; 10] = [
     b"idl", b"1dl", b"2dl", b"3dl", b"btl", b"1tl", b"2tl", b"3tl", b"cor", b"rx1",
 ];
@@ -515,6 +526,10 @@ impl Host {
             actions: vec![],
             counters: vec![],
             families: vec![],
+            locks: vec![],
+            slots: vec![],
+            lock_slot_stats: (0, 0),
+            object_stops: 0,
             families_applied: 0,
             families_unapplied: 0,
             visibility: vec![],
@@ -1179,8 +1194,22 @@ impl Host {
                     return Err("Event family select capacity exceeded".into());
                 }
                 self.families
-                    .push((started.tick + f32::from(f.at), f.actor, f.family));
+                    .push((started.tick + f32::from(f.at), f.actor, f.family, f.slot));
             }
+            for l in &started.evaluation.locks {
+                if self.locks.len() >= 1024 {
+                    return Err("Event motion lock capacity exceeded".into());
+                }
+                self.locks
+                    .push((started.tick + f32::from(l.at), l.actor, l.locked));
+            }
+            for r in &started.evaluation.slots {
+                if self.slots.len() >= 1024 {
+                    return Err("Event slot visibility capacity exceeded".into());
+                }
+                self.slots.push((started.tick + f32::from(r.at), *r));
+            }
+            self.object_stops += started.evaluation.object_stops.len();
             for v in &started.evaluation.visibility {
                 if self.visibility.len() >= 1024 {
                     return Err("Event weapon visibility capacity exceeded".into());
@@ -1202,6 +1231,33 @@ impl Host {
         own_body: Option<&mut crate::avatar::Playback>,
         time: f32,
     ) -> Result<(), String> {
+        // A3 hides or shows a slot for the routine's own reason. A PC
+        // body's weapon slots 0..2 are presented through the same weapon
+        // assembly as 75 (ENGINE: one hide flag serves both reasons); a
+        // creature's props (slots 3..9) have no separate meshes in its
+        // cache and are counted, not presented.
+        let (due, pending): (Vec<_>, Vec<_>) = std::mem::take(&mut self.slots)
+            .into_iter()
+            .partition(|(at, _)| *at <= time);
+        self.slots = pending;
+        for (_, r) in due {
+            if r.slot > 2 {
+                self.lock_slot_stats.1 += 1;
+                continue;
+            }
+            self.visibility.push((
+                time,
+                asset_cache::action_effects::scheduler::VisibilityRequest {
+                    at: r.at,
+                    source: r.actor,
+                    source_life: r.life,
+                    tag: r.slot,
+                    hide: r.hide,
+                    status_filter: 0,
+                },
+            ));
+            self.lock_slot_stats.0 += 1;
+        }
         if self.visibility.is_empty() {
             return Ok(());
         }
@@ -1309,9 +1365,9 @@ impl Host {
         }
         let (due, pending): (Vec<_>, Vec<_>) = std::mem::take(&mut self.families)
             .into_iter()
-            .partition(|(at, _, _)| *at <= time);
+            .partition(|(at, _, _, _)| *at <= time);
         self.families = pending;
-        for (_, actor, family) in due {
+        for (_, actor, family, slot) in due {
             let host = self
                 .actors
                 .get(&actor)
@@ -1331,16 +1387,53 @@ impl Host {
                 self.families_unapplied += 1;
                 continue;
             };
+            let moving = match slot {
+                FamilySlot::Walk => Some(&mut event_body.walk),
+                FamilySlot::Run => Some(&mut event_body.run),
+                FamilySlot::Idle | FamilySlot::Battle => None,
+            };
+            // Walk and run variant 0 is the body's own default: the
+            // selection is cleared.
+            if let Some(selection) = moving.filter(|_| !family[0].is_ascii_digit()) {
+                *selection = None;
+                self.families_applied += 1;
+                continue;
+            }
             let short = [family[0], family[1], family[2]];
             match host
                 .providers
                 .ordinary_family_clip(short, rig.event_character())?
             {
                 Some(clip) => {
-                    event_body.ordinary = Some((family, Arc::new(clip)));
+                    let clip = Some((family, Arc::new(clip)));
+                    match slot {
+                        FamilySlot::Walk => event_body.walk = clip,
+                        FamilySlot::Run => event_body.run = clip,
+                        FamilySlot::Idle | FamilySlot::Battle => event_body.ordinary = clip,
+                    }
                     self.families_applied += 1;
                 }
                 None => self.families_unapplied += 1,
+            }
+        }
+        let (due, pending): (Vec<_>, Vec<_>) = std::mem::take(&mut self.locks)
+            .into_iter()
+            .partition(|(at, _, _)| *at <= time);
+        self.locks = pending;
+        for (_, actor, locked) in due {
+            match npcs
+                .iter_mut()
+                .chain(spawned.iter_mut())
+                .find(|n| n.id == actor)
+                .map(|n| &mut n.animation)
+            {
+                Some(crate::npc_animation::Playback::Creature { event_body, .. }) => {
+                    event_body.locked = locked;
+                    self.lock_slot_stats.0 += 1;
+                }
+                // A PC body's own locomotion is not driven by its event
+                // motion here; the lock is counted, not presented.
+                _ => self.lock_slot_stats.1 += 1,
             }
         }
         for actor in reevaluate {
@@ -1370,6 +1463,12 @@ impl Host {
             }
         }
         out
+    }
+    /// (BA locks and A3 slot requests applied, not applied) and B0 stops
+    /// seen.
+    #[allow(dead_code)]
+    pub(super) fn lock_slot_stats(&self) -> ((usize, usize), usize) {
+        (self.lock_slot_stats, self.object_stops)
     }
     /// (79 selects applied, not applied for lack of the family's clip).
     pub(super) fn family_stats(&self) -> (usize, usize) {

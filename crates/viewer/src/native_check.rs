@@ -5353,7 +5353,8 @@ impl Check {
                         asset_cache::creature::Motion::Idle => 0,
                         asset_cache::creature::Motion::Move => 1,
                         asset_cache::creature::Motion::Strike => 2,
-                        asset_cache::creature::Motion::Downed => 3,
+                        asset_cache::creature::Motion::Downed
+                        | asset_cache::creature::Motion::Corpse => 3,
                     };
                     self.creature_motions[index] = true;
                     if state
