@@ -1068,6 +1068,26 @@ the character. Curbs and steps beside walls or objects may still stop
 the character where the original steps up, and none of this has been
 checked against the original client.
 
+Footing. ENGINE: walking into a slope too steep to stand on (a pit wall or
+hillside in Gustaberg, steeper than about 49 degrees) stops the
+character at its foot instead of stepping it off the floor into the
+slope, and an edge with nothing below it within the 64 m a fall may last
+(an edge the collision leaves without a wall, as on Lower Jeuno's lower
+walkways, with no floor within 8 m ahead either) holds it like a wall. A
+slope falling away ahead, a drop to a floor below and a run across a gap
+are still falls. A fall that hangs on faces the character
+cannot stand on (a gully, the lip of an overhang) settles on the
+walkable ground beside it, up to 4 m across and 16 m down with nothing in
+between, instead of hanging for ten seconds and being put back ("return
+to safe footing"). Before this a survey of every admitted area
+(`fall_survey`, on the reference install) found about 45,000 takeoff
+points from which the character was put back (about as many with the
+movement rules of 0.141.0, so the stair changes did not add them);
+afterwards about 1,800 remain (23 of them in the three Gustaberg areas,
+from about 4,300): falls that hang beyond the settling reach, steep faces
+that run down into nothing, and edges with a floor ahead the run does
+not reach. Not yet played by hand.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

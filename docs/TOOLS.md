@@ -29,6 +29,20 @@ The main groups:
 
 Many bakes also have a `check` mode that validates a cache they wrote.
 
+`fall_survey --out <NEW dir> [--cell M] [--max-cells N] [--threads N]
+[--only AREA,...]` looks for places where the player's body walks into a
+fall the engine has to recover from ("return to safe footing"). For each
+admitted area it reads the terrain from the install, starts from the
+LandSandBoat NPC, monster spawn and home point positions, and floods the
+area by walking the body (the player's rules, 60 ticks a second) eight
+ways from every pose it reaches. `areas.tsv` counts per area the poses
+reached and the walks that ended in a recovery; `falls.tsv` lists each
+takeoff point with one start and heading that reach it, how far the body
+fell before it was put back (a few centimetres means it hung on faces it
+cannot stand on) and the floors at and beyond the takeoff. It writes only
+coordinates. Some seeds stand where no player goes, so use the counts to
+compare movement rules and look at each finding before calling it a hole.
+
 `monster_models probe <install> <model>...` tries each export on a monster
 model and prints the one that converts with its fingerprint, the value a
 row of `crates/asset-cache/src/monster_models.tsv` records. A model whose
