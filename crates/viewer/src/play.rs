@@ -101,6 +101,26 @@ pub const FIRST_PERSON_PITCH: f32 = 1.3;
 /// Model height used until the player's own bounds are known: our authored
 /// look-at height 1.15 = 0.6 × this (stage G1 keeps that standing view).
 pub const DEFAULT_MODEL_HEIGHT: f32 = 1.15 / follow_camera::LOOK_HEIGHT;
+/// The client holds a mounted actor's height at 2.5 when it places the
+/// free camera's look-at point.
+pub const MOUNTED_LOOK_SPAN: f32 = 2.5;
+
+/// How much higher a rider's body of `model_height` (sized by
+/// `player_scale`) is than on foot, when its hips ride `hips` above the
+/// ground in its riding clip (the body's own units). ENGINE: the standing
+/// hips are taken as half the model height.
+pub fn ride_lift(hips: Option<f32>, player_scale: f32, model_height: f32) -> f32 {
+    hips.filter(|h| h.is_finite() && *h > 0.)
+        .map(|hips| hips * player_scale - 0.5 * model_height)
+        .filter(|lift| lift.is_finite())
+        .map_or(0., |lift| lift.max(0.))
+}
+
+/// The free camera's look-at height over a rider: 0.6 of its height in
+/// the saddle, that height held at [`MOUNTED_LOOK_SPAN`].
+pub fn mounted_look_height(model_height: f32, lift: f32) -> f32 {
+    follow_camera::LOOK_HEIGHT * (model_height + lift).min(MOUNTED_LOOK_SPAN)
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum KeyAction {
@@ -181,6 +201,9 @@ pub struct PlayState {
     synthesis_menu: Option<synthesis::SynthesisMenu>,
     /// A synthesis the host resolved that the show has not taken yet.
     synthesis_shown: Option<crate::synth_show::Request>,
+    /// That synthesis's log lines and notice, which the show may hold
+    /// until its result (`synthesis::ResultLines`).
+    synthesis_result: Option<synthesis::ResultLines>,
     /// The trade window (the main menu's Trade).
     trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
@@ -270,6 +293,10 @@ pub struct PlayState {
     /// Uniform root scale of the player's size over the body as built
     /// (1 at medium). Presentation only: collision and rules are unchanged.
     player_scale: f32,
+    /// The rider's hips above the ground in its riding clip (the body's
+    /// own units), while the body is drawn on the mount
+    /// ([`Self::set_ride_seat`]).
+    ride_seat: Option<f32>,
     /// The character name the original battle messages write.
     log_name: Option<String>,
     /// re721: the character's body takes the feminine pronoun (the parry
@@ -781,6 +808,7 @@ impl PlayState {
             model_height_of: None,
             model_height_look: None,
             player_scale: 1.,
+            ride_seat: None,
             log_name: None,
             log_female: false,
             saving: None,
@@ -812,6 +840,7 @@ impl PlayState {
             job_point_menu: None,
             synthesis_menu: None,
             synthesis_shown: None,
+            synthesis_result: None,
             trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
@@ -1153,7 +1182,14 @@ impl PlayState {
     }
     /// The newest `rows` rendered battle-log rows at the current scroll.
     pub(super) fn battle_rows(&self, rows: usize) -> Vec<String> {
-        let entries = self.battle.entries();
+        // A synthesis's result lines wait for its show
+        // (`hold_synthesis_result`).
+        let entries: Vec<&world_core::battle::Entry> = self
+            .battle
+            .entries()
+            .iter()
+            .filter(|e| !self.synthesis_line_held(e.sequence))
+            .collect();
         let end = entries
             .len()
             .saturating_sub(self.battle_scroll.min(entries.len().saturating_sub(1)));
@@ -1162,6 +1198,7 @@ impl PlayState {
         // still fill the rows.
         let window: Vec<_> = entries
             .iter()
+            .copied()
             .take(end)
             .skip(end.saturating_sub(if table.is_some() { rows * 2 } else { rows }))
             .collect();
@@ -6924,14 +6961,34 @@ impl PlayState {
             .filter(|h| h.is_finite() && (0.3..=6.).contains(h))
             .unwrap_or(DEFAULT_MODEL_HEIGHT);
     }
+    /// The rider's hips in its riding clip, while its body is drawn on the
+    /// mount (`None`: not riding, or the mount stands in for the body).
+    pub fn set_ride_seat(&mut self, hips: Option<f32>) {
+        self.ride_seat = hips.filter(|h| h.is_finite() && *h > 0.);
+    }
+    /// How much higher a rider's body is than on foot: its hips in the
+    /// riding clip over its standing hips (ENGINE: half the model height).
+    fn ride_lift(&self) -> f32 {
+        if self.ride.is_none() {
+            return 0.;
+        }
+        ride_lift(self.ride_seat, self.player_scale, self.model_height)
+    }
     /// Where the look-at point is headed: the player raised by 0.6 × the
-    /// model height (lower for the rest and downed poses).
+    /// model height (lower for the rest and downed poses). A rider's is
+    /// raised by 0.6 × its height in the saddle, held at
+    /// [`MOUNTED_LOOK_SPAN`] as the client holds a mounted actor's
+    /// (ENGINE: the height in the saddle is the standing height plus
+    /// [`Self::ride_lift`]).
     fn look_target(&self) -> Vec3 {
         let scale = self.model_height / DEFAULT_MODEL_HEIGHT;
+        let lift = self.ride_lift();
         let height = if self.health.hp == 0 {
             0.3 * scale
         } else if self.health.resting.is_some() {
             0.65 * scale
+        } else if lift > 0. {
+            mounted_look_height(self.model_height, lift)
         } else {
             follow_camera::LOOK_HEIGHT * self.model_height
         };
@@ -7228,7 +7285,8 @@ impl PlayState {
             // re728: the original's first person (focal 280, about 69
             // degrees), the eye at the player's eye height.
             let fov = follow_camera::vertical_fov(FIRST_PERSON_FOCAL);
-            let eye = self.drawn_position() + Vec3::Y * (FIRST_PERSON_EYE * self.model_height);
+            let eye = self.drawn_position()
+                + Vec3::Y * (FIRST_PERSON_EYE * self.model_height + self.ride_lift());
             let forward = -Self::camera_direction(self.yaw, look);
             let view = Mat4::look_at_rh(eye, eye + forward, Vec3::Y);
             return (renderer::perspective(fov, aspect, near, 2500.0) * view, eye);
@@ -13362,6 +13420,24 @@ mod tests {
         let far = play.own_sound_gain(16. / 9.);
         assert!(near > 0.9 && near <= 1., "{near}");
         assert!(far > 0. && far < near, "{far}");
+    }
+    #[test]
+    fn the_camera_looks_at_a_rider_in_the_saddle() {
+        // A Hume-sized body whose hips ride 1.7 up: 0.74 above its
+        // standing hips; the saddle height is held at 2.5.
+        let lift = ride_lift(Some(1.7), 1., 1.92);
+        assert!((lift - 0.74).abs() < 1e-5, "{lift}");
+        assert!((mounted_look_height(1.92, lift) - 1.5).abs() < 1e-5);
+        // A small body is not held: 0.6 of its height in the saddle.
+        let small = ride_lift(Some(1.1), 1., 1.0);
+        assert!((mounted_look_height(1.0, small) - 0.6 * 1.6).abs() < 1e-5);
+        // A larger size scales the hips with the body.
+        assert!((ride_lift(Some(1.0), 2., 2.0) - 1.).abs() < 1e-5);
+        // No seat, a seat below the standing hips, or nonsense: no lift.
+        assert_eq!(ride_lift(None, 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(0.5), 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(f32::NAN), 1., 1.92), 0.);
+        assert_eq!(ride_lift(Some(1.7), 1., f32::INFINITY), 0.);
     }
     #[test]
     fn follow_camera_trails_zooms_by_focal_value_and_keeps_save_ranges() {

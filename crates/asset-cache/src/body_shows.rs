@@ -9,7 +9,8 @@
 //!   becomes the sitting one and `sit2` when it stops being it.
 //! - **Riding.** The body's action bank holds a riding file at ordinal 0
 //!   (the fishing file is at ordinal 1): the rider's own `chi` (still),
-//!   `wlk` and `run` clips, and the routine `coff` (getting off; a step
+//!   `wlk`, `run` and `mvb` (the back step) clips, and the routine `coff`
+//!   (getting off; a step
 //!   whose clip a race's file does not hold is left out). The
 //!   clips lift the hip to saddle height themselves, so the rider stands
 //!   at the mount's place.
@@ -40,7 +41,7 @@ pub const FILE_NAME: &str = "body.shows";
 /// The riding file's ordinal in the action bank.
 pub const RIDING_ORDINAL: u16 = 0;
 const MAGIC: &[u8; 8] = b"FFXIBSHW";
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 const MAX_STEPS: usize = 8;
@@ -48,7 +49,7 @@ const MAX_CLIPS: usize = 32;
 
 fn rules() -> u64 {
     fingerprint(
-        b"engine-body-shows-v2:movement-sit0-sit2:action-ordinal0-chi-wlk-run-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
+        b"engine-body-shows-v3:movement-sit0-sit2:action-ordinal0-chi-wlk-run-mvb-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
     )
 }
 
@@ -96,20 +97,24 @@ impl Show {
     }
 }
 
-/// The rider's own locomotion clips.
+/// The rider's own locomotion clips. The rider's mount (the install's
+/// rider's chocobo) holds clips of the same names, part 0 only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ride {
     Still = 0,
     Walk = 1,
     Run = 2,
+    /// The back step, as the movement files' `mvb` is on foot.
+    Back = 3,
 }
 impl Ride {
-    pub const ALL: [Self; 3] = [Self::Still, Self::Walk, Self::Run];
+    pub const ALL: [Self; 4] = [Self::Still, Self::Walk, Self::Run, Self::Back];
     pub fn family(self) -> [u8; 3] {
         match self {
             Self::Still => *b"chi",
             Self::Walk => *b"wlk",
             Self::Run => *b"run",
+            Self::Back => *b"mvb",
         }
     }
 }
@@ -507,6 +512,44 @@ pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Owned contract: on any install every race bakes the rider's still,
+    /// walking, running and back-step clips (legs and upper body, each
+    /// lifting the hips to the saddle), getting off, and the synthesis
+    /// kneel and stand.
+    #[test]
+    fn every_race_rides_and_crafts_on_any_install() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let (shows, left_out) = bake(Path::new(&root)).unwrap();
+        assert!(left_out.is_empty(), "{left_out:?}");
+        assert_eq!(shows.races.len(), LookRace::ALL.len());
+        for r in &shows.races {
+            for ride in Ride::ALL {
+                let [legs, upper] = r
+                    .ride(ride)
+                    .unwrap_or_else(|| panic!("{} {ride:?}", r.race));
+                assert!(legs.frame_count >= 2 && upper.frame_count >= 2);
+                // The riding clips seat the rider: a root bone (the
+                // first, second or third, by race) is lifted well above
+                // where it is on foot (source space, Y down).
+                let lift = legs
+                    .bones
+                    .iter()
+                    .filter(|b| b.bone_index <= 2)
+                    .map(|b| {
+                        let t = &b.translation[1];
+                        -t.samples.first().copied().unwrap_or(t.constant)
+                    })
+                    .fold(0f32, f32::max);
+                assert!(lift > 0.3, "{} {ride:?}: {lift}", r.race);
+            }
+            assert!(!r.routine(Show::GetOff).steps().is_empty());
+            assert!(!r.routine(Show::Craft).steps().is_empty());
+            assert!(!r.routine(Show::Rise).steps().is_empty());
+        }
+    }
 
     /// Owned data: every race has its sit and riding motions; prints the
     /// routine shapes the host's windows are taken from.

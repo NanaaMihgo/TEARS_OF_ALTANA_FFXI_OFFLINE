@@ -7,9 +7,10 @@
 //!   back to the stance over its own op 0x05 words. The seated loop holds
 //!   while the sit lasts.
 //! - **Ride.** While the world has a ride the body plays its own riding
-//!   clip (still, walk or run) as a held loop on the same slot. The clips
-//!   lift the hips to the saddle themselves, so the body is drawn at the
-//!   mount's place. Getting off plays the `coff` routine.
+//!   clip (still, walk, run or the back step, [`ride_clip`]) as a held
+//!   loop on the same slot. The clips lift the hips to the saddle
+//!   themselves, so the body is drawn at the mount's place. Getting off
+//!   plays the `coff` routine.
 //!
 //! - **Synthesis.** The kneel with the crafting clip, then the stand
 //!   (`crate::synth_show`), as two more routines.
@@ -266,6 +267,26 @@ impl Playback {
     }
 }
 
+/// The rider's clip, chosen as the clip on foot is
+/// ([`super::gait_at`], `super::back_gait`): still when the body does not
+/// move, the back step while it steps back, the walk while its measured
+/// rate `rate` is in the walk band of a body whose walk and run are
+/// `scale` times the original's (the mount's speed over the run's, times
+/// the Gameplay movement rate), else the run. A rate not measured yet
+/// runs.
+pub fn ride_clip(moving: bool, back: bool, rate: Option<f32>, scale: f32) -> Ride {
+    if !moving {
+        Ride::Still
+    } else if back {
+        Ride::Back
+    } else {
+        match rate.and_then(|r| super::gait_at(r, scale)) {
+            Some((Locomotion::Walk, _)) => Ride::Walk,
+            _ => Ride::Run,
+        }
+    }
+}
+
 /// The routine the world's emote shows on the body, when it is one of the
 /// ground sit's: sitting down and the seated loop are one play of `sit0`
 /// (its first step, then its loop), standing up is `sit2`.
@@ -288,6 +309,25 @@ pub fn sit_pose(emote: Option<world_core::emote::Active>) -> Option<ShowPose> {
 mod tests {
     use super::*;
     use world_core::emote::{Active, Kind};
+
+    #[test]
+    fn the_rider_walks_runs_and_steps_back_as_on_foot() {
+        // At the mount's 1.6 times: the walk band ends at 0.8.
+        let scale = 1.6;
+        assert_eq!(ride_clip(false, false, Some(2.), scale), Ride::Still);
+        assert_eq!(ride_clip(false, true, Some(0.3), scale), Ride::Still);
+        assert_eq!(ride_clip(true, true, Some(2.), scale), Ride::Back);
+        assert_eq!(ride_clip(true, false, Some(0.3), scale), Ride::Walk);
+        assert_eq!(ride_clip(true, false, Some(0.8), scale), Ride::Walk);
+        assert_eq!(ride_clip(true, false, Some(0.81), scale), Ride::Run);
+        assert_eq!(ride_clip(true, false, Some(1.6), scale), Ride::Run);
+        // Not measured yet, or a measured stop while moving: the run.
+        assert_eq!(ride_clip(true, false, None, scale), Ride::Run);
+        assert_eq!(ride_clip(true, false, Some(0.), scale), Ride::Run);
+        // A nonsense scale is the original's.
+        assert_eq!(ride_clip(true, false, Some(0.6), f32::NAN), Ride::Run);
+        assert_eq!(ride_clip(true, false, Some(0.4), 0.), Ride::Walk);
+    }
 
     fn joints(p: &Playback) -> Vec<([f32; 3], [f32; 4], [f32; 3])> {
         p.pose.clone().unwrap().checkpoint_joints()
@@ -442,10 +482,11 @@ mod tests {
 
     /// Opt-in offscreen proof (`FFXI_BODY_SHOWS_PROOF_DIR`, a NEW absolute
     /// directory, with `FFXI_ARMORY_TEST_REGISTRY` and `FFXI_DATA_DIR`):
-    /// every original body of the registry seated, riding still and
-    /// running, and crafting, one PNG each. With `FFXI_MOUNT` (or
-    /// `FFXI_NPC_MODELS`) the chocobo is drawn under the rider at the same
-    /// place, as the game draws it.
+    /// every original body of the registry seated, riding still, running,
+    /// walking and stepping back, getting off, and crafting, one PNG each.
+    /// The rider's own mount (from the install) is drawn under the rider at
+    /// the same place playing the clip of the rider's clip's name, as the
+    /// game draws it (`crate::chocobo_ride::mount_clip`).
     #[test]
     fn body_shows_offscreen_proof() {
         let (Some(dir), Some(path), Some(root)) = (
@@ -469,10 +510,15 @@ mod tests {
             .ok()
             .and_then(|z| z.parse().ok())
             .unwrap_or(0);
-        let chocobo = crate::chocobo_ride::mount(zone).map(|(rig, scale, _)| (rig, scale));
+        let chocobo = asset_cache::creature::Creature::load_owned_mount(
+            std::path::Path::new(&root),
+            asset_cache::creature::mount_of_the_past(zone),
+        )
+        .unwrap();
         // The mount is sized by the seat of the still clip, as in play.
         let seat = std::cell::Cell::new(None::<f32>);
-        let render = |p: &Playback, mount: Option<asset_cache::creature::Motion>, file: &str| {
+        use crate::chocobo_ride::{MountClip, MountPose};
+        let render = |p: &Playback, mount: Option<MountPose>, file: &str| {
             let body = p.mesh().unwrap();
             let mut scene = renderer::mesh::MeshRenderer::new(&gpu.device, format);
             let mut actor = renderer::mesh::MeshRenderer::new(&gpu.device, format);
@@ -481,11 +527,35 @@ mod tests {
                 .attach_surface(&gpu.device, &gpu.queue, &body, &p.surface().unwrap())
                 .unwrap();
             let mut bird = renderer::mesh::MeshRenderer::new(&gpu.device, format);
-            let drawn = mount.zip(chocobo.as_ref()).map(|(motion, (rig, scale))| {
+            let rig = &chocobo;
+            let scale = 1.;
+            let drawn = mount.map(|pose| {
+                let clip = crate::chocobo_ride::mount_clip(true, pose, |t| rig.tagged(t).is_some())
+                    .expect("a mount clip");
+                let (period, rate) = match clip {
+                    MountClip::Slot(m) => (rig.period(m).unwrap(), 0.5),
+                    MountClip::Tag(t) => (
+                        rig.tagged_period(t).unwrap(),
+                        rig.tagged_frames_per_tick(t).unwrap(),
+                    ),
+                };
                 // In step with the rider, as the game draws it.
-                let period = rig.period(motion).unwrap();
-                let frame = p.ride_phase().map_or(0., |phase| (phase * period).floor());
-                let mesh = rig.mesh(motion, frame.min(period - 1.)).unwrap();
+                let frame = match pose {
+                    MountPose::GetOff(ticks) => {
+                        crate::chocobo_ride::get_off_frame(ticks, rate, period)
+                            .expect("still getting off")
+                    }
+                    MountPose::Ride(..) => p
+                        .ride_phase()
+                        .map_or(0., |phase| (phase * period).floor())
+                        .min(period - 1.),
+                };
+                let mesh = match clip {
+                    MountClip::Slot(m) => rig.mesh(m, frame).unwrap(),
+                    MountClip::Tag(t) => rig
+                        .tagged_mesh(t, frame, matches!(pose, MountPose::Ride(..)))
+                        .unwrap(),
+                };
                 bird.upload_dynamic(&gpu.device, &gpu.queue, &mesh);
                 bird.attach_surface(&gpu.device, &gpu.queue, &mesh, &rig.surface().unwrap())
                     .unwrap();
@@ -563,20 +633,13 @@ mod tests {
             let (still, hips) = p.ride_seat().expect("a settled riding clip");
             assert!(still && hips > 1., "{key}: hips {hips}");
             seat.set(Some(hips));
-            render(
-                &p,
-                Some(asset_cache::creature::Motion::Idle),
-                &format!("{key}-2-riding-still.png"),
-            );
+            let ride = |r| Some(MountPose::Ride(r, None));
+            render(&p, ride(Ride::Still), &format!("{key}-2-riding-still.png"));
             for _ in 0..200 {
                 p.set_ride(Some(Ride::Run), 1.);
                 p.update(false, true, tick).unwrap();
             }
-            render(
-                &p,
-                Some(asset_cache::creature::Motion::Move),
-                &format!("{key}-3-riding-run.png"),
-            );
+            render(&p, ride(Ride::Run), &format!("{key}-3-riding-run.png"));
             // The same clip a third and two thirds of a stride on.
             for label in ["3b", "3c"] {
                 for _ in 0..7 {
@@ -585,11 +648,36 @@ mod tests {
                 }
                 render(
                     &p,
-                    Some(asset_cache::creature::Motion::Move),
+                    ride(Ride::Run),
                     &format!("{key}-{label}-riding-run.png"),
                 );
             }
-            for _ in 0..60 {
+            for (r, label) in [
+                (Ride::Walk, "3d-riding-walk"),
+                (Ride::Back, "3e-riding-back"),
+            ] {
+                for _ in 0..200 {
+                    p.set_ride(Some(r), 1.);
+                    p.update(false, true, tick).unwrap();
+                }
+                assert_eq!(p.action_motion().map(|m| m.0), Some(r.family()), "{key}");
+                render(&p, ride(r), &format!("{key}-{label}.png"));
+            }
+            // Getting off: the rider's and the mount's own clips, half way.
+            for t in 0..50 {
+                p.set_ride(None, 1.);
+                p.set_body_show(Some(ShowPose {
+                    show: Show::GetOff,
+                    ticks: t as f32,
+                }));
+                p.update(false, true, tick).unwrap();
+            }
+            render(
+                &p,
+                Some(MountPose::GetOff(50.)),
+                &format!("{key}-3f-getting-off.png"),
+            );
+            for _ in 0..300 {
                 p.set_ride(None, 1.);
                 p.set_body_show(None);
                 p.update(false, true, tick).unwrap();
@@ -603,9 +691,9 @@ mod tests {
                 p.update(false, true, tick).unwrap();
             }
             render(&p, None, &format!("{key}-4-crafting.png"));
-            frames += 5;
+            frames += 10;
         }
-        assert!(frames >= 35, "{frames} frames");
+        assert!(frames >= 70, "{frames} frames");
     }
 
     /// The default Hume male's authored clips cannot take the routines:

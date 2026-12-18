@@ -1853,8 +1853,9 @@ struct App {
     /// mount is sized (`chocobo_ride::fit`): the body's race, whether the
     /// still clip gave it, and the height. Kept between rides.
     mount_fit: Option<(u8, bool, f32)>,
-    /// How far through its riding clip the rider is, for the mount.
-    mount_phase: Option<f32>,
+    /// What the mount shows (`chocobo_ride::MountPose`): the rider's clip
+    /// and how far through it the rider is, or getting off.
+    mount_pose: Option<chocobo_ride::MountPose>,
     /// The Trust call's cast bar on the last frame (elapsed, total), for
     /// the call's own cast effects.
     trust_cast_seen: Option<(u16, u16)>,
@@ -4317,7 +4318,7 @@ impl App {
             body_shows: None,
             rider_drawn: false,
             mount_fit: None,
-            mount_phase: None,
+            mount_pose: None,
             trust_cast_seen: None,
             synth_show: None,
             was_riding: false,
@@ -6679,19 +6680,27 @@ impl App {
                     effects: effects.synthesis_lengths(request, &hold_poses),
                 };
                 self.synth_show = synth_show::SynthShow::new(request, now, times);
+                // The result's lines show when the show reaches them.
+                if let Some(show) = &self.synth_show {
+                    state.hold_synthesis_result(show.result_shown_at());
+                }
             }
             if let Some(show) = &mut self.synth_show {
                 if show.done(now) {
                     self.synth_show = None;
                 } else if state.moving || !state.online() || self.cutscene.is_some() {
+                    // Cut short: the work's effects end (the client's
+                    // `stcr`); the result's lines show at once.
                     effects.stop_synthesis();
                     self.synth_show = None;
+                    state.release_synthesis_result(u64::MAX);
                 } else {
                     for action in show.cues(now) {
                         effects.present_synthesis(action, now);
                     }
                 }
             }
+            state.release_synthesis_result(now);
             // A Trust call's own cast effects: the start as the call begins,
             // the finish when it ends completed. ENGINE: a call that ended
             // within a few ticks of its full time counts as completed.
@@ -7079,17 +7088,30 @@ impl App {
                         self.getting_off = None;
                     }
                 }
-                animation.set_ride(
-                    riding.then_some(if moving {
-                        asset_cache::body_shows::Ride::Run
-                    } else {
-                        asset_cache::body_shows::Ride::Still
-                    }),
-                    dt * 60.,
+                // The rider's clip as on foot: still, walking, running or
+                // the back step, the walk band at the mount's speed.
+                let ride_clip = avatar::shows::ride_clip(
+                    moving,
+                    state.back_stepping(),
+                    animation.measured_rate(),
+                    f32::from(state.session_rules.movement_percent()) / 100.
+                        * world_core::chocobo::speed_scale(),
                 );
+                animation.set_ride(riding.then_some(ride_clip), dt * 60.);
+                // The mount plays the rider's clip in step with the rider,
+                // or gets off with it.
+                self.mount_pose = if riding {
+                    Some(chocobo_ride::MountPose::Ride(
+                        ride_clip,
+                        animation.ride_phase().filter(|_| self.rider_drawn),
+                    ))
+                } else {
+                    self.getting_off
+                        .filter(|_| state.ride.is_none() && self.cutscene.is_none())
+                        .map(chocobo_ride::MountPose::GetOff)
+                };
                 // The mount is sized by the rider's seat: the still clip's
                 // when it has been seen, else the running clip's.
-                self.mount_phase = animation.ride_phase().filter(|_| riding);
                 if riding {
                     let race = animation.look_race() as u8;
                     if self.mount_fit.is_some_and(|(r, _, _)| r != race) {
@@ -7101,6 +7123,12 @@ impl App {
                         }
                     }
                 }
+                // The camera looks at a rider in the saddle.
+                state.set_ride_seat(
+                    self.mount_fit
+                        .filter(|_| riding && self.rider_drawn)
+                        .map(|(_, _, hips)| hips),
+                );
                 // A ride asks for the body each frame; off a ride the sit,
                 // the getting off or the crafting does.
                 if !riding {
@@ -10328,8 +10356,9 @@ impl ApplicationHandler for App {
                                         }
                                     }
                                 }
-                                // The rented chocobo under the player.
-                                if !switched && riding {
+                                // The rented chocobo under the player, and
+                                // getting off when the ride ends.
+                                if !switched {
                                     match self.chocobo_ride.update(
                                         &ctx.device,
                                         &ctx.queue,
@@ -10338,7 +10367,7 @@ impl ApplicationHandler for App {
                                         self.mount_fit
                                             .filter(|_| self.rider_drawn)
                                             .map(|(_, _, hips)| hips),
-                                        self.mount_phase.filter(|_| self.rider_drawn),
+                                        self.mount_pose.filter(|_| self.cutscene.is_none()),
                                     ) {
                                         Ok(Some(r)) => {
                                             actors.push(weather::light_actor(r, player_light))

@@ -64,8 +64,9 @@ fn owned_crystal_effects_run_on_the_player_and_stop() {
 
 /// Opt-in GPU capture (`FFXI_SHOW_EFFECTS_CAPTURE`, a NEW directory, with
 /// `FFXI_ARMORY_TEST_REGISTRY`, `FFXI_ACTION_EFFECTS`, `FFXI_SHOW_EFFECTS`
-/// and `FFXI_AUDIO_DEVICE=null`): the fire crystal's work and
-/// high-quality schedulers and a Trust call's finish, run through the
+/// and `FFXI_AUDIO_DEVICE=null`): the fire crystal's work and its
+/// success, break and high-quality schedulers, and a Trust call's start
+/// and finish, run through the
 /// production presenter on the owned Hume male, as PNG frames with the
 /// pixels each changes and the sounds each submits.
 #[test]
@@ -181,7 +182,7 @@ fn show_effects_gpu_capture() {
     capture(&mut owned, host.state());
     let effect = synthesis::effect(0).unwrap();
     let mut report = vec![format!("adapter={:?}", gpu.adapter_info)];
-    let shows: [(&str, u8, u16, &[u64]); 4] = [
+    let shows: [(&str, u8, u16, &[u64]); 6] = [
         (
             "trust-start",
             TRUST_CAST_CATEGORY,
@@ -199,6 +200,18 @@ fn show_effects_gpu_capture() {
             SYNTHESIS_CATEGORY,
             synthesis::action(effect, synthesis::Stage::HighQuality).unwrap(),
             &[10, 30, 60, 100],
+        ),
+        (
+            "synthesis-success",
+            SYNTHESIS_CATEGORY,
+            synthesis::action(effect, synthesis::Stage::Success).unwrap(),
+            &[10, 30, 60, 90],
+        ),
+        (
+            "synthesis-break",
+            SYNTHESIS_CATEGORY,
+            synthesis::action(effect, synthesis::Stage::Failure).unwrap(),
+            &[10, 30, 50, 70],
         ),
         (
             "trust-finish",

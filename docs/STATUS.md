@@ -3300,15 +3300,17 @@ runs of the game (a wind crystal synthesis in Southern San d'Oria and
 in the Mog House, where the player's own effects now play too). Its
 sound was measured at the game's audio output during the show, not
 listened to. The engine differs in order, by design: the host resolves
-the synthesis at once, so crafting stays quick; the result line and the
-items come first and the show follows; a new synthesis replaces a show still running and moving
-ends it. Some of the effect schedulers' commands are not played (the
+the synthesis at once, so crafting stays quick; the items come first and
+the show follows, and the result's log line and notice wait until the
+result's effect has run (not seen in a run of the game yet); a new
+synthesis replaces a show still running and moving ends it. Some of the effect schedulers' commands are not played (the
 bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
 and crafting pose were checked on every body in off-screen renders, and
 all eight crystals' work effects and the fire crystal's high-quality
-effect were looked at in an off-screen capture through the game's own
-presenter, with their sounds submitted and none of them silent.
+effect, with its success and break effects, were looked at in an
+off-screen capture through the game's own presenter, with their sounds
+submitted and none of them silent.
 
 ### Gathering points
 
@@ -3322,10 +3324,10 @@ saved. Not play tested.
 
 ### Chocobos
 
-The rider is drawn in the saddle with the body's own riding clips (still
-and running; the walk clip is baked but not chosen), read from the
+The rider is drawn in the saddle with the body's own riding clips (still,
+walking, running and the back step, chosen as on foot), read from the
 install into `ui/body.shows`, and gets off with its own routine as the
-ride ends; rider and mount stand at one place, as the clips are made for
+ride ends, the mount getting off with its own clip where the ride ended; rider and mount stand at one place, as the clips are made for
 (`docs/research/mounted-pose.md`). The clips seat each body at its own
 height (an Elvaan or a Galka well above a Hume, a Tarutaru below), so the
 mount is sized to its rider (ENGINE-AUTHORED; how the original sizes it
@@ -3345,8 +3347,10 @@ or to an NPC, for testing. A build without
 that cache, or a body the clips do not fit, hides the rider as before
 and the chocobo stands in for both. The hit reaction while riding is not
 played. The chocobo drawn is the model the install keeps for riders
-(`ui/mount.creature`), its still and running clips kept in step with the
-rider's; a build without that cache draws the stables' NPC chocobo. In
+(`ui/mount.creature`), its still, walking, running and back-step clips
+kept in step with the rider's (the walk, back step, getting off and the
+camera's raised look-at point over a rider were checked in off-screen
+renders and tests, not seen in play); a build without that cache draws the stables' NPC chocobo. In
 the Wings of the Goddess past areas it is the install's armoured
 rider's chocobo (`ui/mount-past.creature`), as the client asks for
 there; rendered off-screen with each race, not seen in play. The ride is
