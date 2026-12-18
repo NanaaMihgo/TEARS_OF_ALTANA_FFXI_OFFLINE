@@ -20,8 +20,9 @@ this count.
 
 - ✅ Monsters and residents: placing, moving, facing, HP, claim colours on
   the name plates, showing and hiding per quest or mission.
-- 🟡 Death and corpses: the death clip plays and a returning monster fades
-  in, but the corpse's hold and fade-out timing are the engine's own.
+- 🟡 Death and corpses: the death clip, the corpse loop and the fade-out
+  (`kesu`) play, and a returning monster fades in. The server starts the
+  fade in the original; here the corpse's hold time is the engine's own.
 - ✅ Weather, with its sky and sound.
 - 🟡 Area animations the server starts (the client's map and actor
   effect routines): those run by events and by actions play; the ones a
@@ -31,9 +32,9 @@ this count.
 ## Combat
 
 - 🟡 Actions: melee, ranged attacks, spells, abilities, weapon skills and
-  monster moves play with their effects, sounds and log lines. The damage
-  shows a fixed quarter second into a swing rather than at the clip's own
-  hit frame, and the side-step clips are not used.
+  monster moves play with their effects, sounds and log lines. Melee
+  results show when the blow lands; spells, weapon skills, abilities,
+  ranged attacks and kicks still show at once.
 - 🟡 Battle and system messages: shown with the engine's own wording, not
   the client's message tables (experience and level lines are complete).
 - ✅ Party members' status icons beside the party list.
@@ -107,13 +108,13 @@ House, world passes, PvP, server text fragments and game-master messages.
 
 ## Gaps a player would notice most
 
-1. The timing of damage in a swing, and the unused side steps.
-2. No countdown in battlefields.
-3. No always-shown pet gauge.
-4. Corpse timing.
-5. The engine's own wording of battle and system messages.
-6. No mount music; battlefield music outside cutscenes.
-7. No map images or floor maps.
-8. Wide Scan's window and tracking.
-9. The Mog House's delivery box, furnishing and gardening.
-10. Currencies, Records of Eminence and Unity.
+1. No countdown in battlefields.
+2. No always-shown pet gauge.
+3. The engine's own wording of battle and system messages.
+4. Results of spells, weapon skills and abilities shown before their
+   effect lands.
+5. No mount music; battlefield music outside cutscenes.
+6. No map images or floor maps.
+7. Wide Scan's window and tracking.
+8. The Mog House's delivery box, furnishing and gardening.
+9. Currencies, Records of Eminence and Unity.
