@@ -3245,6 +3245,53 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
+    fn a_tail_save_from_before_body_size_stops_loads_and_upgrades() {
+        // Pursuers stopped at 1.7 for every monster before body sizes; a
+        // save written then carries that area motion rules identity.
+        let root = root();
+        let source = SaveStore::new(&root, 71);
+        let mut game =
+            Client::fixture_shared(area_authority(71, 91), root.clone(), source.clone()).unwrap();
+        game.enter_with_starting_job(
+            "Stopper".into(),
+            Appearance::Default,
+            Some(world_core::jobs::Job::Warrior),
+        )
+        .unwrap();
+        game.save(&source, camera()).unwrap();
+        drop(game);
+        let journal = crate::journal::Store::new(
+            &root,
+            &crate::identity::Profile::new("Stopper".into()).unwrap(),
+        )
+        .unwrap();
+        let mut snapshot = journal.load().unwrap().unwrap().active();
+        snapshot.mixed = crate::mixed_native_record_tests::bound_history(&snapshot);
+        let current = snapshot.encode_mixed_save().unwrap();
+        let at = current.windows(4).position(|w| w == b"AMO1").unwrap();
+        assert_eq!(
+            current[at + 8..at + 16],
+            world_core::area_motion::identity().to_le_bytes()
+        );
+        let v1 = world_core::area::fingerprint(b"own-area-motion-v1:explicit-engagement:no-aggro:grounded-collision:bounded-navigator17x17:2.8mps:stop1.7:home16:return-stop0.0005:home-xz-eps0.001:y0.02:return-no-teleport:recovery-waits-home:respawn-occupied-home-deferred:exact-pose-walked:no-drops");
+        let mut old = current.clone();
+        old[at + 8..at + 16].copy_from_slice(&v1.to_le_bytes());
+        let end = old.len() - 8;
+        let seal = crate::save::fingerprint(&old[..end]);
+        old[end..].copy_from_slice(&seal.to_le_bytes());
+        let loaded = crate::save::Snapshot::decode(&old).unwrap();
+        assert_eq!(loaded, snapshot);
+        // The next write carries the current rules.
+        assert_eq!(loaded.encode_mixed_save().unwrap(), current);
+        // An unknown identity is still refused.
+        let mut forged = current.clone();
+        forged[at + 8] ^= 1;
+        let seal = crate::save::fingerprint(&forged[..end]);
+        forged[end..].copy_from_slice(&seal.to_le_bytes());
+        assert!(crate::save::Snapshot::decode(&forged).is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn pursuit_worker_save_continue_and_world_visits_keep_exact_actor_motion() {
         use world_core::area_motion::Phase;
         let root = root();

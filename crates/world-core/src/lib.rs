@@ -80,6 +80,8 @@ pub mod monster_pets;
 pub mod monster_regen;
 /// Monsters that rise again where they fell (reraise rules).
 pub mod monster_reraise;
+/// Body sizes: melee reach and where pursuing monsters stop.
+pub mod monster_size;
 pub mod native_owners;
 pub mod native_tp;
 /// Nyzul Isle Investigation: the floors, their objectives and the tokens.

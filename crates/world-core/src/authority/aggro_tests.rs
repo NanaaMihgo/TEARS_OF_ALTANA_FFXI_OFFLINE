@@ -609,3 +609,38 @@ fn engage_beyond_the_limit_is_refused_and_refusals_do_not_provoke() {
     assert_eq!(h.state.auto_attack, None);
     assert_eq!(engage_actions::pending(&h.state), None);
 }
+
+/// Melee reach follows the monster's size: the biggest West Ronfaure
+/// monster is struck from where the smallest is out of reach.
+#[test]
+fn a_big_monster_is_in_melee_reach_from_farther_than_a_small_one() {
+    let sized: Vec<_> = crate::field_spawns::table()
+        .unwrap()
+        .iter()
+        .filter(|s| s.zone == 100 && s.window.is_none())
+        .map(|s| (s.id, s.name.clone(), crate::monster_size::body(s.id)))
+        .collect();
+    let small = sized.iter().min_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
+    let big = sized.iter().max_by(|a, b| a.2.total_cmp(&b.2)).unwrap();
+    assert!(big.2 > small.2, "{small:?} {big:?}");
+    // Between the two reaches, in front of each monster.
+    let gap =
+        (crate::monster_size::melee_reach(small.0) + crate::monster_size::melee_reach(big.0)) / 2.;
+    let h = field(
+        5,
+        &[
+            (small.0, &small.1, Vec3::new(-20., 0., gap)),
+            (big.0, &big.1, Vec3::new(20., 0., gap)),
+        ],
+        Rules::DEFAULT,
+    );
+    let mut near_small = h.state.clone();
+    near_small.player.position = Vec3::new(-20., 0., 0.);
+    let mut near_big = h.state.clone();
+    near_big.player.position = Vec3::new(20., 0., 0.);
+    assert!(!npc_reachable(&near_small, small.0), "{small:?} at {gap}");
+    assert!(npc_reachable(&near_big, big.0), "{big:?} at {gap}");
+    // Each is reached at its own reach.
+    near_small.player.position.z = gap - crate::monster_size::melee_reach(small.0) + 0.01;
+    assert!(npc_reachable(&near_small, small.0));
+}

@@ -46,7 +46,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
-| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
+| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |

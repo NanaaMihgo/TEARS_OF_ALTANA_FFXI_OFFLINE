@@ -73,6 +73,16 @@ a monster that fights you runs at you in legs that it re-aims about every
 0.4 s (or at once when you move well off its line), stops a little short of
 you, turns to face you, and stands its ground while you move about inside
 its reach (the cadence and turn angle are the engine's own);
+melee reach depends on the monster's size, as in the original: 2.0 units
+plus your body size (0.4) plus the monster's (its LandSandBoat pool's
+hitbox size, `content/lsb/mob-size.tsv` and `world_core::monster_size`),
+so a big monster is hit from farther away, and a pursuer stops at its
+reach less 0.4. Every character
+and party member counts as 0.4 (Tarutaru and Galka are not sized apart
+yet), and a monster without a LandSandBoat size counts as 0.1 (a reach
+of 2.5; both engine figures). Weapon skills, Shield Bash, Weapon Bash,
+the alter egos' melee and the monster's own swings use the same reach;
+saves written before keep loading;
 drops (bag items to the bag, crafting materials the bag does not hold to
 the satchel) and crystals. Town residents placed with their own models and gear,
 most of them talking with the original lines; shops, guilds, the Mog
