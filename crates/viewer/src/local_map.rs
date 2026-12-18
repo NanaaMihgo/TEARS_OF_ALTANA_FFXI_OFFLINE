@@ -3,7 +3,7 @@
 //!
 //! The ground, the marks and the ranges are the Modern round map's
 //! ([`crate::modern_hud::MinimapCache`]: walkable ground shaded by height,
-//! walls and ledges as lines, foes, residents, the objective and the area's
+//! walls and ledges as lines, foes, residents, the party, the objective and the area's
 //! exits). Only the trimmings differ. ENGINE-AUTHORED: a dark blue field in
 //! a steel ring with a north pointer, after the Classic windows' colours,
 //! and the key in a Classic window under it.

@@ -47,3 +47,5 @@ Item records are 0xC00 bytes, each byte rotated by 5. Entity-name rows are
 - [equipment-material-classes.md](equipment-material-classes.md): the
   material block of character meshes and how the client's highlight path
   uses it.
+- [client-parity.md](client-parity.md): what the original client presents
+  from its server's messages, by feature, and what the engine has.
