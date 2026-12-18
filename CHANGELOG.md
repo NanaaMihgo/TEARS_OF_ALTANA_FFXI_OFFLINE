@@ -86,6 +86,11 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   within 40 below holds you, and you do not step into a fall that would
   not land.
 - Synthesis results show in the log once the result effect has played.
+- Particle effects follow more of the original: quad clusters draw in
+  area ambience, monster moves and weapon skills (before, only the
+  weather), flip-books loop, and several emitter ops that read the parent
+  particle or measure from the particle's birth place now match the
+  client. No rebuild needed.
 - Melee reach follows the target's body size, from LandSandBoat's monster
   sizes: 2.0 plus both bodies (an Orcish Fodder is reached from 3.6
   units; a monster without a size from 2.5, as before). A pursuing monster
