@@ -33,6 +33,7 @@ mod pet;
 mod prompt;
 mod retail;
 mod settings;
+mod tracker;
 pub use settings::panel_model;
 #[cfg(test)]
 mod fit_tests;
@@ -45,22 +46,26 @@ mod fishing;
 pub use warp::WARP_ROWS;
 
 /// The game menu's rows, top to bottom: four fixed rows, Withdraw from
-/// Holla when it is offered, Settings, and Return to Title last.
+/// Holla when it is offered, Tutorial, Settings, and Return to Title last.
 pub fn pause_labels(retreat: bool) -> Vec<&'static str> {
     let mut rows = vec!["Resume", "Save", "Save & Exit", "Exit without saving"];
     if retreat {
         rows.push("Withdraw from Holla");
     }
-    rows.extend(["Settings", "Return to Title"]);
+    rows.extend(["Tutorial", "Settings", "Return to Title"]);
     rows
+}
+/// The game menu's Tutorial row (see [`pause_labels`]).
+pub fn pause_tutorial_row(retreat: bool) -> usize {
+    4 + usize::from(retreat)
 }
 /// The game menu's Settings row (see [`pause_labels`]).
 pub fn pause_settings_row(retreat: bool) -> usize {
-    4 + usize::from(retreat)
+    5 + usize::from(retreat)
 }
 /// The game menu's Return to Title row (see [`pause_labels`]).
 pub fn pause_title_row(retreat: bool) -> usize {
-    5 + usize::from(retreat)
+    6 + usize::from(retreat)
 }
 /// Whether the game menu's row `i` answers: none while a save runs; only
 /// Resume, Exit without saving and Settings once the connection stopped;
@@ -74,6 +79,28 @@ pub fn pause_row_ready(
     !busy
         && (online || i == 0 || i == 3 || i == pause_settings_row(retreat.is_some()))
         && (i != 4 || retreat.as_ref().is_none_or(|o| o.blocker.is_none()))
+}
+
+/// What a [`Modal::Journal`] page is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum JournalKind {
+    /// A journal page the tracker has no use for.
+    #[default]
+    Plain,
+    /// A mission or quest under way: whether the tracker follows it.
+    Quest { tracked: bool },
+    /// A page of the Tutorial window.
+    Tutorial,
+}
+impl JournalKind {
+    /// The track button's label, on a page that has one.
+    pub fn track_label(self) -> Option<&'static str> {
+        match self {
+            Self::Quest { tracked: false } => Some("Track"),
+            Self::Quest { tracked: true } => Some("Untrack"),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -370,6 +397,7 @@ pub enum Modal {
         equipment: Option<PartyEquipment>,
     },
     Journal {
+        kind: JournalKind,
         page: usize,
         pages: usize,
         title: String,
@@ -557,6 +585,8 @@ pub enum Hit {
     PartyClose,
     JournalPage(bool),
     JournalClose,
+    /// Follow the shown journal page with the quest tracker, or stop.
+    JournalTrack,
     TravelChoose(usize),
     TravelOpen,
     TravelClose,
@@ -841,7 +871,10 @@ type WindowKey = (
     Option<crate::field::ClassicHotbar>,
     Option<crate::field::MacroPalette>,
     Option<crate::countdown::Countdown>,
-    Option<crate::pet::PetGauge>,
+    (
+        Option<crate::pet::PetGauge>,
+        Option<crate::tracker::Tracker>,
+    ),
 );
 pub struct GameHud {
     hits: Vec<(Rect, Hit)>,
@@ -900,6 +933,8 @@ pub struct GameHud {
     countdown: Option<crate::countdown::Countdown>,
     /// The pet gauge to draw over the owned field (`pet`).
     pet: Option<crate::pet::PetGauge>,
+    /// The quest tracker to draw over the owned field (`tracker`).
+    tracker: Option<crate::tracker::Tracker>,
 }
 impl GameHud {
     pub fn new(font: Vec<u8>) -> Result<Self, String> {
@@ -942,6 +977,7 @@ impl GameHud {
             macros: None,
             countdown: None,
             pet: None,
+            tracker: None,
         })
     }
     /// re843: the player's HUD layout and, in edit mode, its overlay.
@@ -1469,7 +1505,7 @@ impl GameHud {
             self.hotbar.clone(),
             self.macros.clone(),
             self.countdown.clone(),
-            self.pet.clone(),
+            (self.pet.clone(), self.tracker.clone()),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;

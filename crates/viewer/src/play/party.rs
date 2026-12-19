@@ -124,7 +124,10 @@ impl PlayState {
                 && self.health.hp > 0
                 && !self.conversation.is_open(),
             toggle_label: if active { "Dismiss" } else { "Invite" }.into(),
-            toggle_blocker: if active {
+            toggle_blocker: if !active && party.is_empty() && self.trust.called() == 0 {
+                // Nobody to invite yet: say where to learn how.
+                Some("Nobody to invite yet. How to get members: Esc, Tutorial")
+            } else if active {
                 self.companion_dismiss_blocker(member)
             } else {
                 self.companion_invite_blocker(member)

@@ -10,6 +10,7 @@
 //! `FFXI_CAPTURE_HOTBAR=1` adds a sample Classic hotbar over the retail field.
 //! `FFXI_CAPTURE_PET=1` adds a sample pet gauge (a summoned avatar; `luopan`:
 //! a Geomancer's luopan) over the field.
+//! `FFXI_CAPTURE_TRACKER=1` adds a sample quest tracker over the field.
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`) adds a sample macro palette of that
 //! row over the retail field.
 //! `FFXI_CAPTURE_COUNTDOWN=<seconds>` adds a sample battlefield countdown
@@ -1200,6 +1201,7 @@ fn main() -> Result<(), String> {
         (
             "journal",
             Modal::Journal {
+                kind: ui::game::JournalKind::Quest { tracked: false },
                 page: 1,
                 pages: 3,
                 title: "Mission 2-1: The Rescue Drill".into(),
@@ -1295,6 +1297,17 @@ fn main() -> Result<(), String> {
                     ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
                 }));
                 g.set_classic_countdown(Some(c));
+            }
+            if std::env::var_os("FFXI_CAPTURE_TRACKER").is_some() {
+                g.set_retail_field(Some(ui::field::RetailField {
+                    log_rows: ui::field::LOG_LINES,
+                    ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
+                }));
+                g.set_tracker(Some(ui::tracker::Tracker {
+                    title: "Trust: your first alter ego".into(),
+                    text: "Speak to Gondebaud in Southern San d'Oria and accept, to call party members.".into(),
+                    way: Some("Go to East Ronfaure: 214m south (Southern San d'Oria is 2 areas away)".into()),
+                }));
             }
             if let Ok(kind) = std::env::var("FFXI_CAPTURE_PET") {
                 g.set_pet_gauge(Some(sample_pet(kind == "luopan")));

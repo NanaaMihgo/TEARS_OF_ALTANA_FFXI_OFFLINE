@@ -311,7 +311,7 @@ mod tests {
         assert!(p
             .journal_pages()
             .iter()
-            .any(|(title, body)| title == "Airship pass for Kazham"
+            .any(|(_, title, body)| title == "Airship pass for Kazham"
                 && body.contains("permanent pass earned")));
     }
 }

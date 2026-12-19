@@ -1799,6 +1799,8 @@ struct App {
     debug_world_travel: bool,
     connections: Arc<world_host::connections::Graph>,
     map_exits: std::collections::HashMap<u64, Vec<local_map::Exit>>,
+    /// The same graph by area, for the quest tracker's way.
+    roads: Arc<play::quest_guide::Roads>,
     loading: Option<PendingWorld>,
     saved_world: Option<PendingSavedWorld>,
     arrival: Option<PendingArrival>,
@@ -2038,6 +2040,7 @@ fn sub_area_scene(
 impl App {
     fn configure_connections(&mut self, graph: Arc<world_host::connections::Graph>) {
         self.map_exits.clear();
+        self.roads = Arc::new(play::quest_guide::Roads::new(&graph));
         if let Some(menu) = &self.worlds {
             let names: std::collections::HashMap<_, _> = menu
                 .choices
@@ -4296,6 +4299,7 @@ impl App {
             debug_world_travel,
             connections: Arc::new(world_host::connections::Graph::default()),
             map_exits: std::collections::HashMap::new(),
+            roads: Default::default(),
             loading: None,
             saved_world: None,
             arrival: None,
@@ -9435,6 +9439,13 @@ impl ApplicationHandler for App {
                             state.set_macro_store(hotbar_root.as_deref().map(|root| {
                                 macros::store_path(root, session.name().unwrap_or("Traveler"))
                             }));
+                            // And so does what the quest tracker follows.
+                            state.set_tracker_store(hotbar_root.as_deref().map(|root| {
+                                play::hotbar_store_path(root, session.name().unwrap_or("Traveler"))
+                                    .with_extension("tracker")
+                            }));
+                            state.set_roads(self.roads.clone());
+                            state.refresh_quest_guide();
                             // re899: the live checks walk to an exit.
                             camera_trace::exits(save.zone, || {
                                 self.map_exits.get(&save.zone).map_or(Vec::new(), |exits| {
@@ -10007,6 +10018,14 @@ impl ApplicationHandler for App {
                                     state
                                         .pet_gauge()
                                         .or_else(|| editing_layout.then(ui::pet::PetGauge::sample))
+                                });
+                                // The quest tracker, the same way.
+                                hud.set_tracker(if self.cutscene.is_some() {
+                                    None
+                                } else {
+                                    state.tracker().or_else(|| {
+                                        editing_layout.then(ui::tracker::Tracker::sample)
+                                    })
                                 });
                                 if let Some(cut) = self.cutscene.as_mut() {
                                     // Gate E1: only the event's message
@@ -17449,6 +17468,7 @@ mod tests {
             }
             let mut journal = model.clone();
             journal.modal = Some(ui::game::Modal::Journal {
+                kind: Default::default(),
                 page: 1, pages: 3, title: "The Merchant's Bidding".into(),
                 body: "Active | Southern San d'Oria | Completed 0 times\n\nParvipon needs three Rabbit Hides for his leather trade. Hunt rabbits in Ronfaure, collect their hides, and return to him in Southern San d'Oria. Each set earns 120 gil.\n\nBag: 2 / 3 Rabbit Hide. Reward: 120 gil. Return to the giver, E talks and G trades.".into(),
             });

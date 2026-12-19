@@ -17,6 +17,9 @@ default saves folder; see [PLAYING.md](PLAYING.md)):
   rates.
 - `interface.toml`: interface style and font choices (read by key name;
   unknown keys are ignored).
+- `character-<id>.macros` and `character-<id>.tracker`: a character's
+  macros, and what its quest tracker follows (`follow = auto`, `off` or one
+  mission or quest).
 - `hud-layout.toml`: where you moved HUD windows, per style; written only
   when a layout differs from the original.
 

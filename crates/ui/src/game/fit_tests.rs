@@ -86,6 +86,7 @@ fn journal_body_takes_the_fonts_own_line_before_it_would_clip() {
     ]
     .join("\n");
     let modal = Modal::Journal {
+        kind: Default::default(),
         page: 0,
         pages: 3,
         title: "Mission 2-1: The Rescue Drill and the Orcish Camp Beyond the River".into(),

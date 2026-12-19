@@ -56,7 +56,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
-| F1 | Controls panel |
+| F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Ctrl+I | Interface quick page |
@@ -191,10 +191,29 @@ Settings > Controls has the stick deadzone and invert Y.
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
-  palette, the pet gauge, the status icons, the target window, the party
+  palette, the pet gauge, the quest tracker, the status icons, the target window, the party
   list, the log, the cast bar, the battlefield countdown (shown while a
   time limit runs: the time left, red in the last minute), the map, the
   menus and the windows that open.
+- **Tutorial.** The game menu (Esc) has a Tutorial row, and `/tutorial`
+  opens the same window: one page each on getting party members, your other
+  characters and recruits, where to go next, moving, fighting, magic and
+  the hotbar, travel, jobs, missions, and saving. Enter opens a page,
+  Left/Right turn to the next, Esc goes back. The party page also says what
+  your character has to do next for its first alter ego.
+- **Quest tracker.** A small window at the left shows one mission or quest
+  under way: its title, its next step and the way there. In the step's area
+  that is who to see, how far and in which direction; elsewhere it is the
+  next area to walk into and its exit. The person, monster or exit is the
+  gold mark on the map. By itself it follows what you have begun (a Trust
+  quest or your nation's mission first, then quests), else what you can
+  begin. To follow another, turn to its page in the journal (F4) and press
+  Enter or Track; the same again turns the tracker off. `/tracker` (also the
+  Tutorial window's first row) lists what is open, with Automatic and Off.
+  It makes room for an open window or menu; Ctrl+L moves it ("Quest
+  tracker"). The choice is kept per character beside the settings, in
+  `character-<id>.tracker`, not in the save. The original game has no
+  tracker.
 - **Pet gauge.** While your pet is out (a charmed or called pet, an
   avatar or spirit, a wyvern, an automaton, or a luopan) a small window
   just above the party list shows its name, its HP bar and its TP (blue
@@ -227,7 +246,9 @@ Settings > Controls has the stick deadzone and invert Y.
   keeps them in the dungeon the journal names and return to learn the
   weapon skill. Paying at your home job station still works too.
 - **Party.** From level 5 a nation's Trust quest gives the first Trust
-  spell; more alter egos come from the original Trust quests and ciphers.
+  spell (begun at Gondebaud in Southern San d'Oria, Clarion Star in Port
+  Bastok or Wetata in Windurst Woods; main menu > Magic > Trust calls
+  it); more alter egos come from the original Trust quests and ciphers.
   Trade a cipher to a Trust giver (Gondebaud, Clarion Star or
   Wetata) to learn its alter ego. Three alter egos can be out at once;
   Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in

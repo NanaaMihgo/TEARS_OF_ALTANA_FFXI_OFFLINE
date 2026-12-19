@@ -682,6 +682,14 @@ impl PlayState {
                 self.open_macros();
                 Ok(())
             }
+            Act::OpenTutorial => {
+                self.open_tutorial();
+                Ok(())
+            }
+            Act::OpenTracker => {
+                self.open_tracker_list();
+                Ok(())
+            }
             Act::Invalid(e) => Err(e),
         };
         if let Err(e) = result {

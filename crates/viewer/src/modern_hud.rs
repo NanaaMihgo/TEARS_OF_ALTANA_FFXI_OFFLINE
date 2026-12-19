@@ -331,10 +331,14 @@ impl MinimapCache {
             .map(|e| e.position);
         for (index, exit) in exits.iter().enumerate() {
             let (x, y) = ui::modern::turned(turn, view.project(p, exit.position));
-            let pin = match selected {
-                Some(chosen) => chosen == index,
-                None => Some(exit.position) == nearest,
-            };
+            // The way out the quest tracker names is the gold mark, held on
+            // the rim as an objective is.
+            let way = state.guide_exit(exit.position);
+            let pin = way
+                || match selected {
+                    Some(chosen) => chosen == index,
+                    None => Some(exit.position) == nearest,
+                };
             if let Some((x, y)) = rim(x, y, pin) {
                 marks.push(ui::modern::MapMark {
                     x,
@@ -344,8 +348,8 @@ impl MinimapCache {
                     } else {
                         [204, 145, 255]
                     },
-                    target: false,
-                    exit: true,
+                    target: way,
+                    exit: !way,
                 });
             }
         }
@@ -355,6 +359,7 @@ impl MinimapCache {
             }
             let (x, y) = ui::modern::turned(turn, view.project(p, npc.position));
             let (colour, target) = crate::local_map::npc_marker(state, npc.id);
+            let target = target || state.guide_marks(npc.id);
             // An objective beyond the edge stays pinned to the rim.
             let Some((x, y)) = rim(x, y, target) else {
                 continue;

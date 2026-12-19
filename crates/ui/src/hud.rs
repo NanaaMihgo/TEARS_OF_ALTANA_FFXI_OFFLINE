@@ -659,6 +659,14 @@ impl SceneHud {
         }
         self.game.set_pet_gauge(pet);
     }
+    /// The quest tracker (`None`: nothing is followed), for both
+    /// interfaces.
+    pub fn set_tracker(&mut self, tracker: Option<crate::tracker::Tracker>) {
+        if let Some(modern) = self.modern.as_mut() {
+            modern.set_tracker(tracker.clone());
+        }
+        self.game.set_tracker(tracker);
+    }
     /// A Classic field target under the pointer (the hotbar's slots and
     /// set arrows, an action list's rows), modal or not; `None` while the
     /// Modern layer draws.

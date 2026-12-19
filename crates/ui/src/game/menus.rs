@@ -1001,6 +1001,7 @@ impl GameHud {
             }
 
             Some(Modal::Journal {
+                kind,
                 page,
                 pages,
                 title,
@@ -1012,7 +1013,11 @@ impl GameHud {
                 self.bounds.push(window);
                 self.frame(window, d);
                 self.text(
-                    "Missions & Quests",
+                    if *kind == JournalKind::Tutorial {
+                        "Tutorial"
+                    } else {
+                        "Missions & Quests"
+                    },
                     rect(x + 16., y + 12., 584., 27., d, screen),
                     20. * d,
                     gold,
@@ -1081,15 +1086,27 @@ impl GameHud {
                     page + 1 < *pages,
                     d,
                 );
+                if let Some(label) = kind.track_label() {
+                    self.button(
+                        label,
+                        rect(x + 414., y + 358., 90., 36., d, screen),
+                        Hit::JournalTrack,
+                        true,
+                        d,
+                    );
+                }
                 self.button(
                     "Close",
-                    rect(x + 430., y + 358., 170., 36., d, screen),
+                    rect(x + 512., y + 358., 88., 36., d, screen),
                     Hit::JournalClose,
                     true,
                     d,
                 );
                 self.text(
-                    "F4/Esc Close | Left/Right Pages",
+                    match kind.track_label() {
+                        Some(_) => "F4/Esc Close | Left/Right Pages | Enter Track",
+                        None => "F4/Esc Close | Left/Right Pages",
+                    },
                     rect(x + 16., y + 407., 584., 22., d, screen),
                     12. * d,
                     muted,
@@ -1463,8 +1480,8 @@ impl GameHud {
                 retreat,
             }) => {
                 let x = (screen.0 as f32 / d - 520.) / 2.;
-                // Settings and Return to Title are the last rows.
-                let extra = if retreat.is_some() { 132. } else { 88. };
+                // Tutorial, Settings and Return to Title are the last rows.
+                let extra = if retreat.is_some() { 176. } else { 132. };
                 let height = 414. + extra;
                 let y = (screen.1 as f32 / d - height) / 2.;
                 let window = rect(x, y, 520., height, d, screen);
@@ -1534,7 +1551,7 @@ impl GameHud {
                     }
                     self.visible.extend([
                         title.into(),
-                        "Resume | Save | Save & Exit | Exit without saving | Settings | Return to Title"
+                        "Resume | Save | Save & Exit | Exit without saving | Tutorial | Settings | Return to Title"
                             .into(),
                     ]);
                 }

@@ -12,9 +12,18 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
 (more of the original client's behaviour); 0.142.0-rc8 (battlefield
 countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
-from the game install).
+from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
 
 **Added.**
+- A Tutorial on the game menu (Esc), and as `/tutorial`: short pages on
+  getting party members, where to go next, fighting, magic, travel, jobs
+  and more. The Party window points to it while you have nobody to invite.
+- A quest tracker: a window at the left shows the mission or quest you
+  follow, its next step and the way there, and the map marks the person or
+  the exit in gold. The journal (F4) has a Track button, `/tracker` lists
+  what is open or turns it off, and Ctrl+L moves it.
+- The journal has a page for the first Trust quest, which calls party
+  members.
 - A battlefield countdown: while a battlefield's time limit runs (orb
   battlefields, mission battlefields, Maat's and the Puppetmaster's trials,
   Limbus; Assault, Nyzul Isle and Dynamis as an engine addition) a window

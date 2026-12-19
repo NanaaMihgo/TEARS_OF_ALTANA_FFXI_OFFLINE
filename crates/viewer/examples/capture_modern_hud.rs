@@ -8,7 +8,8 @@
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`: a sample macro palette of that row
 //! over the Modern scenes), `FFXI_CAPTURE_PET=1` (a sample pet gauge; `luopan`:
 //! a luopan's), `FFXI_CAPTURE_COUNTDOWN=<seconds>` (a sample battlefield
-//! countdown with that time left).
+//! countdown with that time left), `FFXI_CAPTURE_TRACKER=1` (a sample quest
+//! tracker).
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, FieldState, ItemInfo, ItemRow, ItemScreen, ItemStage, ItemView,
@@ -537,6 +538,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
         other => other,
     };
     let journal = Modal::Journal {
+        kind: ui::game::JournalKind::Quest { tracked: false },
         page: 1,
         pages: 6,
         title: "Quest: The Merchant's Bidding".into(),
@@ -1449,6 +1451,13 @@ fn main() -> Result<(), String> {
                 countdown,
                 ..state()
             }));
+            if std::env::var_os("FFXI_CAPTURE_TRACKER").is_some() {
+                g.set_tracker(Some(ui::tracker::Tracker {
+                    title: "Trust: your first alter ego".into(),
+                    text: "Speak to Gondebaud in Southern San d'Oria and accept, to call party members.".into(),
+                    way: Some("Go to East Ronfaure: 214m south (Southern San d'Oria is 2 areas away)".into()),
+                }));
+            }
             if let Ok(kind) = std::env::var("FFXI_CAPTURE_PET") {
                 g.set_pet_gauge(Some(if kind == "luopan" {
                     ui::pet::PetGauge {

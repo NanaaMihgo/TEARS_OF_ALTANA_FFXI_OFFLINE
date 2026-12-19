@@ -42,6 +42,7 @@ mod panels;
 mod pet;
 // re878: the fishing window.
 mod fishing;
+mod tracker;
 mod windows;
 pub use gear::{equipment_card_item, stat_text};
 pub use panels::stated_values;
@@ -233,6 +234,7 @@ type Key = (
     u32,
     usize,
     Option<crate::pet::PetGauge>,
+    Option<crate::tracker::Tracker>,
 );
 
 /// What every field element reads except the inputs that change while the
@@ -273,6 +275,8 @@ enum Reads {
     Target(Option<crate::game::Target>),
     /// The pet gauge.
     Pet(Option<crate::pet::PetGauge>),
+    /// The quest tracker.
+    Tracker(Option<crate::tracker::Tracker>),
 }
 
 /// The round map's ground as kept: its raster, size, turn, view cone and
@@ -366,6 +370,8 @@ pub struct ModernHud {
     sprites: Vec<Sprite>,
     /// The pet gauge (`crate::pet`; `None`: no pet out).
     pet: Option<crate::pet::PetGauge>,
+    /// The quest tracker (`crate::tracker`; `None`: nothing followed).
+    tracker: Option<crate::tracker::Tracker>,
 }
 
 impl ModernHud {
@@ -415,6 +421,7 @@ impl ModernHud {
             depth: 0,
             sprites: Vec::new(),
             pet: None,
+            tracker: None,
         })
     }
     /// re843: where each HUD element was drawn (screen pixels).
@@ -428,6 +435,10 @@ impl ModernHud {
     /// The pet gauge to draw (`None`: no pet out).
     pub fn set_pet(&mut self, pet: Option<crate::pet::PetGauge>) {
         self.pet = pet;
+    }
+    /// The quest tracker to draw (`None`: nothing is followed).
+    pub fn set_tracker(&mut self, tracker: Option<crate::tracker::Tracker>) {
+        self.tracker = tracker;
     }
     pub fn enabled(&self) -> bool {
         self.state.is_some()
@@ -600,6 +611,7 @@ impl ModernHud {
             s.to_bits(),
             self.page,
             self.pet.clone(),
+            self.tracker.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;
@@ -1052,6 +1064,17 @@ impl Painter<'_> {
                 |p| p.pet_window(&pet, field),
             );
         }
+        // The quest tracker, which makes room for a window, a list or a
+        // menu (the layout editor shows it to place it).
+        let open = model.modal.is_some() || field.actions.is_some() || field.menu.is_some();
+        if let Some(tracker) = self.hud.tracker.clone().filter(|_| !open || editing) {
+            self.element(
+                E::ModernTracker,
+                state,
+                |p| p.tracker_rect(&tracker),
+                |p| p.tracker(&tracker),
+            );
+        }
         self.element(
             E::ModernMinimap,
             state,
@@ -1429,6 +1452,7 @@ impl Painter<'_> {
             E::ModernParty | E::ModernGauges => self.hud.reads[3].clone(),
             E::ModernTarget => self.hud.reads[4].clone(),
             E::ModernPet => Reads::Pet(self.hud.pet.clone()),
+            E::ModernTracker => Reads::Tracker(self.hud.tracker.clone()),
             _ => Reads::Base,
         };
         let base = self.hud.base_generation;
@@ -2663,6 +2687,7 @@ pub(super) mod tests {
         // sub-pages; re896: so is area loading.
         let journal = Model {
             modal: Some(Modal::Journal {
+                kind: Default::default(),
                 page: 0,
                 pages: 1,
                 title: String::new(),
@@ -2900,6 +2925,7 @@ mod bench {
                 // A window opens over the field for a while, and closes.
                 if (20..24).contains(&t) {
                     model.modal = Some(Modal::Journal {
+                        kind: Default::default(),
                         page: 0,
                         pages: 1,
                         title: "Journal".into(),

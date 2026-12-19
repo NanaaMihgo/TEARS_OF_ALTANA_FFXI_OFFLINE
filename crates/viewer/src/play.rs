@@ -51,6 +51,7 @@ mod puppetmaster;
 mod puppetmaster_auxiliary;
 mod puppetmaster_gear_effects;
 mod puppetmaster_stringing;
+pub mod quest_guide;
 mod ranger;
 mod samurai;
 mod shop;
@@ -327,6 +328,8 @@ pub struct PlayState {
     /// The macro palette (viewer-side, per character), the running macro
     /// and the macro window.
     macros: macro_play::Macros,
+    /// The Tutorial window and the quest tracker.
+    guide: quest_guide::QuestGuide,
     /// `/follow`, `<lastst>` (viewer-side, never saved).
     targets: follow::Targets,
     /// Gate E1: the player's event pose while a cutscene plays
@@ -887,6 +890,7 @@ impl PlayState {
             hud_nav: Default::default(),
             hotbar: Default::default(),
             macros: Default::default(),
+            guide: Default::default(),
             targets: Default::default(),
             event_pose: None,
             residents_parked: false,
@@ -1905,12 +1909,17 @@ impl PlayState {
             KeyCode::Enter if menu.selected == pause_title_row(retreat.is_some()) => {
                 self.open_return_title_from_pause();
             }
+            KeyCode::Enter if menu.selected == ui::game::pause_tutorial_row(retreat.is_some()) => {
+                self.close_pause_menu();
+                self.open_tutorial();
+            }
             // The whole Settings window, over this menu; Esc comes back.
             KeyCode::Enter if menu.selected == ui::game::pause_settings_row(retreat.is_some()) => {
                 self.open_settings_from_pause();
             }
             KeyCode::Enter if menu.selected == 3 => menu.confirm_exit = true,
             KeyCode::Enter if menu.selected == 4 => {
+                // Withdraw from Holla (without the offer, 4 is Tutorial).
                 if let Some(offer) = retreat.filter(|o| o.blocker.is_none()) {
                     menu.confirm_retreat = Some(offer.epoch);
                     menu.retreat_yes = false;
@@ -1992,6 +2001,9 @@ impl PlayState {
         }
         if self.kazham.busy() || self.kazham_dialogue().is_some() {
             return self.kazham_key(key);
+        }
+        if self.quest_guide_open() {
+            return self.quest_guide_key(key);
         }
         if self.room_menu.is_some() {
             return self.room_key(key);
@@ -2877,6 +2889,9 @@ impl PlayState {
         if let Some(modal) = self.macro_modal() {
             return Some(modal);
         }
+        if let Some(modal) = self.quest_guide_modal() {
+            return Some(modal);
+        }
         if let Some(selected) = self.hud_nav.emote_choice {
             return Some(ui::game::Modal::Emotes {
                 selected,
@@ -3170,10 +3185,11 @@ impl PlayState {
             let entries = self.journal_pages();
             let page = page.min(entries.len() - 1);
             return Some(ui::game::Modal::Journal {
+                kind: self.journal_kind(entries[page].0),
                 page,
                 pages: entries.len(),
-                title: entries[page].0.clone(),
-                body: entries[page].1.clone(),
+                title: entries[page].1.clone(),
+                body: entries[page].2.clone(),
             });
         }
         if self.shop.is_some() {
@@ -3877,6 +3893,9 @@ impl PlayState {
         if matches!(shown, Modal::Warp { .. }) && self.macro_window_open() {
             return self.macro_hit(hit);
         }
+        if self.quest_guide_open() {
+            return self.quest_guide_hit(shown, hit);
+        }
         if matches!(shown, Modal::Warp { .. }) && self.room_menu.is_some() {
             return self.room_hit(shown, hit);
         }
@@ -3919,6 +3938,7 @@ impl PlayState {
                 Hit::JournalClose => KeyCode::Escape,
                 Hit::JournalPage(true) if page + 1 < *pages => KeyCode::ArrowRight,
                 Hit::JournalPage(false) if *page > 0 => KeyCode::ArrowLeft,
+                Hit::JournalTrack => KeyCode::Enter,
                 _ => return false,
             };
             return self.key(key, false) == KeyAction::Handled;
@@ -5018,8 +5038,11 @@ impl PlayState {
         body.push_str("\n\nThese ranks are engine-authored offline content, not retail missions.");
         body
     }
-    fn journal_pages(&self) -> Vec<(String, String)> {
+    /// The journal's pages: what the tracker can follow from each, its
+    /// title and its text.
+    fn journal_pages(&self) -> Vec<(Option<world_core::quest_guide::Topic>, String, String)> {
         use world_core::nation_mission::Id;
+        use world_core::quest_guide::Topic;
         let mut body = self
             .nation_mission
             .pages(self.inventory)
@@ -5145,10 +5168,15 @@ impl PlayState {
         {
             // Gate C1: a Bastok/Windurst campaign's own nation mission line.
             Some(nation) => (
+                Some(Topic::Nation),
                 format!("{} nation missions", nation.label()),
                 self.own_rank_line(nation),
             ),
-            None => ("San d'Oria nation missions".into(), body),
+            None => (
+                Some(Topic::Nation),
+                "San d'Oria nation missions".into(),
+                body,
+            ),
         }];
         if self.kazham.enabled() {
             let keys = world_core::kazham::KEYS.map(|k| {
@@ -5167,10 +5195,11 @@ impl PlayState {
             } else {
                 "Available: speak with Guddal in Port Jeuno"
             };
-            pages.push(("Airship pass for Kazham".into(),format!("{state}\n\n{}\n\nEach voyage costs 200 gil and follows a saved departure wait and two-hour Vana'diel flight. The rank 5 city airship pass is separate.\n\nSelected key sources: Orcish Fighter in Fort Ghelsba, Copper Quadav in Palborough Mines, Yagudo Votary in Giddeus. 25% offline drop approximation.",keys.join("\n"))));
+            pages.push((None, "Airship pass for Kazham".into(),format!("{state}\n\n{}\n\nEach voyage costs 200 gil and follows a saved departure wait and two-hour Vana'diel flight. The rank 5 city airship pass is separate.\n\nSelected key sources: Orcish Fighter in Fort Ghelsba, Copper Quadav in Palborough Mines, Yagudo Votary in Giddeus. 25% offline drop approximation.",keys.join("\n"))));
         }
         if self.limit_break.used() {
             pages.push((
+                None,
                 "Limit-break quests".into(),
                 self.limit_break
                     .pages_at(self.career, self.inventory, self.clock)
@@ -5179,6 +5208,7 @@ impl PlayState {
         }
         if self.stars.enabled() && self.limit_break.clouds.completed() {
             pages.push((
+                None,
                 "Shattering Stars".into(),
                 self.stars.pages(self.career, self.inventory).join("\n\n"),
             ));
@@ -5188,6 +5218,7 @@ impl PlayState {
             && world_core::campaign::nation_play(self.career.campaign())
         {
             pages.push((
+                None,
                 "Beyond level 75".into(),
                 world_core::limit_break::beyond::pages_merits(
                     self.career,
@@ -5225,37 +5256,39 @@ impl PlayState {
                         body.push_str(" Speak again to accept another delivery.");
                     }
                 }
-                pages.push((def.title.clone(), body));
+                pages.push((Some(Topic::City(reference.id)), def.title.clone(), body));
             }
         }
         // A Crystalline Prophecy, once begun (`world_core::acp`).
         if !self.acp.is_default() {
-            pages.push(self.acp.page());
+            let (title, body) = self.acp.page();
+            pages.push((Some(Topic::Acp), title, body));
         }
         // Fame and the carried LandSandBoat quests (`world_core::quest_log`).
-        pages.extend(world_core::quest_log::pages(&self.quest_log, |item| {
-            // re878: a fish is kept in the creel, not in the bag.
-            if world_core::fishing::creel_item(item) {
-                return self.fishing.creel.count(item);
-            }
-            match world_core::inventory::Item::decode(u32::from(item)) {
-                Ok(i) if world_core::crafting::item(item).is_none_or(|c| c.catalog) => {
-                    self.inventory.count(i)
-                }
-                _ => self.crafts.satchel_for(item).count(item),
-            }
-        }));
+        pages.extend(
+            world_core::quest_log::pages(&self.quest_log, |item| {
+                world_core::quest_guide::held(self, item)
+            })
+            .into_iter()
+            .map(|p| {
+                (
+                    p.key.map(|(log, id)| Topic::Quest(log, id)),
+                    p.title,
+                    p.body,
+                )
+            }),
+        );
         // A Moogle Kupo d'Etat (`world_core::amk`).
-        if let Some(page) = world_core::amk::journal(self.amk, &self.quest_log) {
-            pages.push(page);
+        if let Some((title, body)) = world_core::amk::journal(self.amk, &self.quest_log) {
+            pages.push((Some(Topic::Amk), title, body));
         }
         // A Shantotto Ascension (`world_core::asa`).
-        if let Some(page) = world_core::asa::journal(self.asa, &self.quest_log) {
-            pages.push(page);
+        if let Some((title, body)) = world_core::asa::journal(self.asa, &self.quest_log) {
+            pages.push((Some(Topic::Asa), title, body));
         }
         // Rhapsodies of Vana'diel (`world_core::rov`).
-        if let Some(page) = world_core::rov::journal(self.rov) {
-            pages.push(page);
+        if let Some((title, body)) = world_core::rov::journal(self.rov) {
+            pages.push((Some(Topic::Rov), title, body));
         }
         if self.career.support().used() {
             let level = self
@@ -5268,6 +5301,7 @@ impl PlayState {
                 })
                 .map_or(1, |p| p.level);
             pages.push((
+                None,
                 "Elder Memories".into(),
                 self.career
                     .support()
@@ -5276,12 +5310,24 @@ impl PlayState {
             ));
         }
         if pages.len() == 1 {
-            pages.push(("Quest log".into(), "No city quests recorded. Speak with Parvipon by the Southern San d'Oria starting gate for The Merchant's Bidding, or Secodiand in Northern San d'Oria for Fear of the Dark.".into()));
+            pages.push((None, "Quest log".into(), "No city quests recorded. Speak with Parvipon by the Southern San d'Oria starting gate for The Merchant's Bidding, or Secodiand in Northern San d'Oria for Fear of the Dark.".into()));
         }
         // re846: the Titles page (earned and implied titles, the current
         // one first).
-        if let Some(page) = self.titles_page() {
-            pages.push(page);
+        if let Some((title, body)) = self.titles_page() {
+            pages.push((None, title, body));
+        }
+        // How party members are called, until the first permit.
+        if let Some(hint) = world_core::quest_guide::open(self)
+            .into_iter()
+            .find(|h| h.topic == Topic::Trust)
+        {
+            let body = format!(
+                "{}\n\n{}\n\nThe Tutorial (Esc, or /tutorial) tells more about party members.",
+                if hint.active { "Active" } else { "Available" },
+                hint.text
+            );
+            pages.push((Some(Topic::Trust), hint.title, body));
         }
         pages
     }
@@ -5323,6 +5369,10 @@ impl PlayState {
         let Some(page) = self.journal_page else {
             return KeyAction::Ignored;
         };
+        if matches!(key, KeyCode::Enter | KeyCode::NumpadEnter) {
+            self.track_journal_page();
+            return KeyAction::Handled;
+        }
         self.journal_page = match key {
             KeyCode::F4 | KeyCode::Escape => None,
             KeyCode::ArrowRight | KeyCode::PageDown => {
@@ -5555,7 +5605,8 @@ impl PlayState {
                     "I Inventory | O Items | Z Home storage | Enter Equip | X Quick equip",
                     "K Character & Magic | A Abilities | ; Party abilities | F8 Skills | F12 Weapon skills",
                     "F4 Missions & Quests | Left/Right Pages | Esc Close",
-                    "N Party | Recruit through your first field objective; invite at home",
+                    "N Party | How to get party members: Esc Tutorial, or type /tutorial",
+                    "Quest tracker: F4 turn to a quest, Enter Track | /tracker List | Ctrl+L Move",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
                     "Hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Sets Shift+Up/Down, Modern Ctrl+1-4",
@@ -8618,7 +8669,7 @@ mod tests {
         assert!(!play.modal_input(&shown, ui::game::Hit::DialogueTrade));
         assert_eq!(play.wallet.gil(), gil + 3000);
         assert!(play.journal_pages()[0]
-            .1
+            .2
             .contains("Journey Abroad — Completed"));
     }
 
@@ -9153,7 +9204,7 @@ mod tests {
             &first,
             Modal::Journal {
                 page: 0,
-                pages: 3,
+                pages: 4,
                 ..
             }
         ));
@@ -9166,7 +9217,10 @@ mod tests {
         assert!(
             matches!(play.game_modal(), Some(Modal::Journal {title, body, ..}) if title == "The Merchant's Bidding" && body.contains("Completed 1 times"))
         );
+        // The way to the first alter ego comes last until a permit is held.
+        play.key(KeyCode::ArrowRight, false);
         let last = play.game_modal().unwrap();
+        assert!(matches!(&last, Modal::Journal { body, .. } if body.contains("Reach level 5")));
         assert!(!play.modal_input(&last, Hit::JournalPage(true)));
         play.key(KeyCode::KeyE, false);
         play.key(KeyCode::KeyG, false);
@@ -11237,8 +11291,8 @@ mod tests {
                 ..
             }
         ));
-        // Rows 4 and 5 are Settings and Return to Title (no Holla offer); 6 is none.
-        assert!(!play.modal_input_with_storage(&shown, Hit::PauseChoice(6), Some(&store)));
+        // Rows 4 to 6 are Tutorial, Settings and Return to Title (no Holla offer); 7 is none.
+        assert!(!play.modal_input_with_storage(&shown, Hit::PauseChoice(7), Some(&store)));
         assert!(!play.modal_input_with_storage(&shown, Hit::PauseConfirmExit, Some(&store)));
         assert!(!play.modal_input_with_storage(&shown, Hit::LearnSpell(1), Some(&store)));
         play.update(Vec2::X, 1.);

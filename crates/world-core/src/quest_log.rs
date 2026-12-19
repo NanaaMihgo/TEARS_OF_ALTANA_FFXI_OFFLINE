@@ -1379,9 +1379,18 @@ pub const FAME_AREAS: [(u8, &str); 6] = [
     (5, "Norg"),
 ];
 
+/// One page of the journal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Page {
+    /// The quest it tells of (log, id); none for the Fame page.
+    pub key: Option<(u8, u16)>,
+    pub title: String,
+    pub body: String,
+}
+
 /// The journal's pages: fame and key items, then each begun quest. `held`
 /// counts a craft item in the bag or satchel.
-pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)> {
+pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
     let mut out = Vec::new();
     let hunts: Vec<&WeaponSkillQuest> = weapon_skill_quests()
         .iter()
@@ -1403,7 +1412,11 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
     if !keys.is_empty() {
         body.push_str(&format!("\n\nKey items: {}", keys.join(", ")));
     }
-    out.push(("Fame".to_string(), body));
+    out.push(Page {
+        key: None,
+        title: "Fame".to_string(),
+        body,
+    });
     for q in begun {
         let done = ledger.status(q.log, q.id) == Status::Completed;
         let mut body = if done && !q.repeatable {
@@ -1448,7 +1461,11 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                 body.push_str(&format!(" Reward: {}.", rewards.join(", ")));
             }
         }
-        out.push((q.name.clone(), body));
+        out.push(Page {
+            key: Some((q.log, q.id)),
+            title: q.name.clone(),
+            body,
+        });
     }
     for c in chains()
         .iter()
@@ -1518,7 +1535,11 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
             },
             _ => "Completed".to_string(),
         };
-        out.push((c.name.clone(), body));
+        out.push(Page {
+            key: Some((c.log, c.id)),
+            title: c.name.clone(),
+            body,
+        });
     }
     for q in hunts {
         let giver = format!(
@@ -1538,7 +1559,11 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<(String, String)
                 crate::warp_network::area_name(zone).unwrap_or("a dungeon"),
             )
         };
-        out.push((q.name.clone(), body));
+        out.push(Page {
+            key: Some((q.log, q.id)),
+            title: q.name.clone(),
+            body,
+        });
     }
     out
 }
@@ -2262,24 +2287,24 @@ mod tests {
         l.accept(q);
         let p = pages(&l, |item| u16::from(item == 560));
         assert_eq!(p.len(), 2);
-        assert_eq!(p[0].0, "Fame");
-        assert!(p[0].1.contains("Bastok: level 1"));
-        assert_eq!(p[1].0, "Minesweeper");
-        assert!(p[1].1.contains("Zeruhn Soot 1 / 3"), "{}", p[1].1);
+        assert_eq!(p[0].title, "Fame");
+        assert!(p[0].body.contains("Bastok: level 1"));
+        assert_eq!(p[1].title, "Minesweeper");
+        assert!(p[1].body.contains("Zeruhn Soot 1 / 3"), "{}", p[1].body);
         assert!(
-            p[1].1.contains("Bring Gerbaum in Bastok Mines"),
+            p[1].body.contains("Bring Gerbaum in Bastok Mines"),
             "{}",
-            p[1].1
+            p[1].body
         );
-        assert!(p[1].1.contains("Reward: 150 gil."));
+        assert!(p[1].body.contains("Reward: 150 gil."));
         let bones = quest(1, 38).unwrap();
         l.accept(bones);
         l.complete(bones);
         let p = pages(&l, |_| 0);
-        assert!(p[0].1.contains("Key items: Map of the Dangruf Wadi"));
+        assert!(p[0].body.contains("Key items: Map of the Dangruf Wadi"));
         assert!(p
             .iter()
-            .any(|(t, b)| t == "The Bare Bones" && b == "Completed"));
+            .any(|p| p.title == "The Bare Bones" && p.body == "Completed"));
     }
 
     #[test]

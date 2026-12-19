@@ -3670,6 +3670,22 @@ against the host's values, showing and hiding, placement at every size
 and HUD scale with the install's records) and in off-screen captures;
 not yet seen in a window.
 
+Tutorial and quest tracker (ENGINE: the original client has neither).
+The Tutorial window's pages are the engine's own text
+(`content/tutorial.txt`). The tracker's steps come from the tables the
+rules use: the nation missions, the quest log's quests and chains, the
+city deliveries, the first Trust quest, and the journal text of A
+Crystalline Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension and
+Rhapsodies of Vana'diel. Limits: San d'Oria's missions and the four
+expansion lines keep their next step only as text, so the area is the one
+that text names; a quest's hint says what to bring, not where to find it;
+the lines without a journal page (Zilart, Promathia, Aht Urhgan, the
+Goddess, Adoulin and the others) are not followed; the way counts walked
+areas only and knows no ships, airships, warps, keys or locked doors (a
+step that cannot be walked to says so); the exit's distance is a straight
+line, not a path. Checked by tests, against the saves of five characters
+and in off-screen captures; not yet seen in a window.
+
 ### Audio
 
 Each area's field and battle music is LandSandBoat's (its `zone_settings`

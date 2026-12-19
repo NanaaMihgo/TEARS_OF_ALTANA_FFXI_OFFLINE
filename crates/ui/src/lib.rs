@@ -16,6 +16,7 @@ pub mod placement;
 pub mod skin;
 pub mod subtitle;
 pub mod title;
+pub mod tracker;
 
 /// A node in the retained UI tree. Coordinates are logical (pre-DPI).
 #[derive(Debug, Default)]

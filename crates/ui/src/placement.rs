@@ -63,6 +63,8 @@ pub enum Element {
     ClassicMacros,
     /// The pet gauge shown while a pet is out (`crate::pet`).
     ClassicPet,
+    /// The quest tracker (`crate::tracker`).
+    ClassicTracker,
     /// A Modern hotbar set (0-based; the cast bar and hint over it move
     /// with it).
     ModernHotbar(u8),
@@ -85,6 +87,8 @@ pub enum Element {
     ModernMacros,
     /// The pet gauge shown while a pet is out.
     ModernPet,
+    /// The quest tracker.
+    ModernTracker,
     /// re844: a Classic window (the full log, the event and dialogue
     /// windows, the item, equipment, shop, storage and engine windows).
     ClassicWindow(Window),
@@ -186,7 +190,7 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 24] = [
+    pub const CLASSIC: [Element; 25] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
@@ -198,6 +202,7 @@ impl Element {
         Self::ClassicHotbar,
         Self::ClassicMacros,
         Self::ClassicPet,
+        Self::ClassicTracker,
         Self::ClassicWindow(Window::FullLog),
         Self::ClassicWindow(Window::Event),
         Self::ClassicWindow(Window::Dialogue),
@@ -212,7 +217,7 @@ impl Element {
         Self::ClassicWindow(Window::Status),
         Self::ClassicWindow(Window::Party),
     ];
-    pub const MODERN: [Element; 27] = [
+    pub const MODERN: [Element; 28] = [
         Self::ModernHotbar(0),
         Self::ModernHotbar(1),
         Self::ModernHotbar(2),
@@ -228,6 +233,7 @@ impl Element {
         Self::ModernQuick,
         Self::ModernMacros,
         Self::ModernPet,
+        Self::ModernTracker,
         Self::ModernWindow(Window::Event),
         Self::ModernWindow(Window::Dialogue),
         Self::ModernWindow(Window::Items),
@@ -254,6 +260,7 @@ impl Element {
             | Self::ClassicHotbar
             | Self::ClassicMacros
             | Self::ClassicPet
+            | Self::ClassicTracker
             | Self::ClassicWindow(_) => Style::Classic,
             _ => Style::Modern,
         }
@@ -272,6 +279,7 @@ impl Element {
             Self::ClassicHotbar => "hotbar",
             Self::ClassicMacros | Self::ModernMacros => "macros",
             Self::ClassicPet | Self::ModernPet => "pet",
+            Self::ClassicTracker | Self::ModernTracker => "tracker",
             Self::ModernHotbar(0) => "hotbar1",
             Self::ModernHotbar(1) => "hotbar2",
             Self::ModernHotbar(2) => "hotbar3",
@@ -301,6 +309,7 @@ impl Element {
             Self::ClassicHotbar => "Hotbar",
             Self::ClassicMacros | Self::ModernMacros => "Macro palette",
             Self::ClassicPet | Self::ModernPet => "Pet gauge",
+            Self::ClassicTracker | Self::ModernTracker => "Quest tracker",
             Self::ModernHotbar(0) => "Hotbar set 1",
             Self::ModernHotbar(1) => "Hotbar set 2",
             Self::ModernHotbar(2) => "Hotbar set 3",

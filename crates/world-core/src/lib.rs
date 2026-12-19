@@ -237,6 +237,7 @@ pub mod ninja_supply;
 pub mod other_nations;
 /// Owned message lines the host shows by number (resolved from the install).
 pub mod owned_text;
+pub mod quest_guide;
 pub mod quest_log;
 // Awaheen's Imperial coin exchange.
 pub mod coin_exchange;
@@ -347,6 +348,7 @@ pub mod post75_traits;
 pub mod trust;
 pub mod trust_combat;
 pub mod trust_movement;
+pub mod tutorial;
 
 pub mod midgame;
 

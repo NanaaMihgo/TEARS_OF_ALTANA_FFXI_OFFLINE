@@ -392,8 +392,8 @@ mod owned_hud_tests {
     /// party list with its job blocks, the log, the target window with its
     /// title, the status strip, the cast bar, the hotbar, the macro
     /// palette (on the install's own `mcr1pall`/`mcr2pall` windows), the
-    /// pet gauge (in the install's one-row party frame) and the battlefield
-    /// countdown (on its own `cnttime` window).
+    /// pet gauge (in the install's one-row party frame), the battlefield
+    /// countdown (on its own `cnttime` window) and the quest tracker.
     #[test]
     fn owned_classic_windows_keep_apart_at_every_size_and_hud_scale() {
         use ui::field::{ClassicHotbar, FieldState, HotbarSlot, JobLevel, Member, Status};
@@ -495,6 +495,11 @@ mod owned_hud_tests {
                         mp: (25, 50),
                         tp: Some(1200),
                     }));
+                    hud.set_tracker(Some(ui::tracker::Tracker {
+                        title: "A quest".into(),
+                        text: "Bring it to them. ".repeat(20),
+                        way: Some("Go to the next area: 214m south. ".repeat(4)),
+                    }));
                     let model = ui::game::Model {
                         gil: None,
                         modal: None,
@@ -532,6 +537,7 @@ mod owned_hud_tests {
                                     | Element::ClassicMacros
                                     | Element::ClassicCountdown
                                     | Element::ClassicPet
+                                    | Element::ClassicTracker
                             )
                         })
                         .map(|r| {
@@ -543,7 +549,7 @@ mod owned_hud_tests {
                             (r.element, rect)
                         })
                         .collect();
-                    assert_eq!(shown.len(), 9, "{screen:?} x{hud_scale}: {shown:?}");
+                    assert_eq!(shown.len(), 10, "{screen:?} x{hud_scale}: {shown:?}");
                     let apart = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
                         a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1
                     };
