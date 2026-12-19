@@ -38,9 +38,11 @@ this count.
 - 🟡 Battle and system messages: the battle log and the common refusal
   notices use the client's battle and system message tables (melee,
   spells, abilities, weapon skills, skill-ups, items, afflictions,
-  shadows, Steal, points, cooldown, TP/MP, range, Trust refusals); an
-  encounter's start, poison ticks, Trust and pet actions, buff lines and
-  the engine's own gates keep the engine's wording.
+  shadows, Steal, points, buffs and their wearing off, enemy drops,
+  alter-ego actions, cooldown, TP/MP, silence, range, Trust refusals);
+  an encounter's start and stop write nothing, as in the client. An
+  alter ego joining or leaving, pet hits and the engine's own gates keep
+  the engine's wording.
 - ✅ Party members' status icons beside the party list.
 - ✅ Pets: while a pet is out (a charmed or called pet, an avatar or
   spirit, a wyvern, an automaton, or a luopan) a small window just above
@@ -127,7 +129,8 @@ House, world passes, PvP, server text fragments and game-master messages.
 ## Gaps a player would notice most
 
 1. The engine's own wording of the battle and system messages the
-   client's tables are not yet used for (buffs, Trust and pet actions).
+   client's tables are not yet used for (alter egos joining and leaving,
+   pet actions, mission, quest and content lines).
 2. Results of spells, weapon skills and abilities shown before their
    effect lands.
 3. No mount music; battlefield music outside cutscenes.

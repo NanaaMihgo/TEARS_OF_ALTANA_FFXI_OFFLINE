@@ -426,19 +426,30 @@ levels, and also skill-ups (with the client's skill names, and the new
 level when one is reached), Chakra, paralysis, afflictions taking hold
 and their removal by a spell, an ability or a remedy item ("uses an
 Antidote."), shadows absorbing a hit, a heal on a party member, counters,
-added afflictions, a Steal that took something, and limit, merit,
-capacity and job points. Refusals the client words itself take its
-message too: "You must wait longer to perform that action.", not enough
-TP or MP, a target too far away or out of range, a full bag, and the
-Trust call refusals; system lines come from the client's system message
-table (a thrown-away item, a second rare item, the alter-ego limits).
-Item names in these lines are the engine's. Still in the engine's
-wording, as the client has no message for them or the engine lacks the
-values: an encounter's start and stop, poison ticks, Trust joins and
-alter-ego actions, pet hits, enemy drops, a buff spell's "gains the effect
-of" line (the cache holds only some status names), and the engine's own
-gates ("Learn the scroll first"). `cargo test -p viewer message_census --
---nocapture` drives fights headless and prints what still falls back.
+added afflictions, a Steal that took something, limit, merit, capacity
+and job points, an enhancing spell's "gains the effect of" line, a job
+ability's effect cancelled ("wears off"), a weapon skill's poison, a
+satchel item used and what it restored, and an alter ego's hits, hits
+taken, spells, heals, abilities, weapon skills, paralysis, Third Eye,
+Retaliation and Stoneskin. An enemy's drop takes the system message
+table's "You find ... on ..." and "... obtains ..." rows (a full bag
+takes its "could not obtain" row, followed by the engine's how-to). An
+encounter's start and stop write no line, as the client writes none.
+Refusals the client words itself take its message too: "You must wait
+longer to perform that action.", not enough TP or MP, silence, an action
+on a target it cannot take, a target too far away or out of range, a
+full bag, and the Trust call refusals; system lines come from the
+client's system message table (a thrown-away item, a second rare item,
+the alter-ego limits). Item names in these lines are the engine's. The
+status names, drops and item lines need a `ui/battle.messages` cache
+baked with this version (rebuild step `frontend:ui/battle.messages`); an
+older cache keeps the engine's text for them. Still in the engine's
+wording: an alter ego joining or leaving (the client's alter-ego party
+lines are not read), pet hits (the engine has no pet names), a medicine
+that only removed effects, the battle log's mission, quest, battlefield
+and content lines, and the engine's own gates ("Learn the scroll
+first"). `cargo test -p viewer message_census -- --nocapture` drives
+fights headless and prints what still falls back.
 
 ### Graphics
 
