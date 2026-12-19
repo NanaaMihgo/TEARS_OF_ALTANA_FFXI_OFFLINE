@@ -23,7 +23,11 @@
 //!   (`ROM/27/76.DAT`, the system messages 0x053 names) for
 //!   [`SYSTEM_MESSAGES`] and the in-text names of [`COMBAT_SKILLS`]
 //!   (`ROM/27/66.DAT`); a version 4 cache still decodes without them (the
-//!   skill-up lines and those notices keep the engine's text).
+//!   skill-up lines and those notices keep the engine's text). The same
+//!   version 5 form later also carries the status names of
+//!   [`LOG_STATUSES`] (buffs, job abilities, weapon-skill effects) and
+//!   the system rows 16, 18 and 208 (an enemy's drop); a version 5 cache
+//!   baked before them decodes without them.
 //! - [`NameColours`]: the `menu ncol` (25 name colours) and `menu hpcol`
 //!   (4 HP number colours) sheets of the in-game menu set `ROM/119/51.DAT`
 //!   (`FFXI_UI_NAMECOL`). Bytes are RGBA with 0x80 = full intensity. Since
@@ -44,11 +48,11 @@ pub const MESSAGES_SLOT: usize = 7027;
 pub const COLOURS_SLOT: usize = 39542;
 /// Message ids the engine's chat log and notices use; each must expand
 /// with the handled codes.
-pub const USED_MESSAGES: [u16; 71] = [
-    1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 24, 28, 29, 31, 32, 33, 34, 38, 42, 44, 49, 50, 53, 67, 69, 70,
-    75, 78, 83, 85, 94, 97, 100, 101, 102, 123, 125, 160, 163, 185, 188, 192, 196, 203, 204, 252,
-    264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 327, 352, 354, 356,
-    371, 536, 700, 717, 718, 719,
+pub const USED_MESSAGES: [u16; 75] = [
+    1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 24, 25, 28, 29, 30, 31, 32, 33, 34, 38, 42, 44, 49, 50, 53, 67,
+    69, 70, 75, 78, 83, 85, 94, 97, 100, 101, 102, 123, 125, 155, 160, 163, 185, 188, 192, 196,
+    203, 204, 230, 252, 264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301,
+    327, 352, 354, 356, 371, 536, 700, 717, 718, 719,
 ];
 /// re768: the status lines of monster TP moves: 242 (`<user> uses <skill>.
 /// <target> is <status>.`), 186 (`… gains the effect of <status>.`), 277
@@ -58,8 +62,19 @@ pub const USED_MESSAGES: [u16; 71] = [
 pub const STATUS_MESSAGES: [u16; 4] = [186, 206, 242, 277];
 /// re768: the owned status name table.
 pub const STATUS_SLOT: usize = 55725;
+/// The statuses besides the monster TP moves' whose owned names the log
+/// uses (LandSandBoat's `xi.effect` ids, `data/status_effects.yaml`): the
+/// enhancing spells' (230 "gains the effect of"), the job abilities' (206
+/// when one is cancelled) and the retail weapon skills' added effects
+/// (277). A cache baked before them lacks their names; their lines keep
+/// the engine's text.
+pub const LOG_STATUSES: [u16; 50] = [
+    12, 31, 33, 36, 37, 39, 40, 41, 42, 43, 45, 56, 57, 58, 59, 60, 61, 78, 94, 95, 96, 97, 98, 99,
+    100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 131, 146, 167, 168, 277, 278,
+    279, 280, 281, 282, 286, 298, 404,
+];
 const MAX_STATUS_NAME: usize = 64;
-const MAX_STATUSES: usize = 64;
+const MAX_STATUSES: usize = 128;
 pub const NAME_COLOURS: usize = 25;
 pub const HP_COLOURS: usize = 4;
 const MAX_ENTRY: usize = 1024;
@@ -168,10 +183,14 @@ pub fn read_slot(root: &Path, slot: usize) -> Result<Vec<u8>, String> {
 }
 /// The system message ids (rows of [`RESULT_SLOT`], the numbers a
 /// server's system message 0x053 carries; LandSandBoat's `MsgStd` names
-/// them) the engine's notices use, in id order: 180 an item thrown away,
-/// 220 one of that item only, 298 the most alter egos called, 299 that
-/// alter ego already called, 300 no Trust magic while holding enmity.
-pub const SYSTEM_MESSAGES: [u16; 5] = [180, 220, 298, 299, 300];
+/// them) the engine's notices and log use, in id order: 16 an item found
+/// on a defeated enemy, 18 an item obtained from the pool, 180 an item
+/// thrown away, 208 an item not obtained (a full bag), 220 one of that
+/// item only, 298 the most alter egos called, 299 that alter ego already
+/// called, 300 no Trust magic while holding enmity. A cache baked before
+/// 16, 18 and 208 were added lacks them (those lines keep the engine's
+/// text).
+pub const SYSTEM_MESSAGES: [u16; 8] = [16, 18, 180, 208, 220, 298, 299, 300];
 const MAX_SYSTEM_ROW: usize = 512;
 /// The combat and magic skill ids whose in-text names (the skill-name
 /// table, [`SKILL_SLOT`]: "great sword", "parrying") version 5 carries,
@@ -410,10 +429,20 @@ pub struct BattleMessages {
     pub skills: Vec<(u16, Vec<u8>)>,
 }
 
-/// re778: the status ids whose owned names a version 3 cache holds: the
-/// statuses of monster TP moves (`world_core::monster_skills::Status`), in
-/// id order.
+/// re778: the status ids whose owned names a version 3 (and later) cache
+/// holds: the statuses of monster TP moves
+/// (`world_core::monster_skills::Status`) and [`LOG_STATUSES`], in id
+/// order. A cache baked before [`LOG_STATUSES`] holds only the first set
+/// (any subset is valid).
 pub fn status_ids() -> Vec<u16> {
+    let mut ids = monster_status_ids();
+    ids.extend(LOG_STATUSES);
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+/// The statuses of monster TP moves alone (re778's set), in id order.
+fn monster_status_ids() -> Vec<u16> {
     let mut ids: Vec<u16> = world_core::monster_skills::Status::ALL
         .iter()
         .map(|s| s.id())
@@ -426,7 +455,7 @@ pub fn status_ids() -> Vec<u16> {
 pub const STATUS_IDS_V3: [u16; 3] = [7, 37, 41];
 /// re768: the status ids a version 2 cache holds (re768's 21, frozen).
 pub fn status_ids_v2() -> Vec<u16> {
-    status_ids()
+    monster_status_ids()
         .into_iter()
         .filter(|id| !STATUS_IDS_V3.contains(id))
         .collect()
@@ -1160,6 +1189,68 @@ mod tests {
         assert!(b.encode().is_err());
     }
 
+    /// The install-first pass: the log's status names ([`LOG_STATUSES`])
+    /// and system rows 16, 18 and 208 ride in the same version 5 form; a
+    /// version 5 cache baked before them (monster statuses only, five
+    /// system rows) still decodes and simply lacks them.
+    #[test]
+    fn log_statuses_and_drop_rows_ride_in_version_five() {
+        let crafting = CraftText {
+            names: CRAFT_SKILLS.map(|i| format!("c{i}").into_bytes()).collect(),
+            lines: SYNTHESIS_ROWS
+                .map(|i| format!("l{i}").into_bytes())
+                .collect(),
+            results: RESULT_ROWS
+                .iter()
+                .map(|i| format!("r{i} {MARK_ITEM}").into_bytes())
+                .collect(),
+        };
+        let named = |ids: Vec<u16>| -> Vec<StatusName> {
+            ids.into_iter()
+                .map(|id| StatusName {
+                    id,
+                    noun: format!("s{id}").into_bytes(),
+                    predicate: format!("is s{id}").into_bytes(),
+                })
+                .collect()
+        };
+        let mut old = messages();
+        old.statuses = named(monster_status_ids());
+        old.crafting = Some(crafting);
+        old.system = [180, 220, 298, 299, 300]
+            .map(|id| (id, format!("x{id}").into_bytes()))
+            .to_vec();
+        let b = old.encode().unwrap();
+        assert_eq!(b[8..12], MESSAGES_VERSION.to_le_bytes());
+        let back = BattleMessages::decode(&b).unwrap();
+        assert_eq!(back.status(40), None);
+        assert_eq!(back.system(16), None);
+        assert_eq!(back.status(3), Some(("s3", "is s3")));
+        let mut new = old;
+        new.statuses = named(status_ids());
+        new.system = SYSTEM_MESSAGES
+            .map(|id| (id, format!("x{id}").into_bytes()))
+            .to_vec();
+        assert!(new.statuses.len() > 64 && new.statuses.len() <= MAX_STATUSES);
+        let back = BattleMessages::decode(&new.encode().unwrap()).unwrap();
+        assert_eq!(back, new);
+        for id in LOG_STATUSES {
+            assert_eq!(back.status(id).unwrap().0, format!("s{id}"));
+        }
+        assert_eq!(back.system(16), Some(&b"x16"[..]));
+        assert_eq!(back.system(208), Some(&b"x208"[..]));
+        // The log's statuses are LandSandBoat `xi.effect` ids, none a
+        // monster TP move's twice over, in id order.
+        assert!(LOG_STATUSES.windows(2).all(|p| p[0] < p[1]));
+        assert_eq!(status_ids().len(), {
+            let mut all = monster_status_ids();
+            all.extend(LOG_STATUSES);
+            all.sort_unstable();
+            all.dedup();
+            all.len()
+        });
+    }
+
     /// re919 (owned): the craft skill names and the synthesis lines.
     #[test]
     fn owned_crafting_text_names_the_crafts_and_synthesis_lines() {
@@ -1236,7 +1327,7 @@ mod tests {
         // re778: re768's version 2 (its 21 names) still encodes and decodes
         // as version 2, without the new statuses' names.
         let mut v2 = m.clone();
-        v2.statuses.retain(|s| !STATUS_IDS_V3.contains(&s.id));
+        v2.statuses.retain(|s| status_ids_v2().contains(&s.id));
         assert_eq!(v2.statuses.len(), 21);
         let b2 = v2.encode().unwrap();
         assert_eq!(b2[8..12], 2u32.to_le_bytes());

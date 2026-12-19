@@ -4,7 +4,7 @@
 //! The host is driven headless through fights of several jobs (melee,
 //! spells, abilities, weapon skills, a Steal, items, the target's attacks,
 //! defeats on both sides) and every battle entry it logs is run through
-//! [`crate::battle_log::lines_annotated`] with a stand-in table whose every
+//! [`crate::battle_log::lines_with`] with a stand-in table whose every
 //! template renders. An entry without an original line falls back to the
 //! engine's text; the census counts those by entry kind, and the field
 //! notices (system lines) by text, and prints both, most frequent first.
@@ -310,6 +310,40 @@ pub(crate) fn constructed() -> Vec<Kind> {
             count: 1,
             delivery: world_core::loot::Delivery::Inventory,
         },
+        // Added with the install-first wording pass (each fell back
+        // before it).
+        Kind::CompanionAction(world_core::party_battle::Event::Hurt(ally, 7)),
+        Kind::CompanionAction(world_core::party_battle::Event::SpellHeal(
+            ally,
+            Spell::Cure,
+            0,
+            30,
+        )),
+        Kind::CompanionAction(world_core::party_battle::Event::Ability(
+            ally,
+            world_core::job_abilities::Ability::Berserk,
+        )),
+        Kind::CompanionAction(world_core::party_battle::Event::Barrier(ally, 40)),
+        Kind::CompanionAbility {
+            member: ally,
+            ability: world_core::job_abilities::Ability::Focus,
+        },
+        Kind::SupportMagic {
+            spell: Spell::Shell,
+            member: Some(ally),
+        },
+        Kind::EnemyDrop {
+            item: Item::Antidote,
+            count: 1,
+            delivery: world_core::loot::Delivery::Pending,
+        },
+        Kind::SatchelUsed {
+            item: 4112,
+            ate: false,
+            hp: 50,
+            mp: 0,
+            removed: 0,
+        },
     ]
 }
 
@@ -328,7 +362,11 @@ pub(crate) fn fallbacks(entries: &[Entry]) -> (Vec<(String, usize, String)>, usi
     let mut by_kind: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut total = 0;
     let mut skip = false;
+    // The opponent the census's later entries concern (the scripted
+    // fights' target before any entry names it).
+    let mut recent = Some(world_core::practice::Opponent::Area(TARGET));
     for (i, e) in refs.iter().enumerate() {
+        recent = crate::battle_log::named_opponent(&e.kind).or(recent);
         if std::mem::take(&mut skip) {
             continue;
         }
@@ -341,7 +379,7 @@ pub(crate) fn fallbacks(entries: &[Entry]) -> (Vec<(String, usize, String)>, usi
             .get(i + 1)
             .filter(|n| n.tick == e.tick)
             .map(|n| &n.kind);
-        match crate::battle_log::lines_annotated(&table, &e.kind, next, &names, annotations[i]) {
+        match crate::battle_log::lines_with(&table, &e.kind, next, &names, annotations[i], recent) {
             Some((_, folded)) => skip = folded,
             None if e.kind.line().is_empty() => {}
             None => {
@@ -366,6 +404,17 @@ const FALLBACKS_BEFORE: usize = 74;
 /// The constructed actions that fell back before the wording work (22 of
 /// 29: only the spell lines, Mug and the defeat had original lines).
 const CONSTRUCTED_BEFORE: usize = 22;
+/// Before the install-first pass (encounter starts and stops, enhancing
+/// spells, cancelled abilities, poison, drops and alter egos' actions in
+/// the original wording): 48 of the scripted fights' entries (every one
+/// an encounter start) and 18 of the 37 constructed actions (the first 29
+/// and the 8 added with the pass) fell back.
+const FALLBACKS_BEFORE_INSTALL_FIRST: usize = 48;
+const CONSTRUCTED_BEFORE_INSTALL_FIRST: usize = 18;
+/// The constructed actions still in the engine's wording after it: an
+/// alter ego joining and leaving (the client's alter-ego party lines are
+/// not read) and a pet's hit (the engine has no pet names).
+const CONSTRUCTED_AFTER_INSTALL_FIRST: usize = 3;
 
 #[test]
 fn message_census_prints_the_fallback_lines_most_frequent_first() {
@@ -433,4 +482,13 @@ fn message_census_prints_the_fallback_lines_most_frequent_first() {
         "the fallback count did not fall: {total}"
     );
     assert!(made_total < CONSTRUCTED_BEFORE);
+    println!(
+        "install-first pass: fights {FALLBACKS_BEFORE_INSTALL_FIRST} -> {total}, \
+         constructed {CONSTRUCTED_BEFORE_INSTALL_FIRST} -> {made_total}"
+    );
+    assert_eq!(total, 0, "{ranked:?}");
+    assert_eq!(
+        made_total, CONSTRUCTED_AFTER_INSTALL_FIRST,
+        "{made_ranked:?}"
+    );
 }
