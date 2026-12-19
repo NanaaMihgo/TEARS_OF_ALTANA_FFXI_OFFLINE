@@ -39,9 +39,11 @@ this count.
   notices use the client's battle and system message tables (melee,
   spells, abilities, weapon skills, skill-ups, items, afflictions,
   shadows, Steal, points, buffs and their wearing off, enemy drops,
-  alter-ego actions, cooldown, TP/MP, silence, range, Trust refusals);
-  an encounter's start and stop write nothing, as in the client. An
-  alter ego joining or leaving, pet hits and the engine's own gates keep
+  alter-ego actions, an alter ego's own line when called, defeated or
+  released, pets' melee hits by the pet's name, cooldown, TP/MP,
+  silence, range, Trust refusals); an encounter's start and stop write
+  nothing, as in the client. The engine's own companions joining or
+  leaving, pet actions other than melee and the engine's own gates keep
   the engine's wording.
 - ✅ Party members' status icons beside the party list.
 - ✅ Pets: while a pet is out (a charmed or called pet, an avatar or
@@ -129,8 +131,8 @@ House, world passes, PvP, server text fragments and game-master messages.
 ## Gaps a player would notice most
 
 1. The engine's own wording of the battle and system messages the
-   client's tables are not yet used for (alter egos joining and leaving,
-   pet actions, mission, quest and content lines).
+   client's tables are not yet used for (pet actions other than melee,
+   mission, quest and content lines).
 2. Results of spells, weapon skills and abilities shown before their
    effect lands.
 3. No mount music; battlefield music outside cutscenes.

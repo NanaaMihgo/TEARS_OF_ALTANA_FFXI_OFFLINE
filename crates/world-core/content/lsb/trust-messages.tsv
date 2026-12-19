@@ -1,0 +1,136 @@
+# Tears of Altana Offline: the page of each Trust alter ego's lines in the
+# client's Trust message table (world_core::trust::message_page).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): the
+# poolIDToMessagePageOffset table of scripts/globals/trust.lua (a data
+# table: mob pool id -> page).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
+# data (no code); see NOTICE and docs/research/provenance.md.
+# Modified: keyed by the Trust spell id (pool = spell + 5000, as
+# content/lsb/trusts.tsv records) instead of the pool id, with the name
+# from trusts.tsv for reading; the values are unchanged. A line of an
+# alter ego is row page * 100 + offset of the install's table (offsets as
+# LandSandBoat's xi.trust.messageOffset: 1 called, 9 fell, 11 released).
+# Rows: spell page name
+896	0	Shantotto
+897	1	Naji
+898	2	Kupipi
+899	3	Excenmille
+900	4	Ayame
+901	5	Nanaa Mihgo
+902	6	Curilla
+903	7	Volker
+904	8	Ajido-Marujido
+905	9	Trion
+906	10	Zeid
+907	11	Lion
+908	12	Tenzen
+909	13	Mihli Aliapoh
+910	14	Valaineral
+911	15	Joachim
+912	16	Naja Salaheem
+913	17	Prishe
+914	18	Ulmia
+915	19	Shikaree Z
+916	20	Cherukiki
+917	21	Iron Eater
+918	22	Gessho
+919	23	Gadalar
+920	24	Rainemard
+921	25	Ingrid
+922	26	Lehko Habhoka
+923	27	Nashmeira
+924	28	Zazarg
+925	29	Ovjang
+926	30	Mnejing
+927	31	Sakura
+928	32	Luzaf
+929	33	Najelith
+930	34	Aldo
+931	35	Moogle
+932	36	Fablinix
+933	37	Maat
+934	38	D.Shantotto
+935	39	Star Sibyl
+936	40	Karaha-Baruha
+937	41	Cid
+938	42	Gilgamesh
+939	43	Areuhat
+940	44	Semih Lafihna
+941	45	Elivira
+942	46	Noillurie
+943	47	Lhu Mhakaracca
+944	48	Ferreous Coffin
+945	49	Lilisette
+946	50	Mumor
+947	51	Uka Totlihn
+948	53	Klara
+949	54	Romaa Mihgo
+950	55	Kuyin Hathdenna
+951	56	Rahal
+952	57	Koru-Moru
+953	58	Pieuje (UC)
+954	60	Invincible Shld (UC)
+955	61	Apururu (UC)
+956	62	Jakoh Wahcondalo (UC)
+957	59	Flaviria (UC)
+958	67	Babban
+959	68	Abenzio
+960	69	Rughadjeen
+961	70	Kukki-Chebukki
+962	71	Margret
+963	72	Chacharoon
+964	73	Lhe Lhangavo
+965	74	Arciela
+966	75	Mayakov
+967	76	Qultada
+968	77	Adelheid
+969	78	Amchuchu
+970	79	Brygid
+971	80	Mildaurion
+972	87	Halver
+973	88	Rongelouts
+974	89	Leonoyne
+975	90	Maximilian
+976	91	Kayeel-Payeel
+977	92	Robel-Akbel
+978	93	Kupofried
+979	94	Selh'teus
+980	95	Yoran-Oran (UC)
+981	96	Sylvie (UC)
+982	98	Abquhbah
+983	99	Balamor
+984	100	August
+985	101	Rosulatia
+986	103	Teodor
+987	105	Ullegore
+988	106	Makki-Chebukki
+989	107	King Of Hearts
+990	108	Morimar
+991	109	Darrcuiln
+992	113	Ark HM
+993	114	Ark EV
+994	115	Ark MR
+995	116	Ark TT
+996	117	Ark GK
+997	110	Iroha
+998	118	Ygnas
+999	120	Monberaux
+1002	119	Cornelia
+1003	121	Matsui-P
+1004	52	Excenmille [S]
+1005	63	Ayame (UC)
+1006	64	Maat (UC)
+1007	65	Aldo (UC)
+1008	66	Naja Salaheem (UC)
+1009	81	Lion II
+1010	86	Zeid II
+1011	82	Prishe II
+1012	83	Nashmeira II
+1013	84	Lilisette II
+1014	97	Tenzen II
+1015	104	Mumor II
+1016	102	Ingrid II
+1017	85	Arciela II
+1018	111	Iroha II
+1019	112	Shantotto II

@@ -316,6 +316,15 @@ pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
                             an,
                         );
                     }
+                    // `01 05 88 82 (80+n) 80 80`: a line of the client's
+                    // Trust message table, the row in parameter n (message
+                    // 711, "(<alter ego>) <line>"); the caller looks the
+                    // row up and passes its text as a name.
+                    [0x88, op @ ..] => match param(slot(op)?)? {
+                        Param::Name(s) => line.push_str(s),
+                        Param::Any => line.push('?'),
+                        _ => return None,
+                    },
                     // An item by a count: singular for one, else plural.
                     [0x2a, count @ .., _, _, _, _] => {
                         let count = param(slot(count)?)?;
@@ -711,5 +720,30 @@ mod tests {
         // A wrong parameter kind leaves the template unrendered.
         assert!(render(used, &cx([none, Param::Number(2), none, none])).is_none());
         assert!(supported(thrown) && supported(used) && supported(slot));
+    }
+
+    /// `01 05 88 <slot n>`: the Trust message table's line passed in
+    /// parameter n, after the speaker's name (the shape of message 711;
+    /// ENGINE-AUTHORED fixture text).
+    #[test]
+    fn the_trust_line_segment_takes_its_text() {
+        let ego = Entity {
+            name: "Ally",
+            article: false,
+            plural: false,
+            female: false,
+        };
+        let party = b"(\x01\x01\x10) \x01\x05\x88\x82\x80\x80\x80\x7f\x31\x00\x07";
+        let cx = |p| Context {
+            actor: ego,
+            target: ego,
+            params: [p, Param::None, Param::None, Param::None],
+        };
+        assert_eq!(
+            render(party, &cx(Param::Name("Ready."))).unwrap(),
+            ["(Ally) Ready."]
+        );
+        assert!(render(party, &cx(Param::Number(101))).is_none());
+        assert!(supported(party));
     }
 }

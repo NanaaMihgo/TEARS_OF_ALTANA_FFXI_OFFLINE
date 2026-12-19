@@ -53,6 +53,30 @@ pub fn unlock(spell: u16) -> Option<(&'static str, &'static str, &'static str)> 
         .find(|c| c.len() == 5 && c[0].parse::<u16>().ok() == Some(spell))
         .map(|c| (c[2], c[3], c[4]))
 }
+/// The page of each alter ego's lines in the client's Trust message table
+/// (`content/lsb/trust-messages.tsv`, LandSandBoat's page table).
+pub const MESSAGE_PAGES: &str = include_str!("../content/lsb/trust-messages.tsv");
+/// The offsets of an alter ego's lines on its page (LandSandBoat's
+/// `xi.trust.messageOffset`): called, fell, released.
+pub const MESSAGE_CALLED: u8 = 1;
+pub const MESSAGE_FELL: u8 = 9;
+pub const MESSAGE_RELEASED: u8 = 11;
+/// The page of Trust `spell`'s lines in the client's Trust message table
+/// (its line `offset` is row `page * 100 + offset`), or `None` for a spell
+/// the table does not list.
+pub fn message_page(spell: u16) -> Option<u16> {
+    MESSAGE_PAGES
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .find(|c| c.len() == 3 && c[0].parse::<u16>().ok() == Some(spell))
+        .and_then(|c| c[1].parse().ok())
+}
+/// The Trust whose alter ego carries `name` (an event's name), if any (a
+/// character companion's name is none).
+pub fn by_name(name: &str) -> Option<&'static Trust> {
+    trusts().iter().find(|t| t.name == name)
+}
 /// The owned models of the alter egos (`asset_cache::trust_models`).
 pub const MODELS: &str = include_str!("../content/npc/trust-models.tsv");
 /// The first Trust spell id (Shantotto); the learned set covers 128 ids.
@@ -1393,6 +1417,31 @@ mod tests {
             .line(),
             "Nanaa Mihgo fails to despoil the Orcish Fodder."
         );
+    }
+
+    /// Every alter ego has one page of lines, its own, named as the Trust
+    /// table names it; the table holds nothing else.
+    #[test]
+    fn every_trust_has_its_own_message_page() {
+        let rows: Vec<Vec<&str>> = MESSAGE_PAGES
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(|l| l.split('\t').collect())
+            .collect();
+        assert_eq!(rows.len(), trusts().len());
+        let mut pages = std::collections::BTreeSet::new();
+        for t in trusts() {
+            let page = message_page(t.spell).unwrap();
+            assert!(page <= 121 && pages.insert(page), "{}", t.name);
+            let row = rows.iter().find(|r| r[0] == t.spell.to_string()).unwrap();
+            assert_eq!(row[2], t.name);
+            assert_eq!(by_name(t.name).map(|b| b.spell), Some(t.spell));
+        }
+        assert_eq!(
+            (message_page(896), message_page(1019), message_page(895)),
+            (Some(0), Some(112), None)
+        );
+        assert!(by_name("Tester").is_none());
     }
 
     #[test]
