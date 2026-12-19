@@ -1376,6 +1376,10 @@ impl Run {
                     .as_ref()
                     .is_some_and(|f| f.objective == Objective::Lamps && index < f.lamps.len()))
     }
+    /// The ticks left and the time limit (ticks).
+    pub fn remaining(&self) -> (u32, u32) {
+        (self.limit.saturating_sub(self.spent), self.limit)
+    }
     /// The seconds left.
     pub fn seconds(&self) -> u32 {
         self.limit

@@ -389,6 +389,8 @@ pub enum Kind {
     SkillUp {
         skill: crate::melee_skills::Skill,
         total: u16,
+        /// The rise in tenths (1-5), for the original "rises 0.n points".
+        gain: u16,
     },
     /// re784: a retail weapon skill's added effect took hold on its target.
     WeaponSkillStatus {
@@ -977,7 +979,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 let actor=if recipient==0 {"You".into()} else if let Ok(m)=u8::try_from(recipient).map_err(|_|()).and_then(|v|crate::party::Member::decode(v).map_err(|_|())) {crate::party_battle::label(m).into()} else if recipient==crate::nation_mission::finale::TRION {"Trion".into()} else {opponent.label()};
                 format!("{actor}: {} activates.",skill.label())
             },
-            Self::SkillUp {skill,total} => format!("{} skill rises to {}.{}.",skill.label(),total/10,total%10),
+            Self::SkillUp {skill,total,..} => format!("{} skill rises to {}.{}.",skill.label(),total/10,total%10),
             Self::Skillchain{chain,opponent,damage} => {
                 let elements: Vec<&str> = crate::retail_weapon_skills::burst_elements(chain).iter().map(|e| e.label()).collect();
                 let hurt = if damage > 0 { format!(" {} takes {damage} points of damage.", opponent.label()) } else { String::new() };
@@ -1862,6 +1864,7 @@ mod tests {
                 Kind::SkillUp {
                     skill: Skill::Guard,
                     total: 31,
+                    gain: 1,
                 },
             ),
             at(3, 5, hit(true, 30)),

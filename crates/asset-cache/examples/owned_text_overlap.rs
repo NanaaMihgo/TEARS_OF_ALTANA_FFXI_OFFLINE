@@ -9,13 +9,18 @@
 //! The install's text is read at run time: every zone's English event
 //! messages, the English item records (name and description) and the
 //! English `d_msg` tables (key items, titles, menus and the rest of that
-//! file range). A PATH is a file or a folder (walked for `.rs`, `.tsv`,
+//! file range), the battle-message and skill-name tables and the client
+//! message table the log's system rows come from. A PATH is a file or a folder (walked for `.rs`, `.tsv`,
 //! `.txt`, `.md`, `.py`, `.json`, `.toml`, `.bakes` and `*-plan` files). Words are
 //! lowercased letters, digits and apostrophes; a hit is a run of at least
 //! `--min` words (each with a letter) (default 7) that the install also has, reported as
 //! `file:line: N words, <source>`, with the tree's run of words. `--show`
 //! adds the install's whole line (for a private terminal: never paste it
 //! into the tree).
+//!
+//! A source line's string escapes (`\x7f`, `\u{..}`, `\n` and the rest)
+//! count as spaces, so a byte-string fixture that spells an install
+//! template between its control codes is found like plain text.
 //!
 //! This tool holds no install text; it only compares.
 use formats::event::text;
@@ -35,6 +40,37 @@ fn words(s: &str) -> Vec<String> {
         .map(|w| w.trim_matches('\'').to_owned())
         .filter(|w| !w.is_empty())
         .collect()
+}
+
+/// A source line with its string escapes (`\x7f`, `\u{2026}`, `\n`, ...)
+/// turned into spaces, as the install's control codes are.
+fn unescape(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('x') => {
+                for _ in 0..2 {
+                    chars.next_if(char::is_ascii_hexdigit);
+                }
+            }
+            Some('u') if chars.peek() == Some(&'{') => {
+                for c in chars.by_ref() {
+                    if c == '}' {
+                        break;
+                    }
+                }
+            }
+            Some('n' | 't' | 'r' | '0' | '\\' | '\'' | '"') | None => {}
+            Some(other) => out.push(other),
+        }
+        out.push(' ');
+    }
+    out
 }
 
 /// A run's key, or `None` for a run with a word that has no letter (number
@@ -118,6 +154,29 @@ impl Install {
                     self.lines
                         .push((format!("item {id} description"), ascii(&r.description)));
                 }
+            }
+        }
+        use asset_cache::ui_combat::{MESSAGES_SLOT, RESULT_SLOT, SKILL_SLOT};
+        for slot in [MESSAGES_SLOT, SKILL_SLOT] {
+            let Some(entries) = self
+                .read(slot)
+                .and_then(|b| formats::battle_message::decode_any(&b).ok())
+            else {
+                continue;
+            };
+            for (n, e) in entries.iter().enumerate() {
+                self.lines
+                    .push((format!("battle table slot {slot} entry {n}"), ascii(e)));
+            }
+        }
+        if let Some(file) = self
+            .read(RESULT_SLOT)
+            .and_then(|b| MessageFile::parse(&b).ok())
+        {
+            for n in 0..file.len() {
+                let raw = file.get(n).unwrap();
+                self.lines
+                    .push((format!("system slot {RESULT_SLOT} row {n}"), ascii(raw)));
             }
         }
         for slot in DMSG {
@@ -215,7 +274,7 @@ fn main() {
         let mut ws = Vec::new();
         let mut at = Vec::new();
         for (n, line) in body.lines().enumerate() {
-            for w in words(line) {
+            for w in words(&unescape(line)) {
                 ws.push(w);
                 at.push(n + 1);
             }

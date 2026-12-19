@@ -1046,16 +1046,18 @@ pub(crate) fn enemy_check(
     };
     let asleep = !trion && target.map_or_else(|| s.player_asleep(), |m| s.friendly_asleep(m as u8));
     let hit = asleep || s.circuits_roll_accuracy(crate::pets::Target::Enemy(id), chance);
-    if !trion
-        && target.is_none()
-        && !asleep
-        && s.tactical.skills.train(s.career, Skill::Evasion, level) > 0
-    {
+    let gain = if !trion && target.is_none() && !asleep {
+        s.tactical.skills.train(s.career, Skill::Evasion, level)
+    } else {
+        0
+    };
+    if gain > 0 {
         s.battle.push(
             s.clock.ticks(),
             crate::battle::Kind::SkillUp {
                 skill: Skill::Evasion,
                 total: s.tactical.skills.raw(Skill::Evasion),
+                gain,
             },
         );
     }

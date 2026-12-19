@@ -44,7 +44,11 @@ the engine resolves in your install.
   or more words. To find install text in other forms, run the
   `owned_text_overlap` example over the files you changed (it reads the
   install at run time and lists word runs the install also has; a run of
-  names, such as a list of zones or missions, is not a quote).
+  names, such as a list of zones or missions, is not a quote). It also
+  reads the battle-message and system tables, and treats string escapes
+  such as `\x7f` as spaces, so a byte-string test fixture that spells an
+  install template between its control codes is found too: write such
+  fixtures with the codes and your own wording.
 - **Identities.** Many tables have an identity (a fingerprint of their rules
   or text) that saves and caches store. Changing such a table changes its
   identity, which needs a save upgrade; check the module's `identity()` and

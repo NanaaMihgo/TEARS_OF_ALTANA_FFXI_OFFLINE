@@ -1575,6 +1575,11 @@ impl Group {
             *slot = Some(round);
         }
     }
+    /// The open formation's time limit (ticks).
+    pub fn limit_ticks(self) -> Option<u32> {
+        self.formation
+            .and_then(|r| builtin().ok()?.resolve(r).ok().map(|f| f.limit_ticks))
+    }
     pub fn remaining_ticks(self) -> Option<u32> {
         self.formation.and_then(|r| {
             builtin()

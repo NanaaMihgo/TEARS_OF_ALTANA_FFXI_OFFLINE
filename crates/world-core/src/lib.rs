@@ -204,6 +204,7 @@ pub mod corsair_artifacts;
 pub mod corsair_cards;
 pub mod corsair_gear;
 pub mod corsair_rolls;
+pub mod countdown;
 pub mod crystal_war;
 pub mod dancer;
 pub mod dancer_artifacts;

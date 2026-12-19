@@ -25,6 +25,17 @@
 //! Events without an original counterpart, or without the values a template
 //! needs, keep the engine's authored text.
 //!
+//! Skill-ups (38 / 53, with the cache's skill names), Chakra (102),
+//! paralysis (29), afflictions (203, 160; removed 83 / 123 / 204), remedy
+//! items (28), shadows (31), heals on party members (7), counters (33 /
+//! 536), a Steal that took something (125) and limit / capacity points
+//! (371, 50, 718, 719) take their owned lines too. [`system_notice`] gives
+//! the client's wording to the engine refusal notices of [`NOTICES`]
+//! (battle messages such as 94 "wait longer", and the system message
+//! table's rows for the rare-item and Trust refusals); a discard takes
+//! system message 180. The census (`play::message_census`) counts what
+//! still falls back.
+//!
 //! A skillchain arrives in the original as the additional effect of the
 //! closing weapon skill, with its own damage ("Skillchain: Light." then
 //! "The Wild Rabbit takes n points of damage."). The engine's chains deal no
@@ -60,6 +71,193 @@ pub fn table() -> Option<&'static BattleMessages> {
             }
         })
         .as_deref()
+}
+
+/// Where an engine notice's original line comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Original {
+    /// A battle message (0x029) with the player as its actor; `target`:
+    /// the current target is its target; `label`: the notice's "<label>:"
+    /// prefix (a spell's name) is its first parameter.
+    Battle { id: u16, target: bool, label: bool },
+    /// A system message (0x053) of [`SYSTEM_MESSAGES`] without parameters.
+    System(u16),
+}
+
+/// The engine's refusal notices that the client words with a message of
+/// its own (LandSandBoat's `MsgBasic` / `MsgStd` ids as the reference for
+/// which number a server sends), by the notice's text after an optional
+/// "<label>: " prefix. A notice not listed keeps the engine's wording.
+pub const NOTICES: [(&str, Original); 19] = {
+    const fn b(id: u16) -> Original {
+        Original::Battle {
+            id,
+            target: false,
+            label: false,
+        }
+    }
+    const fn far(id: u16) -> Original {
+        Original::Battle {
+            id,
+            target: true,
+            label: false,
+        }
+    }
+    [
+        // 94: the action is not ready yet.
+        ("Ability cooldown", b(94)),
+        ("Steal cooldown", b(94)),
+        ("Weapon skill recovery", b(94)),
+        ("Cooldown", b(94)),
+        // 192: <player> lacks the TP.
+        ("Need 1000 TP", b(192)),
+        ("Not enough TP", b(192)),
+        // 34: <player> lacks the MP for <spell>.
+        (
+            "Not enough MP",
+            Original::Battle {
+                id: 34,
+                target: false,
+                label: true,
+            },
+        ),
+        // 49: <player> cannot cast.
+        ("You are silenced", b(49)),
+        // 78: <target> is too far; 4: <target> is out of range.
+        ("Attack target beyond 10m", far(78)),
+        ("Steal target beyond4.4m", far(78)),
+        ("Chi Blast target beyond the approximate reach", far(78)),
+        ("Out of range/LOS", far(4)),
+        // 356: the command fails on a full inventory.
+        ("Make room in your bag first", b(356)),
+        // 717 / 700: Trust magic refused here / now.
+        ("You cannot call alter egos here", b(717)),
+        ("You cannot call alter egos now", b(700)),
+        // System 220: a rare item already owned.
+        ("You already own this rare item", Original::System(220)),
+        // System 298-300: the Trust call refusals.
+        (
+            "You cannot call more than three alter egos",
+            Original::System(298),
+        ),
+        (
+            "That alter ego is already in your party",
+            Original::System(299),
+        ),
+        (
+            "You cannot call alter egos while you have enmity",
+            Original::System(300),
+        ),
+    ]
+};
+
+/// The original wording of an engine notice: the client's message for a
+/// listed refusal ([`NOTICES`]; "You cannot call more than four / five
+/// alter egos" share system 298), rendered with the player's name, the
+/// current target (`target`) and the notice's label; `None` keeps the
+/// engine's text (an unlisted notice, a message this install words
+/// otherwise, or a slot the notice cannot fill).
+pub fn system_notice(
+    table: &BattleMessages,
+    text: &str,
+    names: &Names,
+    target: Option<(&str, bool)>,
+) -> Option<String> {
+    let (label, core) = match text.split_once(": ") {
+        Some((label, core)) if !label.is_empty() && label.len() <= 32 => (Some(label), core),
+        _ => (None, text),
+    };
+    let core = core.trim_end_matches('.');
+    let original = NOTICES
+        .iter()
+        .find(|(t, _)| *t == core)
+        .map(|(_, o)| *o)
+        .or_else(|| {
+            matches!(
+                core,
+                "You cannot call more than four alter egos"
+                    | "You cannot call more than five alter egos"
+            )
+            .then_some(Original::System(298))
+        })?;
+    let player = Entity {
+        name: names.player,
+        article: false,
+        plural: false,
+        female: names.player_female,
+    };
+    let lines = match original {
+        Original::System(id) => render(
+            table.system(id)?,
+            &Context {
+                actor: player,
+                target: player,
+                params: [Param::None; 4],
+            },
+        )?,
+        Original::Battle {
+            id,
+            target: t,
+            label: l,
+        } => {
+            let target = if t {
+                let (name, article) = target?;
+                Entity {
+                    name,
+                    article,
+                    plural: false,
+                    female: false,
+                }
+            } else {
+                player
+            };
+            let first = if l { Param::Name(label?) } else { Param::None };
+            render(
+                table.entry(id)?,
+                &Context {
+                    actor: player,
+                    target,
+                    params: [first, Param::None, Param::None, Param::None],
+                },
+            )?
+        }
+    };
+    Some(lines.join(" "))
+}
+
+/// The original system line of a discard (system 180, "You throw away
+/// <n> <item>."), with the engine's item name.
+pub fn discard_line(
+    table: &BattleMessages,
+    item: &str,
+    count: u32,
+    names: &Names,
+) -> Option<String> {
+    let player = Entity {
+        name: names.player,
+        article: false,
+        plural: false,
+        female: names.player_female,
+    };
+    let (plural, an) = item_param(item);
+    render(
+        table.system(180)?,
+        &Context {
+            actor: player,
+            target: player,
+            params: [
+                Param::Item {
+                    singular: item,
+                    plural: &plural,
+                    an,
+                },
+                Param::Number(count),
+                Param::None,
+                Param::None,
+            ],
+        },
+    )
+    .map(|l| l.join(" "))
 }
 
 /// Names the log needs from presentation state.
@@ -178,6 +376,29 @@ pub fn craft_notice(kind: &Kind) -> String {
     }
 }
 
+/// The client status id of a friendly affliction (LandSandBoat's
+/// `xi.effect`: poison 3, paralysis 4, blindness 5, silence 6).
+pub fn affliction_status_id(effect: world_core::friendly_afflictions::Effect) -> u16 {
+    use world_core::friendly_afflictions::Effect as E;
+    match effect {
+        E::Poison => 3,
+        E::Paralyze => 4,
+        E::Blind => 5,
+        E::Silence => 6,
+    }
+}
+
+/// An item as a message parameter: the engine's item name (ENGINE: the
+/// owned log names are not baked; the article follows the name's first
+/// letter and the plural adds "s").
+fn item_param(name: &str) -> (String, bool) {
+    let an = name
+        .chars()
+        .next()
+        .is_some_and(|c| "aeiouAEIOU".contains(c));
+    (format!("{name}s"), an)
+}
+
 /// The original skillchain message of a chain (288 Light .. 301 Impaction;
 /// 302 is a chain the engine does not form).
 pub fn skillchain_message(chain: world_core::skillchains::Chain) -> u16 {
@@ -247,6 +468,22 @@ pub fn lines_annotated(
         plural: false,
         female: false,
     };
+    // A friendly actor byte: 0 the player, else a party member.
+    let friend = |actor: u8| -> Option<Entity> {
+        if actor == 0 {
+            return Some(player);
+        }
+        world_core::party::Member::decode(actor)
+            .ok()
+            .map(|m| Entity {
+                name: world_core::party_battle::label(m),
+                article: false,
+                plural: false,
+                female: false,
+            })
+    };
+    let affliction =
+        |e: world_core::friendly_afflictions::Effect| table.status(affliction_status_id(e));
     let holder_name = |h: Holder| -> Option<(String, bool)> {
         match h {
             Holder::Friendly(0) => None,
@@ -411,6 +648,17 @@ pub fn lines_annotated(
                         actor,
                         target,
                         [none, none, n(added.into()), none],
+                    )?);
+                }
+                // An added affliction joined into the hit: 160
+                // ("Additional effect: <status>.").
+                if let Some(world_core::battle::AddedKind::Affliction(e)) = detail.added {
+                    let (noun, predicate) = affliction(e)?;
+                    extra.extend(one(
+                        160,
+                        actor,
+                        target,
+                        [none, none, Param::Status(noun, predicate), none],
                     )?);
                 }
                 if let Some((_, spiked)) = detail.spikes {
@@ -804,6 +1052,240 @@ pub fn lines_annotated(
             let label = world_core::trust::skill_name(skill);
             single(one(43, actor, actor, [none, s(&label), none, none]))
         }
+        // A skill-up: 38 ("<player>'s <skill> skill rises 0.n points.")
+        // with the owned skill name, then 53 when it reached a new level.
+        Kind::SkillUp { skill, total, gain } if gain > 0 && gain < 10 => {
+            let name = table.skill(skill as u16)?;
+            let mut l = one(38, player, player, [s(name), n(gain.into()), none, none])?;
+            if total / 10 > total.saturating_sub(gain) / 10 {
+                l.extend(one(
+                    53,
+                    player,
+                    player,
+                    [s(name), n((total / 10).into()), none, none],
+                )?);
+            }
+            Some((l, false))
+        }
+        // Chakra's recovery: 102 ("uses Chakra. <player> recovers n HP.").
+        Kind::Chakra { healed } => single(one(
+            102,
+            player,
+            player,
+            [s("Chakra"), n(healed.into()), none, none],
+        )),
+        // Paralysis stopped an action: 29 ("<actor> is paralyzed.").
+        Kind::Paralyzed { actor, .. } => {
+            let actor = friend(actor)?;
+            single(one(29, actor, actor, [none; 4]))
+        }
+        // An affliction took hold: 203 ("<target> is <status>.").
+        Kind::Afflicted { actor, effect } => {
+            let target = friend(actor)?;
+            let (noun, predicate) = affliction(effect)?;
+            single(one(
+                203,
+                target,
+                target,
+                [Param::Status(noun, predicate), none, none, none],
+            ))
+        }
+        // A remedy item: 28 ("<actor> uses a <item>."), then 204
+        // ("<actor> is no longer <status>.") when it removed one.
+        Kind::MedicineUsed {
+            actor,
+            item,
+            removed,
+        } => {
+            let actor = friend(actor)?;
+            let (plural, an) = item_param(item.label());
+            let it = Param::Item {
+                singular: item.label(),
+                plural: &plural,
+                an,
+            };
+            let mut l = one(28, actor, actor, [none, it, none, none])?;
+            if removed {
+                let Some(world_core::medicine::RemedyEffect::Affliction(e)) =
+                    world_core::medicine::effect(item)
+                else {
+                    return None;
+                };
+                let (noun, predicate) = affliction(e)?;
+                l.extend(one(
+                    204,
+                    actor,
+                    actor,
+                    [Param::Status(noun, predicate), none, none, none],
+                )?);
+            }
+            Some((l, false))
+        }
+        // A spell or ability removed an affliction: 83 ("casts <spell>.
+        // <player> successfully removes <target>'s <status>.") / 123.
+        Kind::StatusRemoved {
+            actor,
+            effect,
+            spell,
+        } => {
+            let target = friend(actor)?;
+            let (noun, _) = affliction(effect)?;
+            single(one(
+                83,
+                player,
+                target,
+                [
+                    s(spell.definition().label),
+                    Param::Status(noun, noun),
+                    none,
+                    none,
+                ],
+            ))
+        }
+        Kind::AbilityRecovery {
+            actor,
+            ability,
+            effect,
+        } => {
+            let target = friend(actor)?;
+            let (noun, _) = affliction(effect)?;
+            single(one(
+                123,
+                player,
+                target,
+                [
+                    s(ability.definition().label),
+                    Param::Status(noun, noun),
+                    none,
+                    none,
+                ],
+            ))
+        }
+        // A shadow took a hit: 31 ("1 of <player>'s shadows absorbs the
+        // damage and disappears.").
+        Kind::BlinkAbsorbed { .. } | Kind::UtsusemiAbsorbed { .. } => {
+            single(one(31, player, player, [none, n(1), none, none]))
+        }
+        // A heal on a party member: 7 ("casts <spell>. <target> recovers n
+        // HP.").
+        Kind::FriendlyMagic {
+            spell,
+            member,
+            amount,
+            raised: false,
+        } => {
+            let target = member.map_or(player, |m| Entity {
+                name: world_core::party_battle::label(m),
+                article: false,
+                plural: false,
+                female: false,
+            });
+            single(one(
+                7,
+                player,
+                target,
+                [s(spell.definition().label), n(amount.into()), none, none],
+            ))
+        }
+        // A counter that was not folded into its hit: 33 / 536.
+        Kind::Counter {
+            opponent,
+            amount,
+            retaliation,
+        } => {
+            let (name, article) = foe(opponent);
+            let attacker = Entity {
+                name: &name,
+                article,
+                plural: false,
+                female: false,
+            };
+            single(one(
+                if retaliation { 536 } else { 33 },
+                attacker,
+                player,
+                [none, none, none, n(amount.into())],
+            ))
+        }
+        // A hit's added affliction not folded into its hit: 160
+        // ("Additional effect: <status>.").
+        Kind::AddedEffect {
+            opponent,
+            outgoing,
+            effect: world_core::battle::AddedKind::Affliction(e),
+        } => {
+            let (name, article) = foe(opponent);
+            let other = Entity {
+                name: &name,
+                article,
+                plural: false,
+                female: false,
+            };
+            let (actor, target) = if outgoing {
+                (player, other)
+            } else {
+                (other, player)
+            };
+            let (noun, predicate) = affliction(e)?;
+            single(one(
+                160,
+                actor,
+                target,
+                [none, none, Param::Status(noun, predicate), none],
+            ))
+        }
+        // A successful Steal: 125 ("uses Steal. <player> steals a <item>
+        // from <target>.").
+        Kind::Steal {
+            target,
+            result: world_core::steal::Attempt::Stolen(item),
+        } => {
+            let (name, article) = foe(Opponent::Area(target));
+            let target = Entity {
+                name: &name,
+                article,
+                plural: false,
+                female: false,
+            };
+            let (plural, an) = item_param(item.label());
+            single(one(
+                125,
+                player,
+                target,
+                [
+                    s("Steal"),
+                    Param::Item {
+                        singular: item.label(),
+                        plural: &plural,
+                        an,
+                    },
+                    none,
+                    none,
+                ],
+            ))
+        }
+        // Limit points 371 (and a merit point 50); capacity points 718 (and
+        // a job point 719).
+        Kind::LimitPoints {
+            points,
+            merit_total,
+        } => {
+            let mut l = one(371, player, player, [n(points), none, none, none])?;
+            if let Some(t) = merit_total {
+                l.extend(one(50, player, player, [n(t.into()), none, none, none])?);
+            }
+            Some((l, false))
+        }
+        Kind::CapacityPoints {
+            points,
+            job_point_total,
+        } => {
+            let mut l = one(718, player, player, [n(points), none, none, none])?;
+            if let Some(t) = job_point_total {
+                l.extend(one(719, player, player, [n(t.into()), none, none, none])?);
+            }
+            Some((l, false))
+        }
         _ => None,
     }
 }
@@ -856,43 +1338,49 @@ pub fn render_entries(
 mod tests {
     use super::*;
 
+    /// ENGINE-AUTHORED fixtures: each template keeps the control codes of
+    /// the client's entry (articles, verb pairs, plurals, slots, status
+    /// codes, line ends) with this project's own wording, never the
+    /// install's text.
     fn table() -> BattleMessages {
         let mut entries = vec![Vec::new(); formats::battle_message::ENTRIES];
         let set = |e: &mut Vec<Vec<u8>>, id: usize, s: &[u8]| e[id] = s.to_vec();
-        set(&mut entries, 1, b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[hits/hit] \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f\x31\x00\x07");
+        set(&mut entries, 1, b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[strikes/strike] \x7f\x88\x01[the /]\x01\x01\x11: \x12\x01 dmg pt\x7f\x86\x01[/s].\x7f\x31\x00\x07");
         set(
             &mut entries,
             6,
-            b"\x01\x01\x10 defeats \x7f\x88\x01[the /]\x01\x01\x11.\x07",
+            b"\x01\x01\x10 bests \x7f\x88\x01[the /]\x01\x01\x11.\x07",
         );
         set(
             &mut entries,
             8,
-            b"\x01\x01\x10 gains \x12\x00 experience point\x7f\x86\x00[/s].\x07",
+            b"\x01\x01\x10 earns \x12\x00 exp pt\x7f\x86\x00[/s].\x07",
         );
         set(
             &mut entries,
             43,
-            b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[readies/ready] \x16\x01.\x7f\x31\x00\x07",
+            b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[prepares/prepare] \x16\x01.\x7f\x31\x00\x07",
         );
-        set(&mut entries, 185, b"\x7f\x88\x00[The /]\x01\x01\x10 uses \x10\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 takes \x12\x01 point\x7f\x86\x01[/s] of damage.\x07");
-        set(&mut entries, 252, b"\x01\x01\x10 casts \x10\x00.\x07Magic Burst! \x7f\x88\x01[The /]\x01\x01\x11 takes \x12\x01 points of damage.\x07");
+        set(&mut entries, 185, b"\x7f\x88\x00[The /]\x01\x01\x10 performs \x10\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 suffers \x12\x01 dmg pt\x7f\x86\x01[/s].\x07");
+        set(&mut entries, 252, b"\x01\x01\x10 chants \x10\x00.\x07Burst bonus! \x7f\x88\x01[The /]\x01\x01\x11 suffers \x12\x01 dmg pts.\x07");
         BattleMessages {
             entries,
             statuses: Vec::new(),
             crafting: None,
+            system: Vec::new(),
+            skills: Vec::new(),
         }
     }
 
     /// re765: Steal's and Mug's failures and Mug's damage take the owned
-    /// templates 153, 244 and 110 (their control codes as the owned table
-    /// holds them); a successful Steal keeps the authored line.
+    /// templates 153, 244 and 110 (synthetic wording, with the control
+    /// codes the owned table holds); a successful Steal keeps the authored line.
     #[test]
     fn steal_and_mug_results_take_their_owned_messages() {
         let mut t = table();
-        t.entries[110] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x7f\x8f\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[takes/take] \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f1\x00\x07".to_vec();
-        t.entries[153] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x7f\x8f\x00.\x07\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[fails/fail] to steal from \x7f\x88\x01[the /]\x01\x01\x11.\x7f1\x00\x07".to_vec();
-        t.entries[244] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[fails/fail] to mug \x7f\x88\x01[the /]\x01\x01\x11.\x7f1\x00\x07".to_vec();
+        t.entries[110] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x7f\x8f\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[suffers/suffer] \x12\x01 dmg pt\x7f\x86\x01[/s].\x7f1\x00\x07".to_vec();
+        t.entries[153] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x7f\x8f\x00.\x07\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[comes/come] away empty from \x7f\x88\x01[the /]\x01\x01\x11.\x7f1\x00\x07".to_vec();
+        t.entries[244] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[misses/miss] the mug on \x7f\x88\x01[the /]\x01\x01\x11.\x7f1\x00\x07".to_vec();
         let foe = |_: Opponent| ("Orcish Fodder".to_string(), true);
         let names = Names {
             player: "Aldric",
@@ -906,8 +1394,8 @@ mod tests {
             assert_eq!(
                 lines(&t, &steal(result), None, &names).unwrap().0,
                 [
-                    "Aldric uses Steal.",
-                    "Aldric fails to steal from the Orcish Fodder."
+                    "Aldric performs Steal.",
+                    "Aldric comes away empty from the Orcish Fodder."
                 ]
             );
         }
@@ -916,15 +1404,15 @@ mod tests {
             lines(&t, &Kind::Mug { target, damage: 0 }, None, &names)
                 .unwrap()
                 .0,
-            ["Aldric fails to mug the Orcish Fodder."]
+            ["Aldric misses the mug on the Orcish Fodder."]
         );
         assert_eq!(
             lines(&t, &Kind::Mug { target, damage: 9 }, None, &names)
                 .unwrap()
                 .0,
             [
-                "Aldric uses Mug.",
-                "The Orcish Fodder takes 9 points of damage."
+                "Aldric performs Mug.",
+                "The Orcish Fodder suffers 9 dmg pts."
             ]
         );
     }
@@ -949,29 +1437,29 @@ mod tests {
         };
         assert_eq!(
             lines(&t, &ready, None, &names).unwrap().0,
-            [format!("The Orcish Fighter readies {}.", foot.name())]
+            [format!("The Orcish Fighter prepares {}.", foot.name())]
         );
         let ego = Kind::CompanionAction(world_core::party_battle::Event::Readies(
             world_core::party::Member::SanDoriaVanguard,
             3198,
         ));
         let line = &lines(&t, &ego, None, &names).unwrap().0[0];
-        assert!(line.contains(" readies ") && line.ends_with('.'), "{line}");
+        assert!(line.contains(" prepares ") && line.ends_with('.'), "{line}");
     }
 
     /// re768: a monster TP move's status: 242 when the move dealt nothing,
     /// 185 then 277 after damage, 186 for a buff on itself, each folding the
     /// status entry; 206 when it wears off (also on a companion and a
-    /// monster). The templates as the owned table holds them; without the
+    /// monster). Synthetic wording with the owned codes; without the
     /// owned status names the authored text stays.
     #[test]
     fn move_statuses_take_their_owned_messages() {
         let mut t = table();
-        t.entries[185] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[takes/take] \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f1\x00\x07".to_vec();
-        t.entries[186] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[gains/gain] the effect of \x01\x05\x13\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
-        t.entries[206] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 effect wears off.\x7f1\x00\x07".to_vec();
-        t.entries[242] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
-        t.entries[277] = b"\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
+        t.entries[185] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x16\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[suffers/suffer] \x12\x01 dmg pt\x7f\x86\x01[/s].\x7f1\x00\x07".to_vec();
+        t.entries[186] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x16\x00.\x07\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[acquires/acquire] \x01\x05\x13\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
+        t.entries[206] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 ends.\x7f1\x00\x07".to_vec();
+        t.entries[242] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] now \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
+        t.entries[277] = b"\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] now \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07".to_vec();
         let plain = t.clone();
         use asset_cache::ui_combat::StatusName;
         use world_core::monster_skills::Status;
@@ -979,10 +1467,10 @@ mod tests {
             .into_iter()
             .map(|id| {
                 let (noun, predicate) = match id {
-                    2 => ("sleep", "asleep"),
-                    10 => ("stun", "stunned"),
-                    93 => ("Defense Boost", "defense-boosted"),
-                    141 => ("MND Down", "afflicted with MND Down"),
+                    2 => ("sleep", "dozing"),
+                    10 => ("stun", "dazed"),
+                    93 => ("Defense Boost", "guarded"),
+                    141 => ("MND Down", "MND-weakened"),
                     _ => ("other", "othered"),
                 };
                 StatusName {
@@ -1024,8 +1512,8 @@ mod tests {
             lines(&t, &hit(flower, 0), Some(&sleep), &names).unwrap(),
             (
                 vec![
-                    "The Mandragora uses Dream Flower.".to_string(),
-                    "Aldric is asleep.".to_string()
+                    "The Mandragora performs Dream Flower.".to_string(),
+                    "Aldric is now dozing.".to_string()
                 ],
                 true
             )
@@ -1044,8 +1532,8 @@ mod tests {
         assert_eq!(
             lines(&t, &on_companion, Some(&mnd), &names).unwrap().0,
             [
-                "The Mandragora uses Scream.".to_string(),
-                format!("{companion} is afflicted with MND Down.")
+                "The Mandragora performs Scream.".to_string(),
+                format!("{companion} is now MND-weakened.")
             ]
         );
         let tail = find("lizard", "Tail Blow");
@@ -1053,9 +1541,9 @@ mod tests {
         assert_eq!(
             lines(&t, &hit(tail, 12), Some(&stun), &names).unwrap().0,
             [
-                "The Mandragora uses Tail Blow.",
-                "Aldric takes 12 points of damage.",
-                "Aldric is stunned."
+                "The Mandragora performs Tail Blow.",
+                "Aldric suffers 12 dmg pts.",
+                "Aldric is now dazed."
             ]
         );
         let guard = find("crab", "Scissor Guard");
@@ -1069,8 +1557,8 @@ mod tests {
         assert_eq!(
             lines(&t, &itself, Some(&boost), &names).unwrap().0,
             [
-                "The Mandragora uses Scissor Guard.",
-                "The Mandragora gains the effect of Defense Boost."
+                "The Mandragora performs Scissor Guard.",
+                "The Mandragora acquires Defense Boost."
             ]
         );
         assert_eq!(
@@ -1082,7 +1570,7 @@ mod tests {
             )
             .unwrap()
             .0,
-            ["Aldric's sleep effect wears off."]
+            ["Aldric's sleep ends."]
         );
         assert_eq!(
             lines(
@@ -1093,7 +1581,7 @@ mod tests {
             )
             .unwrap()
             .0,
-            ["The Mandragora's Defense Boost effect wears off."]
+            ["The Mandragora's Defense Boost ends."]
         );
         // A status entry for another holder does not fold into the move.
         let other = status(Holder::Friendly(2), Status::Sleep, true);
@@ -1123,7 +1611,7 @@ mod tests {
         assert_eq!(
             lines(&t, &hit(true, 12, Source::Strike), None, &names).unwrap(),
             (
-                vec!["Aldric hits the Wild Rabbit for 12 points of damage.".to_string()],
+                vec!["Aldric strikes the Wild Rabbit: 12 dmg pts.".to_string()],
                 false
             )
         );
@@ -1131,7 +1619,7 @@ mod tests {
             lines(&t, &hit(false, 1, Source::Strike), None, &names)
                 .unwrap()
                 .0,
-            ["The Wild Rabbit hits Aldric for 1 point of damage."]
+            ["The Wild Rabbit strikes Aldric: 1 dmg pt."]
         );
         assert!(
             lines(&t, &hit(true, 0, Source::Strike), None, &names).is_none(),
@@ -1149,8 +1637,8 @@ mod tests {
             .unwrap()
             .0,
             [
-                "The Wild Rabbit uses Foot Kick.",
-                "Aldric takes 14 points of damage."
+                "The Wild Rabbit performs Foot Kick.",
+                "Aldric suffers 14 dmg pts."
             ]
         );
         let won = Kind::Won {
@@ -1160,10 +1648,7 @@ mod tests {
         };
         assert_eq!(
             lines(&t, &won, None, &names).unwrap().0,
-            [
-                "Aldric defeats the Wild Rabbit.",
-                "Aldric gains 30 experience points."
-            ]
+            ["Aldric bests the Wild Rabbit.", "Aldric earns 30 exp pts."]
         );
         let spell = world_core::spellbook::Spell::Stone;
         let burst = Kind::MagicBurst {
@@ -1196,8 +1681,8 @@ mod tests {
         assert_eq!(
             out,
             [
-                "Aldric casts Stone.",
-                "Magic Burst! The Wild Rabbit takes 40 points of damage.",
+                "Aldric chants Stone.",
+                "Burst bonus! The Wild Rabbit suffers 40 dmg pts.",
                 &Kind::Stopped(o).line()
             ]
         );
@@ -1208,7 +1693,7 @@ mod tests {
     #[test]
     fn skillchains_write_the_chain_line() {
         let mut t = table();
-        t.entries[299] = b"Skillchain: Scission.\x07\x7f\x88\x01[The /]\x01\x01\x11 takes \x12\x02 points of damage.\x7f\x31\x00\x07".to_vec();
+        t.entries[299] = b"Chain closes: Scission.\x07\x7f\x88\x01[The /]\x01\x01\x11 suffers \x12\x02 dmg pts.\x7f\x31\x00\x07".to_vec();
         let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
         let names = Names {
             player: "Aldric",
@@ -1222,7 +1707,7 @@ mod tests {
         };
         assert_eq!(
             lines(&t, &chain, None, &names).unwrap(),
-            (vec!["Skillchain: Scission.".to_string()], false)
+            (vec!["Chain closes: Scission.".to_string()], false)
         );
         let light = Kind::Skillchain {
             chain: world_core::skillchains::Chain::Light,
@@ -1269,29 +1754,24 @@ mod tests {
                 .map(|l| formats::text_codes::strip(l))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(
-            line(Change::Gain {
-                craft: Craft::Smithing,
-                amount: 3,
-                total: 1003
-            }),
-            ["Aldric's smithing skill rises 0.3 points."]
-        );
-        assert_eq!(
-            line(Change::Level {
-                craft: Craft::Smithing,
-                level: 101
-            }),
-            ["Aldric's smithing skill reaches level 101."]
-        );
-        assert_eq!(
-            line(Change::Drop {
-                craft: Craft::Cooking,
-                amount: 1,
-                total: 799
-            }),
-            ["Aldric's cooking skill drops 0.1 points!"]
-        );
+        let gain = line(Change::Gain {
+            craft: Craft::Smithing,
+            amount: 3,
+            total: 1003,
+        });
+        let level = line(Change::Level {
+            craft: Craft::Smithing,
+            level: 101,
+        });
+        let drop = line(Change::Drop {
+            craft: Craft::Cooking,
+            amount: 1,
+            total: 799,
+        });
+        ordered(&gain, &[&["Aldric", "smithing", "0.3"]]);
+        ordered(&level, &[&["Aldric", "smithing", "101"]]);
+        ordered(&drop, &[&["Aldric", "cooking", "0.1"]]);
+        assert!(gain != level && gain[0].replace("smithing", "cooking") != drop[0]);
     }
 
     #[test]
@@ -1317,16 +1797,14 @@ mod tests {
             up,
         };
         // re841: the owned line keeps its message colour (`1F 79`).
-        assert_eq!(
-            lines(&t, &level(true), None, &names).unwrap().0,
-            ["\u{E279}Aldric attains level 12!"]
-        );
+        let up = lines(&t, &level(true), None, &names).unwrap().0;
+        assert!(up[0].starts_with('\u{E279}'), "{up:?}");
+        ordered(&up, &[&["Aldric", "12"]]);
         let down = lines(&t, &level(false), None, &names).unwrap().0;
-        assert_eq!(
-            down.iter()
-                .map(|l| formats::text_codes::strip(l))
-                .collect::<Vec<_>>(),
-            ["Aldric falls to level 12."]
+        ordered(&down, &[&["Aldric", "12"]]);
+        assert_ne!(
+            formats::text_codes::strip(&up[0]),
+            formats::text_codes::strip(&down[0])
         );
     }
 
@@ -1347,17 +1825,21 @@ mod tests {
             player_female: false,
             opponent: &foe,
         };
+        // Every chain's first line is one wording with the chain's name in
+        // it, and no target or damage.
+        let mut wording = std::collections::BTreeSet::new();
         for chain in world_core::skillchains::Chain::EVERY {
             let kind = Kind::Skillchain {
                 chain,
                 opponent: Opponent::Area(0x0100_0001),
                 damage: 0,
             };
-            assert_eq!(
-                lines(&t, &kind, None, &names).unwrap().0,
-                [format!("Skillchain: {}.", chain.label())]
-            );
+            let l = lines(&t, &kind, None, &names).unwrap().0;
+            ordered(&l, &[&[chain.label()]]);
+            assert!(!l[0].contains("Wild Rabbit"), "{l:?}");
+            wording.insert(l[0].replace(chain.label(), "<chain>"));
         }
+        assert_eq!(wording.len(), 1, "{wording:?}");
     }
 
     /// re721: the host's melee facts take the owned critical, parry and
@@ -1463,22 +1945,31 @@ mod tests {
             .collect();
         let refs: Vec<&Entry> = entries.iter().collect();
         let fallback = |e: &Entry| format!("authored: {}", e.kind.line());
-        assert_eq!(
-            render_entries(Some(&t), &refs, &names, &fallback),
-            [
-                "Ayame scores a critical hit!",
-                "The Wild Rabbit takes 31 points of damage.",
-                "Ayame parries the Wild Rabbit's attack with her weapon.",
-                "The Wild Rabbit parries Ayame's attack with his weapon.",
-                "authored: Shield blocks 3 damage.",
-                "Ayame blocks the Wild Rabbit's attack with her shield.",
-                "Ayame takes 2 points of damage.",
-                "The Wild Rabbit hits Ayame for 1 point of damage.",
-                "The Wild Rabbit scores a critical hit!",
-                "Ayame takes 9 points of damage.",
-                "Ayame misses the Wild Rabbit.",
-            ]
+        let out = render_entries(Some(&t), &refs, &names, &fallback);
+        assert_eq!(out[4], "authored: Shield blocks 3 damage.");
+        let mut owned = out.clone();
+        owned.remove(4);
+        ordered(
+            &owned,
+            &[
+                &["Ayame"],
+                &["Wild Rabbit", "31"],
+                &["Ayame", "Wild Rabbit", " her "],
+                &["Wild Rabbit", "Ayame", " his "],
+                &["Ayame", "Wild Rabbit", " her "],
+                &["Ayame", "2"],
+                &["Wild Rabbit", "Ayame", "1"],
+                &["Wild Rabbit"],
+                &["Ayame", "9"],
+                &["Ayame", "Wild Rabbit"],
+            ],
         );
+        // The two criticals are one message; parry and shield block differ.
+        assert_eq!(
+            out[0].replace("Ayame", "<a>"),
+            out[8].replace("The Wild Rabbit", "<a>")
+        );
+        assert_ne!(out[2], out[5]);
     }
 
     /// re723: added effects, spikes, counters and field monster spells in
@@ -1568,26 +2059,486 @@ mod tests {
             .collect();
         let refs: Vec<&Entry> = entries.iter().collect();
         let fallback = |e: &Entry| format!("authored: {}", e.kind.line());
-        assert_eq!(
-            render_entries(Some(&t), &refs, &names, &fallback),
-            [
-                "Roland hits the Yagudo Scribe for 12 points of damage.",
-                "Additional effect: 5 points of damage.",
-                "The Yagudo Scribe hits Roland for 6 points of damage.",
-                "Roland's spikes deal 3 points of damage to the Yagudo Scribe.",
-                "The Yagudo Scribe's attack is countered by Roland. The Yagudo Scribe takes 8 points of damage.",
-                "The Yagudo Scribe starts casting Stone on Roland.",
-                "The Yagudo Scribe casts Stone.",
-                "Roland takes 14 points of damage.",
-                "The Yagudo Scribe starts casting Water on Roland.",
-                "The Yagudo Scribe's casting is interrupted.",
-                "The Yagudo Scribe casts Poison.",
-                "Roland resists the spell.",
-                "The Yagudo Scribe casts Blind on Roland.",
-                "The Yagudo Scribe starts casting Cure.",
-                "The Yagudo Scribe casts Cure.",
-                "The Yagudo Scribe recovers 12 HP.",
-            ]
+        let out = render_entries(Some(&t), &refs, &names, &fallback);
+        ordered(
+            &out,
+            &[
+                &["Roland", "Yagudo Scribe", "12"],
+                &["5"],
+                &["Yagudo Scribe", "Roland", "6"],
+                &["Roland", "3", "Yagudo Scribe"],
+                &["Yagudo Scribe", "Roland", "Yagudo Scribe", "8"],
+                &["Yagudo Scribe", "Stone", "Roland"],
+                &["Yagudo Scribe", "Stone"],
+                &["Roland", "14"],
+                &["Yagudo Scribe", "Water", "Roland"],
+                &["Yagudo Scribe"],
+                &["Yagudo Scribe", "Poison"],
+                &["Roland"],
+                &["Yagudo Scribe", "Blind", "Roland"],
+                &["Yagudo Scribe", "Cure"],
+                &["Yagudo Scribe", "Cure"],
+                &["Yagudo Scribe", "12"],
+            ],
         );
+        // One casting-start message for each spell; one cast message.
+        assert_eq!(out[5].replace("Stone", "Water"), out[8]);
+        assert_eq!(out[6].replace("Stone", "Cure"), out[14]);
+        assert!(!out[13].contains("Roland"), "{}", out[13]);
+    }
+
+    /// A table whose message n renders "m<n>" and system row n "s<n>",
+    /// with names for the affliction statuses and the combat skills.
+    fn numbered() -> BattleMessages {
+        let entries: Vec<Vec<u8>> = (0..formats::battle_message::ENTRIES)
+            .map(|i| format!("m{i}").into_bytes())
+            .collect();
+        BattleMessages {
+            entries,
+            statuses: asset_cache::ui_combat::status_ids()
+                .into_iter()
+                .map(|id| asset_cache::ui_combat::StatusName {
+                    id,
+                    noun: format!("n{id}").into_bytes(),
+                    predicate: format!("p{id}").into_bytes(),
+                })
+                .collect(),
+            crafting: None,
+            system: asset_cache::ui_combat::SYSTEM_MESSAGES
+                .iter()
+                .map(|id| (*id, format!("s{id}").into_bytes()))
+                .collect(),
+            skills: asset_cache::ui_combat::COMBAT_SKILLS
+                .iter()
+                .map(|id| (*id, format!("k{id}").into_bytes()))
+                .collect(),
+        }
+    }
+
+    /// Each newly worded entry kind takes the message number a server
+    /// would send for it (LandSandBoat's `MsgBasic` ids as the reference).
+    #[test]
+    fn entry_kinds_take_their_message_numbers() {
+        use world_core::battle::AddedKind;
+        use world_core::friendly_afflictions::{Action, Effect};
+        use world_core::inventory::Item;
+        use world_core::melee_skills::Skill as S;
+        use world_core::spellbook::Spell;
+        let t = numbered();
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+        };
+        let o = Opponent::Area(0x0106_4046);
+        let ally = world_core::party::Member::SanDoriaHealer;
+        let cases: Vec<(Kind, &[&str])> = vec![
+            (
+                Kind::SkillUp {
+                    skill: S::Evasion,
+                    total: 33,
+                    gain: 2,
+                },
+                &["m38"],
+            ),
+            // Crossing a whole level adds 53.
+            (
+                Kind::SkillUp {
+                    skill: S::Sword,
+                    total: 40,
+                    gain: 1,
+                },
+                &["m38", "m53"],
+            ),
+            (Kind::Chakra { healed: 30 }, &["m102"]),
+            (
+                Kind::Paralyzed {
+                    actor: 0,
+                    action: Action::Melee,
+                },
+                &["m29"],
+            ),
+            (
+                Kind::Afflicted {
+                    actor: ally as u8,
+                    effect: Effect::Poison,
+                },
+                &["m203"],
+            ),
+            (
+                Kind::MedicineUsed {
+                    actor: 0,
+                    item: Item::Antidote,
+                    removed: true,
+                },
+                &["m28", "m204"],
+            ),
+            (
+                Kind::MedicineUsed {
+                    actor: 0,
+                    item: Item::Antidote,
+                    removed: false,
+                },
+                &["m28"],
+            ),
+            (
+                Kind::StatusRemoved {
+                    actor: 0,
+                    effect: Effect::Blind,
+                    spell: Spell::Blindna,
+                },
+                &["m83"],
+            ),
+            (Kind::BlinkAbsorbed { remaining: 1 }, &["m31"]),
+            (Kind::UtsusemiAbsorbed { remaining: 0 }, &["m31"]),
+            (
+                Kind::FriendlyMagic {
+                    spell: Spell::Cure,
+                    member: Some(ally),
+                    amount: 20,
+                    raised: false,
+                },
+                &["m7"],
+            ),
+            (
+                Kind::Counter {
+                    opponent: o,
+                    amount: 4,
+                    retaliation: false,
+                },
+                &["m33"],
+            ),
+            (
+                Kind::Counter {
+                    opponent: o,
+                    amount: 4,
+                    retaliation: true,
+                },
+                &["m536"],
+            ),
+            (
+                Kind::AddedEffect {
+                    opponent: o,
+                    outgoing: true,
+                    effect: AddedKind::Affliction(Effect::Poison),
+                },
+                &["m160"],
+            ),
+            (
+                Kind::Steal {
+                    target: 0x0106_4046,
+                    result: world_core::steal::Attempt::Stolen(Item::Antidote),
+                },
+                &["m125"],
+            ),
+            (
+                Kind::LimitPoints {
+                    points: 50,
+                    merit_total: Some(2),
+                },
+                &["m371", "m50"],
+            ),
+            (
+                Kind::CapacityPoints {
+                    points: 50,
+                    job_point_total: None,
+                },
+                &["m718"],
+            ),
+        ];
+        for (kind, expected) in cases {
+            assert_eq!(
+                lines(&t, &kind, None, &names).map(|l| l.0),
+                Some(expected.iter().map(|s| s.to_string()).collect()),
+                "{kind:?}"
+            );
+        }
+        // Kinds the client has no message for keep the engine's text.
+        for kind in [
+            Kind::Started(o),
+            Kind::Stopped(o),
+            Kind::Poisoned {
+                opponent: o,
+                ticks: 60,
+            },
+            Kind::JobAbility {
+                ability: world_core::job_abilities::Ability::Berserk,
+                cancelled: true,
+            },
+        ] {
+            assert!(lines(&t, &kind, None, &names).is_none(), "{kind:?}");
+        }
+        // Without a skill name or status name the line keeps the engine's
+        // text.
+        let mut bare = numbered();
+        bare.skills.clear();
+        bare.statuses.clear();
+        for kind in [
+            Kind::SkillUp {
+                skill: S::Evasion,
+                total: 31,
+                gain: 1,
+            },
+            Kind::Afflicted {
+                actor: 0,
+                effect: Effect::Poison,
+            },
+        ] {
+            assert!(lines(&bare, &kind, None, &names).is_none(), "{kind:?}");
+        }
+    }
+
+    /// The new lines fill their slots: synthetic templates with the codes
+    /// the client's use (ENGINE wording; not the install's text).
+    #[test]
+    fn new_lines_fill_names_items_skills_and_statuses() {
+        use world_core::inventory::Item;
+        use world_core::melee_skills::Skill as S;
+        let mut t = numbered();
+        let set = |t: &mut BattleMessages, id: usize, b: &[u8]| t.entries[id] = b.to_vec();
+        set(
+            &mut t,
+            28,
+            b"\x01\x01\x10 took \x01\x01\x01 \x01\x05\x27\x82\x81\x80\x80.\x07",
+        );
+        set(
+            &mut t,
+            204,
+            b"\x01\x01\x11 lost \x01\x05\x14\x82\x80\x80\x80.\x07",
+        );
+        set(&mut t, 38, b"\x01\x01\x11: \x05\x00 +0.\x12\x01\x07");
+        set(&mut t, 53, b"\x01\x01\x11: \x05\x00 = \x12\x01\x07");
+        t.skills = vec![(29, b"dodging".to_vec())];
+        t.statuses = vec![asset_cache::ui_combat::StatusName {
+            id: 3,
+            noun: b"venom".to_vec(),
+            predicate: b"envenomed".to_vec(),
+        }];
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+        };
+        assert_eq!(
+            lines(
+                &t,
+                &Kind::MedicineUsed {
+                    actor: 0,
+                    item: Item::Antidote,
+                    removed: true
+                },
+                None,
+                &names
+            )
+            .unwrap()
+            .0,
+            ["Kit took an Antidote.", "Kit lost envenomed."]
+        );
+        assert_eq!(
+            lines(
+                &t,
+                &Kind::SkillUp {
+                    skill: S::Evasion,
+                    total: 50,
+                    gain: 3
+                },
+                None,
+                &names
+            )
+            .unwrap()
+            .0,
+            ["Kit: dodging +0.3", "Kit: dodging = 5"]
+        );
+    }
+
+    /// Engine refusal notices take the client's message where it has one
+    /// (with the player, the current target or the notice's label), and
+    /// keep the engine's text elsewhere.
+    #[test]
+    fn refusal_notices_take_their_message_numbers() {
+        let mut t = numbered();
+        t.entries[34] = b"\x01\x01\x10 lacks MP for \x10\x00.\x07".to_vec();
+        t.entries[78] = b"\x7f\x88\x01[The /]\x01\x01\x11 is far.\x07".to_vec();
+        let foe = |_: Opponent| (String::new(), false);
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+        };
+        let target = Some(("Fodder", true));
+        let say = |text: &str, target| system_notice(&t, text, &names, target);
+        assert_eq!(
+            say("Berserk: Ability cooldown", None).as_deref(),
+            Some("m94")
+        );
+        assert_eq!(say("Weapon skill recovery", None).as_deref(), Some("m94"));
+        assert_eq!(say("Need 1000 TP", None).as_deref(), Some("m192"));
+        assert_eq!(
+            say("Stone: Not enough MP", None).as_deref(),
+            Some("Kit lacks MP for Stone.")
+        );
+        // Without the spell's name the line keeps the engine's text.
+        assert_eq!(say("Not enough MP", None), None);
+        assert_eq!(
+            say("Attack target beyond 10m", target).as_deref(),
+            Some("The Fodder is far.")
+        );
+        assert_eq!(say("Attack target beyond 10m", None), None);
+        assert_eq!(say("Out of range/LOS", target).as_deref(), Some("m4"));
+        assert_eq!(
+            say("Make room in your bag first", None).as_deref(),
+            Some("m356")
+        );
+        assert_eq!(
+            say("You cannot call alter egos here", None).as_deref(),
+            Some("m717")
+        );
+        assert_eq!(
+            say("You already own this rare item", None).as_deref(),
+            Some("s220")
+        );
+        assert_eq!(
+            say("You cannot call more than five alter egos", None).as_deref(),
+            Some("s298")
+        );
+        assert_eq!(
+            say("That alter ego is already in your party", None).as_deref(),
+            Some("s299")
+        );
+        assert_eq!(say("Trade complete", None), None);
+        assert_eq!(say("Learn the scroll first", None), None);
+        // Every listed notice maps to a used battle message or a system row.
+        for (text, original) in NOTICES {
+            match original {
+                Original::Battle { id, .. } => assert!(
+                    asset_cache::ui_combat::USED_MESSAGES.contains(&id),
+                    "{text}: {id}"
+                ),
+                Original::System(id) => assert!(
+                    asset_cache::ui_combat::SYSTEM_MESSAGES.contains(&id),
+                    "{text}: {id}"
+                ),
+            }
+        }
+        // A discard takes system 180 with the item and its count.
+        t.system = vec![(
+            180,
+            b"Dropped \x01\x05\x04\x82\x81\x80\x80 \x01\x09\x2a\x82\x81\x80\x80\x82\x80\x80\x80.\x00".to_vec(),
+        )];
+        assert_eq!(
+            discard_line(&t, "Antidote", 1, &names).as_deref(),
+            Some("Dropped an Antidote.")
+        );
+        assert_eq!(
+            discard_line(&t, "Antidote", 2, &names).as_deref(),
+            Some("Dropped 2 Antidotes.")
+        );
+    }
+
+    /// The install's tables as the game build bakes them (version 5).
+    fn owned_table(root: &std::path::Path) -> BattleMessages {
+        use asset_cache::ui_combat as u;
+        let read = |slot| u::read_slot(root, slot).unwrap();
+        let mut m =
+            u::convert_messages_with_statuses(&read(u::MESSAGES_SLOT), &read(u::STATUS_SLOT))
+                .unwrap();
+        m.crafting = Some(
+            u::convert_craft_text(
+                &read(u::SKILL_SLOT),
+                &read(u::SYSTEM_SLOT),
+                &read(u::RESULT_SLOT),
+            )
+            .unwrap(),
+        );
+        m.system = u::convert_system_rows(&read(u::RESULT_SLOT)).unwrap();
+        m.skills = u::convert_skill_names(&read(u::SKILL_SLOT)).unwrap();
+        BattleMessages::decode(&m.encode().unwrap()).unwrap()
+    }
+
+    /// Owned lines checked without the install's wording in the tree: one
+    /// line per `parts` entry, each clean, with its parts (names, numbers)
+    /// in that order.
+    fn ordered(lines: &[String], parts: &[&[&str]]) {
+        assert_eq!(lines.len(), parts.len(), "{lines:?}");
+        for (line, parts) in lines.iter().zip(parts) {
+            assert!(clean(line), "{line}");
+            let text = formats::text_codes::strip(line);
+            let mut rest = text.as_str();
+            for p in *parts {
+                let at = rest
+                    .find(p)
+                    .unwrap_or_else(|| panic!("{p:?} not in order in {text:?}"));
+                rest = &rest[at + p.len()..];
+            }
+        }
+    }
+
+    /// A rendered line with no raw code, unfilled slot or choice left.
+    fn clean(line: &str) -> bool {
+        let text = formats::text_codes::strip(line);
+        !text.is_empty()
+            && !text.contains(['?', '[', ']', '\u{1}'])
+            && !text.contains("  ")
+            && text.chars().all(|c| !c.is_control())
+    }
+
+    /// Owned contract: every message and system row the log and notices
+    /// use is in this install's tables and renders every newly worded
+    /// entry kind and refusal notice with no raw codes or unfilled slots;
+    /// prints the census's fallback count with the install's wording.
+    #[test]
+    fn owned_tables_word_every_mapped_kind_and_notice() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let t = owned_table(std::path::Path::new(&root));
+        for id in asset_cache::ui_combat::USED_MESSAGES {
+            let entry = t
+                .entry(id)
+                .unwrap_or_else(|| panic!("message {id} missing"));
+            assert!(formats::battle_message::supported(entry), "message {id}");
+        }
+        for id in asset_cache::ui_combat::SYSTEM_MESSAGES {
+            let row = t
+                .system(id)
+                .unwrap_or_else(|| panic!("system {id} missing"));
+            assert!(formats::battle_message::supported(row), "system {id}");
+        }
+        assert_eq!(t.skill(29), t.skill(29).filter(|n| clean(n)));
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+        };
+        let mut kinds = crate::play::message_census::constructed();
+        kinds.push(Kind::SkillUp {
+            skill: world_core::melee_skills::Skill::Evasion,
+            total: 40,
+            gain: 2,
+        });
+        kinds.push(Kind::Chakra { healed: 12 });
+        let mut worded = 0;
+        for kind in &kinds {
+            if let Some((l, _)) = lines(&t, kind, None, &names) {
+                worded += 1;
+                assert!(l.iter().all(|l| clean(l)), "{kind:?}: {l:?}");
+            }
+        }
+        println!("owned wording: {worded} of {} sample kinds", kinds.len());
+        for (text, _) in NOTICES {
+            let line = system_notice(
+                &t,
+                &format!("Stone: {text}"),
+                &names,
+                Some(("Fodder", true)),
+            )
+            .unwrap_or_else(|| panic!("{text}: no original line"));
+            assert!(clean(&line), "{text}: {line}");
+        }
+        let thrown = discard_line(&t, "Antidote", 3, &names).unwrap();
+        assert!(clean(&thrown), "{thrown}");
     }
 }

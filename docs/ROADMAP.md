@@ -119,10 +119,10 @@ Goal: both look and play as in the original.
 
 The [client parity checklist](research/client-parity.md) lists, by
 feature, what the original client presents that the engine covers, covers
-in part or lacks; its ten most noticeable gaps are the list to work from.
+in part or lacks; its most noticeable gaps are the list to work from.
 
-- [ ] A countdown of the time left in battlefields.
-- [ ] An always-shown pet gauge.
+- [x] A countdown of the time left in battlefields.
+- [x] An always-shown pet gauge (not yet seen in a window).
 - [ ] A play check of name plates at a distance.
 - [ ] A play check of long names in the target window.
 - [ ] Long names in the party list.

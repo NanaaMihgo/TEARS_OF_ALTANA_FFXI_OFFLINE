@@ -17,6 +17,7 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
 }
 mod board;
 mod character;
+mod countdown;
 mod field;
 mod gear;
 mod hotbar;
@@ -28,6 +29,7 @@ mod palette;
 mod panels;
 mod parts;
 mod passage;
+mod pet;
 mod prompt;
 mod retail;
 mod settings;
@@ -838,6 +840,8 @@ type WindowKey = (
     Option<crate::placement::EditOverlay>,
     Option<crate::field::ClassicHotbar>,
     Option<crate::field::MacroPalette>,
+    Option<crate::countdown::Countdown>,
+    Option<crate::pet::PetGauge>,
 );
 pub struct GameHud {
     hits: Vec<(Rect, Hit)>,
@@ -891,6 +895,11 @@ pub struct GameHud {
     hotbar: Option<crate::field::ClassicHotbar>,
     /// The macro palette to draw over the owned field (`palette`).
     macros: Option<crate::field::MacroPalette>,
+    /// The battlefield countdown to draw over the owned field
+    /// (`countdown`).
+    countdown: Option<crate::countdown::Countdown>,
+    /// The pet gauge to draw over the owned field (`pet`).
+    pet: Option<crate::pet::PetGauge>,
 }
 impl GameHud {
     pub fn new(font: Vec<u8>) -> Result<Self, String> {
@@ -931,6 +940,8 @@ impl GameHud {
             layout_rects: Vec::new(),
             hotbar: None,
             macros: None,
+            countdown: None,
+            pet: None,
         })
     }
     /// re843: the player's HUD layout and, in edit mode, its overlay.
@@ -1457,6 +1468,8 @@ impl GameHud {
             self.edit.clone(),
             self.hotbar.clone(),
             self.macros.clone(),
+            self.countdown.clone(),
+            self.pet.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;

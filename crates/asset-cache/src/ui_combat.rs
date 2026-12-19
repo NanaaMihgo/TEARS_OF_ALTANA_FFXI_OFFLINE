@@ -19,6 +19,11 @@
 //!   synthesized <n> <item>.", 164 "<A> <item> was lost.", 169 "You
 //!   obtained <n> <item>.") as [`CraftText::results`] templates; a version
 //!   3 cache still decodes without them (the log keeps the authored text).
+//!   Version 5 also carries the raw rows of the client message table
+//!   (`ROM/27/76.DAT`, the system messages 0x053 names) for
+//!   [`SYSTEM_MESSAGES`] and the in-text names of [`COMBAT_SKILLS`]
+//!   (`ROM/27/66.DAT`); a version 4 cache still decodes without them (the
+//!   skill-up lines and those notices keep the engine's text).
 //! - [`NameColours`]: the `menu ncol` (25 name colours) and `menu hpcol`
 //!   (4 HP number colours) sheets of the in-game menu set `ROM/119/51.DAT`
 //!   (`FFXI_UI_NAMECOL`). Bytes are RGBA with 0x80 = full intensity. Since
@@ -37,12 +42,13 @@ use world_core::area::fingerprint;
 /// client so far, while the folders they resolve to may move.
 pub const MESSAGES_SLOT: usize = 7027;
 pub const COLOURS_SLOT: usize = 39542;
-/// Message ids the engine's chat log uses; each must expand with the
-/// handled codes.
-pub const USED_MESSAGES: [u16; 46] = [
-    1, 2, 3, 6, 7, 8, 9, 15, 16, 24, 32, 33, 42, 44, 67, 69, 70, 75, 85, 97, 100, 101, 163, 185,
-    188, 196, 252, 264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 327,
-    352, 354, 536,
+/// Message ids the engine's chat log and notices use; each must expand
+/// with the handled codes.
+pub const USED_MESSAGES: [u16; 71] = [
+    1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 24, 28, 29, 31, 32, 33, 34, 38, 42, 44, 49, 50, 53, 67, 69, 70,
+    75, 78, 83, 85, 94, 97, 100, 101, 102, 123, 125, 160, 163, 185, 188, 192, 196, 203, 204, 252,
+    264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 327, 352, 354, 356,
+    371, 536, 700, 717, 718, 719,
 ];
 /// re768: the status lines of monster TP moves: 242 (`<user> uses <skill>.
 /// <target> is <status>.`), 186 (`… gains the effect of <status>.`), 277
@@ -68,7 +74,7 @@ const CURSOR_BYTES: usize = CURSOR_W * CURSOR_H * 4;
 pub const DIGIT_GLYPHS: usize = 22;
 pub const MISS_GLYPH: usize = 10;
 const MAX_GLYPH_TEXELS: u8 = 128;
-const MESSAGES_VERSION: u32 = 4;
+const MESSAGES_VERSION: u32 = 5;
 const COLOURS_VERSION: u32 = 2;
 const MESSAGES_MAGIC: &[u8; 8] = b"FFXIBTLM";
 const COLOURS_MAGIC: &[u8; 8] = b"FFXINCOL";
@@ -84,6 +90,9 @@ fn message_rules_v3() -> u64 {
 }
 fn message_rules_v4() -> u64 {
     fingerprint(b"owned-battle-messages-v4:v3-plus-craft-skill-names-rom27-66-ids-48-56-and-synthesis-lines-rom165-72-rows-9-16-re919")
+}
+fn message_rules_v5() -> u64 {
+    fingerprint(b"owned-battle-messages-v5:v4-plus-system-message-rows-rom27-76-by-id-raw-bytes")
 }
 fn colour_rules() -> u64 {
     fingerprint(b"owned-name-colours-v2:rom119-51:sheet-ncol-25:sheet-hpcol-4:first-quad-uniform-vertex-rgba-0x80-full:sheet-anc_l-6-frames-texture-anc-64-bc2-32x20-turned-to-20x32-pointing-down:sheet-dmgnum-22-glyphs-texture-font-256-bc2-raw-texel-rects")
@@ -157,6 +166,20 @@ pub fn read_slot(root: &Path, slot: usize) -> Result<Vec<u8>, String> {
     let path = formats::ftable::FileTables::path_for(root, &file);
     std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
+/// The system message ids (rows of [`RESULT_SLOT`], the numbers a
+/// server's system message 0x053 carries; LandSandBoat's `MsgStd` names
+/// them) the engine's notices use, in id order: 180 an item thrown away,
+/// 220 one of that item only, 298 the most alter egos called, 299 that
+/// alter ego already called, 300 no Trust magic while holding enmity.
+pub const SYSTEM_MESSAGES: [u16; 5] = [180, 220, 298, 299, 300];
+const MAX_SYSTEM_ROW: usize = 512;
+/// The combat and magic skill ids whose in-text names (the skill-name
+/// table, [`SKILL_SLOT`]: "great sword", "parrying") version 5 carries,
+/// for the skill-up lines 38 / 53.
+pub const COMBAT_SKILLS: [u16; 33] = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+    39, 40, 41, 42, 43, 44, 45,
+];
 /// re919: its synthesized (160; 161-163 are the same text for the high
 /// quality grades), lost (164) and obtained (169) rows.
 pub const RESULT_ROWS: [usize; 3] = [160, 164, 169];
@@ -318,6 +341,56 @@ pub fn convert_craft_text(
     Ok(text)
 }
 
+/// The in-text names of [`COMBAT_SKILLS`] from the skill-name table; a
+/// placeholder or missing row is left out (its lines keep the engine's
+/// name).
+pub fn convert_skill_names(skills: &[u8]) -> Result<Vec<(u16, Vec<u8>)>, String> {
+    let entries = battle_message::decode_any(skills).map_err(|e| format!("skill names: {e}"))?;
+    Ok(COMBAT_SKILLS
+        .iter()
+        .filter_map(|id| {
+            let e = entries.get(usize::from(*id))?;
+            let end = e.iter().position(|c| *c == 0).unwrap_or(e.len());
+            let name = &e[..end];
+            (!name.is_empty()
+                && !name.starts_with(b"(")
+                && name.len() <= MAX_CRAFT_TEXT
+                && name.is_ascii())
+            .then(|| (*id, name.to_vec()))
+        })
+        .collect())
+}
+
+/// The rows of [`SYSTEM_MESSAGES`] from the client message table, raw (the
+/// log renders them with the battle-message codes). A row this install
+/// lacks or leaves empty is left out, with a `compat` line; its text stays
+/// the engine's.
+pub fn convert_system_rows(table: &[u8]) -> Result<Vec<(u16, Vec<u8>)>, String> {
+    let file = formats::event::text::MessageFile::parse(table)
+        .map_err(|e| format!("system messages: {e}"))?;
+    let mut rows = Vec::new();
+    for id in SYSTEM_MESSAGES {
+        match file.get(id as usize) {
+            Some(raw) if !raw.is_empty() && raw.len() <= MAX_SYSTEM_ROW => {
+                rows.push((id, raw.to_vec()))
+            }
+            _ => eprintln!(
+                "{}",
+                formats::client_profile::compat_line(
+                    "system message",
+                    &id.to_string(),
+                    formats::client_profile::CompatStatus::Degraded,
+                    "not in this client's message table; the engine's text is shown",
+                )
+            ),
+        }
+    }
+    if rows.is_empty() {
+        return Err("system messages: none of the used rows".into());
+    }
+    Ok(rows)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BattleMessages {
     /// Decoded entry bytes in table order.
@@ -327,6 +400,14 @@ pub struct BattleMessages {
     pub statuses: Vec<StatusName>,
     /// re919: the owned crafting text (version 4; `None` before it).
     pub crafting: Option<CraftText>,
+    /// The raw rows of the client message table (`ROM/27/76.DAT`, the
+    /// system messages a server's 0x053 names by number) for the ids of
+    /// [`SYSTEM_MESSAGES`] this install holds, in id order (version 5;
+    /// empty before it, when the log keeps the engine's text).
+    pub system: Vec<(u16, Vec<u8>)>,
+    /// The in-text names of [`COMBAT_SKILLS`] this install holds, in id
+    /// order (version 5).
+    pub skills: Vec<(u16, Vec<u8>)>,
 }
 
 /// re778: the status ids whose owned names a version 3 cache holds: the
@@ -383,6 +464,29 @@ impl BattleMessages {
         {
             return Err("Invalid battle messages: crafting text.".into());
         }
+        // Some or all of [`SYSTEM_MESSAGES`], in id order, only beside the
+        // crafting text (version 5).
+        if !self.skills.is_empty()
+            && (self.system.is_empty()
+                || self.skills.windows(2).any(|p| p[0].0 >= p[1].0)
+                || self.skills.iter().any(|(id, name)| {
+                    !COMBAT_SKILLS.contains(id)
+                        || name.is_empty()
+                        || name.len() > MAX_CRAFT_TEXT
+                        || !name.is_ascii()
+                }))
+        {
+            return Err("Invalid battle messages: skill names.".into());
+        }
+        if !self.system.is_empty()
+            && (self.crafting.is_none()
+                || self.system.windows(2).any(|p| p[0].0 >= p[1].0)
+                || self.system.iter().any(|(id, row)| {
+                    !SYSTEM_MESSAGES.contains(id) || row.is_empty() || row.len() > MAX_SYSTEM_ROW
+                }))
+        {
+            return Err("Invalid battle messages: system rows.".into());
+        }
         Ok(())
     }
     /// The used message ids whose templates do not expand on this client
@@ -397,6 +501,20 @@ impl BattleMessages {
     }
     pub fn entry(&self, id: u16) -> Option<&[u8]> {
         self.entries.get(id as usize).map(Vec::as_slice)
+    }
+    /// The owned in-text name of combat or magic skill `id`.
+    pub fn skill(&self, id: u16) -> Option<&str> {
+        self.skills
+            .iter()
+            .find(|(i, _)| *i == id)
+            .and_then(|(_, n)| std::str::from_utf8(n).ok())
+    }
+    /// The raw row of system message `id` ([`SYSTEM_MESSAGES`]).
+    pub fn system(&self, id: u16) -> Option<&[u8]> {
+        self.system
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map(|(_, row)| row.as_slice())
     }
     /// re768: the owned noun and predicate of status `id`.
     pub fn status(&self, id: u16) -> Option<(&str, &str)> {
@@ -432,7 +550,24 @@ impl BattleMessages {
                     p.push(t.len() as u8);
                     p.extend(t);
                 }
-                (MESSAGES_VERSION, message_rules_v4())
+                // A cache without system rows keeps its version 4 form.
+                if self.system.is_empty() {
+                    (4, message_rules_v4())
+                } else {
+                    p.extend((self.system.len() as u16).to_le_bytes());
+                    for (id, row) in &self.system {
+                        p.extend(id.to_le_bytes());
+                        p.extend((row.len() as u16).to_le_bytes());
+                        p.extend(row);
+                    }
+                    p.extend((self.skills.len() as u16).to_le_bytes());
+                    for (id, name) in &self.skills {
+                        p.extend(id.to_le_bytes());
+                        p.push(name.len() as u8);
+                        p.extend(name);
+                    }
+                    (MESSAGES_VERSION, message_rules_v5())
+                }
             } else if self.statuses.len() == status_ids_v2().len() {
                 (2, message_rules_v2())
             } else {
@@ -449,20 +584,24 @@ impl BattleMessages {
         let bad = || "Invalid battle message cache extent/header/rules/checksum.".to_string();
         // re778: version 1 (no names), 2 (re768's 21) or 3 (all).
         // re919: version 4 adds the crafting text.
-        let (p, names, crafted) = [
-            (1, message_rules(), None, false),
-            (2, message_rules_v2(), Some(status_ids_v2()), false),
-            (3, message_rules_v3(), Some(status_ids()), false),
+        // Version 5 adds the system rows.
+        let (p, names, crafted, systemed) = [
+            (1, message_rules(), None, false, false),
+            (2, message_rules_v2(), Some(status_ids_v2()), false, false),
+            (3, message_rules_v3(), Some(status_ids()), false, false),
+            (4, message_rules_v4(), Some(status_ids()), true, false),
             (
                 MESSAGES_VERSION,
-                message_rules_v4(),
+                message_rules_v5(),
                 Some(status_ids()),
+                true,
                 true,
             ),
         ]
         .into_iter()
-        .find_map(|(version, rules, names, crafted)| {
-            open(b, MAX_MESSAGES, MESSAGES_MAGIC, version, rules).map(|p| (p, names, crafted))
+        .find_map(|(version, rules, names, crafted, systemed)| {
+            open(b, MAX_MESSAGES, MESSAGES_MAGIC, version, rules)
+                .map(|p| (p, names, crafted, systemed))
         })
         .ok_or_else(bad)?;
         let v2 = names.is_some();
@@ -526,6 +665,33 @@ impl BattleMessages {
                 results,
             });
         }
+        let mut system = Vec::new();
+        if systemed {
+            let n = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+            if n == 0 || n > SYSTEM_MESSAGES.len() {
+                return Err(bad());
+            }
+            for _ in 0..n {
+                let id = u16::from_le_bytes(take(2)?.try_into().unwrap());
+                let len = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+                if len > MAX_SYSTEM_ROW {
+                    return Err(bad());
+                }
+                system.push((id, take(len)?.to_vec()));
+            }
+        }
+        let mut skills = Vec::new();
+        if systemed {
+            let n = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+            if n > COMBAT_SKILLS.len() {
+                return Err(bad());
+            }
+            for _ in 0..n {
+                let id = u16::from_le_bytes(take(2)?.try_into().unwrap());
+                let len = take(1)?[0] as usize;
+                skills.push((id, take(len)?.to_vec()));
+            }
+        }
         if at != p.len() {
             return Err(bad());
         }
@@ -534,6 +700,8 @@ impl BattleMessages {
             entries,
             statuses,
             crafting,
+            system,
+            skills,
         };
         messages.validate()?;
         Ok(messages)
@@ -546,6 +714,8 @@ pub fn convert_messages(source: &[u8]) -> Result<BattleMessages, String> {
         entries,
         statuses: Vec::new(),
         crafting: None,
+        system: Vec::new(),
+        skills: Vec::new(),
     };
     messages.validate()?;
     Ok(messages)
@@ -903,6 +1073,8 @@ mod tests {
             entries,
             statuses: Vec::new(),
             crafting: None,
+            system: Vec::new(),
+            skills: Vec::new(),
         }
     }
 
@@ -951,9 +1123,41 @@ mod tests {
         let mut bad = m.clone();
         bad.statuses.clear();
         assert!(bad.encode().is_err());
-        let mut bad = m;
+        let mut bad = m.clone();
         bad.crafting.as_mut().unwrap().lines.pop();
         assert!(bad.encode().is_err());
+        // Version 5: the system rows ride after the crafting text.
+        m.system = vec![
+            (180, b"\x1f{Thrown.\x7f1\x00\x07".to_vec()),
+            (220, b"One.\x00\x07".to_vec()),
+        ];
+        let v5 = m.encode().unwrap();
+        assert_eq!(v5[8..12], 5u32.to_le_bytes());
+        let back = BattleMessages::decode(&v5).unwrap();
+        assert_eq!(back, m);
+        m.skills = vec![(3, b"sword".to_vec()), (29, b"evasion".to_vec())];
+        let back = BattleMessages::decode(&m.encode().unwrap()).unwrap();
+        assert_eq!(back.skill(29), Some("evasion"));
+        assert_eq!(back.skill(13), None);
+        let mut b = m.clone();
+        b.skills = vec![(13, b"x".to_vec())];
+        assert!(b.encode().is_err());
+        let back = BattleMessages::decode(&m.encode().unwrap()).unwrap();
+        assert_eq!(back.system(220), Some(&b"One.\x00\x07"[..]));
+        assert_eq!(back.system(39), None);
+        // Out of order, outside the list, or without crafting text: refused.
+        for bad in [
+            vec![(220, b"a".to_vec()), (180, b"b".to_vec())],
+            vec![(37, b"a".to_vec())],
+            vec![(38, Vec::new())],
+        ] {
+            let mut b = m.clone();
+            b.system = bad;
+            assert!(b.encode().is_err());
+        }
+        let mut b = m;
+        b.crafting = None;
+        assert!(b.encode().is_err());
     }
 
     /// re919 (owned): the craft skill names and the synthesis lines.
@@ -966,18 +1170,18 @@ mod tests {
         let read = |slot: usize| read_slot(root.as_ref(), slot).unwrap();
         let c =
             convert_craft_text(&read(SKILL_SLOT), &read(SYSTEM_SLOT), &read(RESULT_SLOT)).unwrap();
-        assert_eq!(
-            c.result(160, 3, "Arrowwood Lumber").as_deref(),
-            Some("You synthesized 3 Arrowwood Lumber.")
-        );
-        assert_eq!(
-            c.result(164, 1, "Arrowwood Log").as_deref(),
-            Some("An Arrowwood Log was lost.")
-        );
-        assert_eq!(
-            c.result(169, 2, "Lauan Lumber").as_deref(),
-            Some("You obtained 2 Lauan Lumber.")
-        );
+        // The install's wording stays out of the tree: the checks are the
+        // filled count, item and article, and how the lines relate.
+        let made = c.result(160, 3, "Arrowwood Lumber").unwrap();
+        let lost = c.result(164, 1, "Arrowwood Log").unwrap();
+        let got = c.result(169, 2, "Lauan Lumber").unwrap();
+        assert!(made.contains(" 3 Arrowwood Lumber"), "{made}");
+        assert!(lost.starts_with("An Arrowwood Log "), "{lost}");
+        assert!(got.contains(" 2 Lauan Lumber"), "{got}");
+        for l in [&made, &lost, &got] {
+            assert!(l.ends_with('.') && !l.contains('\u{1}'), "{l}");
+        }
+        assert_ne!(made.replace("3 Arrowwood", "2 Lauan"), got);
         let names: Vec<&str> = CRAFT_SKILLS.map(|i| c.name(i).unwrap()).collect();
         assert_eq!(
             names,
@@ -993,22 +1197,19 @@ mod tests {
                 "cooking"
             ]
         );
-        assert_eq!(
-            c.line(9),
-            Some("Synthesis canceled. That combination of materials cannot be synthesized.")
-        );
-        assert_eq!(
-            c.line(10),
-            Some("Synthesis failed. You lost the crystal you were using.")
-        );
-        assert_eq!(
-            c.line(13),
-            Some("Synthesis canceled. That formula is beyond your current craft skill level.")
-        );
-        assert_eq!(
-            c.line(16),
-            Some("Synthesis canceled. You cannot hold more than one item of that type.")
-        );
+        // Rows 9, 13 and 16 open with one cancel sentence; 10 (a failure)
+        // opens with another; each goes on with its own reason.
+        let first = |row| {
+            let l = c.line(row).unwrap();
+            assert!(l.ends_with('.') && l.len() > 20, "{row}: {l}");
+            l.split_once(". ").unwrap_or_else(|| panic!("{row}: {l}")).0
+        };
+        assert_eq!(first(9), first(13));
+        assert_eq!(first(9), first(16));
+        assert_ne!(first(9), first(10));
+        let reasons: std::collections::BTreeSet<_> =
+            [9, 10, 13, 16].map(|r| c.line(r).unwrap()).into();
+        assert_eq!(reasons.len(), 4);
     }
 
     /// re768: a version 2 cache carries the selected status names and

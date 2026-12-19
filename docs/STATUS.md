@@ -360,7 +360,14 @@ screen: Classic on the client's `buff` window, nine to a row, centred
 (an engine place; the record's own is the top-left corner); Modern at
 the top left,
 sixteen to a row (fewer, under the target window, when the HUD scale
-leaves less room), at most 32. Two text fonts: the client's own font
+leaves less room), at most 32. While a battlefield's time limit runs
+(and in Limbus, Assault, Nyzul Isle and Dynamis, an engine addition) a
+countdown shows the time left: Classic on the client's countdown window
+with its hourglass (HUD cache version 8; an older cache gets an engine
+window of the same size), under the cast bar (an engine place; the
+record's own is the cast bar's), red and pulsing in the last minute;
+Modern under its round map. Both move with Ctrl+L ("Battlefield time").
+Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
 and gamepad. In Classic, the field, command menus, magic and ability
 lists, items, equipment, shops and home storage are drawn on the
@@ -408,6 +415,30 @@ sword" / "3 bronze swords", plural names from the events cache), times as
 engine has no values for them): weather names, the event's string slots
 (names a server sends as text), Trust and monster-family names, the Mog
 Locker's dates and times, and the speaker's compass direction.
+
+With Settings > Interface > battle log wording = Original (the default)
+and the game's `ui/battle.messages` cache, the battle log writes its lines
+from the client's battle message table, by the number a server would send
+(LandSandBoat's message ids as the reference for which number means
+what): hits, misses, criticals, parries, blocks, spells and their
+resists, abilities, weapon skills, skillchains, defeats, experience and
+levels, and also skill-ups (with the client's skill names, and the new
+level when one is reached), Chakra, paralysis, afflictions taking hold
+and their removal by a spell, an ability or a remedy item ("uses an
+Antidote."), shadows absorbing a hit, a heal on a party member, counters,
+added afflictions, a Steal that took something, and limit, merit,
+capacity and job points. Refusals the client words itself take its
+message too: "You must wait longer to perform that action.", not enough
+TP or MP, a target too far away or out of range, a full bag, and the
+Trust call refusals; system lines come from the client's system message
+table (a thrown-away item, a second rare item, the alter-ego limits).
+Item names in these lines are the engine's. Still in the engine's
+wording, as the client has no message for them or the engine lacks the
+values: an encounter's start and stop, poison ticks, Trust joins and
+alter-ego actions, pet hits, enemy drops, a buff spell's "gains the effect
+of" line (the cache holds only some status names), and the engine's own
+gates ("Learn the scroll first"). `cargo test -p viewer message_census --
+--nocapture` drives fights headless and prints what still falls back.
 
 ### Graphics
 
@@ -3573,6 +3604,26 @@ record's own corner is under the status strip); Modern in its own style;
 both movable with Ctrl+L. Checked by tests and in off-screen captures on
 the install's records; not yet seen in a window. `/recast`, `/equip` and
 macro icons are not there.
+
+Pet gauge: while the player's pet is out (a charmed or called pet, an
+avatar or spirit, a wyvern, an automaton, or a luopan placed in the
+area) a window just above the party list shows its name, HP bar and TP
+as the client's own pet line over its party list does (the line has no
+MP bar, and a luopan no TP; no HP or MP figure). The values are the
+host's, as the pet command panel shows them. ENGINE: the window (the
+client's UI data has no record for it; the frame under the client's line
+was not traced, so Classic draws it on the client's window theme at the
+one-row party window's size, untitled), its place above the target
+window (and on a narrow screen above the hotbar and the macro palette's
+place) when the party list is too tall for the room under it, and the
+Modern window's look and its HP and MP figures. A charmed pet shows the
+monster's name. The client's party cursor does not select its pet line
+(its extra cursor row is the Adventuring Fellow's, which the engine does
+not have), and a click on the gauge does nothing. Movable with Ctrl+L
+("Pet gauge"). No HUD cache change. Checked by tests (every pet kind
+against the host's values, showing and hiding, placement at every size
+and HUD scale with the install's records) and in off-screen captures;
+not yet seen in a window.
 
 ### Audio
 

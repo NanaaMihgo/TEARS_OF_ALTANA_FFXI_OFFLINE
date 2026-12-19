@@ -370,7 +370,12 @@ impl GameHud {
     fn owned_menu(&mut self, art: &FieldArt, name: &str, screen: (u32, u32)) -> Option<Transform> {
         self.owned_menu_at(art, name, art.place(name, screen))
     }
-    fn owned_menu_at(&mut self, art: &FieldArt, name: &str, t: Transform) -> Option<Transform> {
+    pub(super) fn owned_menu_at(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        t: Transform,
+    ) -> Option<Transform> {
         let menu = art.menu(name)?;
         self.theme_under(t, menu.rect(0));
         // re900: its title letters sharp in a stretched viewport.
@@ -559,6 +564,8 @@ impl GameHud {
             // re843: edit mode shows the empty bar to place it.
             self.cast_bar(&art, 0, screen);
         }
+        // The battlefield countdown while a time limit runs.
+        self.countdown_window(&art, screen);
         // The engine panel shares the left column with the command menus.
         if state.menu.is_none()
             && state.actions.is_none()
@@ -598,6 +605,9 @@ impl GameHud {
         if let Some(t) = party_t {
             self.party_list(&art, &party, t, shown);
         }
+        // The pet gauge over the party list while a pet is out.
+        let pt = party_t.unwrap_or_else(|| art.place(&party_name, screen));
+        self.classic_pet_gauge(&art, (&party_name, pt), screen);
         // A retail window (a shop...) covers the target window's corner; the
         // target is the NPC it belongs to (authored: no blend through).
         if let Some(target) = m.target.as_ref().filter(|_| !windows) {
@@ -1566,6 +1576,66 @@ impl GameHud {
                 self.number(art, t, &mp, (ax + 98, ay + 10), s, WHITE);
             }
             self.number(art, t, &tp, (ax + 48, ay + 10), s, tint);
+        }
+    }
+
+    /// The pet gauge's line (`crate::pet`) at row anchor `(ax, ay)`, as the
+    /// client draws it: the name, the HP bar where a party row's stands
+    /// and the TP figure where a party row's ends (none for a luopan); no
+    /// HP or MP figure.
+    pub(super) fn pet_row(
+        &mut self,
+        art: &FieldArt,
+        t: Transform,
+        (ax, ay): (i32, i32),
+        pet: &crate::pet::PetGauge,
+    ) {
+        let s = ROW_NUMBER_SCALE;
+        if pet.hp.1 > 0 {
+            self.owned_gauge(
+                art,
+                t,
+                (ax + ROW_HP_BAR.0, ay + ROW_HP_BAR.1),
+                ROW_HP_GAUGE,
+                ROW_GAUGE_H,
+                pet.hp_fraction(),
+                HP_TINT,
+            );
+        }
+        let tp = pet.tp.map(|tp| {
+            let tint = if tp >= 1000 { TP_READY } else { GREY };
+            (tp.to_string(), tint)
+        });
+        // The name runs up to the row's end (no HP figure beside it).
+        let room = ROW_MP_RIGHT;
+        if crate::font::text_mode() == crate::font::TextMode::Outline {
+            self.fitted_text(
+                art,
+                t,
+                &pet.name,
+                (ax, ay + ROW_NAME_BASELINE - HUD_BASELINE as i32),
+                WHITE,
+                room,
+                (ROW_NAME_SCALE, NAME_FIT_MIN),
+            );
+            if let Some((tp, tint)) = tp {
+                let foot = (ay + ROW_MP_BASELINE) as f32;
+                self.number_on(art, t, &tp, (ax + ROW_TP_RIGHT, foot), s, tint);
+            }
+            return;
+        }
+        let top = ay + ROW_GAME_NAME_BASELINE - HUD_BASELINE as i32;
+        self.fitted_text(
+            art,
+            t,
+            &pet.name,
+            (ax, top),
+            WHITE,
+            room,
+            (ROW_NUMBER_SCALE, PARTY_FIT_MIN),
+        );
+        if let Some((tp, tint)) = tp {
+            self.number(art, t, &tp, (ax + ROW_TP_RIGHT, ay + 10), s, tint);
         }
     }
 

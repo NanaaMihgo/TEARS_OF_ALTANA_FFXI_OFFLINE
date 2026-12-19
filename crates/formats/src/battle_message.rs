@@ -127,6 +127,13 @@ pub enum Param<'a> {
     /// re768: a status, by its two owned names (slot 55725): the noun
     /// ("sleep") and the predicate ("asleep").
     Status(&'a str, &'a str),
+    /// An item: its singular and plural names and whether its article is
+    /// "an" (`01 01 01` before the name).
+    Item {
+        singular: &'a str,
+        plural: &'a str,
+        an: bool,
+    },
     /// Accepts either use; [`supported`] renders with it.
     Any,
 }
@@ -149,6 +156,37 @@ fn choice(s: &[u8]) -> Option<(&[u8], &[u8], usize)> {
     Some((&inner[..slash], &inner[slash + 1..], close + 1))
 }
 
+/// Push `w`: a waiting article ("a" / "an", written where its segment
+/// stood, capitalised if a capital waited for it) goes in first; else a
+/// waiting capital applies to `w`.
+fn word(
+    line: &mut String,
+    article: &mut Option<(usize, bool)>,
+    capital: &mut bool,
+    w: &str,
+    an: bool,
+) {
+    if let Some((at, cap)) = article.take() {
+        let a = match (an, cap) {
+            (true, true) => "An",
+            (true, false) => "an",
+            (false, true) => "A",
+            (false, false) => "a",
+        };
+        if at <= line.len() && line.is_char_boundary(at) {
+            line.insert_str(at, a);
+        }
+    } else if std::mem::take(capital) {
+        let mut c = w.chars();
+        if let Some(f) = c.next() {
+            line.extend(f.to_uppercase());
+            line.push_str(c.as_str());
+        }
+        return;
+    }
+    line.push_str(w);
+}
+
 /// Expand one entry into its display lines, or `None` when it uses a code
 /// this decoder does not handle or a parameter the caller did not supply.
 pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
@@ -161,6 +199,10 @@ pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
     let mut lines = Vec::new();
     let mut line = String::new();
     let mut i = 0;
+    // `01 01 01` (an article before the next item) and `7F 80 1`
+    // (capitalise the next word), waiting for their word.
+    let mut article: Option<(usize, bool)> = None;
+    let mut capital = false;
     let push = |line: &mut String, bytes: &[u8]| {
         line.extend(bytes.iter().map(|b| *b as char));
     };
@@ -202,36 +244,110 @@ pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
                         Param::Any => line.push('?'),
                         _ => return None,
                     },
+                    // `7F 80 n`: the next word's case (1 and 2 capitalise
+                    // its first letter).
+                    0x80 => capital = matches!(n, 1 | 2),
+                    // `7F 9B n`: parameter n in tenths ("0.3"). Later
+                    // clients word message 38 "rises 7F 9B 01 points"
+                    // where earlier ones have "rises 0.<12 01> points";
+                    // LIKELY (read from the two rows, not the client code).
+                    0x9b => match param(n)? {
+                        Param::Number(v) => line.push_str(&format!("{}.{}", v / 10, v % 10)),
+                        Param::Any => line.push('?'),
+                        _ => return None,
+                    },
                     0x84 | 0x31 => {}
                     _ => return None,
                 }
             }
             0x01 => {
-                let (a, b) = (*entry.get(i + 1)?, *entry.get(i + 2)?);
-                i += 3;
-                match (a, b) {
-                    (0x01, 0x10) => line.push_str(cx.actor.name),
-                    (0x01, 0x11) => line.push_str(cx.target.name),
+                // `01 len segment`: a noun-phrase segment (the client's
+                // English phrase builder; message-control-codes notes).
+                let len = usize::from(*entry.get(i + 1)?);
+                let seg = entry.get(i + 2..i + 2 + len)?;
+                i += 2 + len;
+                // An operand `82 (80+n) 80 80`: parameter slot n.
+                let slot = |b: &[u8]| match b {
+                    [0x82, n @ 0x80..=0xff, 0x80, 0x80] => Some(n - 0x80),
+                    _ => None,
+                };
+                let item = |n: u8| match param(n)? {
+                    Param::Item {
+                        singular,
+                        plural,
+                        an,
+                    } => Some((singular, plural, an)),
+                    Param::Any => Some(("?", "?", false)),
+                    _ => None,
+                };
+                match seg {
+                    [0x10] => word(&mut line, &mut article, &mut capital, cx.actor.name, false),
+                    [0x11] => word(&mut line, &mut article, &mut capital, cx.target.name, false),
+                    // The article of the next item name.
+                    [0x01] => article = Some((line.len(), std::mem::take(&mut capital))),
                     // re768: `01 05 13|14 82 (80+n) 80 80`, the name of the
                     // status in parameter n: 0x13 its noun ("sleep"), 0x14
                     // its predicate ("asleep").
-                    (0x05, mode @ (0x13 | 0x14)) => {
-                        let tail = entry.get(i..i + 4)?;
-                        if tail[0] != 0x82 || tail[2..] != [0x80, 0x80] || tail[1] < 0x80 {
-                            return None;
+                    [mode @ (0x13 | 0x14), op @ ..] => match param(slot(op)?)? {
+                        Param::Status(noun, predicate) => {
+                            line.push_str(if *mode == 0x13 { noun } else { predicate })
                         }
-                        i += 4;
-                        match param(tail[1] - 0x80)? {
-                            Param::Status(noun, predicate) => {
-                                line.push_str(if mode == 0x13 { noun } else { predicate })
-                            }
-                            Param::Any => line.push('?'),
+                        Param::Any => line.push('?'),
+                        _ => return None,
+                    },
+                    // A count (parameter n); a count of one is the next
+                    // noun's article ("You throw away an Antidote.").
+                    [0x04, op @ ..] => match param(slot(op)?)? {
+                        Param::Number(1) => {
+                            article = Some((line.len(), std::mem::take(&mut capital)))
+                        }
+                        Param::Number(v) => line.push_str(&v.to_string()),
+                        Param::Any => line.push('?'),
+                        _ => return None,
+                    },
+                    // An item's name (0x26), singular (0x27) or plural (0x28).
+                    [form @ (0x26..=0x28), op @ ..] => {
+                        let (one, many, an) = item(slot(op)?)?;
+                        word(
+                            &mut line,
+                            &mut article,
+                            &mut capital,
+                            if *form == 0x28 { many } else { one },
+                            an,
+                        );
+                    }
+                    // An item by a count: singular for one, else plural.
+                    [0x2a, count @ .., _, _, _, _] => {
+                        let count = param(slot(count)?)?;
+                        let (one, many, an) = item(slot(&seg[seg.len() - 4..])?)?;
+                        let single = match count {
+                            Param::Number(v) => v == 1,
+                            Param::Any => true,
                             _ => return None,
-                        }
+                        };
+                        word(
+                            &mut line,
+                            &mut article,
+                            &mut capital,
+                            if single { one } else { many },
+                            an,
+                        );
                     }
                     _ => return None,
                 }
             }
+            // `1C n`: a string slot (a name in parameter n).
+            0x1c => {
+                let n = *entry.get(i + 1)?;
+                i += 2;
+                match param(n)? {
+                    Param::Name(s) => line.push_str(s),
+                    Param::Any => line.push('?'),
+                    _ => return None,
+                }
+            }
+            // The end of the message.
+            0x00 => break,
             0x12 | 0x10 | 0x16 | 0x05 => {
                 let n = *entry.get(i + 1)?;
                 i += 2;
@@ -306,7 +422,10 @@ mod tests {
         b
     }
 
-    const HIT: &[u8] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[hits/hit] \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f\x31\x00\x07";
+    // The templates below are ENGINE-AUTHORED fixtures: the control codes
+    // of the client's entries with this project's own wording, never the
+    // install's text.
+    const HIT: &[u8] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[strikes/strike] \x7f\x88\x01[the /]\x01\x01\x11: \x12\x01 dmg pt\x7f\x86\x01[/s].\x7f\x31\x00\x07";
 
     /// re841: a colour switch is kept as a text-code character.
     #[test]
@@ -328,11 +447,11 @@ mod tests {
     }
 
     /// re768: the status-name codes read the status parameter's noun (0x13)
-    /// or predicate (0x14), as the owned templates 242 and 206 hold them.
+    /// or predicate (0x14), with the codes of templates 242 and 206.
     #[test]
     fn status_codes_take_the_status_names() {
-        const ENFEEB: &[u8] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07";
-        const WEARS: &[u8] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 effect wears off.\x7f1\x00\x07";
+        const ENFEEB: &[u8] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] now \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07";
+        const WEARS: &[u8] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 ends.\x7f1\x00\x07";
         let e = |name, article| Entity {
             name,
             article,
@@ -347,16 +466,16 @@ mod tests {
         };
         assert_eq!(
             render(ENFEEB, &cx).unwrap(),
-            ["The Mandragora uses Dream Flower.", "Aldric is asleep."]
+            [
+                "The Mandragora performs Dream Flower.",
+                "Aldric is now asleep."
+            ]
         );
         let cx = Context {
             params: [sleep, Param::None, Param::None, Param::None],
             ..cx
         };
-        assert_eq!(
-            render(WEARS, &cx).unwrap(),
-            ["Aldric's sleep effect wears off."]
-        );
+        assert_eq!(render(WEARS, &cx).unwrap(), ["Aldric's sleep ends."]);
         assert!(supported(ENFEEB) && supported(WEARS));
         // A status code without its status parameter, or malformed, refuses.
         assert!(render(
@@ -373,7 +492,7 @@ mod tests {
     /// re721: the parry line's `7F 91 [his/her]` reads the target's pronoun.
     #[test]
     fn the_pronoun_code_takes_the_targets_gender() {
-        const PARRY: &[u8] = b"\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 parries \x7f\x88\x00[the /]\x01\x01\x10\x7f\x87\x00['s/'] attack with \x7f\x91[his/her] weapon.\x7f1\x00\x07";
+        const PARRY: &[u8] = b"\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 deflects \x7f\x88\x00[the /]\x01\x01\x10\x7f\x87\x00['s/'] blow using \x7f\x91[his/her] gear.\x7f1\x00\x07";
         let entity = |name, article, female| Entity {
             name,
             article,
@@ -387,13 +506,13 @@ mod tests {
         };
         assert_eq!(
             render(PARRY, &cx).unwrap(),
-            ["Ayame parries the Wild Rabbit's attack with her weapon."]
+            ["Ayame deflects the Wild Rabbit's blow using her gear."]
         );
         std::mem::swap(&mut cx.actor, &mut cx.target);
         cx.actor.female = false;
         assert_eq!(
             render(PARRY, &cx).unwrap(),
-            ["The Wild Rabbit parries Ayame's attack with his weapon."]
+            ["The Wild Rabbit deflects Ayame's blow using his gear."]
         );
         assert!(supported(PARRY));
         assert!(!supported(b"\x7f\x91his"), "a pronoun needs its choice");
@@ -422,13 +541,13 @@ mod tests {
         };
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Wild Rabbit for 12 points of damage."]
+            ["Aldric strikes the Wild Rabbit: 12 dmg pts."]
         );
         cx.params[1] = Param::Number(1);
         std::mem::swap(&mut cx.actor, &mut cx.target);
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["The Wild Rabbit hits Aldric for 1 point of damage."]
+            ["The Wild Rabbit strikes Aldric: 1 dmg pt."]
         );
         cx.params[1] = Param::Name("Fire");
         assert!(render(HIT, &cx).is_none(), "a name is not a number");
@@ -437,7 +556,7 @@ mod tests {
         assert!(supported(HIT) && !supported(b"\x01\x05\x00") && !supported(b"\x80"));
     }
 
-    /// re867: "The Keeper hits Aldric", never "The The Keeper".
+    /// re867: "The Keeper strikes Aldric", never "The The Keeper".
     #[test]
     fn names_with_their_own_article_take_no_second_one() {
         assert!(has_own_article("The Keeper") && has_own_article("the Briars"));
@@ -461,18 +580,18 @@ mod tests {
         };
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["The Keeper hits Aldric for 3 points of damage."]
+            ["The Keeper strikes Aldric: 3 dmg pts."]
         );
         std::mem::swap(&mut cx.actor, &mut cx.target);
         cx.target.name = "the Briars";
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Briars for 3 points of damage."]
+            ["Aldric strikes the Briars: 3 dmg pts."]
         );
         cx.target.name = "Theodor";
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Theodor for 3 points of damage."]
+            ["Aldric strikes the Theodor: 3 dmg pts."]
         );
     }
 
@@ -492,6 +611,9 @@ mod tests {
         assert!(decode(&[]).is_err());
     }
 
+    /// The owned hit template has the control codes and choice marks of
+    /// the synthetic [`HIT`] in the same order (its wording stays out of
+    /// the tree).
     #[test]
     fn owned_table_holds_the_engine_templates() {
         let Some(root) = owned_tests::reference() else {
@@ -499,6 +621,95 @@ mod tests {
         };
         let b = std::fs::read(std::path::Path::new(&root).join("ROM/27/72.DAT")).unwrap();
         let entries = decode(&b).unwrap();
-        assert_eq!(entries[1], HIT);
+        let codes = |e: &[u8]| -> Vec<u8> {
+            e.iter()
+                .copied()
+                .filter(|c| *c < 0x20 || *c >= 0x7f || b"[/]".contains(c))
+                .collect()
+        };
+        assert_eq!(codes(&entries[1]), codes(HIT));
+        assert!(supported(&entries[1]));
+    }
+
+    /// The noun-phrase segments the system and item lines use: an item by
+    /// parameter (singular, plural, by a count), its article written where
+    /// the article segment stood, a count of one read as the article, a
+    /// capital for the next word, a string slot and the end code.
+    #[test]
+    fn item_segments_articles_counts_and_slots() {
+        let one = Entity {
+            name: "Kit",
+            article: false,
+            plural: false,
+            female: false,
+        };
+        let item = Param::Item {
+            singular: "Onion",
+            plural: "Onions",
+            an: true,
+        };
+        let cx = |params| Context {
+            actor: one,
+            target: one,
+            params,
+        };
+        let none = Param::None;
+        // `01 01 01` then the singular (0x27) of parameter 1.
+        let used = b"\x01\x01\x10 took \x01\x01\x01 \x01\x05\x27\x82\x81\x80\x80.\x07";
+        assert_eq!(
+            render(used, &cx([none, item, none, none])).unwrap(),
+            ["Kit took an Onion."]
+        );
+        // A capital waiting before the article.
+        let lost = b"\x7f\x80\x01\x01\x01\x01 \x01\x05\x27\x82\x80\x80\x80 left.\x00\x07";
+        assert_eq!(
+            render(lost, &cx([item, none, none, none])).unwrap(),
+            ["An Onion left."]
+        );
+        // A count (0x04) and the item by that count (0x2A): one is the
+        // article, more is the number and the plural.
+        let thrown = b"\x1fyKept \x01\x05\x04\x82\x81\x80\x80 \x01\x09\x2a\x82\x81\x80\x80\x82\x80\x80\x80.\x00\x07";
+        let shown = |count| {
+            render(thrown, &cx([item, Param::Number(count), none, none])).map(|l| {
+                l.iter()
+                    .map(|l| crate::text_codes::strip(l))
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(shown(1).unwrap(), ["Kept an Onion."]);
+        assert_eq!(shown(3).unwrap(), ["Kept 3 Onions."]);
+        // The plural form (0x28) and a capital on a name.
+        let many = b"\x7f\x80\x01\x01\x01\x10: \x01\x05\x28\x82\x80\x80\x80\x07";
+        let lower = Entity { name: "kit", ..one };
+        assert_eq!(
+            render(
+                many,
+                &Context {
+                    actor: lower,
+                    target: lower,
+                    params: [item, none, none, none]
+                }
+            )
+            .unwrap(),
+            ["Kit: Onions"]
+        );
+        // `1C n`: the name in parameter n; `00` ends the message.
+        let slot = b"\x1c\x02 waved.\x00 not shown";
+        assert_eq!(
+            render(slot, &cx([none, none, Param::Name("Ada"), none])).unwrap(),
+            ["Ada waved."]
+        );
+        // `7F 9B n`: tenths.
+        assert_eq!(
+            render(
+                b"up \x7f\x9b\x01.",
+                &cx([none, Param::Number(3), none, none])
+            )
+            .unwrap(),
+            ["up 0.3."]
+        );
+        // A wrong parameter kind leaves the template unrendered.
+        assert!(render(used, &cx([none, Param::Number(2), none, none])).is_none());
+        assert!(supported(thrown) && supported(used) && supported(slot));
     }
 }
