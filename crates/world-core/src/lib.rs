@@ -38,6 +38,8 @@ pub mod abyssea;
 pub mod abyssea_atma;
 /// Abyssea's notorious monsters: the ??? and their pops.
 pub mod abyssea_nms;
+/// Activity and story lines in the area's own dialogue (presentation only).
+pub mod activity_lines;
 pub mod aggro;
 pub mod aht_urhgan_events;
 pub mod ambient_combat;

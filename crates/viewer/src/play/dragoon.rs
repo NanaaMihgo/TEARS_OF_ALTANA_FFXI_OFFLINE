@@ -528,4 +528,53 @@ mod tests {
         );
         assert_eq!(play.inventory.count(Item::Angon), 1);
     }
+
+    /// The battle log names the wyvern in its hits (never the host's pet
+    /// id), and keeps the name after the wyvern is dismissed.
+    #[test]
+    fn the_log_names_the_wyvern_in_its_hits() {
+        use ui::game::Hit;
+        use world_core::pets::{Recipient, Target};
+        let mut play = source_fixture();
+        play.open_abilities();
+        assert!(play.modal_input(&play.game_modal().unwrap(), Hit::ChooseAbility(481)));
+        assert!(play.modal_input(&play.game_modal().unwrap(), Hit::UseAbility(481)));
+        let wyvern = play.pets.player().recipient().unwrap();
+        assert!(matches!(wyvern, Recipient::PlayerPet { .. }));
+        assert_eq!(play.pet_name(wyvern), ("Wyvern".to_string(), false));
+        let entry = world_core::battle::Entry {
+            tick: 1,
+            sequence: 1,
+            kind: world_core::battle::Kind::PetHit {
+                pet: wyvern,
+                target: Target::Friendly(Recipient::Player),
+                amount: 12,
+                outgoing: true,
+            },
+            presentation: None,
+        };
+        let shown = play.render_battle(&[&entry]);
+        assert_eq!(shown, ["Wyvern hits you: 12 HP."]);
+        // Dismissed, the wyvern keeps its name in the log.
+        play.update(Vec2::ZERO, 1. / 60.);
+        play.command(Command::PetOrder(world_core::pets::Command::Dismiss));
+        for _ in 0..120 {
+            play.update(Vec2::ZERO, 1. / 60.);
+        }
+        assert!(!play.pets.player().present());
+        assert_eq!(play.pet_name(wyvern), ("Wyvern".to_string(), false));
+        // A pet never seen is "the pet".
+        let other = Recipient::PlayerPet { generation: 999 };
+        assert_eq!(play.pet_name(other), ("pet".to_string(), true));
+        let shown = play.render_battle(&[&world_core::battle::Entry {
+            kind: world_core::battle::Kind::PetHit {
+                pet: other,
+                target: Target::Friendly(Recipient::Player),
+                amount: 3,
+                outgoing: false,
+            },
+            ..entry
+        }]);
+        assert_eq!(shown, ["The pet takes 3 damage from you."]);
+    }
 }

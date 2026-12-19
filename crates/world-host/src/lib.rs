@@ -3787,7 +3787,8 @@ mod tests {
             let mut bad = before.clone();
             match change {
                 0 => bad.motion = Motion::Grounded,
-                1 => bad.position = Vec3::new(1., -4.1, 12.),
+                // Above its takeoff.
+                1 => bad.position = Vec3::new(1., 1., 12.),
                 _ => {
                     bad.motion = Motion::Falling {
                         origin: Vec3::new(1., 50., 12.),
@@ -3799,6 +3800,18 @@ mod tests {
             assert!(fresh.restore(bad.clone()).is_err());
             assert_eq!(fresh.checkpoint(), before.clone());
         }
+        // A fall saved wedged below the floor beside it (a steep hole) is
+        // not refused: the character is back where the fall began.
+        let Motion::Falling { origin, .. } = before.motion else {
+            panic!("the saved journey is mid-fall");
+        };
+        let mut wedged = before.clone();
+        wedged.position = Vec3::new(1., -4.1, 12.);
+        fresh.restore(wedged).unwrap();
+        assert_eq!(fresh.state().player.position, origin);
+        assert_eq!(fresh.state().player.motion, Motion::Recovering);
+        assert_eq!(fresh.state().health, seed.health);
+        fresh.restore(before.clone()).unwrap();
         for _ in 0..120 {
             fresh.advance(1. / 60.).unwrap();
         }

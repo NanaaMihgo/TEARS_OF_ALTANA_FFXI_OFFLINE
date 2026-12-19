@@ -426,19 +426,62 @@ levels, and also skill-ups (with the client's skill names, and the new
 level when one is reached), Chakra, paralysis, afflictions taking hold
 and their removal by a spell, an ability or a remedy item ("uses an
 Antidote."), shadows absorbing a hit, a heal on a party member, counters,
-added afflictions, a Steal that took something, and limit, merit,
-capacity and job points. Refusals the client words itself take its
-message too: "You must wait longer to perform that action.", not enough
-TP or MP, a target too far away or out of range, a full bag, and the
-Trust call refusals; system lines come from the client's system message
-table (a thrown-away item, a second rare item, the alter-ego limits).
-Item names in these lines are the engine's. Still in the engine's
-wording, as the client has no message for them or the engine lacks the
-values: an encounter's start and stop, poison ticks, Trust joins and
-alter-ego actions, pet hits, enemy drops, a buff spell's "gains the effect
-of" line (the cache holds only some status names), and the engine's own
-gates ("Learn the scroll first"). `cargo test -p viewer message_census --
---nocapture` drives fights headless and prints what still falls back.
+added afflictions, a Steal that took something, limit, merit, capacity
+and job points, an enhancing spell's "gains the effect of" line, a job
+ability's effect cancelled ("wears off"), a weapon skill's poison, a
+satchel item used and what it restored, and an alter ego's hits, hits
+taken, spells, heals, abilities, weapon skills, paralysis, Third Eye,
+Retaliation and Stoneskin. An alter ego called, defeated or released
+says its own line from the client's Trust message table ("(Name) ..."),
+as the client shows it. A pet's melee hits and misses take the same
+lines as a player's, with the pet by name (a charmed pet's own name,
+else its kind: "Wyvern", "Carbuncle"; a pet the log never saw is "the
+pet"). An enemy's drop takes the system message
+table's "You find ... on ..." and "... obtains ..." rows (a full bag
+takes its "could not obtain" row, followed by the engine's how-to). An
+encounter's start and stop write no line, as the client writes none.
+Refusals the client words itself take its message too: "You must wait
+longer to perform that action.", not enough TP or MP, silence, an action
+on a target it cannot take, a target too far away or out of range, a
+full bag, and the Trust call refusals; system lines come from the
+client's system message table (a thrown-away item, a second rare item,
+the alter-ego limits). Item names in these lines are the engine's. The
+status names, drops, item lines and alter egos' lines need a
+`ui/battle.messages` cache baked with this version (rebuild step
+`frontend:ui/battle.messages`); an older cache keeps the engine's text
+for them. Still in the engine's wording: the engine's own companions
+joining or leaving the party (the client has no line for that), a
+character companion called or released (no Trust line of its own), pet
+actions other than melee (blood pacts, ready moves, breaths, orders), a
+medicine that only removed effects, the battle log's mission, quest
+and most content lines, and the engine's own gates ("Learn the
+scroll first"). A few alter-ego lines hold a symbol (a note or a star)
+the log shows as "?".
+
+Nyzul Isle Investigation and the battlefields take their lines from the
+area's own dialogue (the zone message the original server names, read
+from the game's `events/events.cache`; LandSandBoat's `IDs.lua` numbers in
+`content/lsb/activity-lines.tsv`, found again near their number on a
+client that numbers the area's messages differently): in Nyzul Isle the
+start and time limit, the floor welcome, the objective, the archaic gear
+rules and penalties, the floor cleared, the time left, the fall and
+failure, tokens, the disc's record, the lamps and the key items; in a
+battlefield the entry line with its name and the time limit, the time-up
+line and the all-fallen line. The orb fights, the Rise of the Zilart,
+Chains of Promathia and Aht Urhgan battlefields that are battlefields in
+the original, and Purple, The New Black take them. A battlefield's win,
+the stand-in and field fights (Sealed Shrine, Carpenters' Landing,
+Misareaux Coast, Al'Taieu and others), Ark Angels' entry (one engine
+battlefield for five), The Celestial Nexus's time-up, Nyzul Isle's pathos
+and Vigil lines, Assault, Dynamis, Limbus and the other content keep the
+engine's wording. A line keeps the engine's wording too when the install
+does not give it, and Engine wording always does. The areas the lines
+need were added to the events cache (rebuild step
+`events:events/events.cache`); an older cache keeps the engine's lines
+for Horlais Peak, the Spires, Monarch Linn, Empyreal Paradox and the other
+newly listed areas.
+`cargo test -p viewer message_census -- --nocapture` drives
+fights headless and prints what still falls back.
 
 ### Graphics
 
@@ -1223,6 +1266,8 @@ player who turns mid-fall can still meet one), and the poses it reaches
 are 0.05 % fewer than before; most of that is Upper Delkfutt's Tower,
 whose drops through its holes are deeper than 40, and Port Bastok. Not
 yet played by hand.
+ENGINE: a save made while a fall hung below the floor beside it loads
+with the character where the fall began.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai

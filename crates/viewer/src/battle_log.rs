@@ -36,6 +36,21 @@
 //! system message 180. The census (`play::message_census`) counts what
 //! still falls back.
 //!
+//! The install-first pass: enhancing spells (230 with the status's owned
+//! name), a cancelled job ability (206), a weapon skill's poison (277),
+//! satchel items (28, then 24 / 25), an alter ego's actions
+//! ([`companion_lines`]) and an enemy's drop (system rows 16, 18, 208)
+//! take their owned lines; an encounter's start and stop write none (the
+//! client has none). An alter ego's hit and a drop name the opponent the
+//! party fights, the latest one an entry named ([`named_opponent`]);
+//! without one they keep the engine's text.
+//!
+//! Pets and alter egos: a pet's melee round takes 1 / 15 with the pet by
+//! its name ([`Names::pet`]; the engine's own text names it too, never by
+//! the host's id), and an alter ego called, defeated or released takes 711
+//! with its own line of the client's Trust message table (version 6 of
+//! the cache; a character companion has none and keeps the engine's text).
+//!
 //! A skillchain arrives in the original as the additional effect of the
 //! closing weapon skill, with its own damage ("Skillchain: Light." then
 //! "The Wild Rabbit takes n points of damage."). The engine's chains deal no
@@ -88,7 +103,7 @@ pub enum Original {
 /// its own (LandSandBoat's `MsgBasic` / `MsgStd` ids as the reference for
 /// which number a server sends), by the notice's text after an optional
 /// "<label>: " prefix. A notice not listed keeps the engine's wording.
-pub const NOTICES: [(&str, Original); 19] = {
+pub const NOTICES: [(&str, Original); 24] = {
     const fn b(id: u16) -> Original {
         Original::Battle {
             id,
@@ -109,6 +124,9 @@ pub const NOTICES: [(&str, Original); 19] = {
         ("Steal cooldown", b(94)),
         ("Weapon skill recovery", b(94)),
         ("Cooldown", b(94)),
+        ("Ability recovering", b(94)),
+        ("Shared special ability cooldown", b(94)),
+        ("Shared two-hour ability is recovering", b(94)),
         // 192: <player> lacks the TP.
         ("Need 1000 TP", b(192)),
         ("Not enough TP", b(192)),
@@ -123,6 +141,10 @@ pub const NOTICES: [(&str, Original); 19] = {
         ),
         // 49: <player> cannot cast.
         ("You are silenced", b(49)),
+        ("Silenced", b(49)),
+        // 155: the action cannot be used on that target (LandSandBoat's
+        // CannotOnThatTarget).
+        ("Select a hostile target", b(155)),
         // 78: <target> is too far; 4: <target> is out of range.
         ("Attack target beyond 10m", far(78)),
         ("Steal target beyond4.4m", far(78)),
@@ -267,6 +289,85 @@ pub struct Names<'a> {
     pub player_female: bool,
     /// Display name and whether it takes the article ("the Wild Rabbit").
     pub opponent: &'a dyn Fn(Opponent) -> (String, bool),
+    /// A pet's display name and whether it takes the article (a charmed
+    /// "Wild Rabbit", "Carbuncle"); [`generic_pet`] where no name is known.
+    pub pet: &'a dyn Fn(world_core::pets::Recipient) -> (String, bool),
+}
+
+/// Every alter ego's called, fell and released line ("t<spell>-<offset>"),
+/// for the tests' stand-in tables.
+#[cfg(test)]
+pub(crate) fn stand_in_trust_lines() -> Vec<asset_cache::ui_combat::TrustLine> {
+    let mut lines: Vec<_> = world_core::trust::trusts()
+        .iter()
+        .flat_map(|t| {
+            asset_cache::ui_combat::TRUST_OFFSETS.map(|offset| asset_cache::ui_combat::TrustLine {
+                spell: t.spell,
+                offset,
+                text: format!("t{}-{offset}", t.spell).into_bytes(),
+            })
+        })
+        .collect();
+    lines.sort_by_key(|l| (l.spell, l.offset));
+    lines
+}
+
+/// ENGINE: a pet without a known name: "the pet".
+pub fn generic_pet(_: world_core::pets::Recipient) -> (String, bool) {
+    ("pet".into(), true)
+}
+
+/// The display name of a friendly recipient (the player, a party member or
+/// a pet) and whether it takes the article.
+fn recipient_name(r: world_core::pets::Recipient, names: &Names) -> (String, bool) {
+    use world_core::pets::Recipient;
+    match r {
+        Recipient::Player => (names.player.to_owned(), false),
+        Recipient::Companion(m) => (world_core::party_battle::label(m).to_owned(), false),
+        Recipient::PlayerPet { .. } | Recipient::HostilePet { .. } => (names.pet)(r),
+    }
+}
+
+/// A pet's hit target's display name and article.
+fn pet_target_name(t: world_core::pets::Target, names: &Names) -> (String, bool) {
+    match t {
+        world_core::pets::Target::Enemy(id) => (names.opponent)(Opponent::Area(id)),
+        world_core::pets::Target::Friendly(r) => recipient_name(r, names),
+    }
+}
+
+/// ENGINE: a pet's hit in the engine's wording with the pet and its target
+/// by name (never the host's ids); `None` for another entry.
+pub fn pet_hit_text(kind: &Kind, names: &Names) -> Option<String> {
+    let Kind::PetHit {
+        pet,
+        target,
+        amount,
+        outgoing,
+    } = *kind
+    else {
+        return None;
+    };
+    let named = |(name, article): (String, bool)| {
+        if article {
+            formats::battle_message::with_article("the", &name)
+        } else {
+            name
+        }
+    };
+    // The engine's text speaks to the player ("you").
+    let target = match target {
+        world_core::pets::Target::Friendly(
+            r @ (world_core::pets::Recipient::Player | world_core::pets::Recipient::Companion(_)),
+        ) => r.label().into_owned(),
+        t => named(pet_target_name(t, names)),
+    };
+    Some(world_core::battle::pet_hit_text(
+        &named((names.pet)(pet)),
+        &target,
+        amount,
+        outgoing,
+    ))
 }
 
 fn spell(source: Source) -> Option<&'static str> {
@@ -430,15 +531,32 @@ pub fn lines(
     next: Option<&Kind>,
     names: &Names,
 ) -> Option<(Vec<String>, bool)> {
-    lines_annotated(table, entry, next, names, Annotation::None)
+    lines_with(table, entry, next, names, Annotation::None, None)
 }
-/// [`lines`] with the entry's re721 melee annotation.
-pub fn lines_annotated(
+
+/// The opponent an entry names, which a later entry without one (an
+/// alter ego's hit, an enemy's drop) is taken to concern
+/// ([`render_entries`] keeps the latest).
+pub fn named_opponent(kind: &Kind) -> Option<Opponent> {
+    match *kind {
+        Kind::Hit { opponent, .. }
+        | Kind::Won { opponent, .. }
+        | Kind::Started(opponent)
+        | Kind::MonsterReadies { opponent, .. } => Some(opponent),
+        _ => None,
+    }
+}
+
+/// [`lines`] with the entry's re721 melee annotation and the opponent the
+/// party fights (`recent`, the latest [`named_opponent`]): the target of
+/// an alter ego's action and the enemy an item drops from.
+pub fn lines_with(
     table: &BattleMessages,
     entry: &Kind,
     next: Option<&Kind>,
     names: &Names,
     annotation: Annotation,
+    recent: Option<Opponent>,
 ) -> Option<(Vec<String>, bool)> {
     let player = Entity {
         name: names.player,
@@ -951,7 +1069,7 @@ pub fn lines_annotated(
             ))
         }
         // re784: a retail weapon skill's added effect: 277 ("<target> is
-        // <status>.") with the status's owned name.
+        // <status>.") with the status's owned name (its parameter 1).
         Kind::WeaponSkillStatus {
             opponent, status, ..
         } => {
@@ -967,7 +1085,7 @@ pub fn lines_annotated(
                 277,
                 player,
                 target,
-                [Param::Status(noun, predicate), none, none, none],
+                [none, Param::Status(noun, predicate), none, none],
             ))
         }
         Kind::Skillchain { chain, .. } => {
@@ -1286,12 +1404,394 @@ pub fn lines_annotated(
             }
             Some((l, false))
         }
+        // The client writes no line when a fight starts or stops (engaging
+        // and disengaging are silent; LandSandBoat sends no message for
+        // either), so the original wording has none.
+        Kind::Started(_) | Kind::Stopped(_) => Some((Vec::new(), false)),
+        // An enhancing spell: 230 ("casts <spell>. <target> gains the
+        // effect of <status>.", LandSandBoat's MAGIC_GAIN_EFFECT) with the
+        // status's owned name.
+        Kind::SupportMagic { spell, member } => {
+            let (noun, predicate) = table.status(support_status_id(spell)?)?;
+            let target = member.map_or(player, |m| Entity {
+                name: world_core::party_battle::label(m),
+                article: false,
+                plural: false,
+                female: false,
+            });
+            single(one(
+                230,
+                player,
+                target,
+                [
+                    s(spell.definition().label),
+                    Param::Status(noun, predicate),
+                    none,
+                    none,
+                ],
+            ))
+        }
+        // A job ability's effect cancelled: 206 ("<player>'s <status>
+        // effect wears off.", LandSandBoat's EFFECT_WEARS_OFF).
+        Kind::JobAbility {
+            ability,
+            cancelled: true,
+        } => {
+            let (noun, predicate) = table.status(ability_status_id(ability)?)?;
+            single(one(
+                206,
+                player,
+                player,
+                [Param::Status(noun, predicate), none, none, none],
+            ))
+        }
+        // A weapon skill's poison: 277 ("<target> is poisoned.").
+        Kind::Poisoned { opponent, .. } => {
+            let (noun, predicate) = table.status(3)?;
+            let (name, article) = foe(opponent);
+            let target = Entity {
+                name: &name,
+                article,
+                plural: false,
+                female: false,
+            };
+            single(one(
+                277,
+                player,
+                target,
+                [none, Param::Status(noun, predicate), none, none],
+            ))
+        }
+        // An enemy's drop: system 16 ("You find <item> on <enemy>."), then
+        // 18 ("<player> obtains <item>.") when it went to the bag, or 208
+        // (not obtained: the bag is full). ENGINE: the engine's pending
+        // pool has no client line; its how-to and the lost drop keep the
+        // engine's wording.
+        Kind::EnemyDrop {
+            item,
+            count: 1,
+            delivery,
+        } => {
+            use world_core::loot::Delivery;
+            let (name, article) = foe(recent?);
+            let enemy = Entity {
+                name: &name,
+                article,
+                plural: false,
+                female: false,
+            };
+            let (plural, an) = item_param(item.label());
+            let it = Param::Item {
+                singular: item.label(),
+                plural: &plural,
+                an,
+            };
+            let system = |id: u16, params: [Param; 4]| {
+                render(
+                    table.system(id)?,
+                    &Context {
+                        actor: player,
+                        target: enemy,
+                        params,
+                    },
+                )
+            };
+            let mut l = system(16, [it, none, none, none])?;
+            match delivery {
+                Delivery::Inventory => {
+                    l.extend(system(18, [it, none, s(names.player), none])?);
+                }
+                Delivery::Pending => {
+                    l.extend(system(208, [it, none, none, none])?);
+                    l.push("I opens Inventory, U collects after making room.".into());
+                }
+                Delivery::Lost => l.push("Bag and ten-drop pool full; drop lost.".into()),
+            }
+            Some((l, false))
+        }
+        // A satchel item: 28 ("<player> uses a <item>."), then 24 / 25
+        // (LandSandBoat's RECOVERS_HP / RECOVERS_MP, which its potion and
+        // ether scripts send) for what it restored. A medicine that only
+        // removed effects keeps the engine's text.
+        Kind::SatchelUsed {
+            item, ate, hp, mp, ..
+        } if ate || hp > 0 || mp > 0 => {
+            let name = world_core::crafting::item_name(item);
+            let (plural, an) = item_param(&name);
+            let it = Param::Item {
+                singular: &name,
+                plural: &plural,
+                an,
+            };
+            let mut l = one(28, player, player, [none, it, none, none])?;
+            if !ate && hp > 0 {
+                l.extend(one(24, player, player, [none, n(hp.into()), none, none])?);
+            }
+            if !ate && mp > 0 {
+                l.extend(one(25, player, player, [none, n(mp.into()), none, none])?);
+            }
+            Some((l, false))
+        }
+        Kind::CompanionAbility { member, ability } => single(one(
+            100,
+            companion(member),
+            companion(member),
+            [s(ability.definition().label), none, none, none],
+        )),
+        // An alter ego's actions, with the opponent the party fights.
+        Kind::CompanionAction(event) => {
+            companion_lines(table, event, &companion, &friend, &|| recent.map(foe))
+                .map(|l| (l, false))
+        }
+        // A pet's melee round: 1 for a hit, 15 for a miss, the pet the
+        // actor when it hits and the target when it is hit (the messages
+        // a player's hit takes; the client names the actor whatever it is).
+        Kind::PetHit {
+            pet,
+            target,
+            amount,
+            outgoing,
+        } => {
+            let pet = (names.pet)(pet);
+            let other = pet_target_name(target, names);
+            fn entity((name, article): &(String, bool)) -> Entity<'_> {
+                Entity {
+                    name,
+                    article: *article,
+                    plural: false,
+                    female: false,
+                }
+            }
+            let (actor, target) = if outgoing {
+                (entity(&pet), entity(&other))
+            } else {
+                (entity(&other), entity(&pet))
+            };
+            single(if amount == 0 {
+                one(15, actor, target, [none; 4])
+            } else {
+                one(1, actor, target, [none, n(amount.into()), none, none])
+            })
+        }
+        // An alter ego called, fallen or released: 711 ("(<alter ego>)
+        // <line>") with the Trust's own line from the Trust message table
+        // (LandSandBoat's `xi.trust.message` offsets 1, 9 and 11). A
+        // character companion has no line there; it keeps the engine's.
+        Kind::Trust(event) => {
+            use world_core::trust::{Event as T, MESSAGE_CALLED, MESSAGE_FELL, MESSAGE_RELEASED};
+            let (name, offset) = match event {
+                T::Called(n) => (n, MESSAGE_CALLED),
+                T::Fell(n) => (n, MESSAGE_FELL),
+                T::Released(n) => (n, MESSAGE_RELEASED),
+                _ => return None,
+            };
+            let trust = world_core::trust::by_name(name)?;
+            let text = formats::event::text::plain(table.trust_line(trust.spell, offset)?);
+            let ego = Entity {
+                name,
+                article: false,
+                plural: false,
+                female: false,
+            };
+            single(one(711, ego, ego, [s(&text), none, none, none]))
+        }
         _ => None,
     }
 }
 
+/// An alter ego's action in the original wording: a hit 1 (a miss 15),
+/// a hit taken 1, a spell's damage 2 or heal 7, a heal 24, the start of a
+/// cast 3, an ability 100, a weapon skill 185, paralysis 29, Third Eye 30,
+/// Retaliation 33 and Stoneskin 230; `None` keeps the engine's text (no
+/// opponent known, or an action without a client line here).
+fn companion_lines<'a>(
+    table: &BattleMessages,
+    event: world_core::party_battle::Event,
+    companion: &dyn Fn(world_core::party::Member) -> Entity<'static>,
+    friend: &dyn Fn(u8) -> Option<Entity<'a>>,
+    foe: &dyn Fn() -> Option<(String, bool)>,
+) -> Option<Vec<String>> {
+    use world_core::party_battle::Event as E;
+    let one = |id: u16, actor: Entity, target: Entity, params: [Param; 4]| {
+        render(
+            table.entry(id)?,
+            &Context {
+                actor,
+                target,
+                params,
+            },
+        )
+    };
+    let none = Param::None;
+    let n = Param::Number;
+    let s = Param::Name;
+    let enemy = foe;
+    fn entity((name, article): &(String, bool)) -> Entity<'_> {
+        Entity {
+            name,
+            article: *article,
+            plural: false,
+            female: false,
+        }
+    }
+    match event {
+        E::Hit(m, amount) => {
+            let e = enemy()?;
+            if amount == 0 {
+                one(15, companion(m), entity(&e), [none; 4])
+            } else {
+                one(
+                    1,
+                    companion(m),
+                    entity(&e),
+                    [none, n(amount.into()), none, none],
+                )
+            }
+        }
+        E::Hurt(m, amount) => {
+            let e = enemy()?;
+            one(
+                1,
+                entity(&e),
+                companion(m),
+                [none, n(amount.into()), none, none],
+            )
+        }
+        E::SpellHit(m, spell, amount) => {
+            let e = enemy()?;
+            one(
+                2,
+                companion(m),
+                entity(&e),
+                [s(spell.definition().label), n(amount.into()), none, none],
+            )
+        }
+        E::SpellHeal(m, spell, t, amount) => one(
+            7,
+            companion(m),
+            friend(t)?,
+            [s(spell.definition().label), n(amount.into()), none, none],
+        ),
+        E::Heal(_, t, amount) => {
+            let t = friend(t)?;
+            one(24, t, t, [none, n(amount.into()), none, none])
+        }
+        E::Cast(m, spell) => one(
+            3,
+            companion(m),
+            companion(m),
+            [none, s(spell.definition().label), none, none],
+        ),
+        E::Ability(m, ability) => one(
+            100,
+            companion(m),
+            companion(m),
+            [s(ability.definition().label), none, none, none],
+        ),
+        E::TrustAbility(m, action) => one(
+            100,
+            companion(m),
+            companion(m),
+            [s(action.label()), none, none, none],
+        ),
+        E::Provoke(m) => one(
+            100,
+            companion(m),
+            companion(m),
+            [s("Provoke"), none, none, none],
+        ),
+        E::WeaponSkill(m, skill, amount) if skill != 0 => {
+            let e = enemy()?;
+            let label = world_core::trust::skill_name(skill);
+            one(
+                185,
+                companion(m),
+                entity(&e),
+                [s(&label), n(amount.into()), none, none],
+            )
+        }
+        E::Paralyzed(m, _) => one(29, companion(m), companion(m), [none; 4]),
+        E::Anticipated(m) => one(30, companion(m), companion(m), [none; 4]),
+        E::Counter(m, amount) => {
+            let e = enemy()?;
+            one(
+                33,
+                entity(&e),
+                companion(m),
+                [none, none, none, n(amount.into())],
+            )
+        }
+        E::Barrier(m, _) => {
+            let (noun, predicate) = table.status(37)?;
+            one(
+                230,
+                companion(m),
+                companion(m),
+                [s("Stoneskin"), Param::Status(noun, predicate), none, none],
+            )
+        }
+        _ => None,
+    }
+}
+
+/// The status an enhancing spell gives (LandSandBoat's `xi.effect` ids;
+/// the spell's id is LandSandBoat's spell id): Protect 40, Shell 41, Regen
+/// 42, Refresh 43, Haste 33, Blink 36, Stoneskin 37, Aquaveil 39, the
+/// enspells 94-99 / 277-282 and the bar-spells 100-112 / 286; `None` for
+/// a spell whose status the log does not name.
+pub fn support_status_id(spell: world_core::spellbook::Spell) -> Option<u16> {
+    let id = spell as u16;
+    Some(match id {
+        43..=47 | 125..=129 => 40,
+        48..=52 | 130..=134 => 41,
+        108 | 110 | 111 | 477 | 504 => 42,
+        109 | 473 => 43,
+        57 => 33,
+        53 => 36,
+        54 => 37,
+        55 => 39,
+        100..=105 => 94 + (id - 100),
+        312..=317 => 277 + (id - 312),
+        60..=65 => 100 + (id - 60),
+        66..=71 => 100 + (id - 66),
+        72..=78 => 106 + (id - 72),
+        86..=92 => 106 + (id - 86),
+        84 | 85 => 286,
+        _ => return None,
+    })
+}
+
+/// The status a job ability gives (LandSandBoat's `xi.effect` ids):
+/// Berserk 56, Defender 57, Aggressor 58, Focus 59, Dodge 60,
+/// Counterstance 61, Divine Seal 78, Boost 45; `None` for an instant one.
+pub fn ability_status_id(ability: world_core::job_abilities::Ability) -> Option<u16> {
+    use world_core::job_abilities::Ability as A;
+    Some(match ability {
+        A::Berserk => 56,
+        A::Defender => 57,
+        A::Aggressor => 58,
+        A::Focus => 59,
+        A::Dodge => 60,
+        A::Counterstance => 61,
+        A::DivineSeal => 78,
+        A::Boost => 45,
+        A::Chakra | A::Convert | A::ChiBlast => return None,
+    })
+}
+
 /// Flattened log lines of `entries` (newest last): original wording where it
 /// applies, `fallback` otherwise.
+/// The original wording of an activity entry: the area's dialogue lines
+/// `world_core::activity_lines` names, as `resolve` reads them from the
+/// install; `None` (an entry it does not word, or a line this install does
+/// not give) keeps the engine's line.
+pub fn activity_original(
+    kind: &Kind,
+    resolve: &dyn Fn(world_core::owned_text::Line, &world_core::owned_text::Fill) -> Option<String>,
+) -> Option<Vec<String>> {
+    world_core::activity_lines::resolved(kind, resolve)
+}
+
 pub fn render_entries(
     table: Option<&BattleMessages>,
     entries: &[&Entry],
@@ -1300,8 +1800,10 @@ pub fn render_entries(
 ) -> Vec<String> {
     let mut out = Vec::new();
     let mut skip = false;
+    let mut recent = None;
     let annotations = world_core::battle::annotate(entries.iter().copied());
     for (i, entry) in entries.iter().enumerate() {
+        recent = named_opponent(&entry.kind).or(recent);
         if std::mem::take(&mut skip) {
             continue;
         }
@@ -1316,14 +1818,23 @@ pub fn render_entries(
             .get(i + 1)
             .filter(|n| n.tick == entry.tick)
             .map(|n| &n.kind);
-        match table.and_then(|t| lines_annotated(t, &entry.kind, next, names, annotations[i])) {
+        match table.and_then(|t| lines_with(t, &entry.kind, next, names, annotations[i], recent)) {
             Some((l, folded)) => {
                 out.extend(l);
                 skip = folded;
             }
-            // A line the install does not give (an owned line hidden) is
-            // left out.
             None => {
+                // An activity line (Nyzul Isle, a battlefield) in the area's
+                // own dialogue, read from the install
+                // (`world_core::activity_lines`).
+                if let Some(lines) = table
+                    .and_then(|_| activity_original(&entry.kind, &world_core::owned_text::line))
+                {
+                    out.extend(lines);
+                    continue;
+                }
+                // A line the install does not give (an owned line hidden) is
+                // left out.
                 let line = fallback(entry);
                 if !line.is_empty() {
                     out.push(line);
@@ -1369,6 +1880,7 @@ mod tests {
             crafting: None,
             system: Vec::new(),
             skills: Vec::new(),
+            trust: Vec::new(),
         }
     }
 
@@ -1386,6 +1898,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let target = 0x0106_4046;
         let steal = |result| Kind::Steal { target, result };
@@ -1429,6 +1942,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let foot = world_core::monster_skills::table().skills("rabbit")[0];
         let ready = Kind::MonsterReadies {
@@ -1485,6 +1999,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4006);
         let tm = world_core::monster_skills::table();
@@ -1599,6 +2114,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0100_0001);
         let hit = |outgoing, amount, source| Kind::Hit {
@@ -1683,11 +2199,76 @@ mod tests {
             [
                 "Aldric chants Stone.",
                 "Burst bonus! The Wild Rabbit suffers 40 dmg pts.",
-                &Kind::Stopped(o).line()
-            ]
+            ],
+            "the client writes no line when a fight stops"
         );
         let plain = render_entries(None, &refs, &names, &|e| e.kind.line());
         assert_eq!(plain.len(), 3, "no cache: authored text for every event");
+    }
+
+    /// Activity entries (Nyzul Isle, battlefields): the engine wording keeps
+    /// the engine's lines exactly; the original wording takes the area's
+    /// lines where the install gives every one of them, else the engine's.
+    #[test]
+    fn activity_lines_keep_the_engine_wording_and_take_the_areas() {
+        use world_core::battlefield::Event as Field;
+        use world_core::nyzul::Event as Nyzul;
+        let t = table();
+        let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
+        let names = Names {
+            player: "Aldric",
+            player_female: false,
+            opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
+        };
+        let kinds = [
+            Kind::Nyzul(Nyzul::Entered),
+            Kind::Nyzul(Nyzul::Welcome(3)),
+            Kind::Nyzul(Nyzul::Remaining(60)),
+            Kind::Nyzul(Nyzul::Vigil(0)),
+            Kind::OrbBattlefield(world_core::bcnm::Event::Entered(0)),
+            Kind::OrbBattlefield(world_core::bcnm::Event::Won(0)),
+            Kind::ZilartBattlefield {
+                index: 1,
+                event: Field::TimedOut,
+            },
+            Kind::WingsBattlefield(Field::Fell),
+        ];
+        let entries: Vec<Entry> = kinds
+            .iter()
+            .enumerate()
+            .map(|(i, k)| Entry {
+                presentation: None,
+                sequence: i as u64,
+                tick: i as u64,
+                kind: *k,
+            })
+            .collect();
+        let refs: Vec<&Entry> = entries.iter().collect();
+        let engine: Vec<String> = kinds.iter().map(|k| k.line()).collect();
+        // Engine wording: today's lines, one per entry.
+        assert_eq!(
+            render_entries(None, &refs, &names, &|e| e.kind.line()),
+            engine
+        );
+        // Original wording without the area's lines (no resolver here):
+        // the engine's lines too.
+        assert_eq!(
+            render_entries(Some(&t), &refs, &names, &|e| e.kind.line()),
+            engine
+        );
+        // With a resolver, a worded entry gives one row per area line; a win
+        // and a Vigil weapon keep the engine's line.
+        let numbered = |l: world_core::owned_text::Line, f: &world_core::owned_text::Fill| {
+            use world_core::owned_text::Resolver;
+            world_core::owned_text::Numbered.line(l, f)
+        };
+        assert_eq!(activity_original(&kinds[0], &numbered).unwrap().len(), 2);
+        assert_eq!(activity_original(&kinds[3], &numbered), None);
+        assert_eq!(activity_original(&kinds[4], &numbered).unwrap().len(), 2);
+        assert_eq!(activity_original(&kinds[5], &numbered), None);
+        assert_eq!(activity_original(&kinds[6], &numbered).unwrap().len(), 1);
+        assert_eq!(activity_original(&kinds[7], &numbered).unwrap().len(), 1);
     }
 
     #[test]
@@ -1699,6 +2280,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let chain = Kind::Skillchain {
             chain: world_core::skillchains::Chain::Scission,
@@ -1745,6 +2327,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let line = |c: Change| {
             lines(&t, &Kind::CraftSkill(c), None, &names)
@@ -1790,6 +2373,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let level = |up| Kind::Level {
             job: Some(world_core::jobs::Job::Warrior),
@@ -1824,6 +2408,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         // Every chain's first line is one wording with the chain's name in
         // it, and no target or damage.
@@ -1862,6 +2447,7 @@ mod tests {
             player: "Ayame",
             player_female: true,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4007);
         let hit = |outgoing, amount| Kind::Hit {
@@ -1992,6 +2578,7 @@ mod tests {
             player: "Roland",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4007);
         let hit = |outgoing, amount, source| Kind::Hit {
@@ -2112,6 +2699,7 @@ mod tests {
                 .iter()
                 .map(|id| (*id, format!("k{id}").into_bytes()))
                 .collect(),
+            trust: stand_in_trust_lines(),
         }
     }
 
@@ -2130,6 +2718,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4046);
         let ally = world_core::party::Member::SanDoriaHealer;
@@ -2254,20 +2843,15 @@ mod tests {
                 "{kind:?}"
             );
         }
-        // Kinds the client has no message for keep the engine's text.
-        for kind in [
-            Kind::Started(o),
-            Kind::Stopped(o),
-            Kind::Poisoned {
-                opponent: o,
-                ticks: 60,
-            },
-            Kind::JobAbility {
-                ability: world_core::job_abilities::Ability::Berserk,
-                cancelled: true,
-            },
-        ] {
-            assert!(lines(&t, &kind, None, &names).is_none(), "{kind:?}");
+        // A fight's start and stop write no line (the client has none);
+        // poison and a cancelled ability take 277 and 206
+        // (`install_first_kinds_take_their_message_numbers`).
+        for kind in [Kind::Started(o), Kind::Stopped(o)] {
+            assert_eq!(
+                lines(&t, &kind, None, &names),
+                Some((Vec::new(), false)),
+                "{kind:?}"
+            );
         }
         // Without a skill name or status name the line keeps the engine's
         // text.
@@ -2320,6 +2904,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         assert_eq!(
             lines(
@@ -2366,6 +2951,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let target = Some(("Fodder", true));
         let say = |text: &str, target| system_notice(&t, text, &names, target);
@@ -2437,7 +3023,433 @@ mod tests {
         );
     }
 
-    /// The install's tables as the game build bakes them (version 5).
+    /// The install-first pass: each newly mapped entry kind takes its
+    /// message or system row by number (LandSandBoat's message ids as the
+    /// map), encounter starts and stops write nothing, and a cache baked
+    /// before the pass (no buff status names, no rows 16 / 18 / 208) keeps
+    /// the engine's text.
+    #[test]
+    fn pets_and_alter_egos_take_their_install_lines() {
+        use world_core::pets::{Recipient, Target};
+        use world_core::trust::Event as T;
+        // ENGINE-AUTHORED fixtures with the control codes of the client's
+        // rows 1, 15 and 711 (not the install's wording).
+        let mut entries = vec![Vec::new(); formats::battle_message::ENTRIES];
+        entries[1] = b"\x7f\x88\x00[The /]\x01\x01\x10 strikes \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01.\x07".to_vec();
+        entries[15] =
+            b"\x7f\x88\x00[The /]\x01\x01\x10 whiffs \x7f\x88\x01[the /]\x01\x01\x11.\x07".to_vec();
+        entries[711] = b"(\x01\x01\x10) \x01\x05\x88\x82\x80\x80\x80\x7f\x31\x00\x07".to_vec();
+        let line = |offset, text: &[u8]| asset_cache::ui_combat::TrustLine {
+            spell: 896,
+            offset,
+            text: text.to_vec(),
+        };
+        let t = BattleMessages {
+            entries,
+            statuses: Vec::new(),
+            crafting: None,
+            system: Vec::new(),
+            skills: Vec::new(),
+            trust: vec![line(1, b"Hello."), line(9, b"Ouch."), line(11, b"Bye.")],
+        };
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let pet = |r: Recipient| match r {
+            Recipient::PlayerPet { .. } => ("Carbuncle".to_string(), false),
+            _ => ("Wild Rabbit".to_string(), true),
+        };
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+            pet: &pet,
+        };
+        let say = |kind: Kind| lines(&t, &kind, None, &names).map(|(l, _)| l.join(" | "));
+        let mine = Recipient::PlayerPet { generation: 1 };
+        let hit = |pet, target, amount, outgoing| Kind::PetHit {
+            pet,
+            target,
+            amount,
+            outgoing,
+        };
+        let enemy = Target::Enemy(7);
+        let cases = [
+            (
+                hit(mine, enemy, 20, true),
+                "Carbuncle strikes the Fodder for 20.",
+            ),
+            (
+                hit(mine, enemy, 20, false),
+                "The Fodder strikes Carbuncle for 20.",
+            ),
+            (hit(mine, enemy, 0, true), "Carbuncle whiffs the Fodder."),
+            (
+                hit(
+                    Recipient::HostilePet {
+                        owner: 7,
+                        generation: 2,
+                    },
+                    Target::Friendly(Recipient::Player),
+                    5,
+                    true,
+                ),
+                "The Wild Rabbit strikes Kit for 5.",
+            ),
+            (Kind::Trust(T::Called("Shantotto")), "(Shantotto) Hello."),
+            (Kind::Trust(T::Fell("Shantotto")), "(Shantotto) Ouch."),
+            (Kind::Trust(T::Released("Shantotto")), "(Shantotto) Bye."),
+        ];
+        for (kind, want) in cases {
+            assert_eq!(say(kind).as_deref(), Some(want), "{kind:?}");
+        }
+        // A character companion, or an alter ego whose line this cache
+        // lacks (a cache before version 6), keeps the engine's text.
+        assert_eq!(say(Kind::Trust(T::Called("Tester"))), None);
+        assert_eq!(say(Kind::Trust(T::Called("Kupipi"))), None);
+        assert_eq!(say(Kind::Trust(T::Casting("Shantotto"))), None);
+        // The engine's wording names the pet too.
+        assert_eq!(
+            pet_hit_text(&hit(mine, enemy, 20, true), &names).as_deref(),
+            Some("Carbuncle hits the Fodder: 20 HP.")
+        );
+        assert_eq!(
+            pet_hit_text(
+                &hit(
+                    Recipient::HostilePet {
+                        owner: 7,
+                        generation: 2
+                    },
+                    Target::Friendly(Recipient::Player),
+                    5,
+                    false
+                ),
+                &names
+            )
+            .as_deref(),
+            Some("The Wild Rabbit takes 5 damage from you.")
+        );
+    }
+
+    /// No battle-log line, original or the engine's, shows the host's ids
+    /// of a pet ("PlayerPet { generation: 1 }"): every pet and target pair
+    /// of a pet's hit, a blood pact, a ready move and a song, with and
+    /// without names.
+    #[test]
+    fn no_log_line_shows_a_pet_id() {
+        use world_core::pets::{Recipient, Target};
+        let member = world_core::party::Member::SanDoriaHealer;
+        let recipients = [
+            Recipient::Player,
+            Recipient::Companion(member),
+            Recipient::PlayerPet { generation: 1 },
+            Recipient::HostilePet {
+                owner: 7,
+                generation: 3,
+            },
+        ];
+        let targets: Vec<Target> = std::iter::once(Target::Enemy(7))
+            .chain(recipients.map(Target::Friendly))
+            .collect();
+        let table = crate::play::message_census::stand_in_table();
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let named = |_: Recipient| ("Carbuncle".to_string(), false);
+        let generic = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+            pet: &generic_pet,
+        };
+        let with_name = Names {
+            pet: &named,
+            ..generic
+        };
+        let clean = |l: &str| {
+            !l.contains("{ generation")
+                && !l.contains("PlayerPet")
+                && !l.contains("HostilePet")
+                && !l.contains("Enemy(")
+        };
+        let mut kinds = Vec::new();
+        for pet in [recipients[2], recipients[3]] {
+            for target in &targets {
+                for (amount, outgoing) in [(0, true), (9, true), (9, false)] {
+                    kinds.push(Kind::PetHit {
+                        pet,
+                        target: *target,
+                        amount,
+                        outgoing,
+                    });
+                }
+            }
+        }
+        for target in &targets {
+            kinds.push(Kind::BloodPact {
+                id: world_core::summoner_pacts::Id::ALL[0],
+                target: *target,
+                amount: 9,
+            });
+            kinds.push(Kind::BardSongDamage {
+                target: *target,
+                amount: 9,
+            });
+        }
+        for kind in &kinds {
+            assert!(clean(&kind.line()), "{}", kind.line());
+            for names in [&generic, &with_name] {
+                for l in lines(&table, kind, None, names)
+                    .map(|(l, _)| l)
+                    .into_iter()
+                    .flatten()
+                    .chain(pet_hit_text(kind, names))
+                {
+                    assert!(clean(&l), "{l}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn install_first_kinds_take_their_message_numbers() {
+        use world_core::job_abilities::Ability;
+        use world_core::loot::Delivery;
+        use world_core::party_battle::Event as E;
+        use world_core::spellbook::Spell;
+        let t = numbered();
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
+        };
+        let ally = world_core::party::Member::SanDoriaHealer;
+        let recent = Some(Opponent::Area(7));
+        let say = |t: &BattleMessages, kind: Kind| {
+            lines_with(t, &kind, None, &names, Annotation::None, recent).map(|(l, _)| l)
+        };
+        let satchel = |ate, hp, mp| Kind::SatchelUsed {
+            item: 4112,
+            ate,
+            hp,
+            mp,
+            removed: 0,
+        };
+        let drop = |delivery| Kind::EnemyDrop {
+            item: world_core::inventory::Item::Antidote,
+            count: 1,
+            delivery,
+        };
+        let cases: Vec<(Kind, Vec<&str>)> = vec![
+            (Kind::Started(Opponent::Area(7)), vec![]),
+            (Kind::Stopped(Opponent::Area(7)), vec![]),
+            (
+                Kind::SupportMagic {
+                    spell: Spell::Protect,
+                    member: None,
+                },
+                vec!["m230"],
+            ),
+            (
+                Kind::JobAbility {
+                    ability: Ability::Berserk,
+                    cancelled: true,
+                },
+                vec!["m206"],
+            ),
+            (
+                Kind::Poisoned {
+                    opponent: Opponent::Area(7),
+                    ticks: 60,
+                },
+                vec!["m277"],
+            ),
+            (drop(Delivery::Inventory), vec!["s16", "s18"]),
+            (
+                drop(Delivery::Pending),
+                vec![
+                    "s16",
+                    "s208",
+                    "I opens Inventory, U collects after making room.",
+                ],
+            ),
+            (
+                drop(Delivery::Lost),
+                vec!["s16", "Bag and ten-drop pool full; drop lost."],
+            ),
+            (
+                Kind::CompanionAbility {
+                    member: ally,
+                    ability: Ability::Focus,
+                },
+                vec!["m100"],
+            ),
+            (Kind::CompanionAction(E::Hit(ally, 9)), vec!["m1"]),
+            (Kind::CompanionAction(E::Hit(ally, 0)), vec!["m15"]),
+            (Kind::CompanionAction(E::Hurt(ally, 9)), vec!["m1"]),
+            (
+                Kind::CompanionAction(E::SpellHit(ally, Spell::Stone, 9)),
+                vec!["m2"],
+            ),
+            (
+                Kind::CompanionAction(E::SpellHeal(ally, Spell::Cure, 0, 9)),
+                vec!["m7"],
+            ),
+            (Kind::CompanionAction(E::Heal(ally, 0, 9)), vec!["m24"]),
+            (
+                Kind::CompanionAction(E::Cast(ally, Spell::Cure)),
+                vec!["m3"],
+            ),
+            (
+                Kind::CompanionAction(E::Ability(ally, Ability::Berserk)),
+                vec!["m100"],
+            ),
+            (Kind::CompanionAction(E::Provoke(ally)), vec!["m100"]),
+            (
+                Kind::CompanionAction(E::Paralyzed(
+                    ally,
+                    world_core::friendly_afflictions::Action::Melee,
+                )),
+                vec!["m29"],
+            ),
+            (Kind::CompanionAction(E::Anticipated(ally)), vec!["m30"]),
+            (Kind::CompanionAction(E::Counter(ally, 9)), vec!["m33"]),
+            (Kind::CompanionAction(E::Barrier(ally, 9)), vec!["m230"]),
+            (satchel(false, 50, 0), vec!["m28", "m24"]),
+            (satchel(false, 0, 20), vec!["m28", "m25"]),
+            (satchel(false, 50, 20), vec!["m28", "m24", "m25"]),
+            (satchel(true, 0, 0), vec!["m28"]),
+        ];
+        for (kind, want) in &cases {
+            let got = say(&t, *kind).unwrap_or_else(|| panic!("{kind:?}"));
+            assert_eq!(got, *want, "{kind:?}");
+        }
+        // An alter ego's hit or an enemy's drop with no opponent named yet
+        // keeps the engine's text.
+        assert_eq!(
+            lines(&t, &Kind::CompanionAction(E::Hit(ally, 9)), None, &names),
+            None
+        );
+        assert_eq!(lines(&t, &drop(Delivery::Inventory), None, &names), None);
+        // A medicine that only removed effects keeps the engine's text.
+        let removed = Kind::SatchelUsed {
+            item: 4112,
+            ate: false,
+            hp: 0,
+            mp: 0,
+            removed: 1,
+        };
+        assert_eq!(say(&t, removed), None);
+        // A cache baked before the pass: the monster statuses only and the
+        // first five system rows.
+        let mut old = numbered();
+        old.statuses
+            .retain(|s| !asset_cache::ui_combat::LOG_STATUSES.contains(&s.id) || s.id == 37);
+        old.system.retain(|(id, _)| ![16, 18, 208].contains(id));
+        for kind in [
+            Kind::SupportMagic {
+                spell: Spell::Protect,
+                member: None,
+            },
+            Kind::JobAbility {
+                ability: Ability::Berserk,
+                cancelled: true,
+            },
+            drop(Delivery::Inventory),
+        ] {
+            assert_eq!(say(&old, kind), None, "{kind:?}");
+        }
+        // The parameters land in the templates' slots: 230 the spell (0)
+        // and the status noun (1), 206 the noun (0), 277 the predicate
+        // (1), system 16 the item (0) and the enemy, 18 the player (2).
+        let mut t = numbered();
+        let status = |slot: u8, form: u8| [0x01, 0x05, form, 0x82, 0x80 + slot, 0x80, 0x80];
+        let mut e230 = b"\x01\x01\x10: \x10\x00 > \x01\x01\x11 + ".to_vec();
+        e230.extend(status(1, 0x13));
+        t.entries[230] = e230;
+        let mut e206 = b"\x01\x01\x11 - ".to_vec();
+        e206.extend(status(0, 0x13));
+        t.entries[206] = e206;
+        let mut e277 = b"\x7f\x88\x01[The /]\x01\x01\x11 = ".to_vec();
+        e277.extend(status(1, 0x14));
+        t.entries[277] = e277;
+        t.system = vec![
+            (
+                16,
+                b"Got \x01\x01\x01 \x01\x05\x27\x82\x80\x80\x80 off \x7f\x88\x01[the /]\x01\x01\x11."
+                    .to_vec(),
+            ),
+            (
+                18,
+                b"\x1c\x02 keeps \x01\x01\x01 \x01\x05\x27\x82\x80\x80\x80.".to_vec(),
+            ),
+        ];
+        let one = |kind| say(&t, kind).unwrap().join(" | ");
+        assert_eq!(
+            one(Kind::SupportMagic {
+                spell: Spell::ProtectII,
+                member: Some(ally),
+            }),
+            format!(
+                "Kit: Protect II > {} + n40",
+                world_core::party_battle::label(ally)
+            )
+        );
+        assert_eq!(
+            one(Kind::JobAbility {
+                ability: Ability::Defender,
+                cancelled: true,
+            }),
+            "Kit - n57"
+        );
+        assert_eq!(
+            one(Kind::Poisoned {
+                opponent: Opponent::Area(7),
+                ticks: 60,
+            }),
+            "The Fodder = p3"
+        );
+        assert_eq!(
+            one(drop(Delivery::Inventory)),
+            "Got an Antidote off the Fodder. | Kit keeps an Antidote."
+        );
+        // The statuses by number (LandSandBoat's `xi.effect` ids).
+        for (spell, id) in [
+            (Spell::Protect, 40),
+            (Spell::ProtectraV, 40),
+            (Spell::ShellIV, 41),
+            (Spell::RegenII, 42),
+            (Spell::Refresh, 43),
+            (Spell::Haste, 33),
+            (Spell::Blink, 36),
+            (Spell::Stoneskin, 37),
+            (Spell::Aquaveil, 39),
+            (Spell::Enfire, 94),
+            (Spell::EnwaterII, 282),
+            (Spell::Barfira, 100),
+            (Spell::Barwater, 105),
+            (Spell::Barsleepra, 106),
+            (Spell::Barvirus, 112),
+            (Spell::Baramnesia, 286),
+        ] {
+            assert_eq!(support_status_id(spell), Some(id), "{spell:?}");
+            assert!(asset_cache::ui_combat::status_ids().contains(&id), "{id}");
+        }
+        assert_eq!(support_status_id(Spell::Cure), None);
+        for (ability, id) in [
+            (Ability::Berserk, Some(56)),
+            (Ability::Defender, Some(57)),
+            (Ability::Aggressor, Some(58)),
+            (Ability::Focus, Some(59)),
+            (Ability::Dodge, Some(60)),
+            (Ability::Counterstance, Some(61)),
+            (Ability::DivineSeal, Some(78)),
+            (Ability::Boost, Some(45)),
+            (Ability::Chakra, None),
+        ] {
+            assert_eq!(ability_status_id(ability), id, "{ability:?}");
+        }
+    }
+
+    /// The install's tables as the game build bakes them (version 6).
     fn owned_table(root: &std::path::Path) -> BattleMessages {
         use asset_cache::ui_combat as u;
         let read = |slot| u::read_slot(root, slot).unwrap();
@@ -2454,6 +3466,7 @@ mod tests {
         );
         m.system = u::convert_system_rows(&read(u::RESULT_SLOT)).unwrap();
         m.skills = u::convert_skill_names(&read(u::SKILL_SLOT)).unwrap();
+        m.trust = u::convert_trust_lines(&read(u::TRUST_SLOT)).unwrap();
         BattleMessages::decode(&m.encode().unwrap()).unwrap()
     }
 
@@ -2512,6 +3525,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let mut kinds = crate::play::message_census::constructed();
         kinds.push(Kind::SkillUp {
@@ -2521,13 +3535,60 @@ mod tests {
         });
         kinds.push(Kind::Chakra { healed: 12 });
         let mut worded = 0;
+        let recent = Some(Opponent::Area(1));
         for kind in &kinds {
-            if let Some((l, _)) = lines(&t, kind, None, &names) {
+            if let Some((l, _)) = lines_with(&t, kind, None, &names, Annotation::None, recent) {
                 worded += 1;
                 assert!(l.iter().all(|l| clean(l)), "{kind:?}: {l:?}");
             }
         }
         println!("owned wording: {worded} of {} sample kinds", kinds.len());
+        // The install-first pass: each newly mapped kind is worded by the
+        // install (a status name, a message or a system row it lacks would
+        // leave it in the engine's text).
+        for kind in &kinds {
+            let started = matches!(kind, Kind::Started(_) | Kind::Stopped(_));
+            let pass = matches!(
+                kind,
+                Kind::SupportMagic { .. }
+                    | Kind::JobAbility {
+                        cancelled: true,
+                        ..
+                    }
+                    | Kind::Poisoned { .. }
+                    | Kind::EnemyDrop { .. }
+                    | Kind::CompanionAbility { .. }
+                    | Kind::SatchelUsed { .. }
+                    | Kind::PetHit { .. }
+                    | Kind::Trust(_)
+            ) || matches!(
+                kind,
+                Kind::CompanionAction(e) if !matches!(e, world_core::party_battle::Event::Readies(..))
+            );
+            if !(started || pass) {
+                continue;
+            }
+            let (l, _) = lines_with(&t, kind, None, &names, Annotation::None, recent)
+                .unwrap_or_else(|| panic!("{kind:?}: not worded by the install"));
+            assert_eq!(l.is_empty(), started, "{kind:?}: {l:?}");
+        }
+        // Every enhancing spell and job ability the log names has its
+        // status's owned name, and the status lines render with it.
+        for spell in world_core::spellbook::Spell::SUPPORT_NEW {
+            let id = support_status_id(spell).unwrap_or_else(|| panic!("{spell:?}"));
+            let (noun, _) = t.status(id).unwrap_or_else(|| panic!("status {id}"));
+            assert!(clean(noun), "{id}: {noun}");
+        }
+        for ability in world_core::job_abilities::Ability::EVERY {
+            if let Some(id) = ability_status_id(ability) {
+                let (noun, _) = t.status(id).unwrap_or_else(|| panic!("status {id}"));
+                assert!(clean(noun), "{id}: {noun}");
+            }
+        }
+        for id in asset_cache::ui_combat::LOG_STATUSES {
+            let (noun, predicate) = t.status(id).unwrap_or_else(|| panic!("status {id}"));
+            assert!(clean(noun) && clean(predicate), "{id}");
+        }
         for (text, _) in NOTICES {
             let line = system_notice(
                 &t,

@@ -4,7 +4,7 @@
 //! The host is driven headless through fights of several jobs (melee,
 //! spells, abilities, weapon skills, a Steal, items, the target's attacks,
 //! defeats on both sides) and every battle entry it logs is run through
-//! [`crate::battle_log::lines_annotated`] with a stand-in table whose every
+//! [`crate::battle_log::lines_with`] with a stand-in table whose every
 //! template renders. An entry without an original line falls back to the
 //! engine's text; the census counts those by entry kind, and the field
 //! notices (system lines) by text, and prints both, most frequent first.
@@ -42,6 +42,7 @@ pub(crate) fn stand_in_table() -> asset_cache::ui_combat::BattleMessages {
             .iter()
             .map(|id| (*id, b"s".to_vec()))
             .collect(),
+        trust: crate::battle_log::stand_in_trust_lines(),
     }
 }
 
@@ -310,6 +311,51 @@ pub(crate) fn constructed() -> Vec<Kind> {
             count: 1,
             delivery: world_core::loot::Delivery::Inventory,
         },
+        // Added with the install-first wording pass (each fell back
+        // before it).
+        Kind::CompanionAction(world_core::party_battle::Event::Hurt(ally, 7)),
+        Kind::CompanionAction(world_core::party_battle::Event::SpellHeal(
+            ally,
+            Spell::Cure,
+            0,
+            30,
+        )),
+        Kind::CompanionAction(world_core::party_battle::Event::Ability(
+            ally,
+            world_core::job_abilities::Ability::Berserk,
+        )),
+        Kind::CompanionAction(world_core::party_battle::Event::Barrier(ally, 40)),
+        Kind::CompanionAbility {
+            member: ally,
+            ability: world_core::job_abilities::Ability::Focus,
+        },
+        Kind::SupportMagic {
+            spell: Spell::Shell,
+            member: Some(ally),
+        },
+        Kind::EnemyDrop {
+            item: Item::Antidote,
+            count: 1,
+            delivery: world_core::loot::Delivery::Pending,
+        },
+        Kind::SatchelUsed {
+            item: 4112,
+            ate: false,
+            hp: 50,
+            mp: 0,
+            removed: 0,
+        },
+        // Added with the pets and alter egos pass (each fell back before
+        // it): an alter ego called, fallen and released, and a pet hit.
+        Kind::Trust(world_core::trust::Event::Called("Shantotto")),
+        Kind::Trust(world_core::trust::Event::Fell("Shantotto")),
+        Kind::Trust(world_core::trust::Event::Released("Shantotto")),
+        Kind::PetHit {
+            pet: world_core::pets::Recipient::PlayerPet { generation: 1 },
+            target: world_core::pets::Target::Enemy(TARGET),
+            amount: 0,
+            outgoing: false,
+        },
     ]
 }
 
@@ -322,13 +368,18 @@ pub(crate) fn fallbacks(entries: &[Entry]) -> (Vec<(String, usize, String)>, usi
         player: "Tester",
         player_female: false,
         opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
     };
     let refs: Vec<&Entry> = entries.iter().collect();
     let annotations = world_core::battle::annotate(refs.iter().copied());
     let mut by_kind: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut total = 0;
     let mut skip = false;
+    // The opponent the census's later entries concern (the scripted
+    // fights' target before any entry names it).
+    let mut recent = Some(world_core::practice::Opponent::Area(TARGET));
     for (i, e) in refs.iter().enumerate() {
+        recent = crate::battle_log::named_opponent(&e.kind).or(recent);
         if std::mem::take(&mut skip) {
             continue;
         }
@@ -341,7 +392,7 @@ pub(crate) fn fallbacks(entries: &[Entry]) -> (Vec<(String, usize, String)>, usi
             .get(i + 1)
             .filter(|n| n.tick == e.tick)
             .map(|n| &n.kind);
-        match crate::battle_log::lines_annotated(&table, &e.kind, next, &names, annotations[i]) {
+        match crate::battle_log::lines_with(&table, &e.kind, next, &names, annotations[i], recent) {
             Some((_, folded)) => skip = folded,
             None if e.kind.line().is_empty() => {}
             None => {
@@ -366,6 +417,25 @@ const FALLBACKS_BEFORE: usize = 74;
 /// The constructed actions that fell back before the wording work (22 of
 /// 29: only the spell lines, Mug and the defeat had original lines).
 const CONSTRUCTED_BEFORE: usize = 22;
+/// Before the install-first pass (encounter starts and stops, enhancing
+/// spells, cancelled abilities, poison, drops and alter egos' actions in
+/// the original wording): 48 of the scripted fights' entries (every one
+/// an encounter start) and 18 of the 37 constructed actions (the first 29
+/// and the 8 added with the pass) fell back.
+const FALLBACKS_BEFORE_INSTALL_FIRST: usize = 48;
+const CONSTRUCTED_BEFORE_INSTALL_FIRST: usize = 18;
+/// The constructed actions still in the engine's wording after it: an
+/// engine companion joining and leaving, and a pet's hit.
+const CONSTRUCTED_AFTER_INSTALL_FIRST: usize = 3;
+/// Before the pets and alter egos pass: those three and the four actions
+/// added with it (an alter ego called, fallen and released, which the
+/// census did not hold before, and a pet hit by the enemy) fell back.
+const CONSTRUCTED_BEFORE_PETS: usize = 7;
+/// After it: an engine companion (`party::Member`, an ENGINE feature, not
+/// an alter ego) joining and leaving. The client has no line for a party
+/// member joining or leaving (its party list shows it; LandSandBoat sends
+/// no message), so those keep the engine's text.
+const CONSTRUCTED_AFTER_PETS: usize = 2;
 
 #[test]
 fn message_census_prints_the_fallback_lines_most_frequent_first() {
@@ -415,6 +485,7 @@ fn message_census_prints_the_fallback_lines_most_frequent_first() {
         player: "Tester",
         player_female: false,
         opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
     };
     let original = |n: &str| {
         crate::battle_log::system_notice(&table, n, &names, Some(("Target", true))).is_some()
@@ -433,4 +504,37 @@ fn message_census_prints_the_fallback_lines_most_frequent_first() {
         "the fallback count did not fall: {total}"
     );
     assert!(made_total < CONSTRUCTED_BEFORE);
+    println!(
+        "install-first pass: fights {FALLBACKS_BEFORE_INSTALL_FIRST} -> {total}, \
+         constructed {CONSTRUCTED_BEFORE_INSTALL_FIRST} -> {made_total}"
+    );
+    println!(
+        "pets and alter egos pass: constructed {CONSTRUCTED_BEFORE_PETS} -> {made_total} \
+         (after the install-first pass: {CONSTRUCTED_AFTER_INSTALL_FIRST})"
+    );
+    assert_eq!(total, 0, "{ranked:?}");
+    assert_eq!(made_total, CONSTRUCTED_AFTER_PETS, "{made_ranked:?}");
+    // No line, original or the engine's, shows a host id (a pet's Debug
+    // form).
+    let table = stand_in_table();
+    let foe = |o: world_core::practice::Opponent| (o.label().into_owned(), true);
+    let names = crate::battle_log::Names {
+        player: "Tester",
+        player_female: false,
+        opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
+    };
+    let refs: Vec<&Entry> = entries.iter().chain(&made).collect();
+    let shown = crate::battle_log::render_entries(Some(&table), &refs, &names, &|e| {
+        crate::battle_log::pet_hit_text(&e.kind, &names).unwrap_or_else(|| e.kind.line())
+    });
+    let engine = crate::battle_log::render_entries(None, &refs, &names, &|e| {
+        crate::battle_log::pet_hit_text(&e.kind, &names).unwrap_or_else(|| e.kind.line())
+    });
+    for l in shown.iter().chain(&engine) {
+        assert!(
+            !l.contains("{ generation") && !l.contains("PlayerPet"),
+            "{l}"
+        );
+    }
 }
