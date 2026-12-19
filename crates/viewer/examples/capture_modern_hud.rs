@@ -6,7 +6,8 @@
 //! item names and icons), `FFXI_MODERN_BACKDROP` (a directory of raw RGB24
 //! frames named `WxH.rgb` to draw over, else a flat backdrop),
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`: a sample macro palette of that row
-//! over the Modern scenes).
+//! over the Modern scenes), `FFXI_CAPTURE_PET=1` (a sample pet gauge; `luopan`:
+//! a luopan's).
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, FieldState, ItemInfo, ItemRow, ItemScreen, ItemStage, ItemView,
@@ -1434,6 +1435,23 @@ fn main() -> Result<(), String> {
                 macros,
                 ..state()
             }));
+            if let Ok(kind) = std::env::var("FFXI_CAPTURE_PET") {
+                g.set_pet_gauge(Some(if kind == "luopan" {
+                    ui::pet::PetGauge {
+                        name: "Luopan".into(),
+                        hp: (900, 1650),
+                        mp: (0, 0),
+                        tp: None,
+                    }
+                } else {
+                    ui::pet::PetGauge {
+                        name: "Carbuncle".into(),
+                        hp: (310, 520),
+                        mp: (36, 50),
+                        tp: Some(1240),
+                    }
+                }));
+            }
             g.set_field(f);
             // re841: Classic takes the retail field (its whole-factor scale).
             if name.starts_with("re841-classic")

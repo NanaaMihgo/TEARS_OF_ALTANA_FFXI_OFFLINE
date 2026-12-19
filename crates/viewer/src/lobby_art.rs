@@ -390,8 +390,9 @@ mod owned_hud_tests {
     /// The Classic windows on the install's own records, at their default
     /// places, keep apart at the common screen sizes and HUD scales: the
     /// party list with its job blocks, the log, the target window with its
-    /// title, the status strip, the cast bar, the hotbar and the macro
-    /// palette (on the install's own `mcr1pall`/`mcr2pall` windows).
+    /// title, the status strip, the cast bar, the hotbar, the macro
+    /// palette (on the install's own `mcr1pall`/`mcr2pall` windows) and
+    /// the pet gauge (in the install's one-row party frame).
     #[test]
     fn owned_classic_windows_keep_apart_at_every_size_and_hud_scale() {
         use ui::field::{ClassicHotbar, FieldState, HotbarSlot, JobLevel, Member, Status};
@@ -468,6 +469,12 @@ mod owned_hud_tests {
                         keys: "Ctrl".into(),
                         titles: vec!["Combo".into(); 10],
                     }));
+                    hud.set_pet_gauge(Some(ui::pet::PetGauge {
+                        name: "Carbuncle".into(),
+                        hp: (40, 80),
+                        mp: (25, 50),
+                        tp: Some(1200),
+                    }));
                     let model = ui::game::Model {
                         gil: None,
                         modal: None,
@@ -503,6 +510,7 @@ mod owned_hud_tests {
                                     | Element::ClassicCast
                                     | Element::ClassicHotbar
                                     | Element::ClassicMacros
+                                    | Element::ClassicPet
                             )
                         })
                         .map(|r| {
@@ -514,11 +522,18 @@ mod owned_hud_tests {
                             (r.element, rect)
                         })
                         .collect();
-                    assert_eq!(shown.len(), 7, "{screen:?} x{hud_scale}: {shown:?}");
+                    assert_eq!(shown.len(), 8, "{screen:?} x{hud_scale}: {shown:?}");
                     let apart = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
                         a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1
                     };
                     for (i, (ea, a)) in shown.iter().enumerate() {
+                        assert!(
+                            a.0 >= 0.
+                                && a.1 >= 0.
+                                && a.0 + a.2 <= screen.0 as f32
+                                && a.1 + a.3 <= screen.1 as f32,
+                            "{ea:?} {a:?} off screen: {screen:?} x{hud_scale}, {party} in the party"
+                        );
                         for (eb, b) in &shown[i + 1..] {
                             assert!(
                                 apart(*a, *b),

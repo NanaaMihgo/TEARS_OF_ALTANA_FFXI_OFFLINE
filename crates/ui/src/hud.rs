@@ -647,6 +647,13 @@ impl SceneHud {
     pub fn set_classic_macro_palette(&mut self, palette: Option<crate::field::MacroPalette>) {
         self.game.set_macro_palette(palette);
     }
+    /// The pet gauge (`None`: no pet out), for both interfaces.
+    pub fn set_pet_gauge(&mut self, pet: Option<crate::pet::PetGauge>) {
+        if let Some(modern) = self.modern.as_mut() {
+            modern.set_pet(pet.clone());
+        }
+        self.game.set_pet_gauge(pet);
+    }
     /// A Classic field target under the pointer (the hotbar's slots and
     /// set arrows, an action list's rows), modal or not; `None` while the
     /// Modern layer draws.
