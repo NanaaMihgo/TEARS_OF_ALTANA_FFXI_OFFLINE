@@ -10,9 +10,22 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (stairs everywhere); 0.142.0-rc3 (testers' reports on rc2); 0.142.0-rc4
 (testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4);
 0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
-(more of the original client's behaviour).
+(more of the original client's behaviour); 0.142.0-rc8 (battlefield
+countdown, pet gauge, original message wording).
 
 **Added.**
+- A battlefield countdown: while a battlefield's time limit runs (orb
+  battlefields, mission battlefields, Maat's and the Puppetmaster's trials,
+  Limbus; Assault, Nyzul Isle and Dynamis as an engine addition) a window
+  shows the time left, red and pulsing in the last minute as in the
+  original. Classic uses the client's own countdown window and hourglass
+  once `build-game.py --only frontend:ui/hud.ui` is rebuilt (until then an
+  engine window of the same size); Modern has its own window under the
+  map. Ctrl+L moves it.
+- A pet gauge: while a pet is out (Beastmaster, Summoner, Dragoon,
+  Puppetmaster, a Geomancer's luopan) its name, HP bar and TP stand above
+  the party list, as in the original; Modern also shows HP and MP figures.
+  Ctrl+L moves it.
 - Side steps: engaged or locked on, a step to the side plays the movement
   files' side-step clips at the original's side-step speed (3.75 units a
   second); diagonals ahead stay forward steps, as in the original. Needs
@@ -69,6 +82,13 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
   the original game.
 
 **Changed.**
+- With the Original battle log wording, more lines use the client's own
+  messages: skill-ups, Chakra, paralysis, statuses taking hold, added
+  effects and removals, medicines, shadows, heals on party members,
+  counters, Steal, and limit, merit, capacity and job points; and the
+  refusal notices (cooldowns, TP, MP, silence, range, a full bag, alter-ego
+  limits) and discarding. Rebuild `frontend:ui/battle.messages` for the
+  skill-ups, system notices and discard line.
 - Melee results (damage numbers, battle log lines, HP bars and the hit
   reaction) now show when the blow lands, each fist of a hand-to-hand
   round on its own, instead of when the host decides them; a monster's
