@@ -1139,21 +1139,16 @@ mod tests {
         );
     }
 
-    /// re871: a menu row of spaces is a row (Rala Waterways' 8023: its
-    /// fourth row " " keeps Behind the Sluices fifth); an empty line is not.
+    /// re871: a menu row of spaces is a row (as in Rala Waterways' 8023,
+    /// whose fourth row " " keeps the fifth numbered); an empty line is not.
+    /// ENGINE-AUTHORED wording with the menu's codes.
     #[test]
     fn a_row_of_spaces_keeps_the_rows_after_it_numbered() {
-        let raw = b"Enter which battlefield?\x07\x0bNone.\x07Endeavoring.\x07 \x07Behind the Sluices.\x07\x07Stonewalled.\x7f1";
+        let raw = b"Pick a test arena?\x07\x0bNone.\x07Red arena.\x07 \x07Blue arena.\x07\x07Gold arena.\x7f1";
         let f = format(&tokens(raw).unwrap(), &Context::default());
         assert_eq!(
             f.options,
-            [
-                "None.",
-                "Endeavoring.",
-                "",
-                "Behind the Sluices.",
-                "Stonewalled."
-            ]
+            ["None.", "Red arena.", "", "Blue arena.", "Gold arena."]
         );
     }
 

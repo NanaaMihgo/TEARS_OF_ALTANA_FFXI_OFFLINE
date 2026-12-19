@@ -422,7 +422,10 @@ mod tests {
         b
     }
 
-    const HIT: &[u8] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[hits/hit] \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01 point\x7f\x86\x01[/s] of damage.\x7f\x31\x00\x07";
+    // The templates below are ENGINE-AUTHORED fixtures: the control codes
+    // of the client's entries with this project's own wording, never the
+    // install's text.
+    const HIT: &[u8] = b"\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[strikes/strike] \x7f\x88\x01[the /]\x01\x01\x11: \x12\x01 dmg pt\x7f\x86\x01[/s].\x7f\x31\x00\x07";
 
     /// re841: a colour switch is kept as a text-code character.
     #[test]
@@ -444,11 +447,11 @@ mod tests {
     }
 
     /// re768: the status-name codes read the status parameter's noun (0x13)
-    /// or predicate (0x14), as the owned templates 242 and 206 hold them.
+    /// or predicate (0x14), with the codes of templates 242 and 206.
     #[test]
     fn status_codes_take_the_status_names() {
-        const ENFEEB: &[u8] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[uses/use] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07";
-        const WEARS: &[u8] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 effect wears off.\x7f1\x00\x07";
+        const ENFEEB: &[u8] = b"\x7f\x84\x00\x7f\x88\x00[The /]\x01\x01\x10 \x7f\x87\x00[performs/perform] \x16\x00.\x07\x7f\x88\x01[The /]\x01\x01\x11 \x7f\x87\x01[is/are] now \x01\x05\x14\x82\x81\x80\x80.\x7f1\x00\x07";
+        const WEARS: &[u8] = b"\x7f\x88\x01[The /]\x01\x01\x11\x7f\x87\x01['s/'] \x01\x05\x13\x82\x80\x80\x80 ends.\x7f1\x00\x07";
         let e = |name, article| Entity {
             name,
             article,
@@ -463,16 +466,16 @@ mod tests {
         };
         assert_eq!(
             render(ENFEEB, &cx).unwrap(),
-            ["The Mandragora uses Dream Flower.", "Aldric is asleep."]
+            [
+                "The Mandragora performs Dream Flower.",
+                "Aldric is now asleep."
+            ]
         );
         let cx = Context {
             params: [sleep, Param::None, Param::None, Param::None],
             ..cx
         };
-        assert_eq!(
-            render(WEARS, &cx).unwrap(),
-            ["Aldric's sleep effect wears off."]
-        );
+        assert_eq!(render(WEARS, &cx).unwrap(), ["Aldric's sleep ends."]);
         assert!(supported(ENFEEB) && supported(WEARS));
         // A status code without its status parameter, or malformed, refuses.
         assert!(render(
@@ -489,7 +492,7 @@ mod tests {
     /// re721: the parry line's `7F 91 [his/her]` reads the target's pronoun.
     #[test]
     fn the_pronoun_code_takes_the_targets_gender() {
-        const PARRY: &[u8] = b"\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 parries \x7f\x88\x00[the /]\x01\x01\x10\x7f\x87\x00['s/'] attack with \x7f\x91[his/her] weapon.\x7f1\x00\x07";
+        const PARRY: &[u8] = b"\x7f\x84\x00\x7f\x88\x01[The /]\x01\x01\x11 deflects \x7f\x88\x00[the /]\x01\x01\x10\x7f\x87\x00['s/'] blow using \x7f\x91[his/her] gear.\x7f1\x00\x07";
         let entity = |name, article, female| Entity {
             name,
             article,
@@ -503,13 +506,13 @@ mod tests {
         };
         assert_eq!(
             render(PARRY, &cx).unwrap(),
-            ["Ayame parries the Wild Rabbit's attack with her weapon."]
+            ["Ayame deflects the Wild Rabbit's blow using her gear."]
         );
         std::mem::swap(&mut cx.actor, &mut cx.target);
         cx.actor.female = false;
         assert_eq!(
             render(PARRY, &cx).unwrap(),
-            ["The Wild Rabbit parries Ayame's attack with his weapon."]
+            ["The Wild Rabbit deflects Ayame's blow using his gear."]
         );
         assert!(supported(PARRY));
         assert!(!supported(b"\x7f\x91his"), "a pronoun needs its choice");
@@ -538,13 +541,13 @@ mod tests {
         };
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Wild Rabbit for 12 points of damage."]
+            ["Aldric strikes the Wild Rabbit: 12 dmg pts."]
         );
         cx.params[1] = Param::Number(1);
         std::mem::swap(&mut cx.actor, &mut cx.target);
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["The Wild Rabbit hits Aldric for 1 point of damage."]
+            ["The Wild Rabbit strikes Aldric: 1 dmg pt."]
         );
         cx.params[1] = Param::Name("Fire");
         assert!(render(HIT, &cx).is_none(), "a name is not a number");
@@ -553,7 +556,7 @@ mod tests {
         assert!(supported(HIT) && !supported(b"\x01\x05\x00") && !supported(b"\x80"));
     }
 
-    /// re867: "The Keeper hits Aldric", never "The The Keeper".
+    /// re867: "The Keeper strikes Aldric", never "The The Keeper".
     #[test]
     fn names_with_their_own_article_take_no_second_one() {
         assert!(has_own_article("The Keeper") && has_own_article("the Briars"));
@@ -577,18 +580,18 @@ mod tests {
         };
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["The Keeper hits Aldric for 3 points of damage."]
+            ["The Keeper strikes Aldric: 3 dmg pts."]
         );
         std::mem::swap(&mut cx.actor, &mut cx.target);
         cx.target.name = "the Briars";
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Briars for 3 points of damage."]
+            ["Aldric strikes the Briars: 3 dmg pts."]
         );
         cx.target.name = "Theodor";
         assert_eq!(
             render(HIT, &cx).unwrap(),
-            ["Aldric hits the Theodor for 3 points of damage."]
+            ["Aldric strikes the Theodor: 3 dmg pts."]
         );
     }
 
@@ -608,6 +611,9 @@ mod tests {
         assert!(decode(&[]).is_err());
     }
 
+    /// The owned hit template has the control codes and choice marks of
+    /// the synthetic [`HIT`] in the same order (its wording stays out of
+    /// the tree).
     #[test]
     fn owned_table_holds_the_engine_templates() {
         let Some(root) = owned_tests::reference() else {
@@ -615,7 +621,14 @@ mod tests {
         };
         let b = std::fs::read(std::path::Path::new(&root).join("ROM/27/72.DAT")).unwrap();
         let entries = decode(&b).unwrap();
-        assert_eq!(entries[1], HIT);
+        let codes = |e: &[u8]| -> Vec<u8> {
+            e.iter()
+                .copied()
+                .filter(|c| *c < 0x20 || *c >= 0x7f || b"[/]".contains(c))
+                .collect()
+        };
+        assert_eq!(codes(&entries[1]), codes(HIT));
+        assert!(supported(&entries[1]));
     }
 
     /// The noun-phrase segments the system and item lines use: an item by

@@ -1170,18 +1170,18 @@ mod tests {
         let read = |slot: usize| read_slot(root.as_ref(), slot).unwrap();
         let c =
             convert_craft_text(&read(SKILL_SLOT), &read(SYSTEM_SLOT), &read(RESULT_SLOT)).unwrap();
-        assert_eq!(
-            c.result(160, 3, "Arrowwood Lumber").as_deref(),
-            Some("You synthesized 3 Arrowwood Lumber.")
-        );
-        assert_eq!(
-            c.result(164, 1, "Arrowwood Log").as_deref(),
-            Some("An Arrowwood Log was lost.")
-        );
-        assert_eq!(
-            c.result(169, 2, "Lauan Lumber").as_deref(),
-            Some("You obtained 2 Lauan Lumber.")
-        );
+        // The install's wording stays out of the tree: the checks are the
+        // filled count, item and article, and how the lines relate.
+        let made = c.result(160, 3, "Arrowwood Lumber").unwrap();
+        let lost = c.result(164, 1, "Arrowwood Log").unwrap();
+        let got = c.result(169, 2, "Lauan Lumber").unwrap();
+        assert!(made.contains(" 3 Arrowwood Lumber"), "{made}");
+        assert!(lost.starts_with("An Arrowwood Log "), "{lost}");
+        assert!(got.contains(" 2 Lauan Lumber"), "{got}");
+        for l in [&made, &lost, &got] {
+            assert!(l.ends_with('.') && !l.contains('\u{1}'), "{l}");
+        }
+        assert_ne!(made.replace("3 Arrowwood", "2 Lauan"), got);
         let names: Vec<&str> = CRAFT_SKILLS.map(|i| c.name(i).unwrap()).collect();
         assert_eq!(
             names,
@@ -1197,22 +1197,19 @@ mod tests {
                 "cooking"
             ]
         );
-        assert_eq!(
-            c.line(9),
-            Some("Synthesis canceled. That combination of materials cannot be synthesized.")
-        );
-        assert_eq!(
-            c.line(10),
-            Some("Synthesis failed. You lost the crystal you were using.")
-        );
-        assert_eq!(
-            c.line(13),
-            Some("Synthesis canceled. That formula is beyond your current craft skill level.")
-        );
-        assert_eq!(
-            c.line(16),
-            Some("Synthesis canceled. You cannot hold more than one item of that type.")
-        );
+        // Rows 9, 13 and 16 open with one cancel sentence; 10 (a failure)
+        // opens with another; each goes on with its own reason.
+        let first = |row| {
+            let l = c.line(row).unwrap();
+            assert!(l.ends_with('.') && l.len() > 20, "{row}: {l}");
+            l.split_once(". ").unwrap_or_else(|| panic!("{row}: {l}")).0
+        };
+        assert_eq!(first(9), first(13));
+        assert_eq!(first(9), first(16));
+        assert_ne!(first(9), first(10));
+        let reasons: std::collections::BTreeSet<_> =
+            [9, 10, 13, 16].map(|r| c.line(r).unwrap()).into();
+        assert_eq!(reasons.len(), 4);
     }
 
     /// re768: a version 2 cache carries the selected status names and
