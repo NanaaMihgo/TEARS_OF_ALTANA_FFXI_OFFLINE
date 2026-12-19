@@ -566,6 +566,20 @@ impl GameHud {
         }
         // The battlefield countdown while a time limit runs.
         self.countdown_window(&art, screen);
+        // The quest tracker makes room for a window, a list or a menu (the
+        // layout editor shows it to place it).
+        // Without the retail field the info panel has this place (and the
+        // objective).
+        if editing
+            || (retail.is_some()
+                && state.menu.is_none()
+                && state.actions.is_none()
+                && state.items.is_none()
+                && m.modal.is_none()
+                && !windows)
+        {
+            self.classic_tracker(&art, screen);
+        }
         // The engine panel shares the left column with the command menus.
         if state.menu.is_none()
             && state.actions.is_none()

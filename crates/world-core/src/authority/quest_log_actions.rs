@@ -1608,7 +1608,7 @@ mod tests {
             Show::Event { params, .. } if params[0] == 0b1001
         ));
         assert!(ql::pages(&h.state.quest_log, |_| 0)[0]
-            .1
+            .body
             .contains("Map of the San Doria Area"));
     }
 

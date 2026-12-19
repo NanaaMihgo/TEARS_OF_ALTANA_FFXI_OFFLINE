@@ -6,7 +6,7 @@
 //! so the entry's title takes the first row in gold and its text the rows
 //! after it; a text longer than the page turns with the owned `numctrl`
 //! marks (the HUD's own pager); the help line holds Previous, the entry
-//! count, Next and Close.
+//! count, Next, Track (a quest under way) and Close.
 use super::retail::{GOLD, WHITE};
 use super::*;
 use crate::layout::Look;
@@ -24,6 +24,7 @@ impl GameHud {
     pub(super) fn retail_journal(&mut self, m: &Model, screen: (u32, u32)) {
         let (
             Some(Modal::Journal {
+                kind,
                 page,
                 pages,
                 title,
@@ -99,7 +100,7 @@ impl GameHud {
             let r = self.rect_px(t, (at.0 - 4, at.1 - 4, 18, 18));
             self.hits.push((r, hit));
         }
-        self.journal_help(&art, screen, *page, *pages);
+        self.journal_help(&art, screen, *kind, *page, *pages);
     }
 
     /// `helpwind`: Previous, "n/N", Next and Close (authored).
@@ -107,6 +108,7 @@ impl GameHud {
         &mut self,
         art: &crate::field::FieldArt,
         screen: (u32, u32),
+        kind: JournalKind,
         page: usize,
         pages: usize,
     ) {
@@ -120,10 +122,15 @@ impl GameHud {
         let (x, y, w, h) = menu.rect(0);
         let mut at = x + 6;
         let count = format!("{}/{}", page + 1, pages.max(1));
+        let track = kind.track_label();
         let items = [
             ("Previous", (page > 0).then_some(Hit::JournalPage(false))),
             (count.as_str(), None),
             ("Next", (page + 1 < pages).then_some(Hit::JournalPage(true))),
+            (
+                track.unwrap_or_default(),
+                track.is_some().then_some(Hit::JournalTrack),
+            ),
         ];
         for (text, hit) in items {
             let tw = art.text_width(text);

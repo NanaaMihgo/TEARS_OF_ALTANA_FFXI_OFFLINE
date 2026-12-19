@@ -123,6 +123,9 @@ in part or lacks; its most noticeable gaps are the list to work from.
 
 - [x] A countdown of the time left in battlefields.
 - [x] An always-shown pet gauge (not yet seen in a window).
+- [x] A Tutorial window, and a quest tracker with the way to the next step
+  (not yet seen in a window).
+- [ ] The tracker for the expansion lines without a journal page.
 - [ ] A play check of name plates at a distance.
 - [ ] A play check of long names in the target window.
 - [ ] Long names in the party list.

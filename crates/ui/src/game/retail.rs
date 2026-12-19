@@ -867,6 +867,7 @@ pub(super) mod tests {
     fn journal(page: usize, body: String) -> Model {
         Model {
             modal: Some(Modal::Journal {
+                kind: Default::default(),
                 page,
                 pages: 3,
                 title: "Mission 2-1".into(),
@@ -1123,7 +1124,7 @@ pub(super) mod tests {
         assert!(hud.retail_pause_ready(&m));
         hud.update(m, (1280, 720), 1.).unwrap();
         let h = hits(&hud);
-        for (i, ready) in [true, false, false, true, true, false]
+        for (i, ready) in [true, false, false, true, false, true, false]
             .into_iter()
             .enumerate()
         {

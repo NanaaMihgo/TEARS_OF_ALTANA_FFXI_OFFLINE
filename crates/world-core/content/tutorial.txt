@@ -1,0 +1,66 @@
+# Tears of Altana Offline: the Tutorial window's topics (world_core::tutorial).
+# ENGINE-AUTHORED: this engine's own help text; none of it is the original
+# game's. A topic starts with "== id | Title"; its lines are paragraphs, a
+# blank line a gap. A topic must fit one page (the module's test).
+
+== party | Getting party members
+Party members are alter egos, called with Trust magic. From level 5:
+1. Speak to the Trust giver: Gondebaud in Southern San d'Oria, Clarion Star in Port Bastok or Wetata in Windurst Woods. Accept.
+2. Speak to the teacher the tracker names. You learn your first alter ego.
+3. In the fields by that city, open the main menu (Numpad -), Magic, Trust, pick the name and press Enter.
+4. Return to the teacher for your Trust permit. Other teachers and ciphers now give more.
+
+Up to three can be out at once. Enter on a called name releases it. They cannot be called in town or while enemies are fighting you.
+
+== companions | Your other characters, and recruits
+With a Trust permit, your other saved characters appear in the Trust list as companions. Left and Right pick the role, Enter calls.
+
+Recruits are a second kind of party member. Take the Field Practice of the Field Manual in East or West Ronfaure (E), defeat what it asks for and report back: your first companion joins.
+Then, in your Mog House, open the Party window (N). Recruit adds the others; Enter on a name invites or dismisses. Five at most.
+
+== next | Where to go next
+The quest tracker on the screen shows one mission or quest: its next step, and the way to it. Automatic picks what you have begun; the gold mark on the map (F2) is the person or the exit to take.
+
+To follow another, open the journal (F4), turn to its page with Left and Right and press Enter. The Tutorial window's Quest tracker row lists everything open, and turns the tracker off.
+Ctrl+L moves the tracker. /tracker opens its list, /tutorial this window.
+
+== move | Moving and looking
+W A S D moves, Q runs on by itself, / walks. The arrows or a right-drag turn the camera, the wheel zooms, Home puts the camera behind you.
+
+E speaks to or examines what is near. Enter turns the page. Esc closes a window, and with none open shows the game menu.
+F1 lists every key. A gamepad works too: A speaks, Y opens the main menu, LB and RB pick a target.
+
+== fight | Fighting
+Tab picks a target, C draws your weapon and attacks. You strike by yourself while you stay close and face the enemy.
+
+Blows fill TP. At 1000 TP, use a weapon skill (F12). Magic is on K, job abilities on A.
+H rests to win back HP and MP; stand up by moving. The map's key shows the levels of an area's monsters: begin with the lowest.
+If you fall, R returns you to your home point.
+
+== magic | Spells, abilities and the hotbar
+Buy a spell's scroll from a magic shop and use it from the item window (O) to learn it, if your job and level can.
+
+Open a list (K, A or F12), highlight an entry and press 1 to 0 to put it on the hotbar; the number then runs it. Shift+Up and Shift+Down turn between four sets.
+Macros run several lines: main menu, Social, Macros.
+
+== travel | Maps and travel
+F2 shows the map; the wheel over it zooms. [ and ] step through the area's exits.
+
+Examine a Home Point to set where you return, and to warp between the ones you have touched. Survival Guides in the fields warp the same way.
+A stable rents a chocobo once you hold the license. Ships and airships leave from the ports.
+
+== jobs | Jobs and levels
+Defeating monsters near your level gives experience. Examine a Field Manual outdoors, or a Grounds Tome in a dungeon, and choose a page: its training gives extra experience and gil.
+
+Change jobs in your Mog House. From level 18 a quest opens support jobs: a second job at half your level. The advanced jobs have quests of their own, listed in the journal once begun.
+
+== missions | Missions and quests
+Your nation's missions raise your rank and tell the main story; the tracker says whom to see first. Expansions begin their own lines as you travel.
+
+Townspeople give quests: speak to them, gather what they ask for, then speak again while holding it. Quests raise your fame, and later quests want more of it.
+The journal (F4) keeps every one, with what is still needed.
+
+== save | Saving and settings
+F5 saves, and so does Save in the game menu (Esc). Save and Exit leaves the game.
+
+Settings, in the same menu, holds the graphics, sound, controls and interface. Ctrl+I opens the page changed most in play. Ctrl+Insert switches between the Classic and Modern interface, and Ctrl+L moves the windows about.

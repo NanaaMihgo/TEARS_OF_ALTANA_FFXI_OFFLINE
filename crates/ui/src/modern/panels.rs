@@ -1300,7 +1300,7 @@ impl Painter<'_> {
         else {
             return;
         };
-        // Settings and Return to Title are the last rows.
+        // Tutorial, Settings and Return to Title are the last rows.
         let rows_n = crate::game::pause_labels(retreat.is_some()).len();
         let h = 100. + rows_n as f32 * 34. + 70.;
         let (x, y, w) = self.place(440., h);
@@ -1655,6 +1655,7 @@ impl Painter<'_> {
     /// re826: the journal (missions, quests, key items).
     pub(super) fn journal(&mut self, model: &Model) {
         let Some(Modal::Journal {
+            kind,
             page,
             pages,
             title,
@@ -1665,7 +1666,9 @@ impl Painter<'_> {
         };
         let h = 470.;
         let (x, y, w) = self.place(680., h);
-        self.window(x, y, w, h, "Journal");
+        let tutorial = *kind == crate::game::JournalKind::Tutorial;
+        let heading = if tutorial { "Tutorial" } else { "Journal" };
+        self.window(x, y, w, h, heading);
         self.text_right(
             &format!("{} / {}", page + 1, pages),
             x + w - 16.,
@@ -1714,14 +1717,22 @@ impl Painter<'_> {
             (page + 1 < *pages).then_some(Hit::JournalPage(true)),
             false,
         );
-        self.text(
-            "Left/Right Pages   F4/Esc Close",
-            x + 280.,
-            by + 18.,
-            12.,
-            TEXT_DIM,
-            true,
-        );
+        if let Some(label) = kind.track_label() {
+            self.button(
+                label,
+                x + 274.,
+                by,
+                90.,
+                28.,
+                Some(Hit::JournalTrack),
+                false,
+            );
+        }
+        let keys = match kind.track_label() {
+            Some(_) => "Enter Track   F4/Esc Close",
+            None => "Left/Right Pages   F4/Esc Close",
+        };
+        self.text(keys, x + 372., by + 18., 11., TEXT_DIM, true);
         self.button(
             "Close",
             x + w - 138.,

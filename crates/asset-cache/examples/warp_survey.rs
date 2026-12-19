@@ -2,7 +2,8 @@
 //! on the owned data. Read-only; prints one line per row.
 //!
 //! `warp_survey names`  the owned area name of every area of the tables
-//!                      (`content/npc/area-names.tsv` rows)
+//!                      (`content/npc/area-names.tsv` rows); `names all`:
+//!                      of every area of the world
 //! `warp_survey check`  for every site and arrival of a carried area: the owned
 //!                      entity row of each site, the floor and standing check
 //!                      on the owned collision, and the drawn-mesh clearance
@@ -34,6 +35,9 @@ fn main() -> Result<(), String> {
         .map(|s| s.at.zone)
         .chain(wn::destinations().iter().map(|d| d.arrival.zone))
         .collect();
+    if mode == "names" && rest.iter().any(|a| a == "all") {
+        zones.extend(world_core::landscapes::VERIFIED.iter().map(|l| l.area));
+    }
     zones.sort_unstable();
     zones.dedup();
     if mode == "names" {

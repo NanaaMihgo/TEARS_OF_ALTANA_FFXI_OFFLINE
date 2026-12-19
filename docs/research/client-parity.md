@@ -110,6 +110,8 @@ this count.
 - ⬜ The client's own map images and floor maps: the round map is drawn
   from the area's collision.
 - ✅ Settings, emotes and job emotes. ⬜ `/jump`.
+- Engine only: the Tutorial window and the quest tracker (the next step,
+  the way and a gold map mark). The original client has neither.
 
 ## Music
 

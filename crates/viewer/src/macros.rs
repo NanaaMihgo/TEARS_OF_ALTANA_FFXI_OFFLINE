@@ -147,6 +147,10 @@ pub enum Act {
     Chat(String),
     /// Opens the macro window.
     OpenWindow,
+    /// The Tutorial window (`/tutorial`).
+    OpenTutorial,
+    /// What the quest tracker follows (`/tracker`).
+    OpenTracker,
     /// A line that did not parse: its message, shown when it runs.
     Invalid(String),
 }
@@ -300,6 +304,8 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
             Ok(Step::Act(Act::Skip))
         }
         "macro" | "macros" => Ok(Step::Act(Act::OpenWindow)),
+        "tutorial" => Ok(Step::Act(Act::OpenTutorial)),
+        "tracker" => Ok(Step::Act(Act::OpenTracker)),
         _ => return None,
     })
 }
@@ -718,6 +724,8 @@ mod tests {
             assert_eq!(act(p), Act::Skip, "{p}");
         }
         assert_eq!(act("/macros"), Act::OpenWindow);
+        assert_eq!(act("/tutorial"), Act::OpenTutorial);
+        assert_eq!(act("/tracker"), Act::OpenTracker);
         assert_eq!(parse_command("/wait 2"), Some(Ok(Step::Wait(120))));
         assert_eq!(parse_command("/wait 0.5"), Some(Ok(Step::Wait(30))));
         // Not ours: emotes, /fish and plain text stay with the chat line.
@@ -850,6 +858,8 @@ mod tests {
             "tell",
             "macro",
             "macros",
+            "tutorial",
+            "tracker",
             "follow",
             "assist",
             "as",
