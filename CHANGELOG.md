@@ -144,6 +144,9 @@ countdown, pet gauge, original message wording).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- A character saved while stuck falling in a steep hole could not be
+  continued ("Falling feet are below their support"): it now continues
+  from where the fall began.
 - Event dialogue lost plural words ("within 5 minute."), capitals on
   names at a sentence start, counted items ("Deliver 3 ___"), accented
   letters (printed "?") and several codes that take a value, which cut

@@ -1234,6 +1234,8 @@ player who turns mid-fall can still meet one), and the poses it reaches
 are 0.05 % fewer than before; most of that is Upper Delkfutt's Tower,
 whose drops through its holes are deeper than 40, and Port Bastok. Not
 yet played by hand.
+ENGINE: a save made while a fall hung below the floor beside it loads
+with the character where the fall began.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai

@@ -24219,7 +24219,8 @@ impl Authority {
     pub fn stage_alter_ego_equipped(&mut self, outcome: Result<String, &'static str>) {
         self.state.trust_session.equipped = Some(outcome);
     }
-    pub fn restore(&mut self, checkpoint: Checkpoint) -> Result<(), String> {
+    pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
+        self.free_wedged_fall(&mut checkpoint);
         self.restore_checked(&checkpoint, true)?;
         // re794: an authored merit pool becomes retail merits (refunded).
         if self.state.retail_merits_available {
@@ -24292,8 +24293,28 @@ impl Authority {
     }
     /// Validate a staged host checkpoint through the exact restore checks,
     /// without publishing state, resetting timers, or changing navigation.
-    pub fn preflight_restore(&mut self, checkpoint: Checkpoint) -> Result<(), String> {
+    pub fn preflight_restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
+        self.free_wedged_fall(&mut checkpoint);
         self.restore_checked(&checkpoint, false)
+    }
+    /// ENGINE: a character saved while it hung in a steep hole (a fall whose
+    /// feet are below the floor beside them, or where no body can stand)
+    /// goes back to where the fall began, as the bounded recovery would put
+    /// it, instead of its save being refused. The takeoff itself must still
+    /// be supported: [`Self::restore_checked`] checks it like any position.
+    fn free_wedged_fall(&self, checkpoint: &mut Checkpoint) {
+        let feet = checkpoint.position;
+        let crate::falling::Motion::Falling { origin, .. } = checkpoint.motion else {
+            return;
+        };
+        if checkpoint.motion.validate(feet).is_err() {
+            return; // Not a fall the engine can have saved: refused as such.
+        }
+        let world = &self.state.collision;
+        if fall_below_support(world, feet) || !world.can_stand(feet, 0.3) {
+            checkpoint.position = origin;
+            checkpoint.motion = crate::falling::Motion::Recovering;
+        }
     }
     fn restore_checked(&mut self, checkpoint: &Checkpoint, apply: bool) -> Result<(), String> {
         let mut observed_population = checkpoint.area_combat;
@@ -25859,11 +25880,7 @@ impl Authority {
             {
                 return Err("Invalid saved takeoff/falling action context".into());
             }
-            if state
-                .collision
-                .ground(feet.xz(), feet.y + 0.6)
-                .is_some_and(|g| g.height > feet.y + 0.02)
-            {
+            if fall_below_support(&state.collision, feet) {
                 return Err("Falling feet are below their support".into());
             }
         } else {
@@ -58654,6 +58671,13 @@ mod puppetmaster_admission_guard_tests {
 fn adopt_skill_ups(state: &mut State) {
     let percent = state.session_rules.skill_up_percent();
     state.tactical.skills.adopt_skill_up_percent(percent);
+}
+
+/// Whether falling feet are below a floor they should have landed on.
+fn fall_below_support(world: &crate::collision::CollisionWorld, feet: Vec3) -> bool {
+    world
+        .ground(feet.xz(), feet.y + 0.6)
+        .is_some_and(|g| g.height > feet.y + 0.02)
 }
 
 /// re757: every live encounter (the focused fight, a formation's others and
