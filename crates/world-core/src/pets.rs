@@ -194,10 +194,34 @@ pub enum Recipient {
     PlayerPet { generation: u32 },
     HostilePet { owner: u32, generation: u32 },
 }
+impl Recipient {
+    /// ENGINE: the recipient as the engine's log text names it without a
+    /// presentation name ("you", a companion's label, "your pet", "the
+    /// enemy's pet"); the viewer puts the pet's own name in.
+    pub fn label(self) -> std::borrow::Cow<'static, str> {
+        match self {
+            Self::Player => "you".into(),
+            Self::Companion(m) => crate::party_battle::label(m).into(),
+            Self::PlayerPet { .. } => "your pet".into(),
+            Self::HostilePet { .. } => "the enemy's pet".into(),
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
     Enemy(u32),
     Friendly(Recipient),
+}
+impl Target {
+    /// ENGINE: the target as the engine's log text names it: an enemy by
+    /// its placeholder label (`practice::Opponent::label`, which the viewer
+    /// replaces with the enemy's name), else [`Recipient::label`].
+    pub fn label(self) -> std::borrow::Cow<'static, str> {
+        match self {
+            Self::Enemy(id) => crate::practice::Opponent::Area(id).label(),
+            Self::Friendly(r) => r.label(),
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProfileReference {

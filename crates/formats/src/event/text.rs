@@ -281,6 +281,12 @@ fn bracket_list(raw: &[u8], at: usize) -> FormatResult<(Vec<String>, usize)> {
     Ok((options, end + 1))
 }
 
+/// Decode bytes without control codes to text (a Trust line of the
+/// client's Trust message table, for one).
+pub fn plain(raw: &[u8]) -> String {
+    decode_plain(raw)
+}
+
 /// Decode bytes without control codes to text.
 fn decode_plain(raw: &[u8]) -> String {
     let mut s = String::new();

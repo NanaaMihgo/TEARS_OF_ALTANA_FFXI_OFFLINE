@@ -28,6 +28,11 @@
 //!   [`LOG_STATUSES`] (buffs, job abilities, weapon-skill effects) and
 //!   the system rows 16, 18 and 208 (an enemy's drop); a version 5 cache
 //!   baked before them decodes without them.
+//!   Version 6 also carries the alter egos' lines of the client's Trust
+//!   message table ([`TRUST_SLOT`]): each Trust's called, fell and
+//!   released rows ([`TrustLine`]), which message 711 shows. A version 5
+//!   cache still decodes without them (those lines keep the engine's
+//!   text), and a cache without them keeps its version 5 form.
 //! - [`NameColours`]: the `menu ncol` (25 name colours) and `menu hpcol`
 //!   (4 HP number colours) sheets of the in-game menu set `ROM/119/51.DAT`
 //!   (`FFXI_UI_NAMECOL`). Bytes are RGBA with 0x80 = full intensity. Since
@@ -48,11 +53,11 @@ pub const MESSAGES_SLOT: usize = 7027;
 pub const COLOURS_SLOT: usize = 39542;
 /// Message ids the engine's chat log and notices use; each must expand
 /// with the handled codes.
-pub const USED_MESSAGES: [u16; 75] = [
+pub const USED_MESSAGES: [u16; 76] = [
     1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 24, 25, 28, 29, 30, 31, 32, 33, 34, 38, 42, 44, 49, 50, 53, 67,
     69, 70, 75, 78, 83, 85, 94, 97, 100, 101, 102, 123, 125, 155, 160, 163, 185, 188, 192, 196,
     203, 204, 230, 252, 264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301,
-    327, 352, 354, 356, 371, 536, 700, 717, 718, 719,
+    327, 352, 354, 356, 371, 536, 700, 711, 717, 718, 719,
 ];
 /// re768: the status lines of monster TP moves: 242 (`<user> uses <skill>.
 /// <target> is <status>.`), 186 (`… gains the effect of <status>.`), 277
@@ -89,7 +94,7 @@ const CURSOR_BYTES: usize = CURSOR_W * CURSOR_H * 4;
 pub const DIGIT_GLYPHS: usize = 22;
 pub const MISS_GLYPH: usize = 10;
 const MAX_GLYPH_TEXELS: u8 = 128;
-const MESSAGES_VERSION: u32 = 5;
+const MESSAGES_VERSION: u32 = 6;
 const COLOURS_VERSION: u32 = 2;
 const MESSAGES_MAGIC: &[u8; 8] = b"FFXIBTLM";
 const COLOURS_MAGIC: &[u8; 8] = b"FFXINCOL";
@@ -108,6 +113,9 @@ fn message_rules_v4() -> u64 {
 }
 fn message_rules_v5() -> u64 {
     fingerprint(b"owned-battle-messages-v5:v4-plus-system-message-rows-rom27-76-by-id-raw-bytes")
+}
+fn message_rules_v6() -> u64 {
+    fingerprint(b"owned-battle-messages-v6:v5-plus-trust-message-rows-slot-55693-by-spell-and-offset-raw-bytes")
 }
 fn colour_rules() -> u64 {
     fingerprint(b"owned-name-colours-v2:rom119-51:sheet-ncol-25:sheet-hpcol-4:first-quad-uniform-vertex-rgba-0x80-full:sheet-anc_l-6-frames-texture-anc-64-bc2-32x20-turned-to-20x32-pointing-down:sheet-dmgnum-22-glyphs-texture-font-256-bc2-raw-texel-rects")
@@ -192,6 +200,75 @@ pub fn read_slot(root: &Path, slot: usize) -> Result<Vec<u8>, String> {
 /// text).
 pub const SYSTEM_MESSAGES: [u16; 8] = [16, 18, 180, 208, 220, 298, 299, 300];
 const MAX_SYSTEM_ROW: usize = 512;
+/// The client's English Trust message table (`d_msg`, one string per row):
+/// page `p` of an alter ego holds its lines at rows `100 * p + offset`
+/// (the page of each Trust: `world_core::trust::message_page`). Battle
+/// message 711 shows a row ("(<alter ego>) <line>"), which the server
+/// sends when an alter ego is called, falls or is released.
+pub const TRUST_SLOT: usize = 55693;
+/// The offsets of the rows version 6 carries for each Trust: called (1),
+/// fell (9) and released (11) (LandSandBoat's `xi.trust.messageOffset`).
+pub const TRUST_OFFSETS: [u8; 3] = [
+    world_core::trust::MESSAGE_CALLED,
+    world_core::trust::MESSAGE_FELL,
+    world_core::trust::MESSAGE_RELEASED,
+];
+const MAX_TRUST_LINES: usize = 1024;
+
+/// One alter ego's line of the Trust message table: the Trust's spell id,
+/// the line's offset on its page ([`TRUST_OFFSETS`]) and the row's raw
+/// bytes (the client's text encoding).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrustLine {
+    pub spell: u16,
+    pub offset: u8,
+    pub text: Vec<u8>,
+}
+
+/// The [`TRUST_OFFSETS`] rows of every Trust with a page, from the Trust
+/// message table, in (spell, offset) order. A row this install lacks, or
+/// holds empty or as a placeholder ("."), is left out (its line keeps the
+/// engine's text); a table of another shape is an error.
+pub fn convert_trust_lines(table: &[u8]) -> Result<Vec<TrustLine>, String> {
+    let file = formats::message::MessageTable::decode(table)
+        .map_err(|e| format!("trust messages: {e}"))?;
+    let mut lines = Vec::new();
+    let mut missing = 0;
+    for t in world_core::trust::trusts() {
+        let Some(page) = world_core::trust::message_page(t.spell) else {
+            continue;
+        };
+        for offset in TRUST_OFFSETS {
+            let row = usize::from(page) * 100 + usize::from(offset);
+            match file.strings(row).as_deref() {
+                Some([text]) if text.len() > 1 && text.len() <= MAX_SYSTEM_ROW => {
+                    lines.push(TrustLine {
+                        spell: t.spell,
+                        offset,
+                        text: text.to_vec(),
+                    })
+                }
+                _ => missing += 1,
+            }
+        }
+    }
+    if missing > 0 {
+        eprintln!(
+            "{}",
+            formats::client_profile::compat_line(
+                "trust message",
+                &format!("{missing} rows"),
+                formats::client_profile::CompatStatus::Degraded,
+                "not in this client's Trust message table; those lines keep the engine's text",
+            )
+        );
+    }
+    if lines.is_empty() {
+        return Err("trust messages: none of the alter egos' rows".into());
+    }
+    lines.sort_by_key(|l| (l.spell, l.offset));
+    Ok(lines)
+}
 /// The combat and magic skill ids whose in-text names (the skill-name
 /// table, [`SKILL_SLOT`]: "great sword", "parrying") version 5 carries,
 /// for the skill-up lines 38 / 53.
@@ -427,6 +504,10 @@ pub struct BattleMessages {
     /// The in-text names of [`COMBAT_SKILLS`] this install holds, in id
     /// order (version 5).
     pub skills: Vec<(u16, Vec<u8>)>,
+    /// The alter egos' lines of the Trust message table ([`TrustLine`]),
+    /// in (spell, offset) order (version 6; empty before it, when those
+    /// lines keep the engine's text).
+    pub trust: Vec<TrustLine>,
 }
 
 /// re778: the status ids whose owned names a version 3 (and later) cache
@@ -516,6 +597,23 @@ impl BattleMessages {
         {
             return Err("Invalid battle messages: system rows.".into());
         }
+        // Version 6: only beside the system rows.
+        if !self.trust.is_empty()
+            && (self.system.is_empty()
+                || self.trust.len() > MAX_TRUST_LINES
+                || self
+                    .trust
+                    .windows(2)
+                    .any(|p| (p[0].spell, p[0].offset) >= (p[1].spell, p[1].offset))
+                || self.trust.iter().any(|l| {
+                    world_core::trust::get(l.spell).is_none()
+                        || !TRUST_OFFSETS.contains(&l.offset)
+                        || l.text.is_empty()
+                        || l.text.len() > MAX_SYSTEM_ROW
+                }))
+        {
+            return Err("Invalid battle messages: trust lines.".into());
+        }
         Ok(())
     }
     /// The used message ids whose templates do not expand on this client
@@ -544,6 +642,13 @@ impl BattleMessages {
             .iter()
             .find(|(i, _)| *i == id)
             .map(|(_, row)| row.as_slice())
+    }
+    /// The raw row of Trust `spell`'s line `offset` ([`TRUST_OFFSETS`]).
+    pub fn trust_line(&self, spell: u16, offset: u8) -> Option<&[u8]> {
+        self.trust
+            .iter()
+            .find(|l| l.spell == spell && l.offset == offset)
+            .map(|l| l.text.as_slice())
     }
     /// re768: the owned noun and predicate of status `id`.
     pub fn status(&self, id: u16) -> Option<(&str, &str)> {
@@ -595,7 +700,19 @@ impl BattleMessages {
                         p.push(name.len() as u8);
                         p.extend(name);
                     }
-                    (MESSAGES_VERSION, message_rules_v5())
+                    // A cache without Trust lines keeps its version 5 form.
+                    if self.trust.is_empty() {
+                        (5, message_rules_v5())
+                    } else {
+                        p.extend((self.trust.len() as u16).to_le_bytes());
+                        for l in &self.trust {
+                            p.extend(l.spell.to_le_bytes());
+                            p.push(l.offset);
+                            p.extend((l.text.len() as u16).to_le_bytes());
+                            p.extend(&l.text);
+                        }
+                        (MESSAGES_VERSION, message_rules_v6())
+                    }
                 }
             } else if self.statuses.len() == status_ids_v2().len() {
                 (2, message_rules_v2())
@@ -613,24 +730,47 @@ impl BattleMessages {
         let bad = || "Invalid battle message cache extent/header/rules/checksum.".to_string();
         // re778: version 1 (no names), 2 (re768's 21) or 3 (all).
         // re919: version 4 adds the crafting text.
-        // Version 5 adds the system rows.
-        let (p, names, crafted, systemed) = [
-            (1, message_rules(), None, false, false),
-            (2, message_rules_v2(), Some(status_ids_v2()), false, false),
-            (3, message_rules_v3(), Some(status_ids()), false, false),
-            (4, message_rules_v4(), Some(status_ids()), true, false),
+        // Version 5 adds the system rows, version 6 the Trust lines.
+        let (p, names, crafted, systemed, trusted) = [
+            (1, message_rules(), None, false, false, false),
+            (
+                2,
+                message_rules_v2(),
+                Some(status_ids_v2()),
+                false,
+                false,
+                false,
+            ),
+            (
+                3,
+                message_rules_v3(),
+                Some(status_ids()),
+                false,
+                false,
+                false,
+            ),
+            (
+                4,
+                message_rules_v4(),
+                Some(status_ids()),
+                true,
+                false,
+                false,
+            ),
+            (5, message_rules_v5(), Some(status_ids()), true, true, false),
             (
                 MESSAGES_VERSION,
-                message_rules_v5(),
+                message_rules_v6(),
                 Some(status_ids()),
+                true,
                 true,
                 true,
             ),
         ]
         .into_iter()
-        .find_map(|(version, rules, names, crafted, systemed)| {
+        .find_map(|(version, rules, names, crafted, systemed, trusted)| {
             open(b, MAX_MESSAGES, MESSAGES_MAGIC, version, rules)
-                .map(|p| (p, names, crafted, systemed))
+                .map(|p| (p, names, crafted, systemed, trusted))
         })
         .ok_or_else(bad)?;
         let v2 = names.is_some();
@@ -721,6 +861,26 @@ impl BattleMessages {
                 skills.push((id, take(len)?.to_vec()));
             }
         }
+        let mut trust = Vec::new();
+        if trusted {
+            let n = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+            if n == 0 || n > MAX_TRUST_LINES {
+                return Err(bad());
+            }
+            for _ in 0..n {
+                let spell = u16::from_le_bytes(take(2)?.try_into().unwrap());
+                let offset = take(1)?[0];
+                let len = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+                if len > MAX_SYSTEM_ROW {
+                    return Err(bad());
+                }
+                trust.push(TrustLine {
+                    spell,
+                    offset,
+                    text: take(len)?.to_vec(),
+                });
+            }
+        }
         if at != p.len() {
             return Err(bad());
         }
@@ -731,6 +891,7 @@ impl BattleMessages {
             crafting,
             system,
             skills,
+            trust,
         };
         messages.validate()?;
         Ok(messages)
@@ -745,6 +906,7 @@ pub fn convert_messages(source: &[u8]) -> Result<BattleMessages, String> {
         crafting: None,
         system: Vec::new(),
         skills: Vec::new(),
+        trust: Vec::new(),
     };
     messages.validate()?;
     Ok(messages)
@@ -1104,6 +1266,7 @@ mod tests {
             crafting: None,
             system: Vec::new(),
             skills: Vec::new(),
+            trust: Vec::new(),
         }
     }
 
@@ -1221,7 +1384,7 @@ mod tests {
             .map(|id| (id, format!("x{id}").into_bytes()))
             .to_vec();
         let b = old.encode().unwrap();
-        assert_eq!(b[8..12], MESSAGES_VERSION.to_le_bytes());
+        assert_eq!(b[8..12], 5u32.to_le_bytes());
         let back = BattleMessages::decode(&b).unwrap();
         assert_eq!(back.status(40), None);
         assert_eq!(back.system(16), None);
@@ -1249,6 +1412,119 @@ mod tests {
             all.dedup();
             all.len()
         });
+    }
+
+    /// Version 6: the alter egos' Trust lines ride after the skill names
+    /// and round-trip; the same table without them keeps its version 5
+    /// form (and a version 5 cache decodes without them); lines out of
+    /// order, of an unknown Trust or offset, or without system rows are
+    /// refused.
+    #[test]
+    fn trust_lines_ride_in_version_six() {
+        let mut m = messages();
+        m.statuses = status_ids()
+            .into_iter()
+            .map(|id| StatusName {
+                id,
+                noun: b"n".to_vec(),
+                predicate: b"p".to_vec(),
+            })
+            .collect();
+        m.crafting = Some(CraftText {
+            names: CRAFT_SKILLS.map(|i| format!("c{i}").into_bytes()).collect(),
+            lines: SYNTHESIS_ROWS
+                .map(|i| format!("l{i}").into_bytes())
+                .collect(),
+            results: RESULT_ROWS
+                .iter()
+                .map(|i| format!("r{i} {MARK_ITEM}").into_bytes())
+                .collect(),
+        });
+        m.system = vec![(180, b"x".to_vec())];
+        let v5 = m.encode().unwrap();
+        assert_eq!(v5[8..12], 5u32.to_le_bytes());
+        assert!(BattleMessages::decode(&v5).unwrap().trust.is_empty());
+        let line = |spell, offset, text: &[u8]| TrustLine {
+            spell,
+            offset,
+            text: text.to_vec(),
+        };
+        m.trust = vec![
+            line(896, 1, b"Called."),
+            line(896, 11, b"Released."),
+            line(898, 9, b"Fell."),
+        ];
+        let v6 = m.encode().unwrap();
+        assert_eq!(v6[8..12], 6u32.to_le_bytes());
+        let back = BattleMessages::decode(&v6).unwrap();
+        assert_eq!(back, m);
+        assert_eq!(back.trust_line(896, 11), Some(&b"Released."[..]));
+        assert_eq!(back.trust_line(898, 1), None);
+        for bad in [
+            vec![line(898, 9, b"a"), line(896, 1, b"b")],
+            vec![line(896, 1, b"a"), line(896, 1, b"b")],
+            vec![line(895, 1, b"a")],
+            vec![line(896, 2, b"a")],
+            vec![line(896, 1, b"")],
+        ] {
+            let mut b = m.clone();
+            b.trust = bad;
+            assert!(b.encode().is_err());
+        }
+        let mut b = m;
+        b.system.clear();
+        b.skills.clear();
+        assert!(b.encode().is_err());
+    }
+
+    /// The Trust message table (contract: any install at or above the
+    /// minimum client) holds the called, fell and released lines of the
+    /// first alter egos on their pages, as text without control codes.
+    #[test]
+    fn owned_trust_table_holds_the_alter_egos_lines() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root);
+        let lines = convert_trust_lines(&read_slot(root.as_ref(), TRUST_SLOT).unwrap()).unwrap();
+        for spell in [896, 897, 898, 899, 900, 901, 902, 903, 904] {
+            for offset in TRUST_OFFSETS {
+                let text = formats::event::text::plain(
+                    lines
+                        .iter()
+                        .find(|l| l.spell == spell && l.offset == offset)
+                        .map(|l| l.text.as_slice())
+                        .unwrap_or_else(|| panic!("{spell} {offset}")),
+                );
+                assert!(
+                    text.len() > 3 && !text.contains('\u{1}'),
+                    "{spell} {offset}"
+                );
+            }
+        }
+        // A cache with them round-trips.
+        let mut m = messages();
+        m.statuses = status_ids()
+            .into_iter()
+            .map(|id| StatusName {
+                id,
+                noun: b"n".to_vec(),
+                predicate: b"p".to_vec(),
+            })
+            .collect();
+        m.crafting = Some(CraftText {
+            names: CRAFT_SKILLS.map(|i| format!("c{i}").into_bytes()).collect(),
+            lines: SYNTHESIS_ROWS
+                .map(|i| format!("l{i}").into_bytes())
+                .collect(),
+            results: RESULT_ROWS
+                .iter()
+                .map(|i| format!("r{i} {MARK_ITEM}").into_bytes())
+                .collect(),
+        });
+        m.system = vec![(180, b"x".to_vec())];
+        m.trust = lines;
+        assert_eq!(BattleMessages::decode(&m.encode().unwrap()).unwrap(), m);
     }
 
     /// re919 (owned): the craft skill names and the synthesis lines.

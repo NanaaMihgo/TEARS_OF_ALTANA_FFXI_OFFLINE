@@ -431,7 +431,12 @@ and job points, an enhancing spell's "gains the effect of" line, a job
 ability's effect cancelled ("wears off"), a weapon skill's poison, a
 satchel item used and what it restored, and an alter ego's hits, hits
 taken, spells, heals, abilities, weapon skills, paralysis, Third Eye,
-Retaliation and Stoneskin. An enemy's drop takes the system message
+Retaliation and Stoneskin. An alter ego called, defeated or released
+says its own line from the client's Trust message table ("(Name) ..."),
+as the client shows it. A pet's melee hits and misses take the same
+lines as a player's, with the pet by name (a charmed pet's own name,
+else its kind: "Wyvern", "Carbuncle"; a pet the log never saw is "the
+pet"). An enemy's drop takes the system message
 table's "You find ... on ..." and "... obtains ..." rows (a full bag
 takes its "could not obtain" row, followed by the engine's how-to). An
 encounter's start and stop write no line, as the client writes none.
@@ -441,14 +446,17 @@ on a target it cannot take, a target too far away or out of range, a
 full bag, and the Trust call refusals; system lines come from the
 client's system message table (a thrown-away item, a second rare item,
 the alter-ego limits). Item names in these lines are the engine's. The
-status names, drops and item lines need a `ui/battle.messages` cache
-baked with this version (rebuild step `frontend:ui/battle.messages`); an
-older cache keeps the engine's text for them. Still in the engine's
-wording: an alter ego joining or leaving (the client's alter-ego party
-lines are not read), pet hits (the engine has no pet names), a medicine
-that only removed effects, the battle log's mission, quest and most
-content lines, and the engine's own gates ("Learn the scroll
-first").
+status names, drops, item lines and alter egos' lines need a
+`ui/battle.messages` cache baked with this version (rebuild step
+`frontend:ui/battle.messages`); an older cache keeps the engine's text
+for them. Still in the engine's wording: the engine's own companions
+joining or leaving the party (the client has no line for that), a
+character companion called or released (no Trust line of its own), pet
+actions other than melee (blood pacts, ready moves, breaths, orders), a
+medicine that only removed effects, the battle log's mission, quest
+and most content lines, and the engine's own gates ("Learn the
+scroll first"). A few alter-ego lines hold a symbol (a note or a star)
+the log shows as "?".
 
 Nyzul Isle Investigation and the battlefields take their lines from the
 area's own dialogue (the zone message the original server names, read
@@ -471,7 +479,8 @@ does not give it, and Engine wording always does. The areas the lines
 need were added to the events cache (rebuild step
 `events:events/events.cache`); an older cache keeps the engine's lines
 for Horlais Peak, the Spires, Monarch Linn, Empyreal Paradox and the other
-newly listed areas. `cargo test -p viewer message_census -- --nocapture` drives
+newly listed areas.
+`cargo test -p viewer message_census -- --nocapture` drives
 fights headless and prints what still falls back.
 
 ### Graphics

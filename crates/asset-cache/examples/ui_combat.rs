@@ -94,6 +94,20 @@ fn main() -> Result<(), String> {
             // Version 5, with the system message rows.
             messages.system = ui_combat::convert_system_rows(&read(ui_combat::RESULT_SLOT)?)?;
             messages.skills = ui_combat::convert_skill_names(&read(ui_combat::SKILL_SLOT)?)?;
+            // Version 6, with the alter egos' Trust lines; a client without
+            // the table keeps the version 5 form (the engine's text).
+            match read(ui_combat::TRUST_SLOT).and_then(|t| ui_combat::convert_trust_lines(&t)) {
+                Ok(lines) => messages.trust = lines,
+                Err(e) => eprintln!(
+                    "{}",
+                    formats::client_profile::compat_line(
+                        "trust messages",
+                        &ui_combat::TRUST_SLOT.to_string(),
+                        formats::client_profile::CompatStatus::Degraded,
+                        &format!("{e}; the alter egos' lines keep the engine's text"),
+                    )
+                ),
+            }
             let colours = ui_combat::convert_colours(&read(ui_combat::COLOURS_SLOT)?)?;
             let (m, c) = (Path::new(&a[2]), Path::new(&a[3]));
             private(m, &root)?;
