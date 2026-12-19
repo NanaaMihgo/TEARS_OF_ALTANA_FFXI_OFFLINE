@@ -409,6 +409,30 @@ engine has no values for them): weather names, the event's string slots
 (names a server sends as text), Trust and monster-family names, the Mog
 Locker's dates and times, and the speaker's compass direction.
 
+With Settings > Interface > battle log wording = Original (the default)
+and the game's `ui/battle.messages` cache, the battle log writes its lines
+from the client's battle message table, by the number a server would send
+(LandSandBoat's message ids as the reference for which number means
+what): hits, misses, criticals, parries, blocks, spells and their
+resists, abilities, weapon skills, skillchains, defeats, experience and
+levels, and also skill-ups (with the client's skill names, and the new
+level when one is reached), Chakra, paralysis, afflictions taking hold
+and their removal by a spell, an ability or a remedy item ("uses an
+Antidote."), shadows absorbing a hit, a heal on a party member, counters,
+added afflictions, a Steal that took something, and limit, merit,
+capacity and job points. Refusals the client words itself take its
+message too: "You must wait longer to perform that action.", not enough
+TP or MP, a target too far away or out of range, a full bag, and the
+Trust call refusals; system lines come from the client's system message
+table (a thrown-away item, a second rare item, the alter-ego limits).
+Item names in these lines are the engine's. Still in the engine's
+wording, as the client has no message for them or the engine lacks the
+values: an encounter's start and stop, poison ticks, Trust joins and
+alter-ego actions, pet hits, enemy drops, a buff spell's "gains the effect
+of" line (the cache holds only some status names), and the engine's own
+gates ("Learn the scroll first"). `cargo test -p viewer message_census --
+--nocapture` drives fights headless and prints what still falls back.
+
 ### Graphics
 
 Optional rim light, anti-aliasing, shadows, ambient

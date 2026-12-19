@@ -379,7 +379,12 @@ impl PlayState {
         self.items.as_mut().unwrap().confirmation = None;
         self.items.as_mut().unwrap().quantity = 1;
         self.set_notice(Some(if changed {
-            format!("Discarded {} x{}. F5 saves.", item_label(c.item), c.count)
+            // The original "You throw away ..." (system 180) when the log
+            // shows the original wording.
+            self.original_discard(item_label(c.item), u32::from(c.count))
+                .unwrap_or_else(|| {
+                    format!("Discarded {} x{}. F5 saves.", item_label(c.item), c.count)
+                })
         } else {
             "Discard rejected; select the current stack again.".into()
         }));

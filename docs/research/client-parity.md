@@ -35,8 +35,12 @@ this count.
   monster moves play with their effects, sounds and log lines. Melee
   results show when the blow lands; spells, weapon skills, abilities,
   ranged attacks and kicks still show at once.
-- 🟡 Battle and system messages: shown with the engine's own wording, not
-  the client's message tables (experience and level lines are complete).
+- 🟡 Battle and system messages: the battle log and the common refusal
+  notices use the client's battle and system message tables (melee,
+  spells, abilities, weapon skills, skill-ups, items, afflictions,
+  shadows, Steal, points, cooldown, TP/MP, range, Trust refusals); an
+  encounter's start, poison ticks, Trust and pet actions, buff lines and
+  the engine's own gates keep the engine's wording.
 - ✅ Party members' status icons beside the party list.
 - ✅ Pets: while a pet is out (a charmed or called pet, an avatar or
   spirit, a wyvern, an automaton, or a luopan) a small window just above
@@ -115,7 +119,8 @@ House, world passes, PvP, server text fragments and game-master messages.
 ## Gaps a player would notice most
 
 1. No countdown in battlefields.
-2. The engine's own wording of battle and system messages.
+2. The engine's own wording of the battle and system messages the
+   client's tables are not yet used for (buffs, Trust and pet actions).
 3. Results of spells, weapon skills and abilities shown before their
    effect lands.
 4. No mount music; battlefield music outside cutscenes.

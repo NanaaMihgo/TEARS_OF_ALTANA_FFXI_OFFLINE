@@ -227,7 +227,10 @@ never withheld.
 
 ## Interface
 
-Damage numbers, name plates, HUD scale, battle log view and wording, the
+Damage numbers, name plates, HUD scale, battle log view and wording
+(Original: the client's battle and system messages where it has one,
+including the refusals it words itself such as "You must wait longer to
+perform that action."; Engine: the engine's own text everywhere), the
 Classic log's lines and hold time, cutscene skip (Esc asks; the event's
 script still runs to its end, so every outcome is the same as watching),
 interface style, Text font (Engine (sharp): the bundled outline font,

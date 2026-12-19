@@ -101,17 +101,17 @@ fn strike(
             crate::samurai::ikishoten(state.career, state.samurai_rewards.merits()),
         );
         let skill = crate::melee_skills::weapon(state.inventory);
-        if state
+        let gain = state
             .tactical
             .skills
-            .train(state.career, skill, pet.level())
-            > 0
-        {
+            .train(state.career, skill, pet.level());
+        if gain > 0 {
             state.battle.push(
                 state.clock.ticks(),
                 crate::battle::Kind::SkillUp {
                     skill,
                     total: state.tactical.skills.raw(skill),
+                    gain,
                 },
             );
         }
