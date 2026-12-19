@@ -1856,7 +1856,8 @@ mod tests {
         assert!(!is_door_name(b"Heavy Stone Door"));
         assert!(!is_door_name(b"Gate: Chocobo Circuit"));
         let m = formats::event::text::MessageFile::from_strings(vec![
-            b"The door is locked. You might be able to open it with a key.\x7f1\x00\x07".to_vec(),
+            // ENGINE-AUTHORED tail: a long line that opens with the key.
+            b"The door is locked. A longer test line follows the key.\x7f1\x00\x07".to_vec(),
             b"The door is locked.\x7f1\x00\x07".to_vec(),
         ]);
         assert_eq!(locked_message(&m).as_deref(), Some("The door is locked."));
