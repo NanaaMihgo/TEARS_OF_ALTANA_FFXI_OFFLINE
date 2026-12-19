@@ -92,6 +92,10 @@ pub struct Fill {
     /// Names for the line's name segments, in order (the host's own names
     /// of the key items or items the line names).
     pub names: Vec<String>,
+    /// Names for the line's other name segments, in order: a segment the
+    /// event text formatter cannot name (an Assault mission's name in a
+    /// "Commencing" line). A line given none leaves them empty.
+    pub labels: Vec<String>,
 }
 
 impl Fill {
@@ -115,6 +119,10 @@ impl Fill {
     }
     pub fn with_name(mut self, name: &str) -> Self {
         self.names.push(name.to_owned());
+        self
+    }
+    pub fn with_label(mut self, label: &str) -> Self {
+        self.labels.push(label.to_owned());
         self
     }
 }

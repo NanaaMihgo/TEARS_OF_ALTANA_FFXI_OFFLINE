@@ -40,9 +40,12 @@ this count.
   spells, abilities, weapon skills, skill-ups, items, afflictions,
   shadows, Steal, points, buffs and their wearing off, enemy drops,
   alter-ego actions, cooldown, TP/MP, silence, range, Trust refusals);
-  an encounter's start and stop write nothing, as in the client. An
-  alter ego joining or leaving, pet hits and the engine's own gates keep
-  the engine's wording.
+  an encounter's start and stop write nothing, as in the client. Nyzul
+  Isle's lines and the battlefields' entry, time-limit, time-up and
+  all-fallen lines are the area's own dialogue lines. An alter ego
+  joining or leaving, pet hits, mission and quest lines, Assault,
+  Dynamis and Limbus lines and the engine's own gates keep the engine's
+  wording.
 - ✅ Party members' status icons beside the party list.
 - ✅ Pets: while a pet is out (a charmed or called pet, an avatar or
   spirit, a wyvern, an automaton, or a luopan) a small window just above
@@ -130,7 +133,8 @@ House, world passes, PvP, server text fragments and game-master messages.
 
 1. The engine's own wording of the battle and system messages the
    client's tables are not yet used for (alter egos joining and leaving,
-   pet actions, mission, quest and content lines).
+   pet actions, mission and quest lines, and content lines other than
+   Nyzul Isle's and the battlefields').
 2. Results of spells, weapon skills and abilities shown before their
    effect lands.
 3. No mount music; battlefield music outside cutscenes.

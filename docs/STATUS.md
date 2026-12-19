@@ -446,9 +446,32 @@ baked with this version (rebuild step `frontend:ui/battle.messages`); an
 older cache keeps the engine's text for them. Still in the engine's
 wording: an alter ego joining or leaving (the client's alter-ego party
 lines are not read), pet hits (the engine has no pet names), a medicine
-that only removed effects, the battle log's mission, quest, battlefield
-and content lines, and the engine's own gates ("Learn the scroll
-first"). `cargo test -p viewer message_census -- --nocapture` drives
+that only removed effects, the battle log's mission, quest and most
+content lines, and the engine's own gates ("Learn the scroll
+first").
+
+Nyzul Isle Investigation and the battlefields take their lines from the
+area's own dialogue (the zone message the original server names, read
+from the game's `events/events.cache`; LandSandBoat's `IDs.lua` numbers in
+`content/lsb/activity-lines.tsv`, found again near their number on a
+client that numbers the area's messages differently): in Nyzul Isle the
+start and time limit, the floor welcome, the objective, the archaic gear
+rules and penalties, the floor cleared, the time left, the fall and
+failure, tokens, the disc's record, the lamps and the key items; in a
+battlefield the entry line with its name and the time limit, the time-up
+line and the all-fallen line. The orb fights, the Rise of the Zilart,
+Chains of Promathia and Aht Urhgan battlefields that are battlefields in
+the original, and Purple, The New Black take them. A battlefield's win,
+the stand-in and field fights (Sealed Shrine, Carpenters' Landing,
+Misareaux Coast, Al'Taieu and others), Ark Angels' entry (one engine
+battlefield for five), The Celestial Nexus's time-up, Nyzul Isle's pathos
+and Vigil lines, Assault, Dynamis, Limbus and the other content keep the
+engine's wording. A line keeps the engine's wording too when the install
+does not give it, and Engine wording always does. The areas the lines
+need were added to the events cache (rebuild step
+`events:events/events.cache`); an older cache keeps the engine's lines
+for Horlais Peak, the Spires, Monarch Linn, Empyreal Paradox and the other
+newly listed areas. `cargo test -p viewer message_census -- --nocapture` drives
 fights headless and prints what still falls back.
 
 ### Graphics
