@@ -199,3 +199,19 @@
 288
 289
 77
+# The battlefield areas whose entry, time and fallen lines the battle log
+# shows in their own dialogue (world_core::activity_lines reads their message
+# files): Bearclaw Pinnacle, Mine Shaft #2716, the Spires
+# of Holla, Dem and Mea, Monarch Linn, Empyreal Paradox, Horlais Peak,
+# Sacrificial Chamber, La'Loff Amphitheater and The Celestial Nexus.
+6
+13
+17
+19
+21
+31
+36
+139
+163
+180
+181

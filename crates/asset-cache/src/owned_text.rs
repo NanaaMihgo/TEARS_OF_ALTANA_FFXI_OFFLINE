@@ -59,6 +59,7 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
     }
     let number = |slot: u8| fill.numbers.get(usize::from(slot)).copied().unwrap_or(0);
     let mut names = fill.names.iter();
+    let mut labels = fill.labels.iter();
     let tokens: Vec<Token> = tokens
         .into_iter()
         .map(|t| match t {
@@ -74,6 +75,14 @@ pub fn line(messages: &MessageFile, line: Line, fill: &Fill) -> Result<String, S
                 Some(name) => Token::Name(name.clone()),
                 None => t,
             },
+            // A segment the formatter cannot name (its type byte's top bit
+            // set) takes the host's label, when it gives one.
+            Token::Embedded(seg) if seg.first().is_some_and(|b| b & 0x80 != 0) => {
+                match labels.next() {
+                    Some(label) => Token::Name(label.clone()),
+                    None => Token::Embedded(seg),
+                }
+            }
             t => t,
         })
         .collect();
@@ -321,7 +330,9 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{} {}: {e}", l.zone, l.message));
             assert!(!shown.is_empty());
             let sevens = shown.matches('7').count();
-            let numbers = text::tokens(messages.get(l.message as usize).unwrap())
+            // The numbers of the message the line's anchor moved it to.
+            let at = anchored(messages, l).expect("anchored").message;
+            let numbers = text::tokens(messages.get(at as usize).unwrap())
                 .unwrap()
                 .iter()
                 .take_while(|t| !matches!(t, Token::ChoiceStart))
@@ -450,6 +461,41 @@ mod tests {
                 .copied()
                 .collect(),
         );
+    }
+
+    /// A segment the formatter cannot name takes the host's label; without
+    /// one it shows nothing, and the line's shape is unchanged.
+    #[test]
+    fn an_unnamed_segment_takes_the_hosts_label() {
+        // A synthetic message: "Begin <segment>!" (own wording).
+        let raw: Vec<u8> = [
+            &b"Begin "[..],
+            &[0x01, 0x08, 0x83, 0x81, 0x85, 0x80, 0x82, 0x80, 0x80, 0x80],
+            b"!",
+            &[0x7F, 0x31],
+        ]
+        .concat();
+        let file = MessageFile::from_strings(vec![raw]);
+        let l = Line::new(1, 0, 0);
+        let fill = Fill::default();
+        assert_eq!(line(&file, l, &fill).unwrap(), "Begin !");
+        assert_eq!(
+            line(&file, l, &fill.with_label("the drill")).unwrap(),
+            "Begin the drill!"
+        );
+    }
+
+    /// Any install: every activity line (`world_core::activity_lines`) is
+    /// found near its number through its anchor, of the shape the table
+    /// names, and fills to a non-empty line with its numbers shown.
+    #[test]
+    fn activity_lines_resolve_on_any_install() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let all: Vec<Line> = world_core::activity_lines::table().lines().collect();
+        assert!(all.len() > 100);
+        check(Path::new(&root), all);
     }
 
     /// Reference install: the Waypoints' owned lines.

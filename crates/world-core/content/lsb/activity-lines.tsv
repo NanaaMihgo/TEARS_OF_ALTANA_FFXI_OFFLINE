@@ -1,0 +1,230 @@
+# Tears of Altana Offline: activity and story lines in the area's own dialogue
+# (world_core::activity_lines).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+# scripts/zones/*/IDs.lua (the `text` message numbers of Nyzul Isle and of
+# the battlefield areas, and the lines their comments quote) and
+# scripts/battlefields/*/*.lua (each battlefield's area and `index`, the
+# option its entry line picks).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
+# (no code); see NOTICE and docs/research/provenance.md.
+# Modified: only the lines the engine shows for Nyzul Isle Investigation and
+# for the battlefields it carries; OBJECTIVE_LEADER is LandSandBoat's
+# OBJECTIVE_TEXT_OFFSET + 1; an entry line's quoted option list is cut to
+# "[...]". ENGINE-AUTHORED: the values column (how many values the owned line
+# shows: numbers, plural pairs, picks and names, checked against the owned
+# install), the anchor chosen for each line (a line LandSandBoat quotes near
+# it whose text is unique there) and every `field` row's pairing of an
+# engine battlefield with LandSandBoat's battlefield.
+#
+# The engine shows these lines from the player's install (the event cache's
+# zone dialogue) when Settings > Battle log wording is Original; the install's
+# text is never copied here. Where the install lacks a line (not found near
+# its number, another shape, or the area not in the event cache) the engine's
+# own wording stays. Engine wording always shows the engine's lines.
+#
+# Rows:
+#   line   zone  name  message  values  anchor  quote
+#     LandSandBoat's message `name` of area `zone` and its number; values
+#     the owned line's value count; anchor the number of a line
+#     LandSandBoat quotes near it (often the line itself) and quote that
+#     comment: on an install that numbers the area's messages differently
+#     the line moves by as far as the quoted line does.
+#   field  family  id  zone  index
+#     the engine battlefield `id` of `family` (orb: world_core::bcnm's fight
+#     key; zilart, promathia, aht-urhgan: the index in world_core::battlefield's
+#     list; wings: 0, Purple, The New Black) is LandSandBoat's battlefield
+#     `index` of area `zone` ("-": no single battlefield there; the entry line
+#     keeps the engine's wording, the others take the area's).
+line	77	KEYITEM_OBTAINED	6397	1	6397	Obtained key item: <keyitem>.
+line	77	COMMENCE	7312	0	7323	The mission has failed. Leaving area.
+line	77	TIME_TO_COMPLETE	7322	2	7323	The mission has failed. Leaving area.
+line	77	MISSION_FAILED	7323	0	7323	The mission has failed. Leaving area.
+line	77	TIME_REMAINING_MINUTES	7327	2	7323	The mission has failed. Leaving area.
+line	77	TIME_REMAINING_SECONDS	7328	2	7323	The mission has failed. Leaving area.
+line	77	PARTY_FALLEN	7330	2	7323	The mission has failed. Leaving area.
+line	77	OBJECTIVE_COMPLETE	7367	1	7323	The mission has failed. Leaving area.
+line	77	LAMP_CERTIFICATION_REGISTERED	7370	0	7370	Your certification code has been registered.
+line	77	LAMP_ACTIVE	7371	0	7371	This lamp has already been activated.
+line	77	LAMP_SAME_TIME	7372	0	7372	This lamp cannot be activated unless all other lamps are activated at the same time.
+line	77	LAMP_CANNOT_ACTIVATE	7374	0	7374	It appears you cannot activate this lamp for some time...
+line	77	LAMP_ORDER	7375	0	7375	Apparently, this lamp must be activated in a specific order...
+line	77	LAMP_NOT_ALL_ACTIVE	7376	0	7376	Not all lights have been activated...
+line	77	CONFIRMING_PROCEDURE	7377	0	7377	Confirming operation procedure...
+line	77	OBJECTIVE_LEADER	7380	0	7382	Objective: Activate all lamps.
+line	77	ELIMINATE_SPECIFIED_ENEMIES	7381	0	7382	Objective: Activate all lamps.
+line	77	ACTIVATE_ALL_LAMPS	7382	0	7382	Objective: Activate all lamps.
+line	77	ELIMINATE_SPECIFIED_ENEMY	7383	0	7382	Objective: Activate all lamps.
+line	77	ELIMINATE_ALL_ENEMIES	7384	0	7382	Objective: Activate all lamps.
+line	77	AVOID_DISCOVERY	7385	0	7385	Avoid discovery by archaic gears!
+line	77	DO_NOT_DESTROY	7386	0	7386	Do not destroy archaic gears!
+line	77	TIME_LOSS	7387	2	7388	Security field malfunction.
+line	77	MALFUNCTION	7388	0	7388	Security field malfunction.
+line	77	TOKEN_LOSS	7389	0	7389	Potential token reward reduced.
+line	77	NEW_USER	7480	1	7499	Insufficient tokens.
+line	77	INSUFFICIENT_TOKENS	7499	0	7499	Insufficient tokens.
+line	77	OBTAIN_TOKENS	7501	2	7499	Insufficient tokens.
+line	77	FLOOR_RECORD	7502	2	7499	Insufficient tokens.
+line	77	WELCOME_TO_FLOOR	7503	1	7499	Insufficient tokens.
+line	6	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	6	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	6	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	6	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	8	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	8	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	8	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	8	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	10	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	10	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	10	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	10	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	13	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	13	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	13	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	13	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	17	ENTERING_THE_BATTLEFIELD_FOR	7628	1	7628	Entering the battlefield for [...]!
+line	17	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	17	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	17	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	19	ENTERING_THE_BATTLEFIELD_FOR	7628	1	7628	Entering the battlefield for [...]!
+line	19	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	19	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	19	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	21	ENTERING_THE_BATTLEFIELD_FOR	7628	1	7628	Entering the battlefield for [...]!
+line	21	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	21	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	21	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	23	ENTERING_THE_BATTLEFIELD_FOR	7628	1	7628	Entering the battlefield for [...]!
+line	23	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	23	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	23	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	29	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	29	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	29	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	29	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	31	ENTERING_THE_BATTLEFIELD_FOR	7650	1	7650	Entering the battlefield for [...]!
+line	31	TIME_LIMIT_FOR_THIS_BATTLE_IS	7427	1	7427	The time limit for this battle is <number> minutes.
+line	31	TIME_IN_THE_BATTLEFIELD_IS_UP	7118	0	7118	Your time in the battlefield is up! Now exiting...
+line	31	PARTY_MEMBERS_HAVE_FALLEN	7463	0	7463	All party members have fallen in battle. Now leaving the battlefield.
+line	32	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	32	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	32	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	32	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	35	ENTERING_THE_BATTLEFIELD_FOR	7627	1	7627	Entering the battlefield for [...]!
+line	35	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	35	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	35	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	36	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	36	TIME_LIMIT_FOR_THIS_BATTLE_IS	7386	1	7386	The time limit for this battle is <number> minutes.
+line	36	TIME_IN_THE_BATTLEFIELD_IS_UP	7077	0	7077	Your time in the battlefield is up! Now exiting...
+line	36	PARTY_MEMBERS_HAVE_FALLEN	7422	0	7422	All party members have fallen in battle. Now leaving the battlefield.
+line	57	ENTERING_THE_BATTLEFIELD_FOR	7710	1	7710	Entering the battlefield for [...]!
+line	57	TIME_LIMIT_FOR_THIS_BATTLE_IS	7646	1	7646	The time limit for this battle is <number> minutes.
+line	57	TIME_IN_THE_BATTLEFIELD_IS_UP	7337	0	7337	Your time in the battlefield is up! Now exiting...
+line	57	PARTY_MEMBERS_HAVE_FALLEN	7682	0	7682	All party members have fallen in battle. Now leaving the battlefield.
+line	64	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	64	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	64	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	64	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	67	ENTERING_THE_BATTLEFIELD_FOR	7710	1	7710	Entering the battlefield for [...]!
+line	67	TIME_LIMIT_FOR_THIS_BATTLE_IS	7646	1	7646	The time limit for this battle is <number> minutes.
+line	67	TIME_IN_THE_BATTLEFIELD_IS_UP	7337	0	7337	Your time in the battlefield is up! Now exiting...
+line	67	PARTY_MEMBERS_HAVE_FALLEN	7682	0	7682	All party members have fallen in battle. Now leaving the battlefield.
+line	85	ENTERING_THE_BATTLEFIELD_FOR	8074	1	8074	Entering the battlefield for [...]!
+line	85	TIME_LIMIT_FOR_THIS_BATTLE_IS	8009	1	8009	The time limit for this battle is <number> minutes.
+line	85	TIME_IN_THE_BATTLEFIELD_IS_UP	7700	0	7700	Your time in the battlefield is up! Now exiting...
+line	85	PARTY_MEMBERS_HAVE_FALLEN	8045	0	8045	All party members have fallen in battle. Now leaving the battlefield.
+line	139	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	139	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	139	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	139	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	140	ENTERING_THE_BATTLEFIELD_FOR	7764	1	7764	Entering the battlefield for [...]!
+line	140	TIME_LIMIT_FOR_THIS_BATTLE_IS	473	1	473	The time limit for this battle is <number> minutes.
+line	140	TIME_IN_THE_BATTLEFIELD_IS_UP	164	0	164	Your time in the battlefield is up! Now exiting...
+line	140	PARTY_MEMBERS_HAVE_FALLEN	509	0	509	All party members have fallen in battle. Now leaving the battlefield.
+line	144	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	144	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	144	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	144	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	146	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	146	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	146	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	146	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	163	ENTERING_THE_BATTLEFIELD_FOR	7679	1	7679	Entering the battlefield for [...]!
+line	163	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	163	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	163	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	168	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	168	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	168	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	168	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	179	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	179	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	179	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	179	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	180	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	180	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	180	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	180	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	181	ENTERING_THE_BATTLEFIELD_FOR	7609	1	7609	Entering the battlefield for [...]!
+line	181	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	181	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	206	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	206	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	206	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	206	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+field	orb	birds-of-a-feather	144	9
+field	orb	crustacean-conundrum	144	10
+field	orb	grimshell-shocktroopers	144	2
+field	orb	grove-guardians	144	11
+field	orb	up-in-arms	144	15
+field	orb	worms-turn	144	1
+field	orb	carapace-combatants	139	8
+field	orb	dismemberment-brigade	139	2
+field	orb	dropping-like-flies	139	10
+field	orb	eye-of-the-tiger	139	13
+field	orb	hostile-herbivores	139	4
+field	orb	shooting-fish	139	9
+field	orb	shots-in-the-dark	139	14
+field	orb	tails-of-woe	139	1
+field	orb	under-observation	139	12
+field	orb	charming-trio	146	9
+field	orb	creeping-doom	146	8
+field	orb	divine-punishers	146	2
+field	orb	harem-scarem	146	10
+field	orb	rapid-raptors	146	13
+field	orb	royal-succession	146	12
+field	orb	steamed-sprouts	146	1
+field	orb	wild-wild-whiskers	146	14
+field	orb	petrifying-pair	140	3
+field	orb	toadal-recall	140	4
+field	orb	wings-of-fury	140	2
+field	orb	brothers-d-aurphe	206	11
+field	orb	celery	206	16
+field	orb	demolition-squad	206	8
+field	orb	idol-thoughts	206	14
+field	zilart	0	163	0
+field	zilart	1	168	0
+field	zilart	2	179	0
+field	zilart	3	180	-
+field	zilart	4	181	0
+field	zilart	5	29	0
+field	zilart	7	36	1
+field	promathia	0	17	0
+field	promathia	1	19	0
+field	promathia	2	21	0
+field	promathia	3	31	0
+field	promathia	6	10	0
+field	promathia	7	31	1
+field	promathia	9	23	0
+field	promathia	10	13	0
+field	promathia	11	8	0
+field	promathia	12	6	0
+field	promathia	14	32	0
+field	promathia	17	32	1
+field	promathia	22	35	0
+field	promathia	26	36	0
+field	aht-urhgan	2	64	4
+field	aht-urhgan	3	67	4
+field	aht-urhgan	5	57	4
+field	wings	0	85	1

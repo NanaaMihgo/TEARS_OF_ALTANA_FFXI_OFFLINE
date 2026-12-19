@@ -49,6 +49,15 @@ the engine resolves in your install.
   such as `\x7f` as spaces, so a byte-string test fixture that spells an
   install template between its control codes is found too: write such
   fixtures with the codes and your own wording.
+- **Lines shown from the install.** A table that makes the engine show an
+  area's dialogue line (`content/lsb/activity-lines.tsv`,
+  `content/npc/talk-lines.tsv`) names the line by area and message
+  number, and anchors it to a line LandSandBoat's `IDs.lua` quotes near
+  it (often the line itself; pick one whose text is unique there), so a
+  client that numbers the area's messages differently still finds it.
+  Add an owned contract test that every named line resolves
+  (`asset-cache`'s `owned_text` tests show how), and keep the engine's
+  own line for when it does not.
 - **Identities.** Many tables have an identity (a fingerprint of their rules
   or text) that saves and caches store. Changing such a table changes its
   identity, which needs a save upgrade; check the module's `identity()` and
