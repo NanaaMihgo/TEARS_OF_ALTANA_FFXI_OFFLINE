@@ -358,17 +358,17 @@ pub(super) fn settle_player_melee_hits(
         );
         if actual > 0 && state.tactical.skills.enabled() {
             let skill = crate::melee_skills::weapon(state.inventory);
-            if state
+            let gain = state
                 .tactical
                 .skills
-                .train(state.career, skill, pet.level())
-                > 0
-            {
+                .train(state.career, skill, pet.level());
+            if gain > 0 {
                 state.battle.push(
                     state.clock.ticks(),
                     crate::battle::Kind::SkillUp {
                         skill,
                         total: state.tactical.skills.raw(skill),
+                        gain,
                     },
                 );
             }
@@ -852,18 +852,21 @@ pub(super) fn defense_contact(
     outcome: crate::physical::DefenseOutcome,
 ) -> Result<(), String> {
     if let Some(skill) = outcome.defense {
-        if recipient == Recipient::Player
-            && state
+        let gain = if recipient == Recipient::Player {
+            state
                 .tactical
                 .skills
                 .train(state.career, skill, current.level())
-                > 0
-        {
+        } else {
+            0
+        };
+        if gain > 0 {
             state.battle.push(
                 state.clock.ticks(),
                 crate::battle::Kind::SkillUp {
                     skill,
                     total: state.tactical.skills.raw(skill),
+                    gain,
                 },
             );
         }

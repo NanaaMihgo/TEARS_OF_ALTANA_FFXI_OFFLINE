@@ -38,6 +38,8 @@ mod kazham;
 mod maat;
 mod martial_jobs;
 mod merits;
+#[cfg(test)]
+pub(crate) mod message_census;
 pub mod mog_house;
 mod notices;
 mod party;
@@ -1193,6 +1195,44 @@ impl PlayState {
                     == viewer::settings::BattleLogWording::Original
             })
             .and_then(|_| crate::battle_log::table())
+    }
+    /// A notice in the original wording ([`crate::battle_log::system_notice`])
+    /// when the log shows the original wording, else as it is.
+    pub(super) fn original_notice(&self, text: String) -> String {
+        let Some(table) = self.battle_table() else {
+            return text;
+        };
+        let hostile = |id: u32| {
+            self.area.as_ref().is_some_and(|a| {
+                a.actor(id)
+                    .is_some_and(|a| a.role == world_core::area::Role::Hostile)
+            })
+        };
+        let opponent = |o: world_core::practice::Opponent| {
+            (self.opponent_name(o).into_owned(), hostile(o.npc_id()))
+        };
+        let names = crate::battle_log::Names {
+            player: self.log_name.as_deref().unwrap_or_default(),
+            player_female: self.log_female,
+            opponent: &opponent,
+        };
+        let target = self
+            .selected_target
+            .and_then(|id| self.npcs.iter().find(|n| n.id == id))
+            .map(|n| (n.name.as_str(), hostile(n.id)));
+        crate::battle_log::system_notice(table, &text, &names, target).unwrap_or(text)
+    }
+    /// The original system line of a discard (system 180) when the log
+    /// shows the original wording.
+    pub(super) fn original_discard(&self, item: &str, count: u32) -> Option<String> {
+        let table = self.battle_table()?;
+        let opponent = |o: world_core::practice::Opponent| (o.label().into_owned(), false);
+        let names = crate::battle_log::Names {
+            player: self.log_name.as_deref().unwrap_or_default(),
+            player_female: self.log_female,
+            opponent: &opponent,
+        };
+        crate::battle_log::discard_line(table, item, count, &names)
     }
     /// re922: battle entries as the log shows them (the opponents by name,
     /// the owned wording when chosen); the fishing window shows its lines

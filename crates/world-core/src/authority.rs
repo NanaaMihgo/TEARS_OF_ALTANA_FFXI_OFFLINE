@@ -19025,17 +19025,18 @@ impl Authority {
                     );
                     if state.tactical.skills.enabled() && strike.outgoing && strike.amount > 0 {
                         let skill = crate::melee_skills::weapon(state.inventory);
-                        if state.tactical.skills.train(
+                        let gain = state.tactical.skills.train(
                             state.career,
                             skill,
                             crate::melee_skills::foe_level(*round),
-                        ) > 0
-                        {
+                        );
+                        if gain > 0 {
                             state.battle.push(
                                 state.clock.ticks(),
                                 crate::battle::Kind::SkillUp {
                                     skill,
                                     total: state.tactical.skills.raw(skill),
+                                    gain,
                                 },
                             );
                         }
@@ -27585,10 +27586,16 @@ fn resolved_defense(
             recipient: profile.recipient,
             skill,
         });
-        if profile.recipient == 0 && rng.train(career, skill, target_level) > 0 {
+        let gain = if profile.recipient == 0 {
+            rng.train(career, skill, target_level)
+        } else {
+            0
+        };
+        if gain > 0 {
             events.push(crate::battle::Kind::SkillUp {
                 skill,
                 total: rng.raw(skill),
+                gain,
             });
         }
     }
@@ -27723,13 +27730,16 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
             crate::samurai::ikishoten(state.career, state.samurai_rewards.merits()),
         );
     }
-    if amount > 0
-        && state.tactical.skills.train(
+    let gain = if amount > 0 {
+        state.tactical.skills.train(
             state.career,
             crate::melee_skills::weapon(state.inventory),
             crate::melee_skills::foe_level(round),
-        ) > 0
-    {
+        )
+    } else {
+        0
+    };
+    if gain > 0 {
         state.battle.push(
             state.clock.ticks(),
             crate::battle::Kind::SkillUp {
@@ -27738,6 +27748,7 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
                     .tactical
                     .skills
                     .raw(crate::melee_skills::weapon(state.inventory)),
+                gain,
             },
         );
     }
@@ -30094,20 +30105,22 @@ fn tick_projectile_with_damage(
                 0,
             );
         }
-        if ws.is_none()
-            && !channel.is_some_and(|ch| ch.eagle())
-            && amount > 0
-            && state.tactical.skills.train(
+        let gain = if ws.is_none() && !channel.is_some_and(|ch| ch.eagle()) && amount > 0 {
+            state.tactical.skills.train(
                 state.career,
                 p.shot.skill,
                 crate::melee_skills::foe_level(round),
-            ) > 0
-        {
+            )
+        } else {
+            0
+        };
+        if gain > 0 {
             state.battle.push(
                 state.clock.ticks(),
                 crate::battle::Kind::SkillUp {
                     skill: p.shot.skill,
                     total: state.tactical.skills.raw(p.shot.skill),
+                    gain,
                 },
             );
         }

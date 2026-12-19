@@ -53,6 +53,9 @@ impl PlayState {
     /// Set (or clear) the field's message line. A set line is new even when
     /// its text repeats: it shows for [`NOTICE_LIFE`] from now.
     pub(crate) fn set_notice(&mut self, text: Option<String>) {
+        // A refusal the client words with a message of its own takes that
+        // wording when the log shows the original wording.
+        let text = text.map(|t| self.original_notice(t));
         if text.is_some() {
             self.notice_serial = self.notice_serial.wrapping_add(1);
         }

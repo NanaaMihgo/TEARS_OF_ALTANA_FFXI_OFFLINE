@@ -799,7 +799,7 @@ impl PlayState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use world_core::{
         area::{Actor, Binding, Definition, Role},
@@ -808,7 +808,7 @@ mod tests {
         jobs::{Career, Job},
         melee_skills::{self, Skill},
     };
-    const TARGET: u32 = 0x01064006;
+    pub(in crate::play) const TARGET: u32 = 0x01064006;
     fn career(job: Job) -> Career {
         let initial = Career::start_campaign_encounters(job, Campaign::SanDoria).unwrap();
         let mut saved = initial
@@ -852,7 +852,7 @@ mod tests {
         assert_eq!(progress.encode(), saved);
         progress
     }
-    fn fixture(
+    pub(in crate::play) fn fixture(
         job: Job,
         item: Option<Item>,
         family: Skill,
@@ -1072,7 +1072,7 @@ mod tests {
         play.debug_tools = false;
         (play, scene)
     }
-    fn engage(play: &mut PlayState) {
+    pub(in crate::play) fn engage(play: &mut PlayState) {
         assert!(play.command(Command::SelectTarget(Some(TARGET))));
         assert!(play.command(Command::Engage));
     }

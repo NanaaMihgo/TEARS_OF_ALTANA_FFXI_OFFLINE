@@ -51,6 +51,9 @@ fn main() -> Result<(), String> {
                 println!("{id:3}: {}", lines.join(" | "));
                 // The template's control codes (parameter slots), escaped.
                 println!("     {}", entry.escape_ascii());
+            } else if std::env::var_os("FFXI_SHOW_UNSUPPORTED").is_some() {
+                // A template with codes the renderer does not expand.
+                println!("{id:3}! {}", entry.escape_ascii());
             }
         }
         return Ok(());
@@ -88,6 +91,9 @@ fn main() -> Result<(), String> {
                 &read(ui_combat::SYSTEM_SLOT)?,
                 &read(ui_combat::RESULT_SLOT)?,
             )?);
+            // Version 5, with the system message rows.
+            messages.system = ui_combat::convert_system_rows(&read(ui_combat::RESULT_SLOT)?)?;
+            messages.skills = ui_combat::convert_skill_names(&read(ui_combat::SKILL_SLOT)?)?;
             let colours = ui_combat::convert_colours(&read(ui_combat::COLOURS_SLOT)?)?;
             let (m, c) = (Path::new(&a[2]), Path::new(&a[3]));
             private(m, &root)?;
