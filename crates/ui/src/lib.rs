@@ -11,6 +11,7 @@ pub mod hud;
 pub mod items;
 pub mod layout;
 pub mod modern;
+pub mod pet;
 pub mod placement;
 pub mod skin;
 pub mod subtitle;

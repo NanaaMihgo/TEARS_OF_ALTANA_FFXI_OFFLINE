@@ -98,8 +98,8 @@ mod tests {
     }
 
     /// Shown only when set, with the time and the name; clear of the
-    /// other default elements (a full party, a long log, the macro
-    /// palette and the Trust list too) at every common size.
+    /// other default elements (a full party with a pet out and a long log)
+    /// at every common size.
     #[test]
     fn the_modern_countdown_shows_the_time_clear_of_the_hud() {
         let Some(font) = font() else {
@@ -141,6 +141,12 @@ mod tests {
                 ..super::super::tests::state()
             }));
             hud.set_field(full_party());
+            hud.set_pet_gauge(Some(crate::pet::PetGauge {
+                name: "Carbuncle".into(),
+                hp: (40, 80),
+                mp: (25, 50),
+                tp: Some(1200),
+            }));
             hud.update_game(super::super::tests::model(), screen, 1.)
                 .unwrap();
             assert!(!hud
@@ -157,7 +163,7 @@ mod tests {
                     .unwrap();
                 let lines = hud.visible_lines();
                 let time = crate::countdown::clock(seconds);
-                assert!(lines.iter().any(|l| *l == time), "{lines:?}");
+                assert!(lines.contains(&time), "{lines:?}");
                 assert!(lines.iter().any(|l| l == "Assault 2/4"), "{lines:?}");
                 let rects = hud.layout_rects().to_vec();
                 let mine = rects

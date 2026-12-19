@@ -652,6 +652,13 @@ impl SceneHud {
     pub fn set_classic_countdown(&mut self, countdown: Option<crate::countdown::Countdown>) {
         self.game.set_countdown(countdown);
     }
+    /// The pet gauge (`None`: no pet out), for both interfaces.
+    pub fn set_pet_gauge(&mut self, pet: Option<crate::pet::PetGauge>) {
+        if let Some(modern) = self.modern.as_mut() {
+            modern.set_pet(pet.clone());
+        }
+        self.game.set_pet_gauge(pet);
+    }
     /// A Classic field target under the pointer (the hotbar's slots and
     /// set arrows, an action list's rows), modal or not; `None` while the
     /// Modern layer draws.

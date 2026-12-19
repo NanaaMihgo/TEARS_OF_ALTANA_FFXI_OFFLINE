@@ -191,10 +191,17 @@ Settings > Controls has the stick deadzone and invert Y.
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
-  palette, the status icons, the target window, the party list, the log,
-  the cast bar, the battlefield countdown (shown while a time limit runs:
-  the time left, red in the last minute), the map, the menus and the
-  windows that open.
+  palette, the pet gauge, the status icons, the target window, the party
+  list, the log, the cast bar, the battlefield countdown (shown while a
+  time limit runs: the time left, red in the last minute), the map, the
+  menus and the windows that open.
+- **Pet gauge.** While your pet is out (a charmed or called pet, an
+  avatar or spirit, a wyvern, an automaton, or a luopan) a small window
+  just above the party list shows its name, its HP bar and its TP (blue
+  from 1000; none for a luopan), as the original's pet line does. With a
+  large party it stands above the target window instead. The Modern
+  window also shows HP and MP figures. It goes when the pet is released
+  or leaves the area. Ctrl+L moves it ("Pet gauge").
 - Loading screens show the destination in the chosen style. Field messages
   fade after a few seconds and stay in the log.
 

@@ -43,6 +43,7 @@ pub mod mog_house;
 mod notices;
 mod party;
 mod party_abilities;
+mod pet_gauge;
 mod pets;
 mod puppetmaster;
 mod puppetmaster_auxiliary;
