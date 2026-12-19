@@ -881,6 +881,20 @@ pub enum Kind {
         exp: u32,
     },
 }
+/// ENGINE: a pet's melee hit in the engine's wording, with the pet and its
+/// target named by the caller (`outgoing`: the pet hits; else it is hit).
+pub fn pet_hit_text(pet: &str, target: &str, amount: u16, outgoing: bool) -> String {
+    let mut line = if outgoing {
+        format!("{pet} hits {target}: {amount} HP.")
+    } else {
+        format!("{pet} takes {amount} damage from {target}.")
+    };
+    // The line starts with a capital ("Your pet", "The enemy's pet").
+    if let Some(first) = line.get(..1) {
+        line.replace_range(..1, &first.to_uppercase());
+    }
+    line
+}
 impl Kind {
     /// re847: a reward line (a title earned, an item reward given or
     /// waiting) that follows the line of the completion that earned it.
@@ -1237,7 +1251,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::CompanionLeft(_) => "The companion leaves the party.".into(),
             Self::SummonerAbility(ability)=>format!("{}: accepted.",ability.label()),
             Self::SummonCast{summon,complete}=>format!("{}: {}.",summon.label(),if complete {"summoned"} else {"paid casting started"}),
-            Self::BloodPact{id,target,amount}=>format!("{} toward {target:?}: {amount} HP.",id.label()),
+            Self::BloodPact{id,target,amount}=>format!("{} toward {}: {amount} HP.",id.label(),target.label()),
             Self::BeastmasterAbility{ability,success}=>format!("{}: {}.",ability.label(),if success {"accepted"} else {"resisted"}),
             Self::DragoonAbility{ability,amount,..}=>format!("{}: {amount} HP.",ability.label()),
             Self::Post75Ability { ability, amount: Some(amount) } => format!("{}: {amount}.", ability.label()),
@@ -1245,7 +1259,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Post75AbilityOff(ability) => format!("{} wears off.", ability.label()),
             Self::WyvernBreath{action,amount,..}=>format!("{}: {amount} HP.",u8::try_from(action.saturating_sub(200)).ok().and_then(|id|crate::dragoon::BreathKind::decode(id).ok()).map_or("Wyvern breath",|b|b.label())),
             Self::BeastmasterGauge{actor,chance}=>format!("Gauge: Charm chance {chance}% (target {actor:#010x})."),
-            Self::BeastmasterMove{id,target,amount}=>format!("Pet {} toward {target:?}: {amount} HP.",id.label()),
+            Self::BeastmasterMove{id,target,amount}=>format!("Pet {} toward {}: {amount} HP.",id.label(),target.label()),
             Self::BeastmasterScan{actor,distance}=>format!("Wide Scan: {actor:#010x}, {distance}m."),
             Self::PetOrder(order) => format!("Pet order: {}.", order.label()),
             Self::PetReleased { kind, source } => format!("{} released{}.", kind.label(), source.map_or_else(String::new, |id| format!(" (source {id:#010x})"))),
@@ -1253,10 +1267,10 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 let result=if applied && crate::bard_catalog::definition(song).family==crate::bard_catalog::Family::Finale {"removed one effect"}
                     else if applied {match divisor {Some(2)=>"applied for half duration",Some(4)=>"applied for quarter duration",_=>"applied"}}
                     else if divisor==Some(0) {"resisted"} else {"no effect"};
-                format!("{} toward {target:?}: {result}.",crate::bard_catalog::definition(song).name)
+                format!("{} toward {}: {result}.",crate::bard_catalog::definition(song).name,target.label())
             },
-            Self::BardSongDamage { target,amount } => format!("Requiem toward {target:?}: {amount} HP."),
-            Self::PetHit { pet, target, amount, outgoing } => format!("{pet:?} {} {target:?}: {amount} HP.", if outgoing { "hits" } else { "takes damage from" }),
+            Self::BardSongDamage { target,amount } => format!("Requiem toward {}: {amount} HP.",target.label()),
+            Self::PetHit { pet, target, amount, outgoing } => pet_hit_text(&pet.label(), &target.label(), amount, outgoing),
             Self::PartyOrder(order) => format!("Party order: {}.",order.label()),
             Self::CompanionAction(event) => {
                 use crate::party_battle::{Event,label};

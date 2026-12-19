@@ -295,6 +295,7 @@ fn fishing_capture() {
                 player: "Aldric",
                 player_female: false,
                 opponent: &foe,
+                pet: &crate::battle_log::generic_pet,
             };
             for e in play.battle.entries() {
                 if let Some((l, _)) = crate::battle_log::lines(t, &e.kind, None, &names) {

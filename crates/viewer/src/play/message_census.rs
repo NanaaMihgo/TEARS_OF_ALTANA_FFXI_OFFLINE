@@ -42,6 +42,7 @@ pub(crate) fn stand_in_table() -> asset_cache::ui_combat::BattleMessages {
             .iter()
             .map(|id| (*id, b"s".to_vec()))
             .collect(),
+        trust: crate::battle_log::stand_in_trust_lines(),
     }
 }
 
@@ -344,6 +345,17 @@ pub(crate) fn constructed() -> Vec<Kind> {
             mp: 0,
             removed: 0,
         },
+        // Added with the pets and alter egos pass (each fell back before
+        // it): an alter ego called, fallen and released, and a pet hit.
+        Kind::Trust(world_core::trust::Event::Called("Shantotto")),
+        Kind::Trust(world_core::trust::Event::Fell("Shantotto")),
+        Kind::Trust(world_core::trust::Event::Released("Shantotto")),
+        Kind::PetHit {
+            pet: world_core::pets::Recipient::PlayerPet { generation: 1 },
+            target: world_core::pets::Target::Enemy(TARGET),
+            amount: 0,
+            outgoing: false,
+        },
     ]
 }
 
@@ -356,6 +368,7 @@ pub(crate) fn fallbacks(entries: &[Entry]) -> (Vec<(String, usize, String)>, usi
         player: "Tester",
         player_female: false,
         opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
     };
     let refs: Vec<&Entry> = entries.iter().collect();
     let annotations = world_core::battle::annotate(refs.iter().copied());
@@ -412,9 +425,17 @@ const CONSTRUCTED_BEFORE: usize = 22;
 const FALLBACKS_BEFORE_INSTALL_FIRST: usize = 48;
 const CONSTRUCTED_BEFORE_INSTALL_FIRST: usize = 18;
 /// The constructed actions still in the engine's wording after it: an
-/// alter ego joining and leaving (the client's alter-ego party lines are
-/// not read) and a pet's hit (the engine has no pet names).
+/// engine companion joining and leaving, and a pet's hit.
 const CONSTRUCTED_AFTER_INSTALL_FIRST: usize = 3;
+/// Before the pets and alter egos pass: those three and the four actions
+/// added with it (an alter ego called, fallen and released, which the
+/// census did not hold before, and a pet hit by the enemy) fell back.
+const CONSTRUCTED_BEFORE_PETS: usize = 7;
+/// After it: an engine companion (`party::Member`, an ENGINE feature, not
+/// an alter ego) joining and leaving. The client has no line for a party
+/// member joining or leaving (its party list shows it; LandSandBoat sends
+/// no message), so those keep the engine's text.
+const CONSTRUCTED_AFTER_PETS: usize = 2;
 
 #[test]
 fn message_census_prints_the_fallback_lines_most_frequent_first() {
@@ -464,6 +485,7 @@ fn message_census_prints_the_fallback_lines_most_frequent_first() {
         player: "Tester",
         player_female: false,
         opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
     };
     let original = |n: &str| {
         crate::battle_log::system_notice(&table, n, &names, Some(("Target", true))).is_some()
@@ -486,9 +508,33 @@ fn message_census_prints_the_fallback_lines_most_frequent_first() {
         "install-first pass: fights {FALLBACKS_BEFORE_INSTALL_FIRST} -> {total}, \
          constructed {CONSTRUCTED_BEFORE_INSTALL_FIRST} -> {made_total}"
     );
-    assert_eq!(total, 0, "{ranked:?}");
-    assert_eq!(
-        made_total, CONSTRUCTED_AFTER_INSTALL_FIRST,
-        "{made_ranked:?}"
+    println!(
+        "pets and alter egos pass: constructed {CONSTRUCTED_BEFORE_PETS} -> {made_total} \
+         (after the install-first pass: {CONSTRUCTED_AFTER_INSTALL_FIRST})"
     );
+    assert_eq!(total, 0, "{ranked:?}");
+    assert_eq!(made_total, CONSTRUCTED_AFTER_PETS, "{made_ranked:?}");
+    // No line, original or the engine's, shows a host id (a pet's Debug
+    // form).
+    let table = stand_in_table();
+    let foe = |o: world_core::practice::Opponent| (o.label().into_owned(), true);
+    let names = crate::battle_log::Names {
+        player: "Tester",
+        player_female: false,
+        opponent: &foe,
+        pet: &crate::battle_log::generic_pet,
+    };
+    let refs: Vec<&Entry> = entries.iter().chain(&made).collect();
+    let shown = crate::battle_log::render_entries(Some(&table), &refs, &names, &|e| {
+        crate::battle_log::pet_hit_text(&e.kind, &names).unwrap_or_else(|| e.kind.line())
+    });
+    let engine = crate::battle_log::render_entries(None, &refs, &names, &|e| {
+        crate::battle_log::pet_hit_text(&e.kind, &names).unwrap_or_else(|| e.kind.line())
+    });
+    for l in shown.iter().chain(&engine) {
+        assert!(
+            !l.contains("{ generation") && !l.contains("PlayerPet"),
+            "{l}"
+        );
+    }
 }

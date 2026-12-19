@@ -45,6 +45,12 @@
 //! party fights, the latest one an entry named ([`named_opponent`]);
 //! without one they keep the engine's text.
 //!
+//! Pets and alter egos: a pet's melee round takes 1 / 15 with the pet by
+//! its name ([`Names::pet`]; the engine's own text names it too, never by
+//! the host's id), and an alter ego called, defeated or released takes 711
+//! with its own line of the client's Trust message table (version 6 of
+//! the cache; a character companion has none and keeps the engine's text).
+//!
 //! A skillchain arrives in the original as the additional effect of the
 //! closing weapon skill, with its own damage ("Skillchain: Light." then
 //! "The Wild Rabbit takes n points of damage."). The engine's chains deal no
@@ -283,6 +289,85 @@ pub struct Names<'a> {
     pub player_female: bool,
     /// Display name and whether it takes the article ("the Wild Rabbit").
     pub opponent: &'a dyn Fn(Opponent) -> (String, bool),
+    /// A pet's display name and whether it takes the article (a charmed
+    /// "Wild Rabbit", "Carbuncle"); [`generic_pet`] where no name is known.
+    pub pet: &'a dyn Fn(world_core::pets::Recipient) -> (String, bool),
+}
+
+/// Every alter ego's called, fell and released line ("t<spell>-<offset>"),
+/// for the tests' stand-in tables.
+#[cfg(test)]
+pub(crate) fn stand_in_trust_lines() -> Vec<asset_cache::ui_combat::TrustLine> {
+    let mut lines: Vec<_> = world_core::trust::trusts()
+        .iter()
+        .flat_map(|t| {
+            asset_cache::ui_combat::TRUST_OFFSETS.map(|offset| asset_cache::ui_combat::TrustLine {
+                spell: t.spell,
+                offset,
+                text: format!("t{}-{offset}", t.spell).into_bytes(),
+            })
+        })
+        .collect();
+    lines.sort_by_key(|l| (l.spell, l.offset));
+    lines
+}
+
+/// ENGINE: a pet without a known name: "the pet".
+pub fn generic_pet(_: world_core::pets::Recipient) -> (String, bool) {
+    ("pet".into(), true)
+}
+
+/// The display name of a friendly recipient (the player, a party member or
+/// a pet) and whether it takes the article.
+fn recipient_name(r: world_core::pets::Recipient, names: &Names) -> (String, bool) {
+    use world_core::pets::Recipient;
+    match r {
+        Recipient::Player => (names.player.to_owned(), false),
+        Recipient::Companion(m) => (world_core::party_battle::label(m).to_owned(), false),
+        Recipient::PlayerPet { .. } | Recipient::HostilePet { .. } => (names.pet)(r),
+    }
+}
+
+/// A pet's hit target's display name and article.
+fn pet_target_name(t: world_core::pets::Target, names: &Names) -> (String, bool) {
+    match t {
+        world_core::pets::Target::Enemy(id) => (names.opponent)(Opponent::Area(id)),
+        world_core::pets::Target::Friendly(r) => recipient_name(r, names),
+    }
+}
+
+/// ENGINE: a pet's hit in the engine's wording with the pet and its target
+/// by name (never the host's ids); `None` for another entry.
+pub fn pet_hit_text(kind: &Kind, names: &Names) -> Option<String> {
+    let Kind::PetHit {
+        pet,
+        target,
+        amount,
+        outgoing,
+    } = *kind
+    else {
+        return None;
+    };
+    let named = |(name, article): (String, bool)| {
+        if article {
+            formats::battle_message::with_article("the", &name)
+        } else {
+            name
+        }
+    };
+    // The engine's text speaks to the player ("you").
+    let target = match target {
+        world_core::pets::Target::Friendly(
+            r @ (world_core::pets::Recipient::Player | world_core::pets::Recipient::Companion(_)),
+        ) => r.label().into_owned(),
+        t => named(pet_target_name(t, names)),
+    };
+    Some(world_core::battle::pet_hit_text(
+        &named((names.pet)(pet)),
+        &target,
+        amount,
+        outgoing,
+    ))
 }
 
 fn spell(source: Source) -> Option<&'static str> {
@@ -1458,6 +1543,58 @@ pub fn lines_with(
             companion_lines(table, event, &companion, &friend, &|| recent.map(foe))
                 .map(|l| (l, false))
         }
+        // A pet's melee round: 1 for a hit, 15 for a miss, the pet the
+        // actor when it hits and the target when it is hit (the messages
+        // a player's hit takes; the client names the actor whatever it is).
+        Kind::PetHit {
+            pet,
+            target,
+            amount,
+            outgoing,
+        } => {
+            let pet = (names.pet)(pet);
+            let other = pet_target_name(target, names);
+            fn entity((name, article): &(String, bool)) -> Entity<'_> {
+                Entity {
+                    name,
+                    article: *article,
+                    plural: false,
+                    female: false,
+                }
+            }
+            let (actor, target) = if outgoing {
+                (entity(&pet), entity(&other))
+            } else {
+                (entity(&other), entity(&pet))
+            };
+            single(if amount == 0 {
+                one(15, actor, target, [none; 4])
+            } else {
+                one(1, actor, target, [none, n(amount.into()), none, none])
+            })
+        }
+        // An alter ego called, fallen or released: 711 ("(<alter ego>)
+        // <line>") with the Trust's own line from the Trust message table
+        // (LandSandBoat's `xi.trust.message` offsets 1, 9 and 11). A
+        // character companion has no line there; it keeps the engine's.
+        Kind::Trust(event) => {
+            use world_core::trust::{Event as T, MESSAGE_CALLED, MESSAGE_FELL, MESSAGE_RELEASED};
+            let (name, offset) = match event {
+                T::Called(n) => (n, MESSAGE_CALLED),
+                T::Fell(n) => (n, MESSAGE_FELL),
+                T::Released(n) => (n, MESSAGE_RELEASED),
+                _ => return None,
+            };
+            let trust = world_core::trust::by_name(name)?;
+            let text = formats::event::text::plain(table.trust_line(trust.spell, offset)?);
+            let ego = Entity {
+                name,
+                article: false,
+                plural: false,
+                female: false,
+            };
+            single(one(711, ego, ego, [s(&text), none, none, none]))
+        }
         _ => None,
     }
 }
@@ -1723,6 +1860,7 @@ mod tests {
             crafting: None,
             system: Vec::new(),
             skills: Vec::new(),
+            trust: Vec::new(),
         }
     }
 
@@ -1740,6 +1878,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let target = 0x0106_4046;
         let steal = |result| Kind::Steal { target, result };
@@ -1783,6 +1922,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let foot = world_core::monster_skills::table().skills("rabbit")[0];
         let ready = Kind::MonsterReadies {
@@ -1839,6 +1979,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4006);
         let tm = world_core::monster_skills::table();
@@ -1953,6 +2094,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0100_0001);
         let hit = |outgoing, amount, source| Kind::Hit {
@@ -2053,6 +2195,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let chain = Kind::Skillchain {
             chain: world_core::skillchains::Chain::Scission,
@@ -2099,6 +2242,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let line = |c: Change| {
             lines(&t, &Kind::CraftSkill(c), None, &names)
@@ -2144,6 +2288,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let level = |up| Kind::Level {
             job: Some(world_core::jobs::Job::Warrior),
@@ -2178,6 +2323,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         // Every chain's first line is one wording with the chain's name in
         // it, and no target or damage.
@@ -2216,6 +2362,7 @@ mod tests {
             player: "Ayame",
             player_female: true,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4007);
         let hit = |outgoing, amount| Kind::Hit {
@@ -2346,6 +2493,7 @@ mod tests {
             player: "Roland",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4007);
         let hit = |outgoing, amount, source| Kind::Hit {
@@ -2466,6 +2614,7 @@ mod tests {
                 .iter()
                 .map(|id| (*id, format!("k{id}").into_bytes()))
                 .collect(),
+            trust: stand_in_trust_lines(),
         }
     }
 
@@ -2484,6 +2633,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let o = Opponent::Area(0x0106_4046);
         let ally = world_core::party::Member::SanDoriaHealer;
@@ -2669,6 +2819,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         assert_eq!(
             lines(
@@ -2715,6 +2866,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let target = Some(("Fodder", true));
         let say = |text: &str, target| system_notice(&t, text, &names, target);
@@ -2792,6 +2944,185 @@ mod tests {
     /// before the pass (no buff status names, no rows 16 / 18 / 208) keeps
     /// the engine's text.
     #[test]
+    fn pets_and_alter_egos_take_their_install_lines() {
+        use world_core::pets::{Recipient, Target};
+        use world_core::trust::Event as T;
+        // ENGINE-AUTHORED fixtures with the control codes of the client's
+        // rows 1, 15 and 711 (not the install's wording).
+        let mut entries = vec![Vec::new(); formats::battle_message::ENTRIES];
+        entries[1] = b"\x7f\x88\x00[The /]\x01\x01\x10 strikes \x7f\x88\x01[the /]\x01\x01\x11 for \x12\x01.\x07".to_vec();
+        entries[15] =
+            b"\x7f\x88\x00[The /]\x01\x01\x10 whiffs \x7f\x88\x01[the /]\x01\x01\x11.\x07".to_vec();
+        entries[711] = b"(\x01\x01\x10) \x01\x05\x88\x82\x80\x80\x80\x7f\x31\x00\x07".to_vec();
+        let line = |offset, text: &[u8]| asset_cache::ui_combat::TrustLine {
+            spell: 896,
+            offset,
+            text: text.to_vec(),
+        };
+        let t = BattleMessages {
+            entries,
+            statuses: Vec::new(),
+            crafting: None,
+            system: Vec::new(),
+            skills: Vec::new(),
+            trust: vec![line(1, b"Hello."), line(9, b"Ouch."), line(11, b"Bye.")],
+        };
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let pet = |r: Recipient| match r {
+            Recipient::PlayerPet { .. } => ("Carbuncle".to_string(), false),
+            _ => ("Wild Rabbit".to_string(), true),
+        };
+        let names = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+            pet: &pet,
+        };
+        let say = |kind: Kind| lines(&t, &kind, None, &names).map(|(l, _)| l.join(" | "));
+        let mine = Recipient::PlayerPet { generation: 1 };
+        let hit = |pet, target, amount, outgoing| Kind::PetHit {
+            pet,
+            target,
+            amount,
+            outgoing,
+        };
+        let enemy = Target::Enemy(7);
+        let cases = [
+            (
+                hit(mine, enemy, 20, true),
+                "Carbuncle strikes the Fodder for 20.",
+            ),
+            (
+                hit(mine, enemy, 20, false),
+                "The Fodder strikes Carbuncle for 20.",
+            ),
+            (hit(mine, enemy, 0, true), "Carbuncle whiffs the Fodder."),
+            (
+                hit(
+                    Recipient::HostilePet {
+                        owner: 7,
+                        generation: 2,
+                    },
+                    Target::Friendly(Recipient::Player),
+                    5,
+                    true,
+                ),
+                "The Wild Rabbit strikes Kit for 5.",
+            ),
+            (Kind::Trust(T::Called("Shantotto")), "(Shantotto) Hello."),
+            (Kind::Trust(T::Fell("Shantotto")), "(Shantotto) Ouch."),
+            (Kind::Trust(T::Released("Shantotto")), "(Shantotto) Bye."),
+        ];
+        for (kind, want) in cases {
+            assert_eq!(say(kind).as_deref(), Some(want), "{kind:?}");
+        }
+        // A character companion, or an alter ego whose line this cache
+        // lacks (a cache before version 6), keeps the engine's text.
+        assert_eq!(say(Kind::Trust(T::Called("Tester"))), None);
+        assert_eq!(say(Kind::Trust(T::Called("Kupipi"))), None);
+        assert_eq!(say(Kind::Trust(T::Casting("Shantotto"))), None);
+        // The engine's wording names the pet too.
+        assert_eq!(
+            pet_hit_text(&hit(mine, enemy, 20, true), &names).as_deref(),
+            Some("Carbuncle hits the Fodder: 20 HP.")
+        );
+        assert_eq!(
+            pet_hit_text(
+                &hit(
+                    Recipient::HostilePet {
+                        owner: 7,
+                        generation: 2
+                    },
+                    Target::Friendly(Recipient::Player),
+                    5,
+                    false
+                ),
+                &names
+            )
+            .as_deref(),
+            Some("The Wild Rabbit takes 5 damage from you.")
+        );
+    }
+
+    /// No battle-log line, original or the engine's, shows the host's ids
+    /// of a pet ("PlayerPet { generation: 1 }"): every pet and target pair
+    /// of a pet's hit, a blood pact, a ready move and a song, with and
+    /// without names.
+    #[test]
+    fn no_log_line_shows_a_pet_id() {
+        use world_core::pets::{Recipient, Target};
+        let member = world_core::party::Member::SanDoriaHealer;
+        let recipients = [
+            Recipient::Player,
+            Recipient::Companion(member),
+            Recipient::PlayerPet { generation: 1 },
+            Recipient::HostilePet {
+                owner: 7,
+                generation: 3,
+            },
+        ];
+        let targets: Vec<Target> = std::iter::once(Target::Enemy(7))
+            .chain(recipients.map(Target::Friendly))
+            .collect();
+        let table = crate::play::message_census::stand_in_table();
+        let foe = |_: Opponent| ("Fodder".to_string(), true);
+        let named = |_: Recipient| ("Carbuncle".to_string(), false);
+        let generic = Names {
+            player: "Kit",
+            player_female: false,
+            opponent: &foe,
+            pet: &generic_pet,
+        };
+        let with_name = Names {
+            pet: &named,
+            ..generic
+        };
+        let clean = |l: &str| {
+            !l.contains("{ generation")
+                && !l.contains("PlayerPet")
+                && !l.contains("HostilePet")
+                && !l.contains("Enemy(")
+        };
+        let mut kinds = Vec::new();
+        for pet in [recipients[2], recipients[3]] {
+            for target in &targets {
+                for (amount, outgoing) in [(0, true), (9, true), (9, false)] {
+                    kinds.push(Kind::PetHit {
+                        pet,
+                        target: *target,
+                        amount,
+                        outgoing,
+                    });
+                }
+            }
+        }
+        for target in &targets {
+            kinds.push(Kind::BloodPact {
+                id: world_core::summoner_pacts::Id::ALL[0],
+                target: *target,
+                amount: 9,
+            });
+            kinds.push(Kind::BardSongDamage {
+                target: *target,
+                amount: 9,
+            });
+        }
+        for kind in &kinds {
+            assert!(clean(&kind.line()), "{}", kind.line());
+            for names in [&generic, &with_name] {
+                for l in lines(&table, kind, None, names)
+                    .map(|(l, _)| l)
+                    .into_iter()
+                    .flatten()
+                    .chain(pet_hit_text(kind, names))
+                {
+                    assert!(clean(&l), "{l}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn install_first_kinds_take_their_message_numbers() {
         use world_core::job_abilities::Ability;
         use world_core::loot::Delivery;
@@ -2803,6 +3134,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let ally = world_core::party::Member::SanDoriaHealer;
         let recent = Some(Opponent::Area(7));
@@ -3032,7 +3364,7 @@ mod tests {
         }
     }
 
-    /// The install's tables as the game build bakes them (version 5).
+    /// The install's tables as the game build bakes them (version 6).
     fn owned_table(root: &std::path::Path) -> BattleMessages {
         use asset_cache::ui_combat as u;
         let read = |slot| u::read_slot(root, slot).unwrap();
@@ -3049,6 +3381,7 @@ mod tests {
         );
         m.system = u::convert_system_rows(&read(u::RESULT_SLOT)).unwrap();
         m.skills = u::convert_skill_names(&read(u::SKILL_SLOT)).unwrap();
+        m.trust = u::convert_trust_lines(&read(u::TRUST_SLOT)).unwrap();
         BattleMessages::decode(&m.encode().unwrap()).unwrap()
     }
 
@@ -3107,6 +3440,7 @@ mod tests {
             player: "Kit",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let mut kinds = crate::play::message_census::constructed();
         kinds.push(Kind::SkillUp {
@@ -3140,6 +3474,8 @@ mod tests {
                     | Kind::EnemyDrop { .. }
                     | Kind::CompanionAbility { .. }
                     | Kind::SatchelUsed { .. }
+                    | Kind::PetHit { .. }
+                    | Kind::Trust(_)
             ) || matches!(
                 kind,
                 Kind::CompanionAction(e) if !matches!(e, world_core::party_battle::Event::Readies(..))

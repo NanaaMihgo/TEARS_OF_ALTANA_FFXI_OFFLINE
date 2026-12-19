@@ -311,6 +311,9 @@ pub struct PlayState {
     /// re721: the character's body takes the feminine pronoun (the parry
     /// and shield-block lines' "his/her").
     log_female: bool,
+    /// The names of the pets the log has seen (newest last): a pet's hit
+    /// keeps its pet's name after the pet is gone (`pet_gauge`).
+    pet_names: Vec<(world_core::pets::Recipient, (String, bool))>,
     saving: Option<Saving>,
     weather_checkpoint_enabled: bool,
     saved_exit: bool,
@@ -874,6 +877,7 @@ impl PlayState {
             ride_seat: None,
             log_name: None,
             log_female: false,
+            pet_names: Vec::new(),
             saving: None,
             weather_checkpoint_enabled: false,
             saved_exit: false,
@@ -1217,6 +1221,7 @@ impl PlayState {
             player: self.log_name.as_deref().unwrap_or_default(),
             player_female: self.log_female,
             opponent: &opponent,
+            pet: &crate::battle_log::generic_pet,
         };
         let target = self
             .selected_target
@@ -1233,6 +1238,7 @@ impl PlayState {
             player: self.log_name.as_deref().unwrap_or_default(),
             player_female: self.log_female,
             opponent: &opponent,
+            pet: &crate::battle_log::generic_pet,
         };
         crate::battle_log::discard_line(table, item, count, &names)
     }
@@ -1240,8 +1246,31 @@ impl PlayState {
     /// the owned wording when chosen); the fishing window shows its lines
     /// this way too.
     pub(super) fn render_battle(&self, segment: &[&world_core::battle::Entry]) -> Vec<String> {
+        // The original wording needs the character's own name; without it
+        // (or without the owned table) the authored lines stay.
+        // re693 Settings: "Engine text" keeps the authored lines.
+        let table = self.battle_table();
+        let opponent = |o: world_core::practice::Opponent| {
+            let hostile = self.area.as_ref().is_some_and(|a| {
+                a.actor(o.npc_id())
+                    .is_some_and(|a| a.role == world_core::area::Role::Hostile)
+            });
+            (self.opponent_name(o).into_owned(), hostile)
+        };
+        let pet = |r: world_core::pets::Recipient| self.pet_name(r);
+        let names = crate::battle_log::Names {
+            player: self.log_name.as_deref().unwrap_or_default(),
+            player_female: self.log_female,
+            opponent: &opponent,
+            pet: &pet,
+        };
         let fallback = |entry: &world_core::battle::Entry| {
             use world_core::battle::Kind;
+            use world_core::pets::Target;
+            // A pet's hit names the pet and its target.
+            if let Some(line) = crate::battle_log::pet_hit_text(&entry.kind, &names) {
+                return line;
+            }
             let opponent = match entry.kind {
                 Kind::Started(o)
                 | Kind::Lost(o)
@@ -1254,6 +1283,22 @@ impl PlayState {
                 | Kind::Counter { opponent: o, .. }
                 | Kind::Defended { opponent: o, .. }
                 | Kind::Won { opponent: o, .. } => Some(o),
+                Kind::BloodPact {
+                    target: Target::Enemy(id),
+                    ..
+                }
+                | Kind::BeastmasterMove {
+                    target: Target::Enemy(id),
+                    ..
+                }
+                | Kind::BardSongResolved {
+                    target: Target::Enemy(id),
+                    ..
+                }
+                | Kind::BardSongDamage {
+                    target: Target::Enemy(id),
+                    ..
+                } => Some(world_core::practice::Opponent::Area(id)),
                 _ => None,
             };
             // re846: a title by its owned name.
@@ -1271,22 +1316,6 @@ impl PlayState {
             opponent.map_or(line.clone(), |o| {
                 line.replace(o.label().as_ref(), &self.opponent_name(o))
             })
-        };
-        // The original wording needs the character's own name; without it
-        // (or without the owned table) the authored lines stay.
-        // re693 Settings: "Engine text" keeps the authored lines.
-        let table = self.battle_table();
-        let opponent = |o: world_core::practice::Opponent| {
-            let hostile = self.area.as_ref().is_some_and(|a| {
-                a.actor(o.npc_id())
-                    .is_some_and(|a| a.role == world_core::area::Role::Hostile)
-            });
-            (self.opponent_name(o).into_owned(), hostile)
-        };
-        let names = crate::battle_log::Names {
-            player: self.log_name.as_deref().unwrap_or_default(),
-            player_female: self.log_female,
-            opponent: &opponent,
         };
         crate::battle_log::render_entries(table, segment, &names, &fallback)
     }
@@ -1632,6 +1661,7 @@ impl PlayState {
     }
     pub fn update(&mut self, input: Vec2, dt: f32) {
         self.poll_storage();
+        self.remember_pet_names();
         // Only a room step that walks sets it again.
         if let Some(room) = self.room.as_mut() {
             room.moving = false;
