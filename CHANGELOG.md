@@ -11,7 +11,8 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (testers' reports on rc3); 0.142.0-rc5 (testers' reports on rc4);
 0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
 (more of the original client's behaviour); 0.142.0-rc8 (battlefield
-countdown, pet gauge, original message wording).
+countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
+from the game install).
 
 **Added.**
 - A battlefield countdown: while a battlefield's time limit runs (orb
@@ -82,6 +83,16 @@ countdown, pet gauge, original message wording).
   the original game.
 
 **Changed.**
+- With the Original battle log wording, the install's lines are also used
+  for buffs and abilities wearing off, weapon-skill poison, items used
+  from the satchel, enemy drops, alter egos' actions and their own lines
+  when called, defeated or released, and pets' melee hits; engaging and
+  disengaging write no line, as in the original. Rebuild
+  `frontend:ui/battle.messages`.
+- With the same setting, Nyzul Isle's lines and the battlefields' entry,
+  time-limit, time-up and all-fallen lines come from the area's own
+  dialogue. Rebuild `events:events/events.cache`; until then some areas
+  keep the engine's lines.
 - With the Original battle log wording, more lines use the client's own
   messages: skill-ups, Chakra, paralysis, statuses taking hold, added
   effects and removals, medicines, shadows, heals on party members,
@@ -144,6 +155,8 @@ countdown, pet gauge, original message wording).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- The battle log named a pet by an internal id ("PlayerPet { generation:
+  1 }"); it now shows the pet's name or kind.
 - A character saved while stuck falling in a steep hole could not be
   continued ("Falling feet are below their support"): it now continues
   from where the fall began.
