@@ -386,6 +386,10 @@ impl Battle {
             Kind::Stonewalled => text::STONEWALLED_WON,
         }
     }
+    /// The ticks of the time limit left.
+    pub fn remaining(self) -> u32 {
+        LIMIT.saturating_sub(self.spent)
+    }
     /// re906: the whole minutes of the time limit left.
     pub fn minutes_left(self) -> u32 {
         LIMIT.saturating_sub(self.spent) / (60 * 60)

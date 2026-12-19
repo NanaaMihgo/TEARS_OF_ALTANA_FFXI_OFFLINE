@@ -8,7 +8,7 @@ definitions for their meaning; nothing from either is copied
 ([provenance.md](provenance.md)). In the engine the host's state stands
 in for those messages: the viewer reads it directly.
 
-Of the 108 handled messages: 41 are covered, 24 partly, 8 are missing, 28
+Of the 108 handled messages: 42 are covered, 24 partly, 7 are missing, 28
 do not apply to an offline single-player game and 7 small ones are not
 identified yet. Chat, party lists, the treasure pool, equipment and the
 spell and ability lists reach the client by another route and are not in
@@ -61,8 +61,16 @@ this count.
 
 ## Battlefields
 
-- ⬜ The time left: every battlefield keeps its time limit, but none shows
-  a countdown, as the client's countdown bar does.
+- ✅ The time left: while a battlefield's time limit runs (orb
+  battlefields, mission and quest battlefields, Maat's and the
+  Puppetmaster's trials, Limbus) a countdown window shows it as the
+  client's does: Classic on the client's own window with its hourglass,
+  "M:SS" (from an hour "H:MM:SS"), red and pulsing in the last minute,
+  grey at zero; Modern in its own style. ENGINE: it also shows for
+  Assault, Nyzul Isle and Dynamis, with a defeat count where the content
+  keeps one, and stands under the cast bar (the client shares the cast
+  bar's place). The client's objective progress bars, help text and fence
+  are not drawn (the rules reference uses them in a few scripts only).
 - ✅ Entry and registration (each piece of content has its own rules).
 
 ## Character and progression
@@ -118,13 +126,12 @@ House, world passes, PvP, server text fragments and game-master messages.
 
 ## Gaps a player would notice most
 
-1. No countdown in battlefields.
-2. The engine's own wording of the battle and system messages the
+1. The engine's own wording of the battle and system messages the
    client's tables are not yet used for (buffs, Trust and pet actions).
-3. Results of spells, weapon skills and abilities shown before their
+2. Results of spells, weapon skills and abilities shown before their
    effect lands.
-4. No mount music; battlefield music outside cutscenes.
-5. No map images or floor maps.
-6. Wide Scan's window and tracking.
-7. The Mog House's delivery box, furnishing and gardening.
-8. Currencies, Records of Eminence and Unity.
+3. No mount music; battlefield music outside cutscenes.
+4. No map images or floor maps.
+5. Wide Scan's window and tracking.
+6. The Mog House's delivery box, furnishing and gardening.
+7. Currencies, Records of Eminence and Unity.

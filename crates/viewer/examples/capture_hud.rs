@@ -12,6 +12,9 @@
 //! a Geomancer's luopan) over the field.
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`) adds a sample macro palette of that
 //! row over the retail field.
+//! `FFXI_CAPTURE_COUNTDOWN=<seconds>` adds a sample battlefield countdown
+//! with that time left over the retail field (`<seconds>:<tenth>` sets the
+//! warning's pulse phase).
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
@@ -1286,6 +1289,13 @@ fn main() -> Result<(), String> {
                 }));
                 g.set_classic_macro_palette(Some(sample_palette(row == "alt")));
             }
+            if let Some(c) = sample_countdown() {
+                g.set_retail_field(Some(ui::field::RetailField {
+                    log_rows: ui::field::LOG_LINES,
+                    ui_percent: ui::field::retail_ui_percent(h, 1., 1.),
+                }));
+                g.set_classic_countdown(Some(c));
+            }
             if let Ok(kind) = std::env::var("FFXI_CAPTURE_PET") {
                 g.set_pet_gauge(Some(sample_pet(kind == "luopan")));
             }
@@ -1357,4 +1367,19 @@ fn main() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// `FFXI_CAPTURE_COUNTDOWN=<seconds>[:<tenth>]`: a sample countdown.
+fn sample_countdown() -> Option<ui::countdown::Countdown> {
+    let v = std::env::var("FFXI_CAPTURE_COUNTDOWN").ok()?;
+    let (seconds, pulse) = v.split_once(':').unwrap_or((&v, "0"));
+    let seconds: u32 = seconds.parse().ok()?;
+    Some(ui::countdown::Countdown {
+        label: "Battlefield".into(),
+        seconds,
+        limit: 1800,
+        warning: seconds > 0 && seconds < 60,
+        pulse: pulse.parse().unwrap_or(0),
+        defeated: Some((1, 3)),
+    })
 }

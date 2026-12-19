@@ -3,6 +3,7 @@
 //! caller-supplied font; broader retained UI layout remains unfinished.
 
 pub mod art;
+pub mod countdown;
 pub mod field;
 pub mod font;
 pub mod game;

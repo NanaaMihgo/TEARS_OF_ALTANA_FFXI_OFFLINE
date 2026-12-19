@@ -192,8 +192,9 @@ Settings > Controls has the stick deadzone and invert Y.
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
   palette, the pet gauge, the status icons, the target window, the party
-  list, the log, the cast bar, the map, the menus and the windows that
-  open.
+  list, the log, the cast bar, the battlefield countdown (shown while a
+  time limit runs: the time left, red in the last minute), the map, the
+  menus and the windows that open.
 - **Pet gauge.** While your pet is out (a charmed or called pet, an
   avatar or spirit, a wyvern, an automaton, or a luopan) a small window
   just above the party list shows its name, its HP bar and its TP (blue

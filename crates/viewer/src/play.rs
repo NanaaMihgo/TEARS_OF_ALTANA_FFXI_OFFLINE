@@ -25,6 +25,7 @@ mod holla_retreat;
 #[cfg(test)]
 pub(crate) use field_hud::append_field_companions as test_field_companions;
 mod companion_gear;
+mod countdown;
 pub mod follow_camera;
 mod gear;
 #[cfg(test)]

@@ -647,6 +647,11 @@ impl SceneHud {
     pub fn set_classic_macro_palette(&mut self, palette: Option<crate::field::MacroPalette>) {
         self.game.set_macro_palette(palette);
     }
+    /// The Classic battlefield countdown while a time limit runs (Modern
+    /// takes its own with its state).
+    pub fn set_classic_countdown(&mut self, countdown: Option<crate::countdown::Countdown>) {
+        self.game.set_countdown(countdown);
+    }
     /// The pet gauge (`None`: no pet out), for both interfaces.
     pub fn set_pet_gauge(&mut self, pet: Option<crate::pet::PetGauge>) {
         if let Some(modern) = self.modern.as_mut() {
