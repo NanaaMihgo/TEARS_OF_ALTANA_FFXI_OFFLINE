@@ -12,7 +12,7 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
 (more of the original client's behaviour); 0.142.0-rc8 (battlefield
 countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
-from the game install).
+from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
 
 **Added.**
 - A Tutorial on the game menu (Esc), and as `/tutorial`: short pages on
