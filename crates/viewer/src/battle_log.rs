@@ -1644,6 +1644,17 @@ pub fn ability_status_id(ability: world_core::job_abilities::Ability) -> Option<
 
 /// Flattened log lines of `entries` (newest last): original wording where it
 /// applies, `fallback` otherwise.
+/// The original wording of an activity entry: the area's dialogue lines
+/// `world_core::activity_lines` names, as `resolve` reads them from the
+/// install; `None` (an entry it does not word, or a line this install does
+/// not give) keeps the engine's line.
+pub fn activity_original(
+    kind: &Kind,
+    resolve: &dyn Fn(world_core::owned_text::Line, &world_core::owned_text::Fill) -> Option<String>,
+) -> Option<Vec<String>> {
+    world_core::activity_lines::resolved(kind, resolve)
+}
+
 pub fn render_entries(
     table: Option<&BattleMessages>,
     entries: &[&Entry],
@@ -1675,9 +1686,18 @@ pub fn render_entries(
                 out.extend(l);
                 skip = folded;
             }
-            // A line the install does not give (an owned line hidden) is
-            // left out.
             None => {
+                // An activity line (Nyzul Isle, a battlefield) in the area's
+                // own dialogue, read from the install
+                // (`world_core::activity_lines`).
+                if let Some(lines) = table
+                    .and_then(|_| activity_original(&entry.kind, &world_core::owned_text::line))
+                {
+                    out.extend(lines);
+                    continue;
+                }
+                // A line the install does not give (an owned line hidden) is
+                // left out.
                 let line = fallback(entry);
                 if !line.is_empty() {
                     out.push(line);
@@ -2042,6 +2062,70 @@ mod tests {
         );
         let plain = render_entries(None, &refs, &names, &|e| e.kind.line());
         assert_eq!(plain.len(), 3, "no cache: authored text for every event");
+    }
+
+    /// Activity entries (Nyzul Isle, battlefields): the engine wording keeps
+    /// the engine's lines exactly; the original wording takes the area's
+    /// lines where the install gives every one of them, else the engine's.
+    #[test]
+    fn activity_lines_keep_the_engine_wording_and_take_the_areas() {
+        use world_core::battlefield::Event as Field;
+        use world_core::nyzul::Event as Nyzul;
+        let t = table();
+        let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
+        let names = Names {
+            player: "Aldric",
+            player_female: false,
+            opponent: &foe,
+        };
+        let kinds = [
+            Kind::Nyzul(Nyzul::Entered),
+            Kind::Nyzul(Nyzul::Welcome(3)),
+            Kind::Nyzul(Nyzul::Remaining(60)),
+            Kind::Nyzul(Nyzul::Vigil(0)),
+            Kind::OrbBattlefield(world_core::bcnm::Event::Entered(0)),
+            Kind::OrbBattlefield(world_core::bcnm::Event::Won(0)),
+            Kind::ZilartBattlefield {
+                index: 1,
+                event: Field::TimedOut,
+            },
+            Kind::WingsBattlefield(Field::Fell),
+        ];
+        let entries: Vec<Entry> = kinds
+            .iter()
+            .enumerate()
+            .map(|(i, k)| Entry {
+                presentation: None,
+                sequence: i as u64,
+                tick: i as u64,
+                kind: *k,
+            })
+            .collect();
+        let refs: Vec<&Entry> = entries.iter().collect();
+        let engine: Vec<String> = kinds.iter().map(|k| k.line()).collect();
+        // Engine wording: today's lines, one per entry.
+        assert_eq!(
+            render_entries(None, &refs, &names, &|e| e.kind.line()),
+            engine
+        );
+        // Original wording without the area's lines (no resolver here):
+        // the engine's lines too.
+        assert_eq!(
+            render_entries(Some(&t), &refs, &names, &|e| e.kind.line()),
+            engine
+        );
+        // With a resolver, a worded entry gives one row per area line; a win
+        // and a Vigil weapon keep the engine's line.
+        let numbered = |l: world_core::owned_text::Line, f: &world_core::owned_text::Fill| {
+            use world_core::owned_text::Resolver;
+            world_core::owned_text::Numbered.line(l, f)
+        };
+        assert_eq!(activity_original(&kinds[0], &numbered).unwrap().len(), 2);
+        assert_eq!(activity_original(&kinds[3], &numbered), None);
+        assert_eq!(activity_original(&kinds[4], &numbered).unwrap().len(), 2);
+        assert_eq!(activity_original(&kinds[5], &numbered), None);
+        assert_eq!(activity_original(&kinds[6], &numbered).unwrap().len(), 1);
+        assert_eq!(activity_original(&kinds[7], &numbered).unwrap().len(), 1);
     }
 
     #[test]
