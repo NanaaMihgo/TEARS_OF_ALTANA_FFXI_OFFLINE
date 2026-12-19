@@ -2219,6 +2219,7 @@ mod tests {
             player: "Aldric",
             player_female: false,
             opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
         };
         let kinds = [
             Kind::Nyzul(Nyzul::Entered),
