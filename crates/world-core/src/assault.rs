@@ -3038,6 +3038,11 @@ impl Run {
             .nth(usize::from(self.vein))
             .map(|o| o.id)
     }
+    /// The ticks left and the mission's time limit (ticks).
+    pub fn remaining(self) -> Option<(u32, u32)> {
+        self.definition()
+            .map(|m| (m.limit().saturating_sub(self.spent), m.limit()))
+    }
     /// The seconds left.
     pub fn seconds(self) -> u32 {
         self.definition()

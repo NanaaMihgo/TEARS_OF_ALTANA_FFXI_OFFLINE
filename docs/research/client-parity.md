@@ -51,8 +51,16 @@ this count.
 
 ## Battlefields
 
-- ⬜ The time left: every battlefield keeps its time limit, but none shows
-  a countdown, as the client's countdown bar does.
+- ✅ The time left: while a battlefield's time limit runs (orb
+  battlefields, mission and quest battlefields, Maat's and the
+  Puppetmaster's trials, Limbus) a countdown window shows it as the
+  client's does: Classic on the client's own window with its hourglass,
+  "M:SS" (from an hour "H:MM:SS"), red and pulsing in the last minute,
+  grey at zero; Modern in its own style. ENGINE: it also shows for
+  Assault, Nyzul Isle and Dynamis, with a defeat count where the content
+  keeps one, and stands under the cast bar (the client shares the cast
+  bar's place). The client's objective progress bars, help text and fence
+  are not drawn (the rules reference uses them in a few scripts only).
 - ✅ Entry and registration (each piece of content has its own rules).
 
 ## Character and progression
@@ -108,13 +116,12 @@ House, world passes, PvP, server text fragments and game-master messages.
 
 ## Gaps a player would notice most
 
-1. No countdown in battlefields.
-2. No always-shown pet gauge.
-3. The engine's own wording of battle and system messages.
-4. Results of spells, weapon skills and abilities shown before their
+1. No always-shown pet gauge.
+2. The engine's own wording of battle and system messages.
+3. Results of spells, weapon skills and abilities shown before their
    effect lands.
-5. No mount music; battlefield music outside cutscenes.
-6. No map images or floor maps.
-7. Wide Scan's window and tracking.
-8. The Mog House's delivery box, furnishing and gardening.
-9. Currencies, Records of Eminence and Unity.
+4. No mount music; battlefield music outside cutscenes.
+5. No map images or floor maps.
+6. Wide Scan's window and tracking.
+7. The Mog House's delivery box, furnishing and gardening.
+8. Currencies, Records of Eminence and Unity.

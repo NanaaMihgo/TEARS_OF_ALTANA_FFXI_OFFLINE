@@ -6,7 +6,8 @@
 //! item names and icons), `FFXI_MODERN_BACKDROP` (a directory of raw RGB24
 //! frames named `WxH.rgb` to draw over, else a flat backdrop),
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`: a sample macro palette of that row
-//! over the Modern scenes).
+//! over the Modern scenes), `FFXI_CAPTURE_COUNTDOWN=<seconds>` (a sample
+//! battlefield countdown with that time left).
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, FieldState, ItemInfo, ItemRow, ItemScreen, ItemStage, ItemView,
@@ -187,6 +188,7 @@ fn state() -> ModernState {
         edit: None,
         log_rows: None,
         macros: None,
+        countdown: None,
         list_recasts: vec![(3, 900, 1800)],
         status_lines: vec![
             "STR 9  DEX 8  VIT 8  AGI 7  INT 9  MND 9  CHR 8".into(),
@@ -1429,9 +1431,21 @@ fn main() -> Result<(), String> {
                     titles: titles.iter().map(|t| t.to_string()).collect(),
                 }
             });
+            let countdown = std::env::var("FFXI_CAPTURE_COUNTDOWN")
+                .ok()
+                .and_then(|v| v.parse::<u32>().ok())
+                .map(|seconds| ui::countdown::Countdown {
+                    label: "Assault".into(),
+                    seconds,
+                    limit: 1800,
+                    warning: seconds > 0 && seconds < 60,
+                    pulse: 0,
+                    defeated: Some((2, 4)),
+                });
             g.set_modern(modern.then(|| ModernState {
                 hover,
                 macros,
+                countdown,
                 ..state()
             }));
             g.set_field(f);

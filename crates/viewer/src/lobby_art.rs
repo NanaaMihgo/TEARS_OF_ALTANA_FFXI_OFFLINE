@@ -390,8 +390,9 @@ mod owned_hud_tests {
     /// The Classic windows on the install's own records, at their default
     /// places, keep apart at the common screen sizes and HUD scales: the
     /// party list with its job blocks, the log, the target window with its
-    /// title, the status strip, the cast bar, the hotbar and the macro
-    /// palette (on the install's own `mcr1pall`/`mcr2pall` windows).
+    /// title, the status strip, the cast bar, the hotbar, the macro
+    /// palette (on the install's own `mcr1pall`/`mcr2pall` windows) and the
+    /// battlefield countdown (on its own `cnttime` window).
     #[test]
     fn owned_classic_windows_keep_apart_at_every_size_and_hud_scale() {
         use ui::field::{ClassicHotbar, FieldState, HotbarSlot, JobLevel, Member, Status};
@@ -410,6 +411,17 @@ mod owned_hud_tests {
         for name in ["mcr1pall", "mcr2pall"] {
             assert_eq!(art.menu(name).map(|m| m.elements.len()), Some(11), "{name}");
         }
+        // So is the countdown, with its hourglass.
+        assert_eq!(
+            art.menu("cnttime").map(|m| m.rect(0)),
+            Some((16, 94, 128, 24))
+        );
+        assert!(art
+            .layout
+            .sheets
+            .get("framesus")
+            .and_then(|s| s.get(197))
+            .is_some_and(|q| !q.is_empty()));
         // The target window's title stands this far above its rect.
         let target = art.menu("targetwi").unwrap().rect(0);
         let title = (target.1 - art.drawn_rect("targetwi").unwrap().1).max(0) as f32;
@@ -468,6 +480,14 @@ mod owned_hud_tests {
                         keys: "Ctrl".into(),
                         titles: vec!["Combo".into(); 10],
                     }));
+                    hud.set_countdown(Some(ui::countdown::Countdown {
+                        label: "Battlefield".into(),
+                        seconds: 42,
+                        limit: 1800,
+                        warning: true,
+                        pulse: 2,
+                        defeated: Some((1, 3)),
+                    }));
                     let model = ui::game::Model {
                         gil: None,
                         modal: None,
@@ -503,6 +523,7 @@ mod owned_hud_tests {
                                     | Element::ClassicCast
                                     | Element::ClassicHotbar
                                     | Element::ClassicMacros
+                                    | Element::ClassicCountdown
                             )
                         })
                         .map(|r| {
@@ -514,7 +535,7 @@ mod owned_hud_tests {
                             (r.element, rect)
                         })
                         .collect();
-                    assert_eq!(shown.len(), 7, "{screen:?} x{hud_scale}: {shown:?}");
+                    assert_eq!(shown.len(), 8, "{screen:?} x{hud_scale}: {shown:?}");
                     let apart = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
                         a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1
                     };

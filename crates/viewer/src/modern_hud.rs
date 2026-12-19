@@ -460,6 +460,7 @@ pub fn state(
         edit: inputs.edit,
         log_rows: inputs.log_rows,
         macros: None,
+        countdown: None,
     }
 }
 

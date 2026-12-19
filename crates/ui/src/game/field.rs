@@ -370,7 +370,12 @@ impl GameHud {
     fn owned_menu(&mut self, art: &FieldArt, name: &str, screen: (u32, u32)) -> Option<Transform> {
         self.owned_menu_at(art, name, art.place(name, screen))
     }
-    fn owned_menu_at(&mut self, art: &FieldArt, name: &str, t: Transform) -> Option<Transform> {
+    pub(super) fn owned_menu_at(
+        &mut self,
+        art: &FieldArt,
+        name: &str,
+        t: Transform,
+    ) -> Option<Transform> {
         let menu = art.menu(name)?;
         self.theme_under(t, menu.rect(0));
         // re900: its title letters sharp in a stretched viewport.
@@ -559,6 +564,8 @@ impl GameHud {
             // re843: edit mode shows the empty bar to place it.
             self.cast_bar(&art, 0, screen);
         }
+        // The battlefield countdown while a time limit runs.
+        self.countdown_window(&art, screen);
         // The engine panel shares the left column with the command menus.
         if state.menu.is_none()
             && state.actions.is_none()

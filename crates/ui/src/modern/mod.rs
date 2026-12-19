@@ -33,6 +33,7 @@
 //! the world); see `docs/RE_COMPLETION_PROGRAM.md` (re820, re826, re834,
 //! re896).
 mod career;
+mod countdown;
 pub mod draw;
 mod gear;
 pub mod loading;
@@ -218,6 +219,9 @@ pub struct ModernState {
     /// The macro palette while Alt or Ctrl+Shift is held (or a sample
     /// while the layout editor places it).
     pub macros: Option<crate::field::MacroPalette>,
+    /// The battlefield countdown while a time limit runs (or a sample
+    /// while the layout editor places it).
+    pub countdown: Option<crate::countdown::Countdown>,
 }
 
 type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
@@ -1031,6 +1035,15 @@ impl Painter<'_> {
             |p| p.buffs_rect(field),
             |p| p.statuses(field),
         );
+        // The battlefield countdown while a time limit runs.
+        if let Some(c) = &state.countdown {
+            self.element(
+                E::ModernCountdown,
+                state,
+                |p| p.countdown_rect(state),
+                |p| p.countdown(c, state),
+            );
+        }
         let sample;
         let target_model = if editing && model.target.is_none() {
             sample = Model {
@@ -1730,6 +1743,7 @@ pub(super) mod tests {
             edit: None,
             log_rows: None,
             macros: None,
+            countdown: None,
         }
     }
     fn font() -> Option<Vec<u8>> {
@@ -2779,6 +2793,7 @@ mod bench {
             edit: None,
             log_rows: None,
             macros: None,
+            countdown: None,
         }
     }
 

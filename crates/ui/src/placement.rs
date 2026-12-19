@@ -47,6 +47,9 @@ pub enum Element {
     ClassicStatus,
     /// The owned cast bar (`casttime`).
     ClassicCast,
+    /// The battlefield countdown (`cnttime`), shown while a time limit
+    /// runs.
+    ClassicCountdown,
     /// The terrain map (F2) and its legend.
     ClassicMap,
     /// The command menus, their help line and the action lists, moved
@@ -72,6 +75,8 @@ pub enum Element {
     ModernTrust,
     /// The player's status icons.
     ModernBuffs,
+    /// The battlefield countdown, shown while a time limit runs.
+    ModernCountdown,
     /// The quick buttons.
     ModernQuick,
     /// The macro palette shown while Alt or Ctrl+Shift is held.
@@ -177,12 +182,13 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 22] = [
+    pub const CLASSIC: [Element; 23] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
         Self::ClassicStatus,
         Self::ClassicCast,
+        Self::ClassicCountdown,
         Self::ClassicMap,
         Self::ClassicMenus,
         Self::ClassicHotbar,
@@ -201,7 +207,7 @@ impl Element {
         Self::ClassicWindow(Window::Status),
         Self::ClassicWindow(Window::Party),
     ];
-    pub const MODERN: [Element; 25] = [
+    pub const MODERN: [Element; 26] = [
         Self::ModernHotbar(0),
         Self::ModernHotbar(1),
         Self::ModernHotbar(2),
@@ -213,6 +219,7 @@ impl Element {
         Self::ModernGauges,
         Self::ModernTrust,
         Self::ModernBuffs,
+        Self::ModernCountdown,
         Self::ModernQuick,
         Self::ModernMacros,
         Self::ModernWindow(Window::Event),
@@ -235,6 +242,7 @@ impl Element {
             | Self::ClassicTarget
             | Self::ClassicStatus
             | Self::ClassicCast
+            | Self::ClassicCountdown
             | Self::ClassicMap
             | Self::ClassicMenus
             | Self::ClassicHotbar
@@ -251,6 +259,7 @@ impl Element {
             Self::ClassicTarget | Self::ModernTarget => "target",
             Self::ClassicStatus => "status",
             Self::ClassicCast => "cast",
+            Self::ClassicCountdown | Self::ModernCountdown => "countdown",
             Self::ClassicMap => "map",
             Self::ClassicMenus => "menus",
             Self::ClassicHotbar => "hotbar",
@@ -278,6 +287,7 @@ impl Element {
             Self::ClassicTarget | Self::ModernTarget => "Target",
             Self::ClassicStatus => "Status icons",
             Self::ClassicCast => "Cast bar",
+            Self::ClassicCountdown | Self::ModernCountdown => "Battlefield time",
             Self::ClassicMap => "Map",
             Self::ClassicMenus => "Menus",
             Self::ClassicHotbar => "Hotbar",

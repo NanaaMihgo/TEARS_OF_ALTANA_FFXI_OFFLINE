@@ -647,6 +647,11 @@ impl SceneHud {
     pub fn set_classic_macro_palette(&mut self, palette: Option<crate::field::MacroPalette>) {
         self.game.set_macro_palette(palette);
     }
+    /// The Classic battlefield countdown while a time limit runs (Modern
+    /// takes its own with its state).
+    pub fn set_classic_countdown(&mut self, countdown: Option<crate::countdown::Countdown>) {
+        self.game.set_countdown(countdown);
+    }
     /// A Classic field target under the pointer (the hotbar's slots and
     /// set arrows, an action list's rows), modal or not; `None` while the
     /// Modern layer draws.

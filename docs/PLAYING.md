@@ -192,7 +192,9 @@ Settings > Controls has the stick deadzone and invert Y.
   Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
   palette, the status icons, the target window, the party list, the log,
-  the cast bar, the map, the menus and the windows that open.
+  the cast bar, the battlefield countdown (shown while a time limit runs:
+  the time left, red in the last minute), the map, the menus and the
+  windows that open.
 - Loading screens show the destination in the chosen style. Field messages
   fade after a few seconds and stay in the log.
 

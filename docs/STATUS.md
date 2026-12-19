@@ -360,7 +360,14 @@ screen: Classic on the client's `buff` window, nine to a row, centred
 (an engine place; the record's own is the top-left corner); Modern at
 the top left,
 sixteen to a row (fewer, under the target window, when the HUD scale
-leaves less room), at most 32. Two text fonts: the client's own font
+leaves less room), at most 32. While a battlefield's time limit runs
+(and in Limbus, Assault, Nyzul Isle and Dynamis, an engine addition) a
+countdown shows the time left: Classic on the client's countdown window
+with its hourglass (HUD cache version 8; an older cache gets an engine
+window of the same size), under the cast bar (an engine place; the
+record's own is the cast bar's), red and pulsing in the last minute;
+Modern under its round map. Both move with Ctrl+L ("Battlefield time").
+Two text fonts: the client's own font
 rebuilt sharp at any size, or a bundled outline font. Keyboard, mouse
 and gamepad. In Classic, the field, command menus, magic and ability
 lists, items, equipment, shops and home storage are drawn on the

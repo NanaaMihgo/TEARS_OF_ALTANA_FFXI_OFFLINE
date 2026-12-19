@@ -9958,6 +9958,10 @@ impl ApplicationHandler for App {
                                         state.macro_palette(alt, macro_row_keys(alt, modern_ui))
                                     })
                                 };
+                                // The battlefield countdown while a time limit
+                                // runs (a sample while the layout editor
+                                // places it).
+                                let countdown = state.field_countdown(editing_layout);
                                 // re820: the Modern interface's extras (None:
                                 // Classic draws, unchanged).
                                 hud.set_modern(modern_ui.then(|| {
@@ -9991,6 +9995,7 @@ impl ApplicationHandler for App {
                                         },
                                     );
                                     modern.macros = macro_palette.clone();
+                                    modern.countdown = countdown.clone();
                                     modern
                                 }));
                                 if let Some(cut) = self.cutscene.as_mut() {
@@ -10011,6 +10016,7 @@ impl ApplicationHandler for App {
                                     hud.set_retail_field(None);
                                     hud.set_classic_hotbar(None);
                                     hud.set_classic_macro_palette(None);
+                                    hud.set_classic_countdown(None);
                                     hud.set_engine_windows(engine_windows);
                                     // re844: the event window where the
                                     // player moved it (no editor here).
@@ -10039,6 +10045,7 @@ impl ApplicationHandler for App {
                                     hud.set_classic_macro_palette(
                                         macro_palette.filter(|_| !modern_ui),
                                     );
+                                    hud.set_classic_countdown(countdown.filter(|_| !modern_ui));
                                     hud.update_game(state.game_ui_model(name), size, dpi)
                                 }
                             } else if playing {

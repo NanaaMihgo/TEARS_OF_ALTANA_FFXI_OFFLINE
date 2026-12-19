@@ -95,6 +95,16 @@ pub const WINDOW_MENUS: [&str; 78] = [
 /// with its key's label sprite. Kept after the [`WINDOW_MENUS`] when the
 /// menu set has them, in this order.
 pub const MACRO_MENUS: [&str; 2] = ["mcr1pall", "mcr2pall"];
+/// Version 8: the countdown window `cnttime` the client opens while a
+/// battlefield's time limit runs (a 128x24 window under the gauges, its
+/// frame sprite drawn with the time left). Kept after the [`MACRO_MENUS`]
+/// when the menu set has it.
+pub const COUNTDOWN_MENUS: [&str; 1] = ["cnttime"];
+/// The hourglass the client draws at the countdown window's (4, 4): this
+/// sprite of the `frames` sheet (from the client's countdown drawing; the
+/// record itself names only its background). Kept with [`COUNTDOWN_MENUS`]
+/// when the sheet has it.
+pub const COUNTDOWN_ICON: u16 = 197;
 /// The text sheet: glyph sprite = character - 0x20 (HUD study §4.3).
 pub const TEXT_SHEET: &str = "fontshp";
 /// The party list's job/level label sheet (UI resource slot 3).
@@ -139,7 +149,7 @@ pub const MOVE_STATUS_IDS: [u16; 12] = [10, 11, 136, 137, 138, 139, 140, 141, 14
 pub fn status_ids_v5() -> Vec<u16> {
     STATUS_IDS.iter().chain(&MOVE_STATUS_IDS).copied().collect()
 }
-const VERSION: u32 = 7;
+const VERSION: u32 = 8;
 
 fn legacy_rules() -> u64 {
     fingerprint(b"owned-hud-v2:menus-119-51:frames-as-framesus:text-fontshp:pname-0-22-30-39:sheets-menu:textures-own-then-menu-theme-nocase:raw-0x30-0x31:rgba:status-icons-0x1800-records:help-165-75-first-string-ids")
@@ -161,8 +171,12 @@ fn v6_rules() -> u64 {
     fingerprint(b"owned-hud-v6:owned-hud-v5-plus-present-window-menus-in-order")
 }
 
-fn rules() -> u64 {
+fn v7_rules() -> u64 {
     fingerprint(b"owned-hud-v7:owned-hud-v6-plus-present-macro-palette-menus-in-order")
+}
+
+fn rules() -> u64 {
+    fingerprint(b"owned-hud-v8:owned-hud-v7-plus-present-countdown-menu-in-order")
 }
 
 /// Whether `names` is [`MENUS`] then some of [`WINDOW_MENUS`] (at least
@@ -180,6 +194,18 @@ fn has_macro_menus(names: &[&str]) -> bool {
     names.iter().any(|n| MACRO_MENUS.contains(n))
 }
 
+/// Whether the cache holds any of the [`COUNTDOWN_MENUS`] (a version 8
+/// cache).
+fn has_countdown_menus(names: &[&str]) -> bool {
+    names.iter().any(|n| COUNTDOWN_MENUS.contains(n))
+}
+
+/// Whether every name of `names` is one of `group`, in the group's order.
+fn in_order(names: &[&str], group: &[&str]) -> bool {
+    let mut want = group.iter();
+    names.iter().all(|n| want.any(|w| w == n))
+}
+
 /// Whether `names` is [`MENUS`], then some of [`WINDOW_MENUS`], then some
 /// of [`MACRO_MENUS`] (at least one), each in order.
 fn v7_names(names: &[&str]) -> bool {
@@ -191,10 +217,30 @@ fn v7_names(names: &[&str]) -> bool {
         .position(|n| MACRO_MENUS.contains(n))
         .unwrap_or(rest.len());
     let (windows, macros) = rest.split_at(split);
-    let mut want = WINDOW_MENUS.iter();
-    let windows_ok = windows.iter().all(|n| want.any(|w| w == n));
-    let mut want = MACRO_MENUS.iter();
-    windows_ok && !macros.is_empty() && macros.iter().all(|n| want.any(|w| w == n))
+    in_order(windows, &WINDOW_MENUS) && !macros.is_empty() && in_order(macros, &MACRO_MENUS)
+}
+
+/// Whether `names` is [`MENUS`], then some of [`WINDOW_MENUS`], then some
+/// of [`MACRO_MENUS`], then some of [`COUNTDOWN_MENUS`] (at least one),
+/// each in order.
+fn v8_names(names: &[&str]) -> bool {
+    let Some(rest) = names.strip_prefix(&MENUS[..]) else {
+        return false;
+    };
+    let split = rest
+        .iter()
+        .position(|n| COUNTDOWN_MENUS.contains(n))
+        .unwrap_or(rest.len());
+    let (before, countdown) = rest.split_at(split);
+    let split = before
+        .iter()
+        .position(|n| MACRO_MENUS.contains(n))
+        .unwrap_or(before.len());
+    let (windows, macros) = before.split_at(split);
+    in_order(windows, &WINDOW_MENUS)
+        && in_order(macros, &MACRO_MENUS)
+        && !countdown.is_empty()
+        && in_order(countdown, &COUNTDOWN_MENUS)
 }
 
 /// The help id an element names: its first string as a non-negative
@@ -300,6 +346,7 @@ impl Hud {
             && names != LEGACY_MENUS
             && !v6_names(&names)
             && !v7_names(&names)
+            && !v8_names(&names)
         {
             return Err("HUD menus are not exactly the selected set in order.".into());
         }
@@ -375,10 +422,13 @@ impl Hud {
         self.validate()?;
         // A cache without the re732 windows keeps its v3 form byte for byte,
         // one without the re768 move status icons its v4 form.
-        // One without the macro palette keeps its v6 form.
+        // One without the macro palette keeps its v6 form, one without the
+        // countdown window its v7 form.
         let names: Vec<_> = self.menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        let (version, rules) = if has_macro_menus(&names) {
+        let (version, rules) = if has_countdown_menus(&names) {
             (VERSION, rules())
+        } else if has_macro_menus(&names) {
+            (7, v7_rules())
         } else if self.menus.len() > MENUS.len() {
             (6, v6_rules())
         } else if self.v5_icons() {
@@ -463,13 +513,16 @@ impl Hud {
                 4 => v4_rules(),
                 5 => v5_rules(),
                 6 => v6_rules(),
+                7 => v7_rules(),
                 _ => rules(),
             }
         {
             return Err(bad());
         }
         let mut menus = Vec::new();
-        for _ in 0..r.count(MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len())? {
+        for _ in 0..r
+            .count(MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len() + COUNTDOWN_MENUS.len())?
+        {
             let n = r.u32()? as usize;
             let raw = r.take(n)?.to_vec();
             let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
@@ -524,9 +577,12 @@ impl Hud {
         if r.o != body.len() {
             return Err(bad());
         }
-        // Version 7 exactly when the macro palette's records are held.
+        // Version 8 exactly when the countdown window is held; version 7
+        // exactly when the macro palette's records are held without it.
         let names: Vec<_> = menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        if (version == 7) != has_macro_menus(&names) {
+        if (version == 8) != has_countdown_menus(&names)
+            || (version == 7) != (has_macro_menus(&names) && !has_countdown_menus(&names))
+        {
             return Err(bad());
         }
         let hud = Self {
@@ -563,6 +619,18 @@ fn wanted<'s>(
         .entry(menu_layout::name(TEXT_SHEET))
         .or_default()
         .extend(0..text.sprites.len() as u16);
+    // The hourglass when the sheet has it (the window draws without).
+    let frames = sheet_for("frames");
+    if menus
+        .iter()
+        .any(|(_, m)| COUNTDOWN_MENUS.contains(&name_str(&m.name)))
+        && sheet(frames).is_some_and(|s| s.sprites.len() > usize::from(COUNTDOWN_ICON))
+    {
+        sprites
+            .entry(menu_layout::name(frames))
+            .or_default()
+            .push(COUNTDOWN_ICON);
+    }
     sheet(JOB_SHEET).ok_or("HUD job label sheet is missing.")?;
     sprites
         .entry(menu_layout::name(JOB_SHEET))
@@ -649,8 +717,9 @@ pub fn convert(sources: [&[u8]; 4]) -> Result<Hud, String> {
         let m = menu_layout::parse_menu(&raw).map_err(|e| e.to_string())?;
         menus.push((raw, m));
     }
-    // Version 7: the macro palette's rows this menu set has, in order.
-    for want in MACRO_MENUS {
+    // Version 7: the macro palette's rows this menu set has, in order;
+    // version 8: then the countdown window.
+    for want in MACRO_MENUS.iter().chain(&COUNTDOWN_MENUS) {
         let mut hits = menu_records
             .iter()
             .filter(|p| p.get(8..16) == Some(&menu_layout::name(want)[..]));
@@ -862,11 +931,37 @@ mod tests {
         // Version 6: every retail window of this menu set, in order. The
         // shop list is ten 132x16 rows at (0, 5 + 18k); a Yes/No prompt is
         // the root and two choices.
-        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 7);
+        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 8);
         assert_eq!(
             hud.menus.len(),
-            MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len()
+            MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len() + COUNTDOWN_MENUS.len()
         );
+        // Version 8: the countdown window, 128x24 at the cast bar's corner
+        // place, one frame sprite and no children.
+        let count = hud.menu("cnttime").unwrap();
+        assert_eq!(count.rect(0), Some((16, 94, 128, 24)));
+        assert_eq!(count.elements.len(), 1);
+        assert_eq!(count.root().index >> 8, 0);
+        assert_eq!(count.root().refs.len(), 1);
+        // Its hourglass sprite and that sprite's texture are kept too.
+        let icon = &hud.sheet(sheet_for("frames")).unwrap().sprites[COUNTDOWN_ICON as usize];
+        assert!(!icon.is_empty() && icon.iter().all(|q| hud.texture(&q.texture).is_some()));
+        // Without it the cache keeps its version 7 bytes and reads back.
+        let mut v7 = hud.clone();
+        v7.menus
+            .truncate(MENUS.len() + WINDOW_MENUS.len() + MACRO_MENUS.len());
+        v7.help.retain(|(id, _)| help_ids(&v7.menus).contains(id));
+        let (sheets, textures) = closure(&v7.menus, |n| hud.sheet(n)).unwrap();
+        v7.sheets.retain(|s| sheets.contains(&s.sheet.name));
+        v7.textures.retain(|t| textures.contains(&t.name));
+        let v7_bytes = v7.encode().unwrap();
+        assert_eq!(u32::from_le_bytes(v7_bytes[8..12].try_into().unwrap()), 7);
+        assert_eq!(Hud::decode(&v7_bytes).unwrap(), v7);
+        // The countdown window comes last.
+        let mut early = hud.clone();
+        let n = early.menus.len();
+        early.menus.swap(n - 2, n - 1);
+        assert!(early.encode().is_err(), "countdown order");
         // Version 7: the macro palette's rows, a 480x42 window of ten
         // 40x32 cells 48 apart, each with its key's label sprite.
         for name in MACRO_MENUS {
@@ -896,7 +991,7 @@ mod tests {
         // The palette's rows keep their order.
         let mut swapped = hud.clone();
         let n = swapped.menus.len();
-        swapped.menus.swap(n - 2, n - 1);
+        swapped.menus.swap(n - 3, n - 2);
         assert!(swapped.encode().is_err(), "palette order");
         let shop = hud.menu("shop").unwrap();
         assert_eq!(shop.elements.len(), 11);
@@ -952,6 +1047,27 @@ mod tests {
         let mut forged = hud;
         forged.menus[1].1.elements[1].x += 1;
         assert!(forged.encode().is_err(), "parse not bound to bytes");
+    }
+
+    /// Version 8 names: the countdown window after whatever windows and
+    /// palette rows the menu set has; version 7 names stay version 7.
+    #[test]
+    fn version_eight_holds_the_countdown_window_last() {
+        let with = |extra: &[&'static str]| -> Vec<&'static str> {
+            MENUS.iter().chain(extra).copied().collect()
+        };
+        assert!(v8_names(&with(&[
+            "shop", "mcr1pall", "mcr2pall", "cnttime"
+        ])));
+        assert!(v8_names(&with(&["cnttime"])));
+        assert!(v8_names(&with(&["shop", "cnttime"])));
+        assert!(!v8_names(&with(&["shop", "mcr1pall"])));
+        assert!(!v8_names(&with(&["cnttime", "mcr1pall"])));
+        assert!(!v8_names(&with(&["cnttime", "shop"])));
+        assert!(v7_names(&with(&["shop", "mcr1pall"])));
+        assert!(!v7_names(&with(&["mcr1pall", "cnttime"])));
+        assert!(has_countdown_menus(&with(&["cnttime"])));
+        assert!(!has_countdown_menus(&MENUS));
     }
 
     #[test]
