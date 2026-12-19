@@ -9993,6 +9993,16 @@ impl ApplicationHandler for App {
                                     modern.macros = macro_palette.clone();
                                     modern
                                 }));
+                                // The pet gauge while a pet is out (none
+                                // during an event; a sample while the
+                                // layout editor places it).
+                                hud.set_pet_gauge(if self.cutscene.is_some() {
+                                    None
+                                } else {
+                                    state
+                                        .pet_gauge()
+                                        .or_else(|| editing_layout.then(ui::pet::PetGauge::sample))
+                                });
                                 if let Some(cut) = self.cutscene.as_mut() {
                                     // Gate E1: only the event's message
                                     // window shows during an event.

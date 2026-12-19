@@ -38,6 +38,7 @@ mod gear;
 pub mod loading;
 mod macros;
 mod panels;
+mod pet;
 // re878: the fishing window.
 mod fishing;
 mod windows;
@@ -220,7 +221,15 @@ pub struct ModernState {
     pub macros: Option<crate::field::MacroPalette>,
 }
 
-type Key = (Model, FieldState, ModernState, (u32, u32), u32, usize);
+type Key = (
+    Model,
+    FieldState,
+    ModernState,
+    (u32, u32),
+    u32,
+    usize,
+    Option<crate::pet::PetGauge>,
+);
 
 /// What every field element reads except the inputs that change while the
 /// player walks, waits or fights (the round map, the clock, the hotbar's
@@ -258,6 +267,8 @@ enum Reads {
     Vitals(Box<(Gauges, Vec<crate::field::Member>)>),
     /// The target.
     Target(Option<crate::game::Target>),
+    /// The pet gauge.
+    Pet(Option<crate::pet::PetGauge>),
 }
 
 /// The round map's ground as kept: its raster, size, turn, view cone and
@@ -349,6 +360,8 @@ pub struct ModernHud {
     depth: usize,
     /// The kept sprites ([`Painter::sprite`]).
     sprites: Vec<Sprite>,
+    /// The pet gauge (`crate::pet`; `None`: no pet out).
+    pet: Option<crate::pet::PetGauge>,
 }
 
 impl ModernHud {
@@ -397,6 +410,7 @@ impl ModernHud {
             inks: Vec::new(),
             depth: 0,
             sprites: Vec::new(),
+            pet: None,
         })
     }
     /// re843: where each HUD element was drawn (screen pixels).
@@ -406,6 +420,10 @@ impl ModernHud {
     /// `None` returns to Classic.
     pub fn set_state(&mut self, state: Option<ModernState>) {
         self.state = state;
+    }
+    /// The pet gauge to draw (`None`: no pet out).
+    pub fn set_pet(&mut self, pet: Option<crate::pet::PetGauge>) {
+        self.pet = pet;
     }
     pub fn enabled(&self) -> bool {
         self.state.is_some()
@@ -577,6 +595,7 @@ impl ModernHud {
             screen,
             s.to_bits(),
             self.page,
+            self.pet.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;
@@ -1019,6 +1038,16 @@ impl Painter<'_> {
                 |p| p.macro_palette(palette, state),
             );
         }
+        // The pet gauge while a pet is out (a sample while the layout
+        // editor places it).
+        if let Some(pet) = self.hud.pet.clone() {
+            self.element(
+                E::ModernPet,
+                state,
+                |p| p.pet_rect(field),
+                |p| p.pet_window(&pet, field),
+            );
+        }
         self.element(
             E::ModernMinimap,
             state,
@@ -1386,6 +1415,7 @@ impl Painter<'_> {
             E::ModernBuffs => self.hud.reads[2].clone(),
             E::ModernParty | E::ModernGauges => self.hud.reads[3].clone(),
             E::ModernTarget => self.hud.reads[4].clone(),
+            E::ModernPet => Reads::Pet(self.hud.pet.clone()),
             _ => Reads::Base,
         };
         let base = self.hud.base_generation;

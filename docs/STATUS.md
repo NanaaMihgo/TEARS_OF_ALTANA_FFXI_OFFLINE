@@ -3574,6 +3574,26 @@ both movable with Ctrl+L. Checked by tests and in off-screen captures on
 the install's records; not yet seen in a window. `/recast`, `/equip` and
 macro icons are not there.
 
+Pet gauge: while the player's pet is out (a charmed or called pet, an
+avatar or spirit, a wyvern, an automaton, or a luopan placed in the
+area) a window just above the party list shows its name, HP bar and TP
+as the client's own pet line over its party list does (the line has no
+MP bar, and a luopan no TP; no HP or MP figure). The values are the
+host's, as the pet command panel shows them. ENGINE: the window (the
+client's UI data has no record for it; the frame under the client's line
+was not traced, so Classic draws it on the client's window theme at the
+one-row party window's size, untitled), its place above the target
+window (and on a narrow screen above the hotbar and the macro palette's
+place) when the party list is too tall for the room under it, and the
+Modern window's look and its HP and MP figures. A charmed pet shows the
+monster's name. The client's party cursor does not select its pet line
+(its extra cursor row is the Adventuring Fellow's, which the engine does
+not have), and a click on the gauge does nothing. Movable with Ctrl+L
+("Pet gauge"). No HUD cache change. Checked by tests (every pet kind
+against the host's values, showing and hiding, placement at every size
+and HUD scale with the install's records) and in off-screen captures;
+not yet seen in a window.
+
 ### Audio
 
 Each area's field and battle music is LandSandBoat's (its `zone_settings`

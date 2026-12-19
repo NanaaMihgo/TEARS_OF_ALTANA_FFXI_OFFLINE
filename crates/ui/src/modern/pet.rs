@@ -1,0 +1,171 @@
+//! The Modern interface's pet gauge (ENGINE-AUTHORED look, in the Modern
+//! windows' own style; what it shows and when follow `crate::pet`): a
+//! window just above the party list, right-aligned with it, with the
+//! pet's name and TP on its first line and its HP and MP as the party
+//! rows draw theirs (MP as a dash for a pet without MP; no TP for a
+//! luopan). The HUD layout editor moves it ("Pet gauge").
+use super::draw::*;
+use super::*;
+use crate::pet::PetGauge;
+
+/// The window's width (the party rows' with their margin) and height.
+const SIZE: (f32, f32) = (306., 52.);
+/// The gap kept over the party list's heading.
+const OVER_PARTY: f32 = 6.;
+/// A gauge column's width and the step to the next.
+const COLUMN: f32 = 142.;
+const COLUMN_STEP: f32 = 152.;
+
+impl Painter<'_> {
+    /// The pet window's own rect: over the party list's heading.
+    pub(super) fn pet_rect(&self, field: &FieldState) -> R {
+        let party = self.party_rect(field);
+        let right = self.w - 14.;
+        R::new(
+            right - SIZE.0,
+            party.y - OVER_PARTY - SIZE.1,
+            SIZE.0,
+            SIZE.1,
+        )
+    }
+
+    pub(super) fn pet_window(&mut self, pet: &PetGauge, field: &FieldState) {
+        let r = self.pet_rect(field);
+        let s = self.s;
+        let px = self.r(r.x, r.y, r.w, r.h);
+        panel(self.canvas(), px, s);
+        self.bound(px);
+        let x = r.x + 6.;
+        let mut room = SIZE.0 - 12.;
+        if let Some(tp) = pet.tp {
+            let label = format!("TP {tp}");
+            let rgb = if tp >= 1000 { TP } else { TEXT_DIM };
+            room -= self.numeral_width(&label, 13.) + 10.;
+            self.numeral_right(&label, r.x + SIZE.0 - 6., r.y + 18., 13., rgb);
+        }
+        let name = self.fit(&pet.name, 15., true, room);
+        self.text(&name, x, r.y + 18., 15., [150, 196, 240], true);
+        let y = r.y + 20.;
+        for (j, (label, v, rgb)) in [("HP", pet.hp, HP), ("MP", pet.mp, MP)]
+            .into_iter()
+            .enumerate()
+        {
+            let bx = x + j as f32 * COLUMN_STEP;
+            self.text(label, bx, y + 15., 11., TEXT_DIM, false);
+            if v.1 == 0 {
+                self.text_right("—", bx + COLUMN, y + 15., 13., TEXT_DIM, false);
+                continue;
+            }
+            self.numeral_right(&v.0.to_string(), bx + COLUMN, y + 15., 15., TEXT);
+            let g = self.r(bx, y + 20., COLUMN, 5.);
+            gauge(self.canvas(), g, v.0, v.1, rgb, s);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::placement::Element;
+
+    fn font() -> Option<Vec<u8>> {
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        ]
+        .iter()
+        .find_map(|p| std::fs::read(p).ok())
+    }
+
+    fn overlap(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
+        a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
+    }
+
+    fn party(n: usize) -> FieldState {
+        FieldState {
+            party: (0..n)
+                .map(|i| crate::field::Member {
+                    name: format!("Member {i}"),
+                    hp: (100, 100),
+                    mp: (10, 20),
+                    statuses: (0..8).collect(),
+                    ..crate::field::Member::default()
+                })
+                .collect(),
+            log: (0..9).map(|i| format!("Line {i}")).collect(),
+            ..FieldState::default()
+        }
+    }
+
+    /// Shown only with a pet out, with its name, HP, MP and TP (no TP for
+    /// a luopan, a dash for no MP), clear of the other default elements
+    /// at every party size; it goes when the pet does.
+    #[test]
+    fn the_modern_pet_window_shows_with_a_pet_clear_of_the_hud() {
+        let Some(font) = font() else {
+            return;
+        };
+        for screen in [(1280, 720), (1920, 1080), (1024, 768), (2560, 1440)] {
+            for n in 1..=6 {
+                let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+                hud.set_modern_fonts(font.clone(), None).unwrap();
+                hud.set_modern(Some(super::super::tests::state()));
+                hud.set_field(party(n));
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .unwrap();
+                assert!(!hud
+                    .layout_rects()
+                    .iter()
+                    .any(|r| r.element == Element::ModernPet));
+                hud.set_pet_gauge(Some(PetGauge {
+                    name: "Ifrit".into(),
+                    hp: (300, 600),
+                    mp: (40, 80),
+                    tp: Some(1200),
+                }));
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .expect("a pet repaints");
+                let lines = hud.visible_lines();
+                for want in ["Ifrit", "TP 1200", "300", "40"] {
+                    assert!(lines.iter().any(|l| l == want), "{want}: {lines:?}");
+                }
+                let rects = hud.layout_rects().to_vec();
+                let mine = rects
+                    .iter()
+                    .find(|r| r.element == Element::ModernPet)
+                    .expect("the pet window is a layout element")
+                    .rect;
+                assert!(mine.0 >= 0. && mine.0 + mine.2 <= screen.0 as f32);
+                assert!(mine.1 >= 0. && mine.1 + mine.3 <= screen.1 as f32);
+                for other in rects.iter().filter(|r| r.element != Element::ModernPet) {
+                    assert!(
+                        !overlap(mine, other.rect),
+                        "{:?} {:?} under the pet window {mine:?} at {screen:?}, {n} in the party",
+                        other.element,
+                        other.rect
+                    );
+                }
+                // A luopan: no TP; no MP: a dash. The values follow.
+                hud.set_pet_gauge(Some(PetGauge {
+                    name: "Luopan".into(),
+                    hp: (900, 1650),
+                    mp: (0, 0),
+                    tp: None,
+                }));
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .expect("new values repaint");
+                let lines = hud.visible_lines();
+                assert!(lines.iter().any(|l| l == "900"), "{lines:?}");
+                assert!(!lines.iter().any(|l| l.starts_with("TP ")), "{lines:?}");
+                hud.set_pet_gauge(None);
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .expect("the release repaints");
+                assert!(!hud
+                    .layout_rects()
+                    .iter()
+                    .any(|r| r.element == Element::ModernPet));
+                assert!(!hud.visible_lines().iter().any(|l| l == "Luopan"));
+            }
+        }
+    }
+}
