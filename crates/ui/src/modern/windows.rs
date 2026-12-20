@@ -248,6 +248,16 @@ pub(super) fn log_rows(field: &FieldState, state: &ModernState) -> (usize, usize
     }
 }
 
+/// The Modern log's width in design units: 330, or the width the HUD
+/// layout editor set (its right edge dragged, or `,` and `.`).
+pub(super) fn log_width(state: &ModernState) -> f32 {
+    state
+        .layout
+        .extra(crate::placement::Element::ModernLog)
+        .width
+        .map_or(330., |w| w as f32)
+}
+
 /// The status row's icon pitch, row pitch (icon and timer) and icons per
 /// row (ENGINE: the Modern layout's own measures).
 pub(super) const BUFF_PITCH: f32 = 25.;
@@ -267,7 +277,7 @@ impl Painter<'_> {
     pub(super) fn log_rect(&self, field: &FieldState, state: &ModernState) -> R {
         let rows = log_rows(field, state).0;
         let height = 16. + rows as f32 * 18.;
-        R::new(12., self.h - 12. - height, 330., height)
+        R::new(12., self.h - 12. - height, log_width(state), height)
     }
     pub(super) fn party_rect(&self, field: &FieldState) -> R {
         let rows = field.party.len().max(1) as f32;
@@ -380,7 +390,7 @@ impl Painter<'_> {
         }
         let bottom = self.h - 12.;
         let height = 16. + rows as f32 * 18.;
-        let (x, y, w) = (12., bottom - height, 330.);
+        let (x, y, w) = (12., bottom - height, log_width(state));
         let r = self.r(x, y, w, height);
         let s = self.s;
         fill_round(self.canvas(), r, 5. * s, [10, 9, 8, 120], [10, 9, 8, 150]);

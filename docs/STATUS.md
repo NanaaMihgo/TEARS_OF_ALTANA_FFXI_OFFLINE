@@ -122,8 +122,10 @@ every five minutes).
 
 ### Jobs and combat
 
-Locked on a target (the camera lock, which the host is told of) or
-engaged, the player keeps facing the target while moving. As in the
+Locked on a target (the camera lock, which the host is told of), the
+player keeps facing the target while moving; engaged without a lock it
+turns and runs freely, as in the original client. A side step circles the
+target at the same distance. As in the
 original client, a step falls in one of four quarters against the facing
 (forward, right, back, left; both diagonals ahead count as forward, those
 behind as side steps). A forward step keeps the speed. A side step goes

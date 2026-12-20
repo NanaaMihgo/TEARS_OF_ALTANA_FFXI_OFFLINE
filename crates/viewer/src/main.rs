@@ -1615,10 +1615,10 @@ fn equipment_help_page_input(
     true
 }
 
-/// Whether a handled field key leaves held movement and auto-run alone.
-/// Striking, target cycling and clearing the target happen on the move; any
-/// key handled while a list or window is open, and other field commands,
-/// drop held input.
+/// Whether a handled field key leaves held movement alone. Striking,
+/// target cycling and clearing the target happen on the move; any key
+/// handled while a list or window is open, and other field commands, drop
+/// the held keys (autorun goes on: see [`release_keys`]).
 fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
     !editing
         && matches!(
@@ -1627,9 +1627,18 @@ fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
         )
 }
 
+/// Drops the held keys and autorun: leaving the field (travel, an event,
+/// the window hidden or behind another, a fall's recovery).
 fn clear_held_input(keys: &mut HashSet<KeyCode>, autorun: &mut bool) {
     keys.clear();
     *autorun = false;
+}
+/// Drops the held keys and keeps autorun: a handled key, a click, a menu or
+/// a window. Autorun ends when the player pulls back or presses its key
+/// again, as in the original client (a window holds the run while it is
+/// open and the run goes on when it closes).
+fn release_keys(keys: &mut HashSet<KeyCode>) {
+    keys.clear();
 }
 /// Keyboard movement intent. Keys give ±1 per axis, which the original
 /// client's three-step stick factor reads as running; with the walk toggle on
@@ -1720,6 +1729,19 @@ fn movement_intent(
     let camera = Vec2::new(world.dot(right), world.dot(forward));
     camera.normalize_or_zero() * intent.length()
 }
+/// Whether a running autorun goes on: only what ends walking itself ends
+/// it (a knockout, a conversation, resting, a cast, an emote). A pause, a
+/// menu or a window does not.
+fn keeps_autorun(state: &play::PlayState) -> bool {
+    state.online()
+        && !state.conversation.is_open()
+        && state.health.hp > 0
+        && state.health.resting.is_none()
+        && state.magic.casting.is_none()
+        && state.real_magic.cast().is_none()
+        && state.emote.is_none()
+}
+/// Whether autorun may start.
 fn can_autorun(state: &play::PlayState) -> bool {
     state.online()
         && !state.paused
@@ -2443,7 +2465,7 @@ impl App {
         });
         if let Some(pick) = modern_pick {
             self.modern_pick(pick);
-            clear_held_input(&mut self.keys, &mut self.autorun);
+            release_keys(&mut self.keys);
             self.orbit_drag = false;
             self.sync_host();
             self.sync_music();
@@ -2476,7 +2498,7 @@ impl App {
                             hud.first_page();
                         }
                     }
-                    clear_held_input(&mut self.keys, &mut self.autorun);
+                    release_keys(&mut self.keys);
                     self.orbit_drag = false;
                     self.sync_host();
                     self.sync_music();
@@ -4799,7 +4821,7 @@ impl App {
                 if let Some(alt) = macro_row(m, state.modern_ui()) {
                     if session.playing && !state.pause_menu_open() && state.run_macro_key(alt, key)
                     {
-                        clear_held_input(&mut self.keys, &mut self.autorun);
+                        release_keys(&mut self.keys);
                         return play::KeyAction::Handled;
                     }
                 }
@@ -4879,7 +4901,7 @@ impl App {
                     if !repeat {
                         hud.page(key == Some(KeyCode::PageDown));
                     }
-                    clear_held_input(&mut self.keys, &mut self.autorun);
+                    release_keys(&mut self.keys);
                     return play::KeyAction::Handled;
                 }
                 let before = state.hud_context();
@@ -4889,7 +4911,7 @@ impl App {
                 if state.hud_context() != before || !repeat {
                     hud.first_page();
                 }
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                release_keys(&mut self.keys);
                 self.orbit_drag = false;
                 return action;
             }
@@ -4901,14 +4923,14 @@ impl App {
                     state.save_key(key, repeat, save)
                 });
                 hud.first_page();
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                release_keys(&mut self.keys);
                 self.orbit_drag = false;
                 return action;
             }
         }
         if self.world_menu_open() {
             if let Some(pending) = &self.loading {
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                release_keys(&mut self.keys);
                 if !repeat && matches!(key, Some(KeyCode::Escape | KeyCode::F10)) {
                     pending.job.cancel();
                     self.worlds.as_mut().unwrap().open = false;
@@ -5032,7 +5054,7 @@ impl App {
                 if !repeat {
                     hud.page(key == Some(KeyCode::PageDown));
                 }
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                release_keys(&mut self.keys);
                 return play::KeyAction::Handled;
             }
             if state.gameplay_presentation()
@@ -5047,12 +5069,12 @@ impl App {
                     if !repeat && matches!(modal, ui::game::Modal::Dialogue { .. }) {
                         hud.page(true);
                     }
-                    clear_held_input(&mut self.keys, &mut self.autorun);
+                    release_keys(&mut self.keys);
                     return play::KeyAction::Handled;
                 }
             }
             if let Some(action) = state.chat_key(key, repeat, text) {
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                release_keys(&mut self.keys);
                 return action;
             }
             // Stage S3j/S3m sub-target (`<st>`): Shift+2/4 in the world, Shift+C
@@ -5154,7 +5176,7 @@ impl App {
                             hud.page(key == KeyCode::PageDown);
                         }
                     }
-                    clear_held_input(&mut self.keys, &mut self.autorun);
+                    release_keys(&mut self.keys);
                     return play::KeyAction::Handled;
                 }
             }
@@ -5195,7 +5217,7 @@ impl App {
                     hud.first_page();
                 }
                 if action == play::KeyAction::Handled && !keeps_held_input(key, state.editing()) {
-                    clear_held_input(&mut self.keys, &mut self.autorun);
+                    release_keys(&mut self.keys);
                 }
                 return action;
             }
@@ -5235,7 +5257,7 @@ impl App {
                 state.open_pause_menu();
                 hud.first_page();
             }
-            clear_held_input(&mut self.keys, &mut self.autorun);
+            release_keys(&mut self.keys);
             self.orbit_drag = false;
             self.sync_host();
             self.sync_music();
@@ -6471,7 +6493,7 @@ impl App {
                 self.autorun = false;
                 return;
             }
-            if !can_autorun(state) {
+            if !keeps_autorun(state) {
                 self.autorun = false;
             }
             if state.player.motion == world_core::falling::Motion::Recovering {
@@ -6563,6 +6585,7 @@ impl App {
             state.target_system = self.settings.controls.target_system;
             state.target_range = self.settings.controls.target_range.units();
             state.tab_lock = self.settings.controls.tab_lock;
+            state.enemy_levels = self.settings.gameplay.enemy_levels;
             // Settings > Graphics: how far streamed actors are drawn.
             state.draw_range = self.settings.draw_distance.units();
             // re693 Settings: camera speed and inversion (1, 1 by default).

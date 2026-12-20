@@ -340,6 +340,11 @@ impl Element {
     pub fn resizable(self) -> bool {
         self == Self::ClassicLog
     }
+    /// The logs' width can be set (the Classic log's, and the Modern
+    /// log's: its text wraps to the width; its text size is its scale).
+    pub fn widens(self) -> bool {
+        matches!(self, Self::ClassicLog | Self::ModernLog)
+    }
     /// re844: elements whose opacity can be set (Modern ones; the Classic
     /// log's window).
     pub fn fades(self) -> bool {
@@ -543,7 +548,7 @@ impl Layout {
         let extra = Extra {
             width: extra
                 .width
-                .filter(|_| element.resizable())
+                .filter(|_| element.widens())
                 .map(|w| w.clamp(LOG_WIDTH.0, LOG_WIDTH.1)),
             lines: extra
                 .lines
@@ -945,6 +950,19 @@ mod tests {
             "Modern's full log is its log"
         );
         assert!(Element::ClassicLog.resizable() && !Element::ModernLog.resizable());
+        assert!(Element::ClassicLog.widens() && Element::ModernLog.widens());
+        assert!(!Element::ModernParty.widens());
+        let mut wide = Layout::default();
+        wide.set_extra(
+            Element::ModernLog,
+            Extra {
+                width: Some(520),
+                lines: Some(12),
+                opacity: None,
+            },
+        );
+        assert_eq!(wide.extra(Element::ModernLog).width, Some(520));
+        assert_eq!(wide.extra(Element::ModernLog).lines, None);
         assert!(Element::ClassicLog.fades() && !Element::ClassicParty.fades());
         assert!(Element::ModernWindow(Window::Shop).fades());
     }

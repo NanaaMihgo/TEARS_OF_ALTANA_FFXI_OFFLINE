@@ -179,6 +179,7 @@ enum Row {
     FigureStyle,
     DamageNumbers,
     NamePlates,
+    EnemyLevels,
     HudScale,
     LogView,
     LogWording,
@@ -342,6 +343,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::MinimapRange,
             Row::MinimapRotation,
             Row::ClassicHotbar,
+            Row::EnemyLevels,
             Row::Defaults,
         ],
         Page::Quick => vec![
@@ -781,6 +783,7 @@ impl Menu {
                 )
             }
             Row::NamePlates => s.gameplay.name_plates = !s.gameplay.name_plates,
+            Row::EnemyLevels => s.gameplay.enemy_levels = !s.gameplay.enemy_levels,
             Row::InterfaceStyle => {
                 s.gameplay.interface = s.gameplay.interface.toggled();
             }
@@ -1040,6 +1043,7 @@ impl Menu {
             Row::StickInvertY => "Invert gamepad camera Y".into(),
             Row::DamageNumbers => "Damage numbers".into(),
             Row::NamePlates => "Name plates".into(),
+            Row::EnemyLevels => "Enemy levels".into(),
             Row::InterfaceStyle => "Interface style".into(),
             Row::StyleSwitch => "Style switch key".into(),
             Row::FieldPanels => "Classic field panels".into(),
@@ -1176,6 +1180,12 @@ impl Menu {
             Row::ClassicHotbar => s.gameplay.classic_hotbar.label().into(),
             Row::TextFont => s.gameplay.text_font.label().into(),
             Row::FigureStyle => s.gameplay.figure_style.label().into(),
+            Row::EnemyLevels => if s.gameplay.enemy_levels {
+                "Shown"
+            } else {
+                "Hidden"
+            }
+            .into(),
             Row::NamePlates => if s.gameplay.name_plates {
                 "Shown"
             } else {
@@ -1370,6 +1380,7 @@ impl Menu {
             }
             Row::DamageNumbers => "Applies now. Follow env = FFXI_DAMAGE_NUMBERS (1 or 2 shows numbers).".into(),
             Row::NamePlates => "Applies now. Hidden plates can still be clicked to target.".into(),
+            Row::EnemyLevels => "Applies now. A monster's level stands beside its name (\"Walking Sapling Lv. 4\"), on its plate and in the target window. An engine addition.".into(),
             Row::InterfaceStyle => {
                 "Applies now. Classic is the original layout; Modern adds a hotbar (keys 1-0), large gauges and a round map. Ctrl+Insert switches in the field (see Style switch key)."
                     .into()
@@ -2056,8 +2067,15 @@ mod tests {
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Off);
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
+        // Enemy levels: shown by default, Enter hides them.
         m.select(18);
+        assert_eq!(m.current(), Row::EnemyLevels);
+        assert!(shown(&m).2.iter().any(|r| r == "Enemy levels=Shown"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(!m.settings().gameplay.enemy_levels);
+        m.select(19);
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(m.settings().gameplay.enemy_levels);
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Always);
         assert_eq!(
             m.settings().gameplay.minimap_rotation,

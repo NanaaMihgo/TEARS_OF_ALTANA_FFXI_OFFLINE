@@ -41,14 +41,14 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 |---|---|
 | W A S D, or numpad 8 2 4 6 | Move relative to the camera |
 | / or numpad / | Walk / run |
-| Q or numpad 7 | Autorun (A/D steer, S cancels) |
+| Q or numpad 7 | Autorun (A/D steer; S or the key again ends it). A menu or window holds the run and it goes on when the window closes; Esc, chat and other keys do not end it |
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view: A/D turn, the arrows and right stick look around (up to 81 degrees up or down, 108 to the side) and the view comes back ahead when you let go; right-drag turns and tilts |
-| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); Backspace clears it and you keep moving |
-| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); presses within three seconds keep the order the first one found, and in a fight Tab steps through enemies only; Backspace clears it and you keep moving |
+| C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run. Menus, Settings, a shop, a pause, the game menu and another window in front keep you engaged too (the game menu and a pause hold the fight until they close). Melee reaches half a unit farther than LandSandBoat's rule (the engine's choice) |
 | Space | Strike (hold to repeat) |
-| E or Enter | Talk / examine; Enter also advances dialogue |
+| E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
 | Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
@@ -77,13 +77,13 @@ target through you, and keeps the camera at a distance that grows with
 how far apart you are and with the zoom, so both stay in frame. A wall
 in the way holds the camera in front of it (closer while locked).
 
-While the camera is locked on a target, or you are engaged, you keep
-facing the target as you move: forward closes in, left and right circle
-it with the side-step animations at three quarters of the running speed
-(the original client's side-step speed), and back steps away at half
-speed with the back-step animation instead of turning round. Turn the
-camera or clear the target to run freely; to run from a fight, disengage
-first. (The half speed is the engine's own choice; the original client's
+While the camera is locked on a target you keep facing it as you move:
+forward closes in, left and right circle it at the same distance with the
+side-step animations at three quarters of the running speed (the original
+client's side-step speed), and back steps away at half speed with the
+back-step animation instead of turning round. Turn the camera or clear the
+target to run freely. Engaged without a lock you turn and run freely, as
+in the original client. (The half speed is the engine's own choice; the original client's
 back-step figure is not known.)
 
 ## Gamepad
@@ -189,7 +189,9 @@ Settings > Controls has the stick deadzone and invert Y.
 - **Ctrl+I** opens one page of the settings changed most in play (style,
   HUD scale, name plates, damage numbers, log lines, camera, Return to
   Title). **Ctrl+L** outlines every movable window: drag it, or pick it with
-  Tab and move it with the arrows; Enter keeps the layout, Esc undoes. Each
+  Tab and move it with the arrows; Enter keeps the layout, Esc undoes. `+`
+  and `-` change a Modern window's size (for the log, its text size), and
+  the log's right edge (or `,` and `.`) its width. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
   palette, the pet gauge, the quest tracker, the status icons, the target window, the party
   list, the log, the cast bar, the battlefield countdown (shown while a

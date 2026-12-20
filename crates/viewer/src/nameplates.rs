@@ -448,7 +448,7 @@ impl Nameplates {
             }
             plate.overlay.set_alpha(alpha);
             let lines = if game {
-                vec![npc.name.clone()]
+                vec![state.shown_name(npc)]
             } else {
                 let mut lines = vec![format!(
                     "{}{} | {:.0}m",

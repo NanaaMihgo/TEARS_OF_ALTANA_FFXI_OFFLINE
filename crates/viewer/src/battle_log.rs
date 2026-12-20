@@ -1802,11 +1802,26 @@ pub fn render_entries(
     let mut skip = false;
     let mut recent = None;
     let annotations = world_core::battle::annotate(entries.iter().copied());
+    let folds = fold_skill_hits(entries);
     for (i, entry) in entries.iter().enumerate() {
         recent = named_opponent(&entry.kind).or(recent);
         if std::mem::take(&mut skip) {
             continue;
         }
+        // A weapon skill's further hits are told with its first.
+        let (folded_entry, hits) = match folds[i] {
+            Fold::Into => continue,
+            Fold::Total { amount, hits } => {
+                let mut e = **entry;
+                if let Kind::Hit { amount: a, .. } = &mut e.kind {
+                    *a = amount;
+                }
+                (e, hits)
+            }
+            Fold::None => (**entry, 0),
+        };
+        let entry = &&folded_entry;
+        let from = out.len();
         // re721: a fact joined into its hit writes nothing of its own; a
         // critical whose hit landed nothing has no original line either.
         if table.is_some()
@@ -1840,6 +1855,75 @@ pub fn render_entries(
                     out.push(line);
                 }
             }
+        }
+        // ENGINE-AUTHORED: the hits that landed, after the damage.
+        if hits > 1 && out.len() > from {
+            if let Some(last) = out.last_mut() {
+                let body = last.strip_suffix('.').unwrap_or(last).to_string();
+                *last = format!("{body} ({hits} hits).");
+            }
+        }
+    }
+    out
+}
+
+/// How a weapon skill's hits are told: the first carries the total and the
+/// count of those that landed, the rest write nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fold {
+    None,
+    Total { amount: u16, hits: u8 },
+    Into,
+}
+
+/// ENGINE-AUTHORED: a player's weapon skill of several hits (Combo) logs
+/// one result per hit in one tick; the log tells them as one use with the
+/// damage added up ("takes 28 points of damage (2 hits).").
+fn fold_skill_hits(entries: &[&Entry]) -> Vec<Fold> {
+    let mut out = vec![Fold::None; entries.len()];
+    for i in 0..entries.len() {
+        if out[i] != Fold::None {
+            continue;
+        }
+        let Kind::Hit {
+            opponent,
+            outgoing: true,
+            amount,
+            source,
+            ..
+        } = entries[i].kind
+        else {
+            continue;
+        };
+        if skill(source).is_none() {
+            continue;
+        }
+        let (mut total, mut landed, mut more) = (amount, u8::from(amount > 0), false);
+        for j in i + 1..entries.len() {
+            if entries[j].tick != entries[i].tick {
+                break;
+            }
+            if let Kind::Hit {
+                opponent: o,
+                outgoing: true,
+                amount: a,
+                source: s,
+                ..
+            } = entries[j].kind
+            {
+                if o == opponent && s == source {
+                    total = total.saturating_add(a);
+                    landed = landed.saturating_add(u8::from(a > 0));
+                    out[j] = Fold::Into;
+                    more = true;
+                }
+            }
+        }
+        if more {
+            out[i] = Fold::Total {
+                amount: total,
+                hits: landed,
+            };
         }
     }
     out
@@ -2104,6 +2188,71 @@ mod tests {
         // A version 1 cache (no status names) keeps the authored text.
         assert!(lines(&plain, &hit(flower, 0), Some(&sleep), &names).is_none_or(|l| !l.1));
         assert!(lines(&plain, &sleep, None, &names).is_none());
+    }
+
+    /// A weapon skill of several hits is told once: the damage added up
+    /// and the hits that landed, in the original wording and the engine's.
+    #[test]
+    fn a_weapon_skills_hits_are_told_as_one_use() {
+        let t = table();
+        let foe = |_: Opponent| ("Wild Rabbit".to_string(), true);
+        let names = Names {
+            player: "Aldric",
+            player_female: false,
+            opponent: &foe,
+            pet: &crate::battle_log::generic_pet,
+        };
+        let o = Opponent::Area(0x0100_0001);
+        let hit = |tick, sequence, amount, source| Entry {
+            presentation: None,
+            sequence,
+            tick,
+            kind: Kind::Hit {
+                opponent: o,
+                outgoing: true,
+                amount,
+                source,
+                braced: false,
+            },
+        };
+        let combo = [
+            hit(7, 0, 0, Source::Combo),
+            hit(7, 1, 14, Source::Combo),
+            hit(7, 2, 14, Source::Combo),
+            // The next use, and an ordinary swing, stand apart.
+            hit(9, 3, 5, Source::Combo),
+            hit(9, 4, 3, Source::Strike),
+            hit(9, 5, 4, Source::Strike),
+        ];
+        let refs: Vec<&Entry> = combo.iter().collect();
+        for table in [Some(&t), None] {
+            let out = render_entries(table, &refs, &names, &|e| e.kind.line());
+            let total: Vec<_> = out.iter().filter(|l| l.contains("28")).collect();
+            assert_eq!(total.len(), 1, "{out:?}");
+            assert!(total[0].ends_with(" (2 hits)."), "{out:?}");
+            assert!(!out.iter().any(|l| l.contains("14")), "{out:?}");
+            assert_eq!(out.iter().filter(|l| l.contains("hits)")).count(), 1);
+            // One use is one telling: the single hit and both swings keep
+            // their own lines.
+            let alone = render_entries(table, &refs[3..], &names, &|e| e.kind.line());
+            let folded = render_entries(table, &refs[..3], &names, &|e| e.kind.line());
+            assert_eq!(out.len(), folded.len() + alone.len(), "{out:?}");
+            assert!(folded.len() < 3 * alone.len().max(1) + 3);
+        }
+        assert_eq!(
+            fold_skill_hits(&refs),
+            [
+                Fold::Total {
+                    amount: 28,
+                    hits: 2
+                },
+                Fold::Into,
+                Fold::Into,
+                Fold::None,
+                Fold::None,
+                Fold::None
+            ]
+        );
     }
 
     #[test]

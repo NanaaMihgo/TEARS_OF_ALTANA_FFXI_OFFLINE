@@ -331,7 +331,7 @@ pub enum Outcome {
     Discard,
 }
 
-pub const HELP: &str = "Drag, or arrows / D-pad to move (Shift: x10). Tab or LB/RB: next window. Backspace or X: reset it; Home or Select twice: reset all. +/- or LT/RT: size (Modern; Classic log: lines), , and . width (log), [ ] opacity. Enter or A: keep. Esc or B: undo and leave.";
+pub const HELP: &str = "Drag, or arrows / D-pad to move (Shift: x10). Tab or LB/RB: next window. Backspace or X: reset it; Home or Select twice: reset all. +/- or LT/RT: size and text size (Modern; Classic log: lines), , and . or its right edge: width (log), [ ] opacity. Enter or A: keep. Esc or B: undo and leave.";
 
 /// re844: what a pointer drag does.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -474,8 +474,8 @@ impl Editor {
                 let Some(r) = current.copied() else {
                     return Outcome::None;
                 };
-                if !r.element.resizable() {
-                    self.status = Some("Only the Classic log changes its width here.".into());
+                if !r.element.widens() {
+                    self.status = Some("Only the log changes its width here.".into());
                     return Outcome::Changed;
                 }
                 let width = (r.rect.2 / r.unit.max(0.01)).round() as i32 + by;
@@ -546,12 +546,20 @@ impl Editor {
         }
         self.layout.set_extra(element, extra);
         let extra = self.layout.extra(element);
-        self.status = Some(format!(
-            "{}: {} lines{}",
-            element.label(),
-            extra.lines.unwrap_or(ui::field::LOG_LINES as u8),
-            extra.width.map_or(String::new(), |w| format!(", {w} wide"))
-        ));
+        self.status = Some(if element.resizable() {
+            format!(
+                "{}: {} lines{}",
+                element.label(),
+                extra.lines.unwrap_or(ui::field::LOG_LINES as u8),
+                extra.width.map_or(String::new(), |w| format!(", {w} wide"))
+            )
+        } else {
+            format!(
+                "{}: {} wide (+ and - change its text size)",
+                element.label(),
+                extra.width.map_or("its own".to_string(), |w| w.to_string())
+            )
+        });
     }
     /// A pointer press: select the element under it and start dragging
     /// (re844: the Classic log's right or top edge resizes it).
@@ -564,11 +572,11 @@ impl Editor {
             Some(r) => {
                 self.selected = Some(r.element);
                 let edge = 6. * r.unit.max(0.01);
-                let grab = if !r.element.resizable() {
+                let grab = if !r.element.widens() {
                     Grab::Move
                 } else if point.0 >= r.rect.0 + r.rect.2 - edge {
                     Grab::Width(point.0, (r.rect.2 / r.unit.max(0.01)).round() as i32)
-                } else if point.1 < r.rect.1 + edge {
+                } else if r.element.resizable() && point.1 < r.rect.1 + edge {
                     Grab::Lines(point.1, self.log_lines(r.element))
                 } else {
                     Grab::Move
@@ -1024,6 +1032,19 @@ mod tests {
         w.input(Input::Widen(8), &rects, screen);
         w.input(Input::Scale(true), &rects, screen);
         assert!(w.layout.is_empty());
+        // The Modern log's width is set too (its size stays its scale).
+        let mut ml = Editor::new(Style::Modern, Layout::default());
+        ml.selected = Some(Element::ModernLog);
+        let log = [LayoutRect {
+            element: Element::ModernLog,
+            rect: (12., 500., 330., 142.),
+            unit: 1.,
+        }];
+        ml.input(Input::Widen(80), &log, screen);
+        assert_eq!(ml.layout.extra(Element::ModernLog).width, Some(410));
+        assert_eq!(ml.layout.extra(Element::ModernLog).lines, None);
+        ml.input(Input::Scale(true), &log, screen);
+        assert_eq!(ml.layout.get(Element::ModernLog).unwrap().scale, 110);
         // A Modern window fades and scales.
         let mut m = Editor::new(Style::Modern, Layout::default());
         m.input(Input::Select(true), &rects, screen);

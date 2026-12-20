@@ -5678,8 +5678,8 @@ impl Check {
                 app.keys.remove(&KeyCode::KeyS);
                 Self::key(app, KeyCode::KeyQ)?;
                 Self::key(app, KeyCode::KeyP)?;
-                if app.autorun {
-                    return Err("Pause retained autorun latch".into());
+                if !app.autorun {
+                    return Err("Pause dropped the autorun latch".into());
                 }
                 let Some(Mode::Play { state, save, .. }) = &app.mode else {
                     unreachable!()
@@ -5689,26 +5689,30 @@ impl Check {
                 self.change(Phase::AutorunFrozen);
             }
             Phase::AutorunFrozen => {
-                if app.autorun || state.snapshot(save.zone) != self.autorun_saved.clone().unwrap() {
-                    return Err("Paused autorun changed exact gameplay/camera snapshot".into());
+                if !app.autorun || state.snapshot(save.zone) != self.autorun_saved.clone().unwrap()
+                {
+                    return Err(
+                        "Paused autorun lost its latch or changed the gameplay/camera snapshot"
+                            .into(),
+                    );
                 }
                 app.press_key(Some(KeyCode::Numpad7), true, None);
-                Self::key(app, KeyCode::KeyQ)?;
                 if self.frames < self.menu_frame + 8 {
                     return Ok(());
                 }
                 Self::key(app, KeyCode::KeyP)?;
-                Self::key(app, KeyCode::KeyQ)?;
+                if !app.autorun {
+                    return Err("Resuming dropped the autorun latch".into());
+                }
                 Self::key(app, KeyCode::F1)?;
-                if app.autorun {
-                    return Err("Help retained autorun".into());
+                if !app.autorun {
+                    return Err("Help dropped the autorun latch".into());
                 }
                 Self::key(app, KeyCode::F1)?;
                 app.press_key(Some(KeyCode::Numpad7), true, None);
-                if app.autorun {
-                    return Err("Closed help resumed autorun from repeat".into());
+                if !app.autorun {
+                    return Err("A repeated key toggled autorun".into());
                 }
-                Self::key(app, KeyCode::KeyQ)?;
                 app.focused = false;
                 app.press_key(Some(KeyCode::Numpad7), false, None);
                 app.focused = true;
@@ -5722,7 +5726,7 @@ impl Check {
                     return Err("Hidden window resumed autorun".into());
                 }
                 Self::key(app, KeyCode::KeyR)?;
-                self.note("autorun=ordinary Numpad7 toggled; no held WASD; real collision-controlled travel and rendered ON hint; second toggle stopped; Q alias; manual S cancelled permanently; pause/eight frozen/repeat frames exact; help/focus/hidden gates cleared latch without resume; R returned to normal spawn for full existing route".into());
+                self.note("autorun=ordinary Numpad7 toggled; no held WASD; real collision-controlled travel and rendered ON hint; second toggle stopped; Q alias; manual S cancelled permanently; pause/eight frozen/repeat frames exact with the latch kept; help kept it; focus/hidden gates cleared it without resume; R returned to normal spawn for full existing route".into());
                 self.autorun_verified = true;
                 self.change(Phase::World);
             }
