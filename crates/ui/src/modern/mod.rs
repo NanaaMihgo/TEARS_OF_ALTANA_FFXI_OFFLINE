@@ -46,6 +46,7 @@ mod tracker;
 mod windows;
 pub use gear::{equipment_card_item, stat_text};
 pub use panels::stated_values;
+pub use windows::unnamed_menu_entries;
 pub use windows::{initials as initials_of, list_hue};
 
 use crate::field::{FieldState, ItemScreen};

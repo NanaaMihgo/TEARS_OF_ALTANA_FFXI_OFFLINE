@@ -90,6 +90,8 @@ fn menu_words(kind: MenuKind) -> (&'static str, Option<u8>, &'static [(usize, &'
                 (4, "Ninjutsu"),
                 (5, "Summoning Magic"),
                 (6, "Blue Magic"),
+                (7, "Geomancy"),
+                (8, "Trust"),
             ],
         ),
         MenuKind::Abilities => (
@@ -105,6 +107,30 @@ fn menu_words(kind: MenuKind) -> (&'static str, Option<u8>, &'static [(usize, &'
             ],
         ),
     }
+}
+
+/// The entries of `kind` the cursor reaches in the owned record (from its
+/// first one, by the arrow keys) that this style has no words for: they
+/// would be selectable without being drawn.
+pub fn unnamed_menu_entries(kind: MenuKind, art: &crate::field::FieldArt) -> Vec<usize> {
+    use crate::layout::Dir;
+    let (_, _, words) = menu_words(kind);
+    let Some(menu) = art.menu(kind.record()) else {
+        return Vec::new();
+    };
+    let mut reached: Vec<usize> = menu.first_focus().into_iter().collect();
+    let mut at = 0;
+    while let Some(&from) = reached.get(at) {
+        for dir in [Dir::Up, Dir::Down, Dir::Left, Dir::Right] {
+            let next = menu.step(from, dir);
+            if !reached.contains(&next) {
+                reached.push(next);
+            }
+        }
+        at += 1;
+    }
+    reached.retain(|i| words.iter().all(|w| w.0 != *i));
+    reached
 }
 
 /// The menu's rows in on-screen order: the owned record's focusable
