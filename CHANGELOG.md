@@ -164,6 +164,8 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- The Modern interface's Magic menu did not draw Geomancy and Trust: the
+  cursor reached them, but their rows were empty.
 - Townspeople were missing from cutscenes: a scene that names the people
   standing in a town took their bodies away and waited for its script to
   show them, which it never does, because in the original they are already

@@ -1084,6 +1084,15 @@ fn main() -> Result<(), String> {
     } else {
         viewer::modern_fonts()
     };
+    let magic_menu = MenuView {
+        kind: MenuKind::Magic,
+        focus: 8,
+        disabled: vec![7],
+        frame: 0,
+        pressed: false,
+        hotkeys: String::new(),
+        focus_ticks: 0,
+    };
     let main_menu = MenuView {
         kind: MenuKind::Main,
         focus: 4,
@@ -1130,6 +1139,15 @@ fn main() -> Result<(), String> {
                 model(),
                 FieldState {
                     menu: Some(main_menu.clone()),
+                    ..field(true)
+                },
+                true,
+            ),
+            (
+                "magic-menu",
+                model(),
+                FieldState {
+                    menu: Some(magic_menu.clone()),
                     ..field(true)
                 },
                 true,

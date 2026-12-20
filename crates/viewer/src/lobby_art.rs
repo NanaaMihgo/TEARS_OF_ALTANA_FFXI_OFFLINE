@@ -387,6 +387,30 @@ mod owned_hud_tests {
         Some(super::hud_art(&hud).unwrap())
     }
 
+    /// The Modern style draws every command menu entry the cursor can reach
+    /// in the install's records (the Magic menu's Geomancy and Trust could
+    /// be selected but were not drawn).
+    #[test]
+    fn owned_modern_menus_name_every_entry_the_cursor_reaches() {
+        use ui::field::MenuKind;
+        let Some(art) = owned_art() else {
+            return;
+        };
+        for kind in [
+            MenuKind::Main,
+            MenuKind::Social,
+            MenuKind::Normal,
+            MenuKind::Battle,
+            MenuKind::Attack,
+            MenuKind::Magic,
+            MenuKind::Abilities,
+        ] {
+            assert!(art.menu(kind.record()).is_some(), "{kind:?}");
+            let unnamed = ui::modern::unnamed_menu_entries(kind, &art);
+            assert!(unnamed.is_empty(), "{kind:?}: {unnamed:?}");
+        }
+    }
+
     /// The Classic windows on the install's own records, at their default
     /// places, keep apart at the common screen sizes and HUD scales: the
     /// party list with its job blocks, the log, the target window with its
