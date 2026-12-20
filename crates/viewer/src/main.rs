@@ -6251,7 +6251,9 @@ impl App {
                 // while it plays (it draws its own actors for them; re757:
                 // but the one whose own talk event it is). The others stay;
                 // a staged scene hides them by its mode word (op 0x38).
-                play::set_aside_event_cast(state, |id| c.player.actor(id).is_some());
+                // One the event only marks (no body of its own) keeps the
+                // field body.
+                play::set_aside_event_cast(state, |id| c.spawned.iter().any(|n| n.id == id));
                 let (parked, kept): (Vec<_>, Vec<_>) = std::mem::take(npcs)
                     .into_iter()
                     .partition(|n| state.event_set_aside.contains(&n.id));

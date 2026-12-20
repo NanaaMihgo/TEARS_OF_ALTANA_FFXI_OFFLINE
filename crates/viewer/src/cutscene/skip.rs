@@ -121,11 +121,13 @@ mod tests {
                 name: z.names.get(&id).cloned().unwrap_or_default(),
                 position: at,
                 heading: 0.,
-                spawned: !world_core::opening::present_cast(
-                    zone,
-                    event,
-                    z.names.get(&id).map_or("", String::as_str),
-                ),
+                // The town residents stand in the area (`standing`).
+                spawned: !world_core::lsb_npcs::is_town_npc(id)
+                    && !world_core::opening::present_cast(
+                        zone,
+                        event,
+                        z.names.get(&id).map_or("", String::as_str),
+                    ),
             })
             .collect();
         let setup = Setup {
@@ -422,6 +424,31 @@ mod tests {
         assert!(player.actors().all(|a| !player.hides_non_participant(a.id)));
         assert!(!player.hides_non_participant(SEAT) && !player.hides_non_participant(MONSTER));
         (frames, drawn, hidden, bystanders_hidden, ran)
+    }
+
+    /// The townspeople an event names take part from their posts: the client
+    /// starts a joining actor as visible as its entity is in the world, so
+    /// these scripts never show them. Every resident of three crowd scenes
+    /// is drawn from the first frame.
+    #[test]
+    fn town_residents_are_drawn_from_the_start_of_the_scenes_that_name_them() {
+        let Some(events) = owned_events(&[230, 232, 244]) else {
+            eprintln!("SKIPPING: FFXI_DATA_DIR unset or not the reference install");
+            return;
+        };
+        for (zone, event, at_least) in [(230, 0, 10), (232, 4, 10), (244, 10, 8)] {
+            let mut player = start(&events, zone, event, [0; 8]);
+            pass(&mut player, &floor());
+            let residents: Vec<_> = player
+                .actors()
+                .filter(|a| world_core::lsb_npcs::is_town_npc(a.id))
+                .collect();
+            assert!(residents.len() >= at_least, "{zone}/{event}");
+            assert!(
+                residents.iter().all(|a| !a.hidden && a.alpha > 0.),
+                "{zone}/{event}"
+            );
+        }
     }
 
     /// A headless visibility probe on two San d'Oria scenes (reference

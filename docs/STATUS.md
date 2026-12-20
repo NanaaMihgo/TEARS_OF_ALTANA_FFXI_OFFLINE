@@ -249,8 +249,11 @@ presentation mode asks for it, every actor that does not join the event
 is not drawn, NPCs, monsters, pets, Trusts and the party seats among
 them, and an actor the event only names is hidden too. An alter ego
 counts as another player's character (ENGINE). Ordinary talk hides no
-one, and everyone shows again when the event ends. Not yet checked in a
-window.
+one, and everyone shows again when the event ends. The townspeople a
+scene names take part from where they stand, drawn from its first frame,
+as in the original client (checked in off-screen captures of two San
+d'Oria scenes); an actor the area does not have waits for the script to
+show it. Not yet checked in a window.
 
 ### Crafts and fishing
 

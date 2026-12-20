@@ -164,6 +164,10 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- Townspeople were missing from cutscenes: a scene that names the people
+  standing in a town took their bodies away and waited for its script to
+  show them, which it never does, because in the original they are already
+  there. They now take part from where they stand.
 - The battle log named a pet by an internal id ("PlayerPet { generation:
   1 }"); it now shows the pet's name or kind.
 - A character saved while stuck falling in a steep hole could not be

@@ -26,9 +26,10 @@
 //!   mission NPCs (`nation_events`) keep their engine placement, because
 //!   their owned events start from it (the certified scenes would change).
 //! - **Events.** The residents are field-only bodies
-//!   (`State::town_residents`): an event that names one spawns its own
-//!   actor exactly as before re750, and presentation sets the residents'
-//!   bodies aside while an event plays.
+//!   (`State::town_residents`): an event that names one draws its
+//!   own body for it, from the resident's post and visible from the start
+//!   (as in the client, where it is the same entity), and presentation sets
+//!   that resident's field body aside while the event plays.
 //! - **Every row is placed (re763).** The authority places every resident
 //!   that stands ([`MAX_AREA_NPCS`] bounds the roster); presentation draws
 //!   the nearest within the room the area's 128-actor bound leaves, by
