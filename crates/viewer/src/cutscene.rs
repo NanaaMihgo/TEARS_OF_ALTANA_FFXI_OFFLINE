@@ -351,6 +351,37 @@ fn original_post(
     })
 }
 
+/// Where a cast member already stands when the event starts (feet and
+/// heading), if the host has it standing in the area and visible.
+///
+/// The client gives a joining actor's event context the visibility its
+/// entity has in the world: it starts hidden only when the server hid it,
+/// and a script that finds its cast standing there never shows it. So the
+/// town residents take part from their posts, visible, and only an actor
+/// the area does not have waits for a show op.
+fn standing(state: &crate::play::PlayState, id: u32) -> Option<(Vec3, f32)> {
+    let npc = state.npcs.iter().find(|n| n.id == id)?;
+    if !state.npc_visible(id) {
+        return None;
+    }
+    Some(drawn_post(state, npc))
+}
+
+/// Where a standing cast member plays the event from. An event's cameras
+/// and marks are written for the cast's original posts: an actor the area's
+/// plan stands somewhere else (an engine-authored placement) plays it at its
+/// original post, and returns afterwards.
+fn drawn_post(state: &crate::play::PlayState, npc: &world_core::interaction::Npc) -> (Vec3, f32) {
+    original_post(&state.collision, npc.id, npc.position).unwrap_or_else(|| {
+        let heading = crate::play::npc_model(state, npc)
+            .to_scale_rotation_translation()
+            .1
+            .to_euler(glam::EulerRot::YXZ)
+            .0;
+        (npc.position, heading)
+    })
+}
+
 impl Cutscene {
     /// Start `request` for the player in `state` (named `name`, female
     /// or not, with the event parameters the engine sends as the server).
@@ -395,13 +426,12 @@ impl Cutscene {
             if id == PLAYER_ACTOR {
                 continue;
             }
+            let known = state.npcs.iter().find(|n| n.id == id);
+            let standing = standing(state, id);
             // re750: a town resident is a field-only body; an event that
-            // names it spawns its own actor, as before re750.
-            // re757: except the resident whose own talk event this is.
-            let known = state
-                .npcs
-                .iter()
-                .find(|n| n.id == id && !state.resident_set_aside(n.id));
+            // names it draws its own body for it, where the resident
+            // stands. re757: except the resident whose own talk event this
+            // is.
             let drawn = npcs
                 .iter()
                 .any(|n| n.id == id && !state.resident_set_aside(n.id));
@@ -435,25 +465,18 @@ impl Cutscene {
                 actors.push(Actor {
                     id,
                     name,
-                    position: known.map_or(state.player.position, |n| n.position),
-                    heading: 0.,
+                    position: standing.map_or(
+                        known.map_or(state.player.position, |n| n.position),
+                        |(position, _)| position,
+                    ),
+                    heading: standing.map_or(0., |(_, heading)| heading),
                     spawned: known.is_none(),
                 });
                 continue;
             }
             match known {
                 Some(npc) if drawn => {
-                    let drawn_heading = crate::play::npc_model(state, npc)
-                        .to_scale_rotation_translation()
-                        .1
-                        .to_euler(glam::EulerRot::YXZ)
-                        .0;
-                    // An event's cameras and marks are written for the cast's
-                    // original posts. An actor the area's plan stands
-                    // somewhere else (an engine-authored placement) plays the
-                    // event at its original post, and returns afterwards.
-                    let (position, heading) = original_post(&state.collision, id, npc.position)
-                        .unwrap_or((npc.position, drawn_heading));
+                    let (position, heading) = drawn_post(state, npc);
                     actors.push(Actor {
                         id,
                         name,
@@ -482,12 +505,13 @@ impl Cutscene {
                     // them, so they are present from the start.
                     let present =
                         world_core::opening::present_cast(request.zone, request.event, &name);
+                    let (position, heading) = standing.unwrap_or((state.player.position, 0.));
                     actors.push(Actor {
                         id,
                         name,
-                        position: state.player.position,
-                        heading: 0.,
-                        spawned: !present,
+                        position,
+                        heading,
+                        spawned: standing.is_none() && !present,
                     });
                 }
             }
@@ -2392,6 +2416,27 @@ impl WorldLit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An NPC the area stands takes part from its post, visible; an actor the
+    /// area does not have waits for a show op.
+    #[test]
+    fn a_standing_npc_takes_part_from_its_post() {
+        let mut mesh = engine::mesh::MeshData::new();
+        for t in [
+            [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],
+            [[-50., 0., -50.], [-50., 0., 50.], [50., 0., 50.]],
+        ] {
+            mesh.push_triangle(t[0], t[1], t[2], [0., 1., 0.], [1.; 3]);
+        }
+        let play = crate::play::PlayState::new(&mesh).unwrap();
+        let npc = play
+            .npcs
+            .iter()
+            .find(|n| play.npc_visible(n.id))
+            .expect("the diagnostic area stands an NPC");
+        assert_eq!(standing(&play, npc.id).map(|(p, _)| p), Some(npc.position));
+        assert_eq!(standing(&play, 0x010e_6fff), None);
+    }
 
     /// The Bastok opening's cast is partly drawn by the area (town NPCs it
     /// stands) and partly spawned for the event; both count, while script

@@ -7646,8 +7646,8 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
 }
 
 /// An event starts: the town residents stop streaming, and the field
-/// bodies of the residents it names (`in_cast`: its participants, which it
-/// draws as its own actors) stand aside, all but the resident whose own
+/// bodies of the residents it names (`in_cast`: those it draws with
+/// a body of its own) stand aside, all but the resident whose own
 /// talk event it is. Every other resident stays drawn: an ordinary talk
 /// event (a message or a menu) hides no one, and a staged scene hides the
 /// non-participants itself through its presentation mode word (op 0x38,
