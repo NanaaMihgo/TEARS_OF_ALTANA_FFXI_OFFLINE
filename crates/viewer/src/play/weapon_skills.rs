@@ -650,9 +650,9 @@ impl PlayState {
         if let Some(row) = legacy_row(id) {
             let reason = self.action_blocker(row.action).map(str::to_owned);
             let accepted = reason.is_none() && self.command(row.action.command());
-            self.set_notice(Some(if accepted {
-                format!("{} used from the action bar. TP spent.", row.label)
-            } else {
+            // A used weapon skill has its battle lines; only a refusal is
+            // said.
+            self.set_notice((!accepted).then(|| {
                 format!(
                     "{}: {}",
                     row.label,
@@ -668,24 +668,22 @@ impl PlayState {
         }
         let reason = self.weapon_skill_blocker(id).map(str::to_owned);
         let accepted = reason.is_none() && self.command(Command::UseWeaponSkill(id));
-        self.set_notice(Some(if accepted {
-            if world_core::ranged_weapon_skills::is_ranged(id) {
-                format!(
-                    "{} aiming. TP and one ammo spent; moving cancels without refund.",
-                    id.name()
-                )
-            } else {
-                format!("{} used. TP spent.", id.name())
-            }
-        } else {
-            format!(
+        self.set_notice(if !accepted {
+            Some(format!(
                 "{}: {}",
                 id.name(),
                 reason
                     .as_deref()
                     .unwrap_or("Use rejected; stop moving and try again")
-            )
-        }));
+            ))
+        } else if world_core::ranged_weapon_skills::is_ranged(id) {
+            Some(format!(
+                "{} aiming. TP and one ammo spent; moving cancels without refund.",
+                id.name()
+            ))
+        } else {
+            None
+        });
         if accepted {
             self.weapon_skill_choice = None;
         }
@@ -1293,7 +1291,7 @@ pub(super) mod tests {
             assert_eq!(painted, shown);
             assert!(play.modal_input(&painted, hit));
             assert!(!play.modal_input(&shown, Hit::UseWeaponSkill(native)));
-            assert!(play.notice.as_deref().unwrap().contains(id.name()));
+            assert!(play.notice.as_deref().is_none_or(|n| n.contains(id.name())));
             assert_eq!(play.action_pose(), Some(0));
             assert!(play.tactical.amount() < before.tactical.amount());
             assert_eq!(play.inventory, before.inventory);
@@ -1372,7 +1370,8 @@ pub(super) mod tests {
         let shown = play.game_modal().unwrap();
         let before = play.snapshot(scene);
         assert!(play.modal_input(&shown, Hit::UseWeaponSkill(32)));
-        assert!(play.notice.as_deref().unwrap().contains(fast_blade.name()));
+        // A used weapon skill says nothing: its battle lines tell it.
+        assert!(play.notice.is_none());
         assert!(play.tactical.amount() < before.tactical.amount());
         assert!(play.battle.entries().iter().any(|e| matches!(
             e.kind,
@@ -1404,9 +1403,8 @@ pub(super) mod tests {
             );
             let before = play.snapshot(scene);
             play.key(KeyCode::Digit5, false);
-            assert!(play.notice.as_deref().unwrap().contains(id.name()));
+            assert!(play.notice.is_none());
             assert!(play.tactical.amount() < before.tactical.amount());
-            assert!(!play.notice.as_deref().unwrap().contains("Fast Blade"));
         }
     }
     #[test]

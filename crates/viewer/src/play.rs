@@ -274,6 +274,12 @@ pub struct PlayState {
     /// Settings: whether Tab / Shift+Tab also lock the camera on the target
     /// they take (on by default).
     pub tab_lock: bool,
+    /// Settings > Interface: a monster's level beside its name.
+    pub enemy_levels: bool,
+    /// The order Tab is stepping through and the tick of its last press:
+    /// kept while the presses follow one another, so that the camera
+    /// turning onto each target does not reshuffle the rest.
+    tab_cycle: Option<(Vec<u32>, u64)>,
     /// Stage G1 presentation camera (look-at lag, focal value, recentre).
     camera_rig: follow_camera::Rig,
     /// re895: the target-lock view drawn from the drawn positions.
@@ -403,6 +409,10 @@ impl std::ops::Deref for PlayState {
         self.authority.state().expect("world client snapshot")
     }
 }
+/// How long after a press of Tab the next one still steps through the same
+/// order (ENGINE-AUTHORED: three seconds of host ticks).
+const TAB_CYCLE_TICKS: u64 = 180;
+
 impl PlayState {
     /// The battle feed as presented: every host entry up to the first one
     /// still held until its blow lands (`result_hold`). Before the hold has
@@ -865,6 +875,8 @@ impl PlayState {
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
             tab_lock: true,
+            enemy_levels: true,
+            tab_cycle: None,
             camera_rig: follow_camera::Rig::default(),
             lock_view: target_view::LockView::default(),
             view_clock: 0.,
@@ -928,13 +940,11 @@ impl PlayState {
     pub fn downed(&self) -> bool {
         self.health.hp == 0
     }
-    /// The open windows that stop auto-attack while they are up.
+    /// What stops auto-attack while it is up: a save or load under way and
+    /// Maat's trial choice. Menus, Settings, a shop and the game menu
+    /// (which pauses) leave an engaged fight engaged.
     fn leaves_fight(&self) -> bool {
-        self.storage_pending()
-            || self.preferences.open()
-            || self.shop.is_some()
-            || self.maat_trials_open
-            || self.pause_menu.is_some()
+        self.storage_pending() || self.maat_trials_open
     }
     pub fn editing(&self) -> bool {
         self.storage_pending()
@@ -1677,9 +1687,9 @@ impl PlayState {
         {
             return;
         }
-        // Field menus, lists and windows leave an engaged fight running, as
-        // the original client does; only the windows that leave the field
-        // (pause, settings, a shop or storage, a trial choice) stop it.
+        // Menus, lists and windows leave an engaged fight engaged, as the
+        // original client does (the game menu pauses it; it goes on when
+        // the menu closes).
         if self.leaves_fight() {
             self.stop_auto_attack();
         }
@@ -2281,16 +2291,9 @@ impl PlayState {
             KeyCode::Digit5 => {
                 let action = self.primary_weapon_skill();
                 let changed = self.command(action.command());
-                self.set_notice(Some(if changed {
-                    let name = match action {
-                        world_core::authority::Action::WaspSting => "Wasp Sting",
-                        world_core::authority::Action::HeavySwing => "Heavy Swing",
-                        world_core::authority::Action::Combo => "Combo",
-                        world_core::authority::Action::WeaponSkill(id) => id.name(),
-                        _ => "Fast Blade",
-                    };
-                    format!("{name} used. TP spent.")
-                } else {
+                // A used weapon skill has its battle lines; only a refusal
+                // is said.
+                self.set_notice((!changed).then(|| {
                     self.action_blocker(action)
                         .unwrap_or("Stop moving first")
                         .into()
@@ -2613,6 +2616,10 @@ impl PlayState {
             KeyCode::KeyR => self.respawn(),
             KeyCode::KeyP => self.toggle_pause(),
             KeyCode::KeyE | KeyCode::Enter if self.room_talk() => {}
+            // Enter on a targeted enemy (or in a fight) opens the battle
+            // menu before it talks to whoever stands nearby.
+            KeyCode::Enter | KeyCode::NumpadEnter
+                if self.enemy_in_hand() && self.open_command_menu() => {}
             KeyCode::KeyE | KeyCode::Enter if self.interact() => {}
             KeyCode::Enter | KeyCode::NumpadEnter if self.open_command_menu() => {}
             KeyCode::Escape if self.conversation.is_open() => self.close_dialogue(),
@@ -2698,7 +2705,7 @@ impl PlayState {
                     None
                 };
                 ui::game::Target {
-                    name: npc.name.clone(),
+                    name: self.shown_name(npc),
                     hostile,
                     hp,
                     detail: format!(
@@ -6881,6 +6888,36 @@ impl PlayState {
     pub fn locked_npc(&self) -> Option<u32> {
         self.camera_lock
     }
+    /// Whether `id` is one of the area's hostile actors.
+    pub(crate) fn hostile(&self, id: u32) -> bool {
+        self.area.as_ref().is_some_and(|a| {
+            a.actor(id)
+                .is_some_and(|a| a.role == world_core::area::Role::Hostile)
+        })
+    }
+    /// Engaged, or an enemy is the selected target.
+    fn enemy_in_hand(&self) -> bool {
+        self.auto_attack.is_some() || self.selected_target.is_some_and(|id| self.hostile(id))
+    }
+    /// The level shown beside a monster's name (Settings > Interface >
+    /// Enemy levels): its definition's, `None` for anything else.
+    pub fn shown_level(&self, id: u32) -> Option<u8> {
+        if !self.enemy_levels || !self.hostile(id) || !self.career.encounters_enabled() {
+            return None;
+        }
+        world_core::enemies::builtin()
+            .ok()?
+            .actor(id)
+            .ok()
+            .map(|d| d.level)
+    }
+    /// A monster's name with its level ("Walking Sapling Lv. 4").
+    pub fn shown_name(&self, npc: &Npc) -> String {
+        match self.shown_level(npc.id) {
+            Some(level) => format!("{} Lv. {level}", npc.name),
+            None => npc.name.clone(),
+        }
+    }
     pub fn select_camera_npc(&mut self, id: u32) -> bool {
         if !self.online()
             || self.editing()
@@ -6933,10 +6970,19 @@ impl PlayState {
         // and the view), Modern weighs distance against the view. The engine
         // keeps an engaged opponent first either way.
         let player = self.player.position;
+        // In a fight Tab steps through the enemies only (when one is in
+        // reach): the townspeople and doors nearby are not in the way.
+        let enemies_only = self.auto_attack.is_some()
+            && self.npcs.iter().any(|npc| {
+                self.hostile(npc.id)
+                    && self.npc_visible(npc.id)
+                    && self.within(npc, self.target_range)
+            });
         let candidates: Vec<_> = self
             .npcs
             .iter()
             .filter(|npc| self.npc_visible(npc.id) && self.within(npc, self.target_range))
+            .filter(|npc| !enemies_only || self.hostile(npc.id))
             .map(|npc| targeting::Candidate {
                 id: npc.id,
                 offset: Vec2::new(npc.position.x - player.x, npc.position.z - player.z),
@@ -6947,7 +6993,7 @@ impl PlayState {
                 self.field_doors
                     .doors()
                     .iter()
-                    .filter(|d| !self.npcs.iter().any(|n| n.id == d.id))
+                    .filter(|d| !enemies_only && !self.npcs.iter().any(|n| n.id == d.id))
                     .filter(|d| d.centre.distance(player) <= self.target_range)
                     .filter(|d| {
                         self.collision
@@ -6960,14 +7006,59 @@ impl PlayState {
                     }),
             )
             .collect();
-        let target = targeting::next(
-            self.target_mode(),
-            self.targeting_frame(),
-            &candidates,
-            self.selected_target,
-            self.combat_target(),
-            reverse,
-        );
+        // Presses that follow one another step through the order the
+        // first of them found: each lock turns the camera, and an order
+        // read again from the new view would jump about.
+        let now = self.clock.ticks();
+        let kept = self.tab_cycle.take().filter(|(order, at)| {
+            now.saturating_sub(*at) <= TAB_CYCLE_TICKS
+                && self.selected_target.is_some_and(|id| order.contains(&id))
+        });
+        let order: Vec<u32> = match kept {
+            Some((order, _)) => {
+                let fresh =
+                    targeting::order(self.target_mode(), self.targeting_frame(), &candidates);
+                let mut order: Vec<u32> = order
+                    .into_iter()
+                    .filter(|id| fresh.iter().any(|c| c.id == *id))
+                    .collect();
+                // Arrivals join at the end, in the order of the view.
+                order.extend(
+                    fresh
+                        .iter()
+                        .map(|c| c.id)
+                        .filter(|id| !order.contains(id))
+                        .collect::<Vec<_>>(),
+                );
+                order
+            }
+            None => targeting::order(self.target_mode(), self.targeting_frame(), &candidates)
+                .iter()
+                .map(|c| c.id)
+                .collect(),
+        };
+        let target = match order
+            .iter()
+            .position(|id| Some(*id) == self.selected_target)
+        {
+            Some(index) => {
+                let n = order.len();
+                Some(
+                    order[if reverse {
+                        (index + n - 1) % n
+                    } else {
+                        (index + 1) % n
+                    }],
+                )
+            }
+            None => targeting::first(
+                self.target_mode(),
+                self.targeting_frame(),
+                &candidates,
+                self.combat_target(),
+            ),
+        };
+        self.tab_cycle = Some((order, now));
         if let Some(c) = target.and_then(|id| candidates.iter().find(|c| c.id == id)) {
             let facing = Vec2::new(self.player.heading.sin(), self.player.heading.cos());
             log::info!(
@@ -12549,7 +12640,7 @@ mod tests {
         assert!(play
             .chat_lines()
             .iter()
-            .any(|s| s == "Fast Blade hits Scout: 29 HP."));
+            .any(|s| s == "Fast Blade hits Scout: 58 HP (2 hits)."));
         play.key(KeyCode::KeyP, false);
         for _ in 0..8 {
             play.update(Vec2::ZERO, 1. / 60.);
@@ -14082,15 +14173,15 @@ mod tests {
 
     #[test]
     fn auto_attack_ui_toggles_and_cancels_for_panels_chat_and_focus() {
-        // Field panels and chat leave the fight running; pause and the game
-        // menu (which pauses) stop it.
+        // Field panels, chat, pause and the game menu (which pauses)
+        // leave the fight engaged.
         for (key, cancels) in [
             (KeyCode::F1, false),
             (KeyCode::KeyI, false),
             (KeyCode::KeyK, false),
             (KeyCode::KeyT, false),
-            (KeyCode::KeyP, true),
-            (KeyCode::Escape, true),
+            (KeyCode::KeyP, false),
+            (KeyCode::Escape, false),
         ] {
             let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
             let scout = play
@@ -14141,16 +14232,18 @@ mod tests {
             play.update(Vec2::ZERO, 1. / 60.);
         }
         assert_eq!(play.practice.unwrap().enemy_hp, 40);
+        // Another window in front: the fight waits and is still engaged
+        // on the return.
         play.active(false);
-        assert_eq!(play.auto_attack, None);
+        assert!(play.auto_attack.is_some());
         play.active(true);
         for _ in 0..90 {
             play.update(Vec2::ZERO, 1. / 60.);
         }
-        assert_eq!(
-            play.practice.unwrap().enemy_hp,
-            40,
-            "focus return cannot re-arm auto-attack"
+        assert!(play.auto_attack.is_some() || play.practice.unwrap().enemy_hp < 40);
+        assert!(
+            play.practice.unwrap().enemy_hp < 40,
+            "the fight goes on after the window comes back"
         );
     }
     #[test]

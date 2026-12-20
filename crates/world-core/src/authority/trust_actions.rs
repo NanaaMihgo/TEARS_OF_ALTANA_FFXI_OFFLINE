@@ -2725,7 +2725,10 @@ mod tests {
         for m in crate::party::Member::ALL {
             if h.state().party_battle.seat(m).bound() {
                 let at = h.state().party_battle.actor(m).position;
-                assert!(at.distance(e) <= 2.5, "{m:?} at {at}, monster {e}");
+                assert!(
+                    at.distance(e) <= crate::monster_size::melee_reach(enemy),
+                    "{m:?} at {at}, monster {e}"
+                );
             }
         }
     }

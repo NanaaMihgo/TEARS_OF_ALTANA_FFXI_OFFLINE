@@ -201,7 +201,7 @@ impl App {
             frontend::UiSound::Error
         }));
         if opened {
-            clear_held_input(&mut self.keys, &mut self.autorun);
+            release_keys(&mut self.keys);
             self.orbit_drag = false;
         }
         true

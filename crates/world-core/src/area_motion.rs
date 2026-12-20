@@ -24,7 +24,7 @@ pub const SPEED: f32 = 2.8;
 /// The stop distance of a monster without a size of its own
 /// (`crate::monster_size::stop_distance`); a pursuer stops at its own.
 #[cfg(test)]
-const STOP: f32 = crate::monster_size::DEFAULT_REACH - crate::monster_size::STOP_OFFSET;
+const STOP: f32 = crate::monster_size::DEFAULT_STOP;
 /// How much farther than its stop distance a standing pursuer lets its
 /// target get before it moves again (LandSandBoat: a monster moves once its
 /// target leaves melee range and closes to melee range less its default

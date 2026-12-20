@@ -15252,8 +15252,8 @@ impl Authority {
         if changed
             && matches!(
                 request.command,
-                Command::TogglePause
-                    | Command::Respawn
+                // A pause is not here: the fight waits and goes on.
+                Command::Respawn
                     | Command::Practice
                     | Command::Interact
                     | Command::Rest
@@ -15565,6 +15565,12 @@ impl Authority {
     pub fn expire_movement(&mut self) {
         self.movement = Vec2::ZERO;
         self.state.moving = false;
+    }
+    /// The game window is hidden or behind another: walking stops and the
+    /// clock waits, but an engaged fight stays engaged for the return.
+    pub fn hold(&mut self) {
+        self.expire_movement();
+        self.accumulator = 0.;
     }
     /// Local lifecycle suspension preserves pause/dialogue/emote state.
     pub fn suspend(&mut self) {
@@ -29239,6 +29245,16 @@ fn award_owned_round(
         None => (Some(level), Some(state.progression.level())),
     };
     if let (Some(before), Some(after)) = (before, after) {
+        // A level gained restores HP and MP in full (LandSandBoat's
+        // level-up rule).
+        if after > before && state.health.hp > 0 {
+            let caps = state.resource_caps();
+            // Full HP ends a rest that was for HP alone.
+            state.health.resting = None;
+            state.health.hp = caps.hp;
+            state.magic.mana = caps.mp;
+            round.player_hp = caps.hp;
+        }
         if before != after {
             state.battle.push(
                 state.clock.ticks(),
@@ -29863,19 +29879,16 @@ fn battle_spell_effect(
 
 impl State {
     /// The point the player keeps facing while it moves: the selected
-    /// target while the camera lock holds it, else the engaged opponent.
-    /// None when the player is down, riding, or the target is gone, hidden
-    /// or past the targeting range. ENGINE-AUTHORED (tester request): the
-    /// original client's lock-on steps; see `collision::step_side`.
+    /// target while the camera lock holds it. None without the lock (an
+    /// engaged player with no lock turns and runs freely, as in the
+    /// original client), when the player is down or riding, or when the
+    /// target is gone, hidden or past the targeting range. See
+    /// `collision::step_side`.
     pub fn movement_facing(&self) -> Option<Vec3> {
         if self.health.hp == 0 || self.ride.is_some() {
             return None;
         }
-        let id = self
-            .facing_lock
-            .then_some(self.selected_target)
-            .flatten()
-            .or_else(|| self.auto_attack.map(|o| o.npc_id()))?;
+        let id = self.facing_lock.then_some(self.selected_target).flatten()?;
         let npc = self
             .npcs
             .iter()
@@ -36428,9 +36441,18 @@ mod tests {
         ));
         host.advance(1. / 60.).unwrap();
         assert!(
-            faces(&host, SCOUT),
-            "engaged walking keeps facing the opponent (a side step, not a turn)"
+            !faces(&host, SCOUT),
+            "engaged walking without the lock turns and runs freely"
         );
+        // With the camera lock on the opponent the body keeps facing it.
+        assert!(send(&mut host, Command::SelectTarget(Some(SCOUT))));
+        assert!(send(&mut host, Command::LockFacing(true)));
+        host.advance(1. / 60.).unwrap();
+        assert!(
+            faces(&host, SCOUT),
+            "locked walking keeps facing the opponent (a side step, not a turn)"
+        );
+        assert!(send(&mut host, Command::LockFacing(false)));
         assert!(send(
             &mut host,
             Command::Input {
@@ -42780,17 +42802,19 @@ mod tests {
     }
     #[test]
     fn auto_attack_cancels_on_lifecycle_and_restore_and_obeys_reach() {
-        for command in [
-            Command::TogglePause,
-            Command::Practice,
-            Command::Respawn,
-            Command::Interact,
-        ] {
+        for command in [Command::Practice, Command::Respawn, Command::Interact] {
             let mut host = auto_scout();
             assert!(send(&mut host, Command::SetAutoAttack(true)));
             assert!(send(&mut host, command));
             assert_eq!(host.state.auto_attack, None, "{command:?}");
         }
+        // A pause holds the fight; it is still engaged when it ends.
+        let mut host = auto_scout();
+        assert!(send(&mut host, Command::SetAutoAttack(true)));
+        assert!(send(&mut host, Command::TogglePause));
+        assert!(host.state.auto_attack.is_some());
+        assert!(send(&mut host, Command::TogglePause));
+        assert!(host.state.auto_attack.is_some());
         let mut host = auto_scout();
         assert!(send(&mut host, Command::Attack));
         assert!(

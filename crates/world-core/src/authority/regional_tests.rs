@@ -334,7 +334,13 @@ fn regional_ready_plan_requires_accepted_job_and_pays_cash_at_exp_cap() {
     assert!(saved.career.change_main(Job::Monk, context, rules).unwrap());
     {
         let saved = saved.data_mut();
-        saved.magic.mana = crate::resources::caps(saved.career).mp;
+        let caps = crate::resources::caps(saved.career);
+        saved.magic.mana = caps.mp;
+        // A level gained restored HP in full: the other job's is lower.
+        saved.health.hp = saved.health.hp.min(caps.hp);
+        if let Some(round) = &mut saved.practice {
+            round.player_hp = saved.health.hp;
+        }
     }
     host.restore(saved.clone()).unwrap();
     let wrong_job = host.checkpoint();

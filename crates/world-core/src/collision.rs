@@ -1542,7 +1542,22 @@ impl Player {
                 Some(StepSide::Back) => delta *= BACK_STEP_STRIDE,
                 Some(StepSide::Left | StepSide::Right) => {
                     let length = delta.length();
-                    delta *= length.min(SIDE_STEP_SPEED * dt) / length;
+                    let arc = length.min(SIDE_STEP_SPEED * dt);
+                    delta *= arc / length;
+                    // Original client: a side step circles the faced
+                    // point, so the distance to it is kept (a straight
+                    // step would spiral away from it).
+                    let centre = face.filter(|f| f.is_finite());
+                    let radius = centre.map_or(0., |c| (self.position - c).with_y(0.).length());
+                    if let Some(centre) = centre.filter(|_| radius > 0.5) {
+                        let from = (self.position - centre).with_y(0.);
+                        // The turn's direction is the step's own.
+                        let way = delta.dot(Vec3::new(from.z, 0., -from.x)).signum();
+                        let (sin, cos) = (way * arc / radius).sin_cos();
+                        let to =
+                            Vec3::new(from.x * cos + from.z * sin, 0., from.z * cos - from.x * sin);
+                        delta = to - from;
+                    }
                 }
                 Some(StepSide::Forward) | None => (),
             }
@@ -3085,6 +3100,37 @@ mod tests {
         assert!((walked(Vec2::X, 1.5) - SIDE_STEP_SPEED).abs() < 1e-3);
         assert!((walked(Vec2::X, 0.5) - RUN_SPEED * 0.5).abs() < 1e-3);
         const { assert!(SIDE_STEP_SPEED < RUN_SPEED) };
+    }
+    /// A side step circles the faced point: the distance to it is kept,
+    /// either way round, at the side-step speed.
+    #[test]
+    fn a_side_step_circles_the_faced_point() {
+        let world = CollisionWorld::new(ground());
+        for side in [1., -1.] {
+            let centre = Vec3::new(0., 0., -4.);
+            let mut p = Player::new(Vec3::ZERO);
+            let start = p.position;
+            for _ in 0..120 {
+                // The camera looks at the faced point, as a lock does.
+                let to = centre - p.position;
+                let yaw = (-to.x).atan2(-to.z);
+                p.tick_facing(
+                    &world,
+                    Vec2::new(side, 0.),
+                    (yaw, 1.),
+                    1. / 60.,
+                    &[],
+                    Rules::ORIGINAL,
+                    Some(centre),
+                );
+                assert!((p.position.with_y(0.).distance(centre) - 4.).abs() < 1e-3);
+            }
+            assert!((p.distance_walked - 2. * SIDE_STEP_SPEED).abs() < 0.02);
+            assert!(p.position.distance(start) > 3.);
+            // It still faces the point.
+            let to = (centre - p.position).normalize();
+            assert!(Vec3::new(p.heading.sin(), 0., p.heading.cos()).dot(to) > 0.999);
+        }
     }
     #[test]
     fn player_follows_original_speed_stick_steps_gravity_and_ground_glue() {

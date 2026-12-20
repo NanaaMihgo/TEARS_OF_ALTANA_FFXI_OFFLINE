@@ -12,7 +12,8 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 0.142.0-rc6 (client-side systems and the punch pace); 0.142.0-rc7
 (more of the original client's behaviour); 0.142.0-rc8 (battlefield
 countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
-from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
+from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
+0.142.0-rc11 (testers' reports on rc10: movement, targeting, autorun).
 
 **Added.**
 - A Tutorial on the game menu (Esc), and as `/tutorial`: short pages on
@@ -92,6 +93,36 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker).
   the original game.
 
 **Changed.**
+- Engaged without a lock-on, you turn and run freely, as in the original
+  client. Only a camera lock keeps you facing the target (side steps, back
+  steps); with Settings > Controls > "Tab locks camera on target" off, a
+  fight no longer behaves as if locked. A locked side step now circles the
+  target at the same distance, as in the original, instead of drifting away.
+- A fight stays engaged through the main menu, Config, Settings, a shop, the
+  game menu (Esc; it pauses, and the fight goes on when it closes), a pause
+  and switching to another window and back.
+- Autorun ends only when you pull back or press its key again (and with a
+  knockout, a conversation, resting, a cast, an emote, an event, a change of
+  area or the window losing the screen). Esc, chat, clicks, menus and other
+  keys no longer end it: a window holds the run and it goes on when the
+  window closes.
+- Tab keeps its order while you press it: presses within three seconds step
+  through the order the first one found, instead of reading it again from
+  the camera each lock turned. In a fight Tab steps through enemies only.
+- Enter with an enemy targeted (or in a fight) opens the battle menu
+  (Attack, Abilities, Magic...) before it talks to someone standing nearby.
+- Melee reaches half a unit farther (an engine choice; LandSandBoat's rule
+  plus 0.5). Monsters stop where they did.
+- A level gained restores HP and MP in full, as LandSandBoat does.
+- A weapon skill of several hits writes one result in the log, the damage
+  added up and the hits counted ("takes 28 points of damage (2 hits)."),
+  and the "used. TP spent." notice is gone.
+- A monster's level stands beside its name ("Walking Sapling Lv. 4") on its
+  name plate and in the target window; Settings > Interface > Enemy levels
+  hides it. An engine addition.
+- The Modern log's width can be set in the HUD layout editor (Ctrl+L: drag
+  its right edge, or `,` and `.`); its text wraps to the width. Its text
+  size is its scale there (`+` and `-`), as for every Modern window.
 - With the Original battle log wording, the install's lines are also used
   for buffs and abilities wearing off, weapon-skill poison, items used
   from the satchel, enemy drops, alter egos' actions and their own lines

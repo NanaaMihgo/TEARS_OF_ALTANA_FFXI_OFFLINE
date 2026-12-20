@@ -5,7 +5,9 @@
 //! commit 8b86eb22, a behaviour reference; no code copied): melee reaches
 //! from one body's surface to the other's, a base of 2.0 units plus the
 //! attacker's body size plus the target's; a pursuing monster closes to its
-//! reach less 0.4 and stands there. The original client measures ranges the
+//! reach less 0.4 and stands there. ENGINE-AUTHORED: the engine's melee
+//! reaches [`EXTRA_REACH`] farther than that rule (a tester request); the
+//! place a pursuer stops is unchanged. The original client measures ranges the
 //! same way: it reads each actor's size from the server's updates (one byte,
 //! tenths of a unit) and subtracts both sizes from the distance between
 //! them. Engine units are the client's world units (the server frame's
@@ -32,9 +34,15 @@ pub const DEFAULT_BODY: f32 = 0.1;
 /// How much nearer than its reach a pursuer closes (LandSandBoat's default
 /// target-distance offset).
 pub const STOP_OFFSET: f32 = 0.4;
-/// The reach to a monster without a size of its own (2.5, the engine's
-/// earlier fixed melee reach).
-pub const DEFAULT_REACH: f32 = BASE_REACH + PLAYER_BODY + DEFAULT_BODY;
+/// ENGINE-AUTHORED (tester request): melee reaches this much farther than
+/// LandSandBoat's rule, either way. A pursuing monster still stops where
+/// that rule puts it ([`stop_distance`]).
+pub const EXTRA_REACH: f32 = 0.5;
+/// The reach to a monster without a size of its own (3.0: the engine's
+/// earlier fixed melee reach of 2.5 and [`EXTRA_REACH`]).
+pub const DEFAULT_REACH: f32 = BASE_REACH + PLAYER_BODY + DEFAULT_BODY + EXTRA_REACH;
+/// Where a monster without a size of its own stops ([`stop_distance`]).
+pub const DEFAULT_STOP: f32 = DEFAULT_REACH - EXTRA_REACH - STOP_OFFSET;
 /// The largest body size the table may hold (25.5 units: one byte).
 const MAX_TENTHS: u16 = 255;
 
@@ -108,12 +116,12 @@ pub fn body(id: u32) -> f32 {
 /// How far melee reaches between a player-sized body and the monster `id`
 /// (centre to centre), either way.
 pub fn melee_reach(id: u32) -> f32 {
-    BASE_REACH + PLAYER_BODY + body(id)
+    BASE_REACH + PLAYER_BODY + body(id) + EXTRA_REACH
 }
 
 /// Where the monster `id` stops when it pursues a player-sized body.
 pub fn stop_distance(id: u32) -> f32 {
-    melee_reach(id) - STOP_OFFSET
+    melee_reach(id) - EXTRA_REACH - STOP_OFFSET
 }
 
 #[cfg(test)]
@@ -137,7 +145,9 @@ mod tests {
         assert_eq!(pool_body(0), None);
         assert_eq!(body(0), DEFAULT_BODY);
         // The default keeps the earlier fixed reach.
-        assert!((melee_reach(0) - 2.5).abs() < 1e-6);
+        assert!((melee_reach(0) - 2.5 - EXTRA_REACH).abs() < 1e-6);
+        assert!((stop_distance(0) - 2.1).abs() < 1e-6);
+        assert!((DEFAULT_STOP - 2.1).abs() < 1e-6);
     }
 
     #[test]
@@ -166,10 +176,12 @@ mod tests {
         assert_eq!(body(small), small_body);
         assert_eq!(body(big), big_body);
         assert!(melee_reach(big) > melee_reach(small) + 1.);
-        assert!((melee_reach(big) - (BASE_REACH + PLAYER_BODY + big_body)).abs() < 1e-6);
+        assert!(
+            (melee_reach(big) - (BASE_REACH + PLAYER_BODY + big_body + EXTRA_REACH)).abs() < 1e-6
+        );
         assert!(stop_distance(big) > stop_distance(small) + 1.);
         for id in [small, big, 0] {
-            assert!((melee_reach(id) - stop_distance(id) - STOP_OFFSET).abs() < 1e-6);
+            assert!((melee_reach(id) - stop_distance(id) - STOP_OFFSET - EXTRA_REACH).abs() < 1e-6);
             assert!(stop_distance(id) < melee_reach(id));
         }
     }

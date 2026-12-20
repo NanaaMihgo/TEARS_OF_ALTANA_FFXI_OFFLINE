@@ -430,6 +430,10 @@ pub const TARGET_RANGE_DIRECTIVE: &str = "#! target_range";
 /// (`#! tab_lock = false`). Written only when the lock is off, as a comment
 /// for older builds; a file without it keeps the lock on, as Tab always did.
 pub const TAB_LOCK_DIRECTIVE: &str = "#! tab_lock";
+/// The `[gameplay]` line that carries [`GameplaySettings::enemy_levels`]
+/// (`#! enemy_levels = false`). Written only when the levels are hidden,
+/// as a comment to builds that do not know it.
+pub const ENEMY_LEVELS_DIRECTIVE: &str = "#! enemy_levels";
 /// The `[graphics]` line that carries [`DrawDistance`]
 /// (`#! draw_distance = "far"`), written always, and as a comment for
 /// builds before it.
@@ -1677,6 +1681,9 @@ pub struct GameplaySettings {
     pub field_panels: FieldPanels,
     pub damage_numbers: DamageNumbers,
     pub name_plates: bool,
+    /// A monster's level beside its name ("Walking Sapling Lv. 4"), on its
+    /// name plate and in the target window (ENGINE-AUTHORED; on by default).
+    pub enemy_levels: bool,
     /// HUD window scale, percent of the display scale.
     pub hud_scale: u16,
     pub battle_log_view: BattleLogView,
@@ -1722,6 +1729,7 @@ impl Default for GameplaySettings {
             field_panels: FieldPanels::Retail,
             damage_numbers: DamageNumbers::Environment,
             name_plates: true,
+            enemy_levels: true,
             hud_scale: 100,
             battle_log_view: BattleLogView::Battle,
             battle_log_wording: BattleLogWording::Original,
@@ -2271,6 +2279,11 @@ pub fn serialize(s: &Settings) -> String {
         on_off(p.cutscene_skip),
         on_off(p.skip_seen_only),
     ));
+    if !p.enemy_levels {
+        out.push_str(&format!(
+            "# A monster's level beside its name: true (the default) or false.\n{ENEMY_LEVELS_DIRECTIVE} = false\n"
+        ));
+    }
     // re754: gameplay rates, percent (100 = today's play).
     let r = &s.rules;
     out.push_str(&format!(
@@ -2492,6 +2505,23 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 _ => {
                     return Err(format!(
                         "line {line_no}: tab_lock = {} is not a valid value",
+                        rest.trim()
+                    ))
+                }
+            };
+            continue;
+        }
+        // Whether monsters' names show their level, the same way.
+        if let Some(rest) = raw.trim().strip_prefix(ENEMY_LEVELS_DIRECTIVE) {
+            if section != "gameplay" {
+                return Err(format!("line {line_no}: enemy_levels outside [gameplay]"));
+            }
+            s.gameplay.enemy_levels = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") => true,
+                Some("false") => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: enemy_levels = {} is not a valid value",
                         rest.trim()
                     ))
                 }
@@ -2962,6 +2992,7 @@ mod tests {
             field_panels: FieldPanels::Developer,
             damage_numbers: DamageNumbers::On,
             name_plates: false,
+            enemy_levels: false,
             hud_scale: 125,
             battle_log_view: BattleLogView::Chat,
             battle_log_wording: BattleLogWording::Engine,
@@ -3462,6 +3493,24 @@ mod tests {
     /// Tab's camera lock is on by default and for every file written before
     /// the setting; off is written as a directive line an older build reads
     /// as a comment.
+    #[test]
+    fn enemy_levels_default_on_and_round_trip_off() {
+        assert!(Settings::default().gameplay.enemy_levels);
+        let text = serialize(&Settings::default());
+        assert!(!text.contains("enemy_levels"), "{text}");
+        assert!(parse(&text).unwrap().gameplay.enemy_levels);
+        let mut off = Settings::default();
+        off.gameplay.enemy_levels = false;
+        let text = serialize(&off);
+        assert!(text.contains("#! enemy_levels = false\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), off);
+        for bad in [
+            "version = 1\n[gameplay]\n#! enemy_levels = maybe\n",
+            "version = 1\n[controls]\n#! enemy_levels = false\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("enemy_levels"), "{bad}");
+        }
+    }
     #[test]
     fn tab_lock_defaults_on_and_round_trips_off() {
         assert!(ControlSettings::default().tab_lock);

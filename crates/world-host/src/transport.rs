@@ -724,8 +724,12 @@ impl Client {
                     if save_barrier.is_some() || restore_barrier.is_some() { scheduler.reset(now); }
                     if let Some(host) = host.as_mut().filter(|_|save_barrier.is_none() && restore_barrier.is_none()) {
                         if realtime {
-                            if !running || !scheduler.active {
+                            if !running {
                                 host.suspend();
+                                input_until = None;
+                            } else if !scheduler.active {
+                                // Behind another window: the fight waits.
+                                host.hold();
                                 input_until = None;
                             } else if input_until.is_some_and(|until| now >= until) {
                                 host.expire_movement();
@@ -871,7 +875,7 @@ impl Client {
                             scheduler.active = active;
                             scheduler.reset(Instant::now());
                             if let Some(host) = host.as_mut().filter(|_|restore_barrier.is_none()) {
-                                host.suspend();
+                                host.hold();
                             }
                             input_until = None;
                             Ok(true)
@@ -4234,11 +4238,11 @@ mod tests {
         assert_eq!(game.state().unwrap().selected_target, None);
         assert_eq!(game.state().unwrap().practice, saved.practice);
         assert!(game.command(Command::SetAutoAttack(true)).unwrap());
+        // A window behind another keeps the fight engaged.
         game.active(false).unwrap();
-        assert_eq!(game.state().unwrap().auto_attack, None);
+        assert!(game.state().unwrap().auto_attack.is_some());
         game.active(true).unwrap();
-        assert_eq!(game.state().unwrap().auto_attack, None);
-        assert!(game.command(Command::SetAutoAttack(true)).unwrap());
+        assert!(game.state().unwrap().auto_attack.is_some());
         let target = SaveStore::new(&root, 43);
         assert!(game
             .travel(authority_at(100.), target.clone(), camera())
@@ -4625,7 +4629,7 @@ mod tests {
         assert_eq!(host.state().clock.ticks(), ticks + 20);
     }
     #[test]
-    fn movement_lease_expiry_preserves_explicit_auto_attack_until_inactive() {
+    fn movement_lease_expiry_and_an_inactive_window_preserve_explicit_auto_attack() {
         let root = root();
         let store = SaveStore::new(&root, 42);
         let mut authored = authority();
@@ -4661,13 +4665,14 @@ mod tests {
         assert!(state.practice.unwrap().enemy_hp < 60);
         assert!(!state.moving);
         client.active(false).unwrap();
-        assert_eq!(client.state().unwrap().auto_attack, None);
+        assert!(client.state().unwrap().auto_attack.is_some());
         let frozen = client.state().unwrap().clock;
         thread::sleep(Duration::from_millis(60));
         client.refresh().unwrap();
         assert_eq!(client.state().unwrap().clock, frozen);
+        // Back in front, the fight is still engaged.
         client.active(true).unwrap();
-        assert_eq!(client.state().unwrap().auto_attack, None);
+        assert!(client.state().unwrap().auto_attack.is_some());
         drop(client);
         std::fs::remove_dir_all(root).unwrap();
     }

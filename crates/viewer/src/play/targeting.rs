@@ -245,6 +245,7 @@ pub fn first(
 
 /// The pick after `current` (or before it, `reverse`); with no current
 /// selection in the order, the [`first`] pick.
+#[cfg(test)]
 pub fn next(
     mode: Mode,
     frame: Frame,

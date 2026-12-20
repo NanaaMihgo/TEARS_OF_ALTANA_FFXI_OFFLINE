@@ -998,6 +998,10 @@ impl Host {
     pub fn suspend(&mut self) {
         self.authority.suspend();
     }
+    /// The window lost the screen: see [`Authority::hold`].
+    pub fn hold(&mut self) {
+        self.authority.hold();
+    }
     /// re754: adopt the player's gameplay rates (trusted session
     /// configuration; the authority clamps them). They are never saved with
     /// the character and every travel destination keeps them.
