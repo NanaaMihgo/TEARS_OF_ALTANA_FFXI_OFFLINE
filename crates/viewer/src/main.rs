@@ -16439,7 +16439,8 @@ mod tests {
             assert_eq!(session::Session::load(&dir).name(), Some("Wanderer"));
             app.press_key(Some(KeyCode::F5), false, None);
             assert!(app.needs_continuous_redraw());
-            assert!(app.keys.is_empty());
+            // Saving does not stop a walk.
+            assert!(app.keys.contains(&KeyCode::KeyW));
             if let Some(Mode::Play { state, .. }) = &mut app.mode {
                 assert!(state.saving());
                 assert_eq!(state.wait_for_save(), play::KeyAction::Handled);
