@@ -969,6 +969,22 @@ mod tests {
         // Version 6: every retail window of this menu set, in order. The
         // shop list is ten 132x16 rows at (0, 5 + 18k); a Yes/No prompt is
         // the root and two choices.
+        // Version 9: the helpful statuses' icons after the others.
+        assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 9);
+        assert!(hud.icons.len() > status_ids_v5().len());
+        let mut unordered = hud.clone();
+        let n = unordered.icons.len();
+        unordered.icons.swap(n - 2, n - 1);
+        assert!(unordered.encode().is_err(), "buff icon order");
+        for end in (0..b.len()).step_by(100_003).chain([b.len() - 1]) {
+            assert!(Hud::decode(&b[..end]).is_err());
+        }
+        // Without them the cache keeps its version 8 bytes and reads back;
+        // the older versions below are cut from that one.
+        let mut hud = hud;
+        hud.icons.truncate(status_ids_v5().len());
+        let b = hud.encode().unwrap();
+        assert_eq!(Hud::decode(&b).unwrap(), hud);
         assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()), 8);
         assert_eq!(
             hud.menus.len(),
