@@ -77,6 +77,7 @@ impl GameHud {
             2 => "Defensive Skills",
             3 => "Ranged Skills",
             5 => "Crafting Skills",
+            6 => "Magic Skills",
             _ => "Job Traits",
         };
         let next = match page {
@@ -85,6 +86,7 @@ impl GameHud {
             2 => "Ranged skills",
             3 => "Base skills",
             4 => "Crafting skills",
+            5 => "Magic skills",
             _ => "Base skills",
         };
         let adopt = match page {
@@ -106,6 +108,7 @@ impl GameHud {
             ),
             3 => ("Adopt ranged", Hit::AdoptRanged, ranged_blocker.is_none()),
             5 => ("Synthesis", Hit::SynthesisOpen, true),
+            6 => ("Base skills", Hit::SkillsPage(0), true),
             _ => (
                 if *traits_enabled {
                     "Traits adopted"
@@ -144,7 +147,7 @@ impl GameHud {
             ("Weapon skills".to_string(), Hit::WeaponSkillsOpen, true),
             (
                 next.to_string(),
-                Hit::SkillsPage(if page < 5 { page + 1 } else { 0 }),
+                Hit::SkillsPage(if page < 6 { page + 1 } else { 0 }),
                 true,
             ),
             (adopt.0.to_string(), adopt.1, adopt.2),

@@ -279,6 +279,17 @@ impl Field {
         });
         friendly.chain(native)
     }
+    /// The songs on the player and the ticks each has left.
+    pub fn player_songs(&self) -> impl Iterator<Item = (SongId, u32)> + '_ {
+        self.friendly.iter().enumerate().flat_map(|(i, slots)| {
+            slots
+                .effects
+                .iter()
+                .flatten()
+                .filter(move |_| recipient(i) == Recipient::Player)
+                .map(|e| (e.quote.song, e.remaining))
+        })
+    }
     pub fn harmful_songs(&self) -> impl Iterator<Item = (Key, SongId)> + '_ {
         self.harmful_effects().map(|(key, song, _)| (key, song))
     }

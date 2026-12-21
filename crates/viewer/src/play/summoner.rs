@@ -213,7 +213,7 @@ impl PlayState {
                         )
                     },
                     format!(
-                        "Recast {}s | Summoning skill {}",
+                        "Ready in {}s | Summoning skill {}",
                         self.effective_master_recast(
                             world_core::bard_tempo::Channel::Summon(s),
                             self.summoner.summon_recast(s),
@@ -234,7 +234,7 @@ impl PlayState {
             cancel_blocker: Some("Use Release to dismiss your pet".into()),
             details: vec![
                     format!(
-                        "Level {} | Recast {}s",
+                        "Level {} | Ready in {}s",
                         a.level(),
                         self.summoner.recast(a).div_ceil(60)
                     ),
@@ -302,9 +302,13 @@ impl PlayState {
                                     }
                                 ),
                                 format!(
-                                    "Rage {}s | Ward {}s",
-                                    self.summoner.rage_recast().div_ceil(60),
-                                    self.summoner.ward_recast().div_ceil(60)
+                                    "Ready in {}s",
+                                    if d.group == Group::Rage {
+                                        self.summoner.rage_recast()
+                                    } else {
+                                        self.summoner.ward_recast()
+                                    }
+                                    .div_ceil(60)
                                 ),
                                 if d.merit {
                                     "Earn this avatar's Group2 pact rank first".into()

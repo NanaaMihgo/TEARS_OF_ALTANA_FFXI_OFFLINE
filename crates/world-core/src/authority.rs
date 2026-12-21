@@ -681,6 +681,9 @@ pub struct State {
     /// The Vigil weapons' weapon skill points (`crate::weapon_points`;
     /// kept beside the save, `world_host::weapon_points`).
     pub weapon_points: crate::weapon_points::Record,
+    /// The player's magic skills (`crate::magic_skills`; kept beside the
+    /// save, `world_host::magic_skills`).
+    pub magic_skills: crate::magic_skills::State,
     /// The Nyzul Isle Investigation under way (an entry taken, or the run
     /// inside); session only, never saved.
     pub nyzul_run: Option<crate::nyzul::Run>,
@@ -2489,7 +2492,7 @@ impl State {
                 }
             }
             if self.inventory.count(item) == 0
-                || self.inventory.count(item) > crate::inventory::weapon_limit(item)
+                || self.inventory.count(item) > crate::inventory::stack_limit(item)
             {
                 return Some("Weapon not owned");
             }
@@ -2749,6 +2752,24 @@ impl State {
             .ok()?
             .level;
         Some(def.difficulty(level))
+    }
+    /// What examining a hostile actor tells beyond its difficulty, from the
+    /// same figures a fight with it would use.
+    pub fn enemy_examined(&self, id: u32) -> Option<crate::physical::Examined> {
+        self.enemy_difficulty(id)?;
+        let round = match self.round_for_actor(id) {
+            Some(round) => round,
+            None => crate::practice::Round::for_career(
+                crate::practice::Opponent::Area(id),
+                self.health.hp,
+                self.career,
+            )
+            .ok()?,
+        };
+        Some(crate::physical::Examined::of(
+            crate::physical::player(self),
+            crate::physical::enemy(self, round),
+        ))
     }
     /// Campaign home service or the legacy Guide; location evidence stays host-owned.
     pub fn elder_memories_dialogue(&self) -> bool {
@@ -4082,6 +4103,14 @@ impl State {
         .then_some("Finish or cancel the paid projectile first")
     }
     pub fn fire_ranged_blocker(&self) -> Option<&'static str> {
+        if self.practice.is_some_and(|r| r.player_swing.is_some()) {
+            return Some("Finish the current action first");
+        }
+        self.projectile_blocker()
+    }
+    /// [`Self::fire_ranged_blocker`] but for the melee swing under way,
+    /// which holds back a plain shot and never a weapon skill.
+    fn projectile_blocker(&self) -> Option<&'static str> {
         if self.selected_hostile_pet.is_some() {
             return self.pet_projectile_blocker(None);
         }
@@ -4113,7 +4142,6 @@ impl State {
             || self.medicine.locked(0)
             || self.brace.active > 0
             || self.emote.is_some()
-            || self.practice.is_some_and(|r| r.player_swing.is_some())
         {
             return Some("Finish the current action first");
         }
@@ -4468,7 +4496,7 @@ impl State {
         // A relic row needs its weapon; a mythic row is opened by Unlocking
         // a Myth or its unlocked Vigil weapon (`weapon_point_actions`).
         crate::weapon_skills::retail_gate(id, self.mythic_open(id))
-            .or_else(|| self.fire_ranged_blocker())
+            .or_else(|| self.projectile_blocker())
             .or_else(|| {
                 crate::ranged_weapon_skills::eligibility(
                     id,
@@ -5445,28 +5473,36 @@ impl State {
         if self.brace.active > 0 {
             return Some("Bracing");
         }
-        let Some(round) = self.practice.filter(|r| r.active()) else {
-            return Some("No encounter");
-        };
-        if self.selected_target != Some(round.opponent.npc_id()) {
-            return Some("Select the engaged enemy");
-        }
-        // Engaged, the round's cooldown runs to the next automatic swing, so
-        // it is never zero when a command arrives: only the swing itself and
-        // the second after it starts hold a weapon skill back (ENGINE-AUTHORED:
-        // the same second a weapon skill's own recovery lasts). Practising
-        // without the engagement keeps the full cooldown.
-        let recovering = if self.auto_attack.is_some() {
-            round.cooldown > 0
-                && round.cycle_ticks.saturating_sub(round.cooldown) < ENGAGED_STRIKE_RECOVERY_TICKS
+        let round = self.practice.filter(|r| r.active());
+        // Not engaged, a weapon skill opens the fight with the target
+        // itself (`engage_actions::weapon_skill_opening`).
+        if self.auto_attack.is_none() {
+            let Some(target) = self.attack_target() else {
+                return Some("Select a combat target");
+            };
+            if round.is_none_or(|r| r.opponent.npc_id() != target) {
+                if let Some(reason) = self.encounter_target_blocker(target) {
+                    return Some(reason);
+                }
+            }
+            if !npc_reachable(self, target) {
+                return Some("Target out of melee reach");
+            }
         } else {
-            round.cooldown > 0
-        };
-        if round.player_swing.is_some() || recovering {
-            return Some("Strike recovery");
+            let Some(round) = round else {
+                return Some("No encounter");
+            };
+            if self.selected_target != Some(round.opponent.npc_id()) {
+                return Some("Select the engaged enemy");
+            }
+            if !combat_reachable(self) {
+                return Some("Target out of melee reach");
+            }
         }
-        if !combat_reachable(self) {
-            return Some("Target out of melee reach");
+        // The automatic swing never holds a weapon skill back, whatever its
+        // animation or recovery: only the weapon skill before it does.
+        if round.is_some_and(|r| r.skill_recovery() > 0) {
+            return Some("Weapon skill recovery");
         }
         if self.tactical.amount() < 1000 {
             return Some("Need 1000 TP");
@@ -6592,25 +6628,7 @@ impl State {
                         .hp,
                     )
                     .min(9999);
-                // re801: Geomancer and Rune Fencer gear HP and MP.
-                let (hp, mp) = crate::expansion_gear::resources(self.career, self.inventory);
-                caps.hp = caps.hp.saturating_add(hp).min(9999);
-                caps.mp = caps.mp.saturating_add(mp).min(9999);
-                // re847: the kept story reward gear's HP and MP.
-                let (hp, mp) = crate::kept_gear::resources(self.career, self.inventory);
-                caps.hp = caps.hp.saturating_add(hp).min(9999);
-                caps.mp = caps.mp.saturating_add(mp).min(9999);
-                // The meal's HP and MP (`crate::meals`): a percent of the
-                // maximum up to its cap, then the flat amount. A job
-                // without MP gains none.
-                if let Some(meal) = self.meal.effects() {
-                    use crate::meals::Effects;
-                    caps.hp = Effects::resource(caps.hp, meal.hp_percent, meal.hp);
-                    if caps.mp > 0 {
-                        caps.mp = Effects::resource(caps.mp, meal.mp_percent, meal.mp);
-                    }
-                }
-                caps
+                crate::resources::with_gear_and_meal(caps, self.career, self.inventory, self.meal)
             },
             self.real_magic.revival_weakness() > 0,
             self.limit_break.crests.cursed(),
@@ -10042,7 +10060,7 @@ pub fn checkpoint_resource_caps(cp: &Checkpoint) -> crate::resources::Caps {
                     .hp,
                 )
                 .min(9999);
-            caps
+            crate::resources::with_gear_and_meal(caps, cp.career, cp.inventory, cp.meal)
         },
         cp.real_magic.revival_weakness() > 0,
         cp.limit_break.crests.cursed(),
@@ -10418,6 +10436,9 @@ pub struct CheckpointData {
     /// The Vigil weapons' weapon skill points (`crate::weapon_points`;
     /// kept beside the save, `world_host::weapon_points`).
     pub weapon_points: crate::weapon_points::Record,
+    /// The player's magic skills (`crate::magic_skills`; kept beside the
+    /// save, `world_host::magic_skills`).
+    pub magic_skills: crate::magic_skills::State,
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
@@ -11273,16 +11294,27 @@ impl Authority {
             .filter(|v| area.actor(v.id).is_none())
             .filter_map(|v| {
                 let offers = crate::town_vendors::offers(v.stock, supplier.as_deref());
+                // The shopkeeper's own LandSandBoat stock, at its prices.
+                let mut retail = offers.clone();
+                if self.state.session_rules.retail_shops() {
+                    for o in crate::lsb_shops::vendor_stock(v.id) {
+                        match retail.iter_mut().find(|x| x.item == o.item) {
+                            Some(old) => *old = *o,
+                            None => retail.push(*o),
+                        }
+                    }
+                }
                 // The shopkeeper's LandSandBoat rows of the level 76-99
                 // scrolls join its category's stock (the category's stock
                 // alone where the shop layer would refuse the longer list).
-                let mut more = offers.clone();
+                let mut more = retail.clone();
                 for o in crate::lsb_shops::vendor_late_scrolls(v.id) {
                     if !more.iter().any(|x| x.item == o.item) {
                         more.push(o);
                     }
                 }
-                crate::area_shop::Definition::for_session_actor(&area, v.id, more)
+                crate::area_shop::Definition::for_resident(&area, v.id, more)
+                    .or_else(|_| crate::area_shop::Definition::for_resident(&area, v.id, retail))
                     .or_else(|_| {
                         crate::area_shop::Definition::for_session_actor(&area, v.id, offers)
                     })
@@ -11815,6 +11847,7 @@ impl Authority {
                 escort: Default::default(),
                 nyzul: Default::default(),
                 weapon_points: Default::default(),
+                magic_skills: Default::default(),
                 nyzul_run: None,
                 temporary: Default::default(),
                 nyzul_crates: Default::default(),
@@ -12123,7 +12156,21 @@ impl Authority {
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
         let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
-        let mut changed = candidate.request_inner(request)?;
+        // A weapon skill used without an engagement opens the fight itself.
+        let opened = engage_actions::weapon_skill_opening(&candidate, request.command);
+        let mut changed = match opened {
+            Some(mut next) => {
+                let changed = next.request_inner(request)?;
+                if changed {
+                    candidate = next;
+                } else {
+                    // Refused after all: no fight begins.
+                    candidate.next_sequence = next.next_sequence;
+                }
+                changed
+            }
+            None => candidate.request_inner(request)?,
+        };
         // An action refused only for want of a fight with the pending
         // engaged target provokes it (`engage_actions::provoked`).
         if !changed {
@@ -14170,7 +14217,10 @@ impl Authority {
                         self.state.fast_blade_blocker()
                     }
                 };
-                if blocked.is_some() || self.movement != Vec2::ZERO {
+                if blocked.is_some()
+                    || self.movement != Vec2::ZERO
+                    || !self.state.practice.is_some_and(|r| r.active())
+                {
                     false
                 } else {
                     // Publish the complete hit/reward transaction only after every check.
@@ -16020,8 +16070,10 @@ impl Authority {
                     }
                 }
             }
-            if self.movement != Vec2::ZERO || state.player.motion.airborne() {
-                state.paladin.cancel_reprisal();
+            if (self.movement != Vec2::ZERO || state.player.motion.airborne())
+                && state.paladin.cancel_reprisal()
+            {
+                state.magic.owe(crate::paladin::REPRISAL_MP);
             }
             state.clock.tick();
             // re803: the Abyssea visit's clock and Port Jeuno's arrival event.
@@ -16104,6 +16156,7 @@ impl Authority {
             state.tactical.abilities.tick();
             state.steal.tick();
             state.special.tick();
+            crate::ability_wait::tick(state);
             tick_support_effects(state, poison_damage);
             state.career.tick_abilities();
             state.party_battle.reconcile_level(state.career);
@@ -19224,8 +19277,9 @@ impl Authority {
                 state.real_magic.interrupt();
                 state.summoner.cancel_summon();
                 state.dark_knight.clear_sealed_cast();
-                // tick_for_cap may have completed the cast on this exact hit tick.
-                // Suppress resolution and retain spent MP/shared cooldown either way.
+                // tick_for_cap may have completed the cast on this exact hit tick:
+                // no resolution, its MP returned, the shared cooldown kept.
+                state.magic.return_payment();
                 state.magic.event = crate::magic::Event::Interrupted;
                 spell_ready = false;
             }
@@ -19241,14 +19295,16 @@ impl Authority {
             if paladin_casting_before_tick
                 && (dark_actual_incoming_damage || state.health.hp < hp_before_incoming)
                 && !aquaveil_blocks_damage_interrupt
+                && state.paladin.cancel_reprisal()
             {
-                state.paladin.cancel_reprisal();
+                state.magic.owe(crate::paladin::REPRISAL_MP);
             }
-            if state.player_action_blocked()
+            if (state.player_action_blocked()
                 || state.afflictions.silenced(0)
-                || state.party_battle.traits_extra.petrified(0)
+                || state.party_battle.traits_extra.petrified(0))
+                && state.paladin.cancel_reprisal()
             {
-                state.paladin.cancel_reprisal();
+                state.magic.owe(crate::paladin::REPRISAL_MP);
             }
             if (dark_actual_incoming_damage || state.health.hp < hp_before_incoming)
                 || state.moving
@@ -19482,6 +19538,9 @@ impl Authority {
                     }
                 };
                 let master = master_completion::pending(state);
+                if !hit && cast_target_lost(state, cast) {
+                    state.real_magic.return_payment();
+                }
                 if state.real_magic.resolve(hit)? {
                     if let Some(action) = master {
                         wyvern_actions::master_completed(state, action)?;
@@ -19577,6 +19636,7 @@ impl Authority {
                             }
                             state.magic.event = crate::magic::Event::Restored;
                         } else {
+                            state.magic.return_payment();
                             state.magic.event = crate::magic::Event::Interrupted;
                         }
                     }
@@ -20067,9 +20127,9 @@ impl Authority {
         // Admission, saved RNG, payment, all real hits, effects and rewards are
         // staged together. A failed transaction cannot spend or publish partly.
         let mut next = self.state.clone();
-        let round = next
-            .practice
-            .ok_or("Weapon skill requires a live encounter")?;
+        let Some(round) = next.practice.filter(|r| r.active()) else {
+            return Ok(false);
+        };
         let opponent = round.opponent;
         let mut duel = crate::physical::duel(&next, round, None)
             .ok_or("Weapon skill requires physical melee rules")?;
@@ -24058,6 +24118,7 @@ impl Authority {
             assault: self.state.assault,
             nyzul: self.state.nyzul,
             weapon_points: self.state.weapon_points,
+            magic_skills: self.state.magic_skills,
             quest_log: self.state.quest_log,
             trust: self.state.trust_record(),
             mog_house: self.state.mog_house,
@@ -25570,6 +25631,7 @@ impl Authority {
         checkpoint.assault.validate()?;
         checkpoint.nyzul.validate()?;
         checkpoint.weapon_points.validate()?;
+        checkpoint.magic_skills.validate()?;
         checkpoint.quest_log.validate()?;
         checkpoint.quests.validate(checkpoint.career)?;
         checkpoint.limit_break.validate_context(
@@ -25812,6 +25874,7 @@ impl Authority {
             checkpoint.career,
             checkpoint.health,
             checkpoint.practice,
+            caps,
         )?;
         if let Some(round) = &checkpoint.practice {
             round.validate_career(checkpoint.career)?;
@@ -25969,6 +26032,7 @@ impl Authority {
         self.state.escort = Default::default();
         self.state.nyzul = checkpoint.nyzul;
         self.state.weapon_points = checkpoint.weapon_points;
+        self.state.magic_skills = checkpoint.magic_skills;
         self.state.nyzul_run = None;
         self.state.temporary.clear();
         self.state.nyzul_crates = Default::default();
@@ -26201,7 +26265,69 @@ fn sync_fire_population(state: &mut State) {
         .fire_witness
         .observe_population(&mut state.area_combat);
 }
+/// A finished cast whose target is gone (dead, or out of reach): it had
+/// nothing to work on, which is an interruption, and its MP returns.
+fn cast_target_lost(state: &State, cast: crate::real_magic::Cast) -> bool {
+    if let Some(friend) = cast.friend {
+        let fallen = matches!(
+            cast.spell,
+            crate::spellbook::Spell::Raise | crate::spellbook::Spell::RaiseII
+        ) || crate::complete_magic::fallen_target(cast.spell);
+        return !fallen && state.party_battle.actor(friend).hp == 0
+            || state
+                .friendly_position(Some(friend))
+                .is_none_or(|p| p.distance(state.player.position) > 21.);
+    }
+    cast.target.is_some_and(|foe| {
+        state
+            .round_for_actor(foe.npc_id())
+            .is_none_or(|round| !round.active())
+            || !ranged_reachable(state, 21.)
+    })
+}
+/// A finished cast of the spell with this retail id: its magic skill may
+/// rise (`crate::magic_skills`). `foe` is the target of a hostile spell.
+fn train_magic(state: &mut State, spell: u16, foe: Option<crate::practice::Round>) {
+    let Some(skill) = crate::magic_skills::Skill::of(spell) else {
+        return;
+    };
+    let level = foe.map_or_else(
+        || crate::melee_skills::career_level(state.career),
+        crate::melee_skills::foe_level,
+    );
+    let gain = state
+        .magic_skills
+        .train(state.career, skill, level, state.tactical.skills);
+    if gain > 0 {
+        let total = state.magic_skills.raw(state.career, skill);
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::MagicSkillUp { skill, total, gain },
+        );
+    }
+}
+/// What the caster's magic skill below its cap takes off a spell's chance
+/// to land unresisted (`crate::magic_skills::State::penalty`; 0 or less).
+fn magic_skill_penalty(state: &State, spell: u16) -> i16 {
+    crate::magic_skills::Skill::of(spell)
+        .map_or(0, |skill| state.magic_skills.penalty(state.career, skill))
+}
+/// Pay back the MP of the casts interrupted since the last settlement
+/// (`crate::mp_refund`), up to the maximum.
+fn return_interrupted_mp(state: &mut State) {
+    let owed = state
+        .magic
+        .take_owed()
+        .saturating_add(state.real_magic.take_owed())
+        .saturating_add(state.dark_magic.take_owed())
+        .saturating_add(state.summoner.take_owed());
+    if owed > 0 && state.health.hp > 0 {
+        let cap = state.resource_caps().mp.max(state.magic.mana);
+        state.magic.mana = state.magic.mana.saturating_add(owed).min(cap);
+    }
+}
 fn battle_changes(state: &mut State, before: BattleObservation) {
+    return_interrupted_mp(state);
     use crate::battle::{Kind, Source};
     let tick = state.clock.ticks();
     let died = before.hp > 0 && state.health.hp == 0;
@@ -26295,6 +26421,12 @@ fn battle_changes(state: &mut State, before: BattleObservation) {
             state
                 .battle
                 .push(tick, Kind::Interrupted(Source::Real(cast.spell)));
+        }
+        (Some(cast), None) if !died => {
+            let foe = cast
+                .target
+                .and_then(|foe| state.round_for_actor(foe.npc_id()));
+            train_magic(state, cast.spell as u16, foe);
         }
         _ => {}
     }
@@ -28178,7 +28310,9 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         }
         state.summoner.cancel_summon();
         state.dark_knight.clear_sealed_cast();
-        state.paladin.cancel_reprisal();
+        if state.paladin.cancel_reprisal() {
+            state.magic.owe(crate::paladin::REPRISAL_MP);
+        }
         wake_enemy_magic_target(state, 0);
     }
     if state.health.hp == 0 {
@@ -29468,10 +29602,13 @@ fn award_owned_round(
                     );
                 }
             }
-            if definition.gil > 0 {
+            let own_gil = state
+                .session_rules
+                .enemy_gil(definition.gil, definition.level);
+            if own_gil > 0 {
                 // Gilfinder scales the enemy's own gil reward when the pack holds.
                 let gil = u32::from(crate::job_traits_extra::scale_up(
-                    definition.gil.min(u32::from(u16::MAX)) as u16,
+                    own_gil.min(u32::from(u16::MAX)) as u16,
                     gilfinder,
                 ));
                 // re754: the session gil rate.
@@ -30254,9 +30391,6 @@ fn npc_reachable(state: &State, id: u32) -> bool {
 /// Original client targeting range (units): Tab, nearest-in-front and
 /// cycling all consider actors within 50 units.
 pub const TARGET_RANGE: f32 = 50.;
-/// Ticks after an engaged swing starts during which a weapon skill waits
-/// (ENGINE-AUTHORED; a weapon skill's own recovery is the same 60).
-const ENGAGED_STRIKE_RECOVERY_TICKS: u16 = 60;
 fn rival_near(world: &CollisionWorld, spawn: Vec3, npcs: &[Npc]) -> Option<Vec3> {
     let obstacles: Vec<_> = npcs
         .iter()
@@ -30618,6 +30752,7 @@ fn apply_area_damage_spell(
                 id,
                 cast.spell,
             ) + state.summoner_favor_bonus(0, crate::summoner::Summon::Leviathan) as i16
+                + magic_skill_penalty(state, cast.spell as u16)
                 + bard_enfeebling_actions::threshold_bonus(
                     state,
                     crate::pets::Target::Enemy(id),
@@ -30760,6 +30895,7 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
             .control_threshold(id, cast.spell, threshold);
         let threshold = (i16::from(threshold)
             + state.dark_seal_resistance_adjustment(cast.spell, id)
+            + magic_skill_penalty(state, cast.spell as u16)
             + bard_enfeebling_actions::threshold_bonus(
                 state,
                 crate::pets::Target::Enemy(id),
@@ -34807,7 +34943,7 @@ mod tests {
             .expect("interrupted paid witness");
         assert_eq!(stopped.action, witness.action);
         assert_eq!(stopped.mp_paid, witness.mp_paid);
-        assert_eq!(host.state.magic.mana, paid_mana);
+        assert_eq!(host.state.magic.mana, paid_mana + witness.mp_paid);
         assert!(matches!(
             stopped.phase,
             crate::fire_witness::Phase::Interrupted { .. }
@@ -36091,7 +36227,6 @@ mod tests {
         host.restore((cp).clone()).unwrap();
         assert!(!send(&mut host, Command::Combo)); // no encounter
         assert!(send(&mut host, Command::Practice));
-        assert!(!send(&mut host, Command::Combo)); // selected target is session state
         assert!(send(&mut host, Command::SelectTarget(Some(SCOUT))));
         assert!(send(&mut host, Command::TogglePause));
         let before = host.checkpoint();
@@ -37424,7 +37559,10 @@ mod tests {
         assert_eq!(host.state.tactical.amount(), 200);
         assert!(host.state.practice.unwrap().active());
         assert_eq!(host.state.progression.wins, 5);
-        assert_eq!(host.state.fast_blade_blocker(), Some("Strike recovery"));
+        assert_eq!(
+            host.state.fast_blade_blocker(),
+            Some("Weapon skill recovery")
+        );
         let before = host.checkpoint();
         assert!(!send(&mut host, Command::FastBlade));
         assert_eq!(host.checkpoint(), before);
@@ -37673,6 +37811,56 @@ mod tests {
             .all(|strike| strike.amount == 0));
     }
     #[test]
+    fn finished_casts_raise_their_magic_skill_and_interrupted_ones_do_not() {
+        use crate::{battle::Kind, jobs::Job, magic_skills::Skill, spellbook::Spell};
+        let mut host = real_caster(Job::BlackMage);
+        let scout = host.state.npcs[1].position;
+        let start = Checkpoint::new(CheckpointData {
+            position: scout + Vec3::Z * 3.5,
+            ..(host.checkpoint()).data().clone()
+        });
+        host.restore(start.clone()).unwrap();
+        let raw = |h: &Authority| h.state.magic_skills.raw(h.state.career, Skill::Elemental);
+        assert_eq!(raw(&host), 0);
+        let mut lines = 0;
+        for cast in 0..40 {
+            let before = raw(&host);
+            let mut again = start.clone();
+            again.data_mut().magic_skills = host.state.magic_skills;
+            host.restore(again).unwrap();
+            assert!(send(&mut host, Command::SelectTarget(Some(SCOUT))));
+            assert!(send(&mut host, Command::CastReal(Spell::Stone)));
+            let interrupted = cast % 4 == 3;
+            if interrupted {
+                assert!(host.state.real_magic.interrupt());
+            }
+            for _ in 0..600 {
+                host.advance(1. / 60.).unwrap();
+                if host.state.real_magic.cast().is_none() {
+                    break;
+                }
+            }
+            assert!(host.state.real_magic.cast().is_none());
+            if interrupted {
+                assert_eq!(raw(&host), before);
+            }
+            lines += host
+                .state
+                .battle
+                .entries()
+                .iter()
+                .filter(|e| {
+                    matches!(e.kind, Kind::MagicSkillUp { skill: Skill::Elemental, total, .. }
+                        if total == raw(&host))
+                })
+                .count();
+        }
+        assert!(raw(&host) > 0 && raw(&host) <= 60);
+        assert!(lines > 0, "a rise is reported");
+        let kept = host.checkpoint();
+        assert_eq!(kept.magic_skills, host.state.magic_skills);
+    }
+    #[test]
     fn battle_feed_restore_is_atomic_and_pending_stone_hits_once() {
         use crate::{
             battle::{Kind, Source},
@@ -37780,7 +37968,10 @@ mod tests {
                 .count(),
             1
         );
-        assert_eq!(host.state.magic.mana, paid_mana);
+        assert_eq!(
+            host.state.magic.mana,
+            paid_mana + Spell::Cure.definition().mp
+        );
     }
 
     #[test]
@@ -38167,7 +38358,7 @@ mod tests {
             },
         );
         assert_eq!(interrupted.state.real_magic.event(), Event::Interrupted);
-        assert_eq!(interrupted.state.magic.mana, 32);
+        assert_eq!(interrupted.state.magic.mana, 40);
         assert_eq!(interrupted.state.real_magic.remaining(Spell::Cure), 300);
         assert_eq!(interrupted.state.health.hp, 70);
     }
@@ -38291,7 +38482,7 @@ mod tests {
             }
         ));
         interrupted.advance(1. / 60.).unwrap();
-        assert_eq!(interrupted.state.magic.mana, 36);
+        assert_eq!(interrupted.state.magic.mana, 40);
         assert!(interrupted
             .state
             .battle
@@ -38350,7 +38541,7 @@ mod tests {
         assert_eq!(host.state.real_magic.event(), Event::Interrupted);
         assert_eq!(host.state.health.hp, 76);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
-        assert_eq!(host.state.magic.mana, 32);
+        assert_eq!(host.state.magic.mana, 36);
         assert_eq!(host.state.real_magic.remaining(Spell::Stone), 90);
         let mut free = server();
         let mut no_mp = (ready).clone();
@@ -38808,7 +38999,7 @@ mod tests {
         host.restore((start).clone()).unwrap();
         host.advance(1. / 60.).unwrap();
         assert_eq!(host.state().magic.event, crate::magic::Event::Interrupted);
-        assert_eq!(host.state().magic.mana, 30);
+        assert_eq!(host.state().magic.mana, 40);
         assert_eq!(host.state().magic.casting, None);
         start.magic = crate::magic::Magic::default();
         host.restore((start).clone()).unwrap();
@@ -40445,7 +40636,7 @@ mod tests {
             assert!(send(&mut host, Command::CastRestore));
             assert!(send(&mut host, command));
             assert_eq!(host.state().magic.casting, None);
-            assert_eq!(host.state().magic.mana, 30);
+            assert_eq!(host.state().magic.mana, 40);
             assert_eq!(host.state().magic.event, crate::magic::Event::Interrupted);
         }
     }
@@ -40511,7 +40702,7 @@ mod tests {
                 yaw: 0.,
             },
         );
-        assert_eq!(host.state().magic.mana, 20);
+        assert_eq!(host.state().magic.mana, 30);
         assert_eq!(host.state().magic.casting, None);
         send(&mut host, Command::Practice);
         send(
@@ -40524,9 +40715,9 @@ mod tests {
         for _ in 0..120 {
             host.advance(1. / 60.).unwrap();
         }
-        assert_eq!(host.state().magic.mana, 21);
+        assert_eq!(host.state().magic.mana, 31);
         send(&mut host, Command::Respawn);
-        assert_eq!(host.state().magic.mana, 21);
+        assert_eq!(host.state().magic.mana, 31);
         // A canonical wind-up is made through ticks, keeping its private counter.
         let mut dying = crate::practice::Round::default();
         for _ in 0..74 {
@@ -40979,7 +41170,7 @@ mod tests {
             }
         ));
         assert_eq!(moving.state.magic.event, Event::Interrupted);
-        assert_eq!(moving.state.magic.mana, 28);
+        assert_eq!(moving.state.magic.mana, 40);
         assert!(moving.state.magic.casting.is_none());
         assert_eq!(moving.state.practice.unwrap().enemy_hp, 60);
     }
@@ -41157,7 +41348,11 @@ mod tests {
                     fresh.restore((saved).clone()).unwrap();
                     fresh.advance(1. / 60.).unwrap();
                     assert_eq!(fresh.state.health.hp, 58);
-                    assert_eq!(fresh.state.magic.mana, mana);
+                    assert_eq!(
+                        fresh.state.magic.mana,
+                        if protected { mana } else { 40 },
+                        "an interruption returns the MP"
+                    );
                     assert!(fresh.state.magic.cooldown > 0);
                     if protected {
                         assert_eq!(
@@ -42071,7 +42266,7 @@ mod tests {
         ));
         assert!(host.state().magic.casting.is_none());
         assert_eq!(host.state().magic.event, crate::magic::Event::Interrupted);
-        assert_eq!(host.state().magic.mana, 25);
+        assert_eq!(host.state().magic.mana, 40);
         assert_eq!(host.state().magic.cooldown, 180);
         let mut host = ranged_scout();
         assert!(send(&mut host, Command::CastSpark));
@@ -42169,7 +42364,7 @@ mod tests {
         for _ in 0..60 {
             host.advance(1. / 60.).unwrap();
         }
-        assert_eq!(host.state.magic.mana, 25);
+        assert_eq!(host.state.magic.mana, 40);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 60);
         assert_eq!(host.state.progression.wins, 0);
     }
@@ -48308,7 +48503,7 @@ mod additional_recovery_tests {
             h.state.real_magic.event(),
             crate::real_magic::Event::Interrupted
         );
-        assert_eq!(h.state.magic.mana, mp - Spell::ThundagaIII.definition().mp);
+        assert_eq!(h.state.magic.mana, mp, "interrupted: its MP returned");
         assert!(h.state.real_magic.remaining(Spell::ThundagaIII) > 0);
         assert_eq!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp, before);
     }
@@ -50017,7 +50212,7 @@ mod medicine_authority_tests {
     fn medicine_packets_and_stack_bounds_reject_without_partial_transfer() {
         let mut h = fixture();
         let m = Member::SanDoriaHealer;
-        assert!(!h.state.inventory.add(Item::EchoDrops, 8));
+        assert!(!h.state.inventory.add(Item::EchoDrops, 99));
         let before = h.checkpoint();
         assert!(!send(
             &mut h,
@@ -51875,7 +52070,7 @@ mod stoneskin_authority_tests {
             }
         ));
         assert!(h.state.real_magic.cast().is_none());
-        assert_eq!(h.state.magic.mana, second_mp - 29);
+        assert_eq!(h.state.magic.mana, second_mp);
     }
     #[test]
     fn stoneskin_ordinary_supplier_preserves_gil_scroll_and_failed_transactions() {
@@ -54830,10 +55025,13 @@ mod physical_authority_tests {
         ] {
             let mut h = ws1_first_fixture(id);
             assert_eq!(h.state.primary_weapon_skill(), Action::WeaponSkill(id));
+            // Another selection than the enemy fought: refused.
+            h.state.auto_attack = Some(crate::practice::Opponent::Area(ENEMY));
             h.state.selected_target = None;
             let before = h.checkpoint();
             assert!(!send(&mut h, Command::UseWeaponSkill(id)));
             assert_eq!(h.checkpoint(), before);
+            h.state.auto_attack = None;
             h.state.selected_target = Some(ENEMY);
             let before = h.checkpoint();
             let skill = h.state.tactical.skills.raw(id.family());

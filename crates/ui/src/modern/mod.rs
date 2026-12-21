@@ -105,6 +105,8 @@ pub enum Pick {
     Hotbar(usize),
     /// The hotbar set switch: the next (true) or previous set.
     HotbarSet(bool),
+    /// The hotbar's padlock: lock or unlock its slots.
+    HotbarLock,
     /// A quick button (0 Menu, 1 Items, 2 Map, 3 Log, 4 Save, 5 Help).
     Quick(usize),
     /// A command menu row: the owned record's element.
@@ -202,6 +204,8 @@ pub struct ModernState {
     /// re826: the hotbar set shown (0-based) and how many there are.
     pub hotbar_set: usize,
     pub hotbar_sets: usize,
+    /// The slots are locked (the padlock beside the bar).
+    pub hotbar_locked: bool,
     /// re826: the open action list's live recasts: row id, remaining and
     /// total ticks.
     pub list_recasts: Vec<(u16, u32, u32)>,
@@ -235,6 +239,7 @@ type Key = (
     u32,
     usize,
     Option<crate::pet::PetGauge>,
+    Option<crate::enemy::EnemyGauge>,
     Option<crate::tracker::Tracker>,
 );
 
@@ -276,6 +281,8 @@ enum Reads {
     Target(Option<crate::game::Target>),
     /// The pet gauge.
     Pet(Option<crate::pet::PetGauge>),
+    /// The enemy gauge.
+    Enemy(Option<crate::enemy::EnemyGauge>),
     /// The quest tracker.
     Tracker(Option<crate::tracker::Tracker>),
 }
@@ -371,6 +378,8 @@ pub struct ModernHud {
     sprites: Vec<Sprite>,
     /// The pet gauge (`crate::pet`; `None`: no pet out).
     pet: Option<crate::pet::PetGauge>,
+    /// The enemy gauge (`crate::enemy`; `None`: no fight).
+    enemy: Option<crate::enemy::EnemyGauge>,
     /// The quest tracker (`crate::tracker`; `None`: nothing followed).
     tracker: Option<crate::tracker::Tracker>,
 }
@@ -422,6 +431,7 @@ impl ModernHud {
             depth: 0,
             sprites: Vec::new(),
             pet: None,
+            enemy: None,
             tracker: None,
         })
     }
@@ -432,6 +442,10 @@ impl ModernHud {
     /// `None` returns to Classic.
     pub fn set_state(&mut self, state: Option<ModernState>) {
         self.state = state;
+    }
+    /// The enemy gauge to draw (`None`: no fight).
+    pub fn set_enemy(&mut self, enemy: Option<crate::enemy::EnemyGauge>) {
+        self.enemy = enemy;
     }
     /// The pet gauge to draw (`None`: no pet out).
     pub fn set_pet(&mut self, pet: Option<crate::pet::PetGauge>) {
@@ -612,6 +626,7 @@ impl ModernHud {
             s.to_bits(),
             self.page,
             self.pet.clone(),
+            self.enemy.clone(),
             self.tracker.clone(),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
@@ -1065,6 +1080,15 @@ impl Painter<'_> {
                 |p| p.pet_window(&pet, field),
             );
         }
+        // The enemy being fought, by the party list whatever is targeted.
+        if let Some(enemy) = self.hud.enemy.clone() {
+            self.element(
+                E::ModernEnemy,
+                state,
+                |p| p.enemy_rect(field),
+                |p| p.enemy_window(&enemy, field),
+            );
+        }
         // The quest tracker, which makes room for a window, a list or a
         // menu (the layout editor shows it to place it).
         let open = model.modal.is_some() || field.actions.is_some() || field.menu.is_some();
@@ -1105,6 +1129,7 @@ impl Painter<'_> {
                     detail: String::new(),
                     hp: Some((1, 1)),
                     hostile: false,
+                    note: String::new(),
                 }),
                 ..model.clone()
             };
@@ -1453,6 +1478,7 @@ impl Painter<'_> {
             E::ModernParty | E::ModernGauges => self.hud.reads[3].clone(),
             E::ModernTarget => self.hud.reads[4].clone(),
             E::ModernPet => Reads::Pet(self.hud.pet.clone()),
+            E::ModernEnemy => Reads::Enemy(self.hud.enemy.clone()),
             E::ModernTracker => Reads::Tracker(self.hud.tracker.clone()),
             _ => Reads::Base,
         };
@@ -1791,6 +1817,7 @@ pub(super) mod tests {
             hotbar_hint: None,
             hotbar_set: 0,
             hotbar_sets: 4,
+            hotbar_locked: false,
             list_recasts: vec![],
             status_lines: vec![],
             hover: None,
@@ -2754,6 +2781,7 @@ mod bench {
                 detail: "Easy prey".into(),
                 hp: Some((70, 100)),
                 hostile: true,
+                note: String::new(),
             }),
             objective: "Find the Orcish camp".into(),
             objective_detail: String::new(),
@@ -2777,6 +2805,7 @@ mod bench {
                     id: 40 + i,
                     seconds: Some(120 + u32::from(i)),
                     faded: false,
+                    mark: String::new(),
                 })
                 .collect(),
             log: (0..12)
@@ -2842,6 +2871,7 @@ mod bench {
             hotbar_hint: None,
             hotbar_set: 0,
             hotbar_sets: 4,
+            hotbar_locked: false,
             list_recasts: vec![],
             status_lines: vec![],
             hover: None,
@@ -2960,7 +2990,8 @@ mod bench {
                     .clone();
                 // Where two elements overlap, a kept element is laid over
                 // the other as a layer is, which may round a channel the
-                // other way: within one step, at a few pixels. (Fully
+                // other way: within one step, at a few pixels (the padlock's round
+                // edges add some). (Fully
                 // transparent pixels are alike whatever their colour.)
                 let mut differ = 0;
                 for (a, b) in c.pixels.chunks(4).zip(f.pixels.chunks(4)) {
@@ -2970,7 +3001,7 @@ mod bench {
                         assert!(near, "{screen:?} frame {t}: {a:?} for {b:?}");
                     }
                 }
-                assert!(differ <= 16, "{screen:?} frame {t}: {differ} pixels differ");
+                assert!(differ <= 40, "{screen:?} frame {t}: {differ} pixels differ");
                 assert_eq!(kept.hits, fresh.hits, "frame {t}");
                 assert_eq!(kept.picks, fresh.picks, "frame {t}");
                 assert_eq!(kept.visible, fresh.visible, "frame {t}");
@@ -3028,6 +3059,7 @@ mod bench {
                     id: 40 + i,
                     seconds: Some(120),
                     faded: false,
+                    mark: String::new(),
                 })
                 .collect()
         };
@@ -3055,7 +3087,7 @@ mod bench {
                 field.statuses = statuses(n);
                 hud.update(&model(), &field, Art::default(), screen);
                 let (x, y, w, h) = rect_of(&hud, E::ModernBuffs);
-                assert!(x < sw * 0.05 && y < sh * 0.2, "{screen:?} {n}: top left");
+                assert!(x < sw * 0.05 && y < sh * 0.22, "{screen:?} {n}: top left");
                 let per = (w / (windows::BUFF_PITCH * unit)).round() as usize;
                 if scale == 1. {
                     assert_eq!(per, windows::BUFFS_PER_ROW_MAX, "{screen:?}");

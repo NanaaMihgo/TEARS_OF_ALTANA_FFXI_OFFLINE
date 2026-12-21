@@ -1951,6 +1951,21 @@ impl State {
         }
         Ok(())
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        let before = *self;
+        for a in Ability::EVERY {
+            if a == Ability::Familiar || self.active(a) {
+                continue;
+            }
+            crate::ability_wait::cut(&mut self.recasts[a.index()], extra);
+        }
+        // A recast that proves something else stays as it was.
+        if self.validate_record().is_err() {
+            *self = before;
+        }
+    }
     fn validate_record(self) -> Result<(), String> {
         for (power, ticks, maximum, pool) in [
             (self.attack_power, self.attack_ticks, 25, false),

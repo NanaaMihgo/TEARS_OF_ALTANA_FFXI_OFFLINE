@@ -956,6 +956,7 @@ impl Owned {
             fire_colors: Default::default(),
             transfers: Default::default(),
             abilities: Vec::new(),
+            held: Vec::new(),
         };
         for (id, pose, entity, generation) in [
             (source_id, source, 0, source_generation),
@@ -1493,6 +1494,7 @@ mod owned_tests {
             fire_colors: Default::default(),
             transfers: Default::default(),
             abilities: Vec::new(),
+            held: Vec::new(),
         }
     }
     fn send(host: &mut Authority, command: Command) -> bool {

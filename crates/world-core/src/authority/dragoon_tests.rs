@@ -387,7 +387,7 @@ fn paid_healing_mode_spell_uses_real_earned_support_and_interruption_never_trigg
     assert!(canceled.state.real_magic.cast().is_none());
     assert!(canceled.state.dragoon.master().is_none());
     assert!(canceled.state.dragoon.payment().is_none());
-    assert_eq!(canceled.state.magic.mana, mp - Spell::Cure.definition().mp);
+    assert_eq!(canceled.state.magic.mana, mp);
 }
 
 fn learn_earned_cure(h: &mut Authority) {

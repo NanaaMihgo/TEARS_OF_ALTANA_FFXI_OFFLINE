@@ -493,8 +493,7 @@ mod tests {
             let mut held = bag(full);
             assert!(held.add(item, 1));
             let before = held;
-            assert!(!held.add(item, 1));
-            assert!(!held.add(item, 2));
+            assert!(!held.add(item, 99));
             assert_eq!(held, before);
             assert!(held.requires_equipment_format() || song(item).is_some());
             let index = held
@@ -503,7 +502,7 @@ mod tests {
                 .position(|s| s.item == Some(item))
                 .unwrap();
             let mut forged = held;
-            forged.stacks[index].count = 2;
+            forged.stacks[index].count = 100;
             assert!(forged.validate(Journey::Available).is_err());
             // Save decoding first assembles this prefix, then BAG1/loadout and
             // finally the new Bard context. Rejecting here breaks valid142 saves.
@@ -543,10 +542,13 @@ mod tests {
             assert!(owned(held, bank));
             validate_ownership(held, bank).unwrap();
             assert!(held.add(item, 1));
-            let before = (held, bank);
-            assert!(!bank.transfer(&mut held, item, 1, 1, true));
-            assert!(!bank.transfer(&mut held, item, 1, 1, false));
-            assert_eq!((held, bank), before);
+            // A single item has room for one in each; the rest stack.
+            if crate::inventory::stack_limit(item) == 1 {
+                let before = (held, bank);
+                assert!(!bank.transfer(&mut held, item, 1, 1, true));
+                assert!(!bank.transfer(&mut held, item, 1, 1, false));
+                assert_eq!((held, bank), before);
+            }
             if is_artifact(item) || item == Item::BardTestimony {
                 assert!(validate_ownership(held, bank).is_err());
             } else {

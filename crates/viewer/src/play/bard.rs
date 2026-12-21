@@ -168,7 +168,15 @@ impl PlayState {
             rows.push(ui::game::AbilityChoice {
                 id: CASTS + i as u16,
                 label: format!("Sing {}", d.name),
-                details: vec![format!("BRD {}", d.level)],
+                details: vec![
+                    format!("BRD {}", d.level),
+                    format!(
+                        "Ready in {}s",
+                        self.bard_runtime
+                            .song_recast(world_core::bard_music::Source::Player, d.id)
+                            .div_ceil(60)
+                    ),
+                ],
                 blocker: self.bard_blocker(match target {
                     Some(target) => self.bard_song_blocker(d.id, target),
                     None => Some("Select a hostile target first"),
@@ -181,7 +189,15 @@ impl PlayState {
                 rows.push(ui::game::AbilityChoice {
                     id: ABILITIES + a.index() as u16,
                     label: a.label().into(),
-                    details: vec!["Bard job ability".into()],
+                    details: vec![
+                        "Bard job ability".into(),
+                        format!(
+                            "Ready in {}s",
+                            self.bard_runtime
+                                .ability_recast(world_core::bard_music::Source::Player, a)
+                                .div_ceil(60)
+                        ),
+                    ],
                     blocker: self.bard_blocker(self.bard_ability_blocker(a)),
                     cancel_blocker: None,
                 });

@@ -171,12 +171,8 @@ impl State {
         {
             return Some("Finish the current paid action first");
         }
-        if self.brace.active > 0
-            || self
-                .practice
-                .is_some_and(|r| r.player_swing.is_some() || r.cooldown > 0)
-        {
-            return Some("Finish the current strike and recovery first");
+        if self.brace.active > 0 || self.practice.is_some_and(|r| r.skill_recovery() > 0) {
+            return Some("Finish the current weapon skill first");
         }
         if self
             .samurai

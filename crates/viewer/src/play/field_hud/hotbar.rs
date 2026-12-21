@@ -16,7 +16,14 @@
 //!
 //! Assigning: while a field action list or the item window is open, a
 //! digit places the highlighted entry on that slot of the shown set; the
-//! same entry on the same slot again clears it.
+//! same entry on the same slot again clears it. A right click on a row of
+//! those lists places it on the first empty slot, and a right click on a
+//! slot clears it. While the bar is locked ([`PlayState::hotbar_toggle_lock`],
+//! the padlock beside the set) none of this changes a slot.
+//!
+//! **Per job.** Every main job has its own bar ([`job_path`]): its file
+//! stands beside the character's own. A job seen for the first time starts
+//! with a copy of the character's own bar (the one every job shared before).
 //!
 //! **Classic (ENGINE-AUTHORED).** The same bar, sets and file serve the
 //! Classic interface while its "Classic hotbar" setting is on (the
@@ -37,7 +44,8 @@
 //! Version 2 (re826) adds `set = N` (the shown set) and `S.D` keys for sets
 //! 2..4; set 1 keeps re820's plain `D` keys, so a version 1 file reads as
 //! set 1 unchanged. (An re820 build reading a version 2 file ignores it and
-//! shows an empty bar.)
+//! shows an empty bar.) A locked bar's file has the comment line
+//! `#! locked`, which older builds skip.
 use super::*;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -64,7 +72,12 @@ pub type Set = [Option<(Slot, String)>; SLOTS];
 pub struct Bar {
     pub sets: [Set; SETS],
     pub shown: usize,
+    /// No slot is placed or cleared until the lock is opened.
+    pub locked: bool,
 }
+
+/// The line of a locked bar's file.
+const LOCKED: &str = "#! locked";
 
 #[derive(Default)]
 pub struct Hotbar {
@@ -76,8 +89,10 @@ pub struct Hotbar {
     /// The Classic hotbar setting (only read while Classic is on).
     classic: bool,
     bar: Bar,
+    /// The character's own file, and the main job whose bar is shown.
     store: Option<PathBuf>,
-    loaded: Option<PathBuf>,
+    job: Option<u8>,
+    loaded: Option<(Option<PathBuf>, Option<u8>)>,
     hint: Option<(String, u64)>,
     /// The longest recast seen per slot of the shown set (the pie's full
     /// turn).
@@ -190,11 +205,20 @@ pub fn store_path(root: &Path, name: &str) -> PathBuf {
     root.join(format!("character-{h:016x}.hotbar"))
 }
 
+/// The hotbar file of main job `job` beside the character's own `store`.
+pub fn job_path(store: &Path, job: u8) -> PathBuf {
+    store.with_extension(format!("job{job:02}.hotbar"))
+}
+
 /// The file's text for these sets (version 2).
 pub fn serialize(bar: &Bar) -> String {
     let mut out = String::from(
         "# Tears of Altana Offline Modern hotbar: presentation preference, never part of a save.\nversion = 2\n",
     );
+    if bar.locked {
+        out.push_str(LOCKED);
+        out.push('\n');
+    }
     out.push_str(&format!("set = {}\n", bar.shown.min(SETS - 1) + 1));
     for (k, set) in bar.sets.iter().enumerate() {
         for (i, slot) in set.iter().enumerate() {
@@ -229,6 +253,9 @@ pub fn parse(text: &str) -> Result<Bar, String> {
     let mut entries = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let line = line.trim();
+        if line == LOCKED {
+            bar.locked = true;
+        }
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
@@ -310,33 +337,69 @@ fn ready_in(details: &[String]) -> u32 {
         .map_or(0, |s| s * 60)
 }
 
-impl Hotbar {
-    fn load(&mut self) {
-        if self.loaded == self.store {
-            return;
-        }
-        self.loaded.clone_from(&self.store);
-        self.bar = Bar::default();
-        self.peak.set([0; SLOTS]);
-        let Some(path) = &self.store else {
-            return;
-        };
-        match std::fs::read_to_string(path) {
-            Ok(text) => match parse(&text) {
-                Ok(bar) => self.bar = bar,
-                Err(e) => log::warn!("hotbar {} ignored: {e}", path.display()),
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => log::warn!("hotbar {} unreadable: {e}", path.display()),
+/// The seconds left beside the name of every row not ready yet.
+pub(super) fn name_recasts(play: &PlayState, kind: ListKind, rows: &mut [ui::field::ActionRow]) {
+    let probe = Probe::new(play);
+    for row in rows {
+        let (left, _) = probe.ready(kind, row.id);
+        if left > 0 {
+            row.label = format!("{} ({}s)", row.label, left.div_ceil(60));
         }
     }
+}
+
+impl Hotbar {
+    fn load(&mut self) {
+        let wanted = (self.store.clone(), self.job);
+        if self.loaded.as_ref() == Some(&wanted) {
+            return;
+        }
+        // Without a file the bar of a launch that saves nothing stays.
+        let first = self.loaded.is_none();
+        self.loaded = Some(wanted);
+        self.peak.set([0; SLOTS]);
+        let Some(store) = &self.store else {
+            if first {
+                self.bar = Bar::default();
+            }
+            return;
+        };
+        let own = self.job.map(|job| job_path(store, job));
+        // The job's own bar, else (its first time) the character's.
+        self.bar = own
+            .iter()
+            .chain([store])
+            .find_map(|path| match std::fs::read_to_string(path) {
+                Ok(text) => match parse(&text) {
+                    Ok(bar) => Some(bar),
+                    Err(e) => {
+                        log::warn!("hotbar {} ignored: {e}", path.display());
+                        Some(Bar::default())
+                    }
+                },
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(e) => {
+                    log::warn!("hotbar {} unreadable: {e}", path.display());
+                    Some(Bar::default())
+                }
+            })
+            .unwrap_or_default();
+    }
+    /// The file the shown bar is kept in.
+    fn file(&self) -> Option<PathBuf> {
+        let store = self.store.as_ref()?;
+        Some(
+            self.job
+                .map_or_else(|| store.clone(), |job| job_path(store, job)),
+        )
+    }
     fn save(&self) {
-        let Some(path) = &self.store else {
+        let Some(path) = self.file() else {
             return;
         };
         let temp = path.with_extension("hotbar.tmp");
-        let result =
-            std::fs::write(&temp, serialize(&self.bar)).and_then(|()| std::fs::rename(&temp, path));
+        let result = std::fs::write(&temp, serialize(&self.bar))
+            .and_then(|()| std::fs::rename(&temp, &path));
         if let Err(e) = result {
             log::warn!("hotbar not saved to {}: {e}", path.display());
         }
@@ -443,6 +506,7 @@ impl PlayState {
         if self.hotbar.store != store {
             self.hotbar.store = store;
         }
+        self.hotbar.job = self.career.main().map(|job| job as u8);
         self.hotbar.load();
     }
     pub fn modern_ui(&self) -> bool {
@@ -454,7 +518,54 @@ impl PlayState {
         self.hotbar.classic = on;
         self.hotbar.enabled = self.hotbar.modern || on;
     }
+    /// Whether the bar's slots are locked.
+    pub fn hotbar_locked(&self) -> bool {
+        self.hotbar.bar.locked
+    }
+    /// The padlock beside the bar: lock or unlock its slots (kept with the
+    /// job's bar).
+    pub fn hotbar_toggle_lock(&mut self) {
+        self.hotbar.bar.locked = !self.hotbar.bar.locked;
+        self.hotbar.save();
+        self.hotbar.hint = Some((
+            if self.hotbar.bar.locked {
+                "Hotbar locked"
+            } else {
+                "Hotbar unlocked"
+            }
+            .into(),
+            self.clock.ticks(),
+        ));
+        self.hud_nav.sounds.push(UiSound::Confirm);
+    }
+    /// Says why a locked bar keeps its slots; false when it is open.
+    fn hotbar_refuses(&mut self) -> bool {
+        if !self.hotbar.bar.locked {
+            return false;
+        }
+        self.hotbar.hint = Some((
+            "The hotbar is locked: click its padlock to change it".into(),
+            self.clock.ticks(),
+        ));
+        self.hud_nav.sounds.push(UiSound::Error);
+        true
+    }
+    /// A right click on a slot: empty it (false for an empty slot).
+    pub fn hotbar_clear_slot(&mut self, index: usize) -> bool {
+        if !self.hotbar.enabled {
+            return false;
+        }
+        let Some((slot, label)) = self.hotbar.shown().get(index).cloned().flatten() else {
+            return false;
+        };
+        // The entry on its own slot again clears it.
+        self.assign_hotbar(index, slot, label);
+        true
+    }
     fn assign_hotbar(&mut self, index: usize, slot: Slot, label: String) {
+        if self.hotbar_refuses() {
+            return;
+        }
         let now = self.clock.ticks();
         let key = (index + 1) % SLOTS;
         let set = self.hotbar.bar.shown + 1;
@@ -522,13 +633,8 @@ impl PlayState {
         }
         if self.inventory_open && self.items.is_some() {
             if let Some(item) = self.selected_item() {
-                let id = item as u32;
-                let label = self
-                    .item_art
-                    .as_ref()
-                    .map_or(item.label(), |a| a.name(id, item.label()))
-                    .to_string();
-                self.assign_hotbar(index, Slot::Item(id), label);
+                let label = self.hotbar_item_label(item);
+                self.assign_hotbar(index, Slot::Item(item as u32), label);
             }
             return Some(KeyAction::Handled);
         }
@@ -639,7 +745,33 @@ impl PlayState {
         else {
             return false;
         };
-        let slot = Slot::List { list, id: row.id };
+        self.hotbar_place(Slot::List { list, id: row.id }, row.label);
+        true
+    }
+    fn hotbar_item_label(&self, item: world_core::inventory::Item) -> String {
+        self.item_art
+            .as_ref()
+            .map_or(item.label(), |a| a.name(item as u32, item.label()))
+            .to_string()
+    }
+    /// A right click on a row of the item window: the item goes on the first
+    /// empty slot of the shown set, as a list's row does.
+    pub fn hotbar_add_item(&mut self, id: u32) -> bool {
+        let Some(item) = world_core::inventory::Item::decode(id)
+            .ok()
+            .filter(|_| self.hotbar.enabled && self.inventory_open && self.items.is_some())
+        else {
+            return false;
+        };
+        let label = self.hotbar_item_label(item);
+        self.hotbar_place(Slot::Item(id), label);
+        true
+    }
+    /// Place an entry on the first empty slot of the shown set.
+    fn hotbar_place(&mut self, slot: Slot, label: String) {
+        if self.hotbar_refuses() {
+            return;
+        }
         let shown = self.hotbar.shown();
         if let Some(at) = shown
             .iter()
@@ -647,14 +779,10 @@ impl PlayState {
         {
             let set = self.hotbar.bar.shown + 1;
             self.hotbar.hint = Some((
-                format!(
-                    "Hotbar {set}-{}: {} is already here",
-                    (at + 1) % SLOTS,
-                    row.label
-                ),
+                format!("Hotbar {set}-{}: {label} is already here", (at + 1) % SLOTS,),
                 self.clock.ticks(),
             ));
-            return true;
+            return;
         }
         let Some(free) = shown.iter().position(Option::is_none) else {
             self.hotbar.hint = Some((
@@ -662,10 +790,9 @@ impl PlayState {
                 self.clock.ticks(),
             ));
             self.hud_nav.sounds.push(UiSound::Error);
-            return true;
+            return;
         };
-        self.assign_hotbar(free, slot, row.label);
-        true
+        self.assign_hotbar(free, slot, label);
     }
 
     pub fn modern_list_pick(&mut self, id: u16) -> bool {
@@ -888,6 +1015,7 @@ impl PlayState {
         Some(ui::field::ClassicHotbar {
             set: self.hotbar.bar.shown.min(SETS - 1) as u8,
             sets: SETS as u8,
+            locked: self.hotbar.bar.locked,
             slots,
             hint,
         })
@@ -972,6 +1100,52 @@ mod tests {
         assert!(parse("version = 2\nset = 0").is_err());
         let empty = parse("version = 1\n").unwrap();
         assert!(empty.sets.iter().flatten().all(Option::is_none));
+        // The lock is a comment line to older builds.
+        assert!(!back.locked && !text.contains(LOCKED));
+        bar.locked = true;
+        let locked = serialize(&bar);
+        assert!(locked.lines().any(|l| l == LOCKED && l.starts_with('#')));
+        assert!(parse(&locked).unwrap().locked);
+    }
+    #[test]
+    fn every_job_has_its_own_bar_starting_from_the_shared_one() {
+        let dir = std::env::temp_dir().join(format!("hotbar-jobs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = dir.join("character-test.hotbar");
+        let cure = Some((
+            Slot::List {
+                list: ListKind::White,
+                id: 1,
+            },
+            "Cure".to_string(),
+        ));
+        let mut shared = Bar::default();
+        shared.sets[0][0] = cure.clone();
+        std::fs::write(&store, serialize(&shared)).unwrap();
+        let mut bar = Hotbar {
+            store: Some(store.clone()),
+            job: Some(1),
+            ..Hotbar::default()
+        };
+        bar.load();
+        assert_eq!(bar.bar.sets[0][0], cure, "a new job copies the shared bar");
+        bar.bar.sets[0][0] = None;
+        bar.bar.sets[0][1] = Some((Slot::Item(846), "Wing".into()));
+        bar.save();
+        // Another job still starts from the shared bar, and coming back
+        // finds the first job's own.
+        bar.job = Some(5);
+        bar.load();
+        assert_eq!(bar.bar.sets[0][0], cure);
+        assert_eq!(bar.bar.sets[0][1], None);
+        bar.bar.locked = true;
+        bar.save();
+        bar.job = Some(1);
+        bar.load();
+        assert_eq!(bar.bar.sets[0][0], None);
+        assert!(bar.bar.sets[0][1].is_some() && !bar.bar.locked);
+        assert_eq!(std::fs::read_to_string(&store).unwrap(), serialize(&shared));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
     fn version_one_files_read_as_set_one() {
@@ -1083,7 +1257,7 @@ mod tests {
         assert!(play.hotbar_cycle_set(false));
         assert_eq!(play.hotbar_set(), SETS - 1, "wraps");
         // The file holds both the slot and the shown set, and reloads.
-        let text = std::fs::read_to_string(&file).unwrap();
+        let text = std::fs::read_to_string(super::job_path(&file, Job::Warrior as u8)).unwrap();
         assert!(text.contains("2.1 = \"white 1 Cure\""), "{text}");
         assert!(text.contains(&format!("set = {SETS}")));
         let mut again = super::super::super::tests::menu_play(Job::Warrior);

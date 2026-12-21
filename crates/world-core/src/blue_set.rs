@@ -301,6 +301,11 @@ impl Book {
         self.pending = Some((k as u8, casting_ticks(native)));
         true
     }
+    /// The spell being cast.
+    pub fn pending_native(&self) -> Option<u16> {
+        let (k, _) = self.pending?;
+        self.set[usize::from(k)].map(|i| BLUE_MAGIC[usize::from(i)].native)
+    }
     /// Interruption cancels the cast; the paid recast stays.
     pub fn interrupt(&mut self) -> bool {
         self.pending.take().is_some()
@@ -369,6 +374,9 @@ impl Book {
     pub fn traits(&self) -> crate::blue_traits::Tiers {
         crate::blue_traits::Tiers::from_set(self.set_spells())
     }
+    pub fn burst_recast(&self) -> u16 {
+        self.burst_recast
+    }
     pub fn chain_recast(&self) -> u16 {
         self.chain_recast
     }
@@ -420,6 +428,10 @@ impl Book {
     /// Magical Accuracy resist-threshold bonus.
     pub fn magic_accuracy(&self) -> i16 {
         2 * i16::from(self.merit(Merit::MagicalAccuracy))
+    }
+    /// Ticks left of a self-buff.
+    pub fn buff_remaining(&self, b: Buff) -> u16 {
+        self.buffs[usize::from(b.code() - 1)]
     }
     pub fn buff_active(&self, b: Buff) -> bool {
         self.buffs[usize::from(b.code() - 1)] > 0
@@ -547,6 +559,16 @@ impl Book {
             if self.pending.is_some_and(|(k, _)| usize::from(k) == last) {
                 self.pending = None;
             }
+        }
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        if !self.chain {
+            crate::ability_wait::cut(&mut self.chain_recast, extra);
+        }
+        if !self.burst {
+            crate::ability_wait::cut(&mut self.burst_recast, extra);
         }
     }
     pub fn validate(&self, level: u8) -> Result<(), String> {

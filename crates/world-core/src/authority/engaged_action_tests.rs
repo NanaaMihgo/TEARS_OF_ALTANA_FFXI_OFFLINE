@@ -183,31 +183,22 @@ fn disengage_still_ends_the_engagement() {
     assert_eq!(h.state.auto_attack, None);
 }
 
-/// Engaged, the cooldown runs to the next automatic swing; a weapon skill
-/// waits only for the swing and the second after it, then has the rest of
-/// the cycle (tester report: weapon skills never went off while engaged).
+/// A weapon skill waits for no part of the automatic swing or its recovery
+/// (tester report), and a swing under way still lands.
 #[test]
-fn an_engaged_weapon_skill_has_most_of_the_swing_cycle() {
+fn an_engaged_weapon_skill_never_waits_for_the_swing() {
     for job in [Job::Monk, Job::Warrior] {
         let base = engaged(job);
         let cycle = base.state.practice.unwrap().cycle_ticks;
-        let mut open = 0u16;
         for t in 0..cycle {
             let mut h = base.clone();
             step(&mut h, t);
-            let r = h.state.practice.unwrap();
             let blocker = h.state.weapon_skill_activity_blocker();
-            let elapsed = r.cycle_ticks - r.cooldown;
-            if r.player_swing.is_some() || (r.cooldown > 0 && elapsed < 60) {
-                assert_eq!(blocker, Some("Strike recovery"), "{job:?} tick {t}");
-            } else if blocker != Some("Strike recovery") {
-                open += 1;
-            }
+            assert!(
+                matches!(blocker, None | Some("Need 1000 TP")),
+                "{job:?} tick {t}: {blocker:?}"
+            );
         }
-        assert!(
-            u32::from(open) * 4 >= u32::from(cycle) * 3,
-            "{job:?}: only {open} of {cycle} ticks open"
-        );
     }
     // A weapon skill lands and the engagement holds; the next waits its second.
     let mut h = engaged(Job::Monk);
@@ -219,9 +210,12 @@ fn an_engaged_weapon_skill_has_most_of_the_swing_cycle() {
         }
         h.state.tactical.skills.train(career, skill, 1);
     }
-    step(&mut h, 90);
+    while h.state.practice.unwrap().player_swing.is_none() {
+        step(&mut h, 1);
+    }
     h.state.tactical.weapon_skill_return(1000);
     assert_eq!(h.state.weapon_skill_activity_blocker(), None);
+    let swing = h.state.practice.unwrap();
     let mut landed = Vec::new();
     for command in [
         Command::Combo,
@@ -232,10 +226,64 @@ fn an_engaged_weapon_skill_has_most_of_the_swing_cycle() {
             landed.push(command);
             assert_eq!(
                 h.state.weapon_skill_activity_blocker(),
-                Some("Strike recovery")
+                Some("Weapon skill recovery")
+            );
+            let after = h.state.practice.unwrap();
+            assert_eq!(
+                (after.player_swing, after.cooldown, after.cycle_ticks),
+                (swing.player_swing, swing.cooldown, swing.cycle_ticks),
+                "the swing under way was cut"
             );
             assert_stays_engaged(&mut h, 300, &format!("{command:?}"));
         }
     }
     assert!(!landed.is_empty(), "no engaged Monk weapon skill went off");
+}
+
+/// A weapon skill used on a target in reach without engaging opens the
+/// fight, and the player does not start swinging.
+#[test]
+fn a_weapon_skill_needs_no_engagement() {
+    let mut h = crate::special_abilities::tests::fixture(Job::Monk);
+    let at = h
+        .state
+        .npcs
+        .iter()
+        .find(|n| n.id == TARGET)
+        .unwrap()
+        .position;
+    let career = h.state.career;
+    for _ in 0..16_384 {
+        let skill = crate::melee_skills::Skill::HandToHand;
+        if h.state.tactical.skills.effective(career, skill) >= 5 {
+            break;
+        }
+        h.state.tactical.skills.train(career, skill, 1);
+    }
+    h.state.tactical.weapon_skill_return(1000);
+    h.state.player.position = at + Vec3::new(-20., 0., 0.);
+    assert!(send(&mut h, Command::SelectTarget(Some(TARGET))));
+    let command = [
+        Command::Combo,
+        Command::UseWeaponSkill(crate::weapon_skills::Id::Combo),
+    ];
+    // Out of reach nothing happens and no fight begins.
+    for c in command {
+        assert!(!send(&mut h, c));
+    }
+    assert!(h.state.practice.is_none());
+    h.state.player.position = at + Vec3::new(-1.2, 0., 0.);
+    assert!(
+        command.into_iter().any(|c| send(&mut h, c)),
+        "{:?}",
+        h.state.weapon_skill_activity_blocker()
+    );
+    let round = h.state.practice.unwrap();
+    assert_eq!(round.opponent, Opponent::Area(TARGET));
+    assert!(h.state.tactical.amount() < 1000);
+    assert_eq!(h.state.auto_attack, None);
+    for _ in 0..240 {
+        step(&mut h, 1);
+        assert!(h.state.practice.is_none_or(|r| r.player_swing.is_none()));
+    }
 }

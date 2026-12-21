@@ -1940,6 +1940,13 @@ impl Book {
             *value = value.saturating_sub(1);
         }
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for n in &mut self.recasts {
+            crate::ability_wait::cut(n, extra);
+        }
+    }
     /// Losing the job or the level clears every timed effect but keeps points
     /// and allocations, exactly as a job change does elsewhere in the campaign.
     pub fn reconcile(&mut self, career: Career) {

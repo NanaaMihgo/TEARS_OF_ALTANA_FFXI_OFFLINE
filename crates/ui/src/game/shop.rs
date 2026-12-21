@@ -15,6 +15,7 @@
 //! purchase (Enter on the keyboard).
 use super::retail::{RetailRow, GREY, WHITE};
 use super::*;
+use crate::field::FieldArt;
 
 /// The spinner's and the Buy/Sell menu's offsets from their own record
 /// places (16,240 and 16,256): right of the gil window (authored).
@@ -107,13 +108,7 @@ impl GameHud {
                     &[Hit::ShopConfirm, Hit::ShopCancel],
                     0,
                 );
-                let question = format!(
-                    "{} {} x{} for {} gil?",
-                    if *sell { "Sell" } else { "Buy" },
-                    c.label,
-                    c.count,
-                    c.total
-                );
+                let question = c.question(*sell, "Buy");
                 self.retail_help(&art, screen, &question, c.blocker.as_deref(), None);
             }
             None => {
@@ -144,6 +139,9 @@ impl GameHud {
                 } else {
                     details.clone()
                 };
+                if *sell && !choices.is_empty() {
+                    self.retail_sell_all(&art, "shopmain", (MODE_DX, 0), screen);
+                }
                 self.retail_help(
                     &art,
                     screen,
@@ -153,6 +151,24 @@ impl GameHud {
                 );
             }
         }
+    }
+
+    /// ENGINE-AUTHORED: "Sell all", under the Buy and Sell window `under`.
+    fn retail_sell_all(
+        &mut self,
+        art: &std::sync::Arc<FieldArt>,
+        under: &str,
+        offset: (i32, i32),
+        screen: (u32, u32),
+    ) {
+        let Some(menu) = art.menu(under) else {
+            return;
+        };
+        let t = art.place(under, screen);
+        let (x, y, w, h) = menu.rect(0);
+        let r = self.rect_px(t, (x + offset.0, y + offset.1 + h + 4, w.max(96), 24));
+        self.bounds.push(r);
+        self.button("Sell all...", r, Hit::ShopSellAll, true, 1.);
     }
 
     /// The Auction House on its own records (owned field art).
@@ -260,13 +276,7 @@ impl GameHud {
                     &[Hit::ShopConfirm, Hit::ShopCancel],
                     0,
                 );
-                let question = format!(
-                    "{} {} x{} for {} gil?",
-                    if *sell { "Sell" } else { "Bid on" },
-                    c.label,
-                    c.count,
-                    c.total
-                );
+                let question = c.question(*sell, "Bid on");
                 self.retail_help(&art, screen, &question, c.blocker.as_deref(), None);
             }
             None => {
@@ -297,6 +307,9 @@ impl GameHud {
                 } else {
                     details.clone()
                 };
+                if *sell && !choices.is_empty() {
+                    self.retail_sell_all(&art, "auc1", (0, 0), screen);
+                }
                 self.retail_help(
                     &art,
                     screen,
@@ -503,13 +516,7 @@ impl GameHud {
         );
         if let Some(c) = confirmation {
             self.text(
-                &format!(
-                    "{} {} x{} for {} gil?",
-                    if *sell { "Sell" } else { "Buy" },
-                    c.label,
-                    c.count,
-                    c.total
-                ),
+                &c.question(*sell, "Buy"),
                 rect(x + 16., y + 349., 584., 23., d, screen),
                 14. * d,
                 gold,
@@ -532,9 +539,9 @@ impl GameHud {
         } else {
             self.text(
                 if category.is_some() {
-                    "Arrows Select/Quantity | Tab Buy/Sell | PgUp/PgDn Category"
+                    "Arrows Select/Quantity | Tab Buy/Sell | A Sell all | PgUp/PgDn Category"
                 } else {
-                    "Arrows Select/Quantity | Tab Buy/Sell"
+                    "Arrows Select/Quantity | Tab Buy/Sell | A Sell all"
                 },
                 rect(x + 16., y + 349., 584., 22., d, screen),
                 12. * d,
@@ -548,6 +555,15 @@ impl GameHud {
                 blocker.is_none(),
                 d,
             );
+            if *sell {
+                self.button(
+                    "Sell all...",
+                    rect(x + 148., y + 379., 130., 30., d, screen),
+                    Hit::ShopSellAll,
+                    !choices.is_empty(),
+                    d,
+                );
+            }
             self.button(
                 "Close",
                 rect(x + 480., y + 379., 120., 30., d, screen),

@@ -54,6 +54,7 @@ fn shop(details: &str, confirm: bool) -> Modal {
             count: 99,
             total: 1_235_520,
             yes: true,
+            all: false,
             blocker: None,
         }),
         category: Some("Weapons (37)".into()),

@@ -1323,7 +1323,8 @@ fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_interrupt_and_actua
     )
     .unwrap());
     assert!(host.state().real_magic.cast().is_none());
-    assert_eq!(host.state().magic.mana, saved.magic.mana);
+    // The interrupted cast returned its MP; its recast stays spent.
+    assert_eq!(host.state().magic.mana, mp);
     let receipt = host
         .state()
         .bard_tempo

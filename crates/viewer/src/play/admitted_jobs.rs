@@ -750,6 +750,31 @@ impl PlayState {
             },
         }
     }
+    /// The ticks left before a dance, roll, stance or the like is ready
+    /// again; `None` for a row without a recast of its own to show.
+    fn admitted_recast(&self, command: Command) -> Option<u32> {
+        use world_core::blue_set::Ability as Blue;
+        Some(match command {
+            Command::UseWaltz(_) => self.dancer_state.waltz_recast().into(),
+            Command::UseSamba(_) => self.dancer_state.samba_recast().into(),
+            Command::UseStep(_) => self.dancer_state.step_recast().into(),
+            Command::UseChocoboJig => self.dancer_state.jig_recast().into(),
+            Command::UseTrance => self.dancer_state.trance_recast(),
+            Command::PhantomRoll(_) => self.corsair_roll.recast().into(),
+            Command::QuickDraw(_) => self.corsair_roll.draw_recast().into(),
+            Command::WildCard => self.corsair_roll.wild_recast(),
+            Command::UseArts(_) => self.scholar_state.recast().into(),
+            Command::CastHelix(_) => self.scholar_state.helix_recast().into(),
+            Command::UseScholarAbility(_) => self.scholar_state.modus_recast().into(),
+            Command::UseTabulaRasa => self.scholar_state.tabula_recast(),
+            Command::UseNinjaStance(_) => self.ninja_runtime.stance_recast().into(),
+            Command::UseMijinGakure => self.ninja_runtime.mijin_recast(),
+            Command::UseBlueAbility(Blue::ChainAffinity) => self.blue_book.chain_recast().into(),
+            Command::UseBlueAbility(Blue::BurstAffinity) => self.blue_book.burst_recast().into(),
+            Command::UseBlueAbility(Blue::AzureLore) => self.blue_book.azure_recast(),
+            _ => return None,
+        })
+    }
     pub(super) fn admitted_job_rows(&self) -> Vec<AbilityChoice> {
         let Some(job) = self.career.main() else {
             return vec![];
@@ -820,6 +845,9 @@ impl PlayState {
                         ),
                     }
                 };
+                if let Some(ticks) = self.admitted_recast(r.command) {
+                    r.details.push(format!("Ready in {}s", ticks.div_ceil(60)));
+                }
                 r.details.push(live);
                 AbilityChoice {
                     id: r.id,
@@ -842,6 +870,10 @@ impl PlayState {
                 details: vec![
                     "Warrior 5 | Main or earned support".into(),
                     "Choose a hostile target within 15m | Recast 30s".into(),
+                    format!(
+                        "Ready in {}s",
+                        self.party_abilities.cooldown(provoke).div_ceil(60)
+                    ),
                 ],
                 blocker: if self.online() {
                     self.party_ability_blocker(provoke, None).map(str::to_owned)

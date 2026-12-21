@@ -770,7 +770,7 @@ impl State {
     }
     /// re760: the skill-up chance (percent) at the adopted rate: today's 50
     /// at 1x, `50 * rate` up to certain at 2x and above.
-    fn skill_up_chance(self) -> u8 {
+    pub(crate) fn skill_up_chance(self) -> u8 {
         match self.skill_up_percent() {
             100 => 50,
             p => (u32::from(p) / 2).min(100) as u8,
@@ -779,7 +779,7 @@ impl State {
     /// re760: a skill-up's gain (tenths) at the adopted rate: above 2x the
     /// certain skill-up grows by `rate / 2x`, so the expected gain per
     /// attempt follows the rate across the whole range.
-    fn skill_up_gain(self, gain: u16) -> u16 {
+    pub(crate) fn skill_up_gain(self, gain: u16) -> u16 {
         match self.skill_up_percent() {
             p if p > 200 => (u32::from(gain) * u32::from(p) / 200) as u16,
             _ => gain,

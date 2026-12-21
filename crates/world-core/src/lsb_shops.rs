@@ -326,6 +326,15 @@ pub fn shop_for(id: u32) -> Option<&'static Shop> {
     shops().iter().find(|s| s.id == id)
 }
 
+/// The LandSandBoat stock of a shopkeeper of the engine's own table
+/// (`town_vendors`): it joins what the shopkeeper's category sells.
+pub fn vendor_stock(id: u32) -> &'static [Offer] {
+    shops()
+        .iter()
+        .find(|s| s.id == id && s.kind == Kind::Shop)
+        .map_or(&[], |s| &s.offers)
+}
+
 /// The page a silent shop resident or Auction House counter shows.
 pub fn page(name: &str, label: &str) -> String {
     if label == "Auction House" {

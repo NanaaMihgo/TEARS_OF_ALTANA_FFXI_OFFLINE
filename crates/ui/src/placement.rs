@@ -63,6 +63,8 @@ pub enum Element {
     ClassicMacros,
     /// The pet gauge shown while a pet is out (`crate::pet`).
     ClassicPet,
+    /// The enemy gauge shown during a fight (`crate::enemy`).
+    ClassicEnemy,
     /// The quest tracker (`crate::tracker`).
     ClassicTracker,
     /// A Modern hotbar set (0-based; the cast bar and hint over it move
@@ -87,6 +89,8 @@ pub enum Element {
     ModernMacros,
     /// The pet gauge shown while a pet is out.
     ModernPet,
+    /// The enemy gauge shown during a fight.
+    ModernEnemy,
     /// The quest tracker.
     ModernTracker,
     /// re844: a Classic window (the full log, the event and dialogue
@@ -190,7 +194,7 @@ impl Window {
 }
 
 impl Element {
-    pub const CLASSIC: [Element; 25] = [
+    pub const CLASSIC: [Element; 26] = [
         Self::ClassicParty,
         Self::ClassicLog,
         Self::ClassicTarget,
@@ -202,6 +206,7 @@ impl Element {
         Self::ClassicHotbar,
         Self::ClassicMacros,
         Self::ClassicPet,
+        Self::ClassicEnemy,
         Self::ClassicTracker,
         Self::ClassicWindow(Window::FullLog),
         Self::ClassicWindow(Window::Event),
@@ -217,7 +222,7 @@ impl Element {
         Self::ClassicWindow(Window::Status),
         Self::ClassicWindow(Window::Party),
     ];
-    pub const MODERN: [Element; 28] = [
+    pub const MODERN: [Element; 29] = [
         Self::ModernHotbar(0),
         Self::ModernHotbar(1),
         Self::ModernHotbar(2),
@@ -233,6 +238,7 @@ impl Element {
         Self::ModernQuick,
         Self::ModernMacros,
         Self::ModernPet,
+        Self::ModernEnemy,
         Self::ModernTracker,
         Self::ModernWindow(Window::Event),
         Self::ModernWindow(Window::Dialogue),
@@ -260,6 +266,7 @@ impl Element {
             | Self::ClassicHotbar
             | Self::ClassicMacros
             | Self::ClassicPet
+            | Self::ClassicEnemy
             | Self::ClassicTracker
             | Self::ClassicWindow(_) => Style::Classic,
             _ => Style::Modern,
@@ -279,6 +286,7 @@ impl Element {
             Self::ClassicHotbar => "hotbar",
             Self::ClassicMacros | Self::ModernMacros => "macros",
             Self::ClassicPet | Self::ModernPet => "pet",
+            Self::ClassicEnemy | Self::ModernEnemy => "enemy",
             Self::ClassicTracker | Self::ModernTracker => "tracker",
             Self::ModernHotbar(0) => "hotbar1",
             Self::ModernHotbar(1) => "hotbar2",
@@ -309,6 +317,7 @@ impl Element {
             Self::ClassicHotbar => "Hotbar",
             Self::ClassicMacros | Self::ModernMacros => "Macro palette",
             Self::ClassicPet | Self::ModernPet => "Pet gauge",
+            Self::ClassicEnemy | Self::ModernEnemy => "Enemy gauge",
             Self::ClassicTracker | Self::ModernTracker => "Quest tracker",
             Self::ModernHotbar(0) => "Hotbar set 1",
             Self::ModernHotbar(1) => "Hotbar set 2",
@@ -536,8 +545,31 @@ pub struct Layout {
     entries: BTreeMap<Element, Placement>,
     /// re844: resized or faded elements.
     extras: BTreeMap<Element, Extra>,
+    /// The log's text size in percent, both styles (0: 100). A setting
+    /// handed over with the layout, not part of `hud-layout.toml`.
+    log_text: u8,
 }
+/// The log's text size: percent, by [`LOG_TEXT_STEP`].
+pub const LOG_TEXT: (u8, u8) = (80, 200);
+pub const LOG_TEXT_STEP: u8 = 10;
 impl Layout {
+    /// This layout with the log's text at `percent`.
+    pub fn with_log_text(mut self, percent: u8) -> Self {
+        self.log_text = if percent == 100 {
+            0
+        } else {
+            percent.clamp(LOG_TEXT.0, LOG_TEXT.1)
+        };
+        self
+    }
+    /// The log's text size as a factor.
+    pub fn log_text(&self) -> f32 {
+        if self.log_text == 0 {
+            1.
+        } else {
+            f32::from(self.log_text) / 100.
+        }
+    }
     /// re844: `element`'s size and opacity (empty: the style's own).
     pub fn extra(&self, element: Element) -> Extra {
         self.extras.get(&element).copied().unwrap_or_default()
@@ -671,6 +703,9 @@ pub fn outline(canvas: &mut Canvas, r: (i32, i32, i32, i32), colour: [u8; 4], wi
     if x1 <= x0 || y1 <= y0 {
         return;
     }
+    // The frame is cleared where it was drawn on: an outline not noted
+    // stayed on the screen after the layout editor closed.
+    crate::modern::draw::mark_ink(x0, y0, x1 - 1, y1 - 1);
     let w = canvas.width as usize;
     for y in y0..y1 {
         for x in x0..x1 {

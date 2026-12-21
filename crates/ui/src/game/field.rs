@@ -622,6 +622,8 @@ impl GameHud {
         // The pet gauge over the party list while a pet is out.
         let pt = party_t.unwrap_or_else(|| art.place(&party_name, screen));
         self.classic_pet_gauge(&art, (&party_name, pt), screen);
+        // The enemy being fought, over that.
+        self.classic_enemy_gauge(&art, (&party_name, pt), screen);
         // A retail window (a shop...) covers the target window's corner; the
         // target is the NPC it belongs to (authored: no blend through).
         if let Some(target) = m.target.as_ref().filter(|_| !windows) {
@@ -632,6 +634,7 @@ impl GameHud {
                 detail: String::new(),
                 hp: None,
                 hostile: false,
+                note: String::new(),
             };
             self.target_window(&art, &sample, screen, -1);
         }
@@ -839,6 +842,19 @@ impl GameHud {
                 );
                 art.layout
                     .paint_quads(&mut self.canvas, t, &[q], (cx, cy), WHITE);
+            } else if !s.mark.is_empty() {
+                // A HUD baked before this icon: its letters on a tile.
+                let cell = (cx, cy, 24, 24);
+                self.theme_under(t, cell);
+                let w = art.text_width(&s.mark);
+                art.paint_text(
+                    &mut self.canvas,
+                    t,
+                    &s.mark,
+                    (cx + 12 - w / 2, cy + 5),
+                    WHITE,
+                    24,
+                );
             }
             if let Some(label) = s.seconds.and_then(field::duration_label) {
                 // Centred at cell + (14, 20), scale 0.85.
@@ -1026,9 +1042,21 @@ impl GameHud {
         } else {
             crate::placement::Extra::default()
         };
-        let lines = extra.lines.map_or(field::LOG_LINES, usize::from);
-        // Rows past the client's 8 grow the window upwards.
-        let grow = field::LINE * (lines as i32 - field::LOG_LINES as i32);
+        // The player's log text size (an event's window keeps the client's):
+        // the line's height grows with it, no taller than the screen holds.
+        let text = if state.event.is_none() {
+            self.layout.log_text()
+        } else {
+            1.
+        };
+        let line_h = (field::LINE as f32 * text).round() as i32;
+        let lines = extra
+            .lines
+            .map_or(field::LOG_LINES, usize::from)
+            .min(((screen.1 as i32 - 40) / line_h).max(1) as usize);
+        // Rows past the client's 8 (and larger ones) grow the window upwards.
+        let rows_h = field::LINE * field::LOG_LINES as i32;
+        let grow = line_h * lines as i32 - rows_h;
         // The log's width is W - 160 (the record's 366 is overridden), here
         // also kept clear of the job/level blocks left of the party list.
         let width = if full {
@@ -1087,9 +1115,7 @@ impl GameHud {
         // (the `log1`..`log8` heights, 22 + 16 (n - 1)); re844: a resized
         // log up to its own lines (past 8 the frame stretches upwards).
         let open = open.filter(|_| !full).map(|n| n.min(lines));
-        let drop = open.map_or(-grow, |n| {
-            field::LINE * (field::LOG_LINES as i32 - n as i32)
-        });
+        let drop = open.map_or(-grow, |n| rows_h - line_h * n as i32);
         let (rx, ry, _, rh) = menu.rect(0);
         // re844: a faded log paints its window on a layer.
         let faded = extra.opacity.filter(|o| *o < 100);
@@ -1191,11 +1217,11 @@ impl GameHud {
             });
         }
         let rows = if full {
-            ((root.h as i32 - 24) / field::LINE) as usize
+            ((root.h as i32 - 24) / line_h) as usize
         } else {
             open.unwrap_or(lines)
         };
-        let text_w = width - 8;
+        let text_w = ((width - 8) as f32 / text) as i32;
         let mut lines: Vec<(String, [f32; 4])> = Vec::new();
         for line in &state.log {
             for l in art.wrap(line, text_w) {
@@ -1216,8 +1242,19 @@ impl GameHud {
         let n = shown.len() as i32;
         for (i, (line, tint)) in shown.iter().enumerate() {
             let k = n - 1 - i as i32;
-            let ly = bottom - field::LINE * (k + 1);
-            self.owned_text(art, t, line, (x + 4, ly), *tint, text_w);
+            let ly = bottom - line_h * (k + 1);
+            if text == 1. {
+                self.owned_text(art, t, line, (x + 4, ly), *tint, text_w);
+            } else {
+                let (px, py) = t.point((x + 4) as f32, ly as f32);
+                let sized = Transform {
+                    sx: t.sx * text,
+                    sy: t.sy * text,
+                    ox: px.round(),
+                    oy: py.round(),
+                };
+                self.owned_text(art, sized, line, (0, 0), *tint, text_w);
+            }
         }
         let px = self.rect_px(t, (x, y + drop, width, root.h as i32 - drop));
         self.bounds.push(px);
@@ -1590,6 +1627,56 @@ impl GameHud {
                 self.number(art, t, &mp, (ax + 98, ay + 10), s, WHITE);
             }
             self.number(art, t, &tp, (ax + 48, ay + 10), s, tint);
+        }
+    }
+
+    /// The enemy gauge's line (`crate::enemy`) at row anchor `(ax, ay)`: the
+    /// name, the HP bar where a party row's stands and the percent left.
+    pub(super) fn enemy_row(
+        &mut self,
+        art: &FieldArt,
+        t: Transform,
+        (ax, ay): (i32, i32),
+        enemy: &crate::enemy::EnemyGauge,
+    ) {
+        self.owned_gauge(
+            art,
+            t,
+            (ax + ROW_HP_BAR.0, ay + ROW_HP_BAR.1),
+            ROW_HP_GAUGE,
+            ROW_GAUGE_H,
+            enemy.fraction(),
+            HP_TINT,
+        );
+        let outline = crate::font::text_mode() == crate::font::TextMode::Outline;
+        let (top, scale) = if outline {
+            (
+                ay + ROW_NAME_BASELINE - HUD_BASELINE as i32,
+                (ROW_NAME_SCALE, NAME_FIT_MIN),
+            )
+        } else {
+            (
+                ay + ROW_GAME_NAME_BASELINE - HUD_BASELINE as i32,
+                (ROW_NUMBER_SCALE, PARTY_FIT_MIN),
+            )
+        };
+        let colour = rgb([244, 172, 154]);
+        self.fitted_text(art, t, &enemy.name, (ax, top), colour, ROW_MP_RIGHT, scale);
+        let label = format!("{}%", enemy.percent());
+        let colour = rgb(self.hp_colour(enemy.hp.0, enemy.hp.1));
+        if outline {
+            let foot = (ay + ROW_MP_BASELINE) as f32;
+            self.number_on(
+                art,
+                t,
+                &label,
+                (ax + ROW_TP_RIGHT, foot),
+                ROW_NUMBER_SCALE,
+                colour,
+            );
+        } else {
+            let w = art.text_width(&label);
+            self.owned_text(art, t, &label, (ax + ROW_TP_RIGHT - w, ay + 10), colour, w);
         }
     }
 
@@ -2283,6 +2370,7 @@ pub(super) mod tests {
                 detail: String::new(),
                 hp: Some((40, 100)),
                 hostile: true,
+                note: String::new(),
             }),
             objective: "Find the bat".into(),
             objective_detail: String::new(),
@@ -2800,6 +2888,7 @@ pub(super) mod tests {
                 id: 40,
                 seconds: Some(90),
                 faded: false,
+                mark: String::new(),
             }],
             cast: Some(("Cure".into(), 500)),
             log: vec!["Hello".into()],

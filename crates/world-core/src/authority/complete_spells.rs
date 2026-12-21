@@ -155,6 +155,7 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
         .expanded(&state.mixed.complete_magic)
         .resistance_adjustment(id, s)
         + state.dark_seal_resistance_adjustment(s, id)
+        + super::magic_skill_penalty(state, s as u16)
         + super::bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), s);
     let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
         state.clock.ticks(),

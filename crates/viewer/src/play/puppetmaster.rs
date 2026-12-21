@@ -609,7 +609,7 @@ impl PlayState {
             maneuvers
         );
         for a in Ability::ALL {
-            let mut details = vec![format!("Level{} | Ready in{}s",a.level(),self.puppetmaster.recast(a).div_ceil(60)),status.clone(),burden.clone(),match a{Ability::Repair=>"Spend one equipped Ammo oil; regen pulses only".into(),Ability::Overdrive=>"Enhance the automaton for60s".into(),Ability::Activate=>"Requires earned assembly and an equipped eligible animator".into(),Ability::Deactivate=>"Full-health deactivation resets Activate; paid clocks persist".into(),_=>"Maneuvers steer autonomous actions; spells and weapon skills are selected by the automaton".into()}];
+            let mut details = vec![format!("Level {} | Ready in {}s",a.level(),self.puppetmaster.recast(a).div_ceil(60)),status.clone(),burden.clone(),match a{Ability::Repair=>"Spend one equipped Ammo oil; regen pulses only".into(),Ability::Overdrive=>"Enhance the automaton for60s".into(),Ability::Activate=>"Requires earned assembly and an equipped eligible animator".into(),Ability::Deactivate=>"Full-health deactivation resets Activate; paid clocks persist".into(),_=>"Maneuvers steer autonomous actions; spells and weapon skills are selected by the automaton".into()}];
             if let Some(status) = feedback_status(self.puppetmaster_feedback) {
                 details[3] = status[0].clone();
             }

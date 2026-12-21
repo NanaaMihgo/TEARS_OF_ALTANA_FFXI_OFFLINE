@@ -41,24 +41,26 @@ impl App {
     /// The wheel over the Modern round map (its clock, ring and name):
     /// `Some` whole steps (consumed), `None` elsewhere.
     pub(crate) fn modern_map_wheel(&mut self, amount: f32) -> Option<i32> {
-        let point = self.pointer?;
-        let Some(Mode::Play { hud, .. }) = &self.mode else {
-            return None;
-        };
-        let over = hud.layout_rects().iter().any(|r| {
-            r.element == ui::placement::Element::ModernMinimap
-                && point.0 >= r.rect.0
-                && point.1 >= r.rect.1
-                && point.0 < r.rect.0 + r.rect.2
-                && point.1 < r.rect.1 + r.rect.3
-        });
-        if !over {
+        if !self.over_modern_map(self.pointer?) {
             return None;
         }
         self.map_wheel = (self.map_wheel + amount.clamp(-4., 4.)).clamp(-4., 4.);
         let steps = self.map_wheel.trunc();
         self.map_wheel -= steps;
         Some(steps as i32)
+    }
+    /// Whether `point` is on the Modern round map as last drawn.
+    pub(crate) fn over_modern_map(&self, point: (f32, f32)) -> bool {
+        let Some(Mode::Play { hud, .. }) = &self.mode else {
+            return false;
+        };
+        hud.layout_rects().iter().any(|r| {
+            r.element == ui::placement::Element::ModernMinimap
+                && point.0 >= r.rect.0
+                && point.1 >= r.rect.1
+                && point.0 < r.rect.0 + r.rect.2
+                && point.1 < r.rect.1 + r.rect.3
+        })
     }
     /// Ctrl+Page Up/Down in the free field: `true` when taken.
     pub(crate) fn map_zoom_key(&mut self, key: KeyCode, repeat: bool) -> bool {

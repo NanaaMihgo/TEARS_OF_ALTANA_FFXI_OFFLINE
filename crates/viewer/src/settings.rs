@@ -16,6 +16,7 @@
 //! The format is a deliberately small TOML subset (sections, `key = value`
 //! with booleans, integers and quoted strings, `#` comments), read and
 //! written here without a TOML dependency.
+use crate::log_colours::{Colour, Colours, Tone};
 use std::path::{Path, PathBuf};
 use winit::keyboard::KeyCode;
 
@@ -116,7 +117,41 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             g.classic_hotbar.id()
         ));
     }
+    // Only when the log's text is not at its own size.
+    if g.log_text != 100 {
+        text.push_str(&format!(
+            "# The log's text size in percent (80-200, by 10); older builds ignore it.\nlog_text = {}\n",
+            g.log_text
+        ));
+    }
+    // Only the log colours that are not the default ones.
+    let usual = Colours::default();
+    for tone in Tone::ALL {
+        let colour = g.log_colours.get(tone);
+        if colour != usual.get(tone) {
+            text.push_str(&format!("{} = \"{}\"\n", tone.id(), colour.id()));
+        }
+    }
     text
+}
+
+/// The log's colours named by `interface.toml` text (the usual ones for a
+/// line that is missing or names no colour).
+pub fn parse_log_colours(text: &str) -> Colours {
+    let mut colours = Colours::default();
+    for tone in Tone::ALL {
+        if let Some(colour) = interface_value(text, tone.id()).and_then(Colour::from_id) {
+            colours.set(tone, colour);
+        }
+    }
+    colours
+}
+
+/// The log's text size named by `interface.toml` text.
+pub fn parse_log_text(text: &str) -> Option<u8> {
+    use ui::placement::{LOG_TEXT, LOG_TEXT_STEP};
+    let n = u8::try_from(interface_number(text, "log_text")?).ok()?;
+    ((LOG_TEXT.0..=LOG_TEXT.1).contains(&n) && n % LOG_TEXT_STEP == 0).then_some(n)
 }
 
 /// When `interface.toml` text shows the Classic hotbar; `None` when it
@@ -430,6 +465,13 @@ pub const TARGET_RANGE_DIRECTIVE: &str = "#! target_range";
 /// (`#! tab_lock = false`). Written only when the lock is off, as a comment
 /// for older builds; a file without it keeps the lock on, as Tab always did.
 pub const TAB_LOCK_DIRECTIVE: &str = "#! tab_lock";
+/// The `[bindings]` line that carries the key of [`Action::LockOn`]
+/// (`#! lock_on = "End"`). Written only when it is not the default, as a
+/// comment for older builds, which refuse a binding they do not know.
+pub const LOCK_ON_DIRECTIVE: &str = "#! lock_on";
+/// The `[controls]` line that carries [`ControlSettings::pad_lock`]
+/// (`#! pad_lock = "l3"`), written and read the same way.
+pub const PAD_LOCK_DIRECTIVE: &str = "#! pad_lock";
 /// The `[gameplay]` line that carries [`GameplaySettings::enemy_levels`]
 /// (`#! enemy_levels = false`). Written only when the levels are hidden,
 /// as a comment to builds that do not know it.
@@ -832,12 +874,13 @@ pub enum Action {
     RecentreCamera,
     CycleTarget,
     ClearTarget,
+    LockOn,
     Interact,
     Engage,
     Strike,
 }
 impl Action {
-    pub const ALL: [Action; 16] = [
+    pub const ALL: [Action; 17] = [
         Action::MoveForward,
         Action::MoveBack,
         Action::MoveLeft,
@@ -851,11 +894,12 @@ impl Action {
         Action::RecentreCamera,
         Action::CycleTarget,
         Action::ClearTarget,
+        Action::LockOn,
         Action::Interact,
         Action::Engage,
         Action::Strike,
     ];
-    /// The key the engine has always used for this action.
+    /// The action's built-in key, which is also the engine key it stands for.
     pub fn default_key(self) -> KeyCode {
         match self {
             Action::MoveForward => KeyCode::KeyW,
@@ -871,6 +915,7 @@ impl Action {
             Action::RecentreCamera => KeyCode::Home,
             Action::CycleTarget => KeyCode::Tab,
             Action::ClearTarget => KeyCode::Backspace,
+            Action::LockOn => KeyCode::NumpadMultiply,
             Action::Interact => KeyCode::KeyE,
             Action::Engage => KeyCode::KeyC,
             Action::Strike => KeyCode::Space,
@@ -891,6 +936,7 @@ impl Action {
             Action::RecentreCamera => "Recenter camera",
             Action::CycleTarget => "Cycle target",
             Action::ClearTarget => "Clear target",
+            Action::LockOn => "Lock on / off",
             Action::Interact => "Talk / interact",
             Action::Engage => "Engage / disengage",
             Action::Strike => "Strike",
@@ -912,6 +958,7 @@ impl Action {
             Action::RecentreCamera => "recenter_camera",
             Action::CycleTarget => "cycle_target",
             Action::ClearTarget => "clear_target",
+            Action::LockOn => "lock_on",
             Action::Interact => "interact",
             Action::Engage => "engage",
             Action::Strike => "strike",
@@ -1121,6 +1168,51 @@ impl Bindings {
     }
 }
 
+/// ENGINE-AUTHORED: the gamepad button that locks the camera on the target in
+/// the field (Settings > Controls). The button gives up its usual field
+/// action, except R3, which still recentres the camera while nothing is
+/// targeted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum PadLock {
+    #[default]
+    R3,
+    L3,
+    Lt,
+    Lb,
+    Back,
+    Off,
+}
+impl PadLock {
+    pub const ALL: [PadLock; 6] = [
+        Self::R3,
+        Self::L3,
+        Self::Lt,
+        Self::Lb,
+        Self::Back,
+        Self::Off,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::R3 => "R3 (right stick)",
+            Self::L3 => "L3 (left stick)",
+            Self::Lt => "LT",
+            Self::Lb => "LB",
+            Self::Back => "Back / View",
+            Self::Off => "Off",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::R3 => "r3",
+            Self::L3 => "l3",
+            Self::Lt => "lt",
+            Self::Lb => "lb",
+            Self::Back => "back",
+            Self::Off => "off",
+        }
+    }
+}
+
 /// How Tab and the sub-target cursor choose targets (re719).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum AutoTarget {
@@ -1253,6 +1345,8 @@ pub struct ControlSettings {
     /// clicked name plate still locks. ENGINE-AUTHORED: the original
     /// client's Tab selects without locking and has a separate lock-on.
     pub tab_lock: bool,
+    /// The gamepad button that locks the camera on the target.
+    pub pad_lock: PadLock,
     /// re728: swing the camera behind the moving player (the original's
     /// auto-recentre, on by default).
     pub auto_recentre: bool,
@@ -1280,6 +1374,7 @@ impl Default for ControlSettings {
             target_system: TargetSystem::Modern,
             target_range: TargetRange::Standard,
             tab_lock: true,
+            pad_lock: PadLock::default(),
             auto_recentre: true,
             camera_smoothing: 100,
             field_of_view: FOV_DEFAULT,
@@ -1698,6 +1793,12 @@ pub struct GameplaySettings {
     /// re843: seconds the Classic log stays open after its newest line, one
     /// of [`LOG_HOLDS`] (0: always open; in `interface.toml`).
     pub log_hold: u16,
+    /// The log's text size in percent, both styles
+    /// (`ui::placement::LOG_TEXT`; in `interface.toml` only).
+    pub log_text: u8,
+    /// The log's colours by the kind of line, both styles (in
+    /// `interface.toml` only).
+    pub log_colours: Colours,
     /// re868: the text font (in `interface.toml` only).
     pub text_font: TextFont,
     /// re912: the HUD figures' and damage numbers' cut with the outline
@@ -1737,6 +1838,8 @@ impl Default for GameplaySettings {
             skip_seen_only: false,
             log_lines: 8,
             log_hold: 15,
+            log_text: 100,
+            log_colours: Colours::default(),
             text_font: TextFont::Engine,
             figure_style: FigureStyle::Upright,
             minimap_range: MinimapRange::Default,
@@ -1848,6 +1951,12 @@ pub struct RulesSettings {
     /// Whether the F2 map of an area that has a map of its own needs that
     /// map (`world_core::map_vendors`; off: every area's map shows).
     pub owned_maps: bool,
+    /// The share of a job ability's wait that is kept (percent).
+    pub ability_wait: u16,
+    /// Whether a monster that carries no gil pays some anyway.
+    pub all_gil: bool,
+    /// Whether F5 and the game menu's Save wait until the character rests.
+    pub save_resting: bool,
     /// re916: the fishing daily limit (None by default). Written as the
     /// [`FISHING_LIMIT_DIRECTIVE`] line, which older builds read as a
     /// comment.
@@ -1867,6 +1976,13 @@ pub const CRAFT_LIMIT_DIRECTIVE: &str = "#! craft_limit";
 pub const JOB_QUESTS_DIRECTIVE: &str = "#! job_quests";
 /// The owned maps' line, a directive like the job quests'.
 pub const OWNED_MAPS_DIRECTIVE: &str = "#! owned_maps";
+/// The job abilities' wait, a directive like the job quests': written only
+/// when not 100, and a comment to older builds.
+pub const ABILITY_WAIT_DIRECTIVE: &str = "#! ability_wait";
+/// Gil from every monster, likewise written only when on.
+pub const ALL_GIL_DIRECTIVE: &str = "#! all_gil";
+/// Manual saves only while resting, likewise written only when on.
+pub const SAVE_RESTING_DIRECTIVE: &str = "#! save_resting";
 impl Default for RulesSettings {
     fn default() -> Self {
         Self {
@@ -1886,6 +2002,9 @@ impl Default for RulesSettings {
             // On, as in the original game: an advanced job is earned.
             job_quests: true,
             owned_maps: false,
+            ability_wait: 100,
+            all_gil: false,
+            save_resting: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
     }
@@ -1909,6 +2028,8 @@ impl RulesSettings {
         .with_fishing_limit(self.fishing_limit)
         .with_job_quests(self.job_quests)
         .with_owned_maps(self.owned_maps)
+        .with_ability_wait(self.ability_wait)
+        .with_all_gil(self.all_gil)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -1925,6 +2046,7 @@ pub const ENEMY_HP_RANGE: (u16, u16, u16) = (25, 500, 25);
 pub const MOVEMENT_RANGE: (u16, u16, u16) = (50, 200, 10);
 /// re754: field enemy respawn wait kept, percent.
 pub const RESPAWN_RANGE: (u16, u16, u16) = (25, 100, 25);
+pub const ABILITY_WAIT_RANGE: (u16, u16, u16) = (10, 100, 10);
 /// The next or previous rate step (an off-table value moves to its nearest
 /// step in that direction).
 pub fn rate_step(value: u16, forward: bool) -> u16 {
@@ -2017,6 +2139,10 @@ pub fn load(root: &Path) -> Loaded {
         if let Some(hold) = hold {
             loaded.settings.gameplay.log_hold = hold;
         }
+        if let Some(size) = parse_log_text(&text) {
+            loaded.settings.gameplay.log_text = size;
+        }
+        loaded.settings.gameplay.log_colours = parse_log_colours(&text);
         if let Some(font) = parse_text_font(&text) {
             loaded.settings.gameplay.text_font = font;
         }
@@ -2242,6 +2368,12 @@ pub fn serialize(s: &Settings) -> String {
             "# Tab locks the camera on its target: true (the default) or false.\n{TAB_LOCK_DIRECTIVE} = false\n"
         ));
     }
+    if c.pad_lock != PadLock::default() {
+        out.push_str(&format!(
+            "# Gamepad lock-on button: r3 (the default), l3, lt, lb, back or off.\n{PAD_LOCK_DIRECTIVE} = \"{}\"\n",
+            c.pad_lock.id()
+        ));
+    }
     // re728: camera behaviour.
     out.push_str(&format!(
         "auto_recentre = {}\ncamera_smoothing = {}\nfield_of_view = {}\n",
@@ -2256,6 +2388,16 @@ pub fn serialize(s: &Settings) -> String {
         on_off(c.stick_invert_y)
     ));
     for action in Action::ALL {
+        if action == Action::LockOn {
+            let key = c.bindings.key(action);
+            if key != action.default_key() {
+                out.push_str(&format!(
+                    "{LOCK_ON_DIRECTIVE} = \"{}\"\n",
+                    key_name(key).unwrap_or("?")
+                ));
+            }
+            continue;
+        }
         out.push_str(&format!(
             "{} = \"{}\"\n",
             action.id(),
@@ -2321,6 +2463,23 @@ pub fn serialize(s: &Settings) -> String {
             "# An area's own map is needed for its F2 map: true or false.\n{OWNED_MAPS_DIRECTIVE} = true\n"
         ));
     }
+    // Likewise the job abilities' wait and the gil from every monster.
+    if r.ability_wait != 100 {
+        out.push_str(&format!(
+            "# The share of a job ability's wait that is kept: 10 to 100.\n{ABILITY_WAIT_DIRECTIVE} = {}\n",
+            r.ability_wait
+        ));
+    }
+    if r.all_gil {
+        out.push_str(&format!(
+            "# Every monster drops gil: true or false.\n{ALL_GIL_DIRECTIVE} = true\n"
+        ));
+    }
+    if r.save_resting {
+        out.push_str(&format!(
+            "# Manual saves only while resting: true or false.\n{SAVE_RESTING_DIRECTIVE} = true\n"
+        ));
+    }
     // re916: likewise the fishing daily limit.
     if r.fishing_limit != world_core::fishing::FatigueLimit::None {
         out.push_str(&format!(
@@ -2369,6 +2528,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
     let mut version = None;
     let (mut enemy_hp_seen, mut nm_hp_seen) = (false, false);
     let mut target_system_seen = false;
+    let mut lock_on_seen = false;
     for (n, raw) in text.lines().enumerate() {
         let line_no = n + 1;
         // re887: a dynamic lighting line (a comment to builds before re887).
@@ -2511,6 +2671,48 @@ pub fn parse(text: &str) -> Result<Settings, String> {
             };
             continue;
         }
+        // The gamepad's lock-on button (Settings > Controls), the same way.
+        if let Some(rest) = raw.trim().strip_prefix(PAD_LOCK_DIRECTIVE) {
+            if section != "controls" {
+                return Err(format!("line {line_no}: pad_lock outside [controls]"));
+            }
+            s.controls.pad_lock = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| match value(v.trim()) {
+                    Some(Value::Text(t)) => PadLock::ALL.into_iter().find(|b| b.id() == t),
+                    _ => None,
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: pad_lock = {} is not a valid value",
+                        rest.trim()
+                    )
+                })?;
+            continue;
+        }
+        // The lock-on key, the same way.
+        if let Some(rest) = raw.trim().strip_prefix(LOCK_ON_DIRECTIVE) {
+            if section != "bindings" {
+                return Err(format!("line {line_no}: lock_on outside [bindings]"));
+            }
+            let code = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| match value(v.trim()) {
+                    Some(Value::Text(t)) => key_from_name(&t),
+                    _ => None,
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: lock_on = {} is not a valid value",
+                        rest.trim()
+                    )
+                })?;
+            s.controls.bindings.keys[Bindings::index(Action::LockOn)] = code;
+            lock_on_seen = true;
+            continue;
+        }
         // Whether monsters' names show their level, the same way.
         if let Some(rest) = raw.trim().strip_prefix(ENEMY_LEVELS_DIRECTIVE) {
             if section != "gameplay" {
@@ -2546,6 +2748,46 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     rest.trim()
                 )
             })?;
+            continue;
+        }
+        // The ability wait's and the gil option's directive lines.
+        if let Some(rest) = raw.trim().strip_prefix(ABILITY_WAIT_DIRECTIVE) {
+            let value = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| v.trim().parse().ok());
+            s.rules.ability_wait = match value {
+                Some(v) if section == "rules" && (10..=100).contains(&v) && v % 10 == 0 => v,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: ability_wait is a [rules] value of 10 to 100 in tens"
+                    ))
+                }
+            };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(SAVE_RESTING_DIRECTIVE) {
+            s.rules.save_resting = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") if section == "rules" => true,
+                Some("false") if section == "rules" => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: save_resting is a [rules] value, true or false"
+                    ))
+                }
+            };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(ALL_GIL_DIRECTIVE) {
+            s.rules.all_gil = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") if section == "rules" => true,
+                Some("false") if section == "rules" => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: all_gil is a [rules] value, true or false"
+                    ))
+                }
+            };
             continue;
         }
         // The owned maps' directive line (a comment to older builds).
@@ -2759,6 +3001,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 let code = text(&v).and_then(|t| key_from_name(&t)).ok_or_else(bad)?;
                 // Duplicates are checked once every binding is read.
                 s.controls.bindings.keys[Bindings::index(action)] = code;
+                lock_on_seen |= action == Action::LockOn;
             }
             ("gameplay", "damage_numbers") => {
                 s.gameplay.damage_numbers = match text(&v).as_deref() {
@@ -2869,6 +3112,19 @@ pub fn parse(text: &str) -> Result<Settings, String> {
     // written before it exists keeps the Tab behaviour its player knows.
     if !target_system_seen {
         s.controls.target_system = TargetSystem::Classic;
+    }
+    // A file from before the lock-on key may hold its default for another
+    // action: that action keeps it and lock-on takes a free key.
+    if !lock_on_seen {
+        let b = &mut s.controls.bindings;
+        if b.check(Action::LockOn, b.key(Action::LockOn)).is_err() {
+            let free = std::iter::once(KeyCode::End)
+                .chain(KEYS.iter().rev().map(|k| k.0))
+                .find(|k| b.check(Action::LockOn, *k).is_ok());
+            if let Some(key) = free {
+                b.keys[Bindings::index(Action::LockOn)] = key;
+            }
+        }
     }
     for (i, a) in Action::ALL.iter().enumerate() {
         for b in &Action::ALL[i + 1..] {
@@ -3000,6 +3256,13 @@ mod tests {
             skip_seen_only: true,
             log_lines: 5,
             log_hold: 30,
+            log_text: 150,
+            log_colours: {
+                let mut c = Colours::default();
+                c.set(Tone::Taken, Colour::Pink);
+                c.set(Tone::Chat, Colour::Cyan);
+                c
+            },
             text_font: TextFont::Engine,
             figure_style: FigureStyle::Italic,
             minimap_range: MinimapRange::Metres(192),
@@ -3024,6 +3287,9 @@ mod tests {
             craft_limit: world_core::crafting::CraftLimit::Retail,
             job_quests: false,
             owned_maps: true,
+            ability_wait: 40,
+            all_gil: true,
+            save_resting: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
         let text = serialize(&s);
@@ -3036,6 +3302,8 @@ mod tests {
         let (lines, hold) = parse_log_settings(&serialize_interface_file(&s.gameplay));
         main.gameplay.log_lines = lines.unwrap();
         main.gameplay.log_hold = hold.unwrap();
+        main.gameplay.log_text = parse_log_text(&serialize_interface_file(&s.gameplay)).unwrap();
+        main.gameplay.log_colours = parse_log_colours(&serialize_interface_file(&s.gameplay));
         // re868: and the text font.
         main.gameplay.text_font = parse_text_font(&serialize_interface_file(&s.gameplay)).unwrap();
         // re896: and the map range.
@@ -3298,6 +3566,9 @@ mod tests {
                 craft_limit: world_core::crafting::CraftLimit::None,
                 job_quests: true,
                 owned_maps: false,
+                ability_wait: 100,
+                all_gil: false,
+                save_resting: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }
         );
@@ -3535,6 +3806,45 @@ mod tests {
             "version = 1\n[audio]\n#! tab_lock = false\n",
         ] {
             assert!(parse(bad).unwrap_err().contains("tab_lock"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn lock_on_key_and_button_round_trip_and_old_files_keep_their_keys() {
+        // Defaults write nothing a build before them would refuse.
+        let text = serialize(&Settings::default());
+        assert!(
+            !text.contains("lock_on") && !text.contains("pad_lock"),
+            "{text}"
+        );
+        let mut s = Settings::default();
+        assert_eq!(
+            s.controls.bindings.key(Action::LockOn),
+            KeyCode::NumpadMultiply
+        );
+        s.controls
+            .bindings
+            .bind(Action::LockOn, KeyCode::KeyR)
+            .unwrap();
+        for button in PadLock::ALL {
+            s.controls.pad_lock = button;
+            let text = serialize(&s);
+            assert!(text.contains("#! lock_on = \"R\"\n"), "{text}");
+            assert_eq!(parse(&text).unwrap(), s);
+        }
+        // A file from before: Numpad * already bound to something else.
+        let old = parse("version = 1\n[bindings]\nautorun = \"NumpadMultiply\"\n").unwrap();
+        let b = &old.controls.bindings;
+        assert_eq!(b.key(Action::Autorun), KeyCode::NumpadMultiply);
+        assert_eq!(b.key(Action::LockOn), KeyCode::End);
+        assert_eq!(parse(&serialize(&old)).unwrap(), old);
+        for bad in [
+            "version = 1\n[bindings]\n#! lock_on = \"K\"\n",
+            "version = 1\n[controls]\n#! lock_on = \"R\"\n",
+            "version = 1\n[controls]\n#! pad_lock = \"start\"\n",
+            "version = 1\n[audio]\n#! pad_lock = \"l3\"\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("lock"), "{bad}");
         }
     }
 

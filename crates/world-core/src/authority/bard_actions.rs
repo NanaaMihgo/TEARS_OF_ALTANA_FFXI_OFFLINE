@@ -947,6 +947,11 @@ pub(super) fn tick(s: &mut State, native_wake: bool) -> Result<bool, String> {
         if !live_family(catalog::definition(q.song).family) && !hostile {
             return Err("Unimplemented live Bard family in a paid cast".into());
         }
+        let foe = match pending.aim {
+            Aim::Hostile(_) => s.practice.filter(|r| r.active()),
+            _ => None,
+        };
+        super::train_magic(s, q.song.native(), foe);
         let mut applied = false;
         let recipients = match pending.aim {
             Aim::Hostile(_) if hostile => {
@@ -1761,8 +1766,8 @@ pub(super) mod tests {
             }
             assert_eq!(
                 h.state.magic.mana,
-                mp - definition.mp,
-                "release/interrupt keeps the single payment"
+                mp - if interrupt { 0 } else { definition.mp },
+                "one payment, returned by an interruption"
             );
             let raw = h.state.real_magic.remaining(Spell::Cure);
             let effective = h.state.effective_spell_recast(Spell::Cure);

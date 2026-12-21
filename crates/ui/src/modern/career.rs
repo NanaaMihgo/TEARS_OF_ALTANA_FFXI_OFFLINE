@@ -9,14 +9,9 @@ use super::draw::*;
 use super::*;
 use crate::game::{AbilityChoice, ServiceChoice, WeaponSkillChoice};
 
-/// The Skills pages' titles (`Modal::Skills::page`, 0..=4).
-pub const SKILL_PAGES: [&str; 6] = [
-    "Attributes",
-    "Melee",
-    "Defense",
-    "Ranged",
-    "Traits",
-    "Crafts",
+/// The Skills pages' titles (`Modal::Skills::page`, 0..=6).
+pub const SKILL_PAGES: [&str; 7] = [
+    "Combat", "Melee", "Defense", "Ranged", "Traits", "Crafts", "Magic",
 ];
 
 /// The rows of a paged list around `selected` (`per` a page): the first
@@ -632,7 +627,7 @@ impl Painter<'_> {
         );
     }
 
-    /// `Modal::Skills`: the five pages as tabs, the page's rows, the
+    /// `Modal::Skills`: the pages as tabs, the page's rows, the
     /// attributes column, the combat line and the page's commands.
     pub(super) fn career_skills(&mut self, model: &Model) {
         let Some(Modal::Skills {
@@ -654,7 +649,7 @@ impl Painter<'_> {
         else {
             return;
         };
-        let page = (*page).min(5);
+        let page = (*page).min(6);
         let (x, y, w, h) = self.career_frame("Skills", 440., None);
         // Tabs: every page (Classic steps through them with one button).
         let tw = (w - 36. - 150.) / SKILL_PAGES.len() as f32;
@@ -685,7 +680,7 @@ impl Painter<'_> {
         // re876: the crafting page lists all nine crafts.
         let (count, pitch) = match page {
             1 => (7, 22.),
-            5 => (9, 21.),
+            5 | 6 => (9, 21.),
             _ => (6, 26.),
         };
         let mut after = ly;
@@ -762,6 +757,7 @@ impl Painter<'_> {
             ),
             3 => ("Adopt ranged", Hit::AdoptRanged, ranged_blocker.is_none()),
             5 => ("Synthesis", Hit::SynthesisOpen, true),
+            6 => ("Combat skills", Hit::SkillsPage(0), true),
             _ => (
                 if *traits_enabled {
                     "Traits adopted"

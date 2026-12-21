@@ -303,6 +303,10 @@ impl Context {
     pub fn hidden_ticks(self) -> u16 {
         self.hidden
     }
+    /// Ticks left of Sneak Attack, Trick Attack and Flee.
+    pub fn windows(self) -> [u16; 3] {
+        [self.sneak_armed, self.trick_armed, self.flee]
+    }
     pub fn fleeing(self) -> bool {
         self.flee > 0
     }
@@ -372,6 +376,13 @@ impl Context {
         self.flee = self.flee.saturating_sub(1);
         for v in &mut self.recasts {
             *v = v.saturating_sub(1);
+        }
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for n in &mut self.recasts {
+            crate::ability_wait::cut(n, extra);
         }
     }
     pub fn encode(self) -> [u8; RECORD_SIZE] {

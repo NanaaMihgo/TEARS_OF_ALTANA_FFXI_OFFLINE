@@ -192,6 +192,45 @@ mod tests {
         s
     }
 
+    /// A full character whose meal or kept gear raises its HP and MP saves,
+    /// and the record reads back on its own at the lower maximum.
+    #[test]
+    fn a_record_at_a_raised_maximum_saves_and_reads_back_on_its_own() {
+        let base = crate::save::tests::wave_a_sample();
+        let own = base.resource_caps();
+        // The Rice Ball's HP +10 and the Apple Pie's MP +25.
+        for (food, hp, mp) in [(4405, 10, 0), (4413, 0, 25)] {
+            let mut s = base.clone();
+            s.data_mut().meal = Meal::eat(world_core::meals::food(food).unwrap());
+            let raised = s.resource_caps();
+            assert_eq!(raised.hp, own.hp + hp, "{food}");
+            assert_eq!(raised.mp, own.mp + if own.mp > 0 { mp } else { 0 });
+            let d = s.data_mut();
+            d.practice = None;
+            d.health.hp = raised.hp;
+            d.health.resting = None;
+            d.magic.mana = raised.mp;
+            s.validate().unwrap();
+            let read = Snapshot::decode(&s.encode()).unwrap();
+            assert_eq!((read.health.hp, read.magic.mana), (own.hp, own.mp));
+            // Resting for the last of the raised HP saves too.
+            let d = s.data_mut();
+            d.health.hp = own.hp.max(raised.hp - 1);
+            d.magic.mana = own.mp.max(raised.mp.saturating_sub(1));
+            d.health.resting = Some(5);
+            d.health.rest_mode = world_core::health::RestMode::HpMp;
+            s.validate().unwrap();
+            assert_eq!(
+                Snapshot::decode(&s.encode()).unwrap().health.resting,
+                None,
+                "{food}"
+            );
+            // Above even the raised maximum stays refused.
+            s.data_mut().health.hp = raised.hp + 1;
+            assert!(s.validate().is_err());
+        }
+    }
+
     #[test]
     fn meal_binds_to_the_main_bytes_and_refuses_damage() {
         let main = b"main save bytes".to_vec();

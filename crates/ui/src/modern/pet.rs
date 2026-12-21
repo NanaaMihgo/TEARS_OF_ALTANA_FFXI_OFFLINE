@@ -12,6 +12,8 @@ use crate::pet::PetGauge;
 const SIZE: (f32, f32) = (306., 52.);
 /// The gap kept over the party list's heading.
 const OVER_PARTY: f32 = 6.;
+/// The enemy gauge's height.
+const ENEMY: f32 = 40.;
 /// A gauge column's width and the step to the next.
 const COLUMN: f32 = 142.;
 const COLUMN_STEP: f32 = 152.;
@@ -27,6 +29,35 @@ impl Painter<'_> {
             SIZE.0,
             SIZE.1,
         )
+    }
+
+    /// The enemy gauge's rect: over the party list's heading, or over the
+    /// pet window while a pet is out.
+    pub(super) fn enemy_rect(&self, field: &FieldState) -> R {
+        let pet = self.pet_rect(field);
+        let bottom = if self.hud.pet.is_some() {
+            pet.y - OVER_PARTY
+        } else {
+            pet.y + pet.h
+        };
+        R::new(pet.x, bottom - ENEMY, SIZE.0, ENEMY)
+    }
+
+    /// The enemy gauge (`crate::enemy`): its name, the percent of its HP
+    /// left and the bar.
+    pub(super) fn enemy_window(&mut self, enemy: &crate::enemy::EnemyGauge, field: &FieldState) {
+        let r = self.enemy_rect(field);
+        let s = self.s;
+        let px = self.r(r.x, r.y, r.w, r.h);
+        panel(self.canvas(), px, s);
+        self.bound(px);
+        let label = format!("{}%", enemy.percent());
+        let room = SIZE.0 - 22. - self.numeral_width(&label, 15.);
+        self.numeral_right(&label, r.x + SIZE.0 - 6., r.y + 19., 15., TEXT);
+        let name = self.fit(&enemy.name, 15., true, room);
+        self.text(&name, r.x + 6., r.y + 19., 15., [246, 150, 128], true);
+        let g = self.r(r.x + 6., r.y + 27., SIZE.0 - 12., 6.);
+        gauge(self.canvas(), g, enemy.hp.0, enemy.hp.1, HP, s);
     }
 
     pub(super) fn pet_window(&mut self, pet: &PetGauge, field: &FieldState) {
@@ -94,6 +125,88 @@ mod tests {
                 .collect(),
             log: (0..9).map(|i| format!("Line {i}")).collect(),
             ..FieldState::default()
+        }
+    }
+
+    /// The enemy gauge shows during a fight, with and without a pet, clear
+    /// of the other default elements at every party size.
+    #[test]
+    fn the_modern_enemy_gauge_shows_by_the_party_clear_of_the_hud() {
+        let Some(font) = font() else {
+            return;
+        };
+        for screen in [(1280, 720), (1920, 1080), (1024, 768), (2560, 1440)] {
+            for (n, pet) in (1..=6).flat_map(|n| [(n, false), (n, true)]) {
+                let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+                hud.set_modern_fonts(font.clone(), None).unwrap();
+                hud.set_modern(Some(super::super::tests::state()));
+                hud.set_field(party(n));
+                hud.set_pet_gauge(pet.then(PetGauge::sample));
+                let enemy = |hp| {
+                    Some(crate::enemy::EnemyGauge {
+                        name: "Mandragora".into(),
+                        hp: (hp, 100),
+                    })
+                };
+                hud.set_enemy_gauge(enemy(62));
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .unwrap();
+                let rects = hud.layout_rects().to_vec();
+                let mine = rects
+                    .iter()
+                    .find(|r| r.element == Element::ModernEnemy)
+                    .expect("the enemy gauge is a layout element")
+                    .rect;
+                for other in rects.iter().filter(|r| r.element != Element::ModernEnemy) {
+                    assert!(
+                        !overlap(mine, other.rect),
+                        "{:?} {:?} under {mine:?} at {screen:?}, {n} in the party, pet {pet}",
+                        other.element,
+                        other.rect
+                    );
+                }
+                assert!(hud.visible_lines().iter().any(|l| l == "62%"));
+                hud.set_enemy_gauge(enemy(41));
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .expect("lost HP repaints");
+                assert!(hud.visible_lines().iter().any(|l| l == "41%"));
+                hud.set_enemy_gauge(None);
+                hud.update_game(super::super::tests::model(), screen, 1.)
+                    .expect("the end of the fight repaints");
+                assert!(!hud
+                    .layout_rects()
+                    .iter()
+                    .any(|r| r.element == Element::ModernEnemy));
+            }
+        }
+    }
+
+    /// The target bar has a line for what an examination tells, and none
+    /// when nothing stands out.
+    #[test]
+    fn the_target_bar_shows_an_examination_only_when_it_tells_something() {
+        let Some(font) = font() else {
+            return;
+        };
+        let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+        hud.set_modern_fonts(font, None).unwrap();
+        hud.set_modern(Some(super::super::tests::state()));
+        hud.set_field(party(1));
+        let mut model = super::super::tests::model();
+        model.target = Some(crate::game::Target {
+            name: "Tiny Mandragora".into(),
+            detail: "Easy prey".into(),
+            hp: Some((40, 50)),
+            hostile: true,
+            note: String::new(),
+        });
+        hud.update_game(model.clone(), (1280, 720), 1.).unwrap();
+        assert!(!hud.visible_lines().iter().any(|l| l.contains("evasion")));
+        model.target.as_mut().unwrap().note = "High evasion, low defense".into();
+        hud.update_game(model, (1280, 720), 1.).unwrap();
+        let lines = hud.visible_lines();
+        for want in ["Easy prey", "High evasion, low defense"] {
+            assert!(lines.iter().any(|l| l == want), "{want}: {lines:?}");
         }
     }
 

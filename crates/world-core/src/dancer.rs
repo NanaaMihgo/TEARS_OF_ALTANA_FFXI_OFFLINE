@@ -386,6 +386,12 @@ impl State {
     pub fn finishing_moves(&self) -> u8 {
         self.finishing_moves
     }
+    pub fn samba_recast(&self) -> u16 {
+        self.samba_recast
+    }
+    pub fn jig_recast(&self) -> u16 {
+        self.jig_recast
+    }
     pub fn step_recast(&self) -> u16 {
         self.step_recast
     }
@@ -422,6 +428,16 @@ impl State {
             }
             _ => (0, 0),
         }
+    }
+    /// Ticks left of the running jig, samba and Trance.
+    pub fn jig_remaining(&self) -> u16 {
+        self.jig
+    }
+    pub fn samba_remaining(&self) -> u16 {
+        self.samba.map_or(0, |(_, t)| t)
+    }
+    pub fn trance_remaining(&self) -> u16 {
+        self.trance
     }
     pub fn jig_active(&self) -> bool {
         self.jig > 0
@@ -518,6 +534,20 @@ impl State {
             if *r == 0 {
                 self.samba = None;
             }
+        }
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for n in [
+            &mut self.waltz_recast,
+            &mut self.samba_recast,
+            &mut self.step_recast,
+        ] {
+            crate::ability_wait::cut(n, extra);
+        }
+        if self.jig == 0 {
+            crate::ability_wait::cut(&mut self.jig_recast, extra);
         }
     }
     pub fn validate(&self) -> Result<(), String> {

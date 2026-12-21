@@ -151,6 +151,8 @@ pub enum Act {
     OpenTutorial,
     /// What the quest tracker follows (`/tracker`).
     OpenTracker,
+    /// `/map`: open or close the large map (`crate::area_map`).
+    OpenMap,
     /// A line that did not parse: its message, shown when it runs.
     Invalid(String),
 }
@@ -306,6 +308,7 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "macro" | "macros" => Ok(Step::Act(Act::OpenWindow)),
         "tutorial" => Ok(Step::Act(Act::OpenTutorial)),
         "tracker" => Ok(Step::Act(Act::OpenTracker)),
+        "map" => Ok(Step::Act(Act::OpenMap)),
         _ => return None,
     })
 }
@@ -726,6 +729,7 @@ mod tests {
         assert_eq!(act("/macros"), Act::OpenWindow);
         assert_eq!(act("/tutorial"), Act::OpenTutorial);
         assert_eq!(act("/tracker"), Act::OpenTracker);
+        assert_eq!(act("/map"), Act::OpenMap);
         assert_eq!(parse_command("/wait 2"), Some(Ok(Step::Wait(120))));
         assert_eq!(parse_command("/wait 0.5"), Some(Ok(Step::Wait(30))));
         // Not ours: emotes, /fish and plain text stay with the chat line.

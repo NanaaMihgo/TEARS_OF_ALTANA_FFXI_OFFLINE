@@ -59,6 +59,7 @@
 use asset_cache::ui_combat::BattleMessages;
 use formats::battle_message::{render, Context, Entity, Param};
 use std::sync::{Arc, OnceLock};
+use viewer::log_colours::{Colours, Tone};
 use world_core::battle::{Annotation, Entry, Kind, MeleeDetail, Source};
 use world_core::melee_skills::Skill;
 use world_core::monster_skills::Holder;
@@ -1172,8 +1173,16 @@ pub fn lines_with(
         }
         // A skill-up: 38 ("<player>'s <skill> skill rises 0.n points.")
         // with the owned skill name, then 53 when it reached a new level.
-        Kind::SkillUp { skill, total, gain } if gain > 0 && gain < 10 => {
-            let name = table.skill(skill as u16)?;
+        rise @ (Kind::SkillUp { .. } | Kind::MagicSkillUp { .. }) => {
+            let (skill, total, gain) = match rise {
+                Kind::SkillUp { skill, total, gain } => (skill as u16, total, gain),
+                Kind::MagicSkillUp { skill, total, gain } => (skill as u16, total, gain),
+                _ => return None,
+            };
+            if gain == 0 || gain >= 10 {
+                return None;
+            }
+            let name = table.skill(skill)?;
             let mut l = one(38, player, player, [s(name), n(gain.into()), none, none])?;
             if total / 10 > total.saturating_sub(gain) / 10 {
                 l.extend(one(
@@ -1792,13 +1801,26 @@ pub fn activity_original(
     world_core::activity_lines::resolved(kind, resolve)
 }
 
+#[cfg(test)]
 pub fn render_entries(
     table: Option<&BattleMessages>,
     entries: &[&Entry],
     names: &Names,
     fallback: &dyn Fn(&Entry) -> String,
 ) -> Vec<String> {
+    render_coloured(table, entries, names, fallback, Colours::PLAIN)
+}
+/// [`render_entries`] with each line in its kind's colour.
+pub fn render_coloured(
+    table: Option<&BattleMessages>,
+    entries: &[&Entry],
+    names: &Names,
+    fallback: &dyn Fn(&Entry) -> String,
+    colours: Colours,
+) -> Vec<String> {
     let mut out = Vec::new();
+    // Each entry's kind and the first line it wrote.
+    let mut tones: Vec<(Option<Tone>, usize)> = Vec::new();
     let mut skip = false;
     let mut recent = None;
     let annotations = world_core::battle::annotate(entries.iter().copied());
@@ -1822,6 +1844,7 @@ pub fn render_entries(
         };
         let entry = &&folded_entry;
         let from = out.len();
+        tones.push((Tone::of(&entry.kind), from));
         // re721: a fact joined into its hit writes nothing of its own; a
         // critical whose hit landed nothing has no original line either.
         if table.is_some()
@@ -1861,6 +1884,14 @@ pub fn render_entries(
             if let Some(last) = out.last_mut() {
                 let body = last.strip_suffix('.').unwrap_or(last).to_string();
                 *last = format!("{body} ({hits} hits).");
+            }
+        }
+    }
+    if colours != Colours::PLAIN {
+        for (k, (tone, from)) in tones.iter().enumerate() {
+            let to = tones.get(k + 1).map_or(out.len(), |t| t.1);
+            for line in &mut out[*from..to] {
+                *line = colours.paint(*tone, std::mem::take(line));
             }
         }
     }

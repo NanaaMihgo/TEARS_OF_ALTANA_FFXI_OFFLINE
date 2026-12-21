@@ -476,8 +476,8 @@ fn bard_tempo_actual_samurai_ws_pays_tp_after_ordinary_recovery_and_keeps_fixed6
     let retained = h.state.bard_tempo.receipt(Channel::PlayerMelee).unwrap();
     assert!(retained.march > 0);
     let tp = h.state.tactical.amount();
-    assert_eq!(h.state.weapon_skill_blocker(id), Some("Strike recovery"));
-    assert!(!send(&mut h, Command::UseWeaponSkill(id)));
+    // The swing under way never holds the weapon skill back.
+    assert_eq!(h.state.weapon_skill_blocker(id), None);
     assert_eq!(h.state.tactical.amount(), tp);
     assert_eq!(
         h.state.bard_tempo.receipt(Channel::PlayerMelee),

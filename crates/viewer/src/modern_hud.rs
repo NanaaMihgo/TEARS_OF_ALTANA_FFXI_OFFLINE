@@ -458,6 +458,7 @@ pub fn state(
         hotbar_hint,
         hotbar_set: play.hotbar_set(),
         hotbar_sets: crate::play::HOTBAR_SETS,
+        hotbar_locked: play.hotbar_locked(),
         list_recasts: play.modern_list_recasts(),
         status_lines: play.modern_status_lines(),
         hover: inputs.hover,

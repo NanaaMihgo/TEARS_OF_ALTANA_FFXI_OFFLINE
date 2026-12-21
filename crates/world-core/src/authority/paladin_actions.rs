@@ -685,7 +685,11 @@ pub(super) mod tests {
             0,
             "last-tick damage cancels the paid cast"
         );
-        assert_eq!(h.state.magic.mana, mana, "interruption never refunds MP");
+        assert_eq!(
+            h.state.magic.mana,
+            mana + crate::paladin::REPRISAL_MP,
+            "interruption returns the MP"
+        );
         assert!(h.state.paladin.reprisal_recast() > 0);
     }
     #[test]
@@ -748,7 +752,11 @@ pub(super) mod tests {
             advance(&mut h, 1);
             assert_eq!(h.state.paladin.reprisal_cast_ticks(), 0, "mode{mode}");
             assert_eq!(h.state.paladin.reprisal_remaining(), 0, "mode{mode}");
-            assert_eq!(h.state.magic.mana, mana, "mode{mode} retains MP cost");
+            assert_eq!(
+                h.state.magic.mana,
+                mana + crate::paladin::REPRISAL_MP,
+                "mode{mode} returns the MP"
+            );
             assert!(h.state.paladin.reprisal_recast() > 0);
         }
     }

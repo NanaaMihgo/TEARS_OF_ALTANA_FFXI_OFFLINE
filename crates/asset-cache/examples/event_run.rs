@@ -427,6 +427,12 @@ fn main() -> Result<(), String> {
         }
     }
     println!();
+    for v in player.action_visual_starts() {
+        println!(
+            "action visual: kind {} id {} (file {}) {:#010x} -> {:#010x}",
+            v.kind, v.id, v.file, v.source, v.target
+        );
+    }
     println!("notes:");
     for n in player.notes() {
         match n {

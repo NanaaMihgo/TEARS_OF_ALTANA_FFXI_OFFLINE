@@ -59,6 +59,10 @@ pub struct State {
     elapsed: Option<u16>,
     free: bool,
     event: Event,
+    /// What the cast in progress paid, and what interrupted casts are owed
+    /// (`crate::mp_refund`).
+    paid: crate::mp_refund::Amount,
+    owed: crate::mp_refund::Amount,
 }
 impl State {
     pub fn validate_complete_merits(self, merits: crate::merits::Book) -> Result<(), String> {
@@ -1004,6 +1008,8 @@ impl State {
                 0
             };
         let state = Self {
+            paid: Default::default(),
+            owed: Default::default(),
             party: true,
             expanded: true,
             friend: if b[94] == 0 {
@@ -1511,6 +1517,8 @@ impl State {
         }
         let word = |i| u16::from_le_bytes(b[i..i + 2].try_into().unwrap());
         let state = Self {
+            paid: Default::default(),
+            owed: Default::default(),
             expanded: true,
             party: false,
             friend: None,
@@ -1729,8 +1737,10 @@ impl State {
                 return Err("Real recast belongs to an unlearned spell.".into());
             }
         }
-        let cap = crate::resources::caps(career).mp;
-        if mana > cap {
+        // The caller holds `mana` to the character's own maximum
+        // (`Magic::validate_for_cap`), which merits, gear and a meal raise
+        // above the career's.
+        if mana > crate::resources::MAX_RESOURCE {
             return Err("Real caster MP exceeds cap.".into());
         }
         if let Some(spell) = self.spell {
@@ -1742,9 +1752,6 @@ impl State {
                     || !self.can_cast(career, spell)
                     || (self.target.is_some() && self.target != active_target)
                     || (self.free && !career.authorizes_free_cast(elapsed))
-                    || (!self.support
-                        && !self.free
-                        && mana.saturating_add(self.definition(spell).mp) > cap)
                 {
                     return Err("Real cast lacks career/resource/target authorization.".into());
                 }
@@ -1787,7 +1794,6 @@ impl State {
     ) -> Result<bool, String> {
         self.validate_context(career, *mana, true, self.target)?;
         if !career.real_spells_enabled()
-            || *mana > crate::resources::caps(career).mp
             || !self.can_cast(career, spell)
             || self.elapsed.is_some()
             || self.remaining(spell) != 0
@@ -1818,6 +1824,7 @@ impl State {
         candidate.free = free;
         candidate.event = Event::Casting;
         candidate.validate()?;
+        candidate.paid.set(cost);
         *mana -= cost;
         *self = candidate;
         Ok(true)
@@ -1878,10 +1885,25 @@ impl State {
         }
         Ok(None)
     }
+    /// Owe the cast in progress its MP back. One continued from a save has no
+    /// recorded payment: its spell's own cost.
+    pub(crate) fn return_payment(&mut self) {
+        let paid = match self.paid.take() {
+            0 if self.free => 0,
+            0 => self.spell.map_or(0, |s| self.definition(s).mp),
+            paid => paid,
+        };
+        self.owed.add(paid);
+    }
+    pub(crate) fn take_owed(&mut self) -> u16 {
+        self.owed.take()
+    }
     pub fn interrupt(&mut self) -> bool {
-        if self.elapsed.take().is_none() {
+        if self.elapsed.is_none() {
             return false;
         }
+        self.return_payment();
+        self.elapsed = None;
         self.free = false;
         self.event = Event::Interrupted;
         true
@@ -1934,6 +1956,8 @@ impl State {
         }
         let word = |at| u16::from_le_bytes(b[at..at + 2].try_into().unwrap());
         let state = Self {
+            paid: Default::default(),
+            owed: Default::default(),
             expanded: false,
             party: false,
             friend: None,

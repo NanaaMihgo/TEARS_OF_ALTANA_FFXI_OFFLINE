@@ -118,6 +118,7 @@ mod tests {
                     id,
                     seconds: None,
                     faded: false,
+                    mark: String::new(),
                 })
                 .collect(),
             log: (0..9).map(|i| format!("Line {i}")).collect(),

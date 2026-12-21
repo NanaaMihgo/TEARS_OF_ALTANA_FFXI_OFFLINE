@@ -119,7 +119,7 @@ impl PlayState {
                         "Valeriano | {} gil | Owned {}/{}",
                         supply.price,
                         self.inventory.count(supply.item),
-                        supply.stack
+                        world_core::inventory::stack_limit(supply.item)
                     ),
                     "Main DRG75 | Equip in Ammo | One spent per Angon use".into(),
                 ],

@@ -2,6 +2,7 @@
 //! Presentation loads an owned character when available;
 //! the authored avatar remains a fallback for standalone zone diagnostics.
 use crate::geography::compass;
+use viewer::log_colours::Tone;
 mod weather_save;
 use weather_save::SaveRequest;
 mod abilities;
@@ -167,6 +168,8 @@ struct Saving {
 pub struct PlayState {
     authority: Client,
     debug_tools: bool,
+    /// The large map is open (`/map`, Shift+F2; `crate::area_map`).
+    pub(crate) area_map_open: bool,
     /// The area `/debug warp` asked for, until the app takes it.
     debug_warp: Option<String>,
     #[cfg(test)]
@@ -331,6 +334,10 @@ pub struct PlayState {
     hud_nav: field_hud::HudNav,
     /// re820: the Modern interface's hotbar (viewer-side, per character).
     hotbar: field_hud::hotbar::Hotbar,
+    /// Manual saves wait until the character rests (a setting).
+    save_resting: bool,
+    /// The log's colours (a setting; plain until the app sets them).
+    log_colours: viewer::log_colours::Colours,
     /// The macro palette (viewer-side, per character), the running macro
     /// and the macro window.
     macros: macro_play::Macros,
@@ -815,6 +822,7 @@ impl PlayState {
         });
         Self {
             authority,
+            area_map_open: false,
             debug_tools: {
                 // The host's developer-only grants (`/debug` in chat) have
                 // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the
@@ -901,6 +909,8 @@ impl PlayState {
             loading: None,
             hud_nav: Default::default(),
             hotbar: Default::default(),
+            save_resting: false,
+            log_colours: viewer::log_colours::Colours::PLAIN,
             macros: Default::default(),
             guide: Default::default(),
             targets: Default::default(),
@@ -945,6 +955,12 @@ impl PlayState {
     /// (which pauses) leave an engaged fight engaged.
     fn leaves_fight(&self) -> bool {
         self.storage_pending() || self.maat_trials_open
+    }
+    /// Whether an open window holds the player in place: a shop, the game
+    /// menu (it pauses the game) and a save or load. No other window, list
+    /// or menu stops the run.
+    pub fn holds_walk(&self) -> bool {
+        self.storage_pending() || self.shop.is_some() || self.pause_menu.is_some()
     }
     pub fn editing(&self) -> bool {
         self.storage_pending()
@@ -1331,7 +1347,7 @@ impl PlayState {
                 line.replace(o.label().as_ref(), &self.opponent_name(o))
             })
         };
-        crate::battle_log::render_entries(table, segment, &names, &fallback)
+        crate::battle_log::render_coloured(table, segment, &names, &fallback, self.log_colours)
     }
     /// The newest `rows` rendered battle-log rows at the current scroll.
     pub(super) fn battle_rows(&self, rows: usize) -> Vec<String> {
@@ -1380,7 +1396,10 @@ impl PlayState {
         let before = |l: &&notices::Line| l.after.is_none_or(|a| first.is_some_and(|f| a < f));
         let mut rendered = Vec::new();
         while let Some(line) = system.next_if(before) {
-            rendered.push(line.text.clone());
+            rendered.push(
+                self.log_colours
+                    .paint(Some(Tone::Notice), line.text.clone()),
+            );
         }
         let mut segment: Vec<&world_core::battle::Entry> = Vec::new();
         for entry in &window {
@@ -1392,12 +1411,15 @@ impl PlayState {
                 rendered.extend(self.render_battle(&segment));
                 segment.clear();
                 while let Some(line) = system.next_if(|l| l.after == Some(entry.sequence)) {
-                    rendered.push(line.text.clone());
+                    rendered.push(
+                        self.log_colours
+                            .paint(Some(Tone::Notice), line.text.clone()),
+                    );
                 }
             }
         }
         rendered.extend(self.render_battle(&segment));
-        rendered.extend(system.map(|l| l.text.clone()));
+        rendered.extend(system.map(|l| self.log_colours.paint(Some(Tone::Notice), l.text.clone())));
         rendered
             .iter()
             .skip(rendered.len().saturating_sub(rows))
@@ -1693,7 +1715,7 @@ impl PlayState {
         if self.leaves_fight() {
             self.stop_auto_attack();
         }
-        let input = if self.editing() { Vec2::ZERO } else { input };
+        let input = if self.holds_walk() { Vec2::ZERO } else { input };
         // re878: no walking while the line is out.
         let input = if self.fishing_active() {
             Vec2::ZERO
@@ -1937,6 +1959,12 @@ impl PlayState {
             }
             KeyCode::F5 | KeyCode::Enter => {
                 let exit = key == KeyCode::Enter && menu.selected == 2;
+                if let Some(reason) = self.manual_save_blocker().filter(|_| !exit) {
+                    let menu = self.pause_menu.as_mut().unwrap();
+                    menu.error_detail = None;
+                    menu.message = Some(reason.into());
+                    return KeyAction::Handled;
+                }
                 let result = store
                     .ok_or_else(|| "No save storage available.".to_owned())
                     .and_then(|store| self.begin_save(store, exit, true));
@@ -2061,9 +2089,18 @@ impl PlayState {
             if matches!(key, KeyCode::KeyW | KeyCode::F12) {
                 self.open_weapon_skills();
             } else if matches!(key, KeyCode::PageUp | KeyCode::ArrowLeft) {
-                self.skills_page = self.skills_page.saturating_sub(1);
+                // The magic page is the last one the keys reach.
+                self.skills_page = if self.skills_page == 6 {
+                    4
+                } else {
+                    self.skills_page.saturating_sub(1)
+                };
             } else if matches!(key, KeyCode::PageDown | KeyCode::ArrowRight) {
-                self.skills_page = (self.skills_page + 1).min(4);
+                self.skills_page = if self.skills_page >= 4 {
+                    6
+                } else {
+                    self.skills_page + 1
+                };
             } else if matches!(key, KeyCode::F8 | KeyCode::Escape | KeyCode::KeyK) {
                 self.skills_open = false;
                 if key == KeyCode::KeyK {
@@ -2143,6 +2180,8 @@ impl PlayState {
                 return self.cycle_target(false, false);
             }
             KeyCode::Backspace => self.clear_target(),
+            // The lock-on key (Settings > Controls), as `/lockon`.
+            KeyCode::NumpadMultiply => self.run_macro_act(crate::macros::Act::LockOn),
             KeyCode::Home => self.recentre_camera(),
             KeyCode::F8 => {
                 self.inventory_open = false;
@@ -2667,6 +2706,44 @@ impl PlayState {
     fn development_controls(&self) -> bool {
         self.area.is_none() || self.debug_tools
     }
+    /// A hostile actor's HP as shown now, and its maximum.
+    fn enemy_hp(&self, id: u32) -> (u16, u16) {
+        let maximum = if self.career.encounters_enabled() {
+            world_core::enemies::builtin()
+                .ok()
+                .and_then(|c| c.actor(id).ok())
+                .map_or(world_core::area_combat::HP, |d| d.hp)
+        } else {
+            world_core::area_combat::HP
+        };
+        match self.round_for_actor(id) {
+            Some(r) if r.active() => (self.shown_round_hp(&r).1, r.max_hp()),
+            // Out of its fight it keeps the HP it had and regains it slowly.
+            round => self
+                .monster_regen
+                .resting_hp(id)
+                .or_else(|| round.map(|r| (self.shown_round_hp(&r).1, r.max_hp())))
+                .unwrap_or((maximum, maximum)),
+        }
+    }
+    /// The gauge of the enemy being fought, kept by the party list whatever
+    /// is targeted or locked on (`ui::enemy`). Classic leaves it out while
+    /// that enemy is the target: its target window stands there and shows it.
+    pub fn enemy_gauge(&self) -> Option<ui::enemy::EnemyGauge> {
+        let id = self.battle_target()?;
+        if !self.modern_ui() && self.selected_target == Some(id) {
+            return None;
+        }
+        let npc = self
+            .npcs
+            .iter()
+            .find(|n| n.id == id && self.npc_visible(id))?;
+        let (hp, max) = self.enemy_hp(id);
+        Some(ui::enemy::EnemyGauge {
+            name: self.shown_name(npc),
+            hp: (hp.into(), max.into()),
+        })
+    }
     pub fn game_ui_model(&self, name: &str) -> ui::game::Model {
         let progress = self.career.main().and_then(|job| {
             self.career
@@ -2674,52 +2751,67 @@ impl PlayState {
                 .ok()
         });
         let caps = self.resource_caps();
-        let target = self
-            .selected_target
-            .and_then(|id| {
-                self.npcs
-                    .iter()
-                    .find(|n| n.id == id && self.npc_visible(id))
-            })
-            .map(|npc| {
-                let hostile = self.area.as_ref().is_some_and(|a| {
-                    a.actor(npc.id)
-                        .is_some_and(|a| a.role == world_core::area::Role::Hostile)
-                });
-                let hp = if hostile {
-                    let maximum = if self.career.encounters_enabled() {
-                        world_core::enemies::builtin()
-                            .ok()
-                            .and_then(|c| c.actor(npc.id).ok())
-                            .map_or(world_core::area_combat::HP, |d| d.hp)
-                    } else {
-                        world_core::area_combat::HP
-                    };
-                    Some(
-                        self.round_for_actor(npc.id)
-                            .map_or((maximum, maximum), |r| {
-                                (self.shown_round_hp(&r).1, r.max_hp())
-                            }),
-                    )
-                } else {
-                    None
-                };
-                ui::game::Target {
-                    name: self.shown_name(npc),
-                    hostile,
-                    hp,
-                    detail: format!(
-                        "{} | {:.1}m | {}",
-                        if hostile {
-                            self.enemy_difficulty(npc.id).unwrap_or("Enemy")
-                        } else {
-                            "Character"
-                        },
-                        npc.position.distance(self.player.position),
-                        if hostile { "C Attack" } else { "E Talk" }
-                    ),
-                }
+        // Modern's bar at the top belongs to the enemy being fought; another
+        // actor selected meanwhile is named under it.
+        let seen = |id: u32| {
+            self.npcs
+                .iter()
+                .find(|n| n.id == id && self.npc_visible(id))
+        };
+        let fought = self
+            .battle_target()
+            .filter(|_| self.modern_ui())
+            .filter(|id| seen(*id).is_some());
+        let selected = self.selected_target.filter(|id| Some(*id) != fought);
+        let target = fought.or(selected).and_then(seen).map(|npc| {
+            let hostile = self.area.as_ref().is_some_and(|a| {
+                a.actor(npc.id)
+                    .is_some_and(|a| a.role == world_core::area::Role::Hostile)
             });
+            let hp = if hostile {
+                Some(self.enemy_hp(npc.id))
+            } else {
+                None
+            };
+            let other = selected.filter(|_| fought.is_some()).and_then(seen);
+            let note = match other {
+                Some(other) if self.hostile(other.id) => {
+                    let (hp, max) = self.enemy_hp(other.id);
+                    format!(
+                        "Target: {}  {}%",
+                        self.shown_name(other),
+                        (u32::from(hp) * 100).div_ceil(u32::from(max.max(1)))
+                    )
+                }
+                Some(other) => format!("Target: {}", self.shown_name(other)),
+                None => {
+                    let mut told = self
+                        .enemy_examined(npc.id)
+                        .filter(|_| hostile)
+                        .map_or_else(String::new, |e| e.label());
+                    if let Some(first) = told.get_mut(..1) {
+                        first.make_ascii_uppercase();
+                    }
+                    told
+                }
+            };
+            ui::game::Target {
+                name: self.shown_name(npc),
+                hostile,
+                note,
+                hp,
+                detail: format!(
+                    "{} | {:.1}m | {}",
+                    if hostile {
+                        self.enemy_difficulty(npc.id).unwrap_or("Enemy")
+                    } else {
+                        "Character"
+                    },
+                    npc.position.distance(self.player.position),
+                    if hostile { "C Attack" } else { "E Talk" }
+                ),
+            }
+        });
         let mut chat = self.chat_lines();
         if let Some(title) = chat.first_mut() {
             *title = if self.battle_view {
@@ -2970,6 +3062,40 @@ impl PlayState {
                         .into(),
                 });
             }
+            if self.skills_page == 6 {
+                use world_core::magic_skills::{self, Skill};
+                return Some(ui::game::Modal::Skills {
+                    page: 6,
+                    family_blocker: None,
+                    blade_blocker: None,
+                    defense_blocker: None,
+                    ranged_blocker: None,
+                    fire_blocker: None,
+                    attributes: Vec::new(),
+                    combat: String::new(),
+                    attribute_blocker: None,
+                    physical_blocker: None,
+                    trait_blocker: None,
+                    traits_enabled: false,
+                    rows: Skill::ALL
+                        .into_iter()
+                        .map(|skill| {
+                            let raw = self.magic_skills.raw(self.career, skill);
+                            format!(
+                                "{}  {}.{} / {}  (effective {})",
+                                skill.label(),
+                                raw / 10,
+                                raw % 10,
+                                magic_skills::active_cap(self.career, skill),
+                                self.magic_skills.effective(self.career, skill)
+                            )
+                        })
+                        .collect(),
+                    summary: "Finishing a spell can raise its skill, up to the cap of your \
+                              job and level. Below the cap, enemies resist it more often."
+                        .into(),
+                });
+            }
             if self.skills_page == 4 {
                 return Some(ui::game::Modal::Skills {
                     page: 4,
@@ -2995,7 +3121,7 @@ impl PlayState {
             let base_rows = match self.skills_page {
                 0 => Skill::ALL.as_slice(),
                 1 => Skill::EXTENDED.as_slice(),
-                2 => Skill::DEFENSIVE.as_slice(),
+                2 => &[Skill::Evasion, Skill::Guard, Skill::Shield, Skill::Parry],
                 _ => Skill::RANGED.as_slice(),
             };
             let rows = base_rows
@@ -3033,7 +3159,8 @@ impl PlayState {
                     {
                         return format!("{}  adopt blade skills", skill.label());
                     }
-                    if self.skills_page == 2 && !self.tactical.skills.defense_enabled() {
+                    if Skill::DEFENSIVE.contains(&skill) && !self.tactical.skills.defense_enabled()
+                    {
                         return format!("{}  adopt defenses", skill.label());
                     }
                     if self.skills_page == 3 && !self.tactical.skills.ranged_enabled() {
@@ -4157,7 +4284,7 @@ impl PlayState {
                 self.open_synthesis();
                 return true;
             }
-            (Modal::Skills { page, .. }, Hit::SkillsPage(next)) if next <= 5 && next != *page => {
+            (Modal::Skills { page, .. }, Hit::SkillsPage(next)) if next <= 6 && next != *page => {
                 self.skills_page = next;
                 return true;
             }
@@ -6149,6 +6276,7 @@ impl PlayState {
             assault: self.assault,
             nyzul: self.nyzul,
             weapon_points: self.weapon_points,
+            magic_skills: self.magic_skills,
             quest_log: self.quest_log,
             trust: self.trust,
             mog_house: self.mog_house,
@@ -6328,6 +6456,7 @@ impl PlayState {
                     assault: snapshot.assault,
                     nyzul: snapshot.nyzul,
                     weapon_points: snapshot.weapon_points,
+                    magic_skills: snapshot.magic_skills,
                     quest_log: snapshot.quest_log,
                     trust: snapshot.trust,
                     mog_house: snapshot.mog_house,
@@ -6481,6 +6610,25 @@ impl PlayState {
             Err(error) => self.set_notice(Some(format!("Load failed: {error}"))),
         }
     }
+    /// The log's colours.
+    pub fn set_log_colours(&mut self, colours: viewer::log_colours::Colours) {
+        self.log_colours = colours;
+    }
+    /// The "Save only while resting" setting.
+    pub fn set_save_resting(&mut self, on: bool) {
+        self.save_resting = on;
+    }
+    /// Why F5 (or the game menu's Save) does not save now. A character with
+    /// nothing to rest for is refused Rest, so it counts as rested unless it
+    /// fights. Leaving the game or returning to the title always saves.
+    pub fn manual_save_blocker(&self) -> Option<&'static str> {
+        use world_core::authority::Action;
+        (self.save_resting
+            && self.health.resting.is_none()
+            && (self.action_blocker(Action::Rest) != Some("Full HP")
+                || self.practice.as_ref().is_some_and(|r| r.active())))
+        .then_some("Rest first (H): the game saves only while you rest.")
+    }
     fn begin_save(
         &mut self,
         store: &crate::save::SaveStore,
@@ -6616,6 +6764,15 @@ impl PlayState {
         }
         if self.help_open || self.shop.is_some() {
             return self.key(key, false);
+        }
+        if key == KeyCode::F5 {
+            if let Some(reason) = self.manual_save_blocker() {
+                self.set_notice(Some(reason.into()));
+                self.hud_nav
+                    .sounds
+                    .push(asset_cache::ui_sounds::UiSound::Error);
+                return KeyAction::Handled;
+            }
         }
         let result = match key {
             KeyCode::F5 => self.begin_save(store, false, false),
@@ -6935,6 +7092,26 @@ impl PlayState {
         self.camera_lock = Some(id);
         self.refresh_camera_lock();
         true
+    }
+    /// A field door was clicked: it is selected, and used when the player
+    /// stands in reach of it.
+    pub fn click_door(&mut self, id: u32) -> bool {
+        if !self.online() || self.editing() || self.conversation.is_open() {
+            return false;
+        }
+        let Some(near) = self
+            .field_doors
+            .door(id)
+            .map(|d| d.in_reach(self.player.position))
+        else {
+            return false;
+        };
+        let selected =
+            self.selected_target == Some(id) || self.command(Command::SelectTarget(Some(id)));
+        if selected && near {
+            self.interact();
+        }
+        selected
     }
     /// Whether `npc` stands within `range` units of the player and in sight.
     fn within(&self, npc: &Npc, range: f32) -> bool {
@@ -8764,9 +8941,8 @@ mod tests {
             .contains("Journey Abroad — Completed"));
     }
 
-    #[test]
-    fn supplies_menu_cancel_confirmation_stale_clicks_quantity_and_owned_ui() {
-        use ui::game::{Hit, Modal};
+    /// By a supplier who buys bat wings for 10 gil, with `wings` of them.
+    fn supplies_play(wings: u16) -> PlayState {
         use world_core::{
             area_shop::{Definition, Offer},
             inventory::Item,
@@ -8810,7 +8986,7 @@ mod tests {
         cp.wallet = host.state().wallet;
         cp.loot = host.state().loot;
         cp.position = [-4., 0., 1.2];
-        assert!(cp.inventory.add(Item::BatWing, 1));
+        assert!(cp.inventory.add(Item::BatWing, wings));
         let mut checkpoint = host.checkpoint();
         checkpoint.position = cp.position.into();
         checkpoint.career = cp.career;
@@ -8820,6 +8996,69 @@ mod tests {
         host.restore(checkpoint.clone()).unwrap();
         let mut play = PlayState::from_client(Client::diagnostic(host).unwrap(), None);
         play.debug_tools = false;
+        play
+    }
+
+    #[test]
+    fn sell_all_asks_once_then_sells_every_piece_listed() {
+        use ui::game::{Hit, Modal};
+        use world_core::inventory::Item;
+        let mut play = supplies_play(12);
+        assert!(play.interact());
+        let dialogue = play.game_modal().unwrap();
+        assert!(play.modal_input(&dialogue, Hit::OpenSupplies(0x106e25a)));
+        let buy = play.game_modal().unwrap();
+        assert!(play.modal_input(&buy, Hit::ShopTab(true)));
+        let sell = play.game_modal().unwrap();
+        assert!(play.modal_input(&sell, Hit::ShopSellAll));
+        let prompt = play.game_modal().unwrap();
+        assert!(matches!(&prompt, Modal::Shop { confirmation: Some(c), .. }
+            if !c.yes && c.count == 12 && c.total == 120));
+        assert_eq!(play.inventory.count(Item::BatWing), 12, "only asked");
+        assert!(play.modal_input(&prompt, Hit::ShopCancel));
+        assert_eq!(play.inventory.count(Item::BatWing), 12);
+        let sell = play.game_modal().unwrap();
+        assert!(play.modal_input(&sell, Hit::ShopSellAll));
+        let prompt = play.game_modal().unwrap();
+        assert!(play.modal_input(&prompt, Hit::ShopConfirm));
+        assert_eq!(play.inventory.count(Item::BatWing), 0);
+        assert_eq!(play.wallet.gil(), 120);
+        // Nothing is left to ask about.
+        let sell = play.game_modal().unwrap();
+        play.modal_input(&sell, Hit::ShopSellAll);
+        assert!(matches!(
+            play.game_modal(),
+            Some(Modal::Shop {
+                confirmation: None,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn save_only_while_resting_waits_for_a_rest_or_full_health() {
+        let mut play = menu_play(world_core::jobs::Job::Warrior);
+        let mut hurt = play.snapshot(42);
+        hurt.health.hp = 5;
+        play.restore(hurt.clone(), 42).unwrap();
+        assert_eq!(play.manual_save_blocker(), None, "the setting is off");
+        play.set_save_resting(true);
+        assert!(play.manual_save_blocker().is_some());
+        if play.paused {
+            play.toggle_pause();
+        }
+        assert!(play.command(Command::Rest));
+        assert_eq!(play.manual_save_blocker(), None, "resting");
+        hurt.health.hp = world_core::resources::caps(hurt.career).hp;
+        play.restore(hurt, 42).unwrap();
+        assert_eq!(play.manual_save_blocker(), None, "nothing to rest for");
+    }
+
+    #[test]
+    fn supplies_menu_cancel_confirmation_stale_clicks_quantity_and_owned_ui() {
+        use ui::game::{Hit, Modal};
+        use world_core::inventory::Item;
+        let mut play = supplies_play(1);
         assert!(play.interact());
         let dialogue = play.game_modal().unwrap();
         assert!(play.modal_input(&dialogue, Hit::OpenSupplies(0x106e25a)));
@@ -9799,7 +10038,7 @@ mod tests {
         assert!(
             matches!(&ready, Modal::Skills { page:1,rows,family_blocker:None,.. } if rows.len()==7)
         );
-        assert!(!play.modal_input(&ready, Hit::SkillsPage(6)));
+        assert!(!play.modal_input(&ready, Hit::SkillsPage(7)));
         for (size, dpi) in [
             ((1280, 720), 1.),
             ((720, 480), 1.),
@@ -9856,9 +10095,9 @@ mod tests {
         play.key(KeyCode::PageDown, false);
         let ready = play.game_modal().unwrap();
         assert!(
-            matches!(&ready, Modal::Skills { page:2, rows, defense_blocker:None, .. } if rows.len()==3)
+            matches!(&ready, Modal::Skills { page:2, rows, defense_blocker:None, .. } if rows.len()==4)
         );
-        assert!(!play.modal_input(&ready, Hit::SkillsPage(6)));
+        assert!(!play.modal_input(&ready, Hit::SkillsPage(7)));
         for (size, dpi) in [
             ((1280, 720), 1.),
             ((720, 480), 1.),
@@ -10005,7 +10244,7 @@ mod tests {
         assert!(
             matches!(&shown,Modal::Equipment{equip_enabled:true,choices,details,..}
             if choices.iter().any(|c|c.id==Some(Item::Pebble as u32)&&c.label.contains("x12"))
-            &&details[1].contains("x12/12"))
+            &&details[1].contains("x12/99"))
         );
         assert!(play.modal_input(&shown, Hit::Equip(Some(Item::Pebble as u32))));
         assert!(!play.modal_input(&shown, Hit::Equip(Some(Item::Pebble as u32))));
@@ -11904,6 +12143,8 @@ mod tests {
         assert_eq!(game_model.target.as_ref().unwrap().name, "Fixture enemy");
         assert_eq!(game_model.target.as_ref().unwrap().hp, Some((48, 48)));
         assert_eq!(game_model.hp, (play.health.hp, play.resource_caps().hp));
+        // Classic's target window shows the enemy while it is the target.
+        assert_eq!(play.enemy_gauge(), None);
         assert_eq!(play.snapshot(71), before_ui, "UI cannot mutate authority");
         let mut creature = owned_tests::reference().map(|root| {
             let rig = std::sync::Arc::new(
@@ -13140,7 +13381,7 @@ mod tests {
         assert_eq!(play.inventory.count(Scroll::Healing.item()), 1);
         let before = play.snapshot(42);
         play.key(KeyCode::Space, false);
-        play.update(Vec2::Y, 0.05);
+        play.update(Vec2::ZERO, 0.05);
         assert_eq!(play.player.position.to_array(), before.position);
         assert_eq!(play.health, before.health);
         for _ in 0..4 {
@@ -13685,8 +13926,9 @@ mod tests {
         assert!(play
             .chat_key(Some(KeyCode::KeyT), false, Some("t"))
             .is_none());
+        // The window does not stop the run.
         play.update(Vec2::X, 1. / 60.);
-        assert_eq!(play.player.position.to_array(), before.position);
+        assert_ne!(play.player.position.to_array(), before.position);
         assert!(play.clock.ticks() > before.clock.ticks());
         play.key(KeyCode::KeyP, false);
         assert!(play.paused);

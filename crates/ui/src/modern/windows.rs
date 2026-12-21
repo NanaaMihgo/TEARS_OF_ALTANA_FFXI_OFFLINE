@@ -274,9 +274,17 @@ impl Painter<'_> {
     // re843: each movable element's own place in design units (what its
     // painter below draws there), for the layout's anchoring and the
     // editor's outlines.
+    /// The log's rows (its most and those open) as [`log_rows`], and a row's
+    /// height at the chosen text size; no more rows than the screen holds.
+    fn log_lines(&self, field: &FieldState, state: &ModernState) -> (usize, usize, f32) {
+        let (most, open) = log_rows(field, state);
+        let row = 18. * state.layout.log_text();
+        let room = ((self.h - 40.) / row).floor().max(1.) as usize;
+        (most.min(room), open.min(room), row)
+    }
     pub(super) fn log_rect(&self, field: &FieldState, state: &ModernState) -> R {
-        let rows = log_rows(field, state).0;
-        let height = 16. + rows as f32 * 18.;
+        let (rows, _, row) = self.log_lines(field, state);
+        let height = 16. + rows as f32 * row;
         R::new(12., self.h - 12. - height, log_width(state), height)
     }
     pub(super) fn party_rect(&self, field: &FieldState) -> R {
@@ -318,7 +326,8 @@ impl Painter<'_> {
         let cy = self.h - 128.;
         // The cast bar and the hint over the slots move with them.
         let top = cy - radius - 64.;
-        R::new(x0 - 60., top, total + 64., cy + radius + 22. - top)
+        // The set shield stands left of the slots, the padlock right.
+        R::new(x0 - 60., top, total + 86., cy + radius + 22. - top)
     }
     pub(super) fn minimap_rect(&self, state: &ModernState) -> R {
         let radius = 74.;
@@ -352,7 +361,7 @@ impl Painter<'_> {
         } else {
             // Under the target, clear of the round map on the right.
             let room = ((self.w - 260. - x0) / pitch).floor().max(1.) as usize;
-            (66., room)
+            (76., room)
         };
         let per = room.min(BUFFS_PER_ROW_MAX);
         (x0, y0, per, count.min(BUFFS_SHOWN))
@@ -384,12 +393,14 @@ impl Painter<'_> {
         // re844: the log settings' rows: the window's most, and how many
         // are open now (it shrinks from the top after the hold; none
         // open: hidden).
-        let (_, rows) = log_rows(field, state);
+        let (_, rows, row) = self.log_lines(field, state);
         if rows == 0 {
             return;
         }
         let bottom = self.h - 12.;
-        let height = 16. + rows as f32 * 18.;
+        let k = state.layout.log_text();
+        let size = 13. * k;
+        let height = 16. + rows as f32 * row;
         let (x, y, w) = (12., bottom - height, log_width(state));
         let r = self.r(x, y, w, height);
         let s = self.s;
@@ -397,13 +408,20 @@ impl Painter<'_> {
         stroke_round(self.canvas(), r, 5. * s, s.max(1.), [196, 160, 92, 110]);
         let wrapped: Vec<String> = lines
             .iter()
-            .flat_map(|l| self.wrap(l, 13., w - 20.))
+            .flat_map(|l| self.wrap(l, size, w - 20.))
             .collect();
         let start = wrapped.len().saturating_sub(rows);
         for (i, line) in wrapped[start..].iter().enumerate() {
             let age = wrapped.len() - start - i;
             let rgb = if age == 1 { TEXT } else { [214, 208, 192] };
-            self.text(line, x + 10., y + 20. + i as f32 * 18., 13., rgb, false);
+            self.text(
+                line,
+                x + 10.,
+                y + 7. + size + i as f32 * row,
+                size,
+                rgb,
+                false,
+            );
         }
     }
 
@@ -620,6 +638,11 @@ impl Painter<'_> {
             self.pick(x0 - 26., cy + 12., 14., 18., Pick::HotbarSet(true));
             self.pick(x0 - 56., cy - 26., 32., 38., Pick::HotbarSet(true));
         }
+        // The padlock right of the slots.
+        let (lx, ly, side) = (x0 + total + 6., cy - 8., 13.);
+        let r = self.r(lx, ly, side, side);
+        padlock(self.canvas(), r.x, r.y, r.w, state.hotbar_locked);
+        self.pick(lx - 4., ly - 5., side + 8., side + 10., Pick::HotbarLock);
         // The rail under the slots.
         self.rule_at(x0 - 6., cy + radius + 4., total - 8.);
         for (i, slot) in state.hotbar.iter().take(10).enumerate() {
@@ -736,7 +759,7 @@ impl Painter<'_> {
             };
             self.text_centre(&key, cx + 10., cy + radius + 15., 13., TEXT, true);
         }
-        let bounds = self.r(x0 - 60., cy - radius - 4., total + 64., 2. * radius + 26.);
+        let bounds = self.r(x0 - 86., cy - radius - 4., total + 90., 2. * radius + 26.);
         self.bound(bounds);
         // The cast bar and the hint over the hotbar.
         if let Some((label, progress)) = &field.cast {
@@ -1017,7 +1040,9 @@ impl Painter<'_> {
         };
         let w = 340.;
         let x = self.w / 2. - w / 2.;
-        let r = self.r(x, 10., w, if t.hp.is_some() { 48. } else { 30. });
+        // A line more only when there is something to tell.
+        let more = if t.note.is_empty() { 0. } else { 13. };
+        let r = self.r(x, 10., w, more + if t.hp.is_some() { 48. } else { 30. });
         let s = self.s;
         fill_round(self.canvas(), r, 5. * s, [12, 10, 8, 170], [12, 10, 8, 120]);
         stroke_round(self.canvas(), r, 5. * s, s.max(1.), [196, 160, 92, 140]);
@@ -1047,6 +1072,11 @@ impl Painter<'_> {
             let pct = u32::from(hp) * 100 / u32::from(max.max(1));
             self.numeral_right(&format!("{pct}%"), x + w - 12., 47., 13., TEXT);
         }
+        if more > 0. {
+            let y = if t.hp.is_some() { 63. } else { 45. };
+            let line = self.fit(&t.note, 12., false, w - 24.);
+            self.text(&line, x + 12., y, 12., TEXT_DIM, false);
+        }
     }
 
     pub(super) fn toast(&mut self, message: &str) {
@@ -1054,7 +1084,8 @@ impl Painter<'_> {
         let lines = self.wrap(message, 14., w - 28.);
         let h = 14. + lines.len().min(3) as f32 * 19.;
         let x = self.w / 2. - w / 2.;
-        let y = 70.;
+        // Under the target window, its examination line included.
+        let y = 76.;
         let r = self.r(x, y, w, h);
         let s = self.s;
         fill_round(self.canvas(), r, 5. * s, [16, 14, 12, 190], [10, 9, 8, 190]);
@@ -1268,7 +1299,7 @@ impl Painter<'_> {
             if row.equipped {
                 self.text("E", x + 26., ry + 20., 11., TEXT_GOLD, false);
             }
-            let stackable = entry.is_none_or(|e| e.stack > 1);
+            let stackable = entry.is_none_or(|e| e.stack > 1) || row.count > 1;
             if stackable && row.count > 0 {
                 self.text_right(
                     &row.count.to_string(),

@@ -521,6 +521,10 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if let Some(p) = s.ninja_runtime.take_ready() {
         let row = crate::ninja_catalog::by_native(p.quote.native)
             .ok_or("Released ninjutsu lacks its row")?;
+        let foe = s.practice.filter(|r| {
+            r.active() && matches!(row.family.kind(), Kind::Elemental | Kind::Enfeebling)
+        });
+        super::train_magic(s, row.native, foe);
         match row.family.kind() {
             Kind::Elemental => return release_elemental(s, *row),
             Kind::Enfeebling => return release_enfeebling(s, *row),
@@ -561,7 +565,8 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         crate::melee_skills::foe_level(round),
     )) + affinity(id, row.element)
         + rider_bonus
-        + s.ninja_runtime.merits().accuracy())
+        + s.ninja_runtime.merits().accuracy()
+        + super::magic_skill_penalty(s, row.native))
     .clamp(0, 95) as u8;
     let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
     enmity_action(s, id, 0);
@@ -626,7 +631,8 @@ fn release_enfeebling(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Res
         crate::melee_skills::career_level(s.career),
         crate::melee_skills::foe_level(round),
     )) + affinity(id, row.element)
-        + s.ninja_runtime.merits().accuracy())
+        + s.ninja_runtime.merits().accuracy()
+        + super::magic_skill_penalty(s, row.native))
     .clamp(0, 95) as u8;
     let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
     enmity_action(s, id, 0);

@@ -149,7 +149,10 @@ pub const MOVE_STATUS_IDS: [u16; 12] = [10, 11, 136, 137, 138, 139, 140, 141, 14
 pub fn status_ids_v5() -> Vec<u16> {
     STATUS_IDS.iter().chain(&MOVE_STATUS_IDS).copied().collect()
 }
-const VERSION: u32 = 8;
+/// Version 9: the icons of the helpful statuses
+/// (`world_core::status_icons::BUFFS`), each kept when the container has it,
+/// in id order after [`status_ids_v5`].
+const VERSION: u32 = 9;
 
 fn legacy_rules() -> u64 {
     fingerprint(b"owned-hud-v2:menus-119-51:frames-as-framesus:text-fontshp:pname-0-22-30-39:sheets-menu:textures-own-then-menu-theme-nocase:raw-0x30-0x31:rgba:status-icons-0x1800-records:help-165-75-first-string-ids")
@@ -175,8 +178,12 @@ fn v7_rules() -> u64 {
     fingerprint(b"owned-hud-v7:owned-hud-v6-plus-present-macro-palette-menus-in-order")
 }
 
-fn rules() -> u64 {
+fn v8_rules() -> u64 {
     fingerprint(b"owned-hud-v8:owned-hud-v7-plus-present-countdown-menu-in-order")
+}
+
+fn rules() -> u64 {
+    fingerprint(b"owned-hud-v9:owned-hud-v8-plus-present-buff-icons-in-id-order")
 }
 
 /// Whether `names` is [`MENUS`] then some of [`WINDOW_MENUS`] (at least
@@ -335,6 +342,15 @@ impl Hud {
     fn v5_icons(&self) -> bool {
         self.icons.iter().map(|i| i.id).eq(status_ids_v5())
     }
+    /// The version 9 set: the version 5 icons, then some helpful statuses.
+    fn buff_icons(&self) -> bool {
+        let base = status_ids_v5();
+        let ids: Vec<_> = self.icons.iter().map(|i| i.id).collect();
+        ids.strip_prefix(&base[..]).is_some_and(|rest| {
+            let mut table = world_core::status_icons::BUFFS.iter().map(|b| b.0);
+            !rest.is_empty() && rest.iter().all(|id| table.any(|t| t == *id))
+        })
+    }
 
     fn validate(&self) -> Result<(), String> {
         if self.sources.contains(&0) {
@@ -397,9 +413,9 @@ impl Hud {
             return Err("HUD cache holds an unreferenced texture.".into());
         }
         if !matches!(self.icon_side, 16 | 32)
-            || !self.legacy_icons() && !self.v5_icons()
+            || !self.legacy_icons() && !self.v5_icons() && !self.buff_icons()
             // re768: the move status icons ride only with the re732 windows.
-            || self.v5_icons() && self.menus.len() < MENUS.len()
+            || !self.legacy_icons() && self.menus.len() < MENUS.len()
             || self
                 .icons
                 .iter()
@@ -425,8 +441,10 @@ impl Hud {
         // One without the macro palette keeps its v6 form, one without the
         // countdown window its v7 form.
         let names: Vec<_> = self.menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        let (version, rules) = if has_countdown_menus(&names) {
+        let (version, rules) = if self.buff_icons() {
             (VERSION, rules())
+        } else if has_countdown_menus(&names) {
+            (8, v8_rules())
         } else if has_macro_menus(&names) {
             (7, v7_rules())
         } else if self.menus.len() > MENUS.len() {
@@ -514,6 +532,7 @@ impl Hud {
                 5 => v5_rules(),
                 6 => v6_rules(),
                 7 => v7_rules(),
+                8 => v8_rules(),
                 _ => rules(),
             }
         {
@@ -559,7 +578,9 @@ impl Hud {
             return Err(bad());
         }
         let mut icons = Vec::new();
-        for _ in 0..r.count(MOVE_STATUS_IDS.len() + STATUS_IDS.len())? {
+        for _ in 0..r.count(
+            MOVE_STATUS_IDS.len() + STATUS_IDS.len() + world_core::status_icons::BUFFS.len(),
+        )? {
             let id = r.u16()?;
             let name: [u8; 8] = r.take(8)?.try_into().unwrap();
             let rgba = r.take((icon_side * icon_side * 4) as usize)?.to_vec();
@@ -580,8 +601,10 @@ impl Hud {
         // Version 8 exactly when the countdown window is held; version 7
         // exactly when the macro palette's records are held without it.
         let names: Vec<_> = menus.iter().map(|(_, m)| name_str(&m.name)).collect();
-        if (version == 8) != has_countdown_menus(&names)
-            || (version == 7) != (has_macro_menus(&names) && !has_countdown_menus(&names))
+        // (either under any version once the buff icons are held).
+        if version < 9
+            && ((version == 8) != has_countdown_menus(&names)
+                || (version == 7) != (has_macro_menus(&names) && !has_countdown_menus(&names)))
         {
             return Err(bad());
         }
@@ -595,6 +618,9 @@ impl Hud {
             help,
         };
         hud.validate()?;
+        if (version == 9) != hud.buff_icons() {
+            return Err(bad());
+        }
         Ok(hud)
     }
 }
@@ -809,6 +835,18 @@ pub fn convert(sources: [&[u8]; 4]) -> Result<Hud, String> {
             name: icon.name,
             rgba: icon.rgba,
         });
+    }
+    // A client without one of these keeps the interface's letters for it.
+    for (id, _) in world_core::status_icons::BUFFS {
+        if let Ok(icon) = status_icon::icon(sources[ICONS], *id) {
+            if Some(icon.width) == side && icon.width == icon.height {
+                icons.push(Icon {
+                    id: *id,
+                    name: icon.name,
+                    rgba: icon.rgba,
+                });
+            }
+        }
     }
     let table = formats::message::MessageTable::decode(sources[HELP])
         .map_err(|e| format!("help strings: {e}"))?;

@@ -25,6 +25,8 @@ pub(crate) const BAR: (i32, i32) = (
     PAD * 2 + TAB + GAP + 10 * SLOT.0 + 9 * GAP,
     PAD * 2 + SLOT.1,
 );
+/// The padlock's tab over the bar's left end.
+const LOCK_W: i32 = 20;
 /// The default distance from the right edge and above the log's top (or,
 /// on a narrow screen, the target window's title).
 const RIGHT: i32 = 16;
@@ -204,9 +206,23 @@ impl GameHud {
                 );
             }
         }
+        // The padlock, a small tab over the bar's left end.
+        let tab = (0, -16, LOCK_W, 15);
+        self.theme_under(t, tab);
+        let r = self.rect_px(t, tab);
+        self.bounds.push(r);
+        self.hits.push((r, Hit::HotbarLock));
+        let side = 11. * t.sx;
+        crate::modern::draw::padlock(
+            &mut self.canvas,
+            r.x as f32 + (r.w as f32 - side) / 2.,
+            r.y as f32 + (r.h as f32 - side) / 2.,
+            side,
+            bar.locked,
+        );
         // The line over the bar (how to fill it, the last change).
         if let Some(hint) = bar.hint.as_deref().filter(|h| !h.is_empty()) {
-            let room = BAR.0 - 8;
+            let room = BAR.0 - 8 - LOCK_W;
             let w = (art.text_width(hint) as f32 * 0.8).ceil() as i32;
             let w = w.min(room);
             let strip = (BAR.0 - w - 8, -16, w + 8, 15);
@@ -272,6 +288,7 @@ mod tests {
         ClassicHotbar {
             set: 1,
             sets: 4,
+            locked: false,
             slots,
             hint: Some("Hotbar 2-1: Cure".into()),
         }
@@ -458,6 +475,7 @@ mod tests {
                         id: 40,
                         seconds: Some(120),
                         faded: false,
+                        mark: String::new(),
                     }],
                     cast: Some(("Cure".into(), 500)),
                     log: vec!["Hello".into()],

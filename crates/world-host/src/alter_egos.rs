@@ -198,7 +198,7 @@ pub fn equip_blocker(c: &Companion, slot: Slot, item: Option<Item>) -> Option<&'
     }
     let owned = bag.count(i);
     let free = if slot == Slot::Main {
-        owned > 0 && owned <= world_core::inventory::weapon_limit(i)
+        owned > 0 && owned <= world_core::inventory::stack_limit(i)
     } else {
         owned > bag.equipped_count(i)
     };

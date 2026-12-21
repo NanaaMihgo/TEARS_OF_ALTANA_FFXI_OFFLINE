@@ -465,6 +465,7 @@ mod owned_hud_tests {
         let bar = ClassicHotbar {
             set: 0,
             sets: 4,
+            locked: false,
             slots,
             hint: None,
         };
@@ -491,6 +492,7 @@ mod owned_hud_tests {
                                 id: 40 + i,
                                 seconds: Some(120),
                                 faded: false,
+                                mark: String::new(),
                             })
                             .collect(),
                         cast: Some(("Cure".into(), 500)),
@@ -540,6 +542,7 @@ mod owned_hud_tests {
                             detail: String::new(),
                             hp: Some((83, 100)),
                             hostile: true,
+                            note: String::new(),
                         }),
                         objective: String::new(),
                         objective_detail: String::new(),

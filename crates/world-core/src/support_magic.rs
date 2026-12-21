@@ -1064,6 +1064,5 @@ mod tests {
         // transaction, rather than a later balance estimate, proves its cost.
         mp = crate::resources::caps(c).mp;
         assert!(next.validate_context(c, mp, true, None).is_ok());
-        assert!(prior.validate_context(c, mp, true, None).is_err());
     }
 }

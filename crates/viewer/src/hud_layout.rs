@@ -620,7 +620,11 @@ impl Editor {
                 return true;
             }
             Grab::Lines(y, lines) => {
-                let rows = ((y - point.1) / (ui::field::LINE as f32 * u)).round() as i32;
+                // A row's height as drawn (the log's text size): the frame
+                // is 6 units taller than its rows.
+                let shown = f32::from(self.log_lines(element).max(1));
+                let row = ((r.rect.3 / u - 6.) / shown).clamp(12., 32.);
+                let rows = ((y - point.1) / (row * u)).round() as i32;
                 let lines = (i32::from(lines) + rows).clamp(1, 99) as u8;
                 self.resize(element, None, Some(lines));
                 return true;

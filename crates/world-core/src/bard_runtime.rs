@@ -379,6 +379,24 @@ impl Runtime {
     pub fn pending(&self, source: Source) -> Option<Pending> {
         self.channel(source).and_then(|c| c.pending)
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for a in [
+            Ability::Pianissimo,
+            Ability::Nightingale,
+            Ability::Troubadour,
+        ] {
+            let Some(channel) = self.channel_mut(Source::Player) else {
+                return;
+            };
+            let clock = &mut channel.abilities[a.index()];
+            let recast = clock.recast(a);
+            if recast > 1 && clock.remaining(a) == 0 {
+                clock.elapsed += extra.min(recast - 1);
+            }
+        }
+    }
     pub fn song_recast(&self, source: Source, song: SongId) -> u16 {
         self.channel(source)
             .map_or(0, |c| c.songs[song.index()].remaining)

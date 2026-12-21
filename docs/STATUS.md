@@ -151,7 +151,9 @@ you walk into melee reach (your swing first) or use a spell, ability,
 weapon skill or ranged attack on it, and at once when alter egos are out
 (they engage with you). Monsters that aggro attack as before. A fight
 still begins only inside the monster's leash (its home range, or 10 m of
-a roamed field monster), and a held target is not saved.
+a roamed field monster), and a held target is not saved. A weapon skill
+needs no engagement and does not wait for the next swing. A monster left
+alive regains its HP slowly (ENGINE-AUTHORED pace) instead of all at once.
 
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
@@ -320,7 +322,8 @@ levels below the page).
 
 A gate or embassy guard of your
 nation plays its original conquest event and casts Signet, for (rank +
-4) hours; Signet counts down in play and is kept with the save. Under
+4) hours (the cast's own effect on you needs
+`build-game.py --only events:events/actors.effects`); Signet counts down in play and is kept with the save. Under
 Signet, a defeat that gives experience in a conquest region (Ronfaure to
 Jeuno) earns conquest points, LandSandBoat's rule: 10 % of the
 experience where your nation controls the region, 15 % elsewhere. Who
@@ -354,9 +357,12 @@ and item icons) stands just above the chat log, shows all the time (a
 setting shows it only while Ctrl or Alt is held, or turns it off; its
 number keys work while it is hidden), shows each slot's key, name, count and recast in whole seconds, and
 switches sets with Shift+Up/Down or its arrows, since Ctrl+1..0 are the
-macros there. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
+macros there. Each job has its own bar, a padlock locks the slots, and a
+right click fills or clears one. The gauge of the enemy you fight stands by
+the party in both, and Modern's target bar keeps it whatever you target. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), in its own trim, with the party's members marked
+client's map images), and a large one of the whole area with a lettered grid
+(ENGINE-AUTHORED, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
 in light blue (an engine colour). The window shown while knocked out
 offers Reraise, and the HP share it restores, while the player holds
 Reraise (the same button would otherwise return home). In both, the player's status
@@ -1398,7 +1404,7 @@ recycle, Fast Cast, healing cast time, Elemental Celerity, cure potency,
 magic damage, skillchain damage, Shield Mastery, guarding, enhancing,
 singing and instrument skill, and the pets' accuracy, evasion, attack and
 defence. The others (magic evasion, the two-hour recast, critical damage,
-the magic skills the engine does not model, magic burst, enspell damage,
+the magic skill bonuses, magic burst, enspell damage,
 superior level and the rest) are not applied. Relic, mythic and empyrean
 weapons are missing; the relic and empyrean weapon skills stay refused,
 and a mythic weapon skill opens through Unlocking a Myth or its unlocked
@@ -1440,6 +1446,27 @@ Only those monsters parry, with that grade's skill at their level, when
 they face their attacker in their fight. Every other monster (beasts,
 vermin, the field beastmen) has no parry, guard or shield skill and never
 parries; Maat keeps his job's defensive skills.
+
+### Magic skills
+
+Healing, Divine, Enhancing, Enfeebling, Elemental and Dark Magic, Ninjutsu,
+Singing and Blue Magic (`world_core::magic_skills`; each job's grade and
+each spell's skill in `content/lsb/magic-skills.tsv`, SOURCE/LICENSE
+header). A finished cast may raise its spell's skill as a landed blow does a
+weapon's: the same caps by grade, chance, gain and skill-up rate, against
+the foe's level (the caster's own for a friendly spell). The Skills window's
+Magic page (F8) lists them; its Defense page lists Evasion with Guard,
+Shield and Parrying. ENGINE-AUTHORED: a skill below its cap makes that
+school's spells, helixes, ninjutsu and blue spells more easily resisted, one
+point in a hundred for three missing, at most 25; at the cap nothing
+changed. Healing, Enhancing and Singing are trained and shown but change
+nothing yet, and gear, merits and job points add nothing to these figures.
+Summoning Magic, Geomancy and Handbell stay at the level's cap. Kept beside
+the save in `<file>.mgs` (`world_host::magic_skills`); a character from
+before starts at the caps its highest job level gives, a level 1 one at 0.
+An interrupted cast returns its MP (`world_core::mp_refund`,
+ENGINE-AUTHORED), and so does one whose target is gone when it ends; the
+recast stays spent. Checked by tests; not played.
 
 ### Monsters' regen and rest
 
@@ -3592,7 +3619,8 @@ points) and the six of Rhapsodies of Vana'diel);
 the other 92 of LandSandBoat's 122 are not
 (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
 source and blocker). Missing sources: the Festive Moogle and login
-campaigns, Records of Eminence, sparks, allied notes,
+campaigns, Records of Eminence (its people stand in the towns, but have no
+objectives and no Sparks shop yet), sparks, allied notes,
 bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
 teachers are doors the engine does not decode), Tenzen (no owned rig
 converts his model) and the 33 LandSandBoat gives no source. The hidden
@@ -3632,7 +3660,7 @@ body standing while the host counts it as seated.
 Macros (ENGINE-AUTHORED, in the manner of the original's macro palette):
 20 books of 10 sets of 20 macros, each a title and six lines of the chat
 commands `/ma`, `/ja`, `/ws`, `/pet`, `/item`, `/attack`, `/ta`, `/heal`,
-`/follow`, `/assist`, `/lockon`, `/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
+`/follow`, `/assist`, `/lockon`, `/map`, `/wait`, `/echo` (and emotes or chat), run from Alt+1..0 and Ctrl+1..0
 (Ctrl+Shift+1..0 in Modern) and edited in a list window from the Social
 menu or `/macros`. A command replays the Modern hotbar's path through the
 action lists, so it has the menus' rules; names match the rows the

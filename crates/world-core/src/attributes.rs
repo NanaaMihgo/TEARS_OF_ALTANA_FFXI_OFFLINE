@@ -297,7 +297,7 @@ mod tests {
         let mut bag = Bag::default();
         bag.enable_loadout(c, Journey::Available).unwrap();
         assert!(bag.add(Item::SaintlyRing, 2));
-        assert!(!bag.add(Item::SaintlyRing, 1));
+        assert!(!bag.add(Item::SaintlyRing, 98));
         assert!(bag.equip_slot(Slot::RingLeft, Some(Item::SaintlyRing), c));
         assert!(bag.equip_slot(Slot::RingRight, Some(Item::SaintlyRing), c));
         bag.validate(Journey::Available).unwrap();

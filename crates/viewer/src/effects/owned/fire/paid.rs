@@ -38,6 +38,7 @@ fn service(cache: Cache) -> super::super::Owned {
         fire_colors: Default::default(),
         transfers: Default::default(),
         abilities: Vec::new(),
+        held: Vec::new(),
     }
 }
 fn send(host: &mut world_core::authority::Authority, command: Command) -> bool {

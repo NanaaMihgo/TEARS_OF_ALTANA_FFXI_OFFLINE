@@ -1105,6 +1105,25 @@ impl State {
         }
         self.reconcile(c, alive, m, pet);
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        let before = *self;
+        for a in Ability::EVERY {
+            if a == Ability::SpiritSurge
+                || a == Ability::AncientCircle && self.circle > 0
+                || a == Ability::DeepBreathing && self.deep > 0
+                || a == Ability::SuperJump && self.airborne > 0
+            {
+                continue;
+            }
+            crate::ability_wait::cut(&mut self.clocks[a.index()], extra);
+        }
+        // A recast that proves something else stays as it was.
+        if self.validate_record().is_err() {
+            *self = before;
+        }
+    }
     fn validate_record(self) -> Result<(), String> {
         if self.clocks.iter().any(|n| *n > SPECIAL_RECAST)
             || self.circle > 3600

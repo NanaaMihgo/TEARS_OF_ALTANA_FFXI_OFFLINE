@@ -238,6 +238,8 @@ pub enum Playback {
         /// A melee swing's strike clip is playing (through the host's
         /// swing window and on to the clip's end).
         swinging: bool,
+        /// The TP move it readied or used ([`Special`]).
+        special: Special,
         /// The pose the body is leaving when its motion changed, faded
         /// out over [`Fade::SECONDS`].
         fade: Option<Fade>,
@@ -245,6 +247,38 @@ pub enum Playback {
         /// pose it has shown, not from a new body's default idle.
         posed: bool,
     },
+}
+/// A monster TP move's body between "readies" and the move played out.
+/// The readying clip (`cate`'s `ma0?`) is held until the move resolves; the
+/// move then plays its own clip where the model has one. ENGINE-AUTHORED:
+/// where it has none, the body plays its strike clip once, so a move that
+/// lands is always acted out and never left in the readying pose.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Special {
+    /// The playing action clip is the readying one.
+    ready: bool,
+    /// The host tick a move landed at whose own clip has not started.
+    landed: Option<u64>,
+    /// The host tick the strike clip playing the move started at.
+    strike: Option<u64>,
+}
+impl Special {
+    /// How long a landed move waits for its own clip (ticks).
+    pub const WAIT: u64 = 6;
+    /// The strike clip's ticks at host tick `now`, starting it once a landed
+    /// move has waited [`Self::WAIT`] for a clip of its own.
+    fn strike(&mut self, now: u64, period: f32, frames_per_tick: f32) -> Option<f32> {
+        if self.landed.is_some_and(|t| now >= t + Self::WAIT) {
+            self.landed = None;
+            self.strike = Some(now);
+        }
+        let ticks = now.checked_sub(self.strike?)? as f32;
+        if ticks * frames_per_tick >= period {
+            self.strike = None;
+            return None;
+        }
+        Some(ticks * frames_per_tick)
+    }
 }
 /// A creature's change of motion (an attack ending in its idle, a stop, a
 /// start) is cross-faded rather than cut: the pose it left, held at the
@@ -361,10 +395,19 @@ pub struct CreatureAction {
     /// The host tick an own looping clip (loop count 0) was ended at; it
     /// loops until then, then blends out.
     until: Option<u64>,
+    /// The host tick a readying clip was ended at (its move resolved): it
+    /// gives way from there over [`Self::CUT`] ticks.
+    cut: Option<u64>,
 }
 impl CreatureAction {
+    const CUT: u64 = 8;
     /// (clip frame, weight) at host tick `now`; None once it has ended.
     fn sample(&self, now: u64) -> Option<(f32, f32)> {
+        let cut = match self.cut.map(|c| now.saturating_sub(c)) {
+            Some(age) if age >= Self::CUT => return None,
+            Some(age) => 1. - age as f32 / Self::CUT as f32,
+            None => 1.,
+        };
         let t = now.checked_sub(self.started)? as f32;
         let d = f32::from(self.step.duration().max(1));
         let looping = self.own && self.step.loops() == 0;
@@ -397,7 +440,7 @@ impl CreatureAction {
         } else {
             1.
         };
-        Some((frame, w_in.min(w_out).clamp(0., 1.)))
+        Some((frame, w_in.min(w_out).min(cut).clamp(0., 1.)))
     }
 }
 #[derive(Clone, Default)]
@@ -673,6 +716,7 @@ impl Playback {
             action: None,
             action_tick: 0,
             pace: Pace::default(),
+            special: Special::default(),
             fade: None,
             posed: false,
         }
@@ -1180,6 +1224,7 @@ impl Playback {
                     started,
                     own: false,
                     until: None,
+                    cut: None,
                 });
                 Ok(true)
             }
@@ -1191,6 +1236,7 @@ impl Playback {
                 generation: own,
                 action,
                 action_tick,
+                special,
                 mammet: None,
                 fenrir,
                 event_body,
@@ -1222,7 +1268,9 @@ impl Playback {
                     started,
                     own: false,
                     until: None,
+                    cut: None,
                 });
+                *special = Special::default();
                 Ok(true)
             }
             _ => Err("action body clips for this non-PC actor are not joined".into()),
@@ -1250,8 +1298,35 @@ impl Playback {
             started,
             own: true,
             until: None,
+            cut: None,
         });
         true
+    }
+    /// The clip just started is the readying pose of a TP move.
+    pub fn mark_readying(&mut self) {
+        if let Self::Creature { special, .. } = self {
+            special.ready = true;
+        }
+    }
+    /// The readied TP move resolved at host tick `at`: the readying pose
+    /// ends, and a move that `landed` is acted out ([`Special`]).
+    pub fn resolve_readying(&mut self, landed: bool, at: u64) {
+        if let Self::Creature {
+            action, special, ..
+        } = self
+        {
+            if std::mem::take(&mut special.ready) {
+                if let Some(a) = action {
+                    a.cut.get_or_insert(at);
+                }
+            } else if action.is_some() {
+                // The move's own clip is already playing.
+                return;
+            }
+            if landed && special.strike.is_none() {
+                special.landed.get_or_insert(at);
+            }
+        }
     }
     /// End a looping own clip (loop count 0) at host tick `now`: it blends
     /// out from where it is. A one-shot plays on to its end.
@@ -1606,6 +1681,7 @@ impl Playback {
                 action_tick,
                 pace,
                 swinging,
+                special,
                 fade,
                 posed,
                 event_body,
@@ -1624,6 +1700,10 @@ impl Playback {
                         .is_some_and(|a| a.sample(*action_tick).is_none())
                 {
                     *action = None;
+                    special.ready = false;
+                }
+                if downed_age(state, id).is_some() {
+                    *special = Special::default();
                 }
                 let action_dirty = action.is_some();
                 let mut defeat_dirty = false;
@@ -1741,6 +1821,13 @@ impl Playback {
                         Motion::Strike,
                         Some(attack_frame(elapsed, rig.frames_per_tick(Motion::Strike)?)),
                     )
+                } else if let Some(f) = special.strike(
+                    *action_tick,
+                    rig.period(Motion::Strike)?,
+                    rig.frames_per_tick(Motion::Strike)?,
+                ) {
+                    // A TP move without a clip of its own ([`Special`]).
+                    (Motion::Strike, Some(f))
                 } else if *swinging
                     && *motion == Motion::Strike
                     && *frame < rig.period(Motion::Strike)?
@@ -1913,6 +2000,23 @@ mod tests {
             frame(1. / hz as f32, now, i * 60 / u64::from(hz));
         }
     }
+    /// A landed TP move without a clip of its own plays the strike clip once,
+    /// from its first frame to its last.
+    #[test]
+    fn a_landed_special_without_its_own_clip_strikes_once() {
+        let mut s = super::Special {
+            landed: Some(100),
+            ..Default::default()
+        };
+        let mut played = Vec::new();
+        for now in 100..200 {
+            played.extend(s.strike(now, 10., 0.5).map(|f| (now, f)));
+        }
+        assert_eq!(played.first(), Some(&(106, 0.)));
+        assert_eq!(played.last(), Some(&(125, 9.5)));
+        assert_eq!(played.len(), 20);
+        assert_eq!(s, super::Special::default());
+    }
     /// re891 (user report: monsters and NPCs animate too fast): an idle
     /// monster's clip reaches the same phase after N seconds at 30, 60, 144
     /// and 240 fps, and that phase is the clip's own rate times wall time
@@ -1965,6 +2069,7 @@ mod tests {
             started: 100,
             own: true,
             until: None,
+            cut: None,
         };
         // It loops for as long as it is not ended.
         assert_eq!(talk.sample(100).unwrap().1, 0.);
@@ -1985,9 +2090,16 @@ mod tests {
             started: 100,
             own: true,
             until: None,
+            cut: None,
         };
         assert!(job.sample(119).is_some());
         assert_eq!(job.sample(120).unwrap().0, 10.);
+        // A readying clip gives way once its move resolves.
+        let mut ready = job.clone();
+        ready.cut = Some(106);
+        assert_eq!(ready.sample(106).unwrap().1, 1.);
+        assert!((ready.sample(110).unwrap().1 - 0.5).abs() < 1e-6);
+        assert!(ready.sample(114).is_none());
         assert!(job.sample(124).is_none());
     }
     #[test]

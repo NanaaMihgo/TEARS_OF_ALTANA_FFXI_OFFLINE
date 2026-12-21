@@ -133,6 +133,8 @@ fn bard_tempo_actual_chainspell_cure_and_stone_keep_paid_proof_and_shared_afterc
             assert!(send(&mut h, Command::CastReal(spell)));
             let paid_mp = mana - definition.mp;
             assert_eq!(h.state.magic.mana, paid_mp);
+            // An interrupted cast returns its MP.
+            let after_mp = if interrupted { mana } else { paid_mp };
             let cast = h.state.real_magic.cast().unwrap();
             assert_eq!(cast.elapsed, definition.casting_ticks - 1);
             assert_eq!(
@@ -183,7 +185,7 @@ fn bard_tempo_actual_chainspell_cure_and_stone_keep_paid_proof_and_shared_afterc
                     .receipt(Channel::PlayerSpell(spell)),
                 None
             );
-            assert_eq!(continued.state.magic.mana, paid_mp);
+            assert_eq!(continued.state.magic.mana, after_mp);
             assert_eq!(
                 spell_completions(&continued, spell),
                 usize::from(!interrupted)
@@ -203,7 +205,7 @@ fn bard_tempo_actual_chainspell_cure_and_stone_keep_paid_proof_and_shared_afterc
                 Some("Recovering after spellcasting")
             );
             assert!(!send(&mut continued, Command::CastReal(Spell::Cure)));
-            assert_eq!(continued.state.magic.mana, paid_mp);
+            assert_eq!(continued.state.magic.mana, after_mp);
             let aftercast = continued.state.special.actor(0).aftercast();
             let phase = idle_phase(&continued);
             assert!(aftercast > 1);
@@ -227,7 +229,7 @@ fn bard_tempo_actual_chainspell_cure_and_stone_keep_paid_proof_and_shared_afterc
                 0
             };
             let before_second = idle_mana(
-                paid_mp,
+                after_mp,
                 phase,
                 idle_frames,
                 continued.state.resource_caps().mp,
@@ -309,6 +311,8 @@ fn bard_tempo_actual_hasso_and_seigan_follow_the_paid_spell_clock_across_continu
             .state
             .bard_effects
             .clear_friendly(Recipient::Player);
+        // Interrupted: its MP returned.
+        let paid_mp = paid_mp + h.state.real_magic.definition(Spell::Cure).mp;
         assert_eq!(continued.state.magic.mana, paid_mp);
         // Every pending-cast world frame reset the independent idle phase.
         assert_eq!(idle_phase(&continued), 0);
@@ -437,7 +441,7 @@ fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
     assert_eq!(
         continued.state.magic.mana,
         idle_mana(
-            paid_mp,
+            before_payment,
             phase,
             idle_frames,
             continued.state.resource_caps().mp
@@ -450,7 +454,7 @@ fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
     assert_eq!(
         continued.state.magic.mana,
         idle_mana(
-            paid_mp,
+            before_payment,
             phase,
             idle_frames + duration,
             continued.state.resource_caps().mp

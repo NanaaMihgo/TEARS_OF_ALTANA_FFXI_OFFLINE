@@ -9,6 +9,7 @@
 //! and are unit tested here; [`Pads`] is the thin `gilrs` backend.
 use glam::Vec2;
 use std::time::{Duration, Instant};
+use viewer::settings::PadLock;
 use winit::keyboard::KeyCode;
 
 /// A pad button, by position on an Xbox-style pad.
@@ -125,6 +126,29 @@ pub fn press_for(button: Button, context: Context) -> Option<Press> {
         (B::DPadLeft, _) => key(KeyCode::ArrowLeft),
         (B::DPadRight, _) => key(KeyCode::ArrowRight),
     }
+}
+
+/// [`press_for`] with the player's lock-on button (Settings > Controls): in
+/// the field it presses the lock-on key. R3 keeps recentring the camera while
+/// nothing is targeted.
+pub fn press_with_lock(
+    button: Button,
+    context: Context,
+    lock: PadLock,
+    targeted: bool,
+) -> Option<Press> {
+    let chosen = match lock {
+        PadLock::R3 => targeted.then_some(Button::RightStick),
+        PadLock::L3 => Some(Button::LeftStick),
+        PadLock::Lt => Some(Button::LeftTrigger),
+        PadLock::Lb => Some(Button::LeftBumper),
+        PadLock::Back => Some(Button::Select),
+        PadLock::Off => None,
+    };
+    if context == Context::Field && chosen == Some(button) {
+        return key(KeyCode::NumpadMultiply);
+    }
+    press_for(button, context)
 }
 
 /// re843: the HUD layout editor's buttons, as the keys they stand for: the
@@ -588,6 +612,38 @@ mod tests {
         keys.sort_by_key(|k| format!("{k:?}"));
         keys.dedup();
         assert_eq!(keys.len(), n);
+    }
+
+    #[test]
+    fn the_lock_button_locks_in_the_field_only() {
+        let lock = key(KeyCode::NumpadMultiply);
+        for (setting, button) in [
+            (PadLock::R3, Button::RightStick),
+            (PadLock::L3, Button::LeftStick),
+            (PadLock::Lt, Button::LeftTrigger),
+            (PadLock::Lb, Button::LeftBumper),
+            (PadLock::Back, Button::Select),
+        ] {
+            for b in Button::ALL {
+                for c in [Context::Field, Context::Choosing, Context::Menu] {
+                    let want = if b == button && c == Context::Field {
+                        lock
+                    } else {
+                        press_for(b, c)
+                    };
+                    assert_eq!(press_with_lock(b, c, setting, true), want);
+                }
+            }
+        }
+        // Without a target R3 recentres; off leaves every button alone.
+        for setting in [PadLock::R3, PadLock::Off] {
+            for b in Button::ALL {
+                assert_eq!(
+                    press_with_lock(b, Context::Field, setting, false),
+                    press_for(b, Context::Field)
+                );
+            }
+        }
     }
 
     #[test]

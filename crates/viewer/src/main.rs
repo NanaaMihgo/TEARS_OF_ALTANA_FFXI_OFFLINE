@@ -9,6 +9,7 @@ mod battle_log;
 use viewer::{area_catalog, area_scene, frontend, sky, title_scenery, water, weather};
 mod area_check;
 mod area_effects;
+mod area_map;
 mod avatar;
 mod camera_trace;
 mod catalog_check;
@@ -38,6 +39,7 @@ mod macros;
 mod map_zoom;
 mod mission_check;
 mod modern_hud;
+mod mouse_cursor;
 mod music;
 mod nameplates;
 mod native_check;
@@ -1163,6 +1165,8 @@ enum Mode {
         nameplates: Box<nameplates::Nameplates>,
         action_bar: Box<action_bar::ActionBar>,
         local_map: Box<local_map::LocalMap>,
+        /// The large map (`/map`).
+        area_map: Box<area_map::AreaMap>,
         /// re820: the Modern interface's round map sample.
         modern_map: Box<modern_hud::MinimapCache>,
         encounter: Box<encounter::Encounter>,
@@ -1615,15 +1619,36 @@ fn equipment_help_page_input(
     true
 }
 
-/// Whether a handled field key leaves held movement alone. Striking,
-/// target cycling and clearing the target happen on the move; any key
+/// The keys that move the player (`run_input`).
+fn is_movement(key: KeyCode) -> bool {
+    matches!(
+        key,
+        KeyCode::KeyW
+            | KeyCode::KeyA
+            | KeyCode::KeyS
+            | KeyCode::KeyD
+            | KeyCode::Numpad8
+            | KeyCode::Numpad4
+            | KeyCode::Numpad2
+            | KeyCode::Numpad6
+    )
+}
+
+/// Whether a handled field key leaves the held camera and strike keys alone
+/// (held movement goes on whatever the key: see [`release_keys`]). Striking,
+/// target cycling, locking on and clearing the target happen on the move; any key
 /// handled while a list or window is open, and other field commands, drop
-/// the held keys (autorun goes on: see [`release_keys`]).
+/// them.
 fn keeps_held_input(key: KeyCode, editing: bool) -> bool {
     !editing
         && matches!(
             key,
-            KeyCode::Space | KeyCode::Digit1 | KeyCode::Digit2 | KeyCode::Tab | KeyCode::Backspace
+            KeyCode::Space
+                | KeyCode::Digit1
+                | KeyCode::Digit2
+                | KeyCode::Tab
+                | KeyCode::Backspace
+                | KeyCode::NumpadMultiply
         )
 }
 
@@ -1633,12 +1658,13 @@ fn clear_held_input(keys: &mut HashSet<KeyCode>, autorun: &mut bool) {
     keys.clear();
     *autorun = false;
 }
-/// Drops the held keys and keeps autorun: a handled key, a click, a menu or
-/// a window. Autorun ends when the player pulls back or presses its key
-/// again, as in the original client (a window holds the run while it is
-/// open and the run goes on when it closes).
+/// Drops the held camera and strike keys and keeps the movement keys and
+/// autorun: a handled key, a click, a menu or a window never stops the run.
+/// Autorun ends when the player pulls back or presses its key again, as in
+/// the original client. A shop and the game menu hold the player while they
+/// are open (`PlayState::holds_walk`) and the run goes on when they close.
 fn release_keys(keys: &mut HashSet<KeyCode>) {
-    keys.clear();
+    keys.retain(|key| is_movement(*key));
 }
 /// Keyboard movement intent. Keys give ±1 per axis, which the original
 /// client's three-step stick factor reads as running; with the walk toggle on
@@ -1796,6 +1822,7 @@ fn present_mode(vsync: bool) -> wgpu::PresentMode {
 struct App {
     avatars: Arc<asset_cache::avatar::Registry>,
     window: Option<Arc<Window>>,
+    mouse_cursor: mouse_cursor::MouseCursor,
     ctx: Option<GpuContext>,
     mode: Option<Mode>,
     clock: Clock,
@@ -1842,6 +1869,9 @@ struct App {
     pad_keys: std::collections::HashMap<gamepad::Button, KeyCode>,
     /// The sticks drive the player and camera (the field, not a window).
     pad_field: bool,
+    /// The left stick was running the player when a window opened: it keeps
+    /// moving them, and works the window once it has been let go.
+    pad_carry: bool,
     /// A stick was deflected at the last poll.
     pad_moving: bool,
     /// Front end S1 (title and character select); interactive launches only.
@@ -2123,6 +2153,24 @@ impl App {
         if !session.playing || !state.gameplay_presentation() {
             return false;
         }
+        // A right click on a row of the item window.
+        if let Some((_, ui::game::Hit::ChooseItem(id))) = hud.modal_hit(point, screen, hud_dpi) {
+            return state.hotbar_add_item(id);
+        }
+        // A right click on a filled slot empties it.
+        if hud.modal_hit(point, screen, hud_dpi).is_none() {
+            let slot = match (
+                hud.classic_field_hit(point, screen, hud_dpi),
+                hud.modern_pick(point),
+            ) {
+                (Some(ui::game::Hit::HotbarSlot(i)), _) => Some(usize::from(i)),
+                (_, Some(ui::modern::Pick::Hotbar(i))) => Some(i),
+                _ => None,
+            };
+            if let Some(slot) = slot {
+                return state.hotbar_clear_slot(slot);
+            }
+        }
         // Classic: a right click on an action list's row.
         if let Some(id) = hud
             .classic_field_hit(point, screen, hud_dpi)
@@ -2167,6 +2215,7 @@ impl App {
             action_bar,
             local_map,
             encounter,
+            area_map,
             ..
         }) = &self.mode
         {
@@ -2182,6 +2231,7 @@ impl App {
                 && !hud.covers_point(point)
                 && action_bar.pick(point, screen, dpi).is_none()
                 && !local_map.covers(point, screen, dpi)
+                && !area_map.covers(point)
                 && !encounter.covers(point, screen, dpi);
         }
     }
@@ -2427,6 +2477,37 @@ impl App {
             return;
         };
         let hud_dpi = window.scale_factor() as f32 * self.settings.gameplay.hud_factor();
+        // The large map lies over everything; a round map opens it.
+        let over_modern_map = self.over_modern_map(point);
+        if let Some(Mode::Play {
+            state,
+            session,
+            hud,
+            area_map,
+            local_map,
+            ..
+        }) = &mut self.mode
+        {
+            if area_map.covers(point) {
+                if area_map.on_close(point) {
+                    state.area_map_open = false;
+                }
+                release_keys(&mut self.keys);
+                return;
+            }
+            let screen = (ctx.config.width, ctx.config.height);
+            if session.playing
+                && self.layout_edit.is_none()
+                && !state.editing()
+                && !state.conversation.is_open()
+                && hud.modal_hit(point, screen, hud_dpi).is_none()
+                && (over_modern_map || local_map.covers(point, screen, hud_dpi))
+            {
+                state.area_map_open = true;
+                release_keys(&mut self.keys);
+                return;
+            }
+        }
         // re826: the Modern layer's field targets (hotbar slots, quick
         // buttons, command menu and list rows), where no modal hit is.
         let modern_pick = match &self.mode {
@@ -2456,6 +2537,7 @@ impl App {
                 match hud.classic_field_hit(point, screen, hud_dpi)? {
                     ui::game::Hit::HotbarSlot(i) => Some(ui::modern::Pick::Hotbar(usize::from(i))),
                     ui::game::Hit::HotbarSet(forward) => Some(ui::modern::Pick::HotbarSet(forward)),
+                    ui::game::Hit::HotbarLock => Some(ui::modern::Pick::HotbarLock),
                     // The macro palette's cells answer as Modern's.
                     ui::game::Hit::MacroSlot(slot) => Some(ui::modern::Pick::Macro(slot)),
                     _ => None,
@@ -2531,6 +2613,11 @@ impl App {
             };
             if let Some(id) = nameplates.pick(state, view, point) {
                 state.select_camera_npc(id);
+            } else if let Some(id) = nameplates::pick_door(state, view, point) {
+                // A door is used with one click when it is in reach, else
+                // selected.
+                state.click_door(id);
+                release_keys(&mut self.keys);
             }
         }
     }
@@ -2547,9 +2634,18 @@ impl App {
                 state.hotbar_cycle_set(forward);
                 None
             }
+            Pick::HotbarLock => {
+                state.hotbar_toggle_lock();
+                None
+            }
             // re843: the seventh opens the Interface quick page.
             Pick::Quick(6) => {
                 state.open_interface_quick();
+                None
+            }
+            // Map: the large one (F2 shows and hides the round one).
+            Pick::Quick(2) => {
+                state.area_map_open = !state.area_map_open;
                 None
             }
             Pick::Quick(i) => [
@@ -3300,6 +3396,22 @@ impl App {
         self.verification.is_none()
             && self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Classic
             && self.settings.gameplay.field_panels == viewer::settings::FieldPanels::Retail
+    }
+    /// Whether the large map is on the screen (`/map`).
+    fn area_map_shown(&self) -> bool {
+        matches!(&self.mode, Some(Mode::Play { state, session, .. })
+            if state.area_map_open
+                && session.playing
+                && !state.editing()
+                && !state.conversation.is_open())
+            && self.cutscene.is_none()
+            && self.layout_edit.is_none()
+            && !self.map_withheld()
+    }
+    fn toggle_area_map(&mut self) {
+        if let Some(Mode::Play { state, .. }) = &mut self.mode {
+            state.area_map_open = !state.area_map_open;
+        }
     }
     /// Whether the terrain map is open (re837: per field presentation).
     fn map_shown(&self) -> bool {
@@ -4215,6 +4327,7 @@ impl App {
             hud.set_hp_colours(colours);
         }
         let mut local_map = local_map::LocalMap::new(font.clone(), &ctx.device, ctx.config.format)?;
+        let area_map = area_map::AreaMap::new(font.clone(), &ctx.device, ctx.config.format)?;
         local_map.set_window_skin(ui_skin.clone());
         local_map.set_ui_art(ui_art.clone());
         let mut action_bar =
@@ -4270,6 +4383,7 @@ impl App {
                 ctx.config.format,
             )?),
             local_map: Box::new(local_map),
+            area_map: Box::new(area_map),
             modern_map: Box::default(),
             action_bar: Box::new(action_bar),
             hud: Box::new(hud),
@@ -4300,6 +4414,7 @@ impl App {
         Self {
             avatars: Arc::new(asset_cache::avatar::Registry::default()),
             window: None,
+            mouse_cursor: Default::default(),
             ctx: None,
             mode: None,
             clock: Clock::new(),
@@ -4333,6 +4448,7 @@ impl App {
             pads: None,
             pad_keys: std::collections::HashMap::new(),
             pad_field: false,
+            pad_carry: false,
             pad_moving: false,
             front: None,
             front_hud: None,
@@ -4563,12 +4679,13 @@ impl App {
                 }
             }
             self.pad_field = false;
+            self.pad_carry = false;
             self.pad_moving = false;
             return;
         }
         let zone = gamepad::zone(self.settings.controls.stick_deadzone);
         let context = self.pad_context();
-        let nav = (context == gamepad::Context::Menu).then_some(zone);
+        let nav = (context == gamepad::Context::Menu && !self.pad_carry).then_some(zone);
         let events = self.pads.as_mut().unwrap().poll(now, nav);
         for event in events {
             let (button, repeat) = match event {
@@ -4640,7 +4757,10 @@ impl App {
                     }
                 }
             }
-            let Some(press) = gamepad::press_for(button, context) else {
+            let targeted = matches!(&self.mode, Some(Mode::Play { state, .. })
+                if state.selected_target.is_some());
+            let lock = self.settings.controls.pad_lock;
+            let Some(press) = gamepad::press_with_lock(button, context, lock, targeted) else {
                 continue;
             };
             // Cancel on the title screen backs out of nothing: it never
@@ -4692,10 +4812,17 @@ impl App {
             self.pad_context(),
             gamepad::Context::Field | gamepad::Context::Choosing
         );
+        let walks = self.front.is_none()
+            && self.cutscene.is_none()
+            && self.layout_edit.is_none()
+            && !self.world_menu_open()
+            && matches!(&self.mode, Some(Mode::Play { state, session, .. })
+                if session.playing && !state.holds_walk() && !state.conversation.is_open());
         let pads = self.pads.as_ref().unwrap();
-        let moving = self.pad_field
-            && (gamepad::deadzone(pads.left(), zone) != Vec2::ZERO
-                || gamepad::deadzone(pads.right(), zone) != Vec2::ZERO);
+        let left = gamepad::deadzone(pads.left(), zone) != Vec2::ZERO;
+        self.pad_carry = left && walks && (self.pad_field || self.pad_carry);
+        let moving = self.pad_carry
+            || self.pad_field && (left || gamepad::deadzone(pads.right(), zone) != Vec2::ZERO);
         if moving {
             if !self.pad_moving && !self.needs_continuous_redraw() {
                 self.clock.tick();
@@ -4752,6 +4879,16 @@ impl App {
         repeat: bool,
         text: Option<&str>,
     ) -> play::KeyAction {
+        // A save takes a moment and the run goes on after it.
+        if matches!(&self.mode, Some(Mode::Play { state, .. }) if state.saving() && !state.loading())
+            && self.arrival.is_none()
+            && self.saved_world.is_none()
+            && !self.entry_pending()
+        {
+            release_keys(&mut self.keys);
+            self.orbit_drag = false;
+            return play::KeyAction::Handled;
+        }
         if self.arrival.is_some()
             || self.saved_world.is_some()
             || self.entry_pending()
@@ -5091,6 +5228,12 @@ impl App {
             }
         }
         if let Some(key) = key {
+            if key == KeyCode::Escape && self.area_map_shown() {
+                if !repeat {
+                    self.toggle_area_map();
+                }
+                return play::KeyAction::Handled;
+            }
             // re728: Num5 toggles the original's first-person view, with its
             // sound 0014.
             if key == KeyCode::Numpad5
@@ -5132,7 +5275,9 @@ impl App {
             if key == KeyCode::F2
                 && matches!(&self.mode, Some(Mode::Play {state, ..}) if !state.editing() && !state.conversation.is_open())
             {
-                if !repeat {
+                if !repeat && self.target_modifiers.shift_key() {
+                    self.toggle_area_map();
+                } else if !repeat {
                     if self.retail_field() {
                         self.map_open = !self.map_open;
                     } else {
@@ -5186,9 +5331,10 @@ impl App {
                 }
             }
             // A repeat event must not re-arm a strike cleared by pause/UI/lifecycle.
-            if key != KeyCode::Space || !repeat {
-                self.keys.insert(key);
-            }
+            let fresh = (key != KeyCode::Space || !repeat) && self.keys.insert(key);
+            // The windows with W and S as list keys take them, and so does a
+            // window that sees a rebound key as itself.
+            let bound = self.settings.controls.bindings.translate(key) == Some(key);
             if let Some(Mode::Play {
                 state, save, hud, ..
             }) = &mut self.mode
@@ -5218,6 +5364,9 @@ impl App {
                 }
                 if action == play::KeyAction::Handled && !keeps_held_input(key, state.editing()) {
                     release_keys(&mut self.keys);
+                    if fresh && is_movement(key) && (!bound || before == play::HudContext::Career) {
+                        self.keys.remove(&key);
+                    }
                 }
                 return action;
             }
@@ -5284,6 +5433,7 @@ impl App {
             return false;
         };
         let was_pending = state.storage_pending() || session.pending();
+        let was_loading = state.loading() || session.pending();
         session.poll_entry();
         if let Err(error) = session.sync_presentation(state) {
             session.report_load_error(error);
@@ -5293,7 +5443,12 @@ impl App {
         if was_pending {
             if !pending {
                 hud.first_page();
-                clear_held_input(&mut self.keys, &mut self.autorun);
+                // A load puts the player elsewhere; a save does not.
+                if was_loading {
+                    clear_held_input(&mut self.keys, &mut self.autorun);
+                } else {
+                    release_keys(&mut self.keys);
+                }
                 self.pointer = None;
                 self.orbit_drag = false;
                 self.clock.tick();
@@ -6511,6 +6666,7 @@ impl App {
             let zone = gamepad::zone(controls.stick_deadzone);
             let (pad_left, pad_right) = match &self.pads {
                 Some(pads) if self.pad_field && !locked => (pads.left(), pads.right()),
+                Some(pads) if self.pad_carry && !locked => (pads.left(), Vec2::ZERO),
                 _ => (Vec2::ZERO, Vec2::ZERO),
             };
             // The view is presented mirrored (`renderer::perspective`): a
@@ -6549,7 +6705,7 @@ impl App {
             let input = if from_pad { pad_move } else { keyed };
             // re728 first person: tank controls. The side keys turn the
             // view; forward and back move along it.
-            let input = if state.first_person() && !locked && !state.editing() {
+            let input = if state.first_person() && !locked && !state.holds_walk() {
                 state.first_person_turn((side_axis(&self.keys) + pad_side).clamp(-1., 1.), dt);
                 if self.autorun || input.y == 0. {
                     input
@@ -6603,7 +6759,7 @@ impl App {
             };
             renderer::frame_profile::mark("u.dress");
             state.update(
-                if state.editing() || locked {
+                if state.holds_walk() || locked {
                     Vec2::ZERO
                 } else {
                     // re728: slide along walls rather than stop dead.
@@ -7057,7 +7213,20 @@ impl App {
                         generation,
                         motion.started,
                     );
+                    if motion.ready && matches!(applied, Ok(true)) {
+                        n.animation.mark_readying();
+                    }
                     fx.record_motion(&motion, &applied);
+                }
+                // A readied TP move resolved: the readying pose ends and a
+                // move that landed is played out.
+                for (id, landed, at) in fx.take_resolved() {
+                    if action_scene.is_none() || battle_downed(state, id) {
+                        continue;
+                    }
+                    if let Some(n) = npcs.iter_mut().find(|n| n.id == id) {
+                        n.animation.resolve_readying(landed, at);
+                    }
                 }
             }
             // re699 (SPEC-event-actor-flags §6.6): a field conversation
@@ -9104,6 +9273,10 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if let Some(window) = &self.window {
+            self.mouse_cursor
+                .sync(event_loop, window, self.settings.gameplay.interface);
+        }
         match event {
             WindowEvent::CloseRequested => {
                 if self.request_close() == play::KeyAction::Exit {
@@ -9241,8 +9414,10 @@ impl ApplicationHandler for App {
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Released => {
                 if let PhysicalKey::Code(key) = event.physical_key {
                     self.keys.remove(&key);
-                    // re693 bindings: the engine key it stood for.
-                    if let Some(engine) = self.field_key(key).filter(|k| *k != key) {
+                    // re693 bindings: the engine key it stood for, also when
+                    // a window opened while it was held.
+                    let engine = self.settings.controls.bindings.translate(key);
+                    if let Some(engine) = engine.filter(|k| *k != key) {
                         self.keys.remove(&engine);
                     }
                 }
@@ -9376,6 +9551,8 @@ impl ApplicationHandler for App {
                     self.settings.gameplay.engine_windows || self.verification.is_some();
                 // The Classic hotbar (verification routes keep the fixed
                 // action keys their key presses were written for).
+                let save_resting = self.settings.rules.save_resting;
+                let log_colours = self.settings.gameplay.log_colours;
                 let classic_hotbar =
                     self.settings.gameplay.classic_hotbar.on() && self.verification.is_none();
                 // Always (the default), while Ctrl or Alt is held, or while
@@ -9391,8 +9568,20 @@ impl ApplicationHandler for App {
                 let hud_factor = self.settings.gameplay.hud_factor();
                 // re843: the editor shows the map to place it.
                 let map_shown = self.map_shown() || (self.layout_edit.is_some() && !modern_ui);
+                // Asked for without the area's map (the owned maps setting).
+                if self.map_withheld() {
+                    if let Some(Mode::Play { state, .. }) = &mut self.mode {
+                        if std::mem::take(&mut state.area_map_open) {
+                            state.set_notice(Some("You do not have a map of this area.".into()));
+                        }
+                    }
+                }
+                let area_map_shown = self.area_map_shown();
                 // re843: the player's HUD layout (the editor's while open).
-                let shown_layout = self.shown_layout();
+                let mut shown_layout = self.shown_layout();
+                shown_layout.0 = shown_layout
+                    .0
+                    .with_log_text(self.settings.gameplay.log_text);
                 let mut log_policy = self.settings.gameplay.log_policy();
                 // re844: a Classic log resized in the HUD layout opens up
                 // to its own lines.
@@ -9448,9 +9637,12 @@ impl ApplicationHandler for App {
                             encounter,
                             session,
                             save,
+                            area_map,
                             ..
                         } => {
                             state.set_classic_hotbar(classic_hotbar);
+                            state.set_save_resting(save_resting);
+                            state.set_log_colours(log_colours);
                             state.set_modern_ui(
                                 modern_ui,
                                 hotbar_root.as_deref().map(|root| {
@@ -10034,6 +10226,14 @@ impl ApplicationHandler for App {
                                     modern.countdown = countdown.clone();
                                     modern
                                 }));
+                                // The enemy being fought, the same way.
+                                hud.set_enemy_gauge(if self.cutscene.is_some() {
+                                    None
+                                } else {
+                                    state.enemy_gauge().or_else(|| {
+                                        editing_layout.then(ui::enemy::EnemyGauge::sample)
+                                    })
+                                });
                                 // The pet gauge while a pet is out (none
                                 // during an event; a sample while the
                                 // layout editor places it).
@@ -11074,6 +11274,27 @@ impl ApplicationHandler for App {
                             ) {
                                 log::error!("Local map: {error}");
                             }
+                            let zone = save.zone as u16;
+                            let area_name = zone_name(zone).unwrap_or_default();
+                            if let Err(error) = area_map.update(
+                                &ctx.device,
+                                &ctx.queue,
+                                state,
+                                area_map::Inputs {
+                                    screen: size,
+                                    dpi,
+                                    show: area_map_shown && playing,
+                                    modern: modern_ui,
+                                    zone,
+                                    name: &area_name,
+                                    exits: self
+                                        .map_exits
+                                        .get(&save.zone)
+                                        .map_or(&[], Vec::as_slice),
+                                },
+                            ) {
+                                log::error!("Large map: {error}");
+                            }
                             if let Err(error) = encounter.update(
                                 &ctx.device,
                                 &ctx.queue,
@@ -11116,6 +11337,7 @@ impl ApplicationHandler for App {
                                     overlays.extend(local_map.overlays());
                                 }
                                 overlays.extend(encounter.overlays());
+                                overlays.extend(area_map.overlay());
                             }
                             let submitted = if let Some(check) = &mut self.verification {
                                 // A receipt can arrive after the checker requests
@@ -14286,8 +14508,20 @@ mod tests {
     fn target_cycling_keeps_running() {
         assert!(keeps_held_input(KeyCode::Tab, false));
         assert!(keeps_held_input(KeyCode::Space, false));
+        assert!(keeps_held_input(KeyCode::NumpadMultiply, false));
         assert!(!keeps_held_input(KeyCode::Tab, true));
         assert!(!keeps_held_input(KeyCode::KeyH, false));
+    }
+    #[test]
+    fn a_handled_key_or_click_keeps_movement_and_drops_the_camera_and_strike() {
+        let mut keys = HashSet::from([
+            KeyCode::KeyW,
+            KeyCode::Numpad4,
+            KeyCode::ArrowLeft,
+            KeyCode::Space,
+        ]);
+        release_keys(&mut keys);
+        assert_eq!(keys, HashSet::from([KeyCode::KeyW, KeyCode::Numpad4]));
     }
     #[test]
     fn clearing_the_target_keeps_running() {
@@ -15052,6 +15286,9 @@ mod tests {
                 ),
                 local_map: Box::new(
                     local_map::LocalMap::new(load_font().unwrap(), &gpu.device, format).unwrap(),
+                ),
+                area_map: Box::new(
+                    area_map::AreaMap::new(load_font().unwrap(), &gpu.device, format).unwrap(),
                 ),
                 modern_map: Box::default(),
                 renderer: Box::new(terrain),
@@ -17195,6 +17432,7 @@ mod tests {
                 detail: "Enemy | 1.6m | C Attack".into(),
                 hp: Some((19, 48)),
                 hostile: true,
+                note: String::new(),
             }),
             objective: "Field Practice: 1/2 | Warrior".into(),
             objective_detail: "2 enemies | 75 job EXP".into(),

@@ -225,6 +225,47 @@ pub(super) fn provoked(before: &Authority, command: Command) -> Option<Authority
     provoke(&mut next.state, opponent).then_some(next)
 }
 
+/// The state a melee weapon skill used without an engagement runs from:
+/// the fight with its target begun, the player still not engaged (it does
+/// not swing on its own). `None` when the command is no such weapon skill,
+/// the player is engaged or already fights the target, or the weapon skill
+/// would be refused. (ENGINE-AUTHORED: a player's wish; the original client
+/// asks for an engagement first.)
+pub(super) fn weapon_skill_opening(before: &Authority, command: Command) -> Option<Authority> {
+    let s = &before.state;
+    let refused = match command {
+        Command::FastBlade => s.fast_blade_blocker(),
+        Command::HeavySwing => s.heavy_swing_blocker(),
+        Command::WaspSting => s.wasp_sting_blocker(),
+        Command::Combo => s.combo_blocker(),
+        Command::UseWeaponSkill(id) if !crate::ranged_weapon_skills::is_ranged(id) => {
+            s.weapon_skill_blocker(id)
+        }
+        _ => return None,
+    };
+    if refused.is_some()
+        || s.auto_attack.is_some()
+        || s.selected_hostile_pet.is_some()
+        || before.movement != Vec2::ZERO
+    {
+        return None;
+    }
+    let opponent = s.attack_opponent()?;
+    if s.practice
+        .is_some_and(|r| r.active() && r.opponent == opponent)
+    {
+        return None;
+    }
+    let mut next = before.clone();
+    start_encounter_state(&mut next.state, opponent).ok()?;
+    let begun = next
+        .state
+        .practice
+        .is_some_and(|r| r.active() && r.opponent == opponent);
+    next.state.auto_attack = None;
+    begun.then_some(next)
+}
+
 /// Tests whose subject is the fight, not how it begins: the player's first
 /// action on a held target, begun at once (a no-op when nothing is held).
 #[cfg(test)]

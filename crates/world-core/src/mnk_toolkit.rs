@@ -547,6 +547,11 @@ impl Context {
         self.footwork = self.footwork.saturating_sub(1);
         self.recast = self.recast.saturating_sub(1);
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        crate::ability_wait::cut(&mut self.recast, extra);
+    }
     pub fn encode(self) -> [u8; RECORD_SIZE] {
         let mut b = [0; RECORD_SIZE];
         if self.enabled {

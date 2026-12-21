@@ -7,6 +7,8 @@ pub(super) struct Menu {
     selected: Option<Item>,
     quantity: u16,
     confirmation: Option<Confirmation>,
+    /// The confirmation is for everything listed.
+    all: Option<SellAll>,
     yes: bool,
     /// re811: the Auction House category browsed (0: all).
     category: usize,
@@ -16,6 +18,13 @@ struct Confirmation {
     item: Item,
     count: u16,
     owned: u16,
+    gil: u32,
+}
+/// What "Sell all" was asked about: the items, their gil and the purse then.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct SellAll {
+    count: u16,
+    total: u32,
     gil: u32,
 }
 fn label(item: Item) -> &'static str {
@@ -185,6 +194,72 @@ impl PlayState {
         }
         self.shop_trade_blocker(self.shop.unwrap_or(0), c.item, c.count, self.shop_menu.sell)
     }
+    /// What "Sell all" would sell of the list shown: each item the shop
+    /// takes now, but the pieces worn, with its count and price.
+    fn sell_all_rows(&self) -> Vec<(Item, u16, u32)> {
+        let (Some(actor), true) = (self.shop, self.shop_menu.sell) else {
+            return Vec::new();
+        };
+        self.shop_choices()
+            .iter()
+            .filter_map(|o| {
+                let worn = self.inventory.equipped_count(o.item);
+                let count = self.inventory.count(o.item).saturating_sub(worn).min(99);
+                (count > 0
+                    && self
+                        .shop_trade_blocker(actor, o.item, count, true)
+                        .is_none())
+                .then_some((o.item, count, o.sell))
+            })
+            .collect()
+    }
+    fn sell_all(&self) -> Option<SellAll> {
+        let rows = self.sell_all_rows();
+        (!rows.is_empty()).then(|| SellAll {
+            count: rows.iter().fold(0, |n, r| n + r.1),
+            total: rows
+                .iter()
+                .fold(0, |n, r| n + r.2.saturating_mul(u32::from(r.1))),
+            gil: self.wallet.gil(),
+        })
+    }
+    fn sell_all_blocker(&self, asked: SellAll) -> Option<&'static str> {
+        if !self.online() {
+            Some("Connection unavailable")
+        } else if self.sell_all() != Some(asked) {
+            Some("Your bag changed; cancel and choose again")
+        } else {
+            None
+        }
+    }
+    /// Everything the question named is sold, one trade per item.
+    fn sell_everything(&mut self, asked: SellAll) {
+        let Some(actor) = self.shop else {
+            return;
+        };
+        let mut sold = 0u32;
+        for (item, count, _) in self.sell_all_rows() {
+            if self.command(Command::SellShop { actor, item, count }) {
+                sold += u32::from(count);
+            }
+        }
+        let gained = self.wallet.gil().saturating_sub(asked.gil);
+        self.shop_menu.all = None;
+        self.shop_menu.yes = false;
+        self.shop_menu.selected = None;
+        self.shop_menu.quantity = 1;
+        self.set_notice(Some(format!("Sold {sold} items for {gained} gil")));
+    }
+    /// Asks before selling everything listed.
+    fn ask_sell_all(&mut self) {
+        if self.online() {
+            self.shop_menu.all = self.sell_all();
+            self.shop_menu.yes = false;
+            if self.shop_menu.sell && self.shop_menu.all.is_none() {
+                self.set_notice(Some("Nothing here can be sold now".into()));
+            }
+        }
+    }
     /// A shop item's detail line (re811: split out of `shop_modal`).
     fn shop_item_details(&self, item: Item) -> String {
         if let Some(scroll) = item.real_scroll() {
@@ -231,7 +306,11 @@ impl PlayState {
             };
             return format!(
                 "DMG {} | Delay {} | Lv{} | {jobs} | {:?}: {pairing} | Stack {}",
-                g.damage, g.delay, g.level, g.kind, g.stack
+                g.damage,
+                g.delay,
+                g.level,
+                g.kind,
+                world_core::inventory::stack_limit(item)
             );
         }
 
@@ -336,16 +415,46 @@ impl PlayState {
                     owned: self.inventory.count(o.item),
                 })
                 .collect(),
-            confirmation: menu.confirmation.map(|c| ui::game::ShopConfirmation {
-                label: label(c.item).into(),
-                count: c.count,
-                total: unit(c.item).saturating_mul(u32::from(c.count)),
-                yes: menu.yes,
-                blocker: self.shop_confirmation_blocker(c).map(str::to_owned),
-            }),
+            confirmation: menu
+                .all
+                .map(|a| ui::game::ShopConfirmation {
+                    label: String::new(),
+                    count: a.count,
+                    total: a.total,
+                    yes: menu.yes,
+                    all: true,
+                    blocker: self.sell_all_blocker(a).map(str::to_owned),
+                })
+                .or(menu.confirmation.map(|c| ui::game::ShopConfirmation {
+                    all: false,
+                    label: label(c.item).into(),
+                    count: c.count,
+                    total: unit(c.item).saturating_mul(u32::from(c.count)),
+                    yes: menu.yes,
+                    blocker: self.shop_confirmation_blocker(c).map(str::to_owned),
+                })),
         }
     }
     pub(super) fn shop_key(&mut self, key: KeyCode) -> KeyAction {
+        if let Some(asked) = self.shop_menu.all {
+            match key {
+                KeyCode::ArrowLeft
+                | KeyCode::ArrowRight
+                | KeyCode::ArrowUp
+                | KeyCode::ArrowDown => self.shop_menu.yes = !self.shop_menu.yes,
+                KeyCode::Enter if self.shop_menu.yes => {
+                    if self.sell_all_blocker(asked).is_none() {
+                        self.sell_everything(asked);
+                    }
+                }
+                KeyCode::Enter | KeyCode::Escape => {
+                    self.shop_menu.all = None;
+                    self.shop_menu.yes = false;
+                }
+                _ => {}
+            }
+            return KeyAction::Handled;
+        }
         if let Some(c) = self.shop_menu.confirmation {
             match key {
                 KeyCode::Escape => {
@@ -400,6 +509,7 @@ impl PlayState {
                 self.shop_menu.quantity = 1;
                 self.shop_menu.category = 0;
             }
+            KeyCode::KeyA if self.shop_menu.sell => self.ask_sell_all(),
             KeyCode::PageUp | KeyCode::PageDown if self.shop_is_auction() => {
                 self.shop_category_step(key == KeyCode::PageDown)
             }
@@ -517,6 +627,10 @@ impl PlayState {
             }
             Hit::ShopTrade if blocker.is_none() => {
                 self.shop_key(KeyCode::Enter) == KeyAction::Handled
+            }
+            Hit::ShopSellAll if self.shop_menu.sell => {
+                self.ask_sell_all();
+                true
             }
             Hit::ShopClose => self.shop_key(KeyCode::Escape) == KeyAction::Handled,
             _ => false,

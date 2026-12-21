@@ -2357,7 +2357,9 @@ impl Playback {
             .ok_or("unsupported op05 clip mode (forever loop or half clip)")?;
         let lookup = asset_cache::action_motions::Lookup {
             file,
-            engaged_class: self.reaction_class(),
+            // The weapon worn, drawn or not: a weapon skill may be used
+            // without engaging.
+            engaged_class: self.armed.as_ref().map(|a| a.armament.class),
             shield: self.armed.as_ref().is_some_and(|a| a.armament.shield),
         };
         let family = request.family();

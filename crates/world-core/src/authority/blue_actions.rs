@@ -206,7 +206,8 @@ fn release_enfeebling(
         crate::melee_skills::career_level(s.career),
         crate::melee_skills::foe_level(round),
     )) + affinity(id, spell.element)
-        + s.blue_book.magic_accuracy())
+        + s.blue_book.magic_accuracy()
+        + super::magic_skill_penalty(s, spell.native))
     .clamp(0, 95) as u8;
     let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
     enmity_action(s, id, 0);
@@ -323,7 +324,8 @@ fn release_down(
         crate::melee_skills::career_level(s.career),
         crate::melee_skills::foe_level(round),
     )) + affinity(id, spell.element)
-        + s.blue_book.magic_accuracy())
+        + s.blue_book.magic_accuracy()
+        + super::magic_skill_penalty(s, spell.native))
     .clamp(0, 95) as u8;
     let roll = s.tactical.skills.percentile();
     let divisor = crate::control_magic::resist_divisor(roll, threshold);
@@ -446,7 +448,7 @@ fn multiplier(level: u8) -> u32 {
     100 + 2 * u32::from(level)
 }
 
-/// Accepted frames: a blocked caster is interrupted (paid MP and recast
+/// Accepted frames: a blocked caster is interrupted (MP returned, recast
 /// kept); a completed physical spell strikes the current engaged target.
 pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.health.hp == 0 {
@@ -466,12 +468,20 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         }
     }
     if s.blue_book.pending().is_some() && cast_blocked(s) {
-        s.blue_book.interrupt();
+        let mp = s
+            .blue_book
+            .pending_native()
+            .and_then(crate::blue_catalog::by_native)
+            .map_or(0, |spell| spell.mp);
+        if s.blue_book.interrupt() {
+            s.magic.owe(mp);
+        }
     }
     s.blue_book.tick();
     let Some(native) = s.blue_book.take_ready() else {
         return Ok(());
     };
+    super::train_magic(s, native, s.practice.filter(|r| r.active()));
     let spell =
         crate::blue_catalog::by_native(native).ok_or("Released Blue Magic lacks its row")?;
     if let Some(capacity) = shield(spell.name) {
@@ -579,7 +589,8 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             crate::melee_skills::career_level(s.career),
             crate::melee_skills::foe_level(round),
         )) + affinity(id, spell.element)
-            + s.blue_book.magic_accuracy())
+            + s.blue_book.magic_accuracy()
+            + super::magic_skill_penalty(s, spell.native))
         .clamp(0, 95) as u8;
         let divisor =
             crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);

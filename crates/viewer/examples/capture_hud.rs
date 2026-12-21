@@ -68,6 +68,7 @@ fn model(target: bool) -> Model {
             detail: "Easy prey".into(),
             hp: Some((30, 100)),
             hostile: true,
+            note: String::new(),
         }),
         objective: "Defeat three Mad Sheep in West Ronfaure.".into(),
         objective_detail: "1/3 defeated".into(),
@@ -119,6 +120,7 @@ fn state(menu: Option<MenuView>, full: bool) -> FieldState {
             id,
             seconds,
             faded: i == 2,
+            mark: String::new(),
         })
         .collect(),
         cast: Some(("Cure".into(), 600)),
@@ -560,6 +562,7 @@ fn shop_modal(sell: bool, confirm: Option<bool>) -> Modal {
             count: 3,
             total: 738,
             yes,
+            all: false,
             blocker: None,
         }),
         category: None,
@@ -671,6 +674,7 @@ fn sample_hotbar() -> ui::field::ClassicHotbar {
     ui::field::ClassicHotbar {
         set: 0,
         sets: 4,
+        locked: false,
         slots,
         hint: Some("Hotbar 1-7: Wave".into()),
     }

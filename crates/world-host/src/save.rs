@@ -667,6 +667,8 @@ pub struct SnapshotData {
     /// The Vigil weapons' weapon skill points (`world_core::weapon_points`;
     /// kept beside the save, `crate::weapon_points`).
     pub weapon_points: world_core::weapon_points::Record,
+    /// The magic skills (kept beside the save, `world_host::magic_skills`).
+    pub magic_skills: world_core::magic_skills::State,
     pub quest_log: world_core::quest_log::Ledger,
     /// re823: TRU1 (save166), default when unused.
     pub trust: world_core::trust::Record,
@@ -815,6 +817,58 @@ impl Snapshot {
     }
 
     pub(crate) fn resource_caps(&self) -> world_core::resources::Caps {
+        self.resource_caps_with(self.inventory, self.meal)
+    }
+    /// The caps of the main record on its own, as it is read back before the
+    /// files beside it: without the kept gear (`Bag::split_beside`) and
+    /// without the meal.
+    fn record_caps(&self) -> world_core::resources::Caps {
+        self.resource_caps_with(self.inventory.split_beside().0, Default::default())
+    }
+    /// This record with the HP and MP the main file can hold on its own,
+    /// when the live ones stand above that (kept gear or a meal raises the
+    /// maximum); `None` when it holds them already. The difference is not
+    /// saved: a continued character starts at the lower maximum.
+    fn within_record_caps(&self) -> Option<Self> {
+        let caps = self.record_caps();
+        if self.health.hp <= caps.hp && self.magic.mana <= caps.mp {
+            return None;
+        }
+        let mut record = self.clone();
+        let r = record.data_mut();
+        r.health.hp = r.health.hp.min(caps.hp);
+        r.magic.clamp_to_cap(caps.mp);
+        if r.health.hp == caps.hp && r.magic.mana == caps.mp {
+            r.health.resting = None;
+        }
+        let hp = r.health.hp;
+        let synced = (|| {
+            if let Some(round) = r.practice.as_mut() {
+                if round.active() {
+                    round.sync_character(r.career, hp)?;
+                } else {
+                    round.player_hp = round.player_hp.min(caps.hp);
+                }
+                r.battle_group.synchronize(round, r.career, hp)?;
+            }
+            if r.practice.is_some() {
+                r.ambient.synchronize(r.practice, r.career, hp)?;
+            }
+            if r.mixed.owners.used() {
+                r.mixed.owners.synchronize(r.career, hp, None)?;
+            }
+            Ok::<_, String>(())
+        })();
+        if let Err(error) = synced {
+            log::error!("A fight kept its HP while saving: {error}");
+        }
+        Some(record)
+    }
+    fn resource_caps_with(
+        &self,
+        inventory: world_core::inventory::Bag,
+        meal: world_core::meals::Meal,
+    ) -> world_core::resources::Caps {
         let mut base = world_core::resources::active_caps(
             self.career,
             self.group1_merits,
@@ -832,7 +886,7 @@ impl Snapshot {
                 world_core::bard_equipment::master(
                     self.bard_knowledge.adopted(),
                     self.career,
-                    self.inventory,
+                    inventory,
                 )
                 .hp,
             )
@@ -840,8 +894,8 @@ impl Snapshot {
         world_core::puppetmaster_gear_effects::active_caps(
             self.puppetmaster_gear_effects,
             self.career,
-            self.inventory,
-            base,
+            inventory,
+            world_core::resources::with_gear_and_meal(base, self.career, inventory, meal),
             self.real_magic.revival_weakness() > 0,
             self.limit_break.crests.cursed(),
         )
@@ -1775,8 +1829,13 @@ impl Snapshot {
             caps,
             world_core::authority::checkpoint_other_rest_needed(&checkpoint),
         )?;
-        self.magic
-            .validate_career_context(self.role, self.career, self.health, self.practice)?;
+        self.magic.validate_career_context(
+            self.role,
+            self.career,
+            self.health,
+            self.practice,
+            caps,
+        )?;
         if self
             .real_magic
             .cast()
@@ -2184,6 +2243,9 @@ impl Snapshot {
             || self.scholar_state.used()
     }
     pub(crate) fn encode(&self) -> Vec<u8> {
+        if let Some(record) = self.within_record_caps() {
+            return record.encode();
+        }
         if self.tail_format() {
             return self
                 .encode_mixed_save()
@@ -5032,6 +5094,7 @@ impl Snapshot {
             assault: Default::default(),
             nyzul: Default::default(),
             weapon_points: Default::default(),
+            magic_skills: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),
@@ -6769,6 +6832,9 @@ pub(crate) mod tests {
             42,
             crate::saved_camera(&(adopted)),
         );
+        // The cast that ended meanwhile trained a skill, kept elsewhere
+        // (`crate::magic_skills`).
+        ready.data_mut().magic_skills = Default::default();
         ready
             .party_battle
             .set_order(world_core::party_battle::Order::Hold);
@@ -7988,7 +8054,7 @@ pub(crate) mod tests {
         saved.magic.mana = 0;
         saved.loot = saved.loot.prepare_midgame(0).unwrap();
         assert!(saved.inventory.add(Item::MetalKnuckles, 1));
-        assert!(saved.inventory.add(Item::RockSalt, 12));
+        assert!(saved.inventory.add(Item::RockSalt, 99));
         assert!(!saved.inventory.add(Item::RockSalt, 1));
         assert!(saved.inventory.add(Item::YagudoFeather, 4));
         assert!({
@@ -8712,6 +8778,7 @@ pub(crate) mod tests {
             assault: Default::default(),
             nyzul: Default::default(),
             weapon_points: Default::default(),
+            magic_skills: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

@@ -947,6 +947,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if let Some(cast) = s.expansion.casting {
         if s.moving || s.afflictions.silenced(0) || s.player_action_blocked() {
             s.expansion.casting = None;
+            s.magic.owe(cast.mp);
         } else if cast.ready_at <= now {
             s.expansion.casting = None;
             release(s, cast);

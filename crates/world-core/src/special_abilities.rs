@@ -789,7 +789,8 @@ pub(crate) mod tests {
         assert_eq!(resumed.state().real_magic.remaining(Spell::Cure), 0);
         assert_eq!(
             resumed.state().magic.mana,
-            before_second_cast - Spell::Cure.definition().mp
+            before_second_cast,
+            "interrupted: its MP returned"
         );
     }
     #[test]

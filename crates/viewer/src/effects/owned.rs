@@ -854,6 +854,8 @@ pub struct Owned {
     transfers: TransferCensus,
     /// re711: accepted job-ability uses, presented at the next synchronize.
     abilities: Vec<Accepted>,
+    /// The last drawn pose of each actor ([`Self::with_held`]).
+    held: Vec<ActorPose>,
 }
 impl Owned {
     /// Drop the prior epoch's CPU, holds and colors, retaining its verified
@@ -874,6 +876,7 @@ impl Owned {
         self.fire_colors = Default::default();
         self.transfers = Default::default();
         self.abilities.clear();
+        self.held.clear();
         (self, voices)
     }
     pub fn load() -> Option<Self> {
@@ -899,6 +902,7 @@ impl Owned {
                 fire_colors: Default::default(),
                 transfers: Default::default(),
                 abilities: Vec::new(),
+                held: Vec::new(),
             }),
             Err(error) => {
                 log::warn!("owned action effects cache: {error}");
@@ -972,7 +976,59 @@ impl Owned {
                     .is_some()
             })
     }
+    /// The frame's poses, with the last pose of an actor that a running (or
+    /// just accepted) weapon skill, job ability or monster move still plays
+    /// on but that is no longer drawn: the enemy a weapon skill killed, one
+    /// at the edge of the drawn range. Without it the whole effect, and the
+    /// user's own motion, ended with the actor. Spells keep retiring with
+    /// theirs. ENGINE: the pose is held where it was last drawn.
+    fn with_held<'a>(
+        &mut self,
+        state: &State,
+        playing: bool,
+        poses: &'a [ActorPose],
+    ) -> std::borrow::Cow<'a, [ActorPose]> {
+        let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
+        if !playing || self.scene != Some(scene) {
+            self.held.clear();
+        }
+        let missing = |id: &ActorId| !poses.iter().any(|p| p.id == *id);
+        let mut wanted: Vec<ActorId> = Vec::new();
+        if playing && self.held.iter().any(|h| missing(&h.id)) {
+            let fresh = collect(
+                state,
+                state
+                    .battle
+                    .entries()
+                    .iter()
+                    .filter(|e| self.seen.is_some_and(|s| e.sequence > s))
+                    .copied(),
+            );
+            wanted = self
+                .running
+                .iter()
+                .map(|r| &r.accepted)
+                .chain(&fresh)
+                .filter(|a| asset_cache::action_motions::presents(a.category))
+                .flat_map(|a| a.targets.iter().copied().chain([a.source]))
+                .filter(missing)
+                .collect();
+        }
+        self.held
+            .retain(|h| missing(&h.id) && wanted.contains(&h.id));
+        let out = if self.held.is_empty() {
+            std::borrow::Cow::Borrowed(poses)
+        } else {
+            std::borrow::Cow::Owned(poses.iter().chain(&self.held).cloned().collect())
+        };
+        if playing {
+            self.held.extend(poses.iter().cloned());
+        }
+        out
+    }
     pub fn prepare(&mut self, state: &State, playing: bool, poses: &[ActorPose]) -> bool {
+        let poses = self.with_held(state, playing, poses);
+        let poses = &*poses;
         self.synchronize(state, playing, poses);
         self.covers_result()
     }
@@ -2243,6 +2299,7 @@ impl Owned {
             (r.fire.is_some()
                 || !r.sounds.is_empty()
                 || !r.tracks.is_empty()
+                || r.next_motion < r.motions.len()
                 || r.holds.iter().any(|e| {
                     matches!(
                         e.kind,
@@ -2260,6 +2317,8 @@ impl Owned {
     /// Skipped ticks deliberately retain the previous published palette; a later
     /// pose never backfills an earlier capture. This is an explicit engine order.
     pub fn prepare_fire(&mut self, state: &State, playing: bool, poses: &[ActorPose]) {
+        let poses = self.with_held(state, playing, poses);
+        let poses = &*poses;
         self.synchronize(state, playing, poses);
         if !playing {
             return;
@@ -2518,6 +2577,8 @@ impl Owned {
         audio: Option<&crate::music::Bgm>,
     ) -> Result<Vec<&mut MeshRenderer>, String> {
         self.prepare_fire(state, playing, poses);
+        let poses = self.with_held(state, playing, poses);
+        let poses = &*poses;
         let now = state.clock.ticks();
         let to_source = presentation().inverse();
         let owners = self.refresh_audio_callbacks(audio, eye);
@@ -3229,6 +3290,7 @@ mod tests {
             fire_published: BTreeMap::new(),
             fire_colors: Default::default(),
             transfers: Default::default(),
+            held: Vec::new(),
             abilities: Vec::new(),
             fire_normal_visible: false,
             cache: std::sync::Arc::new(Cache {

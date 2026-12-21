@@ -574,7 +574,7 @@ mod tests {
         let mut pool = Pool::default().prepare_magicite(0).unwrap();
         let old = pool.encode();
         let mut bag = Bag::default();
-        assert!(bag.add(Item::BlackTigerFang, 12));
+        assert!(bag.add(Item::BlackTigerFang, 99));
         pool = pool.prepare_northern(1).unwrap();
         assert_eq!(
             pool.deliver_area(
@@ -602,9 +602,9 @@ mod tests {
         assert!(bag.remove(Item::BlackTigerFang, 1));
         assert_eq!(pool.collect(&mut bag), 1);
         assert_eq!(pool.collect(&mut bag), 0);
-        assert_eq!(bag.count(Item::BlackTigerFang), 12);
+        assert_eq!(bag.count(Item::BlackTigerFang), 99);
         assert!(!bag.add(Item::BlackTigerFang, 1));
-        assert!(bag.add(Item::TigerHide, 12));
+        assert!(bag.add(Item::TigerHide, 99));
         assert!(!bag.add(Item::TigerHide, 1));
         assert_eq!(
             Bag::decode(&bag.encode(), crate::journey::Journey::default()).unwrap(),

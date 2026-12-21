@@ -193,7 +193,7 @@ fn bard_tempo_actual_dark11_pay_interrupt_and_mature_after_buff_loss() {
         ));
         step(&mut h, 1);
         assert!(h.state.dark_magic.cast().is_none());
-        assert_eq!(h.state.magic.mana, paid_mp);
+        assert_eq!(h.state.magic.mana, mana);
         lose_march(&mut h);
         assert_eq!(
             h.state.bard_tempo.receipt(channel).unwrap().capture(),
@@ -218,7 +218,7 @@ fn bard_tempo_actual_dark11_pay_interrupt_and_mature_after_buff_loss() {
         bard_tempo_actions::normalize(&mut h.state).unwrap();
         assert_eq!(h.state.dark_magic.recast(spell), 0);
         assert_eq!(h.state.bard_tempo.receipt(channel), None);
-        assert_eq!(h.state.magic.mana, paid_mp);
+        assert_eq!(h.state.magic.mana, mana);
         h.preflight_restore(h.checkpoint()).unwrap();
     }
 }
@@ -293,7 +293,7 @@ fn bard_tempo_actual_reprisal_completion_and_interruption_preserve_payment() {
         bard_tempo_actions::normalize(&mut h.state).unwrap();
         assert_eq!(h.state.paladin.reprisal_recast(), 0);
         assert_eq!(h.state.bard_tempo.receipt(Channel::Reprisal), None);
-        assert_eq!(h.state.magic.mana, paid_mp);
+        assert_eq!(h.state.magic.mana, if interrupted { mana } else { paid_mp });
         h.preflight_restore(h.checkpoint()).unwrap();
     }
 }
@@ -363,7 +363,7 @@ fn bard_tempo_actual_summon19_admissions_capture_costs_and_interrupted_clocks() 
         bard_tempo_actions::normalize(&mut h.state).unwrap();
         assert_eq!(h.state.summoner.summon_recast(summon), 0);
         assert_eq!(h.state.bard_tempo.receipt(channel), None);
-        assert_eq!(h.state.magic.mana, paid_mp);
+        assert_eq!(h.state.magic.mana, mana);
         assert!(!h.state.pets.player().present());
         h.preflight_restore(h.checkpoint()).unwrap();
     }

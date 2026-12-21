@@ -186,8 +186,27 @@ pub fn code_dword(c: char) -> Option<Option<u32>> {
                     .map_or(NEUTRAL, |(_, id)| colour_id(u32::from(*id))),
             ))
         }
+        // [`rgb_code`]: 5, 6 and 5 bits, back on the client's scale.
+        0xF0000..=0xFFFFD => {
+            let v = c - 0xF0000;
+            let wide = |n: u32, max: u32| (n * 128 + max / 2) / max;
+            Some(Some(
+                0x8000_0000
+                    | wide(v >> 11, 31).min(127) << 16
+                    | wide((v >> 5) & 63, 63).min(127) << 8
+                    | wide(v & 31, 31).min(127),
+            ))
+        }
         _ => None,
     }
+}
+
+/// The colour-code character of an engine colour (the player's log
+/// colours): a private-use character holding it in 5, 6 and 5 bits.
+pub fn rgb_code([r, g, b]: [u8; 3]) -> char {
+    let v = (u32::from(r) >> 3) << 11 | (u32::from(g) >> 2) << 5 | u32::from(b) >> 3;
+    // The plane's last two code points are no characters.
+    char::from_u32(0xF0000 + v.min(0xFFFD)).unwrap_or('\u{E101}')
 }
 
 /// A client colour as straight RGB (texel white times the colour, 0x80 =
@@ -213,7 +232,7 @@ pub fn code_tint(c: char) -> Option<Option<[f32; 4]>> {
 
 /// Whether `c` is a colour-code character (no width, nothing drawn).
 pub fn is_colour_code(c: char) -> bool {
-    matches!(c as u32, 0xE100..=0xE2FF)
+    matches!(c as u32, 0xE100..=0xE2FF | 0xF0000..=0xFFFFD)
 }
 
 /// Whether `c` is a gaiji character.

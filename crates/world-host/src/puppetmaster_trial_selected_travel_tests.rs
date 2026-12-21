@@ -726,7 +726,7 @@ fn puppetmaster_selected_travel_actual_defeat_returns_corpse_without_circle_or_f
 
 #[test]
 fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_cap() {
-    const APPROACH: f32 = 2.5;
+    const APPROACH: f32 = 2.0;
     use world_core::{artifact_chains::Piece, loadout::Slot, puppetmaster::Ability};
     let path = root("actual-win");
     let mut starting = home(false);
@@ -809,9 +809,8 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
             .position;
         let delta = enemy - host.state().player.position;
         // The hero runs at the original client's 5.0 units/s (stage G2). This
-        // scripted fight is sensitive to where the hero stops: with a 2.0
-        // stop the hero's automaton draws the fight and falls; a 2.5 stop
-        // reproduces the engagement the authored 4.0 units/s approach gave.
+        // scripted fight is sensitive to where the hero stops: every stop
+        // from 1.5 to 2.3 wins it, 2.4 to 2.9 loses.
         if delta.length() <= APPROACH {
             command(
                 &mut host,

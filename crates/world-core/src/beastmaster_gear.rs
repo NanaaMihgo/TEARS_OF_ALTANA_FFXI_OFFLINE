@@ -916,7 +916,7 @@ mod tests {
         let paid = b;
         assert!(!b.consume_equipped_ammo(item));
         assert_eq!(b, paid);
-        assert!(b.add(item, 12));
+        assert!(b.add(item, 99));
         assert!(!b.add(item, 1));
         b.validate(Journey::Available).unwrap();
     }
