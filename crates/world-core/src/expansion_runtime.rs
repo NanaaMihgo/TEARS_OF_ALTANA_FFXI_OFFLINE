@@ -610,6 +610,15 @@ impl Runtime {
     pub fn ability_recast(&self, a: Ability, now: u64) -> u64 {
         self.ability_ready[a.slot()].saturating_sub(now)
     }
+    /// The session's ability wait: `extra` ticks off every ability not ready
+    /// yet, but the one-hour ones.
+    pub fn hasten(&mut self, extra: u32, now: u64) {
+        for (at, row) in self.ability_ready.iter_mut().zip(&ROWS) {
+            if *at > now + 1 && row.recast < 3600 {
+                *at = at.saturating_sub(u64::from(extra)).max(now + 1);
+            }
+        }
+    }
     pub fn spend_ability(&mut self, a: Ability, now: u64) {
         self.ability_ready[a.slot()] = now + u64::from(a.row().recast) * SECOND;
     }

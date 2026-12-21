@@ -706,6 +706,15 @@ impl State {
         self.player.pending = None;
         self.hostile = Actor::default();
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for (i, n) in self.recasts.iter_mut().enumerate() {
+            if i != Ability::Overdrive as usize - 1 {
+                crate::ability_wait::cut(n, extra);
+            }
+        }
+    }
     pub fn effective_caps(self, level: u8) -> pets::Caps {
         let l = u16::from(level.clamp(1, crate::post75::MAX_LEVEL));
         let (hp, mp) = match self.frame {

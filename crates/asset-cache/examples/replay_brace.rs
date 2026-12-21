@@ -85,6 +85,7 @@ fn main() -> Result<(), String> {
         assault: saved.assault,
         nyzul: saved.nyzul,
         weapon_points: saved.weapon_points,
+        magic_skills: saved.magic_skills,
         quest_log: saved.quest_log,
         trust: saved.trust,
         mog_house: saved.mog_house,

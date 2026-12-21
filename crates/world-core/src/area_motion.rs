@@ -522,7 +522,7 @@ impl Motion {
                     && !self.at_home(actor)
                     // re749: a ready monster may stand where it roamed.
                     && pose.position.xz().distance(actor.home.xz()) > ROAM_LEASH + 0.01)
-                || !supported(world, actor, pose.position, stairs)
+                || !supported(world, actor, pose.position, walk_step(actor, stairs))
             {
                 return Err("Area actor pose outside supported home bounds".into());
             }
@@ -902,6 +902,8 @@ impl Motion {
                 && leg.dot(delta.normalize_or_zero()) >= REAIM_COS
             {
                 leg * delta.length()
+            } else if engaged && room.is_none() {
+                weave(pose.id, pose.walked, delta)
             } else {
                 delta
             };
@@ -919,11 +921,29 @@ impl Motion {
                 &obstacles,
                 if stairs { 0.6 } else { 0.5 },
             );
-            let obstructed = world
+            let unseen = world
                 .segment_hit(pose.position + Vec3::Y * 0.7, target + Vec3::Y * 0.7)
-                .is_some()
-                || moving.position.distance_squared(pose.position) < step.powi(2) * 0.5
-                || room.is_some_and(|r| !r.contains_segment(pose.position, moving.position));
+                .is_some();
+            let blocked = moving.position.distance_squared(pose.position) < step.powi(2) * 0.5;
+            let obstructed = if engaged && room.is_none() {
+                // A field monster runs at its target and into what stands in
+                // the way; it looks for a way round only after it has been
+                // held up for a moment, and keeps to it until the target is
+                // in plain sight ([`hesitation`]).
+                navigation.get_mut(&pose.id).is_some_and(|n| {
+                    let routing = n.stalled >= hesitation(pose.id);
+                    n.stalled = match (blocked, routing, unseen) {
+                        (_, true, true) => n.stalled,
+                        (true, ..) => n.stalled.saturating_add(1),
+                        _ => 0,
+                    };
+                    n.stalled >= hesitation(pose.id)
+                })
+            } else {
+                unseen
+                    || blocked
+                    || room.is_some_and(|r| !r.contains_segment(pose.position, moving.position))
+            };
             if obstructed {
                 if let Some(waypoint) = navigation
                     .get_mut(&pose.id)
@@ -957,9 +977,15 @@ impl Motion {
                         <= group.movement_radius(pose.id, area.binding().scene).powi(2)
                 },
                 |r| r.contains_segment(pose.position, moving.position),
-            ) && supported(world, actor, moving.position, stairs)
+            ) && supported(world, actor, moving.position, walk_step(actor, stairs))
                 && !obstacles.iter().any(|b| overlaps(body, *b))
-                && swept_clear(world, actor, pose.position, moving.position, stairs)
+                && swept_clear(
+                    world,
+                    actor,
+                    pose.position,
+                    moving.position,
+                    walk_step(actor, stairs),
+                )
             {
                 self.poses[index].moved = pose.position.distance_squared(moving.position) > 1e-10;
                 self.poses[index].position = moving.position;
@@ -1393,9 +1419,15 @@ impl Motion {
             let advanced = moving.position.distance_squared(pose.position) >= (step * 0.5).powi(2);
             if advanced
                 && moving.position.xz().distance(actor.home.xz()) <= ROAM_LEASH
-                && supported(world, actor, moving.position, false)
+                && supported(world, actor, moving.position, walk_step(actor, false))
                 && !obstacles.iter().any(|b| overlaps(body, *b))
-                && swept_clear(world, actor, pose.position, moving.position, false)
+                && swept_clear(
+                    world,
+                    actor,
+                    pose.position,
+                    moving.position,
+                    walk_step(actor, false),
+                )
             {
                 let p = &mut self.poses[index];
                 p.position = moving.position;
@@ -1472,10 +1504,22 @@ pub fn stands(world: &CollisionWorld, radius: f32, height: f32, feet: Vec3) -> b
         height,
         role: Role::Hostile,
     };
-    supported(world, &actor, feet, false)
+    supported(world, &actor, feet, STAND_STEP)
 }
-fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, stairs: bool) -> bool {
-    let step = if stairs { 0.6 } else { 0.1 };
+/// How level the ground under a placed body must be.
+const STAND_STEP: f32 = 0.1;
+/// How far the ground at a walking body's edge may lie above or below its
+/// feet. ENGINE-AUTHORED: a room's or a long pursuit's bodies climb stairs;
+/// a field monster keeps its feet on any slope up to about 42 degrees (it
+/// used to need [`STAND_STEP`], so it stopped at the top of a hill).
+fn walk_step(a: &Actor, stairs: bool) -> f32 {
+    if stairs {
+        0.6
+    } else {
+        (a.radius * 0.9).max(0.6)
+    }
+}
+fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, step: f32) -> bool {
     world
         .ground(feet.xz(), feet.y + 0.05)
         .is_some_and(|g| (g.height - feet.y).abs() <= 0.02)
@@ -1494,9 +1538,9 @@ fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, stairs: bool) -> boo
             )
             .is_none()
 }
-fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, stairs: bool) -> bool {
+fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, step: f32) -> bool {
     [
-        a.radius + if stairs { 0.61 } else { 0.11 },
+        a.radius + step + 0.01,
         (a.height + 0.11) / 2.,
         a.height - a.radius,
     ]
@@ -1506,6 +1550,20 @@ fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, stairs: 
             .swept_sphere_hit(from + Vec3::Y * y, to + Vec3::Y * y, a.radius)
             .is_none()
     })
+}
+/// ENGINE-AUTHORED: how many ticks a field monster pushes against what holds
+/// it up before it looks for a way round (0.3 to 0.8 s, its own).
+fn hesitation(id: u32) -> u16 {
+    18 + (id.wrapping_mul(7) % 31) as u16
+}
+/// ENGINE-AUTHORED: a field monster's run is not a ruled line: far from its
+/// target it strays up to about 12 degrees to either side, straightening as
+/// it closes in. It depends only on the monster and the distance it has
+/// walked, so a restored run goes on the same way.
+fn weave(id: u32, walked: f32, delta: Vec2) -> Vec2 {
+    let share = ((delta.length() - 3.) / 6.).clamp(0., 1.);
+    let phase = (id % 64) as f32 * 0.7;
+    Vec2::from_angle(0.21 * share * (walked * 0.35 + phase).sin()).rotate(delta)
 }
 fn room_identity() -> u64 {
     crate::area::fingerprint(b"own-area-motion-v2:AMO1-exact:room-policy-u32:saintly1:union-member-home16:y-home-band2:segment-interval:clearance0.6:durable-return-defeat:ready-clears")
@@ -1892,7 +1950,8 @@ mod tests {
                 pose.position,
                 pose.position.distance(target)
             );
-            assert!((pose.position.z - area.actor(id).unwrap().home.z).abs() < 0.001);
+            // A pursuit weaves a little, so it need not end on the very line.
+            assert!((pose.position.z - area.actor(id).unwrap().home.z).abs() < 0.6);
         }
         let other = motion.pose(18).unwrap();
         rounds[0].as_mut().unwrap().finish(Outcome::Stopped);

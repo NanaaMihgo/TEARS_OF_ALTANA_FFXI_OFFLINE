@@ -4333,6 +4333,7 @@ mod tests {
                 assault: Default::default(),
                 nyzul: Default::default(),
                 weapon_points: Default::default(),
+                magic_skills: Default::default(),
                 quest_log: Default::default(),
                 trust: Default::default(),
                 mog_house: Default::default(),

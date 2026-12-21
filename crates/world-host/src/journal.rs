@@ -4593,6 +4593,7 @@ impl Journal {
         world.assault = outgoing.assault;
         world.nyzul = outgoing.nyzul;
         world.weapon_points = outgoing.weapon_points;
+        world.magic_skills = outgoing.magic_skills;
         world.quest_log = outgoing.quest_log;
         // re823: Trust progress and the called alter egos (who leave once the
         // character stands in another area).
@@ -6565,6 +6566,8 @@ struct Character {
     /// The Vigil weapons' weapon skill points (`world_core::weapon_points`;
     /// kept beside the save, `world_host::weapon_points`).
     weapon_points: world_core::weapon_points::Record,
+    /// The magic skills (kept beside the save, `world_host::magic_skills`).
+    magic_skills: world_core::magic_skills::State,
     quest_log: world_core::quest_log::Ledger,
     trust: world_core::trust::Record,
     mog_safe: world_core::storage::Storage,
@@ -6699,6 +6702,7 @@ fn character(s: &Snapshot) -> Character {
         assault: s.assault,
         nyzul: s.nyzul,
         weapon_points: s.weapon_points,
+        magic_skills: s.magic_skills,
         quest_log: s.quest_log,
         trust: s.trust,
         mog_safe: s.mog_house.safe,
@@ -10255,6 +10259,9 @@ mod tests {
             )
         }
         .unwrap();
+        // The cast that ended meanwhile trained a skill, which a record's
+        // bytes do not hold (`crate::magic_skills`).
+        template.data_mut().magic_skills = Default::default();
         template.wallet = template.wallet.prepare();
         let supplier = Definition::new_with_spawn(
             Binding {
@@ -15168,6 +15175,7 @@ mod tests {
             assault: Default::default(),
             nyzul: Default::default(),
             weapon_points: Default::default(),
+            magic_skills: Default::default(),
             quest_log: Default::default(),
             trust: Default::default(),
             mog_house: Default::default(),

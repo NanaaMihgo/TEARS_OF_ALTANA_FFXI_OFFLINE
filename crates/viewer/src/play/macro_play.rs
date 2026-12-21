@@ -690,6 +690,10 @@ impl PlayState {
                 self.open_tracker_list();
                 Ok(())
             }
+            Act::OpenMap => {
+                self.area_map_open = !self.area_map_open;
+                Ok(())
+            }
             Act::Invalid(e) => Err(e),
         };
         if let Err(e) = result {

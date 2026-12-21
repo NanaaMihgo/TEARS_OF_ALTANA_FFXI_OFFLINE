@@ -13,9 +13,51 @@ Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
 (more of the original client's behaviour); 0.142.0-rc8 (battlefield
 countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
 from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
-0.142.0-rc11 (testers' reports on rc10: movement, targeting, autorun).
+0.142.0-rc11 (testers' reports on rc10: movement, targeting, autorun);
+0.142.0-rc12 (magic skills, the large map, status icons and more of the
+testers' reports).
 
 **Added.**
+- Magic skills: Elemental, Healing, Enfeebling and the other schools,
+  Ninjutsu, Singing and Blue Magic rise as you cast, up to your job and
+  level's cap. The Skills window (F8) has a page for them. Below the cap,
+  enemies resist your spells more often. Characters from before start at
+  their caps.
+- Evasion is easy to find in the Skills window: it is on the Defense page
+  too, and Modern's first tab is named Combat.
+- A large map of the whole area in both interfaces, with a lettered grid,
+  exits by name, people, enemies and your goal: `/map`, Shift+F2, a click on
+  the round map or Modern's map button. It is drawn from the ground, not
+  from the original's map pictures.
+- Every status on you shows as an icon with its time left: food, Signet,
+  Protect, Haste, songs, rolls, job abilities. Rebuild
+  `frontend:ui/hud.ui` for the original pictures; until then a letter
+  stands in.
+- Recast seconds on more hotbar slots (dances, rolls, Quick Draw, helixes,
+  songs, blood pacts, maneuvers and others) and on the rows of Classic's
+  lists.
+- Each job has its own hotbar. A padlock beside the bar locks its slots, and
+  a right click fills or clears one.
+- Weapon skills work without engaging first, and no longer wait for the
+  next auto-attack.
+- The enemy you are fighting also keeps Modern's top bar, whatever you
+  target.
+- Settings > Gameplay: Job ability wait (10 to 100 %), Every monster drops
+  gil, Save only while resting.
+- Settings > Interface: Log text size, and a color for each kind of log
+  line (damage you take is red by default).
+- Shops: Sell all, which asks first and keeps what you wear.
+- Doors open with a click, and the game has its own mouse cursor.
+- The Records of Eminence and Unity people stand in the towns. They have no
+  objectives yet.
+- Examining a monster tells high or low evasion and defense as well as its
+  difficulty: in the Check command, and in Modern's target bar when
+  something stands out.
+- An enemy gauge: the enemy you are fighting keeps its health bar by the
+  party list, whatever you target or lock on (Ctrl+L moves it).
+- A lock-on key, Numpad *, and a gamepad button, R3 while you have a target
+  (without one R3 recentres the camera as before). Both can be changed in
+  Settings > Controls.
 - A Tutorial on the game menu (Esc), and as `/tutorial`: short pages on
   getting party members, where to go next, fighting, magic, travel, jobs
   and more. The Party window points to it while you have nobody to invite.
@@ -93,6 +135,17 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
   the original game.
 
 **Changed.**
+- Items stack to 99 (rare ones stay single). A save holding such stacks does
+  not load in an older build.
+- An interrupted spell gives its MP back; its recast still runs. So does one
+  whose target is gone when it ends.
+- A monster you leave regains its health slowly instead of all at once.
+- Monsters walk down slopes, and roam and chase less exactly.
+- Town shopkeepers also sell their original stock: Bastok's Ciqala has
+  cesti.
+- Menus, lists, windows, clicks and chat no longer stop you: you keep
+  running while they are open. A shop, a conversation and the game menu
+  (which pauses) still hold you.
 - Engaged without a lock-on, you turn and run freely, as in the original
   client. Only a camera lock keeps you facing the target (side steps, back
   steps); with Settings > Controls > "Tab locks camera on target" off, a
@@ -195,6 +248,17 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- Saving with F5 after a job change could fail with "invalid save/rest
+  phase", as could a save made with HP above the job's own maximum (a meal
+  or kept gear).
+- Weapon skills play their animation and effects every time.
+- An enemy's special move plays out instead of leaving it in its readying
+  stance.
+- The conquest guards of all three nations cast Signet with its effect.
+  Rebuild `events:events/actors.effects`.
+- The blue bar under Modern's experience bar stays with it when the layout
+  is changed.
+- The Skills window's traits page showed Summoning Magic as 0.
 - The Modern interface's Magic menu did not draw Geomancy and Trust: the
   cursor reached them, but their rows were empty.
 - Townspeople were missing from cutscenes: a scene that names the people

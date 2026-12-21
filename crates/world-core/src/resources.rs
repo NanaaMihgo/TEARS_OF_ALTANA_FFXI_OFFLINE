@@ -28,6 +28,34 @@ pub fn active_caps(
     crate::limit_break::crests::apply_curse(value, cursed)
 }
 
+/// The caps with what the worn expansion gear (re801), the worn kept gear
+/// (re847) and the meal (`crate::meals`: a percent of the maximum up to its
+/// cap, then the flat amount; a job without MP gains none) add. The live
+/// world, a checkpoint and a save record all count these here: a record
+/// that left one out would refuse the HP the live character has.
+pub fn with_gear_and_meal(
+    mut caps: Caps,
+    career: Career,
+    bag: crate::inventory::Bag,
+    meal: crate::meals::Meal,
+) -> Caps {
+    for (hp, mp) in [
+        crate::expansion_gear::resources(career, bag),
+        crate::kept_gear::resources(career, bag),
+    ] {
+        caps.hp = caps.hp.saturating_add(hp).min(MAX_RESOURCE);
+        caps.mp = caps.mp.saturating_add(mp).min(MAX_RESOURCE);
+    }
+    if let Some(meal) = meal.effects() {
+        use crate::meals::Effects;
+        caps.hp = Effects::resource(caps.hp, meal.hp_percent, meal.hp);
+        if caps.mp > 0 {
+            caps.mp = Effects::resource(caps.mp, meal.mp_percent, meal.mp);
+        }
+    }
+    caps
+}
+
 #[cfg(test)]
 use crate::jobs::Job;
 use std::sync::OnceLock;

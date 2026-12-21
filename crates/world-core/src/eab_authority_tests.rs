@@ -707,8 +707,9 @@ fn eab1_paid_friendly_cure_invalid_final_recipient_does_not_gain_zero_heal_base(
         }
         step(&mut h, 1);
         assert_eq!(
-            h.state.magic.mana, paid,
-            "failed resolution cannot refund the paid cast"
+            h.state.magic.mana,
+            paid + h.state.real_magic.definition(Spell::CureII).mp,
+            "a lost target returns the MP"
         );
         assert_eq!(
             h.state.enmity.entry(ENEMY, 0),

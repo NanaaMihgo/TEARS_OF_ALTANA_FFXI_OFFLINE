@@ -1,0 +1,30 @@
+# FFXI New Engine: magic skill grades per job, and the magic skill of each
+#   spell (world_core::magic_skills).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29),
+#   sql/skill_ranks.sql (the rank columns) and sql/spell_list.sql (`skill`).
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is
+#   a data table copied from it, kept under that licence). Data only: no
+#   emulator code or script was copied (docs/research/provenance.md).
+# Modified: rank numbers are written as grades (1 A+ .. 12 G, 0 --), spell
+#   ids as ranges; only the nine skills the engine trains are kept.
+# rank <skill> then the grade of each job, Warrior .. Rune Fencer.
+# spells <skill> then its retail spell ids.
+rank	divine	--	--	A-	--	E	--	B+	--	--	--	--	--	--	--	--	--	--	--	--	D	--	B
+rank	healing	--	--	A+	--	C-	--	C	--	--	--	--	--	--	--	--	--	--	--	--	D	--	--
+rank	enhancing	--	--	C+	E	B+	--	D	--	--	--	--	--	--	--	--	--	--	--	--	D	--	B-
+rank	enfeebling	--	--	C	C+	A+	--	--	C	--	--	--	--	--	--	--	--	--	--	--	D	C+	--
+rank	elemental	--	--	--	A+	C+	--	--	B+	--	--	--	--	--	--	--	--	--	--	--	D	B+	--
+rank	dark	--	--	--	A-	E	--	--	A-	--	--	--	--	--	--	--	--	--	--	--	D	C	--
+rank	ninjutsu	--	--	--	--	--	--	--	--	--	--	--	--	A-	--	--	--	--	--	--	--	--	--
+rank	singing	--	--	--	--	--	--	--	--	--	C	--	--	--	--	--	--	--	--	--	--	--	--
+rank	blue	--	--	--	--	--	--	--	--	--	--	--	--	--	--	--	A+	--	--	--	--	--	--
+spells	divine	21-22,28-32,38-42,98,112,310
+spells	healing	1-20,93-95,135,140-142,474-475,494,848
+spells	enhancing	43-55,57,60-78,81-92,96-97,99-111,113-134,136-139,143,241,249-251,261-263,308-309,312-317,358,473,476-493,495,504,511,840,845-846,895
+spells	enfeebling	23-27,33-37,56,58-59,79-80,216-217,220-229,253-256,258-260,273-274,276,286,356-357,359-362,365-366,841-844
+spells	elemental	144-215,218-219,235-240,244,278-285,496-501,503,828-839,849-854,885-892
+spells	dark	230-234,242-243,245-248,252,257,264-272,275,277,287,311,367,502,856,880
+spells	ninjutsu	318-354,505-510
+spells	singing	368-406,408-472,871-878
+spells	blue	513,515,517,519,521-522,524,527,529-545,547-549,551,554-555,557,560-561,563-565,567,569-570,572-579,581-582,584-585,587-589,591-599,603-606,608,610-618,620-623,626,628-629,631-634,636-638,640-648,650-675,677-690,692-699,736-743

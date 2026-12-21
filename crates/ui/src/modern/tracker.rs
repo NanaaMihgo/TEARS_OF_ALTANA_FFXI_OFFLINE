@@ -80,6 +80,7 @@ mod tests {
                         id,
                         seconds: None,
                         faded: false,
+                        mark: String::new(),
                     })
                     .collect(),
                 ..FieldState::default()

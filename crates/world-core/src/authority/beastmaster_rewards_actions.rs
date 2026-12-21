@@ -687,6 +687,7 @@ mod tests {
             assert_eq!(h.state.wallet.gil(), gil - price);
             assert_eq!(h.state.inventory.count(Item::FishOilBroth), n);
         }
+        assert!(h.state.inventory.add(Item::FishOilBroth, 87));
         let paid = h.checkpoint();
         assert!(!send(
             &mut h,

@@ -71,12 +71,14 @@ camera_smoothing = 100          # 0 (snap) .. 200
 field_of_view = 57              # 45 .. 75 degrees
 stick_deadzone = 20             # 5 .. 50 percent
 stick_invert_y = false
+#! pad_lock = "l3"              # r3 (default, the line absent) | l3 | lt | lb | back | off
 
 [bindings]
 move_forward = "W"              # one line per action: move_back, move_left,
                                 # move_right, autorun, walk_toggle, camera_*,
                                 # recenter_camera, cycle_target, clear_target,
                                 # interact, engage, strike
+#! lock_on = "End"              # the lock-on key; absent = Numpad *
 
 [gameplay]
 damage_numbers = "environment"  # environment | off | on
@@ -100,6 +102,9 @@ skill_ups = 100                 # 50 .. 1000
 aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
 #! job_quests = false           # advanced jobs open without their original quests (default: needed, the line absent)
+#! ability_wait = 50            # 10 .. 100 in tens: the share of a job ability's wait kept (default 100, the line absent)
+#! all_gil = true               # every monster drops gil (default: off)
+#! save_resting = true          # F5 and the menu's Save only while resting (default: off)
 #! owned_maps = true            # an area's F2 map shows only once its own or its region's map is held (default: off)
 ```
 
@@ -108,7 +113,9 @@ aggression = true               # monster aggression and linking
 `figure_style` (italic; absent = upright), `minimap_range` (default | 32 |
 64 | 96 | 128 | 192 | 256 | area), `minimap_rotation` (camera | facing;
 absent = north up), `style_switch` (insert; absent = Ctrl+Insert),
-`classic_windows` (engine; absent = retail) and `classic_hotbar` (held:
+`log_text` (80-200, percent; absent = 100), `log_color_<kind>` (one line for
+each kind of log line whose colour was changed), `classic_windows` (engine;
+absent = retail) and `classic_hotbar` (held:
 shown while Ctrl or Alt is held | off; absent = always; "on" and
 "always" read as always; builds that knew only on and off read "held" as
 their default, on; a file without the line written by a build whose
@@ -167,7 +174,7 @@ the game clock.
 Key bindings for the movement, camera and target actions (with conflict
 detection), camera speed, invert X/Y, mouse sensitivity, target system,
 target range, Tab lock, auto-target, auto-recentre, camera smoothing, field
-of view, and the gamepad's stick deadzone and invert Y.
+of view, and the gamepad's stick deadzone, invert Y and lock-on button.
 
 R may carry a binding (auto-run on R, for example); while you are downed R
 still returns you to the home point.
@@ -193,6 +200,15 @@ does: the camera stays where you put it and you run freely; a lock you
 held lets go at the next Tab. Clicking a name plate still locks. The line
 is written only when the lock is off (`#! tab_lock = false`, a comment to
 older builds); a file without it keeps the lock on.
+
+Lock on / off (Numpad * by default) locks the camera on the current target
+without engaging it, or lets it go, as `/lockon` does. Gamepad lock-on
+button (`pad_lock`) picks the pad button for it: R3 (the default), L3, LT,
+LB, Back / View or Off. The button gives up its usual field action, except
+that R3 still recentres the camera while you have no target; in Modern the
+buttons held with RT keep their hotbar use. A settings file from before the
+lock-on key that already uses Numpad * for another action keeps it there,
+and lock-on takes a free key (End, if it is free).
 
 The orders:
 
@@ -228,6 +244,14 @@ area only once its map is held: the map of its own name (most dungeons) or
 the regional map of its conquest region (the engine's own rule). Towns are
 never withheld.
 
+**Job ability wait** (10 to 100 %) shortens how long your job abilities take
+to be ready again; it applies to a wait already running. Two-hour abilities,
+spells, companions and pets keep theirs. **Every monster drops gil** (off by
+default) also gives gil for the monsters whose original drops have none, a
+sum the engine sets by their level. **Save only while resting** (off by
+default) makes F5 and the game menu's Save wait until you rest (H) or stand
+out of combat with full HP and MP; leaving the game still saves.
+
 ## Interface
 
 Damage numbers, name plates, HUD scale, battle log view and wording
@@ -236,7 +260,9 @@ including the refusals it words itself such as "You must wait longer to
 perform that action."; Engine: the engine's own text everywhere), the
 Classic log's lines and hold time, cutscene skip (Esc asks; the event's
 script still runs to its end, so every outcome is the same as watching),
-interface style, Text font (Engine (sharp): the bundled outline font,
+Log text size (80 to 200 %), the log's colours (one row for each kind of
+line: chat, notices, damage you deal, damage you take, misses, healing,
+enemy actions, rewards), interface style, Text font (Engine (sharp): the bundled outline font,
 default; Classic (game): the client's own font and HUD sprites, rebuilt
 sharp when drawn larger than 1:1), Figure style (upright or italic HUD
 figures for the Engine font), Map range, Map rotation (North up, Turn with

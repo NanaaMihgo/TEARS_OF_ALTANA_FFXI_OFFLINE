@@ -403,6 +403,34 @@ pub fn ring(c: &mut Canvas, cx: f32, cy: f32, r: f32, width: f32, color: Rgba) {
     }
 }
 
+/// The hotbar's padlock in a square of `side`: closed and gold when
+/// `locked`, else open (its shackle to one side) and grey.
+pub fn padlock(c: &mut Canvas, x: f32, y: f32, side: f32, locked: bool) {
+    let color: Rgba = if locked {
+        [236, 196, 110, 255]
+    } else {
+        [176, 180, 192, 235]
+    };
+    let u = side / 12.;
+    // The shackle, then the body over its lower half.
+    let shift = if locked { 0. } else { 3.5 * u };
+    ring(c, x + 6. * u + shift, y + 4. * u, 3.4 * u, 1.6 * u, color);
+    fill_round(
+        c,
+        R::new(x + 1.5 * u, y + 5. * u, 9. * u, 7. * u),
+        1.2 * u,
+        color,
+        color,
+    );
+    fill_round(
+        c,
+        R::new(x + 5.2 * u, y + 7.2 * u, 1.6 * u, 2.8 * u),
+        0.6 * u,
+        [30, 28, 34, 255],
+        [30, 28, 34, 255],
+    );
+}
+
 /// A clockwise pie sector darkening a disc from 12 o'clock, `fraction` of
 /// the full turn (recast shading).
 pub fn pie(c: &mut Canvas, cx: f32, cy: f32, r: f32, fraction: f32, color: Rgba) {

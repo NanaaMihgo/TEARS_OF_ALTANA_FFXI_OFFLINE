@@ -828,7 +828,7 @@ mod tests {
         let paid = b;
         assert!(!b.consume_equipped_ammo(Item::Angon));
         assert_eq!(b, paid);
-        assert!(b.add(Item::Angon, 12));
+        assert!(b.add(Item::Angon, 99));
         let full = b;
         assert!(!b.add(Item::Angon, 1));
         assert_eq!(b, full);

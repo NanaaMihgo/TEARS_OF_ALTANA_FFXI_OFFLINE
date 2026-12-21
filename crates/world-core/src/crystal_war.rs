@@ -4883,7 +4883,7 @@ mod tests {
         let plume = crate::lsb_shops::value(Item::PlumeDor).unwrap();
         assert!(!plume.auctionable() && plume.stack == 12);
         let mut bag = crate::inventory::Bag::default();
-        assert!(bag.add(Item::PlumeDor, PLUMES) && !bag.add(Item::PlumeDor, 6));
+        assert!(bag.add(Item::PlumeDor, PLUMES) && !bag.add(Item::PlumeDor, 99));
     }
 
     #[test]

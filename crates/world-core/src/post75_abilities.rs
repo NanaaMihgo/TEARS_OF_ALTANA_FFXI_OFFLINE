@@ -254,6 +254,16 @@ impl Record {
         }
         off
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for a in Ability::ALL {
+            // Brazen Rush is a one-hour ability.
+            if a != Ability::BrazenRush {
+                crate::ability_wait::cut(&mut self.slots[a.slot()].recast, extra);
+            }
+        }
+    }
     pub fn validate(self) -> Result<(), String> {
         for (i, s) in self.slots.iter().enumerate() {
             match Ability::ALL.get(i) {

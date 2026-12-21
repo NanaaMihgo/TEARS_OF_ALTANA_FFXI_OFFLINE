@@ -89,6 +89,12 @@ impl GameHud {
         (x, y, w, h)
     }
 
+    /// The enemy gauge to draw (`None`: no fight; Modern draws its own from
+    /// the same value).
+    pub fn set_enemy_gauge(&mut self, enemy: Option<crate::enemy::EnemyGauge>) {
+        self.enemy = enemy;
+    }
+
     /// The pet window's own place (its transform before the player's
     /// layout) over the party list drawn with `party` (its record and
     /// transform).
@@ -96,6 +102,18 @@ impl GameHud {
         &self,
         art: &FieldArt,
         party: (&str, Transform),
+        screen: (u32, u32),
+    ) -> Transform {
+        self.stack_home(art, party, None, screen)
+    }
+
+    /// The place of a window of the pet window's size over the party list,
+    /// clear of `under` too (a window already stacked there).
+    fn stack_home(
+        &self,
+        art: &FieldArt,
+        party: (&str, Transform),
+        under: Option<(i32, i32, i32, i32)>,
         screen: (u32, u32),
     ) -> Transform {
         let frame = FRAME;
@@ -118,6 +136,7 @@ impl GameHud {
             self.target_drawn(art, screen),
             self.hotbar_drawn(art, screen),
             Some(self.palette_drawn(art, screen)),
+            under,
         ];
         for _ in 0..obstacles.len() {
             let Some(o) = obstacles.iter().flatten().find(|o| intersects(at(oy), **o)) else {
@@ -144,7 +163,40 @@ impl GameHud {
             return;
         };
         let home = self.pet_home(art, party, screen);
-        let t = self.placed_at(Element::ClassicPet, home, FRAME, screen);
+        let t = self.stacked_window(Element::ClassicPet, home, screen);
+        self.pet_row(art, t, ROW, &pet);
+    }
+
+    /// Paint the enemy gauge (`crate::enemy`) over the party list drawn with
+    /// `party`, above the pet window while a pet is out.
+    pub(super) fn classic_enemy_gauge(
+        &mut self,
+        art: &FieldArt,
+        party: (&str, Transform),
+        screen: (u32, u32),
+    ) {
+        let Some(enemy) = self.enemy.clone() else {
+            return;
+        };
+        let pet = self.pet.is_some().then(|| {
+            let t = self.pet_home(art, party, screen);
+            let r = (t.ox as i32, t.oy as i32, FRAME.2, FRAME.3);
+            let (x, y) = self.moved(Element::ClassicPet, r, screen);
+            (x, y, FRAME.2, FRAME.3)
+        });
+        let home = self.stack_home(art, party, pet, screen);
+        let t = self.stacked_window(Element::ClassicEnemy, home, screen);
+        self.enemy_row(art, t, ROW, &enemy);
+    }
+
+    /// The empty window of a gauge over the party list; its transform.
+    fn stacked_window(
+        &mut self,
+        element: Element,
+        home: Transform,
+        screen: (u32, u32),
+    ) -> Transform {
+        let t = self.placed_at(element, home, FRAME, screen);
         let px = self.rect_px(t, FRAME);
         if self.skin.is_some() {
             self.theme_under(t, FRAME);
@@ -158,7 +210,7 @@ impl GameHud {
             }
         }
         self.bounds.push(px);
-        self.pet_row(art, t, ROW, &pet);
+        t
     }
 }
 
@@ -290,5 +342,54 @@ pub(super) mod tests {
             .unwrap();
         let moved = rect(&hud, Element::ClassicPet).unwrap();
         assert_eq!((moved.0, moved.1), (40., 300.));
+    }
+
+    /// The enemy gauge stands over the party list, clear of the pet window
+    /// and the target window at every party size; it repaints as the enemy
+    /// loses HP and goes when the fight ends.
+    #[test]
+    fn the_enemy_gauge_stacks_clear_of_the_pet_and_the_target() {
+        let Some(mut hud) = super::super::field::tests::hud_with_art() else {
+            return;
+        };
+        let screen = (1280, 720);
+        hud.set_retail_field(Some(RetailField {
+            log_rows: crate::field::LOG_LINES,
+            ui_percent: 100,
+        }));
+        let enemy = |hp| {
+            Some(crate::enemy::EnemyGauge {
+                name: "Mandragora".into(),
+                hp: (hp, 100),
+            })
+        };
+        let model = super::super::field::tests::model;
+        for n in 1..=6 {
+            for pet in [false, true] {
+                hud.set_field(party(n));
+                hud.set_pet_gauge(pet.then(|| gauge(Some(100))));
+                hud.set_enemy_gauge(enemy(62));
+                hud.update(model(), screen, 1.).expect("an enemy repaints");
+                let mine = rect(&hud, Element::ClassicEnemy).expect("placed");
+                for other in [
+                    Element::ClassicParty,
+                    Element::ClassicPet,
+                    Element::ClassicTarget,
+                ] {
+                    if let Some(r) = rect(&hud, other) {
+                        assert!(apart(mine, r), "{mine:?} {other:?} {r:?} {n} {pet}");
+                    }
+                }
+                let lines = hud.visible_lines();
+                for want in ["Mandragora", "62%"] {
+                    assert!(lines.iter().any(|l| l.contains(want)), "{want}: {lines:?}");
+                }
+                hud.set_enemy_gauge(enemy(40));
+                assert!(hud.update(model(), screen, 1.).is_some());
+                hud.set_enemy_gauge(None);
+                hud.update(model(), screen, 1.).unwrap();
+                assert!(rect(&hud, Element::ClassicEnemy).is_none());
+            }
+        }
     }
 }

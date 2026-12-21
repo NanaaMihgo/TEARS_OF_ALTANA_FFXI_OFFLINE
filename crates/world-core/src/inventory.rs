@@ -2533,6 +2533,51 @@ impl Item {
     pub fn kept_beside(self) -> bool {
         Self::BESIDE.contains(&self)
     }
+    /// Whether only one copy may be held: the original's RARE items and the
+    /// pieces a quest or mission counts.
+    fn single_owned(self) -> bool {
+        // The Assault, Vigil and similar RARE rewards stand together in
+        // [`Item::BESIDE`].
+        let kept = |i: Item| Self::BESIDE.iter().position(|b| *b == i);
+        self.stars_rare()
+            || crate::limit_break::ITEMS.contains(&self)
+            || drop_items::drop_item(self).is_some_and(|d| d.rare)
+            || kept(self).is_some_and(|at| {
+                kept(Item::RamStaff).is_some_and(|from| at >= from)
+                    && kept(Item::ElderStaff).is_some_and(|to| at <= to)
+            })
+            || matches!(
+                self,
+                Item::TrailToken
+                    | Item::TrainingBlade
+                    | Item::MineGravel
+                    | Item::MythrilSand
+                    | Item::OrcishAxe
+                    | Item::OrcishMailScales
+                    | Item::DamselflyWorm
+                    | Item::MagickedSkull
+                    | Item::CrabApron
+                    | Item::DelkfuttKey
+                    | Item::QuadavCharm
+                    | Item::QuadavAuguryShell
+                    | Item::TenshodoInvite
+                    | Item::JeunoanFlag
+                    | Item::CipherSemih
+                    | Item::CipherHalver
+                    | Item::CipherLionII
+                    | Item::CipherZeidII
+                    | Item::CipherTenzenII
+                    | Item::CipherPrisheII
+                    | Item::CipherAbquhbah
+                    | Item::CipherNashmeiraII
+                    | Item::CipherLilisetteII
+                    | Item::CipherRahal
+                    | Item::CipherKukki
+                    | Item::CipherMakki
+                    | Item::CipherOvjang
+                    | Item::CipherMnejing
+            )
+    }
     /// re847: a kept item's LandSandBoat stack (`item_basic`; one
     /// copy when RARE), `None` for every other item.
     pub fn kept_stack(self) -> Option<u16> {
@@ -5192,28 +5237,19 @@ impl Default for Bag {
         bag
     }
 }
-/// The rescue drill can deliver a spare Bronze Sword to an already armed player.
-pub const fn weapon_limit(item: Item) -> u16 {
-    if crate::gear_extensions::paired(item)
-        || matches!(
-            item,
-            Item::BronzeSword
-                | Item::AsceticsRing
-                | Item::HermitsRing
-                | Item::SaintlyRing
-                | Item::CunningEarring
-                | Item::SmilodonRing
-                | Item::FlameRing
-                | Item::AquaRing
-                | Item::SoilRing
-                | Item::BreezeRing
-                | Item::ThunderRing
-                | Item::SnowRing
-        )
-    {
+/// The most of `item` one stack (and so one bag) holds.
+///
+/// ENGINE-AUTHORED: everything stacks to 99, equipment, scrolls and
+/// medicines included, where the original stacks to 1, 12 or 99. What the
+/// original allows only one of (RARE) and the pieces a quest counts stay
+/// single, and the mission's Parana Shield stays a pair.
+pub fn stack_limit(item: Item) -> u16 {
+    if item == Item::ParanaShield {
         2
-    } else {
+    } else if item.single_owned() {
         1
+    } else {
+        99
     }
 }
 impl Bag {
@@ -5338,7 +5374,7 @@ impl Bag {
             && self.weapon.is_some_and(|item| {
                 (item != Item::TrainingBlade && crate::equipment::definition(item).is_none())
                     || self.count(item) == 0
-                    || self.count(item) > weapon_limit(item)
+                    || self.count(item) > stack_limit(item)
             })
         {
             return Err("Equipped weapon is not owned/valid.".into());
@@ -5356,66 +5392,14 @@ impl Bag {
             match stack.item {
                 None if stack.count == 0 => {}
                 Some(item) if (1..=99).contains(&stack.count) => {
-                    if (crate::bard_items::song(item).is_some()
-                        || crate::bard_items::is_instrument(item))
-                        && stack.count != 1
-                    {
-                        return Err("Bard scrolls and instruments have stack limit1".into());
-                    }
-                    if matches!(
-                        item,
-                        Item::EchoDrops | Item::Antidote | Item::EyeDrops | Item::HolyWater
-                    ) && stack.count > 12
-                    {
-                        return Err("Medicine stack exceeds12".into());
-                    }
-                    if crate::beastmaster_gear::supply(item).is_some_and(|g| stack.count > g.stack)
-                        || crate::dragoon_gear::supply(item).is_some_and(|g| stack.count > g.stack)
-                        || crate::puppetmaster_gear::supply(item)
-                            .is_some_and(|g| stack.count > g.stack)
-                        || crate::summoner_gear::supply(item).is_some_and(|g| stack.count > g.stack)
-                    {
-                        return Err("Pet supply exceeds its authored stack limit".into());
-                    }
-                    if crate::ranged_gear::definition(item).is_some_and(|g| stack.count > g.stack) {
-                        return Err(
-                            "Ranged equipment/ammunition exceeds its era stack limit".into()
-                        );
-                    }
-                    // re847: a kept item within its LandSandBoat stack.
-                    if item.kept_stack().is_some_and(|n| stack.count > n) {
+                    if stack.count > stack_limit(item) {
                         return Err("Item stack exceeds its stack limit".into());
-                    }
-                    if item.stars_rare() && stack.count != 1 {
-                        return Err("This quest item allows only one owned copy".into());
-                    }
-                    if matches!(
-                        item,
-                        Item::AncientPapyrus
-                            | Item::ExorayMold
-                            | Item::BombCoal
-                            | Item::DelkfuttKey
-                            | Item::QuadavCharm
-                            | Item::QuadavAuguryShell
-                            | Item::TenshodoInvite
-                            | Item::Elixir
-                            | Item::FullmetalBullet
-                            | Item::JeunoanFlag
-                    ) && stack.count != 1
-                    {
-                        return Err("Delkfutt key is single-owned".into());
                     }
                     if self.stacks[..position]
                         .iter()
                         .any(|old| old.item == Some(item))
                     {
                         return Err("Duplicate inventory stack.".into());
-                    }
-                    if (crate::equipment::definition(item).is_some()
-                        || crate::loadout::definition(item).is_some())
-                        && stack.count > weapon_limit(item)
-                    {
-                        return Err("Starter weapon quantity exceeds supported ownership.".into());
                     }
                     if item == Item::TrainingBlade
                         && (stack.count != 1 || !journey.introduction_complete())
@@ -5427,62 +5411,6 @@ impl Bag {
                     {
                         return Err("Invalid task-token inventory.".into());
                     }
-                    if matches!(
-                        item,
-                        Item::BlackTigerFang
-                            | Item::TigerHide
-                            | Item::CrystalBass
-                            | Item::YagudoFeather
-                            | Item::RockSalt
-                            | Item::CoeurlMeat
-                            | Item::PlumeDor
-                            | Item::GnoleClaw
-                            | Item::Deathstone
-                            | Item::Angelstone
-                            | Item::AdamanIngot
-                    ) && stack.count > 12
-                    {
-                        return Err("Item stack exceeds its twelve-unit limit".into());
-                    }
-                    // re817: a drop item within its stack (one copy when RARE).
-                    if drop_items::drop_item(item)
-                        .is_some_and(|d| stack.count > if d.rare { 1 } else { d.stack })
-                    {
-                        return Err("Item stack exceeds its stack limit".into());
-                    }
-                    if item == Item::ParanaShield && stack.count > 2 {
-                        return Err("Too many mission shields".into());
-                    }
-                    if matches!(
-                        item,
-                        Item::AncientPapyrus
-                            | Item::ExorayMold
-                            | Item::BombCoal
-                            | Item::MineGravel
-                            | Item::MythrilSand
-                            | Item::OrcishAxe
-                            | Item::OrcishMailScales
-                            | Item::DamselflyWorm
-                            | Item::MagickedSkull
-                            | Item::CrabApron
-                            | Item::CipherSemih
-                            | Item::CipherHalver
-                            | Item::CipherLionII
-                            | Item::CipherZeidII
-                            | Item::CipherTenzenII
-                            | Item::CipherPrisheII
-                            | Item::CipherAbquhbah
-                            | Item::CipherNashmeiraII
-                            | Item::CipherLilisetteII
-                            | Item::CipherRahal
-                            | Item::CipherKukki
-                            | Item::CipherMakki
-                            | Item::CipherOvjang
-                            | Item::CipherMnejing
-                    ) && stack.count != 1
-                    {
-                        return Err("Orcish Axe is a single mission item.".into());
-                    }
                 }
                 _ => return Err("Invalid inventory stack/count.".into()),
             }
@@ -5490,121 +5418,12 @@ impl Bag {
         Ok(())
     }
     pub fn add(&mut self, item: Item, count: u16) -> bool {
-        if item.stars_rare() && (count != 1 || self.count(item) != 0) {
-            return false;
-        }
-        let journey_cap = if let Some(n) = item.kept_stack() {
-            n
-        } else {
-            match item {
-                Item::BlackTigerFang
-                | Item::TigerHide
-                | Item::CrystalBass
-                | Item::YagudoFeather
-                | Item::RockSalt
-                | Item::CoeurlMeat
-                | Item::PlumeDor
-                | Item::GnoleClaw
-                | Item::Deathstone
-                | Item::Angelstone
-                | Item::EchoDrops
-                | Item::Antidote
-                | Item::EyeDrops
-                | Item::HolyWater => 12,
-                Item::AncientPapyrus
-                | Item::ExorayMold
-                | Item::BombCoal
-                | Item::DelkfuttKey
-                | Item::MineGravel
-                | Item::MythrilSand
-                | Item::QuadavCharm
-                | Item::QuadavAuguryShell
-                | Item::TenshodoInvite
-                | Item::CipherSemih
-                | Item::CipherHalver
-                | Item::CipherLionII
-                | Item::CipherZeidII
-                | Item::CipherTenzenII
-                | Item::CipherPrisheII
-                | Item::CipherAbquhbah
-                | Item::CipherNashmeiraII
-                | Item::CipherLilisetteII
-                | Item::CipherRahal
-                | Item::CipherKukki
-                | Item::CipherMakki
-                | Item::CipherOvjang
-                | Item::CipherMnejing
-                | Item::Elixir
-                | Item::FullmetalBullet
-                | Item::JeunoanFlag => 1,
-                Item::AdamanIngot => 12,
-                // re870.
-                Item::MolybdenumIngot
-                | Item::OrichalcumIngot
-                | Item::AngelSkinOrb
-                | Item::SquareOfFoulard
-                | Item::OxbloodOrb
-                | Item::Lilac
-                | Item::GoliathWorm
-                | Item::IcarusWing => 12,
-                Item::RamStaff => 1,
-                // re906.
-                Item::RepublicanSilverMedal
-                | Item::GoblinBelt
-                | Item::SuperReraiser
-                | Item::FourthStaff
-                | Item::AnglersCassoulet
-                | Item::VileElixir
-                | Item::VileElixirPlusOne => 1,
-                Item::ParanaShield => 2,
-                // Rhapsodies of Vana'diel's Set Free items (item_basic
-                // stackSize).
-                Item::BeePollen | Item::MandraDewdrop => 12,
-                // re817: a drop item's LandSandBoat stack (one copy when RARE).
-                _ => drop_items::drop_item(item).map_or(99, |d| if d.rare { 1 } else { d.stack }),
-            }
-        };
-        if self.count(item).saturating_add(count) > journey_cap {
-            return false;
-        }
-        let bard_single =
-            crate::bard_items::song(item).is_some() || crate::bard_items::is_instrument(item);
-        let cap = if bard_single {
-            1
-        } else if let Some(supply) = crate::puppetmaster_gear::supply(item) {
-            supply.stack
-        } else if let Some(supply) = crate::summoner_gear::supply(item) {
-            supply.stack
-        } else if let Some(supply) = crate::beastmaster_gear::supply(item) {
-            supply.stack
-        } else if let Some(supply) = crate::dragoon_gear::supply(item) {
-            supply.stack
-        } else if let Some(gear) = crate::ranged_gear::definition(item) {
-            gear.stack
-        } else if crate::equipment::definition(item).is_some()
-            || crate::loadout::definition(item).is_some()
+        if count == 0
+            || self
+                .count(item)
+                .checked_add(count)
+                .is_none_or(|n| n > stack_limit(item))
         {
-            if item == Item::BronzeSword
-                || crate::stat_gear::definition(item).is_some()
-                || crate::gear_extensions::paired(item)
-            {
-                2
-            } else {
-                1
-            }
-        } else {
-            match item {
-                Item::TrailToken
-                | Item::TrainingBlade
-                | Item::OrcishAxe
-                | Item::OrcishMailScales
-                | Item::DamselflyWorm
-                | Item::MagickedSkull
-                | Item::CrabApron => 1,
-                _ => 99,
-            }
-        };
-        if count == 0 || self.count(item).checked_add(count).is_none_or(|n| n > cap) {
             return false;
         }
         // Prefer the existing stack, even if an earlier empty slot exists.
@@ -5749,7 +5568,7 @@ impl Bag {
         }
         if item.is_some_and(|i| {
             self.count(i) == 0
-                || self.count(i) > weapon_limit(i)
+                || self.count(i) > stack_limit(i)
                 || !crate::equipment::allowed(career, i)
         }) {
             return false;
@@ -6066,11 +5885,12 @@ mod tests {
         let mut bag = Bag::default();
         let warrior = campaign();
         bag.enable_loadout(warrior, Journey::Available).unwrap();
-        assert!(bag.add(Item::Pebble, 12));
+        // ENGINE-AUTHORED: ammunition and weapons stack to 99 alike.
+        assert!(bag.add(Item::Pebble, 99));
         assert!(!bag.add(Item::Pebble, 1));
         assert!(bag.add(Item::StoneArrow, 99));
         assert!(!bag.add(Item::StoneArrow, 1));
-        assert!(bag.add(Item::Shortbow, 1));
+        assert!(bag.add(Item::Shortbow, 99));
         assert!(!bag.add(Item::Shortbow, 1));
         assert!(bag.equip_slot(Slot::Range, Some(Item::Shortbow), warrior));
         assert!(bag.equip_slot(Slot::Ammo, Some(Item::Pebble), warrior));
@@ -6099,7 +5919,7 @@ mod tests {
             .iter_mut()
             .find(|s| s.item == Some(Item::Pebble))
             .unwrap();
-        stack.count = 13;
+        stack.count = 100;
         assert!(forged.validate(Journey::Available).is_err());
     }
     #[test]

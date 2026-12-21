@@ -234,7 +234,16 @@ impl Painter<'_> {
             let (row, col) = (i / per, i % per);
             let x = x0 + col as f32 * super::windows::BUFF_PITCH;
             let y = y0 + row as f32 * super::windows::BUFF_ROW_PITCH;
-            self.status_icon(st.id, x, y, side, if st.faded { 0.35 } else { 1. });
+            let held = self.art.field.is_some_and(|a| a.icons.contains_key(&st.id));
+            if held || st.mark.is_empty() {
+                self.status_icon(st.id, x, y, side, if st.faded { 0.35 } else { 1. });
+            } else {
+                // A HUD baked before this icon: its letters on a tile.
+                let r = self.r(x, y, side, side);
+                let s = self.s;
+                panel(self.canvas(), r, s);
+                self.text_centre(&st.mark, x + side / 2., y + 15., 11., TEXT, false);
+            }
             if let Some(t) = st.seconds.and_then(crate::field::duration_label) {
                 self.text_centre(&t, x + side / 2., y + side + 11., 11., TEXT, false);
             }
@@ -1054,13 +1063,7 @@ impl Painter<'_> {
         let by = y + h - 44.;
         match confirmation {
             Some(c) => {
-                let q = format!(
-                    "{} {} x{} for {} gil?",
-                    if *sell { "Sell" } else { "Buy" },
-                    c.label,
-                    c.count,
-                    c.total
-                );
+                let q = c.question(*sell, "Buy");
                 let q = self.fit(&q, 14., false, w - 330.);
                 self.text(&q, x + 18., by + 18., 14., TEXT_GOLD, false);
                 self.button(
@@ -1092,13 +1095,27 @@ impl Painter<'_> {
                     blocker.is_none().then_some(Hit::ShopTrade),
                     false,
                 );
-                let hint = if category.is_some() {
-                    "Arrows Select/Quantity  Tab Buy/Sell  PgUp/PgDn Category"
-                } else {
-                    "Arrows Select/Quantity  Tab Buy/Sell  Enter Review"
+                let hint = match (category.is_some(), *sell) {
+                    (true, true) => "Arrows Item  Tab Buy  PgUp/PgDn Category  A All",
+                    (true, false) => "Arrows Select/Quantity  Tab Buy/Sell  PgUp/PgDn Category",
+                    (false, true) => "Arrows Select/Quantity  Tab Buy  A Sell all",
+                    (false, false) => "Arrows Select/Quantity  Tab Buy/Sell  Enter Review",
                 };
-                let hint = self.fit(hint, 11.5, true, w - 330.);
-                self.text(&hint, x + 160., by + 18., 11.5, TEXT_DIM, true);
+                let mut hx = x + 160.;
+                if *sell {
+                    self.button(
+                        "Sell all\u{2026}",
+                        hx,
+                        by,
+                        110.,
+                        28.,
+                        (!choices.is_empty()).then_some(Hit::ShopSellAll),
+                        false,
+                    );
+                    hx += 122.;
+                }
+                let hint = self.fit(hint, 11.5, true, x + w - 160. - hx);
+                self.text(&hint, hx, by + 18., 11.5, TEXT_DIM, true);
                 self.button(
                     "Close",
                     x + w - 148.,

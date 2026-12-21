@@ -519,7 +519,7 @@ pub fn eligibility(
         || bag.weapon.is_none_or(|item| {
             !crate::equipment::allowed(career, item)
                 || bag.count(item) == 0
-                || bag.count(item) > crate::inventory::weapon_limit(item)
+                || bag.count(item) > crate::inventory::stack_limit(item)
         })
     {
         return Some("Equip a legal owned auxiliary weapon");

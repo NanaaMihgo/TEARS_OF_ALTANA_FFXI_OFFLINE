@@ -507,6 +507,14 @@ impl Session {
     pub fn resting(&self, id: u32) -> Option<u16> {
         self.resting.iter().find(|r| r.id == id).map(|r| r.hp)
     }
+    /// The HP a resting monster has and its most HP (`None`: whole, or in a
+    /// fight).
+    pub fn resting_hp(&self, id: u32) -> Option<(u16, u16)> {
+        self.resting
+            .iter()
+            .find(|r| r.id == id)
+            .map(|r| (r.hp, r.max))
+    }
     /// One tick at `now` (Vana'diel `hour`) with the monsters fighting now
     /// (`fighting`): a fight sets the regen of a row set in a fight only; a
     /// monster that left its fight since the last tick (and did not fall)

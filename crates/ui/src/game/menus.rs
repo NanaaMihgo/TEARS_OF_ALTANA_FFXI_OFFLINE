@@ -638,6 +638,7 @@ impl GameHud {
                         2 => "Defensive Skills",
                         3 => "Ranged Skills",
                         5 => "Crafting Skills",
+                        6 => "Magic Skills",
                         _ => "Job Traits",
                     },
                     rect(x + 16., y + 12., 300., 28., d, screen),
@@ -659,17 +660,18 @@ impl GameHud {
                         2 => "Ranged skills",
                         3 => "Base skills",
                         4 => "Crafting skills",
+                        5 => "Magic skills",
                         _ => "Base skills",
                     },
                     rect(x + 464., y + 12., 136., 30., d, screen),
-                    Hit::SkillsPage(if *page < 5 { *page + 1 } else { 0 }),
+                    Hit::SkillsPage(if *page < 6 { *page + 1 } else { 0 }),
                     true,
                     d,
                 );
                 // re876: the crafting page lists all nine crafts.
                 let (count, pitch, size) = match *page {
                     1 => (7, 24., 13.),
-                    5 => (9, 22., 13.),
+                    5 | 6 => (9, 22., 13.),
                     _ => (6, 32., 14.),
                 };
                 for (i, row) in rows.iter().take(count).enumerate() {
@@ -681,7 +683,7 @@ impl GameHud {
                         2,
                     );
                 }
-                if *page != 0 && *page != 5 {
+                if !matches!(*page, 0 | 5 | 6) {
                     if let Some(reason) = if *page == 1 {
                         blade_blocker
                     } else if *page == 2 {
@@ -730,6 +732,7 @@ impl GameHud {
                         2 => "Adopt defenses",
                         3 => "Adopt ranged",
                         5 => "Synthesis",
+                        6 => "Combat skills",
                         _ => {
                             if *traits_enabled {
                                 "Traits adopted"
@@ -745,6 +748,7 @@ impl GameHud {
                         2 => Hit::AdoptDefenses,
                         3 => Hit::AdoptRanged,
                         5 => Hit::SynthesisOpen,
+                        6 => Hit::SkillsPage(0),
                         _ => Hit::AdoptJobTraits,
                     },
                     match *page {
@@ -752,7 +756,7 @@ impl GameHud {
                         1 => family_blocker.is_none(),
                         2 => defense_blocker.is_none(),
                         3 => ranged_blocker.is_none(),
-                        5 => true,
+                        5 | 6 => true,
                         _ => trait_blocker.is_none() && !*traits_enabled,
                     },
                     d,

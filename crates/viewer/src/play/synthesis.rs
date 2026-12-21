@@ -1147,6 +1147,7 @@ mod tests {
                 hotbar_hint: None,
                 hotbar_set: 0,
                 hotbar_sets: 1,
+                hotbar_locked: false,
                 list_recasts: vec![],
                 status_lines: vec![],
                 hover: None,

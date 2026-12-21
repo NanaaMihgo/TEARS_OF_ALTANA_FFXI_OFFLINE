@@ -661,7 +661,7 @@ mod tests {
         assert!(!play.config_open() && !play.editing());
         // Return to title from it asks the usual confirmation.
         assert!(play.open_interface_quick());
-        for _ in 0..17 {
+        for _ in 0..18 {
             play.key(KeyCode::ArrowDown, false);
         }
         play.key(KeyCode::Enter, false);

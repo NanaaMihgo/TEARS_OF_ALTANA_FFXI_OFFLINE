@@ -34,8 +34,9 @@
 //! area's published supplier stock (`area_shop`) in its category, or, where
 //! the area has no published supplier rows of that category, the same
 //! category of the engine's existing authored catalogs (medicine remedies,
-//! progression armor and weapons, the complete magic scroll catalog). The
-//! existing catalog gates of `shop_trade_blocker` (magic upgrades, gear
+//! progression armor and weapons, the complete magic scroll catalog). A
+//! shopkeeper LandSandBoat gives a stock of its own (`lsb_shops`) sells that
+//! too, where the engine has the item. The existing catalog gates of `shop_trade_blocker` (magic upgrades, gear
 //! rules, medicine) still decide what may be bought. The session shop is not
 //! saved; trades change only the saved bag and wallet.
 use crate::area_shop::Offer;

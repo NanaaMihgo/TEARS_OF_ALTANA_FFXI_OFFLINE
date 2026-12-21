@@ -1033,12 +1033,13 @@ impl Group {
     ) -> Result<(), String> {
         // Historically unused/retired groups never evaluate character caps.
         // Restore validates the career later; do not panic on that earlier path.
-        let hp_cap = if self.active() {
+        if self.active() {
             career.validate(crate::job_content::rules_for(career)?)?;
-            crate::resources::caps(career).hp
-        } else {
-            crate::resources::MAX_RESOURCE
-        };
+        }
+        // The rounds share the primary's HP, which the caller holds to the
+        // character's own maximum (merits, gear and a meal raise it above
+        // the career's).
+        let hp_cap = crate::resources::MAX_RESOURCE;
         self.validate_for_cap(primary, career, scene, area_identity, population, hp_cap)
     }
     /// The caller authenticates the complete equipment/attribute resource cap.
@@ -1737,14 +1738,11 @@ impl Group {
     pub fn decode(b: &[u8], career: Career) -> Result<Self, String> {
         // The old codec only needed caps while decoding an occupied secondary.
         // First preserve all structural/empty-record refusals without touching
-        // a possibly invalid career, then apply the same base HP bound.
+        // a possibly invalid career, then validate it; the whole record's validation
+        // holds the HP to the character's own maximum.
         let result = Self::decode_for_cap(b, crate::resources::MAX_RESOURCE)?;
         if result.others.iter().any(Option::is_some) {
             career.validate(crate::job_content::rules_for(career)?)?;
-            let hp_cap = crate::resources::caps(career).hp;
-            for round in result.others.iter().flatten() {
-                round.validate_for_cap(hp_cap)?;
-            }
         }
         Ok(result)
     }

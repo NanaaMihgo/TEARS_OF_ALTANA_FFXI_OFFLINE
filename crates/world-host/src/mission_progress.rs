@@ -188,6 +188,7 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::nyzul::write(main, bytes, records.iter().copied());
     // The Vigil weapons' weapon skill points.
     crate::weapon_points::write(main, bytes, records.iter().copied());
+    crate::magic_skills::write(main, bytes, records.iter().copied());
     crate::quest_log::write(main, bytes, records.iter().copied());
     // re846: the kept items and titles.
     crate::extras::write(main, bytes, records.into_iter());
@@ -254,6 +255,7 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::nyzul::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The Vigil weapons' weapon skill points.
     crate::weapon_points::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    crate::magic_skills::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     crate::quest_log::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // re846: the kept items and titles.
     crate::extras::apply(main, bytes, records.into_iter());

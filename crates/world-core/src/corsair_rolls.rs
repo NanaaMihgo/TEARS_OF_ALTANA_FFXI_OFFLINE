@@ -300,6 +300,10 @@ impl Runtime {
     pub fn used(&self) -> bool {
         *self != Self::default()
     }
+    /// Ticks left of the active roll.
+    pub fn remaining(&self) -> u16 {
+        self.active.map_or(0, |(_, _, t)| t)
+    }
     pub fn active(&self) -> Option<(&'static Roll, u8)> {
         self.active.map(|(i, t, _)| (&ROLLS[usize::from(i)], t))
     }
@@ -479,6 +483,19 @@ impl Runtime {
         self.active = None;
         self.window = 0;
         self.snake = false;
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        for n in [
+            &mut self.recast,
+            &mut self.deal_recast,
+            &mut self.snake_recast,
+            &mut self.fold_recast,
+            &mut self.draw_recast,
+        ] {
+            crate::ability_wait::cut(n, extra);
+        }
     }
     pub fn validate(&self) -> Result<(), String> {
         let ok = self.recast <= RECAST

@@ -302,6 +302,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
     })
     .min(100);
     let threshold = (i16::from(threshold)
+        + super::magic_skill_penalty(state, impact.spell as u16)
         + super::bard_enfeebling_actions::dark_bonus(
             state,
             crate::pets::Target::Enemy(round.opponent.npc_id()),

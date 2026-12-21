@@ -163,6 +163,8 @@ enum Row {
     FieldOfView,
     StickDeadzone,
     StickInvertY,
+    /// The gamepad button that locks the camera on the target.
+    PadLock,
     InterfaceStyle,
     /// re900: the field key that switches the style (Ctrl+Insert or Insert).
     StyleSwitch,
@@ -188,6 +190,8 @@ enum Row {
     /// re843: the Classic log's rows and hold.
     LogLines,
     LogHold,
+    LogText,
+    LogColour(crate::log_colours::Tone),
     /// re896: the field map's view range.
     MinimapRange,
     /// Which way the field maps turn.
@@ -205,6 +209,9 @@ enum Row {
     /// re809.
     EnemyHp,
     NmHp,
+    AbilityWait,
+    MonsterGil,
+    SaveResting,
     Movement,
     Respawn,
     /// re760.
@@ -300,6 +307,7 @@ fn page_rows(page: Page) -> Vec<Row> {
                 Row::FieldOfView,
                 Row::StickDeadzone,
                 Row::StickInvertY,
+                Row::PadLock,
                 Row::Defaults,
             ]);
             rows
@@ -312,9 +320,11 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::EnemyDamage,
             Row::EnemyHp,
             Row::NmHp,
+            Row::AbilityWait,
             Row::Movement,
             Row::Respawn,
             Row::SkillUps,
+            Row::MonsterGil,
             Row::Aggression,
             Row::RetailShops,
             Row::AuctionHouse,
@@ -322,9 +332,10 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::FishingLimit,
             Row::JobQuests,
             Row::OwnedMaps,
+            Row::SaveResting,
             Row::Defaults,
         ],
-        Page::Interface => vec![
+        Page::Interface => [
             Row::DamageNumbers,
             Row::NamePlates,
             Row::HudScale,
@@ -340,12 +351,16 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::FigureStyle,
             Row::LogLines,
             Row::LogHold,
+            Row::LogText,
             Row::MinimapRange,
             Row::MinimapRotation,
             Row::ClassicHotbar,
             Row::EnemyLevels,
-            Row::Defaults,
-        ],
+        ]
+        .into_iter()
+        .chain(crate::log_colours::Tone::ALL.map(Row::LogColour))
+        .chain([Row::Defaults])
+        .collect(),
         Page::Quick => vec![
             Row::InterfaceStyle,
             Row::EditLayout,
@@ -358,6 +373,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::DamageNumbers,
             Row::LogLines,
             Row::LogHold,
+            Row::LogText,
             Row::LogWording,
             Row::CameraSpeed,
             Row::FieldOfView,
@@ -737,6 +753,15 @@ impl Menu {
                 s.gameplay.log_lines = step(s.gameplay.log_lines.into(), (1, 8, 1), forward) as u8
             }
             Row::LogHold => s.gameplay.log_hold = hold_step(s.gameplay.log_hold, forward),
+            Row::LogText => {
+                use ui::placement::{LOG_TEXT, LOG_TEXT_STEP};
+                let range = (LOG_TEXT.0.into(), LOG_TEXT.1.into(), LOG_TEXT_STEP.into());
+                s.gameplay.log_text = step(s.gameplay.log_text.into(), range, forward) as u8
+            }
+            Row::LogColour(tone) => {
+                let next = s.gameplay.log_colours.get(tone).step(forward);
+                s.gameplay.log_colours.set(tone, next);
+            }
             Row::CameraSpeed => {
                 s.controls.camera_speed = step(s.controls.camera_speed, CAMERA_SPEED_RANGE, forward)
             }
@@ -759,6 +784,9 @@ impl Menu {
                 s.controls.stick_deadzone = step(s.controls.stick_deadzone, DEADZONE_RANGE, forward)
             }
             Row::StickInvertY => s.controls.stick_invert_y = !s.controls.stick_invert_y,
+            Row::PadLock => {
+                s.controls.pad_lock = cycle(&PadLock::ALL, s.controls.pad_lock, forward)
+            }
             Row::TargetSystem => {
                 s.controls.target_system =
                     cycle(&TargetSystem::ALL, s.controls.target_system, forward)
@@ -848,6 +876,11 @@ impl Menu {
             }
             Row::EnemyHp => s.rules.enemy_hp = step(s.rules.enemy_hp, ENEMY_HP_RANGE, forward),
             Row::NmHp => s.rules.nm_hp = step(s.rules.nm_hp, ENEMY_HP_RANGE, forward),
+            Row::AbilityWait => {
+                s.rules.ability_wait = step(s.rules.ability_wait, ABILITY_WAIT_RANGE, forward)
+            }
+            Row::MonsterGil => s.rules.all_gil = !s.rules.all_gil,
+            Row::SaveResting => s.rules.save_resting = !s.rules.save_resting,
             Row::Movement => s.rules.movement = step(s.rules.movement, MOVEMENT_RANGE, forward),
             Row::Respawn => s.rules.respawn = step(s.rules.respawn, RESPAWN_RANGE, forward),
             Row::SkillUps => s.rules.skill_ups = rate_step(s.rules.skill_ups, forward),
@@ -937,12 +970,14 @@ impl Menu {
             | Row::StickDeadzone
             | Row::HudScale
             | Row::LogLines
+            | Row::LogText
             | Row::Experience
             | Row::Drops
             | Row::Gil
             | Row::EnemyDamage
             | Row::EnemyHp
             | Row::NmHp
+            | Row::AbilityWait
             | Row::Movement
             | Row::Respawn
             | Row::SkillUps
@@ -1041,6 +1076,7 @@ impl Menu {
             Row::FieldOfView => "Field of view".into(),
             Row::StickDeadzone => "Gamepad stick deadzone".into(),
             Row::StickInvertY => "Invert gamepad camera Y".into(),
+            Row::PadLock => "Gamepad lock-on button".into(),
             Row::DamageNumbers => "Damage numbers".into(),
             Row::NamePlates => "Name plates".into(),
             Row::EnemyLevels => "Enemy levels".into(),
@@ -1058,6 +1094,8 @@ impl Menu {
             Row::SkipSeenOnly => "Skip only cutscenes already seen".into(),
             Row::LogLines => "Classic log lines".into(),
             Row::LogHold => "Classic log stays open".into(),
+            Row::LogText => "Log text size".into(),
+            Row::LogColour(tone) => tone.label().into(),
             Row::MinimapRange => "Map range".into(),
             Row::MinimapRotation => "Map rotation".into(),
             Row::EditLayout => "Edit HUD layout".into(),
@@ -1071,6 +1109,9 @@ impl Menu {
             Row::EnemyDamage => "Enemy damage".into(),
             Row::EnemyHp => "Enemy health".into(),
             Row::NmHp => "Notorious monster health".into(),
+            Row::AbilityWait => "Job ability wait".into(),
+            Row::MonsterGil => "Every monster drops gil".into(),
+            Row::SaveResting => "Save only while resting".into(),
             Row::Movement => "Movement speed".into(),
             Row::Respawn => "Enemy respawn time".into(),
             Row::SkillUps => "Skill-up rate".into(),
@@ -1155,6 +1196,7 @@ impl Menu {
             Row::FieldOfView => format!("{} degrees", s.controls.field_of_view),
             Row::StickDeadzone => format!("{}%", s.controls.stick_deadzone),
             Row::StickInvertY => on(s.controls.stick_invert_y),
+            Row::PadLock => s.controls.pad_lock.label().into(),
             Row::DamageNumbers => match s.gameplay.damage_numbers {
                 DamageNumbers::Environment => format!(
                     "Follow env ({})",
@@ -1206,6 +1248,8 @@ impl Menu {
             Row::LogLines => s.gameplay.log_lines.clamp(1, 8).to_string(),
             Row::LogHold if s.gameplay.log_hold == 0 => "Always".into(),
             Row::LogHold => format!("{} seconds", s.gameplay.log_hold),
+            Row::LogText => format!("{}%", s.gameplay.log_text),
+            Row::LogColour(tone) => s.gameplay.log_colours.get(tone).label().into(),
             Row::MinimapRange => s.gameplay.minimap_range.label(),
             Row::MinimapRotation => s.gameplay.minimap_rotation.label().into(),
             Row::EditLayout => "Ctrl+L".into(),
@@ -1226,6 +1270,9 @@ impl Menu {
             Row::EnemyDamage => rate_label(s.rules.enemy_damage),
             Row::EnemyHp => rate_label(s.rules.enemy_hp),
             Row::NmHp => rate_label(s.rules.nm_hp),
+            Row::AbilityWait => format!("{}%", s.rules.ability_wait),
+            Row::MonsterGil => on(s.rules.all_gil),
+            Row::SaveResting => on(s.rules.save_resting),
             Row::Movement => rate_label(s.rules.movement),
             Row::Respawn => format!("{}%", s.rules.respawn),
             Row::SkillUps => rate_label(s.rules.skill_ups),
@@ -1378,6 +1425,10 @@ impl Menu {
                 "Applies now to the right stick's camera height (the keyboard and mouse keep Invert camera Y)."
                     .into()
             }
+            Row::PadLock => {
+                "Applies now in the field: locks the camera on your target, or lets it go. The button gives up its usual action; R3 still recentres the camera while you have no target."
+                    .into()
+            }
             Row::DamageNumbers => "Applies now. Follow env = FFXI_DAMAGE_NUMBERS (1 or 2 shows numbers).".into(),
             Row::NamePlates => "Applies now. Hidden plates can still be clicked to target.".into(),
             Row::EnemyLevels => "Applies now. A monster's level stands beside its name (\"Walking Sapling Lv. 4\"), on its plate and in the target window. An engine addition.".into(),
@@ -1422,6 +1473,14 @@ impl Menu {
             }
             Row::LogHold => {
                 "Applies now to the Classic field log: how long it stays open after a new line before it closes line by line (15 seconds by default; Always keeps it open)."
+                    .into()
+            }
+            Row::LogText => {
+                "Applies now to the log in both styles: the size of its text (100% is the usual size). Larger text makes the log taller."
+                    .into()
+            }
+            Row::LogColour(_) => {
+                "Applies now to the log in both styles: the color of these lines. Normal is the log's own color."
                     .into()
             }
             Row::MinimapRange => {
@@ -1470,6 +1529,18 @@ impl Menu {
             }
             Row::EnemyHp => {
                 "Applies to monsters that appear after you change it. The maximum HP of ordinary enemies, battlefield and mission bosses included."
+                    .into()
+            }
+            Row::AbilityWait => {
+                "Applies now. How long a job ability takes to be ready again: a share of its normal wait. Two-hour abilities, spells and companions keep theirs."
+                    .into()
+            }
+            Row::MonsterGil => {
+                "Applies now. A monster that carries no gil pays some for its level. The Gil rate counts too."
+                    .into()
+            }
+            Row::SaveResting => {
+                "Applies now. F5 and the game menu's Save work only while you rest (H), or with full HP and MP out of a fight. Leaving the game still saves."
                     .into()
             }
             Row::NmHp => {
@@ -1706,6 +1777,7 @@ mod tests {
 
     #[test]
     fn values_step_cycle_and_restore_defaults() {
+        use crate::log_colours::{Colour, Tone};
         let mut m = menu();
         m.input(Input::NextPage);
         // Master: 100 is the top; Left steps 5.
@@ -2033,9 +2105,14 @@ mod tests {
         m.select(14);
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.log_hold, 30);
-        // re896: the map range, Style default first; then the rotation, and
-        // the defaults at 17.
+        // The log's text size.
         m.select(15);
+        assert_eq!(m.current(), Row::LogText);
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(m.settings().gameplay.log_text, 110);
+        // re896: the map range, Style default first; then the rotation, and
+        // the defaults at 18.
+        m.select(16);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Style default"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(
@@ -2047,7 +2124,7 @@ mod tests {
         assert_eq!(m.settings().gameplay.minimap_range, MinimapRange::Area);
         assert!(shown(&m).2.iter().any(|r| r == "Map range=Whole area"));
         // The map rotation: North up, then turning with the camera.
-        m.select(16);
+        m.select(17);
         assert!(shown(&m).2.iter().any(|r| r == "Map rotation=North up"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(
@@ -2056,7 +2133,7 @@ mod tests {
         );
         // The Classic hotbar: always shown by default; Confirm shows it
         // only while Ctrl or Alt is held, Right then turns it off.
-        m.select(17);
+        m.select(18);
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Always"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Held);
@@ -2068,12 +2145,25 @@ mod tests {
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Off);
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
         // Enemy levels: shown by default, Enter hides them.
-        m.select(18);
+        m.select(19);
         assert_eq!(m.current(), Row::EnemyLevels);
         assert!(shown(&m).2.iter().any(|r| r == "Enemy levels=Shown"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(!m.settings().gameplay.enemy_levels);
-        m.select(19);
+        // The log's colours, one row per kind of line, round the list.
+        m.select(23);
+        assert_eq!(m.current(), Row::LogColour(Tone::Taken));
+        assert!(shown(&m)
+            .2
+            .iter()
+            .any(|r| r == "Log color: hits on you=Red"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(
+            m.settings().gameplay.log_colours.get(Tone::Taken),
+            Colour::Orange
+        );
+        m.select(20 + Tone::ALL.len());
+        assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().gameplay.enemy_levels);
         assert_eq!(m.settings().gameplay.classic_hotbar, HotbarShown::Always);
@@ -2118,7 +2208,7 @@ mod tests {
         assert_eq!(rows[0], "Interface style=Classic");
         assert_eq!(rows[1], "Edit HUD layout=Ctrl+L");
         assert_eq!(rows[2], "Reset HUD layout=Classic style");
-        assert!(below, "18 rows scroll");
+        assert!(below, "19 rows scroll");
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().gameplay.interface, InterfaceStyle::Modern);
         m.select(1);
@@ -2150,23 +2240,23 @@ mod tests {
         }
         assert_eq!(m.settings().gameplay.log_hold, 0, "Always is the last");
         // Whether Tab locks the camera, beside the other camera rows.
-        m.select(15);
+        m.select(16);
         assert!(shown(&m)
             .2
             .iter()
             .any(|r| r == "Tab locks camera on target=On"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert!(!m.settings().controls.tab_lock);
-        m.select(17);
+        m.select(18);
         assert_eq!(
             m.input(Input::Confirm),
             Outcome::Request(Request::ReturnTitle)
         );
         assert_eq!(
-            m.hit(Hit::SettingsRow(17), true),
+            m.hit(Hit::SettingsRow(18), true),
             Outcome::Request(Request::ReturnTitle)
         );
-        m.select(16);
+        m.select(17);
         assert_eq!(m.input(Input::Confirm), Outcome::Moved);
         assert_eq!(m.page(), Page::Interface);
         assert_eq!(m.input(Input::NextPage), Outcome::Moved);
@@ -2231,7 +2321,7 @@ mod tests {
         assert_eq!(m.settings().controls.auto_target, AutoTarget::AnyDirection);
         m.input(Input::Left);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::InView);
-        // re728: three camera rows and re743: two gamepad rows sit between
+        // re728: three camera rows and the gamepad rows sit between
         // Auto-target and the defaults.
         m.select(controls_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
@@ -2240,6 +2330,7 @@ mod tests {
         // Classic choice kept for when it is switched back.
         assert_eq!(m.settings().controls.target_system, TargetSystem::Modern);
         assert_eq!(m.settings().controls.auto_target, AutoTarget::AnyDirection);
+        m.select(system_row);
         assert_eq!(
             shown_row(&m, system_row).0.as_deref(),
             Some("Target system=Modern (weighed)")
@@ -2296,6 +2387,13 @@ mod tests {
         assert!(m.settings().controls.bindings.is_default());
     }
 
+    /// The Gameplay page's row number for `row`.
+    fn gameplay_row(row: Row) -> usize {
+        rows(Page::Gameplay, &Settings::default())
+            .iter()
+            .position(|r| *r == row)
+            .unwrap_or_else(|| panic!("{row:?} is not on the Gameplay page"))
+    }
     /// The Controls page's row number for `row`. The page gains rows, so the
     /// tests that move the cursor find them by name instead of by count.
     fn controls_row(row: Row) -> usize {
@@ -2307,7 +2405,7 @@ mod tests {
 
     #[test]
     fn gamepad_rows_step_the_deadzone_and_toggle_stick_invert() {
-        // re743: the two gamepad rows sit just above the page's defaults.
+        // re743: the gamepad rows sit just above the page's defaults.
         let mut m = menu();
         m.input(Input::NextPage);
         m.input(Input::NextPage);
@@ -2324,6 +2422,9 @@ mod tests {
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().controls.stick_invert_y);
         assert!(!m.settings().controls.invert_y, "keyboard/mouse unchanged");
+        m.select(controls_row(Row::PadLock));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(m.settings().controls.pad_lock, PadLock::L3);
         m.select(controls_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().controls, ControlSettings::default());
@@ -2346,10 +2447,10 @@ mod tests {
                 "Enemy damage=1x",
                 "Enemy health=1x",
                 "Notorious monster health=1x",
+                "Job ability wait=100%",
                 "Movement speed=1x",
-                "Enemy respawn time=100%",
                 // Ten rows shown; the rest and Restore scroll in below.
-                "Skill-up rate=1x",
+                "Enemy respawn time=100%",
             ]
         );
         // The shown value of the row labelled `label`.
@@ -2374,15 +2475,15 @@ mod tests {
         assert_eq!(shown(&m).2[0], "Experience rate=0.5x");
         assert_eq!(m.input(Input::Confirm), Outcome::Refused);
         // Drops and gil step on the same table.
-        m.select(1);
+        m.select(gameplay_row(Row::Drops));
         m.input(Input::Right);
         assert_eq!(m.settings().rules.drops, 125);
         assert_eq!(shown(&m).2[1], "Item drop rate=1.25x");
-        m.select(2);
+        m.select(gameplay_row(Row::Gil));
         m.input(Input::Left);
         assert_eq!(m.settings().rules.gil, 75);
         // Difficulty presets set the enemy damage; a custom value is Custom.
-        m.select(3);
+        m.select(gameplay_row(Row::Difficulty));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().rules.enemy_damage, 150);
         assert_eq!(shown(&m).2[3], "Enemy difficulty=Hard");
@@ -2391,7 +2492,7 @@ mod tests {
         assert_eq!(shown(&m).2[3], "Enemy difficulty=Very Hard");
         m.input(Input::Right);
         assert_eq!(m.settings().rules.enemy_damage, 50);
-        m.select(4);
+        m.select(gameplay_row(Row::EnemyDamage));
         m.input(Input::Right);
         assert_eq!(m.settings().rules.enemy_damage, 75);
         assert_eq!(shown(&m).2[3], "Enemy difficulty=Custom");
@@ -2402,7 +2503,7 @@ mod tests {
         assert_eq!(m.settings().rules.enemy_damage, 300);
         // re809: the HP rates step 0.25x..5x on 25% steps, independent of
         // the Difficulty (which sets the enemy damage only).
-        m.select(5);
+        m.select(gameplay_row(Row::EnemyHp));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().rules.enemy_hp, 125);
         assert_eq!(value(&m, "Enemy health"), "1.25x");
@@ -2418,7 +2519,7 @@ mod tests {
         }
         assert_eq!(m.settings().rules.enemy_hp, 25);
         assert_eq!(value(&m, "Enemy health"), "0.25x");
-        m.select(6);
+        m.select(gameplay_row(Row::NmHp));
         m.input(Input::Right);
         m.input(Input::Right);
         assert_eq!(m.settings().rules.nm_hp, 150);
@@ -2429,7 +2530,7 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert!(help(&m).starts_with("Applies to monsters that appear after you change it."));
-        m.select(3);
+        m.select(gameplay_row(Row::Difficulty));
         m.input(Input::Right);
         assert_eq!(m.settings().rules.enemy_damage, 50);
         assert_eq!(
@@ -2447,7 +2548,7 @@ mod tests {
             (50, 25, 150)
         );
         // Movement 0.5x..2x, respawn 25%..100%.
-        m.select(7);
+        m.select(gameplay_row(Row::Movement));
         for _ in 0..20 {
             m.input(Input::Right);
         }
@@ -2457,14 +2558,14 @@ mod tests {
             m.input(Input::Left);
         }
         assert_eq!(m.settings().rules.movement, 50);
-        m.select(8);
+        m.select(gameplay_row(Row::Respawn));
         assert_eq!(m.input(Input::Right), Outcome::None);
         for _ in 0..5 {
             m.input(Input::Left);
         }
         assert_eq!(m.settings().rules.respawn, 25);
         // re760: skill-ups step on the rate table, 0.5x..10x.
-        m.select(9);
+        m.select(gameplay_row(Row::SkillUps));
         m.input(Input::Right);
         assert_eq!(m.settings().rules.skill_ups, 125);
         assert_eq!(value(&m, "Skill-up rate"), "1.25x");
@@ -2490,23 +2591,23 @@ mod tests {
             (50, 50, 25, 50)
         );
         // re774: Monster aggression toggles (on by default).
-        m.select(10);
+        m.select(gameplay_row(Row::Aggression));
         assert_eq!(value(&m, "Monster aggression"), "On");
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(!m.settings().rules.aggression);
         assert!(!m.settings().rules.session_rules().aggression());
         assert_eq!(value(&m, "Monster aggression"), "Off");
         // re775: the two town services switch off and on.
-        m.select(11);
+        m.select(gameplay_row(Row::RetailShops));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
-        m.select(12);
+        m.select(gameplay_row(Row::AuctionHouse));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(
             m.settings().rules.session_rules().services(),
             (false, false)
         );
         // re877: the craft skill limit: None by default, Retail on a step.
-        m.select(13);
+        m.select(gameplay_row(Row::CraftLimit));
         assert_eq!(value(&m, "Craft skill limit"), "None (all to 110)");
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(
@@ -2517,7 +2618,7 @@ mod tests {
         // Restore puts back today's rates (aggression on, services on, both
         // HP rates 1x, no craft limit, re916: no fishing limit) and leaves
         // the other pages alone. Job quests are on again.
-        m.select(17);
+        m.select(gameplay_row(Row::Defaults));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().rules, RulesSettings::default());
         assert_eq!(

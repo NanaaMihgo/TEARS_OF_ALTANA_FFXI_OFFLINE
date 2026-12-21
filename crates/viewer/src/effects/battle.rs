@@ -112,6 +112,8 @@ pub(crate) enum CastStep {
     },
     ReadyEnds {
         caster: u32,
+        /// The move landed (not interrupted).
+        landed: bool,
     },
 }
 pub(crate) fn cast_step(entry: &Entry) -> Option<CastStep> {
@@ -165,8 +167,11 @@ pub(crate) fn cast_step(entry: &Entry) -> Option<CastStep> {
             caster: opponent.npc_id(),
             target: PLAYER,
         }),
-        Kind::MonsterSkillInterrupted { opponent, .. }
-        | Kind::MonsterSkill { opponent, .. }
+        Kind::MonsterSkillInterrupted { opponent, .. } => Some(CastStep::ReadyEnds {
+            caster: opponent.npc_id(),
+            landed: false,
+        }),
+        Kind::MonsterSkill { opponent, .. }
         | Kind::Hit {
             opponent,
             outgoing: false,
@@ -174,6 +179,7 @@ pub(crate) fn cast_step(entry: &Entry) -> Option<CastStep> {
             ..
         } => Some(CastStep::ReadyEnds {
             caster: opponent.npc_id(),
+            landed: true,
         }),
         _ => None,
     }
@@ -348,6 +354,9 @@ pub(crate) struct BattleEffects {
     /// re721: a creature's op 0x05 clips in its evade / defensive
     /// reactions, due at their dispatch tick.
     motions: Vec<Motion>,
+    /// Readied TP moves resolved: the monster, whether the move landed, and
+    /// the host tick.
+    resolved: Vec<(u32, bool, u64)>,
     /// The player's latest swing round as its body presents it. A two-hand
     /// round's results take their hand's swing; every player melee result
     /// lands when its hand's blow does (`crate::result_hold`).
@@ -365,6 +374,8 @@ pub(crate) struct Motion {
     pub model: u16,
     pub started: u64,
     pub request: vm::MotionRequest,
+    /// The readying pose of a TP move (`cate`).
+    pub ready: bool,
 }
 /// The owned file of monster model `model` (its clips' key in the monster
 /// skill motion cache, re721).
@@ -459,6 +470,7 @@ impl BattleEffects {
             trace: Vec::new(),
             reactions: Vec::new(),
             flinches: [0; 2],
+            resolved: Vec::new(),
             motions: Vec::new(),
             player_round: None,
             creature_contacts: Default::default(),
@@ -558,6 +570,7 @@ impl BattleEffects {
             self.pending.clear();
             self.reactions.clear();
             self.motions.clear();
+            self.resolved.clear();
             self.runtime.clear(audio);
             self.seen = None;
         }
@@ -568,6 +581,7 @@ impl BattleEffects {
             self.pending.clear();
             self.reactions.clear();
             self.motions.clear();
+            self.resolved.clear();
             return;
         }
         if scene.is_none() {
@@ -721,7 +735,18 @@ impl BattleEffects {
             ),
             CastStep::Interrupted { caster } => (caster, caster, None),
             CastStep::Readies { caster, target } => (caster, target, Some(battle::READY)),
-            CastStep::ReadyEnds { caster } => {
+            CastStep::ReadyEnds { caster, landed } => {
+                // One move on several recipients resolves once.
+                if self.resolved.len() < MAX_PENDING
+                    && !self
+                        .resolved
+                        .iter()
+                        .any(|(c, _, t)| (*c, *t) == (caster, tick))
+                {
+                    self.resolved.push((caster, landed, tick));
+                }
+                // A readying pose still waiting to start never starts.
+                self.motions.retain(|m| m.entity != caster || !m.ready);
                 // re830: the readying glow ends when the move lands.
                 if let Some(body) = bodies(caster) {
                     let keys: Vec<_> = self
@@ -900,6 +925,7 @@ impl BattleEffects {
                             model,
                             started: start + u64::from(request.at),
                             request: *request,
+                            ready: p.routine == battle::READY,
                         });
                     }
                 }
@@ -1005,6 +1031,11 @@ impl BattleEffects {
         self.motions = kept;
         due.sort_by_key(|m| m.started);
         due
+    }
+    /// The readied TP moves resolved since the last call: the monster,
+    /// whether the move landed, and the host tick.
+    pub(crate) fn take_resolved(&mut self) -> Vec<(u32, bool, u64)> {
+        std::mem::take(&mut self.resolved)
     }
     /// re721: a reaction clip a creature played, for the proof trace.
     pub(crate) fn record_motion(&mut self, motion: &Motion, result: &Result<bool, String>) {

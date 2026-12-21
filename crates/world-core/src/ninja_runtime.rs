@@ -162,6 +162,11 @@ impl Runtime {
     pub fn end_stance(&mut self) {
         self.stance = None;
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        crate::ability_wait::cut(&mut self.stance_recast, extra);
+    }
     pub fn mijin_recast(&self) -> u32 {
         self.mijin
     }

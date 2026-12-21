@@ -326,6 +326,8 @@ pub struct State {
     transfer_pet_owner: u32,
     transfer_pet_generation: u32,
     cast_pet_generation: u32,
+    /// MP owed for cancelled casts (`crate::mp_refund`).
+    owed: crate::mp_refund::Amount,
 }
 
 impl State {
@@ -439,6 +441,9 @@ impl State {
     }
     pub fn cancel(&mut self) -> bool {
         let changed = self.cast_spell != 0;
+        if let Some(cast) = self.cast().filter(|_| !self.released) {
+            self.owed.add(cast.spell.definition().mp);
+        }
         self.cast_pet_generation = 0;
         self.cast_spell = 0;
         self.cast_ticks = 0;
@@ -447,6 +452,9 @@ impl State {
         self.sealed = false;
         self.released = false;
         changed
+    }
+    pub(crate) fn take_owed(&mut self) -> u16 {
+        self.owed.take()
     }
     pub fn clear_transfers(&mut self) {
         self.transfer_pet_owner = 0;
@@ -980,6 +988,7 @@ impl State {
         }
         let word = |i| u16::from_le_bytes([b[i], b[i + 1]]);
         let s = Self {
+            owed: Default::default(),
             learned: word(16),
             cast_spell: b[18],
             sealed: b[19] != 0,

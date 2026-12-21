@@ -163,7 +163,7 @@ impl PlayState {
                             "Valeriano | {} gil | Owned {}/{}",
                             s.price,
                             self.inventory.count(s.item),
-                            s.stack
+                            world_core::inventory::stack_limit(s.item)
                         ),
                         format!("Equip in Ammo | Minimum level{}", s.level),
                         "One paid unit per purchase; no resale".into(),

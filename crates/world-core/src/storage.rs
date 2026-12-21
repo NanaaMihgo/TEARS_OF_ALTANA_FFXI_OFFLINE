@@ -19,72 +19,6 @@ impl Default for Storage {
         }
     }
 }
-fn limit(item: Item) -> u16 {
-    if crate::bard_items::song(item).is_some() || crate::bard_items::is_instrument(item) {
-        return 1;
-    }
-    if let Some(supply) = crate::puppetmaster_gear::supply(item) {
-        return supply.stack;
-    }
-    if let Some(supply) = crate::summoner_gear::supply(item) {
-        return supply.stack;
-    }
-    if let Some(supply) = crate::dragoon_gear::supply(item) {
-        return supply.stack;
-    }
-    if let Some(supply) = crate::beastmaster_gear::supply(item) {
-        return supply.stack;
-    }
-
-    if let Some(gear) = crate::ranged_gear::definition(item) {
-        return gear.stack;
-    }
-    if matches!(item, Item::Antidote | Item::EyeDrops | Item::HolyWater) {
-        return 12;
-    }
-    if crate::limit_break::ITEMS.contains(&item) || item.stars_rare() {
-        return 1;
-    }
-    if matches!(
-        item,
-        Item::BlackTigerFang
-            | Item::TigerHide
-            | Item::CrystalBass
-            | Item::YagudoFeather
-            | Item::RockSalt
-            | Item::CoeurlMeat
-    ) {
-        return 12;
-    }
-    if item == Item::ParanaShield {
-        return 2;
-    }
-    if matches!(
-        item,
-        Item::MineGravel
-            | Item::MythrilSand
-            | Item::OrcishAxe
-            | Item::OrcishMailScales
-            | Item::DamselflyWorm
-            | Item::MagickedSkull
-            | Item::CrabApron
-            | Item::DelkfuttKey
-            | Item::QuadavCharm
-            | Item::QuadavAuguryShell
-            | Item::TenshodoInvite
-    ) {
-        return 1;
-    }
-    if crate::equipment::definition(item).is_some() || crate::loadout::definition(item).is_some() {
-        if item == Item::BronzeSword || crate::stat_gear::definition(item).is_some() {
-            2
-        } else {
-            1
-        }
-    } else {
-        99
-    }
-}
 fn storable(item: Item) -> bool {
     // re846: an item kept beside the save stays in the bag (the storage
     // record is read by v117/v118, which refuse its id).
@@ -123,7 +57,7 @@ impl Storage {
                 None if stack.count == 0 => {}
                 Some(item)
                     if storable(item)
-                        && (1..=limit(item)).contains(&stack.count)
+                        && (1..=crate::inventory::stack_limit(item)).contains(&stack.count)
                         && !self.slots[..i].iter().any(|s| s.item == Some(item)) =>
                 {
                     let mut bag = Bag::default();
@@ -202,7 +136,7 @@ impl Storage {
             if self
                 .count(item)
                 .checked_add(count)
-                .is_none_or(|n| n > limit(item))
+                .is_none_or(|n| n > crate::inventory::stack_limit(item))
             {
                 return Some("Storage stack is full");
             }
@@ -322,20 +256,20 @@ mod tests {
         bag.enable_loadout(career(), crate::journey::Journey::Available)
             .unwrap();
         let mut bank = Storage::default();
-        assert!(bag.add(Item::Pebble, 12));
-        assert!(bank.transfer(&mut bag, Item::Pebble, 12, 12, true));
-        assert_eq!(bank.count(Item::Pebble), 12);
+        assert!(bag.add(Item::Pebble, 99));
+        assert!(bank.transfer(&mut bag, Item::Pebble, 99, 99, true));
+        assert_eq!(bank.count(Item::Pebble), 99);
         assert!(bag.add(Item::Pebble, 1));
         let before = (bag, bank);
         assert!(!bank.transfer(&mut bag, Item::Pebble, 1, 1, true));
         assert_eq!((bag, bank), before);
         assert!(bag.remove(Item::Pebble, 1));
-        assert!(bank.transfer(&mut bag, Item::Pebble, 12, 12, false));
+        assert!(bank.transfer(&mut bag, Item::Pebble, 99, 99, false));
         assert!(bag.equip_slot(Slot::Ammo, Some(Item::Pebble), career()));
         let before = (bag, bank);
-        assert!(!bank.transfer(&mut bag, Item::Pebble, 12, 12, true));
+        assert!(!bank.transfer(&mut bag, Item::Pebble, 99, 99, true));
         assert_eq!((bag, bank), before);
-        assert_eq!(bag.count(Item::Pebble) + bank.count(Item::Pebble), 12);
+        assert_eq!(bag.count(Item::Pebble) + bank.count(Item::Pebble), 99);
         bank.validate(career()).unwrap();
     }
     #[test]
@@ -393,11 +327,11 @@ mod tests {
         );
         bag.weapon = None;
         assert!(bank.transfer(&mut bag, Item::OnionSword, 1, 1, true));
-        assert!(bag.add(Item::OnionSword, 1));
+        assert!(bag.add(Item::OnionSword, 99));
         assert!(!bank.transfer(&mut bag, Item::OnionSword, 1, 1, false));
         assert_eq!(
             bank.count(Item::OnionSword) + bag.count(Item::OnionSword),
-            2
+            100
         );
         bank.validate(career()).unwrap();
     }

@@ -717,6 +717,21 @@ impl State {
         }
         Ok(())
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        let before = *self;
+        for a in Ability::EVERY {
+            if a == Ability::EagleEyeShot || self.active(a) || self.channel().is_some() {
+                continue;
+            }
+            crate::ability_wait::cut(&mut self.recasts[a.index()], extra);
+        }
+        // A recast that proves something else stays as it was.
+        if self.validate_record().is_err() {
+            *self = before;
+        }
+    }
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {
             let d = a.definition();

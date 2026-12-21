@@ -107,7 +107,11 @@ impl PlayState {
                 if let Some(s) = world_core::dragoon_gear::supply(i) {
                     vec![
                         format!("Angon | Ammo | Main DRG{}", s.level),
-                        format!("One per use | x{}/{}", self.gear_bag().count(i), s.stack),
+                        format!(
+                            "One per use | x{}/{}",
+                            self.gear_bag().count(i),
+                            world_core::inventory::stack_limit(i)
+                        ),
                     ]
                 } else if let Some(s) = world_core::beastmaster_gear::supply(i) {
                     vec![
@@ -120,7 +124,7 @@ impl PlayState {
                                 "Reward food"
                             },
                             self.gear_bag().count(i),
-                            s.stack
+                            world_core::inventory::stack_limit(i)
                         ),
                     ]
                 } else if let Some(g) = world_core::ranged_gear::definition(i) {
@@ -136,7 +140,7 @@ impl PlayState {
                             "{jobs} | {:?} | x{}/{}",
                             g.kind,
                             self.gear_bag().count(i),
-                            g.stack
+                            world_core::inventory::stack_limit(i)
                         ),
                     ]
                 } else if let Some(a) = world_core::loadout::definition(i) {

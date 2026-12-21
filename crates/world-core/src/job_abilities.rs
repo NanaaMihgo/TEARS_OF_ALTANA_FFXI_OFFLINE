@@ -541,6 +541,20 @@ impl State {
             }
         }
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        let player = &mut self.actors[0];
+        for a in Ability::EVERY {
+            // A Divine Seal's recast proves its window and its sealed cast.
+            if a == Ability::DivineSeal
+                && (player.remaining[a.index()] > 0 || player.sealed_cast.is_some())
+            {
+                continue;
+            }
+            crate::ability_wait::cut(&mut player.recasts[a.index()], extra);
+        }
+    }
     pub fn momentum_adopted(self) -> bool {
         self.momentum_adopted
     }

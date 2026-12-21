@@ -42,6 +42,8 @@ pub mod conquest;
 /// The level 76-99 abilities' recasts kept beside a save.
 /// Dynamis progress beside the save (`world_core::dynamis`).
 pub mod dynamis;
+/// The magic skills kept beside the save (`world_core::magic_skills`).
+pub mod magic_skills;
 pub mod meals;
 /// Nyzul Isle progress beside the save (`world_core::nyzul`).
 pub mod nyzul;
@@ -2960,6 +2962,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         assault: state.assault,
         nyzul: state.nyzul,
         weapon_points: state.weapon_points,
+        magic_skills: state.magic_skills,
         quest_log: state.quest_log,
         trust: state.trust_record(),
         mog_house: state.mog_house,
@@ -3133,6 +3136,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         assault: state.assault,
         nyzul: state.nyzul,
         weapon_points: state.weapon_points,
+        magic_skills: state.magic_skills,
         quest_log: state.quest_log,
         trust: state.trust,
         mog_house: state.mog_house,
@@ -3304,6 +3308,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         assault: snapshot.assault,
         nyzul: snapshot.nyzul,
         weapon_points: snapshot.weapon_points,
+        magic_skills: snapshot.magic_skills,
         quest_log: snapshot.quest_log,
         trust: snapshot.trust,
         mog_house: snapshot.mog_house,
@@ -4534,7 +4539,8 @@ mod tests {
                 let stopped = cold.state().fire_witness.receipt().unwrap();
                 assert_eq!(stopped.action, paid.action);
                 assert_eq!(stopped.mp_paid, paid.mp_paid);
-                assert_eq!(cold.state().magic.mana, mana);
+                // The interrupted cast returned what it had paid.
+                assert_eq!(cold.state().magic.mana, mana + paid.mp_paid);
                 assert!(matches!(
                     stopped.phase,
                     world_core::fire_witness::Phase::Interrupted { .. }
@@ -5838,6 +5844,7 @@ mod tests {
             }
             start.position = host.state().npcs[1].position + glam::Vec3::X * 1.2;
             host.restore(start.clone()).unwrap();
+            let mana = host.state().magic.mana;
             let packet = Request {
                 sequence: host.next_sequence(),
                 command: Command::CastLearned(Scroll::Elemental),
@@ -5857,7 +5864,8 @@ mod tests {
             assert_eq!(fresh.authority.checkpoint(), before.clone());
             fresh.advance(1. / 60.).unwrap();
             assert_eq!(fresh.state().health.hp, 58);
-            assert_eq!(fresh.state().magic.mana, before.magic.mana);
+            // Manafont's cast was free; the interrupted one returned its MP.
+            assert_eq!(fresh.state().magic.mana, mana);
             assert_eq!(
                 fresh.state().magic.event,
                 if protected {

@@ -28,6 +28,7 @@ use ui::field::{FieldArt, FieldState, JobLevel, Member, MenuKind, MenuView, Stat
 use world_core::authority::Action;
 
 pub(super) mod hotbar;
+mod statuses;
 
 const TICKS: u32 = 60;
 /// Rows of the full log (the record is 384 px tall at 16 px per line).
@@ -642,7 +643,10 @@ impl PlayState {
             .find(|n| n.id == id)
             .map_or_else(|| "Target".to_string(), |n| n.name.clone());
         self.set_notice(Some(match self.enemy_difficulty(id) {
-            Some(difficulty) => format!("{name}: {difficulty}."),
+            Some(difficulty) => match self.enemy_examined(id).map(|e| e.label()) {
+                Some(told) if !told.is_empty() => format!("{name}: {difficulty}, {told}."),
+                _ => format!("{name}: {difficulty}."),
+            },
             None => format!("{name}: nothing to check."),
         }));
     }
@@ -955,7 +959,12 @@ impl PlayState {
             }
             _ => return None,
         };
-        let rows: Vec<ActionRow> = rows;
+        let mut rows: Vec<ActionRow> = rows;
+        // Modern's rows draw the recast on the icon; Classic's have their
+        // name for it.
+        if !self.modern_ui() {
+            hotbar::name_recasts(self, kind, &mut rows);
+        }
         let selected = rows
             .iter()
             .position(|r| r.id == self.hud_nav.list_selected.unwrap_or(selected_id))
@@ -1074,9 +1083,22 @@ impl PlayState {
         if self.thf.hidden() {
             push(76, Some(u32::from(self.thf.hidden_ticks())));
         }
+        // The helpful ones, each number once (its longest time).
+        let mut buffs: Vec<(u16, Option<u32>)> = Vec::new();
+        self.buffs(&mut |id, ticks| {
+            if ticks == Some(0) {
+                return;
+            }
+            match buffs.iter_mut().find(|b| b.0 == id) {
+                Some(b) => b.1 = b.1.zip(ticks).map(|(a, b)| a.max(b)),
+                None => buffs.push((id, ticks)),
+            }
+        });
+        out.extend(buffs);
         out.into_iter()
             .map(|(id, ticks)| Status {
                 id,
+                mark: statuses::mark(id),
                 seconds: ticks.map(|t| t.div_ceil(TICKS)),
                 // Last 16 s: off for a quarter second in every half second.
                 faded: ticks.is_some_and(|t| t < 16 * TICKS && (t / 15) % 2 == 1),
@@ -1196,7 +1218,12 @@ impl PlayState {
             log.messages
                 .iter()
                 .skip(log.messages.len().saturating_sub(rows))
-                .map(|m| format!("{}: {}", m.author, m.text))
+                .map(|m| {
+                    self.log_colours.paint(
+                        Some(viewer::log_colours::Tone::Chat),
+                        format!("{}: {}", m.author, m.text),
+                    )
+                })
                 .collect()
         };
         if self.chat.open() {

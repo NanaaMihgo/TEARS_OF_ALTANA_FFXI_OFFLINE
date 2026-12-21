@@ -461,6 +461,19 @@ fn drawable(r: &Row) -> bool {
     }
 }
 
+/// The Records of Eminence and Unity Concord people of the original towns.
+/// LandSandBoat files them under Seekers of Adoulin, so they stand though
+/// the rest of that content's town rows are not served.
+pub const EMINENCE: [&str; 7] = [
+    "Rolandienne",
+    "Isakoth",
+    "Fhelm Jobeizat",
+    "Nantoto",
+    "Urbiolaine",
+    "Igsli",
+    "Yonolala",
+];
+
 /// The rows the authority adds to an area of `zone` (each owned id once).
 pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
     rows().iter().filter(move |r| {
@@ -485,7 +498,8 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
                     && (crate::soa::AREAS.contains(&r.zone)
                         || r.id == crate::soa::DARCIA
                         // re847: The Celennia Memorial Library's residents.
-                        || r.zone == crate::soa::CELENNIA_MEMORIAL_LIBRARY)))
+                        || r.zone == crate::soa::CELENNIA_MEMORIAL_LIBRARY
+                        || EMINENCE.contains(&r.name))))
             && row(r.id).is_some_and(|first| std::ptr::eq(first, *r))
             && drawable(r)
             // The engine's session actors (CoP/ToAU speakers, devices) are
@@ -906,6 +920,16 @@ mod tests {
         assert_eq!(ids.len(), southern.len());
         // Not served: Seekers of Adoulin content.
         assert!(!served(Some("soa")) && served(None) && served(Some("wotg")));
+        // The Records of Eminence people stand in their towns all the same.
+        for (zone, name) in [
+            (230, "Rolandienne"),
+            (235, "Isakoth"),
+            (241, "Fhelm Jobeizat"),
+            (245, "Nantoto"),
+        ] {
+            assert!(area_npcs(zone).any(|r| r.name == name), "{name}");
+        }
+        assert!(!area_npcs(235).any(|r| r.name == "Repairer Moogle"));
     }
 
     /// re756: moogles, chocobos and the named NPCs' own models are drawn

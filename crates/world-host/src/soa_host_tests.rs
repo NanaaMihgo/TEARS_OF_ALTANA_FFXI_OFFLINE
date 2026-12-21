@@ -372,11 +372,8 @@ fn the_retail_way_into_adoulin_its_first_missions_waypoints_and_the_rune_fencer(
     }
     // re817: drop items ride the inventory record (no new save record).
     let mut cp = host.checkpoint();
-    assert!(cp.data_mut().inventory.add(crystal, 12));
-    assert!(
-        !cp.data_mut().inventory.add(crystal, 1),
-        "a stack of twelve"
-    );
+    assert!(cp.data_mut().inventory.add(crystal, 99));
+    assert!(!cp.data_mut().inventory.add(crystal, 1), "a full stack");
     assert!(cp.data_mut().inventory.add(log, 1));
     host.restore(cp).unwrap();
     // Save/Continue: save165 in journal147.
@@ -392,7 +389,7 @@ fn the_retail_way_into_adoulin_its_first_missions_waypoints_and_the_rune_fencer(
     assert_eq!(host.state().soa, record);
     assert!(host.state().career.job_unlocked(Job::RuneFencer));
     assert!(host.state().career.job_unlocked(Job::Geomancer));
-    assert_eq!(host.state().inventory.count(crystal), 12);
+    assert_eq!(host.state().inventory.count(crystal), 99);
     assert_eq!(host.state().inventory.count(log), 1);
     drop(host);
     drop(entry);

@@ -101,7 +101,13 @@ pub struct Round {
     /// re757: created in this session (not decoded): at adoption its full
     /// base HP becomes the full scaled HP. Transient.
     hp_fresh: bool,
+    /// Ticks until the player may use the next weapon skill
+    /// ([`WEAPON_SKILL_RECOVERY`]). Transient: never saved, never compared.
+    skill_recovery: u16,
 }
+/// ENGINE-AUTHORED: ticks between one weapon skill and the next. The
+/// automatic swing's own animation and recovery hold none back.
+pub const WEAPON_SKILL_RECOVERY: u16 = 60;
 /// re757: the HP scale is transient presentation of the session rules: two
 /// rounds are the same encounter whatever scale either adopted.
 impl PartialEq for Round {
@@ -197,6 +203,7 @@ impl Default for Round {
             companion_cure_elapsed: None,
             hp_percent: 0,
             hp_fresh: true,
+            skill_recovery: 0,
         }
     }
 }
@@ -757,6 +764,7 @@ impl Round {
             companion_cure_elapsed: None,
             hp_percent: 0,
             hp_fresh: false,
+            skill_recovery: 0,
             opponent: Opponent::decode_target(
                 v(10),
                 u32::from_le_bytes(bytes[26..30].try_into().unwrap()),
@@ -1107,16 +1115,25 @@ impl Round {
             impact(self, &mut amount);
             *hit = Some(amount);
         }
-        self.cycle_ticks = 60;
-        self.player_hands = 1;
-        self.cooldown = 60;
+        self.skill_recovery = WEAPON_SKILL_RECOVERY;
+        // A swing under way still lands and keeps its own cycle.
+        if self.player_swing.is_none() {
+            self.cycle_ticks = 60;
+            self.player_hands = 1;
+            self.cooldown = 60;
+        }
         self.notice = "Your trained strike hits.";
         if self.enemy_hp == 0 {
             self.finish(Outcome::Won);
         }
         hits
     }
+    /// Ticks until the player may use the next weapon skill.
+    pub fn skill_recovery(self) -> u16 {
+        self.skill_recovery
+    }
     pub(crate) fn carry_player_from(&mut self, previous: Self) {
+        self.skill_recovery = previous.skill_recovery;
         self.player_hp = previous.player_hp;
         self.player_damage = previous.player_damage;
         self.player_hands = previous.player_hands;
@@ -1125,6 +1142,7 @@ impl Round {
         self.companion_cure_elapsed = previous.companion_cure_elapsed;
     }
     pub(crate) fn park_player(&mut self) {
+        self.skill_recovery = 0;
         self.player_swing = None;
         self.cooldown = 0;
         self.cycle_ticks = 60;
@@ -1132,11 +1150,7 @@ impl Round {
         self.player_hands = 1;
         self.companion_cure_elapsed = None;
     }
-    pub(crate) fn sync_character(
-        &mut self,
-        career: crate::jobs::Career,
-        hp: u16,
-    ) -> Result<(), String> {
+    pub fn sync_character(&mut self, career: crate::jobs::Career, hp: u16) -> Result<(), String> {
         self.player_hp = hp;
         if self.enemy_definition.is_some() {
             self.encounter_level = career
@@ -1536,6 +1550,7 @@ impl Round {
             return events;
         }
         self.cooldown = self.cooldown.saturating_sub(1);
+        self.skill_recovery = self.skill_recovery.saturating_sub(1);
         let adjusted = (u32::from(self.player_damage) * u32::from(physical_percent) / 100)
             .min(u32::from(u16::MAX)) as u16;
         let blocked = self.barrier == crate::shadow_battle::Barrier::Physical;

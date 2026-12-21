@@ -103,6 +103,7 @@ fn divisor(state: &mut State, round: crate::practice::Round, carrier: Spell) -> 
     );
     let threshold = (i16::from(threshold)
         + state.dark_seal_resistance_adjustment(carrier, id)
+        + super::magic_skill_penalty(state, carrier as u16)
         + bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), carrier))
     .clamp(0, 95) as u8;
     let roll = state.tactical.skills.percentile();

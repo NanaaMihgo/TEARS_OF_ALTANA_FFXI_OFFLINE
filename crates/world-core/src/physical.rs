@@ -1400,6 +1400,55 @@ pub fn duel(s: &State, r: Round, defender: Option<Member>) -> Option<Duel> {
         },
     })
 }
+/// What an examination tells of a monster beyond its difficulty: how its
+/// defense stands against the player's attack and its evasion against the
+/// player's accuracy. `Greater` is high, `Less` low and `Equal` nothing to
+/// remark. The margins follow the behaviour of LandSandBoat's check command.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Examined {
+    pub evasion: std::cmp::Ordering,
+    pub defense: std::cmp::Ordering,
+}
+impl Examined {
+    pub fn of(player: Fighter, monster: Fighter) -> Self {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+        let (attack, defense) = (u32::from(player.attack), u32::from(monster.defense));
+        let (accuracy, evasion) = (u32::from(player.accuracy), u32::from(monster.evasion));
+        Self {
+            // High past the player's accuracy by more than 30; low at 10
+            // or more under it.
+            evasion: if evasion > accuracy + 30 {
+                Greater
+            } else if accuracy >= evasion + 10 {
+                Less
+            } else {
+                Equal
+            },
+            // High over the player's attack; low when the attack is at
+            // least a quarter more.
+            defense: if defense > attack {
+                Greater
+            } else if attack * 4 >= defense * 5 {
+                Less
+            } else {
+                Equal
+            },
+        }
+    }
+    /// "high evasion, low defense"; empty when nothing stands out.
+    pub fn label(self) -> String {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+        [(self.evasion, "evasion"), (self.defense, "defense")]
+            .into_iter()
+            .filter_map(|(mark, stat)| match mark {
+                Greater => Some(format!("high {stat}")),
+                Less => Some(format!("low {stat}")),
+                Equal => None,
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
 pub fn player_hit_rate(s: &State, r: Round) -> u8 {
     let a = player(s);
     let d = enemy(s, r);
@@ -1752,6 +1801,45 @@ mod tests {
         assert_eq!(rng.encode(), continued.encode());
     }
 
+    #[test]
+    fn an_examination_marks_evasion_and_defense_at_their_margins() {
+        let base = Fighter {
+            level: 1,
+            stats: Values([10; 7]),
+            damage: 1,
+            rank: 1,
+            attack: 1,
+            defense: 1,
+            accuracy: 1,
+            evasion: 1,
+            staff: false,
+            critical: false,
+            critical_bonus: 0,
+            immune: false,
+        };
+        let label = |evasion, defense| {
+            Examined::of(
+                Fighter {
+                    attack: 100,
+                    accuracy: 100,
+                    ..base
+                },
+                Fighter {
+                    evasion,
+                    defense,
+                    ..base
+                },
+            )
+            .label()
+        };
+        assert_eq!(label(130, 100), "");
+        assert_eq!(label(91, 81), "");
+        assert_eq!(label(131, 100), "high evasion");
+        assert_eq!(label(90, 100), "low evasion");
+        assert_eq!(label(100, 101), "high defense");
+        assert_eq!(label(100, 80), "low defense");
+        assert_eq!(label(131, 80), "high evasion, low defense");
+    }
     #[test]
     fn physical_skill_accuracy_weapon_bases_and_wide_arithmetic() {
         for (skill, expected) in [

@@ -1112,6 +1112,8 @@ pub struct Status {
     pub seconds: Option<u32>,
     /// Drawn faded this frame (the last-16-seconds blink).
     pub faded: bool,
+    /// The letters drawn when the cache holds no icon for `id`.
+    pub mark: String,
 }
 
 /// The menus the HUD can show.
@@ -1189,6 +1191,8 @@ pub struct ClassicHotbar {
     /// The shown set (0-based) and how many there are.
     pub set: u8,
     pub sets: u8,
+    /// The slots are locked (the padlock beside the bar).
+    pub locked: bool,
     pub slots: Vec<HotbarSlot>,
     /// A line over the bar ("Hotbar 2-1: Cure", how to fill it).
     pub hint: Option<String>,
@@ -1494,12 +1498,13 @@ fn fresh_lines(before: &[String], now: &[String]) -> usize {
         .unwrap_or(now.len())
 }
 
-/// The remaining-time label: nothing under 6 s, seconds under a minute,
+/// The remaining-time label: seconds under a minute (down to the last,
+/// where the client stops at 6; a tester's wish),
 /// minutes under an hour, else hours capped at 99.
 pub fn duration_label(seconds: u32) -> Option<String> {
     match seconds {
-        ..6 => None,
-        6..60 => Some(seconds.to_string()),
+        0 => None,
+        1..60 => Some(seconds.to_string()),
         60..3600 => Some(format!("{}m", seconds / 60)),
         _ => Some(format!("{}h", (seconds / 3600).min(99))),
     }
@@ -1637,8 +1642,8 @@ mod tests {
 
     #[test]
     fn durations_take_the_original_units() {
-        assert_eq!(duration_label(5), None);
-        assert_eq!(duration_label(6).as_deref(), Some("6"));
+        assert_eq!(duration_label(0), None);
+        assert_eq!(duration_label(5).as_deref(), Some("5"));
         assert_eq!(duration_label(59).as_deref(), Some("59"));
         assert_eq!(duration_label(60).as_deref(), Some("1m"));
         assert_eq!(duration_label(3599).as_deref(), Some("59m"));

@@ -1290,7 +1290,8 @@ fn puppetmaster_circuits_native_hostile_bash_stuns_only_its_actual_hero_or_compa
         if !companion {
             assert_eq!(h.state.pet_spell_blocker(Spell::Stone), None);
             assert!(h.begin_pet_spell(Spell::Stone).unwrap());
-            assert!(h.state.magic.mana < hero_paid);
+            // The stun returned the first cast's MP; the second is paid anew.
+            assert!(h.state.magic.mana < caps.mp);
             assert!(issue(
                 &mut h,
                 Command::Input {

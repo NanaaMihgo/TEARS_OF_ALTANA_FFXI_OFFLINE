@@ -492,6 +492,7 @@ mod tests {
             assert_eq!(h.state.wallet.gil(), gil - price);
             assert_eq!(h.state.inventory.count(Item::Angon), n);
         }
+        assert!(h.state.inventory.add(Item::Angon, 87));
         let paid = h.checkpoint();
         assert!(!send(&mut h, Command::BuyDragoonSupply(Item::Angon)));
         assert_eq!(h.checkpoint(), paid);

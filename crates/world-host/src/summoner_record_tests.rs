@@ -287,7 +287,7 @@ fn summoner_actual_paid_contract_and_pending_master_cast_disk_continue_spawn_onc
     fs::remove_dir_all(root).unwrap();
 }
 #[test]
-fn summoner_actual_movement_interrupt_disk_continue_keeps_mp_payment_and_cast_recast() {
+fn summoner_actual_movement_interrupt_disk_continue_returns_mp_and_keeps_cast_recast() {
     let (_, paid) = paid_spirit_pending();
     let mut original = vendor(paid.clone());
     let mut interrupted = vendor(paid.clone());
@@ -305,8 +305,8 @@ fn summoner_actual_movement_interrupt_disk_continue_keeps_mp_payment_and_cast_re
     assert!(!interrupted.state().pets.player().present());
     assert_eq!(
         interrupted.state().magic.mana,
-        original.state().magic.mana,
-        "same-clock recovery cannot masquerade as a cast refund"
+        original.state().magic.mana + Summon::FireSpirit.mp(),
+        "the interrupted cast returns exactly what it paid"
     );
     assert_eq!(
         interrupted

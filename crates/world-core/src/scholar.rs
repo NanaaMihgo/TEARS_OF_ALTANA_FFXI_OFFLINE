@@ -372,6 +372,10 @@ impl State {
         let r = self.merit(Merit::HelixAccuracy);
         (3 * i16::from(r), 2 * u16::from(r))
     }
+    /// Ticks left of Tabula Rasa.
+    pub fn tabula_remaining(&self) -> u16 {
+        self.tabula
+    }
     pub fn tabula_active(&self) -> bool {
         self.tabula > 0
     }
@@ -576,6 +580,14 @@ impl State {
             stance / 2
         } else {
             stance
+        }
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        // The stratagem charges come back sooner too; the helices are spells.
+        for n in [&mut self.recast, &mut self.modus_recast, &mut self.charge] {
+            crate::ability_wait::cut(n, extra);
         }
     }
     pub fn validate(&self) -> Result<(), String> {

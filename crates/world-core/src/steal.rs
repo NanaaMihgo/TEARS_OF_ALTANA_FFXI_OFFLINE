@@ -102,6 +102,11 @@ impl Book {
             *n = n.saturating_sub(1);
         }
     }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        crate::ability_wait::cut(&mut self.recasts[0], extra);
+    }
     pub fn validate(self, c: Career, royal: bool) -> Result<(), String> {
         if !self.enabled {
             return if self == Self::default() {

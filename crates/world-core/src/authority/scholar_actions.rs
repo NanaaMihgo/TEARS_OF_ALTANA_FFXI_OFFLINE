@@ -265,7 +265,12 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         s.scholar_state.knocked_out();
     }
     if s.scholar_state.helix_pending().is_some() && helix_blocked(s) {
-        s.scholar_state.interrupt_helix();
+        let index = s.scholar_state.helix_pending().map(|(i, _)| usize::from(i));
+        if s.scholar_state.interrupt_helix() {
+            let level = crate::melee_skills::career_level(s.career);
+            let mp = index.map_or(0, |i| crate::scholar::helix_mp_of(i, level));
+            s.magic.owe(mp);
+        }
     }
     if s.scholar_state
         .dot()
@@ -321,13 +326,15 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
         return Ok(());
     }
     let id = round.opponent.npc_id();
+    super::train_magic(s, native, Some(round));
     let level = crate::melee_skills::career_level(s.career);
     let threshold = (i16::from(crate::control_magic::resist_threshold(
         level,
         crate::melee_skills::foe_level(round),
     )) + super::blue_actions::affinity(id, element)
-        + s.scholar_state.helix_bonus().0)
-        .clamp(0, 95) as u8;
+        + s.scholar_state.helix_bonus().0
+        + super::magic_skill_penalty(s, native))
+    .clamp(0, 95) as u8;
     let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
     enmity_action(s, id, 0);
     let mut amount = 0;

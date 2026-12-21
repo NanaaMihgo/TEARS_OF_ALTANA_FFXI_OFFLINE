@@ -41,11 +41,12 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 |---|---|
 | W A S D, or numpad 8 2 4 6 | Move relative to the camera |
 | / or numpad / | Walk / run |
-| Q or numpad 7 | Autorun (A/D steer; S or the key again ends it). A menu or window holds the run and it goes on when the window closes; Esc, chat and other keys do not end it |
+| Q or numpad 7 | Autorun (A/D steer; S or the key again ends it). Menus, windows, chat and other keys do not end it |
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view: A/D turn, the arrows and right stick look around (up to 81 degrees up or down, 108 to the side) and the view comes back ahead when you let go; right-drag turns and tilts |
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); presses within three seconds keep the order the first one found, and in a fight Tab steps through enemies only; Backspace clears it and you keep moving |
+| Numpad * | Lock the camera on your target, or let it go, without engaging |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run. Menus, Settings, a shop, a pause, the game menu and another window in front keep you engaged too (the game menu and a pause hold the fight until they close). Melee reaches half a unit farther than LandSandBoat's rule (the engine's choice) |
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
@@ -57,8 +58,12 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
-| F2 | Field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
+| F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
+| Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, or Modern's map button); Esc or its cross closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
+| Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
+| Left click | Picks people, monsters and buttons; a click on a door in reach opens it, on one farther off targets it |
+| F8 | Skills: combat, defense (Evasion too), ranged, traits, crafts and magic |
 | Ctrl+I | Interface quick page |
 | Ctrl+L | HUD layout editor |
 | Ctrl+Insert | Switch Classic / Modern interface |
@@ -68,8 +73,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (holding the keys shows the macro palette; Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | M, F6 / F7 | Mute, volume down / up |
 
-The movement and camera keys can be rebound in Settings > Controls (the
-gamepad layout is fixed).
+The movement, camera and target keys can be rebound in Settings > Controls.
+The gamepad layout is fixed, except for the lock-on button.
 
 A camera lock looks at the point between you and the target. It turns
 the view only when the camera has drifted too far off the line from the
@@ -85,6 +90,12 @@ back-step animation instead of turning round. Turn the camera or clear the
 target to run freely. Engaged without a lock you turn and run freely, as
 in the original client. (The half speed is the engine's own choice; the original client's
 back-step figure is not known.)
+
+Menus, lists, windows, clicks and the chat line never stop you: held movement
+keys and autorun go on, and W A S D still steer in most windows (the ability,
+skill and merit lists use W and S themselves). A shop, a conversation, a scene
+and the game menu (Esc, which pauses the game) hold you while they are open.
+Actions that need you to stand still, such as casting, say so while you run.
 
 ## Gamepad
 
@@ -105,9 +116,13 @@ Y = Triangle):
 | LB / RB | Previous / next target | Previous / next page |
 | LT | Engage / disengage | - |
 | RT | Controls panel; in Modern, hold for the hotbar | - |
-| L3 / R3 | Autorun / recentre the camera | - |
+| L3 | Autorun | - |
+| R3 | Lock the camera on the target, or let it go; with no target, recentre the camera (Settings > Controls > Gamepad lock-on button picks another button) | - |
 | Start | Game menu | Back |
 | Back / View | Inventory | - |
+
+A stick held when a menu opens keeps you running until you let it go; after
+that it moves the menu's cursor.
 
 Settings > Controls has the stick deadzone and invert Y.
 `FFXI_NO_GAMEPAD=1` turns the pad off.
@@ -131,12 +146,27 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   A right click on a list row puts it on the first empty slot of the set.
-  A slot runs with its number or a click. Shift+Up/Down or the arrows at
+  In the field, a right click on an empty slot opens a list to fill it from
+  and on a filled one clears it. The padlock beside the bar locks the slots
+  against changes. Each job has its own bar; a job's first one is a copy of
+  the bar you had before bars were kept per job.
+  A slot shows the seconds left on its spell's or ability's recast, and so do
+  the rows of the lists. A slot runs with its number or a click. Shift+Up/Down or the arrows at
   the bar's left switch between the four sets (Modern also Ctrl+1-4; in
   Classic, Ctrl+1..0 are the macros). An empty slot leaves its number to
   the fixed action keys. The F1 panel says the same; Ctrl+L moves the
   Classic bar ("Hotbar"). The gamepad's hotbar chord (hold RT) is
   Modern only.
+- **Status icons.** Every status on you shows as an icon with its time
+  left: food, Signet, spells such as Protect and Haste, songs, rolls and job
+  abilities as well as ailments. A status whose picture is not in the built
+  HUD file shows a letter until `build-game.py --only frontend:ui/hud.ui` is
+  run once.
+- **Large map** (Shift+F2 or `/map`). The whole area's walkable ground, north
+  up, with a grid lettered A-P and numbered 1-16, its exits by name, people,
+  enemies, your party and your goal. You can keep walking while it is open.
+  It is drawn from the ground itself, not from the original's map pictures,
+  so its squares are not the original's.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
   row and an Alt row of ten macros. Up/Down picks a macro, Left/Right
@@ -193,7 +223,7 @@ Settings > Controls has the stick deadzone and invert Y.
   and `-` change a Modern window's size (for the log, its text size), and
   the log's right edge (or `,` and `.`) its width. Each
   style keeps its own layout. In Classic that is the hotbar, the macro
-  palette, the pet gauge, the quest tracker, the status icons, the target window, the party
+  palette, the pet gauge, the enemy gauge, the quest tracker, the status icons, the target window, the party
   list, the log, the cast bar, the battlefield countdown (shown while a
   time limit runs: the time left, red in the last minute), the map, the
   menus and the windows that open.
@@ -223,6 +253,17 @@ Settings > Controls has the stick deadzone and invert Y.
   large party it stands above the target window instead. The Modern
   window also shows HP and MP figures. It goes when the pet is released
   or leaves the area. Ctrl+L moves it ("Pet gauge").
+- **Examining a monster.** The Check command names a monster's difficulty
+  and whether its evasion and defense are high or low for you ("Easy prey,
+  high evasion, low defense"), from your accuracy and attack now. Modern's
+  target bar shows the same, with a second line only when something stands
+  out.
+- **Enemy gauge.** The enemy you are fighting keeps its name, HP bar and
+  percent by the party list, whatever you target or lock on. Classic shows
+  it while something else is your target (otherwise its target window, over
+  the party list, already shows the enemy); Modern shows it for the whole
+  fight. Ctrl+L moves it ("Enemy gauge"). The original game has no such
+  gauge.
 - Loading screens show the destination in the chosen style. Field messages
   fade after a few seconds and stay in the log.
 
@@ -265,6 +306,17 @@ Settings > Controls has the stick deadzone and invert Y.
   LandSandBoat drop list gives; under Signet (from your nation's guards)
   monsters in the original regions also drop crystals. Any Auction Counter
   sells, at set prices, what your job can use at its level.
+  Enemies drop gil only where the original's do, unless Settings > Gameplay >
+  Every monster drops gil is on.
+- **Shops.** Town shopkeepers sell their original goods beside the engine's
+  own stock of their kind. When selling, Sell all sells everything the list
+  shows after asking once; what you wear is left alone. Items stack to 99
+  (rare ones stay single), so a save with larger stacks does not load in a
+  build before 0.142.0-rc12.
+- **Magic skills.** Finishing a spell can raise its skill (Elemental, Healing,
+  Enfeebling...), up to the cap of your job and level; the last page of the
+  Skills window (F8) lists them. Below the cap, enemies resist your spells
+  more often. An interrupted spell gives its MP back; its recast still runs.
 - **Trade** (main menu): stand by who you mean to trade with, choose up
   to four kinds of item (Enter offers one more of an item), then Offer.
   Talking while holding a quest's items still hands them over.

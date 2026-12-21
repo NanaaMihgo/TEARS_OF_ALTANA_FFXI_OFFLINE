@@ -72,6 +72,10 @@ pub struct Magic {
     pub event: Event,
     pub spell: Spell,
     pub target: Option<Opponent>,
+    /// What the last cast paid, and what interrupted casts are owed
+    /// (`crate::mp_refund`).
+    paid: crate::mp_refund::Amount,
+    owed: crate::mp_refund::Amount,
 }
 impl Default for Magic {
     fn default() -> Self {
@@ -84,6 +88,8 @@ impl Default for Magic {
             event: Event::Ready,
             spell: Spell::Restore,
             target: None,
+            paid: Default::default(),
+            owed: Default::default(),
         }
     }
 }
@@ -135,6 +141,7 @@ impl Magic {
         career: crate::jobs::Career,
         health: crate::health::Health,
         round: Option<crate::practice::Round>,
+        caps: crate::resources::Caps,
     ) -> Result<(), String> {
         career.validate(crate::job_content::rules_for(career)?)?;
         if self.free_cast && !career.authorizes_free_cast(self.casting.unwrap_or(0)) {
@@ -148,7 +155,7 @@ impl Magic {
         } else {
             role.can_restore() && career.training_actions_allowed()
         };
-        self.validate_cast_context(authorized, health, round, crate::resources::caps(career))
+        self.validate_cast_context(authorized, health, round, caps)
     }
     fn validate_cast_context(
         self,
@@ -190,9 +197,8 @@ impl Magic {
         {
             return false;
         }
-        if !free {
-            self.mana -= spell.cost();
-        }
+        self.paid.set(if free { 0 } else { spell.cost() });
+        self.mana -= self.paid.get();
         self.free_cast = free;
         self.casting = Some(0);
         self.cooldown = 180;
@@ -202,8 +208,25 @@ impl Magic {
         self.target = target;
         true
     }
+    /// MP to give back at the next settlement (an interrupted cast's).
+    pub(crate) fn owe(&mut self, mp: u16) {
+        self.owed.add(mp);
+    }
+    pub(crate) fn take_owed(&mut self) -> u16 {
+        self.owed.take()
+    }
+    /// Give back what the last cast paid (once): its interruption.
+    pub(crate) fn return_payment(&mut self) {
+        let paid = self.paid.take();
+        self.owed.add(paid);
+    }
     pub fn interrupt(&mut self) {
         if self.casting.take().is_some() {
+            // A cast continued from a save knows its spell, not its price.
+            if self.paid.get() == 0 && !self.free_cast {
+                self.paid.set(self.spell.cost());
+            }
+            self.return_payment();
             self.event = Event::Interrupted;
             self.free_cast = false;
             self.regen = 0;
@@ -352,6 +375,8 @@ impl Magic {
         }
         let v = |i: usize| u16::from_le_bytes(b[i * 2..i * 2 + 2].try_into().unwrap());
         let m = Self {
+            paid: Default::default(),
+            owed: Default::default(),
             mana: v(0),
             free_cast: v(7) == 1,
             casting: if v(1) == u16::MAX { None } else { Some(v(1)) },

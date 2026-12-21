@@ -17,6 +17,7 @@ pub mod lobby_art;
 pub mod modern_atmosphere;
 pub mod modern_ui;
 pub use modern_ui::fonts as modern_fonts;
+pub mod log_colours;
 pub mod mog_houses;
 pub mod particle_lights;
 pub mod scene_authority;

@@ -428,9 +428,8 @@ mod tests {
         assert_eq!(h.state.sea.called().count(), 0);
     }
 
-    /// The palace's Ix'aern: a high-quality Aern organ calls him alone (the
-    /// bag holds one of a one-stack drop item, so a second and third organ
-    /// cannot be held); he drops his Deed group a third of the time.
+    /// The palace's Ix'aern: a high-quality Aern organ calls him alone;
+    /// he drops his Deed group a third of the time.
     #[test]
     fn an_organ_calls_the_palace_ixaern_who_may_drop_a_deed_of_placidity() {
         let mut h = host(sea::GRAND_PALACE);
@@ -439,7 +438,6 @@ mod tests {
         assert!(placed(&h, qm));
         assert!(!talk(h.state.as_mut(), qm));
         give(&mut h, sea::HQ_AERN_ORGAN, 1);
-        assert!(!h.state.as_mut().craft_give(sea::HQ_AERN_ORGAN, 1));
         let mut wins = 0u32;
         loop {
             assert!(talk(h.state.as_mut(), qm));

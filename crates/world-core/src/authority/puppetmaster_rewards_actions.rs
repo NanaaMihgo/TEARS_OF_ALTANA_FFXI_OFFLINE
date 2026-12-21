@@ -129,7 +129,10 @@ impl State {
         if item as u32 == 17857 && !self.puppetmaster_rewards.three_artifact_quests_complete() {
             return Some("Complete all three artifact quests before Animator+1");
         }
-        if self.inventory.count(item) >= s.stack || s.stack == 1 && self.storage.count(item) > 0 {
+        // Animator +1 stays a single reward.
+        if self.inventory.count(item) >= crate::inventory::stack_limit(item)
+            || item as u32 == 17857 && self.inventory.count(item) + self.storage.count(item) > 0
+        {
             return Some("This supply is already owned to its limit");
         }
         self.puppetmaster_reward_busy()
@@ -626,9 +629,12 @@ mod tests {
         assert!(h.buy_puppetmaster_supply(strobe).unwrap());
         assert_eq!(h.state.wallet.gil(), 99000);
         assert_eq!(h.state.inventory.count(strobe), 1);
+        // A full stack takes no more.
+        assert!(h.state.inventory.add(strobe, 98));
         let paid = h.checkpoint();
         assert!(!h.buy_puppetmaster_supply(strobe).unwrap());
         assert_eq!(h.checkpoint(), paid);
+        assert!(h.state.inventory.remove(strobe, 98));
         assert!(h.learn_puppetmaster_attachment(strobe).unwrap());
         assert_eq!(h.state.inventory.count(strobe), 0);
         assert!(h.state.puppetmaster_rewards.learned_attachment(2238));

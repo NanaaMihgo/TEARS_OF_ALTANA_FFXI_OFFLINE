@@ -214,6 +214,27 @@ pub struct ShopConfirmation {
     pub total: u32,
     pub yes: bool,
     pub blocker: Option<String>,
+    /// Everything listed is sold at once: `count` items in all.
+    pub all: bool,
+}
+impl ShopConfirmation {
+    /// The prompt's question; `buy` is the word for buying one item.
+    pub fn question(&self, sell: bool, buy: &str) -> String {
+        if self.all {
+            format!(
+                "Sell all {} items for {} gil? Are you sure?",
+                self.count, self.total
+            )
+        } else {
+            format!(
+                "{} {} x{} for {} gil?",
+                if sell { "Sell" } else { buy },
+                self.label,
+                self.count,
+                self.total
+            )
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartyRow {
@@ -594,6 +615,8 @@ pub enum Hit {
     HotbarSlot(u8),
     /// The Classic hotbar's set arrows: the next (true) or previous set.
     HotbarSet(bool),
+    /// The hotbar's padlock: lock or unlock its slots.
+    HotbarLock,
     /// A cell of the macro palette: the shown set's slot (0..20, the Ctrl
     /// row then the Alt row).
     MacroSlot(u8),
@@ -604,6 +627,8 @@ pub enum Hit {
     /// re811: the previous (false) or next (true) Auction House category.
     ShopCategory(bool),
     ShopTrade,
+    /// Sell everything the list shows, after a question.
+    ShopSellAll,
     ShopConfirm,
     ShopCancel,
     ShopClose,
@@ -668,6 +693,10 @@ pub struct Target {
     pub detail: String,
     pub hp: Option<(u16, u16)>,
     pub hostile: bool,
+    /// A second line, empty for none: what examining it tells besides
+    /// `detail` ("High evasion, low defense"), or the actor selected while
+    /// this one is fought.
+    pub note: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {
@@ -873,6 +902,7 @@ type WindowKey = (
     Option<crate::countdown::Countdown>,
     (
         Option<crate::pet::PetGauge>,
+        Option<crate::enemy::EnemyGauge>,
         Option<crate::tracker::Tracker>,
     ),
 );
@@ -933,6 +963,8 @@ pub struct GameHud {
     countdown: Option<crate::countdown::Countdown>,
     /// The pet gauge to draw over the owned field (`pet`).
     pet: Option<crate::pet::PetGauge>,
+    /// The enemy gauge to draw over the owned field (`enemy`).
+    enemy: Option<crate::enemy::EnemyGauge>,
     /// The quest tracker to draw over the owned field (`tracker`).
     tracker: Option<crate::tracker::Tracker>,
 }
@@ -977,6 +1009,7 @@ impl GameHud {
             macros: None,
             countdown: None,
             pet: None,
+            enemy: None,
             tracker: None,
         })
     }
@@ -1505,7 +1538,7 @@ impl GameHud {
             self.hotbar.clone(),
             self.macros.clone(),
             self.countdown.clone(),
-            (self.pet.clone(), self.tracker.clone()),
+            (self.pet.clone(), self.enemy.clone(), self.tracker.clone()),
         );
         if self.key.as_ref() == Some(&key) && self.font_generation == crate::font::generation() {
             return None;

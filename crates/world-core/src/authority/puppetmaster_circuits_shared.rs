@@ -86,7 +86,9 @@ pub(super) fn interrupt_stunned(s: &mut State, recipient: Recipient) {
             s.real_magic.interrupt();
             s.dark_magic.cancel();
             s.dark_knight.clear_sealed_cast();
-            s.paladin.cancel_reprisal();
+            if s.paladin.cancel_reprisal() {
+                s.magic.owe(crate::paladin::REPRISAL_MP);
+            }
             s.summoner.cancel_summon();
             s.projectile.cancel();
             s.ranged_weapon_skill.clear();

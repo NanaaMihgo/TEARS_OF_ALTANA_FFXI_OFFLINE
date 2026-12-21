@@ -293,7 +293,7 @@ pub fn skill_cap(level: u8) -> u16 {
     if level == 0 {
         0
     } else {
-        crate::melee_skills::grade_cap("A", level)
+        crate::melee_skills::grade_cap("A-", level)
     }
 }
 /// Above 75 each family here continues its level-75 magnitude by the retail
@@ -375,6 +375,8 @@ pub struct State {
     sequence: u32,
     summon: Option<SummonPayment>,
     pact: Option<PactPayment>,
+    /// MP owed for interrupted summonings (`crate::mp_refund`).
+    owed: crate::mp_refund::Amount,
 }
 impl State {
     pub fn used(self) -> bool {
@@ -540,7 +542,14 @@ impl State {
         Some(p)
     }
     pub fn cancel_summon(&mut self) -> bool {
-        self.summon.take().is_some()
+        let summon = self.summon.take();
+        if let Some(payment) = summon {
+            self.owed.add(payment.paid_mp);
+        }
+        summon.is_some()
+    }
+    pub(crate) fn take_owed(&mut self) -> u16 {
+        self.owed.take()
     }
     pub fn cancel_pact(&mut self) -> bool {
         self.pact.take().is_some()
@@ -719,6 +728,17 @@ impl State {
         }
         if let Some(p) = &mut self.summon {
             p.remaining = p.remaining.saturating_sub(1)
+        }
+    }
+    /// The session's ability wait: take `extra` more off the recasts of
+    /// abilities whose effect is over. The last tick is the clock's own.
+    pub fn hasten(&mut self, extra: u32) {
+        crate::ability_wait::cut(&mut self.siphon, extra);
+        crate::ability_wait::cut(&mut self.favor_clock, extra);
+        // A paid pact keeps the clock that proves it.
+        if self.pact.is_none() {
+            crate::ability_wait::cut(&mut self.rage, extra);
+            crate::ability_wait::cut(&mut self.ward, extra);
         }
     }
     pub fn arrive(&mut self) {

@@ -120,6 +120,26 @@ impl Door {
         (q.abs() - half).max(Vec2::ZERO).length()
     }
 
+    /// How far along the ray from `from` (unit direction `way`) the box is
+    /// met, each side at least 0.4 m thick so a thin leaf is easily hit.
+    pub fn ray(&self, from: Vec3, way: Vec3) -> Option<f32> {
+        let (o, d) = (self.local(from), self.local(self.centre + way));
+        let half = (self.extent * 0.5).max(Vec3::splat(0.2));
+        let (mut near, mut far) = (0f32, f32::MAX);
+        for i in 0..3 {
+            if d[i].abs() < 1e-6 {
+                if o[i].abs() > half[i] {
+                    return None;
+                }
+                continue;
+            }
+            let (a, b) = ((-half[i] - o[i]) / d[i], (half[i] - o[i]) / d[i]);
+            near = near.max(a.min(b));
+            far = far.min(a.max(b));
+        }
+        (near <= far).then_some(near)
+    }
+
     fn bottom(&self) -> f32 {
         self.centre.y - self.extent.y * 0.5
     }
@@ -516,6 +536,18 @@ mod tests {
             yaw,
             locked: false,
             opens: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_ray_meets_the_door_it_points_at() {
+        for yaw in [0., 0.7, std::f32::consts::FRAC_PI_2] {
+            let d = door(yaw);
+            let from = Vec3::new(3., 2., 5.);
+            let hit = d.ray(from, (d.centre - from).normalize()).unwrap();
+            assert!(hit > 0. && hit < from.distance(d.centre), "{hit}");
+            assert!(d.ray(from, Vec3::Y).is_none());
+            assert!(d.ray(from, (from - d.centre).normalize()).is_none());
         }
     }
 

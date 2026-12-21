@@ -652,6 +652,13 @@ impl SceneHud {
     pub fn set_classic_countdown(&mut self, countdown: Option<crate::countdown::Countdown>) {
         self.game.set_countdown(countdown);
     }
+    /// The enemy gauge (`None`: no fight), for both interfaces.
+    pub fn set_enemy_gauge(&mut self, enemy: Option<crate::enemy::EnemyGauge>) {
+        if let Some(modern) = &mut self.modern {
+            modern.set_enemy(enemy.clone());
+        }
+        self.game.set_enemy_gauge(enemy);
+    }
     /// The pet gauge (`None`: no pet out), for both interfaces.
     pub fn set_pet_gauge(&mut self, pet: Option<crate::pet::PetGauge>) {
         if let Some(modern) = self.modern.as_mut() {

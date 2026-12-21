@@ -24,7 +24,7 @@
 //! party's encounter (the same opponent). A monster here only ever fights
 //! the player or the party, which `/assist` cannot select.
 //!
-//! **Lock on.** `/lockon` turns the Tab camera lock on the current target on
+//! **Lock on.** `/lockon` (or the lock-on key or button) turns the Tab camera lock on the current target on
 //! or off without engaging it.
 use super::sub_target::Candidate;
 use super::*;
@@ -296,7 +296,7 @@ impl PlayState {
     /// Whether the follow holds still this frame without ending.
     fn follow_holds(&self) -> bool {
         self.paused
-            || self.editing()
+            || self.holds_walk()
             || self.magic.casting.is_some()
             || self.real_magic.cast().is_some()
             || self.emote.is_some()
@@ -545,6 +545,13 @@ mod tests {
         play.run_macro_act(Act::LockOn);
         assert_eq!(play.locked_npc(), None);
         assert_eq!(play.selected_target, Some(GUIDE), "the target stays");
+        // The key does the same; holding it does not flicker the lock.
+        play.key(KeyCode::NumpadMultiply, false);
+        assert_eq!(play.locked_npc(), Some(GUIDE));
+        play.key(KeyCode::NumpadMultiply, true);
+        assert_eq!(play.locked_npc(), Some(GUIDE));
+        play.key(KeyCode::NumpadMultiply, false);
+        assert_eq!(play.locked_npc(), None);
         play.key(KeyCode::Backspace, false);
         play.run_macro_act(Act::LockOn);
         assert_eq!(play.locked_npc(), None);

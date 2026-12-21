@@ -4,6 +4,7 @@
 
 pub mod art;
 pub mod countdown;
+pub mod enemy;
 pub mod field;
 pub mod font;
 pub mod game;

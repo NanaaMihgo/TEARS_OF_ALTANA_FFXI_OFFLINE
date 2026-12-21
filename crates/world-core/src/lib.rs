@@ -31,6 +31,7 @@ pub struct VanadielTime {
     pub wind: u8,
 }
 
+pub(crate) mod ability_wait;
 pub mod absorption;
 /// re803: Abyssea (maws, visitant status, cruor, confluxes, AYS1).
 pub mod abyssea;
@@ -94,6 +95,7 @@ pub mod reentry;
 pub mod sea;
 /// The Sky gods' ??? and called monsters.
 pub mod sky;
+pub mod status_icons;
 pub mod stoneskin;
 pub mod teleport;
 /// Temporary items: the bag that belongs to one piece of content.
@@ -178,6 +180,8 @@ pub mod ranged_gear;
 pub mod ranged_skills;
 
 pub mod magic;
+pub mod magic_skills;
+pub mod mp_refund;
 
 pub mod roles;
 /// Rhapsodies of Vana'diel (missions 1-1 to 2-16).

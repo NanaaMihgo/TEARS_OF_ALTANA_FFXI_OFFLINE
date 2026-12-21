@@ -161,6 +161,7 @@ impl Plate {
         )
     }
 }
+#[derive(Clone, Copy)]
 pub struct View {
     pub camera: (Mat4, Vec3),
     pub screen: (u32, u32),
@@ -657,6 +658,35 @@ impl Nameplates {
         );
         (self.pick(state, view, point) == Some(id)).then_some(point)
     }
+}
+/// The nearest field door under `point`, as drawn: no wall stands before it.
+pub fn pick_door(state: &PlayState, view: View, point: (f32, f32)) -> Option<u32> {
+    if !view.playing || view.screen.0 == 0 || view.screen.1 == 0 {
+        return None;
+    }
+    let (vp, eye) = view.camera;
+    let ndc = Vec3::new(
+        point.0 / view.screen.0 as f32 * 2. - 1.,
+        1. - point.1 / view.screen.1 as f32 * 2.,
+        0.5,
+    );
+    let way = (vp.inverse().project_point3(ndc) - eye).normalize_or_zero();
+    if !way.is_finite() || way == Vec3::ZERO {
+        return None;
+    }
+    let (far, id) = state
+        .field_doors
+        .doors()
+        .iter()
+        .filter(|d| d.centre.distance(state.player.position) <= 50.)
+        .filter_map(|d| Some((d.ray(eye, way)?, d.id)))
+        .min_by(|a, b| a.0.total_cmp(&b.0))?;
+    // A door's own leaf may be part of the world's walls.
+    state
+        .collision
+        .segment_hit(eye, eye + way * (far - 0.5).max(0.))
+        .is_none()
+        .then_some(id)
 }
 /// The floating numbers' anchor in body height multiples above the feet.
 /// The original anchor joint is unknown (LIKELY the overhead point): the

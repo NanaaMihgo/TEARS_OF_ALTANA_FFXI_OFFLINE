@@ -27,6 +27,12 @@
 //!   a change applies to monsters that appear after it.
 //! - movement: the player's walk and run speed together (walk stays a third
 //!   of the run, the original's stick steps unchanged).
+//! - ability wait: how long the player's job abilities take to be ready
+//!   again (their recast), as a share of the normal wait. The recast runs
+//!   down faster once the ability's own effect is over; two-hour abilities,
+//!   companions, pets and spells keep their wait.
+//! - gil from every monster: a monster that carries no gil pays an amount
+//!   of its level (ENGINE-AUTHORED, [`monster_gil`]). Off by default.
 //! - respawn: the share of a field enemy's respawn wait that is kept.
 //! - skill-ups (re760): the chance and size of a combat skill-up
 //!   (`melee_skills::State::train`, through its transient rate).
@@ -57,6 +63,15 @@ pub const MOVEMENT_RANGE: (u16, u16) = (50, 200);
 /// Field enemy respawn wait kept: percent (a quarter to all of it). The
 /// wait never grows: a saved timer above the authored wait is refused.
 pub const RESPAWN_RANGE: (u16, u16) = (25, 100);
+/// Job ability wait kept: percent (a tenth to all of it).
+pub const ABILITY_WAIT_RANGE: (u16, u16) = (10, 100);
+/// ENGINE-AUTHORED: the gil a monster of `level` pays when it carries none
+/// of its own and every monster drops gil (2 at level 1, 47 at 40, 126 at
+/// 75; near the field enemies that do carry gil).
+pub fn monster_gil(level: u8) -> u32 {
+    let level = u32::from(level);
+    level * level / 64 + level / 2 + 2
+}
 /// The respawn wait below which a timer always runs at the normal rate (a
 /// defeat's last moments and every recovery timer keep their authored pace).
 const RESPAWN_FLOOR: u32 = crate::area_combat::RECOVERY;
@@ -94,6 +109,11 @@ pub struct Rules {
     /// Whether the local map of an area that has a map (its own or its
     /// region's) is shown only once that map is held (`crate::map_vendors`; off by default).
     owned_maps: bool,
+    /// The share of a job ability's wait that is kept (100 by default).
+    ability_wait: u16,
+    /// Whether a monster that carries no gil pays some anyway (off by
+    /// default).
+    all_gil: bool,
 }
 impl Default for Rules {
     fn default() -> Self {
@@ -122,6 +142,8 @@ impl Rules {
         fishing_limit: crate::fishing::FatigueLimit::None,
         job_quests: false,
         owned_maps: false,
+        ability_wait: 100,
+        all_gil: false,
     };
     /// The host's validation: each requested percent clamped to its range.
     /// Enemy and notorious monster HP stay 1x ([`Rules::with_hp`]).
@@ -151,6 +173,8 @@ impl Rules {
             fishing_limit: crate::fishing::FatigueLimit::None,
             job_quests: false,
             owned_maps: false,
+            ability_wait: 100,
+            all_gil: false,
         }
     }
     /// re809: these rules with ordinary enemy and notorious monster HP
@@ -229,6 +253,49 @@ impl Rules {
         .with_fishing_limit(self.fishing_limit)
         .with_job_quests(self.job_quests)
         .with_owned_maps(self.owned_maps)
+        .with_ability_wait(self.ability_wait)
+        .with_all_gil(self.all_gil)
+    }
+    /// These rules with a share of the job abilities' wait, clamped to
+    /// [`ABILITY_WAIT_RANGE`].
+    pub fn with_ability_wait(self, percent: u16) -> Self {
+        Self {
+            ability_wait: clamp(percent, ABILITY_WAIT_RANGE),
+            ..self
+        }
+    }
+    pub fn ability_wait_percent(self) -> u16 {
+        self.ability_wait
+    }
+    /// The recast ticks to take off beyond the ordinary one on tick `now`,
+    /// so that a wait lasts its share: 0 at 100 %, 1 at 50 %, 9 at 10 %.
+    pub fn ability_wait_extra(self, now: u64) -> u32 {
+        if self.ability_wait == 100 {
+            return 0;
+        }
+        let (kept, cut) = (
+            u64::from(self.ability_wait),
+            100 - u64::from(self.ability_wait),
+        );
+        // Only the tick's place in a round of `kept` ticks matters.
+        let now = now % kept;
+        ((now + 1) * cut / kept - now * cut / kept) as u32
+    }
+    /// These rules with gil from every monster on or off.
+    pub fn with_all_gil(self, on: bool) -> Self {
+        Self {
+            all_gil: on,
+            ..self
+        }
+    }
+    /// The gil an enemy of `level` that carries `own` pays, before
+    /// Gilfinder and the gil rate.
+    pub fn enemy_gil(self, own: u32, level: u8) -> u32 {
+        if own == 0 && self.all_gil {
+            monster_gil(level)
+        } else {
+            own
+        }
     }
     /// These rules with an area's own map needed for its local map, or not.
     pub fn with_owned_maps(self, on: bool) -> Self {
@@ -598,5 +665,33 @@ mod hp_tests {
         assert_eq!(super::scale_hp(48, 150), 72);
         assert_eq!(super::scale_hp(1, 50), 1, "a maximum keeps at least 1");
         assert_eq!(super::scale_hp(60_000, 300), u16::MAX);
+    }
+
+    #[test]
+    fn ability_wait_and_gil_from_every_monster() {
+        use super::{monster_gil, Rules};
+        let d = Rules::DEFAULT;
+        assert!((0..500).all(|t| d.ability_wait_extra(t) == 0));
+        assert_eq!((d.enemy_gil(0, 75), d.enemy_gil(80, 75)), (0, 80));
+        for percent in [10u16, 25, 30, 50, 70, 90] {
+            let r = d.with_ability_wait(percent);
+            // A five-minute wait lasts its share of the time.
+            let (mut left, mut ticks) = (18_000u32, 0u64);
+            while left > 0 {
+                left = left.saturating_sub(1 + r.ability_wait_extra(ticks));
+                ticks += 1;
+            }
+            let want = 18_000 * u64::from(percent) / 100;
+            assert!(ticks.abs_diff(want) <= 2, "{percent}: {ticks} {want}");
+        }
+        assert_eq!(d.with_ability_wait(0).ability_wait_percent(), 10);
+        assert_eq!(d.with_ability_wait(500), d);
+        let on = d.with_all_gil(true);
+        assert_eq!((on.enemy_gil(0, 1), on.enemy_gil(80, 75)), (2, 80));
+        assert!((1..=99).all(|l| monster_gil(l) < monster_gil(l + 2)));
+        assert_eq!(
+            on.with_ability_wait(40).validated(),
+            on.with_ability_wait(40)
+        );
     }
 }

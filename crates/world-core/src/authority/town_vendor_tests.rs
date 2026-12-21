@@ -80,7 +80,12 @@ fn shopkeepers_without_standing_spots_use_the_market_ring_with_pages_and_session
             assert_eq!(npc.name, v.name);
             assert!(!npc.pages.is_empty(), "{}", v.name);
             let shop = h.state.shop_def(v.id).unwrap();
-            assert!(shop.offers().iter().all(|o| v.stock.sells(o.item)));
+            // Its category's stock and the shopkeeper's own.
+            let own = crate::lsb_shops::vendor_stock(v.id);
+            assert!(shop
+                .offers()
+                .iter()
+                .all(|o| v.stock.sells(o.item) || own.iter().any(|w| w.item == o.item)));
             for w in h.state.npcs.iter().filter(|n| n.id != v.id) {
                 assert!(
                     w.position.distance(npc.position) >= 1.2,
@@ -96,6 +101,24 @@ fn shopkeepers_without_standing_spots_use_the_market_ring_with_pages_and_session
     // No shopkeeper in a zone the table does not list.
     let walls = town(239);
     assert!(walls.state.vendor_shops.is_empty());
+}
+
+/// Ciqala in Bastok Markets sells the low-level hand-to-hand weapons of her
+/// own LandSandBoat stock.
+#[test]
+fn a_shopkeeper_sells_its_own_stock_beside_its_category() {
+    let ciqala = tv::area_vendors(235)
+        .find(|v| v.name == "Ciqala")
+        .expect("Ciqala keeps a shop in Bastok Markets");
+    let h = town(235);
+    let shop = h.state.shop_def(ciqala.id).unwrap();
+    for item in [
+        crate::inventory::Item::Cesti,
+        crate::inventory::Item::MetalKnuckles,
+        crate::inventory::Item::BrassBaghnakhs,
+    ] {
+        assert!(shop.offers().iter().any(|o| o.item == item), "{item:?}");
+    }
 }
 
 #[test]
