@@ -44,6 +44,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010ab028 creature:ROM/4/116.DAT@owned 1 0
 0x010ab029 creature:ROM/4/116.DAT@owned 1 0
 0x010ab02a creature:ROM/5/71.DAT@owned-battle-stance 1 0
+0x010ab02b creature:ROM/5/48.DAT@owned 1 0
 0x010ab02d creature:ROM/7/2.DAT@owned 1 0
 0x010ab02e creature:ROM/5/14.DAT@owned 1 0
 0x010ab030 creature:events/creatures/671-quadav.creature 1 0

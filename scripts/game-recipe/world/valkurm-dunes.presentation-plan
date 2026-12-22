@@ -37,6 +37,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106702d creature:ROM/5/27.DAT@owned 1 0
 0x0106702e creature:ROM/5/27.DAT@owned 1 0
 0x0106702f creature:ROM/5/27.DAT@owned 1 0
+0x01067039 creature:ROM/5/27.DAT@owned 1 0
 0x0106703a creature:ROM/172/69.DAT@owned 1 0
 0x0106703b creature:ROM/172/69.DAT@owned 1 0
 0x0106703c creature:ROM/172/69.DAT@owned 1 0
@@ -152,6 +153,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010670f4 creature:ROM/5/23.DAT@owned 1 0
 0x010670f5 creature:ROM/5/23.DAT@owned 1 0
 0x010670f6 creature:ROM/5/36.DAT@owned 1 0
+0x010670f7 creature:ROM/5/23.DAT@owned 1 0
 0x010670f8 creature:ROM/4/104.DAT@owned 1 0
 0x010670f9 creature:ROM/4/104.DAT@owned 1 0
 0x010670fa creature:ROM/172/69.DAT@owned 1 0

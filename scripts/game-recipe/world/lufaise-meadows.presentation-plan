@@ -187,6 +187,8 @@ FFXI_PRESENTATION_PLAN 1
 0x010180ef creature:events/creatures/388-treant.creature 1 0
 0x010180f0 creature:events/creatures/388-treant.creature 1 0
 0x010180f1 creature:events/creatures/388-treant.creature 1 0
+0x010180f2 creature:ROM/148/68.DAT@owned 1 0
+0x010180f3 creature:events/creatures/395-treant.creature 1 0
 0x010180f8 creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x010180f9 creature:ROM/5/48.DAT@owned 1 0
 0x010180fa creature:ROM/5/48.DAT@owned 1 0

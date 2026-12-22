@@ -20,6 +20,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0109400f creature:ROM/7/14.DAT@owned 1 0
 0x01094010 creature:ROM/7/4.DAT@owned 1 0
 0x01094011 creature:ROM/7/8.DAT@owned 1 0
+0x01094012 creature:events/creatures/671-quadav.creature 1 0
+0x01094013 creature:ROM/119/78.DAT@owned 1 0
 0x01094022 authored-book 1 0
 0x0109402e authored-book 1 0
 0x0109403a authored-book 1 0

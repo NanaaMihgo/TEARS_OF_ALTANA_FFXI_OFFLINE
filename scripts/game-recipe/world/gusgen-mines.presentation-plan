@@ -3,6 +3,13 @@ FFXI_PRESENTATION_PLAN 1
 # creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
+0x010c4006 creature:ROM/5/23.DAT@owned 1 0
+0x010c4007 creature:ROM/5/36.DAT@owned 1 0
+0x010c4008 creature:ROM/5/36.DAT@owned 1 0
+0x010c4009 creature:ROM/5/36.DAT@owned 1 0
+0x010c400a creature:ROM/5/36.DAT@owned 1 0
+0x010c400b creature:ROM/5/36.DAT@owned 1 0
+0x010c400c creature:ROM/5/36.DAT@owned 1 0
 0x010c400d creature:ROM/6/62.DAT@owned 1 0
 0x010c400e creature:ROM/6/62.DAT@owned 1 0
 0x010c400f creature:ROM/6/62.DAT@owned 1 0

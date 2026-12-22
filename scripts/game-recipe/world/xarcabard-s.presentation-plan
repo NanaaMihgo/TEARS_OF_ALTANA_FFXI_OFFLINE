@@ -19,6 +19,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0108900f creature:ROM/224/52.DAT@owned 1 0
 0x01089010 creature:ROM/212/44.DAT@owned-hidden-defeat 1 0
 0x01089011 creature:ROM/203/122.DAT@owned 1 0
+0x01089012 creature:ROM/224/23.DAT@owned 1 0
 0x01089013 creature:ROM/203/122.DAT@owned 1 0
 0x01089014 creature:ROM/203/123.DAT@owned 1 0
 0x01089016 creature:ROM/203/123.DAT@owned 1 0
@@ -85,6 +86,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0108905a creature:ROM/5/36.DAT@owned 1 0
 0x0108905b creature:ROM/5/36.DAT@owned 1 0
 0x0108905c creature:ROM/7/79.DAT@owned 1 0
+0x0108905e creature:ROM/223/8.DAT@owned 1 0
 0x0108905f creature:ROM/224/52.DAT@owned 1 0
 0x01089060 creature:ROM/224/52.DAT@owned 1 0
 0x01089061 creature:ROM/224/52.DAT@owned 1 0
@@ -176,6 +178,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010890bc creature:ROM/224/52.DAT@owned 1 0
 0x010890bd creature:ROM/224/52.DAT@owned 1 0
 0x010890be creature:ROM/224/52.DAT@owned 1 0
+0x010890bf creature:ROM/223/4.DAT@owned 1 0
 0x010890c0 creature:ROM/302/85.DAT@owned 1 0
 0x010890c1 creature:ROM/302/85.DAT@owned 1 0
 0x010890c2 creature:ROM/302/85.DAT@owned 1 0
@@ -201,6 +204,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010890d6 creature:ROM/259/35.DAT@owned 1 0
 0x010890d7 creature:ROM/259/35.DAT@owned 1 0
 0x010890d8 creature:ROM/5/72.DAT@owned-battle-stance 1 0
+0x010890d9 creature:ROM/222/119.DAT@owned 1 0
 0x010890da creature:ROM/222/119.DAT@owned 1 0
 0x010890db creature:ROM/222/119.DAT@owned 1 0
 0x010890dc creature:ROM/222/119.DAT@owned 1 0

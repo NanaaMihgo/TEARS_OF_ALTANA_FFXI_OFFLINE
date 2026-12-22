@@ -21,6 +21,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01093013 creature:ROM/5/23.DAT@owned 1 0
 0x01093015 creature:ROM/6/120.DAT@owned 1 0
 0x01093016 creature:ROM/6/127.DAT@owned 1 0
+0x01093017 creature:ROM/7/36.DAT@owned 1 0
 0x01093018 creature:ROM/4/123.DAT@owned 1 0
 0x01093019 creature:ROM/4/123.DAT@owned 1 0
 0x0109301a creature:ROM/6/120.DAT@owned 1 0
@@ -87,6 +88,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0109305d creature:ROM/6/127.DAT@owned 1 0
 0x0109305e creature:ROM/6/120.DAT@owned 1 0
 0x01093062 creature:ROM/6/123.DAT@owned 1 0
+0x01093063 creature:ROM/6/127.DAT@owned 1 0
 0x01093064 creature:ROM/6/120.DAT@owned 1 0
 0x01093065 creature:ROM/6/123.DAT@owned 1 0
 0x01093066 creature:ROM/6/127.DAT@owned 1 0
@@ -103,6 +105,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01093075 creature:ROM/6/123.DAT@owned 1 0
 0x01093076 creature:ROM/6/127.DAT@owned 1 0
 0x01093077 creature:ROM/6/120.DAT@owned 1 0
+0x0109307a creature:ROM/7/15.DAT@owned 1 0
 0x0109307b creature:ROM/6/120.DAT@owned 1 0
 0x0109307c creature:ROM/6/123.DAT@owned 1 0
 0x0109307d creature:ROM/6/127.DAT@owned 1 0
@@ -177,6 +180,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010930e8 creature:events/creatures/651-quadav.creature 1 0
 0x010930e9 creature:ROM/7/2.DAT@owned 1 0
 0x010930ea creature:ROM/7/16.DAT@owned 1 0
+0x010930ec creature:ROM/7/16.DAT@owned 1 0
 0x010930ed creature:events/creatures/651-quadav.creature 1 0
 0x010930ee creature:ROM/7/2.DAT@owned 1 0
 0x010930ef creature:ROM/7/16.DAT@owned 1 0
@@ -220,6 +224,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01093126 creature:ROM/7/2.DAT@owned 1 0
 0x01093127 creature:ROM/7/13.DAT@owned 1 0
 0x01093129 creature:ROM/7/14.DAT@owned 1 0
+0x0109312a creature:ROM/7/14.DAT@owned 1 0
 0x0109312b creature:ROM/7/10.DAT@owned 1 0
 0x0109312c creature:ROM/7/2.DAT@owned 1 0
 0x0109312d creature:ROM/7/13.DAT@owned 1 0

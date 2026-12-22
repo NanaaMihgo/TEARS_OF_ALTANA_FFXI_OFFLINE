@@ -141,6 +141,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0109f0a8 creature:ROM2/22/48.DAT@owned 1 0
 0x0109f0a9 creature:ROM2/22/34.DAT@owned 1 0
 0x0109f0aa creature:ROM2/22/34.DAT@owned 1 0
+0x0109f0ab creature:ROM/5/1.DAT@owned 1 0
 0x0109f0ac creature:ROM/5/35.DAT@owned 1 0
 0x0109f0ad creature:ROM2/22/48.DAT@owned 1 0
 0x0109f0ae creature:ROM/5/35.DAT@owned 1 0
@@ -160,6 +161,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0109f0c0 creature:ROM/147/4.DAT@owned 1 0
 0x0109f0c1 creature:ROM2/22/72.DAT@owned 1 0
 0x0109f0c3 creature:ROM2/22/72.DAT@owned 1 0
+0x0109f0c5 creature:ROM2/22/92.DAT@owned 1 0
 0x0109f0c8 creature:ROM2/22/77.DAT@owned 1 0
 0x0109f0ca creature:ROM2/22/48.DAT@owned 1 0
 0x0109f0cb creature:ROM2/22/77.DAT@owned 1 0

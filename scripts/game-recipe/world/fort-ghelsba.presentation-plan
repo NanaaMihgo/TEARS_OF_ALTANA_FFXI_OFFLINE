@@ -141,6 +141,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0108d08d creature:ROM/5/13.DAT@owned 1 0
 0x0108d08e creature:ROM/172/73.DAT@owned 1 0
 0x0108d08f creature:ROM/6/100.DAT@owned 1 0
+0x0108d090 creature:events/creatures/616-orc.creature 1 0
 0x0108d091 creature:ROM/172/73.DAT@owned 1 0
 0x0108d092 creature:events/creatures/616-orc.creature 1 0
 0x0108d093 creature:ROM/6/95.DAT@owned 1 0

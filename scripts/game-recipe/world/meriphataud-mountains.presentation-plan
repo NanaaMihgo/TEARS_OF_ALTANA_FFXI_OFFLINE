@@ -140,6 +140,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010770b3 creature:ROM/5/71.DAT@owned-battle-stance 1 0
 0x010770b5 creature:events/creatures/484-goblin.creature 1 0
 0x010770b6 creature:ROM/5/121.DAT@owned 1 0
+0x010770bc creature:ROM/4/121.DAT@owned 1 0
 0x010770bd creature:events/creatures/484-goblin.creature 1 0
 0x010770c1 creature:ROM/5/118.DAT@owned 1 0
 0x010770c2 creature:events/creatures/484-goblin.creature 1 0
@@ -222,6 +223,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01077125 creature:ROM/5/81.DAT@owned 1 0
 0x01077126 creature:ROM/5/81.DAT@owned 1 0
 0x01077127 creature:ROM/5/81.DAT@owned 1 0
+0x01077132 creature:ROM/6/75.DAT@owned 1 0
 0x01077135 creature:ROM/5/48.DAT@owned 1 0
 0x01077136 creature:ROM/5/48.DAT@owned 1 0
 0x01077137 creature:ROM/5/48.DAT@owned 1 0

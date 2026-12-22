@@ -28,6 +28,11 @@
 //! are beside the catalog, reading the bundles and registries from the
 //! package, and bakes each plan back in memory: one line per file,
 //! `identical` or `DIFFERS` with the reason. Exit status 1 when any differs.
+//!
+//! `world_plan looks <recipe-dir> <NEW out-dir>` writes the presentation
+//! plans of `<recipe-dir>/world` that miss a line for a field spawn of their
+//! area, with the missing lines added. Run it after a change that adds field
+//! spawns, and copy the plans over the old ones. It needs no install.
 use asset_cache::{
     area_presentation,
     bundle::ExplorationBundle,
@@ -426,6 +431,42 @@ fn bake(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn looks(args: &[String]) -> Result<(), String> {
+    let [recipe, out] = args else {
+        return Err(usage());
+    };
+    let (recipe, out) = (Path::new(recipe), Path::new(out));
+    let world = recipe.join("world");
+    std::fs::create_dir(out).map_err(|e| format!("{}: must be new: {e}", out.display()))?;
+    let rigs = Rigs::parse(
+        &text(&recipe.join("world-rigs.tsv"))?,
+        &text(&recipe.join("event-creatures.tsv"))?,
+    )?;
+    let (mut plans, mut added) = (0, 0);
+    for line in text(&world.join("world.areas"))?.lines().skip(1) {
+        let c: Vec<&str> = line.split('\t').collect();
+        if line.starts_with('#') || c.len() != 8 || c[4] == "-" {
+            continue;
+        }
+        let name = format!("{}-plan", c[4]);
+        let presentation = text(&world.join(&name))?;
+        let area = text(&world.join(format!("{}-plan", c[2])))?;
+        let missing = world_plan::field_spawns_without_look(&area, &presentation)
+            .map_err(|e| format!("{}: {e}", c[2]))?;
+        if missing.is_empty() {
+            continue;
+        }
+        let plan = world_plan::with_field_looks(&presentation, &missing, &rigs)
+            .map_err(|e| format!("{name}: {e}"))?;
+        std::fs::write(out.join(&name), plan).map_err(|e| e.to_string())?;
+        println!("{name}: {} added", missing.len());
+        plans += 1;
+        added += missing.len();
+    }
+    println!("PASS looks: {added} lines in {plans} plans");
+    Ok(())
+}
+
 fn export(args: &[String]) -> Result<bool, String> {
     let [catalog, package, world_rigs, event_rigs, out, only @ ..] = args else {
         return Err(usage());
@@ -553,13 +594,14 @@ fn export(args: &[String]) -> Result<bool, String> {
 }
 
 fn usage() -> String {
-    "world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv|rigs.keys> <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|-> <loot|-> <shop|-> | export <catalog.areas> <package-dir> <world-rigs.tsv> <event-creatures.tsv> <NEW out-dir> [<area file>...]".into()
+    "world_plan bake <bundle.bin> <plan-dir> <out-dir> <world-rigs.tsv|rigs.keys> <event-creatures.tsv> <registry|-> <area> <objective|-> <presentation|-> <loot|-> <shop|-> | export <catalog.areas> <package-dir> <world-rigs.tsv> <event-creatures.tsv> <NEW out-dir> [<area file>...] | looks <recipe-dir> <NEW out-dir>".into()
 }
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("bake") => bake(&args[1..]),
+        Some("looks") => looks(&args[1..]),
         Some("export") => {
             if !export(&args[1..])? {
                 std::process::exit(1);

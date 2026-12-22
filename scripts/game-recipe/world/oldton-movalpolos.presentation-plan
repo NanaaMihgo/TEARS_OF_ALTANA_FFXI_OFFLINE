@@ -139,9 +139,11 @@ FFXI_PRESENTATION_PLAN 1
 0x0100b094 creature:ROM/287/125.DAT@owned 1 0
 0x0100b095 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100b096 creature:events/creatures/1355-bugbear.creature 1 0
+0x0100b097 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100b098 creature:ROM3/7/86.DAT@owned 1 0
 0x0100b099 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100b09a creature:events/creatures/1355-bugbear.creature 1 0
+0x0100b09b creature:events/creatures/1355-bugbear.creature 1 0
 0x0100b09c creature:ROM3/7/58.DAT@owned 1 0
 0x0100b09d creature:ROM/287/125.DAT@owned 1 0
 0x0100b09e creature:ROM3/7/58.DAT@owned 1 0

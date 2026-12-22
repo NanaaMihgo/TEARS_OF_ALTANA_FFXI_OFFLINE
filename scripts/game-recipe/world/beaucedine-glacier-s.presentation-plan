@@ -61,6 +61,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0108803d creature:ROM/222/87.DAT@owned 1 0
 0x0108803e creature:ROM/222/87.DAT@owned 1 0
 0x0108803f creature:ROM/222/87.DAT@owned 1 0
+0x01088040 creature:ROM/222/87.DAT@owned 1 0
 0x01088041 creature:ROM/222/119.DAT@owned 1 0
 0x01088042 creature:ROM/203/123.DAT@owned 1 0
 0x01088044 creature:ROM/203/123.DAT@owned 1 0
@@ -239,6 +240,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010880f8 creature:ROM5/9/42.DAT@owned 1 0
 0x010880f9 creature:ROM/5/72.DAT@owned-battle-stance 1 0
 0x010880fa creature:ROM/5/78.DAT@owned-battle-stance 1 0
+0x010880fb creature:ROM/224/52.DAT@owned 1 0
 0x010880fc creature:ROM/224/52.DAT@owned 1 0
 0x010880fd creature:ROM/224/52.DAT@owned 1 0
 0x010880fe creature:ROM/224/52.DAT@owned 1 0

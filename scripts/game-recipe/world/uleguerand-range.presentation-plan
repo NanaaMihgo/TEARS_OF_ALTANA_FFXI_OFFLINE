@@ -104,6 +104,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0100506e creature:ROM/224/22.DAT@owned 1 0
 0x0100506f creature:ROM/224/22.DAT@owned 1 0
 0x01005070 creature:ROM/224/22.DAT@owned 1 0
+0x01005071 creature:ROM/224/22.DAT@owned 1 0
+0x01005072 creature:ROM/224/22.DAT@owned 1 0
 0x01005073 creature:ROM/5/72.DAT@owned-battle-stance 1 0
 0x01005074 creature:ROM/5/36.DAT@owned 1 0
 0x01005075 creature:ROM/4/104.DAT@owned 1 0
@@ -216,6 +218,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100510b creature:ROM/7/65.DAT@owned 1 0
 0x0100510f creature:events/creatures/1359-taurus.creature 1 0
 0x01005110 creature:events/creatures/1359-taurus.creature 1 0
+0x01005111 creature:ROM/259/12.DAT@owned 1 0
 0x01005112 creature:ROM/224/22.DAT@owned 1 0
 0x01005113 creature:ROM/224/22.DAT@owned 1 0
 0x01005114 creature:ROM/224/22.DAT@owned 1 0

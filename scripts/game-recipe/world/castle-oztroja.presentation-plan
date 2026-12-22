@@ -318,6 +318,8 @@ FFXI_PRESENTATION_PLAN 1
 0x010971a2 creature:ROM/6/81.DAT@owned 1 0
 0x010971a4 creature:ROM/6/88.DAT@owned 1 0
 0x010971a5 creature:events/creatures/priest.creature 1 0
+0x010971a6 creature:ROM/6/93.DAT@owned 1 0
+0x010971a9 creature:ROM/6/93.DAT@owned 1 0
 0x010971bc authored-book 1 0
 0x010971bd authored-book 1 0
 0x010971c0 authored-book 1 0

@@ -88,6 +88,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0107c05f creature:ROM/6/5.DAT@owned 1 0
 0x0107c061 creature:ROM/6/5.DAT@owned 1 0
 0x0107c063 creature:ROM/5/35.DAT@owned 1 0
+0x0107c064 creature:events/creatures/388-treant.creature 1 0
 0x0107c065 creature:ROM/5/23.DAT@owned 1 0
 0x0107c066 creature:ROM/5/23.DAT@owned 1 0
 0x0107c067 creature:ROM/5/75.DAT@owned-battle-stance 1 0
@@ -113,6 +114,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0107c07c creature:ROM/4/112.DAT@owned 1 0
 0x0107c07d creature:ROM/4/112.DAT@owned 1 0
 0x0107c07e creature:ROM/4/112.DAT@owned 1 0
+0x0107c080 creature:ROM/4/112.DAT@owned 1 0
 0x0107c081 creature:ROM/5/60.DAT@owned 1 0
 0x0107c082 creature:ROM/4/112.DAT@owned 1 0
 0x0107c083 creature:ROM/4/112.DAT@owned 1 0
@@ -253,6 +255,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0107c150 creature:ROM2/22/63.DAT@owned 1 0
 0x0107c151 creature:ROM2/22/29.DAT@owned 1 0
 0x0107c153 creature:ROM2/22/29.DAT@owned 1 0
+0x0107c154 creature:ROM2/22/37.DAT@owned 1 0
 0x0107c155 creature:ROM2/22/63.DAT@owned 1 0
 0x0107c156 creature:ROM2/22/29.DAT@owned 1 0
 0x0107c157 creature:ROM2/22/29.DAT@owned 1 0
@@ -285,6 +288,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0107c18d creature:ROM/5/60.DAT@owned 1 0
 0x0107c191 creature:ROM/5/60.DAT@owned 1 0
 0x0107c195 creature:ROM/5/71.DAT@owned-battle-stance 1 0
+0x0107c196 creature:ROM2/22/23.DAT@owned 1 0
 0x0107c19a creature:ROM/5/50.DAT@owned 1 0
 0x0107c19c creature:ROM/5/50.DAT@owned 1 0
 0x0107c19e creature:ROM2/22/37.DAT@owned 1 0

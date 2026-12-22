@@ -256,6 +256,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01036153 creature:ROM4/12/5.DAT@assembled-hidden-defeat 1 0
 0x01036154 creature:ROM/5/72.DAT@owned-battle-stance 1 0
 0x01036155 creature:ROM/5/78.DAT@owned-battle-stance 1 0
+0x01036156 creature:ROM4/11/118.DAT@assembled-hidden-defeat 1 0
 0x0103616c creature:ROM4/12/83.DAT@owned 1 0
 0x0103616d creature:ROM4/12/70.DAT@owned 1 0
 0x0103616e creature:ROM4/12/5.DAT@assembled-hidden-defeat 1 0
@@ -312,5 +313,6 @@ FFXI_PRESENTATION_PLAN 1
 0x010361a8 creature:ROM/5/72.DAT@owned-battle-stance 1 0
 0x010361a9 creature:ROM/5/78.DAT@owned-battle-stance 1 0
 0x010361ce creature:ROM4/13/4.DAT@owned 1 0
+0x010361d4 creature:ROM4/11/119.DAT@assembled-hidden-defeat 1 0
 0x01036257 hume-hostile 1 0
 0x01036285 authored-book 1 0

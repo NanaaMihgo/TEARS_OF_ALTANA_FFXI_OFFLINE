@@ -148,6 +148,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010660cf creature:ROM/5/19.DAT@owned 1 0
 0x010660d0 creature:ROM/5/19.DAT@owned 1 0
 0x010660d4 creature:ROM/5/33.DAT@owned 1 0
+0x010660d5 creature:ROM/5/19.DAT@owned 1 0
 0x010660d6 creature:events/creatures/487-goblin.creature 1 0
 0x010660d7 creature:events/creatures/484-goblin.creature 1 0
 0x010660d8 creature:ROM/5/122.DAT@owned 1 0
@@ -218,6 +219,8 @@ FFXI_PRESENTATION_PLAN 1
 0x01066131 creature:ROM/5/48.DAT@owned 1 0
 0x01066132 creature:ROM/5/48.DAT@owned 1 0
 0x01066134 creature:ROM/5/21.DAT@owned 1 0
+0x01066135 creature:ROM/5/21.DAT@owned 1 0
+0x01066136 creature:ROM/5/21.DAT@owned 1 0
 0x01066137 creature:events/creatures/616-orc.creature 1 0
 0x01066138 creature:ROM/6/95.DAT@owned 1 0
 0x01066139 creature:events/creatures/616-orc.creature 1 0

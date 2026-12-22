@@ -85,6 +85,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01019076 creature:ROM/7/56.DAT@owned 1 0
 0x01019077 creature:ROM/6/106.DAT@owned 1 0
 0x01019078 creature:events/creatures/1351-bugard.creature 1 0
+0x01019079 creature:events/creatures/290-cluster.creature 1 0
 0x0101907a creature:events/creatures/1351-bugard.creature 1 0
 0x0101907b creature:ROM/7/55.DAT@owned 1 0
 0x0101907c creature:ROM/7/57.DAT@owned 1 0
@@ -211,6 +212,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01019116 creature:ROM/5/1.DAT@owned 1 0
 0x01019117 creature:ROM/5/1.DAT@owned 1 0
 0x01019119 hume-hostile 1 0
+0x0101911c creature:ROM/5/23.DAT@owned 1 0
 0x01019140 authored-book 1 0
 0x01019143 authored-book 1 0
 0x0101914a authored-book 1 0

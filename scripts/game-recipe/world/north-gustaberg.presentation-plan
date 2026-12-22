@@ -191,6 +191,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106a109 creature:ROM/5/64.DAT@owned-stationary 1 0
 0x0106a10a creature:ROM/5/14.DAT@owned 1 0
 0x0106a10b creature:ROM/5/14.DAT@owned 1 0
+0x0106a112 creature:ROM/5/64.DAT@owned-stationary 1 0
 0x0106a113 creature:ROM/5/19.DAT@owned 1 0
 0x0106a114 creature:ROM/5/19.DAT@owned 1 0
 0x0106a115 creature:events/creatures/487-goblin.creature 1 0

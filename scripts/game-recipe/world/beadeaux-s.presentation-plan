@@ -19,6 +19,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0105c012 creature:events/creatures/670-quadav.creature 1 0
 0x0105c013 creature:ROM/7/2.DAT@owned 1 0
 0x0105c014 creature:ROM5/6/95.DAT@owned 1 0
+0x0105c015 creature:ROM5/6/97.DAT@owned 1 0
 0x0105c016 creature:events/creatures/671-quadav.creature 1 0
 0x0105c017 creature:ROM/7/16.DAT@owned 1 0
 0x0105c018 creature:ROM/7/6.DAT@owned 1 0
@@ -89,6 +90,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0105c060 creature:events/creatures/671-quadav.creature 1 0
 0x0105c061 creature:events/creatures/670-quadav.creature 1 0
 0x0105c062 creature:ROM/7/6.DAT@owned 1 0
+0x0105c064 creature:ROM5/6/97.DAT@owned 1 0
 0x0105c065 creature:events/creatures/671-quadav.creature 1 0
 0x0105c066 creature:ROM/7/16.DAT@owned 1 0
 0x0105c067 creature:ROM/7/6.DAT@owned 1 0
@@ -135,6 +137,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0105c090 creature:events/creatures/670-quadav.creature 1 0
 0x0105c091 creature:ROM/7/16.DAT@owned 1 0
 0x0105c092 creature:events/creatures/671-quadav.creature 1 0
+0x0105c093 creature:ROM/6/127.DAT@owned 1 0
 0x0105c094 creature:ROM/7/6.DAT@owned 1 0
 0x0105c095 creature:ROM/7/2.DAT@owned 1 0
 0x0105c096 creature:events/creatures/671-quadav.creature 1 0
@@ -285,5 +288,10 @@ FFXI_PRESENTATION_PLAN 1
 0x0105c131 creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x0105c132 creature:ROM/5/75.DAT@owned-battle-stance 1 0
 0x0105c133 creature:ROM/5/75.DAT@owned-battle-stance 1 0
+0x0105c134 creature:ROM5/6/102.DAT@owned 1 0
+0x0105c136 creature:ROM5/6/97.DAT@owned 1 0
 0x0105c137 creature:ROM5/9/42.DAT@owned 1 0
+0x0105c138 creature:ROM/7/7.DAT@owned 1 0
 0x0105c13c creature:events/creatures/1383-goblin.creature 1 0
+0x0105c142 creature:ROM/130/116.DAT@owned 1 0
+0x0105c143 creature:ROM5/6/92.DAT@owned 1 0

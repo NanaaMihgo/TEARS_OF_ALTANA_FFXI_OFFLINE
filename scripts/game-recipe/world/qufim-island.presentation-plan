@@ -288,6 +288,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0107e12e creature:ROM/172/68.DAT@owned 1 0
 0x0107e12f creature:ROM/5/84.DAT@owned 1 0
 0x0107e130 creature:ROM/5/84.DAT@owned 1 0
+0x0107e148 creature:events/creatures/395-treant.creature 1 0
 0x0107e153 creature:ROM/6/2.DAT@owned 1 0
 0x0107e155 creature:ROM/6/2.DAT@owned 1 0
 0x0107e156 creature:ROM/6/2.DAT@owned 1 0
