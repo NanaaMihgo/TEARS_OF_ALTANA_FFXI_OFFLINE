@@ -62,6 +62,26 @@ at a Cavernous Maw, as in the original.
 
 ### Population
 
+The field areas' ??? monsters (`world_core::field_pops`,
+`content/lsb/field-pops.tsv`): 83 ??? call 87 notorious monsters
+(Behemoth and King Behemoth, Fafnir and Nidhogg, Adamantoise and
+Aspidochelone, Tinnin, Tyger, Sarameya, Pandemonium Warden, Sacrarium's
+Fomor and others). Examining one while holding what it asks for hands it
+over and calls the monster beside it; without it the ??? names what it
+wants. Moon, night, race and percent chances are LandSandBoat's, and a ???
+rests after its monster falls. The Auction House sells a pop item nothing
+else gives (ENGINE, as it does for quest items). Six are drawn on another
+monster's look because their own file holds no rig the engine converts.
+ENGINE simplifications are listed in the table's header. Levels are 75 at
+most and the monsters' fight scripts are not there.
+The Voidwalkers (`world_core::voidwalker`, `content/lsb/voidwalkers.tsv`):
+164 monsters in 22 areas, unseen until resting with an abyssite beside
+them. Assai Nybaem in Ru'Lude Gardens takes 1,000 gil for the Clear
+Abyssite when spoken to (no menu); a defeat turns the abyssite into the
+next one time in ten. All calls are session state: leaving the area or
+restoring a save sends the monsters away. None of this has been played by
+a person.
+
 Field monsters at LandSandBoat's spawn points with their
 levels, respawn times, hours, roaming, aggression by sight and sound and
 linking; the field monsters the area plans list by hand stand at their
@@ -1864,8 +1884,8 @@ its first one only; five whose placeholders the engine does not have stand
 on their cooldown instead (ENGINE). Their scripts' special behaviour
 (added poison, called pets, immunities) is not there. Left out: about 24 without an
 owned name, rig or floor (Jormungand, Overlord Bakgodek, Tzee Xicu the
-Manifest, Yowie, Nightmare Vase and others), and those a ???, a trade or
-another script calls, Voidwalkers included. Saves made in those areas are
+Manifest, Yowie, Nightmare Vase and others), and those another script
+calls; the ???'s and the Voidwalkers are called monsters (above). Saves made in those areas are
 grown at start-up. Four of Al'Taieu's and the Garden's LandSandBoat spawns
 have no owned entity row and five no owned floor. The looks convert as hostile
 rigs (monster model table rows `lsb-model:<model>`), with engine-authored

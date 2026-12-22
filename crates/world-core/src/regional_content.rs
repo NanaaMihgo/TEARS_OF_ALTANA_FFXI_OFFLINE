@@ -734,6 +734,9 @@ mod tests {
                     | crate::quest_spawns::Caller::Pet
                     | crate::quest_spawns::Caller::Dynamis
                     | crate::quest_spawns::Caller::Nyzul
+                    // The field areas' ??? monsters and the Voidwalkers.
+                    | crate::quest_spawns::Caller::Field
+                    | crate::quest_spawns::Caller::Voidwalker
             )
         };
         let mut fished: Vec<(bool, u8)> = table

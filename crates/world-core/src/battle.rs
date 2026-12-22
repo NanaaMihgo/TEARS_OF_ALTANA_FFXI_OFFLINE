@@ -471,6 +471,8 @@ pub enum Kind {
     Limbus(crate::limbus::Log),
     /// Abyssea's ??? and called notorious monsters (`crate::abyssea_nms`).
     AbysseaNm(crate::abyssea_nms::Log),
+    /// The field ??? and the Voidwalkers (`crate::field_pops`).
+    FieldPop(crate::field_pops::Log),
     /// Dynamis: the unlock, the hourglass, the hour and the ejection
     /// (`crate::dynamis`).
     Dynamis(crate::dynamis::Event),
@@ -1097,6 +1099,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Sea(log) => log.text(),
             Self::Limbus(log) => log.text(),
             Self::AbysseaNm(log) => log.text(),
+            Self::FieldPop(log) => log.text(),
             Self::Dynamis(event) => event.text(),
             Self::Assault(event) => event.line(),
             Self::Nyzul(event) => event.line(),

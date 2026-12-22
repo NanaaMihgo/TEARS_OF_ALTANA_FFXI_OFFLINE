@@ -188,6 +188,17 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     if left_out > 0 && crate::sea::CALLED.contains(&id) {
         super::sea_actions::log(state, crate::sea::Log::LeftOut(left_out));
     }
+    // And a field ??? monster's or a Voidwalker's (`crate::field_pops`).
+    if left_out > 0
+        && crate::quest_spawns::spawn(id).is_some_and(|s| {
+            matches!(
+                s.caller,
+                crate::quest_spawns::Caller::Field | crate::quest_spawns::Caller::Voidwalker
+            )
+        })
+    {
+        super::field_pop_actions::log(state, crate::field_pops::Log::LeftOut(left_out));
+    }
     // And an Abyssea notorious monster's (`crate::abyssea_nms`).
     if left_out > 0 && crate::abyssea_nms::called(id) {
         super::abyssea_nm_actions::log(state, crate::abyssea_nms::Log::LeftOut(left_out));

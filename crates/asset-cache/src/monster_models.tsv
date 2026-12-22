@@ -3885,3 +3885,276 @@ entity:0104d136	gear	1819	ROM/258/99.DAT	owned	1.00	0a8183dd10ad90ad	medium	Arch
 entity:0104d137	gears	1820	ROM/258/100.DAT	owned	1.00	b7bca37beb7c8f7f	medium	Archaic Gears, a floor monster of Nyzul Isle Investigation (world_core::nyzul); LandSandBoat pool look model 1820 (the rig of monster model row Imperial Gears)
 entity:0104d138	gears	1820	ROM/258/100.DAT	owned	1.00	b7bca37beb7c8f7f	medium	Archaic Gears, a floor monster of Nyzul Isle Investigation (world_core::nyzul); LandSandBoat pool look model 1820 (the rig of monster model row Imperial Gears)
 entity:0104d139	gears	1820	ROM/258/100.DAT	owned	1.00	b7bca37beb7c8f7f	medium	Archaic Gears, a floor monster of Nyzul Isle Investigation (world_core::nyzul); LandSandBoat pool look model 1820 (the rig of monster model row Imperial Gears)
+# The field areas' ??? monsters (world_core::field_pops) and the Voidwalkers (world_core::voidwalker): lsb-model rows for
+# the looks no row held yet (each as monster_models probe converts it), then each monster by its entity id.
+entity:0100213a	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Mycophile, zone 2, called at its ??? (world_core::field_pops); LandSandBoat pool look model 376
+entity:0100517e	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Geush Urvan, zone 5, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1357
+lsb-model:718	goblin	718	ROM3/7/91.DAT	owned	1.00	d18a5efe4a7d18b9	medium	LandSandBoat pool look model 718 (goblin; Goblin Wolfman); owned rig, as monster_models probe finds it
+entity:0100b0bb	goblin	718	ROM3/7/91.DAT	owned	1.00	d18a5efe4a7d18b9	medium	Goblin Wolfman, zone 11, called at its ??? (world_core::field_pops); LandSandBoat pool look model 718
+entity:0100c0c9	goblin	700	ROM/261/44.DAT	owned	1.00	3b05ab72cfce40a2	medium	Goblin Collector, zone 12, called at its ??? (world_core::field_pops); LandSandBoat pool look model 700
+entity:0100c0ca	bugbear	1355	ROM3/5/97.DAT	owned	1.00	aa7b44958d559c12	medium	Bugbear Matman, zone 12, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1355
+lsb-model:1111	wanderer	1111	ROM/249/55.DAT	owned	1.00	63004cf522f04253	medium	LandSandBoat pool look model 1111 (wanderer; Deviator); owned rig, as monster_models probe finds it
+entity:0101607f	wanderer	1111	ROM/249/55.DAT	owned	1.00	63004cf522f04253	medium	Deviator, zone 22, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1111
+lsb-model:1115	weeper	1115	ROM3/5/42.DAT	owned	1.00	bf311193c780fc5a	medium	LandSandBoat pool look model 1115 (weeper; Wailer); owned rig, as monster_models probe finds it
+entity:010160d8	weeper	1115	ROM3/5/42.DAT	owned	1.00	bf311193c780fc5a	medium	Wailer, zone 22, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1115
+lsb-model:1117	seether	1117	ROM3/9/38.DAT	owned	1.00	400e5a7401a70da0	medium	LandSandBoat pool look model 1117 (seether; Provoker); owned rig, as monster_models probe finds it
+entity:0101613a	seether	1117	ROM3/9/38.DAT	owned	1.00	400e5a7401a70da0	medium	Provoker, zone 22, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1117
+entity:01018102	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Kurrea, zone 24, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1351
+entity:01018103	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Amaltheia, zone 24, called at its ??? (world_core::field_pops); LandSandBoat pool look model 344
+entity:0101911b	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Gration, zone 25, called at its ??? (world_core::field_pops); LandSandBoat pool look model 708
+entity:0103313c	puk	1744	ROM/249/64.DAT	owned	1.00	3c59339cece10e7e	medium	Vulpangue, zone 51, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1744
+entity:0103313d	marid	1738	ROM/258/93.DAT	owned	1.00	8f5148b608dd730a	medium	Iriz Ima, zone 51, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1738
+lsb-model:1639	mamool_ja	1639	ROM4/8/35.DAT	owned-hidden-defeat	1.00	d28b6a3aaf44410b	medium	LandSandBoat pool look model 1639 (mamool_ja; Gotoh Zha the Redolent); owned rig, as monster_models probe finds it
+entity:0103313e	mamool_ja	1639	ROM4/8/35.DAT	owned-hidden-defeat	1.00	d28b6a3aaf44410b	medium	Gotoh Zha the Redolent, zone 51, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1639
+entity:0103313f	hydra	1796	ROM/250/63.DAT	owned	1.00	d25deedd2b9bd08c	medium	Tinnin, zone 51, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1796
+entity:01034109	morbol	382	ROM/291/54.DAT	owned	1.00	9f24b64b45e1dbd8	medium	Lividroot Amooshah, zone 52, called at its ??? (world_core::field_pops); LandSandBoat pool look model 382
+entity:0103410a	wivre	1787	ROM4/12/102.DAT	owned	1.00	3efeb1c48633cbc6	medium	Dea, zone 52, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1787
+entity:010361d7	apkallu	1723	ROM/258/87.DAT	owned	1.00	0e3fb7c661ac80f4	medium	Lil' Apkallu, zone 54, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1723
+entity:010361d8	skeleton	1765	ROM4/12/83.DAT	owned	1.00	e6a9687f170a04c8	medium	Velionis, zone 54, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1765
+entity:010361d9	qutrub	1733	ROM/249/63.DAT	assembled-owned	1.00	20e398c407af5b3f	medium	Zareehkl the Jubilant, zone 54, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1733
+entity:010361da	orobon	1729	ROM/258/88.DAT	owned	1.00	3a076e65cf721bc8	medium	Nuhn, zone 54, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1729
+entity:0103d18f	wamouracampa	1802	ROM/258/96.DAT	owned-hidden-defeat	1.00	f1f93623e2ffa802	medium	Brass Borer, zone 61, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1802
+entity:0103d190	slime	294	ROM/150/3.DAT	owned	1.00	5fd2d2380e774836	medium	Claret, zone 61, called at its ??? (world_core::field_pops); LandSandBoat pool look model 294
+entity:0103d191	dragon	421	ROM/224/23.DAT	owned	1.00	ab57a59eea1ee5f3	medium	Anantaboga, zone 61, called at its ??? (world_core::field_pops); LandSandBoat pool look model 421
+lsb-model:1704	troll	1704	ROM4/12/41.DAT	owned	1.00	c1af766d0534f0d1	medium	LandSandBoat pool look model 1704 (troll; Khromasoul Bhurborlor); owned rig, as monster_models probe finds it
+entity:0103d192	troll	1704	ROM4/12/41.DAT	owned	1.00	c1af766d0534f0d1	medium	Khromasoul Bhurborlor, zone 61, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1704
+entity:0103d19d	cerberus	1793	ROM/250/62.DAT	owned	1.00	c6725ec96bd409de	medium	Sarameya, zone 61, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1793
+entity:0104419d	vampyr	1845	ROM/239/69.DAT	owned	1.00	95cce16e5d9da610	medium	Nosferatu, zone 68, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1845
+lsb-model:1840	warden	1840	ROM/258/107.DAT	owned	1.00	828ab8b3da754519	medium	LandSandBoat pool look model 1840 (warden; Pandemonium Warden); owned rig, as monster_models probe finds it
+entity:010441a7	warden	1840	ROM/258/107.DAT	owned	1.00	828ab8b3da754519	medium	Pandemonium Warden, zone 68, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1840
+entity:010441ba	chigoe	1748	ROM/222/42.DAT	owned-hidden-defeat	1.00	cac3c0e2bf2cad8e	medium	Chigre, zone 68, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1748
+entity:0104802c	qiqirn	1735	ROM/258/91.DAT	owned	1.00	b3ae97552cd87f64	medium	Cheese Hoarder Gigiroon, zone 72, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1735
+entity:01048032	gears	1820	ROM/258/100.DAT	owned	1.00	b7bca37beb7c8f7f	medium	Armed Gears, zone 72, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1820
+entity:01048033	acrolith	1778	ROM/258/95.DAT	owned	1.00	e19a9db665bf66c3	medium	Wulgaru, zone 72, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1778
+entity:0104f192	imp	1727	ROM4/12/61.DAT	owned	1.00	8be22d805f8e2b39	medium	Verdelet, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1727
+lsb-model:1806	khimaira	1806	ROM4/12/107.DAT	owned	1.00	7fc318b84abe5d61	medium	LandSandBoat pool look model 1806 (khimaira; Tyger); owned rig, as monster_models probe finds it
+entity:0104f193	khimaira	1806	ROM4/12/107.DAT	owned	1.00	7fc318b84abe5d61	medium	Tyger, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1806
+entity:0104f194	soulflayer	1776	ROM4/12/92.DAT	owned	1.00	b3da8b1781ab3a38	medium	Mahjlaef the Paintorn, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1776
+lsb-model:1664	lamiae	1664	ROM4/12/1.DAT	owned-hidden-defeat	1.00	df09a2d64cb757f6	medium	LandSandBoat pool look model 1664 (lamiae; Experimental Lamia); owned rig, as monster_models probe finds it
+entity:0104f195	lamiae	1664	ROM4/12/1.DAT	owned-hidden-defeat	1.00	df09a2d64cb757f6	medium	Experimental Lamia, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1664
+entity:0106b006	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Bubbly Bernie, zone 107, called at its ??? (world_core::field_pops); LandSandBoat pool look model 356
+entity:0107f020	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Behemoth, zone 127, called at its ??? (world_core::field_pops); LandSandBoat pool look model 404
+entity:0107f021	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	King Behemoth, zone 127, called at its ??? (world_core::field_pops); LandSandBoat pool look model 404
+entity:01080021	adamantoise	400	ROM/136/13.DAT	owned	1.00	a9840f149428f8b2	medium	Adamantoise, zone 128, called at its ??? (world_core::field_pops); LandSandBoat pool look model 400
+lsb-model:401	adamantoise	401	ROM/136/14.DAT	owned	1.00	12ada74960eba9a4	medium	LandSandBoat pool look model 401 (adamantoise; Aspidochelone); owned rig, as monster_models probe finds it
+entity:01080022	adamantoise	401	ROM/136/14.DAT	owned	1.00	12ada74960eba9a4	medium	Aspidochelone, zone 128, called at its ??? (world_core::field_pops); LandSandBoat pool look model 401
+entity:0109a012	wyrm	783	ROM/172/74.DAT	owned	1.00	d94ac9f200cdc407	medium	Fafnir, zone 154, called at its ??? (world_core::field_pops); LandSandBoat pool look model 783
+entity:0109a013	wyrm	783	ROM/172/74.DAT	owned	1.00	d94ac9f200cdc407	medium	Nidhogg, zone 154, called at its ??? (world_core::field_pops); LandSandBoat pool look model 783
+entity:0109e03c	gigas	643	ROM/97/85.DAT	owned	1.00	4a8cffe03679fbde	medium	Pallas, zone 158, called at its ??? (world_core::field_pops); LandSandBoat pool look model 643
+entity:0109e060	gigas	643	ROM/97/85.DAT	owned	1.00	4a8cffe03679fbde	medium	Alkyoneus, zone 158, called at its ??? (world_core::field_pops); LandSandBoat pool look model 643
+entity:0109f10f	tonberry	1194	ROM2/22/40.DAT	owned	1.00	de59d3f89edef11d	medium	Sozu Rogberry, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1194
+entity:0109f149	tonberry	1205	ROM2/22/51.DAT	owned	1.00	3f1b7c752607bd99	medium	Beryl-footed Molberry, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1205
+entity:0109f14a	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Death from Above, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 272
+entity:0109f14d	tonberry	1197	ROM/147/4.DAT	owned	1.00	3b5f5c19ded072fe	medium	Crimson-toothed Pawberry, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1197
+entity:0109f150	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Sacrificial Goblet, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 412
+entity:010a01ad	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Hakutaku, zone 160, called at its ??? (world_core::field_pops); LandSandBoat pool look model 384
+entity:010ad16e	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Morion Worm, zone 173, called at its ??? (world_core::field_pops); LandSandBoat pool look model 426
+entity:010ae139	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	Phantom Worm, zone 174, called at its ??? (world_core::field_pops); LandSandBoat pool look model 426
+entity:010bf13d	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Chocoboleech, zone 191, called at its ??? (world_core::field_pops); LandSandBoat pool look model 276
+entity:010cd10c	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	Tarasque, zone 205, called at its ??? (world_core::field_pops); LandSandBoat pool look model 328
+entity:010d01cb	antica	1259	ROM2/22/105.DAT	owned	1.00	a37cbecd62d2b8ec	medium	Tribunus VII-I, zone 208, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1259
+lsb-model:2107	scorpion	2107	ROM/265/110.DAT	owned	1.00	00d739ca68fcd8e8	medium	LandSandBoat pool look model 2107 (scorpion; Transcendent Scorpion); owned rig, as monster_models probe finds it
+entity:01105193	scorpion	2107	ROM/265/110.DAT	owned	1.00	00d739ca68fcd8e8	medium	Transcendent Scorpion, zone 261, called at its ??? (world_core::field_pops); LandSandBoat pool look model 2107
+entity:01105194	gnat	2013	ROM/267/84.DAT	owned-death-overlay	1.00	5d7ae007d097f3f1	medium	Mastop, zone 261, called at its ??? (world_core::field_pops); LandSandBoat pool look model 2013
+lsb-model:1809	wamoura	1809	ROM/286/76.DAT	owned	1.00	be6b24f857b7b419	medium	LandSandBoat pool look model 1809 (wamoura; Tax'et); owned rig, as monster_models probe finds it
+entity:01105195	wamoura	1809	ROM/286/76.DAT	owned	1.00	be6b24f857b7b419	medium	Tax'et, zone 261, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1809
+entity:0100517f	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	White Coney, zone 5, called at its ??? (world_core::field_pops); LandSandBoat pool look model 270
+entity:01005180	rabbit	269	ROM/4/109.DAT	owned	1.00	f6d7eb5b8cc521d8	medium	Black Coney, zone 5, called at its ??? (world_core::field_pops); LandSandBoat pool look model 269
+entity:01007162	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	Feeler Antlion, zone 7, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1347
+lsb-model:1262	tonberry	1262	ROM/152/122.DAT	owned	1.00	3e1c87ba3c2b81ed	medium	LandSandBoat pool look model 1262 (tonberry; Golden-Tongued Culberry); owned rig, as monster_models probe finds it
+entity:01009160	tonberry	1262	ROM/152/122.DAT	owned	1.00	3e1c87ba3c2b81ed	medium	Golden-Tongued Culberry, zone 9, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1262
+entity:0104419b	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	Crystal Eater, zone 68, called at its ??? (world_core::field_pops); LandSandBoat pool look model 376
+entity:010661d3	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	Nihniknoovi, zone 102, called at its ??? (world_core::field_pops); LandSandBoat pool look model 444
+entity:010751c4	sapling	392	ROM/5/48.DAT	owned	1.00	ce2e582954e5e67f	medium	Yara Ma Yha Who, zone 117, called at its ??? (world_core::field_pops); LandSandBoat pool look model 392
+entity:0107c1c3	opo_opo	416	ROM/5/60.DAT	owned	1.00	4a493429d80c03ed	medium	Edacious Opo-opo, zone 124, called at its ??? (world_core::field_pops); LandSandBoat pool look model 416
+entity:0109f14b	crawler	397	ROM/5/51.DAT	owned	1.00	820a7960712cea10	medium	Habetrot, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 397
+entity:0109f14c	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Rumble Crawler, zone 159, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010ae137	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Cancer, zone 174, called at its ??? (world_core::field_pops); LandSandBoat pool look model 356
+entity:010ae138	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Robber Crab, zone 174, called at its ??? (world_core::field_pops); LandSandBoat pool look model 356
+entity:010cd106	bomb	280	ROM/172/71.DAT	owned	1.00	12a60d5a4188f71d	medium	Bomb Queen, zone 205, called at its ??? (world_core::field_pops); LandSandBoat pool look model 280
+entity:0101c0a4	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Balor, zone 28, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1018; ENGINE-AUTHORED stand-in: drawn on look 1363, its own file holds no rig the engine converts
+entity:0101c0a5	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Luaith, zone 28, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1023; ENGINE-AUTHORED stand-in: drawn on look 1363, its own file holds no rig the engine converts
+entity:0101c0a6	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Lobais, zone 28, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1027; ENGINE-AUTHORED stand-in: drawn on look 1363, its own file holds no rig the engine converts
+entity:0101c0a9	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Caithleann, zone 28, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1033; ENGINE-AUTHORED stand-in: drawn on look 1363, its own file holds no rig the engine converts
+entity:0101c0aa	corse	1363	ROM/184/118.DAT	owned	1.00	a461bfd28de52adb	medium	Indich, zone 28, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1039; ENGINE-AUTHORED stand-in: drawn on look 1363, its own file holds no rig the engine converts
+entity:010c5001	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Guardian Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5002	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Guardian Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5003	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Drone Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5004	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Drone Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5005	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Queen Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5006	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Matron Crawler, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010c5007	crawler	397	ROM/5/51.DAT	owned	1.00	820a7960712cea10	medium	Awd Goggie, zone 197, called at its ??? (world_core::field_pops); LandSandBoat pool look model 397
+entity:010c118c	leech	276	ROM/4/113.DAT	owned	1.00	a3044be334d58705	medium	Aroma Leech, zone 193, called at its ??? (world_core::field_pops); LandSandBoat pool look model 276
+entity:010c4135	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Aroma Fly, zone 196, called at its ??? (world_core::field_pops); LandSandBoat pool look model 448
+entity:010c61e1	crawler	396	ROM/5/50.DAT	owned	1.00	e70073f4499ecd94	medium	Aroma Crawler, zone 198, called at its ??? (world_core::field_pops); LandSandBoat pool look model 396
+entity:010991b1	ahriman	264	ROM/4/106.DAT	owned	1.00	8a1d8b704bb6fabc	medium	Agas, zone 153, called at its ??? (world_core::field_pops); LandSandBoat pool look model 264
+entity:010651a6	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Sunderclaw, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 356
+entity:010651a2	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Quagmire Pugil, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 348
+entity:0106519e	pugil	349	ROM/5/24.DAT	owned	1.00	cb03069e19cdda05	medium	Capricornus, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 349
+entity:0106519d	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Yacumama, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 352
+lsb-model:358	crab	358	ROM/238/98.DAT	owned	1.00	30eef39a3e43bc89	medium	LandSandBoat pool look model 358 (crab; Krabkatoa); owned rig, as monster_models probe finds it
+entity:0106519c	crab	358	ROM/238/98.DAT	owned	1.00	30eef39a3e43bc89	medium	Krabkatoa, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 358
+lsb-model:2174	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	LandSandBoat pool look model 2174 (zilant; Yilbegan); owned rig, as monster_models probe finds it
+entity:0106519b	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 101, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:01051191	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Sunderclaw, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 356
+entity:0105118d	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Quagmire Pugil, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 348
+entity:01051189	pugil	349	ROM/5/24.DAT	owned	1.00	cb03069e19cdda05	medium	Capricornus, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 349
+entity:01051188	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Yacumama, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 352
+entity:01051187	crab	358	ROM/238/98.DAT	owned	1.00	30eef39a3e43bc89	medium	Krabkatoa, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 358
+entity:01051186	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 81, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010681ef	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Sunderclaw, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 356
+entity:010681eb	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Quagmire Pugil, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 348
+entity:010681e7	pugil	349	ROM/5/24.DAT	owned	1.00	cb03069e19cdda05	medium	Capricornus, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 349
+entity:010681e6	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Yacumama, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 352
+entity:010681e5	crab	358	ROM/238/98.DAT	owned	1.00	30eef39a3e43bc89	medium	Krabkatoa, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 358
+entity:010681e4	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 104, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0105219c	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Sunderclaw, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 356
+entity:01052198	pugil	348	ROM/5/23.DAT	owned	1.00	e699679a80cce656	medium	Quagmire Pugil, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 348
+entity:01052194	pugil	349	ROM/5/24.DAT	owned	1.00	cb03069e19cdda05	medium	Capricornus, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 349
+entity:01052193	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Yacumama, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 352
+entity:01052192	crab	358	ROM/238/98.DAT	owned	1.00	30eef39a3e43bc89	medium	Krabkatoa, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 358
+entity:01052191	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 82, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0106a1e9	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Globster, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 292
+entity:0106a1e5	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Ground Guzzler, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 424
+entity:0106a1e1	leech	277	ROM/4/114.DAT	owned	1.00	cb331d896257eb7a	medium	Lamprey Lord, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 277
+entity:0106a1e0	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Shoggoth, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 384
+lsb-model:293	clot	293	ROM/4/124.DAT	owned	1.00	01bca7fda87fb4b2	medium	LandSandBoat pool look model 293 (clot; Blobdingnag); owned rig, as monster_models probe finds it
+entity:0106a1d9	clot	293	ROM/4/124.DAT	owned	1.00	01bca7fda87fb4b2	medium	Blobdingnag, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 293
+entity:0106a1d8	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 106, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010581a6	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Globster, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 292
+entity:010581a2	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Ground Guzzler, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 424
+entity:0105819e	leech	277	ROM/4/114.DAT	owned	1.00	cb331d896257eb7a	medium	Lamprey Lord, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 277
+entity:0105819d	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Shoggoth, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 384
+entity:01058196	clot	293	ROM/4/124.DAT	owned	1.00	01bca7fda87fb4b2	medium	Blobdingnag, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 293
+entity:01058195	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 88, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0105a14a	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Globster, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 292
+entity:0105a146	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	Ground Guzzler, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 424
+entity:0105a142	leech	277	ROM/4/114.DAT	owned	1.00	cb331d896257eb7a	medium	Lamprey Lord, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 277
+entity:0105a141	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Shoggoth, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 384
+entity:0105a13a	clot	293	ROM/4/124.DAT	owned	1.00	01bca7fda87fb4b2	medium	Blobdingnag, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 293
+entity:0105a139	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 90, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0105f1ba	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Raker Bee, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 408
+entity:0105f1b6	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Rummager Beetle, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 272
+entity:0105f1b2	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Jyeshtha, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 284
+entity:0105f1b1	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Farruca Fly, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 448
+entity:0105f1b0	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Orcus, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2214; ENGINE-AUTHORED stand-in: drawn on look 2174, its own file holds no rig the engine converts
+entity:0105f1af	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 95, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010771e9	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Raker Bee, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 408
+entity:010771e5	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Rummager Beetle, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 272
+entity:010771e1	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Jyeshtha, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 284
+entity:010771e0	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Farruca Fly, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 448
+entity:010771df	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Orcus, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2214; ENGINE-AUTHORED stand-in: drawn on look 2174, its own file holds no rig the engine converts
+entity:010771de	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 119, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:01061185	beetle	408	ROM/5/54.DAT	owned	1.00	9405df870b8ffe13	medium	Raker Bee, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 408
+entity:01061181	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Rummager Beetle, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 272
+entity:0106117d	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Jyeshtha, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 284
+entity:0106117c	damselfly	448	ROM/5/81.DAT	owned	1.00	39989c4f20791311	medium	Farruca Fly, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 448
+entity:0106117b	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Orcus, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2214; ENGINE-AUTHORED stand-in: drawn on look 2174, its own file holds no rig the engine converts
+entity:0106117a	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 97, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010691aa	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:010691a9	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:010691a8	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:010691a7	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:010691a6	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:010691a5	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:010691a4	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:010691a3	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:010691a2	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:010691a1	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:010691a0	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:0106919f	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 105, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010541ba	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:010541b9	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:010541b8	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:010541b7	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:010541b6	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:010541b5	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:010541b4	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:010541b3	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:010541b2	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:010541b1	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:010541b0	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:010541af	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 84, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:01078186	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:01078185	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:01078184	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:01078183	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:01078182	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:01078181	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:01078180	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:0107817f	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:0107817e	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0107817d	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0107817c	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:0107817b	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 120, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:01062134	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:01062133	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:01062132	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:01062131	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:01062130	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:0106212f	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:0106212e	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:0106212d	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:0106212c	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0106212b	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0106212a	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:01062129	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 98, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0106e1e5	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:0106e1e4	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:0106e1e3	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:0106e1e2	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:0106e1e1	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:0106e1e0	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:0106e1df	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:0106e1de	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:0106e1dd	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0106e1dc	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0106e1db	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:0106e1da	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 110, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0105b18a	elemental	12	ROM/97/62.DAT	owned-battle-stance	1.00	dc8813d9f943c0e2	medium	Lacus, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 12
+entity:0105b189	elemental	13	ROM/97/63.DAT	owned-battle-stance	1.00	a41e4cf0b929ea65	medium	Thunor, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 13
+entity:0105b188	elemental	14	ROM/97/64.DAT	owned-battle-stance	1.00	49381c025d6259f9	medium	Beorht, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 14
+entity:0105b187	elemental	9	ROM/97/59.DAT	owned-battle-stance	1.00	3e8ca1cd637a0c20	medium	Pruina, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 9
+entity:0105b186	elemental	8	ROM/97/58.DAT	owned-battle-stance	1.00	a77eeb4ca329b475	medium	Puretos, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 8
+entity:0105b185	elemental	11	ROM/97/61.DAT	owned-battle-stance	1.00	dcd153e3ab450b96	medium	Eorthe, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 11
+entity:0105b184	elemental	15	ROM/97/65.DAT	owned-battle-stance	1.00	7b143471f4d8e992	medium	Deorc, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 15
+entity:0105b183	elemental	10	ROM/97/60.DAT	owned-battle-stance	1.00	cafd4c67f6b92000	medium	Aither, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 10
+entity:0105b182	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Skuld, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0105b181	pixie	2030	ROM/197/76.DAT	owned	1.00	477308e66b6cf496	medium	Urd, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2030
+entity:0105b180	pixie	2031	ROM/239/71.DAT	owned	1.00	0d32ec083476bf8d	medium	Verthandi, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2031
+entity:0105b17f	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 91, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0106f11f	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Gorehound, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 364
+entity:0106f11b	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Gjenganger, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 368
+entity:0106f117	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	medium	Erebus, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 572
+entity:0106f116	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Feuerunke, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 320
+lsb-model:1846	vampyr	1846	ROM/239/70.DAT	owned	1.00	d5d3636e868133ef	medium	LandSandBoat pool look model 1846 (vampyr; Lord Ruthven); owned rig, as monster_models probe finds it
+entity:0106f115	vampyr	1846	ROM/239/70.DAT	owned	1.00	d5d3636e868133ef	medium	Lord Ruthven, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 1846
+entity:0106f114	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 111, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:01088121	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Gorehound, zone 136, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 364
+entity:0108811d	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Gjenganger, zone 136, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 368
+entity:010890ef	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Gorehound, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 364
+entity:010890eb	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Gjenganger, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 368
+entity:010890e7	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	medium	Erebus, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 572
+entity:010890e6	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Feuerunke, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 320
+entity:010890e5	vampyr	1846	ROM/239/70.DAT	owned	1.00	d5d3636e868133ef	medium	Lord Ruthven, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 1846
+entity:010890e4	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 137, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010661e5	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Prickly Sheep, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 340
+entity:010661e1	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Void Hare, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 268
+entity:010661dd	coeurl	367	ROM/5/35.DAT	owned	1.00	c67d680346547a09	medium	Chesma, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 367
+entity:010661dc	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Tammuz, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 344
+lsb-model:2386	tiger	2386	ROM/249/70.DAT	owned	1.00	67d77cfed3fc4039	medium	LandSandBoat pool look model 2386 (tiger; Dawon); owned rig, as monster_models probe finds it
+entity:010661db	tiger	2386	ROM/249/70.DAT	owned	1.00	67d77cfed3fc4039	medium	Dawon, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2386
+entity:010661da	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 102, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0106c1b3	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Prickly Sheep, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 340
+entity:0106c1af	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Void Hare, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 268
+entity:0106c1ab	coeurl	367	ROM/5/35.DAT	owned	1.00	c67d680346547a09	medium	Chesma, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 367
+entity:0106c1aa	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Tammuz, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 344
+entity:0106c1a9	tiger	2386	ROM/249/70.DAT	owned	1.00	67d77cfed3fc4039	medium	Dawon, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2386
+entity:0106c1a8	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 108, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:010751d6	sheep	340	ROM/5/19.DAT	owned	1.00	2609a424fc8836e1	medium	Prickly Sheep, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 340
+entity:010751d2	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Void Hare, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 268
+entity:010751ce	coeurl	367	ROM/5/35.DAT	owned	1.00	c67d680346547a09	medium	Chesma, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 367
+entity:010751cd	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Tammuz, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 344
+entity:010751cc	tiger	2386	ROM/249/70.DAT	owned	1.00	67d77cfed3fc4039	medium	Dawon, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2386
+entity:010751cb	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
+entity:0104802b	automaton	1977	ROM/162/111.DAT	assembled-owned	1.00	e86e9a48c2be1176	medium	Ob, zone 72, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1977

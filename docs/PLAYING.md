@@ -279,6 +279,16 @@ Settings > Controls has the stick deadzone and invert Y.
 
 ## Systems
 
+- **Monsters called at a ???**. Examine a ??? in the field: it names the item
+  it wants. Come back with it (the Auction House sells those nothing else
+  gives) and examine it again: the item is taken and the monster appears.
+  Some answer only at night, under a full or new moon, or to one race.
+- **Voidwalkers**. Speak to Assai Nybaem in Ru'Lude Gardens with 1,000 gil to
+  get the Clear Abyssite. Rest (`/heal`) in the old fields: the abyssite tells
+  how far and which way the nearest hidden monster lurks. Rest again within
+  5 metres and it comes out. One win in ten turns the abyssite into the next,
+  which senses stronger ones; those above the Colorful Abyssite break on use.
+
 - **Town quests and fame.** A few residents give one of the original
   quests: talk to begin it, then talk again while holding what it asks for
   to hand the items over and take the reward. Finishing quests raises your

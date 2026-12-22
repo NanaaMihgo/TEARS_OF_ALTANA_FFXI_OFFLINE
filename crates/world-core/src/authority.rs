@@ -101,6 +101,8 @@ mod sea_actions;
 // Abyssea's notorious monsters: their ??? and called monsters
 // (`crate::abyssea_nms`).
 mod abyssea_nm_actions;
+// The field areas' ??? monsters and the Voidwalkers (`crate::field_pops`).
+mod field_pop_actions;
 // Dynamis: its entry, hour, ejection, hourglass and currency
 // (`crate::dynamis`).
 /// Assault (`crate::assault`): Rytaal, the commanders, the staging points
@@ -749,6 +751,9 @@ pub struct State {
     /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
     /// only: an arrival or a restore sends them away.
     pub abyssea_nms: crate::abyssea_nms::Session,
+    /// The field ???' called monsters and the Voidwalkers
+    /// (`crate::field_pops`); session state.
+    pub field_pops: crate::field_pops::Session,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -11618,6 +11623,8 @@ impl Authority {
             .chain(limbus_actions::markers(&collision, zone))
             // Abyssea's ??? (`crate::abyssea_nms`).
             .chain(abyssea_nm_actions::markers(&collision, zone))
+            // The field areas' ??? (`crate::field_pops`).
+            .chain(field_pop_actions::markers(&collision, zone))
             // Dynamis's ??? (`crate::dynamis_spawns`).
             .chain(dynamis_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
@@ -11903,6 +11910,7 @@ impl Authority {
                 monster_regen: Default::default(),
                 rising: Default::default(),
                 abyssea_nms: Default::default(),
+                field_pops: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -13949,6 +13957,9 @@ impl Authority {
                     };
                     self.movement = Vec2::ZERO;
                     self.state.moving = false;
+                    if self.state.health.resting.is_some() {
+                        field_pop_actions::sense(self.state.as_mut());
+                    }
                     true
                 }
             }
@@ -15714,6 +15725,7 @@ impl Authority {
         self.settle_sea();
         // Abyssea's calls.
         self.settle_abyssea_nms();
+        self.settle_field_pops();
         // Dynamis's statues and calls.
         self.settle_dynamis();
         // Nyzul Isle's floor monsters.
@@ -22140,6 +22152,8 @@ impl Authority {
                     || limbus_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
+                    // The field areas' ??? (`crate::field_pops`).
+                    || field_pop_actions::talk(state, actor)
                     // Dynamis's ??? (`crate::dynamis_spawns`).
                     || dynamis_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
@@ -24378,6 +24392,7 @@ impl Authority {
         self.state.rising = Default::default();
         // Nor Abyssea's.
         self.state.abyssea_nms.arrive();
+        self.state.field_pops.arrive();
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -26087,6 +26102,7 @@ impl Authority {
         self.state.sky.arrive();
         self.state.sea.arrive();
         self.state.abyssea_nms.arrive();
+        self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -26176,6 +26192,7 @@ impl Authority {
         self.state.as_mut().rising = Default::default();
         // And Abyssea's (`crate::abyssea_nms`).
         abyssea_nm_actions::arrive(self.state.as_mut());
+        self.state.as_mut().field_pops.arrive();
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -29913,6 +29930,8 @@ fn award_owned_round(
         limbus_actions::defeated(state, id);
         // Abyssea: a called notorious monster falls (`crate::abyssea_nms`).
         abyssea_nm_actions::defeated(state, id);
+        // A field ??? monster or a Voidwalker (`crate::field_pops`).
+        field_pop_actions::defeated(state, id);
         // Dynamis: a beastman's ancient currency.
         dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).

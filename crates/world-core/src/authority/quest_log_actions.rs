@@ -1523,7 +1523,7 @@ mod tests {
         assert!(l.collect(item));
         assert!(!l.wants(item), "one is enough");
         // An item nothing drops is still refused by the table.
-        assert!(!crate::field_drops::yields(550));
+        assert!(!crate::field_drops::yields(u16::MAX));
     }
 
     /// A step may ask for another quest's key item: A Candlelight Vigil

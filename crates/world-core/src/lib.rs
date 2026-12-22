@@ -63,6 +63,7 @@ pub mod dynamis_spawns;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;
+pub mod field_pops;
 /// Field monsters that rise again where they fell (their reraise table).
 pub mod field_reraise;
 pub mod field_spawns;
@@ -164,6 +165,7 @@ pub mod rune_fencer;
 pub mod sandoria_events;
 pub mod starter_outfit;
 pub mod title_changers;
+pub mod voidwalker;
 pub mod wardrobe;
 pub mod wide_scan;
 pub mod zilart_zones;

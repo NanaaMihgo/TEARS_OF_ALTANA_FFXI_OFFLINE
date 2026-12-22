@@ -33,6 +33,12 @@ testers' reports).
   Numbing Norman, Duke Decapod, Metal Shears, Simurgh, Morbolger, Serket and
   others, with their original timers and drops. Rebuild the game to get
   them; saves are upgraded when the game starts.
+- 87 more Notorious Monsters are called at a ??? in the field: Behemoth,
+  Fafnir, Adamantoise and their kings, Tinnin, Tyger, Sarameya, Pandemonium
+  Warden and others. Examine the ??? to learn what it wants; the Auction
+  House sells what nothing else gives. Rebuild the game for their looks.
+- Voidwalkers: 164 hidden monsters in 22 areas, found by resting with an
+  abyssite. Assai Nybaem in Ru'Lude Gardens sells the first for 1,000 gil.
 - Wide Scan: a button on the large map (or `/widescan`) lists the people and
   monsters around you with distance and direction. A click on a name marks
   it on the maps.
