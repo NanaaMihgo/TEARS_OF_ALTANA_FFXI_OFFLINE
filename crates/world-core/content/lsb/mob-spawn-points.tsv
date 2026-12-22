@@ -45193,3 +45193,80 @@
 011231d0	291	1d0	Lentic_Toad	region	-	-	-	-	n_461	121	126	-	-	-	-	-
 011231d1	291	1d1	Wretched_Poroggo	region	-	-	-	-	n_461	121	126	-	-	-	-	-
 011231d2	291	1d2	Thunder_Elemental_R	region	-	-	-	-	n_461	121	126	-	-	-	-	-
+# The notorious monsters LandSandBoat brings up from their scripts (Tococo, Bedrock
+# Barry and others) (field spawn revision 29).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+01005111	5	111	Jormungand	at	-203.667	-176.028	132.71	76	-	95	95	-	-	-	-	-
+01007153	7	153	Tiamat	at	-529.519	-5.811	-43.413	233	-	95	95	-	-	-	-	-
+0101b04d	27	04d	Mahisha	at	103.731	-0.592	187.587	53	-	50	50	-	-	-	-	-
+0101c091	28	091	Keremet	at	261	-0.5	0	128	-	56	57	-	-	-	-	-
+0104f18d	79	18d	Khimaira	at	603.887	-16.14	414.765	255	-	85	85	-	-	-	-	-
+010510f3	81	0f3	Myradrosh	at	470	-18	-241	189	-	53	53	-	-	-	-	-
+010580c3	88	0c3	Olgoi-Khorkhoi	at	284.162	-20.243	1055.87	5	-	53	54	-	-	-	-	-
+0105b022	91	022	Lamina	at	99.349	23.548	471.1	172	-	57	58	-	-	-	-	-
+01066135	102	135	Lumbering_Lambert	at	-216	-8	-107	3	-	27	28	-	-	-	-	-
+01066136	102	136	Bloodtear_Baldurf	at	88	8	-239	127	-	55	56	-	-	-	-	-
+01067039	103	039	Metal_Shears	at	546	-15	317	107	-	22	23	-	-	-	-	-
+010670f7	103	0f7	Hippomaritimus	at	264	4	-161	81	-	37	38	-	-	-	-	-
+010680d6	104	0d6	Meteormauler_Zhagtegg	at	-232.3	-8.18	-571.66	221	-	37	40	-	-	-	-	-
+0106815b	104	15b	Sappy_Sycamore	at	266	0	284	127	-	41	42	-	-	-	-	-
+0106900c	105	00c	Lumber_Jack	at	-670	-23	352	127	-	55	55	-	-	-	-	-
+01069072	105	072	Skirling_Liger	at	-394	-16	206	127	-	42	43	-	-	-	-	-
+01069169	105	169	Ahtu	at	187.811	15.258	-554.714	43	-	51	52	-	-	-	-	-
+0106a112	106	112	Bedrock_Barry	at	-189	-0.65	268	30	-	11	12	-	-	-	-	-
+0106b122	107	122	Tococo	at	-53	0	-197	127	-	4	5	-	-	-	-	-
+0106c023	108	023	Ghillie_Dhu	at	387	-8.873	-338.999	0	-	16	18	-	-	-	-	-
+0106c12e	108	12e	Rampaging_Ram	at	160	24	121	0	-	27	28	-	-	-	-	-
+0106c12f	108	12f	Steelfleece_Baldarich	at	-10	7	45	127	-	55	56	-	-	-	-	-
+0106d1a8	109	1a8	BoWho_Warmonger	at	467.436	24.5	-342.082	127	-	36	37	-	-	-	-	-
+0106e1d2	110	1d2	Simurgh	at	-681	-31	-447	127	-	58	58	-	-	-	-	-
+0106f0de	111	0de	Humbaba	at	219.25	0.5	107.14	60	-	62	62	-	-	-	-	-
+010700b2	112	0b2	Duke_Focalor	at	36	-36	160	32	-	51	52	-	-	-	-	-
+0107115d	113	15d	Kreutzet	at	207	8	1	79	-	79	80	-	-	-	-	-
+010720d4	114	0d4	Centurio_XII-I	at	-44.353	-0.433	-243.704	127	-	56	57	-	-	-	-	-
+01072137	114	137	Nandi	at	-231.1	0.36	-24	60	-	48	49	-	-	-	-	-
+0107217b	114	17b	Cactrot_Rapido	at	-43.733	0.029	-205.89	66	-	80	81	-	-	-	-	-
+0107314c	115	14c	Numbing_Norman	at	-409	-28	351	113	-	12	13	-	-	-	-	-
+01074175	116	175	Duke_Decapod	at	-238.093	-22.999	656.609	126	-	7	8	-	-	-	-	-
+010760bc	118	0bc	Wake_Warder_Wanda	at	-64	19	-306	237	-	22	23	-	-	-	-	-
+010770bc	119	0bc	Waraxe_Beak	at	723	-16	-397	127	-	55	56	-	-	-	-	-
+01077132	119	132	Coo_Keja_the_Unseen	at	684	-23	6	127	-	35	37	-	-	-	-	-
+01078172	120	172	Roc	at	232	-0.01	-327	127	-	55	55	-	-	-	-	-
+0107b101	123	101	Meww_the_Turtlerider	at	-384	17	-390	127	-	47	49	-	-	-	-	-
+0107b110	123	110	Pyuu_the_Spatemaker	at	-20.295	7.923	-113.263	75	-	73	74	-	-	-	-	-
+0107c064	124	064	Woodland_Sage	at	190.942	0.345	94.828	127	-	60	61	-	-	-	-	-
+0107c080	124	080	Powderer_Penny	at	-11.7	-2.531	-123.25	60	-	49	49	-	-	-	-	-
+0107c154	124	154	Bisque-heeled_Sunberry	at	296.401	-18.499	-505.72	91	-	57	59	-	-	-	-	-
+0107c196	124	196	Bright-handed_Kunberry	at	227	-0.5	-169	127	-	55	57	-	-	-	-	-
+0107d06b	125	06b	Dahu	at	-442.983	-0.903	288.538	213	-	57	57	-	-	-	-	-
+0107d167	125	167	King_Vinegarroon	at	-239	-0.226	-650	11	-	80	80	-	-	-	-	-
+010890d9	137	0d9	Zirnitra	at	133	-36	139	151	-	85	85	-	-	-	-	-
+0108d090	141	090	Chariotbuster_Byakzak	at	49	-44	-132	127	-	23	24	-	-	-	-	-
+01094013	148	013	ZaDha_Adamantking	at	281	43	96	127	-	85	85	-	-	-	-	-
+010960bb	150	0bb	Overlord_Bakgodek	at	225.168	-2.974	-110.339	29	-	85	85	-	-	-	-	-
+010971a9	151	1a9	Tzee_Xicu_the_Manifest	at	-99	-72	93	127	-	85	85	-	-	-	-	-
+010a102a	161	02a	Likho	at	141.13	-24.03	60.87	60	-	67	68	-	-	-	-	-
+010a10f1	161	0f1	Marquis_Allocen	at	-44.116	-4.496	37.549	100	-	76	76	-	-	-	-	-
+010a10f6	161	0f6	Marquis_Amon	at	-30.715	-4.5	-20.455	29	-	76	76	-	-	-	-	-
+010a10fb	161	0fb	Duke_Haborym	at	-93.769	-4.499	34.776	6	-	76	76	-	-	-	-	-
+010a10ff	161	0ff	Grand_Duke_Batym	at	-78	-4	-15	127	-	76	76	-	-	-	-	-
+010a705a	167	05a	Drexerion_the_Condemned	at	-94.484	-0.137	-234.021	237	-	72	73	-	-	-	-	-
+010a705f	167	05f	Phanduron_the_Condemned	at	-83.554	-0.5	-221.832	188	-	72	73	-	-	-	-	-
+010ae13a	174	13a	Guivre	at	119	-0.01	38	127	-	84	84	-	-	-	-	-
+010be109	190	109	Barbastelle	at	133	-0.5	220	114	-	15	17	-	-	-	-	-
+010be133	190	133	Vrtra	at	228	7.134	-311	17	-	95	95	-	-	-	-	-
+010c117f	193	17f	Morbolger	at	-99.08	-27.95	-219.33	184	-	42	44	-	-	-	-	-
+010c50b8	197	0b8	Dynast_Beetle	at	-216.8	-0.931	-345.6	60	-	56	56	-	-	-	-	-
+010c61c2	198	1c2	Argus	at	261.557	19.67	-87.547	174	-	36	37	-	-	-	-	-
+010c61cd	198	1cd	Leech_King	at	270	18	-205	127	-	35	36	-	-	-	-	-
+010c805a	200	05a	Old_Two-Wings	at	-99	-0.5	226	127	-	52	52	-	-	-	-	-
+010c805b	200	05b	Skewer_Sam	at	-108	-0.5	177	127	-	54	54	-	-	-	-	-
+010c8130	200	130	Serket	at	-155	19	244	28	-	70	70	-	-	-	-	-
+010cc149	204	149	Capricious_Cassie	at	-77.43	0.462	164.529	145	-	70	70	-	-	-	-	-
+010cd0fb	205	0fb	Ash_Dragon	at	-280.018	39.995	120.03	121	-	82	82	-	-	-	-	-
+010d400a	212	00a	Bune	at	-72	-10	-170	119	-	83	83	-	-	-	-	-
+010d501d	213	01d	Mysticmaker_Profblix	at	124.811	-0.363	-100.604	115	-	50	52	-	-	-	-	-

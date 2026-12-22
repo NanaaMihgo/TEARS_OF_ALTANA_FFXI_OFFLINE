@@ -453,8 +453,9 @@ mod tests {
         // Revision 19: 335 more; revision 21 (the Sky): 27 more; revision
         // 22: Despot and its placeholder Groundskeepers, 2 more; revision 24
         // (the Dynamis areas): 750 more; revision 27 (Escha - Zi'Tah, Escha -
-        // Ru'Aun, Reisenjima): 70 more.
-        assert_eq!(t.len(), 4612);
+        // Ru'Aun, Reisenjima): 70 more; revision 29 (the scripted notorious
+        // monsters): 70 more.
+        assert_eq!(t.len(), 4682);
         let orc = orc();
         assert!(orc.aggressive && orc.links && !orc.true_detection);
         assert_eq!(orc.detects, SIGHT | SCENT);

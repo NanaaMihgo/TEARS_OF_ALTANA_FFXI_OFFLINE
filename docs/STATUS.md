@@ -363,7 +363,10 @@ the party in both, and Modern's target bar keeps it whatever you target. The gam
 around the player (authored from the area's collision, not the
 client's map images), and a large one of the whole area with a lettered grid
 (ENGINE-AUTHORED, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
-in light blue (an engine colour). The window shown while knocked out
+in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
+`world_core::wide_scan`) names who is around with LandSandBoat's ranges and
+marks one of them on the maps; unlike the original it lists other floors
+too, and it needs the mouse to pick a name. The window shown while knocked out
 offers Reraise, and the HP share it restores, while the player holds
 Reraise (the same button would otherwise return home). In both, the player's status
 icons, each with its time left, sit in rows at the top of the
@@ -1850,7 +1853,20 @@ bound is now 512 actors and the survey's ordinary bound 448. Al'Taieu
 beyond 384 go to a second actor extension record (AXT2, save167 in a
 journal149), written only for such a population, so every other save
 keeps its version and bytes, and a build before revision 28 refuses
-such a save. Four of Al'Taieu's and the Garden's LandSandBoat spawns
+such a save. Field spawn revision 29 brings out 83 notorious monsters whose
+timer or lottery LandSandBoat keeps in a script instead of its tables
+(`content/lsb/mob-scripted-nms.tsv`): Tococo, Bedrock Barry, Numbing Norman,
+Duke Decapod, Meteormauler Zhagtegg, Morbolger, Serket, Simurgh and others,
+in 46 areas, at LandSandBoat's points, levels (75 at most), drops and
+timers (a day at most; the mean of a random one). Each stands at one of its
+points and comes back there. A lottery with several placeholders draws from
+its first one only; five whose placeholders the engine does not have stand
+on their cooldown instead (ENGINE). Their scripts' special behaviour
+(added poison, called pets, immunities) is not there. Left out: about 24 without an
+owned name, rig or floor (Jormungand, Overlord Bakgodek, Tzee Xicu the
+Manifest, Yowie, Nightmare Vase and others), and those a ???, a trade or
+another script calls, Voidwalkers included. Saves made in those areas are
+grown at start-up. Four of Al'Taieu's and the Garden's LandSandBoat spawns
 have no owned entity row and five no owned floor. The looks convert as hostile
 rigs (monster model table rows `lsb-model:<model>`), with engine-authored
 fits that pick clips the owned files hold (`asset_cache::creature::Fit`):

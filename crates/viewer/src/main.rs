@@ -2266,6 +2266,15 @@ impl App {
                 }
             }
         }
+        // Over the Wide Scan list it turns the page.
+        if let (true, Some(point), Some(Mode::Play { area_map, .. })) =
+            (free, self.pointer, &mut self.mode)
+        {
+            if area_map.over_scan(point) {
+                area_map.turn_page(if amount > 0. { -1 } else { 1 });
+                return;
+            }
+        }
         let modern = self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
         let modern_steps = (free && modern)
             .then(|| self.modern_map_wheel(amount))
@@ -2489,8 +2498,14 @@ impl App {
         }) = &mut self.mode
         {
             if area_map.covers(point) {
-                if area_map.on_close(point) {
-                    state.area_map_open = false;
+                match area_map.click(point) {
+                    Some(area_map::Click::Close) => state.area_map_open = false,
+                    Some(area_map::Click::Scan) => state.wide_scan_open = !state.wide_scan_open,
+                    Some(area_map::Click::Follow(id)) => {
+                        state.scanned = (state.scanned != Some(id)).then_some(id);
+                    }
+                    Some(area_map::Click::Page(by)) => area_map.turn_page(by),
+                    None => {}
                 }
                 release_keys(&mut self.keys);
                 return;

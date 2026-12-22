@@ -190,7 +190,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 28: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 29: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -257,8 +257,11 @@ pub struct Spawn {
 /// 288 ordinary spawns an area left out (among them Al'Taieu's nine
 /// Aw'euvhi, whose falls give Limbus's cards, `crate::limbus`); the area
 /// bound is 512 actors now (`crate::area::MAX_ACTORS`) and the survey's
-/// ordinary bound 448. Their populations grow.
-pub const REVISION: u8 = 28;
+/// ordinary bound 448. Their populations grow. 29: the notorious monsters
+/// whose timer or lottery LandSandBoat keeps in a script (Tococo, Bedrock
+/// Barry, Numbing Norman, Duke Decapod and others,
+/// [`crate::lsb_mobs::ScriptedNm`]); their zones' populations grow.
+pub const REVISION: u8 = 29;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -930,7 +933,7 @@ mod quest_spawn_tests {
             488 + 1
         );
         for (zone, kept, added) in [(136u16, 91, 161), (137, 69, 137), (138, 0, 191)] {
-            let rows: Vec<_> = zone_spawns(zone).collect();
+            let rows: Vec<_> = zone_spawns(zone).filter(|s| s.revision < 29).collect();
             assert_eq!(rows.iter().filter(|s| s.revision == 16).count(), kept);
             assert_eq!(rows.iter().filter(|s| s.revision == 17).count(), added);
             assert_eq!(rows.len(), kept + added, "{zone}");
@@ -1523,6 +1526,46 @@ mod quest_spawn_tests {
         }
     }
 
+    /// Revision 29 brings out the notorious monsters LandSandBoat's scripts
+    /// time or draw: the starter areas' among them.
+    #[test]
+    fn revision_twenty_nine_places_the_scripted_notorious_monsters() {
+        let rows: Vec<_> = table()
+            .unwrap()
+            .iter()
+            .filter(|s| s.revision == 29)
+            .collect();
+        assert_eq!(rows.len(), 83);
+        assert!(rows.iter().all(|s| s.condition.notorious()));
+        let lotteries = rows.iter().filter(|s| s.condition != Condition::Notorious);
+        assert_eq!(lotteries.count(), 11);
+        for (zone, name, levels, respawn) in [
+            (107u16, "Tococo", 4..=5, 3900),
+            (106, "Bedrock Barry", 11..=12, 3600),
+            (115, "Numbing Norman", 12..=13, 1200),
+            (116, "Duke Decapod", 7..=8, 3900),
+        ] {
+            let s = rows
+                .iter()
+                .find(|s| s.zone == zone && s.name == name)
+                .unwrap_or_else(|| panic!("{name}"));
+            assert!(levels.contains(&s.level), "{name}");
+            assert_eq!(s.respawn, respawn, "{name}");
+            assert!(
+                !dormant(s.id, crate::clock::WorldClock::default()),
+                "{name}"
+            );
+            assert!(crate::enemies::builtin().unwrap().actor(s.id).is_ok());
+            let drops = crate::field_drops::rolls(zone, &name.replace(' ', "_"));
+            assert!(!drops.is_empty(), "{name}");
+        }
+        // No zone holds two of one name.
+        for s in &rows {
+            let same = zone_spawns(s.zone).filter(|o| o.name == s.name).count();
+            assert!(same == 1 || s.name == "Bugbear Strongman", "{}", s.name);
+        }
+    }
+
     /// Revision 26 grows six Abyssea areas by the species whose looks
     /// convert now (the monsters whose drops call the ???' notorious
     /// monsters, `crate::abyssea_nms`). Every earlier row of the six zones
@@ -1932,6 +1975,36 @@ mod tests {
                 (lo..=l.levels.1.clamp(lo, 75)).contains(&s.level),
                 "{id:#010x}"
             );
+            // Revision 29: its script's timer or lottery, at one of its points.
+            if let Some(nm) = t.scripted_nm(l).filter(|_| s.revision == 29) {
+                assert!(t.notorious(l), "{id:#010x}");
+                assert_eq!(s.respawn, nm_respawn(nm.respawn));
+                match (nm.lottery, s.condition) {
+                    (None, Condition::Notorious) => {}
+                    (
+                        Some((ph, percent)),
+                        Condition::Lottery {
+                            placeholder,
+                            count: 1,
+                            chance,
+                        },
+                    ) => {
+                        assert_eq!(percent, chance);
+                        assert_eq!(spawn(placeholder).unwrap().lsb, Some(ph));
+                    }
+                    other => panic!("{id:#010x}: {other:?}"),
+                }
+                assert_eq!((s.kind, s.window), (Kind::Lsb, t.window(l)));
+                assert!(
+                    nm.points.iter().any(|p| {
+                        let at = lsb_mobs::engine_point(*p);
+                        at.xz().distance(s.home.xz()) <= 1.5 + 1e-3
+                            && (at.y - s.home.y).abs() <= 2.5
+                    }),
+                    "{id:#010x}"
+                );
+                continue;
+            }
             // re764: a notorious row takes its own (or its slot cooldown's)
             // respawn under the NM bound; its condition is LandSandBoat's.
             match s.condition {
@@ -2064,7 +2137,7 @@ mod tests {
         assert!(seven.iter().all(|s| matches!(s.zone, 84 | 91 | 98)));
         assert!(seven.iter().all(|s| s.lsb.is_some()));
         for zone in [84u16, 91, 98] {
-            assert!(zone_spawns(zone).all(|s| s.revision == 7));
+            assert!(zone_spawns(zone).all(|s| matches!(s.revision, 7 | 29)));
         }
         // re800: revision 8 is East Ronfaure [S], North Gustaberg [S] and
         // West Sarutabaruta [S], from LandSandBoat's spawns only.
@@ -2073,8 +2146,9 @@ mod tests {
         assert!(eight.iter().all(|s| matches!(s.zone, 81 | 88 | 95)));
         assert!(eight.iter().all(|s| s.lsb.is_some()));
         for (zone, n) in [(81u16, 290), (88, 290), (95, 294)] {
-            assert!(zone_spawns(zone).all(|s| s.revision == 8));
-            assert_eq!(zone_spawns(zone).count(), n);
+            let rows = || zone_spawns(zone).filter(|s| s.revision < 29);
+            assert!(rows().all(|s| s.revision == 8));
+            assert_eq!(rows().count(), n);
         }
         assert!(table
             .iter()

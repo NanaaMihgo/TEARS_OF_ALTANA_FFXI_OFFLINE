@@ -184,7 +184,7 @@ pub fn cap(job: Job, level: u8, skill: Skill) -> u16 {
 }
 
 /// The jobs in play and their levels: the main job, then the support job.
-fn jobs(career: Career) -> impl Iterator<Item = (Job, u8)> {
+pub(crate) fn jobs(career: Career) -> impl Iterator<Item = (Job, u8)> {
     let support = crate::job_content::rules_for(career)
         .ok()
         .and_then(|rules| career.support_level_for_selected(rules).ok())

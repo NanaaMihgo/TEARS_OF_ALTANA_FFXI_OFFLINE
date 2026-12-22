@@ -4657,3 +4657,80 @@
 291	Wanton_Danaid	0	0	0	0x001	0x000	-	-	-	-	-	-	-	107
 291	Water_Elemental_R	1	0	0	0x020	0x000	-	-	-	-	-	-	-	103
 291	Wretched_Poroggo	1	1	1	0x002	0x000	-	-	-	-	-	-	-	65
+# The notorious monsters LandSandBoat brings up from their scripts (Tococo, Bedrock
+# Barry and others) (field spawn revision 29).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+5	Jormungand	1	0	1	0x003	0x418	-	-	-	-	-	-	-	98
+7	Tiamat	1	0	1	0x001	0x410	-	-	-	-	-	-	-	98
+27	Mahisha	1	1	1	0x001	0x000	-	-	-	-	-	-	-	94
+28	Keremet	1	0	0	0x006	0x000	-	-	-	-	-	-	-	168
+79	Khimaira	1	0	1	0x003	0x400	-	-	-	-	-	-	-	30
+81	Myradrosh	0	0	0	0x001	0x000	-	-	-	-	-	-	-	80
+88	Olgoi-Khorkhoi	0	1	0	0x002	0x000	-	-	-	-	-	-	-	10
+91	Lamina	0	0	0	0x002	0x000	-	-	-	-	-	-	-	146
+102	Lumbering_Lambert	1	0	0	0x101	0x000	-	-	-	-	-	-	-	51
+102	Bloodtear_Baldurf	1	0	0	0x101	0x000	-	-	-	-	-	-	-	51
+103	Metal_Shears	0	0	0	0x002	0x000	-	-	-	-	-	-	-	11
+103	Hippomaritimus	0	0	0	0x002	0x000	-	-	-	-	-	-	-	16
+104	Meteormauler_Zhagtegg	1	1	0	0x101	0x000	-	-	-	-	-	-	-	63
+104	Sappy_Sycamore	0	1	0	0x002	0x000	-	-	-	-	-	-	-	150
+105	Lumber_Jack	1	0	0	0x101	0x000	-	-	-	-	-	-	-	182
+105	Skirling_Liger	1	1	0	0x101	0x000	-	-	-	-	-	-	-	53
+105	Ahtu	1	0	0	0x002	0x000	-	-	-	-	-	-	-	152
+106	Bedrock_Barry	0	0	0	0x002	0x000	-	-	-	-	-	-	-	10
+107	Tococo	0	1	0	0x001	0x000	-	-	-	-	-	-	-	78
+108	Ghillie_Dhu	0	1	0	0x002	0x000	-	-	-	-	-	-	-	150
+108	Rampaging_Ram	1	0	0	0x101	0x000	-	-	-	-	-	-	-	51
+108	Steelfleece_Baldarich	1	0	0	0x101	0x000	-	-	-	-	-	-	-	51
+109	BoWho_Warmonger	0	1	0	0x102	0x000	-	-	-	-	-	-	-	67
+110	Simurgh	1	0	0	0x001	0x000	-	-	-	-	-	-	-	84
+111	Humbaba	1	1	0	0x001	0x000	-	-	-	-	-	-	-	57
+112	Duke_Focalor	1	1	0	0x101	0x000	-	-	-	15	-	-	-	88
+113	Kreutzet	1	1	0	0x001	0x000	-	-	-	-	-	-	-	84
+114	Centurio_XII-I	1	1	0	0x102	0x000	-	-	-	-	-	-	-	55
+114	Nandi	0	1	0	0x101	0x000	-	-	-	-	-	-	-	44
+114	Cactrot_Rapido	0	1	0	0x002	0x000	-	-	-	-	-	-	-	141
+115	Numbing_Norman	0	1	0	0x101	0x000	-	-	-	-	-	-	-	181
+116	Duke_Decapod	0	0	0	0x002	0x000	-	-	-	-	-	-	-	11
+118	Wake_Warder_Wanda	0	0	0	0x002	0x000	-	-	-	-	-	-	-	11
+119	Waraxe_Beak	1	0	0	0x001	0x000	-	-	-	-	-	-	-	79
+119	Coo_Keja_the_Unseen	1	1	0	0x001	0x000	-	-	-	-	-	-	-	74
+120	Roc	1	0	0	0x001	0x000	-	-	-	-	-	-	-	84
+123	Meww_the_Turtlerider	1	1	0	0x002	0x000	-	-	-	-	-	-	-	68
+123	Pyuu_the_Spatemaker	1	1	1	0x002	0x000	-	-	-	-	-	-	-	68
+124	Woodland_Sage	1	0	0	0x002	0x000	-	16	-	-	-	-	-	152
+124	Powderer_Penny	0	1	0	0x101	0x000	-	-	-	-	-	-	-	181
+124	Bisque-heeled_Sunberry	1	1	0	0x001	0x000	-	-	-	-	-	-	-	71
+124	Bright-handed_Kunberry	1	1	0	0x001	0x000	-	-	-	-	-	-	-	71
+125	Dahu	1	0	0	0x101	0x000	-	-	-	-	-	-	-	46
+125	King_Vinegarroon	0	0	0	0x102	0x000	-	-	-	-	-	-	-	194
+137	Zirnitra	1	1	1	0x001	0x000	-	-	-	-	-	-	-	75
+141	Chariotbuster_Byakzak	1	1	0	0x101	0x000	-	-	-	-	-	-	-	63
+148	ZaDha_Adamantking	1	1	1	0x102	0x000	-	-	-	-	-	-	-	67
+150	Overlord_Bakgodek	1	1	1	0x101	0x000	-	-	-	-	-	-	-	63
+151	Tzee_Xicu_the_Manifest	1	1	1	0x001	0x000	-	-	-	-	-	-	-	74
+161	Likho	1	1	0	0x003	0x000	-	-	-	-	-	-	-	87
+161	Marquis_Allocen	1	1	0	0x101	0x000	-	-	-	15	-	-	-	88
+161	Marquis_Amon	1	1	0	0x101	0x000	-	-	-	15	-	-	-	88
+161	Duke_Haborym	1	1	0	0x101	0x000	-	-	-	15	-	-	-	88
+161	Grand_Duke_Batym	1	1	0	0x101	0x000	-	-	-	15	-	-	-	88
+167	Drexerion_the_Condemned	1	1	0	0x006	0x000	-	-	-	-	-	-	-	177
+167	Phanduron_the_Condemned	1	1	0	0x006	0x000	-	-	-	-	-	-	-	177
+174	Guivre	1	0	0	0x001	0x000	-	-	-	-	-	-	-	99
+190	Barbastelle	1	1	0	0x002	0x000	-	-	-	-	-	-	-	77
+190	Vrtra	1	1	1	0x001	0x418	-	-	-	-	-	-	-	98
+193	Morbolger	1	0	0	0x002	0x000	-	-	-	-	-	1	-	147
+197	Dynast_Beetle	1	1	0	0x101	0x000	-	-	-	-	-	-	-	182
+198	Argus	1	0	0	0x002	0x000	-	-	-	-	-	-	-	4
+198	Leech_King	1	1	0	0x002	0x000	-	-	-	-	-	-	-	5
+200	Old_Two-Wings	1	1	0	0x002	0x000	-	-	-	-	-	-	-	77
+200	Skewer_Sam	1	0	0	0x001	0x000	-	-	-	-	-	-	-	79
+200	Serket	0	0	0	0x102	0x000	-	-	-	-	-	-	-	194
+204	Capricious_Cassie	1	0	0	0x002	0x000	-	-	-	-	-	-	-	147
+205	Ash_Dragon	1	0	0	0x002	0x000	18	10	-	-	-	-	-	95
+212	Bune	1	1	0	0x001	0x000	-	-	-	-	-	-	-	99
+213	Mysticmaker_Profblix	1	1	0	0x001	0x000	-	-	-	-	-	-	-	58

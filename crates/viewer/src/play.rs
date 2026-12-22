@@ -170,6 +170,11 @@ pub struct PlayState {
     debug_tools: bool,
     /// The large map is open (`/map`, Shift+F2; `crate::area_map`).
     pub(crate) area_map_open: bool,
+    /// Its Wide Scan list is open (`/widescan`).
+    pub(crate) wide_scan_open: bool,
+    /// Whom the player picked from it; the maps mark them until they are
+    /// gone.
+    pub(crate) scanned: Option<u32>,
     /// The area `/debug warp` asked for, until the app takes it.
     debug_warp: Option<String>,
     #[cfg(test)]
@@ -823,6 +828,8 @@ impl PlayState {
         Self {
             authority,
             area_map_open: false,
+            wide_scan_open: false,
+            scanned: None,
             debug_tools: {
                 // The host's developer-only grants (`/debug` in chat) have
                 // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the

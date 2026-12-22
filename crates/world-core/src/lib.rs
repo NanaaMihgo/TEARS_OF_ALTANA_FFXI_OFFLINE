@@ -165,6 +165,7 @@ pub mod sandoria_events;
 pub mod starter_outfit;
 pub mod title_changers;
 pub mod wardrobe;
+pub mod wide_scan;
 pub mod zilart_zones;
 pub mod zone_line_passages;
 pub mod zone_weather;

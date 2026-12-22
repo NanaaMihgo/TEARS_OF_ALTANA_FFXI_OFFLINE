@@ -4688,3 +4688,80 @@
 291	Wanton_Danaid	5388	180	0	0	-	-	-	0	Wanton Danaid
 291	Water_Elemental_R	5374	180	4	0	-	-	-	0	Water_Elemental
 291	Wretched_Poroggo	5375	180	0	0	-	-	-	0	Wretched Poroggo
+# The notorious monsters LandSandBoat brings up from their scripts (Tococo, Bedrock
+# Barry and others) (field spawn revision 29).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+5	Jormungand	2156	0	128	2	-	-	-	100000	Jormungand
+7	Tiamat	3916	0	128	2	-	-	-	100000	Tiamat
+27	Mahisha	2488	0	128	2	-	-	-	5000	Mahisha
+28	Keremet	2210	600	0	34	-	-	-	6000	Keremet
+79	Khimaira	2220	0	128	2	-	-	-	76000	Khimaira
+81	Myradrosh	4658	0	128	2	-	-	-	4444	Myradrosh
+88	Olgoi-Khorkhoi	5870	0	128	2	-	-	-	4500	Olgoi-Khorkhoi
+91	Lamina	2369	0	128	2	-	-	-	6525	Lamina
+102	Lumbering_Lambert	2449	0	32	2	-	-	-	1930	Lumbering Lambert
+102	Bloodtear_Baldurf	462	0	32	2	-	-	-	20500	Bloodtear Baldurf
+103	Metal_Shears	5738	0	128	2	-	-	WOTG	750	Metal Shears
+103	Hippomaritimus	5735	0	128	2	-	-	WOTG	2250	Hippomaritimus
+104	Meteormauler_Zhagtegg	2643	0	128	2	-	-	-	3340	Meteormauler Zhagtegg
+104	Sappy_Sycamore	5739	0	128	2	-	-	WOTG	2920	Sappy Sycamore
+105	Lumber_Jack	2450	0	128	2	-	-	-	35000	Lumber Jack
+105	Skirling_Liger	5740	0	128	2	-	-	WOTG	3250	Skirling Liger
+105	Ahtu	66	0	128	2	-	-	-	2500	Ahtu
+106	Bedrock_Barry	5418	0	128	2	-	-	WOTG	275	Bedrock Barry
+107	Tococo	5419	0	128	2	-	-	WOTG	146	Tococo
+108	Ghillie_Dhu	5544	0	128	2	-	-	WOTG	600	Ghillie Dhu
+108	Rampaging_Ram	3316	0	32	2	-	-	-	2080	Rampaging Ram
+108	Steelfleece_Baldarich	3766	0	32	2	-	-	-	20500	Steelfleece Baldarich
+109	BoWho_Warmonger	519	0	128	2	-	-	-	2750	BoWho Warmonger
+110	Simurgh	3630	0	128	2	-	-	-	51000	Simurgh
+111	Humbaba	5853	0	128	2	-	-	WOTG	6500	Humbaba
+112	Duke_Focalor	5423	0	128	2	-	-	WOTG	4400	Duke Focalor
+113	Kreutzet	2287	0	128	2	-	-	-	13000	Kreutzet
+114	Centurio_XII-I	676	0	128	2	-	-	-	5000	Centurio XII-I
+114	Nandi	5855	0	128	2	-	-	WOTG	4500	Nandi
+114	Cactrot_Rapido	595	0	128	2	-	-	-	9800	Cactrot Rapido
+115	Numbing_Norman	5737	0	128	2	-	-	WOTG	440	Numbing Norman
+116	Duke_Decapod	4529	0	128	2	-	-	WOTG	200	Duke Decapod
+118	Wake_Warder_Wanda	5741	0	128	2	-	-	WOTG	1030	Wake Warder Wanda
+119	Waraxe_Beak	4287	0	128	2	-	-	-	15000	Waraxe Beak
+119	Coo_Keja_the_Unseen	788	0	128	2	-	-	-	2670	Coo Keja the Unseen
+120	Roc	3376	0	128	2	-	-	-	28500	Roc
+123	Meww_the_Turtlerider	2647	0	128	2	-	-	-	4500	Meww the Turtlerider
+123	Pyuu_the_Spatemaker	6845	0	128	2	-	-	WOTG	8700	Pyuu the Spatemaker
+124	Woodland_Sage	4361	0	128	2	-	-	-	7000	Woodland Sage
+124	Powderer_Penny	5856	0	128	2	-	-	WOTG	3500	Powderer Penny
+124	Bisque-heeled_Sunberry	423	0	128	2	-	-	-	6000	Bisque-heeled Sunberry
+124	Bright-handed_Kunberry	532	0	128	2	-	-	-	5400	Bright-handed Kunberry
+125	Dahu	6849	0	128	2	-	-	WOTG	5800	Dahu
+125	King_Vinegarroon	2262	0	128	2	-	-	-	25000	King Vinegarroon
+137	Zirnitra	5869	0	128	2	-	-	-	20000	Zirnitra
+141	Chariotbuster_Byakzak	697	0	128	2	-	-	-	1350	Chariotbuster Byakzak
+148	ZaDha_Adamantking	6683	0	128	2	-	-	-	30000	ZaDha Adamantking
+150	Overlord_Bakgodek	3075	0	128	2	-	-	-	42000	Overlord Bakgodek
+151	Tzee_Xicu_the_Manifest	4072	0	128	2	-	-	-	39000	Tzee Xicu the Manifest
+161	Likho	2414	0	128	2	-	-	WOTG	7000	Likho
+161	Marquis_Allocen	2568	0	128	2	-	-	-	4800	Marquis Allocen
+161	Marquis_Amon	2569	0	128	2	-	-	-	4200	Marquis Amon
+161	Duke_Haborym	1134	0	128	2	-	-	-	4500	Duke Haborym
+161	Grand_Duke_Batym	1786	0	128	2	-	-	-	4100	Grand Duke Batym
+167	Drexerion_the_Condemned	1118	0	128	2	-	-	-	0	Drexerion the Condemned
+167	Phanduron_the_Condemned	3125	0	128	2	-	-	-	0	Phanduron the Condemned
+174	Guivre	1841	0	128	2	-	-	-	13500	Guivre
+190	Barbastelle	4569	0	128	2	-	-	WOTG	550	Barbastelle
+190	Vrtra	4261	0	128	2	-	-	-	100000	Vrtra
+193	Morbolger	2742	0	128	2	-	-	-	2900	Morbolger
+197	Dynast_Beetle	5854	0	128	2	-	-	WOTG	5500	Dynast Beetle
+198	Argus	228	0	128	2	-	-	-	3700	Argus
+198	Leech_King	2386	0	128	2	-	-	-	1960	Leech King
+200	Old_Two-Wings	2968	0	128	2	-	-	-	8150	Old Two-Wings
+200	Skewer_Sam	3648	0	128	2	-	-	-	8500	Skewer Sam
+200	Serket	3549	0	128	2	-	-	-	40000	Serket
+204	Capricious_Cassie	630	0	128	2	-	-	-	43000	Capricious Cassie
+205	Ash_Dragon	265	0	128	2	-	-	-	60000	Ash Dragon
+212	Bune	584	0	128	2	-	-	-	13000	Bune
+213	Mysticmaker_Profblix	2790	0	128	2	-	-	-	4500	Mysticmaker Profblix

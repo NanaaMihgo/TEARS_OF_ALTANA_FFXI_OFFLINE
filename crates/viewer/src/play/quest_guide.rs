@@ -255,6 +255,10 @@ impl PlayState {
             return;
         }
         self.guide.looked = Some((tick, scene));
+        // Whom the Wide Scan follows is lost with its fall or the area.
+        self.scanned = self
+            .scanned
+            .filter(|id| self.npcs.iter().any(|n| n.id == *id) && self.npc_visible(*id));
         self.guide.shown = match self.followed() {
             Some(hint) => {
                 let (way, npc, exit) = self.way(&hint);
@@ -275,9 +279,10 @@ impl PlayState {
     pub fn tracker(&self) -> Option<ui::tracker::Tracker> {
         self.guide.shown.tracker.clone()
     }
-    /// Whether the followed step is at this person or monster.
+    /// Whether the maps mark this person or monster in gold: the followed
+    /// step is there, or it was picked from the Wide Scan list.
     pub fn guide_marks(&self, id: u32) -> bool {
-        self.guide.shown.npc == Some(id)
+        self.guide.shown.npc == Some(id) || self.scanned == Some(id)
     }
     /// Whether the way to the followed step leaves by the exit at `at`.
     pub fn guide_exit(&self, at: Vec3) -> bool {

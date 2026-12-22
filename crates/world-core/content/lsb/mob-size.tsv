@@ -2940,3 +2940,80 @@ FFXI_MOB_SIZE 1
 7352	Nightmare_Bats_Newton_Movalpolos	1	16
 7353	Nightmare_Bats_Uleguerand_Range	1	16
 7355	Blade_Bat_Inner_Horutoto	0	11
+# The notorious monsters LandSandBoat brings up from their scripts (Tococo, Bedrock
+# Barry and others) (field spawn revision 29).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+2156	Jormungand	2	57
+3916	Tiamat	2	57
+2488	Mahisha	2	13
+2210	Keremet	2	13
+2220	Khimaira	2	34
+4658	Myradrosh	0	10
+5870	Olgoi-Khorkhoi	0	11
+2369	Lamina	0	6
+2449	Lumbering_Lambert	2	48
+462	Bloodtear_Baldurf	3	58
+5738	Metal_Shears	1	13
+5735	Hippomaritimus	1	27
+2643	Meteormauler_Zhagtegg	2	17
+5739	Sappy_Sycamore	1	12
+2450	Lumber_Jack	2	14
+5740	Skirling_Liger	1	25
+66	Ahtu	2	43
+5418	Bedrock_Barry	0	11
+5419	Tococo	0	17
+5544	Ghillie_Dhu	1	12
+3316	Rampaging_Ram	1	41
+3766	Steelfleece_Baldarich	3	58
+519	BoWho_Warmonger	2	17
+3630	Simurgh	2	36
+5853	Humbaba	1	30
+5423	Duke_Focalor	1	17
+2287	Kreutzet	2	36
+676	Centurio_XII-I	2	13
+5855	Nandi	1	37
+595	Cactrot_Rapido	2	9
+5737	Numbing_Norman	0	8
+4529	Duke_Decapod	0	11
+5741	Wake_Warder_Wanda	1	13
+4287	Waraxe_Beak	3	53
+788	Coo_Keja_the_Unseen	2	17
+3376	Roc	1	32
+2647	Meww_the_Turtlerider	1	12
+6845	Pyuu_the_Spatemaker	1	12
+4361	Woodland_Sage	2	43
+5856	Powderer_Penny	1	10
+423	Bisque-heeled_Sunberry	2	11
+532	Bright-handed_Kunberry	2	11
+6849	Dahu	0	27
+2262	King_Vinegarroon	3	39
+5869	Zirnitra	1	40
+697	Chariotbuster_Byakzak	1	15
+6683	ZaDha_Adamantking_QD	2	17
+3075	Overlord_Bakgodek	2	17
+4072	Tzee_Xicu_the_Manifest	2	17
+2414	Likho	1	24
+2568	Marquis_Allocen	3	25
+2569	Marquis_Amon	3	25
+1134	Duke_Haborym	3	25
+1786	Grand_Duke_Batym	3	25
+1118	Drexerion_the_Condemned	2	22
+3125	Phanduron_the_Condemned	2	22
+1841	Guivre	3	44
+4569	Barbastelle	0	11
+4261	Vrtra	2	57
+2742	Morbolger	3	44
+5854	Dynast_Beetle	1	12
+228	Argus	3	16
+2386	Leech_King	3	15
+2968	Old_Two-Wings	3	18
+3648	Skewer_Sam	2	43
+3549	Serket	3	19
+630	Capricious_Cassie	3	22
+265	Ash_Dragon	2	39
+584	Bune	2	36
+2790	Mysticmaker_Profblix	2	13

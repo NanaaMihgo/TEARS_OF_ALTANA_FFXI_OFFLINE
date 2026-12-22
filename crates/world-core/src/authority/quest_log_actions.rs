@@ -1929,7 +1929,10 @@ mod tests {
         let mut h = host(238);
         let vola = resident(245, "Vola");
         let s = &mut h.state;
-        assert!(crate::lsb_shops::quest_supply(
+        // Morbolger stands in Ordelle's Caves (field spawn revision 29) and
+        // drops its vine, so no shop stands in for it.
+        assert!(crate::field_drops::yields(1012));
+        assert!(!crate::lsb_shops::quest_supply(
             crate::inventory::Item::MorbolgerVine
         ));
         s.quest_log.add_fame(5, u16::MAX);

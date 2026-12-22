@@ -60,6 +60,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
+| `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
 | Left click | Picks people, monsters and buttons; a click on a door in reach opens it, on one farther off targets it |
@@ -168,6 +169,12 @@ Settings > Controls has the stick deadzone and invert Y.
   It is drawn from the ground itself, not from the original's map pictures,
   so its squares are not the original's. The round map shows the same lines
   and names the square you stand in.
+- **Wide Scan** (the button on the large map, or `/widescan`). A list beside
+  the map of the people and monsters around you, nearest first, each with its
+  distance and direction: 150 m for every job, up to 350 m for a Ranger and
+  300 m for a Beastmaster (main or support job, by level). A click on a name
+  marks it in gold on the maps until it falls or you leave the area; the same
+  again stops it. The wheel or the arrows turn the page.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
   row and an Alt row of ten macros. Up/Down picks a macro, Left/Right

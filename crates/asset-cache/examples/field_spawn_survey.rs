@@ -701,7 +701,11 @@ fn main() -> Result<(), String> {
         &String::from_utf8(bounded(Path::new(&args[3]), 8 << 20)?).map_err(|e| e.to_string())?,
     )?;
     let lsb_tables = world_core::lsb_mobs::tables()?;
-    let regions = lsb::read_regions(Path::new(&args[2]))?;
+    let regions = if lsb::REVISION_NMS && args[2] == "-" {
+        lsb::Regions::new()
+    } else {
+        lsb::read_regions(Path::new(&args[2]))?
+    };
     // re752: an owned rig by model id, for LandSandBoat names the rigs table
     // does not list (the first row of each model).
     let mut by_model: BTreeMap<u16, &asset_cache::monster_models::Row> = BTreeMap::new();
@@ -764,7 +768,7 @@ fn main() -> Result<(), String> {
 #   revision the table revision that added the row (1 re749/re752, 2 re756,\n\
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,\n\
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,\n\
-#            16 re860, 17 re904, re905, re911, then 18 to 28;\n\
+#            16 re860, 17 re904, re905, re911, then 18 to 29;\n\
 #            a zone grows in revision order; released rows never change).\n\
 #   condition (re764) - always; nm a notorious monster (its own respawn);\n\
 #            nm:<placeholder>[+<count>]:<chance> a lottery NM (respawn = the slot's\n\
@@ -780,6 +784,13 @@ fn main() -> Result<(), String> {
         let Some(&(_, zmin, zmax)) = ZONES.iter().find(|z| z.0 == ordinal) else {
             continue;
         };
+        if lsb::REVISION_NMS
+            && !lsb_tables
+                .zone_spawns(ordinal)
+                .any(|l| lsb_tables.scripted_nm(l).is_some())
+        {
+            continue;
+        }
         // Each zone draws from its own sequence (a zone's rows do not depend
         // on the others).
         let mut rng = Rng(0x7e74_9a11_f1e1_d5aa ^ (u64::from(ordinal) << 32 | u64::from(ordinal)));
@@ -915,7 +926,8 @@ fn main() -> Result<(), String> {
             // Revision 20 adds by model, LandSandBoat's spawns only: a zone
             // it leaves empty gains no engine-authored rows either; nor
             // (revision 21) does a zone outside the revision's zones.
-            if !lsb::REVISION_MODELS.is_empty()
+            if lsb::REVISION_NMS
+                || !lsb::REVISION_MODELS.is_empty()
                 || (!lsb::REVISION_ZONES.is_empty() && !lsb::REVISION_ZONES.contains(&ordinal))
             {
                 continue;

@@ -29,6 +29,13 @@ testers' reports).
   exits by name, people, enemies and your goal: `/map`, Shift+F2, a click on
   the round map or Modern's map button. It is drawn from the ground, not
   from the original's map pictures.
+- 83 more Notorious Monsters stand in the field: Tococo, Bedrock Barry,
+  Numbing Norman, Duke Decapod, Metal Shears, Simurgh, Morbolger, Serket and
+  others, with their original timers and drops. Rebuild the game to get
+  them; saves are upgraded when the game starts.
+- Wide Scan: a button on the large map (or `/widescan`) lists the people and
+  monsters around you with distance and direction. A click on a name marks
+  it on the maps.
 - Every status on you shows as an icon with its time left: food, Signet,
   Protect, Haste, songs, rolls, job abilities. Rebuild
   `frontend:ui/hud.ui` for the original pictures; until then a letter

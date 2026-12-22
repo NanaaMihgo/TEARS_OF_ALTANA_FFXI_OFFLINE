@@ -4,6 +4,10 @@
 //! its cross closes it. Both interface styles have it, each in its own
 //! colours, and the player can keep walking while it is open.
 //!
+//! Its Wide Scan button (or `/widescan`) lists who is around beside it
+//! (`world_core::wide_scan`): a click on a name marks them in gold on the
+//! maps, and the same again stops it.
+//!
 //! ENGINE-AUTHORED: it is drawn from the area's own walkable ground, like
 //! the round map ([`crate::modern_hud::MinimapCache`]), not from the
 //! original's map pictures. Its squares (A-P across, 1-16 down) divide the
@@ -89,7 +93,42 @@ struct Shown {
     marks: Vec<Mark>,
     player: (f32, f32),
     heading: f32,
+    scan: Option<Scan>,
 }
+
+/// One page of the Wide Scan list.
+#[derive(Clone, PartialEq)]
+struct Scan {
+    range: u16,
+    found: usize,
+    page: usize,
+    pages: usize,
+    rows: Vec<ScanRow>,
+}
+#[derive(Clone, PartialEq)]
+struct ScanRow {
+    id: u32,
+    name: String,
+    /// Metres and bearing, such as `42 m NE`.
+    way: String,
+    colour: [u8; 3],
+    followed: bool,
+}
+
+/// What a click on the large map means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Click {
+    Close,
+    /// The Wide Scan button.
+    Scan,
+    /// A name of the list.
+    Follow(u32),
+    /// The list's page arrows.
+    Page(i32),
+}
+
+/// How often the open list looks around again.
+const SCAN_AGAIN: std::time::Duration = std::time::Duration::from_secs(2);
 
 pub struct Inputs<'a> {
     pub screen: (u32, u32),
@@ -112,7 +151,11 @@ pub struct AreaMap {
     heights: Vec<Option<f32>>,
     shown: Option<Shown>,
     bounds: Option<(f32, f32, f32, f32)>,
-    close: Option<(f32, f32, f32, f32)>,
+    /// The buttons and rows on the screen.
+    buttons: Vec<((f32, f32, f32, f32), Click)>,
+    /// The people found when the list last looked, and when that was.
+    found: Option<(std::time::Instant, Vec<world_core::wide_scan::Found>)>,
+    page: usize,
 }
 
 impl AreaMap {
@@ -128,7 +171,9 @@ impl AreaMap {
             heights: Vec::new(),
             shown: None,
             bounds: None,
-            close: None,
+            buttons: Vec::new(),
+            found: None,
+            page: 0,
         })
     }
 
@@ -140,8 +185,9 @@ impl AreaMap {
         view: Inputs<'_>,
     ) -> Result<(), String> {
         self.bounds = None;
-        self.close = None;
+        self.buttons.clear();
         if !view.show || view.screen.0 < 200 || view.screen.1 < 200 {
+            self.found = None;
             return Ok(());
         }
         let world = (view.zone, state.collision.triangle_count());
@@ -153,13 +199,15 @@ impl AreaMap {
             self.world = Some((world, square));
             self.heights.clear();
             self.shown = None;
+            self.found = None;
         }
         let Some((_, Some((centre, span)))) = self.world else {
             return Ok(());
         };
         self.sample(&state.collision, centre, span);
-        let shown = self.describe(state, &view, centre, span);
-        let (w, h) = window(shown.edge);
+        let scan = state.wide_scan_open.then(|| self.scan(state, &view));
+        let shown = self.describe(state, &view, centre, span, scan);
+        let (w, h) = window(shown.edge, shown.scan.is_some());
         let origin = (
             ((view.screen.0 as f32 - w as f32) / 2.).floor().max(0.),
             ((view.screen.1 as f32 - h as f32) / 2.).floor().max(0.),
@@ -172,9 +220,55 @@ impl AreaMap {
         }
         self.overlay.set_origin(origin)?;
         self.bounds = Some((origin.0, origin.1, w as f32, h as f32));
-        let c = close_box(w);
-        self.close = Some((origin.0 + c.x, origin.1 + c.y, c.w, c.h));
+        self.buttons = self
+            .shown
+            .iter()
+            .flat_map(buttons)
+            .map(|(b, click)| ((origin.0 + b.x, origin.1 + b.y, b.w, b.h), click))
+            .collect();
         Ok(())
+    }
+
+    /// The list's page: who was around when it last looked, where they are
+    /// now.
+    fn scan(&mut self, state: &PlayState, view: &Inputs<'_>) -> Scan {
+        let due = self
+            .found
+            .as_ref()
+            .is_none_or(|(at, _)| at.elapsed() >= SCAN_AGAIN);
+        if due {
+            if self.found.is_none() {
+                self.page = 0;
+            }
+            self.found = Some((std::time::Instant::now(), state.wide_scan()));
+        }
+        let found = self.found.as_ref().map_or(&[][..], |(_, f)| f);
+        let per_page = scan_rows(edge(view.screen, view.dpi, true));
+        let pages = found.len().div_ceil(per_page).max(1);
+        self.page = self.page.min(pages - 1);
+        let rows = found
+            .iter()
+            .skip(self.page * per_page)
+            .take(per_page)
+            .filter_map(|f| {
+                let npc = state.npcs.iter().find(|n| n.id == f.id)?;
+                let (colour, _) = crate::local_map::npc_marker(state, f.id);
+                Some(ScanRow {
+                    id: f.id,
+                    name: npc.name.clone(),
+                    way: way(npc.position - state.player.position),
+                    colour: [colour[0], colour[1], colour[2]],
+                    followed: state.scanned == Some(f.id),
+                })
+            })
+            .collect();
+        Scan {
+            range: world_core::wide_scan::range(state.career),
+            found: found.len(),
+            page: self.page,
+            pages,
+            rows,
+        }
     }
 
     /// The next rows of ground.
@@ -191,7 +285,14 @@ impl AreaMap {
         }
     }
 
-    fn describe(&self, state: &PlayState, view: &Inputs<'_>, centre: Vec2, span: f32) -> Shown {
+    fn describe(
+        &self,
+        state: &PlayState,
+        view: &Inputs<'_>,
+        centre: Vec2,
+        span: f32,
+        scan: Option<Scan>,
+    ) -> Shown {
         let p = state.player.position;
         let map = MapView::Area(centre, span);
         // Tenths of a pixel do not redraw it: whole thousandths of the map.
@@ -259,7 +360,7 @@ impl AreaMap {
         let snap = |v: f32| (v * 1000.).round() / 1000.;
         Shown {
             modern: view.modern,
-            edge: edge(view.screen, view.dpi),
+            edge: edge(view.screen, view.dpi, scan.is_some()),
             rows: self.heights.len() / CELLS,
             band: (p.y / 4.).floor() as i32,
             title: match square(player) {
@@ -269,14 +370,29 @@ impl AreaMap {
             marks,
             player: (snap(player.0), snap(player.1)),
             heading: (state.player.heading * 30.).round() / 30.,
+            scan,
         }
     }
 
     pub fn covers(&self, point: (f32, f32)) -> bool {
         inside(self.bounds, point)
     }
-    pub fn on_close(&self, point: (f32, f32)) -> bool {
-        inside(self.close, point)
+    pub fn click(&self, point: (f32, f32)) -> Option<Click> {
+        self.buttons
+            .iter()
+            .find(|(b, _)| inside(Some(*b), point))
+            .map(|(_, click)| *click)
+    }
+    /// The list `by` pages on.
+    pub fn turn_page(&mut self, by: i32) {
+        self.page = self.page.saturating_add_signed(by as isize);
+    }
+    /// Whether the Wide Scan list is at `point` (its wheel turns the page).
+    pub fn over_scan(&self, point: (f32, f32)) -> bool {
+        let list = self.shown.as_ref().filter(|s| s.scan.is_some());
+        list.zip(self.bounds).is_some_and(|(s, b)| {
+            inside(self.bounds, point) && point.0 >= b.0 + window(s.edge, false).0 as f32
+        })
     }
     pub fn overlay(&self) -> Option<&OverlayRenderer> {
         self.bounds.map(|_| &self.overlay)
@@ -295,9 +411,11 @@ const GOAL: [u8; 3] = [255, 211, 65];
 fn cell_centre(i: usize) -> f32 {
     (i as f32 + 0.5) / CELLS as f32 * 2. - 1.
 }
-/// The map square's side in pixels: most of the screen's height.
-fn edge(screen: (u32, u32), dpi: f32) -> u32 {
-    let room = (screen.1 as f32 * 0.82).min(screen.0 as f32 * 0.9);
+/// The map square's side in pixels: most of the screen's height, less where
+/// the list beside it needs the width.
+fn edge(screen: (u32, u32), dpi: f32, scan: bool) -> u32 {
+    let across = if scan { 0.9 / 1.42 } else { 0.9 };
+    let room = (screen.1 as f32 * 0.82).min(screen.0 as f32 * across);
     let most = 900. * dpi.clamp(0.5, 4.);
     (room.min(most) * 0.92).max(150.) as u32
 }
@@ -306,11 +424,13 @@ fn trim(edge: u32) -> f32 {
     (edge as f32 / 560.).clamp(0.5, 3.)
 }
 /// The window's size: the map, the letters above and numbers beside it,
-/// the title over it and the key under it.
-fn window(edge: u32) -> (u32, u32) {
+/// the title over it and the key under it, and the Wide Scan list at its
+/// right.
+fn window(edge: u32, scan: bool) -> (u32, u32) {
     let s = trim(edge);
+    let list = if scan { LIST_WIDTH * s } else { 0. };
     (
-        edge + (34. * s).ceil() as u32,
+        edge + (34. * s + list).ceil() as u32,
         edge + (66. * s).ceil() as u32,
     )
 }
@@ -318,9 +438,82 @@ fn map_origin(edge: u32) -> (f32, f32) {
     let s = trim(edge);
     ((22. * s).round(), (42. * s).round())
 }
-fn close_box(width: u32) -> R {
-    let s = (width as f32 / 594.).clamp(0.5, 3.);
+fn close_box(width: u32, s: f32) -> R {
     R::new(width as f32 - 26. * s, 6. * s, 18. * s, 18. * s)
+}
+/// The Wide Scan button, left of the cross.
+fn scan_box(width: u32, s: f32) -> R {
+    let close = close_box(width, s);
+    R::new(close.x - 88. * s, close.y, 80. * s, close.h)
+}
+/// The list's width, row height and first row, in trimmings.
+const LIST_WIDTH: f32 = 226.;
+const LIST_ROW: f32 = 16.;
+const LIST_TOP: f32 = 62.;
+/// The names on a page.
+fn scan_rows(edge: u32) -> usize {
+    let room = edge as f32 / trim(edge) + 42. - LIST_TOP;
+    (room / LIST_ROW).floor().max(1.) as usize
+}
+/// Where the list's `i`th row lies.
+fn row_box(edge: u32, i: usize) -> R {
+    let s = trim(edge);
+    let x = window(edge, false).0 as f32;
+    let y = (LIST_TOP + LIST_ROW * i as f32) * s;
+    R::new(x, y, (LIST_WIDTH - 10.) * s, LIST_ROW * s)
+}
+/// The page arrows, under the list.
+fn page_box(edge: u32, next: bool) -> R {
+    let s = trim(edge);
+    let x = window(edge, false).0 as f32 + if next { 190. } else { 0. } * s;
+    R::new(x, edge as f32 + 46. * s, 24. * s, 16. * s)
+}
+/// What can be clicked, in the window's own pixels.
+fn buttons(shown: &Shown) -> Vec<(R, Click)> {
+    let s = trim(shown.edge);
+    let width = window(shown.edge, shown.scan.is_some()).0;
+    let mut out = vec![
+        (close_box(width, s), Click::Close),
+        (scan_box(width, s), Click::Scan),
+    ];
+    if let Some(scan) = &shown.scan {
+        out.extend(
+            scan.rows
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (row_box(shown.edge, i), Click::Follow(row.id))),
+        );
+        if scan.pages > 1 {
+            out.push((page_box(shown.edge, false), Click::Page(-1)));
+            out.push((page_box(shown.edge, true), Click::Page(1)));
+        }
+    }
+    out
+}
+/// Metres and bearing of `d` (north is +z, east +x).
+fn way(d: Vec3) -> String {
+    let metres = d.length().round() as u32;
+    if d.x.hypot(d.z) < 1. {
+        return format!("{metres} m");
+    }
+    let eighth = (d.x.atan2(d.z) / std::f32::consts::FRAC_PI_4).round() as i32;
+    let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    format!("{metres} m {}", names[eighth.rem_euclid(8) as usize])
+}
+/// `line` cut to `room` pixels.
+fn fitted(face: &Face, line: &str, size: f32, room: f32) -> String {
+    let scaled = face.scaled(size);
+    if scaled.width(line) <= room {
+        return line.to_owned();
+    }
+    let mut cut = line.to_owned();
+    while cut.pop().is_some() {
+        let shown = format!("{}...", cut.trim_end());
+        if scaled.width(&shown) <= room {
+            return shown;
+        }
+    }
+    String::new()
 }
 
 fn text(c: &mut Canvas, face: &Face, line: &str, (x, y): (f32, f32), size: f32, colour: [u8; 3]) {
@@ -342,7 +535,7 @@ fn text(c: &mut Canvas, face: &Face, line: &str, (x, y): (f32, f32), size: f32, 
 fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canvas {
     let edge = shown.edge as f32;
     let s = trim(shown.edge);
-    let (width, height) = window(shown.edge);
+    let (width, height) = window(shown.edge, shown.scan.is_some());
     let mut canvas = Canvas {
         width,
         height,
@@ -473,9 +666,19 @@ fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canva
         [55, 205, 255, 255],
         1.,
     );
-    // Title, close cross and key.
-    text(c, face, &shown.title, (12. * s, 20. * s), 16. * s, label);
-    let b = close_box(width);
+    // Title, Wide Scan button, close cross and key.
+    let b = scan_box(width, s);
+    let title = fitted(face, &shown.title, 16. * s, b.x - 20. * s);
+    text(c, face, &title, (12. * s, 20. * s), 16. * s, label);
+    if shown.scan.is_some() {
+        let lit = with_alpha(label, 70);
+        fill_round(c, b, 2. * s, lit, lit);
+    }
+    stroke_round(c, b, 2. * s, s.max(1.), with_alpha(label, 220));
+    let w = face.scaled(size).width("Wide Scan");
+    let at = (b.x + (b.w - w) / 2., b.y + b.h / 2. + size * 0.36);
+    text(c, face, "Wide Scan", at, size, label);
+    let b = close_box(width, s);
     stroke_round(c, b, 2. * s, s.max(1.), with_alpha(label, 220));
     let cross = 13. * s;
     let w = face.scaled(cross).width("X");
@@ -508,7 +711,63 @@ fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canva
         text(c, face, &scale, (x0 + edge - w, y), size, label);
     }
     draw::rule(c, 8. * s, 27. * s, width as f32 - 16. * s, s);
+    if let Some(scan) = &shown.scan {
+        draw_scan(c, face, shown.edge, scan, label);
+    }
     canvas
+}
+
+/// The Wide Scan list at the map's right.
+fn draw_scan(c: &mut Canvas, face: &Face, edge: u32, scan: &Scan, label: [u8; 3]) {
+    let s = trim(edge);
+    let size = 11. * s;
+    let head = match scan.found {
+        0 => format!("Nobody within {} m", scan.range),
+        n => format!("{n} within {} m", scan.range),
+    };
+    let left = window(edge, false).0 as f32 + 4. * s;
+    text(c, face, &head, (left, 50. * s), size, label);
+    for (i, row) in scan.rows.iter().enumerate() {
+        let b = row_box(edge, i);
+        let colour = if row.followed { GOAL } else { row.colour };
+        if row.followed {
+            let lit = with_alpha(GOAL, 60);
+            fill_round(c, b, 2. * s, lit, lit);
+        }
+        let base = b.y + b.h / 2. + size * 0.36;
+        let w = face.scaled(size).width(&row.way);
+        text(
+            c,
+            face,
+            &row.way,
+            (b.x + b.w - w - 4. * s, base),
+            size,
+            label,
+        );
+        let name = fitted(face, &row.name, size, b.w - w - 16. * s);
+        text(c, face, &name, (b.x + 4. * s, base), size, colour);
+    }
+    if scan.pages > 1 {
+        for (next, sign) in [(false, "<"), (true, ">")] {
+            let b = page_box(edge, next);
+            stroke_round(c, b, 2. * s, s.max(1.), with_alpha(label, 220));
+            let w = face.scaled(size).width(sign);
+            let at = (b.x + (b.w - w) / 2., b.y + b.h / 2. + size * 0.36);
+            text(c, face, sign, at, size, label);
+        }
+        let line = format!("{} / {}", scan.page + 1, scan.pages);
+        let w = face.scaled(size).width(&line);
+        let (a, b) = (page_box(edge, false), page_box(edge, true));
+        let x = (a.x + b.x + b.w - w) / 2.;
+        text(
+            c,
+            face,
+            &line,
+            (x, a.y + a.h / 2. + size * 0.36),
+            size,
+            label,
+        );
+    }
 }
 
 #[cfg(test)]
@@ -522,6 +781,14 @@ mod tests {
         assert_eq!(square((0.01, -0.01)).as_deref(), Some("I-8"));
         assert_eq!(square((1.2, 0.)), None);
         assert_eq!(square((f32::NAN, 0.)), None);
+    }
+
+    #[test]
+    fn ways_name_the_distance_and_the_bearing() {
+        assert_eq!(way(Vec3::new(0., 0., 12.)), "12 m N");
+        assert_eq!(way(Vec3::new(30., 0., 30.)), "42 m NE");
+        assert_eq!(way(Vec3::new(-8., 0., -0.1)), "8 m W");
+        assert_eq!(way(Vec3::new(0.1, 6., 0.1)), "6 m");
     }
 
     #[test]
@@ -570,10 +837,27 @@ mod tests {
         let face = Face::from_bytes(crate::load_font().unwrap()).unwrap();
         let heights = vec![Some(0.); CELLS * CELLS];
         for (screen, dpi) in [((800, 600), 1.), ((1920, 1080), 1.), ((3840, 2160), 2.)] {
-            for modern in [true, false] {
+            for (modern, scan) in [(true, false), (false, false), (true, true), (false, true)] {
+                let edge = edge(screen, dpi, scan);
+                let rows = (0..scan_rows(edge) as u32)
+                    .map(|id| ScanRow {
+                        id,
+                        name: "A Monster With Quite A Long Name".into(),
+                        way: "150 m NW".into(),
+                        colour: [238, 77, 67],
+                        followed: id == 2,
+                    })
+                    .collect();
                 let shown = Shown {
+                    scan: scan.then_some(Scan {
+                        range: 150,
+                        found: 80,
+                        page: 0,
+                        pages: 3,
+                        rows,
+                    }),
                     modern,
-                    edge: edge(screen, dpi),
+                    edge,
                     rows: CELLS,
                     band: 0,
                     title: "Fixture (H-8)".into(),
@@ -592,12 +876,23 @@ mod tests {
                     player: (0.2, 0.2),
                     heading: 1.,
                 };
-                let (w, h) = window(shown.edge);
+                let (w, h) = window(shown.edge, scan);
                 assert!(w <= screen.0 && h <= screen.1, "{screen:?}");
+                let all = buttons(&shown);
+                for (i, (b, click)) in all.iter().enumerate() {
+                    assert!(b.x >= 0. && b.y >= 0., "{click:?}");
+                    assert!(b.x + b.w <= w as f32, "{click:?}");
+                    assert!(b.y + b.h <= h as f32 + 0.5, "{click:?}");
+                    // None hides another.
+                    let mid = (b.x + b.w / 2., b.y + b.h / 2.);
+                    let hit = all
+                        .iter()
+                        .position(|(o, _)| inside(Some((o.x, o.y, o.w, o.h)), mid));
+                    assert_eq!(hit, Some(i), "{click:?}");
+                }
                 let canvas = draw(&face, &heights, &shown, 400.);
-                let centre = (h / 2 * w + w / 2) as usize * 4;
+                let centre = (h / 2 * w + shown.edge / 2) as usize * 4;
                 assert_eq!(canvas.pixels[centre + 3], 255);
-                assert!(close_box(w).x + close_box(w).w <= w as f32);
             }
         }
     }
