@@ -53,6 +53,15 @@ fn element_index(element: Element) -> Option<u8> {
         _ => return None,
     })
 }
+/// The authored affinity (a resistance) as magic accuracy, where
+/// LandSandBoat does not rank the monster.
+fn affinity_accuracy(id: u32, element: Element) -> i16 {
+    if crate::magic_hit::ranked(id) {
+        0
+    } else {
+        -affinity(id, element)
+    }
+}
 fn affinity(id: u32, element: Element) -> i16 {
     use crate::enemies::Element as E;
     let e = match element {
@@ -560,15 +569,10 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         .rider()
         .filter(|r| r.target == id && Some(r.element) == element_index(row.element))
         .map_or(0, |r| i16::from(r.bonus));
-    let threshold = (i16::from(crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(s.career),
-        crate::melee_skills::foe_level(round),
-    )) + affinity(id, row.element)
-        + rider_bonus
-        + s.ninja_runtime.merits().accuracy()
-        + super::magic_skill_penalty(s, row.native))
-    .clamp(0, 95) as u8;
-    let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
+    let bonus =
+        affinity_accuracy(id, row.element) + rider_bonus + s.ninja_runtime.merits().accuracy();
+    let landing = super::magic_landing(s, row.native, round, bonus, false);
+    let divisor = super::magic_divisor(s, landing);
     enmity_action(s, id, 0);
     let mut amount = 0;
     if divisor > 0 {
@@ -576,6 +580,7 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         let percent = 100
             + element_index(row.element).map_or(0, |e| s.ninja_runtime.merits().element_percent(e));
         let base = (u32::from(elemental_potency(row.tier)) * u32::from(percent) / 100) as u16;
+        let base = s.magic_damage_on(row.native, id, base, false);
         let base = if s.maat_opponent(id) {
             s.maat.magic_damage(base)
         } else {
@@ -627,14 +632,9 @@ fn release_enfeebling(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Res
         return released(s, row.native, false);
     }
     let id = round.opponent.npc_id();
-    let threshold = (i16::from(crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(s.career),
-        crate::melee_skills::foe_level(round),
-    )) + affinity(id, row.element)
-        + s.ninja_runtime.merits().accuracy()
-        + super::magic_skill_penalty(s, row.native))
-    .clamp(0, 95) as u8;
-    let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
+    let bonus = affinity_accuracy(id, row.element) + s.ninja_runtime.merits().accuracy();
+    let landing = super::magic_landing(s, row.native, round, bonus, false);
+    let divisor = super::magic_divisor(s, landing);
     enmity_action(s, id, 0);
     let applied = divisor > 0 && {
         let scaled = if row.tier == 1 {

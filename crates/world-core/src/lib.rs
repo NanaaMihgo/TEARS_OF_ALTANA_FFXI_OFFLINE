@@ -183,6 +183,7 @@ pub mod ranged_gear;
 pub mod ranged_skills;
 
 pub mod magic;
+pub mod magic_hit;
 pub mod magic_skills;
 pub mod mp_refund;
 

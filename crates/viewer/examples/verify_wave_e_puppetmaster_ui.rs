@@ -975,7 +975,7 @@ fn main() -> Result<(), String> {
                         "Tier {} | {} | MB {}% | known",
                         world_core::skillchains::level(chain),
                         elements,
-                        world_core::puppetmaster_feedback_catalog::burst_percent(chain)
+                        world_core::magic_hit::burst_percent(world_core::magic_hit::chained(0), 1)
                     ),
                     discovered: true,
                 }

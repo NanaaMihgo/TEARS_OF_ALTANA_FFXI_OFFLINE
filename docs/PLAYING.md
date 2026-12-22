@@ -339,6 +339,10 @@ Settings > Controls has the stick deadzone and invert Y.
   more often; Healing Magic skill also sets how much cures restore. Attack
   spells hit harder the more INT (Banish and Holy: MND) you have over the
   target. An interrupted spell gives its MP and its recast back.
+- **Elements.** Monsters resist some elements and are weak to others. A
+  spell on its own day or in its own weather sometimes hits harder, and on
+  the opposite one softer. A spell of a skillchain's element cast right after
+  it does about double damage, more on a weak monster or a longer chain.
 - **Trade** (main menu): stand by who you mean to trade with, choose up
   to four kinds of item (Enter offers one more of an item), then Offer.
   Talking while holding a quest's items still hands them over.

@@ -30,7 +30,8 @@ use world_core::{
     spellbook::{Scroll, Spell},
 };
 const SCENE: u64 = 42;
-const NATIVE: u32 = 0x01093199;
+// A monster the support Red Mage's skill can reach.
+const NATIVE: u32 = 0x01078021;
 const PET_OWNER: u32 = 0x01064007;
 struct Temporary(PathBuf);
 impl Temporary {
@@ -70,7 +71,7 @@ fn authority(pet: bool, available: bool) -> Authority {
         Definition::new_with_spawn(
             Binding {
                 scene: SCENE,
-                area_ordinal: if pet { 100 } else { 147 },
+                area_ordinal: if pet { 100 } else { 120 },
                 entity_slot: if pet { 6820 } else { 6867 },
                 entity_source: 91,
                 area_source: 92,
@@ -430,27 +431,16 @@ fn bard_enfeebling_actual_host_fire_threnody_cold_effect_changes_actual_paid_fir
     assert_eq!(c.state().bard_effects.element_down(key, Element::Fire), 0);
     let def = h.state().real_magic.definition(Spell::Fire);
     let initial_tick = h.state().clock.ticks();
-    let affinity = world_core::campaign_magic::elemental_resistance_adjustment(NATIVE, Spell::Fire);
+    let with = h.state().spell_hit_rate(Spell::Fire, NATIVE).unwrap();
+    let without = c.state().spell_hit_rate(Spell::Fire, NATIVE).unwrap();
+    assert!(with > without, "{with} against {without}");
     let wait = (0..100u16)
         .find(|wait| {
             let tick = initial_tick + u64::from(*wait) + u64::from(def.casting_ticks);
-            let old = world_core::campaign_magic::resistance_divisor_with_adjustment(
-                tick,
-                Spell::Fire,
-                NATIVE,
-                50,
-                66,
-                affinity,
-            );
-            let new = world_core::campaign_magic::resistance_divisor_with_adjustment(
-                tick,
-                Spell::Fire,
-                NATIVE,
-                50,
-                66,
-                affinity + bonus as i16,
-            );
-            new > 0 && (old == 0 || new < old)
+            let key = world_core::magic_hit::cast_key(tick, Spell::Fire as u16, NATIVE);
+            let roll = world_core::magic_hit::cast_roll(key) / 10_000;
+            !world_core::magic_hit::day_weather_counts(!key)
+                && (u32::from(without)..u32::from(with)).contains(&roll)
         })
         .expect("a finite natural release-clock tier difference");
     step(&mut h, wait);

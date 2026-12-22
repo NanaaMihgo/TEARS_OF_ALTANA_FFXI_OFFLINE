@@ -1732,42 +1732,38 @@ fn apply_area_native(
         {
             continue;
         }
-        let threshold =
-            (i16::from(crate::control_magic::player_resist_threshold(
-                effect,
-                crate::control_magic::resist_threshold(
-                    crate::melee_skills::career_level(s.career),
-                    crate::melee_skills::foe_level(round),
-                ),
-                s.group1_merits.enfeebling_resist_bonus(),
-            )) + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), effect))
-            .clamp(0, 95) as u8;
+        let merit = if effect.enfeebling_control() {
+            i16::from(s.group1_merits.enfeebling_resist_bonus())
+        } else {
+            0
+        };
+        let bonus =
+            merit + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), effect);
+        let control = super::magic_landing(s, effect as u16, round, bonus, false);
         let div = if seal && spell.area_damage() {
             1
         } else if spell.area_damage() {
-            crate::campaign_magic::resistance_divisor_with_adjustment(
-                s.clock.ticks(),
-                spell,
+            let resistance = crate::complete_magic::resistance_adjustment(
+                s.real_magic.complete_effects(),
                 id,
-                crate::melee_skills::career_level(s.career),
-                crate::melee_skills::foe_level(round),
-                crate::complete_magic::resistance_adjustment(
-                    s.real_magic.complete_effects(),
-                    id,
-                    spell,
-                ) + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), spell),
-            )
+                spell,
+            );
+            let bonus = super::weakened_accuracy(id, spell, resistance)
+                + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), spell);
+            let landing = super::magic_landing(s, spell as u16, round, bonus, false);
+            super::nuke_divisor(s, spell as u16, id, landing)
         } else if crate::control_magic::undead(round)
             && matches!(effect, Spell::Sleep | Spell::SleepII)
         {
             0
         } else {
-            crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold)
+            super::magic_divisor(s, control)
         };
         let mut actual = 0;
         if div > 0 {
             if spell.area_damage() {
                 let raw = s.spell_magic_atk_potency(spell, s.spell_damage_base(spell, round));
+                let raw = s.magic_damage_on(spell as u16, id, raw, false);
                 let raw = if s.maat_opponent(id) {
                     s.maat.magic_damage(raw)
                 } else {
@@ -2833,7 +2829,7 @@ mod tests {
         let p = h.state.pets.hostile();
         assert_eq!(
             h.state.pet_effects.burst(p, Spell::Aero),
-            Some((crate::skillchains::Chain::Fragmentation, 150))
+            Some(crate::skillchains::Chain::Fragmentation)
         );
         assert_eq!(&h.state.skillchains.encode()[18..], &owner_window[18..]);
         assert!(h
@@ -2887,11 +2883,9 @@ mod tests {
         let ordinary = hp - plain.state.pets.hostile().hp();
         assert!(ordinary > 0);
         assert!(boosted > ordinary);
-        assert!(h
-            .state
-            .pet_effects
-            .burst(h.state.pets.hostile(), Spell::Aero)
-            .is_some());
+        // The window stays with a pet that lived through the burst.
+        let pet = h.state.pets.hostile();
+        assert!(pet.hp() == 0 || h.state.pet_effects.burst(pet, Spell::Aero).is_some());
     }
     #[test]
     fn pet_offense_wasp_sting_has_native_120_tick_poison_and_exact_continue() {

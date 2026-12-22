@@ -338,7 +338,11 @@ pub fn gate(chain: Chain) -> u8 {
     }
 }
 
-/// The authored burst multiplier in percent: 1.0 / 1.5 / 2.0 by tier.
+/// The most skillchains in a row a burst counts.
+pub const MAX_LINKS: u8 = 5;
+/// The burst multiplier in percent of older builds, 1.0 / 1.5 / 2.0 by tier:
+/// kept because the table's identity, which saves hold, names it. Casts use
+/// `crate::magic_hit::burst_percent`.
 pub fn burst_percent(chain: Chain) -> u16 {
     match level(chain) {
         1 => 100,
@@ -376,6 +380,9 @@ pub struct State {
     close_remaining: u16,
     burst: Option<Chain>,
     burst_remaining: u16,
+    /// How many skillchains in a row the open window ends (1 to 5; 0 in a
+    /// save from before it was kept).
+    links: u8,
 }
 
 impl State {
@@ -522,6 +529,11 @@ impl State {
             return Closing::NotYetEarned { chain };
         }
         self.discovered |= 1u16 << (chain as u16 - 1);
+        self.links = if self.continues_chain() {
+            (self.links.max(1) + 1).min(MAX_LINKS)
+        } else {
+            1
+        };
         self.previous = Some(Token::Chain(chain));
         self.close_remaining = CLOSE_WINDOW;
         self.burst = Some(chain);
@@ -538,21 +550,28 @@ impl State {
         if self.burst_remaining == 0 {
             self.burst = None;
         }
+        if self.close_remaining == 0 && self.burst_remaining == 0 {
+            self.links = 0;
+        }
+    }
+    /// How many skillchains in a row the open window ends, at least 1.
+    pub fn links(self) -> u8 {
+        self.links.max(1)
     }
     /// Resets every discovered chain and both windows to the default.
     pub fn clear(&mut self) {
         *self = Self::default();
     }
-    /// The chain whose element `spell` matches while its window is open, with the
-    /// authored percent the casting path multiplies by.
-    pub fn burst(self, spell: Spell) -> Option<(Chain, u16)> {
+    /// The chain whose element `spell` matches while its window is open. What
+    /// the burst adds is `crate::magic_hit::burst_percent`'s.
+    pub fn burst(self, spell: Spell) -> Option<Chain> {
         let chain = self.burst.filter(|_| self.burst_remaining > 0)?;
         let wanted = spell_element(spell)?;
         // re784: the retail burst elements (Light: fire, wind, lightning,
         // light; Gravitation: earth, darkness ...).
         crate::retail_weapon_skills::burst_elements(chain)
             .contains(&wanted)
-            .then(|| (chain, burst_percent(chain)))
+            .then_some(chain)
     }
     pub fn encode(self) -> [u8; RECORD_SIZE] {
         let mut b = [0; RECORD_SIZE];
@@ -570,6 +589,7 @@ impl State {
         b[21..23].copy_from_slice(&self.close_remaining.to_le_bytes());
         b[23] = self.burst.map_or(0, |chain| chain as u8);
         b[24..26].copy_from_slice(&self.burst_remaining.to_le_bytes());
+        b[26] = self.links;
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
@@ -583,7 +603,7 @@ impl State {
         if &b[..4] != b"SCB1"
             || b[4..8] != 1u32.to_le_bytes()
             || b[8..16] != identity().to_le_bytes()
-            || b[26..].iter().any(|v| *v != 0)
+            || b[27..].iter().any(|v| *v != 0)
         {
             return Err("Unknown skillchain revision/padding; preserve save".into());
         }
@@ -609,6 +629,7 @@ impl State {
             close_remaining: word(21),
             burst,
             burst_remaining: word(24),
+            links: b[26],
         };
         state.validate_without_career()?;
         Ok(state)
@@ -617,6 +638,7 @@ impl State {
         if self.discovered & !((1u16 << Chain::EVERY.len()) - 1) != 0
             || self.close_remaining > CLOSE_WINDOW
             || self.burst_remaining > BURST_WINDOW
+            || self.links > MAX_LINKS
             || (self.previous.is_some() != (self.close_remaining > 0))
             || (self.burst.is_some() != (self.burst_remaining > 0))
         {
@@ -827,7 +849,7 @@ mod tests {
         state.closing(warrior, Id::BurningBlade);
         assert_eq!(
             state.burst(Spell::Fire),
-            Some((Chain::Liquefaction, 100)),
+            Some(Chain::Liquefaction),
             "a tier-1 chain bursts at its authored 1.0"
         );
         assert_eq!(state.burst(Spell::Blizzard), None, "wrong element");
@@ -836,15 +858,15 @@ mod tests {
         // The next tier-2 window multiplies the same spell by 1.5; re784:
         // Fusion takes the retail Fire and Light.
         state.closing(warrior, Id::RagingAxe);
-        assert_eq!(state.burst(Spell::Fire), Some((Chain::Fusion, 150)));
-        assert_eq!(state.burst(Spell::Banish), Some((Chain::Fusion, 150)));
+        assert_eq!(state.burst(Spell::Fire), Some(Chain::Fusion));
+        assert_eq!(state.burst(Spell::Banish), Some(Chain::Fusion));
         assert_eq!(state.burst(Spell::Water), None);
         assert_eq!(scale(55, 150), 82);
         // re784: Light bursts the retail Fire, Wind, Lightning and Light.
         state.closing(warrior, Id::SavageBlade);
         assert_eq!(state.burst_chain(), Some(Chain::Light));
-        assert_eq!(state.burst(Spell::Fire), Some((Chain::Light, 200)));
-        assert_eq!(state.burst(Spell::Thunder), Some((Chain::Light, 200)));
+        assert_eq!(state.burst(Spell::Fire), Some(Chain::Light));
+        assert_eq!(state.burst(Spell::Thunder), Some(Chain::Light));
         assert_eq!(state.burst(Spell::Stone), None);
         // One tick short of the window still bursts; one past it does not.
         let mut timed = State::default();
@@ -853,7 +875,7 @@ mod tests {
         for _ in 0..BURST_WINDOW - 1 {
             timed.tick();
         }
-        assert_eq!(timed.burst(Spell::Fire), Some((Chain::Liquefaction, 100)));
+        assert_eq!(timed.burst(Spell::Fire), Some(Chain::Liquefaction));
         timed.tick();
         assert_eq!(timed.burst_chain(), None);
         assert_eq!(timed.burst(Spell::Fire), None);

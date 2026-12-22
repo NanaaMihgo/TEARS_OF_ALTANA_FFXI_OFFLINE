@@ -959,7 +959,13 @@ pub(super) fn burst(s: &State, key: Key, spell: Spell) -> Option<(Chain, u16)> {
         Element::Light => 6,
         Element::Darkness => 7,
     };
-    (catalog::elements(chain) & (1 << bit) != 0).then_some((chain, catalog::burst_percent(chain)))
+    // Two steps make the first skillchain. (A chain Light or Darkness ends
+    // has forgotten its steps: it counts as one.)
+    let links = cell.steps.saturating_sub(1);
+    (catalog::elements(chain) & (1 << bit) != 0).then(|| {
+        let percent = puppetmaster_feedback_shared::burst_percent(s, key.target, spell, links);
+        (chain, percent)
+    })
 }
 pub(super) fn landed_ws(
     s: &mut State,

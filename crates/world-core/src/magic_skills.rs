@@ -300,6 +300,14 @@ impl State {
         self.values[skill.index()] = most.min(before + gain);
         self.values[skill.index()] - before
     }
+    /// A character with no magic skill at all.
+    #[cfg(test)]
+    pub(crate) fn untrained() -> Self {
+        Self {
+            rng: 1,
+            values: [0; COUNT],
+        }
+    }
     /// A record of the first build with magic skills, which gave a character
     /// its full caps and so nothing to train: a skill still at them goes to
     /// today's start. One below its cap was trained and stays.

@@ -216,6 +216,11 @@ fn bard_tempo_actual_dark11_pay_interrupt_and_mature_after_buff_loss() {
             h.state.dark_magic.tick(h.state.career, true, false);
             bard_tempo_actions::normalize(&mut h.state).unwrap();
         }
+        // Drain II's extra HP ends with its own clock, as a full step settles.
+        h.state.health.hp = h.state.health.hp.min(h.state.resource_caps().hp);
+        if let Some(round) = &mut h.state.practice {
+            round.player_hp = h.state.health.hp;
+        }
         assert_eq!(h.state.bard_tempo.effective_remaining(channel), Some(1));
         let raw = h.state.dark_magic.recast(spell);
         let before = h.state.dark_magic;

@@ -6722,6 +6722,51 @@ impl State {
         )
         .unwrap_or_else(|| crate::campaign_magic::entry(spell).potency)
     }
+    /// The hit rate in 100 of the player's `spell` on monster `id`, engaged,
+    /// with the songs on it and before debuffs, the day and the weather.
+    pub fn spell_hit_rate(&self, spell: crate::spellbook::Spell, id: u32) -> Option<u8> {
+        let round = self.round_for_actor(id)?;
+        let songs =
+            bard_enfeebling_actions::threshold_bonus(self, crate::pets::Target::Enemy(id), spell);
+        Some(magic_landing_at(self, spell as u16, round, songs, false, false).0)
+    }
+    /// What the day and the weather here do to `element` once they count:
+    /// damage in 100 and magic accuracy (`crate::magic_hit`).
+    fn day_weather(&self, element: u8) -> (u16, i32) {
+        let now = self.clock.ticks();
+        let day = (now / (crate::clock::TICKS_PER_MINUTE * 1440) % 8) as u8;
+        let weather = self
+            .area
+            .as_ref()
+            .and_then(|a| crate::zone_weather::table().id_at(a.binding().area_ordinal, now));
+        crate::magic_hit::day_weather(element, day, weather)
+    }
+    /// The player's spell `native` on monster `id` after its magic attack:
+    /// the day and the weather (a helix always takes them, others one time in
+    /// three), the half a high rank takes off, and the player's own magic
+    /// burst bonuses when it bursts.
+    pub(crate) fn magic_damage_on(&self, native: u16, id: u32, base: u16, burst: bool) -> u16 {
+        use crate::magic_hit as hit;
+        let Some(row) = hit::spell(native) else {
+            return base;
+        };
+        let mut damage = u64::from(base);
+        let helix = crate::scholar::HELIX.iter().any(|h| h.0 == native);
+        if helix || hit::day_weather_counts(magic_key(self, native, id)) {
+            damage = damage * u64::from(self.day_weather(row.element).0) / 100;
+        }
+        let rank = hit::element_rank(id, row.element);
+        let rank = if burst { hit::chained(rank) } else { rank };
+        damage = damage * u64::from(hit::rank_percent(rank)) / 100;
+        if burst {
+            let points = self.merits.job_points;
+            let bonus = points
+                .gift_bonus(crate::job_points::modifier::MAGIC_BURST, self.career)
+                .saturating_add(points.value_of("magic_burst_damage_bonus", self.career));
+            damage = damage * (100 + u64::from(bonus)) / 100;
+        }
+        damage.min(u64::from(u16::MAX)) as u16
+    }
     /// What the player's healing `spell` restores before merits and seals, by
     /// MND, VIT and Healing Magic skill (`crate::spell_power`).
     pub fn spell_healing_base(&self, spell: crate::spellbook::Spell) -> u16 {
@@ -11071,6 +11116,7 @@ impl Authority {
         }
         crate::defensive_skills::validate_definition()?;
         crate::monster_parry::validate_definition()?;
+        crate::magic_hit::validate_definition()?;
         crate::monster_size::validate_definition()?;
         crate::shield_gear::armor()?;
         self.state.defenses_available = available;
@@ -19456,7 +19502,7 @@ impl Authority {
                 } else if crate::complete_magic::contains(cast.spell) {
                     complete_spells::resolve(state, cast)?
                 } else if area_damage {
-                    apply_area_damage_spell(state, cast, burst)?
+                    apply_area_damage_spell(state, cast)?
                 } else if control_effect {
                     apply_control_spell(state, cast)?
                 } else if party_effect {
@@ -19490,6 +19536,14 @@ impl Authority {
                             // Magic Attack Bonus scales the caster's own damage.
                             let raw_potency =
                                 state.spell_magic_atk_potency(cast.spell, raw_potency);
+                            let raw_potency = cast.target.map_or(raw_potency, |o| {
+                                state.magic_damage_on(
+                                    cast.spell as u16,
+                                    o.npc_id(),
+                                    raw_potency,
+                                    burst.is_some(),
+                                )
+                            });
                             let potency =
                                 if cast.target.is_some_and(|o| state.maat_opponent(o.npc_id())) {
                                     state.maat.magic_damage(raw_potency)
@@ -19546,29 +19600,24 @@ impl Authority {
                                     round.opponent.npc_id(),
                                     cast.spell,
                                 );
-                                let divisor = state.offensive_divisor(
-                                    crate::campaign_magic::resistance_divisor_with_adjustment(
-                                        state.clock.ticks(),
-                                        cast.spell,
-                                        round.opponent.npc_id(),
-                                        crate::melee_skills::career_level(state.career),
-                                        crate::melee_skills::foe_level(round),
-                                        affinity
-                                            + favor_accuracy
-                                            + i16::from(resistance_bonus)
-                                            + bard_enfeebling_actions::threshold_bonus(
-                                                state,
-                                                crate::pets::Target::Enemy(round.opponent.npc_id()),
-                                                cast.spell,
-                                            )
-                                            + state.dark_seal_resistance_adjustment(
-                                                cast.spell,
-                                                round.opponent.npc_id(),
-                                            )
-                                            + player_magic_accuracy(state)
-                                            + magic_skill_penalty(state, cast.spell as u16),
-                                    ),
+                                let id = round.opponent.npc_id();
+                                let landing = magic_landing(
+                                    state,
+                                    cast.spell as u16,
+                                    round,
+                                    weakened_accuracy(id, cast.spell, affinity)
+                                        + favor_accuracy
+                                        + i16::from(resistance_bonus)
+                                        + bard_enfeebling_actions::threshold_bonus(
+                                            state,
+                                            crate::pets::Target::Enemy(id),
+                                            cast.spell,
+                                        )
+                                        + state.dark_seal_resistance_adjustment(cast.spell, id),
+                                    burst.is_some(),
                                 );
+                                let rolled = nuke_divisor(state, cast.spell as u16, id, landing);
+                                let divisor = state.offensive_divisor(rolled);
                                 if divisor > 1 {
                                     resistance = Some(divisor);
                                 }
@@ -26370,6 +26419,94 @@ fn train_magic(state: &mut State, spell: u16, foe: Option<crate::practice::Round
         );
     }
 }
+/// How the player's spell `native` lands on `round`'s foe: its hit rate in
+/// 100 and the last resist state that still lands (`crate::magic_hit`).
+/// `bonus` is further magic accuracy; `burst`: a skillchain is open to it.
+fn magic_landing(
+    state: &State,
+    native: u16,
+    round: crate::practice::Round,
+    bonus: i16,
+    burst: bool,
+) -> (u8, u8) {
+    let key = magic_key(state, native, round.opponent.npc_id());
+    let day_weather = crate::magic_hit::day_weather_counts(!key);
+    magic_landing_at(state, native, round, bonus, burst, day_weather)
+}
+fn magic_landing_at(
+    state: &State,
+    native: u16,
+    round: crate::practice::Round,
+    bonus: i16,
+    burst: bool,
+    day_weather: bool,
+) -> (u8, u8) {
+    use crate::magic_hit as hit;
+    let caster = crate::melee_skills::career_level(state.career);
+    let foe = crate::melee_skills::foe_level(round);
+    let Some(row) = hit::spell(native) else {
+        // ENGINE: a spell LandSandBoat's tables do not hold goes by level.
+        let rate = i16::from(crate::control_magic::resist_threshold(caster, foe))
+            + magic_skill_penalty(state, native)
+            + bonus;
+        return (rate.clamp(5, 95) as u8, 2);
+    };
+    let id = round.opponent.npc_id();
+    let skill = crate::magic_skills::Skill::of(native).map_or_else(
+        || crate::melee_skills::grade_cap("A+", caster),
+        |skill| state.magic_skills.effective(state.career, skill),
+    );
+    let mut accuracy = i32::from(skill)
+        + hit::stat_accuracy(
+            state.player_attributes().get(row.stat),
+            crate::physical::enemy(state, round).stats.get(row.stat),
+        )
+        + i32::from(row.accuracy)
+        + i32::from(player_magic_accuracy(state))
+        + i32::from(bonus);
+    if day_weather {
+        accuracy += state.day_weather(row.element).1;
+    }
+    let mut rank = hit::rank(id, row);
+    if burst {
+        accuracy += hit::BURST_ACCURACY;
+        if row.elemental() {
+            rank = hit::chained(rank);
+        }
+    }
+    (
+        hit::rate(accuracy, hit::evasion(caster, foe, rank)),
+        row.worst,
+    )
+}
+/// What tells one cast on one foe from another.
+fn magic_key(state: &State, native: u16, id: u32) -> u64 {
+    crate::magic_hit::cast_key(state.clock.ticks(), native, id)
+}
+/// The divisor of a cast that landed by [`magic_landing`], for one roll of
+/// the player's own stream.
+fn magic_divisor(state: &mut State, (rate, worst): (u8, u8)) -> u8 {
+    let roll = u32::from(state.tactical.skills.percentile()) * 10_000 + 5_000;
+    crate::magic_hit::divisor(roll, rate, worst)
+}
+/// The same for an attack spell, rolled from the cast itself (it leaves the
+/// player's stream as it was).
+fn nuke_divisor(state: &State, native: u16, id: u32, (rate, worst): (u8, u8)) -> u8 {
+    let roll = crate::magic_hit::cast_roll(magic_key(state, native, id));
+    crate::magic_hit::divisor(roll, rate, worst)
+}
+/// The debuffs that weaken `id` against `spell` (Shock, Burn, an ancient
+/// spell's mark), and an authored affinity where LandSandBoat ranks no such
+/// monster, as magic accuracy. Both tables hold resistance: more is harder.
+fn weakened_accuracy(id: u32, spell: crate::spellbook::Spell, resistance: i16) -> i16 {
+    let own = crate::campaign_magic::elemental_resistance_adjustment(id, spell);
+    let debuffs = own - resistance;
+    if crate::magic_hit::ranked(id) {
+        debuffs
+    } else {
+        debuffs - own
+    }
+}
 /// What the caster's magic skill below its cap takes off a spell's chance
 /// to land unresisted (`crate::magic_skills::State::penalty`; 0 or less).
 fn magic_skill_penalty(state: &State, spell: u16) -> i16 {
@@ -30726,7 +30863,6 @@ fn crusade_enmity(state: &State, hp: u16) -> u16 {
 fn apply_area_damage_spell(
     state: &mut State,
     cast: crate::real_magic::Cast,
-    burst: Option<(crate::skillchains::Chain, u16)>,
 ) -> Result<bool, String> {
     if !cast.spell.area_damage() {
         return Ok(false);
@@ -30797,29 +30933,26 @@ fn apply_area_damage_spell(
             potency =
                 crate::job_traits_extra::scale_up(potency, crate::expansion_magic::THEURGIC_MAB);
         }
-        if let Some((_, percent)) = burst.filter(|_| !state.puppetmaster_feedback.adopted()) {
+        // Each foe bursts by its own rank.
+        let burst =
+            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell);
+        potency = state.magic_damage_on(cast.spell as u16, id, potency, burst.is_some());
+        if let Some((_, percent)) = burst {
             potency = crate::skillchains::scale(potency, percent);
         }
-        let potency = if state.puppetmaster_feedback.adopted() {
-            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell)
-                .map_or(potency, |(_, percent)| {
-                    crate::skillchains::scale(potency, percent)
-                })
-        } else {
-            potency
-        };
-        let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
-            state.clock.ticks(),
-            cast.spell,
-            id,
-            crate::melee_skills::career_level(state.career),
-            crate::melee_skills::foe_level(round),
-            crate::complete_magic::resistance_adjustment(
-                state.real_magic.complete_effects(),
+        let landing = magic_landing(
+            state,
+            cast.spell as u16,
+            round,
+            weakened_accuracy(
                 id,
                 cast.spell,
+                crate::complete_magic::resistance_adjustment(
+                    state.real_magic.complete_effects(),
+                    id,
+                    cast.spell,
+                ),
             ) + state.summoner_favor_bonus(0, crate::summoner::Summon::Leviathan) as i16
-                + magic_skill_penalty(state, cast.spell as u16)
                 + bard_enfeebling_actions::threshold_bonus(
                     state,
                     crate::pets::Target::Enemy(id),
@@ -30837,7 +30970,9 @@ fn apply_area_damage_spell(
                 } else {
                     0
                 },
+            burst.is_some(),
         );
+        let divisor = nuke_divisor(state, cast.spell as u16, id, landing);
         let divisor = if seal_armed && seal_spent {
             crate::support_abilities::ELEMENTAL_SEAL_DIVISOR
         } else {
@@ -30948,33 +31083,34 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                     | Spell::Sleepga
                     | Spell::SleepgaII
             );
-        let threshold = crate::control_magic::resist_threshold(
-            crate::melee_skills::career_level(state.career),
-            crate::melee_skills::foe_level(r),
-        );
-        let threshold = crate::control_magic::player_resist_threshold(
-            cast.spell,
-            threshold,
-            state.group1_merits.enfeebling_resist_bonus(),
-        );
-        let threshold = state
-            .secret_weapon
-            .control_threshold(id, cast.spell, threshold);
-        let threshold = (i16::from(threshold)
+        let merit = if cast.spell.enfeebling_control() {
+            i16::from(state.group1_merits.enfeebling_resist_bonus())
+        } else {
+            0
+        };
+        let burst =
+            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell)
+                .is_some();
+        let bonus = merit
             + state.dark_seal_resistance_adjustment(cast.spell, id)
-            + magic_skill_penalty(state, cast.spell as u16)
             + bard_enfeebling_actions::threshold_bonus(
                 state,
                 crate::pets::Target::Enemy(id),
                 cast.spell,
-            ))
-        .clamp(0, 95) as u8;
+            );
+        let (rate, worst) = magic_landing(state, cast.spell as u16, r, bonus, burst);
+        let rate = state.secret_weapon.control_threshold(id, cast.spell, rate);
         let roll = state.tactical.skills.percentile();
         let divisor = if immune {
             0
         } else {
-            crate::control_magic::resist_divisor(roll, threshold)
+            crate::magic_hit::divisor(u32::from(roll) * 10_000 + 5_000, rate, worst)
         };
+        // Dia's and Bio's effect is never resisted, only their damage.
+        let lasting = matches!(
+            cast.spell,
+            Spell::Dia | Spell::DiaII | Spell::DiaIII | Spell::Diaga | Spell::Bio | Spell::BioII
+        );
         let mut amount = 0;
         let mut hp = 0;
         let mut mp = 0;
@@ -30985,7 +31121,11 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
             .control_divisor(id, cast.spell, u16::from(divisor));
         // RDM Composure: a composed enfeebling cast resists one tier less, which
         // raises both the chance to land and the staged duration below.
-        let divisor = state.enfeebling_divisor(divisor);
+        let divisor = if lasting {
+            1
+        } else {
+            state.enfeebling_divisor(divisor)
+        };
         if let Some(divisor) = std::num::NonZeroU16::new(divisor) {
             match cast.spell {
                 Spell::Dispel => {
@@ -46842,6 +46982,8 @@ mod control_authority_tests {
     #[test]
     fn resisted_cast_keeps_its_paid_cost_and_cooldown() {
         let mut h = fixture_with_branch(true);
+        // An untrained caster: at the level cap Sleep misses 1 time in 400.
+        h.state.magic_skills = crate::magic_skills::State::untrained();
         let mp = h.state.magic.mana;
         assert!(send(&mut h, Command::CastReal(Spell::Sleep)));
         for _ in 0..150 {
@@ -55914,7 +56056,7 @@ mod physical_authority_tests {
         );
         assert_eq!(
             h.state.skillchains.burst(crate::spellbook::Spell::Fire),
-            Some((Chain::Liquefaction, 100))
+            Some(Chain::Liquefaction)
         );
         assert_eq!(
             h.state.skillchains.burst(crate::spellbook::Spell::Blizzard),
@@ -56162,21 +56304,58 @@ mod physical_authority_tests {
         complete_cast(&mut burst, Spell::Aero);
         let burst_damage = cast_damage(before, &burst);
         assert!(has_burst_line(&burst), "the burst must name its chain");
-        // The authored resistance divisor is one, a half or a quarter. The
-        // control cast reports the divisor this cast rolled, so tier 2 is exact.
-        let potency = u32::from(
-            plain
-                .state
-                .spell_damage_base(Spell::Aero, plain.state.practice.unwrap()),
-        );
-        let divisor = potency / u32::from(plain_damage);
-        assert!(matches!(divisor, 1 | 2 | 4), "divisor {divisor}");
-        assert_eq!(
-            u32::from(burst_damage),
-            potency * 150 / 100 / divisor,
-            "tier-2 burst must multiply the control damage"
+        // The second skillchain in a row on a monster of ordinary rank: 230
+        // in 100, for the same roll (and at least as good a hit rate).
+        assert_eq!(burst.state.skillchains.links(), 2);
+        let percent = u32::from(crate::magic_hit::burst_percent(-1, 2));
+        assert_eq!(percent, 230);
+        assert!(
+            u32::from(burst_damage) + 3 >= u32::from(plain_damage) * percent / 100,
+            "{burst_damage} against {plain_damage}"
         );
         assert!(burst_damage > plain_damage);
+    }
+
+    #[test]
+    fn magic_follows_the_monster_the_day_and_the_debuffs() {
+        use crate::magic_hit as hit;
+        use crate::spellbook::Spell;
+        let mut h = skillchain_caster(225);
+        let round = h.state.practice.unwrap();
+        let fire = Spell::Fire as u16;
+        // More accuracy, a burst and a trained skill all land more often.
+        let plain = magic_landing_at(&h.state, fire, round, -120, false, false);
+        let burst = magic_landing_at(&h.state, fire, round, -120, true, false);
+        assert!(burst.0 > plain.0, "{burst:?} {plain:?}");
+        assert_eq!(plain.1, 3, "an attack spell always lands");
+        h.state.magic_skills = crate::magic_skills::State::untrained();
+        assert!(magic_landing_at(&h.state, fire, round, 0, false, false).0 < 50);
+        // A debuff that weakens the monster helps the caster.
+        let id = round.opponent.npc_id();
+        let own = crate::campaign_magic::elemental_resistance_adjustment(id, Spell::Fire);
+        assert!(
+            weakened_accuracy(id, Spell::Fire, own - 5) > weakened_accuracy(id, Spell::Fire, own)
+        );
+        // Firesday: a cast that catches the day gains a tenth, ice loses one.
+        h.state.clock = crate::clock::WorldClock::default();
+        let ice = Spell::Blizzard as u16;
+        for (spell, caught) in [(fire, 1100), (ice, 900)] {
+            let mut seen = std::collections::BTreeSet::new();
+            for id in 1..200 {
+                let counts = hit::day_weather_counts(magic_key(&h.state, spell, id));
+                let damage = h.state.magic_damage_on(spell, id, 1000, false);
+                assert_eq!(damage, if counts { caught } else { 1000 });
+                seen.insert(damage);
+            }
+            assert_eq!(seen.len(), 2);
+        }
+        // A field monster's own ranks reach the caster's damage.
+        let strong = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .find(|s| hit::element_rank(s.id, 0) >= 4)
+            .expect("a monster strong against fire");
+        assert!(h.state.magic_damage_on(fire, strong.id, 1000, false) <= 550);
     }
 
     #[test]
@@ -56204,20 +56383,10 @@ mod physical_authority_tests {
                 .spell_damage_base(Spell::Blizzard, h.state.practice.unwrap()),
         );
         let damage = u32::from(cast_damage(before, &h));
-        // The authored resistance divisor is one, a half or a quarter; any
-        // multiplied tier would land on one of the three burst amounts.
+        // The day adds a tenth at most here; a burst would more than double it.
         assert!(
-            [potency, potency / 2, potency / 4].contains(&damage),
-            "unmultiplied cast dealt {damage}"
-        );
-        assert!(
-            ![
-                potency * 150 / 100,
-                potency * 150 / 200,
-                potency * 150 / 400
-            ]
-            .contains(&damage),
-            "the closed window multiplied the cast"
+            damage > 0 && damage <= potency * 110 / 100,
+            "the closed window multiplied the cast: {damage}"
         );
         assert!(!has_burst_line(&h));
     }

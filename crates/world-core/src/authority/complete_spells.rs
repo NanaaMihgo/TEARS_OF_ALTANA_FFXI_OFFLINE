@@ -153,18 +153,13 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
         .additional
         .effects
         .expanded(&state.mixed.complete_magic)
-        .resistance_adjustment(id, s)
+        .resistance_adjustment(id, s);
+    let burst = puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), s);
+    let bonus = super::weakened_accuracy(id, s, adjustment)
         + state.dark_seal_resistance_adjustment(s, id)
-        + super::magic_skill_penalty(state, s as u16)
         + super::bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), s);
-    let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
-        state.clock.ticks(),
-        s,
-        id,
-        crate::melee_skills::career_level(state.career),
-        crate::melee_skills::foe_level(round),
-        adjustment,
-    );
+    let landing = super::magic_landing(state, s as u16, round, bonus, burst.is_some());
+    let divisor = super::nuke_divisor(state, s as u16, id, landing);
     let divisor = state.offensive_divisor(divisor);
     enmity_action(state, id, 0);
     let mut amount = 0;
@@ -179,9 +174,8 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
                     state.spell_damage_base(s, round)
                 },
             );
-            let base =
-                puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), s)
-                    .map_or(base, |(_, n)| crate::skillchains::scale(base, n));
+            let base = state.magic_damage_on(s as u16, id, base, burst.is_some());
+            let base = burst.map_or(base, |(_, n)| crate::skillchains::scale(base, n));
             let damage = if state.maat_opponent(id) {
                 state.maat.magic_damage(base)
             } else {
@@ -196,6 +190,8 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
                 enmity_damage(state, id, 0, amount);
             }
         }
+        // Bio's effect is never resisted, only its damage.
+        let divisor = if s == Spell::BioIII { 1 } else { divisor };
         if round.active() {
             applied = cm_apply(
                 state,

@@ -510,7 +510,7 @@ fn helix_ii_needs_scholar_99_and_lands_with_its_own_numbers() {
     assert!(send(&mut h, Command::CastHelix(3)));
     assert_eq!(h.state.magic.mana, mp - sch::helix_mp(98));
     // At 99 it casts, paying its own MP, and its DoT carries Helix II's
-    // per-tick damage (divided by the shared draw's 1, 2 or 4).
+    // per-tick damage (divided by the resist state's 1, 2, 4 or 8).
     let mut h = scholar_99(99);
     assert!(send(&mut h, Command::SelectTarget(Some(0x0107c006))));
     assert!(send(&mut h, Command::Engage));
@@ -537,10 +537,15 @@ fn helix_ii_needs_scholar_99_and_lands_with_its_own_numbers() {
     }
     let dot = h.state.scholar_state.dot().expect("a Helix II landed");
     assert_eq!(usize::from(dot.index), pyro_ii);
-    let per = |d: u16| (sch::helix_dot_of(pyro_ii, 99) / d).max(1);
-    assert!([1, 2, 4].map(per).contains(&dot.per), "{}", dot.per);
-    let tier_one = |d: u16| (sch::helix_dot(99) / d).max(1);
-    assert!(![1, 2, 4].map(tier_one).contains(&dot.per));
+    // The day and the weather count for a helix every time.
+    let per: Vec<u16> = [1, 2, 4, 8]
+        .into_iter()
+        .flat_map(|d| {
+            [65, 75, 80, 90, 100, 110, 120, 125, 135]
+                .map(|p| (sch::helix_dot_of(pyro_ii, 99) * p / 100 / d).max(1))
+        })
+        .collect();
+    assert!(per.contains(&dot.per), "{}", dot.per);
     let hit = h
         .state
         .battle
@@ -556,7 +561,7 @@ fn helix_ii_needs_scholar_99_and_lands_with_its_own_numbers() {
             _ => None,
         })
         .expect("the Helix II hit");
-    assert!(hit > 0 && hit <= sch::helix_potency_of(pyro_ii, 99));
+    assert!(hit > 0 && u32::from(hit) <= u32::from(sch::helix_potency_of(pyro_ii, 99)) * 140 / 100);
     // The Helix II DoT survives a checkpoint round trip.
     let cp = h.checkpoint();
     let mut cold = bard_actions::tests::hostile_fixture(75, true, true, true);

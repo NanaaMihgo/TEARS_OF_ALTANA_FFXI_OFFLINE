@@ -1479,10 +1479,8 @@ header). A finished cast may raise its spell's skill as a landed blow does a
 weapon's: the same caps by grade, chance, gain and skill-up rate, against
 the foe's level (the caster's own for a friendly spell). The Skills window's
 Magic page (F8) lists them; its Defense page lists Evasion with Guard,
-Shield and Parrying. ENGINE-AUTHORED: a skill below its cap makes that
-school's spells, helixes, ninjutsu and blue spells more easily resisted, one
-point in a hundred for three missing, at most 25; at the cap nothing
-changed. Healing sets what cures restore (below). Enhancing and Singing are
+Shield and Parrying. The skill is the main
+part of a hostile spell's magic accuracy (below). Healing sets what cures restore (below). Enhancing and Singing are
 trained and shown but change nothing yet, and gear, merits and job points add nothing to these figures.
 Summoning Magic, Geomancy and Handbell stay at the level's cap. Kept beside
 the save in `<file>.mgs` (`world_host::magic_skills`); a character from
@@ -1516,12 +1514,46 @@ Cure Formula pages (`world_core::spell_power`; the numbers of each spell in
 magic: a base plus the caster's INT over the target's, by bands. Banish and
 Holy: the same with MND and an inflection point. Cure and Cura: MND / 2 +
 VIT / 4 + Healing Magic skill, through each spell's soft caps; Curaga: the
-older 3 MND + VIT + 3 x (skill / 5). Magic Attack Bonus, merits, Rapture,
-Divine Seal, bursts and resistance apply on top as before. ENGINE: a
-monster's INT and MND come from its level, not its family. Not done: day and
-weather. Drain, Aspir, Dia, Bio, helixes, ninjutsu and Blue Magic keep their
+older 3 MND + VIT + 3 x (skill / 5). Magic Attack Bonus, merits, Rapture
+and Divine Seal apply on top. ENGINE: a
+monster's INT and MND come from its level, not its family. Drain, Aspir, Dia, Bio, helixes, ninjutsu and Blue Magic keep their
 authored amounts, and so do the spells of party members, pets and monsters.
 Checked by tests; not played.
+
+### Resistance, bursts, day and weather
+
+The player's hostile spells (black, white and dark magic, helixes, ninjutsu
+and Blue Magic) land by the original's rules (`world_core::magic_hit`, after
+BG-Wiki's Resist, Magic Burst and Magic Damage pages and LandSandBoat's
+figures). Magic accuracy is the caster's skill, the INT or MND lead, the
+spell's own bonus (`content/lsb/spell-resist.tsv`), gifts and songs; magic
+evasion is a C grade at the monster's level, 4 more for each level it is
+above the caster, times its rank for the element or the status. The hit rate
+is 50 in 100 at equal figures, from 5 to 95, and is rolled up to three times:
+full strength, a half, a quarter, an eighth. An attack spell is never
+resisted outright; a status is, past its own worst state. Dia's and Bio's
+effect always lands.
+
+- Ranks: LandSandBoat's resistance set of each monster
+  (`content/lsb/monster-resist.tsv`): -3 weak to 11 strong, 8 elements and 8
+  statuses. From rank 4 on, damage is halved once more. Field and Dynamis
+  monsters have them; the campaign's
+  own, called, quest and battlefield monsters count as rank 0.
+- Magic burst: 1.25, 0.1 for each skillchain in a row (up to 5) and 0 to 1.5
+  by the monster's rank, which the open skillchain lowers by one: 2.2 times
+  on an ordinary monster after two weapon skills. It adds 100 magic accuracy.
+  Black Mage's and Scholar's burst gifts and Black Mage's job points add
+  theirs. The window stays 3 seconds (ENGINE; the original's is 10).
+- Day and weather: one cast in three, and every helix, takes 10 in 100 more
+  or less for the day, 10 for a weather and 25 for its double, at most 40
+  more; the hit rate takes 5 or 10 the same way.
+
+ENGINE: what was a chance in 100 before (songs, rolls, enspell marks,
+merits) counts as that much magic accuracy, and a status rolls in hundredths.
+Not done: staves and obis, a day's or weather's part in cures, magic bursts
+of helixes, ninjutsu and Blue Magic, the notorious monsters' falling damage
+from repeated nukes. Enspells, and the spells of party members, pets and
+monsters, keep the older rule by level. Checked by tests; not played.
 
 ### Monsters' regen and rest
 
