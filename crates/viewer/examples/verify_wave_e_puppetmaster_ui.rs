@@ -990,9 +990,7 @@ fn main() -> Result<(), String> {
         for wanted in [
             "3 second spell bursts",
             "WS cannot burst",
-            "MB 130%",
-            "MB 150%",
-            "MB 170%",
+            "MB 220%",
             "Fire/Wind/Lightning/Light",
             "Ice/Earth/Water/Darkness",
         ] {
