@@ -15,7 +15,8 @@ countdown, pet gauge, original message wording); 0.142.0-rc9 (shown text
 from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
 0.142.0-rc11 (testers' reports on rc10: movement, targeting, autorun);
 0.142.0-rc12 (magic skills, the large map, status icons and more of the
-testers' reports).
+testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
+more Notorious Monsters, Voidwalkers and Wide Scan).
 
 **Added.**
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
@@ -41,6 +42,13 @@ testers' reports).
   Haty under a full moon, Bayawak in the heat, Gusgen Mines' ghosts at night,
   the beastmen kings, Jormungand and others. Taisaijin drops Refresh II, so
   the Auction House no longer sells it. Rebuild the game to get them.
+- Monsters have elemental strengths and weaknesses, from LandSandBoat's
+  figures: your spells land in full, for a half, a quarter or an eighth by
+  your magic skill, INT or MND, the monster's level and its resistance.
+- The day and the weather can strengthen or weaken a spell of their element.
+- Settings > Gameplay > Magic burst window: how long after a skillchain a
+  spell can magic burst, 3 to 30 seconds (10 by default, as in the
+  original; it was 3).
 - Voidwalkers: 164 hidden monsters in 22 areas, found by resting with an
   abyssite. Assai Nybaem in Ru'Lude Gardens sells the first for 1,000 gil.
 - Wide Scan: a button on the large map (or `/widescan`) lists the people and
@@ -162,6 +170,9 @@ testers' reports).
   INT (Banish and Holy: MND) against the target's; cures follow MND, VIT and
   Healing Magic skill, with the original's soft caps. Low-level cures heal
   less than before.
+- Magic bursts follow the original: more damage on a monster weak to the
+  element and for each skillchain in a row, about 2.2 times on an ordinary
+  monster after two weapon skills.
 - The check words follow the original's experience table and level ranges: a
   level 4 monster is "Easy prey" to a level 8, not "Too weak". Monsters that
   are no longer too weak attack on sight, give experience and can drop
@@ -293,6 +304,8 @@ testers' reports).
   skills started at the caps. They now start at four fifths, also for saves
   the last candidate wrote. Absorb spells, Drain II, Dread Spikes and
   Reprisal train their skills too.
+- Shock, Burn and the other debuffs that weaken a monster made it resist
+  your spells more; they now help your spells land.
 - Healing Magic merits and Rapture work on cures again, and a low Elemental
   Magic skill counts for single-target spells as it did for area ones.
 - An enemy's special move plays out instead of leaving it in its readying

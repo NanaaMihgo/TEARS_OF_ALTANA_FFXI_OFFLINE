@@ -47,6 +47,7 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             return bg.run_all(self.ctx, {n: bg.STEPS[n] for n in steps}, 2, [])
 
+    @unittest.skipIf(os.name == 'nt', 'the fake viewer is a script, which Windows cannot run as a program')
     def test_a_run_keeps_the_areas_of_the_build_in_place_first(self):
         # No catalog yet (a first build): the engine is not asked.
         calls = Path(self.tmp.name) / 'calls'
