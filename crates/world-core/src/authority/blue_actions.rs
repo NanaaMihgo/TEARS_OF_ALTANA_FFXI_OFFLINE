@@ -448,8 +448,8 @@ fn multiplier(level: u8) -> u32 {
     100 + 2 * u32::from(level)
 }
 
-/// Accepted frames: a blocked caster is interrupted (MP returned, recast
-/// kept); a completed physical spell strikes the current engaged target.
+/// Accepted frames: a blocked caster is interrupted (MP and recast
+/// returned); a completed physical spell strikes the current engaged target.
 pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.health.hp == 0 {
         s.blue_book.knocked_out();

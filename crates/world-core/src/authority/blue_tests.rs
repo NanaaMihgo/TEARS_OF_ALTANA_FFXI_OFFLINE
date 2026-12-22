@@ -190,7 +190,7 @@ fn blue_magic_interrupts_without_refund_and_refuses_without_mp_or_target() {
     h.state.health.hp = 0;
     blue_actions::tick(&mut h.state).unwrap();
     assert!(h.state.blue_book.pending().is_none());
-    assert!(h.state.blue_book.recast(foot) > 0);
+    assert_eq!(h.state.blue_book.recast(foot), 0);
     assert_eq!(h.state.magic.mana, mp, "no refund");
     assert!(hits(&h).is_empty());
     let mut poor = armed(10);

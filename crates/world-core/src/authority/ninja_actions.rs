@@ -500,7 +500,7 @@ pub(super) fn release_utsusemi(s: &mut State, tier: Tier) -> Result<bool, String
 }
 
 /// Accepted frames only: the image counts down and a KO ends it; a blocked
-/// caster's ninjutsu is interrupted with no refund; a completed one releases.
+/// caster's ninjutsu is interrupted (its recast returns, its tool does not); a completed one releases.
 pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.health.hp == 0 {
         s.ninja_shadows.clear();

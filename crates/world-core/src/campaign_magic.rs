@@ -35,6 +35,14 @@ pub(crate) fn parse_source(source: &'static str, spells: &[Spell]) -> Result<Vec
         };
         let spell = Spell::decode(n(2)?)?;
         let scroll = Scroll::decode(u32::from(n(3)?))?;
+        // The row's older figures stay in the text, whose fingerprint saves
+        // carry; Elemental Magic has today's.
+        let row = crate::spell_power::Cost {
+            mp: n(5)?,
+            cast: n(6)?,
+            recast: n(7)?,
+        };
+        let cost = crate::spell_power::cost(spell as u16).unwrap_or(row);
         let levels: Vec<_> = f[8]
             .split(',')
             .map(|v| {
@@ -78,9 +86,9 @@ pub(crate) fn parse_source(source: &'static str, spells: &[Spell]) -> Result<Vec
                 spell,
                 scroll,
                 label: f[4],
-                mp: n(5)?,
-                casting_ticks: n(6)?,
-                recast_ticks: n(7)?,
+                mp: cost.mp,
+                casting_ticks: cost.cast,
+                recast_ticks: cost.recast,
                 initial_job_levels: levels.try_into().map_err(|_| "Expected six magic levels")?,
                 // No roster-only job may cast a frozen campaign spell until its own
                 // eligibility is authored; the parser never widens these rows.
@@ -336,7 +344,7 @@ mod tests {
         let stone = definition(Spell::Stone);
         assert_eq!(
             (stone.mp, stone.casting_ticks, stone.recast_ticks),
-            (9, 90, 390)
+            (4, 30, 120)
         );
         assert_eq!(
             (

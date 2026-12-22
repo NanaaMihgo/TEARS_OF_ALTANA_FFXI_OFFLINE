@@ -10,9 +10,7 @@
 //! weapon that made it (the main hand's, or the ranged slot's for an
 //! archery or marksmanship skill), and [`PER_CHAIN_LEVEL`] more per level
 //! of a skillchain it closes; the weapon stops at its count ([`Row::wsp`],
-//! 250). ENGINE: "Too weak" is the engine's own check (four or more levels
-//! below, `aggro::too_weak`), where LandSandBoat reads its experience
-//! table; the MP weapon skills (Starlight, Moonlight, Energy Steal and
+//! 250). "Too weak" is `crate::check`'s. ENGINE: the MP weapon skills (Starlight, Moonlight, Energy Steal and
 //! Drain) and a pet's or automaton's weapon skills add none.
 //!
 //! **Per weapon.** LandSandBoat keeps the points on the item itself. The

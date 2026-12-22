@@ -1412,7 +1412,7 @@ mod tests {
     }
 
     #[test]
-    fn expanded_stone_pose_uses_saved_ninety_tick_cast_instead_of_legacy_thirty() {
+    fn expanded_stone_pose_follows_its_saved_cast() {
         use world_core::{
             campaign::Campaign,
             jobs::{Career, Job, SpellId},
@@ -1439,14 +1439,14 @@ mod tests {
                 &mut mp
             )
             .unwrap());
-        for _ in 0..45 {
+        for _ in 0..15 {
             state.advance_tick().unwrap();
         }
         let restored =
             State::decode_party(State::default(), &state.encode_party().unwrap()).unwrap();
         assert_eq!(casting_pose(Magic::default(), restored), Some(15));
         assert_eq!(real_cue(restored, true, true).unwrap().phase, 0.5);
-        assert_eq!(mp, 31);
+        assert_eq!(mp, 36);
     }
     #[test]
     fn spell_cues_follow_host_phase_and_do_not_replay_old_heals() {

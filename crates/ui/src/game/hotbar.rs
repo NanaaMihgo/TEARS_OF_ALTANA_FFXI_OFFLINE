@@ -37,6 +37,8 @@ const BESIDE: i32 = 6;
 const WHITE: [f32; 4] = [1., 1., 1., 1.];
 const GREY: [f32; 4] = [0.72, 0.72, 0.72, 1.];
 const KEY: [f32; 4] = [0.85, 0.8, 0.6, 1.];
+/// The dark laid over a slot while its recast runs.
+const SHADE: [u8; 4] = [0, 0, 0, 150];
 const RECAST: [f32; 4] = [1.0, 0.85, 0.35, 1.];
 
 impl GameHud {
@@ -189,7 +191,13 @@ impl GameHud {
                 SLOT.0 - 4,
                 (0.75, 0.8),
             );
-            if let Some(seconds) = slot.recast.filter(|s| *s > 0) {
+            if let Some((seconds, total)) = slot.recast.filter(|r| r.0 > 0) {
+                // The shade over the slot drains to its foot as the recast
+                // runs out.
+                use crate::modern::draw::{fill_round, R};
+                let h = px.h as f32 * seconds.min(total) as f32 / total.max(1) as f32;
+                let shade = R::new(px.x as f32, (px.y + px.h) as f32 - h, px.w as f32, h);
+                fill_round(&mut self.canvas, shade, 0., SHADE, SHADE);
                 let text = if seconds >= 60 {
                     format!("{}:{:02}", seconds / 60, seconds % 60)
                 } else {
@@ -271,7 +279,7 @@ mod tests {
         let mut slots = vec![HotbarSlot::default(); 10];
         slots[0] = HotbarSlot {
             label: "Cure".into(),
-            recast: Some(12),
+            recast: Some((12, 30)),
             ..HotbarSlot::default()
         };
         slots[1] = HotbarSlot {

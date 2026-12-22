@@ -3433,8 +3433,8 @@ impl PlayState {
                                 world_core::complete_magic::describe(spell)
                             } else if spell.elemental_area() {
                                 format!(
-                                    "Area 10m | Cast range 20m | Base damage {} (offline)",
-                                    self.real_magic.potency(spell)
+                                    "Area 10m | Cast range 20m | Base damage {}",
+                                    self.spell_power_shown(spell)
                                 )
                             } else if spell == world_core::spellbook::Spell::Stoneskin {
                                 format!(
@@ -3471,7 +3471,7 @@ impl PlayState {
                                     } else {
                                         world_core::campaign_magic::effect_label(def.effect)
                                     },
-                                    self.real_magic.potency(spell)
+                                    self.spell_power_shown(spell)
                                 )
                             } else {
                                 world_core::campaign_magic::effect_label(def.effect).into()
@@ -13295,6 +13295,16 @@ mod tests {
         play.key(KeyCode::Digit2, false);
         assert_eq!(play.real_magic.cast().unwrap().spell, Spell::Cure);
         assert!(play.magic_line().contains("Cure casting"));
+        // The fixed key's hotbar slot (2) shows the recast in both interfaces.
+        let left = u32::from(play.effective_spell_recast(Spell::Cure));
+        assert!(left > 0);
+        assert_eq!(play.modern_hotbar().0[1].recast, Some((left, left)));
+        play.set_classic_hotbar(true);
+        assert_eq!(
+            play.classic_hotbar().unwrap().slots[1].recast,
+            Some((left.div_ceil(60), left.div_ceil(60)))
+        );
+        play.set_classic_hotbar(false);
         for _ in 0..37 {
             play.update(Vec2::ZERO, 1. / 60.);
         }
@@ -18570,6 +18580,16 @@ mod tests {
         let pressed = play.field_hud("Tester").menu.unwrap();
         assert!(pressed.pressed && pressed.focus == 4);
         assert!(!play.hud_menu_open());
+        // Map (the last row) opens the large map.
+        play.key(KeyCode::NumpadSubtract, false);
+        for _ in 0..11 {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        assert_eq!(play.hud_menu(), Some((MenuKind::Main, 12)));
+        play.key(KeyCode::Enter, false);
+        assert!(play.area_map_open && play.hud_menu().is_none());
+        assert!(play.take_hud_replay().is_empty());
+        play.area_map_open = false;
         // Escape cancels.
         play.key(KeyCode::NumpadSubtract, false);
         play.key(KeyCode::Escape, false);

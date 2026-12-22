@@ -32,6 +32,11 @@
 //! option (0x13) defaults to 0 = off, so numbers are OFF unless
 //! `FFXI_DAMAGE_NUMBERS=1` (or `2`; the original's "numbers only" log mode
 //! is not reproduced: the log keeps every line).
+//!
+//! A weapon skill shows one number, the total of its hits (they resolve on
+//! one tick). ENGINE-AUTHORED: it is [`SKILL_SIZE`] times an ordinary
+//! number, pale gold when it is yours, and stands above the ordinary ones,
+//! so the swing beside it stays readable.
 use super::project_point;
 use crate::play::PlayState;
 use asset_cache::ui_combat::{Glyph, NameColours, CURSOR_FRAMES, CURSOR_H, CURSOR_W, MISS_GLYPH};
@@ -56,6 +61,12 @@ const MAX_GLYPHS: usize = 16;
 /// re892: the engine font size at which a digit's drawn height is measured
 /// to size the damage numbers to the glyph art's height.
 const NUMBER_REFERENCE: f32 = 56.;
+/// ENGINE-AUTHORED: a weapon skill's number against an ordinary one, how far
+/// above its place it stands (in its own heights: clear of an ordinary number
+/// there, both at the height of their pop) and its colour (0x80 = 1.0).
+pub const SKILL_SIZE: f32 = 1.25;
+const SKILL_LIFT: f32 = 1.2;
+const SKILL_COLOUR: [u8; 4] = [0xff, 0x80, 0x73, 0x46];
 /// Scheduler length in ticks (every particle has ended by then).
 const NUMBER_LIFE: u64 = 60;
 
@@ -433,6 +444,30 @@ pub struct Spawn {
     pub value: u32,
     pub over: Over,
     pub incoming: bool,
+    /// Whether a weapon skill dealt it.
+    pub skill: bool,
+}
+
+/// The numbers of the feed entries `fresh` (host tick, event), in order: the
+/// hits of one weapon skill (same tick, same body) are one number, their
+/// total, and a miss only when none of them landed.
+pub fn numbers<'a>(fresh: impl Iterator<Item = (u64, &'a Kind)>) -> Vec<Spawn> {
+    let mut out: Vec<(u64, Spawn)> = Vec::new();
+    for (tick, s) in fresh.filter_map(|(tick, kind)| Some((tick, spawn(kind)?))) {
+        let same = out.iter_mut().find(|(t, o)| {
+            s.skill && o.skill && *t == tick && (o.over, o.incoming) == (s.over, s.incoming)
+        });
+        match same {
+            Some((_, o)) => {
+                if s.value > 0 {
+                    o.message = s.message;
+                }
+                o.value += s.value;
+            }
+            None => out.push((tick, s)),
+        }
+    }
+    out.into_iter().map(|(_, s)| s).collect()
 }
 
 /// The original message of an engine event that carries a number (the same
@@ -469,6 +504,7 @@ pub fn spawn(kind: &Kind) -> Option<Spawn> {
                     Over::Player
                 },
                 incoming: !outgoing,
+                skill: matches!(message, 185 | 188),
             }
         }
         Kind::Healed { amount, source } => Spawn {
@@ -480,6 +516,7 @@ pub fn spawn(kind: &Kind) -> Option<Spawn> {
             value: amount.into(),
             over: Over::Player,
             incoming: false,
+            skill: false,
         },
         Kind::MagicResisted {
             opponent,
@@ -490,6 +527,7 @@ pub fn spawn(kind: &Kind) -> Option<Spawn> {
             value: 0,
             over: Over::Actor(opponent.npc_id()),
             incoming: false,
+            skill: false,
         },
         _ => return None,
     };
@@ -767,11 +805,12 @@ pub fn number_origin(at: (f32, f32), room: (u32, u32), raster: (u32, u32)) -> (f
 }
 
 /// The A R G B colour of a number (authored use of owned colours).
-fn number_colour(colours: &NameColours, class: u8, incoming: bool) -> [u8; 4] {
+fn number_colour(colours: &NameColours, class: u8, incoming: bool, skill: bool) -> [u8; 4] {
     let argb = |c: [u8; 4]| [0xff, c[0], c[1], c[2]];
     match (class, incoming) {
         (1, true) => argb(colours.hp[3]),
         (2, _) => argb(colours.names[4]),
+        (1, false) if skill => SKILL_COLOUR,
         _ => [0xff, 0x80, 0x80, 0x80],
     }
 }
@@ -812,6 +851,7 @@ struct Number {
     /// The number's own A R G B colour (used where a particle is neutral).
     colour: [u8; 4],
     over: Over,
+    skill: bool,
     born: u64,
     /// Particle 0 (the number) and 1 (the halo copy).
     layers: [Layer; 2],
@@ -951,7 +991,8 @@ impl Marks {
                 continue;
             };
             // Screen width x 0.002344 per glyph unit x the size factor.
-            let px = 0.002344 * screen.0 as f32 * factor;
+            let size = if n.skill { SKILL_SIZE } else { 1. };
+            let px = 0.002344 * screen.0 as f32 * factor * size;
             let particles = &PARTICLES[usize::from(n.class.clamp(1, 3) - 1)];
             let halo = halo_drawn();
             for (index, (p, layer)) in particles.iter().zip(&mut n.layers).enumerate() {
@@ -997,9 +1038,14 @@ impl Marks {
                     layer.raster = size;
                     layer.key = Some(key);
                 }
+                let lift = if n.skill {
+                    SKILL_LIFT * layer.raster.1 as f32
+                } else {
+                    0.
+                };
                 layer
                     .overlay
-                    .set_origin(number_origin((x, y), layer.size, layer.raster))?;
+                    .set_origin(number_origin((x, y - lift), layer.size, layer.raster))?;
                 layer.overlay.set_alpha(pose.alpha);
                 layer.visible = pose.alpha > 0.;
             }
@@ -1021,19 +1067,17 @@ impl Marks {
         if !self.enabled || last.is_none() || since.is_some_and(|s| last < Some(s)) {
             return;
         }
-        for e in entries
+        let fresh = entries
             .iter()
             .filter(|e| since.is_none_or(|s| e.sequence > s))
-        {
-            let Some(s) = spawn(&e.kind) else {
-                continue;
-            };
+            .map(|e| (e.tick, &e.kind));
+        for s in numbers(fresh) {
             let class = number_class(s.message);
             let glyphs = glyphs(class, s.value);
             if glyphs.iter().any(|g| *g >= art.digits.len()) {
                 continue;
             }
-            let colour = number_colour(art, class, s.incoming);
+            let colour = number_colour(art, class, s.incoming, s.skill);
             let born = state.clock.ticks();
             if self.numbers.len() < MAX_NUMBERS {
                 self.numbers.push(Number {
@@ -1041,6 +1085,7 @@ impl Marks {
                     glyphs,
                     colour,
                     over: s.over,
+                    skill: s.skill,
                     born,
                     layers: std::array::from_fn(|_| Layer {
                         overlay: OverlayRenderer::new(device, self.format),
@@ -1052,8 +1097,8 @@ impl Marks {
                 });
             } else if let Some(n) = self.numbers.iter_mut().min_by_key(|n| n.born) {
                 // The oldest number's slot (and its textures) is reused.
-                (n.class, n.glyphs, n.colour, n.over, n.born) =
-                    (class, glyphs, colour, s.over, born);
+                (n.class, n.glyphs, n.colour, n.over, n.skill, n.born) =
+                    (class, glyphs, colour, s.over, s.skill, born);
                 for layer in &mut n.layers {
                     layer.key = None;
                     layer.visible = false;
@@ -1155,6 +1200,39 @@ mod tests {
             assert_eq!(number_class(id), 1);
         }
         assert_eq!(number_class(9), 0, "level up has no number");
+    }
+
+    #[test]
+    fn a_weapon_skill_shows_one_number_of_its_own() {
+        use world_core::weapon_skills::Id;
+        let foe = Opponent::Area(0x0100_0001);
+        let hit = |opponent, amount, source| Kind::Hit {
+            opponent,
+            outgoing: true,
+            amount,
+            source,
+            braced: false,
+        };
+        let skill = Source::WeaponSkill(Id::BurningBlade);
+        let feed = [
+            (9, hit(foe, 12, Source::Strike)),
+            (9, hit(foe, 0, skill)),
+            (9, hit(foe, 40, skill)),
+            (9, hit(foe, 35, skill)),
+            (9, hit(Opponent::Area(0x0100_0002), 7, skill)),
+            (30, hit(foe, 0, skill)),
+        ];
+        let shown = numbers(feed.iter().map(|(t, k)| (*t, k)));
+        assert_eq!(
+            shown
+                .iter()
+                .map(|s| (s.value, number_class(s.message), s.skill))
+                .collect::<Vec<_>>(),
+            [(12, 1, false), (75, 1, true), (7, 1, true), (0, 3, true)]
+        );
+        // At rest and at the height of both pops it clears the number below.
+        let pop = PARTICLES[0][0].max_scale().1;
+        assert!(SKILL_LIFT * SKILL_SIZE >= (1. + SKILL_SIZE) * 0.5 * pop);
     }
 
     #[test]

@@ -220,7 +220,7 @@ fn ninjutsu_command_refuses_gates_and_interrupts_without_refund() {
         &mut bard,
         Command::CastNinjutsu(crate::ninja_shadows::ICHI)
     ));
-    // Interruption by KO keeps the paid recast.
+    // Interruption by KO returns the recast.
     let mut h = ninja(40);
     assert!(send(
         &mut h,
@@ -229,7 +229,7 @@ fn ninjutsu_command_refuses_gates_and_interrupts_without_refund() {
     h.state.health.hp = 0;
     ninja_actions::tick(&mut h.state).unwrap();
     assert!(h.state.ninja_runtime.pending().is_none());
-    assert!(h.state.ninja_runtime.recast(crate::ninja_shadows::ICHI) > 0);
+    assert_eq!(h.state.ninja_runtime.recast(crate::ninja_shadows::ICHI), 0);
     assert!(released(&h).is_empty());
 }
 

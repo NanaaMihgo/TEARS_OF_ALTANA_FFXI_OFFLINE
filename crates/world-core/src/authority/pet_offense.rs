@@ -888,8 +888,13 @@ fn apply_spell(
         }
         return Ok(false);
     }
+    let foe = pet_actions::fighter_with_effects(s, pet)?.stats;
     let base = if spell == Spell::Drain {
         100
+    } else if let Some(damage) =
+        crate::spell_power::damage(spell as u16, s.player_attributes(), foe)
+    {
+        damage
     } else if crate::complete_magic::contains(spell) {
         crate::complete_magic::entry(spell).potency
     } else {
@@ -1396,21 +1401,21 @@ pub(super) fn tick_pet_dark_magic(s: &mut State, spell_clock: bool) -> Result<bo
     let pet = recipient_pet(s, r);
     let valid = pet.is_some() && reachable(s, r, 20.) && s.health.hp > 0;
     let immune = pet.is_some_and(undead) && impact.spell == crate::dark_magic::Spell::DrainII;
-    let threshold =
-        (i16::from(
-            pet.map_or(0, |p| {
-                crate::control_magic::resist_threshold(
-                    crate::melee_skills::career_level(s.career),
-                    p.level(),
-                )
-            })
-            .saturating_add(if impact.sealed {
-                crate::dark_magic::DARK_SEAL_ACCURACY as u8
-            } else {
-                0
-            }),
-        ) + super::bard_enfeebling_actions::dark_bonus(s, Target::Friendly(r), impact.spell))
-        .clamp(0, 95) as u8;
+    let threshold = (i16::from(
+        pet.map_or(0, |p| {
+            crate::control_magic::resist_threshold(
+                crate::melee_skills::career_level(s.career),
+                p.level(),
+            )
+        })
+        .saturating_add(if impact.sealed {
+            crate::dark_magic::DARK_SEAL_ACCURACY as u8
+        } else {
+            0
+        }),
+    ) + super::magic_skill_penalty(s, impact.spell.definition().spell_id)
+        + super::bard_enfeebling_actions::dark_bonus(s, Target::Friendly(r), impact.spell))
+    .clamp(0, 95) as u8;
     let divisor = if !valid || immune {
         0
     } else {
@@ -1483,6 +1488,7 @@ pub(super) fn tick_pet_dark_magic(s: &mut State, spell_clock: bool) -> Result<bo
         }
     }
     if landing.is_some() {
+        super::train_magic(s, impact.spell.definition().spell_id, None);
         if let Some(action) = master {
             super::wyvern_actions::master_completed(s, action)?;
         }
@@ -1761,8 +1767,7 @@ fn apply_area_native(
         let mut actual = 0;
         if div > 0 {
             if spell.area_damage() {
-                let raw =
-                    s.spell_magic_atk_potency(spell, crate::campaign_magic::entry(spell).potency);
+                let raw = s.spell_magic_atk_potency(spell, s.spell_damage_base(spell, round));
                 let raw = if s.maat_opponent(id) {
                     s.maat.magic_damage(raw)
                 } else {
@@ -2197,7 +2202,7 @@ mod tests {
         h.state.pets.hostile_mut().retire();
         reconcile(&mut h.state);
         assert!(h.state.dark_magic.cast().is_none());
-        assert!(h.state.dark_magic.recast(spell) > 0);
+        assert_eq!(h.state.dark_magic.recast(spell), 0);
         assert_eq!(h.state.magic.mana, paid);
         assert_eq!(h.state.practice.unwrap().enemy_hp, owner_hp);
         assert!(caster_binding(&h.state, PET_DARK).is_none());

@@ -77,7 +77,7 @@ fn holy_ii_strikes_the_target() {
 }
 
 #[test]
-fn the_new_cures_heal_by_their_own_potency() {
+fn the_new_cures_heal_by_their_own_power() {
     let mut h = ready(Job::WhiteMage, 99);
     learn(&mut h, Scroll::CureVI);
     learn(&mut h, Scroll::CuragaV);
@@ -86,25 +86,24 @@ fn the_new_cures_heal_by_their_own_potency() {
     let cure_vi = xm::entry(Spell::CureVI).potency;
     assert!(cure_vi > cure_v);
     let caps = h.state.resource_caps();
-    // Cure VI and Curaga V outheal a level-99 White Mage's HP: a full heal.
     for spell in [Spell::CureVI, Spell::CuragaV] {
         h.state.health.hp = 1;
         h.state.magic.mana = caps.mp;
         cast_real(&mut h, spell);
-        assert!(xm::entry(spell).potency >= caps.hp, "{spell:?}");
-        assert_eq!(h.state.health.hp, caps.hp, "{spell:?}");
+        let healed = h
+            .state
+            .spell_healing_potency(spell, h.state.spell_healing_base(spell));
+        assert_eq!(h.state.health.hp, (1 + healed).min(caps.hp), "{spell:?}");
         wait(&mut h, 60);
     }
-    // Cura II's own 267 (Cura's 120 x LandSandBoat's 145/65) heals below the cap.
-    let cura_ii = xm::entry(Spell::CuraII).potency;
-    assert_eq!(cura_ii, 267);
     h.state.health.hp = 1;
     h.state.magic.mana = caps.mp;
     cast_real(&mut h, Spell::CuraII);
     let expected = h.state.tactical.abilities.healing_amount(
         0,
         Spell::CuraII,
-        h.state.support_abilities.cura_potency(cura_ii),
+        h.state
+            .spell_healing_potency(Spell::CuraII, h.state.spell_healing_base(Spell::CuraII)),
     );
     assert!(expected < caps.hp);
     assert_eq!(h.state.health.hp - 1, expected);

@@ -1219,7 +1219,7 @@ fn bard_tempo_records_actual204_adoption_requires_capability_metadata_cas_and_ex
 }
 
 #[test]
-fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_interrupt_and_actual_travel() {
+fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_and_actual_travel() {
     use world_core::{
         bard_tempo::{Capture as TempoCapture, Channel},
         spellbook::{Scroll, Spell},
@@ -1305,26 +1305,10 @@ fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_interrupt_and_actua
     drop(entry);
     let (entry, mut host) = tempo_load(&root.0, false);
     assert_eq!(host.checkpoint(), expected.clone());
-    assert!(command(
-        &mut host,
-        Command::Input {
-            movement: glam::Vec2::X,
-            yaw: 0.
-        }
-    )
-    .unwrap());
-    host.advance(1. / 60.).unwrap();
-    assert!(command(
-        &mut host,
-        Command::Input {
-            movement: glam::Vec2::ZERO,
-            yaw: 0.
-        }
-    )
-    .unwrap());
+    while host.state().real_magic.cast().is_some() {
+        host.advance(1. / 60.).unwrap();
+    }
     assert!(host.state().real_magic.cast().is_none());
-    // The interrupted cast returned its MP; its recast stays spent.
-    assert_eq!(host.state().magic.mana, mp);
     let receipt = host
         .state()
         .bard_tempo

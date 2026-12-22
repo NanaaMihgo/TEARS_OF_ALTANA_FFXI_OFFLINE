@@ -455,8 +455,8 @@ pub fn describe(s: Spell) -> String {
     };
     if ancient(s) {
         return format!(
-            "{target} | Damage {} + elemental weakness | Offline potency",
-            entry(s).potency
+            "{target} | Base damage {} + elemental weakness",
+            crate::spell_power::base(s as u16).unwrap_or(entry(s).potency)
         );
     }
     if travel(s) {

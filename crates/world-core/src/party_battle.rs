@@ -1246,7 +1246,8 @@ impl State {
             return self.trust_fx.casting_pose(index(m));
         }
         let spell = Spell::decode(a.spell).ok()?;
-        Some(a.cast.saturating_mul(30) / companion_spell(self.shared_spells, spell).casting_ticks)
+        let cast = companion_spell(self.shared_spells, spell).casting_ticks;
+        Some((a.cast.saturating_mul(30) / cast).min(30))
     }
     pub fn tiered_magic(self) -> bool {
         self.tiered
@@ -3927,7 +3928,7 @@ impl State {
         if self.ai_recasts_enabled {
             for recasts in self.ai_recasts {
                 for (i, ticks) in recasts.into_iter().enumerate() {
-                    if ticks > companion_spell(true, AI_SPELLS[i]).recast_ticks {
+                    if ticks > companion_spell(true, AI_SPELLS[i]).recast_bound() {
                         return Err("Companion AI recast exceeds bound".into());
                     }
                 }
@@ -4000,7 +4001,7 @@ impl State {
                 return Err("Solo trial cannot retain companion poses".into());
             }
             for (n, t) in self.spell_recasts[index(m)].iter().enumerate() {
-                if *t > crate::companion_magic::definition(Spell::SUPPORTED[n + 2]).recast_ticks {
+                if *t > crate::companion_magic::definition(Spell::SUPPORTED[n + 2]).recast_bound() {
                     return Err("Companion spell cooldown exceeds bound".into());
                 }
             }
@@ -4022,7 +4023,7 @@ impl State {
                 || a.melee_recast > 600
                 || a.provoke_recast > 1800
                 || a.cure_recast > companion_spell(self.shared_spells, Spell::Cure).recast_ticks
-                || a.stone_recast > companion_spell(self.shared_spells, Spell::Stone).recast_ticks
+                || a.stone_recast > companion_spell(self.shared_spells, Spell::Stone).recast_bound()
                 || a.swing != NONE && a.swing >= 30
             {
                 return Err("Invalid companion resource/cooldown".into());
@@ -4058,7 +4059,16 @@ impl State {
                         "Saved companion Stoneskin lacks its self-cast progression record".into(),
                     );
                 }
-                if a.cast >= companion_spell(self.shared_spells, s).casting_ticks
+                let definition = companion_spell(self.shared_spells, s);
+                let paid = definition.paid_cast(a.cast, self.spell_recast(m, s));
+                // The two spells of the first toolkit keep their recast apart
+                // from the cast.
+                let longest = paid.unwrap_or(if s.legacy() {
+                    definition.cast_bound()
+                } else {
+                    0
+                });
+                if a.cast >= longest
                     || !self.seats[index(m)].bound()
                         && !companion_spell(self.shared_spells, s).eligible(job(m), self.level)
                     || a.hp == 0
@@ -4067,17 +4077,7 @@ impl State {
                     || !s.friendly() && round.is_none_or(|r| !r.active())
                     || !s.friendly() && a.heal_target != 0
                     || s.friendly() && a.heal_target > 6
-                    || !s.legacy()
-                        && self.spell_recast(m, s)
-                            != companion_spell(self.shared_spells, s)
-                                .recast_ticks
-                                .saturating_sub(a.cast)
-                    || AI_SPELLS.contains(&s)
-                        && (!self.ai_recasts_enabled
-                            || self.spell_recast(m, s)
-                                != companion_spell(self.shared_spells, s)
-                                    .recast_ticks
-                                    .saturating_sub(a.cast))
+                    || AI_SPELLS.contains(&s) && (!self.ai_recasts_enabled || paid.is_none())
                 {
                     return Err("Invalid companion cast state".into());
                 }
@@ -7605,12 +7605,12 @@ mod tests {
         let e = s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
         // Davoi scout460HP: Thunder II155 is the strongest affordable eligible spell.
         assert!(e.contains(&Event::Cast(mage, Spell::ThunderII)));
-        assert_eq!(s.actor(mage).mp, mp - 86);
-        for _ in 0..285 {
+        assert_eq!(s.actor(mage).mp, mp - 37);
+        for _ in 0..Spell::ThunderII.definition().casting_ticks {
             s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
         }
         assert_eq!(r.enemy_hp, 460 - 155);
-        assert_eq!(s.actor(mage).mp, mp - 86);
+        assert_eq!(s.actor(mage).mp, mp - 37);
         s.hurt(Member::SanDoriaGuardian, u16::MAX);
         s.set_order(Order::Hold);
         let paid = s.actor(Member::SanDoriaHealer).mp;
@@ -7699,22 +7699,18 @@ mod tests {
         let cap = hp;
         let reach = [false, false, false, true, false, false];
         s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
-        assert_eq!(s.actor(mage).mp, mp - 9);
-        assert_eq!(s.actor(mage).stone_recast, 390);
-        for _ in 0..50 {
-            s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
-        }
-        assert_eq!(s.actor(mage).cast, 50);
+        assert_eq!(s.actor(mage).mp, mp - 4);
+        assert_eq!(s.actor(mage).stone_recast, 120);
+        // A cast saved under the older, longer cast time is past today's.
+        s.actors[index(mage)].stone_recast = 390;
+        s.actors[index(mage)].cast = 40;
         let prefix = s.encode_prefix();
-        assert!(State::decode(&prefix, c, Some(r)).is_err());
         let resumed =
             State::decode_with_recovery(&prefix, c, Some(r), &s.encode_recovery()).unwrap();
         assert_eq!(resumed, s);
-        for _ in 50..90 {
-            s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
-        }
+        s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
         assert_eq!(s.actor(mage).cast, NONE);
-        assert_eq!(s.actor(mage).mp, mp - 9);
+        assert_eq!(s.actor(mage).mp, mp - 4);
         let (c, mut old, mut r) = setup();
         let mut hp = r.player_hp;
         old.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);

@@ -1771,8 +1771,13 @@ pub(super) mod tests {
             );
             let raw = h.state.real_magic.remaining(Spell::Cure);
             let effective = h.state.effective_spell_recast(Spell::Cure);
-            assert!(effective < raw);
-            step(&mut h, effective);
+            if interrupt {
+                assert_eq!((raw, effective), (0, 0), "ready again");
+                step(&mut h, 1);
+            } else {
+                assert!(effective < raw);
+                step(&mut h, effective);
+            }
             assert_eq!(h.state.real_magic.remaining(Spell::Cure), 0);
             assert!(h
                 .state
@@ -1965,9 +1970,12 @@ pub(super) mod tests {
             .contains("Saved Bard work cannot resume"));
         assert!(h.state.bard_runtime.pending(Source::Player).is_none());
         assert!(cp.bard_runtime.interrupt(Source::Player));
-        // Paid cooldown and valid empty life keys need no active consumer.
+        // Valid empty life keys need no active consumer.
         h.restore(cp.clone()).unwrap();
-        assert!(h.state.bard_runtime.song_recast(Source::Player, song(368)) > 0);
+        assert_eq!(
+            h.state.bard_runtime.song_recast(Source::Player, song(368)),
+            0
+        );
         let baseline = h.checkpoint();
         let origin = music::Origin {
             source: Source::Player,
@@ -2223,7 +2231,10 @@ pub(super) mod tests {
         ));
         step(&mut h, 1);
         assert!(h.state.bard_runtime.pending(Source::Player).is_none());
-        assert!(h.state.bard_runtime.song_recast(Source::Player, song(378)) > 0);
+        assert_eq!(
+            h.state.bard_runtime.song_recast(Source::Player, song(378)),
+            0
+        );
         assert_eq!(h.state.bard_knowledge.raw(Skill::Singing), 0);
         let mut h = fixture(10, false);
         learn(&mut h, 378);
@@ -2235,7 +2246,10 @@ pub(super) mod tests {
             .apply(0, crate::friendly_afflictions::Effect::Silence, 600));
         step(&mut h, 1);
         assert!(h.state.bard_runtime.pending(Source::Player).is_none());
-        assert!(h.state.bard_runtime.song_recast(Source::Player, song(378)) > 0);
+        assert_eq!(
+            h.state.bard_runtime.song_recast(Source::Player, song(378)),
+            0
+        );
         let mut h = fixture(10, false);
         learn(&mut h, 378);
         assert!(send(&mut h, Command::UseBardAbility(Ability::SoulVoice)));

@@ -37,8 +37,8 @@ impl State {
 /// A weapon skill landed on the monster of `round` (its first hit not
 /// missed): the weapon that made it (`ranged`: the ranged slot's, else the
 /// main hand's) gains `crate::weapon_points::earned(chain_level)` points,
-/// up to its count, unless the monster checks "Too weak" (ENGINE: the
-/// engine's own check, `crate::aggro::too_weak`). A weapon that gathers no
+/// up to its count, unless the monster checks "Too weak"
+/// (`crate::check`). A weapon that gathers no
 /// points is left alone. Returns the points added.
 pub(super) fn credit(
     state: &mut State,
@@ -51,7 +51,7 @@ pub(super) fn credit(
         return 0;
     };
     if crate::weapon_points::row(item).is_none()
-        || crate::aggro::too_weak(
+        || crate::check::too_weak(
             crate::melee_skills::foe_level(round),
             crate::melee_skills::career_level(state.career),
         )

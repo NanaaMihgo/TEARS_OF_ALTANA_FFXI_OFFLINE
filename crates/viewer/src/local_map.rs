@@ -121,6 +121,11 @@ fn round_map(map: &ui::modern::Minimap, edge: u32, s: f32) -> Vec<u8> {
     let dark = [10, 14, 30, 230];
     disc(c, centre, centre, r, [24, 34, 68, 236], [8, 12, 30, 236]);
     ground(c, map, centre, r - 4. * s);
+    for line in map.grid.iter().flat_map(|g| g.lines(map.rotation)) {
+        let inner = r - 4.6 * s;
+        let line = line.map(|(x, y)| (centre + x * inner, centre + y * inner));
+        ui::modern::draw::hairline(c, line, [226, 234, 250, 104]);
+    }
     let reach = r - 8. * s;
     if let Some(view) = map.cone {
         let at = map.player.map_or((centre, centre), |(x, y)| {
@@ -327,9 +332,14 @@ fn legend_lines(
     area: bool,
     selection: &ExitSelection,
     levels: Option<(u8, u8)>,
+    square: Option<&str>,
 ) -> Vec<String> {
     let mut lines = exit_lines(position, exits, selection);
-    lines.push(span_label(span, area, levels));
+    let span = span_label(span, area, levels);
+    lines.push(match square {
+        Some(square) => format!("{square}  {span}"),
+        None => span,
+    });
     lines
 }
 pub struct LocalMap {
@@ -429,6 +439,7 @@ impl LocalMap {
             area,
             &self.selection,
             self.cache.levels(state),
+            self.cache.square(state).as_deref(),
         );
         let available = screen
             .1
@@ -583,6 +594,7 @@ mod tests {
                 false,
                 &ExitSelection(Some(index)),
                 Some((1, 10)),
+                Some("H-8"),
             );
             let height = hud.required_height(&lines, 192, 1.);
             hud.update_lines(lines, (192, height), 1.);
@@ -613,6 +625,7 @@ mod tests {
                     false,
                     &ExitSelection::default(),
                     None,
+                    Some("H-8"),
                 );
                 let width = (192. * dpi).ceil() as u32;
                 let height = hud.required_height(&lines, width, dpi);
@@ -711,6 +724,7 @@ mod tests {
             range: String::new(),
             rotation: 0.,
             cone: None,
+            grid: None,
         }
     }
     fn pixel(image: &[u8], edge: u32, x: f32, y: f32) -> [u8; 4] {
@@ -747,6 +761,39 @@ mod tests {
             assert!(north[0] > 200 && north[3] > 200, "{scale}: {north:?}");
             assert_eq!(at(c, c + r + 4. * scale)[3], 0, "{scale}: nothing south");
         }
+    }
+    /// The large map's squares are drawn on the round one, turned with it,
+    /// and stop at the area's edge.
+    #[test]
+    fn the_round_map_carries_the_area_grid() {
+        let (edge, c) = (192, 96.);
+        let mut m = map(0., Vec::new());
+        let plain = round_map(&m, edge, 1.);
+        m.grid = Some(ui::modern::MapGrid {
+            middle: (0.5, 0.),
+            step: 0.4,
+            squares: 2,
+        });
+        let lined = round_map(&m, edge, 1.);
+        let inner = radius(edge, 1.) - 4.6;
+        let changed = |img: &[u8], x: f32, y: f32| {
+            let (x, y) = (c + x * inner, c + y * inner);
+            (-1..=1).any(|d| {
+                let d = d as f32;
+                pixel(img, edge, x + d, y + d) != pixel(&plain, edge, x + d, y + d)
+            })
+        };
+        assert!(changed(&lined, 0.5, 0.2), "the middle line");
+        assert!(changed(&lined, 0.1, 0.2), "the west edge");
+        assert!(!changed(&lined, 0.3, 0.2), "inside a square");
+        assert!(!changed(&lined, -0.3, 0.), "beyond the area");
+        assert!(!changed(&lined, 0.5, 0.6), "beyond the area");
+        let lines = m.grid.unwrap().lines(std::f32::consts::FRAC_PI_2);
+        assert_eq!(lines.len(), 6);
+        // Facing east, the north-south middle line lies across the top.
+        assert!(lines
+            .iter()
+            .any(|[a, b]| (a.1 + 0.5).abs() < 1e-5 && (b.1 + 0.5).abs() < 1e-5));
     }
     /// A map turned to face east keeps its compass true: the north pointer
     /// sits at the left, the east stud at the top, and a camera's view

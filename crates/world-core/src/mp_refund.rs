@@ -5,7 +5,8 @@
 //! then is certain through the cast) and gives the MP back when the cast is
 //! interrupted: every casting record puts what it returns in an [`Amount`]
 //! and the authority pays them out once a tick, up to the maximum. The
-//! recast stays spent.
+//! recast, which also starts with the cast, is cleared by the record that
+//! holds it (tester: "spells are incurring their cooldown when interrupted").
 
 /// A transient MP amount. It is no part of a save, so two records that
 /// differ only in it are equal.

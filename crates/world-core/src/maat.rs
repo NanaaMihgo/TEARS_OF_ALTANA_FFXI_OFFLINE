@@ -1170,7 +1170,7 @@ impl Duel {
                 || !matches!(j, Job::WhiteMage | Job::RedMage | Job::Paladin)
                     && self.buffs != [0; 2]
                 || SPELLS.into_iter().enumerate().any(|(i, s)| {
-                    self.recasts[i] > s.definition().recast_ticks
+                    self.recasts[i] > s.definition().recast_bound()
                         || self.recasts[i] > 0 && !permits(j, s)
                 })
             {
@@ -1180,7 +1180,7 @@ impl Duel {
                 let d = c.spell.definition();
                 if !permits(j, c.spell)
                     || c.remaining == 0
-                    || c.remaining > d.casting_ticks
+                    || c.remaining > d.cast_bound()
                     || c.quick && (j != Job::RedMage || c.remaining != 1 || self.aftercast != 0)
                     || self.recasts[index(c.spell)] == 0
                 {

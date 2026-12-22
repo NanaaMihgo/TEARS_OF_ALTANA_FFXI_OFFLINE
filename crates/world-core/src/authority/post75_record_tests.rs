@@ -237,10 +237,21 @@ fn enmity_douse_drops_the_targets_enmity_to_the_floor() {
     with_additional(&mut h);
     learn(&mut h, Scroll::FireV);
     engage(&mut h);
-    cast_real(&mut h, Spell::FireV);
     let target = 0x0107c006;
-    if h.state.round_for_actor(target).is_none_or(|r| !r.active()) {
-        return;
+    // A cast may be resisted outright: cast until one lands.
+    for _ in 0..8 {
+        h.state.magic.mana = h.state.resource_caps().mp;
+        h.state.health.hp = h.state.resource_caps().hp;
+        cast_real(&mut h, Spell::FireV);
+        if h.state.round_for_actor(target).is_none_or(|r| !r.active()) {
+            return;
+        }
+        let view = h.state.enmity_view().unwrap();
+        if view.entry(target, 0).is_some_and(|(ce, ve)| ce + ve > 1) {
+            break;
+        }
+        let left = h.state.real_magic.remaining(Spell::FireV);
+        wait(&mut h, u64::from(left) + 60);
     }
     assert!(h
         .state

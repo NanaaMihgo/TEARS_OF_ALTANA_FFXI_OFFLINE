@@ -176,7 +176,7 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
                 if s == Spell::BioIII {
                     15
                 } else {
-                    cm::entry(s).potency
+                    state.spell_damage_base(s, round)
                 },
             );
             let base =

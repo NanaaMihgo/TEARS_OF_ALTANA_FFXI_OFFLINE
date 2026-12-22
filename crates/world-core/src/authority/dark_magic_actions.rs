@@ -259,6 +259,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
             },
         );
         if completed.is_some() {
+            super::train_magic(state, impact.spell.definition().spell_id, None);
             if let Some(action) = master {
                 super::wyvern_actions::master_completed(state, action)?;
             }
@@ -302,7 +303,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
     })
     .min(100);
     let threshold = (i16::from(threshold)
-        + super::magic_skill_penalty(state, impact.spell as u16)
+        + super::magic_skill_penalty(state, impact.spell.definition().spell_id)
         + super::bard_enfeebling_actions::dark_bonus(
             state,
             crate::pets::Target::Enemy(round.opponent.npc_id()),
@@ -380,6 +381,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         }
     }
     if result.is_some() {
+        super::train_magic(state, impact.spell.definition().spell_id, Some(round));
         if let Some(action) = master {
             super::wyvern_actions::master_completed(state, action)?;
         }

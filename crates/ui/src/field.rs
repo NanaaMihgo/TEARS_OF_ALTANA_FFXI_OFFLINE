@@ -1176,9 +1176,9 @@ pub struct HotbarSlot {
     pub item: Option<u32>,
     /// An item's count carried, or a fixed action key's count.
     pub count: Option<u16>,
-    /// Whole seconds of recast left (whole seconds keep the bar's paint
-    /// to one a second while a recast runs).
-    pub recast: Option<u32>,
+    /// Whole seconds of recast left and of the whole recast (whole seconds
+    /// keep the bar's paint to one a second while a recast runs).
+    pub recast: Option<(u32, u32)>,
     /// Drawn dimmed: the engine would refuse it now.
     pub blocked: bool,
     /// An empty slot showing the fixed action key its digit keeps.

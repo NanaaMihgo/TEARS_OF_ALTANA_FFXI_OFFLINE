@@ -1459,14 +1459,46 @@ Magic page (F8) lists them; its Defense page lists Evasion with Guard,
 Shield and Parrying. ENGINE-AUTHORED: a skill below its cap makes that
 school's spells, helixes, ninjutsu and blue spells more easily resisted, one
 point in a hundred for three missing, at most 25; at the cap nothing
-changed. Healing, Enhancing and Singing are trained and shown but change
-nothing yet, and gear, merits and job points add nothing to these figures.
+changed. Healing sets what cures restore (below). Enhancing and Singing are
+trained and shown but change nothing yet, and gear, merits and job points add nothing to these figures.
 Summoning Magic, Geomancy and Handbell stay at the level's cap. Kept beside
 the save in `<file>.mgs` (`world_host::magic_skills`); a character from
-before starts at the caps its highest job level gives, a level 1 one at 0.
-An interrupted cast returns its MP (`world_core::mp_refund`,
-ENGINE-AUTHORED), and so does one whose target is gone when it ends; the
-recast stays spent. Checked by tests; not played.
+before starts at four fifths of the caps its job levels give, a level 1 one at
+0 (the first candidate gave the full caps, which left nothing to train; its
+sidecars are regraded when read).
+An interrupted cast returns its MP and its recast
+(`world_core::mp_refund`, ENGINE-AUTHORED), and so does one whose target is
+gone when it ends; a ninjutsu tool stays spent. Checked by tests; not
+played.
+
+### Monster checks
+
+The words from "Too weak" to "Incredibly tough" come from one rule
+(`world_core::check`): the base experience by level difference
+(`content/lsb/exp-table.tsv`, LandSandBoat's data), with BG-Wiki's ranges
+from level 75. Sight aggro, crystals, seals and weapon points read the same
+rule. The experience paid scales by the same table, with the
+original's caps (twice an even match to level 50, 2.5 times to 60, three
+times above). ENGINE: an even match pays an eighth of your level, not the
+original's flat 200; experience chains and the party's share are not done.
+
+### Spell damage and healing
+
+Elemental Magic has LandSandBoat's MP costs, cast times and recasts
+(`content/lsb/elemental-costs.tsv`, `world_core::spell_power::cost`).
+
+The player's attack and healing spells follow BG-Wiki's Magic Damage and
+Cure Formula pages (`world_core::spell_power`; the numbers of each spell in
+`content/lsb/spell-power.tsv`, SOURCE/LICENSE header). Elemental and ancient
+magic: a base plus the caster's INT over the target's, by bands. Banish and
+Holy: the same with MND and an inflection point. Cure and Cura: MND / 2 +
+VIT / 4 + Healing Magic skill, through each spell's soft caps; Curaga: the
+older 3 MND + VIT + 3 x (skill / 5). Magic Attack Bonus, merits, Rapture,
+Divine Seal, bursts and resistance apply on top as before. ENGINE: a
+monster's INT and MND come from its level, not its family. Not done: day and
+weather. Drain, Aspir, Dia, Bio, helixes, ninjutsu and Blue Magic keep their
+authored amounts, and so do the spells of party members, pets and monsters.
+Checked by tests; not played.
 
 ### Monsters' regen and rest
 
@@ -3387,9 +3419,7 @@ names, ids and events; not played in the viewer):
   `BuildingCharWeaponSkills`). Kept beside the save in a new `.wsp`
   sidecar (`world_host::weapon_points`, record WSP1 with its own
   identity, the pattern of `.nyzul`; no existing record changes, older
-  saves load with no points). ENGINE: "Too weak" is the engine's check
-  (four levels below), where LandSandBoat reads its experience table;
-  the MP weapon skills (Starlight, Moonlight, Energy Steal and Drain) and
+  saves load with no points). ENGINE: the MP weapon skills (Starlight, Moonlight, Energy Steal and Drain) and
   pets' weapon skills add no points.
 - **Unlocking a Myth** (Jeuno 102-121, one per job; LandSandBoat's
   `Unlocking_A_Myth_*.lua` and `jeuno/helpers.lua`): 20 quests in

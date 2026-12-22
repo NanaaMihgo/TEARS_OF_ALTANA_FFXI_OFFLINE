@@ -6703,6 +6703,40 @@ impl State {
     pub fn magic_atk_potency(&self, base: u16) -> u16 {
         crate::job_traits_extra::scale_up(base, self.magic_atk_bonus_percent())
     }
+    /// The base damage of the player's `spell` on `round`'s foe, by INT or MND
+    /// against the foe's (`crate::spell_power`).
+    pub fn spell_damage_base(
+        &self,
+        spell: crate::spellbook::Spell,
+        round: crate::practice::Round,
+    ) -> u16 {
+        crate::spell_power::damage(
+            spell as u16,
+            self.player_attributes(),
+            crate::physical::enemy(self, round).stats,
+        )
+        .unwrap_or_else(|| crate::campaign_magic::entry(spell).potency)
+    }
+    /// What the player's healing `spell` restores before merits and seals, by
+    /// MND, VIT and Healing Magic skill (`crate::spell_power`).
+    pub fn spell_healing_base(&self, spell: crate::spellbook::Spell) -> u16 {
+        crate::spell_power::healing(
+            spell as u16,
+            self.player_attributes(),
+            self.magic_skills
+                .effective(self.career, crate::magic_skills::Skill::Healing),
+        )
+        .unwrap_or_else(|| self.real_magic.potency(spell))
+    }
+    /// The figure a spell's details show: what a cure restores now, or an
+    /// attack spell's base at equal INT or MND.
+    pub fn spell_power_shown(&self, spell: crate::spellbook::Spell) -> u16 {
+        if spell.healing() {
+            self.spell_healing_base(spell)
+        } else {
+            crate::spell_power::base(spell as u16).unwrap_or_else(|| self.real_magic.potency(spell))
+        }
+    }
     /// Spell-aware MAB; Group-1 Elemental Magic modifies only elemental attacks.
     pub fn spell_magic_atk_potency(&self, spell: crate::spellbook::Spell, base: u16) -> u16 {
         let elemental_bonus = if spell.elemental_attack() {
@@ -19338,11 +19372,18 @@ impl Authority {
             scholar_actions::tick(state)?;
             expansion_actions::tick(state)?;
             let bard_primary_fatal = bard_actions::tick(state, false)?;
+            let reprisal_casting = state.paladin.reprisal_cast_ticks() > 0;
             let restored_mp = state.paladin.tick_with_clock(
                 state.career,
                 state.health.hp > 0,
                 samurai_spell_clock,
             );
+            if reprisal_casting
+                && state.paladin.reprisal_cast_ticks() == 0
+                && state.paladin.reprisal_remaining() > 0
+            {
+                train_magic(state, crate::paladin::REPRISAL_SPELL, None);
+            }
             state.magic.mana = state
                 .magic
                 .mana
@@ -19412,7 +19453,7 @@ impl Authority {
                     match cast.spell.healing() {
                         true => {
                             let base = if state.real_magic.expanded() {
-                                crate::campaign_magic::entry(cast.spell).potency
+                                state.spell_healing_base(cast.spell)
                             } else {
                                 crate::spellbook::CURE_STARTER_HP
                             };
@@ -19428,10 +19469,11 @@ impl Authority {
                             healed
                         }
                         false => {
-                            let raw_potency = if state.real_magic.expanded() {
-                                crate::campaign_magic::entry(cast.spell).potency
-                            } else {
-                                0
+                            let raw_potency = match state.practice {
+                                Some(round) if state.real_magic.expanded() => {
+                                    state.spell_damage_base(cast.spell, round)
+                                }
+                                _ => 0,
                             };
                             // Magic Attack Bonus scales the caster's own damage.
                             let raw_potency =
@@ -19511,7 +19553,8 @@ impl Authority {
                                                 cast.spell,
                                                 round.opponent.npc_id(),
                                             )
-                                            + player_magic_accuracy(state),
+                                            + player_magic_accuracy(state)
+                                            + magic_skill_penalty(state, cast.spell as u16),
                                     ),
                                 );
                                 if divisor > 1 {
@@ -19538,10 +19581,14 @@ impl Authority {
                     }
                 };
                 let master = master_completion::pending(state);
-                if !hit && cast_target_lost(state, cast) {
+                let lost = !hit && cast_target_lost(state, cast);
+                if lost {
                     state.real_magic.return_payment();
                 }
                 if state.real_magic.resolve(hit)? {
+                    if lost {
+                        state.real_magic.return_recast(cast.spell);
+                    }
                     if let Some(action) = master {
                         wyvern_actions::master_completed(state, action)?;
                     }
@@ -30706,14 +30753,6 @@ fn apply_area_damage_spell(
         return Ok(false);
     }
 
-    let mut potency =
-        state.spell_magic_atk_potency(cast.spell, crate::campaign_magic::entry(cast.spell).potency);
-    if theurgic {
-        potency = crate::job_traits_extra::scale_up(potency, crate::expansion_magic::THEURGIC_MAB);
-    }
-    if let Some((_, percent)) = burst.filter(|_| !state.puppetmaster_feedback.adopted()) {
-        potency = crate::skillchains::scale(potency, percent);
-    }
     let seal_armed = state.support_abilities.seal_armed();
     let mut seal_spent = false;
     let mut resolved = false;
@@ -30732,6 +30771,15 @@ fn apply_area_damage_spell(
                 .is_some()
         {
             continue;
+        }
+        let mut potency =
+            state.spell_magic_atk_potency(cast.spell, state.spell_damage_base(cast.spell, round));
+        if theurgic {
+            potency =
+                crate::job_traits_extra::scale_up(potency, crate::expansion_magic::THEURGIC_MAB);
+        }
+        if let Some((_, percent)) = burst.filter(|_| !state.puppetmaster_feedback.adopted()) {
+            potency = crate::skillchains::scale(potency, percent);
         }
         let potency = if state.puppetmaster_feedback.adopted() {
             puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell)
@@ -31582,13 +31630,13 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                             .is_none()
                 })
         });
-    let base_potency = if crate::expansion_magic::cura(cast.spell) {
-        state
-            .support_abilities
-            .cura_potency(state.real_magic.potency(cast.spell))
+    let base = state.spell_healing_base(cast.spell);
+    let base = if crate::expansion_magic::cura(cast.spell) {
+        state.support_abilities.cura_potency(base)
     } else {
-        state.real_magic.potency(cast.spell)
+        base
     };
+    let base_potency = state.spell_healing_potency(cast.spell, base);
     let potency = state
         .tactical
         .abilities
@@ -38359,7 +38407,7 @@ mod tests {
         );
         assert_eq!(interrupted.state.real_magic.event(), Event::Interrupted);
         assert_eq!(interrupted.state.magic.mana, 40);
-        assert_eq!(interrupted.state.real_magic.remaining(Spell::Cure), 300);
+        assert_eq!(interrupted.state.real_magic.remaining(Spell::Cure), 0);
         assert_eq!(interrupted.state.health.hp, 70);
     }
 
@@ -38542,7 +38590,7 @@ mod tests {
         assert_eq!(host.state.health.hp, 76);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
         assert_eq!(host.state.magic.mana, 36);
-        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 90);
+        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 0);
         let mut free = server();
         let mut no_mp = (ready).clone();
         no_mp.magic.mana = 0;
@@ -44344,7 +44392,8 @@ mod player_party_magic_tests {
         for _ in 37..135 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.party_battle.actor(m).hp, 100);
+        let healed = h.state.spell_healing_base(Spell::CureII);
+        assert_eq!(h.state.party_battle.actor(m).hp, 10 + healed);
         assert_eq!(h.state.health.hp, 40);
         assert_eq!(h.state.magic.mana, mp - 24);
         let mut request = Request {
@@ -44409,9 +44458,11 @@ mod player_party_magic_tests {
         for _ in 0..270 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, 130);
-        assert_eq!(h.state.party_battle.actor(Member::SanDoriaGuardian).hp, 110);
-        assert_eq!(h.state.party_battle.actor(Member::SanDoriaHealer).hp, 110);
+        let healed = h.state.spell_healing_base(Spell::Curaga);
+        assert_eq!(h.state.health.hp, 40 + healed);
+        for m in [Member::SanDoriaGuardian, Member::SanDoriaHealer] {
+            assert_eq!(h.state.party_battle.actor(m).hp, 20 + healed);
+        }
         assert_eq!(h.state.party_battle.actor(Member::SanDoriaMage).hp, 20);
         assert_eq!(h.state.magic.mana, mp - 60);
     }
@@ -44496,6 +44547,11 @@ mod player_party_magic_tests {
         let ally_max = h.state.party_battle.member_caps(ally).hp;
         h.state.party_battle.hurt(ally, ally_max - 20);
         let mp = h.state.magic.mana;
+        let hp = h.state.health.hp;
+        // Misery's record adds to the cure's own power.
+        let mut misery = h.state.support_abilities;
+        let healed = misery.cura_potency(h.state.spell_healing_base(Spell::Cura));
+        assert!(healed > h.state.spell_healing_base(Spell::Cura));
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -44507,8 +44563,11 @@ mod player_party_magic_tests {
         for _ in 0..h.state.real_magic.definition(Spell::Cura).casting_ticks {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, h.state.resource_caps().hp);
-        assert_eq!(h.state.party_battle.actor(ally).hp, 20 + 150);
+        assert_eq!(
+            h.state.health.hp,
+            (hp + healed).min(h.state.resource_caps().hp)
+        );
+        assert_eq!(h.state.party_battle.actor(ally).hp, 20 + healed);
         assert_eq!(h.state.support_abilities.misery_damage(), 0);
         assert!(h.state.real_magic.remaining(Spell::Cura) > 0);
     }
@@ -44789,7 +44848,10 @@ mod ordinary_job_ability_tests {
         for _ in 1..120 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, 39);
+        assert_eq!(
+            h.state.health.hp,
+            9 + h.state.spell_healing_base(Spell::Cure)
+        );
         assert_eq!(h.state.magic.mana, mp);
         let mut lethal = divine_host(50);
         lethal.state.health.hp = 1;
@@ -45052,7 +45114,7 @@ mod ordinary_job_ability_tests {
         h.state.party_battle.hurt(m, 200);
         let hp = h.state.party_battle.actor(m).hp;
         let mp = h.state.magic.mana;
-        let potency = h.state.real_magic.potency(Spell::Curaga) * 2;
+        let potency = h.state.spell_healing_base(Spell::Curaga) * 2;
         assert!(send(&mut h, Command::UseJobAbility(Ability::DivineSeal)));
         // Divine Seal binds only the implemented Cure/Curaga recovery line;
         // Regen, Raise and the status cures outside the veil path stay outside it.
@@ -45160,7 +45222,8 @@ mod ordinary_job_ability_tests {
             continued.advance(1. / 60.).unwrap();
         }
         assert_eq!(h.checkpoint(), continued.checkpoint());
-        assert_eq!(h.state.health.hp, 70);
+        let healed = h.state.spell_healing_base(Spell::Cure);
+        assert_eq!(h.state.health.hp, 10 + 2 * healed);
         assert_eq!(h.state.resource_caps(), caps);
         assert_eq!(h.state.tactical.abilities.sealed_spell(0), None);
         let before = h.checkpoint();
@@ -47043,16 +47106,14 @@ mod friendly_affliction_authority_tests {
             h.advance(1. / 60.).unwrap();
         }
         let paid = h.state.real_magic;
+        assert!(paid.remaining(Spell::Stone) > 0);
         assert!(h.state.apply_affliction(0, Effect::Silence, 600));
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(
             h.state.magic.mana,
             before - h.state.real_magic.definition(Spell::Stone).mp
         );
-        assert_eq!(
-            h.state.real_magic.remaining(Spell::Stone),
-            paid.cooldowns.remaining(Spell::Stone)
-        );
+        assert_eq!(h.state.real_magic.remaining(Spell::Stone), 0);
         assert_eq!(
             h.state.real_spell_blocker(Spell::Stone),
             Some("You are silenced")
@@ -48413,6 +48474,7 @@ mod additional_recovery_tests {
             .unwrap()
             .members[..2]
             .to_vec();
+        let mut landed = 0;
         for spell in crate::elemental_area_magic::SPELLS {
             let mut h = banishga_group_fixture(spell);
             assert!(send(&mut h, Command::SelectTarget(Some(ids[0]))));
@@ -48451,15 +48513,25 @@ mod additional_recovery_tests {
                 2,
                 "{spell:?} should resolve for both enemies"
             );
-            assert!(area_hits
+            // The second enemy may resist one of them outright.
+            let hit = area_hits
                 .iter()
-                .any(|(id, amount)| *id == ids[1] && *amount > 0));
-            assert!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp < before);
+                .any(|(id, amount)| *id == ids[1] && *amount > 0);
+            landed += usize::from(hit);
+            assert!(h
+                .state
+                .battle_group
+                .enemy(ids[1])
+                .is_none_or(|e| !hit || e.enemy_hp < before));
             assert_eq!(
                 h.state.real_magic.remaining(spell),
                 spell.definition().recast_ticks - spell.definition().casting_ticks
             );
         }
+        assert!(
+            landed >= crate::elemental_area_magic::SPELLS.len() / 2,
+            "{landed}"
+        );
     }
     #[test]
     fn elemental_area_family_out_of_radius_and_interruption_keep_payment_and_targets() {
@@ -48504,7 +48576,7 @@ mod additional_recovery_tests {
             crate::real_magic::Event::Interrupted
         );
         assert_eq!(h.state.magic.mana, mp, "interrupted: its MP returned");
-        assert!(h.state.real_magic.remaining(Spell::ThundagaIII) > 0);
+        assert_eq!(h.state.real_magic.remaining(Spell::ThundagaIII), 0);
         assert_eq!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp, before);
     }
     fn esuna_fixture() -> Authority {
@@ -49046,7 +49118,7 @@ mod additional_recovery_tests {
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, mp);
         assert_eq!(h.state.tactical.abilities.sealed_spell(0), None);
-        assert!(h.state.real_magic.remaining(Spell::Blindna) > 0);
+        assert_eq!(h.state.real_magic.remaining(Spell::Blindna), 0);
         let mut area = damage_fixture();
         assert!(send(
             &mut area,
@@ -49668,7 +49740,7 @@ mod additional_recovery_tests {
         assert!(h.state.apply_affliction(0, Effect::Silence, 600));
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, mp - 24);
-        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 299);
+        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 0);
         let cp = h.checkpoint();
         let mut off = fixture();
         off.state.additional_available = false;
@@ -52056,10 +52128,10 @@ mod stoneskin_authority_tests {
         );
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, paid);
-        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1763);
+        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 0);
         assert_eq!(h.state.party_battle.enhancing.player_raw(), 0);
         assert!(!h.state.party_battle.absorption.enabled());
-        step(&mut h, 1763);
+        step(&mut h, 1);
         let second_mp = h.state.magic.mana;
         assert!(send(&mut h, Command::CastReal(Spell::Stoneskin)));
         assert!(send(
@@ -56073,7 +56145,11 @@ mod physical_authority_tests {
         assert!(has_burst_line(&burst), "the burst must name its chain");
         // The authored resistance divisor is one, a half or a quarter. The
         // control cast reports the divisor this cast rolled, so tier 2 is exact.
-        let potency = u32::from(crate::campaign_magic::entry(Spell::Aero).potency);
+        let potency = u32::from(
+            plain
+                .state
+                .spell_damage_base(Spell::Aero, plain.state.practice.unwrap()),
+        );
         let divisor = potency / u32::from(plain_damage);
         assert!(matches!(divisor, 1 | 2 | 4), "divisor {divisor}");
         assert_eq!(
@@ -56104,7 +56180,10 @@ mod physical_authority_tests {
         let before = h.state.practice.unwrap().enemy_hp;
         assert!(send(&mut h, Command::CastReal(Spell::Blizzard)));
         complete_cast(&mut h, Spell::Blizzard);
-        let potency = u32::from(crate::campaign_magic::entry(Spell::Blizzard).potency);
+        let potency = u32::from(
+            h.state
+                .spell_damage_base(Spell::Blizzard, h.state.practice.unwrap()),
+        );
         let damage = u32::from(cast_damage(before, &h));
         // The authored resistance divisor is one, a half or a quarter; any
         // multiplied tier would land on one of the three burst amounts.

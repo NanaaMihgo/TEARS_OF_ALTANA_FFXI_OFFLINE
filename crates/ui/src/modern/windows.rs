@@ -879,6 +879,11 @@ impl Painter<'_> {
             }
         });
         if let Some(map) = &state.minimap {
+            let inner = r - 3. * s;
+            for line in map.grid.iter().flat_map(|g| g.lines(map.rotation)) {
+                let line = line.map(|(x, y)| (px + x * inner, py + y * inner));
+                hairline(self.canvas(), line, [74, 48, 20, 120]);
+            }
             for m in &map.marks {
                 let (mx, my) = (px + m.x * (r - 8. * s), py + m.y * (r - 8. * s));
                 if m.exit {

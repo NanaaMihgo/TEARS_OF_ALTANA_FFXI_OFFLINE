@@ -690,7 +690,7 @@ pub(super) mod tests {
             mana + crate::paladin::REPRISAL_MP,
             "interruption returns the MP"
         );
-        assert!(h.state.paladin.reprisal_recast() > 0);
+        assert_eq!(h.state.paladin.reprisal_recast(), 0);
     }
     #[test]
     fn reprisal_reflection_uses_the_effect_at_impact_before_cast_completion_or_expiry() {
@@ -757,7 +757,7 @@ pub(super) mod tests {
                 mana + crate::paladin::REPRISAL_MP,
                 "mode{mode} returns the MP"
             );
-            assert!(h.state.paladin.reprisal_recast() > 0);
+            assert_eq!(h.state.paladin.reprisal_recast(), 0);
         }
     }
     #[test]

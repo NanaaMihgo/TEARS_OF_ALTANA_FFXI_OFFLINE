@@ -149,7 +149,7 @@ fn lose_march(h: &mut Authority) {
     assert_eq!(h.state.bard_modifiers(Recipient::Player).haste, 0);
 }
 
-/// Long post-interruption clocks below deliberately use the actual producer
+/// Long recast clocks below deliberately use the actual producer
 /// plus authority normalization, isolating recast maturity from encounter AI,
 /// movement, resource pulses and global world time. Admission/interruption and
 /// ordinary short cast windows still run through the full authority.
@@ -184,16 +184,27 @@ fn bard_tempo_actual_dark11_pay_interrupt_and_mature_after_buff_loss() {
             spell.definition().cast_ticks - 1
         );
         h.preflight_restore(h.checkpoint()).unwrap();
+        // Interrupted: its MP back, ready again, its tempo receipt gone.
+        let mut stopped = dark_knight_combat_tests::fixture();
+        stopped.restore(h.checkpoint()).unwrap();
         assert!(send(
-            &mut h,
+            &mut stopped,
             Command::Input {
                 movement: Vec2::X,
                 yaw: 0.
             }
         ));
-        step(&mut h, 1);
-        assert!(h.state.dark_magic.cast().is_none());
-        assert_eq!(h.state.magic.mana, mana);
+        step(&mut stopped, 1);
+        assert!(stopped.state.dark_magic.cast().is_none());
+        assert_eq!(stopped.state.magic.mana, mana);
+        assert_eq!(stopped.state.dark_magic.recast(spell), 0);
+        assert_eq!(stopped.state.bard_tempo.receipt(channel), None);
+        stopped.preflight_restore(stopped.checkpoint()).unwrap();
+        // Finished: the paid clock matures.
+        while h.state.dark_magic.cast().is_some() {
+            step(&mut h, 1);
+        }
+        let mana = h.state.magic.mana;
         lose_march(&mut h);
         assert_eq!(
             h.state.bard_tempo.receipt(channel).unwrap().capture(),
@@ -272,6 +283,13 @@ fn bard_tempo_actual_reprisal_completion_and_interruption_preserve_payment() {
             assert!(!h.state.paladin.tempo_clear_reprisal(raw).unwrap());
             assert_eq!(h.state.paladin, with_buff);
         }
+        if interrupted {
+            assert_eq!(h.state.paladin.reprisal_recast(), 0);
+            assert_eq!(h.state.bard_tempo.receipt(Channel::Reprisal), None);
+            assert_eq!(h.state.magic.mana, mana);
+            h.preflight_restore(h.checkpoint()).unwrap();
+            continue;
+        }
         lose_march(&mut h);
         let left = h
             .state
@@ -293,7 +311,7 @@ fn bard_tempo_actual_reprisal_completion_and_interruption_preserve_payment() {
         bard_tempo_actions::normalize(&mut h.state).unwrap();
         assert_eq!(h.state.paladin.reprisal_recast(), 0);
         assert_eq!(h.state.bard_tempo.receipt(Channel::Reprisal), None);
-        assert_eq!(h.state.magic.mana, if interrupted { mana } else { paid_mp });
+        assert_eq!(h.state.magic.mana, paid_mp);
         h.preflight_restore(h.checkpoint()).unwrap();
     }
 }
@@ -341,12 +359,25 @@ fn bard_tempo_actual_summon19_admissions_capture_costs_and_interrupted_clocks() 
             summon.recast_ticks() - 1
         );
         h.preflight_restore(h.checkpoint()).unwrap();
-        assert_eq!(hurt_player(&mut h.state, 1), 1);
-        assert!(h.state.summoner.summon().is_none());
-        // The actual next frame synchronizes the retained round's HP and
-        // observes the interrupted payment before isolated recast advancement.
-        step(&mut h, 1);
+        // Interrupted: ready again, its tempo receipt gone.
+        let mut stopped = summoner_tests::tempo_fixture();
+        stopped.restore(h.checkpoint()).unwrap();
+        assert_eq!(hurt_player(&mut stopped.state, 1), 1);
+        assert!(stopped.state.summoner.summon().is_none());
+        step(&mut stopped, 1);
+        assert_eq!(stopped.state.summoner.summon_recast(summon), 0);
+        assert_eq!(stopped.state.bard_tempo.receipt(channel), None);
+        // Finished: the paid clock matures.
+        while h.state.summoner.summon().is_some() {
+            step(&mut h, 1);
+        }
+        if h.state.summoner.summon_recast(summon) == 0 {
+            // Its cast is as long as its recast: ready as it appears.
+            assert_eq!(h.state.bard_tempo.receipt(channel), None);
+            continue;
+        }
         lose_march(&mut h);
+        let mana = h.state.magic.mana;
         let left = h.state.bard_tempo.effective_remaining(channel).unwrap();
         for _ in 0..left - 1 {
             h.state.summoner.tick();
@@ -364,7 +395,7 @@ fn bard_tempo_actual_summon19_admissions_capture_costs_and_interrupted_clocks() 
         assert_eq!(h.state.summoner.summon_recast(summon), 0);
         assert_eq!(h.state.bard_tempo.receipt(channel), None);
         assert_eq!(h.state.magic.mana, mana);
-        assert!(!h.state.pets.player().present());
+        assert!(h.state.pets.player().present() || summon.terminal());
         h.preflight_restore(h.checkpoint()).unwrap();
     }
 }

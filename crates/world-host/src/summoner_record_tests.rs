@@ -287,7 +287,7 @@ fn summoner_actual_paid_contract_and_pending_master_cast_disk_continue_spawn_onc
     fs::remove_dir_all(root).unwrap();
 }
 #[test]
-fn summoner_actual_movement_interrupt_disk_continue_returns_mp_and_keeps_cast_recast() {
+fn summoner_actual_movement_interrupt_disk_continue_returns_mp_and_recast() {
     let (_, paid) = paid_spirit_pending();
     let mut original = vendor(paid.clone());
     let mut interrupted = vendor(paid.clone());
@@ -313,7 +313,7 @@ fn summoner_actual_movement_interrupt_disk_continue_returns_mp_and_keeps_cast_re
             .state()
             .summoner
             .summon_recast(Summon::FireSpirit),
-        original.state().summoner.summon_recast(Summon::FireSpirit)
+        0
     );
     let cancelled = capture(&interrupted, paid);
     let root = temporary("cancelled127");
@@ -326,12 +326,10 @@ fn summoner_actual_movement_interrupt_disk_continue_returns_mp_and_keeps_cast_re
         continued.state().summoner.perp_phase(),
         cancelled.summoner.perp_phase()
     );
-    let before = continued.checkpoint();
-    assert!(!send(
-        &mut continued,
-        Command::SummonAvatar(Summon::FireSpirit)
-    ));
-    assert_eq!(continued.checkpoint(), before.clone());
+    assert_eq!(
+        continued.state().summoner.summon_recast(Summon::FireSpirit),
+        0
+    );
     step(&mut continued, 100);
     assert!(!continued.state().pets.player().present());
     assert!(continued.state().summoner.summon().is_none());

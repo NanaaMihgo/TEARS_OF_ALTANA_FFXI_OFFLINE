@@ -200,7 +200,7 @@ fn sight_needs_the_cone_range_and_line_of_sight_and_non_aggressors_never_engage(
 
 #[test]
 fn a_monster_that_checks_too_weak_leaves_the_player_alone_unless_resting() {
-    let mut h = field(12, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
+    let mut h = field(20, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
     assert_eq!(h.state.enemy_difficulty(ORC), Some("Too weak"));
     step(&mut h, 60 * 15);
     assert_eq!(focus(&h), None);

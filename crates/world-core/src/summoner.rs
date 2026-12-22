@@ -545,6 +545,7 @@ impl State {
         let summon = self.summon.take();
         if let Some(payment) = summon {
             self.owed.add(payment.paid_mp);
+            self.recasts[payment.summon as usize] = 0;
         }
         summon.is_some()
     }
@@ -1477,18 +1478,15 @@ mod tests {
             )
             .unwrap();
         interrupted.tick();
-        let clock = interrupted.summon_recast(Summon::Ifrit);
         assert!(interrupted.cancel_summon());
-        assert_eq!(interrupted.summon_recast(Summon::Ifrit), clock);
-        let before = interrupted;
+        assert_eq!(interrupted.summon_recast(Summon::Ifrit), 0);
         assert!(interrupted
             .begin_summon(
                 Summon::Ifrit,
                 ctx(c, pets::State::default()),
                 Merits::default()
             )
-            .is_err());
-        assert_eq!(interrupted, before);
+            .is_ok());
     }
     #[test]
     fn summoner_rage_and_ward_are_independent_and_do_not_alias_terminal_spell_recasts() {

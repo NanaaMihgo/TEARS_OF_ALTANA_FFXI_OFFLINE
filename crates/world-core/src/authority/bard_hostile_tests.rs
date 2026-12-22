@@ -259,7 +259,10 @@ fn bard_hostile_pending_movement_interrupt_keeps_paid_clock_and_invalid_lives_ne
         }
         step(&mut h, 1);
         assert!(h.state.bard_runtime.pending(Source::Player).is_none());
-        assert!(h.state.bard_runtime.song_recast(Source::Player, song(368)) > 0);
+        assert_eq!(
+            h.state.bard_runtime.song_recast(Source::Player, song(368)),
+            0
+        );
         assert_eq!(h.state.bard_effects.counters().1, 0);
         assert!(h.state.bard_effects.harmful_songs().next().is_none());
         if invalid {

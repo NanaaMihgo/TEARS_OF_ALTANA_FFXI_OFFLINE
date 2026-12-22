@@ -171,6 +171,45 @@ pub struct Minimap {
     /// the map turns with the camera, so the cone points up and the arrow
     /// shows where the character faces inside it.
     pub cone: Option<f32>,
+    /// The area's lettered squares, as the large map draws them.
+    pub grid: Option<MapGrid>,
+}
+
+/// The lines between an area's map squares on a round map (its -1..1 from
+/// the centre, north up): evenly spaced from their middle crossing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MapGrid {
+    pub middle: (f32, f32),
+    pub step: f32,
+    /// Squares across and down.
+    pub squares: u32,
+}
+impl MapGrid {
+    /// The ends of the lines inside a circle of radius 1, in a map turned
+    /// by `rotation`.
+    pub fn lines(&self, rotation: f32) -> Vec<[(f32, f32); 2]> {
+        let mut lines = Vec::new();
+        let half = self.squares as f32 / 2.;
+        let (mx, my) = self.middle;
+        // A step too fine to see (or no step) draws nothing.
+        if !(mx.is_finite() && my.is_finite() && self.step > 0.02) {
+            return lines;
+        }
+        let reach = half * self.step;
+        for i in 0..=self.squares {
+            let along = (i as f32 - half) * self.step;
+            for (at, middle, upright) in [(mx + along, my, true), (my + along, mx, false)] {
+                let chord = (1. - at * at).max(0.).sqrt();
+                let (from, to) = ((middle - reach).max(-chord), (middle + reach).min(chord));
+                if at.abs() >= 1. || from >= to {
+                    continue;
+                }
+                let point = |v: f32| turned(rotation, if upright { (at, v) } else { (v, at) });
+                lines.push([point(from), point(to)]);
+            }
+        }
+        lines
+    }
 }
 
 /// Half the width of the camera's view cone on the round maps, radians.
@@ -1920,6 +1959,7 @@ pub(super) mod tests {
                     range: "Area 880 m".into(),
                     rotation: 0.,
                     cone: None,
+                    grid: None,
                 }),
                 ..state()
             }));
@@ -2866,6 +2906,11 @@ mod bench {
                 range: "96 m · Lv 1-10".into(),
                 rotation: 0.,
                 cone: Some(0.2 + drift),
+                grid: Some(MapGrid {
+                    middle: (drift, -drift),
+                    step: 0.4,
+                    squares: 16,
+                }),
             }),
             hotbar,
             hotbar_hint: None,
@@ -3128,6 +3173,14 @@ mod bench {
                 .collect()
         };
         let before = layers(&hud);
+        let row = |hud: &ModernHud| -> Vec<u8> {
+            hud.retained
+                .iter()
+                .find(|(e, _)| **e == E::ModernBuffs)
+                .map(|(_, k)| k.layer.pixels.clone())
+                .expect("the status row")
+        };
+        let row_before = row(&hud);
         let generation = hud.base_generation;
         for st in &mut field.statuses {
             st.seconds = st.seconds.map(|s| s - 61);
@@ -3143,7 +3196,7 @@ mod bench {
         for (e, ptr) in layers(&hud) {
             let old = before.iter().find(|b| b.0 == e).map(|b| b.1);
             if e == E::ModernBuffs {
-                assert_ne!(old, Some(ptr), "the row drawn again");
+                assert!(row(&hud) != row_before, "the row drawn again");
             } else {
                 assert_eq!(old, Some(ptr), "{e:?} kept");
             }

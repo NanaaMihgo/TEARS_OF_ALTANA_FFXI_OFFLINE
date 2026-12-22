@@ -425,7 +425,11 @@ impl State {
         true
     }
     pub fn interrupt_helix(&mut self) -> bool {
-        self.helix_pending.take().is_some()
+        let interrupted = self.helix_pending.take().is_some();
+        if interrupted {
+            self.helix_recast = 0;
+        }
+        interrupted
     }
     pub fn take_ready_helix(&mut self) -> Option<usize> {
         let (i, r) = self.helix_pending?;

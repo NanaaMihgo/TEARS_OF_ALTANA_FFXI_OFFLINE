@@ -136,6 +136,11 @@ fn minimap() -> Minimap {
         range: "96 m".into(),
         rotation: 0.,
         cone: None,
+        grid: Some(ui::modern::MapGrid {
+            middle: (0.1, -0.15),
+            step: 0.45,
+            squares: 16,
+        }),
     }
 }
 

@@ -292,27 +292,14 @@ fn bard_tempo_actual_hasso_and_seigan_follow_the_paid_spell_clock_across_continu
             assert_eq!(continued.checkpoint(), h.checkpoint());
             assert_real_observation(&continued, Spell::Cure, paid);
         }
-        assert!(send(
-            &mut continued,
-            Command::Input {
-                movement: Vec2::X,
-                yaw: 0.,
-            }
-        ));
-        assert!(send(
-            &mut continued,
-            Command::Input {
-                movement: Vec2::ZERO,
-                yaw: 0.,
-            }
-        ));
+        while continued.state.real_magic.cast().is_some() {
+            step(&mut continued, 1);
+        }
         assert!(continued.state.real_magic.cast().is_none());
         continued
             .state
             .bard_effects
             .clear_friendly(Recipient::Player);
-        // Interrupted: its MP returned.
-        let paid_mp = paid_mp + h.state.real_magic.definition(Spell::Cure).mp;
         assert_eq!(continued.state.magic.mana, paid_mp);
         // Every pending-cast world frame reset the independent idle phase.
         assert_eq!(idle_phase(&continued), 0);
@@ -372,7 +359,7 @@ fn bard_tempo_actual_hasso_and_seigan_follow_the_paid_spell_clock_across_continu
 }
 
 #[test]
-fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
+fn bard_tempo_real_spell_matures_during_an_actual_accepted_emote() {
     let mut h = red_mage();
     assert!(hurt_player(&mut h.state, 100) > 0);
     let before_payment = h.state.magic.mana;
@@ -387,20 +374,9 @@ fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
         paid_mp,
         before_payment - h.state.real_magic.definition(Spell::Cure).mp
     );
-    assert!(send(
-        &mut h,
-        Command::Input {
-            movement: Vec2::X,
-            yaw: 0.,
-        }
-    ));
-    assert!(send(
-        &mut h,
-        Command::Input {
-            movement: Vec2::ZERO,
-            yaw: 0.,
-        }
-    ));
+    while h.state.real_magic.cast().is_some() {
+        step(&mut h, 1);
+    }
     assert!(h.state.real_magic.cast().is_none());
     let phase = idle_phase(&h);
     h.state.bard_effects.clear_friendly(Recipient::Player);
@@ -441,7 +417,7 @@ fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
     assert_eq!(
         continued.state.magic.mana,
         idle_mana(
-            before_payment,
+            paid_mp,
             phase,
             idle_frames,
             continued.state.resource_caps().mp
@@ -454,7 +430,7 @@ fn bard_tempo_interrupted_real_spell_matures_during_an_actual_accepted_emote() {
     assert_eq!(
         continued.state.magic.mana,
         idle_mana(
-            before_payment,
+            paid_mp,
             phase,
             idle_frames + duration,
             continued.state.resource_caps().mp

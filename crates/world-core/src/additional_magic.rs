@@ -1209,7 +1209,7 @@ impl Book {
                 || e.id <= prior
                 || e.revision != 1
                 || e.fingerprint != fingerprint(s)
-                || e.recast > definition(s).recast_ticks
+                || e.recast > definition(s).recast_bound()
             {
                 return Err("Unknown additional spell reference/cooldown; preserve save".into());
             }

@@ -1810,7 +1810,7 @@ mod tests {
         let mut round = Round::for_career(Opponent::Area(0x01064007), 100, career).unwrap();
         assert_eq!(
             (round.enemy_hp, round.max_hp(), round.reward()),
-            (60, 60, 120)
+            (60, 60, 110)
         );
         for _ in 0..225 {
             round.tick_events_with_enemy_recovery(
@@ -1843,7 +1843,7 @@ mod tests {
             .is_err());
         let mut advanced = career;
         advanced
-            .award(3500, crate::job_content::rules_for(advanced).unwrap())
+            .award(60_000, crate::job_content::rules_for(advanced).unwrap())
             .unwrap();
         assert!(round.validate_career(advanced).is_err());
         let weak = Round::for_career(Opponent::Area(0x01064006), 100, advanced).unwrap();

@@ -190,6 +190,7 @@ pub mod shadow_battle;
 
 pub mod health;
 // Chocobo rental and riding.
+pub mod check;
 pub mod chocobo;
 pub mod debug_grants;
 // Harvesting, excavation, logging and mining points.
@@ -302,6 +303,7 @@ pub mod job_content;
 pub mod resources;
 
 pub mod spell_groups;
+pub mod spell_power;
 pub mod spellbook;
 
 pub mod additional_magic;
