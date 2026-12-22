@@ -4765,3 +4765,69 @@
 205	Ash_Dragon	265	0	128	2	-	-	-	60000	Ash Dragon
 212	Bune	584	0	128	2	-	-	-	13000	Bune
 213	Mysticmaker_Profblix	2790	0	128	2	-	-	-	4500	Mysticmaker Profblix
+# The notorious monsters a weather, a moon, an hour or an unserved trigger brings
+# out in LandSandBoat (Haty, Bayawak, the beastmen kings and others) (field spawn revision 30).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+2	Hercules_Beetle	1934	0	128	2	-	-	-	2238	Hercules Beetle
+5	Snow_Maiden	3690	0	128	2	-	-	-	13500	Snow Maiden
+5	Father_Frost	1303	0	128	2	-	-	-	14000	Father Frost
+24	Colorful_Leshy	767	0	128	2	-	-	-	12950	Colorful Leshy
+24	Defoliate_Leshy	957	0	128	2	-	-	-	4700	Defoliate Leshy
+25	Ziphius	4505	0	128	2	-	-	-	9000	Ziphius
+28	Elel	1196	0	128	2	-	-	-	6000	Elel
+30	Heliodromos	1918	0	128	2	-	-	-	3300	Heliodromos
+51	Chelicerata	5555	0	128	2	-	-	WOTG	0	Chelicerata
+52	Berried_Chigoe	393	0	128	2	-	-	-	0	Berried Chigoe
+61	Fahrafahr_the_Bloodied	6750	0	32	2	-	-	WOTG	0	Fahrafahr the Bloodied
+79	Zikko	4503	0	128	2	-	-	-	9000	Zikko
+82	Vulkodlac	4264	0	128	2	-	-	-	0	Vulkodlac
+85	Shatterskull_Mippdapp	7305	0	32	2	-	-	-	20000	Shatterskull Mippdapp
+88	Peaseblossom	5871	0	128	2	-	-	-	0	Peaseblossom
+90	Kinepikwa	2251	0	128	2	-	-	-	0	Kinepikwa
+97	Bloodlapper	459	0	128	2	-	-	-	12000	Bloodlapper
+102	Slumbering_Samwell	5422	0	128	2	-	-	WOTG	550	Slumbering Samwell
+104	King_Arthro	2254	0	128	2	-	-	-	35000	King Arthro
+108	Haty	1899	0	128	2	-	-	-	895	Haty
+108	Bendigeit_Vran	390	0	128	2	-	-	-	825	Bendigeit Vran
+109	Toxic_Tamlyn	6831	0	128	2	-	-	WOTG	0	Toxic Tamlyn
+110	Silk_Caterpillar	3625	0	128	2	-	-	-	700	Silk Caterpillar
+112	Biast	410	0	128	2	-	-	-	19550	Biast
+112	Ereshkigal	1252	0	128	2	-	-	-	5800	Ereshkigal
+117	Habrok	4570	0	128	2	-	-	WOTG	600	Habrok
+121	Noble_Mold	2898	0	128	2	-	-	-	4674	Noble Mold
+123	Rose_Garden	3393	0	128	2	-	-	-	5000	Rose Garden
+123	Voluptuous_Vilma	4252	0	128	2	-	-	-	5300	Voluptuous Vilma
+123	Bayawak	6846	0	128	2	-	-	WOTG	7500	Bayawak
+126	Dosetsu_Tree	1093	0	128	2	-	-	-	2400	Dosetsu Tree
+136	Scylla	6857	0	128	2	-	-	-	0	Scylla
+136	Came-cruse	6858	0	128	2	-	-	-	10000	Came-cruse
+137	Prince_Orobas	1232	0	128	2	-	-	-	0	Prince Orobas
+137	Tikbalang	5556	0	128	2	-	-	-	0	Tikbalang
+148	Diamond_Quadav	1034	0	128	2	-	-	-	4000	Diamond Quadav
+149	Purpleflash_Brukdok	3233	0	128	2	-	-	-	7900	Purpleflash Brukdok
+150	Orcish_Overlord	3027	0	128	2	-	-	-	5000	Orcish Overlord
+151	Yagudo_Avatar	4408	0	128	2	-	-	-	4200	Yagudo Avatar
+164	Citadel_Pipistrelles	5145	0	128	2	-	-	-	0	Citadel Pipistrelles
+166	Taisaijin	3839	0	128	2	-	-	-	9350	Taisaijin
+167	Wurdalak	6582	300	0	2	-	-	ABYSSEA	0	Wurdalak
+171	Abatwa	4697	0	128	2	-	-	-	0	Abatwa
+190	Cemetery_Cherry	671	0	128	2	-	-	-	40750	Cemetery Cherry
+191	Geyser_Lizard	1508	0	128	2	-	-	-	0	Geyser Lizard
+195	Skull_of_Gluttony	3655	0	128	2	-	-	-	3350	Skull of Gluttony
+195	Skull_of_Greed	3656	0	128	2	-	-	-	3350	Skull of Greed
+195	Skull_of_Sloth	3659	0	128	2	-	-	-	3000	Skull of Sloth
+195	Skull_of_Lust	3657	0	128	2	-	-	-	3350	Skull of Lust
+195	Skull_of_Pride	3658	0	128	2	-	-	-	3200	Skull of Pride
+195	Skull_of_Envy	3654	0	128	2	-	-	-	3350	Skull of Envy
+195	Skull_of_Wrath	3660	0	128	2	-	-	-	3350	Skull of Wrath
+196	Blind_Moby	452	0	128	2	-	-	-	0	Blind Moby
+196	Smothered_Schmidt	3680	0	128	2	-	-	-	2050	Smothered Schmidt
+196	Crushed_Krause	845	0	128	2	-	-	-	2050	Crushed Krause
+196	Pulverized_Pfeffer	3226	0	128	2	-	-	-	2050	Pulverized Pfeffer
+196	Burned_Bergmann	585	0	128	2	-	-	-	2050	Burned Bergmann
+196	Wounded_Wurfel	4378	0	128	2	-	-	-	2050	Wounded Wurfel
+196	Asphyxiated_Amsel	267	0	128	2	-	-	-	2050	Asphyxiated Amsel

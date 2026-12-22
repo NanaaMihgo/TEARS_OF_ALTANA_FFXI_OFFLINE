@@ -197,7 +197,10 @@ attohwa-chasm.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 attohwa-chasm.creatures	87065a6e60604703	ROM/5/119.DAT@owned
 attohwa-chasm.creatures	a1fbfab2e7835a4c	ROM/6/3.DAT@owned
 attohwa-chasm.creatures	a44c6f60d98e31e8	ROM/5/30.DAT@owned
+attohwa-chasm.creatures	a461bfd28de52adb	ROM/184/118.DAT@owned
 attohwa-chasm.creatures	a48e59c3dc396cfc	ROM/172/72.DAT@owned
+attohwa-chasm.creatures	ae96fbd3d0328b4d	ROM/184/119.DAT@owned
+attohwa-chasm.creatures	b3b19ae826a0ab2d	events/creatures/608-black_feathered.creature
 attohwa-chasm.creatures	c67d680346547a09	ROM/5/35.DAT@owned
 attohwa-chasm.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
 attohwa-chasm.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
@@ -266,6 +269,7 @@ batallia-downs.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 batallia-downs.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 batallia-downs.creatures	a1fbfab2e7835a4c	ROM/6/3.DAT@owned
 batallia-downs.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
+batallia-downs.creatures	bf53450bc1fdaed1	ROM/5/55.DAT@owned
 batallia-downs.creatures	c99b37d2776947f0	ROM/6/111.DAT@owned
 batallia-downs.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 batallia-downs.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
@@ -285,6 +289,7 @@ beadeaux-s.creatures	3a0811502a588d0b	ROM/130/116.DAT@owned
 beadeaux-s.creatures	3df65d6d46f76246	ROM5/6/95.DAT@owned
 beadeaux-s.creatures	3e39d568bede8b0e	ROM/7/2.DAT@owned
 beadeaux-s.creatures	474c047947c9703d	ROM/291/56.DAT@owned
+beadeaux-s.creatures	4b39968b2fa70d8c	ROM/6/127.DAT@owned
 beadeaux-s.creatures	4f5cf4038079497d	ROM5/6/92.DAT@owned
 beadeaux-s.creatures	599a0317f60f6480	ROM/7/6.DAT@owned
 beadeaux-s.creatures	5fe76da0e1493323	ROM/7/14.DAT@owned
@@ -295,11 +300,13 @@ beadeaux-s.creatures	86d17c8c4db13256	ROM5/6/102.DAT@owned
 beadeaux-s.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 beadeaux-s.creatures	c5f08053ee67ecd8	ROM/7/16.DAT@owned
 beadeaux-s.creatures	cb4c1234a58e6c12	events/creatures/671-quadav.creature
+beadeaux-s.creatures	d0be1572a9e3d28f	ROM/7/7.DAT@owned
 beadeaux-s.creatures	dc8813d9f943c0e2	ROM/5/75.DAT@owned-battle-stance
 beadeaux-s.creatures	e48cd9498168c345	events/creatures/1383-goblin.creature
 beadeaux-s.creatures	ea0076e11535db40	ROM/207/8.DAT@owned
 beadeaux-s.creatures	fe5938bf54273c4a	ROM/130/118.DAT@owned
 beadeaux.creatures	04124cf50a4f109d	ROM/7/5.DAT@owned
+beadeaux.creatures	1e807ace52bfe408	ROM/7/36.DAT@owned
 beadeaux.creatures	24bf36739318b860	ROM/6/120.DAT@owned
 beadeaux.creatures	2609a424fc8836e1	ROM/5/19.DAT@owned
 beadeaux.creatures	3e39d568bede8b0e	ROM/7/2.DAT@owned
@@ -369,6 +376,7 @@ behemoths-dominion.creatures	c7f92f1bc02d3dc1	ROM/249/51.DAT@owned
 bhaflau-thickets.creatures	02551814af6c2757	ROM/301/113.DAT@owned-hidden-defeat
 bhaflau-thickets.creatures	0550b668b81e077f	ROM/258/56.DAT@owned
 bhaflau-thickets.creatures	0bc5635e2a29bdf1	ROM4/7/127.DAT@assembled-hidden-defeat
+bhaflau-thickets.creatures	0ea31bd072473274	ROM/216/1.DAT@owned-hidden-defeat
 bhaflau-thickets.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 bhaflau-thickets.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 bhaflau-thickets.creatures	302e54d23eceb479	ROM4/8/10.DAT@assembled-hidden-defeat
@@ -407,14 +415,17 @@ bibiki-bay.creatures	e943103e766d67a0	ROM/5/79.DAT@owned
 bibiki-bay.creatures	f6d7eb5b8cc521d8	ROM/4/109.DAT@owned
 boneyard-gully.creatures	2d5ab591e3a5b664	ROM/97/74.DAT@owned
 boneyard-gully.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
+bostaunieux-oubliette.creatures	262fddb08a25598c	ROM/6/39.DAT@owned-layered
 bostaunieux-oubliette.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 bostaunieux-oubliette.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
+bostaunieux-oubliette.creatures	95cce16e5d9da610	ROM/239/69.DAT@owned
 bostaunieux-oubliette.creatures	a3044be334d58705	ROM/4/113.DAT@owned
 bostaunieux-oubliette.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 bostaunieux-oubliette.creatures	cb331d896257eb7a	ROM/4/114.DAT@owned
 bostaunieux-oubliette.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
 bostaunieux-oubliette.creatures	d94f144da7e8f3d9	ROM/4/103.DAT@owned
 bostaunieux-oubliette.creatures	e9aff3c47dba3850	ROM/4/123.DAT@owned
+bostaunieux-oubliette.creatures	fe7ceb100c6097a6	ROM/6/44.DAT@owned-layered
 buburimu-peninsula.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
 buburimu-peninsula.creatures	165f979891e7b554	ROM/5/124.DAT@owned
 buburimu-peninsula.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.creature
@@ -474,6 +485,7 @@ cape-teriggan.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 cape-teriggan.creatures	4cfb46bb92e13d14	ROM/304/109.DAT@owned
 cape-teriggan.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
 cape-teriggan.creatures	63c5d0fd46850488	ROM/5/7.DAT@owned
+cape-teriggan.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 cape-teriggan.creatures	93beb84c347ca30e	ROM/6/13.DAT@owned
 cape-teriggan.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 cape-teriggan.creatures	c4c17245529afccb	ROM/5/126.DAT@owned
@@ -525,6 +537,7 @@ castle-oztroja.creatures	a712a2fc3213e5dc	ROM/6/75.DAT@owned
 castle-oztroja.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 castle-oztroja.creatures	ab6a34274aa6f370	ROM/6/84.DAT@owned
 castle-oztroja.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
+castle-oztroja.creatures	c6f8c4c93a5f6ec2	ROM/6/93.DAT@owned
 castle-oztroja.creatures	c7719580b901f1fc	ROM/6/91.DAT@owned
 castle-oztroja.creatures	d6e908dffefed579	ROM/6/76.DAT@owned
 castle-oztroja.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
@@ -905,6 +918,7 @@ dynamis-xarcabard.creatures	2d6b78055fb40d66	ROM/7/79.DAT@owned
 dynamis-xarcabard.creatures	5de8ec9d98cccad1	ROM/7/66.DAT@owned
 dynamis-xarcabard.creatures	f0acbb442a486367	ROM/7/71.DAT@owned
 dynamis-xarcabard.creatures	f86cd0f86d1b1f07	ROM/7/45.DAT@owned
+east-ronfaure-s.creatures	02551814af6c2757	ROM/301/113.DAT@owned-hidden-defeat
 east-ronfaure-s.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
 east-ronfaure-s.creatures	2609a424fc8836e1	ROM/5/19.DAT@owned
 east-ronfaure-s.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
@@ -971,6 +985,7 @@ eastern-altepa-desert.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.cre
 eastern-altepa-desert.creatures	309c280b7533ab3f	ROM/5/122.DAT@owned
 eastern-altepa-desert.creatures	393e481b7de9a9e5	ROM2/22/101.DAT@owned
 eastern-altepa-desert.creatures	4f64ee35ff53834a	ROM2/23/14.DAT@owned
+eastern-altepa-desert.creatures	5b1a5a1d99d0e293	ROM/159/27.DAT@owned
 eastern-altepa-desert.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 eastern-altepa-desert.creatures	67ac1bfc0e14fb25	ROM2/23/6.DAT@owned
 eastern-altepa-desert.creatures	684cb43946b2ce20	ROM/5/15.DAT@owned
@@ -981,6 +996,7 @@ eastern-altepa-desert.creatures	941d25de5d19d606	ROM2/22/118.DAT@owned
 eastern-altepa-desert.creatures	a0a7c66d4a2aa1e3	ROM/119/72.DAT@owned
 eastern-altepa-desert.creatures	a1fbfab2e7835a4c	ROM/6/3.DAT@owned
 eastern-altepa-desert.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
+eastern-altepa-desert.creatures	a9bde338dbfc1943	ROM/5/39.DAT@owned
 eastern-altepa-desert.creatures	abc79f1761279339	ROM2/22/113.DAT@owned
 eastern-altepa-desert.creatures	b5a2909192ff2322	ROM/5/38.DAT@owned
 eastern-altepa-desert.creatures	bf53450bc1fdaed1	ROM/5/55.DAT@owned
@@ -1026,6 +1042,7 @@ feiyin.creatures	253fd20487f6c30a	ROM/6/45.DAT@owned-layered
 feiyin.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 feiyin.creatures	34c53a1e3211b0a4	ROM/6/37.DAT@owned-layered
 feiyin.creatures	3e8ca1cd637a0c20	ROM/5/72.DAT@owned-battle-stance
+feiyin.creatures	423e3b56e06fceed	ROM/5/43.DAT@owned
 feiyin.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 feiyin.creatures	4f3fd4aaa7703a30	ROM/6/53.DAT@owned-layered
 feiyin.creatures	7b143471f4d8e992	ROM/5/78.DAT@owned-battle-stance
@@ -1104,6 +1121,7 @@ garlaige-citadel-s.creatures	c7719580b901f1fc	ROM/6/91.DAT@owned
 garlaige-citadel-s.creatures	d94f144da7e8f3d9	ROM/4/103.DAT@owned
 garlaige-citadel-s.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
 garlaige-citadel-s.creatures	e9aff3c47dba3850	ROM/4/123.DAT@owned
+garlaige-citadel.creatures	0fab718a708d7522	ROM/4/117.DAT@owned
 garlaige-citadel.creatures	12a60d5a4188f71d	ROM/4/116.DAT@owned
 garlaige-citadel.creatures	23ced24a76e37e29	ROM/5/9.DAT@owned
 garlaige-citadel.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
@@ -1112,6 +1130,7 @@ garlaige-citadel.creatures	9405df870b8ffe13	ROM/5/54.DAT@owned
 garlaige-citadel.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 garlaige-citadel.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
 garlaige-citadel.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
+garlaige-citadel.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 garlaige-citadel.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 garlaige-citadel.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
 garlaige-citadel.creatures	e8723431bf35a77d	ROM/5/56.DAT@owned
@@ -1149,11 +1168,13 @@ grand-palace-of-huxzoi.creatures	94d7a3123cde399c	ROM/258/57.DAT@owned-hidden-de
 grand-palace-of-huxzoi.creatures	a5e84c92a7934a73	ROM3/10/45.DAT@owned-hidden-defeat
 grand-palace-of-huxzoi.creatures	d94c35162dd6363e	ROM/5/1.DAT@owned
 grand-palace-of-huxzoi.creatures	e5319c0e86393fb9	ROM3/10/46.DAT@assembled-hidden-defeat
+grauberg-s.creatures	0ea31bd072473274	ROM/216/1.DAT@owned-hidden-defeat
 grauberg-s.creatures	1225700189263a15	ROM/288/71.DAT@owned
 grauberg-s.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 grauberg-s.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 grauberg-s.creatures	33e11e18a60ed1db	ROM/152/21.DAT@owned-stationary
 grauberg-s.creatures	3e39d568bede8b0e	ROM/7/2.DAT@owned
+grauberg-s.creatures	3efeb1c48633cbc6	ROM4/12/102.DAT@owned
 grauberg-s.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 grauberg-s.creatures	459b12664f0f425a	ROM/6/2.DAT@owned
 grauberg-s.creatures	474c047947c9703d	ROM/291/56.DAT@owned
@@ -1164,6 +1185,8 @@ grauberg-s.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 grauberg-s.creatures	6f1a8fe393bf8890	ROM/6/123.DAT@owned
 grauberg-s.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 grauberg-s.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
+grauberg-s.creatures	ac4cdde44c592388	ROM/272/86.DAT@owned
+grauberg-s.creatures	b55315e164614395	events/creatures/2245-ajattara.creature
 grauberg-s.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 grauberg-s.creatures	be524a9757145f5c	ROM/7/13.DAT@owned
 grauberg-s.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
@@ -1218,6 +1241,7 @@ horlais-peak.creatures	9f9743ef6061f1f4	ROM/172/73.DAT@owned
 ifrits-cauldron.creatures	0e43e9ee46aa4e7a	ROM/6/5.DAT@owned
 ifrits-cauldron.creatures	0fab718a708d7522	ROM/4/117.DAT@owned
 ifrits-cauldron.creatures	12a60d5a4188f71d	ROM/4/116.DAT@owned
+ifrits-cauldron.creatures	14b118bcf74157f0	events/creatures/420-dragon.creature
 ifrits-cauldron.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 ifrits-cauldron.creatures	4a493429d80c03ed	ROM/5/60.DAT@owned
 ifrits-cauldron.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
@@ -1261,6 +1285,7 @@ jugner-forest-s.creatures	66742b6efaa567c3	ROM/302/85.DAT@owned
 jugner-forest-s.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 jugner-forest-s.creatures	86660bfe72d67447	ROM/6/14.DAT@owned
 jugner-forest-s.creatures	8e6c680d467cfc8b	events/creatures/2037-orc.creature
+jugner-forest-s.creatures	8f525a82d1df78bd	ROM/130/112.DAT@owned
 jugner-forest-s.creatures	9405df870b8ffe13	ROM/5/54.DAT@owned
 jugner-forest-s.creatures	957905d4233ad090	ROM/207/7.DAT@owned
 jugner-forest-s.creatures	a3044be334d58705	ROM/4/113.DAT@owned
@@ -1284,6 +1309,8 @@ jugner-forest.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 jugner-forest.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 jugner-forest.creatures	343b894076f58651	ROM/6/110.DAT@owned
 jugner-forest.creatures	3ba02367cfcb1da0	ROM/5/40.DAT@owned
+jugner-forest.creatures	4cfb46bb92e13d14	ROM/304/109.DAT@owned
+jugner-forest.creatures	4e8e238be2f7fc2f	ROM/6/106.DAT@owned
 jugner-forest.creatures	56609170bda03730	ROM/5/118.DAT@owned
 jugner-forest.creatures	65eb54f3f1d50faa	ROM/5/127.DAT@owned
 jugner-forest.creatures	67d77cfed3fc4039	ROM/5/3.DAT@owned
@@ -1318,7 +1345,9 @@ kamihr-drifts.creatures	db25bcb7750bd6bf	ROM9/0/58.DAT@owned
 kamihr-drifts.creatures	f92a28c5245a57b3	ROM9/1/64.DAT@owned
 king-ranperres-tomb.creatures	165f979891e7b554	ROM/5/124.DAT@owned
 king-ranperres-tomb.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.creature
+king-ranperres-tomb.creatures	1fb399254b6a9836	events/creatures/611-black_wyrm.creature
 king-ranperres-tomb.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
+king-ranperres-tomb.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 king-ranperres-tomb.creatures	309c280b7533ab3f	ROM/5/122.DAT@owned
 king-ranperres-tomb.creatures	33e11e18a60ed1db	ROM/152/21.DAT@owned-stationary
 king-ranperres-tomb.creatures	36b51c7ff64977f5	events/creatures/487-goblin.creature
@@ -1347,6 +1376,7 @@ konschtat-highlands.creatures	36b51c7ff64977f5	events/creatures/487-goblin.creat
 konschtat-highlands.creatures	472fd6731b05e6d5	ROM/172/70.DAT@owned
 konschtat-highlands.creatures	5baa5487ae3ea495	ROM/6/119.DAT@owned
 konschtat-highlands.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
+konschtat-highlands.creatures	8fcc7ab1ca03179a	ROM/6/32.DAT@owned-layered
 konschtat-highlands.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 konschtat-highlands.creatures	a77d3d33e4df1446	ROM/6/122.DAT@owned
 konschtat-highlands.creatures	aab85606083fec3e	ROM/5/14.DAT@owned
@@ -1428,11 +1458,15 @@ la-theine-plateau.creatures	e21ae84593875013	ROM/5/21.DAT@owned
 la-theine-plateau.creatures	ec6e4b1e3baaff4c	ROM/6/54.DAT@owned
 la-theine-plateau.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
 la-theine-plateau.creatures	f141c1f919f2c55f	events/creatures/616-orc.creature
+la-vaule-s.creatures	1d3659e1f2fe65aa	ROM5/6/23.DAT@owned
 la-vaule-s.creatures	273ab958ca3b9fb5	events/creatures/2049-orc.creature
+la-vaule-s.creatures	296dcc2cb09fa45b	ROM/5/67.DAT@owned
 la-vaule-s.creatures	2be32cfb07ed1bb8	ROM/6/115.DAT@owned
 la-vaule-s.creatures	3ea3a1f1fb9602c5	ROM/6/108.DAT@owned
 la-vaule-s.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
+la-vaule-s.creatures	524842d1e6885361	ROM/4/107.DAT@owned
 la-vaule-s.creatures	66742b6efaa567c3	ROM/302/85.DAT@owned
+la-vaule-s.creatures	82cc7599f25ed797	ROM5/6/20.DAT@owned
 la-vaule-s.creatures	8e6c680d467cfc8b	events/creatures/2037-orc.creature
 la-vaule-s.creatures	8f525a82d1df78bd	ROM/130/112.DAT@owned
 la-vaule-s.creatures	957905d4233ad090	ROM/207/7.DAT@owned
@@ -1443,16 +1477,19 @@ la-vaule-s.creatures	b198b337062baec9	events/creatures/637-orc.creature
 la-vaule-s.creatures	b1fb913714e65290	ROM/267/88.DAT@owned
 la-vaule-s.creatures	b26df6a9d6ac2095	ROM/5/42.DAT@owned
 la-vaule-s.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
+la-vaule-s.creatures	bfa3158449946d40	ROM/130/111.DAT@owned
 la-vaule-s.creatures	db5b4938277e034e	ROM/5/13.DAT@owned
 la-vaule-s.creatures	dc8813d9f943c0e2	ROM/5/75.DAT@owned-battle-stance
 la-vaule-s.creatures	e699679a80cce656	ROM/5/23.DAT@owned
 la-vaule-s.creatures	e8d3aa10c2436604	ROM5/6/16.DAT@owned
+la-vaule-s.creatures	eb2dc2b57e26e3c1	ROM/203/122.DAT@owned
 labyrinth-of-onzozo.creatures	0e43e9ee46aa4e7a	ROM/6/5.DAT@owned
 labyrinth-of-onzozo.creatures	0fab718a708d7522	ROM/4/117.DAT@owned
 labyrinth-of-onzozo.creatures	23ced24a76e37e29	ROM/5/9.DAT@owned
 labyrinth-of-onzozo.creatures	309c280b7533ab3f	ROM/5/122.DAT@owned
 labyrinth-of-onzozo.creatures	48eaf45f6c16a73a	ROM/6/4.DAT@owned
 labyrinth-of-onzozo.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
+labyrinth-of-onzozo.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 labyrinth-of-onzozo.creatures	70818793258dfbd8	ROM/97/81.DAT@owned
 labyrinth-of-onzozo.creatures	784410f2abcb2ff2	ROM/6/7.DAT@owned
 labyrinth-of-onzozo.creatures	87065a6e60604703	ROM/5/119.DAT@owned
@@ -1486,9 +1523,11 @@ lower-delkfutts-tower.creatures	e0a3b7ccdbd55b91	ROM/7/56.DAT@owned
 lower-delkfutts-tower.creatures	e8723431bf35a77d	ROM/5/56.DAT@owned
 lufaise-meadows.creatures	015be50be9550adb	events/creatures/619-orc.creature
 lufaise-meadows.creatures	0dd3436070f13b67	ROM/7/55.DAT@owned
+lufaise-meadows.creatures	16a39594ded680ed	events/creatures/395-treant.creature
 lufaise-meadows.creatures	2609a424fc8836e1	ROM/5/19.DAT@owned
 lufaise-meadows.creatures	2be32cfb07ed1bb8	ROM/6/115.DAT@owned
 lufaise-meadows.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
+lufaise-meadows.creatures	3da39419d8ba4962	ROM/148/68.DAT@owned
 lufaise-meadows.creatures	3ea3a1f1fb9602c5	ROM/6/108.DAT@owned
 lufaise-meadows.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 lufaise-meadows.creatures	472fd6731b05e6d5	ROM/172/70.DAT@owned
@@ -1522,6 +1561,7 @@ maze-of-shakhrami.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 maze-of-shakhrami.creatures	83e1505aeb3670ab	ROM/5/64.DAT@owned-stationary
 maze-of-shakhrami.creatures	a1fbfab2e7835a4c	ROM/6/3.DAT@owned
 maze-of-shakhrami.creatures	a3044be334d58705	ROM/4/113.DAT@owned
+maze-of-shakhrami.creatures	a48e59c3dc396cfc	ROM/172/72.DAT@owned
 maze-of-shakhrami.creatures	b387606939f861eb	events/creatures/569-skeleton.creature
 maze-of-shakhrami.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 maze-of-shakhrami.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
@@ -1578,6 +1618,7 @@ meriphataud-mountains.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
 meriphataud-mountains.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 meriphataud-mountains.creatures	9405df870b8ffe13	ROM/5/54.DAT@owned
 meriphataud-mountains.creatures	9eb169e7c1699f18	ROM/6/83.DAT@owned
+meriphataud-mountains.creatures	a712a2fc3213e5dc	ROM/6/75.DAT@owned
 meriphataud-mountains.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 meriphataud-mountains.creatures	ab6a34274aa6f370	ROM/6/84.DAT@owned
 meriphataud-mountains.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
@@ -1627,6 +1668,7 @@ misareaux-coast.creatures	9f9743ef6061f1f4	ROM/172/73.DAT@owned
 misareaux-coast.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 misareaux-coast.creatures	ab5bc096ba9f5da9	ROM/7/50.DAT@owned
 misareaux-coast.creatures	b26df6a9d6ac2095	ROM/5/42.DAT@owned
+misareaux-coast.creatures	b4c3be671a67dcbb	events/creatures/290-cluster.creature
 misareaux-coast.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 misareaux-coast.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
 misareaux-coast.creatures	d94c35162dd6363e	ROM/5/1.DAT@owned
@@ -1642,6 +1684,7 @@ monastic-cavern.creatures	3ea3a1f1fb9602c5	ROM/6/108.DAT@owned
 monastic-cavern.creatures	417b16d09659d8d7	events/creatures/625-orc.creature
 monastic-cavern.creatures	4e8e238be2f7fc2f	ROM/6/106.DAT@owned
 monastic-cavern.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
+monastic-cavern.creatures	8683ac96e202f956	ROM/9/14.DAT@owned
 monastic-cavern.creatures	ac0b2a30ad2a07c7	ROM/6/118.DAT@owned
 monastic-cavern.creatures	b198b337062baec9	events/creatures/637-orc.creature
 monastic-cavern.creatures	c99b37d2776947f0	ROM/6/111.DAT@owned
@@ -1651,6 +1694,7 @@ monastic-cavern.creatures	e93f7352893fc8f2	ROM/6/109.DAT@owned
 monastic-cavern.creatures	ea153149ef1058d2	ROM/6/114.DAT@owned
 mount-zhayolm.creatures	0550b668b81e077f	ROM/258/56.DAT@owned
 mount-zhayolm.creatures	0e3fb7c661ac80f4	ROM/258/87.DAT@owned
+mount-zhayolm.creatures	119dd9b86e4a2ffe	ROM4/12/99.DAT@owned
 mount-zhayolm.creatures	23216302d7928d3d	ROM4/12/22.DAT@assembled-owned
 mount-zhayolm.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 mount-zhayolm.creatures	492b3eb82634c152	ROM4/12/24.DAT@assembled-owned
@@ -1822,11 +1866,13 @@ palborough-mines.creatures	3ba02367cfcb1da0	ROM/5/40.DAT@owned
 palborough-mines.creatures	4b39968b2fa70d8c	ROM/6/127.DAT@owned
 palborough-mines.creatures	5baa5487ae3ea495	ROM/6/119.DAT@owned
 palborough-mines.creatures	6f1a8fe393bf8890	ROM/6/123.DAT@owned
+palborough-mines.creatures	7778a8d9d15bba0a	ROM/7/10.DAT@owned
 palborough-mines.creatures	9405df870b8ffe13	ROM/5/54.DAT@owned
 palborough-mines.creatures	a77d3d33e4df1446	ROM/6/122.DAT@owned
 palborough-mines.creatures	be524a9757145f5c	ROM/7/13.DAT@owned
 palborough-mines.creatures	de18104c03d849c8	ROM/6/121.DAT@owned
 palborough-mines.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
+palborough-mines.creatures	f5242725ebb0149d	events/creatures/651-quadav.creature
 palborough-mines.creatures	fd47e6f12d4f511a	ROM/7/12.DAT@owned
 pashhow-marshlands-s.creatures	02b773b48ac1ee99	ROM/7/8.DAT@owned
 pashhow-marshlands-s.creatures	04124cf50a4f109d	ROM/7/5.DAT@owned
@@ -1892,6 +1938,7 @@ pashhow-marshlands.creatures	e699679a80cce656	ROM/5/23.DAT@owned
 pashhow-marshlands.creatures	e70073f4499ecd94	ROM/5/50.DAT@owned
 pashhow-marshlands.creatures	ec6e4b1e3baaff4c	ROM/6/54.DAT@owned
 pashhow-marshlands.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
+pashhow-marshlands.creatures	f5242725ebb0149d	events/creatures/651-quadav.creature
 pashhow-marshlands.creatures	f6d7eb5b8cc521d8	ROM/4/109.DAT@owned
 periqia.creatures	624ed3a827e1002c	ROM4/8/36.DAT@owned-hidden-defeat
 periqia.creatures	eae62f66d68e8d56	ROM4/12/70.DAT@owned
@@ -1899,6 +1946,7 @@ phomiuna-aqueducts.creatures	23ced24a76e37e29	ROM/5/9.DAT@owned
 phomiuna-aqueducts.creatures	36f998cfb22eb66e	events/creatures/1359-taurus.creature
 phomiuna-aqueducts.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 phomiuna-aqueducts.creatures	7b143471f4d8e992	ROM/5/78.DAT@owned-battle-stance
+phomiuna-aqueducts.creatures	9e99f97cce412b7b	events/creatures/263-flock_bat.creature
 phomiuna-aqueducts.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 phomiuna-aqueducts.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 phomiuna-aqueducts.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
@@ -1963,6 +2011,7 @@ qubia-arena.creatures	a44c6f60d98e31e8	ROM/5/30.DAT@owned
 qubia-arena.creatures	ec6e4b1e3baaff4c	ROM/6/54.DAT@owned
 qufim-island.creatures	0dd3436070f13b67	ROM/7/55.DAT@owned
 qufim-island.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
+qufim-island.creatures	16a39594ded680ed	events/creatures/395-treant.creature
 qufim-island.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 qufim-island.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 qufim-island.creatures	459b12664f0f425a	ROM/6/2.DAT@owned
@@ -2007,6 +2056,7 @@ qulun-dome.creatures	5fe76da0e1493323	ROM/7/14.DAT@owned
 qulun-dome.creatures	934996517eb54d31	ROM/7/4.DAT@owned
 qulun-dome.creatures	9a3aa6dca747526a	events/creatures/quadav-656.creature
 qulun-dome.creatures	cb4c1234a58e6c12	events/creatures/671-quadav.creature
+qulun-dome.creatures	fa032dd45651980f	ROM/119/78.DAT@owned
 rala-waterways.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
 rala-waterways.creatures	3ba02367cfcb1da0	ROM/5/40.DAT@owned
 rala-waterways.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
@@ -2098,6 +2148,7 @@ rolanberry-fields.creatures	4cfb46bb92e13d14	ROM/304/109.DAT@owned
 rolanberry-fields.creatures	56609170bda03730	ROM/5/118.DAT@owned
 rolanberry-fields.creatures	5baa5487ae3ea495	ROM/6/119.DAT@owned
 rolanberry-fields.creatures	65eb54f3f1d50faa	ROM/5/127.DAT@owned
+rolanberry-fields.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 rolanberry-fields.creatures	6f1a8fe393bf8890	ROM/6/123.DAT@owned
 rolanberry-fields.creatures	719465497034c60a	ROM/4/112.DAT@owned
 rolanberry-fields.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
@@ -2142,6 +2193,7 @@ sacrarium.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 sacrarium.creatures	524842d1e6885361	ROM/4/107.DAT@owned
 sacrarium.creatures	7b143471f4d8e992	ROM/5/78.DAT@owned-battle-stance
 sacrarium.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
+sacrarium.creatures	a461bfd28de52adb	ROM/184/118.DAT@owned
 sacrarium.creatures	a48e59c3dc396cfc	ROM/172/72.DAT@owned
 sacrarium.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
 sacrarium.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
@@ -2178,6 +2230,7 @@ sauromugue-champaign.creatures	459b12664f0f425a	ROM/6/2.DAT@owned
 sauromugue-champaign.creatures	56609170bda03730	ROM/5/118.DAT@owned
 sauromugue-champaign.creatures	63c5d0fd46850488	ROM/5/7.DAT@owned
 sauromugue-champaign.creatures	65eb54f3f1d50faa	ROM/5/127.DAT@owned
+sauromugue-champaign.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 sauromugue-champaign.creatures	67d77cfed3fc4039	ROM/5/3.DAT@owned
 sauromugue-champaign.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 sauromugue-champaign.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
@@ -2286,6 +2339,7 @@ tahrongi-canyon.creatures	36b51c7ff64977f5	events/creatures/487-goblin.creature
 tahrongi-canyon.creatures	380c45aa0b20fa1b	ROM/6/73.DAT@owned
 tahrongi-canyon.creatures	391d4597459d3857	ROM/5/0.DAT@owned
 tahrongi-canyon.creatures	472fd6731b05e6d5	ROM/172/70.DAT@owned
+tahrongi-canyon.creatures	650f2d52318d290c	ROM/5/80.DAT@owned
 tahrongi-canyon.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 tahrongi-canyon.creatures	684cb43946b2ce20	ROM/5/15.DAT@owned
 tahrongi-canyon.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
@@ -2309,6 +2363,7 @@ temple-of-uggalepih.creatures	3b5f5c19ded072fe	ROM/147/4.DAT@owned
 temple-of-uggalepih.creatures	4a493429d80c03ed	ROM/5/60.DAT@owned
 temple-of-uggalepih.creatures	54992026bf93e580	ROM2/22/58.DAT@owned
 temple-of-uggalepih.creatures	719465497034c60a	ROM/4/112.DAT@owned
+temple-of-uggalepih.creatures	a72252e81d73c661	ROM2/22/92.DAT@owned
 temple-of-uggalepih.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 temple-of-uggalepih.creatures	c67d680346547a09	ROM/5/35.DAT@owned
 temple-of-uggalepih.creatures	c78f9dfd360f1fcd	ROM/147/7.DAT@owned
@@ -2360,12 +2415,18 @@ the-eldieme-necropolis.creatures	12a60d5a4188f71d	ROM/4/116.DAT@owned
 the-eldieme-necropolis.creatures	253fd20487f6c30a	ROM/6/45.DAT@owned-layered
 the-eldieme-necropolis.creatures	25c2c5922a55ec37	ROM/6/38.DAT@owned-layered
 the-eldieme-necropolis.creatures	262fddb08a25598c	ROM/6/39.DAT@owned-layered
+the-eldieme-necropolis.creatures	2a36230cbccacfc4	ROM/9/78.DAT@owned
 the-eldieme-necropolis.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 the-eldieme-necropolis.creatures	34c53a1e3211b0a4	ROM/6/37.DAT@owned-layered
+the-eldieme-necropolis.creatures	352feb778ce841c7	ROM/9/96.DAT@owned
 the-eldieme-necropolis.creatures	3e8ca1cd637a0c20	ROM/5/72.DAT@owned-battle-stance
 the-eldieme-necropolis.creatures	4fd348b2f9643ce7	ROM/6/35.DAT@owned-layered
+the-eldieme-necropolis.creatures	66d955a78b53ec72	events/creatures/1146-skeleton.creature
+the-eldieme-necropolis.creatures	675f7b02533a2ad0	ROM/6/61.DAT@owned
 the-eldieme-necropolis.creatures	7162d7d64b29bb98	ROM/6/34.DAT@owned-layered
 the-eldieme-necropolis.creatures	7172a5fbc17ecf9f	ROM/6/46.DAT@owned-layered
+the-eldieme-necropolis.creatures	719a49ea6f015a00	ROM/9/121.DAT@owned
+the-eldieme-necropolis.creatures	a1fc6bf61f13326c	ROM/9/85.DAT@owned
 the-eldieme-necropolis.creatures	a48e59c3dc396cfc	ROM/172/72.DAT@owned
 the-eldieme-necropolis.creatures	b1bc5bcdb602e20a	ROM/6/36.DAT@owned-layered
 the-eldieme-necropolis.creatures	b1e13c705aca625c	ROM/6/33.DAT@owned-layered
@@ -2375,6 +2436,7 @@ the-eldieme-necropolis.creatures	d666f55cac88e4da	ROM/6/42.DAT@owned-layered
 the-eldieme-necropolis.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
 the-eldieme-necropolis.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 the-eldieme-necropolis.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
+the-eldieme-necropolis.creatures	e122ccedc0f9a5a9	ROM/9/61.DAT@owned
 the-eldieme-necropolis.creatures	ec6e4b1e3baaff4c	ROM/6/54.DAT@owned
 the-eldieme-necropolis.creatures	f636c5fa58ad3531	ROM/6/47.DAT@owned-layered
 the-garden-of-ruhmet.creatures	7a57579b6f4d4e72	ROM3/10/66.DAT@owned
@@ -2455,6 +2517,7 @@ uleguerand-range.creatures	d935dd652b6e317d	ROM/7/67.DAT@owned
 uleguerand-range.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 uleguerand-range.creatures	ec6e4b1e3baaff4c	ROM/6/54.DAT@owned
 uleguerand-range.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
+uleguerand-range.creatures	fd06288e30568974	ROM/259/12.DAT@owned
 upper-delkfutts-tower.creatures	0dd3436070f13b67	ROM/7/55.DAT@owned
 upper-delkfutts-tower.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 upper-delkfutts-tower.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
@@ -2514,6 +2577,7 @@ vunkerl-inlet-s.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 vunkerl-inlet-s.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 vunkerl-inlet-s.creatures	39989c4f20791311	ROM/5/81.DAT@owned
 vunkerl-inlet-s.creatures	477308e66b6cf496	ROM/197/76.DAT@owned
+vunkerl-inlet-s.creatures	4a8cffe03679fbde	ROM/97/85.DAT@owned
 vunkerl-inlet-s.creatures	4cfb46bb92e13d14	ROM/304/109.DAT@owned
 vunkerl-inlet-s.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
 vunkerl-inlet-s.creatures	66742b6efaa567c3	ROM/302/85.DAT@owned
@@ -2541,6 +2605,7 @@ wajaom-woodlands.creatures	02de861a5489e5b4	ROM4/8/3.DAT@assembled-hidden-defeat
 wajaom-woodlands.creatures	04684da5d5261c8f	ROM4/8/27.DAT@assembled-hidden-defeat
 wajaom-woodlands.creatures	0550b668b81e077f	ROM/258/56.DAT@owned
 wajaom-woodlands.creatures	058446b7325c20a8	ROM4/12/21.DAT@assembled-owned
+wajaom-woodlands.creatures	0ea31bd072473274	ROM/216/1.DAT@owned-hidden-defeat
 wajaom-woodlands.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 wajaom-woodlands.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 wajaom-woodlands.creatures	3c59339cece10e7e	ROM/249/64.DAT@owned
@@ -2598,6 +2663,7 @@ west-sarutabaruta-s.creatures	caa704e5bf2973df	ROM/207/9.DAT@owned
 west-sarutabaruta-s.creatures	d64b1c02d73a52e1	ROM/6/9.DAT@owned
 west-sarutabaruta-s.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
 west-sarutabaruta-s.creatures	e48cd9498168c345	events/creatures/1383-goblin.creature
+west-sarutabaruta-s.creatures	e685d79090807c8f	ROM/262/30.DAT@owned
 west-sarutabaruta-s.creatures	e70073f4499ecd94	ROM/5/50.DAT@owned
 west-sarutabaruta-s.creatures	ece9905b1b42a547	ROM/172/69.DAT@owned
 west-sarutabaruta.creatures	04a4ff76245d1c20	ROM/6/72.DAT@owned
@@ -2670,6 +2736,7 @@ xarcabard-s.creatures	735159ae350522d4	ROM5/9/42.DAT@owned
 xarcabard-s.creatures	7b143471f4d8e992	ROM/5/78.DAT@owned-battle-stance
 xarcabard-s.creatures	7fce40aa5c2fd15a	ROM/222/87.DAT@owned
 xarcabard-s.creatures	9e0f5cb88e37c80a	ROM/223/6.DAT@owned
+xarcabard-s.creatures	ab57a59eea1ee5f3	ROM/224/23.DAT@owned
 xarcabard-s.creatures	b0cfd9d4b6204045	ROM5/9/50.DAT@owned
 xarcabard-s.creatures	b53a7a8e7cac8677	ROM/223/4.DAT@owned
 xarcabard-s.creatures	bfae87e51bfd821d	ROM/203/121.DAT@owned
@@ -2709,12 +2776,14 @@ yahse-hunting-grounds.creatures	719465497034c60a	ROM/4/112.DAT@owned
 yhoator-jungle.creatures	05ea5ee0270fba69	ROM2/22/49.DAT@owned
 yhoator-jungle.creatures	0e43e9ee46aa4e7a	ROM/6/5.DAT@owned
 yhoator-jungle.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.creature
+yhoator-jungle.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
 yhoator-jungle.creatures	309c280b7533ab3f	ROM/5/122.DAT@owned
 yhoator-jungle.creatures	36b51c7ff64977f5	events/creatures/487-goblin.creature
 yhoator-jungle.creatures	3f1b7c752607bd99	ROM2/22/51.DAT@owned
 yhoator-jungle.creatures	48eaf45f6c16a73a	ROM/6/4.DAT@owned
 yhoator-jungle.creatures	4a493429d80c03ed	ROM/5/60.DAT@owned
 yhoator-jungle.creatures	54992026bf93e580	ROM2/22/58.DAT@owned
+yhoator-jungle.creatures	6058650489e2f7f1	ROM2/22/23.DAT@owned
 yhoator-jungle.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
 yhoator-jungle.creatures	684642dd8d962efd	ROM/6/12.DAT@owned
 yhoator-jungle.creatures	719465497034c60a	ROM/4/112.DAT@owned
@@ -2752,6 +2821,7 @@ yuhtunga-jungle.creatures	11de7315b05a42b8	ROM/157/123.DAT@owned
 yuhtunga-jungle.creatures	12a60d5a4188f71d	ROM/4/116.DAT@owned
 yuhtunga-jungle.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.creature
 yuhtunga-jungle.creatures	309c280b7533ab3f	ROM/5/122.DAT@owned
+yuhtunga-jungle.creatures	45fe2fb0edcdd913	ROM2/23/36.DAT@owned
 yuhtunga-jungle.creatures	4a493429d80c03ed	ROM/5/60.DAT@owned
 yuhtunga-jungle.creatures	601327ad26fe5ba9	ROM2/23/48.DAT@owned
 yuhtunga-jungle.creatures	61454a8548965ccf	ROM/6/11.DAT@owned
@@ -2761,9 +2831,11 @@ yuhtunga-jungle.creatures	a1fbfab2e7835a4c	ROM/6/3.DAT@owned
 yuhtunga-jungle.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 yuhtunga-jungle.creatures	aab85606083fec3e	ROM/5/14.DAT@owned
 yuhtunga-jungle.creatures	b23fb6a4b4afd9ca	ROM/4/127.DAT@owned
+yuhtunga-jungle.creatures	b26df6a9d6ac2095	ROM/5/42.DAT@owned
 yuhtunga-jungle.creatures	dc8813d9f943c0e2	ROM/5/75.DAT@owned-battle-stance
 yuhtunga-jungle.creatures	e699679a80cce656	ROM/5/23.DAT@owned
 yuhtunga-jungle.creatures	e70073f4499ecd94	ROM/5/50.DAT@owned
+yuhtunga-jungle.creatures	eee5dd50e59e444d	ROM2/23/28.DAT@owned
 yuhtunga-jungle.creatures	fa533029fec5da31	ROM/5/123.DAT@owned
 zeruhn-mines.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
 zeruhn-mines.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned

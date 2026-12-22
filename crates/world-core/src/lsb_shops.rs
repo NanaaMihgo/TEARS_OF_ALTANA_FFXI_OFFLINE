@@ -1125,7 +1125,6 @@ mod tests {
                 Item::CuragaVScroll,
                 Item::HolyIIScroll,
                 Item::ThunderVScroll,
-                Item::RefreshIIScroll,
                 Item::BlizzajaScroll,
                 Item::ThundajaScroll,
                 Item::FiraIIScroll,

@@ -192,7 +192,7 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// Empty with [`REVISION_NMS`].
 pub const REVISION_ZONES: &[u16] = &[];
 
-/// Revision 29 adds only the notorious monsters LandSandBoat's scripts bring
+/// Revisions 29 and 30 add only the notorious monsters LandSandBoat's scripts bring
 /// up (`world_core::lsb_mobs::ScriptedNm`), each at the first of its points
 /// with room on the owned floor ([`place_scripted`]). They need no roam
 /// regions, so the region extract may be `-`.
@@ -743,7 +743,38 @@ pub fn place(
     placed
 }
 
-/// Revision 29: the zone's scripted notorious monsters.
+/// How far off its point revision 30 may place a notorious monster.
+const WIDE: usize = 12;
+
+/// The nearest floor to `at` that bears the body, within [`WIDE`] metres on
+/// the level and 6 in height.
+fn wide_spot(z: &Zone, at: Vec3, radius: f32, height: f32) -> Option<Vec3> {
+    (2..=WIDE)
+        .flat_map(|r| (0..16).map(move |k| (r as f32, k as f32 * std::f32::consts::FRAC_PI_8)))
+        .find_map(|(r, a)| {
+            let xz = at.xz() + Vec2::new(a.cos(), a.sin()) * r;
+            let g = z
+                .world
+                .ground(xz, at.y + 6.)
+                .filter(|g| (g.height - at.y).abs() <= 6.)?;
+            let feet = Vec3::new(xz.x, g.height, xz.y);
+            (world_core::area_motion::stands(z.world, radius, height, feet)
+                && clear(z, feet, radius))
+            .then_some(feet)
+        })
+}
+
+/// Revision 30: a notorious monster's weather or moon as the table writes it.
+pub fn sky_text(sky: world_core::lsb_mobs::NmSky) -> String {
+    use world_core::lsb_mobs::{NmSky, ELEMENTS};
+    match sky {
+        NmSky::Weather(e) => format!("nm:weather:{}", ELEMENTS[usize::from(e)]),
+        NmSky::FullMoon => "nm:moon:full".into(),
+        NmSky::NewMoon => "nm:moon:new".into(),
+    }
+}
+
+/// Revisions 29 and 30: the zone's scripted notorious monsters.
 fn place_scripted(
     t: &Tables,
     z: &mut Zone,
@@ -796,7 +827,7 @@ fn place_scripted(
             continue;
         }
         let condition = match nm.lottery {
-            None => "nm".to_string(),
+            None => nm.sky.map_or_else(|| "nm".to_string(), sky_text),
             Some((ph, chance)) => {
                 let Some(row) = z.kept.iter().find(|k| {
                     k.lsb == Some(ph) && k.condition == world_core::field_spawns::Condition::Always
@@ -808,11 +839,21 @@ fn place_scripted(
             }
         };
         let (radius, height) = body(&r.family);
-        let feet = nm.points.iter().find_map(|p| {
-            let mut at = l.clone();
-            at.place = Place::At(*p, None);
-            spot(&at, &Regions::new(), z, radius, height, rng)
-        });
+        let feet = nm
+            .points
+            .iter()
+            .find_map(|p| {
+                let mut at = l.clone();
+                at.place = Place::At(*p, None);
+                spot(&at, &Regions::new(), z, radius, height, rng)
+            })
+            // Revision 30: a point off the owned floor takes the nearest
+            // floor within WIDE metres.
+            .or_else(|| {
+                nm.points
+                    .iter()
+                    .find_map(|p| wide_spot(z, lsb_mobs::engine_point(*p), radius, height))
+            });
         let Some(feet) = feet else {
             note("nm: no floor");
             continue;

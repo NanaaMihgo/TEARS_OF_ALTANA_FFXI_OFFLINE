@@ -3017,3 +3017,69 @@ FFXI_MOB_SIZE 1
 265	Ash_Dragon	2	39
 584	Bune	2	36
 2790	Mysticmaker_Profblix	2	13
+# The notorious monsters a weather, a moon, an hour or an unserved trigger brings
+# out in LandSandBoat (Haty, Bayawak, the beastmen kings and others) (field spawn revision 30).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+1934	Hercules_Beetle	0	11
+3690	Snow_Maiden	2	12
+1303	Father_Frost	3	15
+767	Colorful_Leshy	2	43
+957	Defoliate_Leshy	2	43
+4505	Ziphius	1	27
+1196	Elel	2	13
+1918	Heliodromos	2	13
+5555	Chelicerata	1	6
+393	Berried_Chigoe	1	6
+6750	Fahrafahr_the_Bloodied	1	20
+4503	Zikko	2	13
+4264	Vulkodlac	2	20
+7305	Shatterskull_Mippdapp_LaVaule_S	2	17
+5871	Peaseblossom	0	6
+2251	Kinepikwa	2	20
+459	Bloodlapper	2	11
+5422	Slumbering_Samwell	1	24
+2254	King_Arthro	2	16
+1899	Haty	1	25
+390	Bendigeit_Vran	1	20
+6831	Toxic_Tamlyn	1	32
+3625	Silk_Caterpillar	2	17
+410	Biast	2	39
+1252	Ereshkigal	2	9
+4570	Habrok	1	20
+2898	Noble_Mold	2	17
+3393	Rose_Garden	2	36
+4252	Voluptuous_Vilma	3	44
+6846	Bayawak	1	16
+1093	Dosetsu_Tree	3	53
+6857	Scylla	3	41
+6858	Came-cruse	1	12
+1232	Prince_Orobas	1	17
+5556	Tikbalang	1	12
+1034	Diamond_Quadav	2	17
+3233	Purpleflash_Brukdok	2	17
+3027	Orcish_Overlord	2	17
+4408	Yagudo_Avatar	2	17
+5145	Citadel_Pipistrelles	2	18
+3839	Taisaijin	2	13
+6582	Wurdalak	1	17
+4697	Abatwa	1	12
+671	Cemetery_Cherry	2	43
+1508	Geyser_Lizard	3	22
+3655	Skull_of_Gluttony	3	13
+3656	Skull_of_Greed	3	16
+3659	Skull_of_Sloth	3	16
+3657	Skull_of_Lust	3	16
+3658	Skull_of_Pride	3	16
+3654	Skull_of_Envy	3	16
+3660	Skull_of_Wrath	3	16
+452	Blind_Moby	2	32
+3680	Smothered_Schmidt	3	11
+845	Crushed_Krause	3	11
+3226	Pulverized_Pfeffer	3	11
+585	Burned_Bergmann	3	11
+4378	Wounded_Wurfel	3	11
+267	Asphyxiated_Amsel	3	11

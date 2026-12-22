@@ -72,6 +72,7 @@
 //! table holds it as data only: it is never up by itself ([`dormant_row`]);
 //! the authority brings it up for the quest.
 use crate::area::{Actor, Definition, Role};
+use crate::lsb_mobs::NmSky;
 use glam::Vec3;
 use std::sync::OnceLock;
 
@@ -145,6 +146,9 @@ pub enum Condition {
         count: u8,
         chance: u8,
     },
+    /// Revision 30: a notorious monster on its own respawn, up only in the
+    /// weather or under the moon it waits for (`lsb_mobs::NmSky`).
+    NotoriousSky(crate::lsb_mobs::NmSky),
     /// Up only while its zone's weather brings this element
     /// (`lsb_mobs::ELEMENTS` index).
     Weather(u8),
@@ -155,7 +159,10 @@ pub enum Condition {
 
 impl Condition {
     pub fn notorious(self) -> bool {
-        matches!(self, Self::Notorious | Self::Lottery { .. })
+        matches!(
+            self,
+            Self::Notorious | Self::Lottery { .. } | Self::NotoriousSky(_)
+        )
     }
 }
 
@@ -190,7 +197,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 29: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 30: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -261,7 +268,10 @@ pub struct Spawn {
 /// whose timer or lottery LandSandBoat keeps in a script (Tococo, Bedrock
 /// Barry, Numbing Norman, Duke Decapod and others,
 /// [`crate::lsb_mobs::ScriptedNm`]); their zones' populations grow.
-pub const REVISION: u8 = 29;
+/// 30: the notorious monsters a weather, a moon or an hour brings out, those
+/// whose looks convert since revision 29, and those whose trigger the engine
+/// does not serve, on a timer (ENGINE).
+pub const REVISION: u8 = 30;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -348,8 +358,14 @@ pub fn parse(source: &str) -> Result<Vec<Spawn>, String> {
             condition: match f.get(16).copied() {
                 None | Some("-") => Condition::Always,
                 Some("nm") => Condition::Notorious,
+                Some("nm:moon:full") => Condition::NotoriousSky(NmSky::FullMoon),
+                Some("nm:moon:new") => Condition::NotoriousSky(NmSky::NewMoon),
                 Some(c) => {
-                    if let Some(e) = c.strip_prefix("weather:") {
+                    if let Some(e) = c.strip_prefix("nm:weather:") {
+                        Condition::NotoriousSky(NmSky::Weather(
+                            crate::lsb_mobs::element_index(e).ok_or("Field spawn weather")?,
+                        ))
+                    } else if let Some(e) = c.strip_prefix("weather:") {
                         Condition::Weather(
                             crate::lsb_mobs::element_index(e).ok_or("Field spawn weather")?,
                         )
@@ -470,11 +486,18 @@ pub fn dormant_row(s: &Spawn, clock: crate::clock::WorldClock) -> bool {
         return true;
     }
     match s.condition {
-        Condition::Weather(element) => {
+        Condition::Weather(element) | Condition::NotoriousSky(NmSky::Weather(element)) => {
             crate::zone_weather::table()
                 .id_at(s.zone, clock.ticks())
                 .and_then(crate::zone_weather::element)
                 != Some(element)
+        }
+        // `fishing::Sky::phase`: 4 is the full moon, 0 the new one.
+        Condition::NotoriousSky(NmSky::FullMoon) => {
+            crate::fishing::Sky::from_clock(clock).phase() != 4
+        }
+        Condition::NotoriousSky(NmSky::NewMoon) => {
+            crate::fishing::Sky::from_clock(clock).phase() != 0
         }
         // re802: a quest spawn is up only when the authority calls it up.
         Condition::Quest(_) => true,
@@ -1566,6 +1589,71 @@ mod quest_spawn_tests {
         }
     }
 
+    /// Revision 30: the notorious monsters a weather, a moon or an hour
+    /// brings out, and those on a timer.
+    #[test]
+    fn revision_thirty_places_the_conditional_notorious_monsters() {
+        let rows: Vec<_> = table()
+            .unwrap()
+            .iter()
+            .filter(|s| s.revision == 30)
+            .collect();
+        assert_eq!(rows.len(), 93);
+        for s in &rows {
+            assert!(s.condition.notorious(), "{}", s.name);
+            assert!(crate::enemies::builtin().unwrap().actor(s.id).is_ok());
+            let same = zone_spawns(s.zone).filter(|o| o.name == s.name).count();
+            assert!(same == 1 || s.name == "Bugbear Strongman", "{}", s.name);
+        }
+        let row = |name: &str| {
+            *rows
+                .iter()
+                .find(|s| s.name == name)
+                .unwrap_or_else(|| panic!("{name}"))
+        };
+        for name in ["Jormungand", "Overlord Bakgodek", "Za'Dha Adamantking"] {
+            assert_eq!(row(name).condition, Condition::Notorious);
+        }
+        // Haty: a full moon, from 17:00 to 5:00.
+        let haty = row("Haty");
+        assert_eq!(haty.condition, Condition::NotoriousSky(NmSky::FullMoon));
+        assert_eq!(haty.window, Some((17, 5)));
+        let (mut up, mut hours) = (0, 0);
+        for hour in 0..84 * 24u64 {
+            let clock =
+                crate::clock::WorldClock::decode(hour * 60 * crate::clock::TICKS_PER_MINUTE)
+                    .unwrap();
+            let sky = crate::fishing::Sky::from_clock(clock);
+            let night = sky.hour >= 17 || sky.hour < 5;
+            let wanted = night && sky.phase() == 4;
+            assert_eq!(!dormant_row(haty, clock), wanted, "{sky:?}");
+            up += u32::from(wanted);
+            hours += 1;
+        }
+        assert!(up > 0 && up < hours / 4, "{up}");
+        // Bayawak: fire weather only, which its jungle does have.
+        let bayawak = row("Bayawak");
+        assert_eq!(
+            bayawak.condition,
+            Condition::NotoriousSky(NmSky::Weather(0))
+        );
+        for s in rows
+            .iter()
+            .filter(|s| matches!(s.condition, Condition::NotoriousSky(NmSky::Weather(_))))
+        {
+            let Condition::NotoriousSky(NmSky::Weather(e)) = s.condition else {
+                unreachable!()
+            };
+            let has = crate::zone_weather::table()
+                .weathers(s.zone)
+                .is_some_and(|w| {
+                    w.iter()
+                        .any(|(id, _)| crate::zone_weather::element(*id) == Some(e))
+                });
+            assert!(has, "{} waits for a weather its area has not", s.name);
+        }
+    }
+
     /// Revision 26 grows six Abyssea areas by the species whose looks
     /// convert now (the monsters whose drops call the ???' notorious
     /// monsters, `crate::abyssea_nms`). Every earlier row of the six zones
@@ -1976,11 +2064,12 @@ mod tests {
                 "{id:#010x}"
             );
             // Revision 29: its script's timer or lottery, at one of its points.
-            if let Some(nm) = t.scripted_nm(l).filter(|_| s.revision == 29) {
+            if let Some(nm) = t.scripted_nm(l).filter(|_| s.revision >= 29) {
                 assert!(t.notorious(l), "{id:#010x}");
                 assert_eq!(s.respawn, nm_respawn(nm.respawn));
                 match (nm.lottery, s.condition) {
-                    (None, Condition::Notorious) => {}
+                    (None, Condition::Notorious) => assert_eq!(nm.sky, None),
+                    (None, Condition::NotoriousSky(sky)) => assert_eq!(nm.sky, Some(sky)),
                     (
                         Some((ph, percent)),
                         Condition::Lottery {
@@ -1997,9 +2086,15 @@ mod tests {
                 assert_eq!((s.kind, s.window), (Kind::Lsb, t.window(l)));
                 assert!(
                     nm.points.iter().any(|p| {
+                        // Revision 30 looks further for floor.
+                        let (far, high) = if s.revision == 29 {
+                            (1.5, 2.5)
+                        } else {
+                            (12., 6.)
+                        };
                         let at = lsb_mobs::engine_point(*p);
-                        at.xz().distance(s.home.xz()) <= 1.5 + 1e-3
-                            && (at.y - s.home.y).abs() <= 2.5
+                        at.xz().distance(s.home.xz()) <= far + 1e-3
+                            && (at.y - s.home.y).abs() <= high
                     }),
                     "{id:#010x}"
                 );
@@ -2008,6 +2103,8 @@ mod tests {
             // re764: a notorious row takes its own (or its slot cooldown's)
             // respawn under the NM bound; its condition is LandSandBoat's.
             match s.condition {
+                // Revision 30's stand above, with their scripts' rows.
+                Condition::NotoriousSky(_) => panic!("{id:#010x}"),
                 Condition::Always => {
                     assert!(
                         !t.notorious(l) && t.weather_element(l).is_none(),
@@ -2129,7 +2226,7 @@ mod tests {
         let six: Vec<_> = table.iter().filter(|s| s.revision == 6).collect();
         assert_eq!(six.len(), 16);
         assert!(six.iter().all(|s| s.zone == 97 && s.name == "Gnat"));
-        assert_eq!(zone_spawns(97).count(), 303);
+        assert_eq!(zone_spawns(97).filter(|s| s.revision < 30).count(), 303);
         // re797: revision 7 is the three [S] areas new in the catalog, from
         // LandSandBoat's spawns only, and nothing else.
         let seven: Vec<_> = table.iter().filter(|s| s.revision == 7).collect();
@@ -2137,7 +2234,7 @@ mod tests {
         assert!(seven.iter().all(|s| matches!(s.zone, 84 | 91 | 98)));
         assert!(seven.iter().all(|s| s.lsb.is_some()));
         for zone in [84u16, 91, 98] {
-            assert!(zone_spawns(zone).all(|s| matches!(s.revision, 7 | 29)));
+            assert!(zone_spawns(zone).all(|s| matches!(s.revision, 7 | 29 | 30)));
         }
         // re800: revision 8 is East Ronfaure [S], North Gustaberg [S] and
         // West Sarutabaruta [S], from LandSandBoat's spawns only.

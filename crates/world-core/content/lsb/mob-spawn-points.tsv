@@ -45270,3 +45270,69 @@
 010cd0fb	205	0fb	Ash_Dragon	at	-280.018	39.995	120.03	121	-	82	82	-	-	-	-	-
 010d400a	212	00a	Bune	at	-72	-10	-170	119	-	83	83	-	-	-	-	-
 010d501d	213	01d	Mysticmaker_Profblix	at	124.811	-0.363	-100.604	115	-	50	52	-	-	-	-	-
+# The notorious monsters a weather, a moon, an hour or an unserved trigger brings
+# out in LandSandBoat (Haty, Bayawak, the beastmen kings and others) (field spawn revision 30).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_*.sql, and for the timers,
+# lotteries and spawn points scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+0100213b	2	13b	Hercules_Beetle	at	-238	-5.95	-93.5	180	-	34	34	-	-	-	-	-
+01005071	5	071	Snow_Maiden	at	439.147	-20.27	-88.217	80	-	71	72	-	-	-	-	-
+01005072	5	072	Father_Frost	at	379.47	-12.048	-82.365	87	-	74	75	-	-	-	-	-
+010180f2	24	0f2	Colorful_Leshy	at	-183.619	-15.623	246.343	217	-	57	58	-	-	-	-	-
+010180f3	24	0f3	Defoliate_Leshy	at	-162.788	-16.185	249.421	23	-	57	58	-	-	-	-	-
+0101911c	25	11c	Ziphius	at	148.401	-16.018	520.438	224	-	55	55	-	-	-	-	-
+0101c02c	28	02c	Elel	at	-46.558	-0.6	-24.327	198	-	56	58	-	-	-	-	-
+0101e00e	30	00e	Heliodromos	at	737.576	48.462	-874.415	200	-	45	45	-	-	-	-	-
+0103304c	51	04c	Chelicerata	at	394.791	-24.098	-4.712	107	-	78	78	-	-	-	-	-
+010340d2	52	0d2	Berried_Chigoe	at	178.205	-18.258	313.662	90	-	60	60	-	-	-	-	-
+0103d06f	61	06f	Fahrafahr_the_Bloodied	at	38.967	-14.478	115.574	141	-	80	80	-	-	-	-	-
+0104f158	79	158	Zikko	at	-613.174	13.337	-180.725	205	-	80	80	-	-	-	-	-
+01052177	82	177	Vulkodlac	at	10.949	-12.659	-510.149	99	-	74	78	-	-	-	-	-
+01055076	85	076	Shatterskull_Mippdapp	at	-25.695	0.363	51.234	209	-	82	82	-	-	-	-	-
+01058138	88	138	Peaseblossom	at	-420.585	44.885	32.21	94	-	74	74	-	-	-	-	-
+0105a123	90	123	Kinepikwa	at	-106.472	24.556	-251.792	50	-	57	79	-	-	-	-	-
+01061169	97	169	Bloodlapper	at	754.922	-16.325	-442.974	81	-	80	80	-	-	-	-	-
+010660d5	102	0d5	Slumbering_Samwell	at	55.55	16.4	94	64	-	17	18	-	-	-	-	-
+01068010	104	010	King_Arthro	at	-144	5	474	93	-	55	55	-	-	-	-	-
+0106c1a0	108	1a0	Haty	at	-204.271	8.118	36.959	0	-	14	14	-	-	-	-	-
+0106c1a1	108	1a1	Bendigeit_Vran	at	-2.11	24.44	105.396	127	-	14	14	-	-	-	-	-
+0106d12e	109	12e	Toxic_Tamlyn	at	-79.52	24.5	-12.54	40	-	44	45	-	-	-	-	-
+0106e006	110	006	Silk_Caterpillar	at	340	0.38	179	127	-	28	30	-	-	-	-	-
+01070014	112	014	Biast	at	180	-19	-147	127	-	67	67	-	-	-	-	-
+0107005b	112	05b	Ereshkigal	at	-137.143	-19.278	-19.996	0	-	48	50	-	-	-	-	-
+0107502d	117	02d	Habrok	at	-292	15	-540	122	-	16	18	-	-	-	-	-
+010791be	121	1be	Noble_Mold	at	-440	-0.5	-125	127	-	49	50	-	-	-	-	-
+0107b14d	123	14d	Rose_Garden	at	50	10	245	127	-	50	50	-	-	-	-	-
+0107b14e	123	14e	Voluptuous_Vilma	at	42	9	245	127	-	52	53	-	-	-	-	-
+0107b16c	123	16c	Bayawak	at	277.882	3.476	289.117	124	-	67	70	-	-	-	-	-
+0107e148	126	148	Dosetsu_Tree	at	-240	-20.795	37	31	-	35	35	-	-	-	-	-
+01088040	136	040	Scylla	at	281.795	-0.397	233.704	229	-	85	85	-	-	-	-	-
+010880fb	136	0fb	Came-cruse	at	-48.514	-100.279	-0.269	15	-	82	82	-	-	-	-	-
+0108905e	137	05e	Prince_Orobas	at	15.392	-23.847	-159.152	13	-	87	87	-	-	-	-	-
+010890bf	137	0bf	Tikbalang	at	-65	-23	-85	224	-	83	83	-	-	-	-	-
+01094012	148	012	Diamond_Quadav	at	277.93	42.625	96.177	127	-	75	75	-	-	-	-	-
+010951c1	149	1c1	Purpleflash_Brukdok	at	-135.469	-0.091	-184.703	127	-	45	45	-	-	-	-	-
+010960ba	150	0ba	Orcish_Overlord	at	218.046	-3.017	-101.239	58	-	75	75	-	-	-	-	-
+010971a6	151	1a6	Yagudo_Avatar	at	-96.516	-73.255	97.807	6	-	75	75	-	-	-	-	-
+010a401e	164	01e	Citadel_Pipistrelles	at	11.221	6.745	58.851	237	-	77	77	-	-	-	-	-
+010a6040	166	040	Taisaijin	at	-15	7	-131	127	-	60	60	-	-	-	-	-
+010a709a	167	09a	Wurdalak	at	66.071	-0.501	-27.799	206	-	97	99	-	-	-	-	-
+010ab02b	171	02b	Abatwa	at	55.076	-0.963	264.432	145	-	78	81	-	-	-	-	-
+010be12a	190	12a	Cemetery_Cherry	at	33	-0.6	-287	127	-	72	73	-	-	-	-	-
+010bf006	191	006	Geyser_Lizard	at	-363	3	-69	127	-	28	30	-	-	-	-	-
+010c3002	195	002	Skull_of_Gluttony	at	17.45	-15.94	339.67	2	-	60	60	-	-	-	-	-
+010c3003	195	003	Skull_of_Greed	at	140.12	-15.92	303.91	63	-	60	60	-	-	-	-	-
+010c3004	195	004	Skull_of_Sloth	at	-186.78	0	57.41	163	-	60	60	-	-	-	-	-
+010c3005	195	005	Skull_of_Lust	at	99.89	8.08	-103.65	188	-	60	60	-	-	-	-	-
+010c3006	195	006	Skull_of_Pride	at	382.73	-32	-372.69	160	-	60	60	-	-	-	-	-
+010c3007	195	007	Skull_of_Envy	at	-657.49	0	213.27	102	-	60	60	-	-	-	-	-
+010c3008	195	008	Skull_of_Wrath	at	-348.13	0	338.15	156	-	60	60	-	-	-	-	-
+010c4006	196	006	Blind_Moby	at	211	-59	-101	127	-	25	26	-	-	-	-	-
+010c4007	196	007	Smothered_Schmidt	at	202	-59	-98	127	-	36	38	-	-	-	-	-
+010c4008	196	008	Crushed_Krause	at	167	-39	-18	127	-	37	38	-	-	-	-	-
+010c4009	196	009	Pulverized_Pfeffer	at	-124	-59	-101	127	-	36	38	-	-	-	-	-
+010c400a	196	00a	Burned_Bergmann	at	128	-19	429	127	-	36	38	-	-	-	-	-
+010c400b	196	00b	Wounded_Wurfel	at	41	-11	430	127	-	36	38	-	-	-	-	-
+010c400c	196	00c	Asphyxiated_Amsel	at	-85	-26	431	127	-	36	38	-	-	-	-	-

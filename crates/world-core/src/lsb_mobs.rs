@@ -125,6 +125,17 @@ pub const OWNED_NAMES: &[(u16, &str, &str)] = &[
     (54, "Lamie_No9", "Lamie No.9"),
     (54, "Lamia_No19", "Lamia No.19"),
     (85, "All-Seeing_Onyx_Eye", "All-seeing Onyx Eye"),
+    // Field spawn revision 30.
+    (147, "GoBhu_Gascon", "Go'Bhu Gascon"),
+    (147, "DeVyu_Headhunter", "De'Vyu Headhunter"),
+    (92, "EaTho_Cruelheart*", "Ea'Tho Cruelheart"),
+    (92, "BaTho_Mercifulheart", "Ba'Tho Mercifulheart"),
+    (92, "DaDha_Hundredmask", "Da'Dha Hundredmask"),
+    (92, "GaLhu_Nevermolt", "Ga'Lhu Nevermolt"),
+    (92, "DiZho_Spongeshell", "Di'Zho Spongeshell"),
+    (92, "MuNhi_Thimbletail", "Mu'Nhi Thimbletail"),
+    (92, "VaGho_Bloodbasked", "Va'Gho Bloodbasked"),
+    (92, "RaDha_Scarscute", "Ra'Dha Scarscute"),
 ];
 
 /// re911: the owned name of spawn `l` when [`OWNED_NAMES`] has one (the
@@ -224,6 +235,15 @@ pub struct Tables {
     pub scripted: BTreeMap<u32, ScriptedNm>,
 }
 
+/// Field spawn revision 30: what a notorious monster waits for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NmSky {
+    /// An element's weather ([`ELEMENTS`] index).
+    Weather(u8),
+    FullMoon,
+    NewMoon,
+}
+
 /// Field spawn revision 29: a notorious monster its LandSandBoat script
 /// brings up.
 #[derive(Clone, Debug, PartialEq)]
@@ -233,6 +253,10 @@ pub struct ScriptedNm {
     /// The LandSandBoat spawn whose return draws it, and its chance in
     /// percent. `None`: timed.
     pub lottery: Option<(u32, u8)>,
+    /// Revision 30: the weather or moon it needs.
+    pub sky: Option<NmSky>,
+    /// Revision 30: the Vana'diel hours it is up.
+    pub hours: Option<(u8, u8)>,
     /// Where it may stand (server frame); the engine takes the first with
     /// owned ground.
     pub points: Vec<[f32; 3]>,
@@ -409,10 +433,30 @@ fn parse() -> Result<Tables, String> {
         }
         let hex = |s: &str| u32::from_str_radix(s, 16).map_err(|_| "scripted NM id".to_string());
         let id = hex(f[0])?;
-        let lottery = match (f[1], f[3], f[4]) {
-            ("lottery", ph, chance) => Some((hex(ph)?, num::<u8>(chance)?)),
-            ("timed" | "cooldown", "-", "-") => None,
-            _ => return Err(format!("scripted NM kind: {f:?}")),
+        let bad = || format!("scripted NM kind: {f:?}");
+        let mut sky = None;
+        let lottery = match (f[1], f[3]) {
+            ("lottery", ph) => Some((hex(ph)?, num::<u8>(f[4])?)),
+            ("timed", "-") => None,
+            ("cooldown", "-") if f[4] == "-" => None,
+            ("weather", e) => {
+                sky = Some(NmSky::Weather(element_index(e).ok_or_else(bad)?));
+                None
+            }
+            ("moon", "full") => {
+                sky = Some(NmSky::FullMoon);
+                None
+            }
+            ("moon", "new") => {
+                sky = Some(NmSky::NewMoon);
+                None
+            }
+            _ => return Err(bad()),
+        };
+        let hours = match f[4].split_once('-') {
+            _ if lottery.is_some() || f[4] == "-" => None,
+            Some((a, b)) => window(a, b)?,
+            None => return Err(bad()),
         };
         let points = f[5]
             .split(';')
@@ -424,6 +468,8 @@ fn parse() -> Result<Tables, String> {
         let nm = ScriptedNm {
             respawn: num(f[2])?,
             lottery,
+            sky,
+            hours,
             points,
         };
         let known = |id: &u32| spawns.binary_search_by_key(id, |s| s.id).is_ok();
@@ -512,6 +558,9 @@ impl Tables {
     /// midnight): its own window, else its group's, else the spawn type's
     /// (at night 20-4, at evening 18-6, fog 2-7). `None`: always.
     pub fn window(&self, s: &SpawnPoint) -> Option<(u8, u8)> {
+        if let Some(hours) = self.scripted_nm(s).and_then(|n| n.hours) {
+            return Some(hours);
+        }
         let g = self.group(s);
         let kind = s.spawn_type.unwrap_or(g.spawn_type);
         s.window.or(g.window).or(if kind & AT_NIGHT != 0 {

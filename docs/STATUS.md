@@ -1374,14 +1374,14 @@ this, the tier V nukes but Thunder V and the -ja spells but Blizzaja
 and Thundaja; the town magic shopkeepers sell their LandSandBoat rows of
 these scrolls beside their usual stock, such as Susu's Fire IV and
 Blizzard IV and Mazween's Aspir II), the monsters that drop them, or the
-engine's magic catalog. The twelve whose retail sources the engine lacks
+engine's magic catalog. The eleven whose retail sources the engine lacks
 (Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop,
-Taisaijin, Macchi Gazlitah's third stock tier, and Ledericus of Western
+Macchi Gazlitah's third stock tier, and Ledericus of Western
 Adoulin, whose model the engine cannot draw yet) are sold by the Auction
 House at its quest-supply price (four times the item's base sell price,
 at least 10 gil, so Holy II and Regen V cost 10 gil) to a main job at
 the level it learns the spell (engine policy, not retail): Curaga V,
-Holy II, Thunder V, Refresh II, Blizzaja, Thundaja, Cura III, Regen V
+Holy II, Thunder V, Blizzaja, Thundaja, Cura III, Regen V
 and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
 needs no scroll: the engine teaches every Helix by Scholar level. Still
 missing: the Bard songs past 75 (their saved records need a new revision
@@ -1881,11 +1881,21 @@ in 46 areas, at LandSandBoat's points, levels (75 at most), drops and
 timers (a day at most; the mean of a random one). Each stands at one of its
 points and comes back there. A lottery with several placeholders draws from
 its first one only; five whose placeholders the engine does not have stand
-on their cooldown instead (ENGINE). Their scripts' special behaviour
-(added poison, called pets, immunities) is not there. Left out: about 24 without an
-owned name, rig or floor (Jormungand, Overlord Bakgodek, Tzee Xicu the
-Manifest, Yowie, Nightmare Vase and others), and those another script
-calls; the ???'s and the Voidwalkers are called monsters (above). Saves made in those areas are
+on their cooldown instead (ENGINE). Field spawn revision 30 adds 93 more in
+the same table: those LandSandBoat brings out in a weather (Bayawak, Dosetsu
+Tree, Habrok, Toxic Tamlyn, Odqan, Elel), under a full or new moon (Haty,
+Bendigeit Vran) or at night (Gusgen Mines' six ghosts), the beastmen kings
+and their heirs, Jormungand, Xolotl, King Arthro, the Leshies, Snow Maiden
+and Father Frost. Those whose trigger the engine does not serve (another
+monster's fall, or no script in LandSandBoat) stand on a two-hour timer, and
+one off the owned floor stands on the nearest within 12 metres (ENGINE).
+Tzee Xicu the Manifest borrows the Yagudo Avatar's look. Their scripts' special behaviour
+(added poison, called pets, immunities) is not there. Left out: Biast (no floor), and
+Satiator, Ambusher Antlion and Khimaira (no rig); monsters drawn as an equipped
+character (Eba, Lugh, Ethniu, the Lamie and others); the opponents of quests,
+missions and battlefields; and Abyssea's light-called and the item-level
+monsters, which have no level or drops in LandSandBoat's rows. The ???'s and
+the Voidwalkers are called monsters (above). Saves made in those areas are
 grown at start-up. Four of Al'Taieu's and the Garden's LandSandBoat spawns
 have no owned entity row and five no owned floor. The looks convert as hostile
 rigs (monster model table rows `lsb-model:<model>`), with engine-authored

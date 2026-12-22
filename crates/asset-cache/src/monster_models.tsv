@@ -4158,3 +4158,28 @@ entity:010751cd	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Tammuz, 
 entity:010751cc	tiger	2386	ROM/249/70.DAT	owned	1.00	67d77cfed3fc4039	medium	Dawon, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2386
 entity:010751cb	zilant	2174	ROM/239/72.DAT	owned	1.00	0948e7b1480d6f79	medium	Yilbegan, zone 117, a Voidwalker (world_core::voidwalker); LandSandBoat pool look model 2174
 entity:0104802b	automaton	1977	ROM/162/111.DAT	assembled-owned	1.00	e86e9a48c2be1176	medium	Ob, zone 72, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1977
+# Looks of field spawn revision 30, each as monster_models probe converts it.
+lsb-model:1364	corse	1364	ROM/184/119.DAT	owned	1.00	ae96fbd3d0328b4d	medium	LandSandBoat pool look model 1364 (corse; Andhrimnir); owned rig, as monster_models probe finds it
+lsb-model:689	quadav	689	ROM/7/36.DAT	owned	1.00	1e807ace52bfe408	medium	LandSandBoat pool look model 689 (quadav; BiGho Headtaker B); owned rig, as monster_models probe finds it
+lsb-model:609	black_wyrm	609	ROM/259/12.DAT	owned	1.00	fd06288e30568974	medium	LandSandBoat pool look model 609 (black_wyrm; Isgebind); owned rig, as monster_models probe finds it
+lsb-model:1784	troll	1784	ROM4/12/99.DAT	owned	1.00	119dd9b86e4a2ffe	medium	LandSandBoat pool look model 1784 (troll; Troll Destroyer); owned rig, as monster_models probe finds it
+lsb-model:2229	colibri	2229	ROM5/9/35.DAT	owned-hidden-defeat	1.00	02551814af6c2757	medium	LandSandBoat pool look model 2229 (colibri; Avalerion); owned rig, as monster_models probe finds it
+lsb-model:429	orcish_warmachine	429	ROM/5/67.DAT	owned	1.00	296dcc2cb09fa45b	medium	LandSandBoat pool look model 429 (orcish_warmachine; Cogtooth Skagnogg); owned rig, as monster_models probe finds it
+lsb-model:373	sabotender	373	ROM/5/39.DAT	owned	1.00	a9bde338dbfc1943	medium	LandSandBoat pool look model 373 (sabotender; Cactrot Rapido); owned rig, as monster_models probe finds it
+lsb-model:1177	tonberry	1177	ROM2/22/23.DAT	owned	1.00	6058650489e2f7f1	medium	LandSandBoat pool look model 1177 (tonberry; Bright-handed Kunberry); owned rig, as monster_models probe finds it
+lsb-model:782	quadav	782	ROM/119/78.DAT	owned	1.00	fa032dd45651980f	medium	LandSandBoat pool look model 782 (quadav; DiDha Adamantfist); owned rig, as monster_models probe finds it
+lsb-model:1011	orc	1011	ROM/9/14.DAT	owned	1.00	8683ac96e202f956	medium	LandSandBoat pool look model 1011 (orc; Conqueror Bakgodek); owned rig, as monster_models probe finds it
+lsb-model:607	yagudo	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	LandSandBoat pool look model 607 (yagudo; Divine Templar); owned rig, as monster_models probe finds it
+lsb-model:1221	tonberry	1221	ROM2/22/67.DAT	owned	1.00	93c641d7d282144b	medium	LandSandBoat pool look model 1221 (tonberry; Tonberry Pontifex); owned rig, as monster_models probe finds it
+lsb-model:1176	skeleton	1176	ROM/9/121.DAT	owned	1.00	719a49ea6f015a00	medium	LandSandBoat pool look model 1176 (skeleton; Ancient Royal Knight); owned rig, as monster_models probe finds it
+lsb-model:571	skeleton	571	ROM/6/61.DAT	owned	1.00	675f7b02533a2ad0	medium	LandSandBoat pool look model 571 (skeleton; Skull of Greed); owned rig, as monster_models probe finds it
+lsb-model:1136	skeleton	1136	ROM/9/96.DAT	owned	1.00	352feb778ce841c7	medium	LandSandBoat pool look model 1136 (skeleton; Skull of Sloth); owned rig, as monster_models probe finds it
+lsb-model:1101	skeleton	1101	ROM/9/61.DAT	owned	1.00	e122ccedc0f9a5a9	medium	LandSandBoat pool look model 1101 (skeleton; Skull of Lust); owned rig, as monster_models probe finds it
+lsb-model:1125	skeleton	1125	ROM/9/85.DAT	owned	1.00	a1fc6bf61f13326c	medium	LandSandBoat pool look model 1125 (skeleton; Skull of Envy); owned rig, as monster_models probe finds it
+lsb-model:1118	skeleton	1118	ROM/9/78.DAT	owned	1.00	2a36230cbccacfc4	medium	LandSandBoat pool look model 1118 (skeleton; Scythe Victim war); owned rig, as monster_models probe finds it
+lsb-model:660	quadav	660	ROM/7/7.DAT	owned	1.00	d0be1572a9e3d28f	medium	LandSandBoat pool look model 660 (quadav; GaDho Softstep); owned rig, as monster_models probe finds it
+lsb-model:2231	chigoe	2231	ROM5/9/37.DAT	owned-hidden-defeat	1.00	0ea31bd072473274	medium	LandSandBoat pool look model 2231 (chigoe; Murrain Chigoe); owned rig, as monster_models probe finds it
+lsb-model:2052	orc	2052	ROM5/6/25.DAT	owned	1.00	74af33bf1fc244fe	medium	LandSandBoat pool look model 2052 (orc; Orcish Guard); owned rig, as monster_models probe finds it
+lsb-model:1146	skeleton	1146	ROM/9/106.DAT	owned	1.00	66d955a78b53ec72	medium	LandSandBoat pool look model 1146 (skeleton); owned rig, as monster_models probe finds it
+lsb-model:2241	hippogryph	2241	ROM5/9/47.DAT	owned	1.00	ac4cdde44c592388	medium	LandSandBoat pool look model 2241 (hippogryph); owned rig, as monster_models probe finds it
+Tzee Xicu the Manifest	yagudo	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	ENGINE-AUTHORED stand-in: drawn on the Yagudo Avatar's look 607; her own (781) is converted as Windurst's Avatar, who does not fight

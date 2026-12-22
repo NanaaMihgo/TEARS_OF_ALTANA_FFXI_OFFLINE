@@ -37,6 +37,10 @@ testers' reports).
   Fafnir, Adamantoise and their kings, Tinnin, Tyger, Sarameya, Pandemonium
   Warden and others. Examine the ??? to learn what it wants; the Auction
   House sells what nothing else gives. Rebuild the game for their looks.
+- 93 more stand in the field, some only in their weather, moon or hours:
+  Haty under a full moon, Bayawak in the heat, Gusgen Mines' ghosts at night,
+  the beastmen kings, Jormungand and others. Taisaijin drops Refresh II, so
+  the Auction House no longer sells it. Rebuild the game to get them.
 - Voidwalkers: 164 hidden monsters in 22 areas, found by resting with an
   abyssite. Assai Nybaem in Ru'Lude Gardens sells the first for 1,000 gil.
 - Wide Scan: a button on the large map (or `/widescan`) lists the people and
