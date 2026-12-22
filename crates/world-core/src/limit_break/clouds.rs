@@ -522,12 +522,15 @@ mod tests {
         let high = enemies.actor(0x01094009).unwrap();
         let mut low = normal.clone();
         low.level = 49;
+        // Too weak to a level 75 player: no EXP, no seal.
+        let mut faded = normal.clone();
+        faded.level = 55;
         let drops = (0..100)
             .filter(|tick| seal_drop(normal, 69, *tick, 1, 0x01096036))
             .count();
         assert!(drops > 0 && drops < 100);
         for tick in 0..100 {
-            assert!(!seal_drop(normal, 73, tick, 1, 0x01096036));
+            assert!(!seal_drop(&faded, 75, tick, 1, 0x01096036));
             assert!(!seal_drop(nm, 58, tick, 1, 0x010700ea));
             assert!(!seal_drop(high, 70, tick, 1, 0x01094009));
             assert!(!seal_drop(&low, 49, tick, 1, 0x01096036));

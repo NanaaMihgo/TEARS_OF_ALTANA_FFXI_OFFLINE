@@ -296,7 +296,6 @@ fn bard_hostile_requiem_pending_generation_loss_retains_cost_and_never_rolls() {
         unreachable!()
     };
     step(&mut h, 1);
-    let paid = h.state.bard_runtime.song_recast(Source::Player, song());
     let owner_hp = h.state.practice.unwrap().enemy_hp;
     h.state.pets.hostile_mut().retire();
     let successor = spawn(&mut h, None);
@@ -307,10 +306,7 @@ fn bard_hostile_requiem_pending_generation_loss_retains_cost_and_never_rolls() {
     assert_eq!(h.checkpoint(), checkpoint);
     step(&mut h, 1);
     assert!(h.state.bard_runtime.pending(Source::Player).is_none());
-    assert_eq!(
-        h.state.bard_runtime.song_recast(Source::Player, song()),
-        paid - 1
-    );
+    assert_eq!(h.state.bard_runtime.song_recast(Source::Player, song()), 0);
     assert_eq!(h.state.bard_effects.counters().1, 0);
     assert!(!h.state.bard_effects.keys().any(|actual| actual == key));
     assert_eq!(h.state.pets.hostile().recipient(), Some(successor));

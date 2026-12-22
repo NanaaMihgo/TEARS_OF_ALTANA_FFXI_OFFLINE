@@ -133,7 +133,7 @@ fn a_landed_weapon_skill_credits_the_vigil_weapon_up_to_its_count() {
 fn a_too_weak_monster_gives_no_points() {
     let ws = crate::weapon_skills::first_for_family(crate::melee_skills::Skill::GreatAxe).unwrap();
     let mut h = warrior(WEAK);
-    assert!(crate::aggro::too_weak(
+    assert!(crate::check::too_weak(
         crate::melee_skills::foe_level(h.state.practice.unwrap()),
         75
     ));

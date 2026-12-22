@@ -214,9 +214,16 @@ impl Runtime {
         });
         Ok(true)
     }
-    /// Interruption cancels the cast; the paid recast stays (no refund).
+    /// Interruption cancels the cast and gives its recast back; the tool stays
+    /// spent.
     pub fn interrupt(&mut self) -> bool {
-        self.pending.take().is_some()
+        let Some(pending) = self.pending.take() else {
+            return false;
+        };
+        if let Some(i) = index(pending.quote.native) {
+            self.recasts[i] = 0;
+        }
+        true
     }
     /// Take a completed cast for release.
     pub fn take_ready(&mut self) -> Option<Pending> {
@@ -420,7 +427,7 @@ mod tests {
         };
         assert!(rt.begin(hyoton).unwrap());
         assert!(rt.interrupt());
-        assert_eq!(rt.recast(323), 1800, "no refund");
+        assert_eq!(rt.recast(323), 0, "the recast returns");
         assert!(Runtime::decode(&rt.encode().unwrap()).is_ok());
     }
     #[test]

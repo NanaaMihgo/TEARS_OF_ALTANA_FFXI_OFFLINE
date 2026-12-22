@@ -86,6 +86,8 @@ enum Entry {
     Clock,
     /// The macro window (`play::macro_play`).
     Macros,
+    /// The large map (`crate::area_map`); F2 shows and hides the round one.
+    Map,
     /// No engine action: drawn dimmed, confirm plays the error sound.
     None,
 }
@@ -112,7 +114,6 @@ const MAGIC: &[KeyCode] = &[KeyCode::KeyK];
 const ITEMS: &[KeyCode] = &[KeyCode::KeyI, KeyCode::KeyO];
 const ABILITIES: &[KeyCode] = &[KeyCode::KeyK, KeyCode::KeyA];
 const PARTY: &[KeyCode] = &[KeyCode::KeyN];
-const MAP: &[KeyCode] = &[KeyCode::F2];
 const CHAT: &[KeyCode] = &[KeyCode::KeyT];
 const ENGAGE: &[KeyCode] = &[KeyCode::KeyC];
 const SWITCH: &[KeyCode] = &[KeyCode::Tab];
@@ -132,7 +133,7 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Main, 6) => Keys(PARTY),
         (MenuKind::Main, 7) => Trade,
         (MenuKind::Main, 10) => Synthesis,
-        (MenuKind::Main, 12) => Keys(MAP),
+        (MenuKind::Main, 12) => Map,
         // normalmo: Chat, Abilities, Magic, Items, Treasure, Fish.
         (MenuKind::Normal, 1) => Keys(CHAT),
         // re878: Fish.
@@ -373,7 +374,7 @@ impl PlayState {
                 .art
                 .as_ref()
                 .is_some_and(|a| a.menu("emote").is_some() || a.menu("ability").is_some()),
-            Entry::Menu(_) | Entry::List(_) => true,
+            Entry::Menu(_) | Entry::List(_) | Entry::Map => true,
             Entry::Keys(keys) if keys == PARTY => self.career.campaign().is_some(),
             Entry::Keys(_) => true,
         }
@@ -536,6 +537,7 @@ impl PlayState {
                         }
                         Entry::Synthesis => self.open_synthesis(),
                         Entry::Trade => self.open_trade(),
+                        Entry::Map => self.area_map_open = true,
                         Entry::Fish => self.open_fishing(),
                         Entry::Config => self.open_preferences(),
                         Entry::Macros => self.open_macros(),

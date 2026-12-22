@@ -42,13 +42,13 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   into the package root: `world.areas` and the two `.connections` files. Row
   files are named after their area (`west-ronfaure.area`, ...); the bundle
   column keeps the `.bin` names (the six above are unchanged).
-- `world:rigs`: bakes the 504 world rigs (`world-rigs.tsv`) into `models/`
+- `world:rigs`: bakes the 522 world rigs (`world-rigs.tsv`) into `models/`
   (one folder; there is no `models-field/` any more, each rig is
   `models/<fingerprint>.creature`), writes `rigs.keys` (what each rig key gave
-  on this install) and writes the 182 `<area>.creatures` registries
+  on this install) and writes the 183 `<area>.creatures` registries
   (`world-creatures.tsv`, which names each rig by its key: `<source>@<export>`
   of a `world-rigs.tsv` row, or `events/creatures/<file>` for a rig the events
-  group bakes, 190 registry rows naming 37 rigs; their fingerprints come from the events
+  group bakes, 203 registry rows naming 42 rigs; their fingerprints come from the events
   group's registry, so this step depends on `events:events/creatures/`). A rig
   whose model file a patch changed converts to another fingerprint: it is
   still baked, under that fingerprint, and registered (a `degraded` compat

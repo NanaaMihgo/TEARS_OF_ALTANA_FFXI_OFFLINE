@@ -5,7 +5,7 @@
 //! `<file>.mgs`, the pattern of `.wsp` (`crate::weapon_points`), which no
 //! older build opens:
 //!
-//! - magic `FFXIMGS1`, version u32 (1), the main file's length (u64) and
+//! - magic `FFXIMGS1`, version u32 (2; 1 is read and regraded), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
 //!   and its `State::encode` bytes;
@@ -16,7 +16,7 @@
 //! a save from loading.
 //!
 //! Upgrade: a save from a build before magic skills has no sidecar, so its
-//! skills read as the caps its levels give (`magic_skills`).
+//! skills read as the start its levels give (`magic_skills`).
 
 use std::{
     fs,
@@ -29,7 +29,10 @@ use world_core::magic_skills::{State as Record, RECORD_SIZE};
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXIMGS1";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
+/// The first build's sidecars: their skills started at the caps
+/// (`State::regrade`).
+const CAPPED_VERSION: u32 = 1;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 20;
 
@@ -68,6 +71,10 @@ pub fn encode<'a>(main: &[u8], records: impl Iterator<Item = &'a Snapshot>) -> O
     Some(out)
 }
 
+fn version(data: &[u8]) -> u32 {
+    u32::from_le_bytes(data[8..12].try_into().unwrap())
+}
+
 /// What the sidecar holds: whether it was written for exactly `main`, and
 /// each entry's record index and its record.
 pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>), String> {
@@ -78,7 +85,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
     if fingerprint(data).to_le_bytes() != check {
         return Err("damaged magic skill sidecar".into());
     }
-    if u32::from_le_bytes(data[8..12].try_into().unwrap()) != VERSION {
+    if !matches!(version(data), VERSION | CAPPED_VERSION) {
         return Err("unknown magic skill sidecar version".into());
     }
     let u64_at = |o: usize| u64::from_le_bytes(data[o..o + 8].try_into().unwrap());
@@ -145,21 +152,32 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
         return;
     }
     match decode(&sidecar, bytes) {
-        Ok((exact, kept)) => apply_kept(exact, &kept, records),
+        Ok((exact, kept)) => {
+            apply_kept(exact, version(&sidecar) == CAPPED_VERSION, &kept, records);
+        }
         Err(error) => log::info!("Ignoring {}: {error}", side.display()),
     }
 }
 
 fn apply_kept<'a>(
     exact: bool,
+    capped: bool,
     kept: &[(usize, Record)],
     records: impl Iterator<Item = &'a mut Snapshot>,
 ) {
+    let give = |record: &mut Snapshot, skills: Record| {
+        let career = record.career;
+        record.data_mut().magic_skills = if capped {
+            skills.regrade(career)
+        } else {
+            skills
+        };
+    };
     if exact {
         let mut kept = kept.iter().peekable();
         for (index, record) in records.enumerate() {
             if let Some((_, c)) = kept.next_if(|(i, _)| *i == index) {
-                record.data_mut().magic_skills = *c;
+                give(record, *c);
             }
         }
         return;
@@ -170,7 +188,7 @@ fn apply_kept<'a>(
     if kept.iter().all(|(_, c)| c == first) {
         log::info!("Magic skills kept beside an older build's save apply to every record");
         for record in records {
-            record.data_mut().magic_skills = *first;
+            give(record, *first);
         }
     }
 }
@@ -203,8 +221,50 @@ mod tests {
         }
         let (mut a, mut b) = (plain.clone(), plain.clone());
         let (exact, kept) = decode(&bytes, main).unwrap();
-        apply_kept(exact, &kept, [&mut a, &mut b].into_iter());
+        apply_kept(exact, false, &kept, [&mut a, &mut b].into_iter());
         assert!(a.magic_skills.is_default());
         assert_eq!(b.magic_skills, skills);
+    }
+
+    /// A first-build sidecar (version 1) held skills already at their caps:
+    /// they come back at today's start, with room to train.
+    #[test]
+    fn a_first_builds_capped_skills_come_back_trainable() {
+        let mut saved = crate::save::tests::wave_a_sample();
+        let mut career = world_core::jobs::Career::start_campaign(
+            Job::BlackMage,
+            world_core::campaign::Campaign::SanDoria,
+        )
+        .unwrap();
+        let to_five = world_core::campaign::progression()
+            .unwrap()
+            .threshold(5)
+            .unwrap();
+        career
+            .award(to_five, world_core::job_content::rules_for(career).unwrap())
+            .unwrap();
+        saved.data_mut().career = career;
+        let mut capped = Record::default();
+        for _ in 0..5_000 {
+            capped.train(career, Skill::Elemental, 5, melee_skills::State::default());
+        }
+        let most = capped.raw(career, Skill::Elemental);
+        saved.data_mut().magic_skills = capped;
+        let main = b"the main file";
+        let mut bytes = encode(main, [&saved].into_iter()).unwrap();
+        bytes[8..12].copy_from_slice(&CAPPED_VERSION.to_le_bytes());
+        let end = bytes.len() - 8;
+        let check = fingerprint(&bytes[..end]).to_le_bytes();
+        bytes[end..].copy_from_slice(&check);
+        let (exact, kept) = decode(&bytes, main).unwrap();
+        let old = version(&bytes) == CAPPED_VERSION;
+        apply_kept(exact, old, &kept, [&mut saved].into_iter());
+        let now = saved.magic_skills.raw(career, Skill::Elemental);
+        assert!(now < most, "{now} of {most}");
+        assert_eq!(
+            now,
+            Record::default().raw(career, Skill::Elemental),
+            "today's start"
+        );
     }
 }

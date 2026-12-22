@@ -1,6 +1,6 @@
 //! Real starter cast state. MP is owned by the caller, never duplicated here.
 //! Own integration policy: charge MP/start that spell's recast at acceptance;
-//! interruption retains both. Host resolves pending impact after incoming damage.
+//! an interruption gives both back. Host resolves pending impact after incoming damage.
 //! Full retail effect/stat formulas and support magic remain unfinished.
 use crate::{
     jobs::Career,
@@ -1640,7 +1640,7 @@ impl State {
                     }
                     continue;
                 }
-                if self.remaining(spell) > self.definition(spell).recast_ticks {
+                if self.remaining(spell) > self.definition(spell).recast_bound() {
                     return Err("Campaign spell recast exceeds bound".into());
                 }
             }
@@ -1681,13 +1681,13 @@ impl State {
             return Err("Real spell target/event mismatch.".into());
         }
         if let Some(elapsed) = self.elapsed {
-            let duration = self.definition(spell).casting_ticks;
-            if elapsed > duration
-                || (self.event == Event::Casting && elapsed >= duration)
-                || (self.event == Event::Pending && elapsed != duration)
+            let definition = self.definition(spell);
+            let duration = definition.paid_cast(elapsed, self.remaining(spell));
+            if duration.is_none()
+                || (self.event == Event::Casting && duration.is_some_and(|d| elapsed >= d))
+                // Fast Cast lands before the full cast time.
+                || (self.event == Event::Pending && elapsed == 0)
                 || !matches!(self.event, Event::Casting | Event::Pending)
-                || self.remaining(spell)
-                    != self.definition(spell).recast_ticks.saturating_sub(elapsed)
             {
                 return Err("Invalid real cast phase or recast.".into());
             }
@@ -1878,7 +1878,8 @@ impl State {
         });
         if let Some(elapsed) = &mut self.elapsed {
             *elapsed += 1;
-            if Some(*elapsed) == duration {
+            // A cast saved under a longer cast time may be past it already.
+            if duration.is_some_and(|d| *elapsed >= d) {
                 self.event = Event::Pending;
                 return Ok(self.cast());
             }
@@ -1903,10 +1904,17 @@ impl State {
             return false;
         }
         self.return_payment();
+        if let Some(spell) = self.spell {
+            self.return_recast(spell);
+        }
         self.elapsed = None;
         self.free = false;
         self.event = Event::Interrupted;
         true
+    }
+    /// An interrupted cast's spell is ready again (`crate::mp_refund`).
+    pub(crate) fn return_recast(&mut self, spell: Spell) {
+        self.set_recast(spell, 0);
     }
     /// Records resolution only; host separately applies validated effect amounts.
     pub fn resolve(&mut self, hit: bool) -> Result<bool, String> {
@@ -2165,10 +2173,7 @@ mod tests {
             assert_eq!(interrupted.event(), Event::Interrupted);
             assert_eq!(interrupted.target(), None);
             assert_eq!(interrupted.friend, friend);
-            assert_eq!(
-                interrupted.remaining(Spell::Dispel),
-                definition.recast_ticks - 37
-            );
+            assert_eq!(interrupted.remaining(Spell::Dispel), 0);
             dispel_round_trip(interrupted, career, mp);
             for _ in 37..definition.casting_ticks {
                 legacy.advance_tick().unwrap();
@@ -2735,18 +2740,18 @@ mod tests {
             crate::campaign_magic::identity()
         );
         assert!(resumed.interrupt());
-        assert_eq!(resumed.cooldowns.remaining(Spell::CureII), 330 - 37);
+        assert_eq!(resumed.cooldowns.remaining(Spell::CureII), 0);
         assert!(resumed
             .begin(Spell::Water, Some(Opponent::Scout), career, &mut mp)
             .unwrap());
-        assert_eq!(mp, full - 24 - 13);
-        for tick in 1..=105 {
+        assert_eq!(mp, full - 24 - 5);
+        for tick in 1..=30 {
             let impact = resumed.advance_tick().unwrap();
-            assert_eq!(impact.is_some(), tick == 105);
+            assert_eq!(impact.is_some(), tick == 30);
         }
         assert!(resumed.resolve(true).unwrap());
         assert!(!resumed.resolve(true).unwrap());
-        assert_eq!(resumed.cooldowns.remaining(Spell::Water), 465 - 105);
+        assert_eq!(resumed.cooldowns.remaining(Spell::Water), 120 - 30);
         resumed
             .validate_context(career, mp, true, Some(Opponent::Scout))
             .unwrap();
@@ -2786,7 +2791,7 @@ mod tests {
         assert_eq!(state, old);
         state.interrupt();
         assert!(state.adopt(career).unwrap());
-        assert_eq!(state.cooldowns.remaining(Spell::Stone), 120);
+        assert_eq!(state.cooldowns.remaining(Spell::Stone), 0);
         assert!(state.knows(career, Spell::Stone));
         assert_eq!(mp, full - 4);
         assert!(!state.adopt(career).unwrap());
@@ -2796,11 +2801,11 @@ mod tests {
         assert!(state
             .begin(Spell::Stone, Some(Opponent::Scout), career, &mut mp)
             .unwrap());
-        assert_eq!(mp, full - 4 - 9);
-        assert_eq!(state.definition(Spell::Stone).casting_ticks, 90);
+        assert_eq!(mp, full - 4 - 4);
+        assert_eq!(state.definition(Spell::Stone).casting_ticks, 30);
     }
     #[test]
-    fn interrupted_paid_cast_keeps_cost_and_only_its_own_recast() {
+    fn an_interrupted_cast_is_ready_again_and_the_next_one_resumes() {
         let career = learned(Job::RedMage);
         let mut mp = 40;
         let mut state = State::default();
@@ -2810,12 +2815,11 @@ mod tests {
             assert!(state.advance_tick().unwrap().is_none());
         }
         assert!(state.interrupt());
-        assert_eq!(state.cooldowns.remaining(Spell::Cure), 290);
+        assert_eq!(state.cooldowns.remaining(Spell::Cure), 0);
         assert!(state
             .begin(Spell::Stone, Some(Opponent::Scout), career, &mut mp)
             .unwrap());
         assert_eq!(mp, 28);
-        assert!(!state.begin(Spell::Cure, None, career, &mut mp).unwrap());
         let mut resumed = State::decode(&state.encode().unwrap()).unwrap();
         assert_eq!(resumed, state);
         for _ in 0..30 {
@@ -2825,7 +2829,6 @@ mod tests {
             );
         }
         assert_eq!(state.event(), Event::Pending);
-        assert_eq!(state.cooldowns.remaining(Spell::Cure), 260);
         let pending = state;
         assert!(state.advance_tick().is_err());
         assert_eq!(state, pending);
@@ -2871,6 +2874,41 @@ mod tests {
             hasted <= base_ticks / 2 + 1,
             "hasted cast took {hasted} of {base_ticks}"
         );
+        assert!(fast.resolve(true).unwrap(), "a shortened cast lands");
+        assert_eq!(fast.event(), Event::Hit);
+    }
+
+    #[test]
+    fn a_save_from_the_longer_elemental_timings_still_loads() {
+        let older = crate::spell_power::older_cost(Spell::Stone as u16).unwrap();
+        let recast = older.recast;
+        assert_eq!((older.mp, older.cast, recast), (9, 90, 390));
+        assert_eq!(crate::spell_power::older_cost(Spell::Cure as u16), None);
+        let mut state = State {
+            expanded: true,
+            learned: 1u128 << Spell::Stone.index(),
+            spell: Some(Spell::Stone),
+            target: Some(Opponent::Scout),
+            elapsed: Some(0),
+            event: Event::Casting,
+            ..State::default()
+        };
+        state.set_recast(Spell::Stone, 120);
+        state.validate().unwrap();
+        // Half cast, past the length it has now; it ends on the next tick.
+        let mut old = state;
+        old.elapsed = Some(45);
+        old.set_recast(Spell::Stone, recast - 45);
+        old.validate().unwrap();
+        assert!(old.advance_tick().unwrap().is_some());
+        assert!(old.resolve(true).unwrap());
+        assert_eq!(old.remaining(Spell::Stone), recast - 46);
+        old.validate().unwrap();
+        // More than either timing allows is still refused.
+        old.set_recast(Spell::Stone, recast + 1);
+        assert!(old.validate().is_err());
+        state.elapsed = Some(45);
+        assert!(state.validate().is_err());
     }
 
     #[test]

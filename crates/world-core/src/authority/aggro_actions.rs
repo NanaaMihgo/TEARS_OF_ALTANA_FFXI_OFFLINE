@@ -445,7 +445,7 @@ fn aggressor(s: &State) -> Option<(u32, u8)> {
         let weak = crate::enemies::builtin()
             .ok()
             .and_then(|c| c.actor(actor.id).ok())
-            .is_none_or(|d| aggro::too_weak(d.level, level));
+            .is_none_or(|d| d.too_weak(level));
         if weak && !resting && !b.always_aggro {
             continue;
         }

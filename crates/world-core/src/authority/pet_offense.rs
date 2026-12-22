@@ -531,6 +531,8 @@ impl Authority {
                 s.pet_effects.closing(pet, s.career, id)
             {
                 s.skillchains.note_discovery(chain);
+                let window = s.session_rules.burst_ticks();
+                s.pet_effects.set_burst_window(pet, window);
             }
         }
         super::master_completion::instant_weapon_skill(
@@ -888,8 +890,13 @@ fn apply_spell(
         }
         return Ok(false);
     }
+    let foe = pet_actions::fighter_with_effects(s, pet)?.stats;
     let base = if spell == Spell::Drain {
         100
+    } else if let Some(damage) =
+        crate::spell_power::damage(spell as u16, s.player_attributes(), foe)
+    {
+        damage
     } else if crate::complete_magic::contains(spell) {
         crate::complete_magic::entry(spell).potency
     } else {
@@ -1237,6 +1244,8 @@ pub(super) fn tick_pet_projectile(
                 s.pet_effects.closing(pet, s.career, id)
             {
                 s.skillchains.note_discovery(chain);
+                let window = s.session_rules.burst_ticks();
+                s.pet_effects.set_burst_window(pet, window);
             }
         }
     }
@@ -1396,21 +1405,21 @@ pub(super) fn tick_pet_dark_magic(s: &mut State, spell_clock: bool) -> Result<bo
     let pet = recipient_pet(s, r);
     let valid = pet.is_some() && reachable(s, r, 20.) && s.health.hp > 0;
     let immune = pet.is_some_and(undead) && impact.spell == crate::dark_magic::Spell::DrainII;
-    let threshold =
-        (i16::from(
-            pet.map_or(0, |p| {
-                crate::control_magic::resist_threshold(
-                    crate::melee_skills::career_level(s.career),
-                    p.level(),
-                )
-            })
-            .saturating_add(if impact.sealed {
-                crate::dark_magic::DARK_SEAL_ACCURACY as u8
-            } else {
-                0
-            }),
-        ) + super::bard_enfeebling_actions::dark_bonus(s, Target::Friendly(r), impact.spell))
-        .clamp(0, 95) as u8;
+    let threshold = (i16::from(
+        pet.map_or(0, |p| {
+            crate::control_magic::resist_threshold(
+                crate::melee_skills::career_level(s.career),
+                p.level(),
+            )
+        })
+        .saturating_add(if impact.sealed {
+            crate::dark_magic::DARK_SEAL_ACCURACY as u8
+        } else {
+            0
+        }),
+    ) + super::magic_skill_penalty(s, impact.spell.definition().spell_id)
+        + super::bard_enfeebling_actions::dark_bonus(s, Target::Friendly(r), impact.spell))
+    .clamp(0, 95) as u8;
     let divisor = if !valid || immune {
         0
     } else {
@@ -1483,6 +1492,7 @@ pub(super) fn tick_pet_dark_magic(s: &mut State, spell_clock: bool) -> Result<bo
         }
     }
     if landing.is_some() {
+        super::train_magic(s, impact.spell.definition().spell_id, None);
         if let Some(action) = master {
             super::wyvern_actions::master_completed(s, action)?;
         }
@@ -1726,43 +1736,38 @@ fn apply_area_native(
         {
             continue;
         }
-        let threshold =
-            (i16::from(crate::control_magic::player_resist_threshold(
-                effect,
-                crate::control_magic::resist_threshold(
-                    crate::melee_skills::career_level(s.career),
-                    crate::melee_skills::foe_level(round),
-                ),
-                s.group1_merits.enfeebling_resist_bonus(),
-            )) + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), effect))
-            .clamp(0, 95) as u8;
+        let merit = if effect.enfeebling_control() {
+            i16::from(s.group1_merits.enfeebling_resist_bonus())
+        } else {
+            0
+        };
+        let bonus =
+            merit + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), effect);
+        let control = super::magic_landing(s, effect as u16, round, bonus, false);
         let div = if seal && spell.area_damage() {
             1
         } else if spell.area_damage() {
-            crate::campaign_magic::resistance_divisor_with_adjustment(
-                s.clock.ticks(),
-                spell,
+            let resistance = crate::complete_magic::resistance_adjustment(
+                s.real_magic.complete_effects(),
                 id,
-                crate::melee_skills::career_level(s.career),
-                crate::melee_skills::foe_level(round),
-                crate::complete_magic::resistance_adjustment(
-                    s.real_magic.complete_effects(),
-                    id,
-                    spell,
-                ) + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), spell),
-            )
+                spell,
+            );
+            let bonus = super::weakened_accuracy(id, spell, resistance)
+                + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), spell);
+            let landing = super::magic_landing(s, spell as u16, round, bonus, false);
+            super::nuke_divisor(s, spell as u16, id, landing)
         } else if crate::control_magic::undead(round)
             && matches!(effect, Spell::Sleep | Spell::SleepII)
         {
             0
         } else {
-            crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold)
+            super::magic_divisor(s, control)
         };
         let mut actual = 0;
         if div > 0 {
             if spell.area_damage() {
-                let raw =
-                    s.spell_magic_atk_potency(spell, crate::campaign_magic::entry(spell).potency);
+                let raw = s.spell_magic_atk_potency(spell, s.spell_damage_base(spell, round));
+                let raw = s.magic_damage_on(spell as u16, id, raw, false);
                 let raw = if s.maat_opponent(id) {
                     s.maat.magic_damage(raw)
                 } else {
@@ -2197,7 +2202,7 @@ mod tests {
         h.state.pets.hostile_mut().retire();
         reconcile(&mut h.state);
         assert!(h.state.dark_magic.cast().is_none());
-        assert!(h.state.dark_magic.recast(spell) > 0);
+        assert_eq!(h.state.dark_magic.recast(spell), 0);
         assert_eq!(h.state.magic.mana, paid);
         assert_eq!(h.state.practice.unwrap().enemy_hp, owner_hp);
         assert!(caster_binding(&h.state, PET_DARK).is_none());
@@ -2828,7 +2833,7 @@ mod tests {
         let p = h.state.pets.hostile();
         assert_eq!(
             h.state.pet_effects.burst(p, Spell::Aero),
-            Some((crate::skillchains::Chain::Fragmentation, 150))
+            Some(crate::skillchains::Chain::Fragmentation)
         );
         assert_eq!(&h.state.skillchains.encode()[18..], &owner_window[18..]);
         assert!(h
@@ -2882,11 +2887,9 @@ mod tests {
         let ordinary = hp - plain.state.pets.hostile().hp();
         assert!(ordinary > 0);
         assert!(boosted > ordinary);
-        assert!(h
-            .state
-            .pet_effects
-            .burst(h.state.pets.hostile(), Spell::Aero)
-            .is_some());
+        // The window stays with a pet that lived through the burst.
+        let pet = h.state.pets.hostile();
+        assert!(pet.hp() == 0 || h.state.pet_effects.burst(pet, Spell::Aero).is_some());
     }
     #[test]
     fn pet_offense_wasp_sting_has_native_120_tick_poison_and_exact_continue() {

@@ -202,14 +202,10 @@ fn release_enfeebling(
         return Ok(());
     }
     let id = round.opponent.npc_id();
-    let threshold = (i16::from(crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(s.career),
-        crate::melee_skills::foe_level(round),
-    )) + affinity(id, spell.element)
-        + s.blue_book.magic_accuracy()
-        + super::magic_skill_penalty(s, spell.native))
-    .clamp(0, 95) as u8;
-    let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
+    let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
+    // A status is resisted past a half.
+    let (rate, _) = super::magic_landing(s, spell.native, round, bonus, false);
+    let divisor = super::magic_divisor(s, (rate, 1));
     enmity_action(s, id, 0);
     let applied = divisor > 0 && {
         let target = crate::pets::Target::Enemy(id);
@@ -320,15 +316,10 @@ fn release_down(
         return Ok(());
     }
     let id = round.opponent.npc_id();
-    let threshold = (i16::from(crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(s.career),
-        crate::melee_skills::foe_level(round),
-    )) + affinity(id, spell.element)
-        + s.blue_book.magic_accuracy()
-        + super::magic_skill_penalty(s, spell.native))
-    .clamp(0, 95) as u8;
+    let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
+    let (rate, _) = super::magic_landing(s, spell.native, round, bonus, false);
     let roll = s.tactical.skills.percentile();
-    let divisor = crate::control_magic::resist_divisor(roll, threshold);
+    let divisor = crate::magic_hit::divisor(u32::from(roll) * 10_000 + 5_000, rate, 1);
     enmity_action(s, id, 0);
     let mut applied = divisor > 0;
     if applied {
@@ -424,6 +415,15 @@ fn healing_potency(level: u8) -> u16 {
 fn magical_potency(level: u8) -> u16 {
     40 + 4 * u16::from(level)
 }
+/// The authored affinity (a resistance) as magic accuracy, where
+/// LandSandBoat does not rank the monster.
+pub(super) fn affinity_accuracy(id: u32, element: u8) -> i16 {
+    if crate::magic_hit::ranked(id) {
+        0
+    } else {
+        -affinity(id, element)
+    }
+}
 /// The enemy's authored affinity for a resource element id (0..=6).
 pub(super) fn affinity(id: u32, element: u8) -> i16 {
     use crate::enemies::Element as E;
@@ -448,8 +448,8 @@ fn multiplier(level: u8) -> u32 {
     100 + 2 * u32::from(level)
 }
 
-/// Accepted frames: a blocked caster is interrupted (MP returned, recast
-/// kept); a completed physical spell strikes the current engaged target.
+/// Accepted frames: a blocked caster is interrupted (MP and recast
+/// returned); a completed physical spell strikes the current engaged target.
 pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.health.hp == 0 {
         s.blue_book.knocked_out();
@@ -585,15 +585,9 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             before - round.enemy_hp
         }
     } else if magical {
-        let threshold = (i16::from(crate::control_magic::resist_threshold(
-            crate::melee_skills::career_level(s.career),
-            crate::melee_skills::foe_level(round),
-        )) + affinity(id, spell.element)
-            + s.blue_book.magic_accuracy()
-            + super::magic_skill_penalty(s, spell.native))
-        .clamp(0, 95) as u8;
-        let divisor =
-            crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
+        let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
+        let landing = super::magic_landing(s, spell.native, round, bonus, false);
+        let divisor = super::magic_divisor(s, landing);
         if divisor == 0 {
             0
         } else {
@@ -602,6 +596,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             // The shared player magic attack bonus (traits, merits, Blue
             // buffs) applies to Blue nukes.
             let base = s.magic_atk_potency(base);
+            let base = s.magic_damage_on(spell.native, id, base, false);
             // Sound Blast's mark (authored): +10% Blue Magic damage taken.
             let base = if s.blue_book.down_on(id) == Some(crate::blue_set::Down::MagicDefense) {
                 (u32::from(base) * 110 / 100) as u16

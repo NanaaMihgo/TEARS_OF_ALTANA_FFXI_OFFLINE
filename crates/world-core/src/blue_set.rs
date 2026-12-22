@@ -306,9 +306,13 @@ impl Book {
         let (k, _) = self.pending?;
         self.set[usize::from(k)].map(|i| BLUE_MAGIC[usize::from(i)].native)
     }
-    /// Interruption cancels the cast; the paid recast stays.
+    /// Interruption cancels the cast and gives its recast back.
     pub fn interrupt(&mut self) -> bool {
-        self.pending.take().is_some()
+        let Some((k, _)) = self.pending.take() else {
+            return false;
+        };
+        self.recasts[usize::from(k)] = 0;
+        true
     }
     /// Take a completed cast.
     pub fn take_ready(&mut self) -> Option<u16> {

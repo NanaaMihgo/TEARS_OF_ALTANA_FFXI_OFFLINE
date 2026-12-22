@@ -13,10 +13,12 @@
 //! - a skill below its cap makes a spell more easily resisted: one point of
 //!   the hundred for every three missing, at most 25 ([`State::penalty`]).
 //!   At the cap nothing changes, so the caps are the balance the spells had
-//!   before there were skills. Healing, Enhancing and Singing (no resist
-//!   check) are trained and shown, and change nothing yet;
-//! - a character from before magic skills starts with the caps its highest
-//!   job level gives. A level 1 character starts at 0.
+//!   before there were skills. Healing sets what cures restore
+//!   (`crate::spell_power`). Enhancing and Singing (no resist check) are
+//!   trained and shown, and change nothing yet;
+//! - a character from before magic skills starts with four fifths of the caps
+//!   its job levels give ([`START_PERCENT`]), so its casts have something to
+//!   teach. A level 1 character starts at 0.
 //!
 //! Kept beside the save (`world_host::magic_skills`, `.mgs`).
 use crate::jobs::{Career, Job};
@@ -27,6 +29,8 @@ pub const COUNT: usize = 9;
 /// The size of [`State::encode`].
 pub const RECORD_SIZE: usize = 4 + 8 + 8 + COUNT * 2 + 2;
 const MAGIC: &[u8; 4] = b"MGS1";
+/// How much of its caps a character from before magic skills starts with.
+const START_PERCENT: u16 = 80;
 /// The most a shortfall takes off a spell's chance to land unresisted.
 pub const MOST_PENALTY: i16 = 25;
 
@@ -180,7 +184,7 @@ pub fn cap(job: Job, level: u8, skill: Skill) -> u16 {
 }
 
 /// The jobs in play and their levels: the main job, then the support job.
-fn jobs(career: Career) -> impl Iterator<Item = (Job, u8)> {
+pub(crate) fn jobs(career: Career) -> impl Iterator<Item = (Job, u8)> {
     let support = crate::job_content::rules_for(career)
         .ok()
         .and_then(|rules| career.support_level_for_selected(rules).ok())
@@ -200,7 +204,13 @@ pub fn active_cap(career: Career, skill: Skill) -> u16 {
         .unwrap_or(0)
 }
 
-/// What a character from before magic skills starts with.
+/// What a character from before magic skills starts with, in tenths.
+fn start(career: Career, skill: Skill) -> u16 {
+    earned(career, skill) * 10 / 100 * START_PERCENT
+        + earned(career, skill) * 10 % 100 * START_PERCENT / 100
+}
+
+/// The highest cap a character's job levels give.
 fn earned(career: Career, skill: Skill) -> u16 {
     let Ok(rules) = crate::job_content::rules_for(career) else {
         return 0;
@@ -220,8 +230,8 @@ pub fn identity() -> u64 {
 }
 
 /// A character's magic skills, in tenths. The default is a character that
-/// has not finished a cast since magic skills exist: its skills read as at
-/// their caps ([`earned`]) until the first cast writes them down.
+/// has not finished a cast since magic skills exist: its skills read as
+/// [`start`] until the first cast writes them down.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
     /// The skill-ups' own random stream (0: not started).
@@ -236,7 +246,7 @@ impl State {
     /// The skill in tenths.
     pub fn raw(self, career: Career, skill: Skill) -> u16 {
         if self.rng == 0 {
-            earned(career, skill) * 10
+            start(career, skill)
         } else {
             self.values[skill.index()]
         }
@@ -248,9 +258,6 @@ impl State {
     /// What a shortfall below the cap adds to a spell's chance to land
     /// unresisted: 0 at the cap, else negative.
     pub fn penalty(self, career: Career, skill: Skill) -> i16 {
-        if self.rng == 0 {
-            return 0;
-        }
         let missing = active_cap(career, skill) - self.effective(career, skill);
         -(missing.div_ceil(3).min(MOST_PENALTY as u16) as i16)
     }
@@ -276,7 +283,7 @@ impl State {
             return 0;
         }
         if self.rng == 0 {
-            self.values = Skill::ALL.map(|s| earned(career, s) * 10);
+            self.values = Skill::ALL.map(|s| start(career, s));
             self.rng = 0x9e6d_4b1f_38c7_a205;
         }
         // A foe far below the caster teaches only what its level allows.
@@ -292,6 +299,27 @@ impl State {
         let gain = rate.skill_up_gain((self.random() % 5 + 1) as u16);
         self.values[skill.index()] = most.min(before + gain);
         self.values[skill.index()] - before
+    }
+    /// A character with no magic skill at all.
+    #[cfg(test)]
+    pub(crate) fn untrained() -> Self {
+        Self {
+            rng: 1,
+            values: [0; COUNT],
+        }
+    }
+    /// A record of the first build with magic skills, which gave a character
+    /// its full caps and so nothing to train: a skill still at them goes to
+    /// today's start. One below its cap was trained and stays.
+    pub fn regrade(mut self, career: Career) -> Self {
+        for skill in Skill::ALL {
+            let full = earned(career, skill) * 10;
+            let value = &mut self.values[skill.index()];
+            if full > 0 && *value >= full {
+                *value = start(career, skill);
+            }
+        }
+        self
     }
     pub fn validate(self) -> Result<(), String> {
         let most = |s: Skill| {
@@ -390,14 +418,27 @@ mod tests {
     }
 
     #[test]
-    fn an_older_character_starts_at_its_caps_and_a_new_level_leaves_room() {
+    fn an_older_character_starts_below_its_caps_and_trains_up_to_them() {
         let c = career(Job::BlackMage, 5);
         let mut s = State::default();
         let cap = active_cap(c, Skill::Elemental);
+        assert_eq!(s.raw(c, Skill::Elemental), cap * 8);
+        assert!(s.penalty(c, Skill::Elemental) < 0);
+        let rate = crate::melee_skills::State::default();
+        assert!((0..50).any(|_| s.train(c, Skill::Elemental, 5, rate) > 0));
+        for _ in 0..500 {
+            s.train(c, Skill::Elemental, 5, rate);
+        }
         assert_eq!(s.raw(c, Skill::Elemental), cap * 10);
         assert_eq!(s.penalty(c, Skill::Elemental), 0);
-        let rate = crate::melee_skills::State::default();
-        assert_eq!(s.train(c, Skill::Elemental, 5, rate), 0);
+        // The first build's capped records get the same room; a skill below
+        // its cap keeps what it has.
+        let mut old = s;
+        old.values[Skill::Dark.index()] = 1;
+        let new = old.regrade(c);
+        assert_eq!(new.raw(c, Skill::Elemental), cap * 8);
+        assert_eq!(new.raw(c, Skill::Dark), 1);
+        assert_eq!(new.regrade(c), new);
         let c = career(Job::BlackMage, 15);
         assert!(s.penalty(c, Skill::Elemental) < 0, "{s:?}");
         assert!(s.penalty(c, Skill::Elemental) >= -MOST_PENALTY);

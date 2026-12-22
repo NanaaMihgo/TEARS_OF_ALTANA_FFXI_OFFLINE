@@ -262,12 +262,6 @@ pub fn facing(at: Vec3, heading: f32, target: Vec3, half: f32) -> bool {
     forward.dot(d.normalize()) >= half.cos()
 }
 
-/// Whether a monster of `level` checks "Too weak" to a player of
-/// `player_level` (the engine's check: four or more levels below).
-pub fn too_weak(level: u8, player_level: u8) -> bool {
-    i16::from(level) - i16::from(player_level) <= -4
-}
-
 /// Whether linker `l` (at `at`, facing `heading`) joins kin `engaged`
 /// fighting at `kin`: both link, the same family, within the linker's link
 /// radius, and a sight-only linker faces it. Line of sight is the caller's.
@@ -459,8 +453,9 @@ mod tests {
         // Revision 19: 335 more; revision 21 (the Sky): 27 more; revision
         // 22: Despot and its placeholder Groundskeepers, 2 more; revision 24
         // (the Dynamis areas): 750 more; revision 27 (Escha - Zi'Tah, Escha -
-        // Ru'Aun, Reisenjima): 70 more.
-        assert_eq!(t.len(), 4612);
+        // Ru'Aun, Reisenjima): 70 more; revision 29 (the scripted notorious
+        // monsters): 70 more; revision 30 (the conditional ones): 59 more.
+        assert_eq!(t.len(), 4741);
         let orc = orc();
         assert!(orc.aggressive && orc.links && !orc.true_detection);
         assert_eq!(orc.detects, SIGHT | SCENT);
@@ -556,7 +551,6 @@ mod tests {
 
     #[test]
     fn level_check_and_links() {
-        assert!(too_weak(6, 10) && !too_weak(7, 10) && !too_weak(30, 10));
         let orc = orc();
         let kin = Vec3::new(0., 0., 5.);
         // A sight-only linker must face its kin.

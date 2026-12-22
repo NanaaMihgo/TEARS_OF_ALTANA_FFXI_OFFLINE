@@ -819,3 +819,49 @@ fn dark_knight_earned_native_scythe_and_greatsword_thresholds_have_job_permissio
     }
     assert_eq!(Merits::default().desperate_blows, 0);
 }
+
+#[test]
+fn absorb_spells_train_dark_magic_and_use_its_skill() {
+    use crate::{dark_magic::Spell as Dark, magic_skills::Skill};
+    let mut h = fixture();
+    let spell = Dark::AbsorbStr;
+    assert!(h.state.dark_magic.learn(h.state.career, spell));
+    assert!(send(&mut h, Command::SelectTarget(Some(TARGET))));
+    let start = h.checkpoint();
+    let raw = |h: &Authority, s| h.state.magic_skills.raw(h.state.career, s);
+    let (dark, healing) = (raw(&h, Skill::Dark), raw(&h, Skill::Healing));
+    assert_eq!(
+        super::magic_skill_penalty(&h.state, spell.definition().spell_id),
+        h.state.magic_skills.penalty(h.state.career, Skill::Dark)
+    );
+    let mut lines = 0;
+    for _ in 0..12 {
+        let mut again = start.clone();
+        again.data_mut().magic_skills = h.state.magic_skills;
+        h.restore(again).unwrap();
+        assert!(send(&mut h, Command::SelectTarget(Some(TARGET))));
+        assert_eq!(h.state.dark_magic_cast_blocker(spell), None);
+        assert!(send(&mut h, Command::CastDark(spell)));
+        while h.state.dark_magic.cast().is_some() {
+            advance(&mut h, 1);
+        }
+        lines += h
+            .state
+            .battle
+            .entries()
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.kind,
+                    crate::battle::Kind::MagicSkillUp {
+                        skill: Skill::Dark,
+                        ..
+                    }
+                )
+            })
+            .count();
+    }
+    assert!(raw(&h, Skill::Dark) > dark);
+    assert_eq!(raw(&h, Skill::Healing), healing);
+    assert!(lines > 0, "a rise is reported");
+}

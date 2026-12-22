@@ -103,6 +103,7 @@ aggression = true               # monster aggression and linking
 #! craft_limit = "retail"       # none (default) | retail
 #! job_quests = false           # advanced jobs open without their original quests (default: needed, the line absent)
 #! ability_wait = 50            # 10 .. 100 in tens: the share of a job ability's wait kept (default 100, the line absent)
+#! burst_window = 5             # 3 .. 30: seconds a skillchain stays open to magic bursts (default 10, the line absent)
 #! all_gil = true               # every monster drops gil (default: off)
 #! save_resting = true          # F5 and the menu's Save only while resting (default: off)
 #! owned_maps = true            # an area's F2 map shows only once its own or its region's map is held (default: off)
@@ -251,6 +252,10 @@ default) also gives gil for the monsters whose original drops have none, a
 sum the engine sets by their level. **Save only while resting** (off by
 default) makes F5 and the game menu's Save wait until you rest (H) or stand
 out of combat with full HP and MP; leaving the game still saves.
+
+**Magic burst window** (3 to 30 seconds, 10 by default as in the original
+game) is how long after a skillchain a spell of its element can magic burst.
+A change counts from the next skillchain.
 
 ## Interface
 

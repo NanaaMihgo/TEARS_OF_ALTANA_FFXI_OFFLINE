@@ -73,24 +73,10 @@ pub fn pool_grade(pool: u32) -> Option<&'static str> {
     table().ok()?.get(&pool).copied()
 }
 
-/// The LandSandBoat pool of the monster with owned id `id`: a field spawn's
-/// or a Dynamis monster's.
-fn pool_of(id: u32) -> Option<u32> {
-    let t = crate::lsb_mobs::tables().ok()?;
-    if let Some(point) = crate::field_spawns::spawn(id)
-        .and_then(|s| s.lsb)
-        .and_then(|l| t.spawn(l))
-    {
-        return t.pool(point).map(|p| p.pool);
-    }
-    let m = crate::dynamis_spawns::mob(id)?;
-    t.groups.get(&(m.zone, m.template.clone())).map(|g| g.pool)
-}
-
 /// The parry grade of the monster with owned id `id`; `None` when it has
 /// no parry rank and so never parries.
 pub fn grade_of(id: u32) -> Option<&'static str> {
-    pool_of(id).and_then(pool_grade)
+    crate::magic_hit::pool_of(id).and_then(pool_grade)
 }
 
 /// Its parry skill at `level`, 0 when it never parries.

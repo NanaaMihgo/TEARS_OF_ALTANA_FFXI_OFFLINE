@@ -63,6 +63,7 @@ pub mod dynamis_spawns;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;
+pub mod field_pops;
 /// Field monsters that rise again where they fell (their reraise table).
 pub mod field_reraise;
 pub mod field_spawns;
@@ -164,7 +165,9 @@ pub mod rune_fencer;
 pub mod sandoria_events;
 pub mod starter_outfit;
 pub mod title_changers;
+pub mod voidwalker;
 pub mod wardrobe;
+pub mod wide_scan;
 pub mod zilart_zones;
 pub mod zone_line_passages;
 pub mod zone_weather;
@@ -180,6 +183,7 @@ pub mod ranged_gear;
 pub mod ranged_skills;
 
 pub mod magic;
+pub mod magic_hit;
 pub mod magic_skills;
 pub mod mp_refund;
 
@@ -190,6 +194,7 @@ pub mod shadow_battle;
 
 pub mod health;
 // Chocobo rental and riding.
+pub mod check;
 pub mod chocobo;
 pub mod debug_grants;
 // Harvesting, excavation, logging and mining points.
@@ -302,6 +307,7 @@ pub mod job_content;
 pub mod resources;
 
 pub mod spell_groups;
+pub mod spell_power;
 pub mod spellbook;
 
 pub mod additional_magic;

@@ -41,6 +41,9 @@
 //!   (`crate::aggro`). Off in [`Rules::DEFAULT`] (today's behaviour, which
 //!   verification keeps); the Settings window's default turns it on, as
 //!   in the original game.
+//! - magic burst window: how many seconds a skillchain stays open to magic
+//!   bursts (`crate::skillchains`): 3 here, what verification keeps; the
+//!   Settings window's default is the original game's 10.
 //! - craft skill limit (re877): whether the eight synthesis crafts share
 //!   40.0 points past 70.0 (LandSandBoat's retail limit,
 //!   [`crate::crafting::CraftLimit::Retail`]) or each rises to 110 on its
@@ -65,6 +68,8 @@ pub const MOVEMENT_RANGE: (u16, u16) = (50, 200);
 pub const RESPAWN_RANGE: (u16, u16) = (25, 100);
 /// Job ability wait kept: percent (a tenth to all of it).
 pub const ABILITY_WAIT_RANGE: (u16, u16) = (10, 100);
+/// Magic burst window: seconds.
+pub const BURST_WINDOW_RANGE: (u16, u16) = (3, 30);
 /// ENGINE-AUTHORED: the gil a monster of `level` pays when it carries none
 /// of its own and every monster drops gil (2 at level 1, 47 at 40, 126 at
 /// 75; near the field enemies that do carry gil).
@@ -114,6 +119,8 @@ pub struct Rules {
     /// Whether a monster that carries no gil pays some anyway (off by
     /// default).
     all_gil: bool,
+    /// The magic burst window, seconds (3 by default).
+    burst_window: u16,
 }
 impl Default for Rules {
     fn default() -> Self {
@@ -144,6 +151,7 @@ impl Rules {
         owned_maps: false,
         ability_wait: 100,
         all_gil: false,
+        burst_window: 3,
     };
     /// The host's validation: each requested percent clamped to its range.
     /// Enemy and notorious monster HP stay 1x ([`Rules::with_hp`]).
@@ -175,6 +183,7 @@ impl Rules {
             owned_maps: false,
             ability_wait: 100,
             all_gil: false,
+            burst_window: 3,
         }
     }
     /// re809: these rules with ordinary enemy and notorious monster HP
@@ -255,6 +264,22 @@ impl Rules {
         .with_owned_maps(self.owned_maps)
         .with_ability_wait(self.ability_wait)
         .with_all_gil(self.all_gil)
+        .with_burst_window(self.burst_window)
+    }
+    /// These rules with a magic burst window of `seconds`, clamped to
+    /// [`BURST_WINDOW_RANGE`].
+    pub fn with_burst_window(self, seconds: u16) -> Self {
+        Self {
+            burst_window: clamp(seconds, BURST_WINDOW_RANGE),
+            ..self
+        }
+    }
+    pub fn burst_seconds(self) -> u16 {
+        self.burst_window
+    }
+    /// The magic burst window in ticks.
+    pub fn burst_ticks(self) -> u16 {
+        self.burst_window * 60
     }
     /// These rules with a share of the job abilities' wait, clamped to
     /// [`ABILITY_WAIT_RANGE`].
@@ -667,6 +692,19 @@ mod hp_tests {
         assert_eq!(super::scale_hp(60_000, 300), u16::MAX);
     }
 
+    #[test]
+    fn the_burst_window_is_clamped_and_kept() {
+        use super::Rules;
+        let d = Rules::DEFAULT;
+        assert_eq!(d.burst_ticks(), crate::skillchains::BURST_WINDOW);
+        assert_eq!(d.with_burst_window(0).burst_seconds(), 3);
+        assert_eq!(
+            d.with_burst_window(99).burst_ticks(),
+            crate::skillchains::MAX_BURST_WINDOW
+        );
+        let ten = d.with_burst_window(10);
+        assert_eq!((ten.validated(), ten.burst_ticks()), (ten, 600));
+    }
     #[test]
     fn ability_wait_and_gil_from_every_monster() {
         use super::{monster_gil, Rules};

@@ -1523,7 +1523,7 @@ mod tests {
         assert!(l.collect(item));
         assert!(!l.wants(item), "one is enough");
         // An item nothing drops is still refused by the table.
-        assert!(!crate::field_drops::yields(550));
+        assert!(!crate::field_drops::yields(u16::MAX));
     }
 
     /// A step may ask for another quest's key item: A Candlelight Vigil
@@ -1929,7 +1929,10 @@ mod tests {
         let mut h = host(238);
         let vola = resident(245, "Vola");
         let s = &mut h.state;
-        assert!(crate::lsb_shops::quest_supply(
+        // Morbolger stands in Ordelle's Caves (field spawn revision 29) and
+        // drops its vine, so no shop stands in for it.
+        assert!(crate::field_drops::yields(1012));
+        assert!(!crate::lsb_shops::quest_supply(
             crate::inventory::Item::MorbolgerVine
         ));
         s.quest_log.add_fame(5, u16::MAX);

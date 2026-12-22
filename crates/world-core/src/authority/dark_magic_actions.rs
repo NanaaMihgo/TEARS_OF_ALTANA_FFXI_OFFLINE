@@ -259,6 +259,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
             },
         );
         if completed.is_some() {
+            super::train_magic(state, impact.spell.definition().spell_id, None);
             if let Some(action) = master {
                 super::wyvern_actions::master_completed(state, action)?;
             }
@@ -291,28 +292,23 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         return Ok(());
     };
     let immune = crate::control_magic::undead(round) && impact.spell == Spell::DrainII;
-    let threshold = crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(state.career),
-        crate::melee_skills::foe_level(round),
-    )
-    .saturating_add(if impact.sealed {
-        crate::dark_magic::DARK_SEAL_ACCURACY as u8
+    let sealed = if impact.sealed {
+        crate::dark_magic::DARK_SEAL_ACCURACY as i16
     } else {
         0
-    })
-    .min(100);
-    let threshold = (i16::from(threshold)
-        + super::magic_skill_penalty(state, impact.spell as u16)
+    };
+    let bonus = sealed
         + super::bard_enfeebling_actions::dark_bonus(
             state,
             crate::pets::Target::Enemy(round.opponent.npc_id()),
             impact.spell,
-        ))
-    .clamp(0, 100) as u8;
+        );
+    let native = impact.spell.definition().spell_id;
+    let landing = super::magic_landing(state, native, round, bonus, false);
     let divisor = if immune {
         0
     } else {
-        crate::control_magic::resist_divisor(state.tactical.skills.percentile(), threshold)
+        super::magic_divisor(state, landing)
     };
     let mut amount = 0;
     if divisor > 0 {
@@ -380,6 +376,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         }
     }
     if result.is_some() {
+        super::train_magic(state, impact.spell.definition().spell_id, Some(round));
         if let Some(action) = master {
             super::wyvern_actions::master_completed(state, action)?;
         }

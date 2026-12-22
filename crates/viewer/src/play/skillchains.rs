@@ -7,6 +7,7 @@ use world_core::skillchains::{self, Chain};
 fn feedback_modal(
     previous: skillchains::State,
     field: world_core::puppetmaster_feedback::Field,
+    window: u16,
 ) -> Modal {
     let discovered = |chain: Chain| {
         previous.discovered(chain) || field.discovered & (1 << (chain as u8 - 1)) != 0
@@ -29,7 +30,7 @@ fn feedback_modal(
                     "Tier {} | {} | MB {}% | {}",
                     skillchains::level(chain),
                     elements,
-                    world_core::puppetmaster_feedback_catalog::burst_percent(chain),
+                    ordinary_burst(),
                     if discovered(chain) { "known" } else { "new" }
                 ),
                 discovered: discovered(chain),
@@ -39,10 +40,16 @@ fn feedback_modal(
     Modal::Skillchains {
         rows,
         summary: format!(
-            "3 second spell bursts | {} of 14 found | WS cannot burst",
+            "{window} second spell bursts | {} of 14 found | WS cannot burst",
             Chain::EVERY.into_iter().filter(|c| discovered(*c)).count()
         ),
     }
+}
+
+/// What a burst on two weapon skills does to a monster of ordinary
+/// resistance, in 100. Its weaknesses and a longer chain change it.
+fn ordinary_burst() -> u16 {
+    world_core::magic_hit::burst_percent(world_core::magic_hit::chained(0), 1)
 }
 
 impl PlayState {
@@ -56,7 +63,11 @@ impl PlayState {
     }
     pub(super) fn skillchains_modal(&self) -> Modal {
         if self.puppetmaster_feedback.adopted() {
-            return feedback_modal(self.skillchains, self.puppetmaster_feedback);
+            return feedback_modal(
+                self.skillchains,
+                self.puppetmaster_feedback,
+                self.session_rules.burst_seconds(),
+            );
         }
         let rows = Chain::EVERY
             .into_iter()
@@ -67,7 +78,7 @@ impl PlayState {
                     "Tier {} | {} | burst {}% | {}",
                     skillchains::level(chain),
                     skillchains::element(chain).label(),
-                    skillchains::burst_percent(chain),
+                    ordinary_burst(),
                     if self.skillchains.discovered(chain) {
                         "discovered"
                     } else {
@@ -82,7 +93,7 @@ impl PlayState {
             summary: if self.weapon_skills.enabled() {
                 format!(
                     "Close an authored pair with two weapon skills to open a {} second burst window. {} of {} discovered. The closing pair table is an authored, era-unverified approximation.",
-                    skillchains::BURST_WINDOW.div_ceil(60),
+                    self.session_rules.burst_seconds(),
                     self.skillchains.discovered_count(),
                     Chain::EVERY.len()
                 )
@@ -389,21 +400,21 @@ mod feedback_tests {
         field.discovered = 1 << (Chain::Light as u8 - 1);
         let mut previous = skillchains::State::default();
         previous.note_discovery(Chain::Compression);
-        let Modal::Skillchains { rows, summary } = feedback_modal(previous, field) else {
+        let Modal::Skillchains { rows, summary } = feedback_modal(previous, field, 3) else {
             panic!("missing chain page")
         };
         assert_eq!(rows.len(), 14);
         let light = rows.iter().find(|r| r.id == Chain::Light as u8).unwrap();
         assert_eq!(
             light.summary,
-            "Tier 3 | Fire/Wind/Lightning/Light | MB 170% | known"
+            "Tier 3 | Fire/Wind/Lightning/Light | MB 220% | known"
         );
         assert!(light.discovered);
         let dark = rows
             .iter()
             .find(|r| r.id == Chain::Compression as u8)
             .unwrap();
-        assert_eq!(dark.summary, "Tier 1 | Darkness | MB 130% | known");
+        assert_eq!(dark.summary, "Tier 1 | Darkness | MB 220% | known");
         assert!(dark.discovered);
         assert!(summary.contains("3 second"));
         assert!(summary.contains("2 of 14"));

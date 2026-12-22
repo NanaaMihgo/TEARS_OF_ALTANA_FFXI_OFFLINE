@@ -2,7 +2,7 @@
 //!
 //! Authority checks live range, allegiance, resources and channel exclusions,
 //! debits MP after `begin`, and applies a released `Impact` exactly once through
-//! `resolve`. The separate record retains paid recasts on interruption, death,
+//! `resolve`. The separate record retains paid recasts on death,
 //! travel and job changes. No default record grants knowledge or a free effect.
 use crate::{
     inventory::Item,
@@ -443,6 +443,7 @@ impl State {
         let changed = self.cast_spell != 0;
         if let Some(cast) = self.cast().filter(|_| !self.released) {
             self.owed.add(cast.spell.definition().mp);
+            self.recasts[cast.spell.index()] = 0;
         }
         self.cast_pet_generation = 0;
         self.cast_spell = 0;
@@ -1209,11 +1210,7 @@ mod tests {
         assert_eq!(s.tick(c, true, true), None);
         assert_eq!(s, paid);
         assert!(s.cancel());
-        assert_eq!(s.recast(Spell::AbsorbMnd), 3600);
-        assert!(!s.begin(c, Spell::AbsorbMnd, context(Spell::AbsorbMnd, 4)));
-        for _ in 0..3600 {
-            s.tick(c, true, false);
-        }
+        assert_eq!(s.recast(Spell::AbsorbMnd), 0, "ready again");
         let impact = complete(&mut s, c, Spell::AbsorbMnd, 4);
         s.validate(c).unwrap();
         let mut wrong = impact;
@@ -1270,7 +1267,7 @@ mod tests {
         assert_eq!(restored, paid);
         restored.reconcile(c, false);
         assert_eq!(restored.cast(), None);
-        assert_eq!(restored.recast(Spell::AbsorbMnd), 3600);
+        assert_eq!(restored.recast(Spell::AbsorbMnd), 0);
     }
     #[test]
     fn dark_magic_transfers_require_actual_resources_partial_resists_expire_and_sources_replace() {
@@ -1500,7 +1497,7 @@ mod tests {
         let mut reconciled = forged;
         reconciled.reconcile(low, true);
         assert_eq!(reconciled.cast(), None);
-        assert_eq!(reconciled.recast(spell), spell.definition().recast_ticks);
+        assert_eq!(reconciled.recast(spell), 0);
 
         let mut high_state = before;
         assert!(high_state.begin(high, spell, sealed));
@@ -1595,9 +1592,8 @@ mod tests {
         let mut bad = encoded;
         bad[116..120].copy_from_slice(&9u32.to_le_bytes());
         assert!(State::decode(&bad).is_err());
-        let paid = s.recast(Spell::AbsorbDex);
         assert!(s.cancel());
-        assert_eq!(s.recast(Spell::AbsorbDex), paid);
+        assert_eq!(s.recast(Spell::AbsorbDex), 0);
         assert_eq!(s.cast_pet_target(), None);
         assert_eq!(u32::from_le_bytes(s.encode()[4..8].try_into().unwrap()), 1);
     }

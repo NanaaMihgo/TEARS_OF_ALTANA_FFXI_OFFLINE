@@ -224,11 +224,10 @@ fn summoner_damage_interrupt_retains_paid_master_mp_and_spell_clock() {
     h.state.summoner_rewards.learn(Summon::Ifrit);
     assert!(send(&mut h, Command::SummonAvatar(Summon::Ifrit)));
     let mp = h.state.magic.mana;
-    let recast = h.state.summoner.summon_recast(Summon::Ifrit);
     assert_eq!(hurt_player(&mut h.state, 1), 1);
     assert!(h.state.summoner.summon().is_none());
     assert_eq!(h.state.magic.mana, mp);
-    assert_eq!(h.state.summoner.summon_recast(Summon::Ifrit), recast);
+    assert_eq!(h.state.summoner.summon_recast(Summon::Ifrit), 0);
     step(&mut h, 301);
     assert!(!h.state.pets.player().present());
 }

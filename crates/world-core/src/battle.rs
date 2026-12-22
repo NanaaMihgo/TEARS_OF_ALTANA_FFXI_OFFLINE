@@ -471,6 +471,8 @@ pub enum Kind {
     Limbus(crate::limbus::Log),
     /// Abyssea's ??? and called notorious monsters (`crate::abyssea_nms`).
     AbysseaNm(crate::abyssea_nms::Log),
+    /// The field ??? and the Voidwalkers (`crate::field_pops`).
+    FieldPop(crate::field_pops::Log),
     /// Dynamis: the unlock, the hourglass, the hour and the ejection
     /// (`crate::dynamis`).
     Dynamis(crate::dynamis::Event),
@@ -956,7 +958,7 @@ impl Kind {
                 if divisor == 0 {
                     format!("{} is fully resisted by {}.", spell.definition().label, opponent.label())
                 } else {
-                    format!("{} is partially resisted by {} ({} damage).", spell.definition().label, opponent.label(), if divisor == 2 {"half"} else {"quarter"})
+                    format!("{} is partially resisted by {} ({} damage).", spell.definition().label, opponent.label(), match divisor {2=>"half",4=>"quarter",_=>"an eighth"})
                 }
             },
             Self::CompanionAbility{member,ability}=>format!("{} uses {}.",crate::party_battle::label(member),ability.definition().label),
@@ -1004,7 +1006,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Skillchain{chain,opponent,damage} => {
                 let elements: Vec<&str> = crate::retail_weapon_skills::burst_elements(chain).iter().map(|e| e.label()).collect();
                 let hurt = if damage > 0 { format!(" {} takes {damage} points of damage.", opponent.label()) } else { String::new() };
-                format!("Skillchain: {} on {}!{hurt} {} burst window open for {} seconds.",chain.label(),opponent.label(),elements.join("/"),crate::skillchains::BURST_WINDOW.div_ceil(60))
+                format!("Skillchain: {} on {}!{hurt} {} burst window open.",chain.label(),opponent.label(),elements.join("/"))
             }
             Self::MagicBurst{chain,opponent,spell} => format!("Magic burst: {} rides {}'s {} window on {}.",spell.definition().label,chain.label(),crate::skillchains::element(chain).label(),opponent.label()),
             Self::FriendlyMagic{spell,member,amount,raised}=>if raised {format!("{} revives {}. Weakness: 5 minutes.",spell.definition().label,crate::party_magic::label(member))}else{format!("{} restores {amount} HP to {}.",spell.definition().label,crate::party_magic::label(member))},
@@ -1097,6 +1099,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Sea(log) => log.text(),
             Self::Limbus(log) => log.text(),
             Self::AbysseaNm(log) => log.text(),
+            Self::FieldPop(log) => log.text(),
             Self::Dynamis(event) => event.text(),
             Self::Assault(event) => event.line(),
             Self::Nyzul(event) => event.line(),

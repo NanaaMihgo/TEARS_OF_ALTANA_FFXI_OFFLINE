@@ -524,8 +524,17 @@ impl Runtime {
         }
     }
     pub fn interrupt(&mut self, source: Source) -> bool {
-        self.channel_mut(source)
-            .is_some_and(|c| c.pending.take().is_some())
+        let Some(channel) = self.channel_mut(source) else {
+            return false;
+        };
+        let Some(pending) = channel.pending.take() else {
+            return false;
+        };
+        // The player's interrupted song is ready again; an enemy's stays paid.
+        if source == Source::Player {
+            channel.songs[pending.quote.song.index()] = SongClock::default();
+        }
+        true
     }
     pub fn tick(&mut self) {
         if self.adopted {
@@ -1004,10 +1013,7 @@ mod tests {
             900
         );
         runtime.interrupt(Source::Player);
-        assert_eq!(
-            runtime.song_recast(Source::Player, party.song),
-            party.recast
-        );
+        assert_eq!(runtime.song_recast(Source::Player, party.song), 0);
         c.level = 75;
         assert!(runtime
             .use_ability(Source::Player, Ability::Nightingale, c, 0)

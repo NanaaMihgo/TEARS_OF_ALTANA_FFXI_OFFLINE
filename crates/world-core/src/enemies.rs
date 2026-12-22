@@ -100,37 +100,25 @@ impl Definition {
     }
 }
 impl Definition {
-    /// Authored offline reward curve, not retail EXP/chain/party calculations.
+    /// The experience a defeat pays a player of this level. ENGINE: an even
+    /// match pays the definition's own base (an eighth of a level for an
+    /// ordinary monster), not the original's flat 200; the level difference
+    /// then scales it as the original does (`crate::check::rate`).
     pub fn reward(&self, player_level: u8) -> u32 {
         // re791: above 75 a high-tier creature fights and pays at its scaled
-        // level (identity at or below 75, so 1-75 rewards are unchanged).
+        // level (identity at or below 75).
         let level = crate::post75::scaled_level(self.level, player_level);
         let base = crate::post75::scaled_base_exp(self.base_exp, self.level, level);
-        let delta = i16::from(level) - i16::from(player_level);
-        let percent = match delta {
-            ..=-4 => 0,
-            -3 => 20,
-            -2 => 40,
-            -1 => 70,
-            0 => 100,
-            1 => 120,
-            2 => 140,
-            3 => 160,
-            4 => 180,
-            _ => 200,
-        };
-        base * percent / 100
+        (u64::from(base) * u64::from(crate::check::rate(level, player_level))
+            / u64::from(crate::check::EVEN)) as u32
     }
     pub fn difficulty(&self, player_level: u8) -> &'static str {
         let level = crate::post75::scaled_level(self.level, player_level);
-        match i16::from(level) - i16::from(player_level) {
-            ..=-4 => "Too weak",
-            -3..=-2 => "Easy prey",
-            -1 => "Decent challenge",
-            0 => "Even match",
-            1..=2 => "Tough",
-            _ => "Very tough",
-        }
+        crate::check::word(level, player_level)
+    }
+    /// Whether it checks "Too weak" to a player of `player_level`.
+    pub fn too_weak(&self, player_level: u8) -> bool {
+        self.difficulty(player_level) == crate::check::TOO_WEAK
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -518,10 +506,12 @@ mod tests {
         );
         assert_eq!(
             (grown.level, grown.hp, grown.damage, grown.reward(1)),
-            (2, 60, 10, 120)
+            (2, 60, 10, 110)
         );
-        assert_eq!(young.reward(5), 0);
-        assert_eq!(grown.reward(5), 20);
+        // Well below, but not yet "Too weak".
+        assert_eq!((young.difficulty(5), young.reward(5)), ("Easy prey", 65));
+        assert_eq!((young.difficulty(12), young.reward(12)), ("Too weak", 0));
+        assert_eq!(grown.reward(5), 70);
         assert_eq!(grown.difficulty(1), "Tough");
         assert_eq!(grown.difficulty(2), "Even match");
         assert_eq!(

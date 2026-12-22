@@ -694,6 +694,12 @@ impl PlayState {
                 self.area_map_open = !self.area_map_open;
                 Ok(())
             }
+            Act::OpenWideScan => {
+                let shown = self.area_map_open && self.wide_scan_open;
+                self.area_map_open = !shown;
+                self.wide_scan_open = !shown;
+                Ok(())
+            }
             Act::Invalid(e) => Err(e),
         };
         if let Err(e) = result {

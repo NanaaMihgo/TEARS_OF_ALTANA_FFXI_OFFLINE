@@ -301,8 +301,16 @@ impl Field {
         b.last_ws = id.id();
         Some(b.chain.closing(career, id))
     }
-    pub fn burst(self, pet: pets::State, spell: Spell) -> Option<(crate::skillchains::Chain, u16)> {
+    pub fn burst(self, pet: pets::State, spell: Spell) -> Option<crate::skillchains::Chain> {
         self.block(pet).chain.burst(spell)
+    }
+    /// Gives the window just opened on `pet` its length in ticks.
+    pub fn set_burst_window(&mut self, pet: pets::State, ticks: u16) {
+        self.blocks[Self::index(pet)].chain.set_burst_window(ticks);
+    }
+    /// How many skillchains in a row that window ends.
+    pub fn links(self, pet: pets::State) -> u8 {
+        self.block(pet).chain.links()
     }
     pub fn slow_remaining(self, actor: u8) -> u16 {
         self.slow.get(usize::from(actor)).copied().unwrap_or(0)

@@ -570,7 +570,7 @@ fn bard_sleep_actual_host_movement_interrupt_keeps_paid_clock_without_sleep_cap(
         h.state()
             .bard_runtime
             .song_recast(Source::Player, song(463)),
-        p.quote.recast - 18
+        0
     );
     assert_eq!(h.state().magic.mana, mp);
     assert_eq!(h.state().tactical.amount(), tp);
@@ -587,7 +587,7 @@ fn bard_sleep_actual_host_movement_interrupt_keeps_paid_clock_without_sleep_cap(
         h.state()
             .bard_runtime
             .song_recast(Source::Player, song(463)),
-        p.quote.recast - 18
+        0
     );
 }
 

@@ -537,7 +537,7 @@ fn fusion_fixture() -> (Authority, Target, crate::puppetmaster_feedback::Key) {
     );
     assert_eq!(
         feedback::burst(&h.state, key, crate::spellbook::Spell::Fire),
-        Some((Chain::Fusion, 150))
+        Some((Chain::Fusion, 220))
     );
     (h, target, key)
 }
@@ -624,7 +624,7 @@ fn puppetmaster_feedback_actual_master_to_pet_closes_only_after_minimum_age() {
         {
             assert_eq!(
                 feedback::burst(&h.state, key, crate::spellbook::Spell::Aero),
-                Some((Chain::Detonation, 130))
+                Some((Chain::Detonation, 220))
             );
             assert_eq!(
                 feedback::burst(&h.state, key, crate::spellbook::Spell::Fire),
@@ -753,7 +753,7 @@ fn puppetmaster_feedback_actual_magic_mortar_cannot_magic_burst_inside_real_fusi
     let (mut h, target, key) = fusion_fixture();
     assert_eq!(
         feedback::burst(&h.state, key, Spell::Banish),
-        Some((crate::skillchains::Chain::Fusion, 150))
+        Some((crate::skillchains::Chain::Fusion, 220))
     );
     // Lower only the caster's actual HP so neither branch can hide an unwanted
     // multiplier behind target HP clamping. This is damage, not a resource grant.
@@ -987,7 +987,7 @@ fn compression_with_paid_cast_for(
         {
             assert_eq!(
                 feedback::burst(&h.state, key, spell),
-                Some((Chain::Compression, 130))
+                Some((Chain::Compression, 220))
             );
             assert!(h.state.real_magic.cast().is_some());
             return (h, target, key, mp);
@@ -1050,7 +1050,8 @@ fn puppetmaster_feedback_actual_paid_dark_casts_burst_real_compression_without_f
             assert_eq!(h.state.magic.mana, paid_mp);
             assert_eq!(plain.state.magic.mana, paid_mp);
             if spell == Spell::Drain {
-                assert_eq!(h.state.health.hp - master_hp, boosted);
+                let room = h.state.resource_caps().hp - master_hp;
+                assert_eq!(h.state.health.hp - master_hp, boosted.min(room));
                 assert_eq!(plain.state.health.hp - master_hp, ordinary);
             } else {
                 assert_eq!(h.state.health.hp, master_hp);
@@ -1095,7 +1096,7 @@ fn puppetmaster_feedback_resistance_signs_and_seven_existing_damage_elements_rem
         let cell = query.puppetmaster_feedback.find_mut(key).unwrap();
         cell.burst = Some(chain);
         cell.burst_remaining = 180;
-        assert_eq!(feedback::burst(&query, key, spell), Some((chain, 130)));
+        assert_eq!(feedback::burst(&query, key, spell), Some((chain, 220)));
     }
     assert_eq!(h.checkpoint(), before);
     let fire_before = feedback::spell_adjustment(&h.state, false, Spell::Fire, target);
@@ -1189,7 +1190,8 @@ fn puppetmaster_feedback_actual_paid_master_drain_bursts_native_npc_compression(
     let boosted = hp - h.state.round_for_actor(owner).unwrap().enemy_hp;
     let ordinary = hp - plain.state.round_for_actor(owner).unwrap().enemy_hp;
     assert!(ordinary > 0 && boosted > ordinary);
-    assert_eq!(h.state.health.hp - master_hp, boosted);
+    let room = h.state.resource_caps().hp - master_hp;
+    assert_eq!(h.state.health.hp - master_hp, boosted.min(room));
     assert_eq!(plain.state.health.hp - master_hp, ordinary);
     assert_eq!(h.state.magic.mana, paid_mp);
     assert_eq!(plain.state.magic.mana, paid_mp);

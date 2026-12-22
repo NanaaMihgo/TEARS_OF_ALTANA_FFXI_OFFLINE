@@ -1,0 +1,87 @@
+# FFXI New Engine: the MP cost, cast time and recast of each
+#   Elemental Magic spell
+#   (world_core::spell_power::cost).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29),
+#   sql/spell_list.sql (mpCost,
+#   castTime, recastTime).
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is
+#   a data table copied from it, kept under that licence). Data only: no
+#   emulator code or script was copied (docs/research/provenance.md).
+# Modified: only these columns of spells 144-219. They stand over the
+#   older figures in content/campaign/, whose text saves carry a fingerprint of.
+# Columns: spell id, name, MP, cast time and recast in milliseconds.
+144	fire	7	500	2000
+145	fire_ii	26	1500	6000
+146	fire_iii	63	3000	15000
+147	fire_iv	135	5000	30000
+148	fire_v	228	7500	45000
+149	blizzard	8	500	2000
+150	blizzard_ii	31	1500	6000
+151	blizzard_iii	75	3000	15000
+152	blizzard_iv	162	5000	30000
+153	blizzard_v	267	7500	45000
+154	aero	6	500	2000
+155	aero_ii	22	1500	6000
+156	aero_iii	54	3000	15000
+157	aero_iv	115	5000	30000
+158	aero_v	198	7500	45000
+159	stone	4	500	2000
+160	stone_ii	16	1500	6000
+161	stone_iii	40	3000	15000
+162	stone_iv	88	5000	30000
+163	stone_v	156	7500	45000
+164	thunder	9	500	2000
+165	thunder_ii	37	1500	6000
+166	thunder_iii	91	3000	15000
+167	thunder_iv	195	5000	30000
+168	thunder_v	306	7500	45000
+169	water	5	500	2000
+170	water_ii	19	1500	6000
+171	water_iii	46	3000	15000
+172	water_iv	99	5000	30000
+173	water_v	175	7500	45000
+174	firaga	57	2000	5000
+175	firaga_ii	153	4000	10000
+176	firaga_iii	263	7000	25000
+177	firaga_iv	428	9250	39750
+178	firaga_v	610	10500	48500
+179	blizzaga	80	2000	5000
+180	blizzaga_ii	175	4000	10000
+181	blizzaga_iii	297	7000	25000
+182	blizzaga_iv	455	9250	40750
+183	blizzaga_v	642	11250	49000
+184	aeroga	45	2000	5000
+185	aeroga_ii	131	4000	10000
+186	aeroga_iii	232	7000	25000
+187	aeroga_iv	396	8750	38750
+188	aeroga_v	571	10500	45750
+189	stonega	24	2000	5000
+190	stonega_ii	93	4000	10000
+191	stonega_iii	175	7000	25000
+192	stonega_iv	345	8250	34750
+193	stonega_v	512	10250	41750
+194	thundaga	105	2000	5000
+195	thundaga_ii	200	4000	10000
+196	thundaga_iii	332	7000	25000
+197	thundaga_iv	483	9500	42000
+198	thundaga_v	674	11500	50000
+199	waterga	34	2000	5000
+200	waterga_ii	112	4000	10000
+201	waterga_iii	202	7000	25000
+202	waterga_iv	371	8250	36000
+203	waterga_v	541	10250	45000
+204	flare	315	8500	60000
+205	flare_ii	280	7000	60000
+206	freeze	315	8500	60000
+207	freeze_ii	280	7000	60000
+208	tornado	315	8500	60000
+209	tornado_ii	280	7000	60000
+210	quake	315	8500	60000
+211	quake_ii	280	7000	60000
+212	burst	315	8500	60000
+213	burst_ii	280	7000	60000
+214	flood	315	8500	60000
+215	flood_ii	280	7000	60000
+218	meteor	418	8000	52000
+219	comet	350	10000	45000

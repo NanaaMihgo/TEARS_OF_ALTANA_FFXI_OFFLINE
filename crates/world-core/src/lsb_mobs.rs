@@ -27,6 +27,9 @@ pub const POOLS: &str = include_str!("../content/lsb/mob-pools.tsv");
 pub const FAMILIES: &str = include_str!("../content/lsb/mob-family-system.tsv");
 /// re764: the lottery members of the slots (the slots' notorious monsters).
 pub const LOTTERY: &str = include_str!("../content/lsb/mob-slot-lottery.tsv");
+/// Field spawn revision 29: the notorious monsters whose timer or lottery is
+/// in LandSandBoat's scripts, not in its tables.
+pub const SCRIPTED_NMS: &str = include_str!("../content/lsb/mob-scripted-nms.tsv");
 /// re764: each template's roam flags and roam mods, and its element.
 pub const ROAM: &str = include_str!("../content/lsb/mob-roam.tsv");
 
@@ -104,6 +107,35 @@ pub const OWNED_NAMES: &[(u16, &str, &str)] = &[
     (35, "Aweuvhi*", "Aw'euvhi"),
     (35, "Awzdei*", "Aw'zdei"),
     (35, "Qnzdei*", "Qn'zdei"),
+    // Field spawn revision 29.
+    (109, "NiZho_Bladebender", "Ni'Zho Bladebender"),
+    (109, "BoWho_Warmonger", "Bo'Who Warmonger"),
+    (143, "QuVho_Deathhurler", "Qu'Vho Deathhurler"),
+    (143, "BuGhi_Howlblade", "Bu'Ghi Howlblade"),
+    (143, "ZiGhi_Boneeater", "Zi'Ghi Boneeater"),
+    (143, "BeHya_Hundredwall", "Be'Hya Hundredwall"),
+    (143, "NoMho_Crimsonarmor", "No'Mho Crimsonarmor"),
+    (147, "BiGho_Headtaker_B", "Bi'Gho Headtaker"),
+    (147, "DaDha_Hundredmask", "Da'Dha Hundredmask"),
+    (147, "GeDha_Evileye", "Ge'Dha Evileye"),
+    (147, "ZoKhu_Blackcloud", "Zo'Khu Blackcloud"),
+    (147, "GaBhu_Unvanquished", "Ga'Bhu Unvanquished"),
+    (148, "ZaDha_Adamantking", "Za'Dha Adamantking"),
+    (51, "Zoraal_Jas_Pkuucha", "Zoraal Ja's Pkuucha"),
+    (54, "Lamie_No9", "Lamie No.9"),
+    (54, "Lamia_No19", "Lamia No.19"),
+    (85, "All-Seeing_Onyx_Eye", "All-seeing Onyx Eye"),
+    // Field spawn revision 30.
+    (147, "GoBhu_Gascon", "Go'Bhu Gascon"),
+    (147, "DeVyu_Headhunter", "De'Vyu Headhunter"),
+    (92, "EaTho_Cruelheart*", "Ea'Tho Cruelheart"),
+    (92, "BaTho_Mercifulheart", "Ba'Tho Mercifulheart"),
+    (92, "DaDha_Hundredmask", "Da'Dha Hundredmask"),
+    (92, "GaLhu_Nevermolt", "Ga'Lhu Nevermolt"),
+    (92, "DiZho_Spongeshell", "Di'Zho Spongeshell"),
+    (92, "MuNhi_Thimbletail", "Mu'Nhi Thimbletail"),
+    (92, "VaGho_Bloodbasked", "Va'Gho Bloodbasked"),
+    (92, "RaDha_Scarscute", "Ra'Dha Scarscute"),
 ];
 
 /// re911: the owned name of spawn `l` when [`OWNED_NAMES`] has one (the
@@ -200,6 +232,34 @@ pub struct Tables {
     pub species: BTreeMap<String, Species>,
     pub lottery: BTreeMap<u32, Lottery>,
     pub roam: BTreeMap<(u16, String), Roam>,
+    pub scripted: BTreeMap<u32, ScriptedNm>,
+}
+
+/// Field spawn revision 30: what a notorious monster waits for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NmSky {
+    /// An element's weather ([`ELEMENTS`] index).
+    Weather(u8),
+    FullMoon,
+    NewMoon,
+}
+
+/// Field spawn revision 29: a notorious monster its LandSandBoat script
+/// brings up.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScriptedNm {
+    /// Seconds after its defeat, or its lottery's cooldown.
+    pub respawn: u32,
+    /// The LandSandBoat spawn whose return draws it, and its chance in
+    /// percent. `None`: timed.
+    pub lottery: Option<(u32, u8)>,
+    /// Revision 30: the weather or moon it needs.
+    pub sky: Option<NmSky>,
+    /// Revision 30: the Vana'diel hours it is up.
+    pub hours: Option<(u8, u8)>,
+    /// Where it may stand (server frame); the engine takes the first with
+    /// owned ground.
+    pub points: Vec<[f32; 3]>,
 }
 
 fn lines(source: &str) -> impl Iterator<Item = Vec<&str>> {
@@ -366,7 +426,65 @@ fn parse() -> Result<Tables, String> {
             return Err(format!("slot lottery {id:#010x}: no spawn"));
         }
     }
+    let mut scripted = BTreeMap::new();
+    for f in lines(SCRIPTED_NMS) {
+        if f.len() != 6 {
+            return Err(format!("scripted NM row needs 6 columns: {f:?}"));
+        }
+        let hex = |s: &str| u32::from_str_radix(s, 16).map_err(|_| "scripted NM id".to_string());
+        let id = hex(f[0])?;
+        let bad = || format!("scripted NM kind: {f:?}");
+        let mut sky = None;
+        let lottery = match (f[1], f[3]) {
+            ("lottery", ph) => Some((hex(ph)?, num::<u8>(f[4])?)),
+            ("timed", "-") => None,
+            ("cooldown", "-") if f[4] == "-" => None,
+            ("weather", e) => {
+                sky = Some(NmSky::Weather(element_index(e).ok_or_else(bad)?));
+                None
+            }
+            ("moon", "full") => {
+                sky = Some(NmSky::FullMoon);
+                None
+            }
+            ("moon", "new") => {
+                sky = Some(NmSky::NewMoon);
+                None
+            }
+            _ => return Err(bad()),
+        };
+        let hours = match f[4].split_once('-') {
+            _ if lottery.is_some() || f[4] == "-" => None,
+            Some((a, b)) => window(a, b)?,
+            None => return Err(bad()),
+        };
+        let points = f[5]
+            .split(';')
+            .map(|p| {
+                let v: Vec<f32> = p.split(',').map(num).collect::<Result<_, _>>()?;
+                <[f32; 3]>::try_from(v).map_err(|_| format!("scripted NM point {p}"))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        let nm = ScriptedNm {
+            respawn: num(f[2])?,
+            lottery,
+            sky,
+            hours,
+            points,
+        };
+        let known = |id: &u32| spawns.binary_search_by_key(id, |s| s.id).is_ok();
+        if nm.respawn == 0
+            || !known(&id)
+            || nm
+                .lottery
+                .is_some_and(|(ph, c)| !known(&ph) || !(1..=100).contains(&c))
+            || scripted.insert(id, nm).is_some()
+        {
+            return Err(format!("scripted NM row {f:?}"));
+        }
+    }
     Ok(Tables {
+        scripted,
         spawns,
         groups,
         pools,
@@ -420,6 +538,10 @@ impl Tables {
     pub fn lottery(&self, s: &SpawnPoint) -> Option<Lottery> {
         self.lottery.get(&s.id).copied()
     }
+    /// Field spawn revision 29: its script's timer or lottery.
+    pub fn scripted_nm(&self, s: &SpawnPoint) -> Option<&ScriptedNm> {
+        self.scripted.get(&s.id)
+    }
     /// re764: the spawn's roam behaviour (its template's).
     pub fn roam(&self, s: &SpawnPoint) -> Option<&Roam> {
         self.roam.get(&(s.zone, s.template.clone()))
@@ -436,6 +558,9 @@ impl Tables {
     /// midnight): its own window, else its group's, else the spawn type's
     /// (at night 20-4, at evening 18-6, fog 2-7). `None`: always.
     pub fn window(&self, s: &SpawnPoint) -> Option<(u8, u8)> {
+        if let Some(hours) = self.scripted_nm(s).and_then(|n| n.hours) {
+            return Some(hours);
+        }
         let g = self.group(s);
         let kind = s.spawn_type.unwrap_or(g.spawn_type);
         s.window.or(g.window).or(if kind & AT_NIGHT != 0 {

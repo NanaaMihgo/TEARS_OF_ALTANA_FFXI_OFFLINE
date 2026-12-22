@@ -86,12 +86,33 @@ pub(super) fn burst(
         return puppetmaster_feedback_actions::burst(s, s.pfd_key(target)?, spell);
     }
     match target {
-        Target::Enemy(_) => s.skillchains.burst(spell),
+        Target::Enemy(_) => s
+            .skillchains
+            .burst(spell)
+            .map(|c| (c, s.skillchains.links())),
         Target::Friendly(r) => [s.pets.player(), s.pets.hostile()]
             .into_iter()
             .find(|p| p.admits(r))
-            .and_then(|p| s.pet_effects.burst(p, spell)),
+            .and_then(|p| Some((s.pet_effects.burst(p, spell)?, s.pet_effects.links(p)))),
     }
+    .map(|(chain, links)| (chain, burst_percent(s, target, spell, links)))
+}
+/// What a burst of `spell` on `target` does, in 100: by the target's rank,
+/// one lower while the skillchain's window is open, and the chain's length.
+pub(super) fn burst_percent(s: &State, target: Target, spell: Spell, links: u8) -> u16 {
+    let id = match target {
+        Target::Enemy(id) => Some(id),
+        Target::Friendly(r) => [s.pets.player(), s.pets.hostile()]
+            .into_iter()
+            .find(|p| p.admits(r))
+            .and_then(|p| p.source_actor()),
+    };
+    let rank = id
+        .zip(crate::magic_hit::spell(spell as u16))
+        .map_or(0, |(id, row)| {
+            crate::magic_hit::element_rank(id, row.element)
+        });
+    crate::magic_hit::burst_percent(crate::magic_hit::chained(rank), links)
 }
 /// Retirement cancels paid master channels without refund before an ID is reused.
 pub(super) fn retire_master_target(s: &mut State, target: Target) {

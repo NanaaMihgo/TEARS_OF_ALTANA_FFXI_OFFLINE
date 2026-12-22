@@ -97,19 +97,11 @@ fn engaged(state: &State, cast: crate::real_magic::Cast) -> Option<(crate::pract
 /// The shared enfeebling resistance divisor (0 = resisted) against `round`.
 fn divisor(state: &mut State, round: crate::practice::Round, carrier: Spell) -> u16 {
     let id = round.opponent.npc_id();
-    let threshold = crate::control_magic::resist_threshold(
-        crate::melee_skills::career_level(state.career),
-        crate::melee_skills::foe_level(round),
-    );
-    let threshold = (i16::from(threshold)
-        + state.dark_seal_resistance_adjustment(carrier, id)
-        + super::magic_skill_penalty(state, carrier as u16)
-        + bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), carrier))
-    .clamp(0, 95) as u8;
-    let roll = state.tactical.skills.percentile();
-    state.enfeebling_divisor(u16::from(crate::control_magic::resist_divisor(
-        roll, threshold,
-    )))
+    let bonus = state.dark_seal_resistance_adjustment(carrier, id)
+        + bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), carrier);
+    let landing = super::magic_landing(state, carrier as u16, round, bonus, false);
+    let divisor = super::magic_divisor(state, landing);
+    state.enfeebling_divisor(u16::from(divisor))
 }
 
 fn aspir(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String> {

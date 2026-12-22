@@ -384,6 +384,8 @@ fn quest_supplies() -> &'static [Offer] {
         let mut v: Vec<Offer> = crate::quest_log::traded_items()
             .iter()
             .copied()
+            // What the field areas' ??? take (`crate::field_pops`).
+            .chain(crate::field_pops::items())
             .filter(|id| !given.contains(id))
             .filter_map(|id| Item::decode(u32::from(id)).ok())
             .filter(|item| !item.kept_beside())
@@ -422,6 +424,20 @@ fn supplied_elsewhere(item: Item, id: u16) -> bool {
         || crate::field_drops::yields(id)
         || crate::fishing::item(id).is_some()
         || crate::crafting::item(id).is_some_and(|i| i.made)
+}
+
+/// Whether a player can come by item `id` at all: some shop, monster,
+/// recipe, catch or the Auction House has it.
+#[cfg(test)]
+pub(crate) fn obtainable(id: u16) -> bool {
+    crate::fishing::item(id).is_some()
+        || crate::field_drops::yields(id)
+        || crate::crafting::item(id).is_some_and(|i| i.made || i.buy_price().is_some())
+        || Item::decode(u32::from(id)).is_ok_and(|item| {
+            supplied_elsewhere(item, id)
+                || quest_supply(item)
+                || auction_row(item).is_some_and(|r| r.value.auctionable())
+        })
 }
 
 fn id_of(item: Item) -> u16 {
@@ -1109,7 +1125,6 @@ mod tests {
                 Item::CuragaVScroll,
                 Item::HolyIIScroll,
                 Item::ThunderVScroll,
-                Item::RefreshIIScroll,
                 Item::BlizzajaScroll,
                 Item::ThundajaScroll,
                 Item::FiraIIScroll,

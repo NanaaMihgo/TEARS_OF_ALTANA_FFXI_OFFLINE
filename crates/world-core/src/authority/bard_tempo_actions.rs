@@ -34,7 +34,9 @@ impl Producers<'_> {
         let (raw, pending, base) = match channel {
             Channel::PlayerSpell(spell) => {
                 let base = u32::from(self.real.definition(spell).recast_ticks);
+                let older = crate::spell_power::older_cost(spell as u16);
                 if r.base_paid != base
+                    && older.is_none_or(|c| r.base_paid != u32::from(c.recast))
                     && !(spell.legacy()
                         && r.base_paid == u32::from(spell.definition().recast_ticks))
                 {
@@ -64,7 +66,9 @@ impl Producers<'_> {
                     .party
                     .tempo_spell_base(subject)
                     .ok_or("Tempo companion spell policy unavailable")?;
+                let older = crate::spell_power::older_cost(r.subject);
                 if r.base_paid != u32::from(base)
+                    && older.is_none_or(|c| r.base_paid != u32::from(c.recast))
                     && r.base_paid != u32::from(subject.definition().recast_ticks)
                 {
                     return Err("Tempo receipt differs from paid companion spell timing".into());

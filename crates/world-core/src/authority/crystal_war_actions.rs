@@ -64,6 +64,7 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Sea => super::sea_actions::up(state, id),
             // Abyssea's notorious monsters, while called and standing.
             Caller::Abyssea => super::abyssea_nm_actions::up(state, id),
+            Caller::Field | Caller::Voidwalker => super::field_pop_actions::up(state, id),
             // An Assault mission's monsters, while it is under way.
             Caller::Assault(_) => super::assault_actions::up(state, id),
             // A Limbus sector's monsters, while its run is open.
@@ -235,6 +236,10 @@ impl Authority {
                 crate::quest_spawns::Caller::Abyssea => {
                     super::abyssea_nm_actions::spot(state, s.id)
                 }
+                // A field ???'s beside it, a Voidwalker where it lurked.
+                crate::quest_spawns::Caller::Field | crate::quest_spawns::Caller::Voidwalker => {
+                    super::field_pop_actions::spot(state, s.id)
+                }
                 // A Limbus sector's on the floor at its place.
                 crate::quest_spawns::Caller::Limbus => super::limbus_actions::spot(state, s.id),
                 // An Assault mission's at its place in the run (a warped
@@ -284,6 +289,8 @@ impl Authority {
                 || crate::sky::CALLED.contains(&s.id)
                 || crate::sea::CALLED.contains(&s.id)
                 || s.caller == crate::quest_spawns::Caller::Abyssea
+                || s.caller == crate::quest_spawns::Caller::Field
+                || s.caller == crate::quest_spawns::Caller::Voidwalker
                 || s.caller == crate::quest_spawns::Caller::Dynamis
                 || s.caller == crate::quest_spawns::Caller::Nyzul
                 || s.caller == crate::quest_spawns::Caller::Limbus

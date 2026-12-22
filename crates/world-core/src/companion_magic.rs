@@ -163,7 +163,7 @@ mod tests {
             choose_damage(Job::BlackMage, 50, 200, 1000, |_| true),
             Some(Spell::ThunderII)
         );
-        assert_eq!(choose_damage(Job::BlackMage, 50, 8, 1000, |_| true), None);
+        assert_eq!(choose_damage(Job::BlackMage, 50, 3, 1000, |_| true), None);
         assert_eq!(reserve(Job::RedMage, 50, 100), 50);
     }
 }

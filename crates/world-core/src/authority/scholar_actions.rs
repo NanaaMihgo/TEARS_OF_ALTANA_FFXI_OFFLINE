@@ -328,14 +328,10 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
     let id = round.opponent.npc_id();
     super::train_magic(s, native, Some(round));
     let level = crate::melee_skills::career_level(s.career);
-    let threshold = (i16::from(crate::control_magic::resist_threshold(
-        level,
-        crate::melee_skills::foe_level(round),
-    )) + super::blue_actions::affinity(id, element)
-        + s.scholar_state.helix_bonus().0
-        + super::magic_skill_penalty(s, native))
-    .clamp(0, 95) as u8;
-    let divisor = crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
+    let bonus =
+        super::blue_actions::affinity_accuracy(id, element) + s.scholar_state.helix_bonus().0;
+    let landing = super::magic_landing(s, native, round, bonus, false);
+    let divisor = super::magic_divisor(s, landing);
     enmity_action(s, id, 0);
     let mut amount = 0;
     // Helix merit (authored +2% potency per rank).
@@ -350,7 +346,8 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
     };
     if divisor > 0 {
         let before = round.enemy_hp;
-        round.elemental_spell(factor * potency / u16::from(divisor));
+        let dealt = s.magic_damage_on(native, id, factor * potency, false);
+        round.elemental_spell(dealt / u16::from(divisor));
         amount = before - round.enemy_hp;
         store_control_round(s, round)?;
         if amount > 0 {
@@ -361,8 +358,13 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
             s.scholar_state.set_dot(crate::scholar::HelixDot {
                 index: index as u8,
                 target: id,
-                per: (factor * crate::scholar::helix_dot_of(index, level) / u16::from(divisor))
-                    .max(1),
+                per: (s.magic_damage_on(
+                    native,
+                    id,
+                    factor * crate::scholar::helix_dot_of(index, level),
+                    false,
+                ) / u16::from(divisor))
+                .max(1),
                 remaining: crate::scholar::HELIX_DOT_DURATION,
             });
         }

@@ -62,6 +62,26 @@ at a Cavernous Maw, as in the original.
 
 ### Population
 
+The field areas' ??? monsters (`world_core::field_pops`,
+`content/lsb/field-pops.tsv`): 83 ??? call 87 notorious monsters
+(Behemoth and King Behemoth, Fafnir and Nidhogg, Adamantoise and
+Aspidochelone, Tinnin, Tyger, Sarameya, Pandemonium Warden, Sacrarium's
+Fomor and others). Examining one while holding what it asks for hands it
+over and calls the monster beside it; without it the ??? names what it
+wants. Moon, night, race and percent chances are LandSandBoat's, and a ???
+rests after its monster falls. The Auction House sells a pop item nothing
+else gives (ENGINE, as it does for quest items). Six are drawn on another
+monster's look because their own file holds no rig the engine converts.
+ENGINE simplifications are listed in the table's header. Levels are 75 at
+most and the monsters' fight scripts are not there.
+The Voidwalkers (`world_core::voidwalker`, `content/lsb/voidwalkers.tsv`):
+164 monsters in 22 areas, unseen until resting with an abyssite beside
+them. Assai Nybaem in Ru'Lude Gardens takes 1,000 gil for the Clear
+Abyssite when spoken to (no menu); a defeat turns the abyssite into the
+next one time in ten. All calls are session state: leaving the area or
+restoring a save sends the monsters away. None of this has been played by
+a person.
+
 Field monsters at LandSandBoat's spawn points with their
 levels, respawn times, hours, roaming, aggression by sight and sound and
 linking; the field monsters the area plans list by hand stand at their
@@ -363,7 +383,10 @@ the party in both, and Modern's target bar keeps it whatever you target. The gam
 around the player (authored from the area's collision, not the
 client's map images), and a large one of the whole area with a lettered grid
 (ENGINE-AUTHORED, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
-in light blue (an engine colour). The window shown while knocked out
+in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
+`world_core::wide_scan`) names who is around with LandSandBoat's ranges and
+marks one of them on the maps; unlike the original it lists other floors
+too, and it needs the mouse to pick a name. The window shown while knocked out
 offers Reraise, and the HP share it restores, while the player holds
 Reraise (the same button would otherwise return home). In both, the player's status
 icons, each with its time left, sit in rows at the top of the
@@ -1351,14 +1374,14 @@ this, the tier V nukes but Thunder V and the -ja spells but Blizzaja
 and Thundaja; the town magic shopkeepers sell their LandSandBoat rows of
 these scrolls beside their usual stock, such as Susu's Fire IV and
 Blizzard IV and Mazween's Aspir II), the monsters that drop them, or the
-engine's magic catalog. The twelve whose retail sources the engine lacks
+engine's magic catalog. The eleven whose retail sources the engine lacks
 (Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop,
-Taisaijin, Macchi Gazlitah's third stock tier, and Ledericus of Western
+Macchi Gazlitah's third stock tier, and Ledericus of Western
 Adoulin, whose model the engine cannot draw yet) are sold by the Auction
 House at its quest-supply price (four times the item's base sell price,
 at least 10 gil, so Holy II and Regen V cost 10 gil) to a main job at
 the level it learns the spell (engine policy, not retail): Curaga V,
-Holy II, Thunder V, Refresh II, Blizzaja, Thundaja, Cura III, Regen V
+Holy II, Thunder V, Blizzaja, Thundaja, Cura III, Regen V
 and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
 needs no scroll: the engine teaches every Helix by Scholar level. Still
 missing: the Bard songs past 75 (their saved records need a new revision
@@ -1456,17 +1479,82 @@ header). A finished cast may raise its spell's skill as a landed blow does a
 weapon's: the same caps by grade, chance, gain and skill-up rate, against
 the foe's level (the caster's own for a friendly spell). The Skills window's
 Magic page (F8) lists them; its Defense page lists Evasion with Guard,
-Shield and Parrying. ENGINE-AUTHORED: a skill below its cap makes that
-school's spells, helixes, ninjutsu and blue spells more easily resisted, one
-point in a hundred for three missing, at most 25; at the cap nothing
-changed. Healing, Enhancing and Singing are trained and shown but change
-nothing yet, and gear, merits and job points add nothing to these figures.
+Shield and Parrying. The skill is the main
+part of a hostile spell's magic accuracy (below). Healing sets what cures restore (below). Enhancing and Singing are
+trained and shown but change nothing yet, and gear, merits and job points add nothing to these figures.
 Summoning Magic, Geomancy and Handbell stay at the level's cap. Kept beside
 the save in `<file>.mgs` (`world_host::magic_skills`); a character from
-before starts at the caps its highest job level gives, a level 1 one at 0.
-An interrupted cast returns its MP (`world_core::mp_refund`,
-ENGINE-AUTHORED), and so does one whose target is gone when it ends; the
-recast stays spent. Checked by tests; not played.
+before starts at four fifths of the caps its job levels give, a level 1 one at
+0 (the first candidate gave the full caps, which left nothing to train; its
+sidecars are regraded when read).
+An interrupted cast returns its MP and its recast
+(`world_core::mp_refund`, ENGINE-AUTHORED), and so does one whose target is
+gone when it ends; a ninjutsu tool stays spent. Checked by tests; not
+played.
+
+### Monster checks
+
+The words from "Too weak" to "Incredibly tough" come from one rule
+(`world_core::check`): the base experience by level difference
+(`content/lsb/exp-table.tsv`, LandSandBoat's data), with BG-Wiki's ranges
+from level 75. Sight aggro, crystals, seals and weapon points read the same
+rule. The experience paid scales by the same table, with the
+original's caps (twice an even match to level 50, 2.5 times to 60, three
+times above). ENGINE: an even match pays an eighth of your level, not the
+original's flat 200; experience chains and the party's share are not done.
+
+### Spell damage and healing
+
+Elemental Magic has LandSandBoat's MP costs, cast times and recasts
+(`content/lsb/elemental-costs.tsv`, `world_core::spell_power::cost`).
+
+The player's attack and healing spells follow BG-Wiki's Magic Damage and
+Cure Formula pages (`world_core::spell_power`; the numbers of each spell in
+`content/lsb/spell-power.tsv`, SOURCE/LICENSE header). Elemental and ancient
+magic: a base plus the caster's INT over the target's, by bands. Banish and
+Holy: the same with MND and an inflection point. Cure and Cura: MND / 2 +
+VIT / 4 + Healing Magic skill, through each spell's soft caps; Curaga: the
+older 3 MND + VIT + 3 x (skill / 5). Magic Attack Bonus, merits, Rapture
+and Divine Seal apply on top. ENGINE: a
+monster's INT and MND come from its level, not its family. Drain, Aspir, Dia, Bio, helixes, ninjutsu and Blue Magic keep their
+authored amounts, and so do the spells of party members, pets and monsters.
+Checked by tests; not played.
+
+### Resistance, bursts, day and weather
+
+The player's hostile spells (black, white and dark magic, helixes, ninjutsu
+and Blue Magic) land by the original's rules (`world_core::magic_hit`, after
+BG-Wiki's Resist, Magic Burst and Magic Damage pages and LandSandBoat's
+figures). Magic accuracy is the caster's skill, the INT or MND lead, the
+spell's own bonus (`content/lsb/spell-resist.tsv`), gifts and songs; magic
+evasion is a C grade at the monster's level, 4 more for each level it is
+above the caster, times its rank for the element or the status. The hit rate
+is 50 in 100 at equal figures, from 5 to 95, and is rolled up to three times:
+full strength, a half, a quarter, an eighth. An attack spell is never
+resisted outright; a status is, past its own worst state. Dia's and Bio's
+effect always lands.
+
+- Ranks: LandSandBoat's resistance set of each monster
+  (`content/lsb/monster-resist.tsv`): -3 weak to 11 strong, 8 elements and 8
+  statuses. From rank 4 on, damage is halved once more. Field and Dynamis
+  monsters have them; the campaign's
+  own, called, quest and battlefield monsters count as rank 0.
+- Magic burst: 1.25, 0.1 for each skillchain in a row (up to 5) and 0 to 1.5
+  by the monster's rank, which the open skillchain lowers by one: 2.2 times
+  on an ordinary monster after two weapon skills. It adds 100 magic accuracy.
+  Black Mage's and Scholar's burst gifts and Black Mage's job points add
+  theirs. The window is the original's 10
+  seconds, or 3 to 30 by the Magic burst window setting.
+- Day and weather: one cast in three, and every helix, takes 10 in 100 more
+  or less for the day, 10 for a weather and 25 for its double, at most 40
+  more; the hit rate takes 5 or 10 the same way.
+
+ENGINE: what was a chance in 100 before (songs, rolls, enspell marks,
+merits) counts as that much magic accuracy, and a status rolls in hundredths.
+Not done: staves and obis, a day's or weather's part in cures, magic bursts
+of helixes, ninjutsu and Blue Magic, the notorious monsters' falling damage
+from repeated nukes. Enspells, and the spells of party members, pets and
+monsters, keep the older rule by level. Checked by tests; not played.
 
 ### Monsters' regen and rest
 
@@ -1818,7 +1906,30 @@ bound is now 512 actors and the survey's ordinary bound 448. Al'Taieu
 beyond 384 go to a second actor extension record (AXT2, save167 in a
 journal149), written only for such a population, so every other save
 keeps its version and bytes, and a build before revision 28 refuses
-such a save. Four of Al'Taieu's and the Garden's LandSandBoat spawns
+such a save. Field spawn revision 29 brings out 83 notorious monsters whose
+timer or lottery LandSandBoat keeps in a script instead of its tables
+(`content/lsb/mob-scripted-nms.tsv`): Tococo, Bedrock Barry, Numbing Norman,
+Duke Decapod, Meteormauler Zhagtegg, Morbolger, Serket, Simurgh and others,
+in 46 areas, at LandSandBoat's points, levels (75 at most), drops and
+timers (a day at most; the mean of a random one). Each stands at one of its
+points and comes back there. A lottery with several placeholders draws from
+its first one only; five whose placeholders the engine does not have stand
+on their cooldown instead (ENGINE). Field spawn revision 30 adds 93 more in
+the same table: those LandSandBoat brings out in a weather (Bayawak, Dosetsu
+Tree, Habrok, Toxic Tamlyn, Odqan, Elel), under a full or new moon (Haty,
+Bendigeit Vran) or at night (Gusgen Mines' six ghosts), the beastmen kings
+and their heirs, Jormungand, Xolotl, King Arthro, the Leshies, Snow Maiden
+and Father Frost. Those whose trigger the engine does not serve (another
+monster's fall, or no script in LandSandBoat) stand on a two-hour timer, and
+one off the owned floor stands on the nearest within 12 metres (ENGINE).
+Tzee Xicu the Manifest borrows the Yagudo Avatar's look. Their scripts' special behaviour
+(added poison, called pets, immunities) is not there. Left out: Biast (no floor), and
+Satiator, Ambusher Antlion and Khimaira (no rig); monsters drawn as an equipped
+character (Eba, Lugh, Ethniu, the Lamie and others); the opponents of quests,
+missions and battlefields; and Abyssea's light-called and the item-level
+monsters, which have no level or drops in LandSandBoat's rows. The ???'s and
+the Voidwalkers are called monsters (above). Saves made in those areas are
+grown at start-up. Four of Al'Taieu's and the Garden's LandSandBoat spawns
 have no owned entity row and five no owned floor. The looks convert as hostile
 rigs (monster model table rows `lsb-model:<model>`), with engine-authored
 fits that pick clips the owned files hold (`asset_cache::creature::Fit`):
@@ -3387,9 +3498,7 @@ names, ids and events; not played in the viewer):
   `BuildingCharWeaponSkills`). Kept beside the save in a new `.wsp`
   sidecar (`world_host::weapon_points`, record WSP1 with its own
   identity, the pattern of `.nyzul`; no existing record changes, older
-  saves load with no points). ENGINE: "Too weak" is the engine's check
-  (four levels below), where LandSandBoat reads its experience table;
-  the MP weapon skills (Starlight, Moonlight, Energy Steal and Drain) and
+  saves load with no points). ENGINE: the MP weapon skills (Starlight, Moonlight, Energy Steal and Drain) and
   pets' weapon skills add no points.
 - **Unlocking a Myth** (Jeuno 102-121, one per job; LandSandBoat's
   `Unlocking_A_Myth_*.lua` and `jeuno/helpers.lua`): 20 quests in

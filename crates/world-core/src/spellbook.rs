@@ -1848,6 +1848,30 @@ pub struct Definition {
     pub timing_source: TimingSource,
 }
 impl Definition {
+    /// The longest recast a save may hold: this one, or the spell's older one
+    /// (`spell_power::older_cost`).
+    pub fn recast_bound(&self) -> u16 {
+        crate::spell_power::older_cost(self.spell as u16)
+            .map_or(self.recast_ticks, |c| c.recast.max(self.recast_ticks))
+    }
+    /// The longest cast a save may hold, as [`Self::recast_bound`].
+    pub fn cast_bound(&self) -> u16 {
+        crate::spell_power::older_cost(self.spell as u16)
+            .map_or(self.casting_ticks, |c| c.cast.max(self.casting_ticks))
+    }
+    /// The full cast time of a cast that has run `elapsed` ticks with
+    /// `remaining` of its recast left: today's, or the older one a save was
+    /// made under. `None` when they fit neither.
+    pub fn paid_cast(&self, elapsed: u16, remaining: u16) -> Option<u16> {
+        [
+            Some((self.casting_ticks, self.recast_ticks)),
+            crate::spell_power::older_cost(self.spell as u16).map(|c| (c.cast, c.recast)),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|(cast, recast)| elapsed <= *cast && remaining == recast.saturating_sub(elapsed))
+        .map(|(cast, _)| cast)
+    }
     pub fn required_level(self, job: Job) -> Option<u8> {
         // Roster-only jobs read their own columns; indexing the encoded six by a
         // larger job value would panic.

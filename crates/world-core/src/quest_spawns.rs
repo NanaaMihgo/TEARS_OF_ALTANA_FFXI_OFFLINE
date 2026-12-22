@@ -130,6 +130,12 @@ pub enum Caller {
     /// A notorious monster of Abyssea (`crate::abyssea_nms`): up while its
     /// ??? has called it.
     Abyssea,
+    /// A field area's ??? monster (`crate::field_pops`): up while its ???
+    /// has called it.
+    Field,
+    /// A Voidwalker (`crate::voidwalker`): up while an abyssite has brought
+    /// it out.
+    Voidwalker,
     /// An Assault mission's monster (`crate::assault`, the mission's
     /// number): up while the mission is under way.
     Assault(u8),
@@ -156,6 +162,12 @@ impl Caller {
         }
         if s == "abyssea" {
             return Some(Self::Abyssea);
+        }
+        if s == "qm" {
+            return Some(Self::Field);
+        }
+        if s == "voidwalker" {
+            return Some(Self::Voidwalker);
         }
         if s == "pet" {
             return Some(Self::Pet);
@@ -459,10 +471,15 @@ mod tests {
         assert_eq!(s.at, Vec3::new(63.775, -0.263, 324.493));
         // Never a field spawn: the released field table stays as it was.
         assert!(crate::field_spawns::spawn(s.id).is_none());
-        assert_eq!(zone_spawns(82).count(), 2);
+        let own = |zone| {
+            zone_spawns(zone)
+                .filter(|s| !matches!(s.caller, Caller::Field | Caller::Voidwalker))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(own(82).len(), 2);
         // East Ronfaure [S]: only its three Goblin Patrolmen's pets.
-        assert_eq!(zone_spawns(81).count(), 3);
-        assert!(zone_spawns(81).all(|s| s.caller == Caller::Pet));
+        assert_eq!(own(81).len(), 3);
+        assert!(own(81).iter().all(|s| s.caller == Caller::Pet));
         let enemy = crate::enemies::builtin().unwrap().actor(s.id).unwrap();
         assert_eq!(enemy.level, 65);
         assert_eq!(

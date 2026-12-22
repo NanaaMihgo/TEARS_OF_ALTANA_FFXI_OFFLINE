@@ -10,6 +10,8 @@ use crate::post75_traits::{self, id};
 pub const SOURCE: &str = include_str!("../content/campaign/paladin.txt");
 pub const RECORD_SIZE: usize = 96;
 pub const SPECIAL_RECAST: u32 = 7200 * 60;
+/// Reprisal's retail spell id.
+pub const REPRISAL_SPELL: u16 = 97;
 pub const REPRISAL_MP: u16 = 24;
 pub const REPRISAL_CAST: u16 = 60;
 pub const REPRISAL_DURATION: u16 = 3600;
@@ -314,6 +316,9 @@ impl State {
     }
     pub fn cancel_reprisal(&mut self) -> bool {
         let changed = self.reprisal_cast > 0;
+        if changed {
+            self.reprisal_recast = 0;
+        }
         self.reprisal_cast = 0;
         changed
     }
@@ -1032,7 +1037,7 @@ mod tests {
         pending.learn_reprisal(c);
         pending.begin_reprisal(c, REPRISAL_MP, true);
         assert!(pending.cancel_reprisal());
-        assert_eq!(pending.reprisal_recast(), REPRISAL_RECAST);
+        assert_eq!(pending.reprisal_recast(), 0);
         assert!(!pending.cancel_reprisal());
     }
 }

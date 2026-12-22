@@ -365,6 +365,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::limbus_sectors::actor(b.area_ordinal, id)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || crate::abyssea_nms::actor(b.area_ordinal, id)
+                    // The field areas' ??? (`crate::field_pops`).
+                    || crate::field_pops::actor(b.area_ordinal, id)
                     // Dynamis's ??? (`crate::dynamis_spawns`).
                     || crate::dynamis_spawns::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)
@@ -456,6 +458,12 @@ mod tests {
         // Abyssea's ??? (`crate::abyssea_nms`), in the six areas.
         for zone in crate::abyssea_nms::AREAS {
             markers.extend(crate::abyssea_nms::markers(zone).map(|(id, _)| (zone, id)));
+        }
+        // The field areas' ??? (`crate::field_pops`).
+        for p in crate::field_pops::pops() {
+            if crate::field_pops::actor(p.zone, p.id) {
+                markers.push((p.zone, p.id));
+            }
         }
         // Dynamis's ??? (`crate::dynamis_spawns`), in the ten areas.
         for zone in [185, 186, 187, 188, 134, 135, 39, 40, 41, 42] {

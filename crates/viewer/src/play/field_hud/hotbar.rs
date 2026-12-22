@@ -940,6 +940,8 @@ impl PlayState {
                                 Some((n, c)) if c.parse::<u16>().is_ok() => (n, c.parse().ok()),
                                 _ => (name, None),
                             };
+                            let left = crate::action_bar::recast(self, *action);
+                            peak[i] = if left == 0 { 0 } else { peak[i].max(left) };
                             HotbarSlot {
                                 label: name.to_string(),
                                 icon: SlotIcon::Glyph {
@@ -947,7 +949,7 @@ impl PlayState {
                                     hue: [96, 100, 116],
                                 },
                                 count,
-                                recast: None,
+                                recast: (left > 0).then_some((left, peak[i])),
                                 blocked: self.action_blocker(*action).is_some(),
                             }
                         }
@@ -1006,7 +1008,9 @@ impl PlayState {
                     _ => None,
                 },
                 count: s.count,
-                recast: s.recast.map(|(left, _)| left.div_ceil(60)),
+                recast: s
+                    .recast
+                    .map(|(left, total)| (left.div_ceil(60), total.div_ceil(60))),
                 blocked: s.blocked,
                 fallback: shown[i].is_none() && !s.label.is_empty(),
                 label: s.label,

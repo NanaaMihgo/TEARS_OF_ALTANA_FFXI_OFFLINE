@@ -210,6 +210,7 @@ enum Row {
     EnemyHp,
     NmHp,
     AbilityWait,
+    BurstWindow,
     MonsterGil,
     SaveResting,
     Movement,
@@ -324,6 +325,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::Movement,
             Row::Respawn,
             Row::SkillUps,
+            Row::BurstWindow,
             Row::MonsterGil,
             Row::Aggression,
             Row::RetailShops,
@@ -879,6 +881,9 @@ impl Menu {
             Row::AbilityWait => {
                 s.rules.ability_wait = step(s.rules.ability_wait, ABILITY_WAIT_RANGE, forward)
             }
+            Row::BurstWindow => {
+                s.rules.burst_window = step(s.rules.burst_window, BURST_WINDOW_RANGE, forward)
+            }
             Row::MonsterGil => s.rules.all_gil = !s.rules.all_gil,
             Row::SaveResting => s.rules.save_resting = !s.rules.save_resting,
             Row::Movement => s.rules.movement = step(s.rules.movement, MOVEMENT_RANGE, forward),
@@ -978,6 +983,7 @@ impl Menu {
             | Row::EnemyHp
             | Row::NmHp
             | Row::AbilityWait
+            | Row::BurstWindow
             | Row::Movement
             | Row::Respawn
             | Row::SkillUps
@@ -1110,6 +1116,7 @@ impl Menu {
             Row::EnemyHp => "Enemy health".into(),
             Row::NmHp => "Notorious monster health".into(),
             Row::AbilityWait => "Job ability wait".into(),
+            Row::BurstWindow => "Magic burst window".into(),
             Row::MonsterGil => "Every monster drops gil".into(),
             Row::SaveResting => "Save only while resting".into(),
             Row::Movement => "Movement speed".into(),
@@ -1271,6 +1278,7 @@ impl Menu {
             Row::EnemyHp => rate_label(s.rules.enemy_hp),
             Row::NmHp => rate_label(s.rules.nm_hp),
             Row::AbilityWait => format!("{}%", s.rules.ability_wait),
+            Row::BurstWindow => format!("{} seconds", s.rules.burst_window),
             Row::MonsterGil => on(s.rules.all_gil),
             Row::SaveResting => on(s.rules.save_resting),
             Row::Movement => rate_label(s.rules.movement),
@@ -1533,6 +1541,10 @@ impl Menu {
             }
             Row::AbilityWait => {
                 "Applies now. How long a job ability takes to be ready again: a share of its normal wait. Two-hour abilities, spells and companions keep theirs."
+                    .into()
+            }
+            Row::BurstWindow => {
+                "Applies to the next skillchain. How long after a skillchain a spell of its element can magic burst. The original game's is 10 seconds."
                     .into()
             }
             Row::MonsterGil => {
@@ -2590,6 +2602,15 @@ mod tests {
             ),
             (50, 50, 25, 50)
         );
+        // The magic burst window: 3 to 30 seconds, the original's 10 first.
+        m.select(gameplay_row(Row::BurstWindow));
+        assert_eq!(value(&m, "Magic burst window"), "10 seconds");
+        for (key, seconds) in [(Input::Left, 3), (Input::Right, 30)] {
+            for _ in 0..40 {
+                m.input(key);
+            }
+            assert_eq!(m.settings().rules.session_rules().burst_seconds(), seconds);
+        }
         // re774: Monster aggression toggles (on by default).
         m.select(gameplay_row(Row::Aggression));
         assert_eq!(value(&m, "Monster aggression"), "On");
@@ -2626,6 +2647,7 @@ mod tests {
             world_core::session_rules::Rules::DEFAULT
                 .with_aggression(true)
                 .with_job_quests(true)
+                .with_burst_window(10)
         );
         assert_eq!(*m.settings(), Settings::default());
     }

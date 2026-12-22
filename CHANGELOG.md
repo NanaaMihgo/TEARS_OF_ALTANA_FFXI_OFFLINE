@@ -22,20 +22,38 @@ testers' reports).
   Ninjutsu, Singing and Blue Magic rise as you cast, up to your job and
   level's cap. The Skills window (F8) has a page for them. Below the cap,
   enemies resist your spells more often. Characters from before start at
-  their caps.
+  four fifths of their caps.
 - Evasion is easy to find in the Skills window: it is on the Defense page
   too, and Modern's first tab is named Combat.
 - A large map of the whole area in both interfaces, with a lettered grid,
   exits by name, people, enemies and your goal: `/map`, Shift+F2, a click on
   the round map or Modern's map button. It is drawn from the ground, not
   from the original's map pictures.
+- 83 more Notorious Monsters stand in the field: Tococo, Bedrock Barry,
+  Numbing Norman, Duke Decapod, Metal Shears, Simurgh, Morbolger, Serket and
+  others, with their original timers and drops. Rebuild the game to get
+  them; saves are upgraded when the game starts.
+- 87 more Notorious Monsters are called at a ??? in the field: Behemoth,
+  Fafnir, Adamantoise and their kings, Tinnin, Tyger, Sarameya, Pandemonium
+  Warden and others. Examine the ??? to learn what it wants; the Auction
+  House sells what nothing else gives. Rebuild the game for their looks.
+- 93 more stand in the field, some only in their weather, moon or hours:
+  Haty under a full moon, Bayawak in the heat, Gusgen Mines' ghosts at night,
+  the beastmen kings, Jormungand and others. Taisaijin drops Refresh II, so
+  the Auction House no longer sells it. Rebuild the game to get them.
+- Voidwalkers: 164 hidden monsters in 22 areas, found by resting with an
+  abyssite. Assai Nybaem in Ru'Lude Gardens sells the first for 1,000 gil.
+- Wide Scan: a button on the large map (or `/widescan`) lists the people and
+  monsters around you with distance and direction. A click on a name marks
+  it on the maps.
 - Every status on you shows as an icon with its time left: food, Signet,
   Protect, Haste, songs, rolls, job abilities. Rebuild
   `frontend:ui/hud.ui` for the original pictures; until then a letter
   stands in.
 - Recast seconds on more hotbar slots (dances, rolls, Quick Draw, helixes,
   songs, blood pacts, maneuvers and others) and on the rows of Classic's
-  lists.
+  lists. Slots showing a fixed key's action have the timer too, and
+  Classic's icons darken and clear as the recast runs, as Modern's do.
 - Each job has its own hotbar. A padlock beside the bar locks its slots, and
   a right click fills or clears one.
 - Weapon skills work without engaging first, and no longer wait for the
@@ -137,8 +155,27 @@ testers' reports).
 **Changed.**
 - Items stack to 99 (rare ones stay single). A save holding such stacks does
   not load in an older build.
-- An interrupted spell gives its MP back; its recast still runs. So does one
-  whose target is gone when it ends.
+- An interrupted spell gives its MP and its recast back, songs, ninjutsu,
+  helixes, Blue Magic and summoning included. So does one whose target is
+  gone when it ends.
+- Attack spells and cures no longer have fixed amounts. Damage follows your
+  INT (Banish and Holy: MND) against the target's; cures follow MND, VIT and
+  Healing Magic skill, with the original's soft caps. Low-level cures heal
+  less than before.
+- The check words follow the original's experience table and level ranges: a
+  level 4 monster is "Easy prey" to a level 8, not "Too weak". Monsters that
+  are no longer too weak attack on sight, give experience and can drop
+  crystals and seals. Experience follows the same table: weaker monsters
+  give more than before, slightly stronger ones a little less.
+- Elemental Magic costs the MP it does in the original: Stone 4 (was 9),
+  Stone II 16 (was 43), Fire 7 (was 24), and so on. Its cast and recast times are the original's
+  too: Stone casts in half a second and is ready again after two.
+- The round field map shows the large map's grid lines, and the square you
+  stand in (such as H-8) before its range.
+- The main menu's Map row opens the large map, as Modern's map button does;
+  it only showed or hid the round one (F2 still does).
+- With damage numbers on, a weapon skill shows one number, the total of its
+  hits: larger, pale gold and above the auto-attack's.
 - A monster you leave regains its health slowly instead of all at once.
 - Monsters walk down slopes, and roam and chase less exactly.
 - Town shopkeepers also sell their original stock: Bastok's Ciqala has
@@ -252,6 +289,12 @@ testers' reports).
   phase", as could a save made with HP above the job's own maximum (a meal
   or kept gear).
 - Weapon skills play their animation and effects every time.
+- Magic skills did not rise for characters from before they existed: their
+  skills started at the caps. They now start at four fifths, also for saves
+  the last candidate wrote. Absorb spells, Drain II, Dread Spikes and
+  Reprisal train their skills too.
+- Healing Magic merits and Rapture work on cures again, and a low Elemental
+  Magic skill counts for single-target spells as it did for area ones.
 - An enemy's special move plays out instead of leaving it in its readying
   stance.
 - The conquest guards of all three nations cast Signet with its effect.

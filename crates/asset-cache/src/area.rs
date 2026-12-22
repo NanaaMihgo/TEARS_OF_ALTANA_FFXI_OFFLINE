@@ -1340,6 +1340,110 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 246);
     }
 
+    /// The field areas' ??? (`world_core::field_pops`), the monsters they call
+    /// and the Voidwalkers (`world_core::voidwalker`): each is the unique
+    /// owned row of its id under its name, with floor at its spot.
+    #[test]
+    fn the_fields_called_monsters_and_their_qms_are_the_owned_rows_with_floor() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        use world_core::{field_pops as fp, voidwalker as vw};
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut checked = 0;
+        let mut wrong = Vec::new();
+        let mut zones: Vec<u16> = fp::pops()
+            .iter()
+            .map(|p| p.zone)
+            .chain(vw::walkers().iter().map(|w| w.zone))
+            .collect();
+        zones.sort_unstable();
+        zones.dedup();
+        for zone in zones {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let mut world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            );
+            if let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            {
+                world = world.for_scene(l.scene);
+            }
+            let mut rows: Vec<(u32, String, glam::Vec3)> = fp::markers(zone)
+                .into_iter()
+                .map(|(id, at)| {
+                    let owned = names.candidates(id).next();
+                    let name = owned.map_or(String::new(), |o| {
+                        String::from_utf8_lossy(o.name_bytes).into_owned()
+                    });
+                    // A few bear their own name instead of ???.
+                    let known = [
+                        "???",
+                        "Dampsoil",
+                        "Stale Draft",
+                        "FallenEgg",
+                        "Rabbit Footprint",
+                        "Scrawled Writing",
+                        "Moblin Showman",
+                    ];
+                    let name = if known.contains(&name.as_str()) {
+                        name
+                    } else {
+                        "???".into()
+                    };
+                    (id, name, at)
+                })
+                .collect();
+            for s in world_core::quest_spawns::zone_spawns(zone).filter(|s| {
+                matches!(
+                    s.caller,
+                    world_core::quest_spawns::Caller::Field
+                        | world_core::quest_spawns::Caller::Voidwalker
+                )
+            }) {
+                rows.push((s.id, s.name.clone(), s.at));
+            }
+            for (id, name, at) in rows {
+                let owned: Vec<_> = names.candidates(id).collect();
+                if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
+                    wrong.push(format!(
+                        "{id:#010x} {name}: {:?}",
+                        owned
+                            .iter()
+                            .map(|o| String::from_utf8_lossy(o.name_bytes).into_owned())
+                            .collect::<Vec<_>>()
+                    ));
+                }
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                if !g.is_some_and(|g| (g.height - at.y).abs() <= fp::FLOOR_REACH) {
+                    wrong.push(format!(
+                        "zone {zone} {name} {id:#010x}: floor {:?}",
+                        g.map(|g| g.height)
+                    ));
+                }
+                checked += 1;
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        assert!(checked > 300, "{checked}");
+    }
+
     /// Dynamis's statues and called monsters (`world_core::dynamis_spawns`):
     /// each monster is the unique owned row of its id under its name, with
     /// floor at its spot that bears its body (the authority's search: rings

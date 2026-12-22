@@ -151,7 +151,10 @@ pub fn validate_definition() -> Result<(), String> {
             NativeSpell::AbsorbInt => (270, 33, "Absorb-INT"),
         };
         if r.native != native
-            || r.mp != mp
+            // The automaton pays its own table's MP, which is the older cost
+            // of an Elemental Magic spell.
+            || (r.mp != mp
+                && crate::spell_power::older_cost(native).is_none_or(|c| c.mp != r.mp))
             || r.heads == 0
             || r.heads & !0x3f != 0
             || r.min_level != 1

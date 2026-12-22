@@ -189,7 +189,14 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// of Ru'Hmet and The Shrine of Ru'Avitau again, for the spawns the bound of
 /// 288 ordinary spawns left out (the bound is 448 now, under the 512-actor
 /// area bound), every earlier row kept.
-pub const REVISION_ZONES: &[u16] = &[33, 35, 178];
+/// Empty with [`REVISION_NMS`].
+pub const REVISION_ZONES: &[u16] = &[];
+
+/// Revisions 29 and 30 add only the notorious monsters LandSandBoat's scripts bring
+/// up (`world_core::lsb_mobs::ScriptedNm`), each at the first of its points
+/// with room on the owned floor ([`place_scripted`]). They need no roam
+/// regions, so the region extract may be `-`.
+pub const REVISION_NMS: bool = true;
 
 /// The most rigs one area creature registry holds
 /// (`creature_registry`, the bake's bound; re772: 64, was 32).
@@ -308,6 +315,9 @@ pub fn place(
     rng: &mut Rng,
     stats: &mut BTreeMap<&'static str, usize>,
 ) -> Vec<Placed> {
+    if REVISION_NMS {
+        return place_scripted(t, z, species, by_model, rng, stats);
+    }
     if !REVISION_ZONES.is_empty() && !REVISION_ZONES.contains(&z.ordinal) {
         *stats.entry("not this revision").or_default() += 1;
         return Vec::new();
@@ -724,6 +734,148 @@ pub fn place(
             },
             group: l.slot.map_or(0, |s| s + 1),
             respawn,
+            window: t.window(l),
+            lsb: Some(l.id),
+            revision: world_core::field_spawns::REVISION,
+            condition,
+        });
+    }
+    placed
+}
+
+/// How far off its point revision 30 may place a notorious monster.
+const WIDE: usize = 12;
+
+/// The nearest floor to `at` that bears the body, within [`WIDE`] metres on
+/// the level and 6 in height.
+fn wide_spot(z: &Zone, at: Vec3, radius: f32, height: f32) -> Option<Vec3> {
+    (2..=WIDE)
+        .flat_map(|r| (0..16).map(move |k| (r as f32, k as f32 * std::f32::consts::FRAC_PI_8)))
+        .find_map(|(r, a)| {
+            let xz = at.xz() + Vec2::new(a.cos(), a.sin()) * r;
+            let g = z
+                .world
+                .ground(xz, at.y + 6.)
+                .filter(|g| (g.height - at.y).abs() <= 6.)?;
+            let feet = Vec3::new(xz.x, g.height, xz.y);
+            (world_core::area_motion::stands(z.world, radius, height, feet)
+                && clear(z, feet, radius))
+            .then_some(feet)
+        })
+}
+
+/// Revision 30: a notorious monster's weather or moon as the table writes it.
+pub fn sky_text(sky: world_core::lsb_mobs::NmSky) -> String {
+    use world_core::lsb_mobs::{NmSky, ELEMENTS};
+    match sky {
+        NmSky::Weather(e) => format!("nm:weather:{}", ELEMENTS[usize::from(e)]),
+        NmSky::FullMoon => "nm:moon:full".into(),
+        NmSky::NewMoon => "nm:moon:new".into(),
+    }
+}
+
+/// Revisions 29 and 30: the zone's scripted notorious monsters.
+fn place_scripted(
+    t: &Tables,
+    z: &mut Zone,
+    species: &BTreeMap<&str, &asset_cache::monster_models::Row>,
+    by_model: &BTreeMap<u16, &asset_cache::monster_models::Row>,
+    rng: &mut Rng,
+    stats: &mut BTreeMap<&'static str, usize>,
+) -> Vec<Placed> {
+    let mut by_name: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, o) in z.owned.iter().enumerate() {
+        by_name.entry(o.name.as_str()).or_default().push(i);
+    }
+    let wanted: Vec<&SpawnPoint> = t
+        .zone_spawns(z.ordinal)
+        .filter(|l| t.scripted_nm(l).is_some())
+        .filter(|l| !z.kept.iter().any(|k| k.lsb == Some(l.id)))
+        .collect();
+    let exact: BTreeSet<u32> = wanted
+        .iter()
+        .filter(|l| {
+            z.owned
+                .iter()
+                .any(|o| o.id == l.id && names(t, l).contains(&o.name))
+        })
+        .map(|l| l.id)
+        .collect();
+    let mut taken: BTreeSet<u32> = z.kept.iter().map(|k| k.id).collect();
+    let mut room = z.room.saturating_sub(z.kept.len());
+    let mut rigs = z.rigs.clone();
+    let mut placed = Vec::new();
+    for l in wanted {
+        let nm = t.scripted_nm(l).expect("filtered");
+        let mut note = |what: &'static str| {
+            *stats.entry(what).or_default() += 1;
+            eprintln!("NM\t{}\t{}\t{:#010x}\t{what}", l.zone, l.template, l.id);
+        };
+        let Some(o) = find_owned(t, z, &by_name, &exact, &exact, &taken, l) else {
+            if let Some(o) = z.owned.iter().find(|o| o.id == l.id) {
+                eprintln!("OWNED {:#010x} {}", o.id, o.name);
+            }
+            note("nm: no owned row");
+            continue;
+        };
+        let Some(r) = rig(species, by_model, &o.name, t.pool(l).map(|p| p.model)) else {
+            note("nm: no rig");
+            continue;
+        };
+        if room == 0 || (!rigs.contains(&r.identity) && rigs.len() >= MAX_RIGS) {
+            note("nm: no room");
+            continue;
+        }
+        let condition = match nm.lottery {
+            None => nm.sky.map_or_else(|| "nm".to_string(), sky_text),
+            Some((ph, chance)) => {
+                let Some(row) = z.kept.iter().find(|k| {
+                    k.lsb == Some(ph) && k.condition == world_core::field_spawns::Condition::Always
+                }) else {
+                    note("nm: no placeholder");
+                    continue;
+                };
+                format!("nm:0x{:08x}:{chance}", row.id)
+            }
+        };
+        let (radius, height) = body(&r.family);
+        let feet = nm
+            .points
+            .iter()
+            .find_map(|p| {
+                let mut at = l.clone();
+                at.place = Place::At(*p, None);
+                spot(&at, &Regions::new(), z, radius, height, rng)
+            })
+            // Revision 30: a point off the owned floor takes the nearest
+            // floor within WIDE metres.
+            .or_else(|| {
+                nm.points
+                    .iter()
+                    .find_map(|p| wide_spot(z, lsb_mobs::engine_point(*p), radius, height))
+            });
+        let Some(feet) = feet else {
+            note("nm: no floor");
+            continue;
+        };
+        note("nm: placed");
+        rigs.insert(r.identity);
+        taken.insert(o.id);
+        z.taken.push(feet);
+        room -= 1;
+        let lo = l.levels.0.clamp(1, 75);
+        let hi = l.levels.1.clamp(lo, 75);
+        placed.push(Placed {
+            name: o.name.clone(),
+            id: o.id,
+            source: o.row,
+            level: rng.range(lo, hi),
+            feet,
+            radius,
+            height,
+            kind: "lsb",
+            group: 0,
+            respawn: world_core::field_spawns::nm_respawn(nm.respawn),
             window: t.window(l),
             lsb: Some(l.id),
             revision: world_core::field_spawns::REVISION,

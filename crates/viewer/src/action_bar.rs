@@ -171,6 +171,21 @@ pub fn lines(state: &PlayState, action: Action, game: bool) -> Vec<String> {
     vec![title, hint]
 }
 
+/// The ticks before a fixed key's action is ready again (0: ready), for its
+/// hotbar slot's timer. The melee swing's own delay is no recast.
+pub fn recast(state: &PlayState, action: Action) -> u32 {
+    use world_core::spellbook::Spell;
+    match action {
+        Action::Manafont => state.career.manafont_cooldown(),
+        Action::Benediction => state.career.benediction_cooldown(),
+        Action::Brace => state.brace.cooldown.into(),
+        Action::Cure => state.effective_spell_recast(Spell::Cure).into(),
+        Action::Stone => state.effective_spell_recast(Spell::Stone).into(),
+        Action::Mend | Action::Ember => state.magic.cooldown.into(),
+        _ => 0,
+    }
+}
+
 impl ActionBar {
     pub fn set_ui_art(&mut self, art: Option<std::sync::Arc<ui::art::UiArt>>) {
         for slot in &mut self.slots {

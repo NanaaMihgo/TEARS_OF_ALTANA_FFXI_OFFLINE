@@ -71,6 +71,8 @@ pub mod modifier {
     pub const RECYCLE: u16 = 305;
     pub const ZANSHIN: u16 = 306;
     pub const MAGIC_DAMAGE: u16 = 311;
+    /// A magic burst's damage, in 100.
+    pub const MAGIC_BURST: u16 = 274;
     pub const CURE_POTENCY: u16 = 374;
     pub const SHIELD_MASTERY_TP: u16 = 485;
     pub const CURE_CAST_TIME: u16 = 519;
@@ -78,7 +80,7 @@ pub mod modifier {
     pub const PET_ATTACK_DEFENSE: u16 = 990;
     pub const PET_ACCURACY_EVASION: u16 = 991;
     /// Every gift modifier with an engine consumer.
-    pub const APPLIED: [u16; 32] = [
+    pub const APPLIED: [u16; 33] = [
         DEFENSE,
         ATTACK,
         RANGED_ATTACK,
@@ -105,6 +107,7 @@ pub mod modifier {
         RECYCLE,
         ZANSHIN,
         MAGIC_DAMAGE,
+        MAGIC_BURST,
         CURE_POTENCY,
         SHIELD_MASTERY_TP,
         CURE_CAST_TIME,

@@ -406,3 +406,13 @@ item	543	Rusty Key
 item	545	Shelling Piece
 item	1665	Copper Key
 key	993	Kens Escort Award
+# The Voidwalkers' abyssites (world_core::voidwalker).
+key	1253	Clear Abyssite
+key	1254	Colorful Abyssite
+key	1255	Blue Abyssite
+key	1256	Orange Abyssite
+key	1257	Brown Abyssite
+key	1258	Yellow Abyssite
+key	1259	Purple Abyssite
+key	1260	Black Abyssite
+key	1590	Grey Abyssite

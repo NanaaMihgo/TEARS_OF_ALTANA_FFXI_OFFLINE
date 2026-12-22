@@ -643,7 +643,7 @@ fn sample_hotbar() -> ui::field::ClassicHotbar {
     let mut slots = vec![HotbarSlot::default(); 10];
     slots[0] = HotbarSlot {
         label: "Cure".into(),
-        recast: Some(4),
+        recast: Some((4, 5)),
         ..HotbarSlot::default()
     };
     slots[1] = HotbarSlot {
@@ -653,7 +653,7 @@ fn sample_hotbar() -> ui::field::ClassicHotbar {
     };
     slots[2] = HotbarSlot {
         label: "Provoke".into(),
-        recast: Some(75),
+        recast: Some((75, 90)),
         ..HotbarSlot::default()
     };
     slots[3] = HotbarSlot {

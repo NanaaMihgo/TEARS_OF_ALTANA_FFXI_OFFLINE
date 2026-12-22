@@ -301,6 +301,32 @@ pub fn cone(c: &mut Canvas, at: (f32, f32), bearing: f32, half: f32, length: f32
         }
     }
 }
+/// A line one pixel wide, its ends in pixels.
+pub fn hairline(c: &mut Canvas, [a, b]: [(f32, f32); 2], color: Rgba) {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let steep = dy.abs() > dx.abs();
+    // Along the longer axis, each pixel's cover shared by the two it lies
+    // between on the other.
+    let (from, to, side, slope) = if steep {
+        let (a, b) = if dy < 0. { (b, a) } else { (a, b) };
+        (a.1, b.1, a.0, dx / dy)
+    } else {
+        let (a, b) = if dx < 0. { (b, a) } else { (a, b) };
+        (a.0, b.0, a.1, if dx == 0. { 0. } else { dy / dx })
+    };
+    if !(from.is_finite() && to.is_finite() && side.is_finite() && slope.is_finite()) {
+        return;
+    }
+    let limit = c.width.max(c.height) as f32;
+    for i in from.max(0.).round() as i32..to.min(limit).round() as i32 {
+        let at = side + (i as f32 + 0.5 - from) * slope - 0.5;
+        let near = at.floor();
+        for (j, cover) in [(near, 1. - (at - near)), (near + 1., at - near)] {
+            let (x, y) = if steep { (j as i32, i) } else { (i, j as i32) };
+            put(c, x, y, color, cover);
+        }
+    }
+}
 pub fn triangle(c: &mut Canvas, p: [(f32, f32); 3], color: Rgba, alpha: f32) {
     let minx = p.iter().map(|q| q.0).fold(f32::MAX, f32::min).floor() as i32;
     let maxx = p.iter().map(|q| q.0).fold(f32::MIN, f32::max).ceil() as i32;

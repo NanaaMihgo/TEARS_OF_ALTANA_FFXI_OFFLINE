@@ -1,0 +1,120 @@
+# FFXI New Engine: the base damage and healing of each spell
+#   (world_core::spell_power).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29),
+#   scripts/globals/spells/damage_spell.lua (data rows) and the constants of
+#   scripts/actions/spells/white/cur*.lua.
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is
+#   a data table copied from it, kept under that licence). Data only: no
+#   emulator code or script was copied (docs/research/provenance.md).
+# Modified: only the spells the engine has; multipliers are in hundredths;
+#   the cure constants are written as rows, Cure's and Cura's from power 200
+#   at 45, not 40 (it meets the tiers on both sides). The formulas they go into are
+#   BG-Wiki's (Magic Damage, Cure Formula; facts only).
+# nuke    id name base, then the multiplier of dINT from 0, 50, 100, 200, 300,
+#         400 and 500 up.
+# divine  id name base inflection multiplier (of dMND).
+# cure    id name least, then from:less:divisor:constant per power tier: the
+#         tier starts at `from`, heals (power - less) / divisor + constant
+#         (divisor 0: the constant alone).
+# curaga  id name least, then above:divisor:constant per power tier: used
+#         above `above`, heals power / 2 / divisor + constant.
+nuke	144	fire	55	140	100	0	0	0	0	0
+nuke	145	fire_ii	160	240	170	100	0	0	0	0
+nuke	146	fire_iii	290	310	270	185	100	0	0	0
+nuke	147	fire_iv	520	420	370	285	197	100	0	0
+nuke	148	fire_v	800	480	424	385	297	197	100	0
+nuke	149	blizzard	70	120	100	0	0	0	0	0
+nuke	150	blizzard_ii	180	220	160	100	0	0	0	0
+nuke	151	blizzard_iii	320	280	260	180	100	0	0	0
+nuke	152	blizzard_iv	560	390	360	280	196	100	0	0
+nuke	153	blizzard_v	850	440	400	380	296	196	100	0
+nuke	154	aero	40	160	100	0	0	0	0	0
+nuke	155	aero_ii	140	260	180	100	0	0	0	0
+nuke	156	aero_iii	260	340	280	190	100	0	0	0
+nuke	157	aero_iv	480	440	380	290	198	100	0	0
+nuke	158	aero_v	750	520	450	390	298	198	100	0
+nuke	159	stone	10	200	100	0	0	0	0	0
+nuke	160	stone_ii	100	300	200	100	0	0	0	0
+nuke	161	stone_iii	200	400	300	200	100	0	0	0
+nuke	162	stone_iv	400	500	400	300	200	100	0	0
+nuke	163	stone_v	650	600	500	400	300	200	100	0
+nuke	164	thunder	85	100	100	0	0	0	0	0
+nuke	165	thunder_ii	200	200	150	100	0	0	0	0
+nuke	166	thunder_iii	350	250	250	175	100	0	0	0
+nuke	167	thunder_iv	600	360	350	275	195	100	0	0
+nuke	168	thunder_v	900	400	374	375	295	195	100	0
+nuke	169	water	25	180	100	0	0	0	0	0
+nuke	170	water_ii	120	280	190	100	0	0	0	0
+nuke	171	water_iii	230	370	290	195	100	0	0	0
+nuke	172	water_iv	440	470	390	295	199	100	0	0
+nuke	173	water_v	700	560	474	395	299	199	100	0
+nuke	174	firaga	120	240	170	100	0	0	0	0
+nuke	175	firaga_ii	340	310	270	185	100	0	0	0
+nuke	176	firaga_iii	620	420	370	285	197	100	0	0
+nuke	179	blizzaga	160	220	160	100	0	0	0	0
+nuke	180	blizzaga_ii	370	280	260	180	100	0	0	0
+nuke	181	blizzaga_iii	660	390	360	280	196	100	0	0
+nuke	184	aeroga	100	260	180	100	0	0	0	0
+nuke	185	aeroga_ii	310	340	280	190	100	0	0	0
+nuke	186	aeroga_iii	580	440	380	290	198	100	0	0
+nuke	189	stonega	60	300	200	100	0	0	0	0
+nuke	190	stonega_ii	250	400	300	200	100	0	0	0
+nuke	191	stonega_iii	500	500	400	300	200	100	0	0
+nuke	194	thundaga	200	200	150	100	0	0	0	0
+nuke	195	thundaga_ii	400	250	250	175	100	0	0	0
+nuke	196	thundaga_iii	700	360	350	275	195	100	0	0
+nuke	199	waterga	80	280	190	100	0	0	0	0
+nuke	200	waterga_ii	280	370	290	195	100	0	0	0
+nuke	201	waterga_iii	540	470	390	295	199	100	0	0
+nuke	204	flare	700	200	200	200	200	200	200	200
+nuke	205	flare_ii	800	200	200	200	200	200	200	200
+nuke	206	freeze	700	200	200	200	200	200	200	200
+nuke	207	freeze_ii	800	200	200	200	200	200	200	200
+nuke	208	tornado	700	200	200	200	200	200	200	200
+nuke	209	tornado_ii	800	200	200	200	200	200	200	200
+nuke	210	quake	700	200	200	200	200	200	200	200
+nuke	211	quake_ii	800	200	200	200	200	200	200	200
+nuke	212	burst	700	200	200	200	200	200	200	200
+nuke	213	burst_ii	800	200	200	200	200	200	200	200
+nuke	214	flood	700	200	200	200	200	200	200	200
+nuke	215	flood_ii	800	200	200	200	200	200	200	200
+nuke	496	firaja	900	480	425	385	300	200	100	0
+nuke	497	blizzaja	950	440	400	380	300	200	100	0
+nuke	498	aeroja	850	520	450	390	300	200	100	0
+nuke	499	stoneja	750	600	500	400	300	200	100	0
+nuke	500	thundaja	1000	400	375	375	300	200	100	0
+nuke	501	waterja	800	560	475	395	300	200	100	0
+nuke	828	fira	240	240	170	100	0	0	0	0
+nuke	829	fira_ii	470	310	270	185	100	0	0	0
+nuke	830	blizzara	270	220	160	100	0	0	0	0
+nuke	831	blizzara_ii	510	280	260	180	100	0	0	0
+nuke	832	aera	210	260	180	100	0	0	0	0
+nuke	833	aera_ii	430	340	280	190	100	0	0	0
+nuke	834	stonera	150	300	200	100	0	0	0	0
+nuke	835	stonera_ii	350	400	300	200	100	0	0	0
+nuke	836	thundara	300	200	150	100	0	0	0	0
+nuke	837	thundara_ii	550	250	250	175	100	0	0	0
+nuke	838	watera	180	280	190	100	0	0	0	0
+nuke	839	watera_ii	390	370	290	195	100	0	0	0
+divine	21	holy	125	150	100
+divine	22	holy_ii	250	300	200
+divine	28	banish	14	25	100
+divine	29	banish_ii	85	113	100
+divine	30	banish_iii	198	250	150
+divine	38	banishga	50	46	100
+divine	39	banishga_ii	180	133	100
+cure	1	cure	10	0:0:4:10	20:20:1.3333:15	40:40:8.5:30	125:125:15:40	200:200:20:45	600:600:0:65
+cure	2	cure_ii	60	0:40:1:60	70:70:5.5:90	125:125:7.5:100	200:200:10:110	400:400:20:130	700:700:0:145
+cure	3	cure_iii	130	0:70:2.2:130	125:125:1.1538:155	200:200:2.5:220	300:300:5:260	700:700:0:340
+cure	4	cure_iv	270	0:70:1:270	200:200:2:400	300:300:1.4286:450	400:400:2.5:520	700:700:0:640
+cure	5	cure_v	450	0:80:0.7:450	150:150:1.25:550	190:190:1.8421:582	260:260:2:620	300:300:2.5:640	500:500:3.3333:720	700:700:0:780
+cure	6	cure_vi	600	0:90:1.5:600	210:210:0.9:680	300:300:1.4286:780	400:400:2.5:850	500:500:1.6667:890	700:700:0:1010
+cure	93	cura	10	0:0:4:10	20:20:1.3333:15	40:40:8.5:30	125:125:15:40	200:200:20:45	600:600:0:65
+cure	474	cura_ii	60	0:40:1:60	70:70:5.5:90	125:125:7.5:100	200:200:10:110	400:400:20:130	700:700:0:145
+cure	475	cura_iii	130	0:70:2.2:130	125:125:1.1538:155	200:200:2.5:220	300:300:5:260	700:700:0:340
+curaga	7	curaga	60	0:1:20	110:2:47.5	170:35.6666:87.62
+curaga	8	curaga_ii	130	0:1:70	180:2:115	300:15.6666:180.43
+curaga	9	curaga_iii	270	0:0.6666:165	220:2:275	460:6.5:354.6666
+curaga	10	curaga_iv	450	0:0.6666:330	320:1:410	560:2.8333:591.2
+curaga	11	curaga_v	600	0:1:570	780:2.667:814

@@ -59,7 +59,8 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
-| Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, or Modern's map button); Esc or its cross closes it |
+| Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
+| `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
 | Left click | Picks people, monsters and buttons; a click on a door in reach opens it, on one farther off targets it |
@@ -150,8 +151,8 @@ Settings > Controls has the stick deadzone and invert Y.
   and on a filled one clears it. The padlock beside the bar locks the slots
   against changes. Each job has its own bar; a job's first one is a copy of
   the bar you had before bars were kept per job.
-  A slot shows the seconds left on its spell's or ability's recast, and so do
-  the rows of the lists. A slot runs with its number or a click. Shift+Up/Down or the arrows at
+  A slot is shaded while its spell or ability recasts and shows the seconds
+  left (the rows of the lists show the seconds). A slot runs with its number or a click. Shift+Up/Down or the arrows at
   the bar's left switch between the four sets (Modern also Ctrl+1-4; in
   Classic, Ctrl+1..0 are the macros). An empty slot leaves its number to
   the fixed action keys. The F1 panel says the same; Ctrl+L moves the
@@ -166,7 +167,14 @@ Settings > Controls has the stick deadzone and invert Y.
   up, with a grid lettered A-P and numbered 1-16, its exits by name, people,
   enemies, your party and your goal. You can keep walking while it is open.
   It is drawn from the ground itself, not from the original's map pictures,
-  so its squares are not the original's.
+  so its squares are not the original's. The round map shows the same lines
+  and names the square you stand in.
+- **Wide Scan** (the button on the large map, or `/widescan`). A list beside
+  the map of the people and monsters around you, nearest first, each with its
+  distance and direction: 150 m for every job, up to 350 m for a Ranger and
+  300 m for a Beastmaster (main or support job, by level). A click on a name
+  marks it in gold on the maps until it falls or you leave the area; the same
+  again stops it. The wheel or the arrows turn the page.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
   row and an Alt row of ten macros. Up/Down picks a macro, Left/Right
@@ -257,7 +265,9 @@ Settings > Controls has the stick deadzone and invert Y.
   and whether its evasion and defense are high or low for you ("Easy prey,
   high evasion, low defense"), from your accuracy and attack now. Modern's
   target bar shows the same, with a second line only when something stands
-  out.
+  out. "Too weak" starts seven levels below you at level 1 and 20 below at
+  level 75; such a monster gives no experience and leaves you alone unless
+  you rest.
 - **Enemy gauge.** The enemy you are fighting keeps its name, HP bar and
   percent by the party list, whatever you target or lock on. Classic shows
   it while something else is your target (otherwise its target window, over
@@ -268,6 +278,16 @@ Settings > Controls has the stick deadzone and invert Y.
   fade after a few seconds and stay in the log.
 
 ## Systems
+
+- **Monsters called at a ???**. Examine a ??? in the field: it names the item
+  it wants. Come back with it (the Auction House sells those nothing else
+  gives) and examine it again: the item is taken and the monster appears.
+  Some answer only at night, under a full or new moon, or to one race.
+- **Voidwalkers**. Speak to Assai Nybaem in Ru'Lude Gardens with 1,000 gil to
+  get the Clear Abyssite. Rest (`/heal`) in the old fields: the abyssite tells
+  how far and which way the nearest hidden monster lurks. Rest again within
+  5 metres and it comes out. One win in ten turns the abyssite into the next,
+  which senses stronger ones; those above the Colorful Abyssite break on use.
 
 - **Town quests and fame.** A few residents give one of the original
   quests: talk to begin it, then talk again while holding what it asks for
@@ -316,7 +336,13 @@ Settings > Controls has the stick deadzone and invert Y.
 - **Magic skills.** Finishing a spell can raise its skill (Elemental, Healing,
   Enfeebling...), up to the cap of your job and level; the last page of the
   Skills window (F8) lists them. Below the cap, enemies resist your spells
-  more often. An interrupted spell gives its MP back; its recast still runs.
+  more often; Healing Magic skill also sets how much cures restore. Attack
+  spells hit harder the more INT (Banish and Holy: MND) you have over the
+  target. An interrupted spell gives its MP and its recast back.
+- **Elements.** Monsters resist some elements and are weak to others. A
+  spell on its own day or in its own weather sometimes hits harder, and on
+  the opposite one softer. A spell of a skillchain's element cast right after
+  it does about double damage, more on a weak monster or a longer chain.
 - **Trade** (main menu): stand by who you mean to trade with, choose up
   to four kinds of item (Enter offers one more of an item), then Offer.
   Talking while holding a quest's items still hands them over.

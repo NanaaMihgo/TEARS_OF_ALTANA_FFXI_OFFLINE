@@ -94,6 +94,22 @@ impl View {
 }
 use glam::Vec3Swizzles;
 
+/// The large map's square a place in an area of this extent lies in.
+fn square_at(at: Vec3, lo: Vec2, hi: Vec2) -> Option<String> {
+    let (centre, span) = crate::local_map::area_square(lo, hi);
+    crate::area_map::square(View::Area(centre, span).project(at, at))
+}
+/// The large map's lines on a round map showing `view` around `player`.
+fn grid(view: View, player: Vec3, lo: Vec2, hi: Vec2) -> ui::modern::MapGrid {
+    let (centre, span) = crate::local_map::area_square(lo, hi);
+    let squares = crate::area_map::SQUARES as u32;
+    ui::modern::MapGrid {
+        middle: view.project(player, Vec3::new(centre.x, player.y, centre.y)),
+        step: span / squares as f32 / (view.span() / 2.),
+        squares,
+    }
+}
+
 /// A mark at `(x, y)`: dropped beyond the rim unless `pin` (the objective,
 /// an exit), which is then held on the rim in its direction.
 pub(crate) fn rim(x: f32, y: f32, pin: bool) -> Option<(f32, f32)> {
@@ -260,6 +276,9 @@ impl MinimapCache {
 
     /// re896: the view for `range` in this world.
     pub(crate) fn view(&mut self, state: &PlayState, range: MinimapRange) -> View {
+        View::of(range, self.bounds(state))
+    }
+    fn bounds(&mut self, state: &PlayState) -> Option<(Vec2, Vec2)> {
         let world = &state.collision;
         if self
             .bounds_of
@@ -267,7 +286,12 @@ impl MinimapCache {
         {
             self.bounds_of = Some((world.triangle_count(), world.walkable_bounds()));
         }
-        View::of(range, self.bounds_of.and_then(|(_, b)| b))
+        self.bounds_of.and_then(|(_, b)| b)
+    }
+    /// The large map's square the player stands in ("H-8").
+    pub fn square(&mut self, state: &PlayState) -> Option<String> {
+        let (lo, hi) = self.bounds(state)?;
+        square_at(state.player.position, lo, hi)
     }
 
     /// The round map for this frame at `range` (re896), with the area's
@@ -385,17 +409,24 @@ impl MinimapCache {
                 .map(|a| a.position);
             marks.extend(party_marks(places, p, view, turn));
         }
+        let square = self.square(state);
+        let grid = self.bounds(state).map(|(lo, hi)| grid(view, p, lo, hi));
+        let range = match self.levels(state) {
+            Some(levels) => format!("{} · {}", view.label(), levels_label(levels)),
+            None => view.label(),
+        };
         ui::modern::Minimap {
             size: CELLS as u32,
             rgba,
             heading: state.player.heading - turn,
             marks,
             player,
-            // The range, and the levels of what roams here.
-            range: match self.levels(state) {
-                Some(levels) => format!("{} · {}", view.label(), levels_label(levels)),
-                None => view.label(),
+            // The square, the range, and the levels of what roams here.
+            range: match square {
+                Some(square) => format!("{square} · {range}"),
+                None => range,
             },
+            grid,
             rotation: turn,
             cone: (rotation == MinimapRotation::Camera).then(|| bearing(state, rotation) - turn),
         }
@@ -576,5 +607,21 @@ mod tests {
             let mid = (CELLS / 2 * CELLS + CELLS / 2) * 4;
             assert_eq!(raster[mid + 3], 255, "{range:?}");
         }
+    }
+
+    /// The round map's lines and square are the large map's: the middle
+    /// line lies where the area's centre does, sixteen squares fill it.
+    #[test]
+    fn the_round_maps_grid_is_the_large_maps() {
+        let (lo, hi) = (Vec2::new(-300., -120.), Vec2::new(500., 260.));
+        let (centre, span) = crate::local_map::area_square(lo, hi);
+        let player = Vec3::new(centre.x, 5., centre.y);
+        let around = grid(View::Around(64.), player, lo, hi);
+        assert_eq!(around.middle, (0., 0.));
+        assert_eq!(around.step, span / 16. / 32.);
+        let whole = grid(View::Area(centre, span), Vec3::ZERO, lo, hi);
+        assert_eq!((whole.middle, whole.step), ((0., 0.), 2. / 16.));
+        assert_eq!(square_at(player, lo, hi).as_deref(), Some("I-9"));
+        assert_eq!(square_at(Vec3::new(5000., 0., 0.), lo, hi), None);
     }
 }

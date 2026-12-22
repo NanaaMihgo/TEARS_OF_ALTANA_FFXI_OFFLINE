@@ -101,6 +101,8 @@ mod sea_actions;
 // Abyssea's notorious monsters: their ??? and called monsters
 // (`crate::abyssea_nms`).
 mod abyssea_nm_actions;
+// The field areas' ??? monsters and the Voidwalkers (`crate::field_pops`).
+mod field_pop_actions;
 // Dynamis: its entry, hour, ejection, hourglass and currency
 // (`crate::dynamis`).
 /// Assault (`crate::assault`): Rytaal, the commanders, the staging points
@@ -749,6 +751,9 @@ pub struct State {
     /// Abyssea's called notorious monsters (`crate::abyssea_nms`); session
     /// only: an arrival or a restore sends them away.
     pub abyssea_nms: crate::abyssea_nms::Session,
+    /// The field ???' called monsters and the Voidwalkers
+    /// (`crate::field_pops`); session state.
+    pub field_pops: crate::field_pops::Session,
     /// re817: the single player's treasure pool (`field_drops::Treasure`);
     /// session only, lost on leaving the area.
     pub treasure: crate::field_drops::Treasure,
@@ -6703,6 +6708,85 @@ impl State {
     pub fn magic_atk_potency(&self, base: u16) -> u16 {
         crate::job_traits_extra::scale_up(base, self.magic_atk_bonus_percent())
     }
+    /// The base damage of the player's `spell` on `round`'s foe, by INT or MND
+    /// against the foe's (`crate::spell_power`).
+    pub fn spell_damage_base(
+        &self,
+        spell: crate::spellbook::Spell,
+        round: crate::practice::Round,
+    ) -> u16 {
+        crate::spell_power::damage(
+            spell as u16,
+            self.player_attributes(),
+            crate::physical::enemy(self, round).stats,
+        )
+        .unwrap_or_else(|| crate::campaign_magic::entry(spell).potency)
+    }
+    /// The hit rate in 100 of the player's `spell` on monster `id`, engaged,
+    /// with the songs on it and before debuffs, the day and the weather.
+    pub fn spell_hit_rate(&self, spell: crate::spellbook::Spell, id: u32) -> Option<u8> {
+        let round = self.round_for_actor(id)?;
+        let songs =
+            bard_enfeebling_actions::threshold_bonus(self, crate::pets::Target::Enemy(id), spell);
+        Some(magic_landing_at(self, spell as u16, round, songs, false, false).0)
+    }
+    /// What the day and the weather here do to `element` once they count:
+    /// damage in 100 and magic accuracy (`crate::magic_hit`).
+    fn day_weather(&self, element: u8) -> (u16, i32) {
+        let now = self.clock.ticks();
+        let day = (now / (crate::clock::TICKS_PER_MINUTE * 1440) % 8) as u8;
+        let weather = self
+            .area
+            .as_ref()
+            .and_then(|a| crate::zone_weather::table().id_at(a.binding().area_ordinal, now));
+        crate::magic_hit::day_weather(element, day, weather)
+    }
+    /// The player's spell `native` on monster `id` after its magic attack:
+    /// the day and the weather (a helix always takes them, others one time in
+    /// three), the half a high rank takes off, and the player's own magic
+    /// burst bonuses when it bursts.
+    pub(crate) fn magic_damage_on(&self, native: u16, id: u32, base: u16, burst: bool) -> u16 {
+        use crate::magic_hit as hit;
+        let Some(row) = hit::spell(native) else {
+            return base;
+        };
+        let mut damage = u64::from(base);
+        let helix = crate::scholar::HELIX.iter().any(|h| h.0 == native);
+        if helix || hit::day_weather_counts(magic_key(self, native, id)) {
+            damage = damage * u64::from(self.day_weather(row.element).0) / 100;
+        }
+        let rank = hit::element_rank(id, row.element);
+        let rank = if burst { hit::chained(rank) } else { rank };
+        damage = damage * u64::from(hit::rank_percent(rank)) / 100;
+        if burst {
+            let points = self.merits.job_points;
+            let bonus = points
+                .gift_bonus(crate::job_points::modifier::MAGIC_BURST, self.career)
+                .saturating_add(points.value_of("magic_burst_damage_bonus", self.career));
+            damage = damage * (100 + u64::from(bonus)) / 100;
+        }
+        damage.min(u64::from(u16::MAX)) as u16
+    }
+    /// What the player's healing `spell` restores before merits and seals, by
+    /// MND, VIT and Healing Magic skill (`crate::spell_power`).
+    pub fn spell_healing_base(&self, spell: crate::spellbook::Spell) -> u16 {
+        crate::spell_power::healing(
+            spell as u16,
+            self.player_attributes(),
+            self.magic_skills
+                .effective(self.career, crate::magic_skills::Skill::Healing),
+        )
+        .unwrap_or_else(|| self.real_magic.potency(spell))
+    }
+    /// The figure a spell's details show: what a cure restores now, or an
+    /// attack spell's base at equal INT or MND.
+    pub fn spell_power_shown(&self, spell: crate::spellbook::Spell) -> u16 {
+        if spell.healing() {
+            self.spell_healing_base(spell)
+        } else {
+            crate::spell_power::base(spell as u16).unwrap_or_else(|| self.real_magic.potency(spell))
+        }
+    }
     /// Spell-aware MAB; Group-1 Elemental Magic modifies only elemental attacks.
     pub fn spell_magic_atk_potency(&self, spell: crate::spellbook::Spell, base: u16) -> u16 {
         let elemental_bonus = if spell.elemental_attack() {
@@ -11032,6 +11116,7 @@ impl Authority {
         }
         crate::defensive_skills::validate_definition()?;
         crate::monster_parry::validate_definition()?;
+        crate::magic_hit::validate_definition()?;
         crate::monster_size::validate_definition()?;
         crate::shield_gear::armor()?;
         self.state.defenses_available = available;
@@ -11584,6 +11669,8 @@ impl Authority {
             .chain(limbus_actions::markers(&collision, zone))
             // Abyssea's ??? (`crate::abyssea_nms`).
             .chain(abyssea_nm_actions::markers(&collision, zone))
+            // The field areas' ??? (`crate::field_pops`).
+            .chain(field_pop_actions::markers(&collision, zone))
             // Dynamis's ??? (`crate::dynamis_spawns`).
             .chain(dynamis_actions::markers(&collision, zone))
             .chain(quest_log_actions::markers(&collision, zone))
@@ -11869,6 +11956,7 @@ impl Authority {
                 monster_regen: Default::default(),
                 rising: Default::default(),
                 abyssea_nms: Default::default(),
+                field_pops: Default::default(),
                 treasure: Default::default(),
                 locus: None,
                 shop: None,
@@ -13915,6 +14003,9 @@ impl Authority {
                     };
                     self.movement = Vec2::ZERO;
                     self.state.moving = false;
+                    if self.state.health.resting.is_some() {
+                        field_pop_actions::sense(self.state.as_mut());
+                    }
                     true
                 }
             }
@@ -15680,6 +15771,7 @@ impl Authority {
         self.settle_sea();
         // Abyssea's calls.
         self.settle_abyssea_nms();
+        self.settle_field_pops();
         // Dynamis's statues and calls.
         self.settle_dynamis();
         // Nyzul Isle's floor monsters.
@@ -19338,11 +19430,18 @@ impl Authority {
             scholar_actions::tick(state)?;
             expansion_actions::tick(state)?;
             let bard_primary_fatal = bard_actions::tick(state, false)?;
+            let reprisal_casting = state.paladin.reprisal_cast_ticks() > 0;
             let restored_mp = state.paladin.tick_with_clock(
                 state.career,
                 state.health.hp > 0,
                 samurai_spell_clock,
             );
+            if reprisal_casting
+                && state.paladin.reprisal_cast_ticks() == 0
+                && state.paladin.reprisal_remaining() > 0
+            {
+                train_magic(state, crate::paladin::REPRISAL_SPELL, None);
+            }
             state.magic.mana = state
                 .magic
                 .mana
@@ -19403,7 +19502,7 @@ impl Authority {
                 } else if crate::complete_magic::contains(cast.spell) {
                     complete_spells::resolve(state, cast)?
                 } else if area_damage {
-                    apply_area_damage_spell(state, cast, burst)?
+                    apply_area_damage_spell(state, cast)?
                 } else if control_effect {
                     apply_control_spell(state, cast)?
                 } else if party_effect {
@@ -19412,7 +19511,7 @@ impl Authority {
                     match cast.spell.healing() {
                         true => {
                             let base = if state.real_magic.expanded() {
-                                crate::campaign_magic::entry(cast.spell).potency
+                                state.spell_healing_base(cast.spell)
                             } else {
                                 crate::spellbook::CURE_STARTER_HP
                             };
@@ -19428,14 +19527,23 @@ impl Authority {
                             healed
                         }
                         false => {
-                            let raw_potency = if state.real_magic.expanded() {
-                                crate::campaign_magic::entry(cast.spell).potency
-                            } else {
-                                0
+                            let raw_potency = match state.practice {
+                                Some(round) if state.real_magic.expanded() => {
+                                    state.spell_damage_base(cast.spell, round)
+                                }
+                                _ => 0,
                             };
                             // Magic Attack Bonus scales the caster's own damage.
                             let raw_potency =
                                 state.spell_magic_atk_potency(cast.spell, raw_potency);
+                            let raw_potency = cast.target.map_or(raw_potency, |o| {
+                                state.magic_damage_on(
+                                    cast.spell as u16,
+                                    o.npc_id(),
+                                    raw_potency,
+                                    burst.is_some(),
+                                )
+                            });
                             let potency =
                                 if cast.target.is_some_and(|o| state.maat_opponent(o.npc_id())) {
                                     state.maat.magic_damage(raw_potency)
@@ -19492,28 +19600,24 @@ impl Authority {
                                     round.opponent.npc_id(),
                                     cast.spell,
                                 );
-                                let divisor = state.offensive_divisor(
-                                    crate::campaign_magic::resistance_divisor_with_adjustment(
-                                        state.clock.ticks(),
-                                        cast.spell,
-                                        round.opponent.npc_id(),
-                                        crate::melee_skills::career_level(state.career),
-                                        crate::melee_skills::foe_level(round),
-                                        affinity
-                                            + favor_accuracy
-                                            + i16::from(resistance_bonus)
-                                            + bard_enfeebling_actions::threshold_bonus(
-                                                state,
-                                                crate::pets::Target::Enemy(round.opponent.npc_id()),
-                                                cast.spell,
-                                            )
-                                            + state.dark_seal_resistance_adjustment(
-                                                cast.spell,
-                                                round.opponent.npc_id(),
-                                            )
-                                            + player_magic_accuracy(state),
-                                    ),
+                                let id = round.opponent.npc_id();
+                                let landing = magic_landing(
+                                    state,
+                                    cast.spell as u16,
+                                    round,
+                                    weakened_accuracy(id, cast.spell, affinity)
+                                        + favor_accuracy
+                                        + i16::from(resistance_bonus)
+                                        + bard_enfeebling_actions::threshold_bonus(
+                                            state,
+                                            crate::pets::Target::Enemy(id),
+                                            cast.spell,
+                                        )
+                                        + state.dark_seal_resistance_adjustment(cast.spell, id),
+                                    burst.is_some(),
                                 );
+                                let rolled = nuke_divisor(state, cast.spell as u16, id, landing);
+                                let divisor = state.offensive_divisor(rolled);
                                 if divisor > 1 {
                                     resistance = Some(divisor);
                                 }
@@ -19538,10 +19642,14 @@ impl Authority {
                     }
                 };
                 let master = master_completion::pending(state);
-                if !hit && cast_target_lost(state, cast) {
+                let lost = !hit && cast_target_lost(state, cast);
+                if lost {
                     state.real_magic.return_payment();
                 }
                 if state.real_magic.resolve(hit)? {
+                    if lost {
+                        state.real_magic.return_recast(cast.spell);
+                    }
                     if let Some(action) = master {
                         wyvern_actions::master_completed(state, action)?;
                     }
@@ -20406,6 +20514,8 @@ impl Authority {
             };
             if let crate::skillchains::Closing::Closed { chain } = closing {
                 chain_level = crate::skillchains::level(chain);
+                let window = next.session_rules.burst_ticks();
+                next.skillchains.set_burst_window(window);
                 // re784: a retail close deals the chain's own damage, the
                 // closing skill's damage x LandSandBoat's level multiplier.
                 let damage = if retail.is_some() {
@@ -22093,6 +22203,8 @@ impl Authority {
                     || limbus_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
+                    // The field areas' ??? (`crate::field_pops`).
+                    || field_pop_actions::talk(state, actor)
                     // Dynamis's ??? (`crate::dynamis_spawns`).
                     || dynamis_actions::talk(state, actor)
                     // re817: a gate or embassy guard bestows Signet (its
@@ -24331,6 +24443,7 @@ impl Authority {
         self.state.rising = Default::default();
         // Nor Abyssea's.
         self.state.abyssea_nms.arrive();
+        self.state.field_pops.arrive();
         // re842: nor an instance battle.
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
@@ -26040,6 +26153,7 @@ impl Authority {
         self.state.sky.arrive();
         self.state.sea.arrive();
         self.state.abyssea_nms.arrive();
+        self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
@@ -26129,6 +26243,7 @@ impl Authority {
         self.state.as_mut().rising = Default::default();
         // And Abyssea's (`crate::abyssea_nms`).
         abyssea_nm_actions::arrive(self.state.as_mut());
+        self.state.as_mut().field_pops.arrive();
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -26304,6 +26419,94 @@ fn train_magic(state: &mut State, spell: u16, foe: Option<crate::practice::Round
             state.clock.ticks(),
             crate::battle::Kind::MagicSkillUp { skill, total, gain },
         );
+    }
+}
+/// How the player's spell `native` lands on `round`'s foe: its hit rate in
+/// 100 and the last resist state that still lands (`crate::magic_hit`).
+/// `bonus` is further magic accuracy; `burst`: a skillchain is open to it.
+fn magic_landing(
+    state: &State,
+    native: u16,
+    round: crate::practice::Round,
+    bonus: i16,
+    burst: bool,
+) -> (u8, u8) {
+    let key = magic_key(state, native, round.opponent.npc_id());
+    let day_weather = crate::magic_hit::day_weather_counts(!key);
+    magic_landing_at(state, native, round, bonus, burst, day_weather)
+}
+fn magic_landing_at(
+    state: &State,
+    native: u16,
+    round: crate::practice::Round,
+    bonus: i16,
+    burst: bool,
+    day_weather: bool,
+) -> (u8, u8) {
+    use crate::magic_hit as hit;
+    let caster = crate::melee_skills::career_level(state.career);
+    let foe = crate::melee_skills::foe_level(round);
+    let Some(row) = hit::spell(native) else {
+        // ENGINE: a spell LandSandBoat's tables do not hold goes by level.
+        let rate = i16::from(crate::control_magic::resist_threshold(caster, foe))
+            + magic_skill_penalty(state, native)
+            + bonus;
+        return (rate.clamp(5, 95) as u8, 2);
+    };
+    let id = round.opponent.npc_id();
+    let skill = crate::magic_skills::Skill::of(native).map_or_else(
+        || crate::melee_skills::grade_cap("A+", caster),
+        |skill| state.magic_skills.effective(state.career, skill),
+    );
+    let mut accuracy = i32::from(skill)
+        + hit::stat_accuracy(
+            state.player_attributes().get(row.stat),
+            crate::physical::enemy(state, round).stats.get(row.stat),
+        )
+        + i32::from(row.accuracy)
+        + i32::from(player_magic_accuracy(state))
+        + i32::from(bonus);
+    if day_weather {
+        accuracy += state.day_weather(row.element).1;
+    }
+    let mut rank = hit::rank(id, row);
+    if burst {
+        accuracy += hit::BURST_ACCURACY;
+        if row.elemental() {
+            rank = hit::chained(rank);
+        }
+    }
+    (
+        hit::rate(accuracy, hit::evasion(caster, foe, rank)),
+        row.worst,
+    )
+}
+/// What tells one cast on one foe from another.
+fn magic_key(state: &State, native: u16, id: u32) -> u64 {
+    crate::magic_hit::cast_key(state.clock.ticks(), native, id)
+}
+/// The divisor of a cast that landed by [`magic_landing`], for one roll of
+/// the player's own stream.
+fn magic_divisor(state: &mut State, (rate, worst): (u8, u8)) -> u8 {
+    let roll = u32::from(state.tactical.skills.percentile()) * 10_000 + 5_000;
+    crate::magic_hit::divisor(roll, rate, worst)
+}
+/// The same for an attack spell, rolled from the cast itself (it leaves the
+/// player's stream as it was).
+fn nuke_divisor(state: &State, native: u16, id: u32, (rate, worst): (u8, u8)) -> u8 {
+    let roll = crate::magic_hit::cast_roll(magic_key(state, native, id));
+    crate::magic_hit::divisor(roll, rate, worst)
+}
+/// The debuffs that weaken `id` against `spell` (Shock, Burn, an ancient
+/// spell's mark), and an authored affinity where LandSandBoat ranks no such
+/// monster, as magic accuracy. Both tables hold resistance: more is harder.
+fn weakened_accuracy(id: u32, spell: crate::spellbook::Spell, resistance: i16) -> i16 {
+    let own = crate::campaign_magic::elemental_resistance_adjustment(id, spell);
+    let debuffs = own - resistance;
+    if crate::magic_hit::ranked(id) {
+        debuffs
+    } else {
+        debuffs - own
     }
 }
 /// What the caster's magic skill below its cap takes off a spell's chance
@@ -29866,6 +30069,8 @@ fn award_owned_round(
         limbus_actions::defeated(state, id);
         // Abyssea: a called notorious monster falls (`crate::abyssea_nms`).
         abyssea_nm_actions::defeated(state, id);
+        // A field ??? monster or a Voidwalker (`crate::field_pops`).
+        field_pop_actions::defeated(state, id);
         // Dynamis: a beastman's ancient currency.
         dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
@@ -30660,7 +30865,6 @@ fn crusade_enmity(state: &State, hp: u16) -> u16 {
 fn apply_area_damage_spell(
     state: &mut State,
     cast: crate::real_magic::Cast,
-    burst: Option<(crate::skillchains::Chain, u16)>,
 ) -> Result<bool, String> {
     if !cast.spell.area_damage() {
         return Ok(false);
@@ -30706,14 +30910,6 @@ fn apply_area_damage_spell(
         return Ok(false);
     }
 
-    let mut potency =
-        state.spell_magic_atk_potency(cast.spell, crate::campaign_magic::entry(cast.spell).potency);
-    if theurgic {
-        potency = crate::job_traits_extra::scale_up(potency, crate::expansion_magic::THEURGIC_MAB);
-    }
-    if let Some((_, percent)) = burst.filter(|_| !state.puppetmaster_feedback.adopted()) {
-        potency = crate::skillchains::scale(potency, percent);
-    }
     let seal_armed = state.support_abilities.seal_armed();
     let mut seal_spent = false;
     let mut resolved = false;
@@ -30733,26 +30929,32 @@ fn apply_area_damage_spell(
         {
             continue;
         }
-        let potency = if state.puppetmaster_feedback.adopted() {
-            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell)
-                .map_or(potency, |(_, percent)| {
-                    crate::skillchains::scale(potency, percent)
-                })
-        } else {
-            potency
-        };
-        let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
-            state.clock.ticks(),
-            cast.spell,
-            id,
-            crate::melee_skills::career_level(state.career),
-            crate::melee_skills::foe_level(round),
-            crate::complete_magic::resistance_adjustment(
-                state.real_magic.complete_effects(),
+        let mut potency =
+            state.spell_magic_atk_potency(cast.spell, state.spell_damage_base(cast.spell, round));
+        if theurgic {
+            potency =
+                crate::job_traits_extra::scale_up(potency, crate::expansion_magic::THEURGIC_MAB);
+        }
+        // Each foe bursts by its own rank.
+        let burst =
+            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell);
+        potency = state.magic_damage_on(cast.spell as u16, id, potency, burst.is_some());
+        if let Some((_, percent)) = burst {
+            potency = crate::skillchains::scale(potency, percent);
+        }
+        let landing = magic_landing(
+            state,
+            cast.spell as u16,
+            round,
+            weakened_accuracy(
                 id,
                 cast.spell,
+                crate::complete_magic::resistance_adjustment(
+                    state.real_magic.complete_effects(),
+                    id,
+                    cast.spell,
+                ),
             ) + state.summoner_favor_bonus(0, crate::summoner::Summon::Leviathan) as i16
-                + magic_skill_penalty(state, cast.spell as u16)
                 + bard_enfeebling_actions::threshold_bonus(
                     state,
                     crate::pets::Target::Enemy(id),
@@ -30770,7 +30972,9 @@ fn apply_area_damage_spell(
                 } else {
                     0
                 },
+            burst.is_some(),
         );
+        let divisor = nuke_divisor(state, cast.spell as u16, id, landing);
         let divisor = if seal_armed && seal_spent {
             crate::support_abilities::ELEMENTAL_SEAL_DIVISOR
         } else {
@@ -30881,33 +31085,34 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                     | Spell::Sleepga
                     | Spell::SleepgaII
             );
-        let threshold = crate::control_magic::resist_threshold(
-            crate::melee_skills::career_level(state.career),
-            crate::melee_skills::foe_level(r),
-        );
-        let threshold = crate::control_magic::player_resist_threshold(
-            cast.spell,
-            threshold,
-            state.group1_merits.enfeebling_resist_bonus(),
-        );
-        let threshold = state
-            .secret_weapon
-            .control_threshold(id, cast.spell, threshold);
-        let threshold = (i16::from(threshold)
+        let merit = if cast.spell.enfeebling_control() {
+            i16::from(state.group1_merits.enfeebling_resist_bonus())
+        } else {
+            0
+        };
+        let burst =
+            puppetmaster_feedback_shared::burst(state, crate::pets::Target::Enemy(id), cast.spell)
+                .is_some();
+        let bonus = merit
             + state.dark_seal_resistance_adjustment(cast.spell, id)
-            + magic_skill_penalty(state, cast.spell as u16)
             + bard_enfeebling_actions::threshold_bonus(
                 state,
                 crate::pets::Target::Enemy(id),
                 cast.spell,
-            ))
-        .clamp(0, 95) as u8;
+            );
+        let (rate, worst) = magic_landing(state, cast.spell as u16, r, bonus, burst);
+        let rate = state.secret_weapon.control_threshold(id, cast.spell, rate);
         let roll = state.tactical.skills.percentile();
         let divisor = if immune {
             0
         } else {
-            crate::control_magic::resist_divisor(roll, threshold)
+            crate::magic_hit::divisor(u32::from(roll) * 10_000 + 5_000, rate, worst)
         };
+        // Dia's and Bio's effect is never resisted, only their damage.
+        let lasting = matches!(
+            cast.spell,
+            Spell::Dia | Spell::DiaII | Spell::DiaIII | Spell::Diaga | Spell::Bio | Spell::BioII
+        );
         let mut amount = 0;
         let mut hp = 0;
         let mut mp = 0;
@@ -30918,7 +31123,11 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
             .control_divisor(id, cast.spell, u16::from(divisor));
         // RDM Composure: a composed enfeebling cast resists one tier less, which
         // raises both the chance to land and the staged duration below.
-        let divisor = state.enfeebling_divisor(divisor);
+        let divisor = if lasting {
+            1
+        } else {
+            state.enfeebling_divisor(divisor)
+        };
         if let Some(divisor) = std::num::NonZeroU16::new(divisor) {
             match cast.spell {
                 Spell::Dispel => {
@@ -31582,13 +31791,13 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                             .is_none()
                 })
         });
-    let base_potency = if crate::expansion_magic::cura(cast.spell) {
-        state
-            .support_abilities
-            .cura_potency(state.real_magic.potency(cast.spell))
+    let base = state.spell_healing_base(cast.spell);
+    let base = if crate::expansion_magic::cura(cast.spell) {
+        state.support_abilities.cura_potency(base)
     } else {
-        state.real_magic.potency(cast.spell)
+        base
     };
+    let base_potency = state.spell_healing_potency(cast.spell, base);
     let potency = state
         .tactical
         .abilities
@@ -38359,7 +38568,7 @@ mod tests {
         );
         assert_eq!(interrupted.state.real_magic.event(), Event::Interrupted);
         assert_eq!(interrupted.state.magic.mana, 40);
-        assert_eq!(interrupted.state.real_magic.remaining(Spell::Cure), 300);
+        assert_eq!(interrupted.state.real_magic.remaining(Spell::Cure), 0);
         assert_eq!(interrupted.state.health.hp, 70);
     }
 
@@ -38542,7 +38751,7 @@ mod tests {
         assert_eq!(host.state.health.hp, 76);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
         assert_eq!(host.state.magic.mana, 36);
-        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 90);
+        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 0);
         let mut free = server();
         let mut no_mp = (ready).clone();
         no_mp.magic.mana = 0;
@@ -44344,7 +44553,8 @@ mod player_party_magic_tests {
         for _ in 37..135 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.party_battle.actor(m).hp, 100);
+        let healed = h.state.spell_healing_base(Spell::CureII);
+        assert_eq!(h.state.party_battle.actor(m).hp, 10 + healed);
         assert_eq!(h.state.health.hp, 40);
         assert_eq!(h.state.magic.mana, mp - 24);
         let mut request = Request {
@@ -44409,9 +44619,11 @@ mod player_party_magic_tests {
         for _ in 0..270 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, 130);
-        assert_eq!(h.state.party_battle.actor(Member::SanDoriaGuardian).hp, 110);
-        assert_eq!(h.state.party_battle.actor(Member::SanDoriaHealer).hp, 110);
+        let healed = h.state.spell_healing_base(Spell::Curaga);
+        assert_eq!(h.state.health.hp, 40 + healed);
+        for m in [Member::SanDoriaGuardian, Member::SanDoriaHealer] {
+            assert_eq!(h.state.party_battle.actor(m).hp, 20 + healed);
+        }
         assert_eq!(h.state.party_battle.actor(Member::SanDoriaMage).hp, 20);
         assert_eq!(h.state.magic.mana, mp - 60);
     }
@@ -44496,6 +44708,11 @@ mod player_party_magic_tests {
         let ally_max = h.state.party_battle.member_caps(ally).hp;
         h.state.party_battle.hurt(ally, ally_max - 20);
         let mp = h.state.magic.mana;
+        let hp = h.state.health.hp;
+        // Misery's record adds to the cure's own power.
+        let mut misery = h.state.support_abilities;
+        let healed = misery.cura_potency(h.state.spell_healing_base(Spell::Cura));
+        assert!(healed > h.state.spell_healing_base(Spell::Cura));
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -44507,8 +44724,11 @@ mod player_party_magic_tests {
         for _ in 0..h.state.real_magic.definition(Spell::Cura).casting_ticks {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, h.state.resource_caps().hp);
-        assert_eq!(h.state.party_battle.actor(ally).hp, 20 + 150);
+        assert_eq!(
+            h.state.health.hp,
+            (hp + healed).min(h.state.resource_caps().hp)
+        );
+        assert_eq!(h.state.party_battle.actor(ally).hp, 20 + healed);
         assert_eq!(h.state.support_abilities.misery_damage(), 0);
         assert!(h.state.real_magic.remaining(Spell::Cura) > 0);
     }
@@ -44789,7 +45009,10 @@ mod ordinary_job_ability_tests {
         for _ in 1..120 {
             h.advance(1. / 60.).unwrap();
         }
-        assert_eq!(h.state.health.hp, 39);
+        assert_eq!(
+            h.state.health.hp,
+            9 + h.state.spell_healing_base(Spell::Cure)
+        );
         assert_eq!(h.state.magic.mana, mp);
         let mut lethal = divine_host(50);
         lethal.state.health.hp = 1;
@@ -45052,7 +45275,7 @@ mod ordinary_job_ability_tests {
         h.state.party_battle.hurt(m, 200);
         let hp = h.state.party_battle.actor(m).hp;
         let mp = h.state.magic.mana;
-        let potency = h.state.real_magic.potency(Spell::Curaga) * 2;
+        let potency = h.state.spell_healing_base(Spell::Curaga) * 2;
         assert!(send(&mut h, Command::UseJobAbility(Ability::DivineSeal)));
         // Divine Seal binds only the implemented Cure/Curaga recovery line;
         // Regen, Raise and the status cures outside the veil path stay outside it.
@@ -45160,7 +45383,8 @@ mod ordinary_job_ability_tests {
             continued.advance(1. / 60.).unwrap();
         }
         assert_eq!(h.checkpoint(), continued.checkpoint());
-        assert_eq!(h.state.health.hp, 70);
+        let healed = h.state.spell_healing_base(Spell::Cure);
+        assert_eq!(h.state.health.hp, 10 + 2 * healed);
         assert_eq!(h.state.resource_caps(), caps);
         assert_eq!(h.state.tactical.abilities.sealed_spell(0), None);
         let before = h.checkpoint();
@@ -46760,6 +46984,8 @@ mod control_authority_tests {
     #[test]
     fn resisted_cast_keeps_its_paid_cost_and_cooldown() {
         let mut h = fixture_with_branch(true);
+        // An untrained caster: at the level cap Sleep misses 1 time in 400.
+        h.state.magic_skills = crate::magic_skills::State::untrained();
         let mp = h.state.magic.mana;
         assert!(send(&mut h, Command::CastReal(Spell::Sleep)));
         for _ in 0..150 {
@@ -47043,16 +47269,14 @@ mod friendly_affliction_authority_tests {
             h.advance(1. / 60.).unwrap();
         }
         let paid = h.state.real_magic;
+        assert!(paid.remaining(Spell::Stone) > 0);
         assert!(h.state.apply_affliction(0, Effect::Silence, 600));
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(
             h.state.magic.mana,
             before - h.state.real_magic.definition(Spell::Stone).mp
         );
-        assert_eq!(
-            h.state.real_magic.remaining(Spell::Stone),
-            paid.cooldowns.remaining(Spell::Stone)
-        );
+        assert_eq!(h.state.real_magic.remaining(Spell::Stone), 0);
         assert_eq!(
             h.state.real_spell_blocker(Spell::Stone),
             Some("You are silenced")
@@ -48413,6 +48637,7 @@ mod additional_recovery_tests {
             .unwrap()
             .members[..2]
             .to_vec();
+        let mut landed = 0;
         for spell in crate::elemental_area_magic::SPELLS {
             let mut h = banishga_group_fixture(spell);
             assert!(send(&mut h, Command::SelectTarget(Some(ids[0]))));
@@ -48451,15 +48676,25 @@ mod additional_recovery_tests {
                 2,
                 "{spell:?} should resolve for both enemies"
             );
-            assert!(area_hits
+            // The second enemy may resist one of them outright.
+            let hit = area_hits
                 .iter()
-                .any(|(id, amount)| *id == ids[1] && *amount > 0));
-            assert!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp < before);
+                .any(|(id, amount)| *id == ids[1] && *amount > 0);
+            landed += usize::from(hit);
+            assert!(h
+                .state
+                .battle_group
+                .enemy(ids[1])
+                .is_none_or(|e| !hit || e.enemy_hp < before));
             assert_eq!(
                 h.state.real_magic.remaining(spell),
                 spell.definition().recast_ticks - spell.definition().casting_ticks
             );
         }
+        assert!(
+            landed >= crate::elemental_area_magic::SPELLS.len() / 2,
+            "{landed}"
+        );
     }
     #[test]
     fn elemental_area_family_out_of_radius_and_interruption_keep_payment_and_targets() {
@@ -48504,7 +48739,7 @@ mod additional_recovery_tests {
             crate::real_magic::Event::Interrupted
         );
         assert_eq!(h.state.magic.mana, mp, "interrupted: its MP returned");
-        assert!(h.state.real_magic.remaining(Spell::ThundagaIII) > 0);
+        assert_eq!(h.state.real_magic.remaining(Spell::ThundagaIII), 0);
         assert_eq!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp, before);
     }
     fn esuna_fixture() -> Authority {
@@ -49046,7 +49281,7 @@ mod additional_recovery_tests {
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, mp);
         assert_eq!(h.state.tactical.abilities.sealed_spell(0), None);
-        assert!(h.state.real_magic.remaining(Spell::Blindna) > 0);
+        assert_eq!(h.state.real_magic.remaining(Spell::Blindna), 0);
         let mut area = damage_fixture();
         assert!(send(
             &mut area,
@@ -49668,7 +49903,7 @@ mod additional_recovery_tests {
         assert!(h.state.apply_affliction(0, Effect::Silence, 600));
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, mp - 24);
-        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 299);
+        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 0);
         let cp = h.checkpoint();
         let mut off = fixture();
         off.state.additional_available = false;
@@ -52056,10 +52291,10 @@ mod stoneskin_authority_tests {
         );
         assert!(h.state.real_magic.cast().is_none());
         assert_eq!(h.state.magic.mana, paid);
-        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1763);
+        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 0);
         assert_eq!(h.state.party_battle.enhancing.player_raw(), 0);
         assert!(!h.state.party_battle.absorption.enabled());
-        step(&mut h, 1763);
+        step(&mut h, 1);
         let second_mp = h.state.magic.mana;
         assert!(send(&mut h, Command::CastReal(Spell::Stoneskin)));
         assert!(send(
@@ -55823,7 +56058,7 @@ mod physical_authority_tests {
         );
         assert_eq!(
             h.state.skillchains.burst(crate::spellbook::Spell::Fire),
-            Some((Chain::Liquefaction, 100))
+            Some(Chain::Liquefaction)
         );
         assert_eq!(
             h.state.skillchains.burst(crate::spellbook::Spell::Blizzard),
@@ -56071,17 +56306,74 @@ mod physical_authority_tests {
         complete_cast(&mut burst, Spell::Aero);
         let burst_damage = cast_damage(before, &burst);
         assert!(has_burst_line(&burst), "the burst must name its chain");
-        // The authored resistance divisor is one, a half or a quarter. The
-        // control cast reports the divisor this cast rolled, so tier 2 is exact.
-        let potency = u32::from(crate::campaign_magic::entry(Spell::Aero).potency);
-        let divisor = potency / u32::from(plain_damage);
-        assert!(matches!(divisor, 1 | 2 | 4), "divisor {divisor}");
+        // The second skillchain in a row on a monster of ordinary rank: 230
+        // in 100, for the same roll (and at least as good a hit rate).
+        assert_eq!(burst.state.skillchains.links(), 2);
+        // The session's own window, kept by a save.
+        let mut long = skillchain_caster(225);
+        long.state.session_rules = long.state.session_rules.with_burst_window(10);
+        assert!(send(&mut long, Command::UseWeaponSkill(Id::PupBrainshaker)));
+        recover_between_weapon_skills(&mut long);
+        assert!(send(
+            &mut long,
+            Command::UseWeaponSkill(Id::PupSkullbreaker)
+        ));
+        let open = long.state.skillchains.burst_remaining();
+        assert!((590..=600).contains(&open), "{open}");
+        let saved = long.state.skillchains.encode();
         assert_eq!(
-            u32::from(burst_damage),
-            potency * 150 / 100 / divisor,
-            "tier-2 burst must multiply the control damage"
+            crate::skillchains::State::decode(&saved).unwrap(),
+            long.state.skillchains
+        );
+        let percent = u32::from(crate::magic_hit::burst_percent(-1, 2));
+        assert_eq!(percent, 230);
+        assert!(
+            u32::from(burst_damage) + 3 >= u32::from(plain_damage) * percent / 100,
+            "{burst_damage} against {plain_damage}"
         );
         assert!(burst_damage > plain_damage);
+    }
+
+    #[test]
+    fn magic_follows_the_monster_the_day_and_the_debuffs() {
+        use crate::magic_hit as hit;
+        use crate::spellbook::Spell;
+        let mut h = skillchain_caster(225);
+        let round = h.state.practice.unwrap();
+        let fire = Spell::Fire as u16;
+        // More accuracy, a burst and a trained skill all land more often.
+        let plain = magic_landing_at(&h.state, fire, round, -120, false, false);
+        let burst = magic_landing_at(&h.state, fire, round, -120, true, false);
+        assert!(burst.0 > plain.0, "{burst:?} {plain:?}");
+        assert_eq!(plain.1, 3, "an attack spell always lands");
+        h.state.magic_skills = crate::magic_skills::State::untrained();
+        assert!(magic_landing_at(&h.state, fire, round, 0, false, false).0 < 50);
+        // A debuff that weakens the monster helps the caster.
+        let id = round.opponent.npc_id();
+        let own = crate::campaign_magic::elemental_resistance_adjustment(id, Spell::Fire);
+        assert!(
+            weakened_accuracy(id, Spell::Fire, own - 5) > weakened_accuracy(id, Spell::Fire, own)
+        );
+        // Firesday: a cast that catches the day gains a tenth, ice loses one.
+        h.state.clock = crate::clock::WorldClock::default();
+        let ice = Spell::Blizzard as u16;
+        for (spell, caught) in [(fire, 1100), (ice, 900)] {
+            let mut seen = std::collections::BTreeSet::new();
+            for id in 1..200 {
+                let counts = hit::day_weather_counts(magic_key(&h.state, spell, id));
+                let damage = h.state.magic_damage_on(spell, id, 1000, false);
+                assert_eq!(damage, if counts { caught } else { 1000 });
+                seen.insert(damage);
+            }
+            assert_eq!(seen.len(), 2);
+        }
+        // A field monster's own ranks reach the caster's damage.
+        let strong = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .find(|s| hit::element_rank(s.id, 0) >= 4)
+            .expect("a monster strong against fire");
+        assert!(h.state.magic_damage_on(fire, strong.id, 1000, false) <= 550);
     }
 
     #[test]
@@ -56104,22 +56396,15 @@ mod physical_authority_tests {
         let before = h.state.practice.unwrap().enemy_hp;
         assert!(send(&mut h, Command::CastReal(Spell::Blizzard)));
         complete_cast(&mut h, Spell::Blizzard);
-        let potency = u32::from(crate::campaign_magic::entry(Spell::Blizzard).potency);
-        let damage = u32::from(cast_damage(before, &h));
-        // The authored resistance divisor is one, a half or a quarter; any
-        // multiplied tier would land on one of the three burst amounts.
-        assert!(
-            [potency, potency / 2, potency / 4].contains(&damage),
-            "unmultiplied cast dealt {damage}"
+        let potency = u32::from(
+            h.state
+                .spell_damage_base(Spell::Blizzard, h.state.practice.unwrap()),
         );
+        let damage = u32::from(cast_damage(before, &h));
+        // The day adds a tenth at most here; a burst would more than double it.
         assert!(
-            ![
-                potency * 150 / 100,
-                potency * 150 / 200,
-                potency * 150 / 400
-            ]
-            .contains(&damage),
-            "the closed window multiplied the cast"
+            damage > 0 && damage <= potency * 110 / 100,
+            "the closed window multiplied the cast: {damage}"
         );
         assert!(!has_burst_line(&h));
     }

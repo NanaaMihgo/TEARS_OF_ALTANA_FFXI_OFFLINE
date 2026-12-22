@@ -126,9 +126,13 @@ fn kill_experience_and_the_gameplay_rate_scale_through_seventy_five() {
         assert!(base >= crate::regional_content::base_exp(level - 1).unwrap());
         let even = enemy(level, base);
         assert_eq!(even.reward(level), base, "even match at {level}");
-        assert_eq!(even.reward(level - 5), base * 2);
+        for (monster, player) in [(level, level - 5), (level - 4, level)] {
+            let rate = u32::from(crate::check::rate(monster, player));
+            assert!(rate > 0 && rate != 200);
+            assert_eq!(enemy(monster, base).reward(player), base * rate / 200);
+        }
         assert_eq!(
-            enemy(level - 4, base).reward(level),
+            enemy(level - 30, base).reward(level),
             0,
             "too weak at {level}"
         );
@@ -318,7 +322,8 @@ fn levels_one_to_fifty_are_unchanged() {
 /// values this fingerprint covers only WAR Resist Virus changed (its first
 /// tier moved from 15 to LandSandBoat's 5, so a Warrior at 5-14 now holds
 /// rank 1). `re788_changes_below_fifty_are_exactly_these` lists that and
-/// every other 1-50 value re788 changed.
+/// every other 1-50 value re788 changed. `crate::check` moved it again: the
+/// check words and the experience paid follow the original's table.
 const PINNED_ONE_TO_FIFTY: u64 = RE788_PINNED_ONE_TO_FIFTY;
 
 /// re788: the 1-50 values re788 adds to the pin (roll levels, the retail
@@ -470,7 +475,7 @@ fn re788_changes_below_fifty_are_exactly_these() {
 const RE788_PINNED_ADDITIONS: u64 = 5_959_850_860_227_726_286;
 /// re788: re782's fingerprint after the WAR Resist Virus move (with that
 /// line reverted the fingerprint computes to re782's pin again: checked).
-const RE788_PINNED_ONE_TO_FIFTY: u64 = 4_651_384_180_283_086_194;
+const RE788_PINNED_ONE_TO_FIFTY: u64 = 4_233_179_182_427_788_980;
 
 // ---------------------------------------------------------------------------
 // re791: levels 76-99, and levels 1-75 pinned.
@@ -579,12 +584,12 @@ fn kill_experience_pays_through_ninety_nine_against_restaged_creatures() {
         assert_eq!(tracked.difficulty(level), "Even match");
         assert_eq!(tracked.reward(level), base, "{level}");
         assert!(tracked.reward(level) > tracked.reward(75));
-        // A level-72 one stays three below: easy prey, 20%.
+        // A level-72 one stays three below.
         let lower = enemy(72, crate::regional_content::base_exp(72).unwrap());
-        assert_eq!(lower.difficulty(level), "Easy prey");
+        assert_eq!(lower.difficulty(level), "Decent challenge");
         assert!(lower.reward(level) > 0);
         // Below the scaling floor a creature keeps its level and pays nothing.
-        assert_eq!(enemy(60, 1000).reward(level), 0);
+        assert_eq!(enemy(40, 1000).reward(level), 0);
         let double = crate::session_rules::Rules::new(200, 100, 100, 100, 100, 100, 100);
         assert_eq!(double.experience(tracked.reward(level)), base * 2);
     }
@@ -704,7 +709,8 @@ fn levels_one_to_seventy_five_are_unchanged() {
 /// `re788_changes_below_fifty_are_exactly_these`). The same function on
 /// master `4833f649` + re788 alone gives the value below (and its 1-50 value
 /// equals re788's pin), so re791 changes nothing at or below 75.
-const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 14_466_010_322_187_761_522;
+/// `crate::check` moved it with the 1-50 pin, for the same reason.
+const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 3_976_571_090_150_776_822;
 
 // ---------------------------------------------------------------------------
 // re795: Geomancer and Rune Fencer, levels 1-99.
