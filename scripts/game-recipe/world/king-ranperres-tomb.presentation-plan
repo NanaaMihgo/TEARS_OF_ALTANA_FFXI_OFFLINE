@@ -267,6 +267,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010be106 creature:ROM/4/104.DAT@owned 1 0
 0x010be107 creature:ROM/4/104.DAT@owned 1 0
 0x010be108 creature:ROM/4/104.DAT@owned 1 0
+0x010be109 creature:ROM/172/68.DAT@owned 1 0
 0x010be10a creature:ROM/4/104.DAT@owned 1 0
 0x010be10b creature:ROM/4/104.DAT@owned 1 0
 0x010be10c creature:ROM/152/21.DAT@owned-stationary 1 0
@@ -293,6 +294,8 @@ FFXI_PRESENTATION_PLAN 1
 0x010be121 creature:ROM/152/21.DAT@owned-stationary 1 0
 0x010be122 creature:ROM/152/21.DAT@owned-stationary 1 0
 0x010be123 creature:ROM/4/104.DAT@owned 1 0
+0x010be197 creature:events/creatures/388-treant.creature 1 0
+0x010be1b2 creature:events/creatures/611-black_wyrm.creature 1 0
 0x010be1ba creature:ROM/5/30.DAT@owned 1 0
 0x010be1bb creature:ROM/6/54.DAT@owned 1 0
 0x010be1bc creature:ROM/6/54.DAT@owned 1 0

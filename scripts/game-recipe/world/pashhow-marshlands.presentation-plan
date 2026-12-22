@@ -86,6 +86,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106d06f creature:ROM/6/123.DAT@owned 1 0
 0x0106d072 creature:events/creatures/569-skeleton.creature 1 0
 0x0106d074 creature:ROM/5/76.DAT@owned-battle-stance 1 0
+0x0106d075 creature:ROM/6/123.DAT@owned 1 0
 0x0106d076 creature:ROM/4/113.DAT@owned 1 0
 0x0106d077 creature:ROM/4/113.DAT@owned 1 0
 0x0106d078 creature:ROM/4/113.DAT@owned 1 0
@@ -217,6 +218,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106d127 creature:ROM/5/124.DAT@owned 1 0
 0x0106d12c creature:ROM/5/42.DAT@owned 1 0
 0x0106d12d creature:ROM/4/116.DAT@owned 1 0
+0x0106d12e creature:ROM/5/42.DAT@owned 1 0
 0x0106d12f creature:ROM/5/40.DAT@owned 1 0
 0x0106d130 creature:ROM/5/40.DAT@owned 1 0
 0x0106d131 creature:ROM/5/40.DAT@owned 1 0
@@ -291,6 +293,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106d19d creature:ROM/172/70.DAT@owned 1 0
 0x0106d19e creature:ROM/172/70.DAT@owned 1 0
 0x0106d19f creature:ROM/5/40.DAT@owned 1 0
+0x0106d1a8 creature:events/creatures/651-quadav.creature 1 0
 0x0106d1ac creature:ROM/6/121.DAT@owned 1 0
 0x0106d1ad creature:ROM/6/122.DAT@owned 1 0
 0x0106d1ae creature:ROM/6/123.DAT@owned 1 0

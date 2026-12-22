@@ -230,6 +230,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100710d creature:ROM/4/117.DAT@owned 1 0
 0x0100710f creature:ROM/5/81.DAT@owned 1 0
 0x01007110 creature:ROM/6/62.DAT@owned 1 0
+0x01007112 creature:ROM/184/118.DAT@owned 1 0
 0x01007113 creature:events/creatures/1347-antlion.creature 1 0
 0x01007114 creature:ROM/5/13.DAT@owned 1 0
 0x01007115 creature:ROM/6/62.DAT@owned 1 0
@@ -276,6 +277,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01007144 creature:ROM/4/117.DAT@owned 1 0
 0x01007145 creature:ROM/4/117.DAT@owned 1 0
 0x01007146 creature:ROM/4/117.DAT@owned 1 0
+0x01007147 creature:ROM/184/119.DAT@owned 1 0
 0x0100714a creature:ROM/5/13.DAT@owned 1 0
 0x0100714b creature:events/creatures/1347-antlion.creature 1 0
 0x0100714c creature:events/creatures/1347-antlion.creature 1 0
@@ -283,6 +285,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100714e creature:ROM/4/117.DAT@owned 1 0
 0x0100714f creature:ROM/6/62.DAT@owned 1 0
 0x01007152 creature:events/creatures/1347-antlion.creature 1 0
+0x01007153 creature:events/creatures/608-black_feathered.creature 1 0
 0x01007159 creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x0100715a creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x0100715b creature:ROM/5/74.DAT@owned-battle-stance 1 0

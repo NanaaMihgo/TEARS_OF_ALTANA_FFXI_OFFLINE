@@ -172,6 +172,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010340ce creature:ROM/249/64.DAT@owned 1 0
 0x010340cf creature:ROM4/8/22.DAT@assembled-hidden-defeat 1 0
 0x010340d0 creature:ROM4/8/22.DAT@assembled-hidden-defeat 1 0
+0x010340d2 creature:ROM/216/1.DAT@owned-hidden-defeat 1 0
 0x010340de creature:ROM4/8/22.DAT@assembled-hidden-defeat 1 0
 0x010340df creature:ROM4/8/22.DAT@assembled-hidden-defeat 1 0
 0x010340e0 creature:ROM4/7/127.DAT@assembled-hidden-defeat 1 0

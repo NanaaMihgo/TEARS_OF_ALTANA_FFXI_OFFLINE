@@ -92,6 +92,8 @@ FFXI_PRESENTATION_PLAN 1
 0x010c8057 creature:ROM/6/62.DAT@owned 1 0
 0x010c8058 creature:ROM/6/54.DAT@owned 1 0
 0x010c8059 creature:ROM/5/36.DAT@owned 1 0
+0x010c805a creature:ROM/172/68.DAT@owned 1 0
+0x010c805b creature:ROM/4/121.DAT@owned 1 0
 0x010c805c creature:ROM/4/104.DAT@owned 1 0
 0x010c805d creature:ROM/4/104.DAT@owned 1 0
 0x010c805e creature:ROM/5/9.DAT@owned 1 0
@@ -104,6 +106,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010c8065 creature:ROM/4/116.DAT@owned 1 0
 0x010c8066 creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x010c8067 creature:ROM/5/74.DAT@owned-battle-stance 1 0
+0x010c8068 creature:ROM/4/116.DAT@owned 1 0
 0x010c8069 creature:ROM/5/56.DAT@owned 1 0
 0x010c806a creature:ROM/5/56.DAT@owned 1 0
 0x010c806b creature:ROM/4/116.DAT@owned 1 0
@@ -229,6 +232,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010c812d creature:ROM/5/36.DAT@owned 1 0
 0x010c812e creature:ROM/5/36.DAT@owned 1 0
 0x010c812f creature:ROM/5/36.DAT@owned 1 0
+0x010c8130 creature:ROM/4/117.DAT@owned 1 0
 0x010c8131 creature:ROM/5/36.DAT@owned 1 0
 0x010c8132 creature:ROM/5/56.DAT@owned 1 0
 0x010c8133 creature:ROM/5/56.DAT@owned 1 0

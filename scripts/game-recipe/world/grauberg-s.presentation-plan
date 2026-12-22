@@ -84,6 +84,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0105906b creature:events/creatures/388-treant.creature 1 0
 0x0105906c creature:ROM/5/121.DAT@owned 1 0
 0x0105906d creature:ROM/6/12.DAT@owned 1 0
+0x01059070 creature:ROM/216/1.DAT@owned-hidden-defeat 1 0
 0x01059071 creature:events/creatures/388-treant.creature 1 0
 0x01059072 creature:events/creatures/388-treant.creature 1 0
 0x01059075 creature:events/creatures/388-treant.creature 1 0
@@ -91,6 +92,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01059079 creature:ROM/5/13.DAT@owned 1 0
 0x0105907b creature:ROM/5/48.DAT@owned 1 0
 0x0105907c creature:ROM/5/48.DAT@owned 1 0
+0x0105907d creature:ROM4/12/102.DAT@owned 1 0
 0x0105907e creature:ROM/5/48.DAT@owned 1 0
 0x0105907f creature:events/creatures/388-treant.creature 1 0
 0x01059080 creature:events/creatures/388-treant.creature 1 0
@@ -129,8 +131,10 @@ FFXI_PRESENTATION_PLAN 1
 0x010590c1 creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x010590c5 creature:ROM/172/68.DAT@owned 1 0
 0x010590c9 creature:ROM/172/68.DAT@owned 1 0
+0x010590ca creature:ROM/272/86.DAT@owned 1 0
 0x010590d0 creature:ROM/172/68.DAT@owned 1 0
 0x010590d4 creature:ROM/172/68.DAT@owned 1 0
+0x010590db creature:events/creatures/2245-ajattara.creature 1 0
 0x010590df creature:ROM/6/54.DAT@owned 1 0
 0x010590e0 creature:ROM/6/62.DAT@owned 1 0
 0x010590e5 creature:ROM/197/76.DAT@owned 1 0

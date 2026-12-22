@@ -69,6 +69,10 @@ The world group may depend on the event rigs: 198 rows of the catalog's
   rigs the row's `.creatures` registry names. Needs `world:<bundle>` and
   `world:rigs`. The plans hold only authored fields (`asset_cache::world_plan`);
   `world_plan export` writes them from baked files and checks the round trip.
+  A new field spawn (`content/npc/field-spawns.tsv`) needs a line in its area's
+  `.presentation-plan`, or the area does not bake: `world_plan looks
+  scripts/game-recipe NEW-DIR` writes the plans that miss one, with the line
+  added. A test fails while any is missing.
   An actor whose id or rig this install cannot give is left out, with a
   compat row.
 - `world:catalog`: no files of its own; done when the steps above are.

@@ -204,6 +204,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010510e8 creature:ROM/5/54.DAT@owned 1 0
 0x010510e9 creature:ROM/5/54.DAT@owned 1 0
 0x010510ea creature:ROM/5/54.DAT@owned 1 0
+0x010510f3 creature:ROM/301/113.DAT@owned-hidden-defeat 1 0
 0x010510f8 creature:ROM/207/7.DAT@owned 1 0
 0x010510f9 creature:ROM/207/7.DAT@owned 1 0
 0x010510fa creature:ROM/207/7.DAT@owned 1 0

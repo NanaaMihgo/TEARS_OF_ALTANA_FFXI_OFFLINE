@@ -242,6 +242,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010cd0f8 creature:ROM/4/116.DAT@owned 1 0
 0x010cd0f9 creature:ROM/5/14.DAT@owned 1 0
 0x010cd0fa creature:ROM/5/14.DAT@owned 1 0
+0x010cd0fb creature:events/creatures/420-dragon.creature 1 0
 0x010cd0fc creature:ROM/4/116.DAT@owned 1 0
 0x010cd0fd creature:ROM/4/116.DAT@owned 1 0
 0x010cd0fe creature:ROM/4/116.DAT@owned 1 0

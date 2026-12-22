@@ -231,6 +231,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01052121 creature:ROM5/9/50.DAT@owned 1 0
 0x01052122 creature:events/creatures/2049-orc.creature 1 0
 0x01052123 creature:ROM/6/115.DAT@owned 1 0
+0x01052125 creature:ROM/130/112.DAT@owned 1 0
 0x01052126 creature:events/creatures/2049-orc.creature 1 0
 0x01052127 creature:ROM/6/115.DAT@owned 1 0
 0x01052128 creature:ROM/6/115.DAT@owned 1 0
@@ -290,4 +291,5 @@ FFXI_PRESENTATION_PLAN 1
 0x01052171 creature:ROM/197/76.DAT@owned 1 0
 0x01052172 creature:ROM/197/76.DAT@owned 1 0
 0x01052173 creature:ROM/197/76.DAT@owned 1 0
+0x01052177 creature:ROM/302/85.DAT@owned 1 0
 0x01052327 authored-book 1 0

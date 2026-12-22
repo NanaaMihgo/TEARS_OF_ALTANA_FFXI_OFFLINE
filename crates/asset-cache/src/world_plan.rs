@@ -936,6 +936,90 @@ pub fn bake_presentation(
     presentation::Definition::new_with_hume(area, bat, hume, bindings)
 }
 
+/// The field spawns a population plan grows by (`field-spawns`, as
+/// `world_core::field_spawns::extend` adds them) that its presentation plan
+/// has no line for. Without one the area does not bake.
+pub fn field_spawns_without_look(area: &str, presentation: &str) -> Result<Vec<u32>, String> {
+    let (mut ordinal, mut grow) = (None, false);
+    let (mut ids, mut rows) = (BTreeSet::new(), BTreeSet::new());
+    for (n, line) in lines(area, AREA)? {
+        let f: Vec<_> = line.split_whitespace().collect();
+        match f[0] {
+            "ordinal" if f.len() == 2 => ordinal = Some(at(n, number(f[1]))?),
+            "field-spawns" => grow = true,
+            _ if f.len() >= 7 => {
+                let id = at(n, number(f[0]))?;
+                let row = f[7..].iter().find_map(|w| w.strip_prefix("row="));
+                ids.insert(id);
+                rows.insert(match row {
+                    Some(row) => at(n, number(row))?,
+                    None => id & 0xfff,
+                });
+            }
+            _ => {}
+        }
+    }
+    let zone = u16::try_from(ordinal.ok_or("the plan names no ordinal")?)
+        .map_err(|_| "ordinal exceeds u16")?;
+    let mut added = Vec::new();
+    if grow {
+        for s in world_core::field_spawns::zone_spawns(zone) {
+            if ids.len() + added.len() < world_core::area::MAX_ACTORS
+                && !ids.contains(&s.id)
+                && rows.insert(s.source_row)
+            {
+                added.push(s.id);
+            }
+        }
+    }
+    let mut shown = BTreeSet::new();
+    for (n, line) in lines(presentation, PRESENTATION)? {
+        let id = line.split_whitespace().next().unwrap_or_default();
+        shown.insert(at(n, number(id))?);
+    }
+    added.retain(|id| !shown.contains(id));
+    Ok(added)
+}
+
+/// The presentation plan with a line for each of `ids`, field spawns without
+/// one: the rig and scale of the monster model table, in id order.
+pub fn with_field_looks(presentation: &str, ids: &[u32], rigs: &Rigs) -> Result<String, String> {
+    let models = crate::monster_models::table()?;
+    let (mut head, mut rows) = (String::new(), BTreeMap::new());
+    for line in presentation.lines() {
+        match line.split_whitespace().next().map(number) {
+            Some(Ok(id)) => {
+                rows.insert(id, line.to_owned());
+            }
+            _ => {
+                head += line;
+                head.push('\n');
+            }
+        }
+    }
+    for id in ids {
+        let spawn = world_core::field_spawns::spawn(*id).ok_or("not a field spawn")?;
+        let model = crate::monster_models::lookup_field(
+            &models,
+            &spawn.name,
+            crate::monster_models::field_model(*id),
+        )
+        .ok_or_else(|| format!("{id:#010x} {}: no monster model row", spawn.name))?;
+        let rig = rigs.reference(model.identity).ok_or_else(|| {
+            format!(
+                "{id:#010x} {}: no rig row gives fingerprint {:016x}",
+                spawn.name, model.identity
+            )
+        })?;
+        rows.insert(*id, format!("0x{id:08x} creature:{rig} {} 0", model.scale));
+    }
+    for line in rows.values() {
+        head += line;
+        head.push('\n');
+    }
+    Ok(head)
+}
+
 // --------------------------------------------------------------------------
 // Objective, loot, shop
 
@@ -1747,6 +1831,54 @@ mod tests {
     /// (pets among them) at once, with 16 actors to spare
     /// (`world_core::area::MAX_ACTORS`; `scripts/field-pets.py` leaves out
     /// a pet that would pass it).
+    /// Every field spawn an area grows by has its look in the area's
+    /// presentation plan, and every rig a plan names is in the area's
+    /// registry: without either the game build stops at the area.
+    /// `world_plan looks` writes missing lines.
+    #[test]
+    fn every_field_spawn_has_a_look_its_area_registers() {
+        let recipe =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/game-recipe");
+        let read = |name: &str| std::fs::read_to_string(recipe.join(name)).unwrap();
+        let creatures = read("world-creatures.tsv");
+        let registered: BTreeSet<(&str, &str)> = creatures
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| {
+                let f: Vec<_> = l.split('\t').collect();
+                (f.len() == 3).then(|| (f[0], f[2]))
+            })
+            .collect();
+        let (mut areas, mut bad) = (0, Vec::new());
+        for line in read("world/world.areas").lines().skip(1) {
+            let c: Vec<_> = line.split('\t').collect();
+            if line.starts_with('#') || c.len() != 8 {
+                continue;
+            }
+            let area = read(&format!("world/{}-plan", c[2]));
+            let looks = match c[4] {
+                "-" => format!("{PRESENTATION}\n"),
+                name => read(&format!("world/{name}-plan")),
+            };
+            areas += 1;
+            let missing = field_spawns_without_look(&area, &looks).unwrap();
+            if !missing.is_empty() {
+                bad.push(format!("{}: {} without a look", c[2], missing.len()));
+            }
+            for (_, l) in lines(&looks, PRESENTATION).unwrap() {
+                let kind = l.split_whitespace().nth(1).unwrap();
+                if let Some((_, rig)) = kind.split_once("creature:") {
+                    if !registered.contains(&(c[7], rig)) {
+                        bad.push(format!("{}: {rig} is not in {}", c[2], c[7]));
+                    }
+                }
+            }
+        }
+        assert!(areas > 200, "{areas}");
+        bad.dedup();
+        assert!(bad.is_empty(), "{} faults: {bad:#?}", bad.len());
+    }
+
     #[test]
     fn areas_with_called_pets_stay_within_the_actor_bound() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

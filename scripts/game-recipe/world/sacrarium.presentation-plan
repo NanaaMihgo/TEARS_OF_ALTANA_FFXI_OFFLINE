@@ -42,6 +42,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0101c029 creature:ROM/5/36.DAT@owned 1 0
 0x0101c02a creature:ROM/5/36.DAT@owned 1 0
 0x0101c02b creature:ROM/5/36.DAT@owned 1 0
+0x0101c02c creature:ROM/184/118.DAT@owned 1 0
 0x0101c02d creature:events/creatures/1359-taurus.creature 1 0
 0x0101c02e creature:events/creatures/1359-taurus.creature 1 0
 0x0101c041 hume-hostile 1 0
@@ -66,6 +67,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0101c08e creature:ROM/4/104.DAT@owned 1 0
 0x0101c08f creature:ROM/4/104.DAT@owned 1 0
 0x0101c090 creature:ROM/4/104.DAT@owned 1 0
+0x0101c091 creature:ROM/184/118.DAT@owned 1 0
 0x0101c09e creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x0101c09f creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x0101c0a0 creature:ROM/5/78.DAT@owned-battle-stance 1 0

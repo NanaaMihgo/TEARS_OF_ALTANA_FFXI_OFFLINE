@@ -4,6 +4,7 @@ FFXI_PRESENTATION_PLAN 1
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
 0x01069006 creature:events/creatures/388-treant.creature 1 0
+0x0106900c creature:ROM/5/55.DAT@owned 1 0
 0x0106900d creature:ROM/5/81.DAT@owned 1 0
 0x0106900e creature:ROM/5/81.DAT@owned 1 0
 0x0106900f creature:ROM/5/81.DAT@owned 1 0
@@ -85,6 +86,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106906f creature:ROM/5/3.DAT@owned 1 0
 0x01069070 creature:ROM/5/3.DAT@owned 1 0
 0x01069071 creature:ROM/5/33.DAT@owned 1 0
+0x01069072 creature:ROM/5/3.DAT@owned 1 0
 0x01069073 creature:ROM/5/36.DAT@owned 1 0
 0x01069074 creature:ROM/5/81.DAT@owned 1 0
 0x01069075 creature:ROM/5/81.DAT@owned 1 0
@@ -267,6 +269,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106915b creature:ROM/5/18.DAT@owned 1 0
 0x0106915c creature:ROM/304/109.DAT@owned 1 0
 0x01069168 creature:ROM/5/72.DAT@owned-battle-stance 1 0
+0x01069169 creature:events/creatures/388-treant.creature 1 0
 0x0106916a creature:ROM/5/81.DAT@owned 1 0
 0x0106916b creature:ROM/5/81.DAT@owned 1 0
 0x0106916c creature:ROM/5/81.DAT@owned 1 0

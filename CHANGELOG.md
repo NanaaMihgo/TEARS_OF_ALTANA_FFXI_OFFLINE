@@ -16,7 +16,8 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
 0.142.0-rc11 (testers' reports on rc10: movement, targeting, autorun);
 0.142.0-rc12 (magic skills, the large map, status icons and more of the
 testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
-more Notorious Monsters, Voidwalkers and Wide Scan).
+more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
+could not build the game).
 
 **Added.**
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
@@ -296,6 +297,10 @@ more Notorious Monsters, Voidwalkers and Wide Scan).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- rc13 could not build the game: the build stopped at La Theine Plateau
+  ("Invalid area presentation coverage"), because the looks of the 176 new
+  Notorious Monsters in 78 areas were missing. Resume the build with this
+  version; steps whose tools and inputs did not change are kept.
 - Saving with F5 after a job change could fail with "invalid save/rest
   phase", as could a save made with HP above the job's own maximum (a meal
   or kept gear).
