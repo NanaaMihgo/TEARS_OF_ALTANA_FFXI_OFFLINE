@@ -1543,7 +1543,8 @@ effect always lands.
   by the monster's rank, which the open skillchain lowers by one: 2.2 times
   on an ordinary monster after two weapon skills. It adds 100 magic accuracy.
   Black Mage's and Scholar's burst gifts and Black Mage's job points add
-  theirs. The window stays 3 seconds (ENGINE; the original's is 10).
+  theirs. The window is the original's 10
+  seconds, or 3 to 30 by the Magic burst window setting.
 - Day and weather: one cast in three, and every helix, takes 10 in 100 more
   or less for the day, 10 for a weather and 25 for its double, at most 40
   more; the hit rate takes 5 or 10 the same way.

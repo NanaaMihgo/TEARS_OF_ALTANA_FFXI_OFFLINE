@@ -1018,6 +1018,7 @@ pub(super) fn landed_ws(
     } else {
         (token, properties, 1, 600, None)
     };
+    let window = s.session_rules.burst_ticks();
     s.pfd_update(target, |c| {
         c.previous = Some(previous);
         c.properties = properties;
@@ -1028,7 +1029,7 @@ pub(super) fn landed_ws(
         c.source = Some(source);
         if let Some(chain) = burst {
             c.burst = Some(chain);
-            c.burst_remaining = 180;
+            c.burst_remaining = window;
         }
         Ok(())
     })?;

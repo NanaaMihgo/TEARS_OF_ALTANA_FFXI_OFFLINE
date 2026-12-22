@@ -377,7 +377,7 @@ impl Field {
                     .any(|p| p.target == key.target || p.epoch == key.epoch)
                 || c.close_age > catalog::CLOSE_WINDOW
                 || c.close_remaining > catalog::CLOSE_WINDOW
-                || c.burst_remaining > catalog::BURST_WINDOW
+                || c.burst_remaining > crate::skillchains::MAX_BURST_WINDOW
                 || c.steps > 8
                 || (c.burst.is_some()) != (c.burst_remaining > 0)
             {

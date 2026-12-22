@@ -1955,6 +1955,8 @@ pub struct RulesSettings {
     pub ability_wait: u16,
     /// Whether a monster that carries no gil pays some anyway.
     pub all_gil: bool,
+    /// How many seconds a skillchain stays open to magic bursts.
+    pub burst_window: u16,
     /// Whether F5 and the game menu's Save wait until the character rests.
     pub save_resting: bool,
     /// re916: the fishing daily limit (None by default). Written as the
@@ -1979,6 +1981,8 @@ pub const OWNED_MAPS_DIRECTIVE: &str = "#! owned_maps";
 /// The job abilities' wait, a directive like the job quests': written only
 /// when not 100, and a comment to older builds.
 pub const ABILITY_WAIT_DIRECTIVE: &str = "#! ability_wait";
+/// The magic burst window, likewise written only when not the default.
+pub const BURST_WINDOW_DIRECTIVE: &str = "#! burst_window";
 /// Gil from every monster, likewise written only when on.
 pub const ALL_GIL_DIRECTIVE: &str = "#! all_gil";
 /// Manual saves only while resting, likewise written only when on.
@@ -2004,6 +2008,8 @@ impl Default for RulesSettings {
             owned_maps: false,
             ability_wait: 100,
             all_gil: false,
+            // The original game's.
+            burst_window: 10,
             save_resting: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
@@ -2030,6 +2036,7 @@ impl RulesSettings {
         .with_owned_maps(self.owned_maps)
         .with_ability_wait(self.ability_wait)
         .with_all_gil(self.all_gil)
+        .with_burst_window(self.burst_window)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -2047,6 +2054,8 @@ pub const MOVEMENT_RANGE: (u16, u16, u16) = (50, 200, 10);
 /// re754: field enemy respawn wait kept, percent.
 pub const RESPAWN_RANGE: (u16, u16, u16) = (25, 100, 25);
 pub const ABILITY_WAIT_RANGE: (u16, u16, u16) = (10, 100, 10);
+/// The magic burst window, seconds.
+pub const BURST_WINDOW_RANGE: (u16, u16, u16) = (3, 30, 1);
 /// The next or previous rate step (an off-table value moves to its nearest
 /// step in that direction).
 pub fn rate_step(value: u16, forward: bool) -> u16 {
@@ -2470,6 +2479,12 @@ pub fn serialize(s: &Settings) -> String {
             r.ability_wait
         ));
     }
+    if r.burst_window != RulesSettings::default().burst_window {
+        out.push_str(&format!(
+            "# Seconds a skillchain stays open to magic bursts: 3 to 30.\n{BURST_WINDOW_DIRECTIVE} = {}\n",
+            r.burst_window
+        ));
+    }
     if r.all_gil {
         out.push_str(&format!(
             "# Every monster drops gil: true or false.\n{ALL_GIL_DIRECTIVE} = true\n"
@@ -2761,6 +2776,21 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 _ => {
                     return Err(format!(
                         "line {line_no}: ability_wait is a [rules] value of 10 to 100 in tens"
+                    ))
+                }
+            };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(BURST_WINDOW_DIRECTIVE) {
+            let value = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| v.trim().parse().ok());
+            s.rules.burst_window = match value {
+                Some(v) if section == "rules" && (3..=30).contains(&v) => v,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: burst_window is a [rules] value of 3 to 30 seconds"
                     ))
                 }
             };
@@ -3289,6 +3319,7 @@ mod tests {
             owned_maps: true,
             ability_wait: 40,
             all_gil: true,
+            burst_window: 25,
             save_resting: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
@@ -3512,6 +3543,7 @@ mod tests {
             world_core::session_rules::Rules::DEFAULT
                 .with_aggression(true)
                 .with_job_quests(true)
+                .with_burst_window(10)
         );
         assert_eq!(d.difficulty(), Difficulty::Normal);
         // A file written before re754 has no [rules] and loads the defaults.
@@ -3568,6 +3600,7 @@ mod tests {
                 owned_maps: false,
                 ability_wait: 100,
                 all_gil: false,
+                burst_window: 10,
                 save_resting: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }

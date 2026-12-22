@@ -7,6 +7,7 @@ use world_core::skillchains::{self, Chain};
 fn feedback_modal(
     previous: skillchains::State,
     field: world_core::puppetmaster_feedback::Field,
+    window: u16,
 ) -> Modal {
     let discovered = |chain: Chain| {
         previous.discovered(chain) || field.discovered & (1 << (chain as u8 - 1)) != 0
@@ -39,7 +40,7 @@ fn feedback_modal(
     Modal::Skillchains {
         rows,
         summary: format!(
-            "3 second spell bursts | {} of 14 found | WS cannot burst",
+            "{window} second spell bursts | {} of 14 found | WS cannot burst",
             Chain::EVERY.into_iter().filter(|c| discovered(*c)).count()
         ),
     }
@@ -62,7 +63,11 @@ impl PlayState {
     }
     pub(super) fn skillchains_modal(&self) -> Modal {
         if self.puppetmaster_feedback.adopted() {
-            return feedback_modal(self.skillchains, self.puppetmaster_feedback);
+            return feedback_modal(
+                self.skillchains,
+                self.puppetmaster_feedback,
+                self.session_rules.burst_seconds(),
+            );
         }
         let rows = Chain::EVERY
             .into_iter()
@@ -88,7 +93,7 @@ impl PlayState {
             summary: if self.weapon_skills.enabled() {
                 format!(
                     "Close an authored pair with two weapon skills to open a {} second burst window. {} of {} discovered. The closing pair table is an authored, era-unverified approximation.",
-                    skillchains::BURST_WINDOW.div_ceil(60),
+                    self.session_rules.burst_seconds(),
                     self.skillchains.discovered_count(),
                     Chain::EVERY.len()
                 )
@@ -395,7 +400,7 @@ mod feedback_tests {
         field.discovered = 1 << (Chain::Light as u8 - 1);
         let mut previous = skillchains::State::default();
         previous.note_discovery(Chain::Compression);
-        let Modal::Skillchains { rows, summary } = feedback_modal(previous, field) else {
+        let Modal::Skillchains { rows, summary } = feedback_modal(previous, field, 3) else {
             panic!("missing chain page")
         };
         assert_eq!(rows.len(), 14);

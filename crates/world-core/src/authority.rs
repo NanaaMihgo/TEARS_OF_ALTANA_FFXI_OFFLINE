@@ -20514,6 +20514,8 @@ impl Authority {
             };
             if let crate::skillchains::Closing::Closed { chain } = closing {
                 chain_level = crate::skillchains::level(chain);
+                let window = next.session_rules.burst_ticks();
+                next.skillchains.set_burst_window(window);
                 // re784: a retail close deals the chain's own damage, the
                 // closing skill's damage x LandSandBoat's level multiplier.
                 let damage = if retail.is_some() {
@@ -56307,6 +56309,22 @@ mod physical_authority_tests {
         // The second skillchain in a row on a monster of ordinary rank: 230
         // in 100, for the same roll (and at least as good a hit rate).
         assert_eq!(burst.state.skillchains.links(), 2);
+        // The session's own window, kept by a save.
+        let mut long = skillchain_caster(225);
+        long.state.session_rules = long.state.session_rules.with_burst_window(10);
+        assert!(send(&mut long, Command::UseWeaponSkill(Id::PupBrainshaker)));
+        recover_between_weapon_skills(&mut long);
+        assert!(send(
+            &mut long,
+            Command::UseWeaponSkill(Id::PupSkullbreaker)
+        ));
+        let open = long.state.skillchains.burst_remaining();
+        assert!((590..=600).contains(&open), "{open}");
+        let saved = long.state.skillchains.encode();
+        assert_eq!(
+            crate::skillchains::State::decode(&saved).unwrap(),
+            long.state.skillchains
+        );
         let percent = u32::from(crate::magic_hit::burst_percent(-1, 2));
         assert_eq!(percent, 230);
         assert!(

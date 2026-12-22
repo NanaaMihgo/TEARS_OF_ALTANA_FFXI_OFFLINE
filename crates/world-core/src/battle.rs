@@ -1006,7 +1006,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Skillchain{chain,opponent,damage} => {
                 let elements: Vec<&str> = crate::retail_weapon_skills::burst_elements(chain).iter().map(|e| e.label()).collect();
                 let hurt = if damage > 0 { format!(" {} takes {damage} points of damage.", opponent.label()) } else { String::new() };
-                format!("Skillchain: {} on {}!{hurt} {} burst window open for {} seconds.",chain.label(),opponent.label(),elements.join("/"),crate::skillchains::BURST_WINDOW.div_ceil(60))
+                format!("Skillchain: {} on {}!{hurt} {} burst window open.",chain.label(),opponent.label(),elements.join("/"))
             }
             Self::MagicBurst{chain,opponent,spell} => format!("Magic burst: {} rides {}'s {} window on {}.",spell.definition().label,chain.label(),crate::skillchains::element(chain).label(),opponent.label()),
             Self::FriendlyMagic{spell,member,amount,raised}=>if raised {format!("{} revives {}. Weakness: 5 minutes.",spell.definition().label,crate::party_magic::label(member))}else{format!("{} restores {amount} HP to {}.",spell.definition().label,crate::party_magic::label(member))},

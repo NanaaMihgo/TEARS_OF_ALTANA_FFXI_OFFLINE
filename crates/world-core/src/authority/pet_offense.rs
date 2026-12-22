@@ -531,6 +531,8 @@ impl Authority {
                 s.pet_effects.closing(pet, s.career, id)
             {
                 s.skillchains.note_discovery(chain);
+                let window = s.session_rules.burst_ticks();
+                s.pet_effects.set_burst_window(pet, window);
             }
         }
         super::master_completion::instant_weapon_skill(
@@ -1242,6 +1244,8 @@ pub(super) fn tick_pet_projectile(
                 s.pet_effects.closing(pet, s.career, id)
             {
                 s.skillchains.note_discovery(chain);
+                let window = s.session_rules.burst_ticks();
+                s.pet_effects.set_burst_window(pet, window);
             }
         }
     }

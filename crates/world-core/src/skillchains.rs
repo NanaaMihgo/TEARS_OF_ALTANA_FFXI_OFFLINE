@@ -20,8 +20,11 @@ pub const RECORD_SIZE: usize = 64;
 /// player needs TP recovery between the two steps, so the window is longer than
 /// the burst window; retail chains expect near-simultaneous actions.
 pub const CLOSE_WINDOW: u16 = 1800;
-/// Ticks the burst window stays open after a chain closes.
+/// Ticks the burst window stays open after a chain closes, unless the
+/// session's rules say otherwise (`crate::session_rules::Rules::burst_ticks`).
 pub const BURST_WINDOW: u16 = 180;
+/// The longest window the session's rules can set.
+pub const MAX_BURST_WINDOW: u16 = 60 * crate::session_rules::BURST_WINDOW_RANGE.1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -540,6 +543,12 @@ impl State {
         self.burst_remaining = BURST_WINDOW;
         Closing::Closed { chain }
     }
+    /// Gives the window a skillchain has just opened its length in ticks.
+    pub fn set_burst_window(&mut self, ticks: u16) {
+        if self.burst.is_some() {
+            self.burst_remaining = ticks.clamp(1, MAX_BURST_WINDOW);
+        }
+    }
     /// Decrements both windows once per engine tick.
     pub fn tick(&mut self) {
         self.close_remaining = self.close_remaining.saturating_sub(1);
@@ -637,7 +646,7 @@ impl State {
     fn validate_without_career(self) -> Result<(), String> {
         if self.discovered & !((1u16 << Chain::EVERY.len()) - 1) != 0
             || self.close_remaining > CLOSE_WINDOW
-            || self.burst_remaining > BURST_WINDOW
+            || self.burst_remaining > MAX_BURST_WINDOW
             || self.links > MAX_LINKS
             || (self.previous.is_some() != (self.close_remaining > 0))
             || (self.burst.is_some() != (self.burst_remaining > 0))
