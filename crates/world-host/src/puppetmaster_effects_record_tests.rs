@@ -865,6 +865,8 @@ fn puppetmaster_effects_adopted_optic_resource_caps_validate_before_legacy_stric
 fn puppetmaster_effects_actual_departure_and_journal_travel_keep_live_finite_pool_and_paid_clocks()
 {
     let mut host = deployed(&[2411, 2353], Ability::WindManeuver);
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     for _ in 0..8 {
         step(&mut host, 1);
         if host.state().puppetmaster_effects.player.pending.is_some() {

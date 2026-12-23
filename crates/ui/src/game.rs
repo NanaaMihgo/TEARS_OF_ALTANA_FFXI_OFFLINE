@@ -690,6 +690,8 @@ pub enum Hit {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
     pub name: String,
+    /// How far away it is ("4.4'"), shown beside the name; empty for none.
+    pub distance: String,
     pub detail: String,
     pub hp: Option<(u16, u16)>,
     pub hostile: bool,

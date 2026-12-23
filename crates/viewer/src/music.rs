@@ -1053,9 +1053,12 @@ impl Bgm {
         if self.playback.failed() {
             "Audio unavailable".into()
         } else if self.settings.muted {
-            "Audio muted | M unmute, F6/F7 volume".into()
+            "Audio muted | Shift+M unmute, F6/F7 volume".into()
         } else {
-            format!("Audio {}% | M mute, F6/F7 volume", self.settings.volume)
+            format!(
+                "Audio {}% | Shift+M mute, F6/F7 volume",
+                self.settings.volume
+            )
         }
     }
 }

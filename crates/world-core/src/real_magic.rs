@@ -2751,7 +2751,7 @@ mod tests {
         }
         assert!(resumed.resolve(true).unwrap());
         assert!(!resumed.resolve(true).unwrap());
-        assert_eq!(resumed.cooldowns.remaining(Spell::Water), 120 - 30);
+        assert_eq!(resumed.cooldowns.remaining(Spell::Water), 144 - 30);
         resumed
             .validate_context(career, mp, true, Some(Opponent::Scout))
             .unwrap();

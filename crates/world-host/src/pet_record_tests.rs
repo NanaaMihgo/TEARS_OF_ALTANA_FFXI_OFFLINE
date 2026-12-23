@@ -416,6 +416,8 @@ fn destination(mut saved: Snapshot) -> Snapshot {
 #[test]
 fn journal108_travel_cancels_pending_once_and_keeps_paid_player_pools_and_clocks() {
     let (mut host, old, source) = private_player();
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     let profile = Profile::new("Petfoundation".into()).unwrap();
     let first = Journal::new(&profile, old.clone()).unwrap();
     let next = first.checkpoint(source.clone()).unwrap();

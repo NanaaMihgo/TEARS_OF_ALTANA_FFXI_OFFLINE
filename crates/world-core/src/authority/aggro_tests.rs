@@ -257,8 +257,8 @@ fn an_aggressor_disengages_past_its_leash_and_walks_home() {
     let mut h = field(5, &[(ORC, "Orcish Fodder", Vec3::new(0., 0., -8.))], on());
     step(&mut h, crate::aggro::GRACE_TICKS + 60);
     assert_eq!(focus(&h), Some(ORC));
-    // The player leaves: past the home range of its home and engage range
-    // of where it stands.
+    // The player leaves: past the chase range (cut to this floor's size).
+    h.set_chase_range(30.);
     h.state.player.position = Vec3::new(0., 0., 40.);
     step(&mut h, 2);
     assert!(h

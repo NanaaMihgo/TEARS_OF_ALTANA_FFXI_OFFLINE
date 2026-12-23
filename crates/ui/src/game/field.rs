@@ -65,6 +65,8 @@ const ROW_GAME_NAME_BASELINE: i32 = 7;
 /// re915: how much smaller than its own size a long target or party name
 /// may be drawn before it is cut with the ellipsis.
 const NAME_FIT_MIN: f32 = 0.7;
+/// The target window's distance figure against its name.
+const DISTANCE_SCALE: f32 = 0.8;
 const PARTY_FIT_MIN: f32 = 0.75;
 /// re910: the job/level block ends this far left of the party frame.
 const JOB_GAP: i32 = 4;
@@ -631,6 +633,7 @@ impl GameHud {
         } else if editing {
             let sample = Target {
                 name: "Target".into(),
+                distance: String::new(),
                 detail: String::new(),
                 hp: None,
                 hostile: false,
@@ -1760,6 +1763,12 @@ impl GameHud {
         } else {
             WHITE
         };
+        // Room for the widest distance, so the name keeps its size.
+        let far = if target.distance.is_empty() {
+            0
+        } else {
+            (art.text_width("00.0'") as f32 * DISTANCE_SCALE).ceil() as i32 + 3
+        };
         // re915: a long name is drawn smaller to fit the window.
         self.fitted_text(
             art,
@@ -1767,9 +1776,22 @@ impl GameHud {
             &target.name,
             (x + 5, y + 6),
             colour,
-            w - 13,
+            w - 13 - far,
             (1., NAME_FIT_MIN),
         );
+        if far > 0 {
+            // The distance ends the name's line, drawn a little smaller.
+            let width = (art.text_width(&target.distance) as f32 * DISTANCE_SCALE).ceil() as i32;
+            self.fitted_text(
+                art,
+                t,
+                &target.distance,
+                (x + w - 8 - width, y + 6),
+                WHITE,
+                width + 1,
+                (DISTANCE_SCALE, DISTANCE_SCALE),
+            );
+        }
         if let Some((hp, max)) = target.hp {
             let p = if shown >= 0 {
                 shown
@@ -2367,6 +2389,7 @@ pub(super) mod tests {
             message: Some("Notice".into()),
             target: Some(Target {
                 name: "Bat".into(),
+                distance: "4.4'".into(),
                 detail: String::new(),
                 hp: Some((40, 100)),
                 hostile: true,

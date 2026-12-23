@@ -344,7 +344,7 @@ mod tests {
         let stone = definition(Spell::Stone);
         assert_eq!(
             (stone.mp, stone.casting_ticks, stone.recast_ticks),
-            (4, 30, 120)
+            (4, 30, 144)
         );
         assert_eq!(
             (

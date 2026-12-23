@@ -423,6 +423,18 @@ fn potency(spell: Spell) -> u16 {
         }
     }
 }
+/// The table's skill column for Elemental Magic.
+const ELEMENTAL: u8 = 36;
+fn table_ticks(r: &Row) -> u16 {
+    (r.recast_ms * TICKS / 1000) as u16
+}
+/// The table's own recast of the Elemental Magic spell with this retail id.
+pub(crate) fn table_recast(spell: u16) -> Option<u16> {
+    rows()
+        .iter()
+        .find(|r| r.skill == ELEMENTAL && r.spell as u16 == spell)
+        .map(table_ticks)
+}
 fn entries() -> &'static [Entry] {
     static DATA: OnceLock<Vec<Entry>> = OnceLock::new();
     DATA.get_or_init(|| {
@@ -446,7 +458,11 @@ fn entries() -> &'static [Entry] {
                             .trim_start_matches("Scroll of "),
                         mp: r.mp,
                         casting_ticks: (r.cast_ms * TICKS / 1000) as u16,
-                        recast_ticks: (r.recast_ms * TICKS / 1000) as u16,
+                        recast_ticks: if r.skill == ELEMENTAL {
+                            crate::spell_power::lengthened(table_ticks(r))
+                        } else {
+                            table_ticks(r)
+                        },
                         initial_job_levels: initial,
                         roster_job_levels: [0; crate::jobs::ROSTER_EXTRA],
                         effect: effect(r.spell),

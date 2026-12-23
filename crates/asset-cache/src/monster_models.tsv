@@ -4183,3 +4183,5 @@ lsb-model:2052	orc	2052	ROM5/6/25.DAT	owned	1.00	74af33bf1fc244fe	medium	LandSan
 lsb-model:1146	skeleton	1146	ROM/9/106.DAT	owned	1.00	66d955a78b53ec72	medium	LandSandBoat pool look model 1146 (skeleton); owned rig, as monster_models probe finds it
 lsb-model:2241	hippogryph	2241	ROM5/9/47.DAT	owned	1.00	ac4cdde44c592388	medium	LandSandBoat pool look model 2241 (hippogryph); owned rig, as monster_models probe finds it
 Tzee Xicu the Manifest	yagudo	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	ENGINE-AUTHORED stand-in: drawn on the Yagudo Avatar's look 607; her own (781) is converted as Windurst's Avatar, who does not fight
+# Looks of field spawn revision 31.
+Ambusher Antlion	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	ENGINE-AUTHORED stand-in: drawn on the look 1347 of the other antlions; its own (1348) lies below the ground in its idle pose, which the engine cannot draw yet

@@ -94,18 +94,18 @@ impl State {
             return Some("A loaded campaign area is required");
         }
         if spell.hostile() {
-            if let Some(reason) = self.real_damage_target_blocker() {
+            if let Some(reason) = self.real_damage_target_blocker(20.) {
                 return Some(reason);
             }
             let target = self.attack_target().unwrap();
             if control_position(self, target).is_none_or(|p| {
-                p.distance_squared(self.player.position) > 20. * 20.
+                p.distance(self.player.position) > 20.
                     || self
                         .collision
                         .segment_hit(p + Vec3::Y, self.player.position + Vec3::Y)
                         .is_some()
             }) {
-                return Some("Approach the original enemy within 20m and sight");
+                return Some("Target is out of range or sight");
             }
         }
         None
@@ -273,7 +273,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         && state.health.hp > 0
         && state.encounter_target_blocker(target).is_none()
         && position.is_some_and(|p| {
-            p.distance_squared(state.player.position) <= 20. * 20.
+            p.distance(state.player.position) <= 20.
                 && state
                     .collision
                     .segment_hit(p + Vec3::Y, state.player.position + Vec3::Y)

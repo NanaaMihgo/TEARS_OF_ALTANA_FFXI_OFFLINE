@@ -104,6 +104,8 @@ aggression = true               # monster aggression and linking
 #! job_quests = false           # advanced jobs open without their original quests (default: needed, the line absent)
 #! ability_wait = 50            # 10 .. 100 in tens: the share of a job ability's wait kept (default 100, the line absent)
 #! burst_window = 5             # 3 .. 30: seconds a skillchain stays open to magic bursts (default 10, the line absent)
+#! nm_spawns = "fast"           # retail | standard | fast: notorious monster spawns (default standard, the line absent)
+#! mark_placeholders = false    # Wide Scan's list does not name placeholders (default: it does)
 #! all_gil = true               # every monster drops gil (default: off)
 #! save_resting = true          # F5 and the menu's Save only while resting (default: off)
 #! owned_maps = true            # an area's F2 map shows only once its own or its region's map is held (default: off)
@@ -172,7 +174,7 @@ the game clock.
 
 ## Controls
 
-Key bindings for the movement, camera and target actions (with conflict
+Key bindings for the movement, camera, target and large map actions (with conflict
 detection), camera speed, invert X/Y, mouse sensitivity, target system,
 target range, Tab lock, auto-target, auto-recentre, camera smoothing, field
 of view, and the gamepad's stick deadzone, invert Y and lock-on button.
@@ -257,6 +259,21 @@ out of combat with full HP and MP; leaving the game still saves.
 game) is how long after a skillchain a spell of its element can magic burst.
 A change counts from the next skillchain.
 
+**Notorious monster spawns** sets how often they come up (Standard and Fast
+are the engine's own figures):
+
+| Choice | Wait after a defeat | A lottery's chance per placeholder |
+|---|---|---|
+| Retail | LandSandBoat's (up to a day) | LandSandBoat's (mostly 5 to 20 %) |
+| Standard (default) | The same, 2 hours at most | Added again for every miss: 10 % is certain at the tenth |
+| Fast | Half of Standard's | Twice the chance, added again for every miss |
+
+A change applies to waits already running. The enemy respawn time shortens
+these waits too. No choice changes the weather, moon or hours a monster waits
+for. In every choice the waits of ordinary and notorious monsters run on
+while you play in other areas. **Wide Scan marks placeholders** (on by
+default) names the notorious monster beside its placeholder in the list.
+
 ## Interface
 
 Damage numbers, name plates, HUD scale, battle log view and wording
@@ -277,7 +294,8 @@ on the ring (the N, and the Classic ring's studs) turn with it so they keep
 showing the real directions. Turn with camera also draws the camera's view
 as a pale cone pointing up, and the player's arrow shows the character's
 facing inside it. The whole-area view always stays north up), the style
-switch key, and Classic hotbar (the ten-slot bar just above the Classic
+switch key, Modern Ctrl/Alt hotbars (the two rows over the Modern hotbar,
+shown by default; `hotbar_rows` in `interface.toml`), and Classic hotbar (the ten-slot bar just above the Classic
 log: Always, the default, shows it all the time; Ctrl or Alt held shows
 it while either key is held and while a list is open to fill its slots or
 the layout editor is open, and its number keys run its slots while it is

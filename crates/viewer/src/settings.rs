@@ -117,6 +117,12 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             g.classic_hotbar.id()
         ));
     }
+    // Only when Modern's Ctrl and Alt rows are hidden.
+    if !g.hotbar_rows {
+        text.push_str(
+            "# The Modern hotbar's Ctrl and Alt rows: on (the default) or off; older builds ignore it.\nhotbar_rows = \"off\"\n",
+        );
+    }
     // Only when the log's text is not at its own size.
     if g.log_text != 100 {
         text.push_str(&format!(
@@ -162,6 +168,16 @@ pub fn parse_classic_hotbar(text: &str) -> Option<HotbarShown> {
         "on" | "always" => Some(HotbarShown::Always),
         "held" => Some(HotbarShown::Held),
         "off" => Some(HotbarShown::Off),
+        _ => None,
+    }
+}
+
+/// Whether `interface.toml` text shows Modern's Ctrl and Alt hotbar rows;
+/// `None` when it names no valid choice (the default: shown).
+pub fn parse_hotbar_rows(text: &str) -> Option<bool> {
+    match interface_value(text, "hotbar_rows")? {
+        "on" => Some(true),
+        "off" => Some(false),
         _ => None,
     }
 }
@@ -469,6 +485,9 @@ pub const TAB_LOCK_DIRECTIVE: &str = "#! tab_lock";
 /// (`#! lock_on = "End"`). Written only when it is not the default, as a
 /// comment for older builds, which refuse a binding they do not know.
 pub const LOCK_ON_DIRECTIVE: &str = "#! lock_on";
+/// The `[bindings]` line that carries the key of [`Action::Map`], written
+/// and read the same way. M, its default, could not be bound before it.
+pub const MAP_DIRECTIVE: &str = "#! map";
 /// The `[controls]` line that carries [`ControlSettings::pad_lock`]
 /// (`#! pad_lock = "l3"`), written and read the same way.
 pub const PAD_LOCK_DIRECTIVE: &str = "#! pad_lock";
@@ -878,9 +897,11 @@ pub enum Action {
     Interact,
     Engage,
     Strike,
+    /// The large map of the area (`area_map`).
+    Map,
 }
 impl Action {
-    pub const ALL: [Action; 17] = [
+    pub const ALL: [Action; 18] = [
         Action::MoveForward,
         Action::MoveBack,
         Action::MoveLeft,
@@ -898,6 +919,7 @@ impl Action {
         Action::Interact,
         Action::Engage,
         Action::Strike,
+        Action::Map,
     ];
     /// The action's built-in key, which is also the engine key it stands for.
     pub fn default_key(self) -> KeyCode {
@@ -919,6 +941,7 @@ impl Action {
             Action::Interact => KeyCode::KeyE,
             Action::Engage => KeyCode::KeyC,
             Action::Strike => KeyCode::Space,
+            Action::Map => KeyCode::KeyM,
         }
     }
     pub fn label(self) -> &'static str {
@@ -940,6 +963,7 @@ impl Action {
             Action::Interact => "Talk / interact",
             Action::Engage => "Engage / disengage",
             Action::Strike => "Strike",
+            Action::Map => "Large map",
         }
     }
     /// The file key, e.g. `move_forward`.
@@ -962,6 +986,7 @@ impl Action {
             Action::Interact => "interact",
             Action::Engage => "engage",
             Action::Strike => "strike",
+            Action::Map => "map",
         }
     }
     fn from_id(id: &str) -> Option<Action> {
@@ -975,6 +1000,7 @@ const KEYS: &[(KeyCode, &str, &str)] = &[
     (KeyCode::KeyC, "C", "C"),
     (KeyCode::KeyD, "D", "D"),
     (KeyCode::KeyE, "E", "E"),
+    (KeyCode::KeyM, "M", "M"),
     (KeyCode::KeyQ, "Q", "Q"),
     (KeyCode::KeyR, "R", "R"),
     (KeyCode::KeyS, "S", "S"),
@@ -1047,7 +1073,6 @@ const RESERVED: &[(KeyCode, &str)] = &[
     (KeyCode::KeyJ, "J"),
     (KeyCode::KeyK, "K"),
     (KeyCode::KeyL, "L"),
-    (KeyCode::KeyM, "M"),
     (KeyCode::KeyN, "N"),
     (KeyCode::KeyO, "O"),
     (KeyCode::KeyP, "P"),
@@ -1819,6 +1844,9 @@ pub struct GameplaySettings {
     /// always shown by default; in `interface.toml` only). Modern always
     /// has its own.
     pub classic_hotbar: HotbarShown,
+    /// Modern's Ctrl and Alt hotbar rows (ENGINE-AUTHORED; shown by
+    /// default; in `interface.toml` only).
+    pub hotbar_rows: bool,
 }
 
 /// re843: the log hold choices in seconds (0 = always open; 15 is re837's).
@@ -1847,6 +1875,7 @@ impl Default for GameplaySettings {
             bare_insert: false,
             engine_windows: false,
             classic_hotbar: HotbarShown::Always,
+            hotbar_rows: true,
         }
     }
 }
@@ -1957,6 +1986,10 @@ pub struct RulesSettings {
     pub all_gil: bool,
     /// How many seconds a skillchain stays open to magic bursts.
     pub burst_window: u16,
+    /// How often notorious monsters come up.
+    pub nm_spawns: world_core::area_combat::NmSpawns,
+    /// Whether Wide Scan names the placeholders of notorious monsters.
+    pub mark_placeholders: bool,
     /// Whether F5 and the game menu's Save wait until the character rests.
     pub save_resting: bool,
     /// re916: the fishing daily limit (None by default). Written as the
@@ -1983,6 +2016,10 @@ pub const OWNED_MAPS_DIRECTIVE: &str = "#! owned_maps";
 pub const ABILITY_WAIT_DIRECTIVE: &str = "#! ability_wait";
 /// The magic burst window, likewise written only when not the default.
 pub const BURST_WINDOW_DIRECTIVE: &str = "#! burst_window";
+/// The notorious monster spawns, likewise written only when not the default.
+pub const NM_SPAWNS_DIRECTIVE: &str = "#! nm_spawns";
+/// Wide Scan's placeholder marks, likewise written only when off.
+pub const MARK_PLACEHOLDERS_DIRECTIVE: &str = "#! mark_placeholders";
 /// Gil from every monster, likewise written only when on.
 pub const ALL_GIL_DIRECTIVE: &str = "#! all_gil";
 /// Manual saves only while resting, likewise written only when on.
@@ -2010,6 +2047,8 @@ impl Default for RulesSettings {
             all_gil: false,
             // The original game's.
             burst_window: 10,
+            nm_spawns: world_core::area_combat::NmSpawns::Standard,
+            mark_placeholders: true,
             save_resting: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
@@ -2037,6 +2076,7 @@ impl RulesSettings {
         .with_ability_wait(self.ability_wait)
         .with_all_gil(self.all_gil)
         .with_burst_window(self.burst_window)
+        .with_nm_spawns(self.nm_spawns)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -2172,6 +2212,9 @@ pub fn load(root: &Path) -> Loaded {
         }
         if let Some(shown) = parse_classic_hotbar(&text) {
             loaded.settings.gameplay.classic_hotbar = shown;
+        }
+        if let Some(on) = parse_hotbar_rows(&text) {
+            loaded.settings.gameplay.hotbar_rows = on;
         }
     }
     loaded
@@ -2397,11 +2440,16 @@ pub fn serialize(s: &Settings) -> String {
         on_off(c.stick_invert_y)
     ));
     for action in Action::ALL {
-        if action == Action::LockOn {
+        let directive = match action {
+            Action::LockOn => Some(LOCK_ON_DIRECTIVE),
+            Action::Map => Some(MAP_DIRECTIVE),
+            _ => None,
+        };
+        if let Some(directive) = directive {
             let key = c.bindings.key(action);
             if key != action.default_key() {
                 out.push_str(&format!(
-                    "{LOCK_ON_DIRECTIVE} = \"{}\"\n",
+                    "{directive} = \"{}\"\n",
                     key_name(key).unwrap_or("?")
                 ));
             }
@@ -2483,6 +2531,17 @@ pub fn serialize(s: &Settings) -> String {
         out.push_str(&format!(
             "# Seconds a skillchain stays open to magic bursts: 3 to 30.\n{BURST_WINDOW_DIRECTIVE} = {}\n",
             r.burst_window
+        ));
+    }
+    if r.nm_spawns != RulesSettings::default().nm_spawns {
+        out.push_str(&format!(
+            "# How often notorious monsters come up: retail, standard or fast.\n{NM_SPAWNS_DIRECTIVE} = \"{}\"\n",
+            r.nm_spawns.id()
+        ));
+    }
+    if !r.mark_placeholders {
+        out.push_str(&format!(
+            "# Wide Scan names notorious monsters' placeholders: true or false.\n{MARK_PLACEHOLDERS_DIRECTIVE} = false\n"
         ));
     }
     if r.all_gil {
@@ -2728,6 +2787,24 @@ pub fn parse(text: &str) -> Result<Settings, String> {
             lock_on_seen = true;
             continue;
         }
+        // The large map's key, the same way.
+        if let Some(rest) = raw.trim().strip_prefix(MAP_DIRECTIVE) {
+            if section != "bindings" {
+                return Err(format!("line {line_no}: map outside [bindings]"));
+            }
+            let code = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| match value(v.trim()) {
+                    Some(Value::Text(t)) => key_from_name(&t),
+                    _ => None,
+                })
+                .ok_or_else(|| {
+                    format!("line {line_no}: map = {} is not a valid value", rest.trim())
+                })?;
+            s.controls.bindings.keys[Bindings::index(Action::Map)] = code;
+            continue;
+        }
         // Whether monsters' names show their level, the same way.
         if let Some(rest) = raw.trim().strip_prefix(ENEMY_LEVELS_DIRECTIVE) {
             if section != "gameplay" {
@@ -2791,6 +2868,33 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 _ => {
                     return Err(format!(
                         "line {line_no}: burst_window is a [rules] value of 3 to 30 seconds"
+                    ))
+                }
+            };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(NM_SPAWNS_DIRECTIVE) {
+            s.rules.nm_spawns = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| {
+                    world_core::area_combat::NmSpawns::from_id(v.trim().trim_matches('"'))
+                })
+                .filter(|_| section == "rules")
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: nm_spawns is a [rules] value: retail, standard or fast"
+                    )
+                })?;
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(MARK_PLACEHOLDERS_DIRECTIVE) {
+            s.rules.mark_placeholders = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") if section == "rules" => true,
+                Some("false") if section == "rules" => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: mark_placeholders is a [rules] value, true or false"
                     ))
                 }
             };
@@ -3300,6 +3404,7 @@ mod tests {
             bare_insert: true,
             engine_windows: true,
             classic_hotbar: HotbarShown::Held,
+            hotbar_rows: false,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -3320,6 +3425,8 @@ mod tests {
             ability_wait: 40,
             all_gil: true,
             burst_window: 25,
+            nm_spawns: world_core::area_combat::NmSpawns::Fast,
+            mark_placeholders: false,
             save_resting: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
@@ -3349,6 +3456,9 @@ mod tests {
         // And the Classic hotbar.
         main.gameplay.classic_hotbar =
             parse_classic_hotbar(&serialize_interface_file(&s.gameplay)).unwrap();
+        // And Modern's Ctrl and Alt rows.
+        main.gameplay.hotbar_rows =
+            parse_hotbar_rows(&serialize_interface_file(&s.gameplay)).unwrap();
         // re912: and the figure style.
         main.gameplay.figure_style =
             parse_figure_style(&serialize_interface_file(&s.gameplay)).unwrap();
@@ -3544,6 +3654,7 @@ mod tests {
                 .with_aggression(true)
                 .with_job_quests(true)
                 .with_burst_window(10)
+                .with_nm_spawns(world_core::area_combat::NmSpawns::Standard)
         );
         assert_eq!(d.difficulty(), Difficulty::Normal);
         // A file written before re754 has no [rules] and loads the defaults.
@@ -3601,6 +3712,8 @@ mod tests {
                 ability_wait: 100,
                 all_gil: false,
                 burst_window: 10,
+                nm_spawns: world_core::area_combat::NmSpawns::Standard,
+                mark_placeholders: true,
                 save_resting: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }
@@ -3878,6 +3991,29 @@ mod tests {
             "version = 1\n[audio]\n#! pad_lock = \"l3\"\n",
         ] {
             assert!(parse(bad).unwrap_err().contains("lock"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_map_key_round_trips_and_is_hidden_from_older_builds() {
+        let mut s = Settings::default();
+        assert_eq!(s.controls.bindings.key(Action::Map), KeyCode::KeyM);
+        assert!(!serialize(&s).contains("map ="));
+        s.controls
+            .bindings
+            .bind(Action::Map, KeyCode::Backquote)
+            .unwrap();
+        let text = serialize(&s);
+        assert!(text.contains("#! map = \"Backquote\"\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), s);
+        let b = &s.controls.bindings;
+        assert_eq!(b.translate(KeyCode::Backquote), Some(KeyCode::KeyM));
+        assert_eq!(b.translate(KeyCode::KeyM), None);
+        for bad in [
+            "version = 1\n[bindings]\n#! map = \"K\"\n",
+            "version = 1\n[controls]\n#! map = \"R\"\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("map"), "{bad}");
         }
     }
 

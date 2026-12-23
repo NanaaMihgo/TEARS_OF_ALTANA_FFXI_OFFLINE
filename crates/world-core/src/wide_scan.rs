@@ -51,6 +51,15 @@ impl State {
             self.npc_visible(id)
         })
     }
+
+    /// The name of the notorious monster that monster `id` holds the place
+    /// of, as this area names it (`None` for any other monster).
+    pub fn placeholder_of(&self, id: u32) -> Option<String> {
+        crate::field_spawns::lotteries_of_placeholder(id)
+            .iter()
+            .find_map(|nm| self.area.as_ref()?.actor(*nm))
+            .map(|nm| nm.name.clone())
+    }
 }
 
 fn within(npcs: &[Npc], from: Vec3, range: f32, there: impl Fn(u32) -> bool) -> Vec<Found> {

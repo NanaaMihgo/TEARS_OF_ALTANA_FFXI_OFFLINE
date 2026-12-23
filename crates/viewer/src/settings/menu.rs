@@ -173,6 +173,8 @@ enum Row {
     ClassicWindows,
     /// The Classic interface's hotbar (on or off).
     ClassicHotbar,
+    /// Modern's Ctrl and Alt hotbar rows.
+    HotbarRows,
     /// re868: the text font (game or engine).
     TextFont,
     /// re912: the outline font's HUD figures (Modern gauges, experience,
@@ -211,6 +213,8 @@ enum Row {
     NmHp,
     AbilityWait,
     BurstWindow,
+    NmSpawns,
+    MarkPlaceholders,
     MonsterGil,
     SaveResting,
     Movement,
@@ -324,6 +328,8 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::AbilityWait,
             Row::Movement,
             Row::Respawn,
+            Row::NmSpawns,
+            Row::MarkPlaceholders,
             Row::SkillUps,
             Row::BurstWindow,
             Row::MonsterGil,
@@ -357,6 +363,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::MinimapRange,
             Row::MinimapRotation,
             Row::ClassicHotbar,
+            Row::HotbarRows,
             Row::EnemyLevels,
         ]
         .into_iter()
@@ -820,6 +827,7 @@ impl Menu {
             Row::StyleSwitch => s.gameplay.bare_insert = !s.gameplay.bare_insert,
             Row::FieldPanels => s.gameplay.field_panels = s.gameplay.field_panels.toggled(),
             Row::ClassicWindows => s.gameplay.engine_windows = !s.gameplay.engine_windows,
+            Row::HotbarRows => s.gameplay.hotbar_rows = !s.gameplay.hotbar_rows,
             Row::ClassicHotbar => {
                 s.gameplay.classic_hotbar =
                     cycle(&HotbarShown::ALL, s.gameplay.classic_hotbar, forward)
@@ -884,6 +892,17 @@ impl Menu {
             Row::BurstWindow => {
                 s.rules.burst_window = step(s.rules.burst_window, BURST_WINDOW_RANGE, forward)
             }
+            Row::NmSpawns => {
+                use world_core::area_combat::NmSpawns;
+                let all = NmSpawns::ALL;
+                let at = all
+                    .iter()
+                    .position(|n| *n == s.rules.nm_spawns)
+                    .unwrap_or(0);
+                let by = if forward { 1 } else { all.len() - 1 };
+                s.rules.nm_spawns = all[(at + by) % all.len()];
+            }
+            Row::MarkPlaceholders => s.rules.mark_placeholders = !s.rules.mark_placeholders,
             Row::MonsterGil => s.rules.all_gil = !s.rules.all_gil,
             Row::SaveResting => s.rules.save_resting = !s.rules.save_resting,
             Row::Movement => s.rules.movement = step(s.rules.movement, MOVEMENT_RANGE, forward),
@@ -1091,6 +1110,7 @@ impl Menu {
             Row::FieldPanels => "Classic field panels".into(),
             Row::ClassicWindows => "Classic windows".into(),
             Row::ClassicHotbar => "Classic hotbar".into(),
+            Row::HotbarRows => "Modern Ctrl/Alt hotbars".into(),
             Row::TextFont => "Text font".into(),
             Row::FigureStyle => "Figure style".into(),
             Row::HudScale => "HUD scale".into(),
@@ -1117,6 +1137,8 @@ impl Menu {
             Row::NmHp => "Notorious monster health".into(),
             Row::AbilityWait => "Job ability wait".into(),
             Row::BurstWindow => "Magic burst window".into(),
+            Row::NmSpawns => "Notorious monster spawns".into(),
+            Row::MarkPlaceholders => "Wide Scan marks placeholders".into(),
             Row::MonsterGil => "Every monster drops gil".into(),
             Row::SaveResting => "Save only while resting".into(),
             Row::Movement => "Movement speed".into(),
@@ -1227,6 +1249,12 @@ impl Menu {
             }
             .into(),
             Row::ClassicHotbar => s.gameplay.classic_hotbar.label().into(),
+            Row::HotbarRows => if s.gameplay.hotbar_rows {
+                "Shown"
+            } else {
+                "Hidden"
+            }
+            .into(),
             Row::TextFont => s.gameplay.text_font.label().into(),
             Row::FigureStyle => s.gameplay.figure_style.label().into(),
             Row::EnemyLevels => if s.gameplay.enemy_levels {
@@ -1279,10 +1307,24 @@ impl Menu {
             Row::NmHp => rate_label(s.rules.nm_hp),
             Row::AbilityWait => format!("{}%", s.rules.ability_wait),
             Row::BurstWindow => format!("{} seconds", s.rules.burst_window),
+            Row::NmSpawns => {
+                use world_core::area_combat::NmSpawns;
+                match s.rules.nm_spawns {
+                    NmSpawns::Retail => "Retail".into(),
+                    NmSpawns::Standard => "Standard".into(),
+                    NmSpawns::Fast => "Fast".into(),
+                }
+            }
+            Row::MarkPlaceholders => on(s.rules.mark_placeholders),
             Row::MonsterGil => on(s.rules.all_gil),
             Row::SaveResting => on(s.rules.save_resting),
             Row::Movement => rate_label(s.rules.movement),
-            Row::Respawn => format!("{}%", s.rules.respawn),
+            Row::Respawn => match s.rules.respawn {
+                100 => "100%".into(),
+                25 => "25% (4x as fast)".into(),
+                50 => "50% (2x as fast)".into(),
+                p => format!("{p}%"),
+            },
             Row::SkillUps => rate_label(s.rules.skill_ups),
             Row::Aggression => on(s.rules.aggression),
             Row::RetailShops => on(s.rules.retail_shops),
@@ -1456,6 +1498,10 @@ impl Menu {
                 "Applies now. Retail draws menus, shops, storage, talk and the rest on the client's own windows where it has them, and the engine's other windows with its parts; Engine keeps the engine's own layouts."
                     .into()
             }
+            Row::HotbarRows => {
+                "Applies now. Two more rows over the Modern hotbar, on Ctrl+1-0 and Alt+1-0. With a list open, those keys place its highlighted entry. An empty slot leaves its keys to the hotbar sets and macros, as without the rows."
+                    .into()
+            }
             Row::ClassicHotbar => {
                 "Applies now. A ten-slot bar in Classic: fill a slot from an open list with 1-0, run it with 1-0 or a click. Ctrl or Alt held: shown while either is held or a list is open; 1-0 work hidden too. Off: the fixed keys only."
                     .into()
@@ -1547,6 +1593,14 @@ impl Menu {
                 "Applies to the next skillchain. How long after a skillchain a spell of its element can magic burst. The original game's is 10 seconds."
                     .into()
             }
+            Row::NmSpawns => {
+                "Applies now. Standard: back within 2 hours of play, and each placeholder that brings nothing raises the chance. Fast: half the wait, twice the chance. Retail: the original waits and chances."
+                    .into()
+            }
+            Row::MarkPlaceholders => {
+                "Applies now. Wide Scan's list says whose placeholder a monster is: defeat that one, and when it comes back the notorious monster may come instead."
+                    .into()
+            }
             Row::MonsterGil => {
                 "Applies now. A monster that carries no gil pays some for its level. The Gil rate counts too."
                     .into()
@@ -1564,7 +1618,7 @@ impl Menu {
                     .into()
             }
             Row::Respawn => {
-                "Applies now. The share of a field enemy's respawn wait that is kept (100% = authored)."
+                "Applies now. Lower is faster: at 50% a defeated enemy is back in half the normal time, at 25% in a quarter. Notorious monsters too."
                     .into()
             }
             Row::SkillUps => {
@@ -2158,12 +2212,20 @@ mod tests {
         assert!(shown(&m).2.iter().any(|r| r == "Classic hotbar=Off"));
         // Enemy levels: shown by default, Enter hides them.
         m.select(19);
+        assert_eq!(m.current(), Row::HotbarRows);
+        assert!(shown(&m)
+            .2
+            .iter()
+            .any(|r| r == "Modern Ctrl/Alt hotbars=Shown"));
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(!m.settings().gameplay.hotbar_rows);
+        m.select(20);
         assert_eq!(m.current(), Row::EnemyLevels);
         assert!(shown(&m).2.iter().any(|r| r == "Enemy levels=Shown"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(!m.settings().gameplay.enemy_levels);
         // The log's colours, one row per kind of line, round the list.
-        m.select(23);
+        m.select(24);
         assert_eq!(m.current(), Row::LogColour(Tone::Taken));
         assert!(shown(&m)
             .2
@@ -2174,7 +2236,7 @@ mod tests {
             m.settings().gameplay.log_colours.get(Tone::Taken),
             Colour::Orange
         );
-        m.select(20 + Tone::ALL.len());
+        m.select(21 + Tone::ALL.len());
         assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().gameplay.enemy_levels);
@@ -2611,6 +2673,22 @@ mod tests {
             }
             assert_eq!(m.settings().rules.session_rules().burst_seconds(), seconds);
         }
+        // Notorious monster spawns: Standard first, three choices round.
+        m.select(gameplay_row(Row::NmSpawns));
+        for (shown, spawns) in [
+            ("Standard", world_core::area_combat::NmSpawns::Standard),
+            ("Fast", world_core::area_combat::NmSpawns::Fast),
+            ("Retail", world_core::area_combat::NmSpawns::Retail),
+        ] {
+            assert_eq!(value(&m, "Notorious monster spawns"), shown);
+            assert_eq!(m.settings().rules.session_rules().nm_spawns(), spawns);
+            m.input(Input::Right);
+        }
+        assert_eq!(value(&m, "Notorious monster spawns"), "Standard");
+        m.select(gameplay_row(Row::MarkPlaceholders));
+        assert_eq!(value(&m, "Wide Scan marks placeholders"), "On");
+        m.input(Input::Right);
+        assert_eq!(value(&m, "Wide Scan marks placeholders"), "Off");
         // re774: Monster aggression toggles (on by default).
         m.select(gameplay_row(Row::Aggression));
         assert_eq!(value(&m, "Monster aggression"), "On");
@@ -2648,6 +2726,7 @@ mod tests {
                 .with_aggression(true)
                 .with_job_quests(true)
                 .with_burst_window(10)
+                .with_nm_spawns(world_core::area_combat::NmSpawns::Standard)
         );
         assert_eq!(*m.settings(), Settings::default());
     }

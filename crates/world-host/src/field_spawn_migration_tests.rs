@@ -213,6 +213,78 @@ fn field_spawn_upgrade_grows_saved_populations_exactly_once_with_a_backup() {
     assert_eq!(disk.files(), published);
 }
 
+/// The waits of an area left behind run on by the world clock: a monster
+/// defeated before the character left is nearer its return when it is back,
+/// one whose wait ran out returns on the area's own first tick, and a game
+/// that is closed in between adds nothing.
+#[test]
+fn respawn_waits_run_on_while_the_character_is_elsewhere() {
+    use world_core::{area_combat, clock::WorldClock};
+    let (_, area, _) = fixture();
+    let other = Definition::new_with_spawn(
+        Binding {
+            scene: area.binding().scene + 1,
+            area_ordinal: 230,
+            entity_slot: 6950,
+            entity_source: 71,
+            area_source: 72,
+        },
+        vec![],
+        ENTRY,
+    )
+    .unwrap();
+    let mut home = saved(&area);
+    // Two defeated: one just now, one near its return.
+    let fallen: Vec<(u32, u32)> = area
+        .actors()
+        .iter()
+        .filter(|a| world_core::field_spawns::lottery(a.id).is_none())
+        .map(|a| (a.id, area_combat::respawn_ticks(a.id)))
+        .take(2)
+        .zip([0, 600])
+        .map(|((id, total), short)| (id, if short == 0 { total } else { short }))
+        .collect();
+    let mut bytes = home.area_combat.encode();
+    for (id, wait) in &fallen {
+        let index = home.area_combat.ids().position(|i| i == *id).unwrap();
+        bytes[16 + index * 8 + 4..][..4].copy_from_slice(&wait.to_le_bytes());
+    }
+    let mut rest = home.area_combat.encode_overflow().to_vec();
+    rest.extend(home.area_combat.encode_overflow2());
+    home.area_combat = area_combat::Population::decode_extended(&bytes, Some(&rest)).unwrap();
+    home.area_motion =
+        world_core::area_motion::Motion::from_population(&area, &home.area_combat, None);
+    home.validate().unwrap();
+    let profile = Profile::new("Elsewhere".into()).unwrap();
+    let there = Journal::new(&profile, home.clone()).unwrap().first_commit();
+    let gone = there.arrive(home.clone(), saved(&other)).unwrap();
+    let away = there.travel(home.clone(), gone.clone()).unwrap();
+    // Loaded again: the record left behind is as it was.
+    let away = Journal::decode(&away.encode().unwrap()).unwrap();
+    assert_eq!(
+        away.record(home.zone).unwrap().area_combat,
+        home.area_combat
+    );
+    const PLAYED: u32 = 1200;
+    let mut leaving = away.active();
+    leaving.clock = WorldClock::decode(leaving.clock.ticks() + u64::from(PLAYED)).unwrap();
+    let away = away.checkpoint(leaving.clone()).unwrap();
+    let back = away.arrive(leaving.clone(), saved(&area)).unwrap();
+    let (long, short) = (fallen[0], fallen[1]);
+    assert!(long.1 > PLAYED);
+    assert_eq!(back.area_combat.remaining(long.0), Some(long.1 - PLAYED));
+    assert_eq!(back.area_combat.remaining(short.0), Some(1));
+    for id in back.area_combat.ids() {
+        if fallen.iter().all(|f| f.0 != id) {
+            assert_eq!(
+                back.area_combat.remaining(id),
+                home.area_combat.remaining(id)
+            );
+        }
+    }
+    away.travel(leaving, back).unwrap();
+}
+
 fn change_copy<'a>(c: &Change<'a>) -> Change<'a> {
     Change {
         expansion: c.expansion,

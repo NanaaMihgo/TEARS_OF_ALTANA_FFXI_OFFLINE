@@ -65,6 +65,59 @@ pub const HOME_RANGE: f32 = 16.;
 /// re764: the respawn record value at which a slot's lottery NM waits for
 /// its draw (one tick: a valid "not up" record of every saved form).
 pub const LOTTERY_WAIT: u32 = 1;
+/// How long a defeated notorious monster's wait keeps its authored pace
+/// before a shorter one applies: its body has gone by then.
+const BODY_TICKS: u32 = 30 * 60;
+/// The most misses a lottery counts: a 1 % chance is certain by then.
+const MAX_MISSES: u8 = 99;
+/// The longest wait [`NmSpawns::Standard`] keeps of a notorious monster's:
+/// two hours (ENGINE).
+pub const NM_WAIT_CAP: u32 = 2 * 60 * 60 * 60;
+
+/// ENGINE: how often notorious monsters come up (Settings > Gameplay). None
+/// changes the weather, moon or hours one waits for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum NmSpawns {
+    /// LandSandBoat's waits and chances.
+    #[default]
+    Retail,
+    /// Waits of at most [`NM_WAIT_CAP`]; a lottery's chance is added again
+    /// for every miss, so a 10 % one is certain at the tenth placeholder.
+    Standard,
+    /// Standard with half the wait and twice the chance.
+    Fast,
+}
+impl NmSpawns {
+    pub const ALL: [Self; 3] = [Self::Retail, Self::Standard, Self::Fast];
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Retail => "retail",
+            Self::Standard => "standard",
+            Self::Fast => "fast",
+        }
+    }
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.id() == id)
+    }
+    /// The ticks kept of a wait of `total` ticks.
+    pub fn wait(self, total: u32) -> u32 {
+        match self {
+            Self::Retail => total,
+            Self::Standard => total.min(NM_WAIT_CAP),
+            Self::Fast => total.min(NM_WAIT_CAP) / 2,
+        }
+    }
+    /// The percent chance of a lottery of `base` percent after `misses`.
+    pub fn chance(self, base: u8, misses: u8) -> u8 {
+        let (base, misses) = (u32::from(base), u32::from(misses));
+        let chance = match self {
+            Self::Retail => base,
+            Self::Standard => base * (misses + 1),
+            Self::Fast => 2 * base * (misses + 1),
+        };
+        chance.min(100) as u8
+    }
+}
 /// The frozen inline extent (the first [`crate::area::LEGACY_ACTORS`] rows).
 pub const RECORD_SIZE: usize = 16 + crate::area::LEGACY_ACTORS * 8;
 /// re772: the rows beyond the inline ones, carried by the actor extension
@@ -79,13 +132,15 @@ pub const OVERFLOW2_SIZE: usize = (crate::area::MAX_ACTORS - crate::area::EXTENS
 struct Record {
     id: u32,
     remaining: u32,
+    /// A waiting lottery NM's draws that failed ([`MAX_MISSES`] at most).
+    misses: u8,
     // Transient authority provenance, never encoded in APC1/APC2. It is
     // drained into the independently persisted Fire witness at boundaries.
     presentation_events: u8,
 }
 impl PartialEq for Record {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id && self.remaining == other.remaining
+        (self.id, self.remaining, self.misses) == (other.id, other.remaining, other.misses)
     }
 }
 impl Eq for Record {}
@@ -94,6 +149,10 @@ pub(crate) const EVENT_AVAILABLE: u8 = 2;
 pub(crate) const EVENT_RECREATE: u8 = 4;
 pub(crate) const EVENT_AMBIGUOUS: u8 = 8;
 impl Record {
+    /// The saved wait, with the misses in its top byte.
+    fn word(&self) -> u32 {
+        self.remaining | u32::from(self.misses) << 24
+    }
     fn event(&mut self, event: u8) {
         // Multiple transitions whose ordering cannot be represented force
         // optional presentation invalidation, never guessed actor identity.
@@ -157,32 +216,110 @@ impl Population {
     /// it takes the slot with its chance, drawn from `seed` (the world
     /// clock: deterministic, never saved). While it is up the authority
     /// hides the placeholder; when it is defeated its cooldown starts.
-    pub(crate) fn draw_lotteries(&mut self, before: &Self, seed: u64) {
+    ///
+    /// Two NMs may share a placeholder (LandSandBoat's two Leaping Lizzies,
+    /// one place each): one draw picks one of them, and neither is drawn
+    /// while the other is up or cooling. `spawns` sets the chance, which
+    /// outside [`NmSpawns::Retail`] grows with every miss; the misses are
+    /// saved and end when the NM comes up.
+    pub(crate) fn draw_lotteries(&mut self, before: &Self, seed: u64, spawns: NmSpawns) {
         for index in 0..self.count {
-            let id = self.records[index].id;
-            let Some((_, chance)) = crate::field_spawns::lottery(id) else {
-                continue;
-            };
-            if self.records[index].remaining != LOTTERY_WAIT {
+            let placeholder = self.records[index].id;
+            // The tick keeps the rows in place.
+            let was = before.records[index];
+            if self.records[index].remaining != 0 || was.id != placeholder || was.remaining != 1 {
                 continue;
             }
-            // Revision 22: a script's lottery draws on any of its
-            // placeholders' respawns (a slot's has one).
-            let Some(placeholder) = crate::field_spawns::lottery_placeholders(id)
-                .find(|p| before.remaining(*p) == Some(1) && self.remaining(*p) == Some(0))
-            else {
+            let sharing: Vec<usize> = crate::field_spawns::lotteries_of_placeholder(placeholder)
+                .iter()
+                .filter_map(|id| {
+                    self.records[..self.count]
+                        .binary_search_by_key(id, |r| r.id)
+                        .ok()
+                })
+                .collect();
+            if sharing.is_empty()
+                || sharing
+                    .iter()
+                    .any(|i| self.records[*i].remaining != LOTTERY_WAIT)
+            {
                 continue;
-            };
-            let mut x = seed ^ u64::from(id).rotate_left(32) ^ u64::from(placeholder);
+            }
+            let mut x = seed
+                ^ u64::from(self.records[sharing[0]].id).rotate_left(32)
+                ^ u64::from(placeholder);
             x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
             x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
             x ^= x >> 31;
-            if x % 100 < u64::from(chance) {
-                let record = &mut self.records[index];
+            let picked = sharing[(x / 100) as usize % sharing.len()];
+            let record = self.records[picked];
+            let Some((_, base)) = crate::field_spawns::lottery(record.id) else {
+                continue;
+            };
+            let up = x % 100 < u64::from(spawns.chance(base, record.misses));
+            for i in sharing {
+                self.records[i].misses = match (up, spawns) {
+                    (true, _) => 0,
+                    (false, NmSpawns::Retail) => record.misses,
+                    (false, _) => (record.misses + 1).min(MAX_MISSES),
+                };
+            }
+            if up {
+                let record = &mut self.records[picked];
                 record.remaining = 0;
                 record.event(EVENT_AVAILABLE);
             }
         }
+    }
+    /// The placeholder respawns that have not brought lottery NM `id` since
+    /// it was last up.
+    pub fn misses(&self, id: u32) -> u8 {
+        self.records[..self.count]
+            .iter()
+            .find(|r| r.id == id)
+            .map_or(0, |r| r.misses)
+    }
+    /// Shortens the waits of defeated notorious monsters to what `spawns`
+    /// keeps of them ([`NmSpawns::wait`]). A body keeps its authored pace for
+    /// [`BODY_TICKS`], so its fall is shown as ever; a wait that began under
+    /// a slower choice (or in an older save) ends as if it had not.
+    pub(crate) fn shorten_notorious(&mut self, spawns: NmSpawns) {
+        if spawns == NmSpawns::Retail {
+            return;
+        }
+        for record in &mut self.records[..self.count] {
+            if record.remaining <= LOTTERY_WAIT {
+                continue;
+            }
+            let Some(total) = crate::field_spawns::spawn(record.id)
+                .filter(|s| s.condition.notorious())
+                .map(|s| s.respawn_ticks())
+            else {
+                continue;
+            };
+            let wait = spawns.wait(total);
+            let elapsed = total.saturating_sub(record.remaining);
+            // A recovery after a lost fight is not a respawn wait.
+            if wait < total
+                && record.remaining > RECOVERY
+                && elapsed >= BODY_TICKS
+                && record.remaining > wait.saturating_sub(BODY_TICKS)
+            {
+                record.remaining = wait.saturating_sub(elapsed).max(1);
+            }
+        }
+    }
+    /// `ticks` of play in other areas, taken off every wait. A wait that ran
+    /// out stops at its last tick, which the area's own first tick completes
+    /// as ever (occupied places, held bodies, lottery draws).
+    pub fn elsewhere(mut self, ticks: u64) -> Self {
+        let ticks = u32::try_from(ticks).unwrap_or(u32::MAX);
+        for record in &mut self.records[..self.count] {
+            if record.remaining > 0 {
+                record.remaining = record.remaining.saturating_sub(ticks).max(1);
+            }
+        }
+        self
     }
     /// re764: whether lottery NM `id` holds its slot now (it is up; its
     /// placeholder is hidden).
@@ -293,9 +430,14 @@ impl Population {
         }
         if identity == 0
             || self.count > crate::area::MAX_ACTORS
-            || self.records[..self.count]
-                .iter()
-                .any(|r| r.id <= 3 || r.remaining > respawn_ticks(r.id))
+            || self.records[..self.count].iter().any(|r| {
+                r.id <= 3
+                    || r.remaining > respawn_ticks(r.id)
+                    || r.misses > MAX_MISSES
+                    || (r.misses > 0
+                        && (r.remaining != LOTTERY_WAIT
+                            || crate::field_spawns::lottery(r.id).is_none()))
+            })
             || self.records[..self.count]
                 .windows(2)
                 .any(|r| r[0].id >= r[1].id)
@@ -349,6 +491,7 @@ impl Population {
             .find(|r| r.id == id)
             .ok_or("Missing trial population record")?;
         r.remaining = 0;
+        r.misses = 0;
         r.event(EVENT_RECREATE);
         Ok(())
     }
@@ -446,7 +589,11 @@ impl Population {
         let mut bytes = [0; RECORD_SIZE];
         if self.enabled {
             bytes[..4].copy_from_slice(
-                if self.records[..self.count]
+                if self.records[..self.count].iter().any(|r| r.misses > 0) {
+                    // A row's top byte holds its misses (a wait never
+                    // reaches it: a day is under 2^23 ticks).
+                    b"APC3"
+                } else if self.records[..self.count]
                     .iter()
                     .any(|r| r.remaining > u32::from(u16::MAX))
                 {
@@ -462,7 +609,7 @@ impl Population {
                 .zip(bytes[16..].as_chunks_mut::<8>().0)
             {
                 row[..4].copy_from_slice(&record.id.to_le_bytes());
-                row[4..8].copy_from_slice(&record.remaining.to_le_bytes());
+                row[4..8].copy_from_slice(&record.word().to_le_bytes());
             }
         }
         bytes
@@ -495,7 +642,7 @@ impl Population {
             let rows = self.records[..self.count].iter().skip(from);
             for (record, row) in rows.zip(bytes.as_chunks_mut::<8>().0) {
                 row[..4].copy_from_slice(&record.id.to_le_bytes());
-                row[4..8].copy_from_slice(&record.remaining.to_le_bytes());
+                row[4..8].copy_from_slice(&record.word().to_le_bytes());
             }
         }
     }
@@ -536,7 +683,8 @@ impl Population {
                 "This area population needs its second actor extension record (save167).".into(),
             );
         }
-        if (&bytes[..4] != b"APC1" && &bytes[..4] != b"APC2")
+        let counted = &bytes[..4] == b"APC3";
+        if (!counted && &bytes[..4] != b"APC1" && &bytes[..4] != b"APC2")
             || bytes[6..8] != [0; 2]
             || u64::from_le_bytes(bytes[8..16].try_into().unwrap()) != identity()
             || count > crate::area::MAX_ACTORS
@@ -557,9 +705,16 @@ impl Population {
             if &bytes[..4] == b"APC1" && row[6..] != [0; 2] {
                 return Err("Invalid area population reserved bytes.".into());
             }
+            let mut wait: [u8; 4] = row[4..8].try_into().unwrap();
+            let misses = if counted {
+                std::mem::take(&mut wait[3])
+            } else {
+                0
+            };
             *record = Record {
                 id: u32::from_le_bytes(row[..4].try_into().unwrap()),
-                remaining: u32::from_le_bytes(row[4..8].try_into().unwrap()),
+                remaining: u32::from_le_bytes(wait),
+                misses,
                 presentation_events: 0,
             };
         }
@@ -638,6 +793,7 @@ mod tests {
         p.records[0] = Record {
             id: 0x0109719f,
             remaining: 90000,
+            misses: 0,
             presentation_events: 0,
         };
         let b = p.encode();
@@ -652,6 +808,7 @@ mod tests {
         p.records[0] = Record {
             id: 9,
             remaining: 600,
+            misses: 0,
             presentation_events: 0,
         };
         let b = p.encode();

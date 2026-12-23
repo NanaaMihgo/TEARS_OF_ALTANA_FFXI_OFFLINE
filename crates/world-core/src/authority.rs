@@ -431,6 +431,9 @@ pub struct State {
     /// in a save, journal or checkpoint record (a checkpoint settles them
     /// at home, `area_motion::Motion::settled`).
     pub roam: crate::area_motion::Roam,
+    /// `battle_group::CHASE_RANGE` (session only, see
+    /// [`Authority::set_chase_range`]).
+    chase_range: f32,
     /// re754: the session's gameplay rates (`crate::session_rules`), trusted
     /// session configuration clamped by the host; never encoded in a save,
     /// journal or checkpoint record. Defaults reproduce today's play.
@@ -5293,7 +5296,7 @@ impl State {
         if spell.friendly() {
             self.friendly_spell_blocker(spell, friend)
         } else {
-            self.real_damage_target_blocker()
+            self.real_damage_target_blocker(spell.range())
         }
     }
 
@@ -7412,8 +7415,9 @@ impl State {
             return false;
         }
         // re764: a placeholder is not up while its slot's lottery NM is.
-        if crate::field_spawns::lottery_of_placeholder(id)
-            .is_some_and(|nm| self.area_combat.lottery_up(nm))
+        if crate::field_spawns::lotteries_of_placeholder(id)
+            .iter()
+            .any(|nm| self.area_combat.lottery_up(*nm))
             && !self.round_for_actor(id).is_some_and(|r| r.active())
         {
             return false;
@@ -7673,6 +7677,7 @@ impl State {
                 target,
                 self.area_actor_position(target),
                 self.player.position,
+                self.chase_range,
             ) {
                 return Some("Beyond enemy home range");
             }
@@ -7703,7 +7708,7 @@ impl State {
         }
         None
     }
-    fn real_damage_target_blocker(&self) -> Option<&'static str> {
+    fn real_damage_target_blocker(&self, range: f32) -> Option<&'static str> {
         if self.practice.is_some_and(|round| round.active())
             && !self
                 .battle_group
@@ -7722,7 +7727,7 @@ impl State {
         let npc = self.npcs.iter().find(|npc| npc.id == target).unwrap();
         (npc.position.distance_squared(self.player.position)
             > (if self.real_magic.control_enabled() {
-                20f32
+                range
             } else {
                 crate::spellbook::STARTER_RANGE_METRES
             })
@@ -10778,6 +10783,12 @@ impl Authority {
         self.state.roam.root(ids);
         self
     }
+    /// For tests on a small floor: how far a field monster chases from where
+    /// it stands (0: a fight ends at its home range).
+    #[doc(hidden)]
+    pub fn set_chase_range(&mut self, metres: f32) {
+        self.state.chase_range = metres;
+    }
     pub fn with_roaming(mut self, still: impl IntoIterator<Item = u32>) -> Self {
         let scene = self.state.area.as_ref().map_or(0, |a| a.binding().scene);
         let formation = crate::battle_group::builtin()
@@ -11830,6 +11841,7 @@ impl Authority {
                 field_doors: Default::default(),
                 lifts: Default::default(),
                 roam: Default::default(),
+                chase_range: crate::battle_group::CHASE_RANGE,
                 session_rules: Default::default(),
                 aggro: Default::default(),
                 clouds_available: false,
@@ -15435,7 +15447,7 @@ impl Authority {
         }
         if changed && self.movement == Vec2::ZERO {
             // re719: engaging turns the player to the opponent at once, from
-            // any angle (the tick keeps facing it while in reach).
+            // any angle (the tick keeps facing it only under the camera lock).
             let opponent = match request.command {
                 Command::Attack
                 | Command::Engage
@@ -15974,9 +15986,11 @@ impl Authority {
             }
             // re764: a placeholder whose respawn just completed draws its
             // slot's lottery NM.
+            let nm_spawns = state.session_rules.nm_spawns();
             state
                 .area_combat
-                .draw_lotteries(&before_tick, state.clock.ticks());
+                .draw_lotteries(&before_tick, state.clock.ticks(), nm_spawns);
+            state.area_combat.shorten_notorious(nm_spawns);
             // re754: a shorter session respawn wait runs long respawn timers
             // faster (no-op by default; never touches recovery timers).
             let extra = state.session_rules.respawn_extra(state.clock.ticks());
@@ -16056,6 +16070,9 @@ impl Authority {
                     .cloned()
                     .chain(assault_actions::gate_doorways(state))
                     .collect();
+                for navigator in self.area_navigation.values_mut() {
+                    navigator.clock = Some(state.clock.ticks());
+                }
                 if state.party_abilities.enabled() || state.pets.player().present() {
                     let targets = rounds
                         .iter()
@@ -16098,8 +16115,9 @@ impl Authority {
                 let mut resting = hidden.clone();
                 resting.extend(area.actors().iter().map(|a| a.id).filter(|id| {
                     state.field_dormant(*id)
-                        || crate::field_spawns::lottery_of_placeholder(*id)
-                            .is_some_and(|nm| state.area_combat.lottery_up(nm))
+                        || crate::field_spawns::lotteries_of_placeholder(*id)
+                            .iter()
+                            .any(|nm| state.area_combat.lottery_up(*nm))
                 }));
                 // Monsters going for an escort or ally do not roam.
                 resting.extend(escort_actions::chasers(state));
@@ -16694,7 +16712,13 @@ impl Authority {
                             .contains_segment(a, id, before, state.player.position)
                             && !at.is_some_and(|at| {
                                 state.battle_group.field_actor(id, a.binding().scene)
-                                    && state.battle_group.leashes(a, id, at, state.player.position)
+                                    && state.battle_group.leashes(
+                                        a,
+                                        id,
+                                        at,
+                                        state.player.position,
+                                        state.chase_range,
+                                    )
                             })
                     }) {
                         round.finish(crate::practice::Outcome::Stopped);
@@ -17978,7 +18002,10 @@ impl Authority {
                     bard_tempo_actions::begin_melee(state)?;
                 }
             }
-            if self.movement == Vec2::ZERO && reachable {
+            // Standing in reach, the body follows the opponent only while the
+            // camera lock holds it: without the lock the player's own facing
+            // stands, so a gaze can be turned away from.
+            if self.movement == Vec2::ZERO && reachable && state.facing_lock {
                 if let Some(round) = state.practice.filter(|r| {
                     r.active()
                         && (r.player_swing.is_some() || state.auto_attack == Some(r.opponent))
@@ -19558,7 +19585,7 @@ impl Authority {
                                 && ranged_reachable(
                                     state,
                                     if state.real_magic.control_enabled() {
-                                        20.
+                                        cast.spell.range()
                                     } else {
                                         crate::spellbook::STARTER_RANGE_METRES
                                     },
@@ -25518,6 +25545,7 @@ impl Authority {
                             .pose(actor.id)
                             .map_or(actor.home, |p| p.position),
                         checkpoint.position,
+                        self.state.chase_range,
                     )
                 {
                     return Err("Saved ambient encounter is beyond enemy home range".into());
@@ -25532,9 +25560,13 @@ impl Authority {
                     .map(|p| p.position)
                     .or_else(|| area.actor(id).map(|a| a.home));
                 if !at.is_some_and(|at| {
-                    checkpoint
-                        .battle_group
-                        .leashes(area, id, at, checkpoint.position)
+                    checkpoint.battle_group.leashes(
+                        area,
+                        id,
+                        at,
+                        checkpoint.position,
+                        self.state.chase_range,
+                    )
                 }) {
                     return Err("Saved area encounter is beyond enemy home range.".into());
                 }
@@ -31047,7 +31079,7 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
         return Ok(false);
     };
     if state.health.hp == 0
-        || state.player.position.distance(center) > 20.
+        || state.player.position.distance(center) > cast.spell.range()
         || state
             .collision
             .segment_hit(state.player.position + Vec3::Y, center + Vec3::Y)
@@ -36110,8 +36142,11 @@ mod tests {
         assert!(send(&mut host, Command::SelectTarget(Some(id))));
         assert!(send(&mut host, Command::Engage));
         engage_actions::act(&mut host);
-        for _ in 0..45 {
+        for _ in 0..90 {
             host.advance(1. / 60.).unwrap();
+            if host.state.npcs[0].position.distance(home) > 2. {
+                break;
+            }
         }
         assert!(host.state.npcs[0].position.distance(home) > 2.);
         assert!(host.state.npc_moving(id));
@@ -36141,6 +36176,11 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         host.expire_movement();
+        // The fight went past the home range; end it there.
+        assert!(host.state.practice.unwrap().active());
+        host.set_chase_range(0.);
+        host.advance(1. / 60.).unwrap();
+        host.advance(1. / 60.).unwrap();
         assert_eq!(
             host.state.practice.unwrap().outcome,
             crate::practice::Outcome::Stopped
@@ -36257,6 +36297,7 @@ mod tests {
     #[test]
     fn actual_encounter_escape_pause_occupied_respawn_and_forged_context() {
         let mut host = area_fighter();
+        host.set_chase_range(0.);
         let id = host.state.npcs[0].id;
         assert!(send(&mut host, Command::SelectTarget(Some(id))));
         assert!(send(&mut host, Command::Engage));
@@ -36807,8 +36848,20 @@ mod tests {
         host.advance(1. / 60.).unwrap();
         assert!(
             faces(&host, SCOUT),
-            "stationary auto-attack resumes opponent facing"
+            "releasing the lock leaves the body as it stood"
         );
+        // Without the lock a player who turned away stays turned away, in
+        // reach and with auto-attack on (a gaze is avoided so).
+        host.state.player.heading += std::f32::consts::PI;
+        let away = host.state.player.heading;
+        for _ in 0..120 {
+            host.advance(1. / 60.).unwrap();
+        }
+        assert_eq!(host.state.player.heading, away, "no snap to the enemy");
+        assert!(send(&mut host, Command::LockFacing(true)));
+        host.advance(1. / 60.).unwrap();
+        assert!(faces(&host, SCOUT), "the lock turns the body to it");
+        assert!(send(&mut host, Command::LockFacing(false)));
         assert!(send(&mut host, Command::Disengage));
         let heading = host.state.player.heading;
         host.advance(1. / 60.).unwrap();

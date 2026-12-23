@@ -197,7 +197,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 30: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 31: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -271,7 +271,9 @@ pub struct Spawn {
 /// 30: the notorious monsters a weather, a moon or an hour brings out, those
 /// whose looks convert since revision 29, and those whose trigger the engine
 /// does not serve, on a timer (ENGINE).
-pub const REVISION: u8 = 30;
+/// 31: Ambusher Antlion, and the second Carnero and Leaping Lizzy,
+/// each sharing her twin's placeholder.
+pub const REVISION: u8 = 31;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -433,13 +435,18 @@ pub fn parse(source: &str) -> Result<Vec<Spawn>, String> {
         out.push(spawn);
     }
     // A lottery NM's placeholder is an ordinary row of its zone, holding
-    // at most one lottery.
-    let mut placeholders = std::collections::BTreeSet::new();
+    // one lottery: one NM, or (revision 31) two of a name and chance.
+    let mut placeholders = std::collections::BTreeMap::new();
     for s in &out {
         for placeholder in placeholders_of(s.condition) {
             if !out.iter().any(|p| {
                 p.id == placeholder && p.zone == s.zone && p.condition == Condition::Always
-            }) || !placeholders.insert(placeholder)
+            }) || placeholders
+                .insert(placeholder, s)
+                .is_some_and(|o: &Spawn| {
+                    (o.name != s.name || o.condition != s.condition)
+                        || s.revision.max(o.revision) < 31
+                })
             {
                 return Err(format!(
                     "Field spawn {:#010x}: placeholder {placeholder:#010x}",
@@ -535,19 +542,27 @@ pub fn lottery_placeholders(id: u32) -> impl Iterator<Item = u32> {
     placeholders_of(spawn(id).map_or(Condition::Always, |s| s.condition))
 }
 
-/// re764: the lottery NM whose placeholder is field spawn `id`.
-pub fn lottery_of_placeholder(id: u32) -> Option<u32> {
-    static INDEX: OnceLock<std::collections::HashMap<u32, u32>> = OnceLock::new();
+/// The lottery NMs whose placeholder is field spawn `id`: one, or two of the
+/// same name with a place each.
+pub fn lotteries_of_placeholder(id: u32) -> &'static [u32] {
+    static INDEX: OnceLock<std::collections::HashMap<u32, Vec<u32>>> = OnceLock::new();
     INDEX
         .get_or_init(|| {
-            table()
-                .unwrap_or(&[])
-                .iter()
-                .flat_map(|s| placeholders_of(s.condition).map(move |p| (p, s.id)))
-                .collect()
+            let mut index = std::collections::HashMap::<u32, Vec<u32>>::new();
+            for s in table().unwrap_or(&[]) {
+                for p in placeholders_of(s.condition) {
+                    index.entry(p).or_default().push(s.id);
+                }
+            }
+            index
         })
         .get(&id)
-        .copied()
+        .map_or(&[], Vec::as_slice)
+}
+
+/// re764: the (first) lottery NM whose placeholder is field spawn `id`.
+pub fn lottery_of_placeholder(id: u32) -> Option<u32> {
+    lotteries_of_placeholder(id).first().copied()
 }
 
 /// re764: how a field spawn roams: its legs end at points of a disc
@@ -1332,7 +1347,7 @@ mod quest_spawn_tests {
     /// respawn completes draws it (a slot's lottery only its one).
     #[test]
     fn a_script_lottery_draws_on_any_placeholders_respawn() {
-        use crate::area_combat::{Population, LOTTERY_WAIT};
+        use crate::area_combat::{NmSpawns, Population, LOTTERY_WAIT};
         use crate::practice::{Opponent, Outcome, Round};
         let nm = spawn(crate::sky::DESPOT).unwrap();
         let mut actors: Vec<_> = lottery_placeholders(nm.id)
@@ -1350,7 +1365,7 @@ mod quest_spawn_tests {
         let tick = |p: &mut Population, seed: u64| {
             let before = *p;
             p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
-            p.draw_lotteries(&before, seed);
+            p.draw_lotteries(&before, seed, NmSpawns::Retail);
         };
         // Defeat the last placeholder; run its respawn to its last tick.
         let last = nm.id - 1;
@@ -1652,6 +1667,50 @@ mod quest_spawn_tests {
                 });
             assert!(has, "{} waits for a weather its area has not", s.name);
         }
+    }
+
+    /// Revision 31: Ambusher Antlion, and the second Carnero and Leaping
+    /// Lizzy on their twins' placeholders.
+    #[test]
+    fn revision_thirty_one_places_the_twins_and_ambusher_antlion() {
+        let rows: Vec<_> = table()
+            .unwrap()
+            .iter()
+            .filter(|s| s.revision == 31)
+            .collect();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].name, "Ambusher Antlion");
+        assert_eq!(rows[0].condition, Condition::Notorious);
+        for (row, name, twin) in [
+            (rows[1], "Carnero", 0x0106_b07d),
+            (rows[2], "Leaping Lizzy", 0x0106_b17c),
+        ] {
+            assert_eq!(row.name, name);
+            let twin = spawn(twin).unwrap();
+            assert_eq!(
+                (&row.name, row.condition, row.respawn),
+                (&twin.name, twin.condition, twin.respawn)
+            );
+            assert!(row.home.distance(twin.home) > 50., "{name}");
+            let (placeholder, _) = lottery(row.id).unwrap();
+            assert_eq!(lotteries_of_placeholder(placeholder), [twin.id, row.id]);
+        }
+        for s in rows {
+            assert!(crate::enemies::builtin().unwrap().actor(s.id).is_ok());
+        }
+        // The table refuses a placeholder shared by two different lotteries.
+        let source = |name: &str, chance: u8, revision: u8| {
+            format!(
+                "FFXI_FIELD_SPAWNS 4\n\
+                 107\t0x0106b07c\t124\tOrnery Sheep\t7\t1\t1\t1\t0.6\t1.8\tlsb\t49\t300\t-\t0x0106b07c\t3\t-\n\
+                 107\t0x0106b07d\t125\tCarnero\t11\t1\t1\t9\t0.6\t1.8\tlsb\t49\t300\t-\t0x0106b07d\t3\tnm:0x0106b07c:8\n\
+                 107\t0x0106b08a\t138\t{name}\t11\t1\t1\t99\t0.6\t1.8\tlsb\t0\t300\t-\t0x0106b08a\t{revision}\tnm:0x0106b07c:{chance}\n"
+            )
+        };
+        assert!(parse(&source("Carnero", 8, 31)).is_ok());
+        assert!(parse(&source("Carnero", 9, 31)).is_err());
+        assert!(parse(&source("Another", 8, 31)).is_err());
+        assert!(parse(&source("Carnero", 8, 30)).is_err());
     }
 
     /// Revision 26 grows six Abyssea areas by the species whose looks
@@ -2294,7 +2353,7 @@ mod tests {
     /// when defeated; the placeholder is the one shown otherwise.
     #[test]
     fn lottery_nms_take_their_slot_from_a_respawned_placeholder() {
-        use crate::area_combat::{Population, LOTTERY_WAIT};
+        use crate::area_combat::{NmSpawns, Population, LOTTERY_WAIT};
         use crate::practice::{Opponent, Outcome, Round};
         let nm = table()
             .unwrap()
@@ -2318,7 +2377,7 @@ mod tests {
         let tick = |p: &mut Population, seed: u64| {
             let before = *p;
             p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
-            p.draw_lotteries(&before, seed);
+            p.draw_lotteries(&before, seed, NmSpawns::Retail);
         };
         for seed in 0..600 {
             tick(&mut p, seed);
@@ -2367,6 +2426,178 @@ mod tests {
         assert_eq!(q.remaining(ph.id), Some(0));
         let bytes = q.encode();
         assert_eq!(Population::decode(&bytes).unwrap(), q);
+    }
+
+    /// The two Leaping Lizzies share one placeholder: one draw, one of them,
+    /// and neither while the other is up or cooling. Outside Retail every
+    /// miss raises the chance until it is certain, and the misses are saved.
+    #[test]
+    fn twins_share_a_placeholder_and_misses_raise_the_chance() {
+        use crate::area_combat::{NmSpawns, Population, LOTTERY_WAIT};
+        use crate::practice::{Opponent, Outcome, Round};
+        const TWINS: [u32; 2] = [0x0106_b17c, 0x0106_b190];
+        let (placeholder, chance) = lottery(TWINS[0]).unwrap();
+        assert_eq!(chance, 8);
+        let mut actors: Vec<_> = TWINS.iter().map(|i| actor(spawn(*i).unwrap())).collect();
+        actors.push(actor(spawn(placeholder).unwrap()));
+        let binding = crate::area::Binding {
+            scene: 107,
+            area_ordinal: 107,
+            entity_slot: 6830,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let area = Definition::new_with_spawn(binding, actors, Vec3::ZERO).unwrap();
+        let won = |id: u32| {
+            let mut round = Round::for_opponent(Opponent::Area(id), 100);
+            round.finish(Outcome::Won);
+            Some(round)
+        };
+        // A defeat of the placeholder and its respawn's last tick.
+        let round = |p: &mut Population, seed: u64, spawns: NmSpawns| {
+            p.resolve(won(placeholder));
+            *p = p.elsewhere(u64::MAX);
+            assert_eq!(p.remaining(placeholder), Some(1));
+            let before = *p;
+            p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+            p.draw_lotteries(&before, seed, spawns);
+        };
+        for (spawns, most) in [(NmSpawns::Standard, 13), (NmSpawns::Fast, 7)] {
+            let (mut ups, mut total, mut longest) = ([0u32; 2], 0, 0);
+            for run in 0..400u64 {
+                let mut p = Population::new(&area);
+                let mut rounds = 0u8;
+                while !TWINS.iter().any(|t| p.lottery_up(*t)) {
+                    assert_eq!(TWINS.map(|t| p.misses(t)), [rounds; 2]);
+                    rounds += 1;
+                    round(&mut p, run * 1009 + u64::from(rounds) * 7919, spawns);
+                    let saved = p.encode();
+                    assert_eq!(Population::decode(&saved).unwrap(), p);
+                    assert_eq!(&saved[..4] == b"APC3", p.misses(TWINS[0]) > 0);
+                }
+                assert!(rounds <= most, "{spawns:?}: {rounds}");
+                assert_eq!(TWINS.map(|t| p.misses(t)), [0; 2]);
+                let up = TWINS.iter().position(|t| p.lottery_up(*t)).unwrap();
+                assert!(!p.lottery_up(TWINS[1 - up]));
+                ups[up] += 1;
+                total += u32::from(rounds);
+                longest = longest.max(rounds);
+                // Neither comes while this one is up, or cooling.
+                for cooling in [false, true] {
+                    if cooling {
+                        p.resolve(won(TWINS[up]));
+                    }
+                    let mut q = p;
+                    q.resolve(won(placeholder));
+                    for _ in 0..200 {
+                        let before = q;
+                        q.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+                        q.draw_lotteries(&before, run, spawns);
+                    }
+                    assert!(!q.lottery_up(TWINS[1 - up]));
+                    assert_eq!(q.misses(TWINS[1 - up]), 0);
+                }
+            }
+            let mean = f64::from(total) / 400.;
+            println!("{spawns:?}: {mean:.1} placeholders a spawn, {longest} at most, {ups:?}");
+            assert!(ups.iter().all(|n| *n > 140), "{ups:?}");
+            let expected = if spawns == NmSpawns::Standard {
+                4.1
+            } else {
+                2.8
+            };
+            assert!((mean - expected).abs() < 0.4, "{mean}");
+        }
+        // Retail counts nothing, and saves as ever.
+        let mut p = Population::new(&area);
+        for seed in 0..5 {
+            round(&mut p, seed, NmSpawns::Retail);
+        }
+        if TWINS.iter().all(|t| p.remaining(*t) == Some(LOTTERY_WAIT)) {
+            assert_eq!(p.misses(TWINS[0]), 0);
+            assert_eq!(&p.encode()[..4], b"APC1");
+        }
+        // A saved miss belongs to a waiting lottery monster only.
+        let mut p = Population::new(&area);
+        let mut seed = 0;
+        while p.misses(TWINS[0]) == 0 {
+            p = Population::new(&area);
+            round(&mut p, seed, NmSpawns::Standard);
+            seed += 1;
+        }
+        let good = p.encode();
+        for (index, id) in p.ids().enumerate() {
+            let mut bad = good;
+            bad[16 + index * 8 + 7] = if id == placeholder { 1 } else { 100 };
+            assert!(Population::decode(&bad).is_err(), "{id:#010x}");
+        }
+    }
+
+    /// Standard keeps two hours of a day's wait and Fast one, a body falls at
+    /// its own pace first, and time in other areas counts.
+    #[test]
+    fn notorious_waits_are_capped_and_run_on_elsewhere() {
+        use crate::area_combat::{NmSpawns, Population};
+        use crate::practice::{Opponent, Outcome, Round};
+        const HOUR: u32 = 60 * 60 * 60;
+        let rows = table().unwrap();
+        let day = rows
+            .iter()
+            .find(|s| s.condition == Condition::Notorious && s.respawn == 24 * 60 * 60)
+            .unwrap();
+        let other = rows
+            .iter()
+            .find(|s| s.zone == day.zone && s.condition == Condition::Always)
+            .unwrap();
+        let binding = crate::area::Binding {
+            scene: 71,
+            area_ordinal: day.zone,
+            entity_slot: 6830,
+            entity_source: 91,
+            area_source: 92,
+        };
+        let area = Definition::new_with_spawn(binding, vec![actor(day), actor(other)], Vec3::ZERO)
+            .unwrap();
+        let mut fallen = Population::new(&area);
+        for id in [day.id, other.id] {
+            let mut won = Round::for_opponent(Opponent::Area(id), 100);
+            won.finish(Outcome::Won);
+            fallen.resolve(Some(won));
+        }
+        let up_after = |spawns: NmSpawns, mut p: Population| {
+            let mut ticks = 0u32;
+            while !p.available(day.id) {
+                p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+                p.shorten_notorious(spawns);
+                ticks += 1;
+                if ticks == 600 {
+                    // The body's age is what the viewer shows it by.
+                    assert_eq!(p.remaining(day.id), Some(24 * HOUR - 600));
+                }
+            }
+            p.validate_definition(&area, None).unwrap();
+            ticks
+        };
+        assert_eq!(up_after(NmSpawns::Standard, fallen), 2 * HOUR);
+        assert_eq!(up_after(NmSpawns::Fast, fallen), HOUR);
+        let mut p = fallen;
+        for _ in 0..4000 {
+            p.tick_with_motion(&mut None, None, Vec3::ZERO, None);
+            p.shorten_notorious(NmSpawns::Retail);
+        }
+        assert_eq!(p.remaining(day.id), Some(24 * HOUR - 4000));
+        // Elsewhere for three hours: Standard has it up at once, Retail 21
+        // hours on; an ordinary monster is back on the first tick.
+        let back = fallen.elsewhere(u64::from(3 * HOUR));
+        assert_eq!(back.remaining(day.id), Some(21 * HOUR));
+        assert_eq!(back.remaining(other.id), Some(1));
+        assert!(up_after(NmSpawns::Standard, back) <= 2);
+        // Ordinary waits are the respawn setting's alone.
+        let mut p = fallen;
+        p.shorten_notorious(NmSpawns::Fast);
+        assert_eq!(p.remaining(other.id), Some(other.respawn_ticks()));
+        // Those up stay up.
+        assert_eq!(Population::new(&area).elsewhere(9), Population::new(&area));
     }
 
     /// re764: a weather spawn is up only while its zone's weather brings its

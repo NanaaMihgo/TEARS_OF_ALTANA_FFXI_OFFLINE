@@ -656,7 +656,7 @@ fn ranger_shadowbind_stops_actual_pursuit_survives_reload_and_breaks_on_real_dam
     assert!(result.hits[0] > 0);
     assert!(!h.state.ranger.bound(TARGET));
     let freed = h.state.area_motion.pose(TARGET).unwrap().position;
-    step(&mut h, 20);
+    step(&mut h, 60);
     assert!(
         h.state
             .area_motion
@@ -807,7 +807,7 @@ fn a_rooted_hostile_holds_its_ground_when_engaged_and_others_still_pursue() {
     step(&mut h, 20);
     assert_eq!(h.state.area_motion.pose(TARGET).unwrap().position, position);
     h.state.roam.root([]);
-    step(&mut h, 20);
+    step(&mut h, 60);
     assert!(
         h.state
             .area_motion

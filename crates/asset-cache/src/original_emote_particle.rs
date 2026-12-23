@@ -5182,18 +5182,19 @@ fn layer_with(
 }
 
 /// The disc of a kind-0x24 particle from its op 0x3A words: radii
-/// (words 0-2) with colours (words 4-6) from the centre out, `segments`
-/// (byte 0 of word 8) around, in the xy plane (LIKELY: SPEC-effects §4.4
+/// (words 0-3) with colours (words 4-7) from the centre out, as many as
+/// byte 1 of word 8 plus 2 (at most 4), `segments` (byte 0 of word 8)
+/// around, in the xy plane (LIKELY: SPEC-effects §4.4
 /// leaves the ring meaning open; the owned discs fade from 0x80 alpha at
 /// the centre to 0 at the rim).
 pub(crate) fn ring_geometry(args: &[u32]) -> Result<Geometry, String> {
     let word = |i: usize| args.get(i).copied().unwrap_or(0);
-    let radii = [0, 1, 2].map(|i| f32::from_bits(word(i)));
-    let colours = [4, 5, 6].map(word);
+    let rings = ((word(8) >> 8 & 0xff) as usize + 2).min(4);
+    let radii: Vec<f32> = (0..rings).map(|i| f32::from_bits(word(i))).collect();
+    let colours: Vec<u32> = (4..4 + rings).map(word).collect();
     let segments = (word(8) & 0xff) as usize;
-    if radii.iter().any(|r| !r.is_finite() || *r < 0. || *r > 100.)
-        || radii.windows(2).any(|w| w[0] > w[1])
-        || !(3..=64).contains(&segments)
+    let widest = radii.iter().copied().fold(0., f32::max);
+    if radii.iter().any(|r| !r.is_finite() || *r < 0. || *r > 100.) || !(3..=64).contains(&segments)
     {
         return Err("ring parameters".into());
     }
@@ -5204,11 +5205,11 @@ pub(crate) fn ring_geometry(args: &[u32]) -> Result<Geometry, String> {
         (
             [r * a.cos(), r * a.sin(), 0.],
             colours[ring],
-            [0.5 + 0.5 * a.cos() * r / radii[2].max(1e-6), 0.5],
+            [0.5 + 0.5 * a.cos() * r / widest.max(1e-6), 0.5],
             0usize,
         )
     };
-    for (ring, radius) in radii.iter().enumerate().take(2) {
+    for (ring, radius) in radii.iter().enumerate().take(rings - 1) {
         for s in 0..segments {
             let (a0, a1) = (at(ring, s), at(ring, s + 1));
             let (b0, b1) = (at(ring + 1, s), at(ring + 1, s + 1));
@@ -5298,7 +5299,9 @@ pub(crate) fn sprite_geometry(
     let mut frames = Vec::with_capacity(groups);
     for _ in 0..groups {
         let head = word(at)?;
-        let count = (head >> 16) as usize;
+        // The count is one byte; the byte after it is not zero in some
+        // owned weapon-skill banks and counts nothing.
+        let count = (head >> 16 & 0xff) as usize;
         if head & 0xffff != 1 || !(1..=16).contains(&count) {
             return Err(bad());
         }

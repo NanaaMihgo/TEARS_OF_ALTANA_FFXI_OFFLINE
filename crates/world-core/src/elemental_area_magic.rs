@@ -7,7 +7,7 @@ use crate::{
 pub const SOURCE: &str = include_str!("../content/campaign/elemental-area-magic.txt");
 pub const SUPPLIER: u32 = 17727504;
 pub const AREA: u16 = 232;
-pub const CAST_RANGE: f32 = 20.;
+pub const CAST_RANGE: f32 = 21.;
 pub const RADIUS: f32 = 10.;
 pub const SPELLS: [Spell; 18] = [
     Spell::Firaga,
@@ -171,7 +171,7 @@ mod tests {
             assert_eq!(d.scroll, Scroll::decode(scroll).unwrap());
             assert_eq!(
                 (d.mp, d.casting_ticks, d.recast_ticks, d.effect),
-                (mp, cast, recast, effect)
+                (mp, cast, recast * 6 / 5, effect)
             );
             assert!(d.eligible(Job::BlackMage, level));
             assert!(!d.eligible(Job::BlackMage, level - 1));

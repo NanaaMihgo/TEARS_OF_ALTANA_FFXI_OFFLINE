@@ -44,6 +44,10 @@
 //! - magic burst window: how many seconds a skillchain stays open to magic
 //!   bursts (`crate::skillchains`): 3 here, what verification keeps; the
 //!   Settings window's default is the original game's 10.
+//! - notorious monster spawns ([`NmSpawns`]): LandSandBoat's waits and
+//!   lottery chances here, what verification keeps; the Settings window's
+//!   default is Standard, which caps the waits and lets a lottery's chance
+//!   grow. The respawn share above shortens these waits too.
 //! - craft skill limit (re877): whether the eight synthesis crafts share
 //!   40.0 points past 70.0 (LandSandBoat's retail limit,
 //!   [`crate::crafting::CraftLimit::Retail`]) or each rises to 110 on its
@@ -54,6 +58,8 @@
 //!   none ([`crate::fishing::FatigueLimit::None`], the default).
 //!
 //! Event and cutscene timing never reads these rules.
+
+use crate::area_combat::NmSpawns;
 
 /// Experience, drop, gil and skill-up rates: percent (0.5x to 10x).
 pub const RATE_RANGE: (u16, u16) = (50, 1000);
@@ -121,6 +127,8 @@ pub struct Rules {
     all_gil: bool,
     /// The magic burst window, seconds (3 by default).
     burst_window: u16,
+    /// How often notorious monsters come up (LandSandBoat's by default).
+    nm_spawns: NmSpawns,
 }
 impl Default for Rules {
     fn default() -> Self {
@@ -152,6 +160,7 @@ impl Rules {
         ability_wait: 100,
         all_gil: false,
         burst_window: 3,
+        nm_spawns: NmSpawns::Retail,
     };
     /// The host's validation: each requested percent clamped to its range.
     /// Enemy and notorious monster HP stay 1x ([`Rules::with_hp`]).
@@ -184,6 +193,7 @@ impl Rules {
             ability_wait: 100,
             all_gil: false,
             burst_window: 3,
+            nm_spawns: NmSpawns::Retail,
         }
     }
     /// re809: these rules with ordinary enemy and notorious monster HP
@@ -265,6 +275,14 @@ impl Rules {
         .with_ability_wait(self.ability_wait)
         .with_all_gil(self.all_gil)
         .with_burst_window(self.burst_window)
+        .with_nm_spawns(self.nm_spawns)
+    }
+    /// These rules with how often notorious monsters come up.
+    pub fn with_nm_spawns(self, nm_spawns: NmSpawns) -> Self {
+        Self { nm_spawns, ..self }
+    }
+    pub fn nm_spawns(self) -> NmSpawns {
+        self.nm_spawns
     }
     /// These rules with a magic burst window of `seconds`, clamped to
     /// [`BURST_WINDOW_RANGE`].
@@ -690,6 +708,28 @@ mod hp_tests {
         assert_eq!(super::scale_hp(48, 150), 72);
         assert_eq!(super::scale_hp(1, 50), 1, "a maximum keeps at least 1");
         assert_eq!(super::scale_hp(60_000, 300), u16::MAX);
+    }
+
+    #[test]
+    fn notorious_spawns_keep_retail_until_chosen() {
+        let d = super::Rules::DEFAULT;
+        assert_eq!(d.nm_spawns(), super::NmSpawns::Retail);
+        for s in super::NmSpawns::ALL {
+            let r = d.with_nm_spawns(s);
+            assert_eq!(r.validated().nm_spawns(), s);
+            assert_eq!(r.is_default(), s == super::NmSpawns::Retail);
+            assert_eq!(super::NmSpawns::from_id(s.id()), Some(s));
+        }
+        use super::NmSpawns::{Fast, Retail, Standard};
+        assert_eq!(
+            [Retail, Standard, Fast].map(|s| s.chance(10, 0)),
+            [10, 10, 20]
+        );
+        assert_eq!(
+            [Retail, Standard, Fast].map(|s| s.chance(10, 9)),
+            [10, 100, 100]
+        );
+        assert_eq!(Fast.chance(100, 99), 100);
     }
 
     #[test]

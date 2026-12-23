@@ -607,6 +607,7 @@ mod tests {
             let key = battle::key(owner, routine).unwrap();
             Entry {
                 fire_provenance: None,
+                trails: Vec::new(),
                 actor_resources: None,
                 cast: None,
                 key,

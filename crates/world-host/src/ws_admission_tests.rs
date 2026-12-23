@@ -308,6 +308,8 @@ fn ws1_allvisited_exact_backup_cas_repeat_travel_and_revision_bounds() {
 fn ws1_paid_shield_break_disk_continue_pause_and_local_cleanup() {
     let area = area(42);
     let (root, _entry, mut host, store) = fresh(&area, true);
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     assert!(host.state().weapon_skills.enabled());
     assert_eq!(host.state().tactical.amount(), 0);
     assert!(Skill::EVERY

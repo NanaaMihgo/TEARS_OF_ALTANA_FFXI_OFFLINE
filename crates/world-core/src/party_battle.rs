@@ -7700,7 +7700,7 @@ mod tests {
         let reach = [false, false, false, true, false, false];
         s.tick(c.party(), Some(&mut r), reach, [[true; 7]; 6], &mut hp, cap);
         assert_eq!(s.actor(mage).mp, mp - 4);
-        assert_eq!(s.actor(mage).stone_recast, 120);
+        assert_eq!(s.actor(mage).stone_recast, 144);
         // A cast saved under the older, longer cast time is past today's.
         s.actors[index(mage)].stone_recast = 390;
         s.actors[index(mage)].cast = 40;

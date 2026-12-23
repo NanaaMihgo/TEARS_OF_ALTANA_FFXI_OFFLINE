@@ -216,3 +216,15 @@
 010c400a	timed	1872	-	0-6	128,-19,429
 010c400b	timed	1872	-	0-6	41,-11,430
 010c400c	timed	1872	-	0-6	-85,-26,431
+# The second Carnero and the second Leaping Lizzy, who share a placeholder with the first
+# (field spawn revision 31).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/mob_spawn_points.sql and
+# scripts/zones/*/mobs/*.lua (values only).
+# LICENSE: GPL-3.0-or-later (LandSandBoat); data only (no code).
+# Added after every earlier row (unchanged).
+# Modified: the points are those of the southern Carnero and the western Leaping Lizzy (the
+# script lists both monsters' together), at most 12; their chance and cooldown are their
+# twins' (mob-slot-lottery.tsv).
+0106b08a	lottery	300	0106b07c	8	159.616,-39.97,-461.112;160.304,-39.99,-460.4;201.021,-39.904,-500.721;275.135,-39.977,-477.84;274.561,-39.972,-476.762;213.01,-59.983,-442.766;211.745,-59.938,-441.313;200.544,-39.964,-501.705;201.868,-40.094,-513.194;158.657,-39.96,-432.131;165.738,-40.397,-454.507;159.969,-40.04,-448.497
+0106b190	lottery	300	0106b17b	8	-339.499,29.731,-441.475;-364.189,30,-442.72;-357.308,32.336,-422.769;-321.379,29.821,-322.494;-360.824,30.114,-454.615;-332.532,31.063,-381.882;-339.668,28.619,-388.642;-321.228,30,-382.849;-333.047,30.8,-325.419;-315.889,29.358,-318.021;-322.615,32.348,-417.432;-339.649,32.626,-336.988

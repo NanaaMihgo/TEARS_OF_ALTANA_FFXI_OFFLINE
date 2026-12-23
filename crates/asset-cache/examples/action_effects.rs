@@ -177,16 +177,9 @@ fn main() -> Result<(), String> {
         }
         if arg == "weaponskills" {
             use world_core::weapon_skills::Id;
-            // Relic and mythic rows are refused (no such weapon in the
-            // engine), so their banks are left out of the cache.
-            for row in world_core::retail_weapon_skills::rows().iter().filter(|r| {
-                matches!(
-                    r.gate,
-                    world_core::retail_weapon_skills::Gate::Skill
-                        | world_core::retail_weapon_skills::Gate::Quest
-                        | world_core::retail_weapon_skills::Gate::Merit
-                )
-            }) {
+            // Every row, the relic and mythic ones too: a mythic row opens
+            // with its Vigil weapon or its job's Unlocking a Myth.
+            for row in world_core::retail_weapon_skills::rows() {
                 bindings.push((3, row.id.id(), row.animation));
             }
             let bank = |id: Id| {

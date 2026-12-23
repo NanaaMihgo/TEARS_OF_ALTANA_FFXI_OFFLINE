@@ -482,6 +482,22 @@ pub fn write(path: &Path, motions: &ActionMotions) -> Result<()> {
     crate::area::write_payload(path, &motions.encode()?)
 }
 
+/// A clip that loops forever plays until its actor's next clip replaces it:
+/// give it as many loops as reach that one (`requests` in the order they are
+/// due). One that nothing follows is left as it is.
+pub fn loop_until_next(requests: &mut [action_effects::scheduler::MotionRequest]) {
+    for n in 0..requests.len() {
+        let r = requests[n];
+        if r.loops != 0 || r.duration == 0 {
+            continue;
+        }
+        if let Some(next) = requests[n + 1..].iter().find(|m| m.actor == r.actor) {
+            let loops = (next.at - r.at).div_ceil(r.duration);
+            requests[n].loops = loops.clamp(1, u16::from(u8::MAX)) as u8;
+        }
+    }
+}
+
 /// One clip family request as the body plays it: the step of
 /// `original_states` (start 0) for its D, blend words and loops.
 pub fn step(request: &action_effects::scheduler::MotionRequest) -> Option<original_states::Step> {
@@ -499,6 +515,32 @@ pub fn step(request: &action_effects::scheduler::MotionRequest) -> Option<origin
 mod tests {
     use super::*;
     use crate::original_states::tests::clip;
+
+    #[test]
+    fn a_forever_clip_loops_until_the_next_one() {
+        let clip = |at, actor, duration, loops| action_effects::scheduler::MotionRequest {
+            at,
+            actor,
+            life: None,
+            swapped: false,
+            program: *b"mot0",
+            resource: 0,
+            tag: *b"b31?",
+            duration,
+            blend_in: 0,
+            blend_out: 0,
+            loops,
+            half: 0,
+        };
+        let mut r = [
+            clip(0, 0, 40, 1),
+            clip(40, 0, 3, 0),
+            clip(41, 7, 20, 1),
+            clip(50, 0, 2, 0),
+        ];
+        loop_until_next(&mut r);
+        assert_eq!(r.map(|m| m.loops), [1, 4, 1, 0]);
+    }
 
     fn sample() -> ActionMotions {
         let c = |tag: &[u8; 4]| clip(*tag, 3, 30.);

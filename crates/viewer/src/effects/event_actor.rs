@@ -939,6 +939,7 @@ mod tests {
         };
         let entry = asset_cache::action_effects::Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: Vec::new(),
@@ -1185,6 +1186,7 @@ mod tests {
         let table = |n: usize| px::Point::position_only_table()[..n].to_vec();
         let entry = |race: u8, n: usize| asset_cache::action_effects::Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: Vec::new(),

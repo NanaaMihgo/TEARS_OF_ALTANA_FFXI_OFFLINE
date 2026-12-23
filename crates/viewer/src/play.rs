@@ -1350,8 +1350,15 @@ impl PlayState {
                 return format!("Your title is now {}.", crate::title_names::name(id));
             }
             let line = entry.kind.line();
-            opponent.map_or(line.clone(), |o| {
+            let line = opponent.map_or(line.clone(), |o| {
                 line.replace(o.label().as_ref(), &self.opponent_name(o))
+            });
+            // Every other line that names an enemy by its id.
+            crate::battle_log::name_enemies(&line, |id| {
+                self.npcs
+                    .iter()
+                    .find(|n| n.id == id)
+                    .map(|n| n.name.clone())
             })
         };
         crate::battle_log::render_coloured(table, segment, &names, &fallback, self.log_colours)
@@ -2804,6 +2811,7 @@ impl PlayState {
             };
             ui::game::Target {
                 name: self.shown_name(npc),
+                distance: format!("{:.1}'", npc.position.distance(self.player.position)),
                 hostile,
                 note,
                 hp,
@@ -5756,7 +5764,7 @@ impl PlayState {
                     "F3 Battle/Chat | T Type | V Wave | B Bow",
                     "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
                     "P Pause | F5 Save | F9 Load | Esc Game menu",
-                    "M Mute audio | F6/F7 Volume | Time stops during dialogue/pause",
+                    "M Large map | Shift+M Mute | F6/F7 Volume | Time stops during dialogue/pause",
                 ]
                 .into_iter()
                 .map(String::from)
@@ -5791,7 +5799,7 @@ impl PlayState {
                 "F3 Battle/Local chat | T Type | Enter Send | Esc Cancel",
                 "PgUp/PgDn History | Shift+PgUp/PgDn World HUD pages",
                 "V Wave | B Bow | Movement cancels",
-                "M Mute audio | F6/F7 Volume",
+                "M Large map | Shift+M Mute | F6/F7 Volume",
                 "Esc Game Menu: Resume, Save, Save & Exit; pauses until closed",
             ]
             .into_iter()

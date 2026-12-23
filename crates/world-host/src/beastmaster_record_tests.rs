@@ -721,6 +721,8 @@ fn completed_typed_absorb_prepared_departure_and_travel_clear_only_orphaned_tran
 ) {
     use world_core::dark_magic::{Spell, Stat};
     let (mut host, initial) = completed_pet_absorb();
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     let completed = host.checkpoint();
     assert!(completed.dark_magic.transfer_pet_source().is_some());
     // Disengage stops the master's swings, while the owner encounter remains
