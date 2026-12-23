@@ -11341,6 +11341,7 @@ impl ApplicationHandler for App {
                                         .map_exits
                                         .get(&save.zone)
                                         .map_or(&[], Vec::as_slice),
+                                    mark_placeholders: self.settings.rules.mark_placeholders,
                                 },
                             ) {
                                 log::error!("Large map: {error}");

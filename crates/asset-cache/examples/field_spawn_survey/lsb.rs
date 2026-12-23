@@ -192,7 +192,7 @@ pub const REVISION_MODELS: &[u16] = &[];
 /// Empty with [`REVISION_NMS`].
 pub const REVISION_ZONES: &[u16] = &[];
 
-/// Revisions 29 and 30 add only the notorious monsters LandSandBoat's scripts bring
+/// Revisions 29 to 31 add only the notorious monsters LandSandBoat's scripts bring
 /// up (`world_core::lsb_mobs::ScriptedNm`), each at the first of its points
 /// with room on the owned floor ([`place_scripted`]). They need no roam
 /// regions, so the region extract may be `-`.
@@ -774,7 +774,7 @@ pub fn sky_text(sky: world_core::lsb_mobs::NmSky) -> String {
     }
 }
 
-/// Revisions 29 and 30: the zone's scripted notorious monsters.
+/// Revisions 29 to 31: the zone's scripted notorious monsters.
 fn place_scripted(
     t: &Tables,
     z: &mut Zone,

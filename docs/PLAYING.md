@@ -175,15 +175,21 @@ Settings > Controls has the stick deadzone and invert Y.
   each time it comes back after a defeat there is a chance that the
   notorious one comes instead. Defeating others of the same kind does
   nothing. Leaping Lizzy's placeholder is the level 8 Rock Lizard in F-9 of
-  South Gustaberg (8 % each time, about 5 minutes apart). These waits run
-  only while you are in the area. Settings > Gameplay > Enemy respawn time
-  shortens them: lower is faster.
+  South Gustaberg (8 % the first time, about 5 minutes apart); she has two
+  places there and comes up at either. Every time the placeholder brings
+  nothing, the chance is added again, so she is certain by the 13th. The
+  count is saved and starts over when she comes. Nobody waits longer than two
+  hours, and the waits run while you play in other areas too (not while the
+  game is closed). Some come only in their weather, moon or hours. Settings >
+  Gameplay > Notorious monster spawns changes all this (Retail, Standard,
+  Fast), and Enemy respawn time shortens the waits further.
 - **Wide Scan** (the button on the large map, or `/widescan`). A list beside
   the map of the people and monsters around you, nearest first, each with its
   distance and direction: 150 m for every job, up to 350 m for a Ranger and
   300 m for a Beastmaster (main or support job, by level). A click on a name
   marks it in gold on the maps until it falls or you leave the area; the same
-  again stops it. The wheel or the arrows turn the page.
+  again stops it. The wheel or the arrows turn the page. "Rock Lizard >
+  Leaping Lizzy" means that Rock Lizard is Leaping Lizzy's placeholder.
 - **Macros.** Main menu > (Right) Social > Macros, or `/macros` on the
   chat line, opens the macro window: 20 books of 10 sets, each set a Ctrl
   row and an Alt row of ten macros. Up/Down picks a macro, Left/Right

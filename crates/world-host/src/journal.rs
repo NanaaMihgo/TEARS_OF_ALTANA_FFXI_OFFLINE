@@ -4520,7 +4520,11 @@ impl Journal {
             world.pitch = visited.pitch;
             world.distance = visited.distance;
             world.rival = visited.rival;
-            world.area_combat = visited.area_combat;
+            // Its clock stands at the tick it was left: the waits of its
+            // fallen monsters ran on while the character was elsewhere.
+            world.area_combat = visited
+                .area_combat
+                .elsewhere(outgoing.clock.ticks().saturating_sub(visited.clock.ticks()));
             world.area_motion = visited.area_motion;
             // World-local actor lives travel with their population; receipt
             // admission never crosses the travel transaction.

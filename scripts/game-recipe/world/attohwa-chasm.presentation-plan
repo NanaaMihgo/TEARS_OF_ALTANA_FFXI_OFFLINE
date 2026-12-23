@@ -290,4 +290,5 @@ FFXI_PRESENTATION_PLAN 1
 0x0100715a creature:ROM/5/73.DAT@owned-battle-stance 1 0
 0x0100715b creature:ROM/5/74.DAT@owned-battle-stance 1 0
 0x0100715c creature:ROM/5/74.DAT@owned-battle-stance 1 0
+0x01007169 creature:events/creatures/1347-antlion.creature 1 0
 0x010071d7 authored-book 1 0

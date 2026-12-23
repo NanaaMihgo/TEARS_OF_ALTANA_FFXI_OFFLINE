@@ -270,6 +270,12 @@ fn leaping_lizzy_comes_up_for_her_placeholder() {
     )
     .unwrap()
     .with_roaming([]);
+    // Wide Scan's list names her beside her placeholder only.
+    assert_eq!(
+        h.state.placeholder_of(placeholder).as_deref(),
+        Some("Leaping Lizzy")
+    );
+    assert_eq!(h.state.placeholder_of(LIZZY), None);
     let mut defeats = 0;
     while !h.state.area_combat.lottery_up(LIZZY) {
         assert!(defeats < 120, "never up in {defeats} defeats");

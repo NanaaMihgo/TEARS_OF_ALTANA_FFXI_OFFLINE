@@ -111,6 +111,8 @@ struct ScanRow {
     name: String,
     /// Metres and bearing, such as `42 m NE`.
     way: String,
+    /// The notorious monster whose placeholder it is.
+    placeholder_of: Option<String>,
     colour: [u8; 3],
     followed: bool,
 }
@@ -138,6 +140,8 @@ pub struct Inputs<'a> {
     pub zone: u16,
     pub name: &'a str,
     pub exits: &'a [Exit],
+    /// Whether the Wide Scan list names placeholders.
+    pub mark_placeholders: bool,
 }
 
 /// The ground's centre and side.
@@ -257,6 +261,10 @@ impl AreaMap {
                     id: f.id,
                     name: npc.name.clone(),
                     way: way(npc.position - state.player.position),
+                    placeholder_of: view
+                        .mark_placeholders
+                        .then(|| state.placeholder_of(f.id))
+                        .flatten(),
                     colour: [colour[0], colour[1], colour[2]],
                     followed: state.scanned == Some(f.id),
                 })
@@ -516,6 +524,18 @@ fn fitted(face: &Face, line: &str, size: f32, room: f32) -> String {
     String::new()
 }
 
+/// A list line's name, and whose placeholder it is: the notorious monster's
+/// name is the one kept whole when both do not fit.
+fn scan_name(face: &Face, name: &str, of: Option<&str>, size: f32, room: f32) -> String {
+    let Some(of) = of else {
+        return fitted(face, name, size, room);
+    };
+    let tail = format!(" > {of}");
+    let left = room - face.scaled(size).width(&tail);
+    let head = fitted(face, name, size, left.max(0.));
+    fitted(face, &format!("{head}{tail}"), size, room)
+}
+
 fn text(c: &mut Canvas, face: &Face, line: &str, (x, y): (f32, f32), size: f32, colour: [u8; 3]) {
     let scaled = face.scaled(size);
     for (shift, tint) in [(1., [10, 8, 6]), (0., colour)] {
@@ -744,7 +764,8 @@ fn draw_scan(c: &mut Canvas, face: &Face, edge: u32, scan: &Scan, label: [u8; 3]
             size,
             label,
         );
-        let name = fitted(face, &row.name, size, b.w - w - 16. * s);
+        let room = b.w - w - 16. * s;
+        let name = scan_name(face, &row.name, row.placeholder_of.as_deref(), size, room);
         text(c, face, &name, (b.x + 4. * s, base), size, colour);
     }
     if scan.pages > 1 {
@@ -833,6 +854,23 @@ mod tests {
     }
 
     #[test]
+    fn a_placeholder_line_keeps_the_notorious_monsters_name() {
+        let face = Face::from_bytes(crate::load_font().unwrap()).unwrap();
+        let name = |of, room| scan_name(&face, "Goblin Leecher", of, 11., room);
+        assert_eq!(name(None, 400.), "Goblin Leecher");
+        assert_eq!(
+            name(Some("Bedrock Barry"), 400.),
+            "Goblin Leecher > Bedrock Barry"
+        );
+        let cut = name(Some("Bedrock Barry"), 110.);
+        assert!(
+            cut.starts_with("Gob") && cut.ends_with("... > Bedrock Barry"),
+            "{cut}"
+        );
+        assert!(face.scaled(11.).width(&cut) <= 110.);
+    }
+
+    #[test]
     fn both_styles_draw_the_window_at_every_size() {
         let face = Face::from_bytes(crate::load_font().unwrap()).unwrap();
         let heights = vec![Some(0.); CELLS * CELLS];
@@ -844,6 +882,7 @@ mod tests {
                         id,
                         name: "A Monster With Quite A Long Name".into(),
                         way: "150 m NW".into(),
+                        placeholder_of: (id % 2 == 1).then(|| "A Notorious Monster".into()),
                         colour: [238, 77, 67],
                         followed: id == 2,
                     })

@@ -213,6 +213,8 @@ enum Row {
     NmHp,
     AbilityWait,
     BurstWindow,
+    NmSpawns,
+    MarkPlaceholders,
     MonsterGil,
     SaveResting,
     Movement,
@@ -326,6 +328,8 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::AbilityWait,
             Row::Movement,
             Row::Respawn,
+            Row::NmSpawns,
+            Row::MarkPlaceholders,
             Row::SkillUps,
             Row::BurstWindow,
             Row::MonsterGil,
@@ -888,6 +892,17 @@ impl Menu {
             Row::BurstWindow => {
                 s.rules.burst_window = step(s.rules.burst_window, BURST_WINDOW_RANGE, forward)
             }
+            Row::NmSpawns => {
+                use world_core::area_combat::NmSpawns;
+                let all = NmSpawns::ALL;
+                let at = all
+                    .iter()
+                    .position(|n| *n == s.rules.nm_spawns)
+                    .unwrap_or(0);
+                let by = if forward { 1 } else { all.len() - 1 };
+                s.rules.nm_spawns = all[(at + by) % all.len()];
+            }
+            Row::MarkPlaceholders => s.rules.mark_placeholders = !s.rules.mark_placeholders,
             Row::MonsterGil => s.rules.all_gil = !s.rules.all_gil,
             Row::SaveResting => s.rules.save_resting = !s.rules.save_resting,
             Row::Movement => s.rules.movement = step(s.rules.movement, MOVEMENT_RANGE, forward),
@@ -1122,6 +1137,8 @@ impl Menu {
             Row::NmHp => "Notorious monster health".into(),
             Row::AbilityWait => "Job ability wait".into(),
             Row::BurstWindow => "Magic burst window".into(),
+            Row::NmSpawns => "Notorious monster spawns".into(),
+            Row::MarkPlaceholders => "Wide Scan marks placeholders".into(),
             Row::MonsterGil => "Every monster drops gil".into(),
             Row::SaveResting => "Save only while resting".into(),
             Row::Movement => "Movement speed".into(),
@@ -1290,6 +1307,15 @@ impl Menu {
             Row::NmHp => rate_label(s.rules.nm_hp),
             Row::AbilityWait => format!("{}%", s.rules.ability_wait),
             Row::BurstWindow => format!("{} seconds", s.rules.burst_window),
+            Row::NmSpawns => {
+                use world_core::area_combat::NmSpawns;
+                match s.rules.nm_spawns {
+                    NmSpawns::Retail => "Retail".into(),
+                    NmSpawns::Standard => "Standard".into(),
+                    NmSpawns::Fast => "Fast".into(),
+                }
+            }
+            Row::MarkPlaceholders => on(s.rules.mark_placeholders),
             Row::MonsterGil => on(s.rules.all_gil),
             Row::SaveResting => on(s.rules.save_resting),
             Row::Movement => rate_label(s.rules.movement),
@@ -1565,6 +1591,14 @@ impl Menu {
             }
             Row::BurstWindow => {
                 "Applies to the next skillchain. How long after a skillchain a spell of its element can magic burst. The original game's is 10 seconds."
+                    .into()
+            }
+            Row::NmSpawns => {
+                "Applies now. Standard: back within 2 hours of play, and each placeholder that brings nothing raises the chance. Fast: half the wait, twice the chance. Retail: the original waits and chances."
+                    .into()
+            }
+            Row::MarkPlaceholders => {
+                "Applies now. Wide Scan's list says whose placeholder a monster is: defeat that one, and when it comes back the notorious monster may come instead."
                     .into()
             }
             Row::MonsterGil => {
@@ -2639,6 +2673,22 @@ mod tests {
             }
             assert_eq!(m.settings().rules.session_rules().burst_seconds(), seconds);
         }
+        // Notorious monster spawns: Standard first, three choices round.
+        m.select(gameplay_row(Row::NmSpawns));
+        for (shown, spawns) in [
+            ("Standard", world_core::area_combat::NmSpawns::Standard),
+            ("Fast", world_core::area_combat::NmSpawns::Fast),
+            ("Retail", world_core::area_combat::NmSpawns::Retail),
+        ] {
+            assert_eq!(value(&m, "Notorious monster spawns"), shown);
+            assert_eq!(m.settings().rules.session_rules().nm_spawns(), spawns);
+            m.input(Input::Right);
+        }
+        assert_eq!(value(&m, "Notorious monster spawns"), "Standard");
+        m.select(gameplay_row(Row::MarkPlaceholders));
+        assert_eq!(value(&m, "Wide Scan marks placeholders"), "On");
+        m.input(Input::Right);
+        assert_eq!(value(&m, "Wide Scan marks placeholders"), "Off");
         // re774: Monster aggression toggles (on by default).
         m.select(gameplay_row(Row::Aggression));
         assert_eq!(value(&m, "Monster aggression"), "On");
@@ -2676,6 +2726,7 @@ mod tests {
                 .with_aggression(true)
                 .with_job_quests(true)
                 .with_burst_window(10)
+                .with_nm_spawns(world_core::area_combat::NmSpawns::Standard)
         );
         assert_eq!(*m.settings(), Settings::default());
     }

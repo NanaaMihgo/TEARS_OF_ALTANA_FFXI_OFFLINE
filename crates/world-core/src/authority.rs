@@ -7415,8 +7415,9 @@ impl State {
             return false;
         }
         // re764: a placeholder is not up while its slot's lottery NM is.
-        if crate::field_spawns::lottery_of_placeholder(id)
-            .is_some_and(|nm| self.area_combat.lottery_up(nm))
+        if crate::field_spawns::lotteries_of_placeholder(id)
+            .iter()
+            .any(|nm| self.area_combat.lottery_up(*nm))
             && !self.round_for_actor(id).is_some_and(|r| r.active())
         {
             return false;
@@ -15985,9 +15986,11 @@ impl Authority {
             }
             // re764: a placeholder whose respawn just completed draws its
             // slot's lottery NM.
+            let nm_spawns = state.session_rules.nm_spawns();
             state
                 .area_combat
-                .draw_lotteries(&before_tick, state.clock.ticks());
+                .draw_lotteries(&before_tick, state.clock.ticks(), nm_spawns);
+            state.area_combat.shorten_notorious(nm_spawns);
             // re754: a shorter session respawn wait runs long respawn timers
             // faster (no-op by default; never touches recovery timers).
             let extra = state.session_rules.respawn_extra(state.clock.ticks());
@@ -16112,8 +16115,9 @@ impl Authority {
                 let mut resting = hidden.clone();
                 resting.extend(area.actors().iter().map(|a| a.id).filter(|id| {
                     state.field_dormant(*id)
-                        || crate::field_spawns::lottery_of_placeholder(*id)
-                            .is_some_and(|nm| state.area_combat.lottery_up(nm))
+                        || crate::field_spawns::lotteries_of_placeholder(*id)
+                            .iter()
+                            .any(|nm| state.area_combat.lottery_up(*nm))
                 }));
                 // Monsters going for an escort or ally do not roam.
                 resting.extend(escort_actions::chasers(state));

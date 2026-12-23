@@ -1986,6 +1986,10 @@ pub struct RulesSettings {
     pub all_gil: bool,
     /// How many seconds a skillchain stays open to magic bursts.
     pub burst_window: u16,
+    /// How often notorious monsters come up.
+    pub nm_spawns: world_core::area_combat::NmSpawns,
+    /// Whether Wide Scan names the placeholders of notorious monsters.
+    pub mark_placeholders: bool,
     /// Whether F5 and the game menu's Save wait until the character rests.
     pub save_resting: bool,
     /// re916: the fishing daily limit (None by default). Written as the
@@ -2012,6 +2016,10 @@ pub const OWNED_MAPS_DIRECTIVE: &str = "#! owned_maps";
 pub const ABILITY_WAIT_DIRECTIVE: &str = "#! ability_wait";
 /// The magic burst window, likewise written only when not the default.
 pub const BURST_WINDOW_DIRECTIVE: &str = "#! burst_window";
+/// The notorious monster spawns, likewise written only when not the default.
+pub const NM_SPAWNS_DIRECTIVE: &str = "#! nm_spawns";
+/// Wide Scan's placeholder marks, likewise written only when off.
+pub const MARK_PLACEHOLDERS_DIRECTIVE: &str = "#! mark_placeholders";
 /// Gil from every monster, likewise written only when on.
 pub const ALL_GIL_DIRECTIVE: &str = "#! all_gil";
 /// Manual saves only while resting, likewise written only when on.
@@ -2039,6 +2047,8 @@ impl Default for RulesSettings {
             all_gil: false,
             // The original game's.
             burst_window: 10,
+            nm_spawns: world_core::area_combat::NmSpawns::Standard,
+            mark_placeholders: true,
             save_resting: false,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
@@ -2066,6 +2076,7 @@ impl RulesSettings {
         .with_ability_wait(self.ability_wait)
         .with_all_gil(self.all_gil)
         .with_burst_window(self.burst_window)
+        .with_nm_spawns(self.nm_spawns)
     }
     pub fn difficulty(&self) -> Difficulty {
         Difficulty::of(self.enemy_damage)
@@ -2522,6 +2533,17 @@ pub fn serialize(s: &Settings) -> String {
             r.burst_window
         ));
     }
+    if r.nm_spawns != RulesSettings::default().nm_spawns {
+        out.push_str(&format!(
+            "# How often notorious monsters come up: retail, standard or fast.\n{NM_SPAWNS_DIRECTIVE} = \"{}\"\n",
+            r.nm_spawns.id()
+        ));
+    }
+    if !r.mark_placeholders {
+        out.push_str(&format!(
+            "# Wide Scan names notorious monsters' placeholders: true or false.\n{MARK_PLACEHOLDERS_DIRECTIVE} = false\n"
+        ));
+    }
     if r.all_gil {
         out.push_str(&format!(
             "# Every monster drops gil: true or false.\n{ALL_GIL_DIRECTIVE} = true\n"
@@ -2846,6 +2868,33 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 _ => {
                     return Err(format!(
                         "line {line_no}: burst_window is a [rules] value of 3 to 30 seconds"
+                    ))
+                }
+            };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(NM_SPAWNS_DIRECTIVE) {
+            s.rules.nm_spawns = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| {
+                    world_core::area_combat::NmSpawns::from_id(v.trim().trim_matches('"'))
+                })
+                .filter(|_| section == "rules")
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: nm_spawns is a [rules] value: retail, standard or fast"
+                    )
+                })?;
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(MARK_PLACEHOLDERS_DIRECTIVE) {
+            s.rules.mark_placeholders = match rest.trim().strip_prefix('=').map(str::trim) {
+                Some("true") if section == "rules" => true,
+                Some("false") if section == "rules" => false,
+                _ => {
+                    return Err(format!(
+                        "line {line_no}: mark_placeholders is a [rules] value, true or false"
                     ))
                 }
             };
@@ -3376,6 +3425,8 @@ mod tests {
             ability_wait: 40,
             all_gil: true,
             burst_window: 25,
+            nm_spawns: world_core::area_combat::NmSpawns::Fast,
+            mark_placeholders: false,
             save_resting: true,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
@@ -3603,6 +3654,7 @@ mod tests {
                 .with_aggression(true)
                 .with_job_quests(true)
                 .with_burst_window(10)
+                .with_nm_spawns(world_core::area_combat::NmSpawns::Standard)
         );
         assert_eq!(d.difficulty(), Difficulty::Normal);
         // A file written before re754 has no [rules] and loads the defaults.
@@ -3660,6 +3712,8 @@ mod tests {
                 ability_wait: 100,
                 all_gil: false,
                 burst_window: 10,
+                nm_spawns: world_core::area_combat::NmSpawns::Standard,
+                mark_placeholders: true,
                 save_resting: false,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }

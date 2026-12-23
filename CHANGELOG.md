@@ -18,7 +18,8 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
 testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
 more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
 could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
-facing, monster movement, the map key and two hotbar rows).
+facing, monster movement, the map key, two hotbar rows and Notorious
+Monster spawns).
 
 **Added.**
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
@@ -55,6 +56,16 @@ facing, monster movement, the map key and two hotbar rows).
   own slots (fill one by pressing its keys with a list open). An empty slot
   leaves its keys to the hotbar sets and macros. Settings > Interface >
   Modern Ctrl/Alt hotbars hides them.
+- Notorious Monsters come up sooner. No wait is longer than 2 hours of play,
+  waits run on while you are in other areas, and every placeholder that
+  brings nothing raises the chance until it is certain (a 10 % one at the
+  tenth). Settings > Gameplay > Notorious monster spawns: Standard, Fast
+  (half the wait, twice the chance) or Retail. A save with raised chances
+  does not load in an older build.
+- Wide Scan names the Notorious Monster beside its placeholder ("Rock
+  Lizard > Leaping Lizzy"); a setting turns it off.
+- Leaping Lizzy and Carnero each have their second place in South Gustaberg,
+  and Ambusher Antlion stands in Attohwa Chasm. Rebuild the game to get them.
 - M opens and closes the large map; Settings > Controls can change the key.
   Shift+M now mutes (it was M).
 - The target's distance beside its name ("4.4'"), in the units spell ranges

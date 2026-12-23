@@ -1941,8 +1941,19 @@ and Father Frost. Those whose trigger the engine does not serve (another
 monster's fall, or no script in LandSandBoat) stand on a two-hour timer, and
 one off the owned floor stands on the nearest within 12 metres (ENGINE).
 Tzee Xicu the Manifest borrows the Yagudo Avatar's look. Their scripts' special behaviour
-(added poison, called pets, immunities) is not there. Left out: Biast (no floor), and
-Satiator, Ambusher Antlion and Khimaira (no rig); monsters drawn as an equipped
+(added poison, called pets, immunities) is not there. Field spawn revision 31
+adds Ambusher Antlion (on the other antlions' look: its own lies under the
+ground while it waits) and the second Carnero and Leaping Lizzy, each on her
+twin's placeholder: one draw picks one of the two, and neither comes while
+the other is up or cooling. How often notorious monsters come up is a setting
+(`area_combat::NmSpawns`; Standard and Fast are ENGINE): Retail keeps
+LandSandBoat's waits and chances, Standard caps the waits at two hours and
+adds a lottery's chance again for every miss, Fast halves the one and doubles
+the other. The misses are saved in the population record (its tag then reads
+APC3, which a build before this one refuses). The waits of an area left
+behind run on by the world clock. Left out: Biast (no floor), Imdugud
+(Riverne - Site #B01 is a battle arena without field monsters), and
+Satiator and Khimaira (no rig); monsters drawn as an equipped
 character (Eba, Lugh, Ethniu, the Lamie and others); the opponents of quests,
 missions and battlefields; and Abyssea's light-called and the item-level
 monsters, which have no level or drops in LandSandBoat's rows. The ???'s and
