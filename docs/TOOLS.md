@@ -25,7 +25,7 @@ The main groups:
 | World | `bake_zone_lines`, `bake_field_doors`, `bake_lifts` (`bake_lifts <NEW out> <zone>...`: each lift's shaft, stops, ride, landing gates and platform), `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses` |
 | Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows`, `bake_show_effects`, `bake_mount` |
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
-| Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `audit_particle_ops` (the particle ops and per-path refusals an install's generators meet, and each op's parity with the client's handler, gaps ranked by generators), `owned_text_overlap` (word runs of the tree, string escapes read as spaces, that repeat the install's event, item, `d_msg`, battle-message and system text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree) |
+| Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `audit_particle_ops` (the particle ops and per-path refusals an install's generators meet, and each op's parity with the client's handler, gaps ranked by generators), `owned_text_overlap` (word runs of the tree, string escapes read as spaces, that repeat the install's event, item, `d_msg`, battle-message and system text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree), `weapon_skill_audit <actions.effects> <action.motions>` (for every weapon skill and race of two built caches: particles, sounds, trails and body clips found, and what is passed over; writes nothing) |
 
 Many bakes also have a `check` mode that validates a cache they wrote.
 
@@ -462,7 +462,7 @@ that they bake back byte for byte.
 ## Music
 
 `FFXI_BGM_FILE` selects an owned BGW music file for `--play` and `--bake`;
-the cached front end and areas pick their own tracks. M mutes, F6/F7 change
+the cached front end and areas pick their own tracks. Shift+M mutes, F6/F7 change
 the volume.
 
 `zone_music bake` writes the tracks the areas play (`ui/zone.music`,

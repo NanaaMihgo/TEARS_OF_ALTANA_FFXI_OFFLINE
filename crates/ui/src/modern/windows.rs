@@ -270,6 +270,13 @@ pub(super) const BUFFS_SHOWN: usize = 2 * BUFFS_PER_ROW_MAX;
 /// A party row: name, HP and MP (value, maximum), status icons.
 type PartyLine = (String, (u32, u32), (u32, u32), Vec<u16>);
 
+/// From one hotbar row to the next.
+const ROW_PITCH: f32 = 58.;
+/// How much higher the hotbar stands with its Ctrl and Alt rows.
+fn hotbar_rise(state: &ModernState) -> f32 {
+    (state.hotbar.len().div_ceil(10).clamp(1, 3) - 1) as f32 * ROW_PITCH
+}
+
 impl Painter<'_> {
     // re843: each movable element's own place in design units (what its
     // painter below draws there), for the layout's anchoring and the
@@ -324,8 +331,9 @@ impl Painter<'_> {
         let total = count * 52.;
         let x0 = self.w / 2. - total / 2. + 20.;
         let cy = self.h - 128.;
-        // The cast bar and the hint over the slots move with them.
-        let top = cy - radius - 64.;
+        // The Ctrl and Alt rows, the cast bar and the hint over the slots
+        // move with them.
+        let top = cy - radius - 64. - hotbar_rise(state);
         // The set shield stands left of the slots, the padlock right.
         R::new(x0 - 60., top, total + 86., cy + radius + 22. - top)
     }
@@ -645,8 +653,10 @@ impl Painter<'_> {
         self.pick(lx - 4., ly - 5., side + 8., side + 10., Pick::HotbarLock);
         // The rail under the slots.
         self.rule_at(x0 - 6., cy + radius + 4., total - 8.);
-        for (i, slot) in state.hotbar.iter().take(10).enumerate() {
-            let cx = x0 + i as f32 * step + step / 2. - 4.;
+        let main = cy;
+        for (i, slot) in state.hotbar.iter().take(30).enumerate() {
+            let cx = x0 + (i % 10) as f32 * step + step / 2. - 4.;
+            let cy = main - (i / 10) as f32 * ROW_PITCH;
             let (px, py) = (self.u(cx), self.u(cy));
             let r = radius * s;
             self.pick(
@@ -752,14 +762,32 @@ impl Painter<'_> {
                     );
                 }
             });
-            let key = if i == 9 {
-                "0".to_string()
-            } else {
-                (i + 1).to_string()
-            };
-            self.text_centre(&key, cx + 10., cy + radius + 15., 13., TEXT, true);
+            let digit = (i + 1) % 10;
+            match i / 10 {
+                0 => self.text_centre(
+                    &digit.to_string(),
+                    cx + 10.,
+                    cy + radius + 15.,
+                    13.,
+                    TEXT,
+                    true,
+                ),
+                row => {
+                    let held = if row == 1 { "Ctrl" } else { "Alt" };
+                    let key = format!("{held} {digit}");
+                    self.text_centre(&key, cx, cy + radius + 12., 11., TEXT, true);
+                }
+            }
         }
-        let bounds = self.r(x0 - 86., cy - radius - 4., total + 90., 2. * radius + 26.);
+        // What stands over the bar stands over its rows.
+        let rise = hotbar_rise(state);
+        let cy = main - rise;
+        let bounds = self.r(
+            x0 - 86.,
+            cy - radius - 4.,
+            total + 90.,
+            2. * radius + 26. + rise,
+        );
         self.bound(bounds);
         // The cast bar and the hint over the hotbar.
         if let Some((label, progress)) = &field.cast {
@@ -1067,9 +1095,19 @@ impl Painter<'_> {
             } else {
                 self.width(&detail, 12., false) + 10.
             };
+        // The distance follows the name; its room is that of its widest
+        // figure, so the name does not change size as it counts.
+        let far = if t.distance.is_empty() {
+            0.
+        } else {
+            self.width("00.0'", 13., false) + 8.
+        };
+        let room = room - far;
         let size = 17. * crate::field::fit_scale(self.width(&t.name, 17., true), room, 13. / 17.);
         let name = self.fit(&t.name, size, true, room);
         self.text(&name, x + 12., 30., size, colour, true);
+        let after = x + 12. + self.width(&name, size, true) + 8.;
+        self.text(&t.distance, after, 30., 13., TEXT, false);
         self.text_right(&detail, x + w - 12., 30., 12., TEXT_DIM, false);
         if let Some((hp, max)) = t.hp {
             let r = self.r(x + 12., 39., w - 70., 7.);

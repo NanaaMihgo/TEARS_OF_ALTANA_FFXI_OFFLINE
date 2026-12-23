@@ -958,7 +958,7 @@ impl Kind {
                 if divisor == 0 {
                     format!("{} is fully resisted by {}.", spell.definition().label, opponent.label())
                 } else {
-                    format!("{} is partially resisted by {} ({} damage).", spell.definition().label, opponent.label(), match divisor {2=>"half",4=>"quarter",_=>"an eighth"})
+                    format!("{} is partially resisted by {} ({} damage).", spell.definition().label, opponent.label(), match divisor {2=>"50%",4=>"25%",_=>"12.5%"})
                 }
             },
             Self::CompanionAbility{member,ability}=>format!("{} uses {}.",crate::party_battle::label(member),ability.definition().label),

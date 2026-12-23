@@ -195,6 +195,7 @@ mod tests {
         let mut model = super::super::tests::model();
         model.target = Some(crate::game::Target {
             name: "Tiny Mandragora".into(),
+            distance: "4.4'".into(),
             detail: "Easy prey".into(),
             hp: Some((40, 50)),
             hostile: true,

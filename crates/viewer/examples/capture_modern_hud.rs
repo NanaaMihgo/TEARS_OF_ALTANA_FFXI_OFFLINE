@@ -32,6 +32,7 @@ fn model() -> Model {
         message: None,
         target: Some(Target {
             name: "Mad Sheep".into(),
+            distance: "4.4'".into(),
             detail: "Easy prey | 6.2m | C Attack".into(),
             hp: Some((62, 100)),
             hostile: true,
@@ -176,6 +177,11 @@ fn state() -> ModernState {
         },
     ];
     hotbar.resize(10, HotbarSlot::empty());
+    // The Ctrl and Alt rows.
+    hotbar.push(glyph("Sto", [150, 120, 80], "Stone"));
+    hotbar.resize(20, HotbarSlot::empty());
+    hotbar.push(glyph("Cur", [226, 226, 210], "Cure"));
+    hotbar.resize(30, HotbarSlot::empty());
     ModernState {
         scale: 1.,
         clock: Some(Clock {

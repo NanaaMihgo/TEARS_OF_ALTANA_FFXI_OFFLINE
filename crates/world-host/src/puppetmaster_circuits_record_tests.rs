@@ -839,6 +839,8 @@ fn puppetmaster_circuits_canonical_tail_and_lossy_version_forgery_are_rejected()
 fn puppetmaster_circuits_real_retreat_departure_travel_and_two_continues_preserve_paid_pulse_phase()
 {
     let (mut host, paid) = converter_pending();
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     step(
         &mut host,
         usize::from(paid.pets.player().pending().unwrap().remaining),

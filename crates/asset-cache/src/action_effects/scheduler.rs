@@ -292,11 +292,12 @@ pub struct Context {
     /// recorded in `Evaluation::handoffs` for the caller to start from that
     /// actor's own routine. Every other caller leaves it false.
     pub swap_handoffs: bool,
-    /// re708: field play's gameplay and battle routines skip an op 0x2C
-    /// (an unspecified motion consumer naming a clip family, used by the
-    /// per-race weapon-skill banks' `main`) with a diagnostic instead of
-    /// ending the task there, so the rest of the timeline (its particles and
-    /// the target's op 0x25 flinch) runs. Event callers leave it false.
+    /// Field play's gameplay and battle routines record a weapon trail (op
+    /// 0x2C) in `Evaluation::trails`, and pass over the other steps that
+    /// only move, tint or hide an actor and are not presented (`actor_only`)
+    /// with a diagnostic. Without it such a step ends its task there, and
+    /// the particles and sounds after it are lost. Event callers leave it
+    /// false.
     pub skip_unpresented_2c: bool,
 }
 impl Default for Context {
@@ -487,6 +488,9 @@ pub struct Evaluation {
     /// re714: op 0x05 clip requests on the running task's own actor, in
     /// dispatch order. Recorded data only; a live caller plays them.
     pub motions: Vec<MotionRequest>,
+    /// op 0x2C weapon trails of the running task's own actor, in dispatch
+    /// order (`trail`); recorded only with `skip_unpresented_2c`.
+    pub trails: Vec<TrailRequest>,
     /// 3F transitions of matching active generator work into a replacement.
     pub transitions: Vec<TransitionRequest>,
     /// 85: named routines stopped on the task's actor pair. Instances in
@@ -640,6 +644,18 @@ pub struct FamilyRequest {
     pub life: Option<holds::ActorHandle>,
     pub family: [u8; 4],
     pub slot: FamilySlot,
+}
+/// One op 0x2C weapon trail: its record's name, the step's duration and its
+/// words (`trail::Run::new`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TrailRequest {
+    pub at: u16,
+    pub actor: u32,
+    pub life: Option<holds::ActorHandle>,
+    /// The type-0x54 record's name; its last character matches any.
+    pub tag: [u8; 4],
+    pub duration: u16,
+    pub args: [u32; super::trail::WORDS],
 }
 
 /// re714 (SPEC-motion-blend §2.1): one op 0x05 "play clip family" on the
@@ -971,6 +987,28 @@ fn target_actor<'a>(t: &Task, c: &'a Context) -> Option<&'a Actor> {
             .get(t.target)
             .map(|r| &r.actor)
             .or(c.current_target.as_ref())
+    }
+}
+/// Whether an op 0x2C step carries all the words a weapon trail needs.
+fn trail_step(i: &Instruction) -> bool {
+    i.opcode == 0x2c && i.args.len() >= super::trail::WORDS
+}
+/// Record a weapon trail on the actor the task runs on.
+fn request_trail(t: &Task, i: &Instruction, context: &Context, out: &mut Evaluation) {
+    if out.trails.len() >= 1024 {
+        return;
+    }
+    if let Some(actor) = source_actor(t, context) {
+        out.trails.push(TrailRequest {
+            at: t.at as u16,
+            actor: actor.entity,
+            life: actor.state,
+            tag: i.args[0].to_le_bytes(),
+            duration: i.duration,
+            args: i.args[..super::trail::WORDS]
+                .try_into()
+                .expect("counted words"),
+        });
     }
 }
 fn source_actor<'a>(t: &Task, c: &'a Context) -> Option<&'a Actor> {
@@ -1354,7 +1392,7 @@ impl ProgramSet {
                         && matches!(i.opcode, 0x15..=0x18 | 0x22 | 0x23 | 0x2a);
                     let owned_body_step = (context.body_steps_owned
                         && matches!(i.opcode, 7 | 8 | 0x28))
-                        || (context.skip_unpresented_2c && i.opcode == 0x2c);
+                        || (context.skip_unpresented_2c && actor_only(i.opcode));
                     // re753: a job ability's (category 6) actor tint and
                     // texture ops 0x43, 0x46 and 0x54 (Convert's `main` dims
                     // the user with them before its launches) are not
@@ -1535,8 +1573,10 @@ impl ProgramSet {
                                 && !proxy_trace_command
                                 && !(context.body_steps_owned && matches!(i.opcode, 7 | 8 | 0x28))
                         }) {
-                            if context.skip_unpresented_2c && i.opcode == 0x2c {
-                                out.diagnostics.push(format!("{} pc{} tick{}: independent motion consumer op2c skipped: {issue}; caller continues",String::from_utf8_lossy(&p.name),t.pc,t.at));
+                            if context.skip_unpresented_2c && trail_step(i) {
+                                request_trail(&t, i, context, &mut out);
+                            } else if context.skip_unpresented_2c && actor_only(i.opcode) {
+                                out.diagnostics.push(format!("{} pc{} tick{}: independent actor consumer op{:02x} skipped: {issue}; caller continues",String::from_utf8_lossy(&p.name),t.pc,t.at,i.opcode));
                             } else {
                                 if !resource_consumer(i.opcode) {
                                     return Err(issue.clone());
@@ -1863,6 +1903,10 @@ impl ProgramSet {
                                     t.at,
                                     i.opcode
                                 )),
+0x2c if context.skip_unpresented_2c && trail_step(i) => {
+request_trail(&t, i, context, &mut out)
+}
+                                opcode if context.skip_unpresented_2c && actor_only(opcode) => {}
                                 opcode => {
                                     return Err(format!(
                                         "action scheduler op {opcode:02x} is not yet presented"
@@ -1936,6 +1980,18 @@ fn numeric_name(word: u32) -> bool {
 }
 /// A missing resource prevents that independent launch, not the caller's next
 /// instruction. This never permits an unknown control/guard to fall through.
+/// Steps that act on an actor alone: position proxies (15-18, 23), body
+/// clip and tint drives (28, 2A, 40-47, 54, 88), body holds (07, 08) and the
+/// weapon trail (2C). The client's handlers of all of them return to the
+/// routine and none ends it, so field play passes the ones it does not
+/// present and runs the rest of the timeline (its particles, sounds and
+/// clips) instead of ending there.
+fn actor_only(opcode: u8) -> bool {
+    matches!(
+        opcode,
+        7 | 8 | 0x15..=0x18 | 0x23 | 0x28 | 0x2a | 0x2c | 0x40..=0x47 | 0x54 | 0x55 | 0x71 | 0x7a | 0x86 | 0x88
+    )
+}
 /// Ops a cache baked before they were presented marks with an issue
 /// although their words are whole: they are presented from those words.
 fn late_presented(opcode: u8) -> bool {
@@ -2195,6 +2251,31 @@ mod tests {
         let bad = set(vec![clip(b"cm0?", 0, 60, 0x0001_0000, 0)]).evaluate(&c, 1800);
         assert!(bad.motions.is_empty());
         assert!(bad.diagnostics[0].contains("op05"));
+    }
+    /// A step that only acts on an actor does not end a field routine: what
+    /// follows it still runs. A weapon trail is handed out. Event callers
+    /// still stop there.
+    #[test]
+    fn an_unpresented_actor_step_does_not_end_a_field_routine() {
+        for opcode in (0..=255).filter(|op| actor_only(*op)) {
+            let mut step = node(opcode);
+            step.duration = 40;
+            step.args = vec![0x3f61_3062; crate::action_effects::trail::WORDS];
+            let program = set(vec![step, emit(0)]);
+            let mut c = context();
+            let launches = |e: &Evaluation| -> usize {
+                e.tracks.iter().map(|t| t.schedule.launches().len()).sum()
+            };
+            c.skip_unpresented_2c = true;
+            let out = program.evaluate(&c, 1800);
+            assert_eq!(launches(&out), 1, "op {opcode:02x}");
+            assert_eq!(out.trails.len(), usize::from(opcode == 0x2c));
+            if opcode == 0x2c {
+                assert_eq!((out.trails[0].tag, out.trails[0].duration), (*b"b0a?", 40));
+                c.skip_unpresented_2c = false;
+                assert_eq!(launches(&program.evaluate(&c, 1800)), 0);
+            }
+        }
     }
     #[test]
     fn presents_effects_is_decided_from_the_program_set() {

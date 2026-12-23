@@ -65,6 +65,7 @@ fn model(target: bool) -> Model {
         message: Some("The Mad Sheep takes 12 points of damage.".into()),
         target: target.then(|| Target {
             name: "Mad Sheep".into(),
+            distance: "4.4'".into(),
             detail: "Easy prey".into(),
             hp: Some((30, 100)),
             hostile: true,

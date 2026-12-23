@@ -516,11 +516,12 @@ fn field_leash(
     motion: &crate::area_motion::Motion,
     id: u32,
     player: glam::Vec3,
+    chase: f32,
 ) -> bool {
     group.field_actor(id, area.binding().scene)
         && motion
             .pose(id)
-            .is_some_and(|p| group.leashes(area, id, p.position, player))
+            .is_some_and(|p| group.leashes(area, id, p.position, player, chase))
 }
 
 pub(super) fn leash_peers(s: &mut State) -> Result<(), String> {
@@ -549,7 +550,14 @@ pub(super) fn leash_peers(s: &mut State) -> Result<(), String> {
         let actor = area.actor(id).ok_or("Ambient peer is no longer loaded")?;
         if s.player.position.xz().distance_squared(actor.home.xz())
             > crate::area_combat::HOME_RANGE.powi(2)
-            && !field_leash(s.battle_group, area, &s.area_motion, id, s.player.position)
+            && !field_leash(
+                s.battle_group,
+                area,
+                &s.area_motion,
+                id,
+                s.player.position,
+                s.chase_range,
+            )
             || s.area_motion.returning(id)
             || !s.area_combat.available(id)
         {
@@ -640,7 +648,14 @@ fn leash_native_peers(s: &mut State) -> Result<(), String> {
         let actor = area.actor(id).ok_or("Native peer is no longer loaded")?;
         if s.player.position.xz().distance_squared(actor.home.xz())
             > crate::area_combat::HOME_RANGE.powi(2)
-            && !field_leash(s.battle_group, &area, &s.area_motion, id, s.player.position)
+            && !field_leash(
+                s.battle_group,
+                &area,
+                &s.area_motion,
+                id,
+                s.player.position,
+                s.chase_range,
+            )
             || s.area_motion.returning(id)
             || !s.area_combat.available(id)
         {

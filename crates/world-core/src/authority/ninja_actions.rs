@@ -405,7 +405,7 @@ impl Authority {
             || s.player_action_blocked()
             || s.ninja_runtime.pending().is_some()
             || s.shared_special_recast() > 0
-            || !ranged_reachable(s, 20.)
+            || !ranged_reachable(s, HOSTILE_RANGE)
         {
             return Ok(false);
         }
@@ -552,7 +552,9 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
     Ok(())
 }
 
-/// Elemental ninjutsu at release: the current engaged target in 20 m line of
+/// The range of ninjutsu on an enemy (BG-Wiki's figure).
+const HOSTILE_RANGE: f32 = 17.;
+/// Elemental ninjutsu at release: the current engaged target in [`HOSTILE_RANGE`] and
 /// sight, one shared percentile draw against the shared resist threshold plus
 /// the target's affinity and a matching rider, then actual HP damage, enmity,
 /// victory and this cast's own rider. An invalid target spends the cast.
@@ -560,7 +562,7 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
     let Some(mut round) = s.practice.filter(|r| r.active()) else {
         return released(s, row.native, false);
     };
-    if s.health.hp == 0 || !ranged_reachable(s, 20.) {
+    if s.health.hp == 0 || !ranged_reachable(s, HOSTILE_RANGE) {
         return released(s, row.native, false);
     }
     let id = round.opponent.npc_id();
@@ -628,7 +630,7 @@ fn release_enfeebling(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Res
     let Some(round) = s.practice.filter(|r| r.active()) else {
         return released(s, row.native, false);
     };
-    if s.health.hp == 0 || !ranged_reachable(s, 20.) {
+    if s.health.hp == 0 || !ranged_reachable(s, HOSTILE_RANGE) {
         return released(s, row.native, false);
     }
     let id = round.opponent.npc_id();

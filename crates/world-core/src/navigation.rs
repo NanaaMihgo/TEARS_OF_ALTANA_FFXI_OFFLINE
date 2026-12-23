@@ -21,6 +21,11 @@ pub struct Navigator {
     detour_failed: Option<(Vec3, u16)>,
     /// re834: ticks the walker's straight step has been blocked.
     pub(crate) stalled: u16,
+    /// Ticks the walker has been on its way home (`area_motion`).
+    pub(crate) returning: u16,
+    /// The world clock this tick (`area_motion` times a pursuer's looks by
+    /// it, so a restored fight goes on exactly); none outside a session.
+    pub(crate) clock: Option<u64>,
 }
 
 /// re834: the detour search's cell, reach and work bound.
@@ -160,6 +165,8 @@ impl Navigator {
             detour: None,
             detour_failed: None,
             stalled: 0,
+            returning: 0,
+            clock: None,
         }
     }
     /// re834: the next waypoint of a detour from `from` round the obstacles

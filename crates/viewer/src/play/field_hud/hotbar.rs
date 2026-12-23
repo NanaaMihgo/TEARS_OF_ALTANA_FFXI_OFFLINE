@@ -71,10 +71,20 @@ pub type Set = [Option<(Slot, String)>; SLOTS];
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Bar {
     pub sets: [Set; SETS],
+    /// The Ctrl and the Alt row over the bar (Modern): their own slots,
+    /// the same under every set.
+    pub rows: [Set; 2],
     pub shown: usize,
     /// No slot is placed or cleared until the lock is opened.
     pub locked: bool,
 }
+
+/// The Ctrl and the Alt row's lines in the file (`#! ctrl.1 = "..."`):
+/// comments to older builds.
+const ROW_LINES: [&str; 2] = ["#! ctrl.", "#! alt."];
+/// Every slot of the bar: the shown set's ten, the Ctrl row's (10..20) and
+/// the Alt row's (20..30).
+pub const ALL_SLOTS: usize = 3 * SLOTS;
 
 /// The line of a locked bar's file.
 const LOCKED: &str = "#! locked";
@@ -88,6 +98,8 @@ pub struct Hotbar {
     modern: bool,
     /// The Classic hotbar setting (only read while Classic is on).
     classic: bool,
+    /// The Ctrl and Alt rows are drawn and answer their keys (Modern only).
+    rows: bool,
     bar: Bar,
     /// The character's own file, and the main job whose bar is shown.
     store: Option<PathBuf>,
@@ -96,7 +108,7 @@ pub struct Hotbar {
     hint: Option<(String, u64)>,
     /// The longest recast seen per slot of the shown set (the pie's full
     /// turn).
-    peak: Cell<[u32; SLOTS]>,
+    peak: Cell<[u32; ALL_SLOTS]>,
     /// re826: the same for the open list's rows, by row id.
     list_peak: RefCell<HashMap<u16, u32>>,
 }
@@ -210,6 +222,18 @@ pub fn job_path(store: &Path, job: u8) -> PathBuf {
     store.with_extension(format!("job{job:02}.hotbar"))
 }
 
+fn entry_text(slot: &Slot, label: &str) -> String {
+    let label: String = label
+        .chars()
+        .filter(|c| !c.is_control() && *c != '"')
+        .take(48)
+        .collect();
+    match slot {
+        Slot::List { list, id } => format!("{} {id} {label}", list_id(*list)),
+        Slot::Item(id) => format!("item {id} {label}"),
+    }
+}
+
 /// The file's text for these sets (version 2).
 pub fn serialize(bar: &Bar) -> String {
     let mut out = String::from(
@@ -220,20 +244,23 @@ pub fn serialize(bar: &Bar) -> String {
         out.push('\n');
     }
     out.push_str(&format!("set = {}\n", bar.shown.min(SETS - 1) + 1));
+    for (tag, row) in ROW_LINES.iter().zip(&bar.rows) {
+        for (i, slot) in row.iter().enumerate() {
+            if let Some((slot, label)) = slot {
+                out.push_str(&format!(
+                    "{tag}{} = \"{}\"\n",
+                    (i + 1) % SLOTS,
+                    entry_text(slot, label)
+                ));
+            }
+        }
+    }
     for (k, set) in bar.sets.iter().enumerate() {
         for (i, slot) in set.iter().enumerate() {
             let Some((slot, label)) = slot else {
                 continue;
             };
-            let label: String = label
-                .chars()
-                .filter(|c| !c.is_control() && *c != '"')
-                .take(48)
-                .collect();
-            let value = match slot {
-                Slot::List { list, id } => format!("{} {id} {label}", list_id(*list)),
-                Slot::Item(id) => format!("item {id} {label}"),
-            };
+            let value = entry_text(slot, label);
             let digit = (i + 1) % SLOTS;
             if k == 0 {
                 out.push_str(&format!("{digit} = \"{value}\"\n"));
@@ -243,6 +270,30 @@ pub fn serialize(bar: &Bar) -> String {
         }
     }
     out
+}
+
+/// A slot's value in the file (`"white 1 Cure"`).
+fn entry(value: &str) -> Option<(Slot, String)> {
+    let value = value.strip_prefix('"')?.strip_suffix('"')?;
+    let mut parts = value.splitn(3, ' ');
+    let kind = parts.next()?;
+    let id = parts.next()?;
+    let label = parts.next().unwrap_or("").to_string();
+    let slot = if kind == "item" {
+        Slot::Item(id.parse().ok()?)
+    } else {
+        Slot::List {
+            list: LISTS.into_iter().find(|l| list_id(*l) == kind)?,
+            id: id.parse().ok()?,
+        }
+    };
+    Some((slot, label))
+}
+
+/// The slot index of a digit in the file (1..9, 0 the tenth).
+fn digit_index(digit: &str) -> Option<usize> {
+    let digit: usize = digit.parse().ok().filter(|d| *d <= 9)?;
+    Some((digit + SLOTS - 1) % SLOTS)
 }
 
 /// The sets from a file's text (version 1 or 2); any malformed line voids
@@ -255,6 +306,18 @@ pub fn parse(text: &str) -> Result<Bar, String> {
         let line = line.trim();
         if line == LOCKED {
             bar.locked = true;
+        }
+        // The Ctrl and Alt rows' slots; a damaged one is left empty.
+        if let Some((row, rest)) = ROW_LINES
+            .iter()
+            .enumerate()
+            .find_map(|(row, tag)| Some((row, line.strip_prefix(tag)?)))
+        {
+            if let Some((digit, value)) = rest.split_once('=') {
+                if let Some(index) = digit_index(digit.trim()) {
+                    bar.rows[row][index] = entry(value.trim());
+                }
+            }
         }
         if line.is_empty() || line.starts_with('#') {
             continue;
@@ -300,27 +363,7 @@ pub fn parse(text: &str) -> Result<Bar, String> {
             return Err(bad());
         }
         let index = (digit + SLOTS - 1) % SLOTS;
-        let value = value
-            .strip_prefix('"')
-            .and_then(|v| v.strip_suffix('"'))
-            .ok_or_else(bad)?;
-        let mut parts = value.splitn(3, ' ');
-        let kind = parts.next().ok_or_else(bad)?;
-        let id = parts.next().ok_or_else(bad)?;
-        let label = parts.next().unwrap_or("").to_string();
-        let slot = if kind == "item" {
-            Slot::Item(id.parse().map_err(|_| bad())?)
-        } else {
-            let list = LISTS
-                .into_iter()
-                .find(|l| list_id(*l) == kind)
-                .ok_or_else(bad)?;
-            Slot::List {
-                list,
-                id: id.parse().map_err(|_| bad())?,
-            }
-        };
-        bar.sets[set][index] = Some((slot, label));
+        bar.sets[set][index] = Some(entry(&value).ok_or_else(bad)?);
     }
     Ok(bar)
 }
@@ -357,7 +400,7 @@ impl Hotbar {
         // Without a file the bar of a launch that saves nothing stays.
         let first = self.loaded.is_none();
         self.loaded = Some(wanted);
-        self.peak.set([0; SLOTS]);
+        self.peak.set([0; ALL_SLOTS]);
         let Some(store) = &self.store else {
             if first {
                 self.bar = Bar::default();
@@ -409,6 +452,34 @@ impl Hotbar {
     }
     fn shown_mut(&mut self) -> &mut Set {
         &mut self.bar.sets[self.bar.shown.min(SETS - 1)]
+    }
+    /// Whether the Ctrl and Alt rows are up.
+    fn rows_up(&self) -> bool {
+        self.rows && self.modern
+    }
+    /// Slot `index` of [`ALL_SLOTS`].
+    fn slot(&self, index: usize) -> Option<&(Slot, String)> {
+        match index {
+            0..SLOTS => self.shown()[index].as_ref(),
+            SLOTS..ALL_SLOTS => self.bar.rows[index / SLOTS - 1][index % SLOTS].as_ref(),
+            _ => None,
+        }
+    }
+    fn slot_mut(&mut self, index: usize) -> &mut Option<(Slot, String)> {
+        if index < SLOTS {
+            &mut self.shown_mut()[index]
+        } else {
+            &mut self.bar.rows[index / SLOTS - 1][index % SLOTS]
+        }
+    }
+    /// How a hint names a slot: "Hotbar 2-1", "Ctrl+1", "Alt+1".
+    fn slot_name(&self, index: usize) -> String {
+        let key = (index + 1) % SLOTS;
+        match index / SLOTS {
+            0 => format!("Hotbar {}-{key}", self.bar.shown + 1),
+            1 => format!("Ctrl+{key}"),
+            _ => format!("Alt+{key}"),
+        }
     }
 }
 
@@ -555,7 +626,7 @@ impl PlayState {
         if !self.hotbar.enabled {
             return false;
         }
-        let Some((slot, label)) = self.hotbar.shown().get(index).cloned().flatten() else {
+        let Some((slot, label)) = self.hotbar.slot(index).cloned() else {
             return false;
         };
         // The entry on its own slot again clears it.
@@ -567,16 +638,16 @@ impl PlayState {
             return;
         }
         let now = self.clock.ticks();
-        let key = (index + 1) % SLOTS;
-        let set = self.hotbar.bar.shown + 1;
-        let slots = self.hotbar.shown_mut();
-        if slots[index].as_ref().is_some_and(|s| s.0 == slot) {
-            slots[index] = None;
-            self.hotbar.hint = Some((format!("Hotbar {set}-{key}: cleared"), now));
+        let name = self.hotbar.slot_name(index);
+        let place = self.hotbar.slot_mut(index);
+        let told = if place.as_ref().is_some_and(|s| s.0 == slot) {
+            *place = None;
+            format!("{name}: cleared")
         } else {
-            slots[index] = Some((slot, label.clone()));
-            self.hotbar.hint = Some((format!("Hotbar {set}-{key}: {label}"), now));
-        }
+            *place = Some((slot, label.clone()));
+            format!("{name}: {label}")
+        };
+        self.hotbar.hint = Some((told, now));
         let mut peak = self.hotbar.peak.get();
         peak[index] = 0;
         self.hotbar.peak.set(peak);
@@ -592,7 +663,9 @@ impl PlayState {
         }
         if self.hotbar.bar.shown != set {
             self.hotbar.bar.shown = set;
-            self.hotbar.peak.set([0; SLOTS]);
+            let mut peak = self.hotbar.peak.get();
+            peak[..SLOTS].fill(0);
+            self.hotbar.peak.set(peak);
             self.hotbar.save();
             self.hud_nav.sounds.push(UiSound::Cursor);
         }
@@ -621,7 +694,31 @@ impl PlayState {
         if !self.hotbar.enabled || self.chat.open() || self.pause_menu.is_some() {
             return None;
         }
-        let index = digit_slot(key)?;
+        self.hotbar_press(digit_slot(key)?)
+    }
+    /// The Ctrl and Alt rows (Modern): drawn over the bar, their slots on
+    /// Ctrl+1..0 and Alt+1..0.
+    pub fn set_hotbar_rows(&mut self, on: bool) {
+        self.hotbar.rows = on;
+    }
+    /// Ctrl+digit or Alt+digit while the rows are up: assign or run that
+    /// row's slot. False leaves the keys to what they do without the rows
+    /// (an empty slot does too): the hotbar sets and the macros.
+    pub fn hotbar_row_key(&mut self, alt: bool, key: KeyCode) -> bool {
+        digit_slot(key).is_some_and(|i| self.hotbar_row_press((1 + usize::from(alt)) * SLOTS + i))
+    }
+    /// The same for a click on that slot.
+    pub fn hotbar_row_press(&mut self, index: usize) -> bool {
+        self.hotbar.enabled
+            && self.hotbar.rows_up()
+            && (SLOTS..ALL_SLOTS).contains(&index)
+            && !self.chat.open()
+            && self.pause_menu.is_none()
+            && self.hotbar_press(index).is_some()
+    }
+    /// Slot `index` pressed: assign from an open list or the item window,
+    /// or run it in the field.
+    fn hotbar_press(&mut self, index: usize) -> Option<KeyAction> {
         if let Some(list) = self.hud_nav.list {
             if let Some(row) = self
                 .field_action_list()
@@ -644,7 +741,7 @@ impl PlayState {
         {
             return None;
         }
-        let (slot, label) = self.hotbar.shown()[index].clone()?;
+        let (slot, label) = self.hotbar.slot(index).cloned()?;
         self.hud_nav.menu = None;
         match slot {
             Slot::List { list, id } => self.run_hotbar_list(list, id, &label),
@@ -891,9 +988,13 @@ impl PlayState {
         let mut peak = self.hotbar.peak.get();
         let bar = self.bar_actions();
         let probe = Probe::new(self);
-        let shown = self.hotbar.shown();
-        let slots = (0..SLOTS)
-            .map(|i| match &shown[i] {
+        let count = if self.hotbar.rows_up() {
+            ALL_SLOTS
+        } else {
+            SLOTS
+        };
+        let slots = (0..count)
+            .map(|i| match self.hotbar.slot(i) {
                 Some((Slot::Item(id), label)) => {
                     let item = world_core::inventory::Item::decode(*id).ok();
                     let count = item.map_or(0, |it| self.inventory.count(it));
@@ -924,7 +1025,7 @@ impl PlayState {
                         blocked,
                     }
                 }
-                None if self.hotbar.bar.shown == 0 => {
+                None if self.hotbar.bar.shown == 0 && i < SLOTS => {
                     // An empty slot of set 1 keeps the Classic digit: show
                     // its action.
                     let digit = slot_digit(i).unwrap_or(KeyCode::Digit0);
@@ -979,6 +1080,7 @@ impl PlayState {
                         .bar
                         .sets
                         .iter()
+                        .chain(&self.hotbar.bar.rows)
                         .flatten()
                         .all(Option::is_none)
                         .then(|| {
@@ -1178,6 +1280,45 @@ mod tests {
         // Re-saved, set 1 keeps the plain keys.
         assert!(serialize(&bar).contains("\n1 = \"white 1 Cure\"\n"));
     }
+    /// The Ctrl and Alt rows: their own slots, kept as comment lines, on
+    /// their own keys only while they are up and a slot is filled.
+    #[test]
+    fn the_ctrl_and_alt_rows_assign_run_and_leave_empty_keys_alone() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::Warrior);
+        play.set_modern_ui(true, None);
+        assert_eq!(play.modern_hotbar().0.len(), SLOTS);
+        assert!(!play.hotbar_row_key(false, KeyCode::Digit1), "rows hidden");
+        play.set_hotbar_rows(true);
+        assert_eq!(play.modern_hotbar().0.len(), ALL_SLOTS);
+        assert!(!play.hotbar_row_key(true, KeyCode::Digit1), "empty slot");
+        let cure = Slot::List {
+            list: ListKind::White,
+            id: 1,
+        };
+        play.assign_hotbar(SLOTS, cure, "Cure".into());
+        assert_eq!(play.modern_hotbar().1.as_deref(), Some("Ctrl+1: Cure"));
+        play.assign_hotbar(3 * SLOTS - 1, cure, "Cure".into());
+        assert_eq!(play.modern_hotbar().1.as_deref(), Some("Alt+0: Cure"));
+        for set in 0..SETS {
+            play.hotbar_select_set(set);
+            let slots = play.modern_hotbar().0;
+            assert_eq!((&*slots[10].label, &*slots[29].label), ("Cure", "Cure"));
+        }
+        assert!(play.hotbar_row_key(false, KeyCode::Digit1));
+        assert!(play.hotbar_row_key(true, KeyCode::Digit0));
+        assert!(!play.hotbar_row_key(true, KeyCode::Digit1));
+        let text = serialize(&play.hotbar.bar);
+        assert!(text.contains("#! ctrl.1 = \"white 1 Cure\""), "{text}");
+        assert!(text.contains("#! alt.0 = \"white 1 Cure\""), "{text}");
+        assert_eq!(parse(&text).unwrap(), play.hotbar.bar);
+        // Classic has no rows.
+        play.set_classic_hotbar(true);
+        play.set_modern_ui(false, None);
+        assert_eq!(play.classic_hotbar().unwrap().slots.len(), SLOTS);
+        assert!(!play.hotbar_row_key(false, KeyCode::Digit1));
+    }
+
     #[test]
     fn digits_map_to_slots_and_files_follow_the_name() {
         assert_eq!(digit_slot(KeyCode::Digit1), Some(0));

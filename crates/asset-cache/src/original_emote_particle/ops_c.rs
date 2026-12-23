@@ -449,11 +449,8 @@ pub(crate) fn bake_point_list(
         args[1] = 0;
         return Ok(());
     }
-    if args[2] & 1 != 0 {
-        // The client turns the point by the attached actor's matrix; the
-        // engine has no such frame for it yet.
-        return Err(format!("init {code:02x} attached point list"));
-    }
+    // ENGINE: with word 2 bit 0 the client also turns the point by the
+    // attached actor's matrix; the engine leaves it in the generator's frame.
     let payload = payload.ok_or_else(|| format!("init {code:02x} no point list"))?;
     let word = |at: usize| -> Option<u32> {
         Some(u32::from_le_bytes(
@@ -686,12 +683,13 @@ mod tests {
         g.flags = super::super::GEN_SINGLE_FILE;
         let sim = born(&set(vec![g]), 1);
         assert_eq!(sim.particles[0].position, Vec3::ZERO);
-        // Refusals: too many points, no list, an attached list.
+        // An attached list bakes as any other (ENGINE: not turned).
+        assert!(bake_point_list(0x4e, &mut vec![0, 1, 1], Some(&list), false).is_ok());
+        // Refusals: too many points, no list.
         list[0] = 5;
         let mut args = vec![0, 1, 0];
         assert!(bake_point_list(0x4e, &mut args, Some(&list), false).is_err());
         assert!(bake_point_list(0x4e, &mut vec![0, 1, 0], None, false).is_err());
-        assert!(bake_point_list(0x4e, &mut vec![0, 1, 1], Some(&list), false).is_err());
         let mut args = vec![0, 1, 0];
         bake_point_list(0x4e, &mut args, None, true).unwrap();
         assert_eq!(args, [0, 0, 0]);

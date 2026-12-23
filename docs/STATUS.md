@@ -89,10 +89,16 @@ LandSandBoat spawn points too (a fixed point, or a point the engine chose
 inside the spawn's roam region), except the opponents a mission or quest
 module places itself; Notorious Monsters (lottery, timed,
 weather and quest-spawned);
-a monster that fights you runs at you in legs that it re-aims about every
-0.4 s (or at once when you move well off its line), stops a little short of
-you, turns to face you, and stands its ground while you move about inside
-its reach (the cadence and turn angle are the engine's own);
+a monster that fights you does not mirror you (ENGINE-AUTHORED,
+`area_motion`, each monster with its own figures): it runs in legs that it
+aims again every 0.55 to 0.9 s (or once it has run past you), stops a
+little short of you and stands its ground while you move about inside its
+reach; standing, it looks for you every 0.4 to 0.8 s, and only then sets
+off after you or turns to you, a quarter turn at a time;
+a fight goes on wherever it leads (ENGINE: until you and the monster are
+50 m apart): the monster gives up when it has not sensed you for
+LandSandBoat's time, walks home, and is set down there after a minute, or
+at once when you are 50 m from it and its home;
 melee reach depends on the monster's size, as in the original: 2.0 units
 plus your body size (0.4) plus the monster's (its LandSandBoat pool's
 hitbox size, `content/lsb/mob-size.tsv` and `world_core::monster_size`),
@@ -143,8 +149,11 @@ every five minutes).
 ### Jobs and combat
 
 Locked on a target (the camera lock, which the host is told of), the
-player keeps facing the target while moving; engaged without a lock it
-turns and runs freely, as in the original client. A side step circles the
+player keeps facing the target, moving or standing; engaged without a lock
+it turns and runs freely, as in the original client, and standing in reach
+it stays turned as you left it (engaging, a strike, a weapon skill and an
+attack spell each turn it to the target once). ENGINE: auto-attack goes on
+while you face away; the original stops it. A side step circles the
 target at the same distance. As in the
 original client, a step falls in one of four quarters against the facing
 (forward, right, back, left; both diagonals ahead count as forward, those
@@ -170,8 +179,8 @@ does not aggro is left alone until you act on it: its fight begins when
 you walk into melee reach (your swing first) or use a spell, ability,
 weapon skill or ranged attack on it, and at once when alter egos are out
 (they engage with you). Monsters that aggro attack as before. A fight
-still begins only inside the monster's leash (its home range, or 10 m of
-a roamed field monster), and a held target is not saved. A weapon skill
+still begins only within 50 m of the monster (battlefield opponents keep
+their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
 alive regains its HP slowly (ENGINE-AUTHORED pace) instead of all at once.
 
@@ -370,7 +379,8 @@ fee in points.
 
 A Classic interface drawn from the client's own window
 art, and a Modern one (translucent windows, a hotbar); both movable
-with a HUD layout editor. Both have a hotbar of four sets of ten slots,
+with a HUD layout editor. Modern has two more hotbar rows on Ctrl+1-0 and Alt+1-0 (a setting hides
+them). Both have a hotbar of four sets of ten slots,
 kept in one file per character so the slots carry over between the two;
 Classic's (engine-authored, on the client's window theme, its list arrows
 and item icons) stands just above the chat log, shows all the time (a
@@ -382,7 +392,7 @@ right click fills or clears one. The gauge of the enemy you fight stands by
 the party in both, and Modern's target bar keeps it whatever you target. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
 client's map images), and a large one of the whole area with a lettered grid
-(ENGINE-AUTHORED, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
+(ENGINE-AUTHORED, M, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
 in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
 `world_core::wide_scan`) names who is around with LandSandBoat's ranges and
 marks one of them on the maps; unlike the original it lists other floors
@@ -564,7 +574,14 @@ blow), no result waits more than a second (ENGINE-AUTHORED cap), and a
 zone change, a knockout or a target that is no longer there shows
 everything at once. Presentation only: the host's rules and timing do
 not change. Spells, weapon skills, abilities, ranged attacks and kicks
-are still shown at the host's tick. Checked by tests (a host fight, both
+are still shown at the host's tick. Every retail weapon skill's own effect
+file plays through: body clips, particles, sounds and the weapon's
+glowing trail (`asset_cache::action_effects::trail`). Steps that only
+move, tint or hide an actor (scheduler ops 15-18, 22, 23, 28, 2A, 40-47,
+55 and 88) are passed over, so an effect the client leaves on a fixed
+spot follows its actor here, and the screen heat shimmer (particle init
+32) of about 70 skills is not drawn. Seen on a Hume body off screen; the
+other races are checked by `weapon_skill_audit`. Checked by tests (a host fight, both
 fists of a round, order, the cap, the flushes); not yet seen in a
 window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
@@ -1506,7 +1523,8 @@ original's flat 200; experience chains and the party's share are not done.
 ### Spell damage and healing
 
 Elemental Magic has LandSandBoat's MP costs, cast times and recasts
-(`content/lsb/elemental-costs.tsv`, `world_core::spell_power::cost`).
+(`content/lsb/elemental-costs.tsv`, `world_core::spell_power::cost`), the
+recasts at 120 % of its figures (ENGINE-AUTHORED, `RECAST_PERCENT`).
 
 The player's attack and healing spells follow BG-Wiki's Magic Damage and
 Cure Formula pages (`world_core::spell_power`; the numbers of each spell in
@@ -3841,9 +3859,9 @@ is silent. Ambience and spatial sound are incomplete.
 
 ### Platform
 
-Linux is the only tested platform. The Windows port
-(engine, builder and launcher) has not been built or played on a real
-Windows machine. The viewer compiles and the test suite runs in the
+Linux is the tested platform. One tester has played 0.142.0-rc14 on
+Windows; the port (engine, builder and launcher) has had no other check
+on a real Windows machine. The viewer compiles and the test suite runs in the
 Windows workflow; two whole-frame renderer comparisons are not held
 there: a small texture drawn through the padded fallback differs from
 the clamped one by up to 119 of 255 on the workflow's adapter, and a

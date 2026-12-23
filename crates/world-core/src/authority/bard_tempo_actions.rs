@@ -37,6 +37,8 @@ impl Producers<'_> {
                 let older = crate::spell_power::older_cost(spell as u16);
                 if r.base_paid != base
                     && older.is_none_or(|c| r.base_paid != u32::from(c.recast))
+                    && crate::spell_power::table_recast(spell as u16)
+                        .is_none_or(|c| r.base_paid != u32::from(c))
                     && !(spell.legacy()
                         && r.base_paid == u32::from(spell.definition().recast_ticks))
                 {
@@ -69,6 +71,8 @@ impl Producers<'_> {
                 let older = crate::spell_power::older_cost(r.subject);
                 if r.base_paid != u32::from(base)
                     && older.is_none_or(|c| r.base_paid != u32::from(c.recast))
+                    && crate::spell_power::table_recast(r.subject)
+                        .is_none_or(|c| r.base_paid != u32::from(c))
                     && r.base_paid != u32::from(subject.definition().recast_ticks)
                 {
                     return Err("Tempo receipt differs from paid companion spell timing".into());

@@ -66,8 +66,8 @@ No Rust or source checkout is needed. Changes per version:
 | Memory | Up to 8 GB per bake step; with under 32 GB, set "Steps at once" to 1 in the launcher's Settings |
 
 The release is for Linux. A Windows archive is attached for testers, and
-Windows can be built from source, but nobody has played the game on
-Windows yet: [Windows](#build-on-windows-experimental).
+Windows can be built from source. One tester plays the release candidates
+on Windows: [Windows](#build-on-windows-experimental).
 
 ### If something goes wrong
 
@@ -107,8 +107,8 @@ cutscene. Details: [docs/TOOLS.md](docs/TOOLS.md) and
 ### Build on Windows (experimental)
 
 The engine, the launcher and the game builder compile for Windows
-(x86_64, MSVC), but nobody has played the game on a real Windows machine
-yet. The tests pass there except two renderer comparisons
+(x86_64, MSVC). One tester has played 0.142.0-rc14 on Windows; nothing
+else has been checked on a real Windows machine. The tests pass there except two renderer comparisons
 ([docs/STATUS.md](docs/STATUS.md#platform)). Please report what happens.
 
 A release has a Windows archive for testers

@@ -263,6 +263,26 @@ pub enum Spell {
     RegenV = 504,
 }
 impl Spell {
+    /// How far off its target may be, in the units of the target bar's
+    /// distance (BG-Wiki's range of each spell: 21 for elemental damage,
+    /// Banish and Aspir, 20 for the rest; LandSandBoat's table has 20 for all).
+    pub fn range(self) -> f32 {
+        if self.elemental_attack() && !self.ra()
+            || matches!(
+                self,
+                Self::Aspir
+                    | Self::Banish
+                    | Self::BanishII
+                    | Self::BanishIII
+                    | Self::Banishga
+                    | Self::BanishgaII
+            )
+        {
+            21.
+        } else {
+            20.
+        }
+    }
     pub fn elemental_attack(self) -> bool {
         crate::complete_magic::ancient(self)
             || self.elemental_area()
@@ -1866,6 +1886,9 @@ impl Definition {
         [
             Some((self.casting_ticks, self.recast_ticks)),
             crate::spell_power::older_cost(self.spell as u16).map(|c| (c.cast, c.recast)),
+            // 0.142.0-rc14 and before: the table's own recast.
+            crate::spell_power::table_recast(self.spell as u16)
+                .map(|recast| (self.casting_ticks, recast)),
         ]
         .into_iter()
         .flatten()
@@ -2084,6 +2107,31 @@ impl Cooldowns {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The ranges BG-Wiki gives (tester report, 0.142.0-rc14).
+    #[test]
+    fn elemental_damage_banish_and_aspir_reach_21_and_the_rest_20() {
+        for spell in [
+            Spell::Stone,
+            Spell::StoneIV,
+            Spell::Firaga,
+            Spell::Banish,
+            Spell::Banishga,
+            Spell::Aspir,
+        ] {
+            assert_eq!(spell.range(), 21., "{spell:?}");
+        }
+        for spell in [
+            Spell::Cure,
+            Spell::Dia,
+            Spell::Sleep,
+            Spell::Bind,
+            Spell::Drain,
+            Spell::Stun,
+            Spell::Raise,
+        ] {
+            assert_eq!(spell.range(), 20., "{spell:?}");
+        }
+    }
     #[test]
     fn real_ids_learning_boundaries_and_timing_sources_are_explicit() {
         assert_eq!(Spell::decode(1).unwrap(), Spell::Cure);

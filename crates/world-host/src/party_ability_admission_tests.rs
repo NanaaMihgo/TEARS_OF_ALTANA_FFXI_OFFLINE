@@ -326,6 +326,8 @@ fn eab1_allvisited_backup_cas_idempotence_no_grants_and_revision_bounds() {
 fn eab1_actual_paid_provoke_disk_continue_pause_and_global_travel() {
     let area = area(42);
     let (root, _entry, mut host, store) = fresh(&area, true);
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     assert!(host.state().party_abilities.enabled());
     let mut cp = host.checkpoint();
     let rules = world_core::job_content::rules_for(cp.career).unwrap();

@@ -320,6 +320,7 @@ fn native_owner_lifecycle_leash_handles_overflow_only_without_advancing_nearby_o
         Vec3::new(7., 0., 2.),
     ];
     let (mut host, ids) = fixture(Some(&homes));
+    host.set_chase_range(0.);
     insert(&mut host.state, ids[1], 17);
     insert(&mut host.state, ids[2], 41);
     let primary = paid_recovery(&mut host.state);

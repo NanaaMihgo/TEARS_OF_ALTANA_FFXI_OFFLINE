@@ -305,6 +305,23 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
             ActorId::Player,
             ActorId::Npc(opponent.npc_id()),
         ),
+        // An MP weapon skill (Starlight, Moonlight, Energy Steal, Energy
+        // Drain) reports the MP it moved instead of a hit.
+        Kind::AuxiliaryMp { id, target, .. } => (
+            3,
+            id.id(),
+            ActorId::Player,
+            match target {
+                world_core::pets::Target::Enemy(npc) => ActorId::Npc(npc),
+                world_core::pets::Target::Friendly(world_core::pets::Recipient::Player) => {
+                    ActorId::Player
+                }
+                world_core::pets::Target::Friendly(world_core::pets::Recipient::Companion(m)) => {
+                    ActorId::Companion(m)
+                }
+                world_core::pets::Target::Friendly(_) => return None,
+            },
+        ),
         Kind::BlueMagicHit {
             native, opponent, ..
         }
@@ -604,6 +621,8 @@ struct Running {
     next_sound: usize,
     mute_initial_audio: bool,
     source_life: Option<holds::ActorHandle>,
+    /// Op 0x2C weapon trails still to come or showing.
+    trails: Vec<super::trail::Trail>,
 }
 fn advance_reactions(
     running: &mut Running,
@@ -1624,6 +1643,7 @@ impl Owned {
         let mut motions = Vec::new();
         let mut visibility = Vec::new();
         let mut knockbacks = Vec::new();
+        let mut trails = Vec::new();
         let mut fire = None;
         let mut census = TransferCensus::default();
         if let Some(program) = &asset.program {
@@ -1653,12 +1673,14 @@ impl Owned {
             if asset_cache::action_motions::presents(accepted.category) {
                 motions = evaluated.motions;
                 motions.sort_by_key(|m| m.at);
+                asset_cache::action_motions::loop_until_next(&mut motions);
             }
             visibility = evaluated.visibility;
             knockbacks = evaluated.knockbacks;
             knockbacks.sort_by_key(|k| k.at);
             hold_events = evaluated.holds;
             sounds = evaluated.sounds;
+            trails = super::trail::Trail::all(asset, &evaluated.trails);
             for diagnostic in evaluated.diagnostics {
                 log::warn!(
                     "owned action {}:{}: {diagnostic}",
@@ -1780,6 +1802,7 @@ impl Owned {
             next_sound: 0,
             mute_initial_audio: reconstruct,
             source_life,
+            trails,
         });
         self.next_instance = self.next_instance.wrapping_add(1).max(1);
     }
@@ -2299,6 +2322,7 @@ impl Owned {
             (r.fire.is_some()
                 || !r.sounds.is_empty()
                 || !r.tracks.is_empty()
+                || !r.trails.is_empty()
                 || r.next_motion < r.motions.len()
                 || r.holds.iter().any(|e| {
                     matches!(
@@ -2698,6 +2722,21 @@ impl Owned {
                     )?);
                 }
             }
+            running.trails.retain(|t| !t.finished());
+            for trail in &mut running.trails {
+                // Only while the body that swung is still the one drawn.
+                let body = poses.iter().find(|p| {
+                    actor_context(p.id).entity == trail.actor
+                        && self
+                            .lives
+                            .iter()
+                            .any(|l| l.id == p.id && Some(l.handle) == trail.life)
+                });
+                if let Some(body) = body {
+                    trail.advance(entry, age, body.world * presentation());
+                    out.extend(trail.draw(device, queue, format)?);
+                }
+            }
             for track in &mut running.tracks {
                 track.draws.clear();
                 let Some(target) = poses.iter().find(|p| p.id == track.target) else {
@@ -2992,6 +3031,21 @@ mod tests {
             )
         );
         assert_eq!(hit.variables[0].get(&0x2d), Some(&vm::Value::Unsigned(12)));
+        // An MP weapon skill logs no hit; its MP event starts its effect.
+        let starlight = world_core::weapon_skills::Id::PupStarlight;
+        let moved = result(
+            state,
+            &entry(Kind::AuxiliaryMp {
+                id: starlight,
+                target: world_core::pets::Target::Friendly(world_core::pets::Recipient::Player),
+                amount: 30,
+            }),
+        )
+        .unwrap();
+        assert_eq!(
+            (moved.category, moved.action, moved.source, moved.targets),
+            (3, starlight.id(), ActorId::Player, vec![ActorId::Player])
+        );
         let pollen = table().skills("bee")[1];
         let healed = result(
             state,
@@ -3253,6 +3307,7 @@ mod tests {
     pub(super) fn hold_fixture() -> (Owned, Vec<ActorPose>, Accepted) {
         let entry = asset_cache::action_effects::Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: Vec::new(),
@@ -3924,6 +3979,184 @@ mod tests {
             .unwrap()
             .iter()
             .any(|c| c.at == 6));
+    }
+    /// Pictures of weapon skills on an owned body, for a person to look at:
+    /// `FFXI_SKILL_CAPTURE` a new folder, `FFXI_SKILL_CAPTURE_IDS` the skill
+    /// ids (comma-separated), `FFXI_ACTION_EFFECTS`, `FFXI_ACTION_MOTIONS`
+    /// and `FFXI_ARMORY_TEST_REGISTRY` the built caches.
+    #[test]
+    fn owned_weapon_skill_pictures() {
+        let Some(out) = std::env::var_os("FFXI_SKILL_CAPTURE") else {
+            return;
+        };
+        use engine::mesh::{MeshData, MeshVertex};
+        let out = std::path::PathBuf::from(out);
+        std::fs::create_dir(&out).expect("a new folder");
+        let path = |name: &str| std::path::PathBuf::from(std::env::var_os(name).expect(name));
+        let registry =
+            asset_cache::avatar::Registry::read(&path("FFXI_ARMORY_TEST_REGISTRY")).unwrap();
+        let motions = asset_cache::action_motions::read(&path("FFXI_ACTION_MOTIONS")).unwrap();
+        let clips = motions
+            .race(formats::pc_tables::LookRace::HumeMale)
+            .unwrap();
+        let character = registry
+            .presentation(world_core::appearance::BodyKey::HumeMale)
+            .unwrap();
+        let idle = character
+            .sample_locomotion(asset_cache::character::Locomotion::Idle, 0.)
+            .unwrap();
+        let ground = MeshData {
+            vertices: [[-30., -30.], [30., -30.], [30., 30.], [-30., 30.]]
+                .into_iter()
+                .map(|[x, z]| MeshVertex::new([x, 0., z], [0., 1., 0.], [0.12; 3]))
+                .collect(),
+            indices: vec![0, 2, 1, 0, 3, 2],
+        };
+        let mut host = crate::play::PlayState::build_authority(&ground).unwrap();
+        let at = host.state().player.position;
+        let eye = at + Vec3::new(4.2, 2.6, 3.4);
+        let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
+            * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
+        let gpu = renderer::Headless::new().unwrap();
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let mut floor = MeshRenderer::new(&gpu.device, format);
+        floor.upload(&gpu.device, &gpu.queue, &ground);
+        let mut body = MeshRenderer::new(&gpu.device, format);
+        let mesh = character.mesh_from_local(&idle, None).unwrap();
+        body.upload_dynamic(&gpu.device, &gpu.queue, &mesh);
+        body.attach_surface(
+            &gpu.device,
+            &gpu.queue,
+            &mesh,
+            &character.surface().unwrap(),
+        )
+        .unwrap();
+        body.set_model(Mat4::from_translation(at));
+        let mut owned = Owned::load().unwrap();
+        let pose = |id, world, bones| ActorPose {
+            semantics: None,
+            authored_stone_ordinary: false,
+            reaction_state: None,
+            reaction_control_holds: None,
+            head_model: Some(1),
+            ranged: asset_cache::action_effects::RangedEquipment::Empty,
+            id,
+            race: 1,
+            world,
+            bones,
+            size: character.original_parameters().unwrap().0,
+            generation: 1,
+        };
+        let foe = ActorId::Npc(7);
+        let still = character.original_bone_frames(&idle, None, None).unwrap();
+        for id in std::env::var("FFXI_SKILL_CAPTURE_IDS").unwrap().split(',') {
+            let action: u16 = id.parse().unwrap();
+            let start = host.state().clock.ticks();
+            let mut shown = 0;
+            owned.running.clear();
+            for age in 0..=150u16 {
+                let (mut local, file) = (
+                    idle.clone(),
+                    owned
+                        .cache
+                        .entry(Key {
+                            category: 3,
+                            action,
+                            race: 1,
+                        })
+                        .unwrap()
+                        .slot,
+                );
+                let playing = owned.running.last().and_then(|r| {
+                    let due = r.motions.iter().rev();
+                    due.clone()
+                        .find(|m| m.actor == actor_context(ActorId::Player).entity && m.at <= age)
+                        .copied()
+                });
+                if let Some(m) = playing.filter(|m| age < m.at + m.duration) {
+                    // The first weapon class whose bank holds the clip.
+                    let parts = (0..=127)
+                        .find_map(|class| {
+                            let lookup = asset_cache::action_motions::Lookup {
+                                file,
+                                engaged_class: Some(class),
+                                shield: false,
+                            };
+                            clips.parts(lookup, m.family())
+                        })
+                        .expect("skill clip");
+                    let fraction = f32::from(age - m.at) / f32::from(m.duration);
+                    let state = asset_cache::character::Locomotion::Idle;
+                    local = character
+                        .sample_action_motion(&idle, state, parts, fraction)
+                        .unwrap();
+                }
+                let poses = [
+                    pose(
+                        ActorId::Player,
+                        Mat4::from_translation(at),
+                        character.original_bone_frames(&local, None, None).unwrap(),
+                    ),
+                    pose(
+                        foe,
+                        Mat4::from_translation(at + Vec3::Z * 2.5)
+                            * Mat4::from_rotation_y(std::f32::consts::PI),
+                        still.clone(),
+                    ),
+                ];
+                let mesh = character.mesh_from_local(&local, None).unwrap();
+                body.update_dynamic(&gpu.queue, &mesh).unwrap();
+                let mut effects = owned
+                    .update(
+                        &gpu.device,
+                        &gpu.queue,
+                        format,
+                        host.state(),
+                        true,
+                        eye,
+                        &poses,
+                        None,
+                    )
+                    .unwrap();
+                shown = shown.max(effects.len());
+                if age % 10 == 0 {
+                    let mut actors = vec![&mut body];
+                    actors.append(&mut effects);
+                    floor
+                        .render_offscreen_with_actors(
+                            &gpu.device,
+                            &gpu.queue,
+                            (vp, eye),
+                            (640, 360),
+                            &mut actors,
+                            None,
+                        )
+                        .write_png(&out.join(format!("{action:03}-{age:03}.png")))
+                        .unwrap();
+                }
+                if age == 0 {
+                    owned.running.clear();
+                    let accepted = Accepted {
+                        category: 3,
+                        action,
+                        source: ActorId::Player,
+                        targets: vec![foe],
+                        variables: vec![Default::default()],
+                        presentations: vec![None],
+                        tick: start,
+                    };
+                    owned.add(accepted, &poses);
+                    let run = owned.running.last().expect("a running skill");
+                    println!(
+                        "{action}: {} trails, {} clips",
+                        run.trails.len(),
+                        run.motions.len()
+                    );
+                }
+                host.advance(1. / 60.).unwrap();
+            }
+            assert!(shown > 0, "{action} drew nothing");
+        }
     }
     #[test]
     fn ordinary_action_owned_cast_gpu_null_capture() {

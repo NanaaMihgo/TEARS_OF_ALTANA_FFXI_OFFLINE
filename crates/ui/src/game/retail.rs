@@ -627,6 +627,7 @@ pub(super) mod tests {
             message: None,
             target: Some(Target {
                 name: "Keeper".into(),
+                distance: "4.4'".into(),
                 detail: String::new(),
                 hp: None,
                 hostile: false,

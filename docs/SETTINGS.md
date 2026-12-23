@@ -172,7 +172,7 @@ the game clock.
 
 ## Controls
 
-Key bindings for the movement, camera and target actions (with conflict
+Key bindings for the movement, camera, target and large map actions (with conflict
 detection), camera speed, invert X/Y, mouse sensitivity, target system,
 target range, Tab lock, auto-target, auto-recentre, camera smoothing, field
 of view, and the gamepad's stick deadzone, invert Y and lock-on button.
@@ -277,7 +277,8 @@ on the ring (the N, and the Classic ring's studs) turn with it so they keep
 showing the real directions. Turn with camera also draws the camera's view
 as a pale cone pointing up, and the player's arrow shows the character's
 facing inside it. The whole-area view always stays north up), the style
-switch key, and Classic hotbar (the ten-slot bar just above the Classic
+switch key, Modern Ctrl/Alt hotbars (the two rows over the Modern hotbar,
+shown by default; `hotbar_rows` in `interface.toml`), and Classic hotbar (the ten-slot bar just above the Classic
 log: Always, the default, shows it all the time; Ctrl or Alt held shows
 it while either key is held and while a list is open to fill its slots or
 the layout editor is open, and its number keys run its slots while it is

@@ -20,6 +20,7 @@ pub mod reactions;
 pub mod scheduler;
 pub mod semantic;
 pub mod synthesis;
+pub mod trail;
 pub mod trust_cast;
 pub mod weapon_visibility;
 
@@ -141,6 +142,8 @@ pub enum RangedEquipment {
     Empty,
     Class(i8),
 }
+/// The most weapon trails one routine's file may give.
+const MAX_TRAILS: usize = 64;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
     /// Version-7 bake provenance; absent from older caches. This is an
@@ -163,6 +166,14 @@ pub struct Entry {
     /// Source-race semantic table, retained for attachment remapping when the
     /// target has a different body. Creature-only bodies use explicit root fallback.
     pub points: Vec<crate::original_emote_particle::Point>,
+    /// v9: the weapon trails its op 0x2C steps name, by name.
+    pub trails: Vec<trail::Trail>,
+}
+impl Entry {
+    /// The trail a step names; the request's last character matches any.
+    pub fn trail(&self, tag: [u8; 4]) -> Option<&trail::Trail> {
+        self.trails.iter().find(|t| t.name[..3] == tag[..3])
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FireProvenance {
@@ -430,6 +441,7 @@ pub fn bake_actor(
     }
     let entry = Entry {
         fire_provenance: None,
+        trails: Vec::new(),
         actor_resources: None,
         cast: None,
         sounds,
@@ -557,6 +569,7 @@ pub fn bake_event_bank(
     }
     let entry = Entry {
         fire_provenance: None,
+        trails: Vec::new(),
         actor_resources: None,
         cast: None,
         sounds,
@@ -576,6 +589,46 @@ pub fn bake_event_bank(
     };
     entry.validate()?;
     Ok((entry, skipped))
+}
+/// The type-0x54 records of `bytes` that the program's op 0x2C steps name.
+fn weapon_trails(
+    bytes: &[u8],
+    program: &scheduler::ProgramSet,
+    skipped: &mut Vec<crate::original_emote_effect::Skipped>,
+) -> Result<Vec<trail::Trail>, String> {
+    let named: std::collections::BTreeSet<[u8; 4]> = program
+        .programs
+        .iter()
+        .flat_map(|p| &p.commands)
+        .filter(|i| i.opcode == 0x2c && i.args.len() >= trail::WORDS)
+        .map(|i| i.args[0].to_le_bytes())
+        .collect();
+    if named.is_empty() {
+        return Ok(Vec::new());
+    }
+    let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
+    let mut trails = std::collections::BTreeMap::new();
+    for tag in named {
+        let found = records
+            .iter()
+            .find(|r| r.declared & 0x7f == 0x54 && r.tag[..3] == tag[..3]);
+        let read = found
+            .ok_or("no such weapon trail".to_string())
+            .and_then(|r| {
+                let end = r.offset + r.region();
+                let payload = bytes.get(r.payload_at()..end).ok_or("truncated trail")?;
+                trail::Trail::decode(r.tag, payload)
+            });
+        match read {
+            Ok(t) => drop(trails.insert(t.name, t)),
+            Err(reason) => skipped.push(crate::original_emote_effect::Skipped {
+                at: 0,
+                name: tag,
+                reason,
+            }),
+        }
+    }
+    Ok(trails.into_values().collect())
 }
 pub fn bake(
     root: &Path,
@@ -728,6 +781,7 @@ pub fn bake(
     }
     let mut entry = Entry {
         fire_provenance: None,
+        trails: weapon_trails(&bytes, &program, &mut skipped)?,
         actor_resources,
         cast,
         sounds,
@@ -944,6 +998,10 @@ impl Entry {
         if let Some(program) = &self.program {
             program.validate(self.particles.generators().len())?;
         }
+        if self.trails.len() > MAX_TRAILS || self.trails.windows(2).any(|p| p[0].name >= p[1].name)
+        {
+            return Err("Duplicate or excessive weapon trails".into());
+        }
         for (_, s) in &self.tracks {
             s.validate(self.particles.generators().len(), self.window)?;
         }
@@ -985,7 +1043,11 @@ impl Cache {
         // re778: version 8 only for a cache holding a wide battle key (a
         // creature model from 2047); every other cache keeps its 6 or 7
         // bytes. Version 8 carries version 7's provenance byte.
-        let version = if self.entries.iter().any(|e| battle::wide(e.key)) {
+        // Version 9 only for a cache holding weapon trails; it carries what
+        // version 8 does.
+        let version = if self.entries.iter().any(|e| !e.trails.is_empty()) {
+            9u32
+        } else if self.entries.iter().any(|e| battle::wide(e.key)) {
             8u32
         } else if self.entries.iter().any(|e| e.fire_provenance.is_some()) {
             7u32
@@ -1070,6 +1132,14 @@ impl Cache {
                     b.push(0);
                 }
             }
+            if version >= 9 {
+                b.push(e.trails.len() as u8);
+                for t in &e.trails {
+                    b.extend(t.name);
+                    b.extend((t.payload().len() as u16).to_le_bytes());
+                    b.extend(t.payload());
+                }
+            }
             if b.len() > MAX_BYTES - 8 {
                 return Err("Action effects cache exceeds 1.5 GiB".into());
             }
@@ -1081,7 +1151,7 @@ impl Cache {
         if bytes.len() < 24
             || bytes.len() > MAX_BYTES
             || &bytes[..8] != MAGIC
-            || !matches!(u32::from_le_bytes(bytes[8..12].try_into().unwrap()), 1..=8)
+            || !matches!(u32::from_le_bytes(bytes[8..12].try_into().unwrap()), 1..=9)
             || fingerprint(&bytes[..bytes.len() - 8])
                 != u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap())
         {
@@ -1313,8 +1383,17 @@ impl Cache {
             } else {
                 None
             };
+            let mut trails = Vec::new();
+            if version >= 9 {
+                for _ in 0..r.u8()? {
+                    let name = r.take(4)?.try_into().unwrap();
+                    let length = usize::from(r.u16()?);
+                    trails.push(trail::Trail::decode(name, r.take(length)?)?);
+                }
+            }
             entries.push(Entry {
                 fire_provenance,
+                trails,
                 actor_resources,
                 cast,
                 sounds,
@@ -1331,6 +1410,9 @@ impl Cache {
         }
         if version == 8 && !entries.iter().any(|e| battle::wide(e.key)) {
             return Err("Noncanonical action cache version 8 without a wide key".into());
+        }
+        if version == 9 && entries.iter().all(|e| e.trails.is_empty()) {
+            return Err("Noncanonical action cache version 9 without a weapon trail".into());
         }
         if version >= 6 && used.len() != bank.len() {
             return Err("Unreferenced shared action PCM resource".into());
@@ -1514,14 +1596,15 @@ mod tests {
                 c.op,
                 crate::original_emote_particle::ActionOp::Launch { .. }
             )));
-        // re784: Fast Blade's own bank asks for the target's reaction with op
-        // 0x23, which the scheduler does not present yet (Viper Bite's bank,
-        // which re708 bound, used op 0x25). The flinch is left out, reported.
-        assert!(evaluated.reactions.iter().all(|r| r.recipient != 7));
+        // Fast Blade's own bank first moves the target by op 0x23, which the
+        // scheduler does not present: it says so and goes on, so the flinch
+        // after it is still asked for.
         assert!(evaluated
             .diagnostics
             .iter()
             .any(|d| d.contains("op 23 is not yet presented")));
+        assert!(evaluated.reactions.iter().any(|r| r.recipient == 7));
+        assert!(!evaluated.trails.is_empty() && !entry.trails.is_empty());
         // Viper Bite's bank (32) still asks with op 0x25: a front flinch.
         let (viper, _) = bake(Path::new(&root), LookRace::HumeMale, 3, 17, 32).unwrap();
         let evaluated = viper
@@ -1825,6 +1908,7 @@ mod tests {
         let cache = Cache {
             entries: vec![Entry {
                 fire_provenance: None,
+                trails: Vec::new(),
                 actor_resources: None,
                 cast: None,
                 sounds: Vec::new(),
@@ -1933,6 +2017,7 @@ mod tests {
         let mut cache = Cache {
             entries: vec![Entry {
                 fire_provenance: None,
+                trails: Vec::new(),
                 actor_resources: None,
                 cast: None,
                 key: Key {
@@ -1977,6 +2062,7 @@ mod tests {
     fn wide_battle_keys_need_version_eight() {
         let battle_entry = |key: Key| Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             key,
@@ -2047,6 +2133,7 @@ mod tests {
     fn entry_bound_admits_a_from_scratch_battle_cache() {
         let entry = |action: u16, race: u8| Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             key: Key {
@@ -2226,6 +2313,7 @@ mod tests {
         let family = CastFamily::Song;
         let entry = Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: Some(ActorResources {
                 empty_ranged_class: 0,
                 empty_ranged_slot: 9416,
@@ -2406,6 +2494,7 @@ mod tests {
         };
         let entry = |race| Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: vec![sound.clone()],
@@ -2465,6 +2554,7 @@ mod tests {
         };
         let entry = |program| Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: Vec::new(),
@@ -2504,6 +2594,7 @@ mod tests {
         };
         let entry = Entry {
             fire_provenance: None,
+            trails: Vec::new(),
             actor_resources: None,
             cast: None,
             sounds: vec![sound.clone()],

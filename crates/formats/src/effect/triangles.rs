@@ -66,7 +66,15 @@ pub fn parse_type31_geometry(payload: &[u8]) -> FormatResult<Type31Geometry> {
         io::u16_at(header, 10)?,
         io::u16_at(header, 12)?,
     ];
-    if io::u32_at(header, 0)? != 6
+    // Kind 5 has kind 6's layout; one owned kind-5 record counts no group
+    // at all and holds a single untextured one.
+    let kind = io::u32_at(header, 0)?;
+    let (groups, triangle_counts) = if kind == 5 && groups == 0 {
+        (1, [io::u16_at(header, 6)?, 0, 0])
+    } else {
+        (groups, triangle_counts)
+    };
+    if !matches!(kind, 5 | 6)
         || images > 3
         || extra > 1
         || !(1..=3).contains(&groups)
@@ -120,8 +128,10 @@ pub fn parse_type31_geometry(payload: &[u8]) -> FormatResult<Type31Geometry> {
             vertices,
         });
     }
-    if at != expected || payload[at..].iter().any(|b| *b != 0) {
-        return Err(invalid("type31 trailing padding"));
+    // The bytes after the last vertex pad the chunk; a few owned records
+    // leave other values there and nothing counts them.
+    if at != expected {
+        return Err(invalid("type31 payload count/alignment mismatch"));
     }
     Ok(Type31Geometry {
         header_words: [io::u32_at(header, 0)?, io::u32_at(header, 4)?],
@@ -238,13 +248,13 @@ mod tests {
         }
     }
     #[test]
-    fn rejects_all_truncations_unknown_envelopes_padding_and_nonfinite_position_uv() {
+    fn rejects_all_truncations_unknown_envelopes_and_nonfinite_position_uv() {
         let bytes = fixture(2, 1);
         for length in 0..bytes.len() {
             assert!(parse_type31_geometry(&bytes[..length]).is_err());
         }
         for (at, value) in [
-            (0, 5u16),
+            (0, 4u16),
             (4, 0x0202),
             (4, 3),
             (6, 0),
@@ -257,8 +267,13 @@ mod tests {
             assert!(parse_type31_geometry(&bad).is_err());
         }
         let mut bad = bytes.clone();
+        // Kind 5 reads as kind 6, and what pads the chunk is not looked at.
+        bad[0] = 5;
         *bad.last_mut().unwrap() = 1;
-        assert!(parse_type31_geometry(&bad).is_err());
+        assert_eq!(
+            parse_type31_geometry(&bad).unwrap().groups,
+            parse_type31_geometry(&bytes).unwrap().groups
+        );
         for at in [46, 46 + 28] {
             let mut bad = bytes.clone();
             bad[at..at + 4].copy_from_slice(&f32::NAN.to_le_bytes());

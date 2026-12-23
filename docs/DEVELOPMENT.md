@@ -8,8 +8,8 @@ GL, X11 or Wayland and ALSA at run time; no extra packages are needed to
 build or test.
 
 Windows (x86_64, MSVC toolchain) is experimental: the port passes Clippy
-for the Windows target, but it has not yet been built or played on a real
-Windows machine. A separate workflow builds and tests it
+for the Windows target, and one tester has played 0.142.0-rc14 on it, but
+it has had no other check on a real Windows machine. A separate workflow builds and tests it
 (`.github/workflows/windows.yml`: weekly, on request and on every push to a
 branch named `windows-*`; it uploads the release `viewer.exe` as the
 artifact `viewer-windows` and the release archive as `release-windows`). Sound goes through WASAPI there. To check the Windows build from Linux without a

@@ -475,6 +475,7 @@ fn ambient_actual_movement_leashes_only_the_out_of_home_peer() {
     homes[0] = Vec3::new(-2., 0., 0.);
     homes[1] = Vec3::new(14., 0., 0.);
     let mut h = configured_with_homes(75, true, Some(&homes));
+    h.set_chase_range(0.);
     learn(&mut h, 373);
     engage(&mut h, IDS[0]);
     let p = requiem(&mut h, IDS[1]);

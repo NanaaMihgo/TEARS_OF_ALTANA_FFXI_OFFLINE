@@ -59,7 +59,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
-| Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
+| M, Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
@@ -70,11 +70,12 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+Insert | Switch Classic / Modern interface |
 | 1-9, 0 | Hotbar slots (Modern, and Classic unless Settings > Interface > Classic hotbar is Off; they run while the Classic bar is hidden too); an empty slot keeps the number's fixed action (1 Salve, 2 Cure...) |
 | Shift+Up / Shift+Down | Previous / next hotbar set (either interface) |
+| Ctrl+1..0, Alt+1..0 (Modern) | The slots of the two rows over the hotbar; with a list open they place its highlighted entry. An empty slot leaves the keys to the hotbar sets (Ctrl+1..4) and the macros below. Settings > Interface > Modern Ctrl/Alt hotbars hides the rows |
 | Alt+1..0 | Run the Alt row of the shown macro set (holding Alt shows the macro palette) |
 | Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (holding the keys shows the macro palette; Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
-| M, F6 / F7 | Mute, volume down / up |
+| Shift+M, F6 / F7 | Mute, volume down / up |
 
-The movement, camera and target keys can be rebound in Settings > Controls.
+The movement, camera, target and large map keys can be rebound in Settings > Controls.
 The gamepad layout is fixed, except for the lock-on button.
 
 A camera lock looks at the point between you and the target. It turns
@@ -163,12 +164,20 @@ Settings > Controls has the stick deadzone and invert Y.
   abilities as well as ailments. A status whose picture is not in the built
   HUD file shows a letter until `build-game.py --only frontend:ui/hud.ui` is
   run once.
-- **Large map** (Shift+F2 or `/map`). The whole area's walkable ground, north
+- **Large map** (M, Shift+F2 or `/map`). The whole area's walkable ground, north
   up, with a grid lettered A-P and numbered 1-16, its exits by name, people,
   enemies, your party and your goal. You can keep walking while it is open.
   It is drawn from the ground itself, not from the original's map pictures,
   so its squares are not the original's. The round map shows the same lines
   and names the square you stand in.
+- **Notorious monsters.** Some stand up again a set time after their defeat.
+  Others take the place of one certain ordinary monster, the placeholder:
+  each time it comes back after a defeat there is a chance that the
+  notorious one comes instead. Defeating others of the same kind does
+  nothing. Leaping Lizzy's placeholder is the level 8 Rock Lizard in F-9 of
+  South Gustaberg (8 % each time, about 5 minutes apart). These waits run
+  only while you are in the area. Settings > Gameplay > Enemy respawn time
+  shortens them: lower is faster.
 - **Wide Scan** (the button on the large map, or `/widescan`). A list beside
   the map of the people and monsters around you, nearest first, each with its
   distance and direction: 150 m for every job, up to 350 m for a Ranger and

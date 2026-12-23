@@ -2237,15 +2237,31 @@ impl ParticleBake {
                 }
                 if section == px::Section::Init && matches!(code, 0x4e | 0x4f) {
                     let name = args.get(1).copied().unwrap_or(0).to_le_bytes();
-                    let list = scoped
+                    let mut list = scoped
                         .find(0x3e, name, scope)
                         .map(|r| scoped.payload(r))
                         .transpose()?;
+                    // As every name, a list the file does not hold is the
+                    // resident system bank's (Energy Steal's `sann`).
+                    let resident = self.system.clone();
+                    let resident = resident
+                        .as_deref()
+                        .filter(|_| list.is_none() && name != [0; 4])
+                        .map(|b| Scoped::new(b))
+                        .transpose()?;
+                    if let Some(system) = &resident {
+                        list = system
+                            .find(0x3e, name, &[])
+                            .map(|r| system.payload(r))
+                            .transpose()?;
+                    }
+                    // An op that names no list moves nothing.
+                    let unnamed = name == [0; 4] && list.is_none() && !copied_points;
                     px::ops_h::bake_point_list(
                         code,
                         &mut args,
                         list,
-                        flags & px::GEN_SINGLE_FILE != 0,
+                        flags & px::GEN_SINGLE_FILE != 0 || unnamed,
                         copied_points,
                     )?;
                 }

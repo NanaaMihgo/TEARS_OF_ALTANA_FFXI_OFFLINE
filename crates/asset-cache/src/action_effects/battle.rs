@@ -455,6 +455,7 @@ pub fn bake(root: &Path, owner: Owner, routine: usize) -> Result<(Entry, Vec<Ski
         .max(1);
     let entry = Entry {
         fire_provenance: None,
+        trails: Vec::new(),
         actor_resources: None,
         cast: None,
         sounds,

@@ -12800,6 +12800,7 @@ mod tests {
         assert!(loaded.checkpoint(old.clone()).is_err());
         assert!(store.commit(Some(before.revision()), &next).is_err());
         let mut a = crate::save::tests::field_magic_authority(paid.clone());
+        a.set_chase_range(0.);
         assert!(a
             .receive(
                 &Request {

@@ -167,14 +167,39 @@ fn parse_costs(source: &str) -> Result<Vec<(u16, Cost)>, String> {
     }
     Ok(rows)
 }
-/// What the Elemental Magic spell with this retail id costs; `None` for any
-/// other spell (its own catalog has it).
+/// ENGINE-AUTHORED (tester report, 0.142.0-rc14): each Elemental Magic
+/// spell's own recast is this share of LandSandBoat's, in percent. The
+/// table keeps LandSandBoat's figure.
+pub const RECAST_PERCENT: u32 = 120;
+/// An Elemental Magic recast (ticks) at [`RECAST_PERCENT`].
+pub(crate) fn lengthened(recast: u16) -> u16 {
+    (u32::from(recast) * RECAST_PERCENT / 100) as u16
+}
+/// What the Elemental Magic spell with this retail id costs, its recast at
+/// [`RECAST_PERCENT`]; `None` for any other spell (its own catalog has it).
 pub fn cost(spell: u16) -> Option<Cost> {
+    static ROWS: OnceLock<Vec<(u16, Cost)>> = OnceLock::new();
+    ROWS.get_or_init(|| {
+        let mut rows = parse_costs(COSTS).expect("content/lsb/elemental-costs.tsv");
+        for (_, cost) in &mut rows {
+            cost.recast = lengthened(cost.recast);
+        }
+        rows
+    })
+    .iter()
+    .find(|r| r.0 == spell)
+    .map(|r| r.1)
+}
+
+/// The table's own recast of this spell, before [`RECAST_PERCENT`]: a save
+/// of 0.142.0-rc14 or before may hold a cast paid for with it.
+pub fn table_recast(spell: u16) -> Option<u16> {
     static ROWS: OnceLock<Vec<(u16, Cost)>> = OnceLock::new();
     ROWS.get_or_init(|| parse_costs(COSTS).expect("content/lsb/elemental-costs.tsv"))
         .iter()
         .find(|r| r.0 == spell)
-        .map(|r| r.1)
+        .map(|r| r.1.recast)
+        .or_else(|| crate::expansion_magic::table_recast(spell))
 }
 
 /// What this spell cost before [`cost`]'s table: a save of that time may
@@ -363,20 +388,43 @@ mod tests {
         assert!(healing(159, stats(9, 9, 9), 9).is_none());
     }
 
+    /// A cast saved half way in 0.142.0-rc14, under the table's own recast,
+    /// still loads.
+    #[test]
+    fn a_cast_saved_before_the_longer_recast_still_loads() {
+        use crate::spellbook::Spell;
+        for spell in [Spell::StoneII, Spell::FireV, Spell::Firaja] {
+            let d = if spell.expansion() {
+                spell.definition()
+            } else {
+                crate::campaign_magic::definition(spell)
+            };
+            let old = table_recast(spell as u16).unwrap();
+            assert_eq!(d.recast_ticks, lengthened(old), "{spell:?}");
+            assert_eq!(d.paid_cast(10, old - 10), Some(d.casting_ticks));
+            assert_eq!(d.paid_cast(10, d.recast_ticks - 10), Some(d.casting_ticks));
+            assert_eq!(d.paid_cast(10, old - 11), None);
+        }
+    }
     #[test]
     fn elemental_spells_cost_what_the_table_says() {
         use crate::spellbook::Spell;
         for (spell, mp, cast, recast) in [
-            (Spell::Stone, 4, 30, 120),
-            (Spell::StoneII, 16, 90, 360),
-            (Spell::StoneIII, 40, 180, 900),
-            (Spell::StoneIV, 88, 300, 1800),
+            (Spell::Stone, 4, 30, 144),
+            (Spell::StoneII, 16, 90, 432),
+            (Spell::StoneIII, 40, 180, 1080),
+            (Spell::StoneIV, 88, 300, 2160),
         ] {
             assert_eq!(cost(spell as u16), Some(Cost { mp, cast, recast }));
             let d = crate::campaign_magic::definition(spell);
             assert_eq!((d.mp, d.casting_ticks, d.recast_ticks), (mp, cast, recast));
         }
-        for spell in Spell::SHARED.into_iter().filter(|s| s.elemental_attack()) {
+        // The starter Stone of a character without the campaign magic keeps
+        // the client's own figures.
+        for spell in Spell::SHARED
+            .into_iter()
+            .filter(|s| s.elemental_attack() && !s.legacy())
+        {
             if let Some(c) = cost(spell as u16) {
                 let d = spell.definition();
                 assert_eq!(

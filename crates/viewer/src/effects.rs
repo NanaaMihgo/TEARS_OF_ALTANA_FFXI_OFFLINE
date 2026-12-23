@@ -8,6 +8,7 @@ pub(crate) mod event_mmb;
 #[cfg(test)]
 mod fire_acceptance;
 mod owned;
+mod trail;
 pub(crate) mod voices;
 use engine::mesh::MeshData;
 use glam::{Mat4, Quat, Vec3};

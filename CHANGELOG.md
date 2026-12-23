@@ -17,7 +17,8 @@ from the game install); 0.142.0-rc10 (Tutorial and quest tracker);
 0.142.0-rc12 (magic skills, the large map, status icons and more of the
 testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
 more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
-could not build the game).
+could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
+facing, monster movement, the map key and two hotbar rows).
 
 **Added.**
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
@@ -50,6 +51,14 @@ could not build the game).
 - Settings > Gameplay > Magic burst window: how long after a skillchain a
   spell can magic burst, 3 to 30 seconds (10 by default, as in the
   original; it was 3).
+- Two more hotbar rows in Modern, on Ctrl+1-0 and Alt+1-0, each with its
+  own slots (fill one by pressing its keys with a list open). An empty slot
+  leaves its keys to the hotbar sets and macros. Settings > Interface >
+  Modern Ctrl/Alt hotbars hides them.
+- M opens and closes the large map; Settings > Controls can change the key.
+  Shift+M now mutes (it was M).
+- The target's distance beside its name ("4.4'"), in the units spell ranges
+  use.
 - Voidwalkers: 164 hidden monsters in 22 areas, found by resting with an
   abyssite. Assai Nybaem in Ru'Lude Gardens sells the first for 1,000 gil.
 - Wide Scan: a button on the large map (or `/widescan`) lists the people and
@@ -297,6 +306,30 @@ could not build the game).
   top-left corner. A strip already moved with Ctrl+L shows a little lower.
 
 **Fixed.**
+- Weapon skills show their whole effect. Many stopped half way, and Steel
+  Cyclone, Thunder Thrust and Raiden Thrust showed almost nothing: a step
+  the engine does not know no longer ends the rest. Relic and mythic skills
+  have their effects, Starlight, Moonlight, Energy Steal and Energy Drain
+  start theirs, and the glowing trail behind the weapon is drawn. The heat
+  shimmer some skills add is still missing. Rebuild
+  `effects:ui/actions.effects` and `effects:ui/action.motions` (and
+  `effects:ui/actions-expansion.effects` for alter egos).
+- Field monsters no longer give up a fight when it leaves their spawn area.
+  They follow until they have lost sight and sound of you for a while, or
+  you are 50 m away, and spells no longer fail with "Beyond enemy home
+  range" on a monster in front of you.
+- Standing next to an enemy with auto-attack on no longer turns you to face
+  it, so you can look away from a gaze attack. Locking on still does.
+- Monsters no longer mirror your every step: each reacts after a moment,
+  keeps to its line for a while before it aims again, and turns to you late
+  when you move round it.
+- Spells reach as far as BG-Wiki gives for them: 21' for elemental damage,
+  Banish and Aspir, 20' for the others, 17' for ninjutsu on enemies.
+- The line for a resisted spell names the monster (it showed a number) and
+  gives the damage as 50%, 25% or 12.5%. Other lines that showed a number
+  for a monster name it too.
+- Elemental Magic recasts are 20% longer, each spell from its own.
+- Settings > Gameplay > Enemy respawn time says that lower is faster.
 - rc13 could not build the game: the build stopped at La Theine Plateau
   ("Invalid area presentation coverage"), because the looks of the 176 new
   Notorious Monsters in 78 areas were missing. Resume the build with this

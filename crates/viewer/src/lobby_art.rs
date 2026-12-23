@@ -539,6 +539,7 @@ mod owned_hud_tests {
                         message: None,
                         target: Some(ui::game::Target {
                             name: "Huge Hornet".into(),
+                            distance: "4.4'".into(),
                             detail: String::new(),
                             hp: Some((83, 100)),
                             hostile: true,

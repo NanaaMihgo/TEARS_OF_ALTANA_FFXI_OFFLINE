@@ -424,6 +424,8 @@ fn ambient_records_actual_host_retreat_two_world_travel_preserves_empty_history(
     let root = Temporary::new();
     seed(&root.0);
     let (entry, mut host) = load(&root.0, SCENE, true);
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     three_bodies(&mut host);
     // Ordinary actual movement, not a terminal Round patch, withdraws the group
     // of independently owned bodies before the existing safe travel adapter.

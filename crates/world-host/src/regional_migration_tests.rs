@@ -338,6 +338,8 @@ fn cancelled_ranged_recovery_survives_regional_upgrade_and_is_not_reset_on_repea
     // FireRanged command has already paid the last Pebble from real inventory.
     let (_, paid) = crate::save::tests::ranged_projectile_samples();
     let mut authority = crate::save::tests::field_magic_authority(paid.clone());
+    // The fight ends at the home range, which this small floor holds.
+    authority.set_chase_range(0.);
     use world_core::authority::{Command, Request};
     assert!(authority
         .receive(

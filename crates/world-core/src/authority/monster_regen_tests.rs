@@ -63,6 +63,8 @@ fn host() -> Authority {
         .unwrap()
         .with_character_storage()
         .unwrap();
+    // `leave` stays on the floor.
+    h.set_chase_range(30.);
     let mut career = crate::jobs::Career::start_campaign_encounters(
         crate::jobs::Job::Warrior,
         crate::campaign::Campaign::SanDoria,

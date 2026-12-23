@@ -156,7 +156,8 @@ fn admissible(s: &State, id: u32, at: Vec3) -> bool {
     };
     s.npc_visible(id)
         && crate::field_spawns::is_field_spawn(area, id)
-        && s.battle_group.leashes(area, id, at, s.player.position)
+        && s.battle_group
+            .leashes(area, id, at, s.player.position, s.chase_range)
         && dragoon_actions::npc_targetable(s, id)
         && !pet_actions::suppressed(s, id)
 }

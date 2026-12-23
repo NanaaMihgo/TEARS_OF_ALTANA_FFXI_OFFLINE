@@ -932,6 +932,8 @@ fn puppetmaster_triggers_actual_live_departure_travel_and_second_continue_retain
         (&[2347, 2353][..], Ability::FireManeuver, false, 467),
     ] {
         let mut host = deployed(attachments, maneuver, low_hp);
+        // The fight ends at the home range, which this small floor holds.
+        host.set_chase_range(0.);
         let paid = wait_pending(&mut host, action);
         step(
             &mut host,

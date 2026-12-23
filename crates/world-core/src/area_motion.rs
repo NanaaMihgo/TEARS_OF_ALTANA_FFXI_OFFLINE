@@ -36,11 +36,54 @@ const RESUME: f32 = crate::monster_size::STOP_OFFSET;
 /// a monster's AI tick), instead of mirroring every step the target takes.
 /// The cadence is read from the pose's saved distance walked, so it adds no
 /// saved state.
-const REPATH_METRES: f32 = SPEED * 0.4;
+const REPATH_METRES: f32 = SPEED * 0.9;
+/// How far monster `id` runs between two re-aims (0.55 to 0.9 s): each has
+/// its own, so a pack does not turn as one.
+fn repath_metres(id: u32) -> f32 {
+    REPATH_METRES * (11. + (id.wrapping_mul(13) % 8) as f32) / 18.
+}
+/// ENGINE-AUTHORED (tester report, 0.142.0-rc14: monsters mirrored the
+/// player exactly): a standing pursuer looks where its target is only every
+/// so often (0.4 to 0.8 s, its own for each monster). At a look it sets off
+/// after a target that left its reach, or begins to turn to one that moved
+/// round it. Timed by the saved world clock, so it adds no saved state.
+fn look_ticks(id: u32) -> u64 {
+    24 + u64::from(id.wrapping_mul(17) % 25)
+}
+/// Ticks since monster `id` last looked, at world tick `now`.
+fn since_look(id: u32, now: u64) -> u64 {
+    now.wrapping_add(u64::from(id) * 7) % look_ticks(id)
+}
+/// A standing pursuer may set off this long after a look: long enough that
+/// one held up by a body still finds its way round (`hesitation`).
+const START_TICKS: u64 = 8;
+/// A standing pursuer turns this long after a look, this much a tick (a
+/// quarter turn at most).
+const TURN_TICKS: u64 = 15;
+const TURN_RATE: f32 = std::f32::consts::TAU / 60.;
+/// The heading of a standing pursuer whose target lies `to` from it.
+fn stand(id: u32, now: Option<u64>, heading: f32, to: Vec2) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    if to.length_squared() <= 1e-8 {
+        return heading;
+    }
+    let bearing = to.x.atan2(to.y);
+    let left = (bearing - heading + PI).rem_euclid(TAU) - PI;
+    match now {
+        Some(now) if since_look(id, now) >= TURN_TICKS => heading,
+        Some(_) if left.abs() > TURN_RATE => heading + TURN_RATE.copysign(left),
+        _ => bearing,
+    }
+}
 /// ENGINE-AUTHORED: a pursuer re-aims at once when its target has moved more
-/// than 45 degrees off the line it is running (cosine of the angle).
-const REAIM_COS: f32 = std::f32::consts::FRAC_1_SQRT_2;
+/// than 80 degrees off the line it is running (cosine of the angle): it has
+/// run past it.
+const REAIM_COS: f32 = 0.17;
 const RETURN_EPS: f32 = 0.001;
+/// ENGINE-AUTHORED: how long a field monster may take to walk home from a
+/// fight (60 Hz ticks); then it is set down there. A chase can end where no
+/// walk leads back.
+const RETURN_LIMIT: u16 = 60 * 60;
 type TargetParticipants<'a> = (
     &'a [Option<Round>],
     &'a [u32],
@@ -514,6 +557,8 @@ impl Motion {
                 || {
                     pose.position.xz().distance_squared(actor.home.xz())
                         <= group.movement_radius(pose.id, area.binding().scene).powi(2)
+                        // A chase takes a field monster anywhere.
+                        || group.field_actor(pose.id, area.binding().scene)
                 },
                 |r| r.contains(pose.position),
             );
@@ -849,6 +894,43 @@ impl Motion {
                 Phase::Returning => (actor.home, RETURN_EPS * 0.5),
                 _ => continue,
             };
+            let field = room.is_none() && group.field_actor(pose.id, area.binding().scene);
+            let astray = |p: Vec3| {
+                field && p.xz().distance(actor.home.xz()) > crate::area_combat::HOME_RANGE
+            };
+            if let Some(navigator) = navigation.get_mut(&pose.id) {
+                navigator.returning = if pose.phase == Phase::Returning {
+                    navigator.returning.saturating_add(1)
+                } else {
+                    0
+                };
+                // A field monster far from home that nobody is near, or
+                // that has not found its way back in time, is set down
+                // there (once nothing stands in the place).
+                let unwatched = astray(pose.position)
+                    && [pose.position, actor.home]
+                        .iter()
+                        .all(|p| p.distance(player) > crate::battle_group::CHASE_RANGE);
+                if field
+                    && pose.phase == Phase::Returning
+                    && (unwatched || navigator.returning > RETURN_LIMIT)
+                {
+                    let body = BodyObstacle {
+                        feet: actor.home,
+                        radius: actor.radius,
+                        height: actor.height,
+                    };
+                    let clear = !body.blocks(player)
+                        && !self
+                            .bodies_filtered(area, |id| id != pose.id && !hidden.contains(&id))
+                            .iter()
+                            .any(|b| overlaps(body, *b));
+                    if clear {
+                        self.poses[index].position = actor.home;
+                        continue;
+                    }
+                }
+            }
             let delta = (target - pose.position).xz();
             let engaged = pose.phase == Phase::Engaged;
             let reach = if engaged && !was_moving {
@@ -862,10 +944,28 @@ impl Motion {
                     .is_none()
             {
                 // A pursuer in reach turns to face its target.
-                if engaged && delta.length_squared() > 1e-8 {
-                    self.poses[index].heading = delta.x.atan2(delta.y);
+                if engaged {
+                    let now = navigation.get_mut(&pose.id).and_then(|n| {
+                        // Nothing holds it up any more.
+                        n.stalled = 0;
+                        n.clock
+                    });
+                    self.poses[index].heading = stand(pose.id, now, pose.heading, delta);
                 }
                 continue;
+            }
+            // One that stood sets off at its next look (one on its way round
+            // an obstacle keeps going).
+            if engaged && !was_moving {
+                if let Some(now) = navigation
+                    .get(&pose.id)
+                    .filter(|n| n.stalled < hesitation(pose.id))
+                    .and_then(|n| n.clock)
+                    .filter(|now| since_look(pose.id, *now) >= START_TICKS)
+                {
+                    self.poses[index].heading = stand(pose.id, Some(now), pose.heading, delta);
+                    continue;
+                }
             }
             let mut obstacles = self.bodies_filtered(area, |id| !hidden.contains(&id));
             // Remove self by exact identity/pose; definitions disallow coincident bodies.
@@ -898,7 +998,7 @@ impl Motion {
             let leg = Vec2::new(pose.heading.sin(), pose.heading.cos());
             let aim = if engaged
                 && was_moving
-                && pose.walked.rem_euclid(REPATH_METRES) >= speed / 60. * 1.5
+                && pose.walked.rem_euclid(repath_metres(pose.id)) >= speed / 60. * 1.5
                 && leg.dot(delta.normalize_or_zero()) >= REAIM_COS
             {
                 leg * delta.length()
@@ -925,7 +1025,9 @@ impl Motion {
                 .segment_hit(pose.position + Vec3::Y * 0.7, target + Vec3::Y * 0.7)
                 .is_some();
             let blocked = moving.position.distance_squared(pose.position) < step.powi(2) * 0.5;
-            let obstructed = if engaged && room.is_none() {
+            // Past its home's route graph a field monster goes by detours.
+            let astray = astray(pose.position) || astray(target);
+            let obstructed = if (engaged || astray) && room.is_none() {
                 // A field monster runs at its target and into what stands in
                 // the way; it looks for a way round only after it has been
                 // held up for a moment, and keeps to it until the target is
@@ -945,10 +1047,17 @@ impl Motion {
                     || room.is_some_and(|r| !r.contains_segment(pose.position, moving.position))
             };
             if obstructed {
-                if let Some(waypoint) = navigation
-                    .get_mut(&pose.id)
-                    .and_then(|n| n.waypoint(pose.position, target))
-                {
+                if let Some(waypoint) = navigation.get_mut(&pose.id).and_then(|n| {
+                    if !astray {
+                        return n.waypoint(pose.position, target);
+                    }
+                    let near: Vec<_> = obstacles
+                        .iter()
+                        .filter(|b| b.feet.xz().distance(pose.position.xz()) < 12.)
+                        .copied()
+                        .collect();
+                    n.detour_waypoint(pose.position, target, &near)
+                }) {
                     moving = Player {
                         position: pose.position,
                         heading: pose.heading,
@@ -973,8 +1082,9 @@ impl Motion {
             };
             if room.map_or_else(
                 || {
-                    moving.position.xz().distance_squared(actor.home.xz())
-                        <= group.movement_radius(pose.id, area.binding().scene).powi(2)
+                    field
+                        || moving.position.xz().distance_squared(actor.home.xz())
+                            <= group.movement_radius(pose.id, area.binding().scene).powi(2)
                 },
                 |r| r.contains_segment(pose.position, moving.position),
             ) && supported(world, actor, moving.position, walk_step(actor, stairs))
@@ -2401,6 +2511,61 @@ mod tests {
         unknown[8] ^= 1;
         assert!(Motion::decode(&unknown).is_err());
         assert_ne!(identity(), v1_identity());
+    }
+    /// Tester report 0.142.0-rc14: in a session a standing pursuer does
+    /// not mirror its target. It sets off only at a look, turns late and at
+    /// a limited rate, and two monsters do not do so together.
+    #[test]
+    fn a_standing_pursuer_acts_only_at_its_looks() {
+        let world = std::sync::Arc::new(CollisionWorld::new([
+            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+        ]));
+        let area = area();
+        let population = Population::new(&area);
+        let round = Some(Round::for_opponent(Opponent::Area(17), 100));
+        let mut motion = Motion::from_population(&area, &population, round);
+        let mut navigation = navigators(world.clone(), &area);
+        let home = area.actor(17).unwrap().home;
+        let mut now = 0u64;
+        let mut tick = |motion: &mut Motion, player: Vec3| {
+            navigation.get_mut(&17).unwrap().clock = Some(now);
+            motion.tick(&area, &population, round, &world, player, &mut navigation);
+            now += 1;
+            since_look(17, now - 1)
+        };
+        // Beside it: it comes to face the target, never by a jump.
+        let near = home + Vec3::X * (STOP + RESUME - 0.05);
+        let mut heading = motion.pose(17).unwrap().heading;
+        for _ in 0..300 {
+            let since = tick(&mut motion, near);
+            let next = motion.pose(17).unwrap().heading;
+            let turned = (next - heading).abs();
+            let turned = turned.min(std::f32::consts::TAU - turned);
+            assert!(turned <= TURN_RATE + 1e-4, "jumped {turned}");
+            assert!(turned < 1e-6 || since < TURN_TICKS);
+            heading = next;
+        }
+        let bearing = std::f32::consts::FRAC_PI_2;
+        assert!((heading.rem_euclid(std::f32::consts::TAU) - bearing).abs() < 1e-3);
+        // Out of reach: it sets off at a look, then runs without a break.
+        while tick(&mut motion, near) != START_TICKS {}
+        let far = home + Vec3::X * 12.;
+        let mut waited = 0;
+        loop {
+            let since = tick(&mut motion, far);
+            if motion.pose(17).unwrap().moved {
+                assert_eq!(since, 0);
+                break;
+            }
+            waited += 1;
+        }
+        assert!((14..=40).contains(&waited), "{waited}");
+        for _ in 0..30 {
+            tick(&mut motion, far);
+            assert!(motion.pose(17).unwrap().moved);
+        }
+        assert_ne!(look_ticks(17), look_ticks(18));
     }
     /// Tester: pursuers followed too perfectly and too closely. A pursuer
     /// now holds while its target stays within its reach, faces it, runs

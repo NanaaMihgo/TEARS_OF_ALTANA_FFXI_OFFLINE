@@ -1370,17 +1370,18 @@ fn move_pet(
         return;
     }
     let key = u8::from(hostile);
-    let entry = navigation.entry(key).or_insert_with(|| {
-        (
-            pet.position(),
-            crate::navigation::Navigator::new(state.collision.clone(), pet.position(), vec![]),
-        )
-    });
-    if entry.0.distance(pet.position()) > 10. {
-        *entry = (
-            pet.position(),
-            crate::navigation::Navigator::new(state.collision.clone(), pet.position(), vec![]),
-        );
+    // The route graph lies round a point of a fixed lattice near the pet, so
+    // a restored pet takes the very same way.
+    const LATTICE: Vec3 = Vec3::new(8., 4., 8.);
+    let home = (pet.position() / LATTICE).round() * LATTICE;
+    let build = || {
+        let world = state.collision.clone();
+        let navigator = crate::navigation::Navigator::new(world, home, vec![]);
+        (home, navigator)
+    };
+    let entry = navigation.entry(key).or_insert_with(build);
+    if entry.0 != home {
+        *entry = build();
     }
     let Some(waypoint) = entry.1.waypoint(pet.position(), goal) else {
         return;

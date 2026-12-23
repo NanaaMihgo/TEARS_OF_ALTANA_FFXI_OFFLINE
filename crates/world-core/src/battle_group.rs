@@ -12,6 +12,10 @@ use std::sync::OnceLock;
 /// re759: how far from a target an attack may be engaged (the engage
 /// command's range; melee still closes to reach).
 pub const ENGAGE_RANGE: f32 = 10.;
+/// ENGINE-AUTHORED: how far a fighting field monster and the player may be
+/// apart before the fight stops (the targeting range; LandSandBoat's
+/// monsters have no such bound, only the time without sensing the target).
+pub const CHASE_RANGE: f32 = 50.;
 pub const MAX_OTHERS: usize = 10;
 pub const LEGACY_MAX_OTHERS: usize = 7;
 pub const LEGACY_RECORD_SIZE: usize = 32 + LEGACY_MAX_OTHERS * 80;
@@ -758,7 +762,7 @@ impl Group {
     /// battlefield room, no formation (member, second phase or
     /// reinforcement) of any revision in the scene, not in this battle
     /// group, and the plain field home range. Only these monsters roam, so
-    /// only these take [`Group::leashes`]'s engage-range allowance.
+    /// only these take [`Group::leashes`]'s chase range.
     pub(crate) fn field_actor(self, id: u32, scene: u64) -> bool {
         self.room_policy(id, scene) == 0
             && !self.contains(id)
@@ -776,24 +780,25 @@ impl Group {
     }
     /// re759: the encounter leash of actor `id` standing at `at` with the
     /// player at `player`. The player stays inside the actor's home range
-    /// ([`Group::contains_position`], unchanged), or, for an ordinary field
-    /// monster ([`Group::field_actor`]) standing inside its roaming leash
-    /// ([`crate::area_motion::ROAM_LEASH`] of home, where roaming can take
-    /// it), within [`ENGAGE_RANGE`] of where it stands now. So a monster
-    /// that roamed to its 10 m leash can be engaged from anywhere in engage
-    /// range of it; a pursuit that has carried it beyond its roaming leash
-    /// keeps the home-range leash exactly (the fight stops and the monster
-    /// returns home once the player leaves the home range).
-    pub(crate) fn leashes(self, area: &Area, id: u32, at: glam::Vec3, player: glam::Vec3) -> bool {
+    /// ([`Group::contains_position`]), or, for an ordinary field monster
+    /// ([`Group::field_actor`]), within `chase` ([`CHASE_RANGE`]) of where it stands
+    /// now, however far from its home the fight has moved. A field monster
+    /// that no longer senses its target gives up earlier
+    /// ([`crate::aggro::DEAGGRO_TICKS`]).
+    pub(crate) fn leashes(
+        self,
+        area: &Area,
+        id: u32,
+        at: glam::Vec3,
+        player: glam::Vec3,
+        chase: f32,
+    ) -> bool {
         if self.contains_position(area, id, player) {
             return true;
         }
         use glam::Vec3Swizzles;
         self.field_actor(id, area.binding().scene)
-            && at.xz().distance_squared(player.xz()) <= ENGAGE_RANGE.powi(2)
-            && area.actor(id).is_some_and(|a| {
-                a.home.xz().distance(at.xz()) <= crate::area_motion::ROAM_LEASH + 0.01
-            })
+            && at.xz().distance_squared(player.xz()) <= chase.powi(2)
     }
     pub(crate) fn contains_segment(
         self,

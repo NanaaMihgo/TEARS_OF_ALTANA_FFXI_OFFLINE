@@ -805,6 +805,8 @@ fn puppetmaster_feedback_actual_all_tp_fire_receipt_disk_continue_and_aligned_li
 fn puppetmaster_feedback_actual_retreat_departure_travel_and_second_disk_continue_cancel_only_local_history(
 ) {
     let mut host = deployed(&[2411], Ability::WindManeuver, true, true);
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     let paid = wait_pending(&mut host, 466);
     assert!(paid.puppetmaster_feedback.player.channel.is_some());
     step(

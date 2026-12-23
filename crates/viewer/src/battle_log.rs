@@ -67,6 +67,37 @@ use world_core::practice::Opponent;
 
 static TABLE: OnceLock<Option<Arc<BattleMessages>>> = OnceLock::new();
 
+/// An authored line with each enemy it gives by id (`Opponent::label`'s
+/// "Enemy 0106b17a") by its name instead; one no longer known here reads
+/// "the enemy".
+pub fn name_enemies(line: &str, name: impl Fn(u32) -> Option<String>) -> String {
+    const TAG: &str = "Enemy ";
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(at) = rest.find(TAG) {
+        let digits = &rest[at + TAG.len()..];
+        let id = digits
+            .get(..8)
+            .filter(|d| d.bytes().all(|b| b.is_ascii_hexdigit()))
+            .and_then(|d| u32::from_str_radix(d, 16).ok());
+        let Some(id) = id else {
+            out.push_str(&rest[..at + TAG.len()]);
+            rest = digits;
+            continue;
+        };
+        out.push_str(&rest[..at]);
+        out.push_str(&name(id).unwrap_or_else(|| {
+            if out.is_empty() {
+                "The enemy".into()
+            } else {
+                "the enemy".into()
+            }
+        }));
+        rest = &digits[8..];
+    }
+    out.push_str(rest);
+    out
+}
 /// The owned table from `FFXI_UI_BATTLEMSG`, read once.
 pub fn table() -> Option<&'static BattleMessages> {
     TABLE
@@ -3681,6 +3712,24 @@ mod tests {
     /// use is in this install's tables and renders every newly worded
     /// entry kind and refusal notice with no raw codes or unfilled slots;
     /// prints the census's fallback count with the install's wording.
+    #[test]
+    fn enemies_given_by_id_read_by_name() {
+        let line = world_core::battle::Kind::MagicResisted {
+            spell: world_core::spellbook::Spell::Stone,
+            opponent: world_core::practice::Opponent::Area(0x0106_b17a),
+            divisor: 8,
+        }
+        .line();
+        let known = |id| (id == 0x0106_b17a).then(|| "Rock Lizard".to_string());
+        assert_eq!(
+            name_enemies(&line, known),
+            "Stone is partially resisted by Rock Lizard (12.5% damage)."
+        );
+        assert_eq!(
+            name_enemies("Enemy 0106b17a: Enemy levels", |_| None),
+            "The enemy: Enemy levels"
+        );
+    }
     #[test]
     fn owned_tables_word_every_mapped_kind_and_notice() {
         let Some(root) = owned_tests::install() else {

@@ -1,8 +1,8 @@
 //! re759: engaging a roamed field monster. The engage leash is measured
 //! where the monster stands now, so a player in engage range of a monster
 //! that roamed to its 10 m roaming leash is admitted even when farther than
-//! the 16 m home range from its home; pursuit still ends (and the monster
-//! returns home) once the player is out of both.
+//! the 16 m home range from its home. The fight then goes on wherever it
+//! leads, until the two are `battle_group::CHASE_RANGE` apart.
 use super::*;
 use crate::area::{Actor, Binding, Definition, Role};
 use glam::Vec3Swizzles;
@@ -96,9 +96,8 @@ fn a_roamed_field_monster_is_engaged_in_engage_range_beyond_its_home_range() {
     let mut resumed = roaming();
     resumed.restore(saved).unwrap();
     assert!(resumed.state.practice.is_some_and(|r| r.active()));
-    // Pursuit keeps its leash: out of home range and of engage range of
-    // the monster, the fight stops and the monster returns home.
-    h.state.player.position = HOME + out * 40.;
+    // Past the chase range the fight stops and the monster returns home.
+    h.state.player.position = at - out * (crate::battle_group::CHASE_RANGE + 5.);
     h.advance(1. / 60.).unwrap();
     assert!(h
         .state
@@ -108,6 +107,61 @@ fn a_roamed_field_monster_is_engaged_in_engage_range_beyond_its_home_range() {
     assert!(h.state.area_motion.returning(ID));
 }
 
+/// Tester report 0.142.0-rc14: a fight goes on wherever the player leads
+/// it, well past the 16 m home range; a save taken out there resumes; and
+/// the monster is back home once it gives up.
+#[test]
+fn a_fight_goes_on_far_from_the_monsters_home() {
+    let mut h = roaming();
+    h.state.player.position = HOME + Vec3::new(3., 0., 0.);
+    assert!(send(&mut h, Command::SelectTarget(Some(ID))));
+    assert!(engage_actions::provoke(
+        &mut h.state,
+        crate::practice::Opponent::Area(ID)
+    ));
+    // The player backs off along the open floor, the monster behind.
+    for tick in 0..60 * 14 {
+        h.state.player.position = HOME + Vec3::new(3. + tick as f32 * 2.5 / 60., 0., 0.);
+        h.state.health.hp = h.state.resource_caps().hp;
+        if let Some(round) = &mut h.state.practice {
+            round.player_hp = h.state.health.hp;
+            round.enemy_hp = crate::practice::Round::for_opponent(round.opponent, 100).enemy_hp;
+        }
+        h.advance(1. / 60.).unwrap();
+        assert!(
+            h.state.practice.is_some_and(|r| r.active()),
+            "stopped at {}: {:?}, monster {:?}",
+            h.state.player.position,
+            h.state.practice,
+            h.state.area_motion.pose(ID)
+        );
+    }
+    let at = h.state.area_motion.pose(ID).unwrap().position;
+    assert!(at.xz().distance(HOME.xz()) > 25., "{at}");
+    // Spells and attacks are still taken on it there.
+    assert_eq!(h.state.encounter_target_blocker(ID), None);
+    let mut resumed = roaming();
+    resumed.restore(h.checkpoint()).unwrap();
+    assert!(resumed.state.practice.is_some_and(|r| r.active()));
+    // Past the chase range it gives up and walks back.
+    h.state.player.position = at + Vec3::new(-crate::battle_group::CHASE_RANGE - 5., 0., 0.);
+    for _ in 0..2 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(h.state.area_motion.returning(ID));
+    let mut resumed = roaming();
+    resumed.restore(h.checkpoint()).unwrap();
+    for host in [&mut h, &mut resumed] {
+        // Out of its senses, so it stays home.
+        for _ in 0..60 * 20 {
+            host.advance(1. / 60.).unwrap();
+        }
+        let at = host.state.area_motion.pose(ID).unwrap().position;
+        assert!(!host.state.area_motion.returning(ID), "{at}");
+        assert!(at.xz().distance(HOME.xz()) <= crate::area_motion::ROAM_LEASH + 0.1);
+    }
+}
+
 #[test]
 fn a_far_target_reports_engage_range_not_the_home_range() {
     let mut h = roaming();
@@ -115,12 +169,9 @@ fn a_far_target_reports_engage_range_not_the_home_range() {
     assert!(send(&mut h, Command::SelectTarget(Some(ID))));
     assert_eq!(h.state.engage_blocker(), Some("Attack target beyond 30m"));
     assert!(!send(&mut h, Command::Engage));
-    // Inside the engage limit but beyond the leash, it is held, not fought.
+    // Inside the engage limit nothing refuses it for its home.
     h.state.player.position = HOME + Vec3::new(0., 0., 25.);
-    assert_eq!(
-        h.state.encounter_target_blocker(ID),
-        Some("Beyond enemy home range")
-    );
+    assert_eq!(h.state.encounter_target_blocker(ID), None);
     assert_eq!(h.state.engage_blocker(), None);
     // Beside it at home, engagement is unchanged.
     h.state.player.position = HOME + Vec3::new(1.5, 0., 0.);
@@ -169,4 +220,88 @@ fn a_song_on_a_held_target_provokes_it() {
         Some(crate::practice::Opponent::Area(ENEMY))
     );
     assert_eq!(engage_actions::pending(&h.state), None);
+}
+
+/// Tester report 0.142.0-rc14: Leaping Lizzy does come up in play. Her
+/// placeholder is fought and defeated through the authority, its respawn
+/// runs out, and within a fair number of rounds she stands in its place,
+/// can be targeted and fought, and hides the placeholder.
+#[test]
+fn leaping_lizzy_comes_up_for_her_placeholder() {
+    use crate::practice::{Opponent, Outcome};
+    const LIZZY: u32 = 0x0106b17c;
+    let (placeholder, chance) = crate::field_spawns::lottery(LIZZY).unwrap();
+    assert_eq!((placeholder, chance), (0x0106b17b, 8));
+    let actor = |id: u32, home: Vec3| {
+        let row = crate::field_spawns::spawn(id).unwrap();
+        Actor {
+            id,
+            source_row: row.source_row,
+            name: row.name.clone(),
+            role: Role::Hostile,
+            home,
+            radius: row.radius,
+            height: row.height,
+        }
+    };
+    let area = Definition::new_with_spawn(
+        Binding {
+            scene: 107,
+            area_ordinal: 107,
+            entity_slot: 6820,
+            entity_source: 91,
+            area_source: 92,
+        },
+        vec![
+            actor(placeholder, HOME),
+            actor(LIZZY, HOME + Vec3::new(20., 0., 0.)),
+        ],
+        Vec3::ZERO,
+    )
+    .unwrap();
+    let mut h = Authority::new_area(
+        CollisionWorld::new([
+            [[-60., 0., -60.], [60., 0., 60.], [60., 0., -60.]],
+            [[-60., 0., -60.], [-60., 0., 60.], [60., 0., 60.]],
+        ]),
+        Vec2::ZERO,
+        107,
+        std::sync::Arc::new(area),
+    )
+    .unwrap()
+    .with_roaming([]);
+    let mut defeats = 0;
+    while !h.state.area_combat.lottery_up(LIZZY) {
+        assert!(defeats < 120, "never up in {defeats} defeats");
+        let at = h.state.area_motion.pose(placeholder).unwrap().position;
+        h.state.player.position = at + Vec3::new(2., 0., 0.);
+        assert!(engage_actions::provoke(
+            &mut h.state,
+            Opponent::Area(placeholder)
+        ));
+        h.advance(1. / 60.).unwrap();
+        h.state.practice.as_mut().unwrap().finish(Outcome::Won);
+        h.advance(1. / 60.).unwrap();
+        defeats += 1;
+        // Out of the way, and the five minutes run short.
+        h.state.player.position = Vec3::new(-40., 0., -40.);
+        h.state.area_combat.hasten(u32::MAX, 30);
+        for _ in 0..60 * 20 {
+            h.advance(1. / 60.).unwrap();
+            if h.state.area_combat.available(placeholder) {
+                break;
+            }
+        }
+        assert!(
+            h.state.area_combat.available(placeholder),
+            "the placeholder respawns"
+        );
+    }
+    println!("Leaping Lizzy up after {defeats} defeats");
+    h.advance(1. / 60.).unwrap();
+    let at = h.state.area_motion.pose(LIZZY).unwrap().position;
+    h.state.player.position = at + Vec3::new(2., 0., 0.);
+    assert!(!send(&mut h, Command::SelectTarget(Some(placeholder))));
+    assert!(send(&mut h, Command::SelectTarget(Some(LIZZY))));
+    assert_eq!(h.state.encounter_target_blocker(LIZZY), None);
 }

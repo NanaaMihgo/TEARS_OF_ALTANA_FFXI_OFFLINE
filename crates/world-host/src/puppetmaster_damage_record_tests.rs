@@ -1156,6 +1156,8 @@ fn puppetmaster_damage_canonical_memory_rng_tail_and_lossy_downgrade_reject_with
 #[test]
 fn puppetmaster_damage_real_retreat_travel_clears_steam_preserves_volt_rng_and_continues_twice() {
     let (mut host, paid) = native_pending();
+    // The fight ends at the home range, which this small floor holds.
+    host.set_chase_range(0.);
     let rng = paid.puppetmaster_damage.player.volt_rng;
     assert!(send(
         &mut host,

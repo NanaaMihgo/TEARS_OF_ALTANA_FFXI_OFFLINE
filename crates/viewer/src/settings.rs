@@ -117,6 +117,12 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             g.classic_hotbar.id()
         ));
     }
+    // Only when Modern's Ctrl and Alt rows are hidden.
+    if !g.hotbar_rows {
+        text.push_str(
+            "# The Modern hotbar's Ctrl and Alt rows: on (the default) or off; older builds ignore it.\nhotbar_rows = \"off\"\n",
+        );
+    }
     // Only when the log's text is not at its own size.
     if g.log_text != 100 {
         text.push_str(&format!(
@@ -162,6 +168,16 @@ pub fn parse_classic_hotbar(text: &str) -> Option<HotbarShown> {
         "on" | "always" => Some(HotbarShown::Always),
         "held" => Some(HotbarShown::Held),
         "off" => Some(HotbarShown::Off),
+        _ => None,
+    }
+}
+
+/// Whether `interface.toml` text shows Modern's Ctrl and Alt hotbar rows;
+/// `None` when it names no valid choice (the default: shown).
+pub fn parse_hotbar_rows(text: &str) -> Option<bool> {
+    match interface_value(text, "hotbar_rows")? {
+        "on" => Some(true),
+        "off" => Some(false),
         _ => None,
     }
 }
@@ -469,6 +485,9 @@ pub const TAB_LOCK_DIRECTIVE: &str = "#! tab_lock";
 /// (`#! lock_on = "End"`). Written only when it is not the default, as a
 /// comment for older builds, which refuse a binding they do not know.
 pub const LOCK_ON_DIRECTIVE: &str = "#! lock_on";
+/// The `[bindings]` line that carries the key of [`Action::Map`], written
+/// and read the same way. M, its default, could not be bound before it.
+pub const MAP_DIRECTIVE: &str = "#! map";
 /// The `[controls]` line that carries [`ControlSettings::pad_lock`]
 /// (`#! pad_lock = "l3"`), written and read the same way.
 pub const PAD_LOCK_DIRECTIVE: &str = "#! pad_lock";
@@ -878,9 +897,11 @@ pub enum Action {
     Interact,
     Engage,
     Strike,
+    /// The large map of the area (`area_map`).
+    Map,
 }
 impl Action {
-    pub const ALL: [Action; 17] = [
+    pub const ALL: [Action; 18] = [
         Action::MoveForward,
         Action::MoveBack,
         Action::MoveLeft,
@@ -898,6 +919,7 @@ impl Action {
         Action::Interact,
         Action::Engage,
         Action::Strike,
+        Action::Map,
     ];
     /// The action's built-in key, which is also the engine key it stands for.
     pub fn default_key(self) -> KeyCode {
@@ -919,6 +941,7 @@ impl Action {
             Action::Interact => KeyCode::KeyE,
             Action::Engage => KeyCode::KeyC,
             Action::Strike => KeyCode::Space,
+            Action::Map => KeyCode::KeyM,
         }
     }
     pub fn label(self) -> &'static str {
@@ -940,6 +963,7 @@ impl Action {
             Action::Interact => "Talk / interact",
             Action::Engage => "Engage / disengage",
             Action::Strike => "Strike",
+            Action::Map => "Large map",
         }
     }
     /// The file key, e.g. `move_forward`.
@@ -962,6 +986,7 @@ impl Action {
             Action::Interact => "interact",
             Action::Engage => "engage",
             Action::Strike => "strike",
+            Action::Map => "map",
         }
     }
     fn from_id(id: &str) -> Option<Action> {
@@ -975,6 +1000,7 @@ const KEYS: &[(KeyCode, &str, &str)] = &[
     (KeyCode::KeyC, "C", "C"),
     (KeyCode::KeyD, "D", "D"),
     (KeyCode::KeyE, "E", "E"),
+    (KeyCode::KeyM, "M", "M"),
     (KeyCode::KeyQ, "Q", "Q"),
     (KeyCode::KeyR, "R", "R"),
     (KeyCode::KeyS, "S", "S"),
@@ -1047,7 +1073,6 @@ const RESERVED: &[(KeyCode, &str)] = &[
     (KeyCode::KeyJ, "J"),
     (KeyCode::KeyK, "K"),
     (KeyCode::KeyL, "L"),
-    (KeyCode::KeyM, "M"),
     (KeyCode::KeyN, "N"),
     (KeyCode::KeyO, "O"),
     (KeyCode::KeyP, "P"),
@@ -1819,6 +1844,9 @@ pub struct GameplaySettings {
     /// always shown by default; in `interface.toml` only). Modern always
     /// has its own.
     pub classic_hotbar: HotbarShown,
+    /// Modern's Ctrl and Alt hotbar rows (ENGINE-AUTHORED; shown by
+    /// default; in `interface.toml` only).
+    pub hotbar_rows: bool,
 }
 
 /// re843: the log hold choices in seconds (0 = always open; 15 is re837's).
@@ -1847,6 +1875,7 @@ impl Default for GameplaySettings {
             bare_insert: false,
             engine_windows: false,
             classic_hotbar: HotbarShown::Always,
+            hotbar_rows: true,
         }
     }
 }
@@ -2173,6 +2202,9 @@ pub fn load(root: &Path) -> Loaded {
         if let Some(shown) = parse_classic_hotbar(&text) {
             loaded.settings.gameplay.classic_hotbar = shown;
         }
+        if let Some(on) = parse_hotbar_rows(&text) {
+            loaded.settings.gameplay.hotbar_rows = on;
+        }
     }
     loaded
 }
@@ -2397,11 +2429,16 @@ pub fn serialize(s: &Settings) -> String {
         on_off(c.stick_invert_y)
     ));
     for action in Action::ALL {
-        if action == Action::LockOn {
+        let directive = match action {
+            Action::LockOn => Some(LOCK_ON_DIRECTIVE),
+            Action::Map => Some(MAP_DIRECTIVE),
+            _ => None,
+        };
+        if let Some(directive) = directive {
             let key = c.bindings.key(action);
             if key != action.default_key() {
                 out.push_str(&format!(
-                    "{LOCK_ON_DIRECTIVE} = \"{}\"\n",
+                    "{directive} = \"{}\"\n",
                     key_name(key).unwrap_or("?")
                 ));
             }
@@ -2726,6 +2763,24 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 })?;
             s.controls.bindings.keys[Bindings::index(Action::LockOn)] = code;
             lock_on_seen = true;
+            continue;
+        }
+        // The large map's key, the same way.
+        if let Some(rest) = raw.trim().strip_prefix(MAP_DIRECTIVE) {
+            if section != "bindings" {
+                return Err(format!("line {line_no}: map outside [bindings]"));
+            }
+            let code = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| match value(v.trim()) {
+                    Some(Value::Text(t)) => key_from_name(&t),
+                    _ => None,
+                })
+                .ok_or_else(|| {
+                    format!("line {line_no}: map = {} is not a valid value", rest.trim())
+                })?;
+            s.controls.bindings.keys[Bindings::index(Action::Map)] = code;
             continue;
         }
         // Whether monsters' names show their level, the same way.
@@ -3300,6 +3355,7 @@ mod tests {
             bare_insert: true,
             engine_windows: true,
             classic_hotbar: HotbarShown::Held,
+            hotbar_rows: false,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -3349,6 +3405,9 @@ mod tests {
         // And the Classic hotbar.
         main.gameplay.classic_hotbar =
             parse_classic_hotbar(&serialize_interface_file(&s.gameplay)).unwrap();
+        // And Modern's Ctrl and Alt rows.
+        main.gameplay.hotbar_rows =
+            parse_hotbar_rows(&serialize_interface_file(&s.gameplay)).unwrap();
         // re912: and the figure style.
         main.gameplay.figure_style =
             parse_figure_style(&serialize_interface_file(&s.gameplay)).unwrap();
@@ -3878,6 +3937,29 @@ mod tests {
             "version = 1\n[audio]\n#! pad_lock = \"l3\"\n",
         ] {
             assert!(parse(bad).unwrap_err().contains("lock"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_map_key_round_trips_and_is_hidden_from_older_builds() {
+        let mut s = Settings::default();
+        assert_eq!(s.controls.bindings.key(Action::Map), KeyCode::KeyM);
+        assert!(!serialize(&s).contains("map ="));
+        s.controls
+            .bindings
+            .bind(Action::Map, KeyCode::Backquote)
+            .unwrap();
+        let text = serialize(&s);
+        assert!(text.contains("#! map = \"Backquote\"\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), s);
+        let b = &s.controls.bindings;
+        assert_eq!(b.translate(KeyCode::Backquote), Some(KeyCode::KeyM));
+        assert_eq!(b.translate(KeyCode::KeyM), None);
+        for bad in [
+            "version = 1\n[bindings]\n#! map = \"K\"\n",
+            "version = 1\n[controls]\n#! map = \"R\"\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("map"), "{bad}");
         }
     }
 

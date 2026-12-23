@@ -162,6 +162,10 @@ impl Host {
         }
     }
     /// Trusted diagnostic host for headless simulation tools; runtime uses `new`.
+    #[cfg(test)]
+    pub(crate) fn set_chase_range(&mut self, metres: f32) {
+        self.authority.set_chase_range(metres);
+    }
     pub fn diagnostic(authority: Authority) -> Self {
         Self {
             authority,

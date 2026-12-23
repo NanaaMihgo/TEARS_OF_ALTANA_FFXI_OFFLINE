@@ -101,7 +101,8 @@ pub struct HotbarSlot {
 /// viewer replays the matching key or selection).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pick {
-    /// A hotbar slot (0..10): the slot's digit.
+    /// A hotbar slot (0..10): the slot's digit; 10..20 the Ctrl row's,
+    /// 20..30 the Alt row's.
     Hotbar(usize),
     /// The hotbar set switch: the next (true) or previous set.
     HotbarSet(bool),
@@ -237,6 +238,8 @@ pub struct ModernState {
     pub area: String,
     pub minimap: Option<Minimap>,
     /// Ten slots, keys 1..9 and 0.
+    /// The bar's ten slots, then (when shown) the Ctrl row's ten and the
+    /// Alt row's ten.
     pub hotbar: Vec<HotbarSlot>,
     /// A line over the hotbar (how to assign, or what just changed).
     pub hotbar_hint: Option<String>,
@@ -1165,6 +1168,7 @@ impl Painter<'_> {
             sample = Model {
                 target: Some(crate::game::Target {
                     name: "Target".into(),
+                    distance: "4.4'".into(),
                     detail: String::new(),
                     hp: Some((1, 1)),
                     hostile: false,
@@ -2818,6 +2822,7 @@ mod bench {
             message: None,
             target: Some(crate::game::Target {
                 name: "Forest Hare".into(),
+                distance: "4.4'".into(),
                 detail: "Easy prey".into(),
                 hp: Some((70, 100)),
                 hostile: true,
