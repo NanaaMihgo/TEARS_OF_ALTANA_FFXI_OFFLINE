@@ -220,10 +220,10 @@ pub fn held(state: &State, item: u16) -> u16 {
     if crate::fishing::creel_item(item) {
         return state.fishing.creel.count(item);
     }
-    match crate::inventory::Item::decode(u32::from(item)) {
-        Ok(i) if crate::crafting::item(item).is_none_or(|c| c.catalog) => state.inventory.count(i),
-        _ => state.crafts.satchel_for(item).count(item),
-    }
+    let satchel = state.crafts.satchel_for(item).count(item);
+    crate::crafting::bag_item(item).map_or(satchel, |i| {
+        state.inventory.count(i).saturating_add(satchel)
+    })
 }
 
 fn from_text(topic: Topic, title: String, text: String, active: bool) -> Hint {

@@ -253,6 +253,13 @@ mod tests {
         super::super::field_drop_actions::defeat(state, 1, id);
         defeated(state, id);
         h.settle_sky();
+        // The gear goes, so the bag has room for the next fall.
+        for item in crate::drop_gear::items() {
+            let n = h.state.inventory.count(*item);
+            if n > 0 {
+                assert!(h.state.inventory.remove(*item, n));
+            }
+        }
     }
 
     fn career() -> crate::jobs::Career {
@@ -305,11 +312,13 @@ mod tests {
             h.summon_quest_spawns().unwrap();
             defeat(&mut h, god);
         }
-        // The loot the engine does not carry (the gods' gear) is counted.
-        assert!(h.state.battle.entries().iter().any(|e| matches!(
-            e.kind,
-            crate::battle::Kind::Sky(Log::LeftOut(n)) if n > 0
-        )));
+        // The gods' gear is carried like any other drop.
+        assert!(!h
+            .state
+            .battle
+            .entries()
+            .iter()
+            .any(|e| matches!(e.kind, crate::battle::Kind::Sky(Log::LeftOut(_)))));
     }
 
     #[test]

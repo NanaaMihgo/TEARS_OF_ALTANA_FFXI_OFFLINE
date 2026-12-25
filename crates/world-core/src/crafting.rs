@@ -367,6 +367,15 @@ pub fn satchel_item(id: u16) -> bool {
     item(id).is_some_and(|i| !i.catalog)
 }
 
+/// Whether the bag keeps `id` when the engine has an item for it: a crafting
+/// item of the satchel stays there, but a piece monsters drop is worn, so
+/// the bag has it (an older build's satchel copy moves there).
+pub fn bag_item(id: u16) -> Option<crate::inventory::Item> {
+    crate::inventory::Item::decode(u32::from(id))
+        .ok()
+        .filter(|i| !satchel_item(id) || crate::drop_gear::contains(*i))
+}
+
 /// re919: whether `id` is a satchel item of re876's table (it rides in the
 /// `.crafts` satchel older builds read; the others in [`Extras::satchel`]).
 pub fn legacy_satchel_item(id: u16) -> bool {

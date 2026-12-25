@@ -2652,9 +2652,13 @@ impl State {
                 return Some("Requires a higher main-job level");
             }
             if slot == crate::loadout::Slot::Sub
-                && crate::loadout::two_handed(self.inventory.weapon)
+                && crate::loadout::sub_conflicts(self.inventory.weapon, item)
             {
-                return Some("Unequip the two-handed main weapon first");
+                return Some(if crate::drop_gear::is_grip(item) {
+                    "A grip needs a two-handed main weapon"
+                } else {
+                    "Unequip the two-handed main weapon first"
+                });
             }
         }
         None
@@ -15868,6 +15872,10 @@ impl Authority {
                     crate::battle::Kind::LimitBreakEvent("The effects of your meal wear off."),
                 );
                 crafting_actions::settle_meal(state);
+            }
+            // An older build's dropped gear outside the bag, once a second.
+            if state.clock.ticks().is_multiple_of(60) {
+                crafting_actions::settle_dropped_gear(state);
             }
             // Signet's time (`crate::conquest`).
             if state.conquest.tick() {

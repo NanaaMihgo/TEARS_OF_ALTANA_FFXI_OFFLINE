@@ -220,6 +220,8 @@ pub mod crystal_war;
 pub mod dancer;
 pub mod dancer_artifacts;
 pub mod dancer_gear;
+/// The equipment monsters drop.
+pub mod drop_gear;
 pub mod dual_wield;
 pub mod job_access;
 pub mod key_items;

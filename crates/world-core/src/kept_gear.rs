@@ -88,7 +88,7 @@ pub struct WeaponRow {
     pub skill: u8,
     pub subskill: u8,
     pub damage_type: u8,
-    /// Hits per swing (every kept weapon: 1).
+    /// The most hits a swing may land (1 but for a few drops).
     pub hit: u8,
     /// LandSandBoat's delay (a hand-to-hand weapon's holds the 480 of the
     /// bare hands).
@@ -99,7 +99,7 @@ pub struct WeaponRow {
     pub ilevel: u8,
 }
 
-fn melee_skill(n: u8) -> Option<Skill> {
+pub(crate) fn melee_skill(n: u8) -> Option<Skill> {
     Some(match n {
         1 => Skill::HandToHand,
         2 => Skill::Dagger,
@@ -185,10 +185,22 @@ fn parse_weapons() -> Result<Vec<WeaponRow>, String> {
 /// Every kept weapon's numbers.
 pub fn weapons() -> &'static [WeaponRow] {
     static DATA: OnceLock<Vec<WeaponRow>> = OnceLock::new();
-    DATA.get_or_init(|| parse_weapons().expect("bundled kept weapon table"))
+    DATA.get_or_init(|| {
+        let mut out = parse_weapons().expect("bundled kept weapon table");
+        out.extend(crate::drop_gear::weapons().expect("bundled drop weapon table"));
+        out
+    })
+}
+/// The place of each item id in a table of rows, for the per-tick lookups.
+type Index = std::collections::HashMap<u32, usize>;
+fn index(items: impl Iterator<Item = Item>) -> Index {
+    items.enumerate().map(|(at, i)| (i as u32, at)).collect()
 }
 pub fn weapon(item: Item) -> Option<&'static WeaponRow> {
-    weapons().iter().find(|w| w.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(weapons().iter().map(|w| w.item)))
+        .get(&(item as u32))
+        .map(|at| &weapons()[*at])
 }
 /// A kept melee weapon's skill.
 pub fn family(item: Item) -> Option<Skill> {
@@ -279,8 +291,8 @@ pub struct Row {
     /// The slot gear table ordinal the client draws (LandSandBoat MId).
     pub model: u16,
     pub defense: u16,
-    pub hp: u16,
-    pub mp: u16,
+    pub hp: i16,
+    pub mp: i16,
     pub attributes: [i16; 7],
     /// LandSandBoat's `item_usable` charges and reuse (no engine consumer).
     pub uses: &'static str,
@@ -312,7 +324,7 @@ impl Bonus {
     }
 }
 
-fn parse_bonus(other: &str) -> Result<Bonus, String> {
+pub(crate) fn parse_bonus(other: &str) -> Result<Bonus, String> {
     let mut b = Bonus::default();
     if other == "-" || other.starts_with("latent ") {
         return Ok(b);
@@ -368,8 +380,8 @@ fn parse() -> Result<Vec<Row>, String> {
             slots: n(4)? as u16,
             model: n(5)? as u16,
             defense: n(6)? as u16,
-            hp: n(7)? as u16,
-            mp: n(8)? as u16,
+            hp: n(7)? as i16,
+            mp: n(8)? as i16,
             attributes: std::array::from_fn(|i| f[9 + i].parse().unwrap_or(0)),
             uses: f[16],
             other: f[17],
@@ -404,10 +416,17 @@ fn parse() -> Result<Vec<Row>, String> {
 
 pub fn rows() -> &'static [Row] {
     static DATA: OnceLock<Vec<Row>> = OnceLock::new();
-    DATA.get_or_init(|| parse().expect("bundled kept gear table"))
+    DATA.get_or_init(|| {
+        let mut out = parse().expect("bundled kept gear table");
+        out.extend(crate::drop_gear::rows().expect("bundled drop gear table"));
+        out
+    })
 }
 pub fn row(item: Item) -> Option<&'static Row> {
-    rows().iter().find(|r| r.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(rows().iter().map(|r| r.item)))
+        .get(&(item as u32))
+        .map(|at| &rows()[*at])
 }
 pub fn is_gear(item: Item) -> bool {
     row(item).is_some()
@@ -463,9 +482,9 @@ pub fn enmity_percent(bag: Bag) -> i16 {
         .fold(0i16, |n, r| n.saturating_add(r.bonus.enmity))
 }
 /// Gear HP and MP for the resource caps.
-pub fn resources(career: Career, bag: Bag) -> (u16, u16) {
+pub fn resources(career: Career, bag: Bag) -> (i32, i32) {
     worn(career, bag).fold((0, 0), |(hp, mp), r| {
-        (hp.saturating_add(r.hp), mp.saturating_add(r.mp))
+        (hp + i32::from(r.hp), mp + i32::from(r.mp))
     })
 }
 
@@ -479,8 +498,8 @@ mod tests {
         // weapons, 19 Vigil weapons, the conquest guards' 54 pieces of
         // armour and 40 weapons, the 32 starter outfit pieces, belt and
         // rings and the Thief's Onion Knife (`crate::starter_outfit`).
-        assert_eq!(rows().len(), 213);
-        assert_eq!(weapons().len(), 75);
+        assert_eq!(rows().len(), 213 + crate::drop_gear::items().len());
+        assert_eq!(parse_weapons().unwrap().len(), 75);
         let knife = weapon(Item::OnionKnife).unwrap();
         assert_eq!((knife.damage, knife.delay), (4, 205));
         assert_eq!(row(Item::OnionKnife).unwrap().level, 1);
@@ -559,7 +578,7 @@ mod tests {
         assert_eq!(row(Item::PotentBelt).unwrap().bonus.accuracy, 8);
         assert_eq!(row(Item::YigitTurban).unwrap().bonus.enmity, -5);
         assert_eq!(row(Item::StoicEarring).unwrap().hp, 20);
-        for r in rows() {
+        for r in &parse().unwrap() {
             let assault = crate::assault::tables()
                 .shop
                 .iter()

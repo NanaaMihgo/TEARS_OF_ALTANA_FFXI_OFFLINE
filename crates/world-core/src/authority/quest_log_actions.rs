@@ -1497,12 +1497,11 @@ mod tests {
         assert!(ql::chain(1, 59).unwrap().steps[0].arrive);
     }
 
-    /// A quest of several steps may take an item the engine has no item for
-    /// when a field monster drops it: Fallen Comrades' silver name tag (13116)
-    /// rides in the pouch, is wanted only while the quest is under way and its
-    /// step is still to come, and has a name for the journal.
+    /// Fallen Comrades' silver name tag (13116) is a piece monsters drop: a bag
+    /// item the step's trade counts, never one the pouch wants. A copy an older
+    /// build kept in the pouch or the satchel moves to the bag.
     #[test]
-    fn a_dropped_item_of_a_quest_of_several_steps_rides_in_the_pouch() {
+    fn a_dropped_piece_a_quest_takes_is_a_bag_item() {
         let rescue = ql::chain(1, 19).unwrap();
         let (step, item) = rescue
             .steps
@@ -1511,17 +1510,30 @@ mod tests {
             .find_map(|(i, s)| s.trade.first().map(|(item, _)| (i, *item)))
             .unwrap();
         assert_eq!(item, 13116);
-        assert!(ql::pouch_item(item) && crate::field_drops::yields(item));
+        assert!(!ql::pouch_item(item) && crate::field_drops::yields(item));
         assert!(!ql::item_name(item).is_empty());
         let mut h = host(234);
-        let l = &mut h.state.quest_log;
-        assert!(!l.wants(item), "not begun");
         for _ in 0..step {
-            l.advance(rescue);
+            h.state.quest_log.advance(rescue);
         }
-        assert!(l.wants(item));
-        assert!(l.collect(item));
-        assert!(!l.wants(item), "one is enough");
+        assert!(!h.state.quest_log.wants(item));
+        assert_eq!(held(&h.state, item), 0);
+        // The older build's copies: one in the pouch, one satchel piece.
+        assert!(h.state.quest_log.collect(item));
+        let crafted = crate::drop_gear::items()
+            .iter()
+            .map(|i| *i as u16)
+            .find(|i| crate::crafting::satchel_item(*i))
+            .unwrap();
+        assert!(h.state.crafts.satchel_for_mut(crafted).add(crafted, 1));
+        assert_eq!(h.state.craft_held(crafted), 1);
+        crate::authority::crafting_actions::settle_dropped_gear(&mut h.state);
+        assert_eq!(h.state.quest_log.pouch(item), 0);
+        assert_eq!(held(&h.state, item), 1);
+        assert_eq!(h.state.crafts.satchel_for(crafted).count(crafted), 0);
+        assert_eq!(h.state.craft_held(crafted), 1);
+        assert!(h.state.craft_take(crafted, 1));
+        assert_eq!(h.state.craft_held(crafted), 0);
         // An item nothing drops is still refused by the table.
         assert!(!crate::field_drops::yields(u16::MAX));
     }
@@ -1764,20 +1776,21 @@ mod tests {
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is
     /// kept in the pouch from a drop. Minesweeper (Bastok 39) repeats.
     #[test]
-    fn an_accepted_quests_drop_fills_the_pouch_and_a_repeatable_quest_repeats() {
+    fn an_accepted_quests_drop_fills_the_bag_and_a_repeatable_quest_repeats() {
         let mut h = host(234);
         let gerbaum = resident(234, "Gerbaum");
         let sword = [crate::field_drops::Roll {
             rate: 1000,
             items: vec![(16631, 1)],
         }];
-        drops(&mut h.state, &sword, 1);
-        assert_eq!(h.state.quest_log.pouch(16631), 0, "not accepted yet");
         h.state.quest_log.accept(ql::quest(3, 25).unwrap());
         for seed in 0..5 {
             drops(&mut h.state, &sword, seed);
         }
-        assert_eq!(h.state.quest_log.pouch(16631), 1, "only what is asked");
+        assert_eq!(h.state.quest_log.pouch(16631), 0, "a bag item");
+        assert!(h.state.craft_give(16631, 1));
+        assert_eq!(held(&h.state, 16631), 1);
+        assert!(h.state.craft_take(16631, 1));
         // Minesweeper: three pinches of soot from the bag, twice.
         assert!(talk(&mut h.state, gerbaum));
         assert!(!talk(&mut h.state, gerbaum), "no soot");

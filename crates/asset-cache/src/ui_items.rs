@@ -351,7 +351,10 @@ pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<
     ids.sort();
     ids.dedup_by_key(|(id, _)| *id);
     for (item, label) in ids {
-        let same = record(item).filter(|r| named(r, label));
+        // A dropped piece's id is its own record, whatever the fallback name.
+        let dropped =
+            world_core::inventory::Item::decode(item).is_ok_and(world_core::drop_gear::contains);
+        let same = record(item).filter(|r| dropped || named(r, label));
         let found = same.or_else(|| by_name.get(&plain(label)).and_then(|id| record(*id)));
         match found {
             Some(r) => entries.push(entry(item, &r)?),
@@ -569,7 +572,10 @@ mod tests {
         // its own owned record with LandSandBoat's level, jobs, skill,
         // damage and delay (the owned record keeps a hand-to-hand weapon's
         // damage 3 above LandSandBoat's and its delay 240 below).
-        for w in world_core::kept_gear::weapons() {
+        for w in world_core::kept_gear::weapons()
+            .iter()
+            .filter(|w| !world_core::drop_gear::contains(w.item))
+        {
             let r = world_core::kept_gear::row(w.item).unwrap();
             let e = items
                 .get(w.item as u32)
@@ -604,6 +610,37 @@ mod tests {
                 w.item
             );
         }
+        // The dropped equipment: each its own owned record, which the
+        // LandSandBoat table agrees with on level, jobs, slots and weapon.
+        let mut differ = Vec::new();
+        let mut absent = 0;
+        for item in world_core::drop_gear::items() {
+            let r = world_core::kept_gear::row(*item).unwrap();
+            let Some(e) = items.get(*item as u32) else {
+                // An install older than the piece (it keeps the table's name).
+                absent += 1;
+                continue;
+            };
+            let owned = (e.owned, e.level, e.jobs, e.slots);
+            let table = (*item as u32, u16::from(r.level), r.jobs, r.slots);
+            if owned != table {
+                differ.push(format!("{item:?} owned {owned:?} table {table:?}"));
+            }
+            if let Some(w) = world_core::kept_gear::weapon(*item) {
+                // Hand-to-hand as above: the owned record counts the fists in.
+                let h2h = u16::from(w.skill == 1);
+                let owned = (e.skill, e.damage, e.delay);
+                if owned != (w.skill, w.damage + 3 * h2h, w.delay - 240 * h2h) {
+                    differ.push(format!(
+                        "{item:?} weapon owned {:?} table {:?}",
+                        (e.skill, e.damage, e.delay),
+                        (w.skill, w.damage, w.delay)
+                    ));
+                }
+            }
+        }
+        assert!(differ.is_empty(), "{} {}", differ.len(), differ.join("\n"));
+        assert!(absent <= 1, "{absent} pieces without an owned record");
         let b = items.encode().unwrap();
         assert_eq!(Items::decode(&b).unwrap(), items);
     }

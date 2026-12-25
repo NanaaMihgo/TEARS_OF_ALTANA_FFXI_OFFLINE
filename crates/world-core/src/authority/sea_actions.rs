@@ -267,6 +267,13 @@ mod tests {
         super::super::field_drop_actions::defeat(state, 1, id);
         defeated(state, id);
         h.settle_sea();
+        // The gear goes, so the bag has room for the next fall.
+        for item in crate::drop_gear::items() {
+            let n = h.state.inventory.count(*item);
+            if n > 0 {
+                assert!(h.state.inventory.remove(*item, n));
+            }
+        }
     }
 
     /// Campaign play (outside it nothing drops).
@@ -372,11 +379,13 @@ mod tests {
         for m in sea::ALTARS[1].calls {
             assert!(!h.state.quest_spawn_present(*m), "{m}");
         }
-        // His axe and torque are counted, not carried.
-        assert!(h.state.battle.entries().iter().any(|e| matches!(
-            e.kind,
-            crate::battle::Kind::Sea(Log::LeftOut(n)) if n > 0
-        )));
+        // His axe and torque are carried like any other drop.
+        assert!(!h
+            .state
+            .battle
+            .entries()
+            .iter()
+            .any(|e| matches!(e.kind, crate::battle::Kind::Sea(Log::LeftOut(_)))));
     }
 
     /// The Garden's Ix'aern: an Aw'aern of the group beside his ??? stirs

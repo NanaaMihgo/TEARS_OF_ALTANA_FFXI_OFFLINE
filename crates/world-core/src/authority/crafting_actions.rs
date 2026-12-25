@@ -94,29 +94,31 @@ impl State {
     /// How many of a crafting item the character holds (catalog items in
     /// the bag, not counting equipped copies; the others in the satchel).
     pub fn craft_held(&self, id: u16) -> u16 {
-        match crate::inventory::Item::decode(u32::from(id)) {
-            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => self
-                .inventory
+        // A dropped piece may still have copies in the satchel.
+        let satchel = self.crafts.satchel_for(id).count(id);
+        craft::bag_item(id).map_or(satchel, |item| {
+            self.inventory
                 .count(item)
-                .saturating_sub(self.inventory.equipped_count(item)),
-            _ => self.crafts.satchel_for(id).count(id),
-        }
+                .saturating_sub(self.inventory.equipped_count(item))
+                .saturating_add(satchel)
+        })
     }
     pub(crate) fn craft_take(&mut self, id: u16, count: u16) -> bool {
-        match crate::inventory::Item::decode(u32::from(id)) {
-            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => {
-                self.inventory.remove(item, count)
-            }
-            _ => self.crafts.satchel_for_mut(id).remove(id, count),
+        let satchel = self.crafts.satchel_for(id).count(id).min(count);
+        let Some(item) = craft::bag_item(id) else {
+            return self.crafts.satchel_for_mut(id).remove(id, count);
+        };
+        if satchel == count && count > 0 {
+            return self.crafts.satchel_for_mut(id).remove(id, count);
         }
+        self.inventory.remove(item, count - satchel)
+            && (satchel == 0 || self.crafts.satchel_for_mut(id).remove(id, satchel))
     }
     pub(crate) fn craft_give(&mut self, id: u16, count: u16) -> bool {
-        match crate::inventory::Item::decode(u32::from(id)) {
-            Ok(item) if craft::item(id).is_none_or(|i| i.catalog) => {
-                self.inventory.add(item, count)
-            }
-            _ => self.crafts.satchel_for_mut(id).add(id, count),
-        }
+        // The satchel takes a dropped piece the bag has no room for
+        // (`settle_dropped_gear` brings it over later).
+        craft::bag_item(id).is_some_and(|item| self.inventory.add(item, count))
+            || self.crafts.satchel_for_mut(id).add(id, count)
     }
     /// Why this recipe cannot be synthesized with this crystal now.
     pub fn synthesis_blocker(&self, recipe: &craft::Recipe, crystal: u16) -> Option<Cancel> {
@@ -258,6 +260,35 @@ impl State {
         let heals = (medicine.hp > 0 && self.health.hp < caps.hp)
             || (medicine.mp > 0 && self.magic.mana < caps.mp);
         (!heals && self.medicine_cures(medicine).is_empty()).then_some("It would have no effect")
+    }
+}
+
+/// Move the dropped pieces an older build kept in the crafting satchel or the
+/// quest pouch (it had no item for them) to the bag, as far as it has room.
+pub(super) fn settle_dropped_gear(s: &mut State) {
+    let dropped = |id: u16| {
+        crate::inventory::Item::decode(u32::from(id))
+            .ok()
+            .filter(|i| crate::drop_gear::contains(*i))
+    };
+    for (id, count) in s.crafts.satchel_held() {
+        let Some(item) = dropped(id) else { continue };
+        for _ in 0..count {
+            if !s.inventory.add(item, 1) {
+                break;
+            }
+            s.crafts.satchel_for_mut(id).remove(id, 1);
+        }
+    }
+    let pouch: Vec<_> = s.quest_log.pouch_items().collect();
+    for (id, count) in pouch {
+        let Some(item) = dropped(id) else { continue };
+        for _ in 0..count {
+            if !s.inventory.add(item, 1) {
+                break;
+            }
+            s.quest_log.spend_pouch(id, 1);
+        }
     }
 }
 

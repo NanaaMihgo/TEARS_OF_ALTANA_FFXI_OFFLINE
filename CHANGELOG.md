@@ -27,6 +27,10 @@ food, gear or merits wrote a save the game then refused ("Invalid saved
 health/rest phase"): saving, changing areas and Continue all failed from
 then on. This is fixed, and a save damaged this way opens again.
 
+**Equipment drops.** Monsters now drop the 1,028 pieces of armor, weapons and
+accessories the game used to leave out. They go to the bag (or the Treasure
+Pool) and can be worn.
+
 **Added.**
 - Records of Eminence: a timed objective that changes every Vana'diel day,
   paid in sparks and experience (`/roe` shows it), and the Sparks shops of

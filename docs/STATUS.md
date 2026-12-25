@@ -1235,9 +1235,21 @@ What a full bag cannot take waits in the Treasure Pool (`/treasure`) for ten
 minutes (ENGINE; the original's is five). There is no lotting or passing:
 nobody else would take the item.
 
-**Most equipment does not drop.** The drop table holds 12,063 equipment
-entries; the engine has a definition for 443 of them. The other 11,620 give
-nothing, and the log says so only for a called notorious monster.
+**Every piece of equipment in the drop table drops.** Its 1,028 pieces that
+nothing else in the engine holds come from `world_core::drop_gear`, with
+LandSandBoat's jobs, levels, DEF, attributes, HP, MP, accuracy, attack,
+evasion, enmity and weapon numbers. Rods and bait go to the fishing gear. A
+grip is held only under a two-handed weapon. A copy an older build kept in the
+crafting satchel or the quest pouch moves to the bag when there is room.
+Still missing:
+
+- Other effects (haste, magic attack, resistances, added effects, conditional
+  bonuses) are in the table but do nothing.
+- The models are not baked, so a dropped piece does not show on the character.
+- Home storage does not take these pieces, and the Auction House does not buy
+  them.
+- A shield's block uses its size only where the engine has numbers for that
+  size.
 
 ### Records of Eminence
 

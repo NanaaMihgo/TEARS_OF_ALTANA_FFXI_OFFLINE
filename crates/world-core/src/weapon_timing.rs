@@ -1370,13 +1370,12 @@ mod tests {
         assert!(check_pup(&wrong_order, c, bag, false, true).is_err());
         assert_eq!(correct, 926);
         assert!(valid_cycle(926));
-        assert!(!crate::hand_to_hand::legacy_pair_cycle(926));
         assert!(puppetmaster_pair_cycle(926));
         let mut newly_structural_history = pair(c, 926);
         newly_structural_history.player_swing = None;
         newly_structural_history.cooldown = newly_structural_history.cycle_ticks.saturating_sub(30);
-        // Generic old recovery would accept this number, but it was not an
-        // old structural hand pair. The additive wrapper must not leak it.
+        // A dropped hand-to-hand weapon now has this interval as its own, so
+        // the wrapper takes it with and without the Puppetmaster rules.
         validate_with_dragoon(
             &newly_structural_history,
             c,
@@ -1386,7 +1385,7 @@ mod tests {
             JobEffects::default(),
         )
         .unwrap();
-        assert!(check_pup(&newly_structural_history, c, bag, false, false).is_err());
+        check_pup(&newly_structural_history, c, bag, false, false).unwrap();
         check_pup(&newly_structural_history, c, bag, false, true).unwrap();
         let war = timing_career(Job::Warrior, 75);
         assert!(check_pup(&pair(war, 926), war, Bag::default(), false, true).is_err());

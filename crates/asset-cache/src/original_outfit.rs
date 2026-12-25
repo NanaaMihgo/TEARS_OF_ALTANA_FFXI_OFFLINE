@@ -127,6 +127,9 @@ pub fn expansion_candidates() -> Vec<(u8, u16)> {
 pub fn kept_candidates() -> Vec<(u8, u16)> {
     world_core::kept_gear::rows()
         .iter()
+        // The dropped gear's models are not baked yet: a wardrobe's scope is
+        // exact, and existing ones do not hold them.
+        .filter(|r| !world_core::drop_gear::contains(r.item))
         .flat_map(|r| {
             item_models::DRAWN
                 .into_iter()
