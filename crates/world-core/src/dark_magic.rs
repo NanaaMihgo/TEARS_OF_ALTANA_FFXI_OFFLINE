@@ -539,6 +539,15 @@ impl State {
             self.dread_ticks = 0;
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten(&mut self, extra: u32) {
+        let casting = self.cast().map(|c| c.spell.index());
+        for (i, n) in self.recasts.iter_mut().enumerate() {
+            if casting != Some(i) {
+                crate::ability_wait::cut(n, extra);
+            }
+        }
+    }
     /// Pauses freeze all clocks. A stale unconsumed release is discarded on the
     /// next active tick; it can never emit a second impact after Continue.
     pub fn tick(&mut self, c: Career, alive: bool, paused: bool) -> Option<Impact> {

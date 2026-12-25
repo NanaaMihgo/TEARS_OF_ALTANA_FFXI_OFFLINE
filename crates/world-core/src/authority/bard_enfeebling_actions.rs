@@ -60,7 +60,7 @@ pub(super) fn dispel_target(s: &mut State, target: Target, roll: u16) -> bool {
                 .find(|key| key.target == target && bard_hostile_actions::live(s, *key));
             key.is_some_and(|key| {
                 bard_fx!(s).dispel_one(crate::bard_effects::BuffTarget::Enemy(key))
-            })
+            }) || super::monster_skill_actions::dispel(s, id)
         }
         Target::Friendly(r @ Recipient::HostilePet { .. })
             if pet_offense::recipient_pet(s, r).is_some() =>

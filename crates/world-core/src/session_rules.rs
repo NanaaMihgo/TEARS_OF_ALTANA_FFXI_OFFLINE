@@ -313,16 +313,7 @@ impl Rules {
     /// The recast ticks to take off beyond the ordinary one on tick `now`,
     /// so that a wait lasts its share: 0 at 100 %, 1 at 50 %, 9 at 10 %.
     pub fn ability_wait_extra(self, now: u64) -> u32 {
-        if self.ability_wait == 100 {
-            return 0;
-        }
-        let (kept, cut) = (
-            u64::from(self.ability_wait),
-            100 - u64::from(self.ability_wait),
-        );
-        // Only the tick's place in a round of `kept` ticks matters.
-        let now = now % kept;
-        ((now + 1) * cut / kept - now * cut / kept) as u32
+        crate::ability_wait::extra(self.ability_wait as u8, now)
     }
     /// These rules with gil from every monster on or off.
     pub fn with_all_gil(self, on: bool) -> Self {

@@ -274,6 +274,7 @@ pub(super) fn dispel_one(s: &mut State, id: u32, roll: u16) -> bool {
         super::bard_enfeebling_actions::dispel_target(s, crate::pets::Target::Enemy(id), roll)
     } else {
         s.maat_opponent(id) && s.maat.dispel(roll).is_some()
+            || super::monster_skill_actions::dispel(s, id)
     }
 }
 /// Authored Lowing Plague: every 3 s, up to 10 tracked enemy TP drained.

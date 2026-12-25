@@ -622,6 +622,15 @@ impl Book {
             self.recasts[i] = ticks;
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten(&mut self, extra: u32, casting: Option<Spell>) {
+        let casting = casting.and_then(slot);
+        for (i, r) in self.recasts.iter_mut().enumerate() {
+            if casting != Some(i) {
+                crate::ability_wait::cut(r, extra);
+            }
+        }
+    }
     pub(crate) fn tick(&mut self) {
         for r in &mut self.recasts {
             *r = r.saturating_sub(1);

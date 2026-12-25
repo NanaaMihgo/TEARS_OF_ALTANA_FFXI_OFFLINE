@@ -224,8 +224,17 @@ fn the_kinds_of_additional_effect_that_run() {
     assert_eq!(of(16509), Some((10, HitEffect::DrainMp(3))));
     assert_eq!(of(19160), Some((5, HitEffect::DrainTp(2))));
     assert!(matches!(of(17650), Some((10, HitEffect::Poison(_)))));
-    // Evasion down, dispel, a notorious monster's bane, no numbers: none.
-    for id in [16773, 16944, 17069, 18161, 17750] {
+    assert_eq!(of(16773), Some((10, HitEffect::EvasionDown(12, 60))));
+    assert_eq!(of(17069), Some((10, HitEffect::Flash(12))));
+    assert_eq!(of(16944), Some((5, HitEffect::Dispel)));
+    assert_eq!(of(16942), Some((10, HitEffect::Dispel)));
+    assert_eq!(of(17651), Some((22, HitEffect::EnDrain)));
+    assert_eq!(
+        of(18161),
+        Some((100, HitEffect::Bane(crate::sky::SUZAKU, 2, 180)))
+    );
+    // Stygian Ash hurts no one LandSandBoat names; two rows have no numbers.
+    for id in [19210, 17750, 19261] {
         assert_eq!(of(id), None, "{id}");
     }
 }
@@ -436,6 +445,209 @@ fn the_worn_modifiers_reach_their_rules() {
         s.tactical.amount()
     };
     assert!(gain(&[r.item as u32]) > gain(&[]));
+}
+
+/// Worn haste and Fast Cast run a spell's recast down faster, never one of a
+/// spell being cast, and the record stays readable at every tick.
+#[test]
+fn haste_and_fast_cast_shorten_a_recast() {
+    assert_eq!(bare(Job::WhiteMage).state.spell_wait(), 100);
+    for m in [Mod::Haste, Mod::FastCast] {
+        let (r, job) = giving(m, |r| r.modifier(m) < 3);
+        let h = with(job, &[r.item as u32]);
+        let left = h.state.spell_wait();
+        assert!((20..100).contains(&left), "{m:?} {left}");
+        // Out of 6,000 ticks a wait of `left` percent takes that share.
+        let mut wait = 6000u32;
+        let mut ticks = 0;
+        while wait > 0 {
+            crate::ability_wait::cut(&mut wait, crate::ability_wait::extra(left, ticks));
+            wait -= 1;
+            ticks += 1;
+        }
+        assert!(ticks.abs_diff(60 * u64::from(left)) <= 2, "{ticks} {left}");
+    }
+    // A real cast, worn against bare: ready sooner, valid all the way.
+    let (r, job) = giving(Mod::Haste, |r| {
+        r.modifier(Mod::Haste) < 300 || r.jobs & (1 << Job::WhiteMage as u8) == 0
+    });
+    let _ = job;
+    let ready = |ids: &[u32]| {
+        let mut h = with(Job::WhiteMage, ids);
+        let s = &mut h.state;
+        s.magic.mana = s.resource_caps().mp;
+        let spell = crate::spellbook::Spell::Cure;
+        let scroll = crate::spellbook::Scroll::Cure;
+        assert!(s.inventory.add(scroll.item(), 1));
+        let mut career = s.career;
+        assert!(s
+            .real_magic
+            .learn_scroll(&mut career, &mut s.inventory, scroll, s.journey)
+            .unwrap());
+        s.career = career;
+        s.health.hp = 50;
+        let blocker = h.state.real_spell_blocker(spell);
+        assert!(send(&mut h, Command::CastReal(spell)), "{blocker:?}");
+        let mut n = 0;
+        while h.state.real_magic.remaining(spell) > 0 {
+            h.advance(1. / 60.).unwrap();
+            h.state.real_magic.validate().unwrap();
+            n += 1;
+            assert!(n < 5000);
+        }
+        n
+    };
+    let (bare, worn) = (ready(&[]), ready(&[r.item as u32]));
+    assert!(worn < bare, "{worn} {bare}");
+}
+
+/// A bonus to the most HP or MP under a condition of the world counts while
+/// it holds, and a record taken then still opens.
+#[test]
+fn conditional_hp_and_mp_come_and_go_and_a_record_holds() {
+    use crate::gear_mods::Condition;
+    // Every row but the ones of a status nobody has runs.
+    for r in crate::kept_gear::rows() {
+        for l in crate::gear_mods::latents(r) {
+            let absent = l.condition == Condition::Status
+                && crate::gear_mods::ABSENT_STATUSES.contains(&l.parameter);
+            assert_eq!(l.running(), !absent && l.modifier.is_some(), "{l:?}");
+        }
+    }
+    let ring = row(15760);
+    let job = Job::ROSTER
+        .into_iter()
+        .find(|j| ring.jobs & (1 << *j as u8) != 0 && bare(*j).state.resource_caps().mp > 0)
+        .unwrap();
+    let mut h = with(job, &[15760]);
+    let day = crate::clock::TICKS_PER_MINUTE * 1440;
+    let at = |h: &mut Authority, n: u64| {
+        h.state.clock = crate::clock::WorldClock::decode(day * n + 600).unwrap();
+        h.state.resource_caps().mp
+    };
+    let (fire, earth) = (at(&mut h, 8), at(&mut h, 9));
+    assert_eq!(fire, earth + 15);
+    at(&mut h, 8);
+    h.state.magic.mana = fire;
+    let cp = h.checkpoint();
+    assert_eq!(cp.magic.mana, earth, "a record holds the career's own");
+    assert_eq!(h.state.magic.mana, fire, "the living character keeps it");
+    at(&mut h, 9);
+    h.state.settle_conditional_caps();
+    assert_eq!(h.state.magic.mana, earth);
+}
+
+/// What the player's weapons do to a monster: evasion down is felt by the
+/// hit rate, a dispel takes one boost.
+#[test]
+fn evasion_down_and_dispel_change_the_monster() {
+    use crate::monster_skills::{Effect, Holder, Status};
+    let mut h = with(Job::DarkKnight, &[16773]);
+    let mut seen = false;
+    for _ in 0..12 {
+        seen |= swing(&mut h, 10).iter().any(|k| {
+            matches!(
+                k,
+                crate::battle::Kind::MonsterStatus {
+                    holder: Holder::Monster(FOE),
+                    status: Status::EvasionDown,
+                    gained: true,
+                }
+            )
+        });
+        if seen {
+            break;
+        }
+    }
+    assert!(seen, "the scythe lowers evasion");
+    let mut h = bare(Job::Warrior);
+    assert!(send(&mut h, Command::SelectTarget(Some(FOE))));
+    assert!(send(&mut h, Command::Engage));
+    let round = h.state.practice.unwrap();
+    let evasion = |h: &Authority| crate::physical::enemy(&h.state, round).evasion;
+    let (before, now) = (evasion(&h), h.state.clock.ticks());
+    h.state
+        .monster_statuses
+        .weaken(FOE, Status::EvasionDown, now, 600, 12);
+    assert_eq!(evasion(&h), before - 12);
+    let boost = Effect::Status(Status::EvasionBoost);
+    h.state.monster_statuses.buff(FOE, boost, now, 600, 30);
+    assert_eq!(evasion(&h), before + 18);
+    assert!(blue_actions::dispel_one(&mut h.state, FOE, 0));
+    assert_eq!(
+        evasion(&h),
+        before - 12,
+        "the boost is gone, the down stays"
+    );
+    assert!(!blue_actions::dispel_one(&mut h.state, FOE, 0));
+}
+#[test]
+fn dainslaif_drains_by_intelligence() {
+    use gear_actions::en_drain;
+    let drains = [-20, 0, 15, 16, 30, 100].map(en_drain);
+    assert_eq!(drains, [37, 40, 55, 56, 63, 72]);
+    let melee = |ids: &[u32]| {
+        let mut h = with(Job::DarkKnight, ids);
+        assert!(send(&mut h, Command::SelectTarget(Some(FOE))));
+        assert!(send(&mut h, Command::Engage));
+        gear_actions::Melee::of(&h.state, false).en_drain
+    };
+    assert!((37..=72).contains(&melee(&[17651])));
+    assert_eq!(melee(&[]), 0);
+}
+/// Suzaku's Sune-Ate burn who hits their wearer.
+#[test]
+fn worn_spikes_burn_the_attacker() {
+    let r = row(12946);
+    let job = Job::ROSTER
+        .into_iter()
+        .find(|j| r.jobs & (1 << *j as u8) != 0)
+        .unwrap();
+    let burns = |ids: &[u32]| {
+        swing(&mut with(job, ids), 60)
+            .iter()
+            .filter(|k| {
+                matches!(
+                    k,
+                    crate::battle::Kind::Hit {
+                        outgoing: true,
+                        source: crate::battle::Source::Real(crate::spellbook::Spell::BlazeSpikes),
+                        ..
+                    }
+                )
+            })
+            .count()
+    };
+    assert_eq!(burns(&[]), 0);
+    assert!(burns(&[12946]) > 0);
+}
+/// The winds of the Sky hurt their own god and no one else.
+#[test]
+fn a_bane_shot_hurts_its_own_god_only() {
+    let mut h = bare(Job::Ranger);
+    assert!(send(&mut h, Command::SelectTarget(Some(FOE))));
+    assert!(send(&mut h, Command::Engage));
+    let mut round = h.state.practice.unwrap();
+    let wind = row(18161).item;
+    let shot = crate::ranged_gear::Shot {
+        range: None,
+        ammo: Some(wind),
+        skill: crate::melee_skills::Skill::Archery,
+        class: crate::ranged_gear::Class::Bow,
+        damage: 1,
+        launcher_delay: 1,
+        ammo_delay: 1,
+        consume: Some(wind),
+    };
+    assert_eq!(h.state.shot_effect(shot, &mut round), None);
+    round.opponent = crate::practice::Opponent::Area(crate::sky::SUZAKU);
+    let mut hurt = 0;
+    for _ in 0..20 {
+        round.enemy_hp = round.max_hp();
+        h.advance(1. / 60.).unwrap();
+        hurt += usize::from(h.state.shot_effect(shot, &mut round).is_some());
+    }
+    assert!(hurt > 0);
 }
 
 /// Magic attack, Cure Potency and Healing skill reach the spell's numbers.

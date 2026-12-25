@@ -1853,6 +1853,17 @@ impl State {
         self.set_recast(spell, 0);
         self.validate()
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten(&mut self, extra: u32) {
+        let casting = self.elapsed.and(self.spell);
+        for (i, n) in self.cooldowns.remaining.iter_mut().enumerate() {
+            if casting.is_none_or(|s| s.expansion() || s.additional() || s.index() != i) {
+                crate::ability_wait::cut(n, extra);
+            }
+        }
+        self.additional.hasten(extra, casting);
+        self.expansion.hasten(extra, casting);
+    }
     pub(crate) fn advance_recasts(&mut self) {
         self.cooldowns.advance_tick();
         self.additional.tick();

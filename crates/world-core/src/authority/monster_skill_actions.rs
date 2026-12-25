@@ -623,6 +623,23 @@ pub(super) fn tick_statuses(state: &mut State) {
     }
 }
 
+/// Dispel one of the boosts monster `id` gave itself.
+pub(super) fn dispel(state: &mut State, id: u32) -> bool {
+    let now = state.clock.ticks();
+    let Some(status) = state.monster_statuses.dispel(id, now) else {
+        return false;
+    };
+    state.battle.push(
+        now,
+        crate::battle::Kind::MonsterStatus {
+            holder: ms::Holder::Monster(id),
+            status,
+            gained: false,
+        },
+    );
+    true
+}
+
 /// Resolve one move from `round`'s monster.
 pub(super) fn resolve(
     state: &mut State,

@@ -83,7 +83,7 @@ mods! {
     OnlyRace "EQUIPMENT_ONLY_RACE",
     EffectType "ITEM_ADDEFFECT_TYPE", EffectChance "ITEM_ADDEFFECT_CHANCE",
     EffectDamage "ITEM_ADDEFFECT_DMG", EffectElement "ITEM_ADDEFFECT_ELEMENT",
-    EffectStatus "ITEM_ADDEFFECT_STATUS",
+    EffectStatus "ITEM_ADDEFFECT_STATUS", EffectPower "ITEM_ADDEFFECT_POWER",
     EffectDuration "ITEM_ADDEFFECT_DURATION",
 }
 
@@ -130,8 +130,9 @@ pub const IDLE: &[&str] = &[
     "HALF_PERPETUATION_CARBUNCLE",
     "HIGH_JUMP_ENMITY_REDUCTION",
     "ICE_ABSORB",
-    "ITEM_ADDEFFECT_POWER",
+    // The two scripted weapons' effects are `HitEffect`'s, by their ids.
     "ITEM_ADDEFFECT_SCRIPTED",
+    // Which burst the client draws.
     "ITEM_SUBEFFECT",
     "JIG_DURATION",
     "JOB_BONUS_CHANCE",
@@ -382,9 +383,9 @@ impl Condition {
     }
 }
 
-/// Statuses the engine's player never has: Amnesia, Azure Lore (no such
-/// ability) and Allied Tags (no Campaign).
-pub const ABSENT_STATUSES: [i32; 3] = [16, 163, 267];
+/// Statuses the engine's player never has: Amnesia (no monster's move gives
+/// it) and Allied Tags (no Campaign).
+pub const ABSENT_STATUSES: [i32; 2] = [16, 267];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Latent {
@@ -404,13 +405,15 @@ impl Latent {
         if self.condition == Condition::Status && ABSENT_STATUSES.contains(&self.parameter) {
             return false;
         }
-        // HP and MP decide what a save may hold, and a save knows only the
-        // career and the bag.
-        self.of_career()
-            || !matches!(
-                m,
-                Mod::Hp | Mod::Mp | Mod::HpPercent | Mod::MpPercent | Mod::HpToMp | Mod::MpToHp
-            )
+        // The maximum cannot hang on the share of itself that is left.
+        !(MAXIMUM.contains(&m)
+            && matches!(
+                self.condition,
+                Condition::HpUnderPercent
+                    | Condition::HpOverPercent
+                    | Condition::MpUnderPercent
+                    | Condition::MpOver
+            ))
     }
     fn of_career(&self) -> bool {
         matches!(self.condition, Condition::JobLevel | Condition::Subjob)
@@ -528,6 +531,17 @@ pub const ATTRIBUTES: [Mod; 7] = [
     Mod::Mnd,
     Mod::Chr,
 ];
+/// The modifiers of the most HP and MP. The world's own conditions raise
+/// them for the living character only (`State::conditional_caps`): a save
+/// knows the career and the bag, and holds no more than they allow.
+pub const MAXIMUM: [Mod; 6] = [
+    Mod::Hp,
+    Mod::Mp,
+    Mod::HpPercent,
+    Mod::MpPercent,
+    Mod::HpToMp,
+    Mod::MpToHp,
+];
 /// The modifiers that change a swing's interval.
 pub const SWING: [Mod; 3] = [Mod::Haste, Mod::DualWield, Mod::MartialArts];
 /// Whether a worn piece may change a swing's interval at any time. The
@@ -625,9 +639,9 @@ mod tests {
         let all: Vec<&Latent> = latent_table().values().flatten().collect();
         assert_eq!(all.len(), 317);
         // Not running: a modifier nothing reads, a status the player never has
-        // (Allied Tags above all), HP or MP by a world condition.
-        assert_eq!(all.iter().filter(|l| !l.running()).count(), 30);
+        // (Allied Tags above all).
+        assert_eq!(all.iter().filter(|l| !l.running()).count(), 23);
         let absent = |l: &&&Latent| l.condition == Condition::Status && !l.running();
-        assert_eq!(all.iter().filter(absent).count(), 20);
+        assert_eq!(all.iter().filter(absent).count(), 19);
     }
 }

@@ -233,6 +233,15 @@ impl Runtime {
             None
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+        let casting = self.pending.and_then(|p| index(p.quote.native));
+        for (i, r) in self.recasts.iter_mut().enumerate() {
+            if casting != Some(i) {
+                crate::ability_wait::cut(r, extra);
+            }
+        }
+    }
     pub fn tick(&mut self) {
         for r in &mut self.recasts {
             *r = r.saturating_sub(1);

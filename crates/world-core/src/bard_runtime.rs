@@ -397,6 +397,18 @@ impl Runtime {
             }
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+        let Some(channel) = self.channel_mut(Source::Player) else {
+            return;
+        };
+        let singing = channel.pending.map(|p| p.quote.song.index());
+        for (i, clock) in channel.songs.iter_mut().enumerate() {
+            if singing != Some(i) {
+                crate::ability_wait::cut(&mut clock.remaining, extra);
+            }
+        }
+    }
     pub fn song_recast(&self, source: Source, song: SongId) -> u16 {
         self.channel(source)
             .map_or(0, |c| c.songs[song.index()].remaining)

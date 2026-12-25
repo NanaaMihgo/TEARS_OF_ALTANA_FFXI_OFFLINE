@@ -138,6 +138,111 @@ impl State {
         )
     }
 
+    /// The Fast Cast of the traits, their gifts and Caster's Roll, in percent.
+    pub(super) fn fast_cast_traits(&self) -> u16 {
+        crate::job_traits_extra::fast_cast_percent(self.career)
+            .saturating_add(
+                self.merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::FAST_CAST, self.career),
+            )
+            .saturating_add(u16::from(
+                self.corsair_roll
+                    .strength(crate::corsair_rolls::Effect::FastCast),
+            ))
+    }
+    /// The percent of a spell's recast left under worn haste and Fast Cast:
+    /// half the Fast Cast, at most 40 %, then gear haste, at most 25 %
+    /// (LandSandBoat's order). Haste magic and March shorten recasts through
+    /// `crate::bard_tempo`. ENGINE: gear that slows does not lengthen it.
+    pub(crate) fn spell_wait(&self) -> u8 {
+        let traits = if self.party_battle.traits_extra.enabled() {
+            i32::from(self.fast_cast_traits())
+        } else {
+            0
+        };
+        let fast = ((traits + self.gear(Mod::FastCast)) / 2).clamp(0, 40);
+        let haste = self.gear(Mod::Haste).clamp(0, gear_mods::MOST_HASTE);
+        ((100 - fast) * (10_000 - haste) / 10_000) as u8
+    }
+
+    /// The caps with what the worn gear adds while a condition of the world
+    /// holds (a day, the moon, a region, a companion's job).
+    pub(super) fn conditional_caps(
+        &self,
+        mut caps: crate::resources::Caps,
+    ) -> crate::resources::Caps {
+        let sum = |m: Mod| -> i32 {
+            gear_mods::worn_latents(self.career, self.inventory, m)
+                .filter(|l| self.latent_holds(l))
+                .map(|l| l.value)
+                .sum()
+        };
+        let most = i32::from(crate::resources::MAX_RESOURCE);
+        let mut hp = (i32::from(caps.hp) + sum(Mod::Hp)).clamp(1, most);
+        let mut mp = i32::from(caps.mp);
+        if mp > 0 {
+            mp = (mp + sum(Mod::Mp)).clamp(0, most);
+            let to_mp = sum(Mod::HpToMp).clamp(0, hp - 1);
+            hp -= to_mp;
+            mp += to_mp;
+        }
+        let to_hp = sum(Mod::MpToHp).clamp(0, mp);
+        hp += to_hp;
+        mp -= to_hp;
+        let percent = |n: i32, m: Mod, least| (n * (100 + sum(m)).max(0) / 100).clamp(least, most);
+        caps.hp = percent(hp, Mod::HpPercent, 1) as u16;
+        caps.mp = percent(mp, Mod::MpPercent, 0) as u16;
+        caps
+    }
+    /// Whether a worn piece's most HP or MP hangs on the world.
+    pub(super) fn wears_conditional_caps(&self) -> bool {
+        gear_mods::MAXIMUM.into_iter().any(|m| {
+            gear_mods::worn_latents(self.career, self.inventory, m)
+                .next()
+                .is_some()
+        })
+    }
+    /// HP and MP come down when the condition ends.
+    pub(super) fn settle_conditional_caps(&mut self) {
+        if !self.wears_conditional_caps() {
+            return;
+        }
+        let caps = self.resource_caps();
+        self.health.hp = self.health.hp.min(caps.hp);
+        self.magic.mana = self.magic.mana.min(caps.mp);
+        if let Some(round) = &mut self.practice {
+            round.player_hp = round.player_hp.min(caps.hp);
+        }
+    }
+
+    /// The additional effect of the ammunition or the launcher of a shot that
+    /// did damage: elemental damage, of any kind or a bane of one monster.
+    pub(super) fn shot_effect(
+        &mut self,
+        shot: crate::ranged_gear::Shot,
+        round: &mut crate::practice::Round,
+    ) -> Option<crate::battle::AddedKind> {
+        let id = round.opponent.npc_id();
+        let (chance, effect) = [shot.ammo, shot.range]
+            .into_iter()
+            .flatten()
+            .filter_map(crate::kept_gear::row)
+            .find_map(HitEffect::of)?;
+        let amount = match effect {
+            HitEffect::Damage(_, n) => n,
+            HitEffect::Bane(foe, _, n) if foe == id => n,
+            _ => return None,
+        };
+        if !round.active() || !self.tactical.skills.roll(chance) {
+            return None;
+        }
+        let spell = effect.spell();
+        let divisor = effect_divisor(self, *round, spell);
+        let amount = round.apply_extra_damage(amount.checked_div(divisor).unwrap_or(0));
+        (amount > 0).then_some(crate::battle::AddedKind::Damage { spell, amount })
+    }
+
     fn placed_members(&self) -> impl Iterator<Item = Member> + '_ {
         Member::ALL
             .into_iter()
@@ -260,6 +365,7 @@ impl State {
                 };
                 self.tactical.abilities.remaining(0, a) > 0
             }
+            163 => self.blue_book.azure(),
             64 => self
                 .dark_knight
                 .active(crate::dark_knight::Ability::LastResort),
@@ -313,17 +419,82 @@ pub(super) enum HitEffect {
     DrainTp(u16),
     /// ENGINE: the engine's own Poison, for the weapon's seconds.
     Poison(u16),
+    /// Evasion points down, for the seconds.
+    EvasionDown(u16, u16),
+    /// ENGINE: the engine's own Flash, for the weapon's seconds.
+    Flash(u16),
+    /// One of the monster's boosts off.
+    Dispel,
+    /// Damage of an element to one monster only.
+    Bane(u32, u8, u16),
+    /// Dainslaif's HP drain, by INT against the foe's.
+    EnDrain,
+}
+/// The winds of the Sky and the god each one hurts (LandSandBoat's
+/// `additional_effects.lua`).
+const BANES: [(u32, u32); 4] = [
+    (18161, crate::sky::SUZAKU),
+    (18162, crate::sky::BYAKKO),
+    (18163, crate::sky::SEIRYU),
+    (18164, crate::sky::GENBU),
+];
+/// How much of an effect a foe resists: 1 none of it, 0 all.
+pub(super) fn effect_divisor(
+    state: &State,
+    round: crate::practice::Round,
+    spell: crate::spellbook::Spell,
+) -> u16 {
+    let id = round.opponent.npc_id();
+    u16::from(crate::campaign_magic::resistance_divisor_with_adjustment(
+        state.clock.ticks(),
+        spell,
+        id,
+        crate::melee_skills::career_level(state.career),
+        crate::melee_skills::foe_level(round),
+        crate::complete_magic::resistance_adjustment(
+            state.real_magic.complete_effects(),
+            id,
+            spell,
+        ),
+    ))
+}
+/// What Dainslaif drains at an INT difference (LandSandBoat's formula).
+pub(super) fn en_drain(difference: i32) -> u16 {
+    (if difference > 15 {
+        (56 + (difference - 16) / 2).min(72)
+    } else {
+        (40 + difference).max(37)
+    }) as u16
 }
 impl HitEffect {
     pub(super) fn of(row: &crate::kept_gear::Row) -> Option<(u8, Self)> {
         let n = |m| row.modifier(m).clamp(0, i32::from(u16::MAX)) as u16;
         let power = n(Mod::EffectDamage);
+        let id = row.item as u32;
+        // LandSandBoat's scripts of Balmung and Dainslaif.
+        match id {
+            16942 => return Some((10, Self::Dispel)),
+            17651 => return Some((22, Self::EnDrain)),
+            _ => {}
+        }
         let effect = match n(Mod::EffectType) {
             1 if power > 0 => Self::Damage(n(Mod::EffectElement) as u8, power),
-            2 if n(Mod::EffectStatus) == 3 => Self::Poison(n(Mod::EffectDuration)),
+            2 => match n(Mod::EffectStatus) {
+                3 => Self::Poison(n(Mod::EffectDuration)),
+                148 => Self::EvasionDown(n(Mod::EffectPower), n(Mod::EffectDuration)),
+                // LandSandBoat's row says 155 (Medicine) beside the Blind
+                // group's burst; the mace's effect is Flash, 156.
+                155 | 156 => Self::Flash(n(Mod::EffectDuration)),
+                _ => return None,
+            },
             5 => Self::DrainHp(power),
             6 => Self::DrainMp(power),
             7 => Self::DrainTp(power),
+            10 => Self::Dispel,
+            14 => {
+                let (_, foe) = BANES.into_iter().find(|(item, _)| *item == id)?;
+                Self::Bane(foe, n(Mod::EffectElement) as u8, power)
+            }
             _ => return None,
         };
         let chance = n(Mod::EffectChance).min(100) as u8;
@@ -334,13 +505,16 @@ impl HitEffect {
         use crate::spellbook::Spell as S;
         match self {
             Self::Damage(1, _) => S::Enfire,
-            Self::Damage(2, _) => S::Enblizzard,
-            Self::Damage(3, _) => S::Enaero,
+            Self::Damage(2, _) | Self::Bane(_, 2, _) => S::Enblizzard,
+            Self::Damage(3, _) | Self::Bane(..) => S::Enaero,
             Self::Damage(4, _) => S::Enstone,
             Self::Damage(5, _) => S::Enthunder,
             Self::Damage(6, _) => S::Enwater,
             Self::Damage(7, _) => S::Auspice,
-            Self::Damage(..) | Self::DrainHp(_) | Self::DrainTp(_) => S::Drain,
+            Self::Damage(..) | Self::DrainHp(_) | Self::DrainTp(_) | Self::EnDrain => S::Drain,
+            Self::EvasionDown(..) => S::Gravity,
+            Self::Flash(_) => S::Flash,
+            Self::Dispel => S::Dispel,
             Self::DrainMp(_) => S::Aspir,
             Self::Poison(_) => S::Poison,
         }
@@ -375,6 +549,10 @@ pub(super) struct Melee {
     /// The most hits the striking weapon's swing lands.
     pub most_hits: u8,
     pub effect: Option<(u8, HitEffect)>,
+    /// Armour that burns who hits its wearer: chance and fire damage.
+    pub spikes: Option<(u8, u16)>,
+    /// What Dainslaif drains from this foe.
+    pub en_drain: u16,
 }
 impl Melee {
     pub(super) fn of(state: &State, offhand: bool) -> Self {
@@ -398,6 +576,25 @@ impl Melee {
                 .and_then(|r| crate::kept_gear::weapon(r.item))
                 .map_or(1, |w| w.hit),
             effect: row.and_then(HitEffect::of),
+            spikes: crate::kept_gear::worn(state.career, state.inventory)
+                .filter(|r| {
+                    crate::kept_gear::weapon(r.item).is_none() && r.modifier(Mod::EffectType) == 0
+                })
+                .map(|r| {
+                    (
+                        r.modifier(Mod::EffectChance).clamp(0, 100) as u8,
+                        r.modifier(Mod::EffectDamage).clamp(0, 999) as u16,
+                    )
+                })
+                .find(|(chance, n)| *chance > 0 && *n > 0),
+            en_drain: match (row.and_then(HitEffect::of), state.practice) {
+                (Some((_, HitEffect::EnDrain)), Some(round)) => {
+                    let int = crate::attributes::Attribute::Intelligence;
+                    let foe = crate::physical::enemy(state, round).stats.get(int);
+                    en_drain(i32::from(state.player_attributes().get(int)) - i32::from(foe))
+                }
+                _ => 0,
+            },
         }
     }
     /// The gear's chances of extra hits: the traits' block runs for them too.

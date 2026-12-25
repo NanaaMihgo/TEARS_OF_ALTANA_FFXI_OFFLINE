@@ -438,6 +438,13 @@ impl State {
             self.reprisal_remaining = 0;
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+        // The spikes' clock proves their payment while they stand.
+        if self.reprisal_cast == 0 && self.reprisal_remaining == 0 {
+            crate::ability_wait::cut(&mut self.reprisal_recast, extra);
+        }
+    }
     /// The host controls pause: do not call this while the simulation is frozen.
     /// Returned MP is applied through the ordinary cap-aware restore path.
     pub fn tick(&mut self, c: Career, alive: bool) -> u16 {

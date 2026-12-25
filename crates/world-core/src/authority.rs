@@ -6670,7 +6670,12 @@ impl State {
                         .hp,
                     )
                     .min(9999);
-                crate::resources::with_gear_and_meal(caps, self.career, self.inventory, self.meal)
+                self.conditional_caps(crate::resources::with_gear_and_meal(
+                    caps,
+                    self.career,
+                    self.inventory,
+                    self.meal,
+                ))
             },
             self.real_magic.revival_weakness() > 0,
             self.limit_break.crests.cursed(),
@@ -16342,6 +16347,9 @@ impl Authority {
             state.steal.tick();
             state.special.tick();
             crate::ability_wait::tick(state);
+            if samurai_spell_clock {
+                crate::ability_wait::tick_spells(state);
+            }
             tick_support_effects(state, poison_damage);
             state.career.tick_abilities();
             state.party_battle.reconcile_level(state.career);
@@ -16533,19 +16541,14 @@ impl Authority {
                         // and Elemental Celerity (BLM) gifts add their
                         // percent to the traits' (main job at 99).
                         let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
-                        let fast = crate::job_traits_extra::fast_cast_percent(state.career)
-                            .saturating_add(gift(crate::job_points::modifier::FAST_CAST))
-                            // Gated Caster's Roll.
-                            .saturating_add(u16::from(
-                                state
-                                    .corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::FastCast),
-                            ))
-                            .saturating_add(if cast.spell.healing() {
-                                gift(crate::job_points::modifier::CURE_CAST_TIME)
-                            } else {
-                                0
-                            });
+                        let fast =
+                            state
+                                .fast_cast_traits()
+                                .saturating_add(if cast.spell.healing() {
+                                    gift(crate::job_points::modifier::CURE_CAST_TIME)
+                                } else {
+                                    0
+                                });
                         let celerity = if !cast.friendly() && !cast.spell.healing() {
                             crate::job_traits_extra::elemental_celerity_percent(state.career)
                                 .saturating_add(gift(
@@ -18303,6 +18306,7 @@ impl Authority {
                 .into_iter()
                 .find(|member| paladin_actions::cover_recipient(state, *member));
             let mut dark_reflected = Vec::new();
+            let mut gear_dispel = None;
             let mut dark_blood_healed = 0u16;
             let ninja_maat = state.maat.job() == Some(crate::jobs::Job::Ninja)
                 && state
@@ -18786,7 +18790,30 @@ impl Authority {
                         );
                     }
                     if reflected > 0 {
-                        dark_reflected.push((round.opponent, reflected));
+                        dark_reflected.push((
+                            round.opponent,
+                            reflected,
+                            crate::spellbook::Spell::Drain,
+                        ));
+                    } else if let Some((chance, n)) = gear.spikes.filter(|_| round.active()) {
+                        // The worn armour's own spikes.
+                        if damage_rng.roll(chance) {
+                            let spell = crate::spellbook::Spell::BlazeSpikes;
+                            let id = round.opponent.npc_id();
+                            let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
+                                state.clock.ticks(),
+                                crate::spellbook::Spell::Fire,
+                                id,
+                                crate::melee_skills::career_level(state.career),
+                                crate::melee_skills::foe_level(*round),
+                                0,
+                            );
+                            let n = n.checked_div(u16::from(divisor)).unwrap_or(0);
+                            let burnt = round.apply_extra_damage(n);
+                            if burnt > 0 {
+                                dark_reflected.push((round.opponent, burnt, spell));
+                            }
+                        }
                     }
                 }
                 // The Zanshin gifts (SAM; main job at 99) add their chance.
@@ -19011,9 +19038,20 @@ impl Authority {
                         let mut share = 0;
                         match effect {
                             HitEffect::Damage(_, n) => share = round.apply_extra_damage(part(n)),
-                            HitEffect::DrainHp(_) if paladin_undead => {}
-                            HitEffect::DrainHp(n) => {
-                                share = round.apply_extra_damage(part(n));
+                            HitEffect::Bane(foe, _, n) => {
+                                if foe == id {
+                                    share = round.apply_extra_damage(part(n));
+                                }
+                            }
+                            HitEffect::DrainHp(_) | HitEffect::EnDrain if paladin_undead => {}
+                            HitEffect::DrainHp(_) | HitEffect::EnDrain => {
+                                let n = match effect {
+                                    HitEffect::DrainHp(n) => part(n),
+                                    // Half at the least, or nothing.
+                                    _ if divisor <= 2 => part(gear.en_drain),
+                                    _ => 0,
+                                };
+                                share = round.apply_extra_damage(n);
                                 let healed = share.min(caps.hp.saturating_sub(round.player_hp));
                                 round.player_hp += healed;
                                 if healed > 0 {
@@ -19032,6 +19070,34 @@ impl Authority {
                             HitEffect::DrainTp(n) => {
                                 let taken = state.monster_tp.drain(id, part(n));
                                 state.tactical.weapon_skill_return(taken);
+                            }
+                            // Half its time at the least, or nothing.
+                            HitEffect::EvasionDown(points, seconds) => {
+                                let ticks = part(seconds.saturating_mul(60));
+                                if ticks > 0 && divisor <= 2 {
+                                    let status = crate::monster_skills::Status::EvasionDown;
+                                    state.monster_statuses.weaken(
+                                        id,
+                                        status,
+                                        state.clock.ticks(),
+                                        ticks,
+                                        points,
+                                    );
+                                    defense_events.push(crate::battle::Kind::MonsterStatus {
+                                        holder: crate::monster_skills::Holder::Monster(id),
+                                        status,
+                                        gained: true,
+                                    });
+                                }
+                            }
+                            HitEffect::Flash(seconds) => {
+                                let ticks = part(seconds.saturating_mul(60));
+                                if ticks > 0 && divisor <= 2 {
+                                    control_ops!(state).apply_duration(id, spell, ticks);
+                                }
+                            }
+                            HitEffect::Dispel => {
+                                gear_dispel = Some((id, damage_rng.sample_below(100) as u16));
                             }
                             HitEffect::Poison(seconds) => {
                                 let ticks = part(seconds.saturating_mul(60));
@@ -19493,7 +19559,10 @@ impl Authority {
             for (target, zanshin) in samurai_extras {
                 settle_samurai_extra(state, target, zanshin)?;
             }
-            for (opponent, amount) in dark_reflected {
+            if let Some((id, roll)) = gear_dispel {
+                blue_actions::dispel_one(state, id, roll);
+            }
+            for (opponent, amount, spell) in dark_reflected {
                 // Dread Spikes' reactive drain grants no damage or healing enmity.
                 hurt_control_target(state, opponent.npc_id(), amount > 0);
                 state.battle.push(
@@ -19502,7 +19571,7 @@ impl Authority {
                         opponent,
                         outgoing: true,
                         amount,
-                        source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                        source: crate::battle::Source::Real(spell),
                         braced: false,
                     },
                 );
@@ -24404,6 +24473,20 @@ impl Authority {
         Ok(next)
     }
     pub fn checkpoint(&self) -> Checkpoint {
+        let mut checkpoint = self.checkpoint_as_it_stands();
+        // What the world's conditions add to the most HP and MP
+        // (`State::conditional_caps`) is no part of a record.
+        if self.state.wears_conditional_caps() {
+            let caps = checkpoint_resource_caps(&checkpoint);
+            checkpoint.health.hp = checkpoint.health.hp.min(caps.hp);
+            checkpoint.magic.mana = checkpoint.magic.mana.min(caps.mp);
+            if let Some(round) = &mut checkpoint.practice {
+                round.player_hp = round.player_hp.min(caps.hp);
+            }
+        }
+        checkpoint
+    }
+    fn checkpoint_as_it_stands(&self) -> Checkpoint {
         let mut population = self.state.area_combat;
         let mut fire_witness = self.state.fire_witness.clone();
         fire_witness.observe_population(&mut population);
@@ -30748,12 +30831,30 @@ fn tick_projectile_with_damage(
                 },
             );
         }
+        // The ammunition's additional damage is a share of the hit.
+        let mut added = 0;
+        if amount > 0 && ws.is_none() {
+            if let Some(effect) = state.shot_effect(p.shot, &mut round) {
+                if let crate::battle::AddedKind::Damage { amount, .. } = effect {
+                    added = amount;
+                }
+                store_control_round(state, round)?;
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::AddedEffect {
+                        opponent: round.opponent,
+                        outgoing: true,
+                        effect,
+                    },
+                );
+            }
+        }
         state.battle.push(
             state.clock.ticks(),
             crate::battle::Kind::Hit {
                 opponent: round.opponent,
                 outgoing: true,
-                amount,
+                amount: amount.saturating_add(added),
                 source: ws.map_or(crate::battle::Source::Ranged, |(id, _)| {
                     crate::battle::Source::WeaponSkill(id)
                 }),
@@ -31726,6 +31827,7 @@ fn tick_support_effects(state: &mut State, poison: [u16; 7]) {
         crate::equipment_mods::resource_pulse(state.inventory, state.clock.ticks());
     let mut poison = poison;
     if state.health.hp > 0 {
+        state.settle_conditional_caps();
         let (regen, drain, gear_refresh) = state.gear_pulse();
         pulses[0].0 = pulses[0].0.saturating_add(regain).saturating_add(regen);
         pulses[0].1 = pulses[0]

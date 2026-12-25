@@ -1258,28 +1258,30 @@ The other modifiers of worn gear work too (`world_core::gear_mods`), for these
 pieces and for the older kept gear: haste, Store TP, Subtle Blow, Double and
 Triple Attack, Zanshin, Counter, Kick Attacks, critical hits, weapon, defence
 and magic skills, magic accuracy, attack, defence and evasion by element,
-status resistances, damage taken, Cure Potency, Fast Cast (the cast only),
+status resistances, damage taken, Cure Potency, Fast Cast,
 Conserve MP, spell interruption, magic burst, Regen, Refresh, resting HP and
 MP, killer effects, avatar upkeep, movement speed, weapons that land several
-hits a swing, and the additional effects of melee weapons (elemental damage,
-HP, MP and TP drain, poison). Six pairs of gloves can be worn only by their
+hits a swing, and the additional effects of weapons and ammunition (elemental
+damage, HP, MP and TP drain, poison, Flash, evasion down, dispel, the four
+winds against the Sky gods) and the burning leg armour. Six pairs of gloves can be worn only by their
 race. A bonus with a condition (HP, TP, time, weather, party, sub job, food,
 drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
 ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
-and a hasted swing under way is saved as finished. Tested by the engine's
+and a hasted swing under way is saved as finished. ENGINE: haste and Fast Cast
+make the recasts of spells run down faster by what is worn at the moment (the
+original decides it at the cast). HP and MP above the character's own maximum
+under a condition (a day, the moon, a companion's job) are not saved. Tested by the engine's
 tests; not played.
 
 Still missing:
 
 - What `gear_mods::IDLE` lists has no effect: among others race-set pieces,
   song, charm, blood pact, wyvern and ninja tool bonuses, Snapshot, Gilfinder
-  and Treasure Hunter. Haste and Fast Cast do not shorten recasts.
-- Additional effects that lower evasion, dispel, strike notorious monsters
-  only or belong to ammunition and throwing weapons do nothing, nor do the
-  scripted ones and spikes.
-- Conditions the engine has no state for (Allied Tags, Amnesia, Azure Lore) and
-  conditional HP and MP never count, except those a job level or sub job
-  decides.
+  and Treasure Hunter.
+- Conditions the engine has no state for (Allied Tags, Amnesia) never count:
+  19 of the 317 conditional rows, and 4 whose bonus nothing reads.
+- The four winds of the Sky deal their damage to their own god, but do not end
+  the added effect of the god's attacks.
 - A one-handed weapon in the off hand is not drawn into the hand: while the
   character fights it stays at the hip, and on Mithra and Galka it lies below
   the feet (the original's two-weapon stances are not baked). A pair of

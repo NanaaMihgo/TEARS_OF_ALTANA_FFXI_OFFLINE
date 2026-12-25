@@ -758,7 +758,12 @@ pub fn enemy(s: &State, r: Round) -> Fighter {
     // re768: Evasion Boost (points).
     f.evasion = f
         .evasion
-        .saturating_add(s.monster_statuses.evasion_points(id, now));
+        .saturating_add(s.monster_statuses.evasion_points(id, now))
+        .saturating_sub(s.monster_statuses.monster_down(
+            id,
+            crate::monster_skills::Status::EvasionDown,
+            now,
+        ));
     f.attack = s
         .mixed
         .control

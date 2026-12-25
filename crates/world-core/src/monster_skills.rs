@@ -911,6 +911,23 @@ impl Statuses {
         self.running(Holder::Monster(id), status, now)
             .map_or(0, |t| t.potency)
     }
+    /// A down the player's weapon puts on monster `id`.
+    pub fn weaken(&mut self, id: u32, status: Status, now: u64, ticks: u16, potency: u16) {
+        self.raise(Holder::Monster(id), status, now, ticks, potency);
+    }
+    /// The points a running `status` takes off monster `id` (0: none).
+    pub fn monster_down(&self, id: u32, status: Status, now: u64) -> u16 {
+        self.monster(id, status, now)
+    }
+    /// Take one of monster `id`'s own boosts away (Dispel).
+    pub fn dispel(&mut self, id: u32, now: u64) -> Option<Status> {
+        let status = Status::ALL
+            .into_iter()
+            .filter(|s| s.on_user())
+            .find(|s| self.running(Holder::Monster(id), *s, now).is_some())?;
+        self.timed.remove(&(Holder::Monster(id), status));
+        Some(status)
+    }
     /// Monster `id`'s running Defense Boost, in percent (0: none).
     pub fn defense_percent(&self, id: u32, now: u64) -> u16 {
         self.monster(id, Status::DefenseBoost, now)
