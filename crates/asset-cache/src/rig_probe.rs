@@ -882,6 +882,37 @@ pub(crate) fn read_source(root: &Path, source: SourceFile) -> Result<Vec<u8>, St
     }
     SourceProof::open(&proof, source)?.read_verified(&proof)
 }
+/// A file the install's own tables name and no manifest pins, as the install
+/// has it (its size bounded, inside the install). The caller's decoder
+/// validates what it holds.
+pub(crate) fn read_installed(root: &Path, relative: &str) -> Result<Vec<u8>, String> {
+    if relative.is_empty()
+        || Path::new(relative)
+            .components()
+            .any(|c| !matches!(c, Component::Normal(_)))
+    {
+        return Err("Invalid installed source path".into());
+    }
+    let root = RootProof::open(root)?;
+    let path = no_symlinks(&root.path.join(relative))?;
+    if !path.starts_with(&root.path) {
+        return Err("Installed source escaped its root".into());
+    }
+    let extent = fs::metadata(&path).map_err(|e| e.to_string())?;
+    if !extent.is_file() || extent.len() > SOURCE_BOUND {
+        return Err("Installed source exceeds its bound".into());
+    }
+    let mut bytes = Vec::with_capacity(extent.len() as usize);
+    fs::File::open(root.pinned(relative))
+        .map_err(|e| e.to_string())?
+        .take(SOURCE_BOUND + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() as u64 != extent.len() {
+        return Err("Installed source changed while it was read".into());
+    }
+    Ok(bytes)
+}
 /// Observe a newly resolved original resource for research. Unlike read_source,
 /// this records its hash rather than granting trust in an expected source hash.
 /// It must never be used for gameplay admission or closed asset recipes, with

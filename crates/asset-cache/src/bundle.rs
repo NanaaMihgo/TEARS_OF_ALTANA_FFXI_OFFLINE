@@ -1948,12 +1948,14 @@ pub(crate) fn decode_outfit_fragment(
         banks.push(read_bank(&mut r, nb, true, true)?);
     }
     let shield_moves = read_clips(&mut r, nb, crate::original_armory::SHIELD_TAGS.len())?;
-    let n = r.count(16, 60)?;
+    // Ranged classes are two decimal digits; a wardrobe holds up to three
+    // hook sounds for each of its ranged models.
+    let n = r.count(100, 60)?;
     let mut ranged = Vec::with_capacity(n);
     for _ in 0..n {
         ranged.push(read_routine(&mut r, nb, true)?);
     }
-    let n = r.count(256, 15)?;
+    let n = r.count(4096, 15)?;
     let mut sounds = Vec::with_capacity(n);
     for _ in 0..n {
         sounds.push(read_sound(&mut r)?);
