@@ -26,13 +26,23 @@
 //! checksum of everything before it. Decoding is canonical. The sources are
 //! exactly the body's [`scope`] and match the closed manifest's extents; a
 //! source is decoded on first use and kept in a small bounded cache, so a
-//! registry holds the owned bytes (a few MiB per body), not decoded images.
+//! registry holds the owned bytes (some tens of MiB per body), not decoded
+//! images.
+//!
+//! Version 2 adds the gear's models ([`gear_candidates`]): between the
+//! sources and the weapon fragment, a count (u32, not 0) and that many
+//! records of the same shape, sorted, none of them in the scope. They have
+//! no manifest row and no fixed list: the bake finds each file through the
+//! install's own gear tables, leaves out (with a printed line) a model the
+//! install lacks or the engine cannot draw, and the cache's checksum guards
+//! the bytes. A reader takes whatever set a cache holds, so a later table
+//! of gear needs no new version. A cache without them is version 1.
 use crate::{
     character::AnimatedCharacter,
     original_armory::{Armory, Bank, Weapon},
     original_body,
     original_gear::{self, Piece},
-    original_ranged::{Routine, Sound},
+    original_ranged::{self, Routine, Sound},
     rig_probe::{self, SourceFile},
 };
 use formats::{
@@ -59,6 +69,12 @@ type Result<T> = std::result::Result<T, String>;
 const SOURCES: &str = include_str!("original_outfit_sources.tsv");
 const MAGIC: &[u8; 8] = b"FFXIWARD";
 const VERSION: u32 = 1;
+/// A cache that also holds the gear's models.
+const GEAR_VERSION: u32 = 2;
+/// The most gear models one cache may hold.
+const MAX_GEAR: usize = 4096;
+/// The largest model file one cache may hold.
+const MAX_SOURCE_BYTES: usize = 8 * 1024 * 1024;
 /// Upper bound of one wardrobe cache.
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 /// Decoded sources kept per wardrobe before the oldest are dropped.
@@ -127,8 +143,8 @@ pub fn expansion_candidates() -> Vec<(u8, u16)> {
 pub fn kept_candidates() -> Vec<(u8, u16)> {
     world_core::kept_gear::rows()
         .iter()
-        // The dropped gear's models are not baked yet: a wardrobe's scope is
-        // exact, and existing ones do not hold them.
+        // The dropped gear is not part of the pinned scope: a wardrobe holds
+        // its models beside it ([`gear_candidates`]).
         .filter(|r| !world_core::drop_gear::contains(r.item))
         .flat_map(|r| {
             item_models::DRAWN
@@ -142,10 +158,33 @@ pub fn kept_candidates() -> Vec<(u8, u16)> {
         .collect()
 }
 
-/// Every (model slot, model) a body's wardrobe holds: model 0 of each armor
-/// slot, every model the item table names for the body, the review
-/// alternates, and (re756) every town resident's gear of the body that the
-/// closed manifest pins. Sorted, unique.
+/// The (model slot, model) of everything the gear outside the item table
+/// draws (`world_core::kept_gear`, the pieces monsters drop among it, and
+/// `world_core::expansion_gear`): armor, both hands' weapons, shields and
+/// ranged weapons. Sorted, unique. A bake holds those its install has and
+/// the engine can draw ([`Wardrobe::bake`]).
+pub fn gear_candidates() -> Vec<(u8, u16)> {
+    let kept = world_core::kept_gear::rows().iter().map(|r| r.item);
+    let expansion = world_core::expansion_gear::rows().iter().map(|r| r.item);
+    // These rows name one model for every body.
+    let body = BodyKey::HumeMale;
+    let mut out = std::collections::BTreeSet::new();
+    for item in kept.chain(expansion) {
+        for slot in item_models::DRAWN {
+            if let Visual::Model(model) = item_models::visual(item, slot, body) {
+                out.insert((item_models::model_slot(slot).expect("drawn slot"), model));
+            }
+        }
+        out.extend(item_models::paired(item, body).map(|m| (7, m)));
+    }
+    out.retain(|(_, model)| *model != 0);
+    out.into_iter().collect()
+}
+
+/// Every (model slot, model) of the pinned part of a body's wardrobe: model
+/// 0 of each armor slot, every model the item table names for the body, the
+/// review alternates, and (re756) every town resident's gear of the body
+/// that the closed manifest pins. Sorted, unique.
 pub fn scope(body: BodyKey) -> Vec<(u8, u16)> {
     scope_kept(body, true, true, true)
 }
@@ -222,29 +261,37 @@ fn item_scope(body: BodyKey) -> Vec<(u8, u16)> {
     out
 }
 
-/// The closed manifest row of one source.
+/// The closed manifest row of one source (`None` also for a row that is
+/// there twice).
 pub(crate) fn source(race: LookRace, slot: u8, model: u16) -> Option<SourceFile> {
-    let mut found = None;
-    for line in SOURCES.lines().filter(|l| !l.starts_with('#')) {
-        let f: Vec<_> = line.split('\t').collect();
-        if f.len() != 6 {
-            return None;
-        }
-        if f[0].parse::<u8>().ok() == Some(race as u8)
-            && f[1].parse::<u8>().ok() == Some(slot)
-            && f[2].parse::<u16>().ok() == Some(model)
-        {
-            if found.is_some() {
-                return None;
+    type Rows = BTreeMap<(u8, u8, u16), Option<SourceFile>>;
+    static ROWS: std::sync::OnceLock<Rows> = std::sync::OnceLock::new();
+    let rows = ROWS.get_or_init(|| {
+        let mut rows = Rows::new();
+        for line in SOURCES.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<_> = line.split('\t').collect();
+            let row = (|| {
+                let key = (
+                    f.first()?.parse().ok()?,
+                    f.get(1)?.parse().ok()?,
+                    f.get(2)?.parse().ok()?,
+                );
+                let file = SourceFile {
+                    path: f.get(5)?,
+                    sha256: f.get(4)?,
+                    bytes: f.get(3)?.parse().ok()?,
+                };
+                (f.len() == 6).then_some((key, file))
+            })();
+            if let Some((key, file)) = row {
+                rows.entry(key)
+                    .and_modify(|r| *r = None)
+                    .or_insert(Some(file));
             }
-            found = Some(SourceFile {
-                path: f[5],
-                sha256: f[4],
-                bytes: f[3].parse().ok()?,
-            });
         }
-    }
-    found
+        rows
+    });
+    rows.get(&(race as u8, slot, model)).copied().flatten()
 }
 
 /// Research only: every body's scope resolved through the owned client
@@ -437,7 +484,10 @@ pub struct Wardrobe {
     /// Bit i: armor slot i + 1's model-0 piece is part of the body.
     base: u8,
     tail: usize,
+    /// The pinned scope's sources, then the gear's.
     sources: Vec<Source>,
+    /// How many of `sources` are the pinned scope's.
+    pinned: usize,
     fragment: Fragment,
     /// Research only ([`Wardrobe::research`]): never encoded or registered.
     research: bool,
@@ -479,6 +529,120 @@ fn base_mask(base: &AnimatedCharacter, sources: &[Source]) -> Result<(u8, usize)
     Ok((mask, tail))
 }
 
+/// A drawn weapon model as an armory holds it.
+fn weapon_of(slot: u8, model: u16, piece: &Piece) -> Result<Weapon> {
+    Ok(Weapon {
+        slot,
+        model,
+        info: piece
+            .info
+            .as_ref()
+            .ok_or("Wardrobe weapon lacks original info")?
+            .raw,
+        parts: piece
+            .parts
+            .iter()
+            .map(|p| CharacterMesh {
+                record_offset: 0,
+                trailing_bytes: 0,
+                ..p.clone()
+            })
+            .collect(),
+        images: piece.images.clone(),
+    })
+}
+
+/// The bake's line for a gear model it leaves out.
+fn skipped(body: BodyKey, slot: u8, model: u16, reason: &str) {
+    eprintln!("wardrobe {body:?}: model {model} of slot {slot} left out: {reason}");
+}
+
+/// Whether the bake can draw a gear model with what the install holds. The
+/// banks and routines already tried are remembered.
+struct GearProof<'a> {
+    root: &'a Path,
+    race: LookRace,
+    bones: usize,
+    /// By a main weapon's (class, draw variant).
+    banks: BTreeMap<(u8, u8), Result<()>>,
+    /// By a ranged weapon's class: its routine's hooks.
+    routines: BTreeMap<u8, Result<Vec<[u8; 4]>>>,
+}
+impl<'a> GearProof<'a> {
+    fn new(root: &'a Path, race: LookRace, bones: usize) -> Self {
+        Self {
+            root,
+            race,
+            bones,
+            banks: BTreeMap::new(),
+            routines: BTreeMap::new(),
+        }
+    }
+    fn admits(&mut self, source: &Source) -> Result<()> {
+        let piece = Piece::decode(&source.bytes)?;
+        if source.slot < 6 {
+            return Ok(());
+        }
+        let weapon = weapon_of(source.slot, source.model, &piece)?;
+        if source.slot == ModelSlot::Main as u8 {
+            let animation = weapon.motion_class().ok_or("it names no battle class")?;
+            let (root, race) = (self.root, self.race);
+            self.banks
+                .entry(animation)
+                .or_insert_with(|| {
+                    if animation.0 == crate::original_armory::Armament::UNARMED.class {
+                        return Ok(());
+                    }
+                    crate::original_combat::Set::load(root, race, animation)
+                        .map(|_| ())
+                        .map_err(|e| format!("battle class {animation:?}: {e}"))
+                })
+                .clone()?;
+        }
+        if source.slot == ModelSlot::Ranged as u8 {
+            let class = weapon.ranged_class().ok_or("it names no ranged class")?;
+            let (root, race, bones) = (self.root, self.race, self.bones);
+            let hooks = self
+                .routines
+                .entry(class)
+                .or_insert_with(|| {
+                    let routines = original_ranged::load(root, race, bones, &[class])
+                        .map_err(|e| format!("ranged class {class}: {e}"))?;
+                    Ok(routines
+                        .iter()
+                        .flat_map(|r| r.aim_hooks.iter().chain(&r.release_hooks))
+                        .map(|(_, name)| *name)
+                        .collect())
+                })
+                .clone()?;
+            original_ranged::sounds_in(root, source.model, &source.bytes, &hooks)?;
+        }
+        Ok(())
+    }
+}
+
+/// Gives a piece's texture that another piece already names, with another
+/// picture, a name of its own. The client looks a texture up in the piece's
+/// own file.
+fn own_textures(
+    pictures: &[([u8; 16], engine::surface::RgbaImage)],
+    at: u8,
+    images: &Images,
+) -> BTreeMap<[u8; 16], [u8; 16]> {
+    let mut own = BTreeMap::new();
+    for (name, image) in pictures {
+        if images.iter().any(|(n, i)| n == name && i != image) {
+            let mut other = *name;
+            (other[14], other[15]) = (0xff, at);
+            own.insert(*name, other);
+        }
+    }
+    own
+}
+
+/// A drawn character's named textures.
+type Images = Vec<([u8; 16], engine::surface::RgbaImage)>;
+
 impl std::fmt::Debug for Wardrobe {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Wardrobe")
@@ -499,15 +663,22 @@ impl Wardrobe {
     pub fn body(&self) -> BodyKey {
         self.body
     }
-    /// The (model slot, model) pairs held.
     /// Whether the wardrobe holds a model (re801: older bakes lack the gear).
     pub fn holds(&self, slot: u8, model: u16) -> bool {
         self.sources
             .iter()
             .any(|s| s.slot == slot && s.model == model)
     }
+    /// The (model slot, model) pairs held, sorted.
     pub fn models(&self) -> Vec<(u8, u16)> {
-        self.sources.iter().map(|s| (s.slot, s.model)).collect()
+        let mut out: Vec<_> = self.sources.iter().map(|s| (s.slot, s.model)).collect();
+        out.sort_unstable();
+        out
+    }
+    /// How many gear models are held beside the pinned scope (0 in a
+    /// wardrobe baked before them).
+    pub fn gear_models(&self) -> usize {
+        self.sources.len() - self.pinned
     }
     /// Total owned source bytes held.
     pub fn source_bytes(&self) -> usize {
@@ -530,7 +701,9 @@ impl Wardrobe {
     }
 
     /// Bake the wardrobe of `body` from the owned install over `base`, the
-    /// body exactly as its registry cache holds it.
+    /// body exactly as its registry cache holds it. A gear model
+    /// ([`gear_candidates`]) the install lacks or the engine cannot draw is
+    /// left out with a printed line; the pinned scope must be whole.
     pub fn bake(root: &Path, body: BodyKey, base: &AnimatedCharacter) -> Result<Self> {
         let race = race(body);
         let dll = original_body::read_client(root).map(|(dll, _)| dll)?;
@@ -564,12 +737,56 @@ impl Wardrobe {
             });
         }
         let (mask, tail) = base_mask(base, &sources)?;
-        let weapons: Vec<_> = sources
+        let pinned = sources.len();
+        let scope: std::collections::BTreeSet<_> =
+            sources.iter().map(|s| (s.slot, s.model)).collect();
+        let mut proof = GearProof::new(root, race, bones);
+        for (slot, model) in gear_candidates() {
+            if scope.contains(&(slot, model)) {
+                continue;
+            }
+            let read = || -> Result<Source> {
+                let kind = model_slot(slot)?;
+                let id = table
+                    .resolve(kind, model)
+                    .filter(|id| table.client_resolve(kind, model) == Some(*id))
+                    .ok_or("the install's gear table has no such model")?;
+                let path = files
+                    .resolve(id as usize)
+                    .ok_or("the install lacks its file")?
+                    .relative_path();
+                let bytes = rig_probe::read_installed(root, &path)?;
+                if bytes.len() > MAX_SOURCE_BYTES {
+                    return Err("its file exceeds the model bound".into());
+                }
+                Ok(Source {
+                    slot,
+                    model,
+                    file_id: id,
+                    bytes,
+                })
+            };
+            match read().and_then(|s| proof.admits(&s).map(|()| s)) {
+                Ok(source) => sources.push(source),
+                Err(reason) => skipped(body, slot, model, &reason),
+            }
+        }
+        let read: BTreeMap<u16, &[u8]> = sources
+            .iter()
+            .filter(|s| s.slot == ModelSlot::Ranged as u8)
+            .map(|s| (s.model, s.bytes.as_slice()))
+            .collect();
+        let mut weapons = sources
             .iter()
             .filter(|s| s.slot >= 6)
-            .map(|s| Ok((model_slot(s.slot)?, s.model)))
-            .collect::<Result<_>>()?;
-        let loaded = crate::original_armory::load_weapons(root, race, bones, &weapons)?;
+            .map(|s| weapon_of(s.slot, s.model, &Piece::decode(&s.bytes)?))
+            .collect::<Result<Vec<_>>>()?;
+        weapons.sort_by_key(|w| (w.slot, w.model));
+        let sounds = |model: u16, hooks: &[[u8; 4]]| {
+            let bytes = read.get(&model).ok_or("Ranged model was not read")?;
+            original_ranged::sounds_in(root, model, bytes, hooks)
+        };
+        let loaded = crate::original_armory::assemble_weapons(root, race, bones, weapons, &sounds)?;
         let fragment = Fragment {
             banks: loaded
                 .banks
@@ -586,21 +803,45 @@ impl Wardrobe {
                 .collect(),
             sounds: loaded.sounds.clone(),
         };
-        let wardrobe = Self {
+        let mut wardrobe = Self {
             body,
             base: mask,
             tail,
             sources,
+            pinned,
             fragment,
             research: false,
             decoded: Mutex::new(BTreeMap::new()),
             armed: Mutex::new(BTreeMap::new()),
         };
-        // Every weapon joins the body's armory on its own.
-        for (slot, model) in &weapons {
-            let weapon = wardrobe.weapon(*slot as u8, *model)?;
-            armory.with_weapons(vec![weapon], &wardrobe.fragment, bones)?;
+        // Every weapon joins the body's armory on its own, and every piece
+        // of the gear's armor dresses the body.
+        let mut refused = Vec::new();
+        for (i, s) in wardrobe.sources.iter().enumerate() {
+            let proven = if s.slot >= 6 {
+                wardrobe.weapon(s.slot, s.model).and_then(|weapon| {
+                    armory
+                        .with_weapons(vec![weapon], &wardrobe.fragment, bones)
+                        .map(|_| ())
+                })
+            } else if i >= pinned {
+                let mut outfit = Outfit::default();
+                outfit.armor[usize::from(s.slot) - 1] = s.model;
+                wardrobe.dress(base, &outfit).map(|_| ())
+            } else {
+                Ok(())
+            };
+            match proven {
+                Err(reason) if i >= pinned => {
+                    skipped(body, s.slot, s.model, &reason);
+                    refused.push((s.slot, s.model));
+                }
+                other => other?,
+            }
         }
+        wardrobe
+            .sources
+            .retain(|s| !refused.contains(&(s.slot, s.model)));
         Ok(wardrobe)
     }
 
@@ -650,6 +891,7 @@ impl Wardrobe {
             body,
             base: base_bits,
             tail,
+            pinned: sources.len(),
             sources,
             fragment: borrowed.fragment.clone(),
             research: true,
@@ -720,26 +962,7 @@ impl Wardrobe {
     }
 
     fn weapon(&self, slot: u8, model: u16) -> Result<Weapon> {
-        let piece = self.piece(slot, model)?;
-        Ok(Weapon {
-            slot,
-            model,
-            info: piece
-                .info
-                .as_ref()
-                .ok_or("Wardrobe weapon lacks original info")?
-                .raw,
-            parts: piece
-                .parts
-                .iter()
-                .map(|p| CharacterMesh {
-                    record_offset: 0,
-                    trailing_bytes: 0,
-                    ..p.clone()
-                })
-                .collect(),
-            images: piece.images.clone(),
-        })
+        weapon_of(slot, model, &*self.piece(slot, model)?)
     }
 
     /// `base` (this body as its registry presents it, wearing any creation
@@ -795,16 +1018,41 @@ impl Wardrobe {
             {
                 occluders[original_gear::occlusion(part)? as usize] = true;
             }
+            let mut images = Images::new();
+            let used = |name: &[u8; 16]| {
+                face_parts
+                    .iter()
+                    .flat_map(|p| &p.faces)
+                    .any(|f| f.texture == Some(*name))
+            };
+            for (name, image) in base.images.iter().filter(|(n, _)| used(n)) {
+                original_gear::merge_image(&mut images, *name, image.clone())?;
+            }
+            let mut renamed = Vec::with_capacity(pieces.len());
+            for (at, piece) in pieces.iter().enumerate() {
+                let own = own_textures(&piece.images, at as u8, &images);
+                for (name, image) in &piece.images {
+                    let name = own.get(name).unwrap_or(name);
+                    original_gear::merge_image(&mut images, *name, image.clone())?;
+                }
+                renamed.push(own);
+            }
+            let none = BTreeMap::new();
             let mut parts = Vec::new();
-            for part in face_parts
-                .iter()
-                .chain(pieces.iter().flat_map(|p| &p.parts))
-            {
+            for (part, own) in face_parts.iter().map(|p| (p, &none)).chain(
+                pieces
+                    .iter()
+                    .zip(&renamed)
+                    .flat_map(|(p, own)| p.parts.iter().map(move |part| (part, own))),
+            ) {
                 let mut visible = part.clone();
                 visible.faces.clear();
                 for f in &part.faces {
                     if !original_gear::hidden(original_gear::display_type(f)?, &occluders) {
                         let mut f = f.clone();
+                        if let Some(name) = f.texture.and_then(|n| own.get(&n)) {
+                            f.texture = Some(*name);
+                        }
                         // Gate S4c: a few composed faces reach one texel past
                         // the image edge (Tarutaru Magus Jubbah sleeves shown
                         // with Bazubands: v = 1.03125). The composed surface
@@ -820,21 +1068,6 @@ impl Wardrobe {
                 }
                 if !visible.faces.is_empty() {
                     parts.push(visible);
-                }
-            }
-            let mut images = Vec::new();
-            let used = |name: &[u8; 16]| {
-                face_parts
-                    .iter()
-                    .flat_map(|p| &p.faces)
-                    .any(|f| f.texture == Some(*name))
-            };
-            for (name, image) in base.images.iter().filter(|(n, _)| used(n)) {
-                original_gear::merge_image(&mut images, *name, image.clone())?;
-            }
-            for piece in &pieces {
-                for (name, image) in &piece.images {
-                    original_gear::merge_image(&mut images, *name, image.clone())?;
                 }
             }
             (parts, images)
@@ -951,14 +1184,19 @@ impl Wardrobe {
         }
         let mut out = Vec::new();
         out.extend_from_slice(MAGIC);
-        out.extend(VERSION.to_le_bytes());
+        let gear = self.gear_models() != 0;
+        let version = if gear { GEAR_VERSION } else { VERSION };
+        out.extend(version.to_le_bytes());
         out.extend((self.body as u16).to_le_bytes());
         out.push(self.base);
         out.push(0);
         out.extend(u32::try_from(self.tail).map_err(|_| "tail")?.to_le_bytes());
         out.extend(rules_identity().to_le_bytes());
-        out.extend((self.sources.len() as u32).to_le_bytes());
-        for s in &self.sources {
+        out.extend((self.pinned as u32).to_le_bytes());
+        for (i, s) in self.sources.iter().enumerate() {
+            if i == self.pinned {
+                out.extend((self.gear_models() as u32).to_le_bytes());
+            }
             out.push(s.slot);
             out.extend(s.model.to_le_bytes());
             out.extend(s.file_id.to_le_bytes());
@@ -981,7 +1219,7 @@ impl Wardrobe {
         if bytes.len() < 32 || &bytes[..8] != MAGIC {
             return Err("Not a wardrobe cache".into());
         }
-        if u32::from_le_bytes(bytes[8..12].try_into().unwrap()) != VERSION {
+        if ![VERSION, GEAR_VERSION].contains(&version(bytes)) {
             return Err("Unknown wardrobe cache version".into());
         }
         BodyKey::decode(u16::from_le_bytes([bytes[12], bytes[13]]))
@@ -1029,7 +1267,7 @@ impl Wardrobe {
             let file_id = r.u32()?;
             let len = r.u32()? as usize;
             let manifest = source(race, slot, model).ok_or("Wardrobe source outside manifest")?;
-            if (slot, model) != *key || len as u64 != manifest.bytes || len > 8 * 1024 * 1024 {
+            if (slot, model) != *key || len as u64 != manifest.bytes || len > MAX_SOURCE_BYTES {
                 return Err("Wardrobe source differs from the closed manifest".into());
             }
             sources.push(Source {
@@ -1038,6 +1276,36 @@ impl Wardrobe {
                 file_id,
                 bytes: r.take(len)?.to_vec(),
             });
+        }
+        let pinned = sources.len();
+        if version(bytes) == GEAR_VERSION {
+            let count = r.u32()? as usize;
+            if count == 0 || count > MAX_GEAR {
+                return Err("Noncanonical wardrobe gear count".into());
+            }
+            let mut last = (0, 0);
+            for _ in 0..count {
+                let slot = r.take(1)?[0];
+                let model = u16::from_le_bytes(r.take(2)?.try_into().unwrap());
+                let file_id = r.u32()?;
+                let len = r.u32()? as usize;
+                let key = (slot, model);
+                if !(1..=8).contains(&slot)
+                    || model == 0
+                    || key <= last
+                    || expected.binary_search(&key).is_ok()
+                    || len > MAX_SOURCE_BYTES
+                {
+                    return Err("Noncanonical wardrobe gear model".into());
+                }
+                last = key;
+                sources.push(Source {
+                    slot,
+                    model,
+                    file_id,
+                    bytes: r.take(len)?.to_vec(),
+                });
+            }
         }
         let len = r.u32()? as usize;
         let rest = r.take(len)?;
@@ -1055,6 +1323,7 @@ impl Wardrobe {
             base,
             tail,
             sources,
+            pinned,
             fragment,
             research: false,
             decoded: Mutex::new(BTreeMap::new()),
@@ -1065,6 +1334,11 @@ impl Wardrobe {
         }
         Ok(wardrobe)
     }
+}
+
+/// The version word of a wardrobe cache's header.
+fn version(bytes: &[u8]) -> u32 {
+    u32::from_le_bytes(bytes[8..12].try_into().unwrap())
 }
 
 struct Cursor<'a> {
@@ -1132,6 +1406,184 @@ mod tests {
             }
             assert!(full.contains(&(5, 163)));
             assert!(before.iter().all(|k| full.contains(k)));
+        }
+    }
+
+    /// A wardrobe whose sources are `models` with empty files of the pinned
+    /// lengths, and `gear` beside them.
+    fn hollow(body: BodyKey, models: Vec<(u8, u16)>, gear: &[(u8, u16)]) -> Wardrobe {
+        let file = |slot, model, len| Source {
+            slot,
+            model,
+            file_id: 1,
+            bytes: vec![0; len],
+        };
+        let mut sources: Vec<_> = models
+            .into_iter()
+            .map(|(s, m)| file(s, m, source(race(body), s, m).unwrap().bytes as usize))
+            .collect();
+        let pinned = sources.len();
+        sources.extend(gear.iter().map(|(s, m)| file(*s, *m, 16)));
+        Wardrobe {
+            body,
+            base: 0b11110,
+            tail: 4,
+            sources,
+            pinned,
+            fragment: Fragment {
+                banks: Vec::new(),
+                shield_moves: Vec::new(),
+                ranged: Vec::new(),
+                sounds: Vec::new(),
+            },
+            research: false,
+            decoded: Mutex::new(BTreeMap::new()),
+            armed: Mutex::new(BTreeMap::new()),
+        }
+    }
+
+    /// The gear's models cover every drawn slot of every piece monsters
+    /// drop, a hand-to-hand weapon on both hands.
+    #[test]
+    fn gear_candidates_hold_every_dropped_piece() {
+        let models = gear_candidates();
+        assert!(models.windows(2).all(|p| p[0] < p[1]));
+        assert!(models.iter().all(|(s, m)| (1..=8).contains(s) && *m != 0));
+        let mut fists = 0;
+        for item in world_core::drop_gear::items() {
+            let row = world_core::kept_gear::row(*item).unwrap();
+            for slot in item_models::DRAWN {
+                if row.model != 0 && row.slots & (1 << slot as u8) != 0 {
+                    let n = item_models::model_slot(slot).unwrap();
+                    assert!(models.contains(&(n, row.model)), "{item:?} {slot:?}");
+                }
+            }
+            if let Some(model) = item_models::paired(*item, BodyKey::Galka) {
+                assert!(models.contains(&(7, model)));
+                let mut worn: Equipped = [None; 8];
+                worn[5] = Some(*item);
+                assert_eq!(
+                    outfit(BodyKey::Galka, &worn).weapons,
+                    [(6, model), (7, model)]
+                );
+                fists += 1;
+            }
+        }
+        assert_ne!(fists, 0);
+    }
+
+    /// Every scope a wardrobe was ever baked with still reads, unchanged,
+    /// as version 1; the gear beside the scope makes version 2, whatever
+    /// set of it there is.
+    #[test]
+    fn older_wardrobes_read_and_gear_sets_are_open() {
+        let body = BodyKey::Galka;
+        let missing = gear_candidates()
+            .into_iter()
+            .find(|k| !scope(body).contains(k))
+            .unwrap();
+        for models in [
+            scope_with(body, false, false),
+            scope_with(body, true, true),
+            scope(body),
+        ] {
+            let old = hollow(body, models, &[]).encode().unwrap();
+            assert_eq!(version(&old), VERSION);
+            let read = Wardrobe::decode(&old, 1).unwrap();
+            assert_eq!(read.gear_models(), 0);
+            assert!(!read.holds(missing.0, missing.1));
+            assert_eq!(read.encode().unwrap(), old);
+        }
+        // A set no table names any more is read as it is.
+        for gear in [&[missing][..], &[(1, 65000), (6, 65000), (8, 65000)]] {
+            let new = hollow(body, scope(body), gear).encode().unwrap();
+            assert_eq!(version(&new), GEAR_VERSION);
+            let read = Wardrobe::decode(&new, 1).unwrap();
+            assert_eq!(read.gear_models(), gear.len());
+            assert!(gear.iter().all(|(s, m)| read.holds(*s, *m)));
+            assert_eq!(read.encode().unwrap(), new);
+            let mut damaged = new.clone();
+            let at = damaged.len() - 40;
+            damaged[at] ^= 1;
+            assert!(Wardrobe::decode(&damaged, 1).is_err());
+        }
+        // Unsorted, doubled, unnumbered or pinned models are refused.
+        for gear in [
+            &[(6, 65000), (1, 65000)][..],
+            &[(1, 65000), (1, 65000)],
+            &[(1, 0)],
+            &[(9, 1)],
+            &[(5, 163)],
+        ] {
+            let bytes = hollow(body, scope(body), gear).encode().unwrap();
+            assert!(Wardrobe::decode(&bytes, 1).is_err(), "{gear:?}");
+        }
+    }
+
+    /// Two pieces that give one texture name to different pictures each keep
+    /// their own.
+    #[test]
+    fn pieces_keep_their_own_picture_of_a_shared_name() {
+        let picture = |v: u8| engine::surface::RgbaImage {
+            width: 1,
+            height: 1,
+            pixels: vec![v; 4],
+        };
+        let (one, two) = ([1; 16], [2; 16]);
+        let worn: Images = vec![(one, picture(1)), (two, picture(2))];
+        let next = [(one, picture(1)), (two, picture(9))];
+        let own = own_textures(&next, 3, &worn);
+        assert_eq!(own.len(), 1);
+        assert_eq!(own[&two][..14], two[..14]);
+        assert_ne!(own[&two], two);
+    }
+
+    /// Owned data: a baked wardrobe holds the dropped gear, and the same
+    /// wardrobe as an older build has it (without the gear) still reads:
+    /// a dropped piece it lacks leaves the body's own in its place and shows
+    /// no weapon.
+    #[test]
+    fn owned_older_wardrobe_dresses_in_dropped_gear_it_lacks() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        let body = BodyKey::Galka;
+        let base =
+            crate::original_avatar::load(root, world_core::appearance::Appearance::Galka).unwrap();
+        let bones = base.bone_count();
+        let baked = Wardrobe::bake(root, body, &base).unwrap();
+        assert_ne!(baked.gear_models(), 0);
+        let baked = Wardrobe::decode(&baked.encode().unwrap(), bones).unwrap();
+        let mut older = Wardrobe::decode(&baked.encode().unwrap(), bones).unwrap();
+        older.sources.truncate(older.pinned);
+        let older = Wardrobe::decode(&older.encode().unwrap(), bones).unwrap();
+        let bare = base.surface().unwrap();
+        // The first piece of each drawn slot whose model an older one lacks.
+        for (i, slot) in item_models::DRAWN.into_iter().enumerate() {
+            let n = item_models::model_slot(slot).unwrap();
+            let item = world_core::drop_gear::items()
+                .iter()
+                .find(|item| {
+                    matches!(
+                        item_models::visual(**item, slot, body),
+                        Visual::Model(m) if baked.holds(n, m) && !older.holds(n, m)
+                    )
+                })
+                .unwrap();
+            let mut worn: Equipped = [None; 8];
+            worn[i] = Some(*item);
+            let look = outfit(body, &worn);
+            let shown = baked.dress(&base, &look).unwrap();
+            let kept = older.dress(&base, &look).unwrap();
+            if n <= 5 {
+                assert_ne!(shown.surface().unwrap(), bare, "{item:?}");
+            } else {
+                let armed =
+                    |c: &AnimatedCharacter| c.armory().unwrap().armament(&look.weapons).is_some();
+                assert!(armed(&shown) && !armed(&kept), "{item:?}");
+            }
+            assert_eq!(kept.surface().unwrap(), bare, "{item:?}");
         }
     }
 

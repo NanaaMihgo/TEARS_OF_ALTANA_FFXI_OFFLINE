@@ -209,7 +209,7 @@ pub fn resistance_divisor_with_bonus(
     )
 }
 /// Resolve elemental resistance with a target-specific authored threshold
-/// adjustment. Positive values favor resistance; negative values favor hits.
+/// adjustment. Positive values favor full hits; negative values resistance.
 pub fn resistance_divisor_with_adjustment(
     tick: u64,
     spell: Spell,

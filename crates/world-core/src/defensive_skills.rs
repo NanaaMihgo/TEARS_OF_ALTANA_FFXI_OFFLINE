@@ -74,6 +74,9 @@ pub fn chance(skill: u16, attack_skill: u16, shield: Option<u8>) -> u8 {
     match shield {
         Some(1) => (45 + delta / 5).clamp(5, 65) as u8,
         Some(2) => (35 + delta / 5).clamp(5, 65) as u8,
+        // The larger shields monsters drop: LandSandBoat's block rates.
+        Some(3) => (45 + delta / 5).clamp(5, 65) as u8,
+        Some(4) => (30 + delta / 5).clamp(5, 65) as u8,
         _ => (5 + delta / 10).clamp(5, 25) as u8,
     }
 }
@@ -81,6 +84,8 @@ pub fn shield_reduction(kind: u8, defense: u16) -> u16 {
     (match kind {
         1 => 22,
         2 => 40,
+        3 => 50,
+        4 => 55,
         _ => 0,
     } + defense / 2)
         .min(90)

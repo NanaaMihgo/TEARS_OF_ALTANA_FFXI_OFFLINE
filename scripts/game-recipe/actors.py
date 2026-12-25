@@ -100,7 +100,7 @@ def avatars(ctx, stage):
 
 
 step('actors:avatars/', G, ['avatars/'], avatars,
-     tools=['bake_avatar', 'bake_elvaan_avatars', 'bake_original_avatars'], memory_gb=2)
+     tools=['bake_avatar', 'bake_elvaan_avatars', 'bake_original_avatars'], memory_gb=3)
 
 
 def face_clips(ctx, stage):

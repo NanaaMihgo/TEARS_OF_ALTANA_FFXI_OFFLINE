@@ -216,6 +216,12 @@ pub fn material(face: &formats::skinned::Face) -> Result<Material> {
     })
 }
 
+/// The least texel alpha a plain face draws. The client doubles the texel
+/// alpha and keeps what is greater than 0x60, so 0x30 is cut and the next
+/// step of the block-compressed pictures (0x33) is drawn: the shaft of main
+/// hand model 438 is painted with it.
+const PLAIN_ALPHA_CUTOFF: f32 = 49. / 255.;
+
 pub(crate) fn alpha_cutoff(face: &formats::skinned::Face) -> Result<f32> {
     // Owned Warrior metal panels carry alpha 34/51 with specular=1, the
     // Armor 2 pieces (e.g. `ROM/315/75.DAT` hh_g) the same with 4. On the
@@ -224,7 +230,7 @@ pub(crate) fn alpha_cutoff(face: &formats::skinned::Face) -> Result<f32> {
     // test: their painted RGB is solid, not a cutout. The moving highlight
     // itself (`ROM/0/0.DAT` "cubemap spec") is not drawn by the engine.
     Ok(match material(face)? {
-        Material::Plain => 0.25,
+        Material::Plain => PLAIN_ALPHA_CUTOFF,
         Material::Highlight { .. } => 0.,
     })
 }
@@ -765,7 +771,7 @@ mod tests {
             material: None,
             color: None,
         };
-        assert_eq!(alpha_cutoff(&f).unwrap(), 0.25);
+        assert_eq!(alpha_cutoff(&f).unwrap(), PLAIN_ALPHA_CUTOFF);
         let mut m = [0; 44];
         m[36..40].copy_from_slice(&40f32.to_le_bytes());
         m[40..44].copy_from_slice(&1f32.to_le_bytes());
@@ -773,7 +779,7 @@ mod tests {
         assert_eq!(alpha_cutoff(&f).unwrap(), 0.);
         m[40..44].copy_from_slice(&0f32.to_le_bytes());
         f.material = Some(m);
-        assert_eq!(alpha_cutoff(&f).unwrap(), 0.25);
+        assert_eq!(alpha_cutoff(&f).unwrap(), PLAIN_ALPHA_CUTOFF);
         // re829: classes 2-4 select the same highlight path as 1.
         for class in [2f32, 3., 4.] {
             m[40..44].copy_from_slice(&class.to_le_bytes());
@@ -831,7 +837,7 @@ mod tests {
         plain[40..44].copy_from_slice(&0f32.to_le_bytes());
         f.material = Some(plain);
         assert_eq!(material(&f).unwrap(), Material::Plain);
-        assert_eq!(alpha_cutoff(&f).unwrap(), 0.25);
+        assert_eq!(alpha_cutoff(&f).unwrap(), PLAIN_ALPHA_CUTOFF);
     }
     #[test]
     fn original_parts_require_matching_timing_and_disjoint_joints() {

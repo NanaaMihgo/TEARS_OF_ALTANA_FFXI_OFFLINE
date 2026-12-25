@@ -1240,6 +1240,19 @@ LandSandBoat's jobs, levels, DEF, attributes, HP, MP, accuracy, attack,
 evasion, enmity and weapon numbers. Rods and bait go to the fishing gear. A
 grip is held only under a two-handed weapon. A copy an older build kept in the
 crafting satchel or the quest pouch moves to the bag when there is room.
+Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
+Auction House counter buys those with a BaseSell (it never stocks them;
+ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
+older than this feature does not show them.
+
+**The pieces show on the character**, on all eight bodies: armour, weapons,
+shields, bows, guns and instruments (accessories, grips and a few bracelets
+and headbands have no model in the original either). The bake finds each
+model through the install's own tables and leaves out, with a printed line,
+one the install lacks. A build made before this still plays, and shows the
+body's own piece, or no weapon, for a model it lacks: rebuild the step
+`actors:avatars/` to see them. Checked offscreen on the reference install
+(`preview_wardrobe --gear`), not played.
 
 The other modifiers of worn gear work too (`world_core::gear_mods`), for these
 pieces and for the older kept gear: haste, Store TP, Subtle Blow, Double and
@@ -1254,7 +1267,9 @@ race. A bonus with a condition (HP, TP, time, weather, party, sub job, food,
 drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
 ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
 and a hasted swing under way is saved as finished. Tested by the engine's
-tests; not played. Still missing:
+tests; not played.
+
+Still missing:
 
 - What `gear_mods::IDLE` lists has no effect: among others race-set pieces,
   song, charm, blood pact, wyvern and ninja tool bonuses, Snapshot, Gilfinder
@@ -1265,11 +1280,10 @@ tests; not played. Still missing:
 - Conditions the engine has no state for (Allied Tags, Amnesia, Azure Lore) and
   conditional HP and MP never count, except those a job level or sub job
   decides.
-- The models are not baked, so a dropped piece does not show on the character.
-- Home storage does not take these pieces, and the Auction House does not buy
-  them.
-- A shield's block uses its size only where the engine has numbers for that
-  size.
+- A one-handed weapon in the off hand is not drawn into the hand: while the
+  character fights it stays at the hip, and on Mithra and Galka it lies below
+  the feet (the original's two-weapon stances are not baked). A pair of
+  hand-to-hand weapons shows on both hands.
 
 ### Records of Eminence
 
@@ -2900,8 +2914,9 @@ facts for the missions LandSandBoat does not script; not played):
   LandSandBoat's level, jobs, slots, DEF, HP, MP and attributes apply,
   and its other modifiers work as those of the dropped equipment do
   ("Treasure pool and equipment drops").
-  ENGINE-AUTHORED: the gear is not drawn (the body's own piece shows; the
-  three sets' models are not in the bodies' wardrobes). The 15 weapons
+  The gear is drawn in a build whose `actors:avatars/` step is newer than
+  the dropped equipment's models (an older one shows the body's own piece).
+  The 15 weapons
   (the Yigit Bulawa, Imperial Bhuj and the rest, 10,000 or 15,000
   points) are kept gear too, with LandSandBoat's `item_weapon` numbers
   (`content/lsb/kept-weapons.tsv`): a melee weapon's damage, delay and
@@ -2916,8 +2931,8 @@ facts for the missions LandSandBoat does not script; not played):
   `.extras` entry (the main file holds the empty hand; a round whose
   swing is pending is saved without the swing, ENGINE-AUTHORED). A
   weapon's drawn slot shows its MId only where the baked wardrobe holds
-  that model (the wardrobe scope is not grown, so as a rule nothing is
-  drawn in the hand); the viewer's gear menu offers the guns and bows
+  that model (a build made before them draws nothing in the hand); the
+  viewer's gear menu offers the guns and bows
   in the ranged slot but, as for every weapon, no Sub weapon.
 - **Engine choices.** The tag stock is not counted (no trusted real-time
   clock for its daily restock); the armband costs no Imperial Standing

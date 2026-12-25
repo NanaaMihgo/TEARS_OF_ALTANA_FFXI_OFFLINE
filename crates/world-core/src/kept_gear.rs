@@ -47,9 +47,9 @@
 //! The Storm Fife and the Royal Spearman's Horn (wind instruments) are held
 //! in the ranged slot and play nothing (the Horn's CHR +3 counts as armour
 //! attributes do; its March effect has no consumer). A weapon's drawn slot shows its MId when
-//! the baked wardrobe holds that model and nothing otherwise
-//! (`asset_cache::original_outfit::kept_candidates` stays armour only, so
-//! no wardrobe grows). A Vigil weapon gathers weapon skill points and,
+//! the baked wardrobe holds that model
+//! (`asset_cache::original_outfit::gear_candidates`; one baked before them
+//! does not) and nothing otherwise. A Vigil weapon gathers weapon skill points and,
 //! with all of them, gives its weapon skill while worn (ADDS_WEAPONSKILL;
 //! `crate::weapon_points`).
 use crate::{

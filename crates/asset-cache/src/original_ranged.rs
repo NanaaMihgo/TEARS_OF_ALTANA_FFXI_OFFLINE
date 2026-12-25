@@ -616,10 +616,20 @@ pub(crate) fn sounds(
     hooks: &[[u8; 4]],
 ) -> Result<Vec<Sound>> {
     let source = original_weapon::source(race, ModelSlot::Ranged, model)?;
-    let bytes = rig_probe::read_source(root, source)?;
-    let records = formats::rom::walk_chunks(&bytes).map_err(|e| e.to_string())?;
+    sounds_in(root, model, &rig_probe::read_source(root, source)?, hooks)
+}
+
+/// [`sounds`] of a model file already read (a wardrobe's). A wave outside
+/// [`WAVES`] is read from the install as it is.
+pub(crate) fn sounds_in(
+    root: &Path,
+    model: u16,
+    bytes: &[u8],
+    hooks: &[[u8; 4]],
+) -> Result<Vec<Sound>> {
+    let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
     let programs =
-        formats::effect::collect_type7_programs(&bytes, &records).map_err(|e| e.to_string())?;
+        formats::effect::collect_type7_programs(bytes, &records).map_err(|e| e.to_string())?;
     let mut hooks = hooks.to_vec();
     hooks.sort_unstable();
     hooks.dedup();
@@ -652,15 +662,12 @@ pub(crate) fn sounds(
         let wave = sewave::sesep_wave_id(payload)
             .map_err(|e| e.to_string())?
             .ok_or("Ranged sound chunk is not a SeSep")?;
-        let wave_source = WAVES
-            .iter()
-            .find(|(id, _)| *id == wave)
-            .map(|(_, s)| *s)
-            .ok_or_else(|| format!("Ranged sound wave {wave} outside the pinned scope"))?;
-        if wave_source.path != sewave::wave_path(wave) {
-            return Err("Ranged sound wave path mismatch".into());
-        }
-        let wave_bytes = rig_probe::read_source(root, wave_source)?;
+        let path = sewave::wave_path(wave);
+        let wave_bytes = match WAVES.iter().find(|(id, _)| *id == wave) {
+            Some((_, pinned)) if pinned.path == path => rig_probe::read_source(root, *pinned)?,
+            Some(_) => return Err("Ranged sound wave path mismatch".into()),
+            None => rig_probe::read_installed(root, &path)?,
+        };
         if wave_bytes.len() > MAX_SOUND_BYTES {
             return Err("Ranged sound wave exceeds its bound".into());
         }

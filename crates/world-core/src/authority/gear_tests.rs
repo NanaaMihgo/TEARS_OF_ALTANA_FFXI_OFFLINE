@@ -438,6 +438,125 @@ fn the_worn_modifiers_reach_their_rules() {
     assert!(gain(&[r.item as u32]) > gain(&[]));
 }
 
+/// Magic attack, Cure Potency and Healing skill reach the spell's numbers.
+#[test]
+fn magic_attack_and_cure_potency_reach_the_spell() {
+    use crate::spellbook::Spell;
+    let (a, b) = both(Mod::MagicAttack, |h| h.state.magic_atk_bonus_percent());
+    let (r, _) = giving(Mod::MagicAttack, |_| false);
+    assert_eq!(i32::from(b) - i32::from(a), r.modifier(Mod::MagicAttack));
+    let (a, b) = both(Mod::CurePotency, |h| {
+        h.state.spell_healing_potency(Spell::Cure, 1000)
+    });
+    let (r, _) = giving(Mod::CurePotency, |_| false);
+    assert_eq!(
+        u32::from(b),
+        u32::from(a) * (100 + r.modifier(Mod::CurePotency) as u32) / 100
+    );
+}
+
+/// A piece's magic evasion of an element lowers the chance to land of that
+/// element's spells and of no other.
+#[test]
+fn element_evasion_resists_its_own_element_only() {
+    use crate::spellbook::Spell;
+    let spells = [
+        Spell::Fire,
+        Spell::Blizzard,
+        Spell::Aero,
+        Spell::Stone,
+        Spell::Thunder,
+        Spell::Water,
+    ];
+    for own in 0..spells.len() {
+        let m = Mod::element_evasion(own as u8).unwrap();
+        let alone = |r: &Row| {
+            r.modifier(Mod::MagicEvasion) != 0
+                || (0..spells.len())
+                    .any(|o| o != own && r.modifier(Mod::element_evasion(o as u8).unwrap()) != 0)
+        };
+        let (r, job) = giving(m, alone);
+        let h = with(job, &[r.item as u32]);
+        for (at, spell) in spells.into_iter().enumerate() {
+            let shift = h.state.gear_evasion_shift(spell as u16, 99);
+            assert_eq!(shift < 0, at == own, "{} {spell:?} {shift}", r.name);
+        }
+    }
+    // A shift down is a resist: fewer rolls land whole.
+    let whole = |shift: i16| {
+        (0..400u64)
+            .filter(|t| {
+                crate::campaign_magic::resistance_divisor_with_adjustment(
+                    *t,
+                    Spell::Fire,
+                    0,
+                    75,
+                    75,
+                    shift,
+                ) == 1
+            })
+            .count()
+    };
+    assert!(whole(-30) < whole(0));
+}
+
+/// Gear's Double and Triple Attack add blows, and its killer effect counts
+/// against its own family.
+#[test]
+fn extra_attacks_and_killers_read_the_worn_gear() {
+    for m in [Mod::DoubleAttack, Mod::TripleAttack, Mod::Counter] {
+        let (r, job) = giving(m, |_| false);
+        let melee = gear_actions::Melee::of(&with(job, &[r.item as u32]).state, false);
+        let read = match m {
+            Mod::DoubleAttack => melee.double,
+            Mod::TripleAttack => melee.triple,
+            _ => melee.counter,
+        };
+        assert_eq!(i32::from(read), r.modifier(m), "{}", r.name);
+        assert!(melee.strikes());
+    }
+    // Killers sit on weapons too: any slot, against a monster of each family.
+    let foe_of = |family: &str| {
+        crate::lsb_mobs::tables()
+            .unwrap()
+            .spawns
+            .iter()
+            .map(|s| s.id)
+            .find(|id| crate::roe::ecosystem(*id) == Some(family))
+            .unwrap()
+    };
+    for (m, own, other) in [
+        (Mod::BeastKiller, "beast", "bird"),
+        (Mod::BirdKiller, "bird", "beast"),
+        (Mod::DragonKiller, "dragon", "beast"),
+    ] {
+        let r = crate::kept_gear::rows()
+            .iter()
+            .find(|r| r.modifier(m) > 0)
+            .unwrap();
+        let job = Job::ROSTER
+            .into_iter()
+            .find(|j| r.jobs & (1 << *j as u8) != 0)
+            .unwrap();
+        let h = with(job, &[r.item as u32]);
+        let gear = h.state.gear_killer(foe_of(own));
+        assert_eq!(i32::from(gear), r.modifier(m), "{}", r.name);
+        assert_eq!(h.state.gear_killer(foe_of(other)), 0, "{}", r.name);
+    }
+    // Some monster of every family a piece names is told apart.
+    let known: std::collections::BTreeSet<&str> = crate::lsb_mobs::tables()
+        .unwrap()
+        .species
+        .values()
+        .map(|s| s.ecosystem.as_str())
+        .collect();
+    for f in [
+        "beast", "plantoid", "aquan", "bird", "undead", "arcana", "dragon",
+    ] {
+        assert!(known.contains(f), "{f}: {known:?}");
+    }
+}
+
 /// Every tick of a hasted round, as the live checkpoint holds it (the whole
 /// bag) and as the main save does (without the kept gear, and the swing under
 /// way finished): both read back.
