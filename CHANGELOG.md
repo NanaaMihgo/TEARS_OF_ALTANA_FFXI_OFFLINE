@@ -20,7 +20,8 @@ more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
 could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
 facing, monster movement, the map key, two hotbar rows and Notorious
 Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
-not be read back, autosave, the Treasure Pool).
+not be read back, autosave, the Treasure Pool; equipment drops and Records
+of Eminence).
 
 **Saves.** A character whose HP or MP stood above its own maximum through
 food, gear or merits wrote a save the game then refused ("Invalid saved
