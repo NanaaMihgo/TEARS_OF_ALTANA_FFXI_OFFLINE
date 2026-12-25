@@ -28,6 +28,9 @@ food, gear or merits wrote a save the game then refused ("Invalid saved
 health/rest phase"): saving, changing areas and Continue all failed from
 then on. This is fixed, and a save damaged this way opens again.
 
+**Yuhtunga Jungle opens again.** Since rc12 the area was refused, because one
+small monster in it stands under something lower than the game's check allowed.
+
 **Equipment drops.** Monsters now drop the 1,028 pieces of armor, weapons and
 accessories the game used to leave out. They go to the bag (or the Treasure
 Pool), can be worn, kept in home storage and sold to an Auction House counter.

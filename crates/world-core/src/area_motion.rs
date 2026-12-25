@@ -1629,6 +1629,12 @@ fn walk_step(a: &Actor, stairs: bool) -> f32 {
         (a.radius * 0.9).max(0.6)
     }
 }
+/// Where the lowest ball of the body's clearance stands above its feet: clear
+/// of what it steps over, but never so high that the ball reaches over the
+/// body's own head (a short monster fits under what is above it).
+fn lowest(a: &Actor, step: f32) -> f32 {
+    (a.radius + step + 0.01).min(a.height - a.radius)
+}
 fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, step: f32) -> bool {
     world
         .ground(feet.xz(), feet.y + 0.05)
@@ -1642,24 +1648,20 @@ fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, step: f32) -> bool {
             })
         && world
             .swept_sphere_hit(
-                feet + Vec3::Y * (a.radius + step + 0.01),
+                feet + Vec3::Y * lowest(a, step),
                 feet + Vec3::Y * (a.height - a.radius),
                 a.radius,
             )
             .is_none()
 }
 fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, step: f32) -> bool {
-    [
-        a.radius + step + 0.01,
-        (a.height + 0.11) / 2.,
-        a.height - a.radius,
-    ]
-    .into_iter()
-    .all(|y| {
-        world
-            .swept_sphere_hit(from + Vec3::Y * y, to + Vec3::Y * y, a.radius)
-            .is_none()
-    })
+    [lowest(a, step), (a.height + 0.11) / 2., a.height - a.radius]
+        .into_iter()
+        .all(|y| {
+            world
+                .swept_sphere_hit(from + Vec3::Y * y, to + Vec3::Y * y, a.radius)
+                .is_none()
+        })
 }
 /// ENGINE-AUTHORED: how many ticks a field monster pushes against what holds
 /// it up before it looks for a way round (0.3 to 0.8 s, its own).
@@ -2702,6 +2704,30 @@ mod tests {
         );
         assert!(motion.at_home(area.actor(17).unwrap()));
         assert_eq!(motion.pose(17).unwrap().phase, Phase::Ready);
+    }
+    /// What hangs above a short monster's head does not take its footing,
+    /// standing or walking; what it does not fit under still does.
+    #[test]
+    fn a_short_body_stands_under_what_clears_its_head() {
+        let roof = |y: f32| {
+            CollisionWorld::new([
+                [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+                [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+                [[-30., y, -30.], [30., y, -30.], [30., y, 30.]],
+                [[-30., y, -30.], [30., y, 30.], [-30., y, 30.]],
+            ])
+        };
+        let short = Actor {
+            radius: 0.3,
+            height: 1.,
+            ..area().actor(17).unwrap().clone()
+        };
+        let step = walk_step(&short, false);
+        let (from, to) = (Vec3::ZERO, Vec3::X * 0.1);
+        assert!(supported(&roof(1.1), &short, from, step));
+        assert!(swept_clear(&roof(1.1), &short, from, to, step));
+        assert!(!supported(&roof(0.9), &short, from, step));
+        assert!(!swept_clear(&roof(0.9), &short, from, to, step));
     }
     #[test]
     fn motion_codec_context_and_terrain_reject_forged_noncanonical_records() {
