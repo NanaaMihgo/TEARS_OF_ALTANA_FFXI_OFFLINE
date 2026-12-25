@@ -42,7 +42,7 @@ fn damage_hate_for(state: &State, recipient: Recipient, actual: u16) -> u16 {
     if actor == 0 {
         state.dark_knight.enmity(
             state.career,
-            crate::equipment_mods::scale_enmity(damage, state.inventory),
+            state.scale_enmity(damage),
             state.dark_knight_rewards.merits(),
         )
     } else {
@@ -345,10 +345,7 @@ pub(super) fn settle_player_melee_hits(
             crate::merits::Group2::Invigorate,
         );
         samurai_normal_tp(
-            (
-                &mut state.tactical,
-                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-            ),
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
             state.career,
             true,
@@ -746,7 +743,10 @@ pub(super) fn npc_physical_impact(
         amount
     };
     let amount = if recipient == Recipient::Player {
-        state.paladin.incoming_physical(amount)
+        state.gear_taken(
+            state.paladin.incoming_physical(amount),
+            crate::gear_mods::Mod::PhysicalTaken,
+        )
     } else {
         amount
     };
@@ -763,10 +763,7 @@ pub(super) fn npc_physical_impact(
         Recipient::Player => {
             let actual = hurt_player(state, amount);
             samurai_normal_tp(
-                (
-                    &mut state.tactical,
-                    store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                ),
+                (store_tp_bonus(state), &mut state.tactical),
                 state.samurai,
                 state.career,
                 false,
@@ -968,7 +965,8 @@ pub(super) fn physical_reactions(
                     .job_points
                     .gift_bonus(crate::job_points::modifier::COUNTER, state.career)
                     .min(100) as u8,
-            );
+            )
+            .saturating_add(state.gear_chance(crate::gear_mods::Mod::Counter));
             if modern
                 && state.pets.hostile().alive()
                 && counter > 0

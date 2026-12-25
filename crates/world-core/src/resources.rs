@@ -39,20 +39,10 @@ pub fn with_gear_and_meal(
     bag: crate::inventory::Bag,
     meal: crate::meals::Meal,
 ) -> Caps {
-    for (hp, mp) in [
-        {
-            let (hp, mp) = crate::expansion_gear::resources(career, bag);
-            (i32::from(hp), i32::from(mp))
-        },
-        crate::kept_gear::resources(career, bag),
-    ] {
-        // Some gear lowers one of them; HP never falls below 1.
-        let add = |cap: u16, bonus: i32, least: i32| {
-            (i32::from(cap) + bonus).clamp(least, i32::from(MAX_RESOURCE)) as u16
-        };
-        caps.hp = add(caps.hp, hp, 1);
-        caps.mp = add(caps.mp, mp, 0);
-    }
+    let (hp, mp) = crate::expansion_gear::resources(career, bag);
+    caps.hp = caps.hp.saturating_add(hp).min(MAX_RESOURCE);
+    caps.mp = caps.mp.saturating_add(mp).min(MAX_RESOURCE);
+    caps = crate::kept_gear::apply_resources(caps, career, bag);
     if let Some(meal) = meal.effects() {
         use crate::meals::Effects;
         caps.hp = Effects::resource(caps.hp, meal.hp_percent, meal.hp);

@@ -7173,6 +7173,8 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
             immune: false,
         };
         let p = crate::physical::DefenseProfile {
@@ -7291,6 +7293,8 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
             immune: false,
         };
         let physics = crate::physical::CompanionResolution {

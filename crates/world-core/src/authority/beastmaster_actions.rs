@@ -636,6 +636,7 @@ pub(super) fn intimidation(state: &State, id: u32, player: bool) -> u8 {
     let family = enemy_family(state, id);
     let native = if player {
         bst::killer(state.career, state.beastmaster_rewards.merits(), family)
+            .saturating_add(state.gear_killer(id))
     } else {
         0
     };

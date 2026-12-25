@@ -558,15 +558,15 @@ pub(super) fn maat_event(state: &mut State, event: crate::maat::Event) -> Result
             };
             let damage = (u32::from(damage) * if kind == 1 { 125 } else { 100 } / 100)
                 .min(u32::from(u16::MAX)) as u16;
-            let damage = state.paladin.incoming_physical(damage);
+            let damage = state.gear_taken(
+                state.paladin.incoming_physical(damage),
+                crate::gear_mods::Mod::PhysicalTaken,
+            );
             let actual = hurt_player(state, damage);
             if actual > 0 {
                 let delay = crate::melee_skills::player_delay(state.career, state.inventory);
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,

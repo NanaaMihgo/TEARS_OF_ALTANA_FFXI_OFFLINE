@@ -3310,6 +3310,8 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
             immune: false,
         };
         pet.apply_fighter_modifiers(&mut f);
@@ -3377,6 +3379,8 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
             immune: false,
         };
         s.apply_fighter_modifiers(&mut f);

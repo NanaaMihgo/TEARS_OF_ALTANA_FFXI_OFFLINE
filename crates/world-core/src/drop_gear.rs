@@ -172,7 +172,7 @@ pub(crate) fn rows() -> Result<Vec<Row>, String> {
             attributes,
             uses: f[18],
             other: f[19],
-            bonus: crate::kept_gear::parse_bonus(f[19])?,
+            mods: crate::gear_mods::parse(f[19])?,
         };
         let shield = facts()[place(item).unwrap()].shield;
         if !(1..=99).contains(&row.level)

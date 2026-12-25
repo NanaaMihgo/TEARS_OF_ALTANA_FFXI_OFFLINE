@@ -38,6 +38,7 @@ impl State {
                 self.corsair_roll
                     .strength(crate::corsair_rolls::Effect::MovementSpeed),
             ) / 100.;
+        stride *= self.gear_stride();
         (rules, if riding { 1. } else { stride })
     }
     /// The player's run speed over the original's (5 units a second): the

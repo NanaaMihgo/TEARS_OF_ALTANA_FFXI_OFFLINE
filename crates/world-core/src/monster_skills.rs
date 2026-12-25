@@ -1065,6 +1065,15 @@ impl Book {
         let tp = self.tp.entry(actor).or_default();
         *tp = tp.saturating_add(amount).min(MAX_TP);
     }
+    /// Take up to `most` of an actor's TP; what it had to give.
+    pub fn drain(&mut self, actor: u32, most: u16) -> u16 {
+        let Some(tp) = self.tp.get_mut(&actor) else {
+            return 0;
+        };
+        let taken = most.min(*tp);
+        *tp -= taken;
+        taken
+    }
     /// Spend all of an actor's TP for one move.
     pub fn spend(&mut self, actor: u32) -> u16 {
         *self.uses.entry(actor).or_default() += 1;

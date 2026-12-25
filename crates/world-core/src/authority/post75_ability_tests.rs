@@ -188,8 +188,7 @@ fn the_gifts_of_the_modelled_stats_apply_at_ninety_nine() {
     assert_eq!(player_subtle_blow(&h.state), blow + 10);
     // Samurai: Store TP 2 x 4 on a normal hit, Zanshin.
     let mut h = at(Job::Samurai, 99);
-    let store =
-        |h: &Authority| store_tp_bonus(&h.state.corsair_roll, &h.state.merits, h.state.career);
+    let store = |h: &Authority| store_tp_bonus(&h.state);
     assert_eq!(store(&h), 0);
     spend_all(&mut h.state.merits.job_points, Job::Samurai);
     assert_eq!(store(&h), 8);

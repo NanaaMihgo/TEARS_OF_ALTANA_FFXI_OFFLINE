@@ -19,6 +19,7 @@
 //! monsters (formations, Maat, trials, the Marauder, finale bodies) never
 //! use these moves.
 use super::*;
+use crate::gear_mods::Mod;
 use crate::monster_skills::{self as ms, Effect, Kind, Recipient, Skill};
 
 fn family(state: &State, id: u32) -> Option<&'static str> {
@@ -318,6 +319,20 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
     let Some(status) = m.effect.status() else {
         return;
     };
+    if actor == 0 {
+        let resisted = match status {
+            ms::Status::Sleep => Some(Mod::SleepResist),
+            ms::Status::Disease => Some(Mod::VirusResist),
+            ms::Status::Petrification => Some(Mod::PetrifyResist),
+            ms::Status::Stun => Some(Mod::StunResist),
+            ms::Status::Bind => Some(Mod::BindResist),
+            // Poison, Paralysis, Blindness and Silence: `apply_affliction`.
+            _ => None,
+        };
+        if resisted.is_some_and(|m| state.gear_resists(m)) {
+            return;
+        }
+    }
     let landed = match m.effect {
         Effect::Affliction(effect) => {
             let applied = if potency > 0 {
@@ -702,6 +717,12 @@ pub(super) fn resolve(
                 } else {
                     amount
                 };
+                let amount = match m.kind {
+                    Kind::Physical => state.gear_taken(amount, Mod::PhysicalTaken),
+                    Kind::Magical | Kind::SelfDestruct => state.gear_taken(amount, Mod::MagicTaken),
+                    Kind::Breath => state.gear_taken(amount, Mod::BreathTaken),
+                    Kind::Heal | Kind::Buff | Kind::Enfeeble => amount,
+                };
                 let actual = if amount > 0 {
                     hurt_player(state, amount)
                 } else {
@@ -712,10 +733,7 @@ pub(super) fn resolve(
                 }
                 enmity_hurt(state, id, 0, actual);
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,

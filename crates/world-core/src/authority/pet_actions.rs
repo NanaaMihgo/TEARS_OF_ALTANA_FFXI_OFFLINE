@@ -586,6 +586,8 @@ pub(super) fn base_fighter(pet: crate::pets::State) -> Result<crate::physical::F
         staff: false,
         critical: false,
         critical_bonus: 0,
+        critical_evasion: 0,
+        critical_damage: 0,
         immune: false,
     };
     Ok(fighter)
@@ -1768,10 +1770,7 @@ fn impact(
             if actual > 0 {
                 let delay = pet.profile()?.cycle;
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,

@@ -199,7 +199,7 @@ fn samurai_roll_adds_store_tp_to_the_shared_normal_tp_gain() {
         let mut t = h.state.tactical;
         t.clear();
         samurai_normal_tp(
-            (&mut t, roll),
+            (i32::from(roll), &mut t),
             h.state.samurai,
             h.state.career,
             true,

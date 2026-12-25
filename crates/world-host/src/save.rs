@@ -3282,8 +3282,11 @@ impl Snapshot {
         bytes[64..128].copy_from_slice(&self.inventory.split_beside().0.encode_prefix());
         // A kept main weapon rides in `.extras` (its weapon entry): the main
         // file holds the empty hand, and a round's swing as the empty hand
-        // allows it (`Round::without_kept_weapon`).
-        let kept_weapon = self.inventory.beside_weapon().is_some();
+        // allows it (`Round::without_kept_weapon`). So does a swing under way
+        // with a kept weapon in Sub or worn haste gear.
+        let kept_round = self.practice.is_some_and(|r| {
+            world_core::gear_mods::round_of_kept_gear(self.inventory, r.player_swing.is_some())
+        });
         bytes[128..132].copy_from_slice(
             &self
                 .inventory
@@ -3295,7 +3298,7 @@ impl Snapshot {
         );
         bytes[136..168].copy_from_slice(&world_core::practice::Round::encode_saved(
             self.practice.map(|r| {
-                if kept_weapon {
+                if kept_round {
                     r.without_kept_weapon()
                 } else {
                     r
@@ -3436,8 +3439,15 @@ impl Snapshot {
                 .copy_from_slice(&self.ambient.encode().expect("validated ambient roster"));
         }
         if version >= 143 {
-            bytes[BARD_SIZE - 8..BARD_TEMPO_SIZE - 8]
-                .copy_from_slice(&self.bard_tempo.encode().expect("validated Bard tempo"));
+            bytes[BARD_SIZE - 8..BARD_TEMPO_SIZE - 8].copy_from_slice(&{
+                let mut tempo = self.bard_tempo;
+                // Its receipt of the swing would name the kept gear's
+                // interval, which the saved round no longer has.
+                if kept_round {
+                    tempo.retire(world_core::bard_tempo::Channel::PlayerMelee);
+                }
+                tempo.encode().expect("validated Bard tempo")
+            });
         }
         if version >= 142 {
             bytes[PUPPETMASTER_GEAR_EFFECTS_SIZE - 8..BARD_KNOWLEDGE_SIZE - 8]

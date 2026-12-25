@@ -773,6 +773,8 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
             immune: false,
         }
     }

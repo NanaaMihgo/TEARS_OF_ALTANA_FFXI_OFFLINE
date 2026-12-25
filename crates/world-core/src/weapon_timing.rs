@@ -42,6 +42,27 @@ pub(crate) fn valid_cycle(cycle: u16) -> bool {
         || samurai_registered(cycle)
         || dragoon_registered(cycle)
 }
+/// The registered interval nearest to `cycle` (the shorter of two as near).
+/// ENGINE: worn haste gives any percent, while a round and a save hold the
+/// registered intervals only; a gear-hasted swing takes the nearest one.
+pub(crate) fn nearest_registered(cycle: u16, hands: u16) -> u16 {
+    use std::{collections::HashMap, sync::Mutex};
+    static NEAREST: Mutex<Option<HashMap<(u16, bool), u16>>> = Mutex::new(None);
+    let pair = hands == 2;
+    // A pair interval must fit a save without the Puppetmaster's toolkit.
+    let fits = |c: u16| valid_cycle(c) && (!pair || crate::hand_to_hand::legacy_pair_cycle(c));
+    let mut known = NEAREST.lock().unwrap_or_else(|e| e.into_inner());
+    *known
+        .get_or_insert_with(HashMap::new)
+        .entry((cycle, pair))
+        .or_insert_with(|| {
+            (0..=1000)
+                .flat_map(|d| [cycle.checked_sub(d), cycle.checked_add(d)])
+                .flatten()
+                .find(|c| *c >= 30 && fits(*c))
+                .unwrap_or(cycle)
+        })
+}
 /// Effects needed for the final job-haste cadence transform. Existing validator
 /// APIs retain their exact behavior; Dragoon adds its own contextual proof.
 #[derive(Clone, Copy, Debug, Default)]
@@ -711,6 +732,16 @@ pub fn validate_with_puppetmaster(
     effects: JobEffects,
     adopted: bool,
 ) -> Result<(), String> {
+    // A swing under worn haste gear: its percent may have moved with a latent
+    // condition since it began, so any registered interval stands. The main
+    // save file never holds such a bag (`inventory::Bag::split_beside`).
+    if round.player_swing.is_some()
+        && crate::gear_mods::wears_haste(bag)
+        && valid_cycle(round.cycle_ticks)
+        && (round.hands() != 2 || crate::hand_to_hand::pair_cycle(round.cycle_ticks))
+    {
+        return Ok(());
+    }
     if (round.hands() != 2 || crate::hand_to_hand::legacy_pair_cycle(round.cycle_ticks))
         && validate_with_dragoon(round, career, bag, special, support_magic_enabled, effects)
             .is_ok()

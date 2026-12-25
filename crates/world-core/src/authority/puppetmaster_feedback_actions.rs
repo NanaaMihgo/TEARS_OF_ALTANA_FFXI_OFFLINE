@@ -1302,7 +1302,10 @@ pub(super) fn packet_v2_area(
             let amount = if magical {
                 paladin_actions::magic_damage(s, 0, s.real_magic.effects.magical(0, amount))
             } else {
-                s.paladin.incoming_physical(amount)
+                s.gear_taken(
+                    s.paladin.incoming_physical(amount),
+                    crate::gear_mods::Mod::PhysicalTaken,
+                )
             };
             if !magical && !retaliation {
                 if let Some(p) = source_pet {
@@ -1320,10 +1323,7 @@ pub(super) fn packet_v2_area(
                 if let Some(p) = source_pet {
                     if grant_target_tp {
                         samurai_normal_tp(
-                            (
-                                &mut s.tactical,
-                                store_tp_bonus(&s.corsair_roll, &s.merits, s.career),
-                            ),
+                            (store_tp_bonus(s), &mut s.tactical),
                             s.samurai,
                             s.career,
                             false,

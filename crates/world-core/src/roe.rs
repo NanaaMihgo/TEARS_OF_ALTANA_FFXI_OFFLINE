@@ -209,6 +209,13 @@ pub fn ecosystem(id: u32) -> Option<&'static str> {
     t.species.get(species).map(|s| s.ecosystem.as_str())
 }
 
+/// Its LandSandBoat number.
+pub fn ecosystem_id(id: u32) -> Option<u8> {
+    let t = crate::lsb_mobs::tables().ok()?;
+    let species = &t.pool(t.spawn(id)?)?.species;
+    t.species.get(species).map(|s| s.ecosystem_id)
+}
+
 /// Something that may count toward the objective.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Deed {

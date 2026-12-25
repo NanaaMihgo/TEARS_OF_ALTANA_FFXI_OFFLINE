@@ -528,10 +528,7 @@ fn strike(
         let delay = state.strike_delay();
         let tp_before = state.tactical.amount();
         samurai_normal_tp(
-            (
-                &mut state.tactical,
-                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-            ),
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
             state.career,
             true,

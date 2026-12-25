@@ -365,9 +365,8 @@ its 183 rows: the items the engine has, three Trust ciphers among them).
 The nations' armour and weapons (54 pieces of armour, 40 weapons) go
 into the bag as kept gear and are worn with LandSandBoat's level, jobs,
 defence, attributes, accuracy, attack, evasion and weapon numbers; the
-armour is not drawn (the body's own piece shows, engine-authored) and
-the other modifiers (elemental magic evasion, ranged attack, the Royal
-Spearman's Horn's March effect) have no effect. The four shields of the
+armour is not drawn (the body's own piece shows, engine-authored). Its
+other modifiers work, the Royal Spearman's Horn's March effect aside. The four shields of the
 stock (Ryl.Sqr. Shield, R.K. Army Shield, T.K. Army Shield, Decurion's
 Shield) are no longer sold: the engine's kept gear holds no shield. A
 piece an older build put into the crafting satchel stays there, as it
@@ -1241,10 +1240,31 @@ LandSandBoat's jobs, levels, DEF, attributes, HP, MP, accuracy, attack,
 evasion, enmity and weapon numbers. Rods and bait go to the fishing gear. A
 grip is held only under a two-handed weapon. A copy an older build kept in the
 crafting satchel or the quest pouch moves to the bag when there is room.
-Still missing:
 
-- Other effects (haste, magic attack, resistances, added effects, conditional
-  bonuses) are in the table but do nothing.
+The other modifiers of worn gear work too (`world_core::gear_mods`), for these
+pieces and for the older kept gear: haste, Store TP, Subtle Blow, Double and
+Triple Attack, Zanshin, Counter, Kick Attacks, critical hits, weapon, defence
+and magic skills, magic accuracy, attack, defence and evasion by element,
+status resistances, damage taken, Cure Potency, Fast Cast (the cast only),
+Conserve MP, spell interruption, magic burst, Regen, Refresh, resting HP and
+MP, killer effects, avatar upkeep, movement speed, weapons that land several
+hits a swing, and the additional effects of melee weapons (elemental damage,
+HP, MP and TP drain, poison). Six pairs of gloves can be worn only by their
+race. A bonus with a condition (HP, TP, time, weather, party, sub job, food,
+drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
+ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
+and a hasted swing under way is saved as finished. Tested by the engine's
+tests; not played. Still missing:
+
+- What `gear_mods::IDLE` lists has no effect: among others race-set pieces,
+  song, charm, blood pact, wyvern and ninja tool bonuses, Snapshot, Gilfinder
+  and Treasure Hunter. Haste and Fast Cast do not shorten recasts.
+- Additional effects that lower evasion, dispel, strike notorious monsters
+  only or belong to ammunition and throwing weapons do nothing, nor do the
+  scripted ones and spikes.
+- Conditions the engine has no state for (Allied Tags, Amnesia, Azure Lore) and
+  conditional HP and MP never count, except those a job level or sub job
+  decides.
 - The models are not baked, so a dropped piece does not show on the character.
 - Home storage does not take these pieces, and the Auction House does not buy
   them.
@@ -2878,8 +2898,8 @@ facts for the missions LandSandBoat does not script; not played):
   pieces, 3,000 to 20,000 points). The gear is kept gear
   (`world_core::kept_gear`, kept beside the save in `.extras`):
   LandSandBoat's level, jobs, slots, DEF, HP, MP and attributes apply,
-  and Accuracy, Ranged Accuracy, Attack, Evasion and Enmity reach their
-  consumers; its other modifiers are listed with no consumer.
+  and its other modifiers work as those of the dropped equipment do
+  ("Treasure pool and equipment drops").
   ENGINE-AUTHORED: the gear is not drawn (the body's own piece shows; the
   three sets' models are not in the bodies' wardrobes). The 15 weapons
   (the Yigit Bulawa, Imperial Bhuj and the rest, 10,000 or 15,000

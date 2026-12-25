@@ -142,6 +142,7 @@ pub mod expansion_magic;
 pub mod expansion_runtime;
 /// re823: the gambit evaluator (alter egos and character companions).
 pub mod gambit;
+pub mod gear_mods;
 pub mod geomancy;
 pub mod inventory;
 pub mod item_awards;

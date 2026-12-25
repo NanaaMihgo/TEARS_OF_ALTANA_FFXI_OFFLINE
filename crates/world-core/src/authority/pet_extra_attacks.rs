@@ -82,10 +82,7 @@ fn strike(
     }
     let delay = state.strike_delay();
     samurai_normal_tp(
-        (
-            &mut state.tactical,
-            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-        ),
+        (store_tp_bonus(state), &mut state.tactical),
         state.samurai,
         state.career,
         true,
@@ -167,12 +164,14 @@ pub(super) fn resolve(
                     .summoner_favor_bonus(0, crate::summoner::Summon::Ifrit)
                     .min(100) as u8,
             )
+            .saturating_add(state.gear_chance(crate::gear_mods::Mod::DoubleAttack))
             .min(100);
         let triple = if state.party_battle.traits_extra.enabled() {
             crate::job_traits_extra::triple_attack_chance(state.career)
         } else {
             0
-        };
+        }
+        .saturating_add(state.gear_chance(crate::gear_mods::Mod::TripleAttack));
         // Preserve the existing authored native policy: DA and TA are separate
         // rolls, each admitting one additional strike, with no recursive rolls.
         admitted_strike(state, recipient, trigger, double, false)?;
@@ -189,12 +188,15 @@ pub(super) fn resolve(
             state,
             recipient,
             trigger,
-            crate::samurai::zanshin(state.career).saturating_add(
-                state
-                    .merits
-                    .job_points
-                    .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
-                    .min(100) as u8,
+            crate::gear_mods::chance(
+                crate::samurai::zanshin(state.career).saturating_add(
+                    state
+                        .merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
+                        .min(100) as u8,
+                ),
+                state.gear(crate::gear_mods::Mod::Zanshin),
             ),
             true,
         )?;

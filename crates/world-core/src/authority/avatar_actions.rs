@@ -466,7 +466,7 @@ fn beneficial(
             _ => continue,
         };
         if matches!(d.effect, Effect::Healing | Effect::HealingCleanse) {
-            let power = d.power.saturating_add(state.summoner.summoning_skill() / 3);
+            let power = d.power.saturating_add(state.gear_summoning() / 3);
             let restored = heal(state, r, power);
             super::bard_sleep_actions::direct_heal(state, Target::Friendly(r), restored);
             amount = amount.saturating_add(restored);
@@ -503,8 +503,7 @@ fn beneficial(
                     .saturating_add(
                         u32::from(
                             state
-                                .summoner
-                                .summoning_skill()
+                                .gear_summoning()
                                 .saturating_sub(smn::skill_cap(pet.level())),
                         ) * 60,
                     )
@@ -853,8 +852,7 @@ fn harmful(
             let mut attacker = pet_actions::fighter_with_effects(state, pet)?;
             attacker.accuracy = attacker.accuracy.saturating_add(
                 state
-                    .summoner
-                    .summoning_skill()
+                    .gear_summoning()
                     .saturating_sub(smn::skill_cap(pet.level()))
                     / 3,
             );
@@ -930,7 +928,7 @@ fn harmful(
                     state.round_for_actor(id).map_or(d.power, |r| r.enemy_hp)
                 } else {
                     d.power
-                        .saturating_add(state.summoner.summoning_skill() / 2)
+                        .saturating_add(state.gear_summoning() / 2)
                         .saturating_add(
                             paid.paid_tp
                                 .saturating_add(smn::pact_tp_bonus(state.career, paid.id, merits))

@@ -123,12 +123,18 @@ fn resolve(
         None => crate::melee_skills::career_level(state.career),
         Some(_) => state.party_battle.level(),
     };
-    let divisor = crate::campaign_magic::resistance_divisor(
+    let evaded = if actor == 0 {
+        state.gear_evasion_shift(spell as u16, level)
+    } else {
+        0
+    };
+    let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
         state.clock.ticks(),
         spell,
         u32::from(actor),
         level,
         target_level,
+        evaded,
     );
     if divisor == 0 {
         push(state, round, spell, Ev::Resisted(target));
@@ -160,10 +166,7 @@ fn resolve(
                     };
                     if taken > 0 {
                         samurai_normal_tp(
-                            (
-                                &mut state.tactical,
-                                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                            ),
+                            (store_tp_bonus(state), &mut state.tactical),
                             state.samurai,
                             state.career,
                             false,

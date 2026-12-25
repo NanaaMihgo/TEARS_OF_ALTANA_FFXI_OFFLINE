@@ -326,6 +326,10 @@ pub(super) fn tick(state: &mut State, moving: bool) -> Result<(), String> {
         && state.summoner.perpetuation_pulse(pet)
     {
         let cost = state.summoner.perpetuation_cost(state.career, pet);
+        // Worn gear lowers it, to 1 at the least.
+        let cost = cost.min(
+            crate::gear_mods::add(cost, -state.gear(crate::gear_mods::Mod::Perpetuation)).max(1),
+        );
         if state.magic.mana < cost || cost > 0 && state.magic.mana == 0 {
             pet_actions::release_player(state)?;
             state.summoner.clear_payment();
