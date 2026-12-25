@@ -1280,10 +1280,22 @@ Still missing:
 - Conditions the engine has no state for (Allied Tags, Amnesia, Azure Lore) and
   conditional HP and MP never count, except those a job level or sub job
   decides.
-- A one-handed weapon in the off hand is not drawn into the hand: while the
-  character fights it stays at the hip, and on Mithra and Galka it lies below
-  the feet (the original's two-weapon stances are not baked). A pair of
-  hand-to-hand weapons shows on both hands.
+
+A one-handed weapon in each hand (Dual Wield) is drawn in both hands on all
+eight bodies, with the original's own two-weapon stance, movement, swings of
+either hand and draw and stow (one hand after the other), read from the
+install's tables when the wardrobes are baked. Checked offscreen with
+`preview_wardrobe --dual`; not played. Shields and hand-to-hand weapons are as
+before. Its limits:
+
+- A build made before this keeps its wardrobes: the off-hand weapon is then not
+  drawn while the character fights. Building the avatars again adds the motion.
+- Some of the original's clips (casts, guard and parry on some bodies) leave a
+  weapon at the hip or under the feet; there both are kept in the hands
+  (ENGINE).
+- Every round plays the first swing of each hand, although the banks hold two
+  or three; the moment a swing meets its target is taken from the ordinary
+  bank's routine.
 
 ### Records of Eminence
 

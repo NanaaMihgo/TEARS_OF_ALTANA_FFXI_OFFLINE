@@ -167,6 +167,7 @@ impl Playback {
         self.motion_clips.push((serial, clips));
         self.motion = Some(MotionClock {
             serial,
+            places: false,
             step,
             ticks,
         });
