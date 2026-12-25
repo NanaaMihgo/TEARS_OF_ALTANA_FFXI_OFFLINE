@@ -673,6 +673,13 @@ impl State {
         *book = next_book;
         Ok(Some(landing))
     }
+    /// Worn gear's longer Absorb, just landed.
+    pub fn lengthen_absorb(&mut self, stat: Stat, ticks: u16) {
+        let left = &mut self.remaining[stat as usize];
+        if *left > 0 {
+            *left = (*left + ticks).min(ABSORB_DURATION + crate::gear_mods::LONGEST_ABSORB);
+        }
+    }
     fn resolve_inner(
         &mut self,
         impact: Impact,
@@ -914,7 +921,7 @@ impl State {
         }
         for stat in Stat::EVERY {
             let i = stat as usize;
-            if self.remaining[i] > ABSORB_DURATION
+            if self.remaining[i] > ABSORB_DURATION + crate::gear_mods::LONGEST_ABSORB
                 || self.amounts[i] > 20
                 || (self.remaining[i] > 0) != (self.amounts[i] > 0)
                 || self.remaining[i] > 0 && !self.learned(stat.spell())

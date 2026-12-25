@@ -884,12 +884,13 @@ pub(super) fn avoid_contact(
     amount: u16,
 ) -> Result<bool, String> {
     if recipient == Recipient::Player {
+        let eye = state.gear_chance(crate::gear_mods::Mod::EyeCounter);
         let avoid = samurai_anticipate(
             &mut state.samurai,
             state.career,
             crate::loadout::two_handed_weapon(state.inventory.weapon),
             amount > 0,
-            true,
+            Some(eye),
             &mut state.tactical.skills,
         );
         if avoid.avoided {

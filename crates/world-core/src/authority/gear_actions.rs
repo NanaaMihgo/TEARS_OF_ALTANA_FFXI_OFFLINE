@@ -6,9 +6,33 @@ use crate::{
     party::Member,
 };
 
+/// Tests may set what the worn gear gives of a modifier, to watch one rule
+/// alone.
+#[cfg(test)]
+pub(super) mod given {
+    use super::Mod;
+    use std::cell::RefCell;
+    thread_local! {
+        static NOW: RefCell<Vec<(Mod, i32)>> = const { RefCell::new(Vec::new()) };
+    }
+    pub(in crate::authority) fn of(m: Mod) -> Option<i32> {
+        NOW.with(|now| now.borrow().iter().find(|(o, _)| *o == m).map(|(_, n)| *n))
+    }
+    pub(in crate::authority) fn during<T>(gear: &[(Mod, i32)], act: impl FnOnce() -> T) -> T {
+        let before = NOW.with(|now| now.replace(gear.to_vec()));
+        let out = act();
+        NOW.with(|now| *now.borrow_mut() = before);
+        out
+    }
+}
+
 impl State {
     /// The worn kept gear's sum of a modifier, latent bonuses included.
     pub fn gear(&self, m: Mod) -> i32 {
+        #[cfg(test)]
+        if let Some(n) = given::of(m) {
+            return n;
+        }
         gear_mods::total(self.career, self.inventory, m)
             + gear_mods::worn_latents(self.career, self.inventory, m)
                 .filter(|l| self.latent_holds(l))
@@ -30,9 +54,190 @@ impl State {
     }
     /// What the worn gear takes off (or adds to) a hit on the player.
     pub fn gear_taken(&self, damage: u16, kind: Mod) -> u16 {
-        gear_mods::taken(damage, self.gear(Mod::DamageTaken) + self.gear(kind))
+        let damage = gear_mods::taken(damage, self.gear(Mod::DamageTaken) + self.gear(kind));
+        if matches!(kind, Mod::PhysicalTaken | Mod::RangedTaken) {
+            gear_mods::sentinel(damage, self.gear_sentinel())
+        } else {
+            damage
+        }
+    }
+    /// The points the worn gear adds to Sentinel's while it is up.
+    pub(super) fn gear_sentinel(&self) -> i32 {
+        if self.paladin.active(crate::paladin::Ability::Sentinel) {
+            self.gear(Mod::SentinelEffect)
+        } else {
+            0
+        }
+    }
+    /// Whether the worn gear makes nothing of a hit (`NullPhysical`,
+    /// `NullRanged`, `NullMagic`): a roll only while a piece does so.
+    pub(super) fn gear_nullifies(&mut self, m: Mod) -> bool {
+        self.gear_resists(m)
+    }
+    /// Whether the worn gear takes a spell's damage as healing.
+    pub(super) fn gear_absorbs(&mut self, native: u16) -> bool {
+        crate::magic_hit::spell(native)
+            .and_then(|row| Mod::element_absorb(row.element))
+            .is_some_and(|m| self.gear_resists(m))
+    }
+    /// The MP the worn gear makes of damage the player took, `covered` for a
+    /// companion under Cover.
+    pub(super) fn gear_damage_to_mp(&mut self, damage: u16, covered: bool) {
+        let mut percent = self.gear(Mod::AbsorbToMp);
+        if covered {
+            percent += self.gear(Mod::CoverToMp);
+        }
+        let gain = u32::from(damage) * percent.clamp(0, 100) as u32 / 100;
+        if gain > 0 && self.health.hp > 0 {
+            let room = self.resource_caps().mp.saturating_sub(self.magic.mana);
+            self.magic.mana += gain.min(u32::from(room)) as u16;
+        }
+    }
+    /// The ticks a modifier in seconds adds, at most `most`.
+    pub(super) fn gear_ticks(&self, m: Mod, most: u16) -> u16 {
+        (self.gear(m).max(0) * 60).min(i32::from(most)) as u16
     }
 
+    /// ENGINE: Gilfinder and Treasure Hunter as the percent their traits give
+    /// here. The first level of Gilfinder is the trait's own, each further one
+    /// adds 3 (the average of LandSandBoat's 0 to 16 in 256); each level of
+    /// Treasure Hunter is worth the trait's 25, up to LandSandBoat's 8 levels.
+    pub(super) fn gear_finder(&self, own: u16) -> u16 {
+        let levels = self.gear(Mod::Gilfinder).clamp(0, 8) as u16;
+        match (own, levels) {
+            (n, 0) => n,
+            (0, n) => 25 + 3 * (n - 1),
+            (own, n) => own + 3 * n,
+        }
+    }
+    pub(super) fn gear_hunter(&self, own: u16) -> u16 {
+        let levels = self.gear(Mod::TreasureHunter).clamp(0, 8) as u16;
+        (own + 25 * levels).min(200).max(own)
+    }
+    /// What the worn gear takes off a summon's upkeep: its own, and more on
+    /// the day and in the weather of the summon's element.
+    pub(super) fn gear_perpetuation(&self, pet: crate::pets::State) -> i32 {
+        let mut less = self.gear(Mod::Perpetuation);
+        let element = pet
+            .profile_reference()
+            .and_then(|p| crate::summoner::Summon::from_profile(p.id))
+            .map(|s| s.element() as u8 - 1);
+        if element == Some(self.day_element()) {
+            less += self.gear(Mod::DayPerpetuation);
+        }
+        let weather = self.weather_here().and_then(crate::zone_weather::element);
+        if element.is_some() && element == weather {
+            less += self.gear(Mod::WeatherPerpetuation);
+        }
+        less
+    }
+    /// Whether a bar-element spell is on the player.
+    pub(super) fn barred(&self) -> bool {
+        self.real_magic.complete_effects().at(0, 1).is_some()
+    }
+    /// The element (0 fire .. 7 dark) of the present day.
+    pub(super) fn day_element(&self) -> u8 {
+        let day = self.clock.ticks() / (crate::clock::TICKS_PER_MINUTE * 1440) % 8;
+        [0, 3, 5, 2, 1, 4, 6, 7][day as usize]
+    }
+    /// The percent a damaging spell of `element` gains by the worn gear: the
+    /// day's own, and a critical hit of the spell. LandSandBoat's critical
+    /// adds 10 to 40 points to the magic attack; `key` is the cast's own roll.
+    pub(super) fn gear_spell_percent(&self, element: u8, key: u64, attack: u16) -> u16 {
+        let mut percent = 100;
+        if element == self.day_element() {
+            percent += self.gear(Mod::DayDamage).max(0);
+        }
+        let chance = self.gear_chance(Mod::MagicCritical);
+        if chance > 0 && crate::zone_weather::mix(key ^ 0x4352_4954) % 100 < u64::from(chance) {
+            let points = (10 + self.gear(Mod::MagicCriticalDamage)).clamp(10, 40);
+            percent = percent * (100 + i32::from(attack) + points) / (100 + i32::from(attack));
+        }
+        percent.min(999) as u16
+    }
+    /// ENGINE: Occult Acumen's TP for a damaging elemental or dark spell, its
+    /// percent of the MP the spell costs.
+    pub(super) fn gear_occult_acumen(&mut self, cost: u16, damage: u16) {
+        let percent = self.gear(Mod::OccultAcumen).clamp(0, 100) as u32;
+        if damage > 0 && percent > 0 {
+            let tp = u32::from(cost) * percent * (100 + self.gear(Mod::StoreTp).max(0) as u32);
+            self.tactical.weapon_skill_return((tp / 10_000) as u16);
+        }
+    }
+    /// The power of Drain and Aspir with the worn gear.
+    pub(super) fn gear_drain(&self, power: u16) -> u16 {
+        let more = self.gear(Mod::DrainAspir).clamp(0, 100) as u16;
+        crate::job_traits_extra::scale_up(power, more)
+    }
+    /// Whether the hands are as Fencer wants them: one weapon of one hand, and
+    /// a shield or nothing beside it.
+    pub(crate) fn gear_fences(&self) -> bool {
+        self.weapon_hands() == 1
+            && !crate::loadout::two_handed_weapon(self.inventory.weapon)
+            && crate::dual_wield::paired(self.career, self.inventory).is_none()
+    }
+    /// The percent of a weapon skill's first hit the worn gear makes of it by
+    /// its elements: LandSandBoat adds n in 256 to the hit's fTP (`ftp`, in
+    /// 1000).
+    pub(super) fn gear_element_ftp(&self, id: crate::weapon_skills::Id, ftp: u32) -> u32 {
+        use crate::skillchains::Element as E;
+        let has = |e: E| {
+            crate::retail_weapon_skills::row(id).is_some_and(|row| {
+                row.chains
+                    .iter()
+                    .any(|c| crate::retail_weapon_skills::burst_elements(*c).contains(&e))
+            })
+        };
+        let more: i32 = [
+            (E::Earth, Mod::EarthTp),
+            (E::Fire, Mod::FireTp),
+            (E::Lightning, Mod::ThunderTp),
+        ]
+        .into_iter()
+        .map(|(e, m)| (e, self.gear(m)))
+        .filter(|(e, n)| *n > 0 && has(*e))
+        .map(|(_, n)| n)
+        .sum();
+        100 + more as u32 * 100_000 / 256 / ftp.max(1)
+    }
+    /// The song skill the worn gear's family bonus is worth. ENGINE: a level
+    /// of a song counts as 100 points of singing, what one step of the
+    /// engine's song powers takes.
+    pub(super) fn gear_song(&self, family: crate::bard_catalog::Family) -> u16 {
+        use crate::bard_catalog::Family as F;
+        let m = match family {
+            F::Lullaby => Mod::Lullaby,
+            F::Finale => Mod::Finale,
+            F::Madrigal => Mod::Madrigal,
+            F::Mambo => Mod::Mambo,
+            F::March => Mod::March,
+            F::Paeon => Mod::Paeon,
+            F::Prelude => Mod::Prelude,
+            _ => return 0,
+        };
+        self.gear(m).clamp(0, 6) as u16 * 100
+    }
+    /// The levels the knife in the main hand adds to Cooking (its latent asks
+    /// for that hand).
+    pub(super) fn gear_cooking(&self) -> u8 {
+        let Some(row) = self
+            .inventory
+            .equipped(crate::loadout::Slot::Main)
+            .and_then(crate::kept_gear::row)
+        else {
+            return 0;
+        };
+        gear_mods::latents(row)
+            .iter()
+            .filter(|l| {
+                l.modifier == Some(Mod::Cooking)
+                    && l.condition == Condition::EquippedInSlot
+                    && l.parameter == 0
+            })
+            .map(|l| l.value)
+            .sum::<i32>()
+            .clamp(0, 20) as u8
+    }
     /// A swing's interval under the worn gear's Dual Wield, Martial Arts and
     /// Haste, before every other change of it.
     pub(super) fn gear_cycle(&self, cycle: u16) -> u16 {
@@ -106,7 +311,19 @@ impl State {
     /// percent) of an enemy's spell of an element on the player.
     pub(super) fn gear_evasion_shift(&self, native: u16, caster: u8) -> i16 {
         let element = crate::magic_hit::spell(native).map(|row| row.element);
+        // LandSandBoat's bar spells are evasion of their element; the gear's
+        // part of one counts here.
+        let bar = self
+            .real_magic
+            .complete_effects()
+            .at(0, 1)
+            .is_some_and(|b| element == Some(((b.spell - 60) % 6) as u8));
         let evasion = self.gear(Mod::MagicEvasion)
+            + if bar {
+                self.gear(Mod::BarspellEvasion)
+            } else {
+                0
+            }
             + element
                 .and_then(Mod::element_evasion)
                 .map_or(0, |m| self.gear(m));
@@ -546,6 +763,20 @@ pub(super) struct Melee {
     pub triple: u8,
     pub counter: u8,
     pub zanshin: i32,
+    /// Sentinel's points.
+    pub sentinel: i32,
+    pub null_physical: u8,
+    /// Percent more damage of the double and the triple attack's hits.
+    pub double_damage: u16,
+    pub triple_damage: u16,
+    /// Weapon damage a kick adds.
+    pub kick_damage: u16,
+    /// The weapon damage the kick's is set against.
+    pub weapon_damage: u16,
+    pub curse_resist: u8,
+    pub gravity_resist: u8,
+    pub petrify_resist: u8,
+    pub virus_resist: u8,
     /// The most hits the striking weapon's swing lands.
     pub most_hits: u8,
     pub effect: Option<(u8, HitEffect)>,
@@ -570,8 +801,37 @@ impl Melee {
             physical_taken: state.gear(Mod::DamageTaken) + state.gear(Mod::PhysicalTaken),
             double: state.gear_chance(Mod::DoubleAttack),
             triple: state.gear_chance(Mod::TripleAttack),
-            counter: state.gear_chance(Mod::Counter),
+            counter: state.gear_chance(Mod::Counter).saturating_add(
+                if state
+                    .tactical
+                    .abilities
+                    .remaining(0, crate::job_abilities::Ability::Counterstance)
+                    > 0
+                {
+                    state.gear_chance(Mod::CounterstanceEffect)
+                } else {
+                    0
+                },
+            ),
             zanshin: state.gear(Mod::Zanshin),
+            sentinel: state.gear_sentinel(),
+            null_physical: state.gear_chance(Mod::NullPhysical),
+            double_damage: state.gear(Mod::DoubleAttackDamage).clamp(0, 100) as u16,
+            triple_damage: state.gear(Mod::TripleAttackDamage).clamp(0, 100) as u16,
+            kick_damage: state.gear(Mod::KickDamage).clamp(0, 999) as u16,
+            weapon_damage: crate::physical::weapon_damage(
+                state.inventory,
+                state
+                    .tactical
+                    .skills
+                    .effective(state.career, crate::melee_skills::weapon(state.inventory)),
+            )
+            .0
+            .max(1),
+            curse_resist: state.gear_chance(Mod::CurseResist),
+            gravity_resist: state.gear_chance(Mod::GravityResist),
+            petrify_resist: state.gear_chance(Mod::PetrifyResist),
+            virus_resist: state.gear_chance(Mod::VirusResist),
             most_hits: row
                 .and_then(|r| crate::kept_gear::weapon(r.item))
                 .map_or(1, |w| w.hit),
@@ -596,6 +856,14 @@ impl Melee {
                 _ => 0,
             },
         }
+    }
+    /// A kick of the round whose hit dealt `hit`: the worn kick damage joins
+    /// the weapon's (ENGINE: in proportion, as the kick deals what the hit
+    /// did).
+    pub(super) fn kick(&self, hit: u16) -> u16 {
+        let base = u32::from(self.weapon_damage);
+        (u32::from(hit) * (base + u32::from(self.kick_damage)) / base).min(u32::from(u16::MAX))
+            as u16
     }
     /// The gear's chances of extra hits: the traits' block runs for them too.
     pub(super) fn strikes(&self) -> bool {

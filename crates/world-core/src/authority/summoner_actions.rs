@@ -327,9 +327,13 @@ pub(super) fn tick(state: &mut State, moving: bool) -> Result<(), String> {
     {
         let cost = state.summoner.perpetuation_cost(state.career, pet);
         // Worn gear lowers it, to 1 at the least.
-        let cost = cost.min(
-            crate::gear_mods::add(cost, -state.gear(crate::gear_mods::Mod::Perpetuation)).max(1),
-        );
+        let cost = cost.min(crate::gear_mods::add(cost, -state.gear_perpetuation(pet)).max(1));
+        let halved = state.gear(crate::gear_mods::Mod::HalfCarbuncle) > 0
+            && pet
+                .profile_reference()
+                .and_then(|p| Summon::from_profile(p.id))
+                == Some(Summon::Carbuncle);
+        let cost = if halved { cost.div_ceil(2) } else { cost };
         if state.magic.mana < cost || cost > 0 && state.magic.mana == 0 {
             pet_actions::release_player(state)?;
             state.summoner.clear_payment();

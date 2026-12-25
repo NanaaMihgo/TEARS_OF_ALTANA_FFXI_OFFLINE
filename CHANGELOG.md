@@ -35,7 +35,9 @@ They show on the character after the build step `actors:avatars/` is rebuilt.
 Their other effects work too, for this gear and the older reward gear: haste,
 Store TP, magic attack, resistances, Regen, extra attacks, added effects and
 bonuses that depend on HP, time, weather and the like. Haste and Fast Cast
-gear shortens spell recasts. With a weapon in each hand, both are drawn and
+gear shortens spell recasts. Gear for songs, pets, blood pacts, shots and
+single abilities works, Treasure Hunter and Gilfinder raise what monsters
+leave, and the day of the week now favors the right element's spells. With a weapon in each hand, both are drawn and
 swung in the hands (after the same build step).
 
 **Added.**

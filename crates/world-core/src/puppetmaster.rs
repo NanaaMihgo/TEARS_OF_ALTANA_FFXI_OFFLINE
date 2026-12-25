@@ -796,7 +796,11 @@ impl State {
                 || r.remaining > 0
                     && (!(1..=180).contains(&r.phase)
                         || ![18731, 18732, 18733].contains(&r.oil)
-                        || r.power != [10, 20, 30][usize::from(r.oil - 18731)])
+                        // The oil's own, and half again from worn gear.
+                        || {
+                            let own = [10, 20, 30][usize::from(r.oil - 18731)];
+                            !(own..=own * 3 / 2).contains(&r.power)
+                        })
             {
                 return Err("Invalid paid oil pulse".into());
             }

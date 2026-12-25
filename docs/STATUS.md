@@ -1264,22 +1264,36 @@ MP, killer effects, avatar upkeep, movement speed, weapons that land several
 hits a swing, and the additional effects of weapons and ammunition (elemental
 damage, HP, MP and TP drain, poison, Flash, evasion down, dispel, the four
 winds against the Sky gods) and the burning leg armour. Six pairs of gloves can be worn only by their
-race. A bonus with a condition (HP, TP, time, weather, party, sub job, food,
-drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
+race. So do the pieces that change one ability, spell or trait: Cover,
+Rampart, Sentinel, Shield Bash, Warcry, Meditate, Third Eye, Chakra,
+Counterstance, jumps, wyvern breath and traits, Charm, Tame, Reward, jug pets,
+blood pacts and avatar upkeep, Repair, Random Deal, waltzes, steps, Violent
+Flourish, the Chocobo Jig, songs, ninja tools and ninjutsu, Snapshot, Rapid
+Shot, Recycle, Steal, Mug, Regen, Drain and Aspir, Absorb spells, bar spells,
+enspells, spikes, breath-type Blue Magic, critical spells, the Arts' casting
+time, Fencer, Occult Acumen, skillchain and weapon skill bonuses, damage made
+nothing, healing or MP, the Cooking knife, Gilfinder and Treasure Hunter.
+ENGINE: a level of Treasure Hunter makes drops 25 percent more frequent (200
+at most), the first of Gilfinder adds 25 percent gil and each further one 3, a
+level of a song counts as 100 singing skill unless an instrument of the
+engine's own carries the song, a Mug takes a tenth more HP, and Regen potency
+counts at each pulse of the party's Regens. A bonus with a condition (HP, TP,
+time, weather, party, sub job, food, drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
 ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
 and a hasted swing under way is saved as finished. ENGINE: haste and Fast Cast
 make the recasts of spells run down faster by what is worn at the moment (the
 original decides it at the cast). HP and MP above the character's own maximum
-under a condition (a day, the moon, a companion's job) are not saved. Tested by the engine's
-tests; not played.
+under a condition (a day, the moon, a companion's job) are not saved. Tested
+by the engine's tests; not played.
 
 Still missing:
 
-- What `gear_mods::IDLE` lists has no effect: among others race-set pieces,
-  song, charm, blood pact, wyvern and ninja tool bonuses, Snapshot, Gilfinder
-  and Treasure Hunter.
+- What `gear_mods::IDLE` lists has no effect, for the engine has nothing it
+  could change: Alacrity and Celerity, Sublimation, Mazurka, virtue stones, a
+  roll's bonus for a job in the party, and resistance to Charm, Slow and
+  instant death, which nothing puts on the player.
 - Conditions the engine has no state for (Allied Tags, Amnesia) never count:
-  19 of the 317 conditional rows, and 4 whose bonus nothing reads.
+  19 of the 317 conditional rows.
 - The four winds of the Sky deal their damage to their own god, but do not end
   the added effect of the god's attacks.
 

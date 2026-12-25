@@ -330,10 +330,13 @@ pub struct Capture {
     pub troubadour: bool,
     pub pianissimo: bool,
 }
+/// The most singing a capture holds: the skill's 500, and six levels of a
+/// song's family from worn gear (`crate::gear_mods`) at 100 each.
+pub const MOST_SINGING: u16 = 1100;
 impl Capture {
     pub fn validate(&self) -> Result<(), String> {
         if !(1..=crate::post75::MAX_LEVEL).contains(&self.level)
-            || self.singing > 500
+            || self.singing > MOST_SINGING
             || self.instrument_skill > 500
             || !(1..=999).contains(&self.charisma)
             || self.magic_haste > 43
@@ -871,7 +874,7 @@ mod tests {
         c.ranks = [5; 9];
         assert!(c.validate().is_err());
         c = capture();
-        c.singing = 501;
+        c.singing = MOST_SINGING + 1;
         assert!(c.validate().is_err());
         c = capture();
         c.instrument = Some(17362);

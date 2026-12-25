@@ -26,8 +26,8 @@ use std::sync::OnceLock;
 const MONSTERS: &str = include_str!("../content/lsb/monster-resist.tsv");
 const SPELLS: &str = include_str!("../content/lsb/spell-resist.tsv");
 
-/// The elements in table order, the order of `zone_weather::element` and of
-/// the weekdays.
+/// The elements in table order, the order of `zone_weather::element`. The
+/// weekdays go round in another (`limbus_sectors::DAY_ELEMENTS`).
 const ELEMENTS: [&str; 8] = [
     "fire",
     "ice",

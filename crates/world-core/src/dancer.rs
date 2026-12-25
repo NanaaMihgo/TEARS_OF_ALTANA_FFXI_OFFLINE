@@ -443,10 +443,14 @@ impl State {
         self.jig > 0
     }
     pub fn use_jig(&mut self) -> bool {
+        self.use_jig_for(0)
+    }
+    /// A jig `more` percent longer (worn gear, 50 at most).
+    pub fn use_jig_for(&mut self, more: u16) -> bool {
         if self.jig_recast > 0 {
             return false;
         }
-        self.jig = JIG_DURATION;
+        self.jig = JIG_DURATION / 100 * (100 + more.min(50));
         self.jig_recast = JIG_RECAST;
         true
     }
@@ -564,7 +568,7 @@ impl State {
             || self.trance > TRANCE_WINDOW
             || self.trance_recast > TRANCE_RECAST
             || self.trance > 0 && self.trance_recast == 0
-            || self.jig > JIG_DURATION
+            || self.jig > JIG_DURATION / 2 * 3
             || self.jig_recast > JIG_RECAST
             || self.jig > 0 && self.jig_recast == 0
             || self.step.is_some_and(|m| {

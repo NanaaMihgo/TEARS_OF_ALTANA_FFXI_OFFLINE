@@ -561,6 +561,7 @@ mod tests {
             critical_bonus: 0,
             critical_evasion: 0,
             critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         };
         assert!(f.apply_player_elemental(player_key(), Spell::Frost, 1));

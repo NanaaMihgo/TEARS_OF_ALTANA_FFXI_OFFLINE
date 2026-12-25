@@ -332,7 +332,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
                 crate::spellbook::Spell::Drain,
                 impact.spell.potency(state.career),
             );
-            let damage = power / u16::from(divisor);
+            let damage = state.gear_drain(power) / u16::from(divisor);
             round.support_magic_damage(damage)
         };
     }
@@ -348,6 +348,16 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         },
     );
     if let Some(result) = result {
+        if let Some(stat) = impact.spell.stat().filter(|_| result.amount > 0) {
+            let more = state.gear_ticks(
+                crate::gear_mods::Mod::AbsorbSeconds,
+                crate::gear_mods::LONGEST_ABSORB,
+            );
+            state.dark_magic.lengthen_absorb(stat, more);
+        }
+        if impact.spell == Spell::DrainII {
+            state.gear_occult_acumen(impact.spell.definition().mp, result.amount);
+        }
         match impact.spell {
             Spell::AbsorbTp => state.tactical.weapon_skill_return(result.amount),
             Spell::DrainII if result.amount > 0 => {

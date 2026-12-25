@@ -1137,6 +1137,10 @@ pub fn resolve_hit_for(
         defense,
     }
 }
+/// The fTP (in 1000) of the first hit of `id` at `tp`.
+pub fn ftp(id: Id, career: Career, tp: u16) -> u32 {
+    interpolate(shape(id, career).ftp.map(i32::from), tp).max(0) as u32
+}
 pub fn resolve_hit(
     id: Id,
     hit: u8,
@@ -1281,6 +1285,7 @@ mod tests {
             critical_bonus: 0,
             critical_evasion: 0,
             critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         }
     }

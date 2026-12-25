@@ -1,16 +1,16 @@
 //! What worn kept gear does: every effect with the piece against without.
 use super::*;
 use crate::{gear_mods::Mod, jobs::Job, kept_gear::Row, loadout::Slot};
-const FOE: u32 = 0x0107c006;
+pub(super) const FOE: u32 = 0x0107c006;
 
-fn send(h: &mut Authority, command: Command) -> bool {
+pub(super) fn send(h: &mut Authority, command: Command) -> bool {
     h.request(Request {
         sequence: h.next_sequence(),
         command,
     })
     .unwrap()
 }
-fn row(id: u32) -> &'static Row {
+pub(super) fn row(id: u32) -> &'static Row {
     crate::kept_gear::row(crate::inventory::Item::decode(id).unwrap()).unwrap()
 }
 fn slot_of(r: &Row) -> Slot {
@@ -20,7 +20,7 @@ fn slot_of(r: &Row) -> Slot {
         .unwrap()
 }
 /// The state with the pieces worn in place of what their slots held.
-fn wear(h: &mut Authority, ids: &[u32]) {
+pub(super) fn wear(h: &mut Authority, ids: &[u32]) {
     for id in ids {
         let r = row(*id);
         let bag = &mut h.state.inventory;
@@ -46,24 +46,24 @@ fn giving(m: Mod, skip: impl Fn(&Row) -> bool) -> (&'static Row, Job) {
         })
         .unwrap_or_else(|| panic!("no piece gives {m:?}"))
 }
-fn bare(job: Job) -> Authority {
+pub(super) fn bare(job: Job) -> Authority {
     let mut h = post75_ability_tests::at(job, 99);
     for slot in Slot::ALL {
         let _ = h.state.inventory.equip_slot(slot, None, h.state.career);
     }
     h
 }
-fn with(job: Job, ids: &[u32]) -> Authority {
+pub(super) fn with(job: Job, ids: &[u32]) -> Authority {
     let mut h = bare(job);
     wear(&mut h, ids);
     h
 }
 /// Swings `rounds` times at a foe kept alive and disarmed; the events of the
 /// battle log.
-fn swing(h: &mut Authority, rounds: usize) -> Vec<crate::battle::Kind> {
+pub(super) fn swing(h: &mut Authority, rounds: usize) -> Vec<crate::battle::Kind> {
     swings(h, rounds).concat()
 }
-fn swings(h: &mut Authority, rounds: usize) -> Vec<Vec<crate::battle::Kind>> {
+pub(super) fn swings(h: &mut Authority, rounds: usize) -> Vec<Vec<crate::battle::Kind>> {
     assert!(send(h, Command::SelectTarget(Some(FOE))));
     assert!(send(h, Command::Engage));
     send(h, Command::SetAutoAttack(false));
@@ -648,6 +648,20 @@ fn a_bane_shot_hurts_its_own_god_only() {
         hurt += usize::from(h.state.shot_effect(shot, &mut round).is_some());
     }
     assert!(hurt > 0);
+}
+
+/// Each weekday favours its own element.
+#[test]
+fn the_day_favours_its_own_element() {
+    let mut h = bare(Job::BlackMage);
+    let names = [
+        "fire", "ice", "wind", "earth", "thunder", "water", "light", "dark",
+    ];
+    for (day, own) in crate::limbus_sectors::DAY_ELEMENTS.iter().enumerate() {
+        let ticks = crate::clock::TICKS_PER_MINUTE * 1440 * day as u64 + 600;
+        h.state.clock = crate::clock::WorldClock::decode(ticks).unwrap();
+        assert_eq!(names[usize::from(h.state.day_element())], *own);
+    }
 }
 
 /// Magic attack, Cure Potency and Healing skill reach the spell's numbers.

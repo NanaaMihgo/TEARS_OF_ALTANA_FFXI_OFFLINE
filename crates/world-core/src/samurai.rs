@@ -10,6 +10,7 @@ pub const SOURCE: &str = include_str!("../content/campaign/samurai.txt");
 pub const RECORD_SIZE: usize = 128;
 pub const SPECIAL_RECAST: u32 = 7200 * 60;
 pub const MEDITATE_PULSE: u16 = 180;
+const MEDITATE_PULSE_TICKS: u32 = MEDITATE_PULSE as u32;
 pub const BASH_STUN: u16 = 120;
 pub const PLAGUE_DURATION: u16 = 1800;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -430,6 +431,13 @@ impl State {
         }
         Some(out)
     }
+    /// Worn gear's longer Meditate, just begun: `pulses` more, one at most.
+    pub fn lengthen_meditate(&mut self, pulses: u8) {
+        if self.meditate_left == 5 && pulses > 0 {
+            self.meditate_left += 1;
+            self.remaining[Ability::Meditate.index()] += MEDITATE_PULSE_TICKS;
+        }
+    }
     pub fn cancel_effect(&mut self, a: Ability) {
         if a == Ability::Hasso && self.active(a) {
             self.hasso_grace = 30;
@@ -801,7 +809,13 @@ impl State {
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {
             if self.recast(a) > a.definition().recast
-                || self.remaining(a) > a.definition().duration
+                || self.remaining(a)
+                    > a.definition().duration
+                        + if a == Ability::Meditate {
+                            MEDITATE_PULSE_TICKS
+                        } else {
+                            0
+                        }
                 || !matches!(a, Ability::Hasso | Ability::Seigan)
                     && self.remaining(a) > self.recast(a)
             {
@@ -838,7 +852,7 @@ impl State {
             {
                 return Err("Invalid completed Meditate".into());
             }
-        } else if self.meditate_left > 5
+        } else if self.meditate_left > 6
             || !(1..=2).contains(&self.meditate_kind)
             || !(1..=MEDITATE_PULSE).contains(&self.meditate_next)
             || self.remaining(Ability::Meditate)

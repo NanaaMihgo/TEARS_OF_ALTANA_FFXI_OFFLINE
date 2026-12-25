@@ -154,7 +154,15 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     let mut satchel = Vec::new();
     let mut creel = Vec::new();
     let mut left_out = 0u8;
-    for drop in fd::chosen(rolls, state.session_rules, seed) {
+    // ENGINE: Treasure Hunter, the trait's and the worn gear's, makes each
+    // drop more frequent by its percent.
+    let own = if state.party_battle.traits_extra.enabled() {
+        crate::job_traits_extra::treasure_hunter_percent(state.career)
+    } else {
+        0
+    };
+    let rules = state.session_rules.hunting(state.gear_hunter(own));
+    for drop in fd::chosen(rolls, rules, seed) {
         if let Ok(item) = crate::inventory::Item::decode(u32::from(drop)) {
             items.push(item);
         } else if crate::fishing::creel_item(drop) {

@@ -59,6 +59,23 @@ impl Authority {
     }
 }
 
+/// The percent the worn gear cuts from the cast of a spell of the Arts the
+/// player is in.
+pub(super) fn gear_grimoire(s: &State, spell: crate::spellbook::Spell) -> i32 {
+    use crate::scholar::{Arts, BLACK, WHITE};
+    let native = spell as u16;
+    let own = match s.scholar_state.arts() {
+        Some(Arts::Light) => WHITE.contains(&native),
+        Some(Arts::Dark) => BLACK.contains(&native),
+        None => false,
+    };
+    if own {
+        -s.gear(crate::gear_mods::Mod::GrimoireCast)
+    } else {
+        0
+    }
+}
+
 /// An accepted cast consumes a matching armed Stratagem.
 pub(super) fn consume(s: &mut State, native: u16) {
     if s.scholar_available && s.career.main() == Some(crate::jobs::Job::Scholar) {

@@ -127,6 +127,17 @@ pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
         .mana
         .checked_sub(paid.paid_mp)
         .ok_or("Pact master MP changed")?;
+    {
+        use crate::gear_mods::Mod;
+        let seconds = state.gear(Mod::PactDelay).clamp(0, 15) as u32;
+        let ward = d.group == crate::summoner_pacts::Group::Ward;
+        state.summoner.shorten_pact(ward, seconds * 60);
+        if !d.flow && state.gear_resists(Mod::BloodBoon) {
+            // Blood Boon: 1 to 8 sixteenths of the cost come back.
+            let back = 1 + state.tactical.skills.sample_below(8);
+            state.magic.mana += (u32::from(paid.paid_mp) * back / 16) as u16;
+        }
+    }
     if !state.pets.player_mut().spend_tp(paid.paid_tp)
         || !state
             .pets
@@ -329,7 +340,11 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
                         0,
                     )
                 {
-                    state.pets.player_mut().pay_clock(0, 1800);
+                    let seconds = state.gear(crate::gear_mods::Mod::SpiritCast).clamp(0, 25);
+                    state
+                        .pets
+                        .player_mut()
+                        .pay_clock(0, 1800 - seconds as u32 * 60);
                 }
             }
         }

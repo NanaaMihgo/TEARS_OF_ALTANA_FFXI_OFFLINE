@@ -734,6 +734,16 @@ pub(super) fn resolve(
                 } else {
                     amount
                 };
+                let null = match m.kind {
+                    Kind::Physical => Some(Mod::NullPhysical),
+                    Kind::Magical | Kind::SelfDestruct => Some(Mod::NullMagic),
+                    _ => None,
+                };
+                let amount = if amount > 0 && null.is_some_and(|n| state.gear_nullifies(n)) {
+                    0
+                } else {
+                    amount
+                };
                 let amount = match m.kind {
                     Kind::Physical => state.gear_taken(amount, Mod::PhysicalTaken),
                     Kind::Magical | Kind::SelfDestruct => state.gear_taken(amount, Mod::MagicTaken),

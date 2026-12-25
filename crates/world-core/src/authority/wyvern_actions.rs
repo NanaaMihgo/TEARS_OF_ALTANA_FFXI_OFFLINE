@@ -239,10 +239,14 @@ pub(super) fn resolve_breath(
         && pet_actions::target_position(state, paid.target)
             .is_some_and(|p| pet_actions::reaches(state, pet.position(), p, 20.));
     let mut actual = 0;
+    let gear = state.gear(crate::gear_mods::Mod::WyvernBreath).clamp(0, 64) as u32;
     if valid {
         if paid.healing() {
             if let Target::Friendly(r) = paid.target {
-                actual = heal(state, r, paid.power)?;
+                let power = paid
+                    .power
+                    .saturating_add((u32::from(pet.caps().hp) * gear / 256) as u16);
+                actual = heal(state, r, power)?;
                 healing_hate(state, pet, actual)?;
             }
         } else if paid.cleanse() {
@@ -370,7 +374,8 @@ fn elemental_impact(
     if divisor == 0 {
         return Ok(0);
     }
-    let damage = payment.power / u16::from(divisor);
+    let gear = state.gear(crate::gear_mods::Mod::WyvernBreath).clamp(0, 64) as u32;
+    let damage = (u32::from(payment.power) * (256 + gear) / 256) as u16 / u16::from(divisor);
     let actual = match payment.target {
         Target::Enemy(enemy) => {
             let mut round = state

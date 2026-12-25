@@ -1140,10 +1140,15 @@ impl Record {
 
     /// LandSandBoat `calculateSynthResult` without gear modifiers.
     pub fn outcome(&mut self, recipe: &Recipe) -> Outcome {
+        self.outcome_with(recipe, 0)
+    }
+    /// [`Self::outcome`] with the levels worn gear adds to Cooking.
+    pub fn outcome_with(&mut self, recipe: &Recipe, cooking: u8) -> Outcome {
         let mut final_tier = 4u8;
         let mut can_hq = true;
         for (craft, level) in recipe.involved() {
-            let d = i32::from(level) - i32::from(self.level(craft));
+            let more = if craft == Craft::Cooking { cooking } else { 0 };
+            let d = i32::from(level) - i32::from(self.level(craft)) - i32::from(more);
             let mut success = 95.0;
             let tier = if d >= 4 {
                 success = 80.0 - 10.0 * f64::from(d - 3);

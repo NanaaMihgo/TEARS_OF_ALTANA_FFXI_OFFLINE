@@ -598,6 +598,12 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             // buffs) applies to Blue nukes.
             let base = s.magic_atk_potency(base);
             let base = s.magic_damage_on(spell.native, id, base, false);
+            let base = if spell.name.ends_with("Breath") {
+                let more = s.gear(crate::gear_mods::Mod::BreathDamage).clamp(0, 100);
+                crate::job_traits_extra::scale_up(base, more as u16)
+            } else {
+                base
+            };
             // Sound Blast's mark (authored): +10% Blue Magic damage taken.
             let base = if s.blue_book.down_on(id) == Some(crate::blue_set::Down::MagicDefense) {
                 (u32::from(base) * 110 / 100) as u16
