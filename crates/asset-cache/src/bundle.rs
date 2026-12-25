@@ -1839,6 +1839,7 @@ fn read_bank(
         off_swings: Vec::new(),
         off_swing_commands: Vec::new(),
         overlays,
+        seconds: Vec::new(),
     })
 }
 fn write_routine(w: &mut Writer, routine: &crate::original_ranged::Routine, timed: bool) {
@@ -1966,9 +1967,61 @@ pub(crate) fn decode_outfit_fragment(
             shield_moves,
             ranged,
             sounds,
+            dual: Default::default(),
         },
         r.at,
     ))
+}
+/// The two hands' banks of a wardrobe's dual wield section
+/// ([`crate::original_dual`]): the skeleton's semantic joints, the hands that
+/// draw and stow first, then per hand its banks, each with the motion
+/// classes that select it.
+pub(crate) fn encode_dual(d: &crate::original_dual::Dual) -> Vec<u8> {
+    let mut w = Writer(Vec::new());
+    w.count(d.joints.len());
+    for joint in &d.joints {
+        w.u16(*joint);
+    }
+    w.raw(&d.first);
+    for hands in [&d.mains, &d.subs] {
+        w.count(hands.len());
+        for hand in hands {
+            w.count(hand.classes.len());
+            w.raw(&hand.classes);
+            write_bank(&mut w, &hand.bank, true, true);
+        }
+    }
+    w.0
+}
+/// Decode [`encode_dual`]; returns the bytes consumed.
+pub(crate) fn decode_dual(bytes: &[u8], nb: usize) -> Result<(crate::original_dual::Dual, usize)> {
+    use crate::original_dual::{Dual, Hand, MAX_BANKS, NO_JOINT};
+    let mut r = Reader { bytes, at: 0 };
+    let n = r.count(formats::skeleton::point::COUNT, 2)?;
+    let joints = (0..n).map(|_| r.u16()).collect::<Result<Vec<_>>>()?;
+    let first = r.array()?;
+    let mut hands = || -> Result<Vec<Hand>> {
+        let n = r.count(MAX_BANKS, 13)?;
+        let mut hands = Vec::with_capacity(n);
+        for _ in 0..n {
+            let classes = r.count(MAX_BANKS, 1)?;
+            let classes = r.raw(classes)?.to_vec();
+            let bank = read_bank(&mut r, nb, true, true)?;
+            hands.push(Hand { classes, bank });
+        }
+        Ok(hands)
+    };
+    let dual = Dual {
+        joints,
+        first,
+        mains: hands()?,
+        subs: hands()?,
+    };
+    let fits = |j: &u16| *j == NO_JOINT || (*j != 0 && usize::from(*j) < nb);
+    if !dual.valid() || !dual.joints.iter().all(fits) {
+        return Err("Noncanonical dual wield banks".into());
+    }
+    Ok((dual, r.at))
 }
 fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::Armory> {
     use crate::original_armory::{Armory, Weapon, BACK_TAGS, SIDE_TAGS};
@@ -2121,6 +2174,7 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         emotes,
         back_moves,
         side_moves,
+        pair: None,
     };
     let decoded = &marker == ARMORY_MARKER_10 || (effected && armory.decoded());
     if armory.morphed() != morphed

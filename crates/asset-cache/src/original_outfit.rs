@@ -37,9 +37,14 @@
 //! install lacks or the engine cannot draw, and the cache's checksum guards
 //! the bytes. A reader takes whatever set a cache holds, so a later table
 //! of gear needs no new version. A cache without them is version 1.
+//!
+//! Version 3 adds the motion of a one-handed weapon in each hand
+//! ([`crate::original_dual`]) after the weapon fragment: its length (u32)
+//! and bytes. Its gear count may be 0. A cache without it is version 1 or 2,
+//! and the Sub weapon is then not drawn while its wearer fights.
 use crate::{
     character::AnimatedCharacter,
-    original_armory::{Armory, Bank, Weapon},
+    original_armory::{Armory, Bank, Pair, Weapon},
     original_body,
     original_gear::{self, Piece},
     original_ranged::{self, Routine, Sound},
@@ -71,6 +76,9 @@ const MAGIC: &[u8; 8] = b"FFXIWARD";
 const VERSION: u32 = 1;
 /// A cache that also holds the gear's models.
 const GEAR_VERSION: u32 = 2;
+/// A cache that also holds a dual wielder's battle banks, after the weapon
+/// fragment (its gear section may be empty).
+const DUAL_VERSION: u32 = 3;
 /// The most gear models one cache may hold.
 const MAX_GEAR: usize = 4096;
 /// The largest model file one cache may hold.
@@ -410,6 +418,9 @@ pub struct Fragment {
     pub(crate) shield_moves: Vec<Motion>,
     pub(crate) ranged: Vec<Routine>,
     pub(crate) sounds: Vec<Sound>,
+    /// The two hands' banks of a dual wielder (empty in caches baked before
+    /// them, [`DUAL_VERSION`]).
+    pub(crate) dual: crate::original_dual::Dual,
 }
 
 /// Models a body wears: the five armor ordinals (0 = the body's own) and the
@@ -499,7 +510,10 @@ pub struct Wardrobe {
 }
 
 /// re756: armed armories by base armory allocation and added weapons.
-type ArmedArmories = BTreeMap<(usize, Vec<(u8, u16)>), Arc<Armory>>;
+type ArmedArmories = BTreeMap<ArmedKey, Arc<Armory>>;
+/// The base armory's allocation, the added weapons and the Main and Sub
+/// models of a dual wielder's pair.
+type ArmedKey = (usize, Vec<(u8, u16)>, Option<(u16, u16)>);
 
 /// re756: armed armories kept per wardrobe before the cache is cleared.
 const ARMED_LIMIT: usize = 64;
@@ -787,6 +801,17 @@ impl Wardrobe {
             original_ranged::sounds_in(root, model, bytes, hooks)
         };
         let loaded = crate::original_armory::assemble_weapons(root, race, bones, weapons, &sounds)?;
+        // The motion classes a Sub weapon names; a shield or the second of
+        // a hand-to-hand pair names none.
+        let mut hands: Vec<u8> = loaded
+            .weapons
+            .iter()
+            .filter(|w| w.slot == ModelSlot::Sub as u8)
+            .filter_map(|w| w.motion_class().map(|(class, _)| class))
+            .collect();
+        hands.sort_unstable();
+        hands.dedup();
+        let dual = crate::original_dual::Dual::load(root, race, bones, &hands);
         let fragment = Fragment {
             banks: loaded
                 .banks
@@ -802,6 +827,7 @@ impl Wardrobe {
                 .cloned()
                 .collect(),
             sounds: loaded.sounds.clone(),
+            dual,
         };
         let mut wardrobe = Self {
             body,
@@ -1095,10 +1121,15 @@ impl Wardrobe {
                 .filter(|(s, m)| armory.weapon(*s, *m).is_none() && self.holds(*s, *m))
                 .copied()
                 .collect();
-            let merged = if added.is_empty() {
+            let pair = self.pair(&armory, outfit)?;
+            let merged = if added.is_empty() && pair.is_none() {
                 armory
             } else {
-                let key = (Arc::as_ptr(&armory) as usize, added.clone());
+                let key = (
+                    Arc::as_ptr(&armory) as usize,
+                    added.clone(),
+                    pair.as_ref().map(|(p, _)| (p.main, p.sub)),
+                );
                 let cached = self
                     .armed
                     .lock()
@@ -1112,11 +1143,12 @@ impl Wardrobe {
                             .iter()
                             .map(|(s, m)| self.weapon(*s, *m))
                             .collect::<Result<Vec<_>>>()?;
-                        let built = Arc::new(armory.with_weapons(
-                            weapons,
-                            &self.fragment,
-                            base.skeleton.bones.len(),
-                        )?);
+                        let bones = base.skeleton.bones.len();
+                        let mut built = armory.with_weapons(weapons, &self.fragment, bones)?;
+                        if let Some((pair, bank)) = pair {
+                            built = built.with_pair(pair, bank, bones)?;
+                        }
+                        let built = Arc::new(built);
                         built
                             .validate(base.skeleton.bones.len())
                             .map_err(|_| "invalid original armory")?;
@@ -1178,6 +1210,39 @@ impl Wardrobe {
         Ok(character)
     }
 
+    /// The Main and Sub weapon models of `outfit` that `armory` or this
+    /// wardrobe holds and the battle bank composed for them; `None` unless
+    /// both are one-handed weapons whose motion the wardrobe has.
+    fn pair(&self, armory: &Armory, outfit: &Outfit) -> Result<Option<(Pair, Bank)>> {
+        if self.fragment.dual.is_empty() {
+            return Ok(None);
+        }
+        let held = |slot: ModelSlot| -> Result<Option<(u16, [u8; 16])>> {
+            let slot = slot as u8;
+            let Some(&(_, model)) = outfit.weapons.iter().find(|(s, m)| {
+                *s == slot && (armory.weapon(*s, *m).is_some() || self.holds(*s, *m))
+            }) else {
+                return Ok(None);
+            };
+            let info = match armory.weapon(slot, model) {
+                Some(weapon) => weapon.info,
+                None => self.weapon(slot, model)?.info,
+            };
+            // A shield or the second of a hand-to-hand pair names no class.
+            Ok((info[3] != 255 && info[4] != 255).then_some((model, info)))
+        };
+        let (Some((main, right)), Some((sub, left))) =
+            (held(ModelSlot::Main)?, held(ModelSlot::Sub)?)
+        else {
+            return Ok(None);
+        };
+        let dual = &self.fragment.dual;
+        Ok(dual
+            .compose((right[3], right[4]), (left[3], left[4]))
+            .zip(dual.grips(right[6], left[6]))
+            .map(|(bank, grips)| (Pair { main, sub, grips }, bank)))
+    }
+
     pub fn encode(&self) -> Result<Vec<u8>> {
         if self.research {
             return Err("A research wardrobe is never encoded".into());
@@ -1185,7 +1250,12 @@ impl Wardrobe {
         let mut out = Vec::new();
         out.extend_from_slice(MAGIC);
         let gear = self.gear_models() != 0;
-        let version = if gear { GEAR_VERSION } else { VERSION };
+        let dual = !self.fragment.dual.is_empty();
+        let version = match (dual, gear) {
+            (true, _) => DUAL_VERSION,
+            (false, true) => GEAR_VERSION,
+            (false, false) => VERSION,
+        };
         out.extend(version.to_le_bytes());
         out.extend((self.body as u16).to_le_bytes());
         out.push(self.base);
@@ -1203,9 +1273,17 @@ impl Wardrobe {
             out.extend((s.bytes.len() as u32).to_le_bytes());
             out.extend_from_slice(&s.bytes);
         }
+        if dual && !gear {
+            out.extend(0u32.to_le_bytes());
+        }
         let fragment = crate::bundle::encode_outfit_fragment(&self.fragment);
         out.extend((fragment.len() as u32).to_le_bytes());
         out.extend(fragment);
+        if dual {
+            let dual = crate::bundle::encode_dual(&self.fragment.dual);
+            out.extend((dual.len() as u32).to_le_bytes());
+            out.extend(dual);
+        }
         let sum = world_core::area::fingerprint(&out);
         out.extend(sum.to_le_bytes());
         if out.len() > MAX_BYTES {
@@ -1219,7 +1297,7 @@ impl Wardrobe {
         if bytes.len() < 32 || &bytes[..8] != MAGIC {
             return Err("Not a wardrobe cache".into());
         }
-        if ![VERSION, GEAR_VERSION].contains(&version(bytes)) {
+        if ![VERSION, GEAR_VERSION, DUAL_VERSION].contains(&version(bytes)) {
             return Err("Unknown wardrobe cache version".into());
         }
         BodyKey::decode(u16::from_le_bytes([bytes[12], bytes[13]]))
@@ -1278,9 +1356,9 @@ impl Wardrobe {
             });
         }
         let pinned = sources.len();
-        if version(bytes) == GEAR_VERSION {
+        if version(bytes) >= GEAR_VERSION {
             let count = r.u32()? as usize;
-            if count == 0 || count > MAX_GEAR {
+            if (count == 0 && version(bytes) == GEAR_VERSION) || count > MAX_GEAR {
                 return Err("Noncanonical wardrobe gear count".into());
             }
             let mut last = (0, 0);
@@ -1309,8 +1387,19 @@ impl Wardrobe {
         }
         let len = r.u32()? as usize;
         let rest = r.take(len)?;
-        let (fragment, used) = crate::bundle::decode_outfit_fragment(rest, bones)?;
-        if used != len || r.at != data.len() {
+        let (mut fragment, used) = crate::bundle::decode_outfit_fragment(rest, bones)?;
+        if used != len {
+            return Err("Noncanonical wardrobe cache".into());
+        }
+        if version(bytes) == DUAL_VERSION {
+            let len = r.u32()? as usize;
+            let (dual, used) = crate::bundle::decode_dual(r.take(len)?, bones)?;
+            if used != len {
+                return Err("Noncanonical wardrobe cache".into());
+            }
+            fragment.dual = dual;
+        }
+        if r.at != data.len() {
             return Err("Noncanonical wardrobe cache".into());
         }
         if fragment.banks.windows(2).any(|p| p[0].class >= p[1].class)
@@ -1363,6 +1452,7 @@ impl<'a> Cursor<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::original_armory::Armament;
 
     /// re829: the two resident pieces admitted with the highlight classes
     /// widen only the Hume female and Mithra scopes; the pre-re829 scope
@@ -1435,6 +1525,7 @@ mod tests {
                 shield_moves: Vec::new(),
                 ranged: Vec::new(),
                 sounds: Vec::new(),
+                dual: Default::default(),
             },
             research: false,
             decoded: Mutex::new(BTreeMap::new()),
@@ -1507,6 +1598,19 @@ mod tests {
             damaged[at] ^= 1;
             assert!(Wardrobe::decode(&damaged, 1).is_err());
         }
+        // The two-weapon motion makes version 3, with or without gear.
+        for gear in [&[][..], &[missing]] {
+            let mut new = hollow(body, scope(body), gear);
+            new.fragment.dual = crate::original_dual::tests::sample();
+            let new = new.encode().unwrap();
+            assert_eq!(version(&new), DUAL_VERSION);
+            let read = Wardrobe::decode(&new, 5).unwrap();
+            assert_eq!(read.gear_models(), gear.len());
+            assert_eq!(read.fragment.dual, crate::original_dual::tests::sample());
+            assert_eq!(read.encode().unwrap(), new);
+            // A joint outside the body is refused.
+            assert!(Wardrobe::decode(&new, 4).is_err());
+        }
         // Unsorted, doubled, unnumbered or pinned models are refused.
         for gear in [
             &[(6, 65000), (1, 65000)][..],
@@ -1559,6 +1663,29 @@ mod tests {
         older.sources.truncate(older.pinned);
         let older = Wardrobe::decode(&older.encode().unwrap(), bones).unwrap();
         let bare = base.surface().unwrap();
+        // Two one-handed weapons play the two-weapon motion with the Sub
+        // weapon in hand; a shield or a hand-to-hand pair does not, and a
+        // wardrobe without that motion hides the Sub weapon in battle.
+        let mut plain = Wardrobe::decode(&baked.encode().unwrap(), bones).unwrap();
+        plain.fragment.dual = Default::default();
+        let plain = Wardrobe::decode(&plain.encode().unwrap(), bones).unwrap();
+        for (weapons, dual) in [
+            ([(6, 181), (7, 181)], true),
+            ([(6, 181), (7, 36)], false),
+            ([(6, 126), (7, 126)], false),
+        ] {
+            let look = Outfit {
+                armor: [0; 5],
+                weapons: weapons.to_vec(),
+            };
+            for (wardrobe, dual, hidden) in [(&baked, dual, false), (&plain, false, dual)] {
+                let c = wardrobe.dress(&base, &look).unwrap();
+                let armory = c.armory().unwrap();
+                let armament = armory.armament(&weapons).unwrap();
+                assert_eq!(armament.class == Armament::DUAL, dual, "{weapons:?}");
+                assert_eq!(armory.off_hand_unposed(armament, &weapons), hidden);
+            }
+        }
         // The first piece of each drawn slot whose model an older one lacks.
         for (i, slot) in item_models::DRAWN.into_iter().enumerate() {
             let n = item_models::model_slot(slot).unwrap();

@@ -58,6 +58,7 @@ pub mod original_blend;
 pub mod original_body;
 pub mod original_cast;
 pub mod original_combat;
+pub mod original_dual;
 pub mod original_emote;
 pub mod original_emote_effect;
 pub mod original_emote_particle;

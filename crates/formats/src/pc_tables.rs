@@ -308,7 +308,9 @@ impl MotionBank {
 
 pub fn motion_bank(bytes: &[u8], category: MotionCategory) -> FormatResult<MotionBank> {
     let slots = match category {
-        MotionCategory::Battle => 128u16,
+        // The two hands' banks of a dual wielder are laid out as the
+        // ordinary battle banks are.
+        MotionCategory::Battle | MotionCategory::DualMain | MotionCategory::DualSub => 128u16,
         MotionCategory::Action => 32,
         MotionCategory::WeaponSkill => 256,
         MotionCategory::WeaponSkillExtended => 16,
@@ -474,6 +476,8 @@ mod tests {
     fn original_motion_banks_resolve_every_race_and_reject_invalid_ordinals() {
         for (category, slots) in [
             (MotionCategory::Battle, 128),
+            (MotionCategory::DualMain, 128),
+            (MotionCategory::DualSub, 128),
             (MotionCategory::Action, 32),
             (MotionCategory::WeaponSkill, 256),
             (MotionCategory::WeaponSkillExtended, 16),

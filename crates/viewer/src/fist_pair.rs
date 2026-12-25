@@ -13,9 +13,11 @@
 //!
 //! - plays the bank's first main-hand swing (`ati0`) for the first hand and
 //!   its first off-hand swing (`bti0`) for the second, every round, so the
-//!   right fist lands and then the left ([`swings`]). Only the hand-to-hand
-//!   banks hold off-hand swings (owned data); the bare-handed bank borrows
-//!   the body's hand-to-hand ones at bake time. A bank without them (a cache
+//!   right fist lands and then the left ([`swings`]). Of the ordinary banks
+//!   only the hand-to-hand ones hold off-hand swings (owned data); the
+//!   bare-handed bank borrows the body's hand-to-hand ones at bake time, and
+//!   a dual wielder's bank has the left hand's (`asset_cache::original_dual`),
+//!   so its two weapons swing in the same way. A bank without them (a cache
 //!   baked before them) plays its first and second main-hand swings;
 //! - plays every swing at its own rate (its clip over its command's D, one
 //!   routine tick per 60 Hz tick, as a one-hand swing plays) and lands the
