@@ -37,8 +37,9 @@ Store TP, magic attack, resistances, Regen, extra attacks, added effects and
 bonuses that depend on HP, time, weather and the like. Haste and Fast Cast
 gear shortens spell recasts. Gear for songs, pets, blood pacts, shots and
 single abilities works, Treasure Hunter and Gilfinder raise what monsters
-leave, and the day of the week now favors the right element's spells. With a weapon in each hand, both are drawn and
-swung in the hands (after the same build step).
+leave, and the day of the week now favors the right element's spells. With a
+weapon in each hand, both are drawn and swung in the hands (after the same
+build step).
 
 **Added.**
 - Records of Eminence: a timed objective that changes every Vana'diel day,
