@@ -60,6 +60,11 @@ impl Runtime {
         let Some(epoch) = state.pending_presentation_restore() else {
             return Ok(());
         };
+        // One storage request at a time: a save asked for in this very frame
+        // is answered first, and the world is released on a later frame.
+        if state.storage_pending() {
+            return Ok(());
+        }
         let restored = self
             .restore
             .as_ref()

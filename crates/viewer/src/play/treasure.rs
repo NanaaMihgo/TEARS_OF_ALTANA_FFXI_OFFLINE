@@ -84,7 +84,7 @@ impl PlayState {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::campaign_play;
+    use super::super::tests::{campaign_authority, campaign_play};
     use super::*;
     use world_core::{inventory::Item, jobs::Job};
 
@@ -148,6 +148,55 @@ mod tests {
         assert_eq!(play.autosave_from, Some(play.clock.ticks()));
         play.wait_for_save();
         assert!(!play.saving());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    /// Continue from the title: the character's clock is hours past the
+    /// title's, and its world is frozen until its first frame shows.
+    #[test]
+    fn a_journey_just_continued_is_not_overdue_for_an_autosave() {
+        let root = std::env::temp_dir().join(format!("ffxi-continue-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let store = crate::save::SaveStore::new(&root, 42);
+        let hours = 5 * 60 * 60 * 60;
+        let played = campaign_authority(121, Job::Warrior, |cp| {
+            cp.clock = world_core::clock::WorldClock::decode(hours).unwrap();
+        });
+        let mut client = Client::fixture(played, root.clone(), store.clone()).unwrap();
+        client.enter("Explorer".into()).unwrap();
+        let camera = crate::save::Camera {
+            yaw: 0.,
+            pitch: 0.,
+            distance: 5.,
+        };
+        client.save(&store, camera).unwrap();
+        drop(client);
+
+        let title = campaign_authority(121, Job::Warrior, |_| {});
+        let client = Client::fixture(title, root.clone(), store.clone()).unwrap();
+        let mut play = PlayState::from_client(client, Some(store.clone()));
+        play.enroll_presentation_restore().unwrap();
+        play.set_autosave(5);
+        play.autosave(&store);
+        play.authority.continue_saved().unwrap();
+        assert!(play.clock.ticks() >= hours, "the character's own clock");
+        let epoch = play.pending_presentation_restore().expect("frozen");
+        play.autosave(&store);
+        assert!(!play.saving(), "not in the frame that shows the world");
+
+        // A save asked for in that frame is refused; it does not stop the
+        // game, and the world is released once it is answered.
+        play.begin_save(&store, false, false).unwrap();
+        let mut runtime = crate::presentation_runtime::Runtime::default();
+        runtime.restore_submitted(&mut play, None, true).unwrap();
+        assert_eq!(play.pending_presentation_restore(), Some(epoch));
+        play.wait_for_save();
+        play.finish_presentation_restore(epoch).unwrap();
+
+        play.autosave(&store);
+        assert!(!play.saving(), "the time counts from the entry");
+        assert_eq!(play.autosave_from, Some(play.clock.ticks()));
+        drop(play);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

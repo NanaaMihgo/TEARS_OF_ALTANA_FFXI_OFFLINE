@@ -16,7 +16,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.142.0-rc16"
+version = "0.142.0-rc17"
 edition = "2021"
 # The default for the crates that do not embed LandSandBoat data; world-core and
 # the crates that link it set "MIT AND GPL-3.0-or-later" (NOTICE).
