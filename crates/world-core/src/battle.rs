@@ -919,7 +919,7 @@ impl Kind {
             Self::PartyAbility { ability, member, opponent, affected, ce, ve } => {
                 use crate::party_abilities::Ability;
                 match ability {
-                    Ability::Provoke => format!("Provoke draws {}'s attention.", opponent.map_or_else(|| std::borrow::Cow::Borrowed("the enemy"), Opponent::label)),
+                    Ability::Provoke => format!("Provoke draws {}'s attention.", opponent.map_or(std::borrow::Cow::Borrowed("the enemy"), Opponent::label)),
                     Ability::Warcry => format!("Warcry: attack raised for {affected} nearby party members for 30 seconds."),
                     Ability::Accomplice | Ability::Collaborator => format!("{}: {} enmity moved (CE {ce}, VE {ve}; your caps apply).", ability.name(), member.map_or("Party member", crate::party_battle::label)),
                 }

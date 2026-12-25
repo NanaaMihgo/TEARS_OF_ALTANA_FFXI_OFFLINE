@@ -1372,6 +1372,70 @@ impl State {
         self.begin_targeted_summon(s, ctx, m, None)
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Favor {
+    Regeneration,
+    DoubleAttack,
+    MagicAttack,
+    Evasion,
+    Defense,
+    Critical,
+    MagicAccuracy,
+    MagicEvasion,
+    Refresh,
+}
+impl Summon {
+    pub fn favor(self) -> Option<Favor> {
+        Some(match self {
+            Self::Carbuncle => Favor::Regeneration,
+            Self::Ifrit => Favor::DoubleAttack,
+            Self::Shiva => Favor::MagicAttack,
+            Self::Garuda => Favor::Evasion,
+            Self::Titan => Favor::Defense,
+            Self::Ramuh => Favor::Critical,
+            Self::Leviathan => Favor::MagicAccuracy,
+            Self::Fenrir => Favor::MagicEvasion,
+            Self::Diabolos => Favor::Refresh,
+            _ => return None,
+        })
+    }
+}
+impl State {
+    pub fn favor_projection(self, pet: pets::State) -> Option<(Favor, u16)> {
+        if !pet.alive()
+            || !pet.placed()
+            || pet.owner() != Some(pets::Owner::Player)
+            || self.favor == 0
+        {
+            return None;
+        }
+        let s = pet
+            .profile_reference()
+            .and_then(|p| Summon::from_profile(p.id))?;
+        Some((s.favor()?, self.favor_power(s)))
+    }
+}
+pub fn pet_physical_accuracy(c: Career, m: Merits) -> u16 {
+    u16::from(earned_merits(c, m).physical_accuracy) * 3
+}
+pub fn pet_physical_attack(c: Career, m: Merits) -> u16 {
+    u16::from(earned_merits(c, m).physical_attack) * 2
+}
+pub fn pet_magic_accuracy(c: Career, m: Merits) -> u16 {
+    u16::from(earned_merits(c, m).magic_accuracy) * 3
+}
+pub fn pet_magic_attack(c: Career, m: Merits) -> u16 {
+    u16::from(earned_merits(c, m).magic_attack) * 2
+}
+pub fn pact_tp_bonus(c: Career, id: crate::summoner_pacts::Id, m: Merits) -> u16 {
+    let d = id.definition();
+    if d.merit {
+        u16::from(earned_merits(c, m).pact_rank(d.summon).saturating_sub(1)) * 400
+    } else {
+        0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1682,68 +1746,5 @@ mod tests {
         assert_eq!(s.raw_skill(), skill_cap(1) * 10);
         s.validate(c, true, pets::State::default(), Merits::default())
             .unwrap();
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Favor {
-    Regeneration,
-    DoubleAttack,
-    MagicAttack,
-    Evasion,
-    Defense,
-    Critical,
-    MagicAccuracy,
-    MagicEvasion,
-    Refresh,
-}
-impl Summon {
-    pub fn favor(self) -> Option<Favor> {
-        Some(match self {
-            Self::Carbuncle => Favor::Regeneration,
-            Self::Ifrit => Favor::DoubleAttack,
-            Self::Shiva => Favor::MagicAttack,
-            Self::Garuda => Favor::Evasion,
-            Self::Titan => Favor::Defense,
-            Self::Ramuh => Favor::Critical,
-            Self::Leviathan => Favor::MagicAccuracy,
-            Self::Fenrir => Favor::MagicEvasion,
-            Self::Diabolos => Favor::Refresh,
-            _ => return None,
-        })
-    }
-}
-impl State {
-    pub fn favor_projection(self, pet: pets::State) -> Option<(Favor, u16)> {
-        if !pet.alive()
-            || !pet.placed()
-            || pet.owner() != Some(pets::Owner::Player)
-            || self.favor == 0
-        {
-            return None;
-        }
-        let s = pet
-            .profile_reference()
-            .and_then(|p| Summon::from_profile(p.id))?;
-        Some((s.favor()?, self.favor_power(s)))
-    }
-}
-pub fn pet_physical_accuracy(c: Career, m: Merits) -> u16 {
-    u16::from(earned_merits(c, m).physical_accuracy) * 3
-}
-pub fn pet_physical_attack(c: Career, m: Merits) -> u16 {
-    u16::from(earned_merits(c, m).physical_attack) * 2
-}
-pub fn pet_magic_accuracy(c: Career, m: Merits) -> u16 {
-    u16::from(earned_merits(c, m).magic_accuracy) * 3
-}
-pub fn pet_magic_attack(c: Career, m: Merits) -> u16 {
-    u16::from(earned_merits(c, m).magic_attack) * 2
-}
-pub fn pact_tp_bonus(c: Career, id: crate::summoner_pacts::Id, m: Merits) -> u16 {
-    let d = id.definition();
-    if d.merit {
-        u16::from(earned_merits(c, m).pact_rank(d.summon).saturating_sub(1)) * 400
-    } else {
-        0
     }
 }

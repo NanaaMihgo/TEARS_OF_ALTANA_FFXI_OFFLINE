@@ -566,7 +566,7 @@ fn stem(face: &FontRef<'static>, unit: f32) -> Option<f32> {
     let gh = m.h * SY;
     let row = &m.inside[(gh / 2) * gw..(gh / 2 + 1) * gw];
     let n = row.iter().filter(|v| **v).count();
-    (n > 0).then(|| n as f32 / SX as f32)
+    (n > 0).then_some(n as f32 / SX as f32)
 }
 
 /// re908: samples to widen (or narrow) the stems by so the

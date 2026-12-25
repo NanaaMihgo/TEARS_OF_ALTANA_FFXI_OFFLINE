@@ -96,7 +96,7 @@ impl Fist {
     pub fn borrow(self, main: &Fist) -> Self {
         let contact = self.contact.or_else(|| {
             let c = main.contact?;
-            (main.timing.span > 0.).then(|| c / main.timing.span * self.timing.span)
+            (main.timing.span > 0.).then_some(c / main.timing.span * self.timing.span)
         });
         Self { contact, ..self }
     }

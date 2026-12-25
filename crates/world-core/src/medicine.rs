@@ -29,117 +29,6 @@ struct RemedyStock {
     stock: [u16; 6],
 }
 
-#[cfg(test)]
-mod remedy_tests {
-    use super::*;
-    fn state() -> State {
-        let c = Career::start_campaign(
-            crate::jobs::Job::WhiteMage,
-            crate::campaign::Campaign::SanDoria,
-        )
-        .unwrap();
-        let mut s = State::default();
-        s.adopt(c, true).unwrap();
-        s
-    }
-    #[test]
-    fn new_references_retain_legacy_bytes_and_the_single_paid_channel() {
-        let mut old = state();
-        assert!(old.begin(0));
-        for _ in 0..31 {
-            assert!(!old.tick(0, false));
-        }
-        let prefix = old.encode().unwrap();
-        let mut next = old;
-        next.track(Item::Antidote).unwrap();
-        next.track(Item::EyeDrops).unwrap();
-        assert_eq!(next.encode().unwrap(), prefix);
-        assert_eq!(old.encode_extra().unwrap(), [0; EXTRA_SIZE]);
-        let mut restored = State::decode(&prefix).unwrap();
-        restored
-            .restore_extra(&next.encode_extra().unwrap())
-            .unwrap();
-        assert_eq!(restored, next);
-        assert!(!restored.begin_item(0, Item::Antidote));
-        for _ in 31..59 {
-            assert!(!restored.tick(0, false));
-        }
-        assert!(restored.tick(0, false));
-        assert_eq!(restored.aftercast(0), 120);
-        assert!(!restored.begin_item(0, Item::EyeDrops));
-        for _ in 0..120 {
-            restored.tick(0, false);
-        }
-        assert!(restored.begin_item(0, Item::Antidote));
-        assert_eq!(restored.current_item(0), Item::Antidote);
-        assert!(!restored.begin(0));
-        assert!(restored.cancel(0));
-        assert_eq!(restored.current_item(0), Item::EchoDrops);
-        assert!(restored.extra_enabled());
-    }
-    #[test]
-    fn finite_item_stocks_transfer_atomically_and_do_not_share_quantities() {
-        let mut s = state();
-        let mut bag = Bag::default();
-        bag.add(Item::Antidote, 12);
-        bag.add(Item::EyeDrops, 2);
-        let m = Member::SanDoriaGuardian;
-        assert!(s.transfer_item(&mut bag, m, Item::EyeDrops, 1, true));
-        // Inserting a lower stable ID must retain the existing item's stock.
-        assert!(s.transfer_item(&mut bag, m, Item::Antidote, 12, true));
-        assert_eq!(s.stock_item(m, Item::Antidote), 12);
-        assert_eq!(s.stock_item(m, Item::EyeDrops), 1);
-        assert_eq!(s.stock(m), 0);
-        let before = s;
-        let before_bag = bag;
-        assert!(!s.transfer_item(&mut bag, m, Item::Antidote, 1, true));
-        assert_eq!((s, bag), (before, before_bag));
-        assert!(!s.transfer_item(&mut bag, m, Item::EyeDrops, 2, false));
-        assert_eq!((s, bag), (before, before_bag));
-        assert!(s.consume_companion_item(m, Item::EyeDrops));
-        assert!(!s.consume_companion_item(m, Item::EyeDrops));
-        assert_eq!(s.stock_item(m, Item::Antidote), 12);
-        assert!(s.transfer_item(&mut bag, m, Item::Antidote, 12, false));
-        assert_eq!(bag.count(Item::Antidote), 12);
-        assert_eq!(s.stock_item(m, Item::Antidote), 0);
-        assert!(s.extra_enabled());
-    }
-    #[test]
-    fn extra_codec_rejects_bad_references_flags_and_partial_restore_atomically() {
-        let mut s = state();
-        s.track(Item::Antidote).unwrap();
-        s.begin_item(0, Item::Antidote);
-        for _ in 0..37 {
-            s.tick(0, false);
-        }
-        let bytes = s.encode_extra().unwrap();
-        assert_eq!(bytes.len(), 512);
-        let prefix = s.encode().unwrap();
-        let old = State::decode(&prefix).unwrap();
-        for at in [0, 4, 8, 16, 44, 45, 46, 63, 64, 68, 72, 80, 83, 511] {
-            let mut bad = bytes;
-            bad[at] ^= 128;
-            let mut candidate = old;
-            assert!(candidate.restore_extra(&bad).is_err(), "offset{at}");
-            assert_eq!(candidate, old);
-        }
-        let mut good = old;
-        good.restore_extra(&bytes).unwrap();
-        assert_eq!(good, s);
-        let mut legacy = bytes;
-        legacy[4..8].copy_from_slice(&1u32.to_le_bytes());
-        legacy[8..16].copy_from_slice(&extra_identity(1).to_le_bytes());
-        let mut migrated = old;
-        migrated.restore_extra(&legacy).unwrap();
-        assert_eq!(migrated, s);
-        assert_eq!(
-            u32::from_le_bytes(migrated.encode_extra().unwrap()[4..8].try_into().unwrap()),
-            2
-        );
-        assert!(good.restore_extra(&bytes).is_err());
-        assert!(good.restore_extra(&[0; EXTRA_SIZE]).is_err());
-    }
-}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RemedyEffect {
     Affliction(crate::friendly_afflictions::Effect),
@@ -772,5 +661,117 @@ impl State {
         };
         s.record_valid()?;
         Ok(s)
+    }
+}
+
+#[cfg(test)]
+mod remedy_tests {
+    use super::*;
+    fn state() -> State {
+        let c = Career::start_campaign(
+            crate::jobs::Job::WhiteMage,
+            crate::campaign::Campaign::SanDoria,
+        )
+        .unwrap();
+        let mut s = State::default();
+        s.adopt(c, true).unwrap();
+        s
+    }
+    #[test]
+    fn new_references_retain_legacy_bytes_and_the_single_paid_channel() {
+        let mut old = state();
+        assert!(old.begin(0));
+        for _ in 0..31 {
+            assert!(!old.tick(0, false));
+        }
+        let prefix = old.encode().unwrap();
+        let mut next = old;
+        next.track(Item::Antidote).unwrap();
+        next.track(Item::EyeDrops).unwrap();
+        assert_eq!(next.encode().unwrap(), prefix);
+        assert_eq!(old.encode_extra().unwrap(), [0; EXTRA_SIZE]);
+        let mut restored = State::decode(&prefix).unwrap();
+        restored
+            .restore_extra(&next.encode_extra().unwrap())
+            .unwrap();
+        assert_eq!(restored, next);
+        assert!(!restored.begin_item(0, Item::Antidote));
+        for _ in 31..59 {
+            assert!(!restored.tick(0, false));
+        }
+        assert!(restored.tick(0, false));
+        assert_eq!(restored.aftercast(0), 120);
+        assert!(!restored.begin_item(0, Item::EyeDrops));
+        for _ in 0..120 {
+            restored.tick(0, false);
+        }
+        assert!(restored.begin_item(0, Item::Antidote));
+        assert_eq!(restored.current_item(0), Item::Antidote);
+        assert!(!restored.begin(0));
+        assert!(restored.cancel(0));
+        assert_eq!(restored.current_item(0), Item::EchoDrops);
+        assert!(restored.extra_enabled());
+    }
+    #[test]
+    fn finite_item_stocks_transfer_atomically_and_do_not_share_quantities() {
+        let mut s = state();
+        let mut bag = Bag::default();
+        bag.add(Item::Antidote, 12);
+        bag.add(Item::EyeDrops, 2);
+        let m = Member::SanDoriaGuardian;
+        assert!(s.transfer_item(&mut bag, m, Item::EyeDrops, 1, true));
+        // Inserting a lower stable ID must retain the existing item's stock.
+        assert!(s.transfer_item(&mut bag, m, Item::Antidote, 12, true));
+        assert_eq!(s.stock_item(m, Item::Antidote), 12);
+        assert_eq!(s.stock_item(m, Item::EyeDrops), 1);
+        assert_eq!(s.stock(m), 0);
+        let before = s;
+        let before_bag = bag;
+        assert!(!s.transfer_item(&mut bag, m, Item::Antidote, 1, true));
+        assert_eq!((s, bag), (before, before_bag));
+        assert!(!s.transfer_item(&mut bag, m, Item::EyeDrops, 2, false));
+        assert_eq!((s, bag), (before, before_bag));
+        assert!(s.consume_companion_item(m, Item::EyeDrops));
+        assert!(!s.consume_companion_item(m, Item::EyeDrops));
+        assert_eq!(s.stock_item(m, Item::Antidote), 12);
+        assert!(s.transfer_item(&mut bag, m, Item::Antidote, 12, false));
+        assert_eq!(bag.count(Item::Antidote), 12);
+        assert_eq!(s.stock_item(m, Item::Antidote), 0);
+        assert!(s.extra_enabled());
+    }
+    #[test]
+    fn extra_codec_rejects_bad_references_flags_and_partial_restore_atomically() {
+        let mut s = state();
+        s.track(Item::Antidote).unwrap();
+        s.begin_item(0, Item::Antidote);
+        for _ in 0..37 {
+            s.tick(0, false);
+        }
+        let bytes = s.encode_extra().unwrap();
+        assert_eq!(bytes.len(), 512);
+        let prefix = s.encode().unwrap();
+        let old = State::decode(&prefix).unwrap();
+        for at in [0, 4, 8, 16, 44, 45, 46, 63, 64, 68, 72, 80, 83, 511] {
+            let mut bad = bytes;
+            bad[at] ^= 128;
+            let mut candidate = old;
+            assert!(candidate.restore_extra(&bad).is_err(), "offset{at}");
+            assert_eq!(candidate, old);
+        }
+        let mut good = old;
+        good.restore_extra(&bytes).unwrap();
+        assert_eq!(good, s);
+        let mut legacy = bytes;
+        legacy[4..8].copy_from_slice(&1u32.to_le_bytes());
+        legacy[8..16].copy_from_slice(&extra_identity(1).to_le_bytes());
+        let mut migrated = old;
+        migrated.restore_extra(&legacy).unwrap();
+        assert_eq!(migrated, s);
+        assert_eq!(
+            u32::from_le_bytes(migrated.encode_extra().unwrap()[4..8].try_into().unwrap()),
+            2
+        );
+        assert!(good.restore_extra(&bytes).is_err());
+        assert!(good.restore_extra(&[0; EXTRA_SIZE]).is_err());
     }
 }

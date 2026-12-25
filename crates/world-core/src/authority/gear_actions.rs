@@ -6,26 +6,6 @@ use crate::{
     party::Member,
 };
 
-/// Tests may set what the worn gear gives of a modifier, to watch one rule
-/// alone.
-#[cfg(test)]
-pub(super) mod given {
-    use super::Mod;
-    use std::cell::RefCell;
-    thread_local! {
-        static NOW: RefCell<Vec<(Mod, i32)>> = const { RefCell::new(Vec::new()) };
-    }
-    pub(in crate::authority) fn of(m: Mod) -> Option<i32> {
-        NOW.with(|now| now.borrow().iter().find(|(o, _)| *o == m).map(|(_, n)| *n))
-    }
-    pub(in crate::authority) fn during<T>(gear: &[(Mod, i32)], act: impl FnOnce() -> T) -> T {
-        let before = NOW.with(|now| now.replace(gear.to_vec()));
-        let out = act();
-        NOW.with(|now| *now.borrow_mut() = before);
-        out
-    }
-}
-
 impl State {
     /// The worn kept gear's sum of a modifier, latent bonuses included.
     pub fn gear(&self, m: Mod) -> i32 {
@@ -868,5 +848,25 @@ impl Melee {
     /// The gear's chances of extra hits: the traits' block runs for them too.
     pub(super) fn strikes(&self) -> bool {
         self.double > 0 || self.triple > 0 || self.counter > 0
+    }
+}
+
+/// Tests may set what the worn gear gives of a modifier, to watch one rule
+/// alone.
+#[cfg(test)]
+pub(super) mod given {
+    use super::Mod;
+    use std::cell::RefCell;
+    thread_local! {
+        static NOW: RefCell<Vec<(Mod, i32)>> = const { RefCell::new(Vec::new()) };
+    }
+    pub(in crate::authority) fn of(m: Mod) -> Option<i32> {
+        NOW.with(|now| now.borrow().iter().find(|(o, _)| *o == m).map(|(_, n)| *n))
+    }
+    pub(in crate::authority) fn during<T>(gear: &[(Mod, i32)], act: impl FnOnce() -> T) -> T {
+        let before = NOW.with(|now| now.replace(gear.to_vec()));
+        let out = act();
+        NOW.with(|now| *now.borrow_mut() = before);
+        out
     }
 }
