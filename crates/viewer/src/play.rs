@@ -169,6 +169,10 @@ struct Saving {
     auto: bool,
 }
 
+/// A world clock that moved this far between two frames (a minute) is another
+/// journey's.
+const AUTOSAVE_CLOCK_JUMP: u64 = 60 * 60;
+
 pub struct PlayState {
     authority: Client,
     debug_tools: bool,
@@ -351,6 +355,8 @@ pub struct PlayState {
     autosave_every: u64,
     /// The host tick the last save (of any kind) was asked for.
     autosave_from: Option<u64>,
+    /// The world clock when [`PlayState::autosave`] last looked.
+    autosave_seen: u64,
     /// The log's colours (a setting; plain until the app sets them).
     log_colours: viewer::log_colours::Colours,
     /// The macro palette (viewer-side, per character), the running macro
@@ -929,6 +935,7 @@ impl PlayState {
             save_resting: false,
             autosave_every: 0,
             autosave_from: None,
+            autosave_seen: 0,
             log_colours: viewer::log_colours::Colours::PLAIN,
             macros: Default::default(),
             guide: Default::default(),
@@ -6667,12 +6674,18 @@ impl PlayState {
     /// most. The camera lock and the notices stay as they are.
     pub fn autosave(&mut self, store: &crate::save::SaveStore) {
         let now = self.clock.ticks();
-        let from = *self.autosave_from.get_or_insert(now);
-        if from > now {
-            // Another journey was loaded.
+        let seen = std::mem::replace(&mut self.autosave_seen, now);
+        // The time counts from the entry: a journey just loaded brings its
+        // own clock (hours past the title screen's, or behind another
+        // journey's), and its world stands still until its first frame shows.
+        if self.pending_presentation_restore().is_some()
+            || now < seen
+            || now - seen > AUTOSAVE_CLOCK_JUMP
+        {
             self.autosave_from = Some(now);
             return;
         }
+        let from = *self.autosave_from.get_or_insert(now);
         if self.autosave_every == 0 || now - from < self.autosave_every {
             return;
         }
@@ -16879,6 +16892,15 @@ mod tests {
         job: world_core::jobs::Job,
         adopt: impl Fn(&mut world_core::authority::Checkpoint),
     ) -> PlayState {
+        let authority = campaign_authority(ordinal, job, adopt);
+        PlayState::from_client(Client::diagnostic(authority).unwrap(), None)
+    }
+
+    pub(super) fn campaign_authority(
+        ordinal: u16,
+        job: world_core::jobs::Job,
+        adopt: impl Fn(&mut world_core::authority::Checkpoint),
+    ) -> Authority {
         use world_core::{campaign::Campaign, jobs::Career};
         let area = std::sync::Arc::new(
             world_core::area::Definition::new_with_spawn(
@@ -16936,7 +16958,7 @@ mod tests {
         cp.magic.mana = 0;
         cp.health.hp = caps.hp;
         authority.restore(cp.clone()).unwrap();
-        PlayState::from_client(Client::diagnostic(authority).unwrap(), None)
+        authority
     }
 
     fn ranger_ui_fixture() -> (PlayState, u64, u32) {

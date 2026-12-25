@@ -21,7 +21,12 @@ could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
 facing, monster movement, the map key, two hotbar rows and Notorious
 Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
 not be read back, autosave, the Treasure Pool; equipment drops and Records
-of Eminence).
+of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue).
+
+**Continue.** In rc16 the game stopped with an error as soon as a character
+with more than a few minutes of play was continued: autosave took the
+character for long overdue and asked for a save before the world was shown.
+The time to the next autosave now counts from the entry. No save was harmed.
 
 **Saves.** A character whose HP or MP stood above its own maximum through
 food, gear or merits wrote a save the game then refused ("Invalid saved
