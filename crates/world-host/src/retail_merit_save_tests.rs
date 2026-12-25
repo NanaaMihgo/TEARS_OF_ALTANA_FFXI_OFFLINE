@@ -255,3 +255,26 @@ fn a_busy_save_persists_the_retail_adoption_but_not_a_spend() {
     assert!(retail_merit_adoption(&s.merits, &adopted.merits));
     fs::remove_dir_all(root).unwrap();
 }
+
+/// The Max HP and Max MP merits raise the maximum the record's body is
+/// checked against: a character at full HP reads back unchanged.
+#[test]
+fn a_character_at_its_merited_maximum_reads_back() {
+    let mut s = saved(&area());
+    let own = s.resource_caps();
+    let mut l = Ledger::default();
+    l.activate();
+    l.grant_points(30);
+    l.raise(rm::index("max_hp").unwrap()).unwrap();
+    l.raise(rm::index("max_mp").unwrap()).unwrap();
+    s.merits.retail = l;
+    world_core::retail_merit_books::project(world_core::retail_books!(s.data_mut()));
+    let caps = s.resource_caps();
+    assert!(caps.hp > own.hp);
+    let d = s.data_mut();
+    d.health.hp = caps.hp;
+    d.health.resting = None;
+    d.magic.mana = caps.mp;
+    s.validate().unwrap();
+    assert_eq!(Snapshot::decode(&s.encode()).unwrap(), s);
+}

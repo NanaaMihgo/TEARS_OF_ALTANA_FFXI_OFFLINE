@@ -154,3 +154,57 @@ fn crafting_rides_beside_the_save_and_older_readers_see_the_same_bytes() {
     assert!(!crate::crafts::path(&path).exists());
     let _ = fs::remove_dir_all(&root);
 }
+
+/// rc15 testers' report ("Invalid saved health/rest phase."): a character
+/// whose meal holds its HP above the main record's own maximum saves, saves
+/// again and continues; and a journal the older writer left with that HP in
+/// it still opens, at the lower maximum.
+#[test]
+fn a_meals_raised_hp_never_makes_the_journal_unreadable() {
+    let root = temp_root("raised-hp");
+    let store = save::SaveStore::new(&root, wn::scene(231).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(northern_sandoria(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let own = host.state().resource_caps().hp;
+    let mut cp = host.checkpoint();
+    // The Rice Ball's HP +10.
+    cp.meal = world_core::meals::Meal::eat(world_core::meals::food(4405).unwrap());
+    cp.health.hp = own + 10;
+    host.restore(cp).unwrap();
+    assert_eq!(host.state().resource_caps().hp, own + 10);
+    host.save(&store, camera()).unwrap();
+    let path = host.character_save_path().unwrap().to_owned();
+    let journal = crate::journal::Journal::decode(&fs::read(&path).unwrap()).unwrap();
+    assert!(journal.snapshots().all(|s| s.health.hp <= own));
+    // The next save reads this one first.
+    host.save(&store, camera()).unwrap();
+    assert_eq!(host.state().health.hp, own + 10, "the live HP is kept");
+    // What the older writer left on disk.
+    let broken = crate::journal::unclamped(|| {
+        let mut raised = journal.clone();
+        for s in raised.snapshots_mut() {
+            let d = s.data_mut();
+            d.meal = world_core::meals::Meal::eat(world_core::meals::food(4405).unwrap());
+            d.health.hp = own + 10;
+        }
+        raised.encode_for_test()
+    })
+    .unwrap();
+    let opened = crate::journal::Journal::decode(&broken).unwrap();
+    assert!(opened.snapshots().all(|s| s.health.hp == own));
+    drop(host);
+    drop(entry);
+    fs::write(&path, &broken).unwrap();
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(northern_sandoria(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert!(host.state().health.hp > 0);
+    host.save(&store, camera()).unwrap();
+    crate::journal::Journal::decode(&fs::read(&path).unwrap()).unwrap();
+    fs::remove_dir_all(&root).unwrap();
+}

@@ -463,6 +463,16 @@ thread_local! {
     /// re831: set only while checking that bytes re830 wrote (call recasts
     /// appended after TRU1) are canonical; every write leaves it clear.
     static RE830_RECASTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// How many records this thread read whose HP or MP stood above what the
+    /// record holds on its own (`Snapshot::lower_to_record`).
+    static LOWERED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+/// `read`, and whether it lowered a record's HP or MP. Such a file is not
+/// the bytes its records write now, so the canonical check does not hold.
+pub(crate) fn noting_lowered<T>(read: impl FnOnce() -> T) -> (T, bool) {
+    let before = LOWERED.with(std::cell::Cell::get);
+    let out = read();
+    (out, LOWERED.with(std::cell::Cell::get) != before)
 }
 /// re831: `encode` in re830's TRU1 layout (recast entries after the record),
 /// only to compare a decoded re830 save or journal with its bytes.
@@ -829,7 +839,7 @@ impl Snapshot {
     /// when the live ones stand above that (kept gear or a meal raises the
     /// maximum); `None` when it holds them already. The difference is not
     /// saved: a continued character starts at the lower maximum.
-    fn within_record_caps(&self) -> Option<Self> {
+    pub(crate) fn within_record_caps(&self) -> Option<Self> {
         let caps = self.record_caps();
         if self.health.hp <= caps.hp && self.magic.mana <= caps.mp {
             return None;
@@ -863,6 +873,23 @@ impl Snapshot {
             log::error!("A fight kept its HP while saving: {error}");
         }
         Some(record)
+    }
+    /// A record as read, before the files beside it: builds up to
+    /// 0.142.0-rc15 wrote a journal's HP and MP as they stood under a meal or
+    /// kept gear, above what the record holds on its own, and then refused
+    /// the file. Such a record comes down to its own maximum.
+    fn lower_to_record(&mut self) {
+        if let Some(lower) = self.within_record_caps() {
+            log::warn!(
+                "A saved record held {} HP and {} MP, above its own maximum; lowered to {} and {}",
+                self.health.hp,
+                self.magic.mana,
+                lower.health.hp,
+                lower.magic.mana
+            );
+            *self = lower;
+            LOWERED.with(|n| n.set(n.get() + 1));
+        }
     }
     fn resource_caps_with(
         &self,
@@ -4392,7 +4419,17 @@ impl Snapshot {
         let expansion = xj2
             .then(|| &bytes[tail - wtg_size - xj2_size..tail - wtg_size])
             .filter(|x| !(wtg && x.iter().all(|b| *b == 0)));
-        let mut snapshot = Self::decode_with(&legacy, overflow, expansion)?;
+        // The HP and MP merits raise the maximum the body is checked against,
+        // so the retail ledger is known before it too.
+        let mog_end = (at - mog_size) + world_core::mog_house::RECORD_SIZE;
+        let ledger = (mog && rmt)
+            .then(|| &bytes[mog_end..mog_end + rmt_size])
+            .filter(|b| !(xj2 && b.iter().all(|b| *b == 0)))
+            .map(world_core::retail_merits::Ledger::decode)
+            .transpose()?;
+        let (snapshot, lowered) =
+            noting_lowered(|| Self::decode_with(&legacy, overflow, expansion, ledger));
+        let mut snapshot = snapshot?;
         if rewards > 0 {
             let brw = body + world_core::bard_rewards::RECORD_SIZE;
             snapshot.bard_rewards = world_core::bard_rewards::Book::decode(&bytes[body..brw])?;
@@ -4598,14 +4635,14 @@ impl Snapshot {
                 snapshot.encode_mixed_save()
             }
         })?;
-        if encoded != bytes {
+        if !lowered && encoded != bytes {
             return Err("noncanonical tail save".into());
         }
         Ok(snapshot)
     }
 
     pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
-        Self::decode_with(bytes, None, None)
+        Self::decode_with(bytes, None, None, None)
     }
     /// re772: `overflow` is the actor extension record of the save155 tail
     /// whose legacy body this is (the rows beyond the inline 128).
@@ -4613,6 +4650,7 @@ impl Snapshot {
         bytes: &[u8],
         overflow: Option<world_core::actor_extension::Overflow>,
         expansion: Option<&[u8]>,
+        ledger: Option<world_core::retail_merits::Ledger>,
     ) -> Result<Self, String> {
         if bytes.len() >= 12
             && (bytes[8..12] == MIXED_SAVE_VERSION.to_le_bytes()
@@ -5023,8 +5061,9 @@ impl Snapshot {
         let mut caps = world_core::resources::caps(career);
         // Decode bounded raw HP first; validate against earned active job effects
         // only after every appended record has been restored below.
-        if version >= 121 {
+        if version >= 18 {
             caps.hp = world_core::resources::MAX_RESOURCE;
+            caps.mp = world_core::resources::MAX_RESOURCE;
         }
         let mut snapshot = Self::new(SnapshotData {
             mixed: Default::default(),
@@ -6229,6 +6268,13 @@ impl Snapshot {
         }
         if version < 120 && snapshot.wave_b_format() {
             return Err("Wave B state requires save120; preserve save".into());
+        }
+        if let Some(ledger) = ledger {
+            snapshot.merits.retail = ledger;
+            world_core::retail_merit_books::project(world_core::retail_books!(snapshot.data_mut()));
+        }
+        if version >= 18 {
+            snapshot.lower_to_record();
         }
         snapshot.validate()?;
         Ok(snapshot)
