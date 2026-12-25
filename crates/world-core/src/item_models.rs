@@ -294,6 +294,11 @@ pub fn visual(item: Item, slot: Slot, body: BodyKey) -> Visual {
 /// The sub-hand model of a hand-to-hand main item on `body` (drawn on
 /// both hands); `None` for every other item.
 pub fn paired(item: Item, body: BodyKey) -> Option<u16> {
+    // The kept gear (the pieces monsters drop among it) is outside this
+    // table: its hand-to-hand weapons show their one model on both hands.
+    if let Some(row) = crate::kept_gear::row(item) {
+        return (row.model != 0 && crate::midgame::is_hand_to_hand(item)).then_some(row.model);
+    }
     rows()
         .ok()?
         .iter()

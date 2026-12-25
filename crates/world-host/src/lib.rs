@@ -55,11 +55,14 @@ mod presentation_host;
 mod quest_answers;
 pub mod quest_log;
 mod reentry;
+/// Records of Eminence kept beside a save.
+pub mod roe;
 pub mod roster;
 /// Rhapsodies of Vana'diel's record kept beside a save.
 pub mod rov;
 pub mod save;
 mod spell_travel;
+pub mod stored;
 pub mod transport;
 mod trust_recasts;
 mod warp_network;
@@ -2957,6 +2960,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         angling: state.angling,
         meal: state.meal,
         conquest: state.conquest,
+        roe: state.roe,
         acp: state.acp,
         post75_abilities: state.post75_abilities,
         dynamis: state.dynamis,
@@ -3131,6 +3135,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         angling: state.angling,
         meal: state.meal,
         conquest: state.conquest,
+        roe: state.roe,
         acp: state.acp,
         post75_abilities: state.post75_abilities,
         dynamis: state.dynamis,
@@ -3303,6 +3308,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         angling: snapshot.angling,
         meal: snapshot.meal,
         conquest: snapshot.conquest,
+        roe: snapshot.roe,
         acp: snapshot.acp,
         post75_abilities: snapshot.post75_abilities,
         dynamis: snapshot.dynamis,

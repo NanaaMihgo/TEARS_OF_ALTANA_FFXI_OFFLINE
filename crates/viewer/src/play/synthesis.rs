@@ -117,6 +117,19 @@ impl PlayState {
             slots: [0; 8],
         });
     }
+    /// Whether the item list's Use opens the Synthesis menu for `item`: a
+    /// crystal starts a synthesis, as in the original game.
+    pub(super) fn starts_synthesis(&self, item: world_core::inventory::Item) -> bool {
+        self.career.campaign().is_some() && craft::element(item as u16).is_some()
+    }
+    /// The Synthesis menu with `crystal` placed.
+    pub(super) fn open_synthesis_with(&mut self, crystal: world_core::inventory::Item) {
+        self.open_synthesis();
+        if let Some(m) = &mut self.synthesis_menu {
+            m.crystal = Some(crystal as u16);
+            m.selected = 1;
+        }
+    }
     /// Held minus what the slots already use.
     fn synth_free(&self, menu: &SynthesisMenu, id: u16) -> u16 {
         let used = menu.slots.iter().filter(|s| **s == id).count() as u16

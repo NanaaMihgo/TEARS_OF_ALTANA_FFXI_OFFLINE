@@ -519,6 +519,8 @@ pub enum Kind {
     FieldDrop(crate::field_drops::Event),
     /// Conquest points earned or spent, Signet worn off (`conquest::Event`).
     Conquest(crate::conquest::Event),
+    /// Records of Eminence (`crate::roe`).
+    Eminence(crate::roe::Event),
     /// A Chains of Promathia text stage completed its mission step.
     PromathiaMission(u8),
     /// A Treasures of Aht Urhgan text stage completed its mission step (28B).
@@ -917,7 +919,7 @@ impl Kind {
             Self::PartyAbility { ability, member, opponent, affected, ce, ve } => {
                 use crate::party_abilities::Ability;
                 match ability {
-                    Ability::Provoke => format!("Provoke draws {}'s attention.", opponent.map_or_else(|| std::borrow::Cow::Borrowed("the enemy"), Opponent::label)),
+                    Ability::Provoke => format!("Provoke draws {}'s attention.", opponent.map_or(std::borrow::Cow::Borrowed("the enemy"), Opponent::label)),
                     Ability::Warcry => format!("Warcry: attack raised for {affected} nearby party members for 30 seconds."),
                     Ability::Accomplice | Ability::Collaborator => format!("{}: {} enmity moved (CE {ce}, VE {ve}; your caps apply).", ability.name(), member.map_or("Party member", crate::party_battle::label)),
                 }
@@ -1126,6 +1128,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Trust(event) => event.line(),
             Self::FieldDrop(event) => event.line(),
             Self::Conquest(event) => event.line(),
+            Self::Eminence(event) => event.line(),
             Self::ZilartBattlefield { index, event } => {
                 let b = &crate::battlefield::ZILART[usize::from(index).min(crate::battlefield::ZILART.len() - 1)];
                 match event {
@@ -1583,11 +1586,16 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::RegimeComplete { exp } => {
                 format!("Training regime complete! You gain {exp} experience points.")
             }
-            Self::TreasureFound(item) => format!(
-                "Obtained: {}.",
-                crate::inventory::Item::decode(u32::from(item))
-                    .map_or_else(|_| crate::crafting::item_name(item), |i| i.label().to_owned())
-            ),
+            // What the bag does not carry goes to the crafting satchel.
+            Self::TreasureFound(item) => {
+                match crate::inventory::Item::decode(u32::from(item)) {
+                    Ok(i) => format!("Obtained: {}.", i.label()),
+                    Err(_) => format!(
+                        "Obtained: {} (crafting satchel).",
+                        crate::crafting::item_name(item)
+                    ),
+                }
+            }
             Self::CraftSupply { item, count, gil, bought } => format!(
                 "You {} {count} {} for {gil} gil.",
                 if bought { "buy" } else { "sell" },

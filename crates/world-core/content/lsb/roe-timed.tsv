@@ -1,0 +1,24 @@
+# Tears of Altana Offline: the timed objectives of Records of Eminence (world_core::roe).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), scripts/globals/roe_records.lua
+# (records 4008 to 4021) and scripts/globals/roe.lua (timedSchedule).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code); see docs/research/provenance.md.
+# Modified: 4019 (treasure caskets, which the engine does not have) and 4020
+#   and 4021 (kills by physical and by magic damage, which the engine does not
+#   tell apart at a victory) are left out, from the timetable too; the Unity
+#   accolades and the Copper A.M.A.N. voucher are not given.
+# Rows: record  id  name  what counts  goal  sparks  experience
+#       order   the timetable's records, Sunday 00:00 first (one a slot)
+record	4008	Vanquish Aquans	defeat:aquan	20	300	1500
+record	4009	Vanquish Beasts	defeat:beast	20	300	1500
+record	4010	Vanquish Plantoids	defeat:plantoid	20	300	1500
+record	4011	Vanquish Lizards	defeat:lizard	20	300	1500
+record	4012	Vanquish Vermin	defeat:vermin	20	300	1500
+record	4013	Gain Experience	experience	5000	300	1500
+record	4014	Spoils (Seals)	seals	3	300	1500
+record	4015	Vanquish Birds	defeat:bird	20	300	1500
+record	4016	Vanquish Amorphs	defeat:amorph	20	300	1500
+record	4017	Vanquish Undead	defeat:undead	20	300	1500
+record	4018	Vanquish Arcana	defeat:arcana	20	300	1500
+order	4010,4016,4012,4018,4013,4015,4011,4017,4014,4008,4016,4012,4018,4013,4009,4017,4014,4008,4010,4018,4013,4009,4015,4011,4008,4010,4016,4012,4009,4015,4011,4017,4014

@@ -188,6 +188,8 @@ pub fn load_items() -> Result<Option<Arc<ui::items::ItemArt>>, String> {
     };
     let items = asset_cache::ui_items::read(std::path::Path::new(&path))?;
     let art = item_art(&items)?;
+    // The log and the menus name the dropped equipment as the install does.
+    world_core::drop_gear::install_names(items.entries.iter().map(|e| (e.item, e.name.as_str())));
     log::info!(
         "owned item records loaded: {} engine items with owned names, descriptions and icons; source DAT reads disabled",
         art.len()

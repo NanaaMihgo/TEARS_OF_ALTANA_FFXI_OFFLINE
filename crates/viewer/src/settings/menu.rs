@@ -217,6 +217,7 @@ enum Row {
     MarkPlaceholders,
     MonsterGil,
     SaveResting,
+    Autosave,
     Movement,
     Respawn,
     /// re760.
@@ -341,6 +342,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::JobQuests,
             Row::OwnedMaps,
             Row::SaveResting,
+            Row::Autosave,
             Row::Defaults,
         ],
         Page::Interface => [
@@ -905,6 +907,12 @@ impl Menu {
             Row::MarkPlaceholders => s.rules.mark_placeholders = !s.rules.mark_placeholders,
             Row::MonsterGil => s.rules.all_gil = !s.rules.all_gil,
             Row::SaveResting => s.rules.save_resting = !s.rules.save_resting,
+            Row::Autosave => {
+                let all = crate::settings::AUTOSAVE_MINUTES;
+                let at = all.iter().position(|n| *n == s.rules.autosave).unwrap_or(0);
+                let by = if forward { 1 } else { all.len() - 1 };
+                s.rules.autosave = all[(at + by) % all.len()];
+            }
             Row::Movement => s.rules.movement = step(s.rules.movement, MOVEMENT_RANGE, forward),
             Row::Respawn => s.rules.respawn = step(s.rules.respawn, RESPAWN_RANGE, forward),
             Row::SkillUps => s.rules.skill_ups = rate_step(s.rules.skill_ups, forward),
@@ -1141,6 +1149,7 @@ impl Menu {
             Row::MarkPlaceholders => "Wide Scan marks placeholders".into(),
             Row::MonsterGil => "Every monster drops gil".into(),
             Row::SaveResting => "Save only while resting".into(),
+            Row::Autosave => "Autosave".into(),
             Row::Movement => "Movement speed".into(),
             Row::Respawn => "Enemy respawn time".into(),
             Row::SkillUps => "Skill-up rate".into(),
@@ -1318,6 +1327,10 @@ impl Menu {
             Row::MarkPlaceholders => on(s.rules.mark_placeholders),
             Row::MonsterGil => on(s.rules.all_gil),
             Row::SaveResting => on(s.rules.save_resting),
+            Row::Autosave => match s.rules.autosave {
+                0 => "Off".into(),
+                n => format!("Every {n} minutes"),
+            },
             Row::Movement => rate_label(s.rules.movement),
             Row::Respawn => match s.rules.respawn {
                 100 => "100%".into(),
@@ -1603,6 +1616,10 @@ impl Menu {
             }
             Row::MonsterGil => {
                 "Applies now. A monster that carries no gil pays some for its level. The Gil rate counts too."
+                    .into()
+            }
+            Row::Autosave => {
+                "Applies now. The game saves by itself this often, at the first quiet moment out of a fight. With Save only while resting on, it waits for a rest."
                     .into()
             }
             Row::SaveResting => {

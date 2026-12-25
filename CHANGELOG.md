@@ -19,9 +19,45 @@ testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
 more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
 could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
 facing, monster movement, the map key, two hotbar rows and Notorious
-Monster spawns).
+Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
+not be read back, autosave, the Treasure Pool; equipment drops and Records
+of Eminence).
+
+**Saves.** A character whose HP or MP stood above its own maximum through
+food, gear or merits wrote a save the game then refused ("Invalid saved
+health/rest phase"): saving, changing areas and Continue all failed from
+then on. This is fixed, and a save damaged this way opens again.
+
+**Yuhtunga Jungle opens again.** Since rc12 the area was refused, because one
+small monster in it stands under something lower than the game's check allowed.
+
+**Equipment drops.** Monsters now drop the 1,028 pieces of armor, weapons and
+accessories the game used to leave out. They go to the bag (or the Treasure
+Pool), can be worn, kept in home storage and sold to an Auction House counter.
+They show on the character after the build step `actors:avatars/` is rebuilt.
+Their other effects work too, for this gear and the older reward gear: haste,
+Store TP, magic attack, resistances, Regen, extra attacks, added effects and
+bonuses that depend on HP, time, weather and the like. Haste and Fast Cast
+gear shortens spell recasts. Gear for songs, pets, blood pacts, shots and
+single abilities works, Treasure Hunter and Gilfinder raise what monsters
+leave, and the day of the week now favors the right element's spells. With a
+weapon in each hand, both are drawn and swung in the hands (after the same
+build step).
 
 **Added.**
+- Records of Eminence: a timed objective that changes every Vana'diel day,
+  paid in sparks and experience (`/roe` shows it), and the Sparks shops of
+  the three nations with the goods the engine carries.
+- Autosave, every 5 minutes by default, at a quiet moment out of a fight
+  (Settings > Gameplay > Autosave: off, or 2 to 30 minutes).
+- The Treasure Pool window: `/treasure`, or Treasure on the action menu.
+  Items wait there for ten minutes instead of five.
+- Use on a crystal opens Synthesis with it placed.
+- Items can be dropped during a fight.
+- Starting to attack or cast no longer turns you to the enemy, unless the
+  camera is locked on it.
+- "Obtained" lines for drops take the rewards color, as skill-ups do, and
+  say when a material goes to the crafting satchel.
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
   Ninjutsu, Singing and Blue Magic rise as you cast, up to your job and
   level's cap. The Skills window (F8) has a page for them. Below the cap,

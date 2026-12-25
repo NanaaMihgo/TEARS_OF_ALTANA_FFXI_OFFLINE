@@ -367,6 +367,15 @@ pub fn satchel_item(id: u16) -> bool {
     item(id).is_some_and(|i| !i.catalog)
 }
 
+/// Whether the bag keeps `id` when the engine has an item for it: a crafting
+/// item of the satchel stays there, but a piece monsters drop is worn, so
+/// the bag has it (an older build's satchel copy moves there).
+pub fn bag_item(id: u16) -> Option<crate::inventory::Item> {
+    crate::inventory::Item::decode(u32::from(id))
+        .ok()
+        .filter(|i| !satchel_item(id) || crate::drop_gear::contains(*i))
+}
+
 /// re919: whether `id` is a satchel item of re876's table (it rides in the
 /// `.crafts` satchel older builds read; the others in [`Extras::satchel`]).
 pub fn legacy_satchel_item(id: u16) -> bool {
@@ -1131,10 +1140,15 @@ impl Record {
 
     /// LandSandBoat `calculateSynthResult` without gear modifiers.
     pub fn outcome(&mut self, recipe: &Recipe) -> Outcome {
+        self.outcome_with(recipe, 0)
+    }
+    /// [`Self::outcome`] with the levels worn gear adds to Cooking.
+    pub fn outcome_with(&mut self, recipe: &Recipe, cooking: u8) -> Outcome {
         let mut final_tier = 4u8;
         let mut can_hq = true;
         for (craft, level) in recipe.involved() {
-            let d = i32::from(level) - i32::from(self.level(craft));
+            let more = if craft == Craft::Cooking { cooking } else { 0 };
+            let d = i32::from(level) - i32::from(self.level(craft)) - i32::from(more);
             let mut success = 95.0;
             let tier = if d >= 4 {
                 success = 80.0 - 10.0 * f64::from(d - 3);

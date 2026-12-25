@@ -144,6 +144,19 @@ fn profile_hash(profile: &Profile) -> Result<u64, String> {
     Ok(fingerprint(profile.name.as_bytes()))
 }
 
+thread_local! {
+    /// Tests: write records with their HP and MP as they stand, as builds up
+    /// to 0.142.0-rc15 did.
+    static UNCLAMPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+#[cfg(test)]
+pub(crate) fn unclamped<T>(encode: impl FnOnce() -> T) -> T {
+    UNCLAMPED.with(|f| f.set(true));
+    let out = encode();
+    UNCLAMPED.with(|f| f.set(false));
+    out
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Journal {
     profile: u64,
@@ -4588,6 +4601,7 @@ impl Journal {
         // The meal is the character's: it lasts across areas.
         world.meal = outgoing.meal;
         world.conquest = outgoing.conquest;
+        world.roe = outgoing.roe;
         world.acp = outgoing.acp;
         world.post75_abilities = outgoing.post75_abilities;
         world.dynamis = outgoing.dynamis;
@@ -5067,6 +5081,14 @@ impl Journal {
         Ok(bytes)
     }
     fn decode_mixed(bytes: &[u8]) -> Result<Self, String> {
+        let (journal, lowered) = crate::save::noting_lowered(|| Self::decode_mixed_records(bytes));
+        let journal = journal?;
+        if !lowered && journal.canonical_encode()? != bytes {
+            return Err("Noncanonical journal129".into());
+        }
+        Ok(journal)
+    }
+    fn decode_mixed_records(bytes: &[u8]) -> Result<Self, String> {
         let wide = bytes.len() >= 12 && bytes[8..12] == WIDE_AREA_JOURNAL_VERSION.to_le_bytes();
         let tru = wide || bytes.len() >= 12 && bytes[8..12] == TRUST_JOURNAL_VERSION.to_le_bytes();
         let soa = tru || bytes.len() >= 12 && bytes[8..12] == ADOULIN_JOURNAL_VERSION.to_le_bytes();
@@ -5197,9 +5219,6 @@ impl Journal {
             return Err("Journal129 carries no used mixed-native history".into());
         }
         journal.validate()?;
-        if journal.canonical_encode()? != bytes {
-            return Err("Noncanonical journal129".into());
-        }
         Ok(journal)
     }
     /// re831: whether a record carries call recasts in memory (decoded
@@ -5238,8 +5257,33 @@ impl Journal {
             .iter_mut()
             .chain(self.active_instance.iter_mut().map(Box::as_mut))
     }
+    #[cfg(test)]
+    pub(crate) fn encode_for_test(&self) -> Result<Vec<u8>, String> {
+        self.encode()
+    }
     fn encode(&self) -> Result<Vec<u8>, String> {
         self.validate()?;
+        // Every format below writes its records without `Snapshot::encode`,
+        // so the HP and MP a record cannot hold on its own (the kept gear and
+        // the meal lie beside the file) come down here.
+        if !UNCLAMPED.with(std::cell::Cell::get) {
+            let mut within = None;
+            for (index, record) in self.snapshots().enumerate() {
+                if let Some(record) = record.within_record_caps() {
+                    within.get_or_insert_with(Vec::new).push((index, record));
+                }
+            }
+            if let Some(within) = within {
+                let mut journal = self.clone();
+                let mut within = within.into_iter().peekable();
+                for (index, record) in journal.snapshots_mut().enumerate() {
+                    if let Some((_, lower)) = within.next_if(|(i, _)| *i == index) {
+                        *record = lower;
+                    }
+                }
+                return journal.encode();
+            }
+        }
         if let Some(capsule) = &self.active_presentation {
             let mut predecessor = self.clone();
             predecessor.active_presentation = None;
@@ -6019,10 +6063,11 @@ impl Journal {
             {
                 return Err("Nested presentation journal wrapper".into());
             }
-            let mut journal = Self::decode(inner)?;
+            let (journal, lowered) = crate::save::noting_lowered(|| Self::decode(inner));
+            let mut journal = journal?;
             journal.active_presentation = Some(crate::presentation::Capsule::decode(encoded)?);
             journal.validate()?;
-            if journal.canonical_encode()? != bytes {
+            if !lowered && journal.canonical_encode()? != bytes {
                 return Err("Noncanonical presentation journal wrapper".into());
             }
             return Ok(journal);
@@ -6550,6 +6595,7 @@ struct Character {
     angling: world_core::fishing::Angling,
     meal: world_core::meals::Meal,
     conquest: world_core::conquest::Record,
+    roe: world_core::roe::Record,
     acp: world_core::acp::Record,
     /// The level 76-99 abilities' recasts and effects
     /// (`world_core::post75_abilities`; kept beside the save,
@@ -6697,6 +6743,7 @@ fn character(s: &Snapshot) -> Character {
         angling: s.angling,
         meal: s.meal,
         conquest: s.conquest,
+        roe: s.roe,
         acp: s.acp,
         post75_abilities: s.post75_abilities,
         dynamis: s.dynamis,
@@ -8750,6 +8797,8 @@ impl Store {
     ) -> Result<(), String> {
         journal.validate_race_profile(self.race)?;
         let bytes = journal.encode()?;
+        // Never replace a readable file with one the reader refuses.
+        Journal::decode(&bytes).map_err(|e| format!("The save would not read back: {e}"))?;
         if journal.profile != self.profile
             || journal.revision
                 != expected
@@ -15171,6 +15220,7 @@ mod tests {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            roe: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),

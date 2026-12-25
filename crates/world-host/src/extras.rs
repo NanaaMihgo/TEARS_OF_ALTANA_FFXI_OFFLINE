@@ -230,7 +230,8 @@ pub fn weapon(record: &Snapshot) -> Option<[u8; STORY_SIZE]> {
 
 /// The kept weapon a main weapon entry names, back in the main hand when
 /// the bag holds it, the hand is empty and the career may wield it.
-fn apply_weapon(record: &mut Snapshot, s: [u8; STORY_SIZE]) {
+/// `grip` is what the record's own entry held in Sub.
+fn apply_weapon(record: &mut Snapshot, s: [u8; STORY_SIZE], grip: Option<Item>) {
     if s[4..].iter().any(|b| *b != 0) {
         return;
     }
@@ -239,6 +240,15 @@ fn apply_weapon(record: &mut Snapshot, s: [u8; STORY_SIZE]) {
     };
     let mut bag = record.inventory;
     if bag.restore_beside_weapon(item, record.career, record.journey) {
+        // A grip asks for the two-handed weapon it was held under.
+        if let Some(grip) = grip.filter(|_| bag.equipped(Slot::Sub).is_none()) {
+            let mut trial = bag;
+            if trial.equip_slot(Slot::Sub, Some(grip), record.career)
+                && trial.loadout.validate(trial, record.career).is_ok()
+            {
+                bag = trial;
+            }
+        }
         record.data_mut().inventory = bag;
     }
 }
@@ -782,6 +792,12 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
         let held = weapons
             .next_if(|k| k.index == WEAPON + index)
             .and_then(|k| k.story);
+        let grip = kept.peek().filter(|k| k.index == index).and_then(|k| {
+            k.equipped
+                .iter()
+                .find(|(s, i)| *s == Slot::Sub && world_core::drop_gear::is_grip(*i))
+                .map(|(_, i)| *i)
+        });
         apply_record(
             record,
             index,
@@ -804,7 +820,7 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
         // The main weapon entry last of all, into the hand of the bag the
         // record's own entry filled.
         if let Some(w) = held {
-            apply_weapon(record, w);
+            apply_weapon(record, w, grip);
         }
     }
 }

@@ -114,10 +114,15 @@ impl Tone {
             | Kind::LootCollected { .. }
             | Kind::RewardObtained { .. }
             | Kind::RewardWaiting(_)
+            | Kind::FieldDrop(_)
+            | Kind::AhtUrhganItem(_)
             | Kind::ItemRecovered { .. }
             | Kind::TitleEarned(_)
             | Kind::TreasureFound(_)
             | Kind::QuestCompleted { .. }
+            | Kind::Eminence(
+                world_core::roe::Event::Complete { .. } | world_core::roe::Event::Bought { .. },
+            )
             | Kind::RegimeComplete { .. } => Self::Reward,
             _ => return None,
         })

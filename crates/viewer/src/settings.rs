@@ -1992,6 +1992,8 @@ pub struct RulesSettings {
     pub mark_placeholders: bool,
     /// Whether F5 and the game menu's Save wait until the character rests.
     pub save_resting: bool,
+    /// Minutes between automatic saves (0: none; [`AUTOSAVE_MINUTES`]).
+    pub autosave: u16,
     /// re916: the fishing daily limit (None by default). Written as the
     /// [`FISHING_LIMIT_DIRECTIVE`] line, which older builds read as a
     /// comment.
@@ -2024,6 +2026,10 @@ pub const MARK_PLACEHOLDERS_DIRECTIVE: &str = "#! mark_placeholders";
 pub const ALL_GIL_DIRECTIVE: &str = "#! all_gil";
 /// Manual saves only while resting, likewise written only when on.
 pub const SAVE_RESTING_DIRECTIVE: &str = "#! save_resting";
+/// The automatic saves, likewise written only when not the default.
+pub const AUTOSAVE_DIRECTIVE: &str = "#! autosave";
+/// The automatic saves' choices, in minutes (0: off).
+pub const AUTOSAVE_MINUTES: [u16; 6] = [0, 2, 5, 10, 15, 30];
 impl Default for RulesSettings {
     fn default() -> Self {
         Self {
@@ -2050,6 +2056,7 @@ impl Default for RulesSettings {
             nm_spawns: world_core::area_combat::NmSpawns::Standard,
             mark_placeholders: true,
             save_resting: false,
+            autosave: 5,
             fishing_limit: world_core::fishing::FatigueLimit::None,
         }
     }
@@ -2554,6 +2561,12 @@ pub fn serialize(s: &Settings) -> String {
             "# Manual saves only while resting: true or false.\n{SAVE_RESTING_DIRECTIVE} = true\n"
         ));
     }
+    if r.autosave != RulesSettings::default().autosave {
+        out.push_str(&format!(
+            "# Minutes between automatic saves: 0 (off), 2, 5, 10, 15 or 30.\n{AUTOSAVE_DIRECTIVE} = {}\n",
+            r.autosave
+        ));
+    }
     // re916: likewise the fishing daily limit.
     if r.fishing_limit != world_core::fishing::FatigueLimit::None {
         out.push_str(&format!(
@@ -2898,6 +2911,19 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     ))
                 }
             };
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(AUTOSAVE_DIRECTIVE) {
+            s.rules.autosave = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| v.trim().parse().ok())
+                .filter(|v| section == "rules" && AUTOSAVE_MINUTES.contains(v))
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: autosave is a [rules] value: 0, 2, 5, 10, 15 or 30 minutes"
+                    )
+                })?;
             continue;
         }
         if let Some(rest) = raw.trim().strip_prefix(SAVE_RESTING_DIRECTIVE) {
@@ -3428,6 +3454,7 @@ mod tests {
             nm_spawns: world_core::area_combat::NmSpawns::Fast,
             mark_placeholders: false,
             save_resting: true,
+            autosave: 15,
             fishing_limit: world_core::fishing::FatigueLimit::Retail,
         };
         let text = serialize(&s);
@@ -3715,6 +3742,7 @@ mod tests {
                 nm_spawns: world_core::area_combat::NmSpawns::Standard,
                 mark_placeholders: true,
                 save_resting: false,
+                autosave: 5,
                 fishing_limit: world_core::fishing::FatigueLimit::None,
             }
         );

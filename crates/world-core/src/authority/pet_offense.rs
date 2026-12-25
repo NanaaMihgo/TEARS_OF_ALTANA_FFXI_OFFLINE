@@ -1210,10 +1210,7 @@ pub(super) fn tick_pet_projectile(
             }
         } else if !channel.is_some_and(|ch| ch.eagle()) {
             samurai_normal_tp(
-                (
-                    &mut s.tactical,
-                    store_tp_bonus(&s.corsair_roll, &s.merits, s.career),
-                ),
+                (store_tp_bonus(s), &mut s.tactical),
                 s.samurai,
                 s.career,
                 true,
@@ -1818,7 +1815,7 @@ fn damage_hate(s: &State, actual: u16) -> u16 {
     } else {
         hp
     };
-    let hp = crate::equipment_mods::scale_enmity(hp, s.inventory);
+    let hp = s.scale_enmity(hp);
     let hp = s
         .dark_knight
         .enmity(s.career, hp, s.dark_knight_rewards.merits());
@@ -1952,7 +1949,7 @@ pub(super) fn player_healed(s: &mut State, actual: u16) -> Result<(), String> {
         .chain(s.pets.player().recipient())
         .any(|friendly| pet.recipient_entry(friendly).is_some());
     if engaged && reachable(s, r, 25.) {
-        let hp = crate::equipment_mods::scale_enmity(actual, s.inventory);
+        let hp = s.scale_enmity(actual);
         s.pets.hostile_mut().enmity_recipient(
             Recipient::Player,
             hp.saturating_add(1),

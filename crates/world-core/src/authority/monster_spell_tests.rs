@@ -281,8 +281,17 @@ fn the_extra_hit_amounts_match_the_boolean_form() {
         let (mut ra, mut rb) = (rng, rng);
         let flags =
             trait_strikes_with_impact(&mut a, 30, 20, 40, strike, incoming, 9, &mut ra, |_, _| {});
-        let amounts =
-            trait_strike_amounts(&mut b, 30, 20, 40, strike, incoming, 9, &mut rb, |_, _| {});
+        let amounts = trait_strike_amounts(
+            &mut b,
+            (30, 0),
+            (20, 0),
+            40,
+            strike,
+            incoming,
+            9,
+            &mut rb,
+            |_, _| {},
+        );
         assert_eq!(flags, amounts.map(|n| n > 0));
         assert_eq!(a, b);
         assert_eq!(ra, rb);

@@ -140,7 +140,11 @@ impl PlayState {
         let quantity = menu.quantity.min(owned);
         let offline = (!self.online()).then_some("Connection unavailable");
         let use_blocker = offline
-            .or_else(|| selected.and_then(|i| self.item_use_blocker(i)))
+            .or_else(|| {
+                selected
+                    .filter(|i| !self.starts_synthesis(*i))
+                    .and_then(|i| self.item_use_blocker(i))
+            })
             .or_else(|| selected.is_none().then_some("Bag is empty"));
         let discard_blocker = offline
             .or_else(|| selected.and_then(|i| self.item_discard_blocker(i, quantity, owned)))
@@ -311,6 +315,12 @@ impl PlayState {
         let Some(item) = self.selected_item() else {
             return;
         };
+        if self.starts_synthesis(item) {
+            self.inventory_open = false;
+            self.items = None;
+            self.open_synthesis_with(item);
+            return;
+        }
         let Some(command) = world_core::authority::item_use_command(item) else {
             self.set_notice(Some("No use action for this item".into()));
             return;

@@ -33,7 +33,7 @@
 //! - **Treasure (single player).** A drop goes straight into the bag. When
 //!   the bag cannot take it, it waits in the treasure pool (ten items, the
 //!   oldest lost first) and goes into the bag as soon as there is room;
-//!   after five minutes it is lost ("... was lost."). The pool is session
+//!   after ten minutes (ENGINE-AUTHORED: twice the original's five) it is lost ("... was lost."). The pool is session
 //!   state: leaving the area or the session loses it, as leaving a party's
 //!   pool does.
 //! - **Signet.** A guard of the character's own nation (its gate guards,
@@ -57,8 +57,9 @@ pub const GUARDS: &str = include_str!("../content/lsb/conquest-guards.tsv");
 
 /// The treasure pool's size (retail: ten items).
 pub const POOL: usize = 10;
-/// How long an item waits in the pool, in 60 Hz ticks (five minutes).
-pub const POOL_TICKS: u64 = 5 * 60 * 60;
+/// How long an item waits in the pool, in 60 Hz ticks. ENGINE-AUTHORED: ten
+/// minutes, twice the original's five.
+pub const POOL_TICKS: u64 = 10 * 60 * 60;
 /// LandSandBoat's solo crystal rate under Signet (percent).
 pub const SIGNET_CRYSTAL_PERCENT: u16 = 55;
 /// ENGINE POLICY: the nation's conquest rank (every region allied).
@@ -427,7 +428,7 @@ pub enum Event {
     Pooled(Item),
     /// A pooled item went into the bag.
     Claimed(Item),
-    /// A pooled item was lost (its five minutes passed, or the pool was full).
+    /// A pooled item was lost (its time passed, or the pool was full).
     Lost(Item),
     /// A guard bestowed Signet (hours).
     Signet(u8),
@@ -438,7 +439,7 @@ impl Event {
         match self {
             Self::Obtained(i) | Self::Claimed(i) => format!("Obtained: {}.", i.label()),
             Self::Pooled(i) => format!(
-                "Treasure found: {}. Your inventory is full: it waits in the treasure pool for five minutes.",
+                "Treasure found: {}. Your inventory is full: it waits in the treasure pool for ten minutes (/treasure).",
                 i.label()
             ),
             Self::Lost(i) => format!("The {} was lost.", i.label()),

@@ -619,6 +619,14 @@ impl Runtime {
             }
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32, now: u64) {
+        for at in &mut self.spell_ready {
+            if *at > now + 1 {
+                *at = at.saturating_sub(u64::from(extra)).max(now + 1);
+            }
+        }
+    }
     pub fn spend_ability(&mut self, a: Ability, now: u64) {
         self.ability_ready[a.slot()] = now + u64::from(a.row().recast) * SECOND;
     }

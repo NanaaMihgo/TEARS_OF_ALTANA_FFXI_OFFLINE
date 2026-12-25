@@ -188,6 +188,7 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
             if amount > 0 {
                 hurt_control_target(state, id, true);
                 enmity_damage(state, id, 0, amount);
+                state.gear_occult_acumen(s.definition().mp, amount);
             }
         }
         // Bio's effect is never resisted, only its damage.
@@ -470,6 +471,14 @@ pub(super) fn reflect(state: &mut State, id: u32, actor: u8, damage: u16) -> Res
         .find(|r| r.active() && r.opponent.npc_id() == id)
     else {
         return Ok(());
+    };
+    let power = if actor == 0 {
+        let more = state
+            .gear(crate::gear_mods::Mod::SpikesDamage)
+            .clamp(0, 100);
+        crate::job_traits_extra::scale_up(power, more as u16)
+    } else {
+        power
     };
     let amount = round.apply_extra_damage(power);
     store_control_round(state, round)?;

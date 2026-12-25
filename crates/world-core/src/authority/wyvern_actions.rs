@@ -239,10 +239,14 @@ pub(super) fn resolve_breath(
         && pet_actions::target_position(state, paid.target)
             .is_some_and(|p| pet_actions::reaches(state, pet.position(), p, 20.));
     let mut actual = 0;
+    let gear = state.gear(crate::gear_mods::Mod::WyvernBreath).clamp(0, 64) as u32;
     if valid {
         if paid.healing() {
             if let Target::Friendly(r) = paid.target {
-                actual = heal(state, r, paid.power)?;
+                let power = paid
+                    .power
+                    .saturating_add((u32::from(pet.caps().hp) * gear / 256) as u16);
+                actual = heal(state, r, power)?;
                 healing_hate(state, pet, actual)?;
             }
         } else if paid.cleanse() {
@@ -370,7 +374,8 @@ fn elemental_impact(
     if divisor == 0 {
         return Ok(0);
     }
-    let damage = payment.power / u16::from(divisor);
+    let gear = state.gear(crate::gear_mods::Mod::WyvernBreath).clamp(0, 64) as u32;
+    let damage = (u32::from(payment.power) * (256 + gear) / 256) as u16 / u16::from(divisor);
     let actual = match payment.target {
         Target::Enemy(enemy) => {
             let mut round = state
@@ -558,15 +563,15 @@ pub(super) fn maat_event(state: &mut State, event: crate::maat::Event) -> Result
             };
             let damage = (u32::from(damage) * if kind == 1 { 125 } else { 100 } / 100)
                 .min(u32::from(u16::MAX)) as u16;
-            let damage = state.paladin.incoming_physical(damage);
+            let damage = state.gear_taken(
+                state.paladin.incoming_physical(damage),
+                crate::gear_mods::Mod::PhysicalTaken,
+            );
             let actual = hurt_player(state, damage);
             if actual > 0 {
                 let delay = crate::melee_skills::player_delay(state.career, state.inventory);
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,

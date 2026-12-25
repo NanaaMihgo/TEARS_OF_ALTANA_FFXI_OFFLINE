@@ -1252,7 +1252,7 @@ fn samurai_player_paid_ranged_modes_disk_continue_and_malformed_bindings_are_che
             for _ in 0..paid.projectile.remaining() {
                 probe.advance(1. / 60.).unwrap();
             }
-            if impacts(&probe).as_slice().iter().any(|n| *n > 0) {
+            if impacts(&probe).iter().any(|n| *n > 0) {
                 positive = true;
                 break;
             }

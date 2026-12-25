@@ -53,7 +53,9 @@
 //! presentation and head cache copied byte-exact from the existing registry,
 //! plus one wardrobe cache per body (`original_outfit`): the owned model
 //! files the engine's item → model table names for that body, and the
-//! battle banks, shield movement and ranged routines its weapons need. Each
+//! battle banks, shield movement and ranged routines its weapons need, with
+//! the models of the gear outside that table (a model the install lacks is
+//! left out with a printed line). Each
 //! is proven: canonical round trip, the bare outfit keeps the body exactly,
 //! every armor model dresses the body, every weapon joins its armory.
 //!
@@ -1503,7 +1505,7 @@ fn run_wardrobe(owned: &Path, existing: &Path, output: &Path) -> Result<()> {
     };
     let dir = existing.parent().ok_or("Missing registry directory")?;
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
-    let mut proof = String::from("Gate S4a/S4c wardrobe caches (registry version 6)\nEvery body, presentation and head cache copied byte-exact from the fully decoded existing registry. One wardrobe per body: the owned model files the engine's authored item -> model table (world-core content/wardrobe/item-models.tsv) names for the body (model 0 of every armor slot, every table model, the review alternates), pinned by the closed manifest original_outfit_sources.tsv, stored unchanged and decoded on use; the battle banks of weapon classes the body's armory lacks, the shield movement clips and the ranged routines of new classes with their hook sounds. Proofs: canonical decode/re-encode, the bare outfit keeps the body's parts exactly, every armor model dresses the body (composed surface/mesh agree), every weapon joins the armory.\n");
+    let mut proof = String::from("Gate S4a/S4c wardrobe caches (registry version 6)\nEvery body, presentation and head cache copied byte-exact from the fully decoded existing registry. One wardrobe per body: the owned model files the engine's authored item -> model table (world-core content/wardrobe/item-models.tsv) names for the body (model 0 of every armor slot, every table model, the review alternates), pinned by the closed manifest original_outfit_sources.tsv, and the models of the gear outside that table (the pieces monsters drop among it), found through the install's own gear tables, stored unchanged and decoded on use; the battle banks of weapon classes the body's armory lacks, the shield movement clips and the ranged routines of new classes with their hook sounds. Proofs: canonical decode/re-encode, the bare outfit keeps the body's parts exactly, every armor model dresses the body (composed surface/mesh agree), every weapon joins the armory.\n");
     for (appearance, key) in COPIED.into_iter().chain(BAKED) {
         let bytes = old.cache_bytes(appearance)?.to_vec();
         if std::fs::read(dir.join(format!("{key}.avatar")))? != bytes {
@@ -1564,9 +1566,10 @@ fn run_wardrobe(owned: &Path, existing: &Path, output: &Path) -> Result<()> {
         let key = avatar::wardrobe_key(body);
         let identity = world_core::area::fingerprint(&bytes);
         proof.push_str(&format!(
-            "{key} bytes={} sources={} source_bytes={} base_slots={:?} banks_added={:?} ranged_added={:?} armor_models_dressed={dressed} weapons_joined={} identity={identity:016x}\n",
+            "{key} bytes={} sources={} gear_models={} source_bytes={} base_slots={:?} banks_added={:?} ranged_added={:?} armor_models_dressed={dressed} weapons_joined={} identity={identity:016x}\n",
             bytes.len(),
             decoded.models().len(),
+            decoded.gear_models(),
             decoded.source_bytes(),
             decoded.base_slots(),
             decoded.bank_classes(),

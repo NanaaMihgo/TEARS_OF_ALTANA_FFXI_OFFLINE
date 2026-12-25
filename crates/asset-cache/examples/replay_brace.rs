@@ -76,6 +76,7 @@ fn main() -> Result<(), String> {
         angling: saved.angling,
         meal: saved.meal,
         conquest: saved.conquest,
+        roe: saved.roe,
         acp: saved.acp,
         post75_abilities: saved.post75_abilities,
         dynamis: saved.dynamis,

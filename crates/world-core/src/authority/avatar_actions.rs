@@ -127,6 +127,17 @@ pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
         .mana
         .checked_sub(paid.paid_mp)
         .ok_or("Pact master MP changed")?;
+    {
+        use crate::gear_mods::Mod;
+        let seconds = state.gear(Mod::PactDelay).clamp(0, 15) as u32;
+        let ward = d.group == crate::summoner_pacts::Group::Ward;
+        state.summoner.shorten_pact(ward, seconds * 60);
+        if !d.flow && state.gear_resists(Mod::BloodBoon) {
+            // Blood Boon: 1 to 8 sixteenths of the cost come back.
+            let back = 1 + state.tactical.skills.sample_below(8);
+            state.magic.mana += (u32::from(paid.paid_mp) * back / 16) as u16;
+        }
+    }
     if !state.pets.player_mut().spend_tp(paid.paid_tp)
         || !state
             .pets
@@ -329,7 +340,11 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
                         0,
                     )
                 {
-                    state.pets.player_mut().pay_clock(0, 1800);
+                    let seconds = state.gear(crate::gear_mods::Mod::SpiritCast).clamp(0, 25);
+                    state
+                        .pets
+                        .player_mut()
+                        .pay_clock(0, 1800 - seconds as u32 * 60);
                 }
             }
         }
@@ -466,7 +481,7 @@ fn beneficial(
             _ => continue,
         };
         if matches!(d.effect, Effect::Healing | Effect::HealingCleanse) {
-            let power = d.power.saturating_add(state.summoner.summoning_skill() / 3);
+            let power = d.power.saturating_add(state.gear_summoning() / 3);
             let restored = heal(state, r, power);
             super::bard_sleep_actions::direct_heal(state, Target::Friendly(r), restored);
             amount = amount.saturating_add(restored);
@@ -503,8 +518,7 @@ fn beneficial(
                     .saturating_add(
                         u32::from(
                             state
-                                .summoner
-                                .summoning_skill()
+                                .gear_summoning()
                                 .saturating_sub(smn::skill_cap(pet.level())),
                         ) * 60,
                     )
@@ -853,8 +867,7 @@ fn harmful(
             let mut attacker = pet_actions::fighter_with_effects(state, pet)?;
             attacker.accuracy = attacker.accuracy.saturating_add(
                 state
-                    .summoner
-                    .summoning_skill()
+                    .gear_summoning()
                     .saturating_sub(smn::skill_cap(pet.level()))
                     / 3,
             );
@@ -930,7 +943,7 @@ fn harmful(
                     state.round_for_actor(id).map_or(d.power, |r| r.enemy_hp)
                 } else {
                     d.power
-                        .saturating_add(state.summoner.summoning_skill() / 2)
+                        .saturating_add(state.gear_summoning() / 2)
                         .saturating_add(
                             paid.paid_tp
                                 .saturating_add(smn::pact_tp_bonus(state.career, paid.id, merits))

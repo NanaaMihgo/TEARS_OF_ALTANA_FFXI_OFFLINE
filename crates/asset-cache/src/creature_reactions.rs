@@ -342,139 +342,6 @@ impl Bank {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    /// re708: a field monster's flinch bank is its own model's four
-    /// families, bounded by its skeleton; a set file round-trips, holds only
-    /// battle banks and refuses damage.
-    #[test]
-    fn owned_battle_flinch_banks_are_the_models_own_families() {
-        let Some(root) = owned_tests::reference() else {
-            return;
-        };
-        let root = Path::new(&root);
-        // The rarab (model 268) has dfi0/dbi0/dfm0/dbm0.
-        let bank = Bank::owned_battle(root, 268, 0x1234).unwrap();
-        assert!(bank.matches(Owner::Battle, 0x1234));
-        assert!(!bank.matches(Owner::Creature, 0x1234));
-        for (family, tag) in [*b"dfi?", *b"dbi?", *b"dfm?", *b"dbm?"]
-            .into_iter()
-            .zip([*b"dfi0", *b"dbi0", *b"dfm0", *b"dbm0"])
-        {
-            assert_eq!(bank.clip(family).unwrap().tag, tag);
-        }
-        let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
-        assert_eq!(decoded.encode().unwrap(), bank.encode().unwrap());
-        let other = Bank::owned_battle(root, 268, 0x5678).unwrap();
-        let set = Bank::encode_set(&[bank.clone(), other]).unwrap();
-        let back = Bank::decode_set(&set).unwrap();
-        assert_eq!(back.len(), 2);
-        assert!(back[1].matches(Owner::Battle, 0x5678));
-        let mut damaged = set.clone();
-        damaged[20] ^= 1;
-        assert!(Bank::decode_set(&damaged).is_err());
-        // A model whose slot holds no monster file has no bank (1490: slots
-        // 2790-2798 share one oversized file); re767: model 1819 resolves
-        // to its later-range file (`formats::ftable::model_slot`), a rig.
-        assert!(Bank::owned_battle(root, 1490, 1).is_err());
-        assert!(Bank::owned_battle(root, 1819, 1).is_ok());
-        // An exact event bank never joins a battle set.
-        let creature = Creature::load_owned_candidate(root, Path::new("ROM/6/87.DAT")).unwrap();
-        let yagudo = Bank::owned_yagudo(root, Path::new("ROM/6/87.DAT"), &creature).unwrap();
-        assert!(Bank::encode_set(&[yagudo]).is_err());
-    }
-    #[test]
-    fn owned_non_pc_reaction_banks_are_exactly_bound_and_legacy_caches_unchanged() {
-        let Some(root) = owned_tests::reference() else {
-            return;
-        };
-        let root = Path::new(&root);
-        let mut identities = Vec::new();
-        for path in ["ROM/6/87.DAT", "ROM/6/92.DAT"] {
-            let creature = Creature::load_owned_candidate(root, Path::new(path)).unwrap();
-            let before = creature.encode().unwrap();
-            let bank = Bank::owned_yagudo(root, Path::new(path), &creature).unwrap();
-            assert_eq!(creature.encode().unwrap(), before);
-            assert!(bank.matches(Owner::Creature, creature.identity().unwrap()));
-            let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
-            assert_eq!(decoded.encode().unwrap(), bank.encode().unwrap());
-            for family in [*b"dfi?", *b"dbi?", *b"dfm?", *b"dbm?"] {
-                assert_eq!(decoded.clip(family).unwrap().bones.len(), 75);
-            }
-            identities.push(creature.identity().unwrap());
-            let mut damaged = bank.encode().unwrap();
-            let end = damaged.len() - 1;
-            damaged[end] ^= 1;
-            assert!(Bank::decode(&damaged).is_err());
-        }
-        assert_ne!(identities[0], identities[1]);
-        let other = Creature::load_owned_candidate(root, Path::new("ROM/6/92.DAT")).unwrap();
-        assert!(Bank::owned_yagudo(root, Path::new("ROM/6/87.DAT"), &other).is_err());
-        let mammet = Mammet::load(root, 2305).unwrap();
-        let before = crate::bundle::encode_mammet(&mammet).unwrap();
-        let bank = Bank::owned_mammet(root, &mammet).unwrap();
-        assert_eq!(crate::bundle::encode_mammet(&mammet).unwrap(), before);
-        assert!(bank.matches(Owner::Mammet, mammet.identity().unwrap()));
-        let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
-        for family in [*b"dfi?", *b"dbi?"] {
-            let clip = decoded.clip(family).unwrap();
-            assert_eq!(clip.bones.len(), 91);
-            assert!(clip
-                .bones
-                .iter()
-                .all(|b| ![5, 13, 15].contains(&b.bone_index)));
-        }
-        for family in [*b"dfm?", *b"dbm?"] {
-            assert_eq!(decoded.clip(family).unwrap().bones.len(), 94);
-        }
-        let bank = std::sync::Arc::new(decoded);
-        let actor = std::sync::Arc::new(mammet);
-        let binding = MammetBinding::new(actor.clone(), bank.clone()).unwrap();
-        let mut state = crate::mammet::State::default();
-        state.request_state(1).unwrap();
-        state.advance(270);
-        let base = binding
-            .bone_frames(&state, crate::mammet::Motion::Battle, 0., &[], 0.)
-            .unwrap();
-        let tag = bank.clip(*b"dfi?").unwrap().tag;
-        let reacted = binding
-            .bone_frames(
-                &state,
-                crate::mammet::Motion::Battle,
-                0.,
-                &[Layer {
-                    tag,
-                    frame: 0.5,
-                    weight: 1.,
-                }],
-                1.,
-            )
-            .unwrap();
-        for index in [5usize, 13, 15] {
-            let parent = usize::from(actor.actor.skeleton.bones[index].parent);
-            let original = base[parent].inverse() * base[index];
-            let after = reacted[parent].inverse() * reacted[index];
-            assert!(
-                original
-                    .to_cols_array()
-                    .iter()
-                    .zip(after.to_cols_array())
-                    .all(|(a, b)| (a - b).abs() < 0.0005),
-                "weapon attachment local track {index}"
-            );
-        }
-        assert_eq!(
-            binding
-                .mesh(&state, crate::mammet::Motion::Battle, 0., &[], 0.)
-                .unwrap(),
-            actor
-                .mesh_for(&state, crate::mammet::Motion::Battle, 0.)
-                .unwrap()
-        );
-    }
-}
-
 /// A slot5 layer sampled by the caller's actor-owned motion stack.
 #[derive(Clone, Copy, Debug)]
 pub struct Layer {
@@ -635,5 +502,138 @@ impl MammetBinding {
     ) -> Result<engine::mesh::MeshData, crate::character::CharacterError> {
         let pose = self.bone_frames(state, motion, frame, layers, amplitude)?;
         self.actor.mesh_from_pose(state, &pose)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// re708: a field monster's flinch bank is its own model's four
+    /// families, bounded by its skeleton; a set file round-trips, holds only
+    /// battle banks and refuses damage.
+    #[test]
+    fn owned_battle_flinch_banks_are_the_models_own_families() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = Path::new(&root);
+        // The rarab (model 268) has dfi0/dbi0/dfm0/dbm0.
+        let bank = Bank::owned_battle(root, 268, 0x1234).unwrap();
+        assert!(bank.matches(Owner::Battle, 0x1234));
+        assert!(!bank.matches(Owner::Creature, 0x1234));
+        for (family, tag) in [*b"dfi?", *b"dbi?", *b"dfm?", *b"dbm?"]
+            .into_iter()
+            .zip([*b"dfi0", *b"dbi0", *b"dfm0", *b"dbm0"])
+        {
+            assert_eq!(bank.clip(family).unwrap().tag, tag);
+        }
+        let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
+        assert_eq!(decoded.encode().unwrap(), bank.encode().unwrap());
+        let other = Bank::owned_battle(root, 268, 0x5678).unwrap();
+        let set = Bank::encode_set(&[bank.clone(), other]).unwrap();
+        let back = Bank::decode_set(&set).unwrap();
+        assert_eq!(back.len(), 2);
+        assert!(back[1].matches(Owner::Battle, 0x5678));
+        let mut damaged = set.clone();
+        damaged[20] ^= 1;
+        assert!(Bank::decode_set(&damaged).is_err());
+        // A model whose slot holds no monster file has no bank (1490: slots
+        // 2790-2798 share one oversized file); re767: model 1819 resolves
+        // to its later-range file (`formats::ftable::model_slot`), a rig.
+        assert!(Bank::owned_battle(root, 1490, 1).is_err());
+        assert!(Bank::owned_battle(root, 1819, 1).is_ok());
+        // An exact event bank never joins a battle set.
+        let creature = Creature::load_owned_candidate(root, Path::new("ROM/6/87.DAT")).unwrap();
+        let yagudo = Bank::owned_yagudo(root, Path::new("ROM/6/87.DAT"), &creature).unwrap();
+        assert!(Bank::encode_set(&[yagudo]).is_err());
+    }
+    #[test]
+    fn owned_non_pc_reaction_banks_are_exactly_bound_and_legacy_caches_unchanged() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = Path::new(&root);
+        let mut identities = Vec::new();
+        for path in ["ROM/6/87.DAT", "ROM/6/92.DAT"] {
+            let creature = Creature::load_owned_candidate(root, Path::new(path)).unwrap();
+            let before = creature.encode().unwrap();
+            let bank = Bank::owned_yagudo(root, Path::new(path), &creature).unwrap();
+            assert_eq!(creature.encode().unwrap(), before);
+            assert!(bank.matches(Owner::Creature, creature.identity().unwrap()));
+            let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
+            assert_eq!(decoded.encode().unwrap(), bank.encode().unwrap());
+            for family in [*b"dfi?", *b"dbi?", *b"dfm?", *b"dbm?"] {
+                assert_eq!(decoded.clip(family).unwrap().bones.len(), 75);
+            }
+            identities.push(creature.identity().unwrap());
+            let mut damaged = bank.encode().unwrap();
+            let end = damaged.len() - 1;
+            damaged[end] ^= 1;
+            assert!(Bank::decode(&damaged).is_err());
+        }
+        assert_ne!(identities[0], identities[1]);
+        let other = Creature::load_owned_candidate(root, Path::new("ROM/6/92.DAT")).unwrap();
+        assert!(Bank::owned_yagudo(root, Path::new("ROM/6/87.DAT"), &other).is_err());
+        let mammet = Mammet::load(root, 2305).unwrap();
+        let before = crate::bundle::encode_mammet(&mammet).unwrap();
+        let bank = Bank::owned_mammet(root, &mammet).unwrap();
+        assert_eq!(crate::bundle::encode_mammet(&mammet).unwrap(), before);
+        assert!(bank.matches(Owner::Mammet, mammet.identity().unwrap()));
+        let decoded = Bank::decode(&bank.encode().unwrap()).unwrap();
+        for family in [*b"dfi?", *b"dbi?"] {
+            let clip = decoded.clip(family).unwrap();
+            assert_eq!(clip.bones.len(), 91);
+            assert!(clip
+                .bones
+                .iter()
+                .all(|b| ![5, 13, 15].contains(&b.bone_index)));
+        }
+        for family in [*b"dfm?", *b"dbm?"] {
+            assert_eq!(decoded.clip(family).unwrap().bones.len(), 94);
+        }
+        let bank = std::sync::Arc::new(decoded);
+        let actor = std::sync::Arc::new(mammet);
+        let binding = MammetBinding::new(actor.clone(), bank.clone()).unwrap();
+        let mut state = crate::mammet::State::default();
+        state.request_state(1).unwrap();
+        state.advance(270);
+        let base = binding
+            .bone_frames(&state, crate::mammet::Motion::Battle, 0., &[], 0.)
+            .unwrap();
+        let tag = bank.clip(*b"dfi?").unwrap().tag;
+        let reacted = binding
+            .bone_frames(
+                &state,
+                crate::mammet::Motion::Battle,
+                0.,
+                &[Layer {
+                    tag,
+                    frame: 0.5,
+                    weight: 1.,
+                }],
+                1.,
+            )
+            .unwrap();
+        for index in [5usize, 13, 15] {
+            let parent = usize::from(actor.actor.skeleton.bones[index].parent);
+            let original = base[parent].inverse() * base[index];
+            let after = reacted[parent].inverse() * reacted[index];
+            assert!(
+                original
+                    .to_cols_array()
+                    .iter()
+                    .zip(after.to_cols_array())
+                    .all(|(a, b)| (a - b).abs() < 0.0005),
+                "weapon attachment local track {index}"
+            );
+        }
+        assert_eq!(
+            binding
+                .mesh(&state, crate::mammet::Motion::Battle, 0., &[], 0.)
+                .unwrap(),
+            actor
+                .mesh_for(&state, crate::mammet::Motion::Battle, 0.)
+                .unwrap()
+        );
     }
 }

@@ -401,6 +401,7 @@ pub struct Fighter {
     pub class: Class,
 }
 pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
+    use crate::gear_mods::{add, Mod};
     let v = s.player_attributes();
     let strength = v.get(crate::attributes::Attribute::Strength);
     let agility = v.get(crate::attributes::Attribute::Agility);
@@ -410,6 +411,7 @@ pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
         .effective(s.career, shot.skill)
         // re794: the retail Archery/Marksmanship/Throwing Skill merits.
         .saturating_add(s.merits.retail.skill_bonus(shot.skill as u8, s.career));
+    let skill = Mod::weapon_skill(shot.skill).map_or(skill, |m| add(skill, s.gear(m)));
     let mut fighter = Fighter {
         level: melee_skills::career_level(s.career),
         attack: s.tactical.abilities.physical(0, 8 + skill + strength / 2),
@@ -433,11 +435,9 @@ pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
         s.bard_modifiers(crate::pets::Recipient::Player)
             .ranged_accuracy,
     );
-    // re848: the kept story reward gear's Ranged Accuracy.
-    fighter.accuracy = crate::kept_gear::apply(
-        fighter.accuracy,
-        crate::kept_gear::bonus(s.career, s.inventory).ranged_accuracy,
-    );
+    // The kept gear's Ranged Accuracy and Ranged Attack.
+    fighter.accuracy = add(fighter.accuracy, s.gear(Mod::RangedAccuracy));
+    fighter.attack = add(fighter.attack, s.gear(Mod::RangedAttack));
     // re799: the job point gifts' ranged bonuses and COR's Ranged Accuracy
     // Bonus type (main job at 99).
     {
@@ -808,6 +808,9 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         };
         (a, d)

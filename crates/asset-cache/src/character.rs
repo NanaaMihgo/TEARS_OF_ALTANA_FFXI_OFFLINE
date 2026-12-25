@@ -756,13 +756,9 @@ impl AnimatedCharacter {
     /// armament; `None` when the bank has no such routine for the variant.
     pub fn stance_ticks(&self, armament: Armament, draw: bool) -> Option<f32> {
         let bank = self.bank(armament).ok()?;
-        let (d, s) = bank.draw(armament.variant)?;
-        let [lead, _] = bank.parts(if draw { d } else { s })?;
-        // The routine stretches the clip over its D ticks (op 0x05).
-        Some(match bank.draw_command(armament.variant, draw) {
-            Some(c) if c.duration > 0 => f32::from(c.duration),
-            _ => crate::original_blend::cycle_ticks(lead),
-        })
+        let steps = bank.draw_steps(armament.variant, draw);
+        // A dual wielder draws one hand after the other.
+        (!steps.is_empty()).then(|| steps.iter().map(|(_, ticks)| ticks).sum())
     }
     /// Stage S3n: the draw (`true`) or stow routine's clip command (D,
     /// blend-in, blend-out); `None` when uncached or absent.
@@ -862,37 +858,75 @@ impl AnimatedCharacter {
                 ]
             }
             Stance::Drawing(t) | Stance::Stowing(t) => {
-                let (d, s) = bank
-                    .draw(armament.variant)
-                    .ok_or(CharacterError::Invalid("missing draw routine"))?;
-                let family = if matches!(stance, Stance::Drawing(_)) {
-                    d
-                } else {
-                    s
-                };
-                let [a, b] = bank
-                    .parts(family)
-                    .ok_or(CharacterError::Invalid("missing draw clip"))?;
-                // Stretched over the routine's D ticks (op 0x05 rule), held
-                // on its last frame once finished (parts 0-2, §1.4).
                 let drawing = matches!(stance, Stance::Drawing(_));
-                let cycle = crate::original_blend::cycle_ticks(a);
-                let span = self.stance_ticks(armament, drawing).unwrap_or(cycle);
-                let t = t.clamp(0., span) * (cycle / span);
-                if state == Locomotion::Idle {
-                    vec![(a, t, false), (b, t, false)]
-                } else {
-                    vec![(legs, frame, true), (b, t, false)]
+                let steps = bank.draw_steps(armament.variant, drawing);
+                let &(mut family, mut span) = steps
+                    .first()
+                    .ok_or(CharacterError::Invalid("missing draw routine"))?;
+                let mut t = t;
+                if let Some(&(second, ticks)) = steps.get(1).filter(|_| t > span) {
+                    // A dual wielder's other hand follows the first, blended
+                    // in over its command's blend-in from the first's end.
+                    let blend = bank
+                        .second_command(armament.variant, drawing)
+                        .map_or(0, |c| c.blend_in);
+                    let since = t - span;
+                    if since < f32::from(blend) {
+                        let from = self
+                            .sample_draw_step(state, frame, armament, bank, family, span, span)?;
+                        let to = self
+                            .sample_draw_step(state, frame, armament, bank, second, ticks, since)?;
+                        return from.mix_original(&to, since / f32::from(blend));
+                    }
+                    (family, span, t) = (second, ticks, since);
                 }
+                return self.sample_draw_step(state, frame, armament, bank, family, span, t);
             }
         };
-        // The movement clips lie underneath: a bone no stance clip tracks
-        // keeps its movement placement (e.g. the hidden ranged bones)
-        // instead of its bind placement.
+        // Only the engaged stance reaches here.
+        let pose = self.sample_over_movement(frame, [legs, upper], &layers)?;
+        self.held(pose, armament)
+    }
+    /// One clip of a draw or stow `t` ticks into its `span`.
+    #[allow(clippy::too_many_arguments)]
+    fn sample_draw_step(
+        &self,
+        state: Locomotion,
+        frame: f32,
+        armament: Armament,
+        bank: &crate::original_armory::Bank,
+        family: [u8; 3],
+        span: f32,
+        t: f32,
+    ) -> Result<LocalPose, CharacterError> {
+        let [legs, upper] = self.armed_locomotion(state, armament)?;
+        let [a, b] = bank
+            .parts(family)
+            .ok_or(CharacterError::Invalid("missing draw clip"))?;
+        // Stretched over the routine's D ticks (op 0x05 rule), held on its
+        // last frame once finished (parts 0-2, §1.4).
+        let cycle = crate::original_blend::cycle_ticks(a);
+        let t = t.clamp(0., span) * (cycle / span);
+        let layers = if state == Locomotion::Idle {
+            vec![(a, t, false), (b, t, false)]
+        } else {
+            vec![(legs, frame, true), (b, t, false)]
+        };
+        self.sample_over_movement(frame, [legs, upper], &layers)
+    }
+    /// `layers` over the movement clips `under`, which place every bone the
+    /// layers do not track (e.g. the hidden ranged bones) instead of its
+    /// bind placement.
+    fn sample_over_movement(
+        &self,
+        frame: f32,
+        [legs, upper]: [&Motion; 2],
+        layers: &[(&Motion, f32, bool)],
+    ) -> Result<LocalPose, CharacterError> {
         sample_original_underlaid(
             &self.skeleton,
             &[(legs, frame, true), (upper, frame, true)],
-            &layers,
+            layers,
         )
     }
     /// [`Self::sample_armed`] with a ranged shot over it (Stage S3l): the
@@ -1073,6 +1107,55 @@ impl AnimatedCharacter {
             (cycle, false)
         };
         Self::over(&self.skeleton, base, &[(clip, time, looping)])
+    }
+    /// Whether `pose` itself has a dual wielder's Sub weapon in the left
+    /// hand: a clip that does places both weapons, so a Main weapon away
+    /// from its hand has been let go on purpose (a thrown one).
+    pub fn holds_off_hand(
+        &self,
+        pose: &LocalPose,
+        armament: Armament,
+    ) -> Result<bool, CharacterError> {
+        let pair = self.armory().and_then(|a| a.pair);
+        let Some(pair) = pair.filter(|_| armament.class == Armament::DUAL) else {
+            return Ok(false);
+        };
+        let global = original_global_pose(&self.skeleton, pose, &[])?;
+        let at = |bone: u16| global[usize::from(bone)].w_axis.truncate();
+        let (anchor, hand) = pair.grips[1];
+        Ok(at(anchor).distance(at(hand)) < 0.05)
+    }
+    /// ENGINE-AUTHORED: `pose` with a dual wielder's drawn weapons in its
+    /// hands. Each weapon's grip joint takes the frame of its hand's weapon
+    /// joint, the joints the weapon's own `info` names (owned data); that
+    /// the original does so over every clip is not confirmed. The stances and
+    /// swings already hold both there; some movement clips and guard and
+    /// parry poses, and the casts, leave one at the hip or under the feet.
+    /// Any other armament keeps `pose`.
+    pub fn held(
+        &self,
+        mut pose: LocalPose,
+        armament: Armament,
+    ) -> Result<LocalPose, CharacterError> {
+        let pair = self
+            .armory()
+            .filter(|_| armament.class == Armament::DUAL)
+            .and_then(|a| a.pair);
+        let Some(pair) = pair else {
+            return Ok(pose);
+        };
+        let global = original_global_pose(&self.skeleton, &pose, &[])?;
+        for (anchor, hand) in pair.grips.map(|(a, h)| (usize::from(a), usize::from(h))) {
+            let parent = usize::from(self.skeleton.bones[anchor].parent);
+            let local = global[parent].inverse() * global[hand];
+            let (_, rotation, translation) = local.to_scale_rotation_translation();
+            if !rotation.is_finite() || !translation.is_finite() {
+                return Err(CharacterError::Invalid("invalid held weapon placement"));
+            }
+            pose.joints[anchor].rotation = rotation.normalize();
+            pose.joints[anchor].translation = translation;
+        }
+        Ok(pose)
     }
     /// A retained native 21/25 request, sampled only from this PC body's
     /// selected overlay bank. Unsupported alternate/missing clips stay absent.
@@ -1786,8 +1869,8 @@ pub(crate) fn build_surface(
         }
     }
     if original {
-        // Original bodies use the client's neutral material threshold
-        // (raw alpha 0.25; opaque specular faces never cut out).
+        // Original bodies use the client's alpha test (plain faces cut what
+        // is transparent; opaque specular faces never cut out).
         let mut at = 0;
         for part in parts {
             for mirrored in [false, true] {
@@ -2852,7 +2935,10 @@ impl AnimatedCharacter {
                 }
             }
         }
-        Ok(target)
+        match armament {
+            Some(armament) => self.held(target, armament),
+            None => Ok(target),
+        }
     }
     /// The local pose with the gesture applied.
     fn original_local(

@@ -178,6 +178,10 @@ mod helm_actions;
 mod quest_log_actions;
 /// Fields and Grounds of Valor (`crate::regimes`).
 mod regime_actions;
+/// Records of Eminence (`crate::roe`).
+mod roe_actions;
+#[cfg(test)]
+mod roe_tests;
 mod soa_actions;
 /// Treasure chests and coffers (`crate::treasure`).
 mod treasure_actions;
@@ -213,6 +217,10 @@ mod mixed_native_codec;
 mod native_charm_tests;
 mod native_departure_actions;
 use enmity_ops::enmity_ops;
+#[cfg(test)]
+mod gear_rule_tests;
+#[cfg(test)]
+mod gear_tests;
 mod native_owner_actions;
 #[cfg(test)]
 mod native_owner_lifecycle_tests;
@@ -648,10 +656,14 @@ pub struct State {
     /// `vendor_shops` was built for (`lsb_shops::auction_stock`); session
     /// only, never checkpointed.
     pub auction_bracket: (Option<crate::jobs::Job>, u8),
+    /// The dropped equipment those counters buy: what the bag held then.
+    pub auction_gear: Vec<crate::inventory::Item>,
     /// The conquest record (`crate::conquest`): each nation's conquest
     /// points and the Signet's ticks left (kept beside the save,
     /// `world_host::conquest`).
     pub conquest: crate::conquest::Record,
+    /// Sparks and the day's objective (`crate::roe`; kept beside the save).
+    pub roe: crate::roe::Record,
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
@@ -2528,6 +2540,9 @@ impl State {
             return self.equipment_blocker(item);
         }
         if let Some(item) = item {
+            if !crate::gear_mods::race_allows(item, self.party_battle.race_attributes.race()) {
+                return Some("Your race cannot equip this item");
+            }
             if crate::bard_items::is_bard(item)
                 && (!self.bard_available || !self.bard_knowledge.adopted())
             {
@@ -2646,9 +2661,13 @@ impl State {
                 return Some("Requires a higher main-job level");
             }
             if slot == crate::loadout::Slot::Sub
-                && crate::loadout::two_handed(self.inventory.weapon)
+                && crate::loadout::sub_conflicts(self.inventory.weapon, item)
             {
-                return Some("Unequip the two-handed main weapon first");
+                return Some(if crate::drop_gear::is_grip(item) {
+                    "A grip needs a two-handed main weapon"
+                } else {
+                    "Unequip the two-handed main weapon first"
+                });
             }
         }
         None
@@ -3707,7 +3726,8 @@ impl State {
             return Some(reason);
         }
 
-        if let Some(reason) = self.lifecycle_blocker(false) {
+        // A fight does not stop it, as in the original game.
+        if let Some(reason) = self.lifecycle_with_combat(false, true) {
             return Some(reason);
         }
         if self.brace.active > 0 {
@@ -5113,6 +5133,18 @@ impl State {
         {
             return false;
         }
+        if actor == 0 {
+            use crate::{friendly_afflictions::Effect as E, gear_mods::Mod};
+            let resist = match effect {
+                E::Poison => Mod::PoisonResist,
+                E::Paralyze => Mod::ParalyzeResist,
+                E::Blind => Mod::BlindResist,
+                E::Silence => Mod::SilenceResist,
+            };
+            if self.gear_resists(resist) {
+                return false;
+            }
+        }
         let alive = if actor == 0 {
             self.health.hp > 0
         } else {
@@ -6350,6 +6382,10 @@ impl State {
         for (value, bonus) in values.0.iter_mut().zip(gear.attributes) {
             *value = (i32::from(*value) + i32::from(bonus)).clamp(1, 999) as u16;
         }
+        // The kept gear's conditional attributes (`gear_mods`).
+        for (value, m) in values.0.iter_mut().zip(crate::gear_mods::ATTRIBUTES) {
+            *value = (i32::from(*value) + self.gear(m)).clamp(1, 999) as u16;
+        }
         // re796: Indi-/Geo-STR ... CHR.
         for (value, bonus) in values.0.iter_mut().zip(self.expansion_attributes(0)) {
             *value = value.saturating_add(bonus).min(999);
@@ -6636,7 +6672,12 @@ impl State {
                         .hp,
                     )
                     .min(9999);
-                crate::resources::with_gear_and_meal(caps, self.career, self.inventory, self.meal)
+                self.conditional_caps(crate::resources::with_gear_and_meal(
+                    caps,
+                    self.career,
+                    self.inventory,
+                    self.meal,
+                ))
             },
             self.real_magic.revival_weakness() > 0,
             self.limit_break.crests.cursed(),
@@ -6701,6 +6742,7 @@ impl State {
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::ConserveMp);
         let chance = pack.max(scholar).saturating_add(roll).min(100);
+        let chance = crate::gear_mods::chance(chance, self.gear(crate::gear_mods::Mod::ConserveMp));
         if chance > 0 && self.tactical.skills.roll(chance) {
             crate::job_traits_extra::CONSERVE_MP_PERCENT
         } else {
@@ -6737,7 +6779,7 @@ impl State {
     /// damage in 100 and magic accuracy (`crate::magic_hit`).
     fn day_weather(&self, element: u8) -> (u16, i32) {
         let now = self.clock.ticks();
-        let day = (now / (crate::clock::TICKS_PER_MINUTE * 1440) % 8) as u8;
+        let day = self.day_element();
         let weather = self
             .area
             .as_ref()
@@ -6766,8 +6808,16 @@ impl State {
             let bonus = points
                 .gift_bonus(crate::job_points::modifier::MAGIC_BURST, self.career)
                 .saturating_add(points.value_of("magic_burst_damage_bonus", self.career));
+            let bonus = crate::gear_mods::add(bonus, self.gear_burst_bonus());
             damage = damage * (100 + u64::from(bonus)) / 100;
         }
+        damage = damage
+            * u64::from(self.gear_spell_percent(
+                row.element,
+                magic_key(self, native, id),
+                self.magic_atk_bonus_percent(),
+            ))
+            / 100;
         damage.min(u64::from(u16::MAX)) as u16
     }
     /// What the player's healing `spell` restores before merits and seals, by
@@ -6776,8 +6826,7 @@ impl State {
         crate::spell_power::healing(
             spell as u16,
             self.player_attributes(),
-            self.magic_skills
-                .effective(self.career, crate::magic_skills::Skill::Healing),
+            self.magic_skill(crate::magic_skills::Skill::Healing),
         )
         .unwrap_or_else(|| self.real_magic.potency(spell))
     }
@@ -6848,6 +6897,7 @@ impl State {
                         .gift_bonus(crate::job_points::modifier::CURE_POTENCY, self.career),
                 ),
             );
+            let base = crate::job_traits_extra::scale_up(base, self.gear_cure_potency());
             let rapture = scholar_actions::potency_percent(self, spell as u16, true);
             (u32::from(base) * u32::from(rapture) / 100).min(u32::from(u16::MAX)) as u16
         } else {
@@ -6861,7 +6911,7 @@ impl State {
             0
         };
         let intelligence_bonus = self.general_merits.intelligence_bonus() / 8;
-        trait_bonus
+        let sum = trait_bonus
             .saturating_add(intelligence_bonus)
             .saturating_add(self.summoner_wards.magic_attack(0))
             .saturating_add(self.summoner_favor_bonus(0, crate::summoner::Summon::Shiva))
@@ -6881,7 +6931,8 @@ impl State {
                 self.merits
                     .job_points
                     .value_of("magic_atk_bonus", self.career),
-            )
+            );
+        crate::gear_mods::add(sum, self.gear(crate::gear_mods::Mod::MagicAttack))
     }
     /// Gated Blue Mage spell-set trait tiers (zero off-policy or off-job).
     pub fn blue_trait_tiers(&self) -> crate::blue_traits::Tiers {
@@ -6898,25 +6949,36 @@ impl State {
         } else {
             0
         };
+        let magic_defense = old
+            .max(crate::paladin::magic_defense(self.career))
+            // Gated Magus's Roll adds its strength (authored).
+            .saturating_add(u16::from(
+                self.corsair_roll
+                    .strength(crate::corsair_rolls::Effect::MagicDefense),
+            ))
+            .saturating_add(self.blue_book.magic_defense_percent())
+            // re796: Indi-/Geo-Fend.
+            .saturating_add(self.expansion_magic_defense())
+            // re799: the Magic Defense Bonus gifts.
+            .saturating_add(
+                self.merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::MAGIC_DEFENSE, self.career),
+            );
+        let magic_defense = crate::gear_mods::add(
+            magic_defense,
+            self.gear(crate::gear_mods::Mod::MagicDefense)
+                + if self.barred() {
+                    self.gear(crate::gear_mods::Mod::BarspellDefense)
+                } else {
+                    0
+                },
+        );
         self.summoner_magic_received(
             0,
-            crate::job_traits_extra::reduce(
-                base,
-                old.max(crate::paladin::magic_defense(self.career))
-                    // Gated Magus's Roll adds its strength (authored).
-                    .saturating_add(u16::from(
-                        self.corsair_roll
-                            .strength(crate::corsair_rolls::Effect::MagicDefense),
-                    ))
-                    .saturating_add(self.blue_book.magic_defense_percent())
-                    // re796: Indi-/Geo-Fend.
-                    .saturating_add(self.expansion_magic_defense())
-                    // re799: the Magic Defense Bonus gifts.
-                    .saturating_add(
-                        self.merits
-                            .job_points
-                            .gift_bonus(crate::job_points::modifier::MAGIC_DEFENSE, self.career),
-                    ),
+            self.gear_taken(
+                crate::job_traits_extra::reduce(base, magic_defense),
+                crate::gear_mods::Mod::MagicTaken,
             ),
         )
     }
@@ -6934,7 +6996,7 @@ impl State {
         if self.party_battle.traits_extra.enabled() {
             u32::from(crate::job_traits_extra::scale_up(
                 base.min(u32::from(u16::MAX)) as u16,
-                crate::job_traits_extra::gilfinder_percent(self.career),
+                self.gear_finder(crate::job_traits_extra::gilfinder_percent(self.career)),
             ))
         } else {
             base
@@ -6945,8 +7007,8 @@ impl State {
         if self.party_battle.traits_extra.enabled() {
             base.saturating_add(
                 (u32::from(base)
-                    * u32::from(crate::job_traits_extra::treasure_hunter_percent(
-                        self.career,
+                    * u32::from(self.gear_hunter(
+                        crate::job_traits_extra::treasure_hunter_percent(self.career),
                     ))
                     / 100) as u16,
             )
@@ -7216,11 +7278,19 @@ impl State {
     /// KickAttacks' authored chance for this career and loadout, raised while
     /// Footwork holds and zero outside a hand-to-hand pair.
     pub fn kick_chance(&self) -> u8 {
-        self.mnk_toolkit
+        let own = self
+            .mnk_toolkit
             .kick_chance(crate::mnk_toolkit::kick_chance_for(
                 self.career,
                 self.inventory,
-            ))
+            ));
+        if self.weapon_hands() == 2
+            && crate::dual_wield::paired(self.career, self.inventory).is_none()
+        {
+            crate::gear_mods::chance(own, self.gear(crate::gear_mods::Mod::KickAttack))
+        } else {
+            own
+        }
     }
     /// Per-hand strike interval that feeds TP, including Footwork's slower
     /// hand-to-hand cycle while the stance holds.
@@ -7977,14 +8047,23 @@ impl State {
         toward.dot(Vec2::new(heading.sin(), heading.cos())) >= 0.5
     }
     pub fn attack_cycle(&self) -> u16 {
-        let base = self
-            .special
-            .actor(0)
-            .cycle(crate::weapon_timing::cycle_with_puppetmaster(
-                self.career,
-                self.inventory,
-                self.puppetmaster_toolkit.adopted(),
-            ));
+        let own = crate::weapon_timing::cycle_with_puppetmaster(
+            self.career,
+            self.inventory,
+            self.puppetmaster_toolkit.adopted(),
+        );
+        let geared = self.gear_cycle(own);
+        let cycle = self.cycle_from(geared);
+        if geared == own {
+            cycle
+        } else {
+            crate::weapon_timing::nearest_registered(cycle, self.weapon_hands())
+        }
+    }
+    /// A swing's interval from the weapon's own, by everything that is not
+    /// worn gear.
+    fn cycle_from(&self, own: u16) -> u16 {
+        let base = self.special.actor(0).cycle(own);
         // MNK Footwork: a hand-to-hand pair takes the authored slower delay
         // while the stance holds; any other loadout keeps its own interval.
         let base = self.mnk_toolkit.slower_cycle(base, self.weapon_hands());
@@ -10258,6 +10337,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Regime(code) => (10, code),
         // A conquest guard's row or a warp paid in conquest points.
         Choice::Conquest(code) => (11, code),
+        // A Sparks shop row.
+        Choice::Eminence(row) => (18, row),
         // A goblin's Prismatic Hourglass.
         Choice::Dynamis(action) => (13, action),
         // Sagheera's Cosmo-Cleanse.
@@ -10281,6 +10362,9 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
             || index - crate::conquest::WARP <= crate::conquest::LAST_CONTROLLED =>
         {
             return Ok(Choice::Conquest(index))
+        }
+        18 if usize::from(index) < crate::roe::offers().len() => {
+            return Ok(Choice::Eminence(index))
         }
         1 => Network::HomePoint,
         2 => Network::SurvivalGuide,
@@ -10504,6 +10588,8 @@ pub struct CheckpointData {
     pub meal: crate::meals::Meal,
     /// Conquest points and the Signet's time left (kept beside the save).
     pub conquest: crate::conquest::Record,
+    /// Sparks and the day's objective (`crate::roe`; kept beside the save).
+    pub roe: crate::roe::Record,
     /// A Crystalline Prophecy's progress (kept beside the save).
     pub acp: crate::acp::Record,
     /// The level 76-99 abilities' recasts and effects
@@ -10813,6 +10899,7 @@ impl Authority {
     pub fn with_session(self, previous: &State) -> Self {
         let mut next = self.with_session_rules(previous.session_rules);
         next.state.conquest = previous.conquest;
+        next.state.roe = previous.roe;
         chocobo_actions::carry(next.state.as_mut(), previous);
         // Dynamis: an entry taken, or the hour under way, goes along.
         next.state.as_mut().dynamis_visit = previous.dynamis_visit;
@@ -11420,6 +11507,7 @@ impl Authority {
             .collect();
         // re775: the LandSandBoat resident shops and Auction House counters.
         self.state.auction_bracket = self.state.auction_bracket_now();
+        self.state.auction_gear = self.state.auction_gear_now();
         shops.extend(self.resident_session_shops(&area));
         self.state.vendor_shops = shops;
         if !self.state.vendor_shops.is_empty() {
@@ -11935,7 +12023,9 @@ impl Authority {
                 area_shop_def: None,
                 vendor_shops: Vec::new(),
                 auction_bracket: (None, 0),
+                auction_gear: Vec::new(),
                 conquest: Default::default(),
+                roe: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),
@@ -13692,11 +13782,25 @@ impl Authority {
                                 self.state.merits,
                                 amount,
                             );
+                            use crate::gear_mods::Mod;
+                            let more = self.state.gear(Mod::ChakraPercent).clamp(0, 100) as u16;
+                            let amount = crate::job_traits_extra::scale_up(amount, more);
                             self.state.health.heal_for_cap(amount, caps.hp);
+                            // LandSandBoat's bits of what gear lets it remove
+                            // too: 1 paralysis, 2 disease.
+                            let removal = self.state.gear(Mod::ChakraRemoval);
+                            if removal & 2 != 0 {
+                                self.state.party_battle.traits.clear_virus(0);
+                            }
                             for effect in [
-                                crate::friendly_afflictions::Effect::Poison,
-                                crate::friendly_afflictions::Effect::Blind,
-                            ] {
+                                Some(crate::friendly_afflictions::Effect::Poison),
+                                Some(crate::friendly_afflictions::Effect::Blind),
+                                (removal & 1 != 0)
+                                    .then_some(crate::friendly_afflictions::Effect::Paralyze),
+                            ]
+                            .into_iter()
+                            .flatten()
+                            {
                                 if self.state.afflictions.remove(0, effect) {
                                     self.state.battle.push(
                                         self.state.clock.ticks(),
@@ -14507,10 +14611,7 @@ impl Authority {
                         );
                         enmity_damage(&mut next, opponent.npc_id(), 0, amount);
                         samurai_normal_tp(
-                            (
-                                &mut next.tactical,
-                                store_tp_bonus(&next.corsair_roll, &next.merits, next.career),
-                            ),
+                            (store_tp_bonus(&next), &mut next.tactical),
                             next.samurai,
                             next.career,
                             true,
@@ -15445,9 +15546,10 @@ impl Authority {
             // detect them.
             aggro_actions::note(&mut self.state, &request.command);
         }
-        if changed && self.movement == Vec2::ZERO {
-            // re719: engaging turns the player to the opponent at once, from
-            // any angle (the tick keeps facing it only under the camera lock).
+        if changed && self.movement == Vec2::ZERO && self.state.facing_lock {
+            // re719: under the camera lock, engaging or casting turns the
+            // player to the opponent at once, from any angle. Without the
+            // lock the player's own facing stands.
             let opponent = match request.command {
                 Command::Attack
                 | Command::Engage
@@ -15852,6 +15954,10 @@ impl Authority {
                 );
                 crafting_actions::settle_meal(state);
             }
+            // An older build's dropped gear outside the bag, once a second.
+            if state.clock.ticks().is_multiple_of(60) {
+                crafting_actions::settle_dropped_gear(state);
+            }
             // Signet's time (`crate::conquest`).
             if state.conquest.tick() {
                 state.battle.push(
@@ -15859,6 +15965,8 @@ impl Authority {
                     crate::battle::Kind::Conquest(crate::conquest::Event::SignetOff),
                 );
             }
+            // The day's Records of Eminence objective.
+            roe_actions::tick(state);
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
             // re757: encounters begun since the last tick adopt the
@@ -16267,6 +16375,9 @@ impl Authority {
             state.steal.tick();
             state.special.tick();
             crate::ability_wait::tick(state);
+            if samurai_spell_clock {
+                crate::ability_wait::tick_spells(state);
+            }
             tick_support_effects(state, poison_damage);
             state.career.tick_abilities();
             state.party_battle.reconcile_level(state.career);
@@ -16328,6 +16439,10 @@ impl Authority {
             let hp_before_rest = state.health.hp;
             let pulse_amount = state.health.rest_tick_for_cap(caps.hp);
             let recovery_pulse = pulse_amount.is_some();
+            if recovery_pulse {
+                let gear = rest_gear(state, crate::gear_mods::Mod::RestHp);
+                state.health.hp = state.health.hp.saturating_add(gear).min(caps.hp);
+            }
             if recovery_pulse {
                 wyvern_actions::rest_pulse(state);
             }
@@ -16448,24 +16563,20 @@ impl Authority {
                 // Fast Cast and Elemental Celerity shorten the completion
                 // threshold; the stored cast phase and recast stay valid.
                 let cast_percent = if state.party_battle.traits_extra.enabled() {
+                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
                     state.real_magic.cast().map_or(100, |cast| {
                         // The Fast Cast (RDM), Healing Magic Cast Time (WHM)
                         // and Elemental Celerity (BLM) gifts add their
                         // percent to the traits' (main job at 99).
                         let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
-                        let fast = crate::job_traits_extra::fast_cast_percent(state.career)
-                            .saturating_add(gift(crate::job_points::modifier::FAST_CAST))
-                            // Gated Caster's Roll.
-                            .saturating_add(u16::from(
-                                state
-                                    .corsair_roll
-                                    .strength(crate::corsair_rolls::Effect::FastCast),
-                            ))
-                            .saturating_add(if cast.spell.healing() {
-                                gift(crate::job_points::modifier::CURE_CAST_TIME)
-                            } else {
-                                0
-                            });
+                        let fast =
+                            state
+                                .fast_cast_traits()
+                                .saturating_add(if cast.spell.healing() {
+                                    gift(crate::job_points::modifier::CURE_CAST_TIME)
+                                } else {
+                                    0
+                                });
                         let celerity = if !cast.friendly() && !cast.spell.healing() {
                             crate::job_traits_extra::elemental_celerity_percent(state.career)
                                 .saturating_add(gift(
@@ -16474,10 +16585,16 @@ impl Authority {
                         } else {
                             0
                         };
-                        100u16.saturating_sub(fast.max(celerity)).max(1)
+                        let gear = gear + scholar_actions::gear_grimoire(state, cast.spell);
+                        let fast = crate::gear_mods::add(fast.max(celerity), gear);
+                        100u16.saturating_sub(fast).max(1)
                     })
                 } else {
-                    100
+                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
+                    let gear = state.real_magic.cast().map_or(gear, |cast| {
+                        gear + scholar_actions::gear_grimoire(state, cast.spell)
+                    });
+                    100u16.saturating_sub(gear.clamp(0, 99) as u16)
                 };
                 let cast_percent =
                     crate::equipment_mods::apply_cast_percent(cast_percent, state.inventory);
@@ -17565,6 +17682,15 @@ impl Authority {
                 state.real_magic.effects.enspell_spell(0)
             };
             let enspell_bonus = native_enspell.max(ward_enspell);
+            // The worn gear's damage joins an enspell's.
+            let enspell_bonus = if enspell_bonus > 0 {
+                crate::gear_mods::add(
+                    enspell_bonus,
+                    state.gear(crate::gear_mods::Mod::EnspellDamage),
+                )
+            } else {
+                0
+            };
             let other_slow_pause: Vec<_> = secondary_rounds
                 .iter()
                 .copied()
@@ -17572,6 +17698,11 @@ impl Authority {
                 .map(|id| id.is_some_and(|id| state.circuits_slow_pause(id)))
                 .collect();
             let mut secondary_work = secondary_rounds.clone();
+            let gear_physical = state.gear(crate::gear_mods::Mod::DamageTaken)
+                + state.gear(crate::gear_mods::Mod::PhysicalTaken);
+            let gear_null = state.gear_chance(crate::gear_mods::Mod::NullPhysical);
+            let gear_sentinel = state.gear_sentinel();
+            let gear_eye = state.gear_chance(crate::gear_mods::Mod::EyeCounter);
             let secondary_controls = state.battle_group.controls;
             let secondary_control_overflow = state.mixed.control.clone();
             let (hp, events) = crate::battle_group::incoming_slice_resolved_with_slow(
@@ -17759,14 +17890,23 @@ impl Authority {
                         {
                             0
                         } else {
-                            state.paladin.incoming_physical(resolved)
+                            if gear_null > 0 && resolved > 0 && damage_rng.roll(gear_null) {
+                                return 0;
+                            }
+                            crate::gear_mods::sentinel(
+                                crate::gear_mods::taken(
+                                    state.paladin.incoming_physical(resolved),
+                                    gear_physical,
+                                ),
+                                gear_sentinel,
+                            )
                         };
                         let avoid = samurai_anticipate(
                             &mut state.samurai,
                             state.career,
                             crate::loadout::two_handed_weapon(state.inventory.weapon),
                             amount > 0 && samurai_player,
-                            true,
+                            Some(gear_eye),
                             &mut damage_rng,
                         );
                         if avoid.avoided {
@@ -17919,6 +18059,10 @@ impl Authority {
                     wake_enemy_magic_target(state, 0);
                 }
                 dark_actual_incoming_damage |= strike.amount > 0;
+                let covered = crate::party::Member::ALL
+                    .into_iter()
+                    .any(|m| paladin_actions::cover_recipient(state, m));
+                state.gear_damage_to_mp(strike.amount, covered);
                 enmity_hurt(state, opponent.npc_id(), 0, strike.amount);
                 record_dark_enemy_tp(
                     state,
@@ -17966,10 +18110,7 @@ impl Authority {
                     }
                 }
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,
@@ -18168,7 +18309,14 @@ impl Authority {
                 if !reactive_targetable || duel.is_some_and(|duel| duel.enemy.immune) {
                     0
                 } else {
-                    crate::merits::counter_damage(state.career, state.merits, state.strike_damage())
+                    crate::merits::counter_damage(
+                        state.career,
+                        state.merits,
+                        crate::gear_mods::add(
+                            state.strike_damage(),
+                            state.gear(crate::gear_mods::Mod::CounterDamage).max(0),
+                        ),
+                    )
                 };
             // MNK KickAttacks: its own authored chance, raised while Footwork
             // holds and zero outside a hand-to-hand pair.
@@ -18219,6 +18367,7 @@ impl Authority {
                 .into_iter()
                 .find(|member| paladin_actions::cover_recipient(state, *member));
             let mut dark_reflected = Vec::new();
+            let mut gear_dispel = None;
             let mut dark_blood_healed = 0u16;
             let ninja_maat = state.maat.job() == Some(crate::jobs::Job::Ninja)
                 && state
@@ -18231,6 +18380,8 @@ impl Authority {
             let mut samba_aspired = 0u32;
             let aspir_cap = state.resource_caps().mp;
             let mut dark_extra_hits = Vec::new();
+            let mut multi_hits: Vec<u16> = Vec::new();
+            let mut player_swing_taken = None;
             let summoner_ifrit_chance = state
                 .summoner_favor_bonus(0, crate::summoner::Summon::Ifrit)
                 .min(100) as u8;
@@ -18238,6 +18389,7 @@ impl Authority {
                 .practice
                 .is_some_and(|round| state.circuits_slow_pause(round.opponent.npc_id()));
             let mut party_swings_landed: Vec<u32> = Vec::new();
+            let gear = gear_actions::Melee::of(state, pet_hand == 1);
             if let Some(round) = &mut state.practice {
                 let paladin_undead = modeled_paladin_undead(*round);
                 let dark_arcana = modeled_dark_knight_arcana(*round);
@@ -18436,7 +18588,19 @@ impl Authority {
                                 }
                             }
                             let amount = if party_defender.is_none() {
-                                state.paladin.incoming_physical(physical)
+                                if gear.null_physical > 0
+                                    && physical > 0
+                                    && damage_rng.roll(gear.null_physical)
+                                {
+                                    return 0;
+                                }
+                                crate::gear_mods::sentinel(
+                                    crate::gear_mods::taken(
+                                        state.paladin.incoming_physical(physical),
+                                        gear.physical_taken,
+                                    ),
+                                    gear.sentinel,
+                                )
                             } else {
                                 physical
                             };
@@ -18446,7 +18610,7 @@ impl Authority {
                                     state.career,
                                     crate::loadout::two_handed_weapon(state.inventory.weapon),
                                     amount > 0,
-                                    true,
+                                    Some(gear_eye),
                                     &mut damage_rng,
                                 );
                                 if avoid.avoided {
@@ -18665,6 +18829,7 @@ impl Authority {
                     strikes[1].filter(|strike| strike.amount > 0 && incoming_target == 0)
                 {
                     dark_actual_incoming_damage = true;
+                    player_swing_taken = Some(incoming.amount);
                     state.ranger.break_camouflage();
                     let maat_healing = if maat_technique_actor == Some(round.opponent.npc_id()) {
                         state.maat.blood_weapon_heal(
@@ -18697,7 +18862,30 @@ impl Authority {
                         );
                     }
                     if reflected > 0 {
-                        dark_reflected.push((round.opponent, reflected));
+                        dark_reflected.push((
+                            round.opponent,
+                            reflected,
+                            crate::spellbook::Spell::Drain,
+                        ));
+                    } else if let Some((chance, n)) = gear.spikes.filter(|_| round.active()) {
+                        // The worn armour's own spikes.
+                        if damage_rng.roll(chance) {
+                            let spell = crate::spellbook::Spell::BlazeSpikes;
+                            let id = round.opponent.npc_id();
+                            let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
+                                state.clock.ticks(),
+                                crate::spellbook::Spell::Fire,
+                                id,
+                                crate::melee_skills::career_level(state.career),
+                                crate::melee_skills::foe_level(*round),
+                                0,
+                            );
+                            let n = n.checked_div(u16::from(divisor)).unwrap_or(0);
+                            let burnt = round.apply_extra_damage(n);
+                            if burnt > 0 {
+                                dark_reflected.push((round.opponent, burnt, spell));
+                            }
+                        }
                     }
                 }
                 // The Zanshin gifts (SAM; main job at 99) add their chance.
@@ -18708,6 +18896,7 @@ impl Authority {
                         .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
                         .min(100) as u8,
                 );
+                let zanshin = crate::gear_mods::chance(zanshin, gear.zanshin);
                 if reactive_targetable
                     && player_pet_target.is_none()
                     && strikes[0].is_some_and(|s| s.amount == 0)
@@ -18727,7 +18916,9 @@ impl Authority {
                 let outgoing =
                     strikes[0].filter(|_| reactive_targetable && player_pet_target.is_none());
                 let incoming = strikes[1].filter(|_| reactive_targetable && primary_pet.is_none());
-                if state.party_battle.traits.enabled() || state.party_battle.traits_extra.enabled()
+                if state.party_battle.traits.enabled()
+                    || state.party_battle.traits_extra.enabled()
+                    || gear.strikes()
                 {
                     let double = if state.party_battle.traits.enabled() {
                         crate::job_traits::chance(
@@ -18772,10 +18963,12 @@ impl Authority {
                                 .corsair_roll
                                 .strength(crate::corsair_rolls::Effect::Counter),
                         )
-                        .saturating_add(gift(crate::job_points::modifier::COUNTER));
+                        .saturating_add(gift(crate::job_points::modifier::COUNTER))
+                        .saturating_add(gear.counter);
                     let triple = triple
                         .saturating_add(merit("triple_attack_rate"))
-                        .saturating_add(gift(crate::job_points::modifier::TRIPLE_ATTACK));
+                        .saturating_add(gift(crate::job_points::modifier::TRIPLE_ATTACK))
+                        .saturating_add(gear.triple);
                     // Gated Fighter's Roll adds its strength to Double Attack.
                     let double = double
                         .saturating_add(summoner_ifrit_chance)
@@ -18786,11 +18979,12 @@ impl Authority {
                         )
                         // Brazen Rush (`crate::post75_abilities`).
                         .saturating_add(state.post75_abilities.brazen_rush_percent().min(100) as u8)
+                        .saturating_add(gear.double)
                         .min(100);
                     let extra = trait_strike_amounts(
                         round,
-                        double,
-                        triple,
+                        (double, gear.double_damage),
+                        (triple, gear.triple_damage),
                         counter,
                         outgoing,
                         incoming,
@@ -18836,7 +19030,7 @@ impl Authority {
                         // Virus producer: an ordinary enemy swing can infect the
                         // player. ResistVirus shortens the applied duration and a
                         // full resist applies none. The roll uses the same stream.
-                        trait_virus(
+                        if trait_virus(
                             &mut state.party_battle.traits,
                             state.career,
                             incoming.is_some()
@@ -18845,27 +19039,179 @@ impl Authority {
                                 && state.paladin.status_resistance() < 100,
                             crate::job_traits::VIRUS_CHANCE,
                             &mut damage_rng,
-                        );
+                        ) > 0
+                            && gear.virus_resist > 0
+                            && damage_rng.roll(gear.virus_resist)
+                        {
+                            state.party_battle.traits.clear_virus(0);
+                        }
                     }
                     if state.party_battle.traits_extra.enabled() {
                         let acted = incoming.is_some()
                             && state.health.hp > 0
                             && !state.summoner_wards.status_guard(0)
                             && state.paladin.status_resistance() < 100;
-                        crate::job_traits_extra::trait_petrify(
+                        if crate::job_traits_extra::trait_petrify(
                             &mut state.party_battle.traits_extra,
                             state.career,
                             acted,
                             crate::job_traits_extra::PETRIFY_CHANCE,
                             &mut damage_rng,
-                        );
-                        crate::job_traits_extra::trait_gravity(
+                        ) > 0
+                            && gear.petrify_resist > 0
+                            && damage_rng.roll(gear.petrify_resist)
+                        {
+                            state.party_battle.traits_extra.clear_petrify(0);
+                        }
+                        if crate::job_traits_extra::trait_gravity(
                             &mut state.party_battle.traits_extra,
                             state.career,
                             acted,
                             crate::job_traits_extra::GRAVITY_CHANCE,
                             &mut damage_rng,
+                        ) > 0
+                            && gear.gravity_resist > 0
+                            && damage_rng.roll(gear.gravity_resist)
+                        {
+                            state.party_battle.traits_extra.clear_gravity(0);
+                        }
+                    }
+                }
+                // A weapon that may land several hits a swing: the others deal
+                // what the first did, as every extra hit here.
+                if gear.most_hits > 1 {
+                    if let Some(hit) = outgoing.filter(|s| s.amount > 0) {
+                        let hits =
+                            gear_actions::swing_hits(gear.most_hits, damage_rng.sample_below(100));
+                        for _ in 1..hits {
+                            let mut amount = round.apply_extra_damage(hit.amount);
+                            dark_blood_healed =
+                                dark_blood_healed.saturating_add(dark_knight_player_impact(
+                                    round,
+                                    &mut amount,
+                                    dark_knight_before_impacts,
+                                    state.career,
+                                    caps.hp,
+                                    opponent_physical,
+                                    true,
+                                ));
+                            if amount > 0 {
+                                multi_hits.push(amount);
+                            }
+                        }
+                    }
+                }
+                // The striking weapon's additional effect. An enspell takes
+                // its place.
+                if let Some((chance, effect)) = gear.effect.filter(|_| enspell_spell.is_none()) {
+                    let landed = outgoing.is_some_and(|s| s.amount > 0) && round.active();
+                    if landed && damage_rng.roll(chance) {
+                        use gear_actions::HitEffect;
+                        let id = round.opponent.npc_id();
+                        let spell = effect.spell();
+                        let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
+                            state.clock.ticks(),
+                            spell,
+                            id,
+                            crate::melee_skills::career_level(state.career),
+                            crate::melee_skills::foe_level(*round),
+                            crate::complete_magic::resistance_adjustment(
+                                state.real_magic.complete_effects(),
+                                id,
+                                spell,
+                            ),
                         );
+                        let part = |n: u16| n.checked_div(u16::from(divisor)).unwrap_or(0);
+                        let mut share = 0;
+                        match effect {
+                            HitEffect::Damage(_, n) => share = round.apply_extra_damage(part(n)),
+                            HitEffect::Bane(foe, _, n) => {
+                                if foe == id {
+                                    share = round.apply_extra_damage(part(n));
+                                }
+                            }
+                            HitEffect::DrainHp(_) | HitEffect::EnDrain if paladin_undead => {}
+                            HitEffect::DrainHp(_) | HitEffect::EnDrain => {
+                                let n = match effect {
+                                    HitEffect::DrainHp(n) => part(n),
+                                    // Half at the least, or nothing.
+                                    _ if divisor <= 2 => part(gear.en_drain),
+                                    _ => 0,
+                                };
+                                share = round.apply_extra_damage(n);
+                                let healed = share.min(caps.hp.saturating_sub(round.player_hp));
+                                round.player_hp += healed;
+                                if healed > 0 {
+                                    defense_events.push(crate::battle::Kind::Healed {
+                                        amount: healed,
+                                        source: crate::battle::Source::Strike,
+                                    });
+                                }
+                            }
+                            HitEffect::DrainMp(_) if paladin_undead => {}
+                            HitEffect::DrainMp(n) => {
+                                let room = aspir_cap.saturating_sub(state.magic.mana);
+                                let taken = control_ops!(state).drain_mp(id, part(n));
+                                state.magic.mana += taken.min(room);
+                            }
+                            HitEffect::DrainTp(n) => {
+                                let taken = state.monster_tp.drain(id, part(n));
+                                state.tactical.weapon_skill_return(taken);
+                            }
+                            // Half its time at the least, or nothing.
+                            HitEffect::EvasionDown(points, seconds) => {
+                                let ticks = part(seconds.saturating_mul(60));
+                                if ticks > 0 && divisor <= 2 {
+                                    let status = crate::monster_skills::Status::EvasionDown;
+                                    state.monster_statuses.weaken(
+                                        id,
+                                        status,
+                                        state.clock.ticks(),
+                                        ticks,
+                                        points,
+                                    );
+                                    defense_events.push(crate::battle::Kind::MonsterStatus {
+                                        holder: crate::monster_skills::Holder::Monster(id),
+                                        status,
+                                        gained: true,
+                                    });
+                                }
+                            }
+                            HitEffect::Flash(seconds) => {
+                                let ticks = part(seconds.saturating_mul(60));
+                                if ticks > 0 && divisor <= 2 {
+                                    control_ops!(state).apply_duration(id, spell, ticks);
+                                }
+                            }
+                            HitEffect::Dispel => {
+                                gear_dispel = Some((id, damage_rng.sample_below(100) as u16));
+                            }
+                            HitEffect::Poison(seconds) => {
+                                let ticks = part(seconds.saturating_mul(60));
+                                if ticks > 0 && control_ops!(state).apply_duration(id, spell, ticks)
+                                {
+                                    defense_events.push(crate::battle::Kind::AddedEffect {
+                                        opponent: round.opponent,
+                                        outgoing: true,
+                                        effect: crate::battle::AddedKind::Affliction(
+                                            crate::friendly_afflictions::Effect::Poison,
+                                        ),
+                                    });
+                                }
+                            }
+                        }
+                        // A share of the hit, as an enspell's.
+                        if let Some(strike) = strikes[0].as_mut().filter(|_| share > 0) {
+                            strike.amount = strike.amount.saturating_add(share);
+                            defense_events.push(crate::battle::Kind::AddedEffect {
+                                opponent: round.opponent,
+                                outgoing: true,
+                                effect: crate::battle::AddedKind::Damage {
+                                    spell,
+                                    amount: share,
+                                },
+                            });
+                        }
                     }
                 }
                 if samba_drained > 0 {
@@ -18897,7 +19243,13 @@ impl Authority {
                         },
                     );
                 }
-                if dark_knight_tracks_tp(state.career) {
+                // A dark knight's extra hits, and any weapon's further hits,
+                // make enmity and TP and show as hits.
+                if !dark_knight_tracks_tp(state.career) {
+                    dark_extra_hits.clear();
+                }
+                dark_extra_hits.append(&mut multi_hits);
+                {
                     for amount in dark_extra_hits {
                         if round.enemy_hp > 0 {
                             state.dark_magic.record_enemy_tp(
@@ -18922,10 +19274,7 @@ impl Authority {
                                 .expect("bounded Dark Knight trait damage enmity");
                         }
                         samurai_normal_tp(
-                            (
-                                &mut state.tactical,
-                                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                            ),
+                            (gear.store_tp, &mut state.tactical),
                             state.samurai,
                             state.career,
                             true,
@@ -18956,10 +19305,12 @@ impl Authority {
                         .is_current_actor(round.opponent.npc_id());
                 if incoming.is_some_and(|hit| hit.amount > 0) && challenge_demon {
                     let actor = party_defender.map_or(0, |m| m as u8);
+                    let refused =
+                        actor == 0 && gear.curse_resist > 0 && damage_rng.roll(gear.curse_resist);
                     if challenge_curse(
                         &mut state.party_battle,
                         actor,
-                        !state.summoner_wards.status_guard(actor),
+                        !refused && !state.summoner_wards.status_guard(actor),
                         crate::combat_curse::PROC_CHANCE_PERCENT,
                         &mut damage_rng,
                     ) > 0
@@ -18976,7 +19327,7 @@ impl Authority {
                     crate::mnk_toolkit::kick_strike(
                         round,
                         kick_chance,
-                        hit.amount,
+                        gear.kick(hit.amount),
                         &mut damage_rng,
                     );
                 }
@@ -19190,10 +19541,7 @@ impl Authority {
                         crate::merits::Group2::Invigorate,
                     );
                     samurai_normal_tp(
-                        (
-                            &mut state.tactical,
-                            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                        ),
+                        (gear.store_tp, &mut state.tactical),
                         state.samurai,
                         state.career,
                         strike.outgoing,
@@ -19278,6 +19626,9 @@ impl Authority {
                 }
                 state.health.hp = round.player_hp;
             }
+            if let Some(hit) = player_swing_taken.filter(|n| *n > 0) {
+                state.gear_damage_to_mp(hit, covered_companion.is_some());
+            }
             for enemy in party_swings_landed {
                 monster_skill_actions::credit(state, enemy, monster_skill_actions::LANDED_SWING_TP);
             }
@@ -19300,7 +19651,10 @@ impl Authority {
             for (target, zanshin) in samurai_extras {
                 settle_samurai_extra(state, target, zanshin)?;
             }
-            for (opponent, amount) in dark_reflected {
+            if let Some((id, roll)) = gear_dispel {
+                blue_actions::dispel_one(state, id, roll);
+            }
+            for (opponent, amount, spell) in dark_reflected {
                 // Dread Spikes' reactive drain grants no damage or healing enmity.
                 hurt_control_target(state, opponent.npc_id(), amount > 0);
                 state.battle.push(
@@ -19309,7 +19663,7 @@ impl Authority {
                         opponent,
                         outgoing: true,
                         amount,
-                        source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                        source: crate::battle::Source::Real(spell),
                         braced: false,
                     },
                 );
@@ -19652,9 +20006,18 @@ impl Authority {
                                     fully_resisted = true;
                                     true
                                 } else {
-                                    state.practice.as_mut().is_some_and(|r| {
+                                    let before = round.enemy_hp;
+                                    let hit = state.practice.as_mut().is_some_and(|r| {
                                         r.elemental_spell(potency / u16::from(divisor))
-                                    })
+                                    });
+                                    if cast.spell.elemental_attack() {
+                                        let now = state.practice.map_or(before, |r| r.enemy_hp);
+                                        state.gear_occult_acumen(
+                                            cast.spell.definition().mp,
+                                            before.saturating_sub(now),
+                                        );
+                                    }
+                                    hit
                                 }
                             } else {
                                 state.practice.as_mut().is_some_and(|r| {
@@ -20110,7 +20473,11 @@ impl Authority {
             }
             Ability::Warcry => {
                 let level = crate::party_abilities::effective_warrior_level(staged.career);
-                staged.party_abilities.warcry(0, level)?;
+                let more = staged.gear_ticks(
+                    crate::gear_mods::Mod::WarcrySeconds,
+                    crate::gear_mods::LONGEST_WARCRY,
+                );
+                staged.party_abilities.warcry_for(0, level, more)?;
                 affected = 1;
                 for friend in crate::party::Member::ALL {
                     let actor = staged.party_battle.actor(friend);
@@ -20119,7 +20486,9 @@ impl Authority {
                         && actor.hp > 0
                         && staged.party_ability_reachable(actor.position)
                     {
-                        staged.party_abilities.warcry(friend as u8, level)?;
+                        staged
+                            .party_abilities
+                            .warcry_for(friend as u8, level, more)?;
                         affected += 1;
                     }
                 }
@@ -20317,6 +20686,17 @@ impl Authority {
         // resolver, its critical rate and attack by TP.
         let retail = retail_weapon_skill_actions::row(&next, id);
         let career = next.career;
+        use crate::gear_mods::{self, Mod};
+        duel.friendly.accuracy =
+            gear_mods::add(duel.friendly.accuracy, next.gear(Mod::WeaponSkillAccuracy));
+        // Fencer's TP counts for the skill's own power only.
+        let spent_tp = if next.gear_fences() {
+            gear_mods::add(spent_tp, next.gear(Mod::FencerTp)).min(3000)
+        } else {
+            spent_tp
+        };
+        let element_percent =
+            next.gear_element_ftp(id, crate::weapon_skills::ftp(id, career, spent_tp));
         // Whether the first hit landed (weapon skill points).
         let mut first_landed = false;
         for hit in 0..crate::weapon_skills::shape(id, career).hits {
@@ -20363,6 +20743,11 @@ impl Authority {
                     &mut next.tactical.skills,
                 ),
             };
+            let mut result = result;
+            if hit == 0 && element_percent > 100 {
+                result.defense.damage = (u32::from(result.defense.damage) * element_percent / 100)
+                    .min(u32::from(u16::MAX)) as u16;
+            }
             // Savagery raises the weapon skill's own WSC/fTP base before defenses.
             let staged = crate::physical::DefenseOutcome {
                 damage: crate::merits::weapon_skill_base(
@@ -20556,8 +20941,11 @@ impl Authority {
                         // Gated Allies' Roll.
                         + u32::from(next.corsair_roll.strength(crate::corsair_rolls::Effect::SkillchainBonus)))
                         / 100;
-                    let amount = (u32::from(feedback_actual) * percent / 100)
-                        .min(u32::from(u16::MAX)) as u16;
+                    // The worn gear's own factor, in 10000.
+                    let gear = 10_000 + next.gear(Mod::SkillchainDamage).max(0) as u64;
+                    let amount = (u64::from(feedback_actual) * u64::from(percent) / 100 * gear
+                        / 10_000)
+                        .min(u64::from(u16::MAX)) as u16;
                     let dealt = next
                         .practice
                         .as_mut()
@@ -20692,6 +21080,8 @@ impl Authority {
         let rapid_chance = crate::ranger::rapid_shot(staged.career)
             .max(crate::corsair_rolls::rapid_shot(staged.career))
             .max(staged.blue_trait_tiers().rapid_shot());
+        let rapid_chance =
+            crate::gear_mods::chance(rapid_chance, staged.gear(crate::gear_mods::Mod::RapidShot));
         let rapid = !eagle && rapid_chance > 0 && staged.tactical.skills.roll(rapid_chance);
         let aim = if eagle {
             1
@@ -20703,6 +21093,8 @@ impl Authority {
                 rapid,
             )
         };
+        let snapshot = staged.gear(crate::gear_mods::Mod::Snapshot).clamp(0, 70) as u32;
+        let aim = (u32::from(aim) * (100 - snapshot) / 100).max(1) as u16;
         let mut paid_mask = 0u8;
         if let Some(item) = shot.consume {
             // The Recycle gifts (COR; main job at 99) add their chance.
@@ -20713,6 +21105,8 @@ impl Authority {
                     .gift_bonus(crate::job_points::modifier::RECYCLE, staged.career)
                     .min(100) as u8,
             );
+            let recycle =
+                crate::gear_mods::chance(recycle, staged.gear(crate::gear_mods::Mod::Recycle));
             for index in 0..shots {
                 if recycle == 0 || !staged.tactical.skills.roll(recycle) {
                     paid_mask |= 1 << index;
@@ -20873,7 +21267,14 @@ impl Authority {
                 if lands {
                     let damage = crate::thf_toolkit::scale_up(
                         self.state.strike_damage(),
-                        crate::thf_toolkit::MUG_PERCENT,
+                        // ENGINE: a Mug takes HP here, not gil; the gear's
+                        // Mug effect (one more in LandSandBoat's gil) adds a
+                        // tenth to it.
+                        crate::thf_toolkit::MUG_PERCENT
+                            + 10 * self
+                                .state
+                                .gear(crate::gear_mods::Mod::MugEffect)
+                                .clamp(0, 10) as u16,
                     );
                     let dealt = self
                         .state
@@ -21340,10 +21741,12 @@ impl Authority {
         }
         let target = self.state.attack_target().expect("validated Steal target");
         let item = self.state.steal_item(target);
+        let more = self.state.gear_chance(crate::gear_mods::Mod::Steal);
         let success = self
             .state
             .steal
-            .begin(0, true, target, self.state.clock.ticks())
+            .begin_roll(0, true, target, self.state.clock.ticks())
+            .map(|roll| crate::steal::lands(roll, more))
             .expect("validated Steal readiness");
         if paralyzed_attempt(
             &mut self.state,
@@ -24211,6 +24614,20 @@ impl Authority {
         Ok(next)
     }
     pub fn checkpoint(&self) -> Checkpoint {
+        let mut checkpoint = self.checkpoint_as_it_stands();
+        // What the world's conditions add to the most HP and MP
+        // (`State::conditional_caps`) is no part of a record.
+        if self.state.wears_conditional_caps() {
+            let caps = checkpoint_resource_caps(&checkpoint);
+            checkpoint.health.hp = checkpoint.health.hp.min(caps.hp);
+            checkpoint.magic.mana = checkpoint.magic.mana.min(caps.mp);
+            if let Some(round) = &mut checkpoint.practice {
+                round.player_hp = round.player_hp.min(caps.hp);
+            }
+        }
+        checkpoint
+    }
+    fn checkpoint_as_it_stands(&self) -> Checkpoint {
         let mut population = self.state.area_combat;
         let mut fire_witness = self.state.fire_witness.clone();
         fire_witness.observe_population(&mut population);
@@ -24248,6 +24665,7 @@ impl Authority {
             angling: self.state.angling,
             meal: self.state.meal,
             conquest: self.state.conquest,
+            roe: self.state.roe,
             acp: self.state.acp,
             post75_abilities: self.state.post75_abilities,
             dynamis: self.state.dynamis,
@@ -25767,6 +26185,7 @@ impl Authority {
         checkpoint.angling.validate()?;
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
+        checkpoint.roe.validate()?;
         checkpoint.acp.validate()?;
         checkpoint.post75_abilities.validate()?;
         checkpoint.dynamis.validate()?;
@@ -26160,6 +26579,7 @@ impl Authority {
         self.state.angling = checkpoint.angling;
         self.state.meal = checkpoint.meal;
         self.state.conquest = checkpoint.conquest;
+        self.state.roe = checkpoint.roe;
         self.state.acp = checkpoint.acp;
         self.state.post75_abilities = checkpoint.post75_abilities;
         self.state.dynamis = checkpoint.dynamis;
@@ -26488,9 +26908,10 @@ fn magic_landing_at(
     let id = round.opponent.npc_id();
     let skill = crate::magic_skills::Skill::of(native).map_or_else(
         || crate::melee_skills::grade_cap("A+", caster),
-        |skill| state.magic_skills.effective(state.career, skill),
+        |skill| state.magic_skill(skill),
     );
     let mut accuracy = i32::from(skill)
+        + crate::gear_mods::Mod::element_accuracy(row.element).map_or(0, |m| state.gear(m))
         + hit::stat_accuracy(
             state.player_attributes().get(row.stat),
             crate::physical::enemy(state, round).stats.get(row.stat),
@@ -27573,8 +27994,8 @@ pub(crate) fn trait_strikes_with_impact(
 ) -> [bool; 3] {
     trait_strike_amounts(
         round,
-        double_chance,
-        triple_chance,
+        (double_chance, 0),
+        (triple_chance, 0),
         counter_chance,
         outgoing,
         incoming,
@@ -27590,8 +28011,9 @@ pub(crate) fn trait_strikes_with_impact(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn trait_strike_amounts(
     round: &mut crate::practice::Round,
-    double_chance: u8,
-    triple_chance: u8,
+    // Each its chance and the percent more its hit deals (worn gear).
+    (double_chance, double_more): (u8, u16),
+    (triple_chance, triple_more): (u8, u16),
     counter_chance: u8,
     outgoing: Option<crate::practice::Strike>,
     incoming: Option<crate::practice::Strike>,
@@ -27604,15 +28026,16 @@ pub(crate) fn trait_strike_amounts(
     }
     let mut applied = [0; 3];
     if let Some(strike) = outgoing.filter(|s| s.amount > 0) {
+        let more = |n: u16| crate::job_traits_extra::scale_up(strike.amount, n);
         if double_chance > 0 && rng.roll(double_chance) {
-            let mut actual = round.apply_extra_damage(strike.amount);
+            let mut actual = round.apply_extra_damage(more(double_more));
             impact(round, &mut actual);
             applied[0] = actual;
         }
         // Triple Attack is its own authored roll, so a THF can land both a
         // double and a triple on the same swing. It needs a live round.
         if triple_chance > 0 && round.active() && rng.roll(triple_chance) {
-            let mut actual = round.apply_extra_damage(strike.amount);
+            let mut actual = round.apply_extra_damage(more(triple_more));
             impact(round, &mut actual);
             applied[1] = actual;
         }
@@ -27673,6 +28096,15 @@ pub(super) fn rest_mp_bonus(state: &State) -> u16 {
     } else {
         0
     })
+    .saturating_add(rest_gear(state, crate::gear_mods::Mod::RestMp))
+}
+/// The worn gear's HP or MP while healing. LandSandBoat gives it every ten
+/// seconds of rest, the engine a fifth of it at each of its two-second
+/// pulses, the remainders carried from pulse to pulse.
+pub(super) fn rest_gear(state: &State, m: crate::gear_mods::Mod) -> u16 {
+    let pulse = state.clock.ticks() / 120 % 5;
+    let gear = state.gear(m).max(0) as u64;
+    (gear * (pulse + 1) / 5 - gear * pulse / 5) as u16
 }
 /// Gated Choral Roll: the percent chance a damaging hit fails to interrupt
 /// the player's cast (authored: 5 per strength, capped at 95).
@@ -27682,6 +28114,11 @@ pub(super) fn interruption_resist_percent(state: &State) -> u8 {
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::Interruption),
     ))
+    .saturating_add(
+        state
+            .gear_chance(crate::gear_mods::Mod::SpellInterruption)
+            .into(),
+    )
     .min(95) as u8
 }
 /// Gated Warlock's Roll: its strength added to the player's nuke resist
@@ -27704,6 +28141,7 @@ pub(super) fn player_magic_accuracy(state: &State) -> i16 {
                     .value_of("magic_accuracy_bonus", state.career),
             )
             .min(i16::MAX as u16) as i16)
+        + state.gear(crate::gear_mods::Mod::MagicAccuracy) as i16
 }
 /// The player's own Subtle Blow percent: the earned trait (when traits are
 /// enabled) plus a gated Monk's Roll's strength.
@@ -27713,7 +28151,7 @@ pub(super) fn player_subtle_blow(state: &State) -> u16 {
     } else {
         0
     };
-    earned
+    let own = earned
         .saturating_add(u16::from(
             state
                 .corsair_roll
@@ -27732,7 +28170,10 @@ pub(super) fn player_subtle_blow(state: &State) -> u16 {
             u16::from(crate::dancer::subtle_blow(state.career))
         } else {
             0
-        })
+        });
+    // LandSandBoat's most, for what gear adds.
+    let gear = state.gear(crate::gear_mods::Mod::SubtleBlow);
+    crate::gear_mods::add(own, gear).min(own.max(50))
 }
 fn enmity_damage(state: &mut State, enemy: u32, actor: u8, hp: u16) {
     if !state.party_abilities.enabled() || hp == 0 {
@@ -27756,10 +28197,7 @@ fn enmity_damage(state: &mut State, enemy: u32, actor: u8, hp: u16) {
         hp
     };
     let hp = if actor == 0 {
-        crusade_enmity(
-            state,
-            crate::equipment_mods::scale_enmity(hp, state.inventory),
-        )
+        crusade_enmity(state, state.scale_enmity(hp))
     } else {
         hp
     };
@@ -27816,10 +28254,7 @@ fn enmity_heal(state: &mut State, actor: u8, hp: u16) {
     let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
     let population = state.area.as_ref().map_or(0, |a| a.identity());
     let hp = if actor == 0 {
-        crusade_enmity(
-            state,
-            crate::equipment_mods::scale_enmity(hp, state.inventory),
-        )
+        crusade_enmity(state, state.scale_enmity(hp))
     } else {
         hp
     };
@@ -28009,12 +28444,14 @@ fn report_critical(
 /// The legacy rows keep their own flat strike: Combo, Fast Blade and Heavy Swing
 /// scale `strike_damage()` by TP/1000 through the matching study, and Wasp Sting
 /// keeps the plain strike. No shared fTP/WSC/damage formula applies here.
+/// `counter`: whether the avoided hit may be answered, and the worn gear's
+/// points on its chance.
 fn samurai_anticipate(
     kit: &mut crate::samurai::State,
     career: crate::jobs::Career,
     twohand: bool,
     positive: bool,
-    counter: bool,
+    counter: Option<u8>,
     rng: &mut crate::melee_skills::State,
 ) -> crate::samurai::Avoid {
     if !positive || !kit.active(crate::samurai::Ability::ThirdEye) {
@@ -28028,7 +28465,15 @@ fn samurai_anticipate(
     } else {
         (99, 99)
     };
-    kit.anticipate(career, twohand, positive, counter, keep, answer)
+    let gear = counter.unwrap_or(0);
+    kit.anticipate(
+        career,
+        twohand,
+        positive,
+        counter.is_some(),
+        keep,
+        answer.saturating_sub(gear),
+    )
 }
 fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result<(), String> {
     state.ranger.break_camouflage();
@@ -28101,10 +28546,7 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
     hurt_control_target(state, target, amount > 0);
     let delay = state.strike_delay();
     samurai_normal_tp(
-        (
-            &mut state.tactical,
-            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-        ),
+        (store_tp_bonus(state), &mut state.tactical),
         state.samurai,
         state.career,
         true,
@@ -28178,18 +28620,18 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
 }
 /// The Store TP percent added to the earned trait on a normal hit: a gated
 /// Samurai Roll's strength and the Store TP gifts (main job at 99).
-pub(super) fn store_tp_bonus(
-    roll: &crate::corsair_rolls::Runtime,
-    merits: &crate::merits::Book,
-    career: crate::jobs::Career,
-) -> u8 {
-    roll.strength(crate::corsair_rolls::Effect::StoreTp)
-        .saturating_add(
-            merits
-                .job_points
-                .gift_bonus(crate::job_points::modifier::STORE_TP, career)
-                .min(100) as u8,
-        )
+pub(super) fn store_tp_bonus(state: &State) -> i32 {
+    i32::from(
+        state
+            .corsair_roll
+            .strength(crate::corsair_rolls::Effect::StoreTp),
+    ) + i32::from(
+        state
+            .merits
+            .job_points
+            .gift_bonus(crate::job_points::modifier::STORE_TP, state.career)
+            .min(100),
+    ) + state.gear(crate::gear_mods::Mod::StoreTp)
 }
 /// Paladin's Shield Mastery TP on a block plus the Shield Mastery gifts
 /// (main job at 99).
@@ -28202,9 +28644,9 @@ pub(super) fn shield_mastery_tp(state: &State) -> u16 {
     )
 }
 fn samurai_normal_tp(
-    // The TP record and a gated Samurai Roll's strength, added to the Store
-    // TP percent (authored).
-    (tactical, roll_store_tp): (&mut crate::tactical::Tactical, u8),
+    // What `store_tp_bonus` adds to the trait's Store TP percent, and the TP
+    // record.
+    (store_tp, tactical): (i32, &mut crate::tactical::Tactical),
     kit: crate::samurai::State,
     career: crate::jobs::Career,
     out: bool,
@@ -28219,7 +28661,7 @@ fn samurai_normal_tp(
     tactical.normal_impact_with_percent(out, damage, delay, percent);
     let gain = tactical.amount() - before;
     let extra = (u32::from(gain)
-        * (u32::from(crate::samurai::store_tp(career)) + u32::from(roll_store_tp))
+        * (i32::from(crate::samurai::store_tp(career)) + store_tp).max(0) as u32
         / 100) as u16;
     tactical.weapon_skill_return(extra);
 }
@@ -28522,6 +28964,7 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         .support_abilities
         .record_misery_damage(amount, state.resource_caps().hp);
     if amount > 0 {
+        state.gear_damage_to_mp(amount, false);
         state.summoner.cancel_summon();
         state.ranger.break_camouflage();
         if (state.ranger.channel().is_some() || crate::samurai::native_level(state.career) > 0)
@@ -28659,7 +29102,22 @@ fn secret_hurt(
             crate::battle::Kind::CompanionAction(event),
         );
     } else {
-        let n = hurt_player(state, state.paladin.incoming_physical(amount));
+        let kind = if physical_cone {
+            crate::gear_mods::Mod::PhysicalTaken
+        } else {
+            crate::gear_mods::Mod::RangedTaken
+        };
+        let null = if physical_cone {
+            crate::gear_mods::Mod::NullPhysical
+        } else {
+            crate::gear_mods::Mod::NullRanged
+        };
+        let amount = if amount > 0 && state.gear_nullifies(null) {
+            0
+        } else {
+            state.gear_taken(state.paladin.incoming_physical(amount), kind)
+        };
+        let n = hurt_player(state, amount);
         enmity_hurt(state, source, 0, n);
         state.battle.push(
             state.clock.ticks(),
@@ -28785,7 +29243,10 @@ fn maat_ranged_impact(state: &mut State, round: crate::practice::Round, eagle_ey
         for event in events {
             state.battle.push(state.clock.ticks(), event);
         }
-        let base = state.paladin.incoming_physical(base);
+        let base = state.gear_taken(
+            state.paladin.incoming_physical(base),
+            crate::gear_mods::Mod::RangedTaken,
+        );
         amount = hurt_player(state, base);
         enmity_hurt(state, actor, 0, amount);
     }
@@ -28845,13 +29306,16 @@ fn maat_samurai_impact(state: &mut State, round: crate::practice::Round, strike:
         for e in events {
             state.battle.push(state.clock.ticks(), e);
         }
-        let base = state.paladin.incoming_physical(base);
+        let base = state.gear_taken(
+            state.paladin.incoming_physical(base),
+            crate::gear_mods::Mod::PhysicalTaken,
+        );
         let avoid = samurai_anticipate(
             &mut state.samurai,
             state.career,
             crate::loadout::two_handed_weapon(state.inventory.weapon),
             base > 0,
-            false,
+            None,
             &mut state.tactical.skills,
         );
         if avoid.avoided {
@@ -29118,10 +29582,7 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                 }
                 if actual > 0 {
                     samurai_normal_tp(
-                        (
-                            &mut state.tactical,
-                            store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                        ),
+                        (store_tp_bonus(state), &mut state.tactical),
                         state.samurai,
                         state.career,
                         false,
@@ -29163,10 +29624,7 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                     };
                     if amount > 0 {
                         samurai_normal_tp(
-                            (
-                                &mut state.tactical,
-                                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                            ),
+                            (store_tp_bonus(state), &mut state.tactical),
                             state.samurai,
                             state.career,
                             false,
@@ -29500,11 +29958,13 @@ fn award_owned_round(
     } else {
         0
     };
+    let gilfinder = state.gear_finder(gilfinder);
     let hunter = if extra_enabled {
         crate::job_traits_extra::treasure_hunter_percent(state.career)
     } else {
         0
     };
+    let hunter = state.gear_hunter(hunter);
     let scavenger = if extra_enabled {
         crate::job_traits_extra::treasure_scavenger_chance(state.career)
     } else {
@@ -29676,6 +30136,9 @@ fn award_owned_round(
                         received,
                     },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             // A Beastmen's Seal (`crate::seals`; not from an orb
             // battlefield's monsters), one seal per five minutes.
@@ -29704,6 +30167,9 @@ fn award_owned_round(
                         received,
                     },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             if kindred || beastmen {
                 state.seal_cooldown = now + crate::seals::COOLDOWN;
@@ -29722,6 +30188,9 @@ fn award_owned_round(
                     state.clock.ticks(),
                     crate::battle::Kind::NationMissionItem { item, received },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             if crate::limit_break::beyond::trial_victory(
                 state.career,
@@ -30107,6 +30576,8 @@ fn award_owned_round(
         dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
+        // And the day's Records of Eminence objective (`crate::roe`).
+        roe_actions::defeat(state, round.reward(), id);
     }
     if let Some(definition) = state.area_objective_def.as_ref() {
         if state.area_objective.victory(
@@ -30404,6 +30875,12 @@ fn tick_projectile_with_damage(
             .projectile
             .set_aftershot(ch.aftershot(crate::ranged_combat::aftershot_ticks(p.shot)))?;
     }
+    if ws.is_some() {
+        attacker.accuracy = crate::gear_mods::add(
+            attacker.accuracy,
+            state.gear(crate::gear_mods::Mod::WeaponSkillAccuracy),
+        );
+    }
     let defender = crate::physical::ranged_enemy(state, round);
     let position = control_position(state, p.target)
         .ok_or("Released projectile target lost its loaded position")?;
@@ -30497,10 +30974,7 @@ fn tick_projectile_with_damage(
             }
         } else if !channel.is_some_and(|ch| ch.eagle()) {
             samurai_normal_tp(
-                (
-                    &mut state.tactical,
-                    store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                ),
+                (store_tp_bonus(state), &mut state.tactical),
                 state.samurai,
                 state.career,
                 true,
@@ -30528,12 +31002,30 @@ fn tick_projectile_with_damage(
                 },
             );
         }
+        // The ammunition's additional damage is a share of the hit.
+        let mut added = 0;
+        if amount > 0 && ws.is_none() {
+            if let Some(effect) = state.shot_effect(p.shot, &mut round) {
+                if let crate::battle::AddedKind::Damage { amount, .. } = effect {
+                    added = amount;
+                }
+                store_control_round(state, round)?;
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::AddedEffect {
+                        opponent: round.opponent,
+                        outgoing: true,
+                        effect,
+                    },
+                );
+            }
+        }
         state.battle.push(
             state.clock.ticks(),
             crate::battle::Kind::Hit {
                 opponent: round.opponent,
                 outgoing: true,
-                amount,
+                amount: amount.saturating_add(added),
                 source: ws.map_or(crate::battle::Source::Ranged, |(id, _)| {
                     crate::battle::Source::WeaponSkill(id)
                 }),
@@ -30945,6 +31437,7 @@ fn apply_area_damage_spell(
     let seal_armed = state.support_abilities.seal_armed();
     let mut seal_spent = false;
     let mut resolved = false;
+    let mut most = 0;
     for mut round in state.combat_rounds().into_iter().flatten() {
         if !round.active() {
             continue;
@@ -31024,6 +31517,7 @@ fn apply_area_damage_spell(
             let before = round.enemy_hp;
             round.elemental_spell(dealt);
             amount = before.saturating_sub(round.enemy_hp);
+            most = most.max(amount);
         }
         store_control_round(state, round)?;
         if divisor > 1 {
@@ -31059,6 +31553,10 @@ fn apply_area_damage_spell(
     }
     if let Some(round) = &mut state.practice {
         round.player_hp = state.health.hp;
+    }
+    // Once a cast, however many foes it hit; Holy and Banish are not of it.
+    if cast.spell.elemental_area() || cast.spell.ra() || crate::expansion_magic::ja(cast.spell) {
+        state.gear_occult_acumen(cast.spell.definition().mp, most);
     }
     // A fully resisted area cast is still a completed cast against a valid
     // target, matching the single-target elemental spell path.
@@ -31183,12 +31681,15 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                     // Nether Void raises it and is spent
                     // (`crate::post75_abilities`).
                     let power = post75_actions::nether_void(state, power);
+                    let power = state.gear_drain(power);
                     let damage = r.support_magic_damage(power / divisor);
                     amount = damage;
                     let before = state.health.hp;
                     state.health.heal_for_cap(damage, state.resource_caps().hp);
                     hp = state.health.hp - before;
                     applied = damage > 0;
+                    let cost = cast.spell.definition().mp;
+                    state.gear_occult_acumen(cost, damage);
                     hurt_control_target(state, id, damage > 0);
                     state.party_battle.player_hit(damage);
                 }
@@ -31202,6 +31703,7 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
                     // Nether Void raises it and is spent
                     // (`crate::post75_abilities`).
                     let power = post75_actions::nether_void(state, power);
+                    let power = state.gear_drain(power);
                     let requested = (power / divisor)
                         .min(state.resource_caps().mp.saturating_sub(state.magic.mana));
                     let drained =
@@ -31466,6 +31968,13 @@ fn roll_aquaveil_actual_damage_protection(
     {
         return true;
     }
+    if casting && state.health.hp > 0 && actual_damage {
+        // The roll's Interruption stays `hurt_player`'s alone; the worn
+        // gear's Spell Interruption Down holds against any hit.
+        if state.gear_resists(crate::gear_mods::Mod::SpellInterruption) {
+            return true;
+        }
+    }
     casting
         && state.health.hp > 0
         && actual_damage
@@ -31495,11 +32004,26 @@ fn tick_support_effects(state: &mut State, poison: [u16; 7]) {
         state.party_battle,
     );
     let mut pulses = state.real_magic.effects.tick(state.clock.ticks());
+    // The worn gear's Regen potency. ENGINE: it counts at each pulse of the
+    // party's Regens, for the effects keep no caster.
+    let regen = state
+        .gear(crate::gear_mods::Mod::RegenPotency)
+        .clamp(0, 100) as u32;
+    for (hp, _) in pulses.iter_mut().filter(|_| regen > 0) {
+        *hp = (u32::from(*hp) * (100 + regen)).div_ceil(100) as u16;
+    }
     let (regain, refresh) =
         crate::equipment_mods::resource_pulse(state.inventory, state.clock.ticks());
+    let mut poison = poison;
     if state.health.hp > 0 {
-        pulses[0].0 = pulses[0].0.saturating_add(regain);
-        pulses[0].1 = pulses[0].1.saturating_add(refresh);
+        state.settle_conditional_caps();
+        let (regen, drain, gear_refresh) = state.gear_pulse();
+        pulses[0].0 = pulses[0].0.saturating_add(regain).saturating_add(regen);
+        pulses[0].1 = pulses[0]
+            .1
+            .saturating_add(refresh)
+            .saturating_add(gear_refresh);
+        poison[0] = poison[0].saturating_add(drain);
     }
     apply_friendly_poison_damage(state, poison, pulses.map(|(hp, _)| hp));
     for (t, (hp, mp)) in pulses.into_iter().enumerate() {
@@ -31557,7 +32081,8 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                         .merits
                         .job_points
                         .gift_bonus(crate::job_points::modifier::ENHANCING, state.career),
-                ),
+                )
+                .saturating_add(state.gear(crate::gear_mods::Mod::Enhancing).max(0) as u16),
             if state.party_battle.attributes.enabled() {
                 state
                     .player_attributes()
@@ -31844,7 +32369,11 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
                 .heal_member(state.career.party(), m, potency)
         } else {
             let before = state.health.hp;
-            state.player_heal(potency);
+            // The worn gear's Cure Potency received, in percent.
+            let received = state
+                .gear(crate::gear_mods::Mod::CureReceived)
+                .clamp(0, 100) as u16;
+            state.player_heal(crate::job_traits_extra::scale_up(potency, received));
             if let Some(r) = &mut state.practice {
                 r.player_hp = state.health.hp;
             }
@@ -31920,7 +32449,10 @@ fn apply_enemy_magic_event(state: &mut State, event: crate::battle_magic::Event)
                 }
                 return;
             }
-            let sleep_resistance = crate::paladin::sleep_resistance(state.career);
+            let sleep_resistance = crate::gear_mods::chance(
+                crate::paladin::sleep_resistance(state.career),
+                state.gear(crate::gear_mods::Mod::SleepResist),
+            );
             if target == 0
                 && (state.paladin.status_resistance() == 100
                     || sleep_resistance > 0
@@ -31963,10 +32495,7 @@ fn apply_enemy_magic_event(state: &mut State, event: crate::battle_magic::Event)
             let actual = if target == 0 {
                 let actual = hurt_player(state, amount);
                 samurai_normal_tp(
-                    (
-                        &mut state.tactical,
-                        store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-                    ),
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
                     state.career,
                     false,
@@ -32042,10 +32571,7 @@ fn apply_thousand_needles_from(state: &mut State, source: Option<crate::practice
         let amount = hurt_player(state, damage);
         enmity_hurt(state, r.opponent.npc_id(), 0, amount);
         samurai_normal_tp(
-            (
-                &mut state.tactical,
-                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-            ),
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
             state.career,
             false,
@@ -32115,10 +32641,7 @@ fn apply_shadow_move(
         let amount = hurt_player(state, crate::shadow_battle::move_damage(m));
         enmity_hurt(state, r.opponent.npc_id(), 0, amount);
         samurai_normal_tp(
-            (
-                &mut state.tactical,
-                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-            ),
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
             state.career,
             false,
@@ -36799,9 +37322,9 @@ mod tests {
         );
         assert!(send(&mut host, Command::Practice));
         assert!(send(&mut host, Command::Attack));
-        assert!(
-            faces(&host, SCOUT),
-            "manual strike faces engaged Scout, not selected Guide"
+        assert_eq!(
+            host.state.player.heading, 1.234,
+            "engaging without the lock leaves the body as it stands"
         );
         assert!(send(&mut host, Command::TogglePause));
         let frozen = host.checkpoint();
@@ -37000,7 +37523,7 @@ mod tests {
             &mut host,
             Command::CastReal(crate::spellbook::Spell::Stone)
         ));
-        assert!(faces(&host, SCOUT));
+        assert_eq!(host.state.player.heading, 1.234, "a cast does not turn it");
         let before = host.checkpoint();
         assert!(!send(
             &mut host,
@@ -58890,6 +59413,7 @@ mod puppetmaster_admission_tests;
 #[cfg(test)]
 mod puppetmaster_parent_tests;
 
+mod gear_actions;
 #[cfg(test)]
 mod native_aim_acceptance_tests;
 mod native_aim_actions;

@@ -36,7 +36,8 @@ Nothing else in either routine reads it. So:
   colour by the material colour (doubled), and the alpha by the stage's
   constant alpha (0x80 on characters) times four, so the texel alpha is
   doubled and then alpha-tested: on plain faces the texel alpha is coverage
-  (hair, fringes, lace).
+  (hair, fringes, lace). The test keeps what is greater than 0x60, so a
+  texel alpha of 0x33 is drawn and 0x22 is not.
 - **any non-zero value** (the owned data has 1 and 4; 2 and 3 would take the
   same path): the highlight path, when the client's environment-mapping
   option is on (with it off, every block takes the plain path). Classes
@@ -104,9 +105,10 @@ coordinates stay strictly checked (`formats::skinned`).
 
 - `original_gear::material` reads a block as `Plain` (class 0 or no block)
   or `Highlight { class, strength }` (any other finite class);
-  `alpha_cutoff` is 0 (solid) for every highlight class and 0.25 for plain
-  blocks. Non-finite classes or strengths and negative strengths stay
-  refused (none occur in the owned data).
+  `alpha_cutoff` is 0 (solid) for every highlight class and 49/255 for plain
+  blocks (it was 0.25, which cut away faces painted with alpha 0x33, such as
+  the shaft of main hand model 438). Non-finite classes or strengths and
+  negative strengths stay refused (none occur in the owned data).
 - The moving highlight sprite and the environment-image variant are not
   drawn by the engine's unlit character composition; drawing them needs a second, view-dependent texture lookup in the
   character surface shader.

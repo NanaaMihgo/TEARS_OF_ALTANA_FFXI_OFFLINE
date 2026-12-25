@@ -528,10 +528,7 @@ fn strike(
         let delay = state.strike_delay();
         let tp_before = state.tactical.amount();
         samurai_normal_tp(
-            (
-                &mut state.tactical,
-                store_tp_bonus(&state.corsair_roll, &state.merits, state.career),
-            ),
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
             state.career,
             true,
@@ -557,8 +554,17 @@ fn strike(
                 .apply_jump_break(payment.scene, payment.target);
         }
     }
+    // Landed or not.
+    let bonus = state.gear(crate::gear_mods::Mod::JumpTp).clamp(0, 3000) as u32;
+    if bonus > 0 {
+        let bonus = bonus * (100 + store_tp_bonus(state) as u32) / 100;
+        state.tactical.weapon_skill_return(bonus.min(3000) as u16);
+    }
     if payment.ability == Ability::HighJump {
-        reduce_hate(state, payment.target, Recipient::Player, 50)?;
+        let more = state
+            .gear(crate::gear_mods::Mod::HighJumpEnmity)
+            .clamp(0, 50) as u16;
+        reduce_hate(state, payment.target, Recipient::Player, 50 + more)?;
     }
     if state
         .practice

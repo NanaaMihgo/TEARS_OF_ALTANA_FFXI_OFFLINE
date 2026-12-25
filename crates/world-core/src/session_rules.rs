@@ -313,16 +313,7 @@ impl Rules {
     /// The recast ticks to take off beyond the ordinary one on tick `now`,
     /// so that a wait lasts its share: 0 at 100 %, 1 at 50 %, 9 at 10 %.
     pub fn ability_wait_extra(self, now: u64) -> u32 {
-        if self.ability_wait == 100 {
-            return 0;
-        }
-        let (kept, cut) = (
-            u64::from(self.ability_wait),
-            100 - u64::from(self.ability_wait),
-        );
-        // Only the tick's place in a round of `kept` ticks matters.
-        let now = now % kept;
-        ((now + 1) * cut / kept - now * cut / kept) as u32
+        crate::ability_wait::extra(self.ability_wait as u8, now)
     }
     /// These rules with gil from every monster on or off.
     pub fn with_all_gil(self, on: bool) -> Self {
@@ -446,6 +437,12 @@ impl Rules {
         } else {
             (u32::from(permille) * u32::from(self.drops) / 100).min(1000) as u16
         }
+    }
+    /// These rules with every drop `percent` more frequent (Treasure Hunter).
+    pub fn hunting(mut self, percent: u16) -> Self {
+        let more = u32::from(self.drops) * u32::from(100 + percent) / 100;
+        self.drops = more.min(u32::from(u16::MAX)) as _;
+        self
     }
     /// A percent roll (uniform 0..=99) for a drop tested as `roll < chance`,
     /// rescaled so the same test passes at this rate: `roll < chance` then

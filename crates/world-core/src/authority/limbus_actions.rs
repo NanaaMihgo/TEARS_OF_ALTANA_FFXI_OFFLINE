@@ -507,8 +507,8 @@ fn pay_item(state: &mut State, item: u16) -> bool {
     if !crate::treasure::carried(item) {
         return false;
     }
-    match crate::inventory::Item::decode(u32::from(item)) {
-        Ok(bag) if crate::crafting::item(item).is_none_or(|i| i.catalog) => {
+    match crate::crafting::bag_item(item) {
+        Some(bag) => {
             let events = state.treasure.deliver(bag, &mut state.inventory, now);
             for e in events {
                 state.battle.push(now, crate::battle::Kind::FieldDrop(e));

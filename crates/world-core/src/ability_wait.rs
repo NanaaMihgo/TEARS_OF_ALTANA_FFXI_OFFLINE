@@ -9,6 +9,16 @@
 //! lasts. Two-hour and one-hour abilities, spells, companions and pets keep
 //! their wait.
 
+/// The recast ticks to take off beyond the ordinary one on tick `now` so
+/// that a wait lasts `kept` percent: 0 at 100 %, 1 at 50 %, 9 at 10 %.
+pub(crate) fn extra(kept: u8, now: u64) -> u32 {
+    let kept = u64::from(kept.clamp(1, 100));
+    let cut = 100 - kept;
+    // Only the tick's place in a round of `kept` ticks matters.
+    let now = now % kept;
+    ((now + 1) * cut / kept - now * cut / kept) as u32
+}
+
 /// Take `extra` off a running recast. The last tick stays for the clock
 /// itself, which also ends what depends on it.
 pub(crate) fn cut<T>(recast: &mut T, extra: u32)
@@ -21,6 +31,27 @@ where
             *recast = left;
         }
     }
+}
+
+/// One tick of the player's spell recasts under worn haste and Fast Cast
+/// (`State::spell_wait`). ENGINE: they run down faster by what is worn now,
+/// where the original shortens the recast once by what was worn at the cast.
+/// A spell being cast keeps the clock that proves its payment.
+pub(crate) fn tick_spells(state: &mut crate::authority::State) {
+    let now = state.clock.ticks();
+    let extra = extra(state.spell_wait(), now);
+    if extra == 0 {
+        return;
+    }
+    state.real_magic.hasten(extra);
+    state.dark_magic.hasten(extra);
+    state.paladin.hasten_spells(extra);
+    state.ninja_runtime.hasten_spells(extra);
+    state.blue_book.hasten_spells(extra);
+    state.bard_runtime.hasten_spells(extra);
+    state.summoner.hasten_spells(extra);
+    state.scholar_state.hasten_spells(extra);
+    state.expansion.hasten_spells(extra, now);
 }
 
 /// One tick of the session's ability wait.

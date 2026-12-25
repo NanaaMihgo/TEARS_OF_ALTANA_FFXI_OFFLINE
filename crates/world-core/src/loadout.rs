@@ -350,6 +350,16 @@ pub fn allowed(career: Career, slot: Slot, item: Item) -> bool {
 pub fn two_handed_weapon(item: Option<Item>) -> bool {
     two_handed(item) && item.is_some_and(|i| !crate::midgame::is_hand_to_hand(i))
 }
+/// Whether `sub` cannot be held beside the main weapon: a two-handed weapon
+/// leaves room for a grip only, and a grip asks for one (hand-to-hand has no
+/// place for it).
+pub fn sub_conflicts(main: Option<Item>, sub: Item) -> bool {
+    if crate::drop_gear::is_grip(sub) {
+        !two_handed_weapon(main)
+    } else {
+        two_handed(main)
+    }
+}
 pub fn two_handed(item: Option<Item>) -> bool {
     item.is_some_and(|i| {
         crate::midgame::staff(i)
@@ -392,12 +402,12 @@ impl Loadout {
         self.slots[slot as usize - 1] = item;
     }
     pub fn defense(self) -> u16 {
-        self.slots
-            .iter()
-            .flatten()
+        let worn = || self.slots.iter().flatten();
+        let given: u16 = worn()
             .filter_map(|i| definition(*i))
             .map(|a| a.defense)
-            .sum()
+            .sum();
+        given.saturating_sub(worn().map(|i| crate::drop_gear::defense_penalty(*i)).sum())
     }
     /// Equipment defense plus the authored flat guard supplied by an equipped shield.
     pub fn guarded_defense(self) -> u16 {
@@ -439,7 +449,10 @@ impl Loadout {
                 }
             }
         }
-        if self.get(Slot::Sub).is_some() && two_handed(bag.weapon) {
+        if self
+            .get(Slot::Sub)
+            .is_some_and(|i| sub_conflicts(bag.weapon, i))
+        {
             return Err("Sub equipment conflicts with a two-handed main weapon".into());
         }
         Ok(())

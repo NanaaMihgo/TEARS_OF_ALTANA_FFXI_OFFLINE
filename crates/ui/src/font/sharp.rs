@@ -163,7 +163,7 @@ impl Shade {
                 }
             }
         }
-        (weight > 1e-6).then(|| sum / weight)
+        (weight > 1e-6).then_some(sum / weight)
     }
 }
 
@@ -328,7 +328,7 @@ fn text_edge_ink<'a>(glyphs: impl Iterator<Item = &'a Glyph>) -> Option<f32> {
         .flat_map(|g| g.texels.as_chunks::<2>().0)
         .filter(|t| t[1] > 0 && t[0] <= TEXT_EDGE_DARK)
         .fold((0., 0.), |(s, n), t| (s + f32::from(t[0]) / 255., n + 1.));
-    (n > 0.).then(|| sum / n)
+    (n > 0.).then_some(sum / n)
 }
 
 /// re913: the Text face's near-black edge texels (0x00..0x0A) and below.

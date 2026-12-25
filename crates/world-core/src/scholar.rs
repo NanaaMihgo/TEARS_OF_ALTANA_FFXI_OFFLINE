@@ -545,6 +545,12 @@ impl State {
         self.helix_pending = None;
         self.tabula = 0;
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+        if self.helix_pending.is_none() {
+            crate::ability_wait::cut(&mut self.helix_recast, extra);
+        }
+    }
     pub fn tick(&mut self) {
         self.recast = self.recast.saturating_sub(1);
         self.helix_recast = self.helix_recast.saturating_sub(1);

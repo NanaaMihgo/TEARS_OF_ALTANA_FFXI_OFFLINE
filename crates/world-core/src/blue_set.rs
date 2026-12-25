@@ -455,6 +455,10 @@ impl Book {
         self.artifacts |= 1 << piece as u8;
         true
     }
+    /// Whether Azure Lore runs.
+    pub fn azure(&self) -> bool {
+        self.azure > 0
+    }
     pub fn azure_recast(&self) -> u32 {
         self.azure_recast
     }
@@ -479,6 +483,15 @@ impl Book {
         self.burst = false;
         self.azure = 0;
         self.buffs = [0; 8];
+    }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+        let casting = self.pending.map(|(k, _)| usize::from(k));
+        for (k, r) in self.recasts.iter_mut().enumerate() {
+            if casting != Some(k) {
+                crate::ability_wait::cut(r, extra);
+            }
+        }
     }
     pub fn tick(&mut self) {
         for r in &mut self.recasts {

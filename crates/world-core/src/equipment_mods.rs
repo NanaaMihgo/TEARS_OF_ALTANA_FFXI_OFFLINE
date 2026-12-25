@@ -321,7 +321,12 @@ pub fn enmity_percent(bag: Bag) -> u16 {
 /// `kept_gear::enmity_percent`), the total clamped to -50..100 as
 /// LandSandBoat's enmity bonus.
 pub fn scale_enmity(amount: u16, bag: Bag) -> u16 {
+    scale_enmity_with(amount, bag, 0)
+}
+/// The same with the latent enmity percent that counts now.
+pub(crate) fn scale_enmity_with(amount: u16, bag: Bag, latent: i32) -> u16 {
     let percent = (i32::from(enmity_percent(bag))
+        + latent
         + i32::from(crate::kept_gear::enmity_percent(bag)))
     .clamp(-50, 100);
     (i64::from(amount) * i64::from(100 + percent) / 100).clamp(0, i64::from(u16::MAX)) as u16

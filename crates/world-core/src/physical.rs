@@ -108,6 +108,12 @@ pub struct Fighter {
     pub staff: bool,
     pub critical: bool,
     pub critical_bonus: u8,
+    /// Percent points taken off the attacker's critical hit chance.
+    pub critical_evasion: i8,
+    /// Percent added to a critical hit's damage.
+    pub critical_damage: u8,
+    /// Percent taken off a critical hit's added damage (negative: more).
+    pub critical_defense: i8,
     pub immune: bool,
 }
 pub fn skill_accuracy(skill: u16) -> u16 {
@@ -193,8 +199,13 @@ fn damage_with_guard_draws(
     let p = low + pdif_draw.min(1_000_000) * (high - low) / 1_000_000;
     let p = if critical { (p + 1000).min(3000) } else { p };
     let p = if guard { p.saturating_sub(1000) } else { p };
-    ((base * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000).min(u64::from(u16::MAX))
-        as u16
+    let damage = (base * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000;
+    let more = if critical {
+        (i32::from(a.critical_damage) - i32::from(d.critical_defense)).clamp(0, 100) as u64
+    } else {
+        0
+    };
+    (damage * (100 + more) / 100).min(u64::from(u16::MAX)) as u16
 }
 pub fn resolve(a: Fighter, d: Fighter, rng: &mut melee_skills::State) -> u16 {
     if d.immune {
@@ -204,6 +215,8 @@ pub fn resolve(a: Fighter, d: Fighter, rng: &mut melee_skills::State) -> u16 {
         || rng.roll(
             critical_chance(a.stats.get(A::Dexterity), d.stats.get(A::Agility))
                 .saturating_add(a.critical_bonus)
+                .min(100)
+                .saturating_add_signed(-d.critical_evasion)
                 .min(100),
         );
     damage_with_draws(
@@ -247,6 +260,9 @@ fn fighter(
         evasion: bounded(u32::from(evasion) + u32::from(stats.get(A::Agility)) / 2),
         critical: false,
         critical_bonus: 0,
+        critical_evasion: 0,
+        critical_damage: 0,
+        critical_defense: 0,
         immune: false,
     }
 }
@@ -275,6 +291,7 @@ pub fn player(s: &State) -> Fighter {
                 .retail
                 .skill_bonus(melee_skills::weapon(s.inventory) as u8, s.career),
         );
+    let skill = gear_skill(s, melee_skills::weapon(s.inventory), skill);
     let (damage, rank, staff) = weapon_damage(s.inventory, skill);
     let staff = staff
         || s.tactical.skills.extension_enabled()
@@ -285,13 +302,17 @@ pub fn player(s: &State) -> Fighter {
         melee_skills::career_level(s.career),
         s.player_attributes(),
         skill,
-        s.tactical
-            .skills
-            .effective(s.career, Skill::Evasion)
-            .saturating_add(s.group1_merits.evasion_bonus())
-            .saturating_add(s.merits.retail.skill_bonus(Skill::Evasion as u8, s.career))
-            // re788: DNC Evasion Bonus (LandSandBoat's `traits`).
-            .saturating_add(crate::retail_traits::dancer_evasion(s.career)),
+        gear_skill(
+            s,
+            Skill::Evasion,
+            s.tactical
+                .skills
+                .effective(s.career, Skill::Evasion)
+                .saturating_add(s.group1_merits.evasion_bonus())
+                .saturating_add(s.merits.retail.skill_bonus(Skill::Evasion as u8, s.career))
+                // re788: DNC Evasion Bonus (LandSandBoat's `traits`).
+                .saturating_add(crate::retail_traits::dancer_evasion(s.career)),
+        ),
         damage,
         rank,
         staff,
@@ -307,11 +328,18 @@ pub fn player(s: &State) -> Fighter {
     );
     f.defense = (i32::from(f.defense) + i32::from(gear.defense_delta)).clamp(0, 65535) as u16;
     f.accuracy = f.accuracy.saturating_add(gear.accuracy);
-    // re848: the kept story reward gear's Accuracy, Attack and Evasion.
-    let kept = crate::kept_gear::bonus(s.career, s.inventory);
-    f.accuracy = crate::kept_gear::apply(f.accuracy, kept.accuracy);
-    f.attack = crate::kept_gear::apply(f.attack, kept.attack);
-    f.evasion = crate::kept_gear::apply(f.evasion, kept.evasion);
+    // The kept gear's Accuracy, Attack, Evasion and what its latent bonuses
+    // add to the weapon's damage and to DEF (`gear_mods`).
+    {
+        use crate::gear_mods::{add, Mod};
+        f.accuracy = add(f.accuracy, s.gear(Mod::Accuracy));
+        f.attack = add(f.attack, s.gear(Mod::Attack));
+        f.evasion = add(f.evasion, s.gear(Mod::Evasion));
+        f.damage = add(f.damage, s.gear(Mod::Damage));
+        f.defense = add(f.defense, s.gear(Mod::Defense));
+        let percent = s.gear(Mod::DefensePercent).max(0) as u16;
+        f.defense = crate::job_traits::scale_up(f.defense, percent);
+    }
     // The meal (`crate::meals`): attack, defense and accuracy by percent up
     // to a cap, then the flat amounts.
     if let Some(meal) = s.meal.effects() {
@@ -358,6 +386,11 @@ pub fn player(s: &State) -> Fighter {
             .apply_player_fighter_modifiers(&mut f);
     }
     f
+}
+/// A combat skill with what the worn gear adds to it.
+fn gear_skill(s: &State, skill: Skill, base: u16) -> u16 {
+    crate::gear_mods::Mod::weapon_skill(skill)
+        .map_or(base, |m| crate::gear_mods::add(base, s.gear(m)))
 }
 fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
     let recipient = if id == 0 {
@@ -430,6 +463,18 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             // Blood Rage (`crate::post75_abilities`, LandSandBoat's +20 %).
             .saturating_add(s.post75_abilities.blood_rage_percent())
             .min(100);
+        {
+            use crate::gear_mods::{chance, Mod};
+            let fencer = if s.gear_fences() {
+                s.gear(Mod::FencerCritical)
+            } else {
+                0
+            };
+            f.critical_bonus = chance(f.critical_bonus, s.gear(Mod::Critical) + fencer);
+            f.critical_evasion = s.gear(Mod::CriticalEvasion).clamp(-100, 100) as i8;
+            f.critical_damage = s.gear(Mod::CriticalDamage).clamp(0, 100) as u8;
+            f.critical_defense = s.gear(Mod::CriticalDefense).clamp(-100, 100) as i8;
+        }
         f.attack = f.attack.saturating_add(gift(m::ATTACK));
         f.defense = f.defense.saturating_add(gift(m::DEFENSE));
         f.accuracy = f.accuracy.saturating_add(gift(m::ACCURACY));
@@ -726,7 +771,12 @@ pub fn enemy(s: &State, r: Round) -> Fighter {
     // re768: Evasion Boost (points).
     f.evasion = f
         .evasion
-        .saturating_add(s.monster_statuses.evasion_points(id, now));
+        .saturating_add(s.monster_statuses.evasion_points(id, now))
+        .saturating_sub(s.monster_statuses.monster_down(
+            id,
+            crate::monster_skills::Status::EvasionDown,
+            now,
+        ));
     f.attack = s
         .mixed
         .control
@@ -946,6 +996,8 @@ pub fn resolve_defended_reported(
         || rng.roll(
             critical_chance(a.stats.get(A::Dexterity), d.stats.get(A::Agility))
                 .saturating_add(a.critical_bonus)
+                .min(100)
+                .saturating_add_signed(-d.critical_evasion)
                 .min(100),
         );
     let mut damage = damage_with_guard_draws(
@@ -1106,6 +1158,11 @@ fn profile(
                 } else {
                     0
                 });
+            let base = if melee_skills::active_cap(s.career, skill) > 0 {
+                gear_skill(s, skill, base)
+            } else {
+                base
+            };
             if skill == Skill::Parry && melee_skills::active_cap(s.career, skill) > 0 {
                 base.saturating_add(
                     crate::bard_equipment::master(
@@ -1752,6 +1809,9 @@ mod tests {
                 Fighter {
                     critical: true,
                     critical_bonus: 0,
+                    critical_evasion: 0,
+                    critical_damage: 0,
+                    critical_defense: 0,
                     ..a
                 },
                 d,
@@ -1815,6 +1875,9 @@ mod tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         };
         let label = |evasion, defense| {
@@ -2394,6 +2457,9 @@ mod trait_tests {
             staff: false,
             critical: false,
             critical_bonus: 0,
+            critical_evasion: 0,
+            critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         }
     }

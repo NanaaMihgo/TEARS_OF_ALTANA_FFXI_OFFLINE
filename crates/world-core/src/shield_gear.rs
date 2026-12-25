@@ -107,6 +107,9 @@ pub fn kind(item: Item) -> Option<u8> {
     if let Some(kind) = crate::gear_extensions::shield_kind(item) {
         return Some(kind);
     }
+    if let Some(kind) = crate::drop_gear::shield(item) {
+        return Some(kind);
+    }
     let data = catalog().ok()?;
     data.armor
         .iter()

@@ -156,7 +156,7 @@ pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
 
 /// The regime's experience to the main job, through the Settings
 /// experience rate; what was applied.
-fn award_exp(state: &mut State, amount: u32) -> u32 {
+pub(super) fn award_exp(state: &mut State, amount: u32) -> u32 {
     if amount == 0 || state.career.main().is_none() {
         return 0;
     }

@@ -69,6 +69,8 @@ impl PlayState {
                 Choice::Regime(_) => label,
                 // A conquest guard's row or a warp paid in conquest points.
                 Choice::Conquest(_) => label,
+                // A Sparks shop row.
+                Choice::Eminence(_) => label,
                 // A goblin's Prismatic Hourglass (Dynamis).
                 Choice::Dynamis(_) => label,
                 // Sagheera's Cosmo-Cleanse and the sectors' entries (Limbus).

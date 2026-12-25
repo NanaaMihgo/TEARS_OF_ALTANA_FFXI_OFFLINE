@@ -306,10 +306,7 @@ fn owner_weapon_skill(s: &mut State, r: PaidAction) -> Result<(), String> {
             match r.target {
                 Target::Friendly(Recipient::Player) => {
                     samurai_normal_tp(
-                        (
-                            &mut s.tactical,
-                            store_tp_bonus(&s.corsair_roll, &s.merits, s.career),
-                        ),
+                        (store_tp_bonus(s), &mut s.tactical),
                         s.samurai,
                         s.career,
                         false,

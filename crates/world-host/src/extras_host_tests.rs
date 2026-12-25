@@ -356,6 +356,53 @@ fn a_kept_main_weapon_rides_in_its_own_entry() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// Worn haste gear: the main file holds neither the piece nor the interval it
+/// gave the swing under way, which is saved as finished.
+#[test]
+fn a_hasted_swing_is_saved_without_the_gears_interval() {
+    use world_core::{jobs::Career, loadout::Slot, practice};
+    let root = temp_root("hasted-swing");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store);
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    host.without_kept_items();
+    let mut cp = host.checkpoint();
+    let belt = Item::decode(15457).unwrap(); // Swift Belt, level 50
+    assert!(cp.inventory.add(belt, 1));
+    let mut able = Career::start_campaign_encounters(Job::Warrior, Campaign::SanDoria).unwrap();
+    let rules = world_core::job_content::rules_for(able).unwrap();
+    able.award(
+        world_core::campaign::progression_99()
+            .unwrap()
+            .threshold(50)
+            .unwrap(),
+        rules,
+    )
+    .unwrap();
+    let plain = cp.inventory;
+    assert!(cp.inventory.equip_slot(Slot::Waist, Some(belt), able));
+    let mut round =
+        practice::Round::for_career(practice::Opponent::Area(0x01064007), 1, able).unwrap();
+    assert!(round.attack_with_hands(10, 230, 1));
+    cp.practice = Some(round);
+    let saved = |cp: &world_core::authority::Checkpoint| {
+        crate::snapshot_checkpoint(cp, 42, camera()).encode()[136..168].to_vec()
+    };
+    let finished = practice::Round::encode_saved(Some(round.without_kept_weapon()));
+    assert_eq!(saved(&cp), finished);
+    // Without the belt the swing is saved as it is.
+    cp.inventory = plain;
+    assert_eq!(saved(&cp), practice::Round::encode_saved(Some(round)));
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// The Vigil weapons' weapon skill points (`.wsp`) and a completed
 /// Unlocking a Myth (`.quests`) through the host's save and Continue: both
 /// come back, and the learned mythic weapon skill with them.

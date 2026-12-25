@@ -217,6 +217,14 @@ impl Authority {
             self.state = staged;
             return Ok(true);
         }
+        use crate::gear_mods::{self, Mod};
+        let longer = match ability {
+            Ability::Cover => staged.gear_ticks(Mod::CoverSeconds, gear_mods::LONGEST_COVER),
+            Ability::Rampart => staged.gear_ticks(Mod::RampartSeconds, gear_mods::LONGEST_RAMPART),
+            _ => 0,
+        };
+        staged.paladin.lengthen(ability, longer);
+        let bash = gear_mods::add(out.damage, staged.gear(Mod::ShieldBash).max(0));
         if out.tp_cost > 0 {
             staged.tactical.clear();
         }
@@ -230,11 +238,11 @@ impl Authority {
                 // The native book supplies its normal paid recast and potency.
                 // Its temporary owner placeholder must never become an effect.
                 staged.paladin.cancel_effect(ability);
-                pet_actions::apply_hostile_bash(&mut staged, out.damage, out.stun_ticks)?;
+                pet_actions::apply_hostile_bash(&mut staged, bash, out.stun_ticks)?;
             } else {
                 let target = out.target.ok_or("Validated Shield Bash target missing")?;
                 start_encounter_state(&mut staged, crate::practice::Opponent::Area(target))?;
-                let base_damage = staged.opponent_physical(target, out.damage);
+                let base_damage = staged.opponent_physical(target, bash);
                 let damage = staged
                     .practice
                     .as_mut()

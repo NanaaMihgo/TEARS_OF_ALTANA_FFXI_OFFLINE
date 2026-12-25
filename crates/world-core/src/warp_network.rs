@@ -272,6 +272,8 @@ pub enum Role {
     /// d'Oria, 1 Bastok, 2 Windurst): Signet and the conquest stock
     /// (`conquest`).
     Guard(u8),
+    /// A Records of Eminence person who sells for sparks (`roe::SELLERS`).
+    Eminence,
     /// A Dynamis entry NPC, Trail Markings or Hieroglyphics (its row of
     /// `dynamis::entries`).
     DynamisEntry(u8),
@@ -826,6 +828,23 @@ fn build() -> Result<Tables, String> {
             .ok_or("conquest guard row")?;
         sites.push(Site {
             role: Role::Guard(g.nation),
+            id: r.id,
+            name: r.name,
+            at: Point {
+                zone: r.zone,
+                position: r.position,
+                heading: r.heading,
+            },
+        });
+    }
+    // The people who sell for sparks (`roe`, their LandSandBoat rows).
+    for (zone, name) in crate::roe::SELLERS {
+        let r = crate::lsb_npcs::rows()
+            .iter()
+            .find(|r| r.zone == zone && r.name == name)
+            .ok_or("sparks seller row")?;
+        sites.push(Site {
+            role: Role::Eminence,
             id: r.id,
             name: r.name,
             at: Point {
@@ -1411,6 +1430,8 @@ pub enum Choice {
     /// guard's stock row; `conquest::WARP` + region, an outpost teleporter's
     /// warp paid in conquest points.
     Conquest(u8),
+    /// A Sparks shop row (`roe::offers`).
+    Eminence(u8),
     /// A Dynamis row (`dynamis_actions`): `dynamis::BUY_HOURGLASS` buys the
     /// Prismatic Hourglass from a goblin.
     Dynamis(u8),
@@ -1525,6 +1546,7 @@ fn network_of(role: Role) -> Option<Network> {
         | Role::Coalition(_)
         | Role::Regime
         | Role::Guard(_)
+        | Role::Eminence
         | Role::DynamisVendor(_)
         | Role::LimbusVendor
         | Role::LimbusEntry(_) => None,
@@ -1557,6 +1579,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Coalition(_) => Some("Speak with a Task Delegator".into()),
         Choice::Regime(_) => Some("Examine a Field Manual or Grounds Tome".into()),
         Choice::Conquest(_) => Some("Speak with a conquest guard or an outpost teleporter".into()),
+        Choice::Eminence(_) => Some("Speak with a Records of Eminence person".into()),
         Choice::Dynamis(_) => Some("Speak with a goblin of the hourglass".into()),
         Choice::Limbus(_) => Some("Speak with Sagheera".into()),
         Choice::Go(key) => {
@@ -1724,6 +1747,7 @@ pub fn registers(site: &Site) -> Option<Key> {
         | Role::Coalition(_)
         | Role::Regime
         | Role::Guard(_)
+        | Role::Eminence
         | Role::DynamisEntry(_)
         | Role::DynamisThreshold(_)
         | Role::DynamisVendor(_)
@@ -1770,6 +1794,8 @@ pub fn pages(site: &Site, new: bool) -> Vec<String> {
         Role::Regime => crate::regimes::BOOK_PAGE.into(),
         // ENGINE-AUTHORED: a conquest guard's page (the authority sets it
         // when the guard is spoken to, `conquest`).
+        // ENGINE-AUTHORED: a sparks seller's page.
+        Role::Eminence => "Sparks of Eminence for the deeds of the day.".into(),
         Role::Guard(_) => crate::conquest::text::OVERSEER.into(),
         // The authority sets the Dynamis sites' pages when they are
         // examined (`dynamis_actions`).

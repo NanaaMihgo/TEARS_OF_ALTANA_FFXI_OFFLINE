@@ -20,9 +20,10 @@ impl Default for Storage {
     }
 }
 fn storable(item: Item) -> bool {
-    // re846: an item kept beside the save stays in the bag (the storage
-    // record is read by v117/v118, which refuse its id).
-    !item.kept_beside()
+    // An item kept beside the save stays in the bag, but for equipment: the
+    // storage record older builds read leaves it out ([`Storage::encode`])
+    // and the host keeps it beside the save ([`Storage::kept`]).
+    (!item.kept_beside() || crate::kept_gear::is_gear(item))
         && !matches!(
             item,
             Item::TrailToken | Item::TrainingBlade | Item::HealingPrimer | Item::ElementalPrimer
@@ -195,12 +196,57 @@ impl Storage {
         *bag = next_bag;
         true
     }
+    /// The stored equipment the record leaves out: `(slot, item, count)`.
+    pub fn kept(&self) -> Vec<(u8, Item, u16)> {
+        self.slots
+            .iter()
+            .enumerate()
+            .filter_map(|(at, s)| Some((at as u8, s.item?, s.count)))
+            .filter(|(_, i, _)| i.kept_beside())
+            .collect()
+    }
+    /// Put back what [`Self::kept`] listed, each stack in its slot or the
+    /// first free one. Returns how many were.
+    pub fn restore_kept(&mut self, kept: &[(u8, Item, u16)], career: Career) -> usize {
+        let mut placed = 0;
+        for &(slot, item, count) in kept {
+            if !item.kept_beside() || self.count(item) > 0 {
+                continue;
+            }
+            let mut next = *self;
+            next.enabled = true;
+            let own = next
+                .slots
+                .get(usize::from(slot))
+                .is_some_and(|s| s.item.is_none());
+            let Some(at) = own
+                .then_some(usize::from(slot))
+                .or_else(|| next.slots.iter().position(|s| s.item.is_none()))
+            else {
+                continue;
+            };
+            next.slots[at] = Stack {
+                item: Some(item),
+                count,
+            };
+            if next.validate(career).is_ok() {
+                *self = next;
+                placed += 1;
+            }
+        }
+        placed
+    }
+    /// The record older builds read: without the stored equipment
+    /// ([`Self::kept`]).
     pub fn encode(self) -> [u8; RECORD_SIZE] {
         let mut bytes = [0; RECORD_SIZE];
         if self.enabled {
             bytes[..4].copy_from_slice(b"STO1");
             bytes[4..8].copy_from_slice(&1u32.to_le_bytes());
             for (slot, row) in self.slots.iter().zip(bytes[8..].as_chunks_mut::<8>().0) {
+                if slot.item.is_some_and(Item::kept_beside) {
+                    continue;
+                }
                 row[..4].copy_from_slice(&slot.item.map_or(0, |i| i as u32).to_le_bytes());
                 row[4..].copy_from_slice(&u32::from(slot.count).to_le_bytes());
             }

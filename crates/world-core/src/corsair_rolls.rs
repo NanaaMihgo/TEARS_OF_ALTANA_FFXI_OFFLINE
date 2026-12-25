@@ -388,6 +388,24 @@ impl Runtime {
             RANDOM_DEAL_RECAST - 40 * 60 * u16::from(self.merit(Merit::RandomDealRecast));
         true
     }
+    /// Random Deal's second ability (worn gear): the longest running of the
+    /// Quick Draw, Snake Eye and Fold recasts is over too.
+    pub fn random_deal_again(&mut self) {
+        let most = self
+            .draw_recast
+            .max(self.snake_recast)
+            .max(self.fold_recast);
+        for n in [
+            &mut self.draw_recast,
+            &mut self.snake_recast,
+            &mut self.fold_recast,
+        ] {
+            if *n == most {
+                *n = 0;
+                return;
+            }
+        }
+    }
     /// Snake Eye: the next Double-Up within the window adds exactly 1.
     pub fn snake_eye(&mut self) -> bool {
         if self.snake_recast > 0 || self.snake || self.window == 0 {

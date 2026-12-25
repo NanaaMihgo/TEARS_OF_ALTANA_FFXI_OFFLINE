@@ -153,6 +153,10 @@ pub enum Act {
     OpenTracker,
     /// `/map`: open or close the large map (`crate::area_map`).
     OpenMap,
+    /// `/treasure`: the treasure pool window.
+    OpenTreasure,
+    /// Records of Eminence: the day's objective and the sparks held.
+    Eminence,
     /// `/widescan`: the large map with its Wide Scan list.
     OpenWideScan,
     /// A line that did not parse: its message, shown when it runs.
@@ -311,6 +315,8 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "tutorial" => Ok(Step::Act(Act::OpenTutorial)),
         "tracker" => Ok(Step::Act(Act::OpenTracker)),
         "map" => Ok(Step::Act(Act::OpenMap)),
+        "treasure" | "lootpool" => Ok(Step::Act(Act::OpenTreasure)),
+        "roe" | "eminence" => Ok(Step::Act(Act::Eminence)),
         "widescan" | "wide" => Ok(Step::Act(Act::OpenWideScan)),
         _ => return None,
     })
@@ -733,6 +739,8 @@ mod tests {
         assert_eq!(act("/tutorial"), Act::OpenTutorial);
         assert_eq!(act("/tracker"), Act::OpenTracker);
         assert_eq!(act("/map"), Act::OpenMap);
+        assert_eq!(act("/treasure"), Act::OpenTreasure);
+        assert_eq!(act("/roe"), Act::Eminence);
         assert_eq!(act("/widescan"), Act::OpenWideScan);
         assert_eq!(parse_command("/wait 2"), Some(Ok(Step::Wait(120))));
         assert_eq!(parse_command("/wait 0.5"), Some(Ok(Step::Wait(30))));

@@ -2209,7 +2209,9 @@ mod tests {
         let q = quest(1, 39).unwrap();
         assert_eq!((q.name.as_str(), q.repeatable), ("Minesweeper", true));
         assert_eq!(q.trade, vec![(560, 3)]);
-        assert!(pouch_item(16631) && pouch_item(634) && !pouch_item(560) && !pouch_item(880));
+        assert!(pouch_item(634) && !pouch_item(560) && !pouch_item(880));
+        // A piece monsters drop is a bag item.
+        assert!(!pouch_item(16631));
         assert!(by_code(7).is_none());
         // A row out of order, or with a missing column, is refused.
         let rows: Vec<&str> = SOURCE.lines().filter(|l| !l.starts_with('#')).collect();
@@ -2253,16 +2255,12 @@ mod tests {
         assert!(l.complete(q), "the first time");
         assert_eq!(l.status(1, 39), Status::Completed);
         assert_eq!(l.fame_points(1), 8);
-        // The Antique Collector's sword has no engine item: the pouch
-        // keeps the one it asks for.
+        // The Antique Collector's sword is a dropped piece: the bag keeps it.
         let collector = quest(3, 25).unwrap();
         assert!(!l.wants(16631), "not accepted yet");
         l.accept(collector);
-        assert!(l.wants(16631) && l.collect(16631));
         assert!(!l.wants(16631));
-        assert_eq!(l.pouch(16631), 1);
         assert!(l.complete(collector) && l.has_key(410));
-        assert_eq!(l.pouch(16631), 0);
         assert!(l.open(q), "repeatable");
         assert!(!l.complete(q));
         assert_eq!(l.fame_points(1), 16);

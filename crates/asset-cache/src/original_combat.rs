@@ -1,7 +1,8 @@
 //! Original single-main combat banks selected by owned equipment metadata.
 //! 0x100d0dc0 selects Battle base + info[3]; 0x100d0d00 selects its waist
 //! bank. 0x100d0e60/80 select `in N`/`outN` using info[4]. These source
-//! stages do not implement the complete effect clock, hit events or dual wield.
+//! stages do not implement the complete effect clock or hit events; the banks
+//! of a weapon in each hand are `original_dual`'s.
 use crate::{
     original_action, original_body,
     rig_probe::{self, SourceFile},

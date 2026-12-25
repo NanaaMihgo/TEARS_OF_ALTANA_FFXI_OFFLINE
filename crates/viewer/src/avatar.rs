@@ -306,6 +306,9 @@ struct MotionClock {
     serial: u64,
     step: asset_cache::original_states::Step,
     ticks: f32,
+    /// The clip places a dual wielder's two weapons itself
+    /// (`AnimatedCharacter::holds_off_hand`), a thrown one included.
+    places: bool,
 }
 impl MotionClock {
     /// One-shots end once their loops have played (SPEC-motion-blend §1.4:
@@ -1391,11 +1394,13 @@ impl Playback {
             Some(item) => bound_models(item),
             None => Vec::new(),
         };
-        let models = if armory.armament(&models).is_some() {
-            models
-        } else {
-            Vec::new()
-        };
+        // A hand-to-hand weapon whose second hand the armory lacks shows its
+        // first; a model the armory lacks shows nothing.
+        let models = (0..=models.len())
+            .rev()
+            .map(|n| models[..n].to_vec())
+            .find(|m| m.is_empty() || armory.armament(m).is_some())
+            .unwrap_or_default();
         // Sidearms the armory lacks are dropped one by one.
         let sidearms = if table {
             table_sidearms(items[0], items[1], items[2], body)
@@ -1700,7 +1705,7 @@ impl Playback {
         use asset_cache::original_blend::WeaponSlot;
         match slot {
             6 => self.shown.shown(WeaponSlot::Main),
-            7 => self.shown.shown(WeaponSlot::Sub),
+            7 => self.shown.shown(WeaponSlot::Sub) && !self.off_hand_unposed(armed),
             8 => {
                 self.shown.shown(WeaponSlot::Ranged)
                     || armed.shot.is_some_and(|shot| {
@@ -1712,6 +1717,16 @@ impl Playback {
             }
             _ => true,
         }
+    }
+    /// ENGINE-AUTHORED: whether a one-handed Sub weapon has no placement in
+    /// the current stance (`Armory::off_hand_unposed`); it is then not drawn
+    /// until the body stands down.
+    fn off_hand_unposed(&self, armed: &Armed) -> bool {
+        armed.stance != Stance::Sheathed
+            && self
+                .character
+                .armory()
+                .is_some_and(|a| a.off_hand_unposed(armed.armament, &armed.sidearms))
     }
     /// Weapon meshes in the body's pose; hidden models collapse to a point
     /// (the vertex layout stays the surface's).
@@ -2359,7 +2374,10 @@ impl Playback {
             file,
             // The weapon worn, drawn or not: a weapon skill may be used
             // without engaging.
-            engaged_class: self.armed.as_ref().map(|a| a.armament.class),
+            engaged_class: self.armed.as_ref().map(|a| {
+                let armory = self.character.armory();
+                armory.map_or(a.armament.class, |r| r.main_class(a.armament))
+            }),
             shield: self.armed.as_ref().is_some_and(|a| a.armament.shield),
         };
         let family = request.family();
@@ -2369,6 +2387,14 @@ impl Playback {
                 String::from_utf8_lossy(&family)
             )
         })?;
+        // A dual wielder's own bank holds both weapons in the ability clips.
+        let upper = self
+            .armed
+            .as_ref()
+            .filter(|a| a.armament.class == Armament::DUAL)
+            .and_then(|_| self.character.armory())
+            .and_then(|a| a.dual_clip([family[0], family[1], family[2], b'1']))
+            .unwrap_or(upper);
         let bones = self.character.bone_count();
         if [legs, upper]
             .iter()
@@ -2376,6 +2402,14 @@ impl Playback {
         {
             return Err("action clip does not fit this body's skeleton".into());
         }
+        let places = match (&self.armed, &self.pose) {
+            (Some(a), Some(pose)) if a.armament.class == Armament::DUAL => self
+                .character
+                .sample_action_motion(pose, self.state, [legs, upper], 0.5)
+                .and_then(|p| self.character.holds_off_hand(&p, a.armament))
+                .map_err(|e| e.to_string())?,
+            _ => false,
+        };
         self.motion_serial = self.motion_serial.wrapping_add(1);
         let serial = self.motion_serial;
         // Only the clips of the playing and retiring layers are kept.
@@ -2393,6 +2427,7 @@ impl Playback {
             serial,
             step,
             ticks: self.action_tick.saturating_sub(started) as f32,
+            places,
         });
         self.strike = None;
         self.pair = None;
@@ -3521,6 +3556,17 @@ impl Playback {
             pose = self
                 .character
                 .strike_layers(&pose, a.armament, &pair.layers())?;
+        }
+        // A dual wielder's drawn weapons stay in the hands through casts,
+        // abilities and reactions (not in a shot, whose routine places them,
+        // nor in a weapon skill's clip, which does: some throw the Main one).
+        if let Some(a) = self.armed.as_ref().filter(|a| {
+            a.stance == Stance::Engaged
+                && a.shot.is_none()
+                && !self.motion.is_some_and(|m| m.places)
+                && !matches!(self.state, Locomotion::Rest | Locomotion::Downed)
+        }) {
+            pose = self.character.held(pose, a.armament)?;
         }
         self.pose = Some(pose);
         Ok(Some(self.mesh()?))

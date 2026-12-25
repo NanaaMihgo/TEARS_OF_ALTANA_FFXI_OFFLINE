@@ -820,6 +820,9 @@ pub fn category(ah: u8) -> Option<(Group, &'static str)> {
 
 /// re811: the group and category name of an Auction House item.
 pub fn item_category(item: Item) -> Option<(Group, &'static str)> {
+    if let Some(c) = crate::drop_gear::auction_category(item) {
+        return Some(category(c).unwrap_or((Group::Others, "Misc.")));
+    }
     category(auction_row(item)?.category)
 }
 
@@ -875,6 +878,22 @@ pub fn auction_level(item: Item, job: Option<Job>) -> Option<u8> {
 /// notes): [`auction`]'s rows, those the player may not use yet sell-only.
 pub fn auction_stock(job: Option<Job>, level: u8) -> Vec<Offer> {
     auction_stock_within(job, level, AUCTION_MAX_OFFERS)
+}
+
+/// ENGINE: [`auction_stock`] and, sell-only, the dropped equipment in `bag`
+/// (`crate::drop_gear`): the house buys what a monster dropped and never
+/// stocks it. These rows come before the last ordinary ones under the cap.
+pub fn auction_stock_for(job: Option<Job>, level: u8, gear: &[Item]) -> Vec<Offer> {
+    let mut v = auction_stock_within(job, level, AUCTION_MAX_OFFERS - gear.len());
+    v.extend(gear.iter().filter_map(|item| {
+        Some(Offer {
+            item: *item,
+            buy: 0,
+            sell: crate::drop_gear::sell_price(*item)?,
+        })
+    }));
+    v.sort_by_key(|o| o.item as u32);
+    v
 }
 
 /// [`auction_stock`] within `cap` rows: sell-only rows go first, then the
@@ -1011,6 +1030,32 @@ mod tests {
             assert!(o.sell <= v.sell * AUCTION_SELL_FACTOR);
         }
         assert!(ah.iter().all(|o| o.item != Item::WarriorTestimony));
+    }
+
+    #[test]
+    fn the_auction_house_buys_dropped_gear_and_never_stocks_it() {
+        let gear: Vec<Item> = crate::drop_gear::items()
+            .iter()
+            .copied()
+            .filter(|i| crate::drop_gear::sell_price(*i).is_some())
+            .take(30)
+            .collect();
+        assert!(auction().iter().all(|o| !gear.contains(&o.item)));
+        let v = auction_stock_for(Some(Job::Warrior), 75, &gear);
+        assert!(v.len() <= AUCTION_MAX_OFFERS);
+        assert!(v
+            .windows(2)
+            .all(|w| (w[0].item as u32) < (w[1].item as u32)));
+        for item in &gear {
+            let o = v.iter().find(|o| o.item == *item).unwrap();
+            assert_eq!(o.buy, 0);
+            assert_eq!(Some(o.sell), crate::drop_gear::sell_price(*item));
+            assert!(item_category(*item).is_some());
+        }
+        // A Shell Shield is auctioned, so it pays twice its BaseSell of 111.
+        assert_eq!(crate::drop_gear::sell_price(Item::ShellShield), Some(222));
+        // RARE Fruit Punches pay the BaseSell a shop gives.
+        assert_eq!(crate::drop_gear::sell_price(Item::FruitPunches), Some(12));
     }
 
     fn buyable(job: Option<Job>, level: u8) -> Vec<Offer> {

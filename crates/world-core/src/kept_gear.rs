@@ -8,19 +8,15 @@
 //! `content/lsb/kept-gear.tsv` holds LandSandBoat's `item_equipment`,
 //! `item_mods` and `item_usable` rows of them. They join the shared loadout
 //! catalog (`loadout::all_armor`), so DEF and STR..CHR reach the existing
-//! consumers; HP and MP raise the resource caps ([`resources`]). re848:
-//! Accuracy, Ranged Accuracy, Attack and Evasion reach the player's melee
-//! and ranged fighters ([`bonus`]: `physical::player`,
-//! `ranged_combat`), Enmity the equipped-gear enmity scale
-//! (`equipment_mods::scale_enmity`, LandSandBoat's percent reading of the
-//! modifier). The other modifiers (Store TP, Subtle Blow, magic defense,
-//! Magic Burst, MP healing, spell interruption, Conserve MP, enspell
-//! damage, damage to MP) and the items' own uses (Sprinter's Shoes' 15
-//! charges of Quickening, the rings' teleports) stay listed in the table
-//! with no engine consumer. re848: the Fullmetal Bullet is an ammo row
-//! (level 40, every job); LandSandBoat gives it no weapon skill or damage,
-//! so no shot fires it (`ranged_gear::shot_definition` refuses it), and its
-//! Allied Tags latent has no consumer (no Campaign).
+//! consumers; HP and MP raise the resource caps ([`resources`]). The other
+//! modifiers (Accuracy, Haste, Store TP and the rest) and the conditional
+//! ones are `crate::gear_mods`', which also lists those nothing reads. The
+//! items' own uses (Sprinter's Shoes' 15 charges of Quickening, the rings'
+//! teleports) stay listed in the table with no engine consumer. re848: the
+//! Fullmetal Bullet is an ammo row (level 40, every job); LandSandBoat gives
+//! it no weapon skill or damage, so no shot fires it
+//! (`ranged_gear::shot_definition` refuses it), and its Allied Tags latent
+//! has no consumer (no Campaign).
 //!
 //! Models: a drawn slot shows LandSandBoat's MId (Sprinter's Shoes: feet
 //! 163), outside the item-model table so its identity and every baked
@@ -51,13 +47,14 @@
 //! The Storm Fife and the Royal Spearman's Horn (wind instruments) are held
 //! in the ranged slot and play nothing (the Horn's CHR +3 counts as armour
 //! attributes do; its March effect has no consumer). A weapon's drawn slot shows its MId when
-//! the baked wardrobe holds that model and nothing otherwise
-//! (`asset_cache::original_outfit::kept_candidates` stays armour only, so
-//! no wardrobe grows). A Vigil weapon gathers weapon skill points and,
+//! the baked wardrobe holds that model
+//! (`asset_cache::original_outfit::gear_candidates`; one baked before them
+//! does not) and nothing otherwise. A Vigil weapon gathers weapon skill points and,
 //! with all of them, gives its weapon skill while worn (ADDS_WEAPONSKILL;
 //! `crate::weapon_points`).
 use crate::{
     equipment::Weapon,
+    gear_mods::Mod,
     inventory::{Bag, Item},
     jobs::Career,
     loadout::{Armor, Slot},
@@ -88,7 +85,7 @@ pub struct WeaponRow {
     pub skill: u8,
     pub subskill: u8,
     pub damage_type: u8,
-    /// Hits per swing (every kept weapon: 1).
+    /// The most hits a swing may land (1 but for a few drops).
     pub hit: u8,
     /// LandSandBoat's delay (a hand-to-hand weapon's holds the 480 of the
     /// bare hands).
@@ -99,7 +96,7 @@ pub struct WeaponRow {
     pub ilevel: u8,
 }
 
-fn melee_skill(n: u8) -> Option<Skill> {
+pub(crate) fn melee_skill(n: u8) -> Option<Skill> {
     Some(match n {
         1 => Skill::HandToHand,
         2 => Skill::Dagger,
@@ -185,10 +182,22 @@ fn parse_weapons() -> Result<Vec<WeaponRow>, String> {
 /// Every kept weapon's numbers.
 pub fn weapons() -> &'static [WeaponRow] {
     static DATA: OnceLock<Vec<WeaponRow>> = OnceLock::new();
-    DATA.get_or_init(|| parse_weapons().expect("bundled kept weapon table"))
+    DATA.get_or_init(|| {
+        let mut out = parse_weapons().expect("bundled kept weapon table");
+        out.extend(crate::drop_gear::weapons().expect("bundled drop weapon table"));
+        out
+    })
+}
+/// The place of each item id in a table of rows, for the per-tick lookups.
+type Index = std::collections::HashMap<u32, usize>;
+fn index(items: impl Iterator<Item = Item>) -> Index {
+    items.enumerate().map(|(at, i)| (i as u32, at)).collect()
 }
 pub fn weapon(item: Item) -> Option<&'static WeaponRow> {
-    weapons().iter().find(|w| w.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(weapons().iter().map(|w| w.item)))
+        .get(&(item as u32))
+        .map(|at| &weapons()[*at])
 }
 /// A kept melee weapon's skill.
 pub fn family(item: Item) -> Option<Skill> {
@@ -279,66 +288,21 @@ pub struct Row {
     /// The slot gear table ordinal the client draws (LandSandBoat MId).
     pub model: u16,
     pub defense: u16,
-    pub hp: u16,
-    pub mp: u16,
+    pub hp: i16,
+    pub mp: i16,
     pub attributes: [i16; 7],
     /// LandSandBoat's `item_usable` charges and reuse (no engine consumer).
     pub uses: &'static str,
     pub other: &'static str,
-    /// re848: the `other` modifiers the engine consumes.
-    pub bonus: Bonus,
+    /// The `other` modifiers some rule reads (`crate::gear_mods`).
+    pub mods: Vec<(Mod, i32)>,
 }
 
-/// re848: the kept gear modifiers with an engine consumer (LandSandBoat's
-/// `item_mods` names ACC, RACC, ATT, EVA, ENMITY).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Bonus {
-    pub accuracy: i16,
-    pub ranged_accuracy: i16,
-    pub attack: i16,
-    pub evasion: i16,
-    /// Percent added to the enmity a hit or heal makes.
-    pub enmity: i16,
-}
-impl Bonus {
-    fn add(self, o: Self) -> Self {
-        Self {
-            accuracy: self.accuracy.saturating_add(o.accuracy),
-            ranged_accuracy: self.ranged_accuracy.saturating_add(o.ranged_accuracy),
-            attack: self.attack.saturating_add(o.attack),
-            evasion: self.evasion.saturating_add(o.evasion),
-            enmity: self.enmity.saturating_add(o.enmity),
-        }
+impl Row {
+    /// What the piece gives of a modifier, its latent bonuses aside.
+    pub fn modifier(&self, m: Mod) -> i32 {
+        self.mods.iter().find(|(n, _)| *n == m).map_or(0, |r| r.1)
     }
-}
-
-fn parse_bonus(other: &str) -> Result<Bonus, String> {
-    let mut b = Bonus::default();
-    if other == "-" || other.starts_with("latent ") {
-        return Ok(b);
-    }
-    for part in other.split(", ") {
-        let (name, value) = part
-            .rsplit_once(' ')
-            .ok_or_else(|| format!("Invalid kept gear modifier {part}"))?;
-        let value: i16 = value
-            .parse()
-            .map_err(|_| format!("Invalid kept gear modifier {part}"))?;
-        match name {
-            "ACC" => b.accuracy = value,
-            "RACC" => b.ranged_accuracy = value,
-            "ATT" => b.attack = value,
-            "EVA" => b.evasion = value,
-            "ENMITY" => b.enmity = value,
-            _ => {}
-        }
-    }
-    Ok(b)
-}
-
-/// re848: a signed bonus applied to an unsigned stat.
-pub fn apply(stat: u16, bonus: i16) -> u16 {
-    (i32::from(stat) + i32::from(bonus)).clamp(0, i32::from(u16::MAX)) as u16
 }
 
 fn parse() -> Result<Vec<Row>, String> {
@@ -368,12 +332,17 @@ fn parse() -> Result<Vec<Row>, String> {
             slots: n(4)? as u16,
             model: n(5)? as u16,
             defense: n(6)? as u16,
-            hp: n(7)? as u16,
-            mp: n(8)? as u16,
+            hp: n(7)? as i16,
+            mp: n(8)? as i16,
             attributes: std::array::from_fn(|i| f[9 + i].parse().unwrap_or(0)),
             uses: f[16],
             other: f[17],
-            bonus: parse_bonus(f[17])?,
+            // A few rows say in words what a condition would give: none.
+            mods: if f[17].starts_with("latent ") {
+                Vec::new()
+            } else {
+                crate::gear_mods::parse(f[17])?
+            },
         };
         // re848: ammunition (the Fullmetal Bullet) may be kept gear. The
         // weapon slots (main, sub, ranged) hold a kept weapon only, as its
@@ -404,10 +373,17 @@ fn parse() -> Result<Vec<Row>, String> {
 
 pub fn rows() -> &'static [Row] {
     static DATA: OnceLock<Vec<Row>> = OnceLock::new();
-    DATA.get_or_init(|| parse().expect("bundled kept gear table"))
+    DATA.get_or_init(|| {
+        let mut out = parse().expect("bundled kept gear table");
+        out.extend(crate::drop_gear::rows().expect("bundled drop gear table"));
+        out
+    })
 }
 pub fn row(item: Item) -> Option<&'static Row> {
-    rows().iter().find(|r| r.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(rows().iter().map(|r| r.item)))
+        .get(&(item as u32))
+        .map(|at| &rows()[*at])
 }
 pub fn is_gear(item: Item) -> bool {
     row(item).is_some()
@@ -448,10 +424,6 @@ pub fn worn(career: Career, bag: Bag) -> impl Iterator<Item = &'static Row> {
         (r.level <= level && main.is_some_and(|j| r.jobs & (1 << j as u8) != 0)).then_some(r)
     })
 }
-/// re848: the consumed modifiers of the worn kept gear.
-pub fn bonus(career: Career, bag: Bag) -> Bonus {
-    worn(career, bag).fold(Bonus::default(), |b, r| b.add(r.bonus))
-}
 /// re848: the enmity percent of the equipped kept gear (equipping already
 /// checks job and level; `Bag::reconcile_loadout` drops what no longer
 /// fits). LandSandBoat clamps the total to -50..100.
@@ -460,13 +432,47 @@ pub fn enmity_percent(bag: Bag) -> i16 {
         .into_iter()
         .filter_map(|slot| bag.equipped(slot).filter(|i| bag.count(*i) > 0))
         .filter_map(row)
-        .fold(0i16, |n, r| n.saturating_add(r.bonus.enmity))
+        .fold(0i16, |n, r| n + r.modifier(Mod::Enmity) as i16)
 }
-/// Gear HP and MP for the resource caps.
-pub fn resources(career: Career, bag: Bag) -> (u16, u16) {
-    worn(career, bag).fold((0, 0), |(hp, mp), r| {
-        (hp.saturating_add(r.hp), mp.saturating_add(r.mp))
-    })
+/// Gear HP and MP for the resource caps, before the conversions and the
+/// percents ([`apply_resources`]).
+pub fn resources(career: Career, bag: Bag) -> (i32, i32) {
+    worn(career, bag).fold(
+        (
+            crate::gear_mods::total(career, bag, Mod::Hp),
+            crate::gear_mods::total(career, bag, Mod::Mp),
+        ),
+        |(hp, mp), r| (hp + i32::from(r.hp), mp + i32::from(r.mp)),
+    )
+}
+/// The worn kept gear's HP and MP on the caps, in LandSandBoat's order: the
+/// flat amounts, what one converts into the other (never the last HP, never
+/// for a job without MP), then the percents of the sum.
+pub fn apply_resources(
+    caps: crate::resources::Caps,
+    career: Career,
+    bag: Bag,
+) -> crate::resources::Caps {
+    use crate::{gear_mods::total, resources::MAX_RESOURCE};
+    let most = i32::from(MAX_RESOURCE);
+    let (hp, mp) = resources(career, bag);
+    let mut hp = (i32::from(caps.hp) + hp).clamp(1, most);
+    let mut mp = (i32::from(caps.mp) + mp).clamp(0, most);
+    let to_mp = total(career, bag, Mod::HpToMp).clamp(0, hp - 1);
+    if caps.mp > 0 {
+        hp -= to_mp;
+        mp += to_mp;
+    }
+    let to_hp = total(career, bag, Mod::MpToHp).clamp(0, mp);
+    mp -= to_hp;
+    hp += to_hp;
+    let percent = |n: i32, m: Mod, least: i32| {
+        (n * (100 + total(career, bag, m)).max(0) / 100).clamp(least, most) as u16
+    };
+    crate::resources::Caps {
+        hp: percent(hp, Mod::HpPercent, 1),
+        mp: percent(mp, Mod::MpPercent, 0),
+    }
 }
 
 #[cfg(test)]
@@ -479,8 +485,8 @@ mod tests {
         // weapons, 19 Vigil weapons, the conquest guards' 54 pieces of
         // armour and 40 weapons, the 32 starter outfit pieces, belt and
         // rings and the Thief's Onion Knife (`crate::starter_outfit`).
-        assert_eq!(rows().len(), 213);
-        assert_eq!(weapons().len(), 75);
+        assert_eq!(rows().len(), 213 + crate::drop_gear::items().len());
+        assert_eq!(parse_weapons().unwrap().len(), 75);
         let knife = weapon(Item::OnionKnife).unwrap();
         assert_eq!((knife.damage, knife.delay), (4, 205));
         assert_eq!(row(Item::OnionKnife).unwrap().level, 1);
@@ -526,28 +532,18 @@ mod tests {
         );
         let bullet = row(Item::FullmetalBullet).unwrap();
         assert_eq!(
-            (bullet.level, bullet.slots, bullet.bonus),
-            (40, 1 << Slot::Ammo as u8, Bonus::default())
+            (bullet.level, bullet.slots, bullet.mods.len()),
+            (40, 1 << Slot::Ammo as u8, 0)
         );
-        assert_eq!(
-            row(Item::HollowEarring).unwrap().bonus,
-            Bonus {
-                accuracy: 3,
-                ranged_accuracy: 3,
-                ..Bonus::default()
-            }
-        );
-        assert_eq!(
-            row(Item::EtherealEarring).unwrap().bonus,
-            Bonus {
-                attack: 5,
-                evasion: 5,
-                ..Bonus::default()
-            }
-        );
-        assert_eq!(row(Item::SattvaRing).unwrap().bonus.enmity, 3);
-        assert_eq!(row(Item::TamasRing).unwrap().bonus.enmity, -3);
-        assert_eq!(row(Item::RajasRing).unwrap().bonus, Bonus::default());
+        let gives = |item: Item, m: Mod| row(item).unwrap().modifier(m);
+        assert_eq!(gives(Item::HollowEarring, Mod::Accuracy), 3);
+        assert_eq!(gives(Item::HollowEarring, Mod::RangedAccuracy), 3);
+        assert_eq!(gives(Item::HollowEarring, Mod::Attack), 0);
+        assert_eq!(gives(Item::EtherealEarring, Mod::Attack), 5);
+        assert_eq!(gives(Item::EtherealEarring, Mod::Evasion), 5);
+        assert_eq!(gives(Item::SattvaRing, Mod::Enmity), 3);
+        assert_eq!(gives(Item::TamasRing, Mod::Enmity), -3);
+        assert_eq!(gives(Item::RajasRing, Mod::StoreTp), 5);
         // The Assault gear: LandSandBoat's job masks and stats; not drawn.
         let kolluks = row(Item::AmirKolluks).unwrap();
         assert_eq!(
@@ -555,11 +551,11 @@ mod tests {
             (72, 1 << Slot::Hands as u8, 21, 0)
         );
         assert_eq!(kolluks.jobs, 10433 << 1);
-        assert_eq!(kolluks.bonus.attack, 5);
-        assert_eq!(row(Item::PotentBelt).unwrap().bonus.accuracy, 8);
-        assert_eq!(row(Item::YigitTurban).unwrap().bonus.enmity, -5);
+        assert_eq!(kolluks.modifier(Mod::Attack), 5);
+        assert_eq!(gives(Item::PotentBelt, Mod::Accuracy), 8);
+        assert_eq!(gives(Item::YigitTurban, Mod::Enmity), -5);
         assert_eq!(row(Item::StoicEarring).unwrap().hp, 20);
-        for r in rows() {
+        for r in &parse().unwrap() {
             let assault = crate::assault::tables()
                 .shop
                 .iter()

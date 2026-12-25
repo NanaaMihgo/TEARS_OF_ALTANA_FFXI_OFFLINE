@@ -154,8 +154,43 @@ pub struct Bank {
     /// ([`crate::original_states::BANK_OVERLAY_TAGS`], parry when the bank
     /// has one); empty in caches baked before S3o.
     pub(crate) overlays: Vec<Motion>,
+    /// A dual wielder's second step of each draw variant's draw and stow
+    /// (the other hand's), in `draws` order, with their op 0x05 timing: the
+    /// first step's families are in `draws`. Only the composed bank of a
+    /// pair ([`crate::original_dual`]) has them; never cached.
+    pub(crate) seconds: Vec<Second>,
 }
+/// The second step's draw and stow families and their clip commands.
+pub(crate) type Second = ([u8; 3], [u8; 3], [Command; 2]);
+
 impl Bank {
+    /// The draw (`true`) or stow of a variant as its steps in order: each
+    /// step's clip family and length in ticks. One step, or two for a dual
+    /// wielder (one per hand).
+    pub(crate) fn draw_steps(&self, variant: u8, draw: bool) -> Vec<([u8; 3], f32)> {
+        let Some(index) = self.draws.iter().position(|(v, _, _)| *v == variant) else {
+            return Vec::new();
+        };
+        let (_, d, s) = self.draws[index];
+        let side = usize::from(!draw);
+        let mut steps = vec![([d, s][side], self.draw_commands.get(index).map(|c| c[side]))];
+        if let Some((d, s, c)) = self.seconds.get(index) {
+            steps.push(([*d, *s][side], Some(c[side])));
+        }
+        steps
+            .into_iter()
+            .filter_map(|(family, command)| {
+                let [lead, _] = self.parts(family)?;
+                // The routine stretches the clip over its D ticks (op 0x05).
+                let ticks = match command {
+                    Some(c) if c.duration > 0 => f32::from(c.duration),
+                    _ => crate::original_blend::cycle_ticks(lead),
+                };
+                Some((family, ticks))
+            })
+            .collect()
+    }
+
     /// An engaged reaction's overlay pose clip.
     pub(crate) fn overlay(&self, tag: [u8; 4]) -> Option<&Motion> {
         self.overlays.iter().find(|c| c.tag == tag)
@@ -167,7 +202,24 @@ impl Bank {
     /// The draw (`true`) or stow routine's clip command of a variant.
     pub(crate) fn draw_command(&self, variant: u8, draw: bool) -> Option<Command> {
         let index = self.draws.iter().position(|(v, _, _)| *v == variant)?;
-        self.draw_commands.get(index).map(|c| c[usize::from(!draw)])
+        let side = usize::from(!draw);
+        let first = self.draw_commands.get(index).map(|c| c[side])?;
+        // Two steps blend in as the first and out as the second.
+        Some(match self.seconds.get(index) {
+            Some((_, _, second)) => Command {
+                duration: first.duration.saturating_add(second[side].duration),
+                blend_in: first.blend_in,
+                blend_out: second[side].blend_out,
+            },
+            None => first,
+        })
+    }
+    /// The clip command of a dual wielder's second draw or stow step.
+    pub(crate) fn second_command(&self, variant: u8, draw: bool) -> Option<Command> {
+        let index = self.draws.iter().position(|(v, _, _)| *v == variant)?;
+        self.seconds
+            .get(index)
+            .map(|(_, _, c)| c[usize::from(!draw)])
     }
     /// The clip command of the swing an armed Strike plays for `swing`.
     pub(crate) fn swing_command(&self, swing: u8) -> Option<Command> {
@@ -188,12 +240,6 @@ impl Bank {
     pub(crate) fn parts(&self, family: [u8; 3]) -> Option<[&Motion; 2]> {
         let tag = |p| [family[0], family[1], family[2], p];
         Some([self.clip(tag(b'0'))?, self.clip(tag(b'1'))?])
-    }
-    pub(crate) fn draw(&self, variant: u8) -> Option<([u8; 3], [u8; 3])> {
-        self.draws
-            .iter()
-            .find(|(v, _, _)| *v == variant)
-            .map(|(_, d, s)| (*d, *s))
     }
     pub fn class(&self) -> u8 {
         self.class
@@ -353,6 +399,19 @@ pub struct Armory {
     /// The side steps' clips ([`SIDE_TAGS`], in order) or none: caches
     /// baked before the side steps have none.
     pub(crate) side_moves: Vec<Motion>,
+    /// The dual wielder's pair whose composed bank ([`Armament::DUAL`])
+    /// this armory holds. Set by dressing only ([`Armory::with_pair`]);
+    /// never cached.
+    pub(crate) pair: Option<Pair>,
+}
+/// A Main and a Sub weapon worn together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Pair {
+    pub main: u16,
+    pub sub: u16,
+    /// Each hand's grip while drawn, right then left: the weapon's grip
+    /// joint and the hand's weapon joint whose frame it takes.
+    pub grips: [(u16, u16); 2],
 }
 
 /// A selected motion class and draw variant, whether a shield is carried and
@@ -371,6 +430,9 @@ impl Armament {
     /// The swing-index bit that selects the bank's off-hand swings
     /// ([`Bank::off_swings`]; the main-hand swings when it has none).
     pub const OFF_HAND: u8 = 0x80;
+    /// The class of a dual wielder's composed bank
+    /// ([`crate::original_dual`]); no battle ordinal reaches it.
+    pub const DUAL: u8 = 0x80;
     pub const UNARMED: Self = Self {
         class: original_combat::UNARMED_ANIMATION.0,
         variant: original_combat::UNARMED_ANIMATION.1,
@@ -467,7 +529,56 @@ impl Armory {
             }
             result.shield |= weapon.is_shield();
         }
+        if self
+            .pair
+            .is_some_and(|p| models.contains(&(6, p.main)) && models.contains(&(7, p.sub)))
+        {
+            result.class = Armament::DUAL;
+        }
         (!models.is_empty() && self.bank(result.class).is_some()).then_some(result)
+    }
+    /// The ordinary battle class of an armament: a dual wielder's is its Main
+    /// weapon's.
+    pub fn main_class(&self, armament: Armament) -> u8 {
+        self.pair
+            .filter(|_| armament.class == Armament::DUAL)
+            .and_then(|p| self.weapon(ModelSlot::Main as u8, p.main))
+            .and_then(Weapon::motion_class)
+            .map_or(armament.class, |(class, _)| class)
+    }
+    /// ENGINE-AUTHORED: whether a one-handed Sub weapon among `models` has no
+    /// placement while `armament` is drawn. Only the two-weapon banks
+    /// ([`crate::original_dual`]) pose it in the hand; a wardrobe baked before
+    /// them, or a Main weapon that does not pair with it, leaves the ordinary
+    /// battle clips, which would show it at the hip or under the feet.
+    pub fn off_hand_unposed(&self, armament: Armament, models: &[(u8, u16)]) -> bool {
+        armament.class != Armament::DUAL && self.off_hand(models)
+    }
+    /// The upper body a dual wielder's own bank gives a job ability's clip.
+    pub fn dual_clip(&self, tag: [u8; 4]) -> Option<&Motion> {
+        crate::original_dual::ABILITY_TAGS
+            .contains(&tag)
+            .then(|| self.bank(Armament::DUAL)?.clip(tag))
+            .flatten()
+    }
+    /// Whether `models` hold a one-handed weapon in Sub: neither a shield
+    /// nor the second of a hand-to-hand pair, whose models name no battle
+    /// class.
+    pub fn off_hand(&self, models: &[(u8, u16)]) -> bool {
+        models.iter().any(|&(slot, model)| {
+            slot == ModelSlot::Sub as u8
+                && self
+                    .weapon(slot, model)
+                    .is_some_and(|w| w.motion_class().is_some())
+        })
+    }
+    /// This armory with the composed battle bank of a Main and Sub weapon.
+    pub(crate) fn with_pair(mut self, pair: Pair, bank: Bank, bones: usize) -> Result<Self> {
+        self.banks.retain(|b| b.class != Armament::DUAL);
+        self.banks.push(bank);
+        self.pair = Some(pair);
+        self.validate(bones)?;
+        Ok(self)
     }
     /// A shield movement part-1 clip.
     pub(crate) fn shield_clip(&self, tag: [u8; 4]) -> Option<&Motion> {
@@ -599,6 +710,18 @@ impl Armory {
         {
             return Err("Invalid original armory order".into());
         }
+        if self.banks.iter().any(|b| b.class >= Armament::DUAL) != self.pair.is_some()
+            || self.pair.is_some_and(|p| {
+                p.grips.iter().any(|(anchor, hand)| {
+                    *anchor == 0 || usize::from(*anchor.max(hand)) >= bones || anchor == hand
+                })
+            })
+            || self.banks.iter().any(|b| {
+                b.class > Armament::DUAL || (b.class != Armament::DUAL && !b.seconds.is_empty())
+            })
+        {
+            return Err("Invalid dual wield bank".into());
+        }
         for bank in &self.banks {
             if bank.clips.windows(2).any(|p| p[0].tag >= p[1].tag)
                 || bank.draws.windows(2).any(|p| p[0].0 >= p[1].0)
@@ -613,6 +736,11 @@ impl Armory {
                 || (bank.timed()
                     && (bank.draw_commands.len() != bank.draws.len()
                         || bank.swing_commands.len() != bank.swings.len()))
+                || (!bank.seconds.is_empty() && bank.seconds.len() != bank.draws.len())
+                || bank
+                    .seconds
+                    .iter()
+                    .any(|(d, s, _)| bank.parts(*d).is_none() || bank.parts(*s).is_none())
                 || bank.off_swing_commands.len() != bank.off_swings.len()
                 || bank
                     .off_swings
@@ -736,7 +864,7 @@ pub(crate) fn valid_clip(clip: &Motion, bones: usize) -> Result<()> {
 }
 
 /// Cached clips and parts keep no source offsets (as the cache decodes them).
-fn insert(bank: &mut BTreeMap<[u8; 4], Motion>, clip: &Motion) -> Result<()> {
+pub(crate) fn insert(bank: &mut BTreeMap<[u8; 4], Motion>, clip: &Motion) -> Result<()> {
     let clip = &Motion {
         record_offset: 0,
         header_word: 0,
@@ -892,8 +1020,6 @@ pub(crate) fn load_weapons(
     models.dedup();
     let mut cache = original_gear::Cache::open(root)?;
     let mut weapons = Vec::new();
-    let mut classes: BTreeMap<u8, Vec<u8>> = BTreeMap::new();
-    classes.insert(Armament::UNARMED.class, vec![Armament::UNARMED.variant]);
     for (slot, model) in models {
         let source = original_weapon::source(race, slot, model)?;
         let piece = cache.verified_piece(race, slot, model, source)?;
@@ -902,7 +1028,7 @@ pub(crate) fn load_weapons(
             .as_ref()
             .ok_or("Bound weapon lacks original info")?
             .raw;
-        let weapon = Weapon {
+        weapons.push(Weapon {
             slot: slot as u8,
             model,
             info,
@@ -916,14 +1042,33 @@ pub(crate) fn load_weapons(
                 })
                 .collect(),
             images: piece.images.clone(),
-        };
-        if let (ModelSlot::Main, Some((class, variant))) = (slot, weapon.motion_class()) {
+        });
+    }
+    let sounds = |model: u16, hooks: &[[u8; 4]]| original_ranged::sounds(root, race, model, hooks);
+    assemble_weapons(root, race, bones, weapons, &sounds)
+}
+
+/// The hook sounds of one ranged model.
+pub(crate) type HookSounds<'a> = &'a dyn Fn(u16, &[[u8; 4]]) -> Result<Vec<Sound>>;
+
+/// [`load_weapons`] over weapons already read (sorted by slot and model):
+/// their banks, shield movement, ranged routines and `sounds`.
+pub(crate) fn assemble_weapons(
+    root: &Path,
+    race: LookRace,
+    bones: usize,
+    weapons: Vec<Weapon>,
+    sounds_of: HookSounds<'_>,
+) -> Result<Armory> {
+    let mut classes: BTreeMap<u8, Vec<u8>> = BTreeMap::new();
+    classes.insert(Armament::UNARMED.class, vec![Armament::UNARMED.variant]);
+    for weapon in weapons.iter().filter(|w| w.slot == ModelSlot::Main as u8) {
+        if let Some((class, variant)) = weapon.motion_class() {
             let variants = classes.entry(class).or_default();
             if !variants.contains(&variant) {
                 variants.push(variant);
             }
         }
-        weapons.push(weapon);
     }
     let mut banks = Vec::new();
     for (class, mut variants) in classes {
@@ -1030,6 +1175,7 @@ pub(crate) fn load_weapons(
             off_swings,
             off_swing_commands,
             overlays: overlays.into_values().collect(),
+            seconds: Vec::new(),
         });
     }
     let shield_moves = if weapons.iter().any(Weapon::is_shield) {
@@ -1053,7 +1199,7 @@ pub(crate) fn load_weapons(
             .chain(&routine.release_hooks)
             .map(|(_, n)| *n)
             .collect();
-        sounds.extend(original_ranged::sounds(root, race, weapon.model, &hooks)?);
+        sounds.extend(sounds_of(weapon.model, &hooks)?);
     }
     Ok(Armory {
         banks,
@@ -1065,6 +1211,7 @@ pub(crate) fn load_weapons(
         emotes: None,
         back_moves: Vec::new(),
         side_moves: Vec::new(),
+        pair: None,
     })
 }
 
@@ -1309,6 +1456,7 @@ pub(crate) mod tests {
             off_swings: Vec::new(),
             off_swing_commands: Vec::new(),
             overlays: Vec::new(),
+            seconds: Vec::new(),
         }
     }
     pub(crate) fn sample() -> Armory {
@@ -1352,6 +1500,7 @@ pub(crate) mod tests {
             emotes: None,
             back_moves: Vec::new(),
             side_moves: Vec::new(),
+            pair: None,
         }
     }
     /// The sample plus a shield (with its movement clips) and a ranged model.
@@ -1527,8 +1676,16 @@ pub(crate) mod tests {
         );
         assert_eq!(armory.armament(&[(6, 80)]), None);
         assert_eq!(armory.armament(&[]), None);
-        assert_eq!(armory.bank(4).unwrap().draw(1), Some((*b"ina", *b"ota")));
-        assert_eq!(armory.bank(4).unwrap().draw(0), None);
+        let steps = |v, draw| armory.bank(4).unwrap().draw_steps(v, draw);
+        assert_eq!(
+            steps(1, true).iter().map(|s| s.0).collect::<Vec<_>>(),
+            [*b"ina"]
+        );
+        assert_eq!(
+            steps(1, false).iter().map(|s| s.0).collect::<Vec<_>>(),
+            [*b"ota"]
+        );
+        assert!(steps(0, true).is_empty());
         // Influences outside the body, a missing bare-handed bank, or a draw
         // routine without its clips are rejected.
         assert!(armory.validate(2).is_err());

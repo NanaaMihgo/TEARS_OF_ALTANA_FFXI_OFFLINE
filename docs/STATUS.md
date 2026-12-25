@@ -365,9 +365,8 @@ its 183 rows: the items the engine has, three Trust ciphers among them).
 The nations' armour and weapons (54 pieces of armour, 40 weapons) go
 into the bag as kept gear and are worn with LandSandBoat's level, jobs,
 defence, attributes, accuracy, attack, evasion and weapon numbers; the
-armour is not drawn (the body's own piece shows, engine-authored) and
-the other modifiers (elemental magic evasion, ranged attack, the Royal
-Spearman's Horn's March effect) have no effect. The four shields of the
+armour is not drawn (the body's own piece shows, engine-authored). Its
+other modifiers work, the Royal Spearman's Horn's March effect aside. The four shields of the
 stock (Ryl.Sqr. Shield, R.K. Army Shield, T.K. Army Shield, Decurion's
 Shield) are no longer sold: the engine's kept gear holds no shield. A
 piece an older build put into the crafting satchel stays there, as it
@@ -1228,6 +1227,107 @@ Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs), and 3, 2, 1...,
 The Final Bout, Royal Jelly, Treasure and Tribulations, An Awful
 Autopsy, Factory Rejects, Undying Promise, Let Sleeping Dogs Die and Die
 by the Sword (scripted fights, or monsters without a model). Not played.
+
+### Treasure pool and equipment drops
+
+What a full bag cannot take waits in the Treasure Pool (`/treasure`) for ten
+minutes (ENGINE; the original's is five). There is no lotting or passing:
+nobody else would take the item.
+
+**Every piece of equipment in the drop table drops.** Its 1,028 pieces that
+nothing else in the engine holds come from `world_core::drop_gear`, with
+LandSandBoat's jobs, levels, DEF, attributes, HP, MP, accuracy, attack,
+evasion, enmity and weapon numbers. Rods and bait go to the fishing gear. A
+grip is held only under a two-handed weapon. A copy an older build kept in the
+crafting satchel or the quest pouch moves to the bag when there is room.
+Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
+Auction House counter buys those with a BaseSell (it never stocks them;
+ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
+older than this feature does not show them.
+
+**The pieces show on the character**, on all eight bodies: armour, weapons,
+shields, bows, guns and instruments (accessories, grips and a few bracelets
+and headbands have no model in the original either). The bake finds each
+model through the install's own tables and leaves out, with a printed line,
+one the install lacks. A build made before this still plays, and shows the
+body's own piece, or no weapon, for a model it lacks: rebuild the step
+`actors:avatars/` to see them. Checked offscreen on the reference install
+(`preview_wardrobe --gear`), not played.
+
+The other modifiers of worn gear work too (`world_core::gear_mods`), for these
+pieces and for the older kept gear: haste, Store TP, Subtle Blow, Double and
+Triple Attack, Zanshin, Counter, Kick Attacks, critical hits, weapon, defence
+and magic skills, magic accuracy, attack, defence and evasion by element,
+status resistances, damage taken, Cure Potency, Fast Cast,
+Conserve MP, spell interruption, magic burst, Regen, Refresh, resting HP and
+MP, killer effects, avatar upkeep, movement speed, weapons that land several
+hits a swing, and the additional effects of weapons and ammunition (elemental
+damage, HP, MP and TP drain, poison, Flash, evasion down, dispel, the four
+winds against the Sky gods) and the burning leg armour. Six pairs of gloves can be worn only by their
+race. So do the pieces that change one ability, spell or trait: Cover,
+Rampart, Sentinel, Shield Bash, Warcry, Meditate, Third Eye, Chakra,
+Counterstance, jumps, wyvern breath and traits, Charm, Tame, Reward, jug pets,
+blood pacts and avatar upkeep, Repair, Random Deal, waltzes, steps, Violent
+Flourish, the Chocobo Jig, songs, ninja tools and ninjutsu, Snapshot, Rapid
+Shot, Recycle, Steal, Mug, Regen, Drain and Aspir, Absorb spells, bar spells,
+enspells, spikes, breath-type Blue Magic, critical spells, the Arts' casting
+time, Fencer, Occult Acumen, skillchain and weapon skill bonuses, damage made
+nothing, healing or MP, the Cooking knife, Gilfinder and Treasure Hunter.
+ENGINE: a level of Treasure Hunter makes drops 25 percent more frequent (200
+at most), the first of Gilfinder adds 25 percent gil and each further one 3, a
+level of a song counts as 100 singing skill unless an instrument of the
+engine's own carries the song, a Mug takes a tenth more HP, and Regen potency
+counts at each pulse of the party's Regens. A bonus with a condition (HP, TP,
+time, weather, party, sub job, food, drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
+ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
+and a hasted swing under way is saved as finished. ENGINE: haste and Fast Cast
+make the recasts of spells run down faster by what is worn at the moment (the
+original decides it at the cast). HP and MP above the character's own maximum
+under a condition (a day, the moon, a companion's job) are not saved. Tested
+by the engine's tests; not played.
+
+Still missing:
+
+- What `gear_mods::IDLE` lists has no effect, for the engine has nothing it
+  could change: Alacrity and Celerity, Sublimation, Mazurka, virtue stones, a
+  roll's bonus for a job in the party, and resistance to Charm, Slow and
+  instant death, which nothing puts on the player.
+- Conditions the engine has no state for (Allied Tags, Amnesia) never count:
+  19 of the 317 conditional rows.
+- The four winds of the Sky deal their damage to their own god, but do not end
+  the added effect of the god's attacks.
+
+A one-handed weapon in each hand (Dual Wield) is drawn in both hands on all
+eight bodies, with the original's own two-weapon stance, movement, swings of
+either hand and draw and stow (one hand after the other), read from the
+install's tables when the wardrobes are baked. Checked offscreen with
+`preview_wardrobe --dual`; not played. Shields and hand-to-hand weapons are as
+before. Its limits:
+
+- A build made before this keeps its wardrobes: the off-hand weapon is then not
+  drawn while the character fights. Building the avatars again adds the motion.
+- Some of the original's clips (casts, guard and parry on some bodies) leave a
+  weapon at the hip or under the feet; there both are kept in the hands
+  (ENGINE).
+- Every round plays the first swing of each hand, although the banks hold two
+  or three; the moment a swing meets its target is taken from the ordinary
+  bank's routine.
+
+### Records of Eminence
+
+Only the timed objectives run, 11 of LandSandBoat's 14: defeat 20 of one of
+nine kinds of monster, gain 5,000 experience points, or obtain 3 seals. One
+runs each Vana'diel day (57.6 minutes; ENGINE, the original changes them
+every four hours of real time), with no need to undertake it, and pays 300
+Sparks of Eminence (900 the first time) and 1,500 experience points.
+Unfinished progress is lost at midnight. `/roe` shows it.
+
+Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm
+Jobeizat (Windurst Woods) sell for sparks: the 100 of the shop's 516 rows
+whose item the engine carries in the bag. Missing: every permanent, daily,
+weekly and monthly objective; the timed ones for treasure caskets and for
+physical and magic damage kills; Unity and its accolades; the Copper
+A.M.A.N. voucher. Tested by the engine's tests; not played.
 
 ### Treasure
 
@@ -2840,10 +2940,11 @@ facts for the missions LandSandBoat does not script; not played):
   pieces, 3,000 to 20,000 points). The gear is kept gear
   (`world_core::kept_gear`, kept beside the save in `.extras`):
   LandSandBoat's level, jobs, slots, DEF, HP, MP and attributes apply,
-  and Accuracy, Ranged Accuracy, Attack, Evasion and Enmity reach their
-  consumers; its other modifiers are listed with no consumer.
-  ENGINE-AUTHORED: the gear is not drawn (the body's own piece shows; the
-  three sets' models are not in the bodies' wardrobes). The 15 weapons
+  and its other modifiers work as those of the dropped equipment do
+  ("Treasure pool and equipment drops").
+  The gear is drawn in a build whose `actors:avatars/` step is newer than
+  the dropped equipment's models (an older one shows the body's own piece).
+  The 15 weapons
   (the Yigit Bulawa, Imperial Bhuj and the rest, 10,000 or 15,000
   points) are kept gear too, with LandSandBoat's `item_weapon` numbers
   (`content/lsb/kept-weapons.tsv`): a melee weapon's damage, delay and
@@ -2858,8 +2959,8 @@ facts for the missions LandSandBoat does not script; not played):
   `.extras` entry (the main file holds the empty hand; a round whose
   swing is pending is saved without the swing, ENGINE-AUTHORED). A
   weapon's drawn slot shows its MId only where the baked wardrobe holds
-  that model (the wardrobe scope is not grown, so as a rule nothing is
-  drawn in the hand); the viewer's gear menu offers the guns and bows
+  that model (a build made before them draws nothing in the hand); the
+  viewer's gear menu offers the guns and bows
   in the ranged slot but, as for every weapon, no Sub weapon.
 - **Engine choices.** The tag stock is not counted (no trusted real-time
   clock for its daily restock); the armband costs no Imperial Standing
@@ -3757,8 +3858,7 @@ points) and the six of Rhapsodies of Vana'diel);
 the other 92 of LandSandBoat's 122 are not
 (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
 source and blocker). Missing sources: the Festive Moogle and login
-campaigns, Records of Eminence (its people stand in the towns, but have no
-objectives and no Sparks shop yet), sparks, allied notes,
+campaigns, Records of Eminence's ciphers, allied notes,
 bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
 teachers are doors the engine does not decode), Tenzen (no owned rig
 converts his model) and the 33 LandSandBoat gives no source. The hidden

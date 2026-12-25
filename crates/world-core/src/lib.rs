@@ -142,6 +142,7 @@ pub mod expansion_magic;
 pub mod expansion_runtime;
 /// re823: the gambit evaluator (alter egos and character companions).
 pub mod gambit;
+pub mod gear_mods;
 pub mod geomancy;
 pub mod inventory;
 pub mod item_awards;
@@ -220,6 +221,8 @@ pub mod crystal_war;
 pub mod dancer;
 pub mod dancer_artifacts;
 pub mod dancer_gear;
+/// The equipment monsters drop.
+pub mod drop_gear;
 pub mod dual_wield;
 pub mod job_access;
 pub mod key_items;
@@ -252,6 +255,8 @@ pub mod quest_log;
 pub mod coin_exchange;
 pub mod quests;
 pub mod regimes;
+/// Records of Eminence.
+pub mod roe;
 pub mod roster_jobs;
 pub mod roster_magic;
 pub mod roster_ranks;

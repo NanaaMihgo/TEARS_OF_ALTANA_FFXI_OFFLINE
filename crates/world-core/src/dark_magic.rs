@@ -539,6 +539,15 @@ impl State {
             self.dread_ticks = 0;
         }
     }
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
+    pub(crate) fn hasten(&mut self, extra: u32) {
+        let casting = self.cast().map(|c| c.spell.index());
+        for (i, n) in self.recasts.iter_mut().enumerate() {
+            if casting != Some(i) {
+                crate::ability_wait::cut(n, extra);
+            }
+        }
+    }
     /// Pauses freeze all clocks. A stale unconsumed release is discarded on the
     /// next active tick; it can never emit a second impact after Continue.
     pub fn tick(&mut self, c: Career, alive: bool, paused: bool) -> Option<Impact> {
@@ -663,6 +672,13 @@ impl State {
         *self = next_magic;
         *book = next_book;
         Ok(Some(landing))
+    }
+    /// Worn gear's longer Absorb, just landed.
+    pub fn lengthen_absorb(&mut self, stat: Stat, ticks: u16) {
+        let left = &mut self.remaining[stat as usize];
+        if *left > 0 {
+            *left = (*left + ticks).min(ABSORB_DURATION + crate::gear_mods::LONGEST_ABSORB);
+        }
     }
     fn resolve_inner(
         &mut self,
@@ -905,7 +921,7 @@ impl State {
         }
         for stat in Stat::EVERY {
             let i = stat as usize;
-            if self.remaining[i] > ABSORB_DURATION
+            if self.remaining[i] > ABSORB_DURATION + crate::gear_mods::LONGEST_ABSORB
                 || self.amounts[i] > 20
                 || (self.remaining[i] > 0) != (self.amounts[i] > 0)
                 || self.remaining[i] > 0 && !self.learned(stat.spell())

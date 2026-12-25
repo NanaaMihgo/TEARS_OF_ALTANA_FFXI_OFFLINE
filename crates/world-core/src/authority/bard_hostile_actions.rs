@@ -143,6 +143,7 @@ pub(super) fn cast(
     {
         return Ok(false);
     }
+    super::bard_actions::hurry(&mut next);
     // A valid song can pull an ordinary native encounter without autoattack.
     // Its hostile action claims the same real hate ledger as other enfeebles.
     match target {
