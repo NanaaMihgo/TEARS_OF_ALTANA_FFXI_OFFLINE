@@ -178,6 +178,10 @@ mod helm_actions;
 mod quest_log_actions;
 /// Fields and Grounds of Valor (`crate::regimes`).
 mod regime_actions;
+/// Records of Eminence (`crate::roe`).
+mod roe_actions;
+#[cfg(test)]
+mod roe_tests;
 mod soa_actions;
 /// Treasure chests and coffers (`crate::treasure`).
 mod treasure_actions;
@@ -652,6 +656,8 @@ pub struct State {
     /// points and the Signet's ticks left (kept beside the save,
     /// `world_host::conquest`).
     pub conquest: crate::conquest::Record,
+    /// Sparks and the day's objective (`crate::roe`; kept beside the save).
+    pub roe: crate::roe::Record,
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
@@ -10259,6 +10265,8 @@ fn warp_choice_bytes(choice: crate::warp_network::Choice) -> (u8, u8) {
         Choice::Regime(code) => (10, code),
         // A conquest guard's row or a warp paid in conquest points.
         Choice::Conquest(code) => (11, code),
+        // A Sparks shop row.
+        Choice::Eminence(row) => (18, row),
         // A goblin's Prismatic Hourglass.
         Choice::Dynamis(action) => (13, action),
         // Sagheera's Cosmo-Cleanse.
@@ -10282,6 +10290,9 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
             || index - crate::conquest::WARP <= crate::conquest::LAST_CONTROLLED =>
         {
             return Ok(Choice::Conquest(index))
+        }
+        18 if usize::from(index) < crate::roe::offers().len() => {
+            return Ok(Choice::Eminence(index))
         }
         1 => Network::HomePoint,
         2 => Network::SurvivalGuide,
@@ -10505,6 +10516,8 @@ pub struct CheckpointData {
     pub meal: crate::meals::Meal,
     /// Conquest points and the Signet's time left (kept beside the save).
     pub conquest: crate::conquest::Record,
+    /// Sparks and the day's objective (`crate::roe`; kept beside the save).
+    pub roe: crate::roe::Record,
     /// A Crystalline Prophecy's progress (kept beside the save).
     pub acp: crate::acp::Record,
     /// The level 76-99 abilities' recasts and effects
@@ -10814,6 +10827,7 @@ impl Authority {
     pub fn with_session(self, previous: &State) -> Self {
         let mut next = self.with_session_rules(previous.session_rules);
         next.state.conquest = previous.conquest;
+        next.state.roe = previous.roe;
         chocobo_actions::carry(next.state.as_mut(), previous);
         // Dynamis: an entry taken, or the hour under way, goes along.
         next.state.as_mut().dynamis_visit = previous.dynamis_visit;
@@ -11937,6 +11951,7 @@ impl Authority {
                 vendor_shops: Vec::new(),
                 auction_bracket: (None, 0),
                 conquest: Default::default(),
+                roe: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),
@@ -15861,6 +15876,8 @@ impl Authority {
                     crate::battle::Kind::Conquest(crate::conquest::Event::SignetOff),
                 );
             }
+            // The day's Records of Eminence objective.
+            roe_actions::tick(state);
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
             // re757: encounters begun since the last tick adopt the
@@ -24250,6 +24267,7 @@ impl Authority {
             angling: self.state.angling,
             meal: self.state.meal,
             conquest: self.state.conquest,
+            roe: self.state.roe,
             acp: self.state.acp,
             post75_abilities: self.state.post75_abilities,
             dynamis: self.state.dynamis,
@@ -25769,6 +25787,7 @@ impl Authority {
         checkpoint.angling.validate()?;
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
+        checkpoint.roe.validate()?;
         checkpoint.acp.validate()?;
         checkpoint.post75_abilities.validate()?;
         checkpoint.dynamis.validate()?;
@@ -26162,6 +26181,7 @@ impl Authority {
         self.state.angling = checkpoint.angling;
         self.state.meal = checkpoint.meal;
         self.state.conquest = checkpoint.conquest;
+        self.state.roe = checkpoint.roe;
         self.state.acp = checkpoint.acp;
         self.state.post75_abilities = checkpoint.post75_abilities;
         self.state.dynamis = checkpoint.dynamis;
@@ -29678,6 +29698,9 @@ fn award_owned_round(
                         received,
                     },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             // A Beastmen's Seal (`crate::seals`; not from an orb
             // battlefield's monsters), one seal per five minutes.
@@ -29706,6 +29729,9 @@ fn award_owned_round(
                         received,
                     },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             if kindred || beastmen {
                 state.seal_cooldown = now + crate::seals::COOLDOWN;
@@ -29724,6 +29750,9 @@ fn award_owned_round(
                     state.clock.ticks(),
                     crate::battle::Kind::NationMissionItem { item, received },
                 );
+                if received {
+                    roe_actions::seal(state);
+                }
             }
             if crate::limit_break::beyond::trial_victory(
                 state.career,
@@ -30109,6 +30138,8 @@ fn award_owned_round(
         dynamis_actions::defeated(state, id);
         // The training regime under way counts it (`crate::regimes`).
         regime_actions::defeat(state, round.reward() > 0, id);
+        // And the day's Records of Eminence objective (`crate::roe`).
+        roe_actions::defeat(state, round.reward(), id);
     }
     if let Some(definition) = state.area_objective_def.as_ref() {
         if state.area_objective.victory(

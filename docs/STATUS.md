@@ -1229,6 +1229,32 @@ The Final Bout, Royal Jelly, Treasure and Tribulations, An Awful
 Autopsy, Factory Rejects, Undying Promise, Let Sleeping Dogs Die and Die
 by the Sword (scripted fights, or monsters without a model). Not played.
 
+### Treasure pool and equipment drops
+
+What a full bag cannot take waits in the Treasure Pool (`/treasure`) for ten
+minutes (ENGINE; the original's is five). There is no lotting or passing:
+nobody else would take the item.
+
+**Most equipment does not drop.** The drop table holds 12,063 equipment
+entries; the engine has a definition for 443 of them. The other 11,620 give
+nothing, and the log says so only for a called notorious monster.
+
+### Records of Eminence
+
+Only the timed objectives run, 11 of LandSandBoat's 14: defeat 20 of one of
+nine kinds of monster, gain 5,000 experience points, or obtain 3 seals. One
+runs each Vana'diel day (57.6 minutes; ENGINE, the original changes them
+every four hours of real time), with no need to undertake it, and pays 300
+Sparks of Eminence (900 the first time) and 1,500 experience points.
+Unfinished progress is lost at midnight. `/roe` shows it.
+
+Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm
+Jobeizat (Windurst Woods) sell for sparks: the 100 of the shop's 516 rows
+whose item the engine carries in the bag. Missing: every permanent, daily,
+weekly and monthly objective; the timed ones for treasure caskets and for
+physical and magic damage kills; Unity and its accolades; the Copper
+A.M.A.N. voucher. Tested by the engine's tests; not played.
+
 ### Treasure
 
 A chest or coffer is not drawn (it is examined where it
@@ -3757,8 +3783,7 @@ points) and the six of Rhapsodies of Vana'diel);
 the other 92 of LandSandBoat's 122 are not
 (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
 source and blocker). Missing sources: the Festive Moogle and login
-campaigns, Records of Eminence (its people stand in the towns, but have no
-objectives and no Sparks shop yet), sparks, allied notes,
+campaigns, Records of Eminence's ciphers, allied notes,
 bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
 teachers are doors the engine does not decode), Tenzen (no owned rig
 converts his model) and the 33 LandSandBoat gives no source. The hidden

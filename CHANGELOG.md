@@ -28,6 +28,9 @@ health/rest phase"): saving, changing areas and Continue all failed from
 then on. This is fixed, and a save damaged this way opens again.
 
 **Added.**
+- Records of Eminence: a timed objective that changes every Vana'diel day,
+  paid in sparks and experience (`/roe` shows it), and the Sparks shops of
+  the three nations with the goods the engine carries.
 - Autosave, every 5 minutes by default, at a quiet moment out of a fight
   (Settings > Gameplay > Autosave: off, or 2 to 30 minutes).
 - The Treasure Pool window: `/treasure`, or Treasure on the action menu.

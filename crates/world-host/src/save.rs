@@ -654,6 +654,8 @@ pub struct SnapshotData {
     /// Conquest points and the Signet's time left (kept beside the save,
     /// `crate::conquest`).
     pub conquest: world_core::conquest::Record,
+    /// Records of Eminence (kept beside the save, `crate::roe`).
+    pub roe: world_core::roe::Record,
     /// A Crystalline Prophecy's mission and key items (kept beside the
     /// save, `crate::acp`).
     pub acp: world_core::acp::Record,
@@ -5124,6 +5126,7 @@ impl Snapshot {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            roe: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),
@@ -8815,6 +8818,7 @@ pub(crate) mod tests {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            roe: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),

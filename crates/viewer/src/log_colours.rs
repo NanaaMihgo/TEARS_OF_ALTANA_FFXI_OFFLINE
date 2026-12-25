@@ -120,6 +120,9 @@ impl Tone {
             | Kind::TitleEarned(_)
             | Kind::TreasureFound(_)
             | Kind::QuestCompleted { .. }
+            | Kind::Eminence(
+                world_core::roe::Event::Complete { .. } | world_core::roe::Event::Bought { .. },
+            )
             | Kind::RegimeComplete { .. } => Self::Reward,
             _ => return None,
         })

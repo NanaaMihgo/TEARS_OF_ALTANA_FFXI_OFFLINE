@@ -61,6 +61,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | M, Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
 | `/treasure` | The Treasure Pool: what waits because your bag was full, and for how long (also Treasure on the action menu) |
+| `/roe` | Records of Eminence: the day's objective, how far it is, and your sparks |
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
@@ -368,6 +369,10 @@ Settings > Controls has the stick deadzone and invert Y.
   Leaving the area loses it. Items can be dropped during a fight. Crafting
   materials the bag does not carry go to the crafting satchel (Synthesis >
   Crafting satchel); the log says so.
+- **Records of Eminence.** Every Vana'diel day (about an hour of play) has one
+  objective, named in the log at midnight; it counts by itself. Completing it
+  pays sparks and experience. Spend sparks with Rolandienne (Southern San
+  d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods).
 - **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the

@@ -519,6 +519,8 @@ pub enum Kind {
     FieldDrop(crate::field_drops::Event),
     /// Conquest points earned or spent, Signet worn off (`conquest::Event`).
     Conquest(crate::conquest::Event),
+    /// Records of Eminence (`crate::roe`).
+    Eminence(crate::roe::Event),
     /// A Chains of Promathia text stage completed its mission step.
     PromathiaMission(u8),
     /// A Treasures of Aht Urhgan text stage completed its mission step (28B).
@@ -1126,6 +1128,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Trust(event) => event.line(),
             Self::FieldDrop(event) => event.line(),
             Self::Conquest(event) => event.line(),
+            Self::Eminence(event) => event.line(),
             Self::ZilartBattlefield { index, event } => {
                 let b = &crate::battlefield::ZILART[usize::from(index).min(crate::battlefield::ZILART.len() - 1)];
                 match event {

@@ -219,6 +219,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 | crate::warp_network::Role::Coalition(_)
                 // A nation's gate or embassy guard (`conquest`).
                 | crate::warp_network::Role::Guard(_)
+                // A Records of Eminence person (`roe`).
+                | crate::warp_network::Role::Eminence
                 // A goblin of the hourglass (Dynamis).
                 | crate::warp_network::Role::DynamisVendor(_)
                 // Sagheera (Limbus's Cosmo-Cleanse).

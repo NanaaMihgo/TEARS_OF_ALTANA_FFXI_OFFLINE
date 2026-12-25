@@ -4324,6 +4324,7 @@ mod tests {
                 angling: Default::default(),
                 meal: Default::default(),
                 conquest: Default::default(),
+                roe: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),

@@ -4601,6 +4601,7 @@ impl Journal {
         // The meal is the character's: it lasts across areas.
         world.meal = outgoing.meal;
         world.conquest = outgoing.conquest;
+        world.roe = outgoing.roe;
         world.acp = outgoing.acp;
         world.post75_abilities = outgoing.post75_abilities;
         world.dynamis = outgoing.dynamis;
@@ -6594,6 +6595,7 @@ struct Character {
     angling: world_core::fishing::Angling,
     meal: world_core::meals::Meal,
     conquest: world_core::conquest::Record,
+    roe: world_core::roe::Record,
     acp: world_core::acp::Record,
     /// The level 76-99 abilities' recasts and effects
     /// (`world_core::post75_abilities`; kept beside the save,
@@ -6741,6 +6743,7 @@ fn character(s: &Snapshot) -> Character {
         angling: s.angling,
         meal: s.meal,
         conquest: s.conquest,
+        roe: s.roe,
         acp: s.acp,
         post75_abilities: s.post75_abilities,
         dynamis: s.dynamis,
@@ -15217,6 +15220,7 @@ mod tests {
             angling: Default::default(),
             meal: Default::default(),
             conquest: Default::default(),
+            roe: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),

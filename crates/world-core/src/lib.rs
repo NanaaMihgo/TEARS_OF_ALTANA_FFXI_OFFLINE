@@ -252,6 +252,8 @@ pub mod quest_log;
 pub mod coin_exchange;
 pub mod quests;
 pub mod regimes;
+/// Records of Eminence.
+pub mod roe;
 pub mod roster_jobs;
 pub mod roster_magic;
 pub mod roster_ranks;

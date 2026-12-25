@@ -82,6 +82,9 @@ impl State {
             return self.regime_menu(site);
         }
         // A nation's gate or embassy guard (`conquest`).
+        if site.role == wn::Role::Eminence {
+            return self.eminence_menu(site);
+        }
         if matches!(site.role, wn::Role::Guard(_)) {
             return self.guard_menu(site);
         }
@@ -159,6 +162,10 @@ impl State {
         }
         if site.role == wn::Role::Regime {
             return self.regime_blocker(site, choice);
+        }
+        // A sparks seller (`roe`).
+        if site.role == wn::Role::Eminence {
+            return self.eminence_blocker(site, choice);
         }
         // A conquest row (`conquest`).
         if matches!(choice, wn::Choice::Conquest(_)) || matches!(site.role, wn::Role::Guard(_)) {
@@ -375,6 +382,10 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if site.role == wn::Role::Regime {
         return super::regime_actions::choose(state, site, choice);
     }
+    // A sparks seller's stock.
+    if site.role == wn::Role::Eminence {
+        return super::roe_actions::choose(state, site, choice);
+    }
     // A conquest guard's stock, a warp paid in conquest points.
     if matches!(choice, wn::Choice::Conquest(_)) {
         return super::conquest_actions::choose(state, site, choice);
@@ -426,7 +437,8 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
         | wn::Choice::Kinetic
         | wn::Choice::Coalition(_)
         | wn::Choice::Regime(_)
-        | wn::Choice::Conquest(_) => return Ok(false),
+        | wn::Choice::Conquest(_)
+        | wn::Choice::Eminence(_) => return Ok(false),
     }
     state.conversation.close();
     Ok(true)
