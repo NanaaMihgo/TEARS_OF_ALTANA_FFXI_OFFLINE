@@ -1786,8 +1786,8 @@ pub(crate) fn build_surface(
         }
     }
     if original {
-        // Original bodies use the client's neutral material threshold
-        // (raw alpha 0.25; opaque specular faces never cut out).
+        // Original bodies use the client's alpha test (plain faces cut what
+        // is transparent; opaque specular faces never cut out).
         let mut at = 0;
         for part in parts {
             for mirrored in [false, true] {
