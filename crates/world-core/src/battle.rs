@@ -1583,11 +1583,16 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::RegimeComplete { exp } => {
                 format!("Training regime complete! You gain {exp} experience points.")
             }
-            Self::TreasureFound(item) => format!(
-                "Obtained: {}.",
-                crate::inventory::Item::decode(u32::from(item))
-                    .map_or_else(|_| crate::crafting::item_name(item), |i| i.label().to_owned())
-            ),
+            // What the bag does not carry goes to the crafting satchel.
+            Self::TreasureFound(item) => {
+                match crate::inventory::Item::decode(u32::from(item)) {
+                    Ok(i) => format!("Obtained: {}.", i.label()),
+                    Err(_) => format!(
+                        "Obtained: {} (crafting satchel).",
+                        crate::crafting::item_name(item)
+                    ),
+                }
+            }
             Self::CraftSupply { item, count, gil, bought } => format!(
                 "You {} {count} {} for {gil} gil.",
                 if bought { "buy" } else { "sell" },

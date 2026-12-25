@@ -19,9 +19,25 @@ testers' reports); 0.142.0-rc13 (spell power, resists and magic bursts, 263
 more Notorious Monsters, Voidwalkers and Wide Scan); 0.142.0-rc14 (rc13
 could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
 facing, monster movement, the map key, two hotbar rows and Notorious
-Monster spawns).
+Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
+not be read back, autosave, the Treasure Pool).
+
+**Saves.** A character whose HP or MP stood above its own maximum through
+food, gear or merits wrote a save the game then refused ("Invalid saved
+health/rest phase"): saving, changing areas and Continue all failed from
+then on. This is fixed, and a save damaged this way opens again.
 
 **Added.**
+- Autosave, every 5 minutes by default, at a quiet moment out of a fight
+  (Settings > Gameplay > Autosave: off, or 2 to 30 minutes).
+- The Treasure Pool window: `/treasure`, or Treasure on the action menu.
+  Items wait there for ten minutes instead of five.
+- Use on a crystal opens Synthesis with it placed.
+- Items can be dropped during a fight.
+- Starting to attack or cast no longer turns you to the enemy, unless the
+  camera is locked on it.
+- "Obtained" lines for drops take the rewards color, as skill-ups do, and
+  say when a material goes to the crafting satchel.
 - Magic skills: Elemental, Healing, Enfeebling and the other schools,
   Ninjutsu, Singing and Blue Magic rise as you cast, up to your job and
   level's cap. The Skills window (F8) has a page for them. Below the cap,

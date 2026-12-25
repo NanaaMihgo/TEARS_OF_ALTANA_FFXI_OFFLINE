@@ -78,11 +78,15 @@ impl PlayState {
         };
         let blocker = (!self.online())
             .then_some("Connection unavailable")
-            .or_else(|| self.item_use_blocker(item))
             .or_else(|| {
-                world_core::authority::item_use_command(item)
-                    .is_none()
-                    .then_some("No use action for this item")
+                (!self.starts_synthesis(item))
+                    .then(|| self.item_use_blocker(item))
+                    .flatten()
+            })
+            .or_else(|| {
+                (!self.starts_synthesis(item)
+                    && world_core::authority::item_use_command(item).is_none())
+                .then_some("No use action for this item")
             });
         if let Some(reason) = blocker {
             self.set_notice(Some(reason.into()));

@@ -3707,7 +3707,8 @@ impl State {
             return Some(reason);
         }
 
-        if let Some(reason) = self.lifecycle_blocker(false) {
+        // A fight does not stop it, as in the original game.
+        if let Some(reason) = self.lifecycle_with_combat(false, true) {
             return Some(reason);
         }
         if self.brace.active > 0 {
@@ -15445,9 +15446,10 @@ impl Authority {
             // detect them.
             aggro_actions::note(&mut self.state, &request.command);
         }
-        if changed && self.movement == Vec2::ZERO {
-            // re719: engaging turns the player to the opponent at once, from
-            // any angle (the tick keeps facing it only under the camera lock).
+        if changed && self.movement == Vec2::ZERO && self.state.facing_lock {
+            // re719: under the camera lock, engaging or casting turns the
+            // player to the opponent at once, from any angle. Without the
+            // lock the player's own facing stands.
             let opponent = match request.command {
                 Command::Attack
                 | Command::Engage
@@ -36799,9 +36801,9 @@ mod tests {
         );
         assert!(send(&mut host, Command::Practice));
         assert!(send(&mut host, Command::Attack));
-        assert!(
-            faces(&host, SCOUT),
-            "manual strike faces engaged Scout, not selected Guide"
+        assert_eq!(
+            host.state.player.heading, 1.234,
+            "engaging without the lock leaves the body as it stands"
         );
         assert!(send(&mut host, Command::TogglePause));
         let frozen = host.checkpoint();
@@ -37000,7 +37002,7 @@ mod tests {
             &mut host,
             Command::CastReal(crate::spellbook::Spell::Stone)
         ));
-        assert!(faces(&host, SCOUT));
+        assert_eq!(host.state.player.heading, 1.234, "a cast does not turn it");
         let before = host.checkpoint();
         assert!(!send(
             &mut host,

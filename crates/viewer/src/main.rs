@@ -9600,6 +9600,12 @@ impl ApplicationHandler for App {
                 // The Classic hotbar (verification routes keep the fixed
                 // action keys their key presses were written for).
                 let save_resting = self.settings.rules.save_resting;
+                // Verification routes save only when they ask to.
+                let autosave = if self.verification.is_none() {
+                    self.settings.rules.autosave
+                } else {
+                    0
+                };
                 let log_colours = self.settings.gameplay.log_colours;
                 let classic_hotbar =
                     self.settings.gameplay.classic_hotbar.on() && self.verification.is_none();
@@ -9692,6 +9698,8 @@ impl ApplicationHandler for App {
                             state.set_classic_hotbar(classic_hotbar);
                             state.set_hotbar_rows(hotbar_rows);
                             state.set_save_resting(save_resting);
+                            state.set_autosave(autosave);
+                            state.autosave(save);
                             state.set_log_colours(log_colours);
                             state.set_modern_ui(
                                 modern_ui,

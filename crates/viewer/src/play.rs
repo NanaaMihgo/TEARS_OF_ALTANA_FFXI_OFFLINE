@@ -66,6 +66,8 @@ mod sub_target;
 mod synthesis;
 pub mod target_view;
 mod trade;
+// The treasure pool window.
+mod treasure;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
 mod follow;
@@ -163,6 +165,8 @@ struct Saving {
     exit: bool,
     title: bool,
     menu: bool,
+    /// An automatic save: it says nothing when it succeeds.
+    auto: bool,
 }
 
 pub struct PlayState {
@@ -214,6 +218,8 @@ pub struct PlayState {
     job_point_menu: Option<job_points::JobPointMenu>,
     /// re876: the Synthesis menu.
     synthesis_menu: Option<synthesis::SynthesisMenu>,
+    /// The treasure pool window's selected row.
+    treasure_menu: Option<u16>,
     /// A synthesis the host resolved that the show has not taken yet.
     synthesis_shown: Option<crate::synth_show::Request>,
     /// That synthesis's log lines and notice, which the show may hold
@@ -341,6 +347,10 @@ pub struct PlayState {
     hotbar: field_hud::hotbar::Hotbar,
     /// Manual saves wait until the character rests (a setting).
     save_resting: bool,
+    /// Host ticks between automatic saves (a setting; 0: none).
+    autosave_every: u64,
+    /// The host tick the last save (of any kind) was asked for.
+    autosave_from: Option<u64>,
     /// The log's colours (a setting; plain until the app sets them).
     log_colours: viewer::log_colours::Colours,
     /// The macro palette (viewer-side, per character), the running macro
@@ -917,6 +927,8 @@ impl PlayState {
             hud_nav: Default::default(),
             hotbar: Default::default(),
             save_resting: false,
+            autosave_every: 0,
+            autosave_from: None,
             log_colours: viewer::log_colours::Colours::PLAIN,
             macros: Default::default(),
             guide: Default::default(),
@@ -941,6 +953,7 @@ impl PlayState {
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
+            treasure_menu: None,
             synthesis_shown: None,
             synthesis_result: None,
             trade_menu: None,
@@ -2069,6 +2082,9 @@ impl PlayState {
         if self.synthesis_menu.is_some() {
             return self.synthesis_key(key);
         }
+        if self.treasure_menu.is_some() {
+            return self.treasure_key(key);
+        }
         if self.trade_menu.is_some() {
             return self.trade_key(key);
         }
@@ -3033,6 +3049,9 @@ impl PlayState {
             return Some(modal);
         }
         if let Some(modal) = self.synthesis_modal() {
+            return Some(modal);
+        }
+        if let Some(modal) = self.treasure_modal() {
             return Some(modal);
         }
         if let Some(modal) = self.trade_modal() {
@@ -4062,6 +4081,9 @@ impl PlayState {
         }
         if matches!(shown, Modal::Warp { .. }) && self.synthesis_menu.is_some() {
             return self.synthesis_hit(shown, hit);
+        }
+        if matches!(shown, Modal::Warp { .. }) && self.treasure_menu.is_some() {
+            return self.treasure_hit(hit);
         }
         if matches!(shown, Modal::Warp { .. }) && self.trade_menu.is_some() {
             return self.trade_hit(shown, hit);
@@ -6633,6 +6655,62 @@ impl PlayState {
     pub fn set_save_resting(&mut self, on: bool) {
         self.save_resting = on;
     }
+    /// The "Autosave" setting, in minutes (0: off).
+    pub fn set_autosave(&mut self, minutes: u16) {
+        self.autosave_every = u64::from(minutes) * 60 * 60;
+    }
+    /// Save by itself once the setting's time has passed since the last
+    /// save, at the first quiet moment: out of a fight, no window open and
+    /// nothing under way. A walk goes on for a minute past the time at
+    /// most. The camera lock and the notices stay as they are.
+    pub fn autosave(&mut self, store: &crate::save::SaveStore) {
+        let now = self.clock.ticks();
+        let from = *self.autosave_from.get_or_insert(now);
+        if from > now {
+            // Another journey was loaded.
+            self.autosave_from = Some(now);
+            return;
+        }
+        if self.autosave_every == 0 || now - from < self.autosave_every {
+            return;
+        }
+        let late = now - from >= self.autosave_every + 60 * 60;
+        let quiet = self.online()
+            && self.career.campaign().is_some()
+            && !self.storage_pending()
+            && !self.paused
+            && self.pause_menu.is_none()
+            && !self.preferences.open()
+            && self.health.hp > 0
+            && !self.conversation.is_open()
+            && self.shop.is_none()
+            && !self.player.motion.airborne()
+            && self.magic.casting.is_none()
+            && self.real_magic.cast().is_none()
+            && !self.item_use.busy()
+            && !self.practice.as_ref().is_some_and(|r| r.active())
+            && !self.ambient.has_rounds()
+            && self.mixed.owners.is_empty()
+            && (late || !self.moving)
+            && self.manual_save_blocker().is_none();
+        if !quiet {
+            return;
+        }
+        let lock = self.camera_lock;
+        match self.begin_save(store, false, false) {
+            Ok(()) => {
+                self.camera_lock = lock;
+                if let Some(saving) = &mut self.saving {
+                    saving.auto = true;
+                }
+            }
+            Err(error) => {
+                log::error!("Autosave failed: {error}");
+                self.set_notice(Some(format!("Autosave failed: {error}")));
+                self.autosave_from = Some(now);
+            }
+        }
+    }
     /// Why F5 (or the game menu's Save) does not save now. A character with
     /// nothing to rest for is refused Rest, so it counts as rested unless it
     /// fights. Leaving the game or returning to the title always saves.
@@ -6666,7 +6744,9 @@ impl PlayState {
             exit,
             title: false,
             menu,
+            auto: false,
         });
+        self.autosave_from = Some(self.clock.ticks());
         self.camera_lock = None;
         Ok(())
     }
@@ -6681,7 +6761,9 @@ impl PlayState {
             Ok(()) => {
                 self.saved_exit = saving.exit;
                 self.saved_title = saving.title;
-                if saving.menu {
+                if saving.auto {
+                    log::info!("Autosaved");
+                } else if saving.menu {
                     if let Some(menu) = &mut self.pause_menu {
                         menu.message = Some(
                             if saving.weather_omitted {
@@ -6719,7 +6801,11 @@ impl PlayState {
                         menu.error_detail = Some(error);
                     }
                 } else {
-                    self.set_notice(Some(format!("Save failed: {error}")));
+                    self.set_notice(Some(if saving.auto {
+                        format!("Autosave failed: {error}")
+                    } else {
+                        format!("Save failed: {error}")
+                    }));
                 }
             }
         }
@@ -12458,16 +12544,13 @@ mod tests {
             play.practice.unwrap().outcome,
             world_core::practice::Outcome::Won
         );
-        let delta = (play.npcs[1].position - play.player.position)
-            .with_y(0.)
-            .normalize();
         assert!(
             play.actor_model()
                 .transform_vector3(Vec3::Z)
                 .normalize()
-                .dot(delta)
+                .dot(Vec3::X)
                 > 0.99999,
-            "victory must retain the last attack heading"
+            "without the camera lock no attack turns the player"
         );
         play.key(KeyCode::KeyP, false);
         let saved = play.snapshot(42);
@@ -14733,7 +14816,7 @@ mod tests {
     }
 
     #[test]
-    fn re719_tab_takes_a_monster_behind_the_player_and_engaging_turns_to_it() {
+    fn re719_tab_takes_a_monster_behind_the_player_and_engaging_does_not_turn() {
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
         play.target_system = targeting::TargetSystem::Classic;
         let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
@@ -14802,16 +14885,15 @@ mod tests {
             count += 1;
             assert!(count < 64);
         }
-        // Engaging the Scout turns the player to face it at once.
+        // Engaging the Scout leaves the player's own facing (no camera lock).
         play.key(KeyCode::Backspace, false);
         place(&mut play);
         play.key(KeyCode::Tab, false);
         assert_eq!(play.selected_target, Some(SCOUT));
+        let heading = play.player.heading;
         play.key(KeyCode::KeyC, false);
         assert!(play.auto_attack.is_some(), "{:?}", play.notice);
-        let to = (scout - play.player.position).with_y(0.).normalize();
-        let facing = Vec3::new(play.player.heading.sin(), 0., play.player.heading.cos());
-        assert!(facing.dot(to) > 0.999, "player faces the engaged Scout");
+        assert_eq!(play.player.heading, heading, "engaging does not turn");
         // Opening the field windows and lists leaves the fight running.
         for key in [KeyCode::KeyK, KeyCode::F8, KeyCode::KeyI, KeyCode::F1] {
             play.key(key, false);

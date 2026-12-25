@@ -78,6 +78,8 @@ enum Entry {
     Synthesis,
     /// The trade window.
     Trade,
+    /// The treasure pool window.
+    Treasure,
     /// re878: the Fishing menu.
     Fish,
     Config,
@@ -136,6 +138,7 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Main, 12) => Map,
         // normalmo: Chat, Abilities, Magic, Items, Treasure, Fish.
         (MenuKind::Normal, 1) => Keys(CHAT),
+        (MenuKind::Normal | MenuKind::Battle, 5) | (MenuKind::Attack, 6) => Treasure,
         // re878: Fish.
         (MenuKind::Normal, 6) => Fish,
         // battlemo: Attack, Abilities, Magic, Items, Treasure, Check.
@@ -368,7 +371,7 @@ impl PlayState {
             Entry::Storage => self.career.campaign().is_some() && self.online(),
             Entry::Synthesis => self.career.campaign().is_some(),
             Entry::Trade => self.career.campaign().is_some() && self.online(),
-            Entry::Fish => self.career.campaign().is_some(),
+            Entry::Fish | Entry::Treasure => self.career.campaign().is_some(),
             Entry::List(ListKind::Emotes) => self
                 .hud_nav
                 .art
@@ -537,6 +540,7 @@ impl PlayState {
                         }
                         Entry::Synthesis => self.open_synthesis(),
                         Entry::Trade => self.open_trade(),
+                        Entry::Treasure => self.open_treasure(),
                         Entry::Map => self.area_map_open = true,
                         Entry::Fish => self.open_fishing(),
                         Entry::Config => self.open_preferences(),
@@ -1386,7 +1390,7 @@ mod tests {
         assert_eq!(entry(MenuKind::Attack, 5), Entry::Keys(ENGAGE));
         assert_eq!(entry(MenuKind::Attack, 1), Entry::Keys(SWITCH));
         assert_eq!(entry(MenuKind::Battle, 6), Entry::Check);
-        assert_eq!(entry(MenuKind::Normal, 5), Entry::None, "treasure");
+        assert_eq!(entry(MenuKind::Normal, 5), Entry::Treasure, "treasure");
         // re878: Fish opens the Fishing menu.
         assert_eq!(entry(MenuKind::Normal, 6), Entry::Fish, "fish");
         assert_eq!(entry(MenuKind::Social, 2), Entry::Keys(JOURNAL));

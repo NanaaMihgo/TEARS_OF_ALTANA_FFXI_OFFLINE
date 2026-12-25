@@ -60,6 +60,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | M, Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
+| `/treasure` | The Treasure Pool: what waits because your bag was full, and for how long (also Treasure on the action menu) |
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
@@ -361,7 +362,13 @@ Settings > Controls has the stick deadzone and invert Y.
 - **Trade** (main menu): stand by who you mean to trade with, choose up
   to four kinds of item (Enter offers one more of an item), then Offer.
   Talking while holding a quest's items still hands them over.
-- **Synthesis** (main menu): a crystal and up to eight materials, recipes
+- **Treasure Pool.** What a full bag cannot take waits there for ten minutes
+  (ENGINE: the original's is five), ten items at most, and goes to the bag as
+  soon as there is room. `/treasure` or Treasure on the action menu shows it.
+  Leaving the area loses it. Items can be dropped during a fight. Crafting
+  materials the bag does not carry go to the crafting satchel (Synthesis >
+  Crafting satchel); the log says so.
+- **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the
   original one.
@@ -374,6 +381,7 @@ Settings > Controls has the stick deadzone and invert Y.
   tires.
 - **Events.** Cutscenes play on the original scripts; Enter advances,
   arrows answer, Esc asks to skip (Settings > Interface).
-- **Saving.** The game menu saves, saves and returns to the title, or exits.
+- **Saving.** The game saves by itself every five minutes when nothing is
+  under way (Settings > Gameplay > Autosave). The game menu saves, saves and returns to the title, or exits.
   A newer build upgrades older saves and keeps a backup; an older build may
   refuse a save a newer one upgraded.

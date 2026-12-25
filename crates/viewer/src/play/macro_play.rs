@@ -694,6 +694,10 @@ impl PlayState {
                 self.area_map_open = !self.area_map_open;
                 Ok(())
             }
+            Act::OpenTreasure => {
+                self.open_treasure();
+                Ok(())
+            }
             Act::OpenWideScan => {
                 let shown = self.area_map_open && self.wide_scan_open;
                 self.area_map_open = !shown;

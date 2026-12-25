@@ -107,6 +107,7 @@ aggression = true               # monster aggression and linking
 #! nm_spawns = "fast"           # retail | standard | fast: notorious monster spawns (default standard, the line absent)
 #! mark_placeholders = false    # Wide Scan's list does not name placeholders (default: it does)
 #! all_gil = true               # every monster drops gil (default: off)
+#! autosave = 10                # 0 (off) | 2 | 5 | 10 | 15 | 30: minutes between automatic saves (default 5, the line absent)
 #! save_resting = true          # F5 and the menu's Save only while resting (default: off)
 #! owned_maps = true            # an area's F2 map shows only once its own or its region's map is held (default: off)
 ```
@@ -253,7 +254,10 @@ spells, companions and pets keep theirs. **Every monster drops gil** (off by
 default) also gives gil for the monsters whose original drops have none, a
 sum the engine sets by their level. **Save only while resting** (off by
 default) makes F5 and the game menu's Save wait until you rest (H) or stand
-out of combat with full HP and MP; leaving the game still saves.
+out of combat with full HP and MP; leaving the game still saves. **Autosave**
+(every 5 minutes by default; off, 2, 5, 10, 15 or 30) saves by itself at the
+first quiet moment after that time: out of a fight, with no conversation or
+spell under way. A failure is shown; a success is silent.
 
 **Magic burst window** (3 to 30 seconds, 10 by default as in the original
 game) is how long after a skillchain a spell of its element can magic burst.
