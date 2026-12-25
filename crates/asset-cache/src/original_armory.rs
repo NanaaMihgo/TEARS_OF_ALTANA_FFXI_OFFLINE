@@ -892,8 +892,6 @@ pub(crate) fn load_weapons(
     models.dedup();
     let mut cache = original_gear::Cache::open(root)?;
     let mut weapons = Vec::new();
-    let mut classes: BTreeMap<u8, Vec<u8>> = BTreeMap::new();
-    classes.insert(Armament::UNARMED.class, vec![Armament::UNARMED.variant]);
     for (slot, model) in models {
         let source = original_weapon::source(race, slot, model)?;
         let piece = cache.verified_piece(race, slot, model, source)?;
@@ -902,7 +900,7 @@ pub(crate) fn load_weapons(
             .as_ref()
             .ok_or("Bound weapon lacks original info")?
             .raw;
-        let weapon = Weapon {
+        weapons.push(Weapon {
             slot: slot as u8,
             model,
             info,
@@ -916,14 +914,33 @@ pub(crate) fn load_weapons(
                 })
                 .collect(),
             images: piece.images.clone(),
-        };
-        if let (ModelSlot::Main, Some((class, variant))) = (slot, weapon.motion_class()) {
+        });
+    }
+    let sounds = |model: u16, hooks: &[[u8; 4]]| original_ranged::sounds(root, race, model, hooks);
+    assemble_weapons(root, race, bones, weapons, &sounds)
+}
+
+/// The hook sounds of one ranged model.
+pub(crate) type HookSounds<'a> = &'a dyn Fn(u16, &[[u8; 4]]) -> Result<Vec<Sound>>;
+
+/// [`load_weapons`] over weapons already read (sorted by slot and model):
+/// their banks, shield movement, ranged routines and `sounds`.
+pub(crate) fn assemble_weapons(
+    root: &Path,
+    race: LookRace,
+    bones: usize,
+    weapons: Vec<Weapon>,
+    sounds_of: HookSounds<'_>,
+) -> Result<Armory> {
+    let mut classes: BTreeMap<u8, Vec<u8>> = BTreeMap::new();
+    classes.insert(Armament::UNARMED.class, vec![Armament::UNARMED.variant]);
+    for weapon in weapons.iter().filter(|w| w.slot == ModelSlot::Main as u8) {
+        if let Some((class, variant)) = weapon.motion_class() {
             let variants = classes.entry(class).or_default();
             if !variants.contains(&variant) {
                 variants.push(variant);
             }
         }
-        weapons.push(weapon);
     }
     let mut banks = Vec::new();
     for (class, mut variants) in classes {
@@ -1053,7 +1070,7 @@ pub(crate) fn load_weapons(
             .chain(&routine.release_hooks)
             .map(|(_, n)| *n)
             .collect();
-        sounds.extend(original_ranged::sounds(root, race, weapon.model, &hooks)?);
+        sounds.extend(sounds_of(weapon.model, &hooks)?);
     }
     Ok(Armory {
         banks,

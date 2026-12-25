@@ -16,6 +16,16 @@
 //! Knight's Sword 252 or 269 on Mithra) beside the same ordinal on the
 //! other bodies, for the recorded visual choice.
 //!
+//! `preview_wardrobe --gear <owned-root> <avatars.registry> <new-output>`
+//! dresses every body in every piece of gear outside the item table
+//! (`world_core::kept_gear` with the pieces monsters drop, and
+//! `world_core::expansion_gear`), one at a time and in full sets that mix
+//! them, and fails if any does not dress. `gear.tsv` counts what each body
+//! shows and what its wardrobe lacks (all of it in a registry baked before
+//! the gear; those pieces must leave the body as it was).
+//! `sheet-<slot>-<n>.png` draws every model once, on the bodies in turn;
+//! `sheets.tsv` names the cells.
+//!
 //! `preview_wardrobe --candidates <owned-root> <avatars.registry> <spec.tsv>
 //! <new-output>` (research, Gate S4c) renders candidate ordinals from the
 //! owned files (observed, not the closed manifest; never registered). Spec
@@ -865,6 +875,188 @@ fn review(owned: &Path, registry: &avatar::Registry, target: &Path) -> Result<()
     Ok(())
 }
 
+/// Every item of the gear outside the item table.
+fn gear_items() -> Vec<Item> {
+    world_core::kept_gear::rows()
+        .iter()
+        .map(|r| r.item)
+        .chain(world_core::expansion_gear::rows().iter().map(|r| r.item))
+        .collect()
+}
+
+/// The size of a drawn body, to tell a mesh thrown across the room.
+fn extent(c: &AnimatedCharacter) -> Result<f32> {
+    let bounds = c
+        .mesh(Locomotion::Idle, 0.)?
+        .bounds()
+        .ok_or("Empty body mesh")?;
+    Ok(Vec3::from(bounds.size()).length())
+}
+
+fn gear(owned: &Path, registry: &avatar::Registry, target: &Path) -> Result<()> {
+    let allowed = target.parent().ok_or("Output needs a parent")?;
+    let output = Output::create(target, allowed, owned)?;
+    let gpu = Headless::new().ok_or("GPU unavailable")?;
+    let bodies = bodies(registry)?;
+    let items = gear_items();
+    let drawn = world_core::item_models::DRAWN;
+    let mut failures = Vec::new();
+    let mut counts =
+        "body\tpieces shown\tpieces lacking\tmodels shown\tmodels lacking\tmixed sets\n".to_owned();
+    for (body, base) in &bodies {
+        let wardrobe = registry
+            .wardrobe(*body)
+            .ok_or("Registry lacks a wardrobe")?;
+        let (bare, height) = (base.surface()?, extent(base)?);
+        let (mut shown, mut lacking) = (0, 0);
+        let mut models = [std::collections::BTreeSet::new(), Default::default()];
+        let mut done = std::collections::HashSet::new();
+        let mut by_slot: [Vec<Item>; 8] = Default::default();
+        for item in &items {
+            for (i, slot) in drawn.into_iter().enumerate() {
+                let mut worn: Equipped = [None; 8];
+                worn[i] = Some(*item);
+                let outfit = original_outfit::outfit(*body, &worn);
+                let wanted: Vec<(u8, u16)> = (1..=5)
+                    .zip(outfit.armor)
+                    .chain(outfit.weapons.iter().copied())
+                    .filter(|(_, m)| *m != 0)
+                    .collect();
+                if wanted.is_empty() {
+                    continue;
+                }
+                by_slot[i].push(*item);
+                let held = wanted.iter().all(|(s, m)| wardrobe.holds(*s, *m));
+                *(if held { &mut shown } else { &mut lacking }) += 1;
+                models[usize::from(!held)].extend(wanted.iter().copied());
+                if !done.insert(outfit.clone()) {
+                    continue;
+                }
+                let proven = (|| -> Result<()> {
+                    let dressed = wardrobe.dress(base, &outfit)?;
+                    let armored = outfit.armor != [0; 5];
+                    if extent(&dressed)? > height * 1.8 {
+                        return Err("it reaches far out of the body".into());
+                    }
+                    let armory = dressed.armory().ok_or("no armory")?;
+                    if held && armored && dressed.surface()? == bare {
+                        return Err("the body did not change".into());
+                    }
+                    if !held && !armored && dressed.surface()? != bare {
+                        return Err("a missing weapon changed the body".into());
+                    }
+                    let armed = armory.armament(&outfit.weapons).is_some();
+                    if held && !outfit.weapons.is_empty() && !armed {
+                        return Err("the weapon has no battle bank".into());
+                    }
+                    Ok(())
+                })();
+                if let Err(e) = proven {
+                    failures.push(format!("{body:?} {item:?} {slot:?}: {e}"));
+                }
+            }
+        }
+        // Full sets: every piece of a slot in turn, each slot's row stepped
+        // on its own, so the pieces of one set differ from the next one's.
+        let sets = 3 * by_slot.iter().map(Vec::len).max().unwrap_or(0);
+        for n in 0..sets {
+            let mut worn: Equipped = [None; 8];
+            for (i, row) in by_slot.iter().enumerate().filter(|(_, r)| !r.is_empty()) {
+                worn[i] = Some(row[(n * (2 * i + 1) + n / row.len()) % row.len()]);
+            }
+            let outfit = original_outfit::outfit(*body, &worn);
+            if let Err(e) = wardrobe.dress(base, &outfit) {
+                failures.push(format!("{body:?} set {outfit:?}: {e}"));
+            }
+        }
+        writeln!(
+            counts,
+            "{body:?}\t{shown}\t{lacking}\t{}\t{}\t{sets}",
+            models[0].len(),
+            models[1].len()
+        )
+        .unwrap();
+    }
+    print!("{counts}");
+    output.write("gear.tsv", counts.as_bytes())?;
+    let mut index = "sheet\tcell\tbody\tslot\tmodel\n".to_owned();
+    for slot in 1..=8u8 {
+        let models: Vec<u16> = original_outfit::gear_candidates()
+            .into_iter()
+            .filter(|(s, _)| *s == slot)
+            .map(|(_, m)| m)
+            .collect();
+        let mut cells = Vec::new();
+        for (n, model) in models.iter().enumerate() {
+            // The bodies in turn, from the first that holds the model.
+            let holder = (0..bodies.len())
+                .map(|k| &bodies[(n + k) % bodies.len()])
+                .find(|(b, _)| registry.wardrobe(*b).is_some_and(|w| w.holds(slot, *model)));
+            let Some((body, base)) = holder else {
+                continue;
+            };
+            let wardrobe = registry
+                .wardrobe(*body)
+                .ok_or("Registry lacks a wardrobe")?;
+            let frame = (|| -> Result<OffscreenFrame> {
+                let mut outfit = Outfit::default();
+                if slot <= 5 {
+                    outfit.armor[usize::from(slot) - 1] = *model;
+                    return Ok(draw(&gpu, &wardrobe.dress(base, &outfit)?, &[])?
+                        .frames
+                        .swap_remove(0));
+                }
+                if slot == 8 {
+                    // A stowed ranged model is parked: its own bind space.
+                    let key = [(slot, *model)];
+                    let research =
+                        original_outfit::Wardrobe::research(owned, *body, base, &key, &wardrobe)?;
+                    let (mesh, surface) =
+                        research.research_static(slot, *model, base.bone_count())?;
+                    return static_view(&gpu, &mesh, &surface);
+                }
+                // The off hand holds a weapon only beside a main one: its own
+                // pair (a shield has none).
+                if slot == 7 && wardrobe.holds(6, *model) {
+                    outfit.weapons.push((6, *model));
+                }
+                outfit.weapons.push((slot, *model));
+                let dressed = wardrobe.dress(base, &outfit)?;
+                let mut views = draw(&gpu, &dressed, &outfit.weapons)?;
+                if views.weapon_pixels < 30 {
+                    return Err("the drawn weapon does not show".into());
+                }
+                Ok(views.frames.swap_remove(2))
+            })();
+            match frame {
+                Ok(frame) => cells.push((*body, *model, frame)),
+                Err(e) => failures.push(format!("{body:?} slot {slot} model {model}: {e}")),
+            }
+        }
+        for (k, page) in cells.chunks(48).enumerate() {
+            let name = format!("sheet-{slot}-{k}.png");
+            for (at, (body, model, _)) in page.iter().enumerate() {
+                writeln!(index, "{name}\t{at}\t{body:?}\t{slot}\t{model}").unwrap();
+            }
+            let frames: Vec<_> = page.iter().map(|(_, _, f)| f).collect();
+            output.write(&name, &sheet(&frames, 8).png_bytes())?;
+        }
+    }
+    output.write("sheets.tsv", index.as_bytes())?;
+    output.verify()?;
+    for failure in &failures {
+        println!("FAIL {failure}");
+    }
+    if !failures.is_empty() {
+        return Err(format!("{} pieces of gear do not dress", failures.len()).into());
+    }
+    println!(
+        "PASS every piece of gear dresses: {}",
+        output.path().display()
+    );
+    Ok(())
+}
+
 fn parse_models(text: &str) -> Result<Vec<u16>> {
     let mut out = Vec::new();
     for part in text.split(',') {
@@ -1034,19 +1226,28 @@ fn main() -> Result<()> {
     if reviewing {
         args.remove(0);
     }
+    let dropped = args.first().is_some_and(|a| a == "--gear");
+    if dropped {
+        args.remove(0);
+    }
     let s4c = args.first().is_some_and(|a| a == "--s4c");
     if s4c {
         args.remove(0);
     }
     if args.len() != 3 {
         return Err(
-            "preview_wardrobe [--review|--s4c] <owned-root> <avatars.registry> <new-output>".into(),
+            "preview_wardrobe [--review|--s4c|--gear] <owned-root> <avatars.registry> <new-output>"
+                .into(),
         );
     }
     let owned = PathBuf::from(&args[0]);
+    let started = std::time::Instant::now();
     let registry = avatar::Registry::read(&PathBuf::from(&args[1]))?;
+    println!("registry read in {} ms", started.elapsed().as_millis());
     let target = PathBuf::from(&args[2]);
-    if reviewing {
+    if dropped {
+        gear(&owned, &registry, &target)
+    } else if reviewing {
         review(&owned, &registry, &target)
     } else if s4c {
         proof(&owned, &registry, &target, s4c_outfits())

@@ -1391,11 +1391,13 @@ impl Playback {
             Some(item) => bound_models(item),
             None => Vec::new(),
         };
-        let models = if armory.armament(&models).is_some() {
-            models
-        } else {
-            Vec::new()
-        };
+        // A hand-to-hand weapon whose second hand the armory lacks shows its
+        // first; a model the armory lacks shows nothing.
+        let models = (0..=models.len())
+            .rev()
+            .map(|n| models[..n].to_vec())
+            .find(|m| m.is_empty() || armory.armament(m).is_some())
+            .unwrap_or_default();
         // Sidearms the armory lacks are dropped one by one.
         let sidearms = if table {
             table_sidearms(items[0], items[1], items[2], body)
