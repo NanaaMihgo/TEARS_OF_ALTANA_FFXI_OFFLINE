@@ -112,6 +112,8 @@ pub struct Fighter {
     pub critical_evasion: i8,
     /// Percent added to a critical hit's damage.
     pub critical_damage: u8,
+    /// Percent taken off a critical hit's added damage (negative: more).
+    pub critical_defense: i8,
     pub immune: bool,
 }
 pub fn skill_accuracy(skill: u16) -> u16 {
@@ -198,8 +200,12 @@ fn damage_with_guard_draws(
     let p = if critical { (p + 1000).min(3000) } else { p };
     let p = if guard { p.saturating_sub(1000) } else { p };
     let damage = (base * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000;
-    let more = if critical { a.critical_damage } else { 0 };
-    (damage * u64::from(100 + u16::from(more)) / 100).min(u64::from(u16::MAX)) as u16
+    let more = if critical {
+        (i32::from(a.critical_damage) - i32::from(d.critical_defense)).clamp(0, 100) as u64
+    } else {
+        0
+    };
+    (damage * (100 + more) / 100).min(u64::from(u16::MAX)) as u16
 }
 pub fn resolve(a: Fighter, d: Fighter, rng: &mut melee_skills::State) -> u16 {
     if d.immune {
@@ -256,6 +262,7 @@ fn fighter(
         critical_bonus: 0,
         critical_evasion: 0,
         critical_damage: 0,
+        critical_defense: 0,
         immune: false,
     }
 }
@@ -458,9 +465,15 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             .min(100);
         {
             use crate::gear_mods::{chance, Mod};
-            f.critical_bonus = chance(f.critical_bonus, s.gear(Mod::Critical));
+            let fencer = if s.gear_fences() {
+                s.gear(Mod::FencerCritical)
+            } else {
+                0
+            };
+            f.critical_bonus = chance(f.critical_bonus, s.gear(Mod::Critical) + fencer);
             f.critical_evasion = s.gear(Mod::CriticalEvasion).clamp(-100, 100) as i8;
             f.critical_damage = s.gear(Mod::CriticalDamage).clamp(0, 100) as u8;
+            f.critical_defense = s.gear(Mod::CriticalDefense).clamp(-100, 100) as i8;
         }
         f.attack = f.attack.saturating_add(gift(m::ATTACK));
         f.defense = f.defense.saturating_add(gift(m::DEFENSE));
@@ -1793,6 +1806,7 @@ mod tests {
                     critical_bonus: 0,
                     critical_evasion: 0,
                     critical_damage: 0,
+                    critical_defense: 0,
                     ..a
                 },
                 d,
@@ -1858,6 +1872,7 @@ mod tests {
             critical_bonus: 0,
             critical_evasion: 0,
             critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         };
         let label = |evasion, defense| {
@@ -2439,6 +2454,7 @@ mod trait_tests {
             critical_bonus: 0,
             critical_evasion: 0,
             critical_damage: 0,
+            critical_defense: 0,
             immune: false,
         }
     }

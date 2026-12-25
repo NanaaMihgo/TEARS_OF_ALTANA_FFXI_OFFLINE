@@ -159,6 +159,12 @@ fn basic_blocker(s: &State) -> Option<&'static str> {
     }
     s.lifecycle_with_combat(false, true)
 }
+/// The worn gear's quicker singing: the song just begun starts as many ticks
+/// on as the percent takes off, so its clocks stay those of its quote.
+pub(super) fn hurry(s: &mut State) {
+    let percent = s.gear(crate::gear_mods::Mod::SongCast).clamp(0, 50) as u32;
+    s.bard_runtime.hurry(percent);
+}
 fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     let level = knowledge::effective_level(s.career);
     if level == 0 {
@@ -177,6 +183,14 @@ fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     } else {
         None
     };
+    // What the worn gear adds: to the three skills, and to a song's family
+    // when no instrument of the Bard policy already carries it.
+    use crate::gear_mods::{add, Mod};
+    let family = if instrument.is_none() {
+        s.gear_song(catalog::definition(song).family)
+    } else {
+        0
+    };
     // The Singing, String and Wind skill gifts (main job at 99).
     let gift = |m| s.merits.job_points.gift_bonus(m, s.career);
     let instrument_skill = instrument
@@ -186,11 +200,13 @@ fn capture(s: &State, song: SongId) -> Result<Capture, String> {
                 s.bard_knowledge.effective(s.career, Skill::Wind) / 10
                     + gear.wind
                     + gift(crate::job_points::modifier::WIND)
+                    + s.gear(Mod::WindSkill).max(0) as u16
             }
             InstrumentKind::String => {
                 s.bard_knowledge.effective(s.career, Skill::String) / 10
                     + gear.string
                     + gift(crate::job_points::modifier::STRING)
+                    + s.gear(Mod::StringSkill).max(0) as u16
             }
         });
     let (soul_voice, nightingale, troubadour, pianissimo) =
@@ -198,10 +214,14 @@ fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     Ok(Capture {
         main_bard: s.career.main() == Some(Job::Bard),
         level,
-        singing: (s.bard_knowledge.effective(s.career, Skill::Singing) / 10
-            + gear.singing
-            + gift(crate::job_points::modifier::SINGING))
-        .min(500),
+        singing: add(
+            s.bard_knowledge.effective(s.career, Skill::Singing) / 10
+                + gear.singing
+                + gift(crate::job_points::modifier::SINGING),
+            s.gear(Mod::Singing),
+        )
+        .min(500)
+            + family,
         instrument_skill: instrument_skill.min(500),
         instrument,
         charisma: s
@@ -588,9 +608,14 @@ impl Authority {
             BardTarget::Friendly(r) => Aim::Friendly(r),
             _ => return Ok(false),
         };
-        self.state
-            .bard_runtime
-            .begin(Source::Player, scene(&self.state), quote, aim)
+        let begun =
+            self.state
+                .bard_runtime
+                .begin(Source::Player, scene(&self.state), quote, aim)?;
+        if begun {
+            hurry(&mut self.state);
+        }
+        Ok(begun)
     }
     pub(super) fn use_bard_ability(&mut self, ability: Ability) -> Result<bool, String> {
         if self.movement != Vec2::ZERO || basic_blocker(&self.state).is_some() {
@@ -984,6 +1009,9 @@ pub(super) fn tick(s: &mut State, native_wake: bool) -> Result<bool, String> {
             )?;
         }
         s.bard_runtime.take_ready(Source::Player)?;
+        // The worn gear's shorter song recast, from the song's end.
+        let less = s.gear_ticks(crate::gear_mods::Mod::SongRecast, 600);
+        s.bard_runtime.shorten_recast(q.song, less);
     }
     reconcile_resources(s)?;
     Ok(primary_fatal)

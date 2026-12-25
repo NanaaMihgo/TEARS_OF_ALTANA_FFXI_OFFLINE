@@ -274,7 +274,10 @@ impl Authority {
                 n.puppetmaster.player.repair = pup::Repair {
                     remaining: o.duration.min(5400) as u16,
                     phase: 180,
-                    power: o.regen,
+                    power: crate::job_traits_extra::scale_up(
+                        o.regen,
+                        n.gear(crate::gear_mods::Mod::RepairPotency).clamp(0, 50) as u16,
+                    ),
                     oil: item as u16,
                 };
                 puppetmaster_gear_effects_actions::repair_cleanse(&mut n);
@@ -2367,9 +2370,9 @@ pub(super) fn fixture(level: u8) -> Authority {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
-    fn activate(h: &mut Authority) {
+    pub(in crate::authority) fn activate(h: &mut Authority) {
         assert_eq!(
             h.state.puppetmaster_ability_blocker(Ability::Activate),
             None

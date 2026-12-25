@@ -85,114 +85,125 @@ mods! {
     EffectDamage "ITEM_ADDEFFECT_DMG", EffectElement "ITEM_ADDEFFECT_ELEMENT",
     EffectStatus "ITEM_ADDEFFECT_STATUS",
     EffectDuration "ITEM_ADDEFFECT_DURATION",
+    AbsorbToMp "ABSORB_DMG_TO_MP",
+    ChakraPercent "CHAKRA_MULT",
+    ChakraRemoval "CHAKRA_REMOVAL",
+    CounterstanceEffect "COUNTERSTANCE_EFFECT",
+    CounterDamage "COUNTER_DAMAGE",
+    CoverSeconds "COVER_DURATION",
+    CoverToMp "COVER_TO_MP",
+    CriticalDefense "CRIT_DEF_BONUS",
+    CurseResist "CURSERES",
+    GravityResist "GRAVITYRES",
+    DoubleAttackDamage "DOUBLE_ATTACK_DMG",
+    TripleAttackDamage "TRIPLE_ATTACK_DMG",
+    EnspellDamage "ENSPELL_DMG_BONUS",
+    KickDamage "KICK_DMG",
+    MeditateSeconds "MEDITATE_DURATION",
+    NullMagic "NULL_MAGICAL_DAMAGE",
+    NullPhysical "NULL_PHYSICAL_DAMAGE",
+    NullRanged "NULL_RANGED_DAMAGE",
+    RampartSeconds "RAMPART_DURATION",
+    SentinelEffect "SENTINEL_EFFECT",
+    ShieldBash "SHIELD_BASH",
+    SpikesDamage "SPIKES_DMG_BONUS",
+    EyeCounter "THIRD_EYE_COUNTER_RATE",
+    WarcrySeconds "WARCRY_DURATION",
+    EarthAbsorb "EARTH_ABSORB",
+    IceAbsorb "ICE_ABSORB",
+    ThunderAbsorb "LTNG_ABSORB",
+    WaterAbsorb "WATER_ABSORB",
+    DarkAbsorb "DARK_ABSORB",
+    BarspellEvasion "BARSPELL_AMOUNT",
+    BarspellDefense "BARSPELL_MDEF_BONUS",
+    BloodBoon "BLOOD_BOON",
+    PactDelay "BP_DELAY",
+    BreathDamage "BREATH_DMG_DEALT",
+    CharmTime "CHARM_TIME",
+    Cooking "COOK",
+    DayDamage "DAY_NUKE_BONUS",
+    DayPerpetuation "DAY_REDUCTION",
+    WeatherPerpetuation "WEATHER_REDUCTION",
+    EarthTp "EARTH_FTP_BONUS",
+    FireTp "FIRE_FTP_BONUS",
+    ThunderTp "THUNDER_FTP_BONUS",
+    AbsorbSeconds "ENHANCES_ABSORB_EFFECTS",
+    DrainAspir "ENH_DRAIN_ASPIR",
+    FencerCritical "FENCER_CRITHITRATE",
+    FencerTp "FENCER_TP_BONUS",
+    Finale "FINALE_EFFECT",
+    Lullaby "LULLABY_EFFECT",
+    Madrigal "MADRIGAL_EFFECT",
+    Mambo "MAMBO_EFFECT",
+    March "MARCH_EFFECT",
+    Paeon "PAEON_EFFECT",
+    Prelude "PRELUDE_EFFECT",
+    Singing "SINGING",
+    StringSkill "STRING",
+    WindSkill "WIND",
+    SongCast "SONG_SPELLCASTING_TIME",
+    SongRecast "SONG_RECAST_DELAY",
+    Gilfinder "GILFINDER",
+    TreasureHunter "TREASURE_HUNTER",
+    GrimoireCast "GRIMOIRE_SPELLCASTING",
+    HalfCarbuncle "HALF_PERPETUATION_CARBUNCLE",
+    SpiritCast "SPIRIT_CAST_REDUCTION",
+    HighJumpEnmity "HIGH_JUMP_ENMITY_REDUCTION",
+    JumpTp "JUMP_TP_BONUS",
+    WyvernBreath "WYVERN_BREATH",
+    WyvernTraits "WYVERN_SUBJOB_TRAITS",
+    JigDuration "JIG_DURATION",
+    StepAccuracy "STEP_ACCURACY",
+    FlourishAccuracy "VFLOURISH_MACC",
+    WaltzPotency "WALTZ_POTENCY",
+    RandomDeal "RANDOM_DEAL_BONUS",
+    JugLevel "JUG_LEVEL_RANGE",
+    RewardHp "REWARD_HP_BONUS",
+    Tame "TAME",
+    MagicCritical "MAGIC_CRITHITRATE",
+    MagicCriticalDamage "MAGIC_CRIT_DMG_INCREASE",
+    MugEffect "MUG_EFFECT",
+    Steal "STEAL",
+    NinjaTool "NINJA_TOOL",
+    NinjutsuDamage "NIN_NUKE_BONUS_GEAR",
+    OccultAcumen "OCCULT_ACUMEN",
+    RapidShot "RAPID_SHOT",
+    Recycle "RECYCLE",
+    Snapshot "SNAPSHOT",
+    RegenPotency "REGEN_MULTIPLIER",
+    RepairPotency "REPAIR_POTENCY",
+    SkillchainDamage "SKILLCHAINDMG",
+    WeaponSkillAccuracy "WSACC",
 }
 
 /// The names of the tables no rule reads: the engine has no such rule, or
 /// the piece only marks something.
 pub const IDLE: &[&str] = &[
-    "ABSORB_DMG_TO_MP",
+    // A Vigil weapon's: `crate::weapon_points` opens its skill by its points.
     "ADDS_WEAPONSKILL",
+    // The engine has neither Alacrity nor Celerity.
     "ALACRITY_CELERITY_EFFECT",
+    // Spends a virtue stone a swing, an item the engine does not have.
     "AMMO_SWING",
-    "BARSPELL_AMOUNT",
-    "BARSPELL_MDEF_BONUS",
-    "BLOOD_BOON",
-    "BP_DELAY",
-    "BREATH_DMG_DEALT",
-    "CHAKRA_MULT",
-    "CHAKRA_REMOVAL",
+    // Nothing charms the player.
     "CHARMRES",
-    "CHARM_TIME",
-    "COOK",
-    "COUNTERSTANCE_EFFECT",
-    "COUNTER_DAMAGE",
-    "COVER_DURATION",
-    "COVER_TO_MP",
-    "CRIT_DEF_BONUS",
-    "CURSERES",
-    "DARK_ABSORB",
-    "DAY_NUKE_BONUS",
-    "DAY_REDUCTION",
+    // Nothing kills the player outright.
     "DEATHRES",
-    "DOUBLE_ATTACK_DMG",
-    "EARTH_ABSORB",
-    "EARTH_FTP_BONUS",
-    "ENHANCES_ABSORB_EFFECTS",
-    "ENH_DRAIN_ASPIR",
-    "ENSPELL_DMG_BONUS",
-    "FENCER_CRITHITRATE",
-    "FENCER_TP_BONUS",
-    "FINALE_EFFECT",
-    "FIRE_FTP_BONUS",
-    "GILFINDER",
-    "GRAVITYRES",
-    "GRIMOIRE_SPELLCASTING",
-    "HALF_PERPETUATION_CARBUNCLE",
-    "HIGH_JUMP_ENMITY_REDUCTION",
-    "ICE_ABSORB",
     "ITEM_ADDEFFECT_POWER",
     "ITEM_ADDEFFECT_SCRIPTED",
     "ITEM_SUBEFFECT",
-    "JIG_DURATION",
+    // Rolls have no bonus for a job in the party.
     "JOB_BONUS_CHANCE",
-    "JUG_LEVEL_RANGE",
-    "JUMP_TP_BONUS",
-    "KICK_DMG",
+    // Only counts the piece's latents, which have a table of their own.
     "LATENTS",
-    "LTNG_ABSORB",
-    "LULLABY_EFFECT",
-    "MADRIGAL_EFFECT",
-    "MAGIC_CRITHITRATE",
-    "MAGIC_CRIT_DMG_INCREASE",
-    "MAMBO_EFFECT",
-    "MARCH_EFFECT",
+    // No one sings a Mazurka here.
     "MAZURKA_EFFECT",
-    "MEDITATE_DURATION",
-    "MUG_EFFECT",
-    "NINJA_TOOL",
-    "NIN_NUKE_BONUS_GEAR",
-    "NULL_MAGICAL_DAMAGE",
-    "NULL_PHYSICAL_DAMAGE",
-    "NULL_RANGED_DAMAGE",
-    "OCCULT_ACUMEN",
-    "PAEON_EFFECT",
-    "PRELUDE_EFFECT",
-    "RAMPART_DURATION",
-    "RANDOM_DEAL_BONUS",
-    "RAPID_SHOT",
-    "RECYCLE",
-    "REGEN_MULTIPLIER",
-    "REPAIR_POTENCY",
-    "REWARD_HP_BONUS",
+    // Marks a race's set.
     "RSE",
-    "SENTINEL_EFFECT",
-    "SHIELD_BASH",
-    "SINGING",
-    "SKILLCHAINDMG",
+    // Nothing casts Slow on the player.
     "SLOWRES",
-    "SNAPSHOT",
-    "SONG_RECAST_DELAY",
-    "SONG_SPELLCASTING_TIME",
-    "SPIKES_DMG_BONUS",
-    "SPIRIT_CAST_REDUCTION",
-    "STEAL",
-    "STEP_ACCURACY",
-    "STRING",
+    // The engine has no Sublimation.
     "SUBLIMATION_BONUS",
-    "TAME",
-    "THIRD_EYE_COUNTER_RATE",
-    "THUNDER_FTP_BONUS",
-    "TREASURE_HUNTER",
-    "TRIPLE_ATTACK_DMG",
-    "VFLOURISH_MACC",
-    "WALTZ_POTENCY",
-    "WARCRY_DURATION",
-    "WATER_ABSORB",
-    "WEATHER_REDUCTION",
-    "WIND",
-    "WSACC",
-    "WYVERN_BREATH",
-    "WYVERN_SUBJOB_TRAITS",
 ];
 
 impl Mod {
@@ -225,6 +236,18 @@ impl Mod {
         ]
         .get(usize::from(element))
         .copied()
+    }
+    /// The chance to take an element's damage as healing, in the same order;
+    /// the pieces hold five.
+    pub fn element_absorb(element: u8) -> Option<Self> {
+        match element {
+            1 => Some(Self::IceAbsorb),
+            3 => Some(Self::EarthAbsorb),
+            4 => Some(Self::ThunderAbsorb),
+            5 => Some(Self::WaterAbsorb),
+            7 => Some(Self::DarkAbsorb),
+            _ => None,
+        }
     }
     /// Magic accuracy of an element's spells, in the same order.
     pub fn element_accuracy(element: u8) -> Option<Self> {
@@ -493,6 +516,14 @@ pub fn worn_latents(career: Career, bag: Bag, m: Mod) -> impl Iterator<Item = &'
         .filter(move |l| l.modifier == Some(m) && !l.of_career() && l.running())
 }
 
+/// The most a piece lengthens Cover, Rampart and Warcry, in ticks: a timer of
+/// a state may run so much past its own duration.
+pub const LONGEST_COVER: u16 = 10 * 60;
+pub const LONGEST_RAMPART: u16 = 15 * 60;
+pub const LONGEST_WARCRY: u16 = 10 * 60;
+/// The same for an Absorb spell's effect and for a jig.
+pub const LONGEST_ABSORB: u16 = 10 * 60;
+
 /// Whether a race may wear a piece: LandSandBoat's bits for the two Humes, two
 /// Elvaan, two Tarutaru, Mithra and Galka. A character without a race record
 /// is held by none.
@@ -557,6 +588,11 @@ pub fn round_of_kept_gear(bag: Bag, swinging: bool) -> bool {
 
 /// The most a gear changes the damage taken (1/10000).
 pub const MOST_TAKEN: i32 = 5000;
+/// What Sentinel lets through (half, `paladin::State::incoming_physical`)
+/// with `points` more taken off the whole.
+pub fn sentinel(damage: u16, points: i32) -> u16 {
+    (u32::from(damage) * (50 - points.clamp(0, 50)) as u32 / 50) as u16
+}
 /// `damage` under the sum of its damage taken modifiers (negative: less).
 pub fn taken(damage: u16, sum: i32) -> u16 {
     let sum = sum.clamp(-MOST_TAKEN, MOST_TAKEN);
@@ -626,7 +662,7 @@ mod tests {
         assert_eq!(all.len(), 317);
         // Not running: a modifier nothing reads, a status the player never has
         // (Allied Tags above all), HP or MP by a world condition.
-        assert_eq!(all.iter().filter(|l| !l.running()).count(), 30);
+        assert_eq!(all.iter().filter(|l| !l.running()).count(), 26);
         let absent = |l: &&&Latent| l.condition == Condition::Status && !l.running();
         assert_eq!(all.iter().filter(absent).count(), 20);
     }

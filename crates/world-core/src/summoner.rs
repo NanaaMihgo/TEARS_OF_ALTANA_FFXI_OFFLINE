@@ -875,6 +875,11 @@ impl State {
         self.pact = Some(p);
         Ok(p)
     }
+    /// Worn gear's shorter blood pact recast, just paid.
+    pub fn shorten_pact(&mut self, ward: bool, ticks: u32) {
+        let recast = if ward { &mut self.ward } else { &mut self.rage };
+        *recast = recast.saturating_sub(ticks);
+    }
     pub fn clear_merit_effects(&mut self) {
         self.pact = None;
         self.summon = None;

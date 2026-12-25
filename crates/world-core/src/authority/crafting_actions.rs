@@ -465,7 +465,7 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
     let outcome = if recipe.desynth {
         s.crafts.desynth_outcome(recipe)
     } else {
-        s.crafts.outcome(recipe)
+        s.crafts.outcome_with(recipe, s.gear_cooking())
     };
     let materials = recipe.materials();
     let broke = matches!(outcome, Outcome::Break(_));

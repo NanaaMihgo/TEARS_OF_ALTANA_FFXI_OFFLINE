@@ -196,7 +196,8 @@ impl Book {
                 if b.ticks == 0 {
                     b.level != 0
                 } else {
-                    b.ticks > DURATION || !(35..=crate::post75::MAX_LEVEL).contains(&b.level)
+                    b.ticks > DURATION + crate::gear_mods::LONGEST_WARCRY
+                        || !(35..=crate::post75::MAX_LEVEL).contains(&b.level)
                 }
             })
         {
@@ -239,6 +240,10 @@ impl Book {
         }
     }
     pub fn warcry(&mut self, actor: u8, sourcelevel: u8) -> Result<bool, String> {
+        self.warcry_for(actor, sourcelevel, 0)
+    }
+    /// [`Self::warcry`] with the ticks the caster's worn gear adds.
+    pub fn warcry_for(&mut self, actor: u8, sourcelevel: u8, more: u16) -> Result<bool, String> {
         if !self.enabled
             || actor as usize >= ACTORS
             || !(35..=crate::post75::MAX_LEVEL).contains(&sourcelevel)
@@ -250,7 +255,7 @@ impl Book {
             return Ok(false);
         }
         let next = Buff {
-            ticks: DURATION,
+            ticks: DURATION + more.min(crate::gear_mods::LONGEST_WARCRY),
             level: sourcelevel,
         };
         let changed = *b != next;
@@ -561,7 +566,7 @@ mod tests {
         bad[88..90].fill(0);
         assert!(Book::decode(&bad).is_err());
         let mut bad = encoded;
-        bad[88..90].copy_from_slice(&1801u16.to_le_bytes());
+        bad[88..90].copy_from_slice(&(1801 + crate::gear_mods::LONGEST_WARCRY).to_le_bytes());
         assert!(Book::decode(&bad).is_err());
     }
 }

@@ -40,7 +40,9 @@ impl Authority {
             return false;
         }
         let before = s.health.hp;
-        if s.player_heal(waltz.potency()) {
+        let more = s.gear(crate::gear_mods::Mod::WaltzPotency).clamp(0, 50) as u16;
+        let potency = crate::job_traits_extra::scale_up(waltz.potency(), more);
+        if s.player_heal(potency) {
             if let Some(r) = s.practice.as_mut() {
                 r.player_hp = s.health.hp;
             }
@@ -100,7 +102,10 @@ impl Authority {
         }
         let id = round.opponent.npc_id();
         // Step Accuracy merit (authored +3 hit rate per rank, capped 95).
+        // Two points of the worn gear's accuracy are a percent, as in a swing.
+        let more = s.gear(crate::gear_mods::Mod::StepAccuracy).clamp(0, 100) as u8 / 2;
         let rate = crate::physical::player_hit_rate(s, round)
+            .saturating_add(more)
             .saturating_add(s.dancer_state.step_accuracy())
             .min(95);
         let landed = s.tactical.skills.roll(rate);
@@ -174,10 +179,14 @@ impl Authority {
                 return true;
             }
         };
-        let threshold = crate::control_magic::resist_threshold(
+        let mut threshold = crate::control_magic::resist_threshold(
             crate::melee_skills::career_level(s.career),
             crate::melee_skills::foe_level(round),
         );
+        if flourish == crate::dancer::Flourish::ViolentFlourish {
+            threshold = (i32::from(threshold) + s.gear(crate::gear_mods::Mod::FlourishAccuracy))
+                .clamp(5, 95) as _;
+        }
         let divisor =
             crate::control_magic::resist_divisor(s.tactical.skills.percentile(), threshold);
         let applied = divisor > 0 && control_ops!(s).apply(id, status, u16::from(divisor));
@@ -215,7 +224,8 @@ impl Authority {
         {
             return false;
         }
-        s.dancer_state.use_jig()
+        let more = s.gear(crate::gear_mods::Mod::JigDuration).clamp(0, 50) as u16;
+        s.dancer_state.use_jig_for(more)
     }
     /// Trance: the policy, a main Dancer, alive and able to act, and a clear
     /// shared two-hour special.

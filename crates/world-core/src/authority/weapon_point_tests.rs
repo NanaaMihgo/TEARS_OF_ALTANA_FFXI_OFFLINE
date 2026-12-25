@@ -15,7 +15,7 @@ use crate::{
 };
 
 /// Heir to the Light's first commander (level 73: not too weak for 75).
-const COMMANDER: u32 = 0x010ce016;
+pub(super) const COMMANDER: u32 = 0x010ce016;
 /// A Beadeaux camp monster (level 46: too weak for 75).
 const WEAK: u32 = 0x01093112;
 const LOWER_JEUNO: u16 = 245;
@@ -34,7 +34,7 @@ fn send(h: &mut Authority, c: Command) -> bool {
 
 /// A level-75 Warrior with weapon skills adopted, the Sturdy Axe in hand,
 /// great axe skill trained and TP to spend, engaged with `enemy`.
-fn warrior(enemy: u32) -> Authority {
+pub(super) fn warrior(enemy: u32) -> Authority {
     let mut h = fixture_for_opponent(false, true, enemy);
     h.state.career = ranged_career(h.state.career, Job::Warrior, 75);
     h.state.health.hp = crate::resources::caps(h.state.career).hp;

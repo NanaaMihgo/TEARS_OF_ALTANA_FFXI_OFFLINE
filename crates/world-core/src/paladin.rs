@@ -249,6 +249,14 @@ pub struct State {
     bash_ticks: u16,
 }
 
+/// The most worn gear lengthens an ability (`crate::gear_mods`).
+fn gear_ticks(ability: Ability) -> u16 {
+    match ability {
+        Ability::Cover => crate::gear_mods::LONGEST_COVER,
+        Ability::Rampart => crate::gear_mods::LONGEST_RAMPART,
+        _ => 0,
+    }
+}
 impl State {
     pub fn used(self) -> bool {
         self != Self::default()
@@ -386,6 +394,12 @@ impl State {
             self.bash_ticks = out.stun_ticks;
         }
         Some(out)
+    }
+    /// Worn gear's longer Cover or Rampart, just begun.
+    pub fn lengthen(&mut self, ability: Ability, ticks: u16) {
+        if self.active(ability) {
+            self.remaining[ability.index()] += ticks.min(gear_ticks(ability));
+        }
     }
     /// Retains a payment made through any other job's shared special ability.
     /// Call before Invincible admission and after adopting legacy SP state.
@@ -573,7 +587,9 @@ impl State {
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {
             let d = ability.definition();
-            let max_duration = d.duration + if ability == Ability::Fealty { 1200 } else { 0 };
+            let max_duration = d.duration
+                + if ability == Ability::Fealty { 1200 } else { 0 }
+                + gear_ticks(ability);
             if self.recast(ability) > d.recast
                 || self.remaining(ability) > max_duration
                 || u32::from(self.remaining(ability)) > self.recast(ability)

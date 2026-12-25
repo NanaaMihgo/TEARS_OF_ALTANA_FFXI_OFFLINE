@@ -31,7 +31,7 @@ pub(super) fn step(h: &mut Authority, ticks: usize) {
 pub(super) fn fixture() -> Authority {
     at_level(75)
 }
-fn at_level(level: u8) -> Authority {
+pub(super) fn at_level(level: u8) -> Authority {
     let mut h = physical_authority_tests::ranged_fixture_with_stars(
         Job::Beastmaster,
         level,
@@ -109,7 +109,7 @@ fn at_level(level: u8) -> Authority {
     );
     h
 }
-fn call(h: &mut Authority, jug: JugId) -> u32 {
+pub(super) fn call(h: &mut Authority, jug: JugId) -> u32 {
     let item = Item::decode(jug.native_id()).unwrap();
     assert!(h.state.inventory.add(item, 2));
     assert!(send(

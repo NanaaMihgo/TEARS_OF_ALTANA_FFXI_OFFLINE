@@ -228,6 +228,13 @@ impl Authority {
         } else {
             0
         };
+        use crate::gear_mods::Mod;
+        let roll = match ability {
+            Ability::Tame => roll.saturating_sub(next.gear_chance(Mod::Tame)),
+            // The jug pet's levels below its cap: three, the gear's range less.
+            Ability::CallBeast => roll % (3 - next.gear(Mod::JugLevel).clamp(0, 2) as u8),
+            _ => roll,
+        };
         let ctx = use_context(&next, roll);
         let Some(out) =
             next.beastmaster
@@ -245,11 +252,14 @@ impl Authority {
                 .area_motion
                 .pose(source.actor)
                 .map_or(0., |p| p.heading);
-            if !next.pets.player_mut().admit(source.admission(
-                out.charm_lifetime,
-                position,
-                heading,
-            )?)? {
+            // Five percent a point.
+            let more = 100 + 5 * next.gear(Mod::CharmTime).clamp(0, 100) as u32;
+            let lifetime = (out.charm_lifetime * more / 100).min(crate::pets::MAX_LIFETIME);
+            if !next
+                .pets
+                .player_mut()
+                .admit(source.admission(lifetime, position, heading)?)?
+            {
                 return Ok(false);
             }
             next.selected_target = None;
@@ -290,8 +300,12 @@ impl Authority {
             {
                 return Ok(false);
             }
+            let more = next.gear(Mod::RewardHp).clamp(0, 100) as u16;
+            let heal = crate::job_traits_extra::scale_up(food.healing(ctx.mnd), more)
+                .min(ctx.pet.caps().hp - ctx.pet.hp())
+                .max(out.heal);
             let pet = next.pets.player_mut();
-            let restored = pet.heal(out.heal);
+            let restored = pet.heal(heal);
             for status in Status::ALL {
                 if out.cleanse & (1u16 << (status as u8)) != 0 {
                     pet.clear_status(status);

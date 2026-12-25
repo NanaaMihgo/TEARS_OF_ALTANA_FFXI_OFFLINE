@@ -67,8 +67,17 @@ impl Authority {
             return false;
         }
 
-        self.corsair_level(crate::corsair_rolls::RANDOM_DEAL_LEVEL)
-            && self.state.corsair_roll.random_deal()
+        let dealt = self.corsair_level(crate::corsair_rolls::RANDOM_DEAL_LEVEL)
+            && self.state.corsair_roll.random_deal();
+        let chance = self
+            .state
+            .gear_chance(crate::gear_mods::Mod::RandomDeal)
+            .min(50);
+        if dealt && chance > 0 && self.state.tactical.skills.roll(chance) {
+            // The gear's second ability.
+            self.state.corsair_roll.random_deal_again();
+        }
+        dealt
     }
     /// Snake Eye: the next Double-Up adds exactly 1, with no draw.
     pub(super) fn snake_eye(&mut self) -> bool {

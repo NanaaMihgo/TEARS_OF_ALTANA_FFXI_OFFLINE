@@ -43,6 +43,11 @@ pub fn eligible(c: Career, support_allowed: bool) -> bool {
             .flatten()
             .is_some_and(|(j, l)| j == Job::Thief && l >= 5)
 }
+/// Whether a Steal lands on its roll: one in five, and `more` percent of the
+/// rest (worn gear) by the roll's higher bits.
+pub fn lands(roll: u64, more: u8) -> bool {
+    roll.is_multiple_of(5) || more > 0 && (roll >> 24) % 80 < u64::from(more)
+}
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Book {
     enabled: bool,
@@ -78,7 +83,7 @@ impl Book {
     /// legal failed roll still spends recast; a rejected command spends nothing.
     pub fn begin(&mut self, actor: u8, eligible: bool, target: u32, tick: u64) -> Option<bool> {
         self.begin_roll(actor, eligible, target, tick)
-            .map(|x| x.is_multiple_of(5))
+            .map(|x| lands(x, 0))
     }
     /// re765: [`Self::begin`]'s mixed roll itself (Steal succeeds on one in
     /// five; Mug reads its own share of the same roll).
@@ -494,7 +499,7 @@ pub(crate) mod tests {
     }
     /// The hostile Steal victim of the fixture: the testimony actor in the
     /// one-actor area, and the extra Ancient Quadav once it exists.
-    fn victim(extra: bool) -> u32 {
+    pub(crate) fn victim(extra: bool) -> u32 {
         if extra {
             0x01093189
         } else {
@@ -506,7 +511,7 @@ pub(crate) mod tests {
     }
     /// `loot` is the authored area-loot material the fixture's victim offers;
     /// `None` is the same area without any loot definition.
-    fn fixture(
+    pub(crate) fn fixture(
         extra: bool,
         loot: Option<crate::area_loot::Material>,
     ) -> crate::authority::Authority {
@@ -682,7 +687,7 @@ pub(crate) mod tests {
             }
         }
     }
-    fn send(h: &mut crate::authority::Authority, c: crate::authority::Command) -> bool {
+    pub(crate) fn send(h: &mut crate::authority::Authority, c: crate::authority::Command) -> bool {
         use crate::authority::Request;
         h.receive(
             &Request {

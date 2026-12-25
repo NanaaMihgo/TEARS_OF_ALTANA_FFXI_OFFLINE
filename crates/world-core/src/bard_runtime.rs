@@ -509,6 +509,25 @@ impl Runtime {
         *self = next;
         Ok(true)
     }
+    /// The player's pending song sung `percent` on already.
+    pub fn hurry(&mut self, percent: u32) {
+        if let Some(p) = &mut self.player.pending {
+            let clock = &mut self.player.songs[p.quote.song.index()];
+            let ahead = (u32::from(p.remaining) * percent.min(90) / 100) as u16;
+            if p.remaining > ahead && clock.remaining > ahead {
+                p.remaining -= ahead;
+                clock.remaining -= ahead;
+            }
+        }
+    }
+    /// Takes `ticks` off the player's recast of `song`.
+    pub fn shorten_recast(&mut self, song: SongId, ticks: u16) {
+        let clock = &mut self.player.songs[song.index()];
+        clock.remaining = clock.remaining.saturating_sub(ticks);
+        if clock.remaining == 0 {
+            *clock = SongClock::default();
+        }
+    }
     pub fn take_ready(&mut self, source: Source) -> Result<Option<Pending>, String> {
         self.validate()?;
         let channel = self

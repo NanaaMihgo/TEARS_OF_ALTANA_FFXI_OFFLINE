@@ -447,6 +447,12 @@ impl Rules {
             (u32::from(permille) * u32::from(self.drops) / 100).min(1000) as u16
         }
     }
+    /// These rules with every drop `percent` more frequent (Treasure Hunter).
+    pub fn hunting(mut self, percent: u16) -> Self {
+        let more = u32::from(self.drops) * u32::from(100 + percent) / 100;
+        self.drops = more.min(u32::from(u16::MAX)) as _;
+        self
+    }
     /// A percent roll (uniform 0..=99) for a drop tested as `roll < chance`,
     /// rescaled so the same test passes at this rate: `roll < chance` then
     /// holds with probability `min(1, chance * rate)`.

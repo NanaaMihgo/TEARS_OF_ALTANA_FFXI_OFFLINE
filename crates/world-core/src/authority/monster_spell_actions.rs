@@ -24,6 +24,7 @@
 //! (again a deterministic draw) and reports `Kind::AddedEffect`.
 use super::*;
 use crate::battle::{AddedKind, MonsterSpellEvent as Ev, SpellTarget};
+use crate::gear_mods::Mod;
 use crate::monster_spells::{self as msp, Role, Use};
 
 fn species(state: &State, id: u32) -> Option<&'static str> {
@@ -95,7 +96,7 @@ pub(super) fn casting(state: &State, id: u32) -> bool {
 }
 
 /// Resolve a released cast.
-fn resolve(
+pub(super) fn resolve(
     state: &mut State,
     round: crate::practice::Round,
     level: u8,
@@ -157,6 +158,24 @@ fn resolve(
             let n = paladin_actions::magic_damage(state, actor, n);
             match cast.target {
                 None => {
+                    if state.gear_absorbs(spell as u16) {
+                        // Taken as healing.
+                        let before = state.health.hp;
+                        state.player_heal(n);
+                        state.battle.push(
+                            state.clock.ticks(),
+                            crate::battle::Kind::Healed {
+                                amount: state.health.hp - before,
+                                source: crate::battle::Source::Real(spell),
+                            },
+                        );
+                        return Ok(());
+                    }
+                    let n = if state.gear_nullifies(Mod::NullMagic) {
+                        0
+                    } else {
+                        n
+                    };
                     let actual = hurt_player(state, n);
                     enmity_hurt(state, id, 0, actual);
                     let taken = if state.party_battle.absorption.enabled() {

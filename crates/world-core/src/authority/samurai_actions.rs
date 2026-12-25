@@ -139,6 +139,11 @@ impl Authority {
             self.state = next;
             return Ok(true);
         }
+        if a == Ability::Meditate {
+            // A pulse each three seconds.
+            let pulses = next.gear(crate::gear_mods::Mod::MeditateSeconds) / 3;
+            next.samurai.lengthen_meditate(pulses.clamp(0, 1) as u8);
+        }
         next.tactical.weapon_skill_return(effect.tp_grant);
         let mut transferred = 0;
         if effect.transfer > 0 {

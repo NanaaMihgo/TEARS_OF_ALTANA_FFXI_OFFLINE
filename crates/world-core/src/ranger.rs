@@ -561,9 +561,6 @@ impl State {
             || paid_mask & !((1u8 << shots) - 1) != 0
             || aim == 0
             || m.validate().is_err()
-            || shot.consume.is_some()
-                && paid_mask.count_ones() < u32::from(shots)
-                && recycle_chance(c, m) == 0
             || ws.is_some_and(|id| !crate::ranged_weapon_skills::is_ranged(id))
             || eagle && (!launcher(shot) || ws.is_some() || self.recast(Ability::EagleEyeShot) == 0)
             || shots > 1
@@ -701,7 +698,6 @@ impl State {
             }
             if ch.eagle() && !eligible(c, Ability::EagleEyeShot, m)
                 || ch.stealth_rank > m.stealth_shot
-                || ch.flags & RECYCLED != 0 && recycle_chance(c, m) == 0
                 || ch.barrage()
                     && ch.shots
                         > if level(c, false) >= 75 {
@@ -1156,7 +1152,8 @@ mod tests {
             ..Default::default()
         };
         assert!(recycled.begin_channel(c, 77, 88, shot(c), None, false, 1, 0, 100, m));
-        assert!(recycled.validate(c, true, Merits::default()).is_err());
+        // Worn gear recycles without the merit, so the proof stands alone.
+        recycled.validate(c, true, Merits::default()).unwrap();
     }
     #[test]
     fn exact_projectile_binding_and_cancel_never_repay() {
