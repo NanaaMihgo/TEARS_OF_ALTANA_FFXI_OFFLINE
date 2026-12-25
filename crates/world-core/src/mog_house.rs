@@ -283,6 +283,7 @@ pub const RECORD_SIZE: usize = HEADER + crate::storage::RECORD_SIZE;
 /// one-of quest items and anything the home storage refuses.
 pub fn safe_refuses(item: Item) -> bool {
     item.stars_rare()
+        || crate::drop_gear::rare(item)
         || crate::limit_break::ITEMS.contains(&item)
         || crate::lsb_shops::value(item).is_some_and(|v| v.rare())
         || matches!(

@@ -172,6 +172,8 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::conquest::write(main, bytes, records.iter().copied());
     // Records of Eminence.
     crate::roe::write(main, bytes, records.iter().copied());
+    // The equipment in the home storage and the Mog Safe.
+    crate::stored::write(main, bytes, records.iter().copied());
     // A Crystalline Prophecy.
     crate::acp::write(main, bytes, records.iter().copied());
     // The level 76-99 abilities' recasts.
@@ -241,6 +243,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::conquest::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // Records of Eminence.
     crate::roe::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // The equipment in the home storage and the Mog Safe.
+    crate::stored::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // A Crystalline Prophecy.
     crate::acp::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The level 76-99 abilities' recasts.

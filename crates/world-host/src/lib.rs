@@ -62,6 +62,7 @@ pub mod roster;
 pub mod rov;
 pub mod save;
 mod spell_travel;
+pub mod stored;
 pub mod transport;
 mod trust_recasts;
 mod warp_network;

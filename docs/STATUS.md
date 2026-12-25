@@ -1241,15 +1241,14 @@ LandSandBoat's jobs, levels, DEF, attributes, HP, MP, accuracy, attack,
 evasion, enmity and weapon numbers. Rods and bait go to the fishing gear. A
 grip is held only under a two-handed weapon. A copy an older build kept in the
 crafting satchel or the quest pouch moves to the bag when there is room.
-Still missing:
+Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
+Auction House counter buys those with a BaseSell (it never stocks them;
+ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
+older than this feature does not show them. Still missing:
 
 - Other effects (haste, magic attack, resistances, added effects, conditional
   bonuses) are in the table but do nothing.
 - The models are not baked, so a dropped piece does not show on the character.
-- Home storage does not take these pieces, and the Auction House does not buy
-  them.
-- A shield's block uses its size only where the engine has numbers for that
-  size.
 
 ### Records of Eminence
 

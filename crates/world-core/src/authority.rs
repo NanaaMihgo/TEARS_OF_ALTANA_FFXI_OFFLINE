@@ -652,6 +652,8 @@ pub struct State {
     /// `vendor_shops` was built for (`lsb_shops::auction_stock`); session
     /// only, never checkpointed.
     pub auction_bracket: (Option<crate::jobs::Job>, u8),
+    /// The dropped equipment those counters buy: what the bag held then.
+    pub auction_gear: Vec<crate::inventory::Item>,
     /// The conquest record (`crate::conquest`): each nation's conquest
     /// points and the Signet's ticks left (kept beside the save,
     /// `world_host::conquest`).
@@ -11439,6 +11441,7 @@ impl Authority {
             .collect();
         // re775: the LandSandBoat resident shops and Auction House counters.
         self.state.auction_bracket = self.state.auction_bracket_now();
+        self.state.auction_gear = self.state.auction_gear_now();
         shops.extend(self.resident_session_shops(&area));
         self.state.vendor_shops = shops;
         if !self.state.vendor_shops.is_empty() {
@@ -11954,6 +11957,7 @@ impl Authority {
                 area_shop_def: None,
                 vendor_shops: Vec::new(),
                 auction_bracket: (None, 0),
+                auction_gear: Vec::new(),
                 conquest: Default::default(),
                 roe: Default::default(),
                 acp: Default::default(),

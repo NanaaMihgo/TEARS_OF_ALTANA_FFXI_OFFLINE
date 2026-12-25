@@ -134,6 +134,16 @@ impl State {
             crate::melee_skills::career_level(self.career),
         )
     }
+    /// The dropped equipment in the bag a counter buys (bag order; one row a
+    /// kind).
+    pub(super) fn auction_gear_now(&self) -> Vec<crate::inventory::Item> {
+        self.inventory
+            .stacks
+            .iter()
+            .filter_map(|s| s.item)
+            .filter(|i| crate::drop_gear::sell_price(*i).is_some())
+            .collect()
+    }
     /// The menu wording of a resident shop or the Auction House.
     pub fn resident_shop_label(&self, actor: u32) -> Option<&'static str> {
         if crate::lsb_shops::is_auction_counter(actor) && self.session_rules.auction_house() {
@@ -169,7 +179,7 @@ impl Authority {
                         return None;
                     }
                     let (job, level) = self.state.auction_bracket;
-                    crate::lsb_shops::auction_stock(job, level)
+                    crate::lsb_shops::auction_stock_for(job, level, &self.state.auction_gear)
                 } else {
                     if !rules.retail_shops() {
                         return None;
@@ -188,10 +198,12 @@ impl Authority {
     /// only; an open Auction House keeps its window with the new list).
     pub(super) fn refresh_auction_stock(&mut self) {
         let now = self.state.auction_bracket_now();
-        if now == self.state.auction_bracket {
+        let gear = self.state.auction_gear_now();
+        if now == self.state.auction_bracket && gear == self.state.auction_gear {
             return;
         }
         self.state.auction_bracket = now;
+        self.state.auction_gear = gear;
         if !self.state.session_rules.auction_house()
             || !self
                 .state
@@ -204,7 +216,7 @@ impl Authority {
         let Some(area) = self.state.area.clone() else {
             return;
         };
-        let offers = crate::lsb_shops::auction_stock(now.0, now.1);
+        let offers = crate::lsb_shops::auction_stock_for(now.0, now.1, &self.state.auction_gear);
         let state = self.state.as_mut();
         for d in &mut state.vendor_shops {
             if !crate::lsb_shops::is_auction_counter(d.actor()) {

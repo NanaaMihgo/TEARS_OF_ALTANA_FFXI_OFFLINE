@@ -29,7 +29,10 @@ mod ids;
 pub const SOURCE: &str = include_str!("../content/lsb/drop-gear.tsv");
 pub const WEAPON_SOURCE: &str = include_str!("../content/lsb/drop-weapons.tsv");
 
+pub const VALUE_SOURCE: &str = include_str!("../content/lsb/drop-gear-values.tsv");
+
 const HEADER: &str = "id\tlabel\tlevel\tjobs\tslot\tmodel\tdef\thp\tmp\tstr\tdex\tvit\tagi\tint\tmnd\tchr\tshield\trare\tuse\tother";
+const VALUE_HEADER: &str = "id\tlabel\tsell\tcategory\tflags";
 const WEAPON_HEADER: &str = "id\tskill\tsubskill\tdamage_type\thit\tdelay\tdamage";
 
 const SUB: u16 = 1 << Slot::Sub as u8;
@@ -60,6 +63,10 @@ struct Facts {
     shield: u8,
     rare: bool,
     penalty: u16,
+    /// What a counter pays for one; 0: it takes none.
+    sell: u32,
+    /// The Auction House category (0: none).
+    category: u8,
 }
 
 fn table(source: &'static str, header: &str) -> Vec<Vec<&'static str>> {
@@ -80,15 +87,32 @@ fn facts() -> &'static [Facts] {
     static DATA: OnceLock<Vec<Facts>> = OnceLock::new();
     DATA.get_or_init(|| {
         let rows = table(SOURCE, HEADER);
+        let values = table(VALUE_SOURCE, VALUE_HEADER);
         assert_eq!(rows.len(), ids::ITEMS.len(), "drop gear ids");
+        assert_eq!(values.len(), ids::ITEMS.len(), "drop gear values");
         rows.iter()
+            .zip(values)
             .zip(ids::ITEMS)
-            .map(|(f, item)| {
+            .map(|((f, v), item)| {
                 assert_eq!(f[0].parse(), Ok(item as u32), "drop gear order");
+                assert_eq!(v[0], f[0], "drop gear value order");
+                // A piece outside the auction (or without a category there)
+                // is paid as a shop pays it: BaseSell.
+                let flag = |name| v[4].split(',').any(|x| x == name);
+                let category = v[3].parse().expect("drop gear category");
+                let base: u32 = v[2].parse().expect("drop gear BaseSell");
+                let auction = category != 0 && !["EX", "RARE", "NOAUCTION"].into_iter().any(flag);
+                let factor = if auction {
+                    crate::lsb_shops::AUCTION_SELL_FACTOR
+                } else {
+                    1
+                };
                 Facts {
                     label: f[1],
                     shield: f[16].parse().expect("drop gear shield"),
                     rare: f[17] == "1",
+                    sell: if flag("NOSALE") { 0 } else { base * factor },
+                    category,
                     penalty: f[6]
                         .parse::<i16>()
                         .expect("drop gear DEF")
@@ -128,6 +152,15 @@ pub fn label(item: Item) -> Option<&'static str> {
 }
 pub fn rare(item: Item) -> bool {
     place(item).is_some_and(|at| facts()[at].rare)
+}
+/// ENGINE: what an Auction House counter pays for one: BaseSell times
+/// [`crate::lsb_shops::AUCTION_SELL_FACTOR`], or BaseSell for a piece that is
+/// EX, RARE or never auctioned; `None` when no shop takes it.
+pub fn sell_price(item: Item) -> Option<u32> {
+    place(item).map(|at| facts()[at].sell).filter(|p| *p > 0)
+}
+pub fn auction_category(item: Item) -> Option<u8> {
+    place(item).map(|at| facts()[at].category)
 }
 /// The DEF a piece takes away.
 pub fn defense_penalty(item: Item) -> u16 {
@@ -287,6 +320,11 @@ mod tests {
             shield(Item::ShellShield)
         );
         assert!(shield(Item::ShellShield).is_some() && !is_grip(Item::ShellShield));
+        // Every shield that drops has a block rate and a reduction of its own.
+        for kind in items().iter().filter_map(|i| shield(*i)) {
+            assert!(crate::defensive_skills::chance(100, 100, Some(kind)) >= 30);
+            assert!(crate::defensive_skills::shield_reduction(kind, 0) >= 22);
+        }
         assert!(is_grip(Item::FireGrip) && shield(Item::FireGrip).is_none());
         let kind = |i| crate::kept_gear::weapon(i).map(|w| w.kind);
         assert_eq!(kind(Item::Shuriken), Some(Use::Ranged(Kind::Thrown)));

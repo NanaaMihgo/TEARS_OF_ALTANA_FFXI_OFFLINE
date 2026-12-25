@@ -29,7 +29,7 @@ then on. This is fixed, and a save damaged this way opens again.
 
 **Equipment drops.** Monsters now drop the 1,028 pieces of armor, weapons and
 accessories the game used to leave out. They go to the bag (or the Treasure
-Pool) and can be worn.
+Pool), can be worn, kept in home storage and sold to an Auction House counter.
 
 **Added.**
 - Records of Eminence: a timed objective that changes every Vana'diel day,
