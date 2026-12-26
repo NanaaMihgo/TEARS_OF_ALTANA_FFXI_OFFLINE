@@ -407,6 +407,26 @@ impl Effects {
     /// (`asset_cache::action_effects::trust_cast`): the start as the call
     /// begins; as it ends the start's effects stop and, when the call was
     /// completed, the finish plays.
+    /// A used scroll's light on the player (nothing without its entry).
+    pub fn present_scroll(
+        &mut self,
+        scroll: asset_cache::action_effects::item_use::Scroll,
+        tick: u64,
+        poses: &[ActorPose],
+    ) {
+        use asset_cache::action_effects::ITEM_USE_CATEGORY;
+        if let Some(owned) = self.owned_actions.as_mut() {
+            if owned.has_show(ITEM_USE_CATEGORY, scroll as u16, poses) {
+                owned.present_ability(ITEM_USE_CATEGORY, scroll as u16, tick, None);
+            }
+        }
+    }
+    /// Ends a scroll's light still running (another scroll is read).
+    pub fn stop_scroll(&mut self) {
+        if let Some(owned) = self.owned_actions.as_mut() {
+            owned.stop_show(asset_cache::action_effects::ITEM_USE_CATEGORY);
+        }
+    }
     pub fn present_trust_cast(
         &mut self,
         stage: Option<asset_cache::action_effects::trust_cast::Stage>,

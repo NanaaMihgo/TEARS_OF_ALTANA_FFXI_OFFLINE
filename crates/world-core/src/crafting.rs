@@ -80,6 +80,10 @@ pub const DESYNTH_SOURCE: &str = include_str!("../content/lsb/craft-desynth.tsv"
 pub const KEY_RECIPES_SOURCE: &str = include_str!("../content/lsb/craft-key-recipes.tsv");
 /// re919: the items of those recipes that `craft-items.tsv` does not list.
 pub const ITEMS_MORE_SOURCE: &str = include_str!("../content/lsb/craft-items-more.tsv");
+/// ENGINE: the Synergy recipes as ordinary ones.
+pub const SYNERGY_SOURCE: &str = include_str!("../content/lsb/craft-synergy.tsv");
+/// The items of the Synergy recipes that no other item table lists.
+pub const ITEMS_SYNERGY_SOURCE: &str = include_str!("../content/lsb/craft-items-synergy.tsv");
 /// re919: the guild key items (`guild_points.lua`'s `guildKeyItemTable`).
 pub const KEY_ITEMS_SOURCE: &str = include_str!("../content/lsb/craft-key-items.tsv");
 
@@ -347,6 +351,7 @@ pub fn items() -> &'static [ItemInfo] {
     TABLE.get_or_init(|| {
         let mut v = parse_items(ITEMS_SOURCE, true).expect("LandSandBoat craft-items.tsv");
         v.extend(parse_items(ITEMS_MORE_SOURCE, false).expect("LandSandBoat craft-items-more.tsv"));
+        v.extend(parse_items(ITEMS_SYNERGY_SOURCE, false).expect("craft-items-synergy.tsv"));
         v
     })
 }
@@ -569,12 +574,22 @@ pub fn key_recipes() -> &'static [Recipe] {
     })
 }
 
-/// re919: every recipe: synthesis, key-item synthesis, desynthesis.
+/// ENGINE: the Synergy recipes, made with a crystal by the ordinary crafts
+/// (`craft-synergy.tsv` says how each got its crystal, craft and level).
+pub fn synergy_recipes() -> &'static [Recipe] {
+    static TABLE: OnceLock<Vec<Recipe>> = OnceLock::new();
+    TABLE
+        .get_or_init(|| parse_recipes(SYNERGY_SOURCE, Table::Synthesis).expect("craft-synergy.tsv"))
+}
+
+/// re919: every recipe: synthesis, key-item synthesis, desynthesis; and the
+/// Synergy recipes.
 pub fn all_recipes() -> impl Iterator<Item = &'static Recipe> {
     recipes()
         .iter()
         .chain(key_recipes())
         .chain(desynth_recipes())
+        .chain(synergy_recipes())
 }
 
 fn all_index() -> &'static [&'static Recipe] {
@@ -1955,6 +1970,12 @@ mod tests {
             }
             assert_eq!(recipe(r.id), Some(r));
             assert_eq!(find(r.crystal, &r.ingredients), Some(r));
+        }
+        // The Synergy recipes: within the crafts' reach, one craft at least.
+        assert!(synergy_recipes().len() > 600, "{}", synergy_recipes().len());
+        for r in synergy_recipes() {
+            assert!(r.id > 200_000 && (1..=110).contains(&r.level(r.main_craft())));
+            assert!(r.results.iter().all(|(i, n)| *i != 0 && *n > 0), "{}", r.id);
         }
         // Lauan Shield (desynth): an Earth Crystal takes the shield apart
         // into Lauan Lumber (1, HQ 2).

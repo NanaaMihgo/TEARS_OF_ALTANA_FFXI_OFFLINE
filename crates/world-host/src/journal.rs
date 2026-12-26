@@ -18752,7 +18752,8 @@ mod tests {
             .is_err());
             let mut occupied = record.clone();
             occupied.position = [12., 0., 0.];
-            assert!(change.apply(occupied.clone()).is_err());
+            // A monster added where the player stands is no obstacle.
+            assert!(change.apply(occupied.clone()).is_ok());
             let mut changed_drops = expanded_loot.offers().to_vec();
             changed_drops[0].count += 1;
             let changed_loot = world_core::area_loot::Definition::new(&new, changed_drops).unwrap();

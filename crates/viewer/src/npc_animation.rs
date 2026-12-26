@@ -27,12 +27,13 @@ fn field_death_age(state: &PlayState, id: u32) -> Option<u16> {
     field_defeat_age(state, id).filter(|elapsed| *elapsed < FIELD_DEATH_TICKS + VANISH.ticks())
 }
 /// The ticks since a monster fell in area combat, for as long as it waits
-/// to respawn.
+/// to respawn. One that gave up a fight and walks home has not fallen,
+/// though it counts down its recovery.
 fn field_defeat_age(state: &PlayState, id: u32) -> Option<u16> {
     state
         .area_combat
         .remaining(id)
-        .filter(|n| *n > 0)
+        .filter(|n| *n > 0 && !state.area_motion.returning(id))
         .map(|n| area_defeat_elapsed(id, n))
 }
 /// The opacity of a field monster's corpse `age` ticks after its fall: whole
@@ -1469,6 +1470,7 @@ impl Playback {
                 .iter()
                 .find(|n| n.id == id)
                 .is_some_and(|n| crate::npc_body::hide_defeated(id, &n.name))
+            && !state.area_motion.returning(id)
             && state.area_combat.remaining(id).is_some_and(|n| n > 0)
         {
             return false;
@@ -1521,6 +1523,42 @@ impl Playback {
                     .map_or(1., |age| crate::play::fade_opacity(corpse_alpha(age))),
             ),
             _ => None,
+        }
+    }
+    /// [`Self::update`] with the talk gesture laid over the body while it
+    /// plays (`resident_talk`).
+    pub fn update_talking(
+        &mut self,
+        state: &PlayState,
+        id: u32,
+        active: bool,
+        dt: f32,
+        gesture: Option<(
+            std::sync::Arc<asset_cache::original_emote::EventRoutine>,
+            f32,
+        )>,
+    ) -> Result<Option<MeshData>, CharacterError> {
+        if let Self::Hume(p) | Self::BoundHume(p) = self {
+            // The frame after the gesture draws the body without it.
+            let playing = gesture.is_some() || p.event_motion_set();
+            p.set_event_motion(gesture);
+            return match self.update(state, id, active, dt)? {
+                None if playing => match self {
+                    Self::Hume(p) | Self::BoundHume(p) => p.mesh().map(Some),
+                    _ => Ok(None),
+                },
+                mesh => Ok(mesh),
+            };
+        }
+        let mesh = self.update(state, id, active, dt)?;
+        match (gesture, &*self) {
+            (
+                Some((routine, ticks)),
+                Self::Creature {
+                    rig, motion, frame, ..
+                },
+            ) => rig.event_mesh(*motion, *frame, &routine, ticks).map(Some),
+            _ => Ok(mesh),
         }
     }
     pub fn update(

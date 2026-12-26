@@ -2334,6 +2334,10 @@ impl Host {
                             readiness.ok_or("Missing validated race policy")?,
                         )
                 }?;
+                // The race's own maximum: a new character starts whole.
+                let caps = world_core::authority::checkpoint_resource_caps(&fresh);
+                fresh.health.hp = caps.hp;
+                fresh.magic.mana = caps.mp;
             }
             self.authority.preflight_restore(fresh.clone())?;
             candidate = Some(fresh.clone());

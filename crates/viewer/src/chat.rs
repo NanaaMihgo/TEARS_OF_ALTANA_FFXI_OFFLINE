@@ -40,6 +40,10 @@ impl Editor {
     pub fn open(&self) -> bool {
         self.draft.is_some()
     }
+    /// The line being typed and why it was refused, if it was.
+    pub fn entry(&self) -> Option<(&str, Option<&str>)> {
+        Some((self.draft.as_deref()?, self.error.as_deref()))
+    }
     /// re878: whether `/fish` was entered since the last call.
     pub fn take_fish(&mut self) -> bool {
         std::mem::take(&mut self.fish)

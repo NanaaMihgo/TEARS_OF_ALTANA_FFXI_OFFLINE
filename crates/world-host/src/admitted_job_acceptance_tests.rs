@@ -160,7 +160,13 @@ fn authority(catalog: Catalog) -> Authority {
     // capability adds to Southern San d'Oria) sits at her sampled floor
     // height, as in the baked landscape.
     let h = world_core::cop_missions::HINAREE.home;
-    let cells = (0..12).flat_map(|i| (0..12).map(move |j| (i, j)));
+    // No floor under the retail Endracion (12 m off): he stays at his home.
+    let cells = (0..12)
+        .flat_map(|i| (0..12).map(move |j| (i, j)))
+        .filter(move |(i, j)| {
+            let at = Vec3::new(-112.8, 0., -37.2);
+            !(((at.x - x + 24.) / 4.) as i32 == *i && ((at.z - z + 24.) / 4.) as i32 == *j)
+        });
     let floor = cells.flat_map(|(i, j)| {
         let (x0, z0) = (x - 24. + 4. * i as f32, z - 24. + 4. * j as f32);
         let under = (x0..x0 + 4.).contains(&h.x) && (z0..z0 + 4.).contains(&h.z);

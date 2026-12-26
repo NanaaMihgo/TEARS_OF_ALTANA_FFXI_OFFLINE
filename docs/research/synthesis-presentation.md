@@ -68,6 +68,10 @@ Read from the files with the engine's scheduler reader:
   has run, about where the client would report the end and LandSandBoat
   would send the result (its own timer is 16 seconds); a synthesis cut
   short, or a new one, shows them at once (`PlayState::hold_synthesis_result`).
+- The work and the result are cut short (ENGINE, for a quicker synthesis:
+  `synth_show::QUICK_WORK`, 120 ticks, and `QUICK_RESULT`, 80): the work's
+  effects end as the result's start, and the body stands while the result's
+  effect still plays to its end.
 - The body kneels with `res0`'s first clip and then holds the crafting
   clip as a loop; the work scheduler starts 20 ticks before the kneel
   ends, so its own request for the clip falls where the kneel ends. The

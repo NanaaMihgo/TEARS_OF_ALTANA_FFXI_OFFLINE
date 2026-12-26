@@ -196,8 +196,10 @@ pub const RASHID: Npc = npc(234, 0x006, "Rashid");
 pub const CLEADES: Npc = npc(235, 0x033, "Cleades");
 pub const ARGUS: Npc = npc(236, 0x001, "Argus");
 pub const MALDUC: Npc = npc(237, 0x031, "Malduc");
-pub const MAKARIM: Npc = npc(172, 0x05d, "Makarim");
-pub const RASMUS: Npc = npc(172, 0x056, "Rasmus");
+/// The people of the Zeruhn Mines stand where LandSandBoat's npc_list puts
+/// them.
+pub const MAKARIM: Npc = npc(172, 0x05d, "Makarim").at([-60.9, -8.5, -333.3]);
+pub const RASMUS: Npc = npc(172, 0x056, "Rasmus").at([-11.7, 0.0, 70.8]);
 pub const NAJI: Npc = npc(237, 0x02d, "Naji");
 /// 237/503 and 504: Cid's own script warps him to (-12.6, 11.0, 2.4) at
 /// the start (his laboratory); the shots frame him there.
@@ -2422,7 +2424,7 @@ pub const MEDICINE_EAGLE: Npc = npc(234, 0x00f, "Medicine Eagle");
 pub const TALL_MOUNTAIN: Npc = npc(234, 0x029, "Tall Mountain");
 pub const GUMBAH: Npc = npc(234, 0x004, "Gumbah");
 /// Zeruhn Mines (172): the foreman Drake Fang.
-pub const DRAKE_FANG: Npc = npc(172, 0x058, "Drake Fang");
+pub const DRAKE_FANG: Npc = npc(172, 0x058, "Drake Fang").at([-77.0, 0.0, 59.1]);
 /// Norg (252): Gilgamesh.
 pub const GILGAMESH: Npc = npc(252, 0x003, "Gilgamesh");
 /// Port Bastok (236): Hilda of the Steaming Sheep.

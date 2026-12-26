@@ -106,6 +106,86 @@ pub(super) fn note(state: &mut State, command: &Command) {
     }
 }
 
+/// Whether the player has a spell, ninjutsu, song or shot under way.
+fn acting(s: &State) -> bool {
+    s.real_magic.cast().is_some()
+        || s.magic.casting.is_some()
+        || s.dark_magic.cast().is_some()
+        || s.ninja_runtime.pending().is_some()
+        || s.blue_book.pending().is_some()
+        || s.scholar_state.helix_pending().is_some()
+        || s.bard_runtime
+            .pending(crate::bard_music::Source::Player)
+            .is_some()
+        || s.projectile.aiming()
+}
+
+/// Whether anything fights the player's side, or an action is under way:
+/// then a new cast leaves nobody unaware.
+pub(super) fn busy(s: &State) -> bool {
+    acting(s)
+        || s.practice.is_some_and(|r| r.active())
+        || !s.ambient.is_empty()
+        || s.mixed.owners.used()
+}
+
+/// A request that found the player at peace ([`busy`]) was accepted. When
+/// it began a spell, song or shot at a field monster, the monster does not
+/// know of it: its fight is only prepared (the cast is bound to it) and it
+/// stands where it is, calls nobody and strikes nobody until something
+/// reaches it ([`landed`]), resisted or not. An action that takes effect at
+/// once has reached it already.
+pub(super) fn begun(s: &mut State) {
+    let Some(crate::practice::Opponent::Area(id)) =
+        s.practice.filter(|r| r.active()).map(|r| r.opponent)
+    else {
+        return;
+    };
+    if acting(s) && engage_actions::applies(s, id) && !s.mixed.owners.used() {
+        s.aggro.keep_unaware(id);
+    }
+}
+
+/// The player's spell, song or shot reached monster `id`, whatever it did
+/// there: one that knew nothing of it turns on the player.
+pub(super) fn landed(s: &mut State, id: u32) {
+    if s.aggro.unaware(id) {
+        enmity_action(s, id, 0);
+    }
+}
+
+/// One host tick: a monster still unaware when the player's action is over
+/// was never reached (the action was interrupted, or it got away). Its
+/// prepared fight is dropped and it goes on with what it did.
+pub(super) fn settle_unaware(s: &mut State) {
+    let Some(id) = s.aggro.unaware_target() else {
+        return;
+    };
+    let fights = s
+        .practice
+        .is_some_and(|r| r.active() && r.opponent.npc_id() == id);
+    if fights && acting(s) {
+        return;
+    }
+    s.aggro.rouse(id);
+    if !fights {
+        return;
+    }
+    let mut next = s.clone();
+    let opponent = crate::practice::Opponent::Area(id);
+    next.practice = None;
+    next.area_motion.stand_down(id);
+    next.party_battle.reset_encounter(0);
+    // A player engaged on it from afar stays so.
+    if next.auto_attack == Some(opponent) {
+        next.engage_pending = Some(opponent);
+    }
+    bard_hostile_actions::reconcile(&mut next);
+    if next.validate_native_owners().is_ok() {
+        *s = next;
+    }
+}
+
 /// Whether aggression may act now at all.
 pub(super) fn eligible(s: &State) -> bool {
     s.area.is_some()
@@ -139,9 +219,11 @@ fn player_level(s: &State) -> Option<u8> {
 fn ready(s: &State, id: u32) -> Option<(aggro::Behaviour, Vec3, f32)> {
     let b = aggro::behaviour(id)?;
     let pose = s.area_motion.pose(id)?;
-    if pose.phase != crate::area_motion::Phase::Ready
+    // One that a cast is only under way at still notices things itself.
+    if !s.aggro.unaware(id)
+        && (pose.phase != crate::area_motion::Phase::Ready
+            || s.round_for_actor(id).is_some_and(|r| r.active()))
         || !s.area_combat.available(id)
-        || s.round_for_actor(id).is_some_and(|r| r.active())
     {
         return None;
     }
@@ -238,7 +320,9 @@ pub(super) fn tick(s: &mut State) -> Vec<u32> {
     lose_interest(s);
     let mut admitted = link(s);
     if let Some((id, victim)) = aggressor(s) {
-        if admit(s, id, victim) {
+        if s.aggro.unaware(id) {
+            enmity_action(s, id, victim);
+        } else if admit(s, id, victim) {
             admitted.push(id);
         }
     }
@@ -308,7 +392,7 @@ fn lose_interest(s: &mut State) {
         let Some(b) = aggro::behaviour(id) else {
             continue;
         };
-        if monster_skill_actions::scripted(s, id) {
+        if monster_skill_actions::scripted(s, id) || s.aggro.unaware(id) {
             continue;
         }
         let at = s.area_actor_position(id);
@@ -380,7 +464,7 @@ fn link(s: &mut State) -> Vec<u32> {
         .filter(|r| r.active())
         .filter_map(|r| {
             let id = r.opponent.npc_id();
-            let b = aggro::behaviour(id).filter(|b| b.links)?;
+            let b = aggro::behaviour(id).filter(|_| !s.aggro.unaware(id))?;
             Some((b, s.area_actor_position(id)))
         })
         .collect();
@@ -398,7 +482,9 @@ fn link(s: &mut State) -> Vec<u32> {
         let calls = fighting
             .iter()
             .any(|(e, kin)| aggro::links_to(&b, at, heading, e, *kin) && clear(s, at, *kin));
-        if calls && admissible(s, actor.id, at) && admit(s, actor.id, 0) {
+        if calls && s.aggro.unaware(actor.id) {
+            enmity_action(s, actor.id, 0);
+        } else if calls && admissible(s, actor.id, at) && admit(s, actor.id, 0) {
             joined.push(actor.id);
         }
     }

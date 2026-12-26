@@ -39,6 +39,8 @@ pub struct Life {
     window: Option<std::mem::Discriminant<ui::game::Modal>>,
     dialogue: bool,
     after: Option<u64>,
+    /// The battle log has its words already (`PlayState::notice_logged`).
+    logged: bool,
 }
 
 /// A passed notice in the log, after battle entry `after` (`None`: before
@@ -59,7 +61,18 @@ impl PlayState {
         if text.is_some() {
             self.notice_serial = self.notice_serial.wrapping_add(1);
         }
+        self.notice_logged = false;
         self.notice = text;
+    }
+    /// An open window's status whose words the battle log already has: the
+    /// window shows it, the log does not repeat it.
+    pub(super) fn set_logged_notice(&mut self, text: Option<String>) {
+        self.set_notice(text);
+        self.notice_logged = self.notice.is_some();
+    }
+    /// The notice the field and its log show.
+    pub(super) fn field_notice(&self) -> Option<String> {
+        self.notice.clone().filter(|_| !self.notice_logged)
     }
     /// A line in the field's message window (the interface toggle's, the
     /// HUD layout editor's); it passes like every notice.
@@ -86,6 +99,9 @@ impl PlayState {
             .and_then(|s| s.battle.entries().back().map(|e| e.sequence))
     }
     fn log_notice(&mut self, life: Life) {
+        if life.logged {
+            return;
+        }
         let line = Line {
             after: life.after,
             text: life.text,
@@ -128,6 +144,7 @@ impl PlayState {
                     window: self.notice_window(),
                     dialogue,
                     after,
+                    logged: self.notice_logged,
                 });
                 return;
             }

@@ -2643,6 +2643,7 @@ mod tests {
         );
         let mut swung = std::collections::BTreeSet::new();
         let mut first = None;
+        let mut was = false;
         for tick in 0..20 * 60 {
             hold(&mut h, enemy);
             assert_eq!(h.state().auto_attack, None, "the master engaged");
@@ -2650,9 +2651,15 @@ mod tests {
                 break;
             };
             assert!(r.player_swing.is_none(), "the master swung");
-            if tick > 1 {
+            // They join when the spell lands, not as it is cast.
+            let casting = h.state().real_magic.cast().is_some();
+            assert!(!casting || h.trust_engaged.is_none());
+            if tick > 1 && !casting && was {
+                assert_eq!(h.trust_engaged, None, "joins from the next tick on");
+            } else if tick > 1 && !casting {
                 assert_eq!(h.trust_engaged, Some(enemy));
             }
+            was = casting;
             for t in alter_ego_swings(&h) {
                 first.get_or_insert(tick);
                 swung.insert(t);

@@ -1,0 +1,37 @@
+# FFXI New Engine: what a character's race gives its hit points and magic points
+#   (world_core::race_resources).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a
+#   data table copied from it, kept under that licence). Data only: no emulator
+#   code was copied into the engine (docs/research/provenance.md).
+# Derived from: the race grades and the HP and MP scales of src/map/grades.cpp.
+# Modified: grades written as letters; the MP scales written in tenths; the
+#   scales past level 75 left out (growth-99.tsv holds them, and races gain
+#   nothing there).
+# BG-Wiki's race pages give the same differences at level 1: Hume 28/18,
+#   Elvaan 30/16 and Tarutaru 24/24 HP/MP.
+# Rows:
+#   race <race> <hp grade> <mp grade>
+#   hp   <grade> <base> <per level to 60> <more per level 31 to 60> <per level 61 to 75>
+#   mp   <grade> <base> <per level to 60> <per level 61 to 75>   (tenths)
+FFXI_RACE_RESOURCES 1
+race	hume	d	d
+race	elvaan	c	e
+race	tarutaru	g	a
+race	mithra	d	d
+race	galka	a	g
+hp	a	19	9	1	3
+hp	b	17	8	1	3
+hp	c	16	7	1	3
+hp	d	14	6	0	3
+hp	e	13	5	0	2
+hp	f	11	4	0	2
+hp	g	10	3	0	2
+mp	a	160	60	40
+mp	b	140	50	40
+mp	c	120	40	40
+mp	d	100	30	40
+mp	e	80	20	30
+mp	f	60	10	20
+mp	g	40	5	10

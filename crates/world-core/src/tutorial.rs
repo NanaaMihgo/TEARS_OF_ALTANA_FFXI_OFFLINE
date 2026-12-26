@@ -61,6 +61,36 @@ pub fn topics() -> &'static [Topic] {
     TOPICS.get_or_init(|| parse(SOURCE).expect("content/tutorial.txt"))
 }
 
+/// A step of the guided tutorial: done by doing it (the viewer watches).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    Walk,
+    Look,
+    Target,
+    Talk,
+    Map,
+    Place,
+    Clear,
+    Journal,
+    Save,
+    Fight,
+    Rest,
+}
+/// The steps in order, with what the tracker says (ENGINE-AUTHORED).
+pub const STEPS: [(Step, &str, &str); 11] = [
+    (Step::Walk, "Walking", "W, A, S and D walk. Q runs on by itself; press it again to stop."),
+    (Step::Look, "Looking around", "Hold the right mouse button and drag to turn the camera. The wheel zooms."),
+    (Step::Target, "Choosing a target", "Click a person or a monster. Tab steps through the targets on the screen."),
+    (Step::Talk, "Talking", "Stand by a person and press E. Enter turns the page, Esc leaves."),
+    (Step::Map, "The map", "F2 opens and closes the map. The gold mark is where to go next."),
+    (Step::Place, "Filling the hotbar", "Press O for your items, highlight one and press 1. Lists of spells and abilities work the same."),
+    (Step::Clear, "Clearing a hotbar slot", "Close the list, then right-click the slot on the hotbar. It is empty again."),
+    (Step::Journal, "The journal", "F4 opens your missions and quests. Left and Right turn the pages."),
+    (Step::Save, "Saving", "F5 saves your game. So does Save in the game menu (Esc)."),
+    (Step::Fight, "Fighting", "Leave the city, target a weak monster and press C. Stay close and face it to keep swinging."),
+    (Step::Rest, "Resting", "After the fight press H to rest and win back HP and MP. Move to stand up."),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,6 +120,14 @@ mod tests {
                 crate::warp_network::zone_label(q.giver_zone)
             );
             assert!(body.contains(&giver), "{giver}");
+        }
+    }
+
+    /// The tracker shows four rows of some 35 letters.
+    #[test]
+    fn every_step_fits_the_tracker() {
+        for (_, title, text) in STEPS {
+            assert!(title.len() <= 26 && text.len() <= 115, "{title}");
         }
     }
 

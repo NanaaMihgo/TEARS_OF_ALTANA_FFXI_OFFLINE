@@ -279,9 +279,9 @@ pub(super) fn station_blocker(s: &State) -> Option<&'static str> {
     {
         return Some("Visit the checked Endracion service");
     }
-    if npc.home.distance_squared(s.player.position) > 6.25
+    if area.standing(npc).distance_squared(s.player.position) > 6.25
         || s.collision
-            .segment_hit(npc.home + Vec3::Y, s.player.position + Vec3::Y)
+            .segment_hit(area.standing(npc) + Vec3::Y, s.player.position + Vec3::Y)
             .is_some()
     {
         return Some("Approach Endracion within range and sight");
@@ -1092,9 +1092,10 @@ pub(super) mod tests {
             )
             .unwrap(),
         );
+        // Short of the retail Endracion (x -112.8), who would else move there.
         let world = CollisionWorld::new([
-            [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
-            [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+            [[-112., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+            [[-112., 0., -200.], [-112., 0., 200.], [200., 0., 200.]],
         ]);
         let mut h =
             Authority::new_area(world, Vec2::ZERO, crate::campaign::SOUTHERN_SAN_DORIA, area)

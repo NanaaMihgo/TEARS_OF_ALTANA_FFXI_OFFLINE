@@ -4864,6 +4864,18 @@ impl EventRoutine {
             .unwrap_or(0);
         Some(end as f32 + crate::original_blend::ticks(out))
     }
+    /// The routine with its endless loops ended after the whole cycles that
+    /// fill `ticks`, blending out over at least `blend` ticks: a loop a
+    /// script would stop, played without one.
+    pub fn lasting(&self, ticks: f32, blend: u16) -> Self {
+        let mut out = self.clone();
+        for step in out.steps.iter_mut().filter(|s| s.loops == 0) {
+            let cycles = (ticks / f32::from(step.command.duration.max(1))).ceil();
+            step.loops = cycles.clamp(1., 255.) as u8;
+            step.command.blend_out = step.command.blend_out.max(blend);
+        }
+        out
+    }
     /// The step playing at `ticks` and its index.
     pub fn step_at(&self, ticks: f32) -> (usize, Step) {
         let index = self

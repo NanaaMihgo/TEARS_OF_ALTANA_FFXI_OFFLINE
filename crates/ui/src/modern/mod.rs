@@ -229,6 +229,13 @@ pub fn unturned(rotation: f32, (x, y): (f32, f32)) -> (f32, f32) {
     turned(-rotation, (x, y))
 }
 
+/// The line being typed in the Modern chat box, and why the game refused it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ChatBox {
+    pub draft: String,
+    pub error: Option<String>,
+}
+
 /// The presentation-only extras the Modern interface shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModernState {
@@ -265,6 +272,8 @@ pub struct ModernState {
     /// Log lines setting, at most 7) and the rows open now (the hold);
     /// `None` is all 7 open (as before re844).
     pub log_rows: Option<(usize, usize)>,
+    /// The chat box at the foot of the log, while a line is typed.
+    pub chat: Option<ChatBox>,
     /// The macro palette while Alt or Ctrl+Shift is held (or a sample
     /// while the layout editor places it).
     pub macros: Option<crate::field::MacroPalette>,
@@ -1172,6 +1181,7 @@ impl Painter<'_> {
                     detail: String::new(),
                     hp: Some((1, 1)),
                     hostile: false,
+                    notorious: false,
                     note: String::new(),
                 }),
                 ..model.clone()
@@ -1867,6 +1877,7 @@ pub(super) mod tests {
             layout: Default::default(),
             edit: None,
             log_rows: None,
+            chat: None,
             macros: None,
             countdown: None,
         }
@@ -2826,6 +2837,7 @@ mod bench {
                 detail: "Easy prey".into(),
                 hp: Some((70, 100)),
                 hostile: true,
+                notorious: false,
                 note: String::new(),
             }),
             objective: "Find the Orcish camp".into(),
@@ -2928,6 +2940,7 @@ mod bench {
             layout: Default::default(),
             edit: None,
             log_rows: None,
+            chat: None,
             macros: None,
             countdown: None,
         }

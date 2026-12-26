@@ -543,7 +543,7 @@ mod tests {
             let i = Item::decode(u32::from(item)).unwrap();
             let d = crate::inventory::drop_item(i).unwrap();
             assert!(d.rare && d.stack == 1, "{item}");
-            assert!(crate::crafting::item(item).is_none(), "{item}");
+            assert!(!crate::crafting::satchel_item(item), "{item}");
             assert!(crate::lsb_shops::value(i).is_some(), "{item}");
             assert!(crate::lsb_shops::auction_row(i).is_some(), "{item}");
         }

@@ -125,6 +125,8 @@ fn advance_readying(state: &mut State) -> Result<bool, String> {
 pub(super) fn held(state: &State, id: u32) -> bool {
     let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
     state.native_asleep(id)
+        // Nothing has reached it yet: it has nobody to act on.
+        || state.aggro.unaware(id)
         || state.battle_magic.casting(id).is_some()
         || state
             .beastmaster

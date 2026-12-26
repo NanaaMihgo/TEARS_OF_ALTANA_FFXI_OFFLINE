@@ -55,10 +55,13 @@ impl State {
         if source.role != crate::area::Role::Interactable || source.name != expected {
             return Some("This is not the authored Puppetmaster source");
         }
-        if source.home.distance_squared(self.player.position) > 2.5 * 2.5
+        if area.standing(source).distance_squared(self.player.position) > 2.5 * 2.5
             || self
                 .collision
-                .segment_hit(source.home + Vec3::Y, self.player.position + Vec3::Y)
+                .segment_hit(
+                    area.standing(source) + Vec3::Y,
+                    self.player.position + Vec3::Y,
+                )
                 .is_some()
         {
             return Some("Approach the source within range and sight");

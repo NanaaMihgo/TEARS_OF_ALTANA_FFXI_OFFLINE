@@ -69,6 +69,7 @@ fn model(target: bool) -> Model {
             detail: "Easy prey".into(),
             hp: Some((30, 100)),
             hostile: true,
+            notorious: false,
             note: String::new(),
         }),
         objective: "Defeat three Mad Sheep in West Ronfaure.".into(),

@@ -175,17 +175,18 @@ fn authority(world: World, complete: bool) -> Authority {
             .unwrap();
     }
     let (x, z) = (spawn.x, spawn.z);
+    // The floor ends short of the retail Endracion: he stays at his home.
     Authority::new_area(
         CollisionWorld::new([
             [
                 [x - 24., 0., z - 24.],
-                [x + 24., 0., z + 24.],
+                [x + 24., 0., z + 10.],
                 [x + 24., 0., z - 24.],
             ],
             [
                 [x - 24., 0., z - 24.],
-                [x - 24., 0., z + 24.],
-                [x + 24., 0., z + 24.],
+                [x - 24., 0., z + 10.],
+                [x + 24., 0., z + 10.],
             ],
         ]),
         Vec2::new(x, z),

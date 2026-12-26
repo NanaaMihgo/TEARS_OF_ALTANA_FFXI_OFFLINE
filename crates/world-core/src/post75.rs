@@ -211,6 +211,11 @@ fn sum(row: &[u16; SPAN], level: u8) -> u16 {
     row[..n].iter().sum()
 }
 
+/// A job's HP grade and MP grade (0 is A; no MP: `None`).
+pub fn grades(job: Job) -> (usize, Option<usize>) {
+    growth().jobs[job as usize - 1]
+}
+
 /// HP a main job gains from 75 to `level` (0 at or below 75).
 pub fn hp_rise(job: Job, level: u8) -> u16 {
     let (grade, _) = growth().jobs[job as usize - 1];

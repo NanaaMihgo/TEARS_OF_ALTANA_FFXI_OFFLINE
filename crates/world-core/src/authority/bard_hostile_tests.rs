@@ -140,6 +140,8 @@ fn bard_hostile_pending_and_relative_pulse_cold_restore_are_exact_and_old_catalo
     let p = cast(&mut h, 373);
     step(&mut h, 31);
     let cp = h.checkpoint();
+    // A save does not hold that the target had not noticed the cast yet.
+    h.state.aggro.rouse(ENEMY);
     let mut cold = fixture(true);
     cold.restore(cp.clone()).unwrap();
     let mut old = fixture(false);

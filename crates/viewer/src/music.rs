@@ -247,6 +247,8 @@ pub(crate) fn situation(state: &world_core::authority::State) -> Situation {
     let claimed_nearby = state
         .practice
         .filter(|r| r.outcome == world_core::practice::Outcome::Active)
+        // Not before a spell under way reaches it.
+        .filter(|r| !state.aggro.unaware(r.opponent.npc_id()))
         .and_then(|r| state.npcs.iter().find(|n| n.id == r.opponent.npc_id()))
         .is_some_and(|n| n.position.distance(state.player.position) <= CLAIM_RANGE);
     let party = 1 + if state.party_battle.used() {

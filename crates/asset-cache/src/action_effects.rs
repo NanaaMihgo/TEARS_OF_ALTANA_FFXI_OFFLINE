@@ -12,6 +12,7 @@ pub mod color;
 #[cfg(test)]
 mod event_mmb_tests;
 pub mod holds;
+pub mod item_use;
 pub mod knockback;
 #[cfg(test)]
 mod named_actor_tests;
@@ -70,6 +71,10 @@ pub const SYNTHESIS_CATEGORY: u8 = 132;
 /// (`trust_cast`): `action` is the routine, `race` the PC body. Never a
 /// host category.
 pub const TRUST_CAST_CATEGORY: u8 = 133;
+/// Presentation-only namespace for a used scroll's effect (`item_use`):
+/// `action` is the item animation number, `race` the PC body. Never a host
+/// category.
+pub const ITEM_USE_CATEGORY: u8 = 134;
 /// The refusal `bake_event_bank` gives a routine whose program set presents
 /// nothing (`ProgramSet::presents_effects`); a cache never holds such an
 /// event-bank entry.
@@ -314,6 +319,7 @@ pub fn resource_slot(
         },
         13 => 49391 + id,
         ACTOR_CATEGORY => 1300 + id,
+        ITEM_USE_CATEGORY => item_use::file(animation).ok_or("Unknown item use effect action")?,
         SYNTHESIS_CATEGORY => {
             synthesis::file(animation).ok_or("Unknown synthesis effect action")?
         }

@@ -10,8 +10,9 @@
 //!
 //! ENGINE-AUTHORED: it is drawn from the area's own walkable ground, like
 //! the round map ([`crate::modern_hud::MinimapCache`]), not from the
-//! original's map pictures. Its squares (A-P across, 1-16 down) divide the
-//! ground shown here, so they are not the original map's squares.
+//! original's map pictures. Its frame and squares (A-P across, 1-16 down) are
+//! the original map's (`world_core::map_grid`). Where those are not known (a
+//! place on two of a zone's maps) it shows the walkable ground without squares.
 use crate::local_map::Exit;
 use crate::modern_hud::View as MapView;
 use crate::play::PlayState;
@@ -22,27 +23,13 @@ use ui::hud::Canvas;
 use ui::modern::draw::{
     self, disc, fill_round, mix, panel, put, ring, stroke_round, triangle, with_alpha, Rgba, R,
 };
+use world_core::map_grid::SQUARES;
 
 /// Ground samples across the area.
 const CELLS: usize = 256;
 /// Rows of ground sampled each frame: the map fills in over eight frames,
 /// so opening it does not hold up the game.
 const ROWS_PER_FRAME: usize = 32;
-/// Grid squares across and down.
-pub(crate) const SQUARES: usize = 16;
-
-/// The grid square of a map point (-1..1 from the centre, south down).
-pub(crate) fn square((x, y): (f32, f32)) -> Option<String> {
-    let index = |v: f32| {
-        (v.is_finite() && (-1. ..=1.).contains(&v))
-            .then(|| (((v + 1.) / 2. * SQUARES as f32) as usize).min(SQUARES - 1))
-    };
-    Some(format!(
-        "{}-{}",
-        char::from(b'A' + index(x)? as u8),
-        index(y)? + 1
-    ))
-}
 
 /// The ground's colour at a sample: lighter where higher, `None` off the
 /// walkable ground; an edge or a step too tall to walk is a line.
@@ -89,6 +76,8 @@ struct Shown {
     edge: u32,
     rows: usize,
     band: i32,
+    /// The squares are the original map's; without them none are drawn.
+    lettered: bool,
     title: String,
     marks: Vec<Mark>,
     player: (f32, f32),
@@ -152,6 +141,8 @@ pub struct AreaMap {
     face: Face,
     /// The world sampled: its zone and triangle count, and its ground.
     world: Option<((u16, usize), Option<Ground>)>,
+    /// The squares' frame, when the ground shown is the original map's.
+    grid: Option<world_core::map_grid::Grid>,
     heights: Vec<Option<f32>>,
     shown: Option<Shown>,
     bounds: Option<(f32, f32, f32, f32)>,
@@ -172,6 +163,7 @@ impl AreaMap {
             overlay: OverlayRenderer::new(device, format),
             face: Face::from_bytes(font)?,
             world: None,
+            grid: None,
             heights: Vec::new(),
             shown: None,
             bounds: None,
@@ -195,11 +187,15 @@ impl AreaMap {
             return Ok(());
         }
         let world = (view.zone, state.collision.triangle_count());
-        if self.world.map(|w| w.0) != Some(world) {
-            let square = state
-                .collision
-                .walkable_bounds()
-                .map(|(lo, hi)| crate::local_map::area_square(lo, hi));
+        let grid = crate::modern_hud::squares_here(state);
+        if self.world.map(|w| w.0) != Some(world) || self.grid != grid {
+            self.grid = grid;
+            let square = grid.map(|g| g.frame()).or_else(|| {
+                state
+                    .collision
+                    .walkable_bounds()
+                    .map(|(lo, hi)| crate::local_map::area_square(lo, hi))
+            });
             self.world = Some((world, square));
             self.heights.clear();
             self.shown = None;
@@ -371,7 +367,8 @@ impl AreaMap {
             edge: edge(view.screen, view.dpi, scan.is_some()),
             rows: self.heights.len() / CELLS,
             band: (p.y / 4.).floor() as i32,
-            title: match square(player) {
+            lettered: self.grid.is_some(),
+            title: match self.grid.and_then(|g| g.square(p)) {
                 Some(at) => format!("{} ({at})", view.name),
                 None => view.name.to_owned(),
             },
@@ -613,7 +610,7 @@ fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canva
     // The grid, its letters and numbers.
     let side = edge / SQUARES as f32;
     let size = 11. * s;
-    for i in 0..=SQUARES {
+    for i in (0..=SQUARES).filter(|_| shown.lettered) {
         let d = i as f32 * side;
         let rule = with_alpha(label, 70);
         let thick = (0.8 * s).max(1.);
@@ -796,15 +793,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn squares_run_a_to_p_across_and_1_to_16_down() {
-        assert_eq!(square((-1., -1.)).as_deref(), Some("A-1"));
-        assert_eq!(square((1., 1.)).as_deref(), Some("P-16"));
-        assert_eq!(square((0.01, -0.01)).as_deref(), Some("I-8"));
-        assert_eq!(square((1.2, 0.)), None);
-        assert_eq!(square((f32::NAN, 0.)), None);
-    }
-
-    #[test]
     fn ways_name_the_distance_and_the_bearing() {
         assert_eq!(way(Vec3::new(0., 0., 12.)), "12 m N");
         assert_eq!(way(Vec3::new(30., 0., 30.)), "42 m NE");
@@ -899,6 +887,7 @@ mod tests {
                     edge,
                     rows: CELLS,
                     band: 0,
+                    lettered: true,
                     title: "Fixture (H-8)".into(),
                     marks: vec![
                         Mark {

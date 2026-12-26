@@ -900,6 +900,7 @@ impl Snapshot {
     ) -> world_core::resources::Caps {
         let mut base = world_core::resources::active_caps(
             self.career,
+            self.party_battle.race_attributes.race(),
             self.group1_merits,
             false,
             false,

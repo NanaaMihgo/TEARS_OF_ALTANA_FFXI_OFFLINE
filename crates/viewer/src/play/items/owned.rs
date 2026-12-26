@@ -48,14 +48,14 @@ impl PlayState {
     }
     /// Drop: the count spinner for a stack, else the yes/no menu.
     fn owned_drop(&mut self) {
-        let Some(item) = self.selected_item() else {
+        let Some(item) = self.selected_entry() else {
             self.ui_sound(UiSound::Error);
             return;
         };
-        let owned = self.inventory.count(item);
+        let owned = self.entry_count(item);
         if let Some(reason) = (!self.online())
             .then_some("Connection unavailable")
-            .or_else(|| self.item_discard_blocker(item, 1, owned))
+            .or_else(|| self.entry_discard_blocker(item, 1, owned))
         {
             self.set_notice(Some(reason.into()));
             self.ui_sound(UiSound::Error);
@@ -72,20 +72,18 @@ impl PlayState {
         }
     }
     fn owned_use(&mut self) {
-        let Some(item) = self.selected_item() else {
+        let Some(item) = self.selected_entry() else {
             self.ui_sound(UiSound::Error);
             return;
         };
         let blocker = (!self.online())
             .then_some("Connection unavailable")
+            .or_else(|| self.entry_use_blocker(item))
             .or_else(|| {
-                (!self.starts_synthesis(item))
-                    .then(|| self.item_use_blocker(item))
-                    .flatten()
-            })
-            .or_else(|| {
-                (!self.starts_synthesis(item)
-                    && world_core::authority::item_use_command(item).is_none())
+                (!self.entry_starts_synthesis(item)
+                    && item
+                        .bag()
+                        .is_some_and(|i| world_core::authority::item_use_command(i).is_none()))
                 .then_some("No use action for this item")
             });
         if let Some(reason) = blocker {
@@ -155,7 +153,7 @@ impl PlayState {
                 let choices = self.item_choices();
                 let at = choices
                     .iter()
-                    .position(|i| Some(*i) == self.selected_item())
+                    .position(|i| Some(*i) == self.selected_entry())
                     .unwrap_or(0);
                 let last = choices.len().saturating_sub(1);
                 let next = match key {
@@ -242,8 +240,8 @@ impl PlayState {
             },
             Stage::Quantity => {
                 let max = self
-                    .selected_item()
-                    .map_or(1, |i| self.inventory.count(i))
+                    .selected_entry()
+                    .map_or(1, |i| self.entry_count(i))
                     .max(1);
                 let q = menu.quantity;
                 let next = match key {
@@ -279,7 +277,7 @@ impl PlayState {
                     self.ui_sound(UiSound::Cursor);
                 }
                 _ if enter && focus == 1 => {
-                    let item = self.selected_item();
+                    let item = self.selected_entry();
                     self.item_sorted = true;
                     self.owned_menu().stage = Stage::Browse;
                     // Keep the cursor on the same item in the new order.
@@ -325,11 +323,12 @@ impl PlayState {
             (Hit::ChooseItem(id), Stage::Browse | Stage::Command(_) | Stage::Sort(_), _)
                 if choices.iter().any(|c| c.id == id) =>
             {
-                if menu.stage == Stage::Browse && self.selected_item().map(|i| i as u32) == Some(id)
+                if menu.stage == Stage::Browse
+                    && self.selected_entry().map(Entry::choice) == Some(id)
                 {
                     key(KeyCode::Enter)
                 } else {
-                    let at = self.item_choices().iter().position(|i| *i as u32 == id);
+                    let at = self.item_choices().iter().position(|i| i.choice() == id);
                     if let Some(at) = at {
                         self.owned_select(at);
                         self.ui_sound(UiSound::Cursor);
@@ -381,7 +380,7 @@ impl PlayState {
             unreachable!("items_modal is the item list")
         };
         let choices = self.item_choices();
-        let selected_item = self.selected_item();
+        let selected_item = self.selected_entry();
         let selected = choices
             .iter()
             .position(|i| Some(*i) == selected_item)
@@ -390,18 +389,20 @@ impl PlayState {
         let rows = choices
             .iter()
             .map(|&i| ItemRow {
-                item: Some(i as u32),
-                label: item_label(i).into(),
-                count: self.inventory.count(i),
-                equipped: self.inventory.equipped_count(i) > 0,
+                item: Some(i.item_id()),
+                label: i.label(),
+                count: self.entry_count(i),
+                equipped: i
+                    .bag()
+                    .is_some_and(|i| self.inventory.equipped_count(i) > 0),
                 dim: false,
-                choose: Hit::ChooseItem(i as u32),
+                choose: Hit::ChooseItem(i.choice()),
             })
             .collect();
-        let owned = selected_item.map_or(0, |i| self.inventory.count(i));
+        let owned = selected_item.map_or(0, |i| self.entry_count(i));
         let (stage, help, blocker) = match (menu.confirmation, menu.stage) {
             (Some(c), _) => {
-                let question = format!("Drop {} x{}?", item_label(c.item), c.count);
+                let question = format!("Drop {} x{}?", c.item.label(), c.count);
                 (
                     ItemStage::Confirm {
                         question: question.clone(),
@@ -456,7 +457,7 @@ impl PlayState {
             top,
             stage,
             info: selected_item.map(|i| ItemInfo {
-                item: Some(i as u32),
+                item: Some(i.item_id()),
                 label,
                 lines: details,
             }),
@@ -658,7 +659,7 @@ pub(in crate::play) mod tests {
         let cure = play
             .item_choices()
             .iter()
-            .position(|i| *i == Item::CureScroll)
+            .position(|i| *i == Entry::Bag(Item::CureScroll))
             .unwrap();
         play.owned_select(cure);
         play.key(KeyCode::Enter, false);
@@ -715,7 +716,7 @@ pub(in crate::play) mod tests {
         let cure = play
             .item_choices()
             .iter()
-            .position(|i| *i == Item::CureScroll)
+            .position(|i| *i == Entry::Bag(Item::CureScroll))
             .unwrap();
         play.owned_select(cure);
         play.key(KeyCode::Enter, false);
@@ -782,7 +783,7 @@ pub(in crate::play) mod tests {
         assert_eq!(
             play.item_choices()
                 .iter()
-                .map(|i| *i as u32)
+                .map(|i| i.choice())
                 .collect::<Vec<_>>(),
             before
         );
@@ -808,7 +809,7 @@ pub(in crate::play) mod tests {
         // Pointer: choosing another row selects it; the selected row again
         // opens the command menu.
         let shown = play.game_modal().unwrap();
-        let id = play.item_choices()[2] as u32;
+        let id = play.item_choices()[2].choice();
         assert!(play.modal_input(&shown, ui::game::Hit::ChooseItem(id)));
         assert_eq!(play.field_hud("T").items.unwrap().selected, 2);
         let shown = play.game_modal().unwrap();

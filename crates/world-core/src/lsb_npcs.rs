@@ -506,7 +506,15 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
             // added by their own capability in their own scene.
             && !crate::session_actors::registered(r.id)
             && !mog_house(r)
+            && !synergy(r)
     })
+}
+
+/// ENGINE: Synergy takes several players at one furnace, so its engineers,
+/// enthusiasts and furnaces are not placed; its recipes belong to the
+/// ordinary crafts (`crafting::synergy_recipes`).
+fn synergy(r: &Row) -> bool {
+    r.name.starts_with("Synergy ")
 }
 
 /// re756: a Mog House row (the moogle at the room's own origin, (0, 0, 1.5)
@@ -548,13 +556,13 @@ fn floors() -> &'static [(u32, f32)] {
 /// Where the row stands on this collision: standable ground (normal up,
 /// a body fits) within [`GROUND_TOLERANCE`] of its height, at that ground;
 /// or, for a row on a drawn dais (`content/npc/lsb-floors.tsv`), on that
-/// drawn floor while the collision ground lies within 1.2 m under it.
+/// drawn floor while the collision ground lies within 1.5 m under it.
 pub fn stand(collision: &crate::collision::CollisionWorld, id: u32) -> Option<Vec3> {
     let r = row(id)?;
     let p = r.position;
     if let Some((_, floor)) = floors().iter().find(|(f, _)| *f == id) {
         let g = collision.ground(Vec2::new(p.x, p.z), floor + 0.3)?;
-        return (g.height <= floor + 0.3 && g.height >= floor - 1.2)
+        return (g.height <= floor + 0.3 && g.height >= floor - 1.5)
             .then_some(Vec3::new(p.x, *floor, p.z));
     }
     let g = collision.ground(Vec2::new(p.x, p.z), p.y + GROUND_TOLERANCE)?;
@@ -562,6 +570,23 @@ pub fn stand(collision: &crate::collision::CollisionWorld, id: u32) -> Option<Ve
         return None;
     }
     Some(Vec3::new(p.x, g.height, p.z))
+}
+
+/// ENGINE: people the area plans keep at their authored places, because on
+/// the engine's collision nobody walks to within [`talk_reach`] of their
+/// retail spot (walked with `navigation::Reach::by_player`): Graegham
+/// (Selbina), Ekokoko (Mhaura) and Gilgamesh (Norg).
+pub const OUT_OF_REACH: [u32; 3] = [0x010f_800e, 0x010f_9010, 0x010f_c003];
+
+/// Whether `id`'s row is somebody with a body of their own (not a door, a
+/// circle or another marker).
+pub fn is_person(id: u32) -> bool {
+    row(id).is_some_and(|r| matches!(r.look, LookKind::Equipped { .. }))
+        || (drawn_model(id).is_some() && site_model(id).is_none())
+        || crate::npc_look::look(id).is_some()
+        || crate::aht_urhgan_zones::WHITEGATE_RESIDENTS
+            .iter()
+            .any(|r| r.id == id)
 }
 
 /// The row's facing when the actor stands at its row position.
@@ -930,6 +955,9 @@ mod tests {
             assert!(area_npcs(zone).any(|r| r.name == name), "{name}");
         }
         assert!(!area_npcs(235).any(|r| r.name == "Repairer Moogle"));
+        // No town keeps its Synergy staff.
+        assert!(rows().iter().any(|r| r.name == "Synergy Engineer"));
+        assert!(!(1..300).any(|zone| area_npcs(zone).any(|r| r.name.starts_with("Synergy"))));
     }
 
     /// re756: moogles, chocobos and the named NPCs' own models are drawn

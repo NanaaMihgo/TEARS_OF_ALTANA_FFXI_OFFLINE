@@ -408,6 +408,9 @@ impl Nameplates {
                 cursor = Some((npc.id, head));
             }
             plate.hud.set_nameplate_style(game, selected);
+            plate
+                .hud
+                .set_nameplate_emblem(game && state.notorious(npc.id));
             plate.rank = (
                 if selected {
                     0
@@ -649,6 +652,43 @@ impl Nameplates {
                 hit_panel(point, plate.origin, plate.size).then_some(npc.id)
             })
     }
+    /// The actor whose body lies under `point`, or closest beside it within
+    /// a few pixels, as drawn: the nearest to the eye of those it is on.
+    pub fn pick_body(&self, state: &PlayState, view: View, point: (f32, f32)) -> Option<u32> {
+        if !view.playing || view.screen != self.screen {
+            return None;
+        }
+        let dpi = if view.dpi.is_finite() {
+            view.dpi.clamp(0.5, 4.)
+        } else {
+            1.
+        };
+        let eye = view.camera.1;
+        state
+            .npcs
+            .iter()
+            .filter(|n| {
+                state.npc_visible(n.id)
+                    && !crate::play::resident_far(state, n.id)
+                    && !event_hidden(&self.event_hidden, n.id)
+                    && n.position.distance(state.player.position)
+                        <= world_core::authority::TARGET_RANGE
+            })
+            .filter_map(|n| {
+                let feet = state.npc_drawn_position(n);
+                let height = self.height(n.id);
+                let size = body_box(view, feet, height, dpi)?;
+                let miss = size.miss(point)?;
+                let middle = feet + Vec3::Y * height * 0.6;
+                state
+                    .collision
+                    .segment_hit(eye, middle)
+                    .is_none()
+                    .then_some((miss, eye.distance(middle), n.id))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)))
+            .map(|(_, _, id)| id)
+    }
     /// Diagnostic coordinate inside a currently drawn label, for native input checks.
     pub fn input_point(&self, state: &PlayState, view: View, id: u32) -> Option<(f32, f32)> {
         let plate = self.plates.iter().find(|p| p.id == id && p.visible)?;
@@ -659,6 +699,67 @@ impl Nameplates {
         (self.pick(state, view, point) == Some(id)).then_some(point)
     }
 }
+/// Where a body stands on the screen, for a click on it.
+#[derive(Clone, Copy, Debug)]
+struct BodyBox {
+    left: f32,
+    right: f32,
+    top: f32,
+    bottom: f32,
+    slack: f32,
+}
+/// ENGINE-AUTHORED: how far beside a body a click still takes it, and the
+/// least a body measures for one, in pixels at 1x (a far or small monster is
+/// a few pixels across).
+const CLICK_SLACK: f32 = 14.;
+const CLICK_LEAST: f32 = 22.;
+/// How wide a body is taken to be against its height, each way from its
+/// middle.
+const CLICK_WIDTH: f32 = 0.38;
+
+fn body_box(view: View, feet: Vec3, height: f32, dpi: f32) -> Option<BodyBox> {
+    let spot = |p: Vec3| {
+        let clip = view.camera.0 * p.extend(1.);
+        (clip.is_finite() && clip.w >= 1.).then(|| {
+            (
+                (clip.x / clip.w + 1.) * 0.5 * view.screen.0 as f32,
+                (1. - clip.y / clip.w) * 0.5 * view.screen.1 as f32,
+            )
+        })
+    };
+    let (low, high) = (spot(feet)?, spot(feet + Vec3::Y * height)?);
+    let tall = (low.1 - high.1).abs();
+    // A low, long body (a lizard, a crab) is wider than its height says.
+    let half = (tall * CLICK_WIDTH.max(0.5 / height.max(0.2))).min(tall.max(120. * dpi));
+    let half = half.max(CLICK_LEAST * dpi / 2.);
+    let middle = ((low.0 + high.0) / 2., (low.1 + high.1) / 2.);
+    let reach = (tall / 2.).max(CLICK_LEAST * dpi / 2.);
+    Some(BodyBox {
+        left: middle.0 - half,
+        right: middle.0 + half,
+        top: middle.1 - reach,
+        bottom: middle.1 + reach,
+        slack: CLICK_SLACK * dpi,
+    })
+}
+impl BodyBox {
+    /// How far `point` lies outside the body (0 on it), `None` past the
+    /// slack.
+    fn miss(self, point: (f32, f32)) -> Option<f32> {
+        let out = |v: f32, low: f32, high: f32| (low - v).max(v - high).max(0.);
+        let d = out(point.0, self.left, self.right).hypot(out(point.1, self.top, self.bottom));
+        (d <= self.slack).then_some(d)
+    }
+}
+
+/// Whether any part of an upright body of `height` at `feet` lies on the
+/// screen this camera draws.
+pub fn on_screen(view_projection: Mat4, feet: Vec3, height: f32) -> bool {
+    [0.05, 0.5, 1.].iter().any(|part| {
+        project_point(view_projection, feet + Vec3::Y * height * *part, (2, 2)).is_some()
+    })
+}
+
 /// The nearest field door under `point`, as drawn: no wall stands before it.
 pub fn pick_door(state: &PlayState, view: View, point: (f32, f32)) -> Option<u32> {
     if !view.playing || view.screen.0 == 0 || view.screen.1 == 0 {
@@ -1036,5 +1137,40 @@ mod tests {
         assert!(project(Mat4::IDENTITY, Vec3::splat(f32::NAN), (100, 40), (800, 600)).is_none());
         let vp = renderer::perspective(1., 1., 0.1, 100.);
         assert!(project(vp, Vec3::Z, (100, 40), (800, 600)).is_none());
+    }
+
+    /// Tester report 0.142.0-rc17: a click beside a small or far monster
+    /// takes it, one well off it does not.
+    #[test]
+    fn a_click_on_or_just_beside_a_body_takes_it() {
+        let eye = Vec3::new(0., 2., 10.);
+        let view = |screen| View {
+            camera: (
+                Mat4::perspective_rh(0.8, 16. / 9., 0.1, 500.)
+                    * Mat4::look_at_rh(eye, Vec3::Y, Vec3::Y),
+                eye,
+            ),
+            screen,
+            dpi: 1.,
+            playing: true,
+        };
+        let v = view((1280, 720));
+        let near = body_box(v, Vec3::ZERO, 1.75, 1.).unwrap();
+        let middle = ((near.left + near.right) / 2., (near.top + near.bottom) / 2.);
+        assert_eq!(near.miss(middle), Some(0.));
+        assert!(
+            near.miss((near.right + CLICK_SLACK - 1., middle.1))
+                .unwrap()
+                > 0.
+        );
+        assert_eq!(near.miss((near.right + CLICK_SLACK + 1., middle.1)), None);
+        // Far away it is a few pixels tall and still easy to hit.
+        let far = body_box(v, Vec3::new(0., 0., -70.), 0.5, 1.).unwrap();
+        assert!(far.right - far.left >= CLICK_LEAST && far.bottom - far.top >= CLICK_LEAST);
+        // Behind the camera there is nothing to hit, and nothing for Tab.
+        assert!(body_box(v, Vec3::new(0., 0., 20.), 1.75, 1.).is_none());
+        assert!(on_screen(v.camera.0, Vec3::ZERO, 1.75));
+        assert!(!on_screen(v.camera.0, Vec3::new(0., 0., 20.), 1.75));
+        assert!(!on_screen(v.camera.0, Vec3::new(40., 0., 0.), 1.75));
     }
 }

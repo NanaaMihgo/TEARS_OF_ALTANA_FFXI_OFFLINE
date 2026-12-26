@@ -545,6 +545,7 @@ mod owned_hud_tests {
                             detail: String::new(),
                             hp: Some((83, 100)),
                             hostile: true,
+                            notorious: false,
                             note: String::new(),
                         }),
                         objective: String::new(),

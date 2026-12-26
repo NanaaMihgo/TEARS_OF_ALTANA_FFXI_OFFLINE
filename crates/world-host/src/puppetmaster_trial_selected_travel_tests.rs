@@ -727,6 +727,7 @@ fn puppetmaster_selected_travel_actual_defeat_returns_corpse_without_circle_or_f
 #[test]
 fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_cap() {
     const APPROACH: f32 = 2.0;
+    use glam::Vec3Swizzles;
     use world_core::{artifact_chains::Piece, loadout::Slot, puppetmaster::Ability};
     let path = root("actual-win");
     let mut starting = home(false);
@@ -808,9 +809,7 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
             .unwrap()
             .position;
         let delta = enemy - host.state().player.position;
-        // The hero runs at the original client's 5.0 units/s (stage G2). This
-        // scripted fight is sensitive to where the hero stops: every stop
-        // from 1.5 to 2.3 wins it, 2.4 to 2.9 loses.
+        // The hero runs at the original client's 5.0 units/s (stage G2).
         if delta.length() <= APPROACH {
             command(
                 &mut host,
@@ -852,10 +851,14 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
             .unwrap()
             .position;
         let delta = enemy - host.state().player.position;
+        let heading = host.state().player.heading;
+        let faced =
+            glam::Vec2::new(heading.sin(), heading.cos()).dot(delta.xz().normalize_or_zero()) > 0.8;
         command(
             &mut host,
             Command::Input {
-                movement: if delta.length() > APPROACH {
+                // A blow needs its enemy in front: step round to it.
+                movement: if delta.length() > APPROACH || !faced {
                     glam::Vec2::Y
                 } else {
                     glam::Vec2::ZERO
@@ -866,7 +869,8 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
         if host.state().auto_attack.is_none() {
             command(&mut host, Command::SetAutoAttack(true));
         }
-        if host.state().health.hp < host.state().resource_caps().hp / 2
+        // The owner's hardest move takes half the hero's HP at once.
+        if host.state().health.hp < host.state().resource_caps().hp / 4 * 3
             && host.state().inventory.count(Item::TrainingSalve) > 0
         {
             command(&mut host, Command::UseSalve);

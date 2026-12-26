@@ -302,6 +302,19 @@ impl Motion {
     pub fn returning(&self, id: u32) -> bool {
         self.pose(id).is_some_and(|p| p.phase == Phase::Returning)
     }
+    /// An engaged body whose fight never began for it goes back to standing
+    /// ready where it is.
+    pub(crate) fn stand_down(&mut self, id: u32) {
+        let count = self.count;
+        if let Some(p) = self.poses[..count]
+            .iter_mut()
+            .find(|p| p.id == id && p.phase == Phase::Engaged)
+        {
+            p.phase = Phase::Ready;
+            p.room_policy = 0;
+            p.moved = false;
+        }
+    }
     pub fn at_home(&self, actor: &Actor) -> bool {
         self.pose(actor.id).is_none_or(|p| {
             p.position.xz().distance_squared(actor.home.xz()) <= RETURN_EPS.powi(2)
@@ -310,6 +323,19 @@ impl Motion {
     }
     pub fn bodies(&self, area: &Definition) -> Vec<BodyObstacle> {
         self.bodies_filtered(area, |_| true)
+    }
+    /// The bodies the player cannot walk through: people and things. As in
+    /// the original, a monster stops nobody.
+    pub fn solid_to_player(
+        &self,
+        area: &Definition,
+        visible: impl Fn(u32) -> bool,
+    ) -> Vec<BodyObstacle> {
+        self.bodies_filtered(area, |id| {
+            area.actor(id)
+                .is_some_and(|a| a.role != crate::area::Role::Hostile)
+                && visible(id)
+        })
     }
     pub fn bodies_filtered(
         &self,
@@ -327,7 +353,7 @@ impl Motion {
                     return None;
                 }
                 Some(BodyObstacle {
-                    feet: pose.map_or(a.home, |p| p.position),
+                    feet: pose.map_or_else(|| area.standing(a), |p| p.position),
                     radius: a.radius,
                     height: a.height,
                 })
@@ -577,14 +603,14 @@ impl Motion {
                     radius: actor.radius,
                     height: actor.height,
                 };
-                if body.blocks(player) {
+                // Nobody stands inside a person; a monster stops nobody.
+                if actor.role != crate::area::Role::Hostile && body.blocks(player) {
                     return Err("Area actor overlaps player".into());
                 }
-                for other in area
-                    .actors()
-                    .iter()
-                    .filter(|a| a.id != actor.id && !hidden.contains(&a.id))
-                {
+                for other in area.actors().iter().filter(|a| {
+                    // A record may predate a person's retail spot.
+                    a.id != actor.id && !hidden.contains(&a.id) && !area.moved(a.id)
+                }) {
                     if self
                         .pose(other.id)
                         .is_some_and(|p| p.phase == Phase::Defeated)
@@ -970,18 +996,8 @@ impl Motion {
             let mut obstacles = self.bodies_filtered(area, |id| !hidden.contains(&id));
             // Remove self by exact identity/pose; definitions disallow coincident bodies.
             obstacles.retain(|b| b.feet != pose.position);
-            obstacles.push(BodyObstacle {
-                feet: player,
-                radius: 0.3,
-                height: 1.8,
-            });
-            if pose.phase == Phase::Engaged && target != player {
-                obstacles.push(BodyObstacle {
-                    feet: target,
-                    radius: 0.3,
-                    height: 1.8,
-                });
-            }
+            // The player and the companions are no obstacle: monsters and people
+            // on the player's side pass through each other, as in the original.
             for door in doors.iter().filter(|d| {
                 d.centre.xz().distance(pose.position.xz()) < 12.
                     && !d.touches_body(pose.position, 0.)
@@ -1378,7 +1394,6 @@ impl Motion {
         hidden: &[u32],
         group: crate::battle_group::Group,
         world: &CollisionWorld,
-        player: Vec3,
         doors: &[crate::field_doors::Door],
     ) {
         if !roam.enabled || !self.enabled {
@@ -1405,7 +1420,7 @@ impl Motion {
                 Some((
                     a.id,
                     BodyObstacle {
-                        feet: pose.map_or(a.home, |p| p.position),
+                        feet: pose.map_or_else(|| area.standing(a), |p| p.position),
                         radius: a.radius,
                         height: a.height,
                     },
@@ -1495,11 +1510,6 @@ impl Motion {
                         && b.feet.xz().distance_squared(pose.position.xz()) < ROAM_NEAR * ROAM_NEAR
                 })
                 .collect();
-            obstacles.push(BodyObstacle {
-                feet: player,
-                radius: 0.3,
-                height: 1.8,
-            });
             for door in doors.iter().filter(|d| {
                 d.centre.xz().distance(pose.position.xz()) < 12.
                     && !d.touches_body(pose.position, 0.)
@@ -1850,7 +1860,8 @@ mod tests {
         validate(&rounds, Vec3::new(20., 0., 20.)).unwrap();
         // The former first-projection convention hides the promoted
         // reinforcement when an outsider is first; the explicit root must
-        // enforce collision against that same real, engaged native body.
+        // find that same real, engaged native body. The player may stand in
+        // it either way: a monster stops nobody.
         let root_position = motion.pose(first).unwrap().position;
         motion
             .validate_scene_group_with_suppressed(
@@ -1863,10 +1874,7 @@ mod tests {
                 &[],
             )
             .unwrap();
-        assert_eq!(
-            validate(&rounds, root_position).unwrap_err(),
-            "Area actor overlaps player"
-        );
+        validate(&rounds, root_position).unwrap();
         for missing in [first, outsider] {
             let incomplete: Vec<_> = rounds
                 .iter()
@@ -2152,7 +2160,7 @@ mod tests {
         }
     }
     #[test]
-    fn eab1_enemy_motion_pursuit_keeps_actual_player_body_obstacle() {
+    fn a_pursuing_monster_walks_through_the_player() {
         let area = area();
         let world = std::sync::Arc::new(CollisionWorld::new([
             [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
@@ -2164,6 +2172,7 @@ mod tests {
         let mut navigation = navigators(world.clone(), &area);
         let player = Vec3::ZERO;
         let target = Vec3::X * 4.;
+        let mut met = false;
         for _ in 0..240 {
             motion.tick_visible_targets(
                 &area,
@@ -2174,22 +2183,12 @@ mod tests {
                 &mut navigation,
             );
             let pose = motion.pose(17).unwrap();
-            assert!(!overlaps(
-                BodyObstacle {
-                    feet: pose.position,
-                    radius: 0.3,
-                    height: 1.8
-                },
-                BodyObstacle {
-                    feet: player,
-                    radius: 0.3,
-                    height: 1.8
-                }
-            ));
+            met |= pose.position.distance(player) < 0.6;
             motion
                 .validate_scene(&area, &population, round, &world, player)
                 .unwrap();
         }
+        assert!(met, "straight to its target, through the player");
         assert!(motion.pose(17).unwrap().walked > 0.);
     }
     /// re744: a closed field door between a pursuing enemy and the player
@@ -2257,7 +2256,6 @@ mod tests {
             &[],
             Default::default(),
             &world,
-            player,
             &[],
         );
         assert_eq!(motion.pose(17).unwrap().position, home);
@@ -2271,7 +2269,6 @@ mod tests {
                 &[],
                 Default::default(),
                 &world,
-                player,
                 &[],
             );
             let pose = motion.pose(17).unwrap();
@@ -2300,7 +2297,6 @@ mod tests {
                 &[],
                 Default::default(),
                 &world,
-                player,
                 &[],
             );
             if roam.moving(17) {
@@ -2323,7 +2319,6 @@ mod tests {
                 &[],
                 Default::default(),
                 &world,
-                player,
                 &[],
             );
         }
@@ -2341,7 +2336,6 @@ mod tests {
             &[],
             Default::default(),
             &world,
-            player,
             &[],
         );
         assert_eq!(motion.pose(17).unwrap().position, roamed);
@@ -2742,15 +2736,16 @@ mod tests {
             .validate_scene(&area, &population, None, &world, Vec3::X * 8.)
             .unwrap();
         assert!(motion.validate(0, &population, None).is_err());
-        assert!(motion
+        // The player may stand in a monster.
+        motion
             .validate_scene(
                 &area,
                 &population,
                 None,
                 &world,
-                area.actor(17).unwrap().home
+                area.actor(17).unwrap().home,
             )
-            .is_err());
+            .unwrap();
         let bytes = motion.encode();
         assert_eq!(Motion::decode(&bytes).unwrap(), motion);
         for offset in [0, 6, 8, 22, 23, 44, 48, 59] {

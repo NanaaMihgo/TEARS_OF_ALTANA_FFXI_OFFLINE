@@ -1192,6 +1192,9 @@ impl Playback {
     ) {
         self.event = motion;
     }
+    pub(crate) fn event_motion_set(&self) -> bool {
+        self.event.is_some()
+    }
     pub(crate) fn event_provider_key(
         &self,
     ) -> Result<asset_cache::original_emote::event_motion::ActorKey, String> {
@@ -1946,11 +1949,11 @@ impl Playback {
         self.snap_body |= self.body.is_none() && body == Body::Downed;
         self.body = Some(body);
     }
-    /// Conversation entry chooses a stable idle pose once, without advancing
-    /// frozen locomotion time. Closing while paused preserves that pose.
+    /// Conversation entry stops a walk at the idle stance at once, also while
+    /// paused; the body then goes on idling through the talk.
     pub fn set_dialogue(&mut self, talking: bool) {
         if self.dialogue != talking {
-            self.snap_dialogue = talking;
+            self.snap_dialogue = talking && self.state != Locomotion::Idle;
         }
         self.dialogue = talking;
     }
@@ -3300,7 +3303,7 @@ impl Playback {
             self.pose = Some(self.sample_target()?);
             return Ok(Some(self.mesh()?));
         }
-        if !active || self.dialogue || !dt.is_finite() || dt <= 0. {
+        if !active || !dt.is_finite() || dt <= 0. {
             return Ok(None);
         }
         if self.downed_settled() && next == self.state {
@@ -3424,7 +3427,7 @@ impl Playback {
                 return Ok(Some(self.mesh()?));
             }
         }
-        if !active || self.dialogue || !dt.is_finite() || dt <= 0. {
+        if !active || !dt.is_finite() || dt <= 0. {
             return Ok(None);
         }
         if self.downed_settled() && next == self.state {
@@ -4104,16 +4107,21 @@ mod tests {
         );
         let pose = p.mesh().unwrap();
         let hand = p.hand_attachment().unwrap();
-        for iteration in 0..4 {
+        for _ in 0..4 {
             p.set_dialogue(true);
             assert!(p
-                .update_action(true, iteration % 2 == 0, 10., None, Some(12))
+                .update_action(true, false, 10., None, Some(12))
                 .unwrap()
                 .is_none());
             assert_eq!(p.mesh().unwrap(), pose);
             assert_eq!(p.hand_attachment().unwrap(), hand);
             assert_eq!(p.frame, 0.);
         }
+        // Not paused, it idles on through the talk and does not walk.
+        p.update_action(true, true, 0.02, None, None).unwrap();
+        assert_eq!(p.pose_state(), Locomotion::Idle);
+        assert!(p.frame > 0.);
+        let pose = p.mesh().unwrap();
         p.set_dialogue(false);
         assert!(p
             .update_action(true, false, 10., None, None)

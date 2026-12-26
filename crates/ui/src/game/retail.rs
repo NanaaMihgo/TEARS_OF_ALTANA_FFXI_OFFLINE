@@ -631,6 +631,7 @@ pub(super) mod tests {
                 detail: String::new(),
                 hp: None,
                 hostile: false,
+                notorious: false,
                 note: String::new(),
             }),
             objective: String::new(),

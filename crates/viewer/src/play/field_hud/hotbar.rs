@@ -77,6 +77,9 @@ pub struct Bar {
     pub shown: usize,
     /// No slot is placed or cleared until the lock is opened.
     pub locked: bool,
+    /// The slots of set 1 emptied by the player: their digit's fixed action
+    /// neither shows nor runs.
+    pub blank: [bool; SLOTS],
 }
 
 /// The Ctrl and the Alt row's lines in the file (`#! ctrl.1 = "..."`):
@@ -88,6 +91,9 @@ pub const ALL_SLOTS: usize = 3 * SLOTS;
 
 /// The line of a locked bar's file.
 const LOCKED: &str = "#! locked";
+/// The line of an emptied slot of set 1 (`#! blank.1`): a comment to older
+/// builds.
+const BLANK: &str = "#! blank.";
 
 #[derive(Default)]
 pub struct Hotbar {
@@ -101,6 +107,8 @@ pub struct Hotbar {
     /// The Ctrl and Alt rows are drawn and answer their keys (Modern only).
     rows: bool,
     bar: Bar,
+    /// Slots filled and emptied since the start (the guided tutorial).
+    pub(in crate::play) changes: (u32, u32),
     /// The character's own file, and the main job whose bar is shown.
     store: Option<PathBuf>,
     job: Option<u8>,
@@ -255,6 +263,9 @@ pub fn serialize(bar: &Bar) -> String {
             }
         }
     }
+    for (i, _) in bar.blank.iter().enumerate().filter(|(_, b)| **b) {
+        out.push_str(&format!("{BLANK}{}\n", (i + 1) % SLOTS));
+    }
     for (k, set) in bar.sets.iter().enumerate() {
         for (i, slot) in set.iter().enumerate() {
             let Some((slot, label)) = slot else {
@@ -306,6 +317,9 @@ pub fn parse(text: &str) -> Result<Bar, String> {
         let line = line.trim();
         if line == LOCKED {
             bar.locked = true;
+        }
+        if let Some(index) = line.strip_prefix(BLANK).and_then(digit_index) {
+            bar.blank[index] = true;
         }
         // The Ctrl and Alt rows' slots; a damaged one is left empty.
         if let Some((row, rest)) = ROW_LINES
@@ -621,13 +635,46 @@ impl PlayState {
         self.hud_nav.sounds.push(UiSound::Error);
         true
     }
-    /// A right click on a slot: empty it (false for an empty slot).
+    /// Whether slot `index` is one of set 1's, whose digits have a fixed
+    /// action.
+    fn hotbar_fixed(&self, index: usize) -> bool {
+        self.hotbar.bar.shown == 0 && index < SLOTS
+    }
+    /// Whether the player emptied slot `index` (of set 1, shown).
+    fn hotbar_blank(&self, index: usize) -> bool {
+        self.hotbar_fixed(index)
+            && self.hotbar.bar.blank[index]
+            && self.hotbar.slot(index).is_none()
+    }
+    /// A right click on a slot: empty it, its digit's fixed action included;
+    /// on a slot of set 1 emptied before, the fixed action comes back.
+    /// False for another empty slot.
     pub fn hotbar_clear_slot(&mut self, index: usize) -> bool {
         if !self.hotbar.enabled {
             return false;
         }
         let Some((slot, label)) = self.hotbar.slot(index).cloned() else {
-            return false;
+            if !self.hotbar_fixed(index) {
+                return false;
+            }
+            if self.hotbar_refuses() {
+                return true;
+            }
+            let blank = !self.hotbar.bar.blank[index];
+            self.hotbar.bar.blank[index] = blank;
+            if blank {
+                self.hotbar.changes.1 += 1;
+            }
+            let name = self.hotbar.slot_name(index);
+            let told = if blank {
+                "cleared (right click again brings its usual action back)"
+            } else {
+                "its usual action is back"
+            };
+            self.hotbar.hint = Some((format!("{name}: {told}"), self.clock.ticks()));
+            self.hotbar.save();
+            self.hud_nav.sounds.push(UiSound::Confirm);
+            return true;
         };
         // The entry on its own slot again clears it.
         self.assign_hotbar(index, slot, label);
@@ -639,6 +686,7 @@ impl PlayState {
         }
         let now = self.clock.ticks();
         let name = self.hotbar.slot_name(index);
+        let fixed = self.hotbar_fixed(index);
         let place = self.hotbar.slot_mut(index);
         let told = if place.as_ref().is_some_and(|s| s.0 == slot) {
             *place = None;
@@ -647,6 +695,14 @@ impl PlayState {
             *place = Some((slot, label.clone()));
             format!("{name}: {label}")
         };
+        if self.hotbar.slot(index).is_some() {
+            self.hotbar.changes.0 += 1;
+        } else {
+            self.hotbar.changes.1 += 1;
+        }
+        if fixed {
+            self.hotbar.bar.blank[index] = self.hotbar.bar.sets[0][index].is_none();
+        }
         self.hotbar.hint = Some((told, now));
         let mut peak = self.hotbar.peak.get();
         peak[index] = 0;
@@ -741,10 +797,16 @@ impl PlayState {
         {
             return None;
         }
+        if self.hotbar_blank(index) {
+            return Some(KeyAction::Handled);
+        }
         let (slot, label) = self.hotbar.slot(index).cloned()?;
         self.hud_nav.menu = None;
         match slot {
-            Slot::List { list, id } => self.run_hotbar_list(list, id, &label),
+            Slot::List { list, id } => {
+                self.run_hotbar_list(list, id, &label);
+                self.use_on_target();
+            }
             Slot::Item(id) => self.run_hotbar_item(id, &label),
         }
         Some(KeyAction::Handled)
@@ -801,7 +863,7 @@ impl PlayState {
             return;
         }
         let saved = self.items.take();
-        self.choose_item(item);
+        self.choose_item(super::super::items::Entry::Bag(item));
         self.use_selected_item();
         self.items = saved;
     }
@@ -1025,7 +1087,7 @@ impl PlayState {
                         blocked,
                     }
                 }
-                None if self.hotbar.bar.shown == 0 && i < SLOTS => {
+                None if self.hotbar_fixed(i) && !self.hotbar_blank(i) => {
                     // An empty slot of set 1 keeps the Classic digit: show
                     // its action.
                     let digit = slot_digit(i).unwrap_or(KeyCode::Digit0);
@@ -1474,6 +1536,56 @@ mod tests {
         assert!(again.classic_hotbar().is_none());
         assert_eq!(again.hotbar_key(KeyCode::Digit3), None);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+    /// Tester report 0.142.0-rc17: a right click on a slot leaves it empty,
+    /// also one showing its number's fixed action; another brings that back.
+    #[test]
+    fn a_right_click_empties_any_slot() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        play.set_modern_ui(true, None);
+        let label = |play: &PlayState, i: usize| play.modern_hotbar().0[i].label.clone();
+        let i = (0..SLOTS).find(|i| !label(&play, *i).is_empty()).unwrap();
+        let fixed = label(&play, i);
+        assert!(play.hotbar_clear_slot(i));
+        assert_eq!(label(&play, i), "");
+        // Its number does nothing now, and the file keeps that.
+        assert_eq!(play.hotbar_press(i), Some(KeyAction::Handled));
+        let kept = parse(&serialize(&play.hotbar.bar)).unwrap();
+        assert_eq!(kept, play.hotbar.bar);
+        assert!(play.hotbar_clear_slot(i));
+        assert_eq!(label(&play, i), fixed);
+        // A slot of the player's own is empty after one click.
+        play.assign_hotbar(i, Slot::Item(1), "Thing".into());
+        assert_eq!(label(&play, i), "Thing");
+        assert!(play.hotbar_clear_slot(i));
+        assert_eq!(label(&play, i), "");
+        // A locked bar says so and keeps it.
+        play.hotbar_toggle_lock();
+        assert!(play.hotbar_clear_slot(i));
+        assert_eq!(label(&play, i), "");
+        // The other sets have no fixed actions.
+        play.hotbar_select_set(1);
+        assert!(!play.hotbar_clear_slot(i));
+    }
+    /// A hotbar slot's spell goes to the target, or to yourself, at once.
+    #[test]
+    fn a_hotbar_spell_does_not_ask_for_its_target() {
+        use world_core::jobs::Job;
+        use world_core::spellbook::{Scroll, Spell};
+        let mut play = super::super::super::tests::menu_play(Job::WhiteMage);
+        assert!(play.command(Command::LearnRealScroll(Scroll::Cure)));
+        let mut saved = play.snapshot(42);
+        saved.health.hp = 1;
+        play.restore(saved, 42).unwrap();
+        play.set_field_art(Some(super::super::super::tests::field_art()));
+        play.set_modern_ui(true, None);
+        play.open_field_list(ListKind::White, super::super::MenuKind::Main, 0);
+        assert!(play.hotbar_add_row(1));
+        play.close_field_list();
+        assert!(play.hotbar_key(KeyCode::Digit1).is_some());
+        assert!(play.sub_target().is_none());
+        assert_eq!(play.real_magic.cast().unwrap().spell, Spell::Cure);
     }
     #[test]
     fn a_classic_list_hit_names_its_row() {

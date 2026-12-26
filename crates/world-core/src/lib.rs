@@ -152,6 +152,7 @@ pub mod kazham;
 pub mod kept_gear;
 pub mod kept_uses;
 pub mod lifts;
+pub mod map_grid;
 pub mod map_vendors;
 pub mod meals;
 pub mod medicine;
@@ -411,6 +412,7 @@ pub mod artifact_chains;
 
 pub mod attributes;
 pub mod race_attributes;
+pub mod race_resources;
 pub mod stat_gear;
 
 pub mod physical;

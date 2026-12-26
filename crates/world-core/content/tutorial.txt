@@ -31,17 +31,29 @@ E speaks to or examines what is near. Enter turns the page. Esc closes a window,
 F1 lists every key. A gamepad works too: A speaks, Y opens the main menu, LB and RB pick a target.
 
 == fight | Fighting
-Tab picks a target, C draws your weapon and attacks. You strike by yourself while you stay close and face the enemy.
+Tab picks a target, C draws your weapon and attacks. You strike by yourself while you stay close and face the enemy; turned away, you wait. Click a monster to target it, too.
 
 Blows fill TP. At 1000 TP, use a weapon skill (F12). Magic is on K, job abilities on A.
 H rests to win back HP and MP; stand up by moving. The map's key shows the levels of an area's monsters: begin with the lowest.
 If you fall, R returns you to your home point.
 
-== magic | Spells, abilities and the hotbar
+== magic | Spells and abilities
 Buy a spell's scroll from a magic shop and use it from the item window (O) to learn it, if your job and level can.
 
-Open a list (K, A or F12), highlight an entry and press 1 to 0 to put it on the hotbar; the number then runs it. Shift+Up and Shift+Down turn between four sets.
-Macros run several lines: main menu, Social, Macros.
+A spell turns a peaceful monster on you when it lands, resisted or not. One that is interrupted does not.
+
+== hotbar | The hotbar and macros
+To fill a slot: open a list (K, A, F12 or O for items), highlight an entry and press 1 to 0, or right-click the entry for the first empty slot. The number, or a click on the slot, then runs it.
+
+To clear a slot: close the lists and right-click it. In the first set an emptied slot does nothing; right-click it again to bring back its number's usual action.
+If nothing changes, the bar is locked: click its padlock.
+
+Shift+Up and Shift+Down turn between four sets. Macros run several lines: main menu, Social, Macros.
+
+== craft | Crafting
+Buy or win a crystal and the materials, then open Synthesis in the main menu. It lists what your skill can make.
+
+What you make is in your item list (O). To make the same again, take the first row, Repeat last synthesis, or type /lastsynth.
 
 == travel | Maps and travel
 F2 shows the map; the wheel over it zooms. [ and ] step through the area's exits.

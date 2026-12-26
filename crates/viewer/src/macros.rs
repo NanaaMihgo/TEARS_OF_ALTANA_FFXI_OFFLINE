@@ -14,6 +14,7 @@
 //! - `/target <bt>` (`/ta`): target the battle target (`<st>`: the next
 //!   target, as Tab does);
 //! - `/heal`: rest, as H does;
+//! - `/lastsynth`: make the last synthesis again;
 //! - `/follow [<t>|name]`: run after that actor (the current target when
 //!   none is given) until a movement key is pressed or it is lost;
 //! - `/assist [<t>|name]` (`/as`): target what that actor is fighting;
@@ -132,6 +133,8 @@ pub enum Act {
     Attack(Token),
     Target(Token),
     Heal,
+    /// `/lastsynth`: make the last synthesis again.
+    LastSynth,
     /// `/follow`: run after an actor.
     Follow(Aim),
     /// `/assist`: target what an actor is fighting.
@@ -290,6 +293,7 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
             other => other.map(|t| Step::Act(Act::Target(t))),
         },
         "heal" => Ok(Step::Act(Act::Heal)),
+        "lastsynth" => Ok(Step::Act(Act::LastSynth)),
         "follow" => aim(&head, rest).map(|a| Step::Act(Act::Follow(a))),
         "assist" | "as" => aim(&head, rest).map(|a| Step::Act(Act::Assist(a))),
         "lockon" => {
@@ -729,6 +733,7 @@ mod tests {
         assert_eq!(act("/target <bt>"), Act::Target(Token::Battle));
         assert_eq!(act("/ta <st>"), Act::Target(Token::Sub));
         assert_eq!(act("/heal"), Act::Heal);
+        assert_eq!(act("/lastsynth"), Act::LastSynth);
         assert_eq!(act("/echo Ready to go!"), Act::Echo("Ready to go!".into()));
         assert_eq!(act("/echo"), Act::Echo(String::new()));
         assert_eq!(act("/s hello there"), Act::Say("hello there".into()));

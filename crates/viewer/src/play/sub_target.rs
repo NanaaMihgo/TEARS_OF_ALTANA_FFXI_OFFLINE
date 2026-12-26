@@ -261,6 +261,9 @@ impl PlayState {
             Some(Side::Hostile) => {
                 for npc in &self.npcs {
                     if self.npc_visible(npc.id)
+                        // The current target stays a choice off the screen.
+                        && (self.on_screen(npc.position)
+                            || self.selected_target == Some(npc.id))
                         && self.within(npc, self.target_range)
                         && self.encounter_target_blocker(npc.id).is_none()
                     {
@@ -390,6 +393,30 @@ impl PlayState {
             }
         }
         KeyAction::Handled
+    }
+
+    /// A hotbar slot's action takes the current target (`<t>`) without
+    /// asking; one that only you can receive is used on you. The cursor
+    /// stays for the rest: no target, or a helpful action with a party.
+    pub(super) fn use_on_target(&mut self) {
+        let Some(sub) = self.sub_target else {
+            return;
+        };
+        let list = self.sub_candidates(sub.action);
+        let candidate = if list == [Candidate::Own] {
+            Some(Candidate::Own)
+        } else {
+            self.attack_target()
+                .map(Candidate::Npc)
+                .filter(|c| list.contains(c))
+        };
+        if let Some(candidate) = candidate {
+            self.sub_target = Some(SubTarget {
+                action: sub.action,
+                candidate,
+            });
+            self.confirm_sub_target();
+        }
     }
 
     /// Steps the sub-target to the next candidate to the right (or left).

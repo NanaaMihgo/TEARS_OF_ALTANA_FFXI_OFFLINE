@@ -84,7 +84,9 @@ a person.
 
 Field monsters at LandSandBoat's spawn points with their
 levels, respawn times, hours, roaming, aggression by sight and sound and
-linking; the field monsters the area plans list by hand stand at their
+linking (a monster that links joins a fight within 10 m that it can see or
+hear: with its own family, and with the families LandSandBoat links it to,
+`content/lsb/mob-link-groups.tsv`); the field monsters the area plans list by hand stand at their
 LandSandBoat spawn points too (a fixed point, or a point the engine chose
 inside the spawn's roam region), except the opponents a mission or quest
 module places itself; Notorious Monsters (lottery, timed,
@@ -151,9 +153,9 @@ every five minutes).
 Locked on a target (the camera lock, which the host is told of), the
 player keeps facing the target, moving or standing; engaged without a lock
 it turns and runs freely, as in the original client, and standing in reach
-it stays turned as you left it (engaging, a strike, a weapon skill and an
-attack spell each turn it to the target once). ENGINE: auto-attack goes on
-while you face away; the original stops it. A side step circles the
+it stays turned as you left it (without a lock nothing turns it to the target). Auto-attack swings only while you
+face the target (within 45 degrees each way, an engine figure); facing
+away it waits and the log says that you cannot see the target. A side step circles the
 target at the same distance. As in the
 original client, a step falls in one of four quarters against the facing
 (forward, right, back, left; both diagonals ahead count as forward, those
@@ -176,13 +178,26 @@ Engaging (C) draws the weapon and holds a field monster up to 30 m away
 trial opponents and the Puppetmaster quest's source monster are still
 engaged within 10 m and fight at once); one that
 does not aggro is left alone until you act on it: its fight begins when
-you walk into melee reach (your swing first) or use a spell, ability,
-weapon skill or ranged attack on it, and at once when alter egos are out
+you walk into melee reach (your swing first) or something of yours reaches
+it. A spell, song or shot reaches it when it lands, resisted or not; while
+it is under way the monster does not know, and an interrupted one leaves it
+at peace (a save made during the cast forgets this, and the monster fights).
+It fights at once when alter egos are out
 (they engage with you). Monsters that aggro attack as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
 alive regains its HP slowly (ENGINE-AUTHORED pace) instead of all at once.
+
+Monsters and the player walk through each other, as in the original;
+people and things that can be spoken to or examined still stop the player,
+and monsters still keep clear of each other.
+
+Maximum HP and MP follow the race: the engine's own job figures times the
+original's ratio of that race to a Hume (`world_core::race_resources`,
+`content/lsb/race-resources.tsv`), so Galka have the most HP and Tarutaru
+the most MP. The totals themselves are the engine's, not the original's
+(every job starts at 100 HP), and alter egos have no race difference.
 
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
@@ -282,7 +297,12 @@ presentation mode asks for it, every actor that does not join the event
 is not drawn, NPCs, monsters, pets, Trusts and the party seats among
 them, and an actor the event only names is hidden too. An alter ego
 counts as another player's character (ENGINE). Ordinary talk hides no
-one, and everyone shows again when the event ends. The townspeople a
+one, and everyone shows again when the event ends. The town goes on moving
+during a talk. Someone who only answers in the talk window turns to the
+player and plays the talk gesture the zone scripts use for that body
+(`viewer/src/resident_talk.rs`; ENGINE: once a page, for as long as the
+mouth moves; also where the talk is an owned event of the player and one
+speaker that names no gesture, where the original shows none); a model no script gives a gesture only turns. The townspeople a
 scene names take part from where they stand, drawn from its first frame,
 as in the original client (checked in off-screen captures of two San
 d'Oria scenes); an actor the area does not have waits for the script to
@@ -291,12 +311,20 @@ show it. Not yet checked in a window.
 ### Crafts and fishing
 
 Synthesis in every craft to skill 110, with
-desynthesis and key-item recipes; fishing with rods, bait, the bite and
+desynthesis and key-item recipes. Synergy takes several players, so its
+engineers and furnaces are not placed, and 611 of its recipes are ordinary
+ones (`content/lsb/craft-synergy.tsv`: BG-Wiki's ingredients and results;
+ENGINE-AUTHORED crystal, craft and level). Recipes that only add a random
+augment are left out. As with the other recipes, most of the gear made
+cannot be worn yet. There is also fishing with rods, bait, the bite and
 fight window, monsters on the line, fishing attire, an optional daily
 limit and the rods' own sounds, Fishing to 110. The foods you cook are
 eaten for their attribute, HP, MP, attack, defense, accuracy and evasion
 bonuses, and potions, ethers, the Remedy and the Panacea are used, from
-the crafting satchel.
+the item list or the crafting satchel. What the bag has no kind for is kept
+in that satchel and listed with the bag's items. A scroll learned shows the
+original's item motion and the scroll's light (from `ui/body.shows` and
+`ui/show.effects`); food and medicines show the motion alone.
 
 ### Gathering points
 
@@ -390,8 +418,12 @@ macros there. Each job has its own bar, a padlock locks the slots, and a
 right click fills or clears one. The gauge of the enemy you fight stands by
 the party in both, and Modern's target bar keeps it whatever you target. The gamepad's hotbar chord is Modern only. Each has a round field map of the ground
 around the player (authored from the area's collision, not the
-client's map images), and a large one of the whole area with a lettered grid
-(ENGINE-AUTHORED, M, `/map`, Shift+F2 or a click on the round one), in its own trim, with the party's members marked
+client's map images), and a large one of the whole area. Both carry the
+original maps' squares (`world_core::map_grid`, `content/map-grids.tsv`:
+where the client places each map; 97 of 108 people of seven zones stand in
+the square BG-Wiki gives, most of the others one beside it). In a zone of several
+maps no square is shown where those maps disagree. The large one opens with
+M, `/map`, (ENGINE-AUTHORED; Shift+F2 or a click on the round one), in its own trim, with the party's members marked
 in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
 `world_core::wide_scan`) names who is around with LandSandBoat's ranges and
 marks one of them on the maps; unlike the original it lists other floors
@@ -3755,7 +3787,8 @@ No chests on the line or contests; the float is
 an engine mark; zones without baked water data allow a cast anywhere.
 A synthesis is shown on the player with the original's own parts
 (`docs/research/synthesis-presentation.md`): the body kneels and crafts,
-the crystal's effect runs (about ten seconds), the result's effect
+the crystal's effect runs (two seconds, ENGINE; about ten in the original),
+the result's effect
 follows (success, break or high quality) and the body stands. Seen in
 runs of the game (a wind crystal synthesis in Southern San d'Oria and
 in the Mog House, where the player's own effects now play too). Its
@@ -3943,7 +3976,10 @@ not yet seen in a window.
 
 Tutorial and quest tracker (ENGINE: the original client has neither).
 The Tutorial window's pages are the engine's own text
-(`content/tutorial.txt`). The tracker's steps come from the tables the
+(`content/tutorial.txt`). The guided tutorial's steps
+(`world_core::tutorial::STEPS`) are watched by the viewer and shown in the
+tracker's place; they name the default keys, not rebound ones or a
+gamepad's buttons. The tracker's steps come from the tables the
 rules use: the nation missions, the quest log's quests and chains, the
 city deliveries, the first Trust quest, and the journal text of A
 Crystalline Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension and

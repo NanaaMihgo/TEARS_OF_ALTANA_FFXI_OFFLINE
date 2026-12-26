@@ -256,7 +256,7 @@ pub(super) fn result(state: &mut State, receipt: u64, played: bool) -> bool {
         && state.npcs.iter().any(|n| {
             n.id == p.actor
                 && n.position.distance(p.home) < 0.001
-                && n.position.distance(stood) <= 2.5
+                && n.position.distance(stood) <= crate::lsb_npcs::talk_reach(n.id, n.position)
                 && state
                     .collision
                     .segment_hit(stood + Vec3::Y, n.position + Vec3::Y)
@@ -389,7 +389,11 @@ impl Authority {
                 vec![]
             };
             for (id, xyz) in homes {
-                let mut home = Vec3::from_array(xyz);
+                // Apururu's retail spot, where the area placed her.
+                let mut home = (id == ne::APURURU.id)
+                    .then(|| crate::lsb_npcs::stand(&self.state.collision, id))
+                    .flatten()
+                    .unwrap_or(Vec3::from_array(xyz));
                 let tolerance = if id == ne::APURURU.id { 0.5 } else { 0.02 };
                 let ground = self.state.collision.ground(home.xz(), home.y + tolerance)
                     .filter(|g| (g.height - home.y).abs() <= tolerance)
@@ -399,7 +403,7 @@ impl Authority {
                     || area.actors().iter().any(|a| {
                         a.id != id
                             && BodyObstacle {
-                                feet: a.home,
+                                feet: area.standing(a),
                                 radius: a.radius,
                                 height: a.height,
                             }

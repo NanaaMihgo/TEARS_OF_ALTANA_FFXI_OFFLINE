@@ -14,6 +14,8 @@ pub struct ExplorationHud {
     nameplate: Option<bool>,
     /// Owned name colour and glyph size (physical px) for a world label.
     nameplate_look: (Option<[u8; 3]>, Option<f32>),
+    /// A notorious monster's emblem stands before the label.
+    nameplate_emblem: bool,
     game_theme: bool,
     gameplay: bool,
     art: Option<std::sync::Arc<crate::art::UiArt>>,
@@ -38,6 +40,7 @@ impl ExplorationHud {
             game_theme: false,
             nameplate: None,
             nameplate_look: (None, None),
+            nameplate_emblem: false,
             art: None,
             font: Face::from_bytes(font_bytes).map_err(|e| format!("HUD font: {e}"))?,
             key: None,
@@ -161,6 +164,13 @@ impl ExplorationHud {
             self.key = None;
         }
     }
+    /// Whether a world label carries the notorious monster's emblem.
+    pub fn set_nameplate_emblem(&mut self, on: bool) {
+        if self.nameplate_emblem != on {
+            self.nameplate_emblem = on;
+            self.key = None;
+        }
+    }
     pub fn set_window_skin(&mut self, skin: Option<std::sync::Arc<crate::skin::WindowSkin>>) {
         self.skin = skin;
         self.key = None;
@@ -242,6 +252,12 @@ impl ExplorationHud {
         let mut width = screen.0.min((640.0 * dpi).ceil() as u32);
         // A label's glyph size; margins and rows scale with it.
         let label = self.nameplate_look.1.unwrap_or(14. * dpi) / 14.;
+        // The room the emblem takes before the text.
+        let lead = if self.nameplate.is_some() && self.nameplate_emblem {
+            22. * label
+        } else {
+            0.
+        };
         if self.nameplate.is_some() {
             let face = self.face();
             let font = face.scaled(14. * label);
@@ -249,7 +265,7 @@ impl ExplorationHud {
                 .iter()
                 .map(|s| s.chars().map(|c| font.advance(c)).sum::<f32>())
                 .fold(0., f32::max);
-            width = width.min((extent + 16. * label).ceil() as u32);
+            width = width.min((extent + lead + 16. * label).ceil() as u32);
         }
         let height_limit = screen.1.min((300.0 * dpi).ceil() as u32);
         let key = (text, width, height_limit, dpi.to_bits());
@@ -286,7 +302,7 @@ impl ExplorationHud {
                 .unwrap_or_else(|| font.advance(c))
         };
 
-        let available = (width as f32 - 2.0 * margin).max(1.0);
+        let available = (width as f32 - 2.0 * margin - lead).max(1.0);
         let mut lines = Vec::new();
         for text in &key.0 {
             lines.extend(wrap_text(text, available, advance));
@@ -361,7 +377,7 @@ impl ExplorationHud {
             let mut mask = vec![0f32; width as usize * height as usize];
             for (row, line) in lines.iter().enumerate() {
                 let baseline = margin + font.ascent() + row as f32 * line_height;
-                let mut x = margin;
+                let mut x = margin + lead;
                 let mut previous = None;
                 for c in line.chars() {
                     x += font.kern(previous, c);
@@ -376,6 +392,14 @@ impl ExplorationHud {
                 }
             }
             paint_outline(&mut self.canvas, &mask, outline_radius(size));
+            if lead > 0. {
+                crate::emblem::paint(
+                    &mut self.canvas,
+                    margin + size * 0.6,
+                    margin + font.ascent() - size * 0.36,
+                    size * 1.5,
+                );
+            }
         }
         // re924: a plate's glyphs opaque where they cover: the game font's
         // Name face carries the client's D3D alpha (0x80 = opaque), which
@@ -387,7 +411,7 @@ impl ExplorationHud {
         };
         for (row, line) in lines.iter().enumerate() {
             let baseline = margin + font.ascent() + row as f32 * line_height;
-            let mut x = margin;
+            let mut x = margin + lead;
             let mut previous = None;
             for c in line.chars() {
                 if let Some(art) = art.filter(|a| a.glyph(c).is_some()) {

@@ -3,8 +3,10 @@
 use crate::jobs::Career;
 /// Host and disk validation share exactly the same active resource ceiling.
 /// Appended job effects never alter the frozen resource curve definitions.
+#[allow(clippy::too_many_arguments)] // Each is one saved source of HP or MP.
 pub fn active_caps(
     career: Career,
+    race: Option<crate::attributes::Race>,
     group1: crate::merits::Group1Book,
     weakness: bool,
     cursed: bool,
@@ -12,7 +14,7 @@ pub fn active_caps(
     dark_magic: crate::dark_magic::State,
     dragoon: crate::dragoon::State,
 ) -> Caps {
-    let mut value = caps(career);
+    let mut value = crate::race_resources::apply(caps(career), career, race);
     value.hp = value
         .hp
         .saturating_add(group1.hp_bonus())

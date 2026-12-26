@@ -199,6 +199,7 @@ mod tests {
             detail: "Easy prey".into(),
             hp: Some((40, 50)),
             hostile: true,
+            notorious: false,
             note: String::new(),
         });
         hud.update_game(model.clone(), (1280, 720), 1.).unwrap();

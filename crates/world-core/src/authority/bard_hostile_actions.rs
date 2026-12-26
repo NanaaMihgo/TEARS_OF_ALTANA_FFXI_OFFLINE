@@ -129,6 +129,7 @@ pub(super) fn cast(
 ) -> Result<bool, String> {
     let mut next = s.clone();
     reconcile(&mut next);
+    let peaceful = !aggro_actions::busy(&next);
     if let Target::Enemy(id) = target {
         start_encounter_state(&mut next, crate::practice::Opponent::Area(id))?;
     }
@@ -145,8 +146,10 @@ pub(super) fn cast(
     }
     super::bard_actions::hurry(&mut next);
     // A valid song can pull an ordinary native encounter without autoattack.
-    // Its hostile action claims the same real hate ledger as other enfeebles.
+    // Its hostile action claims the same real hate ledger as other enfeebles;
+    // a monster at peace is claimed when the song reaches it.
     match target {
+        Target::Enemy(id) if peaceful && engage_actions::applies(&next, id) => {}
         Target::Enemy(id) => enmity_action(&mut next, id, 0),
         Target::Friendly(Recipient::HostilePet { .. }) => {
             if next.party_abilities.enabled() {
@@ -359,6 +362,9 @@ fn release_inner(
         }),
     };
     if in_reach {
+        if let Target::Enemy(id) = key.target {
+            aggro_actions::landed(s, id);
+        }
         let level = puppetmaster_feedback_actions::target_level(s, key.target)
             .ok_or("Living song target lacks its actual level")?;
         let affinity_element = match definition.cast_element {

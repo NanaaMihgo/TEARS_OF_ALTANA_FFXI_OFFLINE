@@ -45,7 +45,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Arrows, right-drag | Turn the camera; wheel zooms (while a spell, ability or emote list is open it scrolls the list instead) |
 | Home | Recentre the camera behind you |
 | Numpad 5 | First-person view: A/D turn, the arrows and right stick look around (up to 81 degrees up or down, 108 to the side) and the view comes back ahead when you let go; right-drag turns and tilts |
-| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); presses within three seconds keep the order the first one found, and in a fight Tab steps through enemies only; Backspace clears it and you keep moving |
+| Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it. Only what the screen shows is taken (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); presses within three seconds keep the order the first one found, and in a fight Tab steps through enemies only; Backspace clears it and you keep moving |
 | Numpad * | Lock the camera on your target, or let it go, without engaging |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run. Menus, Settings, a shop, a pause, the game menu and another window in front keep you engaged too (the game menu and a pause hold the fight until they close). Melee reaches half a unit farther than LandSandBoat's rule (the engine's choice) |
 | Space | Strike (hold to repeat) |
@@ -56,7 +56,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
-| T | Type a chat line or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
+| T | Type a chat line (Modern has its own chat box in the log window, also on its T button) or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | M, Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
@@ -65,7 +65,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
-| Left click | Picks people, monsters and buttons; a click on a door in reach opens it, on one farther off targets it |
+| Left click | Picks people, monsters and buttons: on a name, on the body or just beside it; a click on a door in reach opens it, on one farther off targets it |
 | F8 | Skills: combat, defense (Evasion too), ranged, traits, crafts and magic |
 | Ctrl+I | Interface quick page |
 | Ctrl+L | HUD layout editor |
@@ -150,8 +150,11 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   A right click on a list row puts it on the first empty slot of the set.
-  In the field, a right click on an empty slot opens a list to fill it from
-  and on a filled one clears it. The padlock beside the bar locks the slots
+  In the field, a right click on a slot empties it. A slot of the first set
+  that you emptied does nothing; another right click brings its number's
+  usual action back. A slot's attack spell, song or ability goes to
+  your current target at once; without one, or for a cure while you have
+  company, the target cursor asks. Weapon skills always take the target. The padlock beside the bar locks the slots
   against changes. Each job has its own bar; a job's first one is a copy of
   the bar you had before bars were kept per job.
   A slot is shaded while its spell or ability recasts and shows the seconds
@@ -161,17 +164,19 @@ Settings > Controls has the stick deadzone and invert Y.
   the fixed action keys. The F1 panel says the same; Ctrl+L moves the
   Classic bar ("Hotbar"). The gamepad's hotbar chord (hold RT) is
   Modern only.
+- **Notorious Monsters** carry a gold-framed violet emblem beside their name.
 - **Status icons.** Every status on you shows as an icon with its time
   left: food, Signet, spells such as Protect and Haste, songs, rolls and job
   abilities as well as ailments. A status whose picture is not in the built
   HUD file shows a letter until `build-game.py --only frontend:ui/hud.ui` is
   run once.
 - **Large map** (M, Shift+F2 or `/map`). The whole area's walkable ground, north
-  up, with a grid lettered A-P and numbered 1-16, its exits by name, people,
+  up, with the original map's squares (A-P, 1-16), its exits by name, people,
   enemies, your party and your goal. You can keep walking while it is open.
   It is drawn from the ground itself, not from the original's map pictures,
-  so its squares are not the original's. The round map shows the same lines
-  and names the square you stand in.
+  but a guide's "(H-10)" is the same place here. The round map shows the same
+  lines and names the square you stand in. Where an area has several maps
+  that place a spot in different squares, none is shown.
 - **Notorious monsters.** Some stand up again a set time after their defeat.
   Others take the place of one certain ordinary monster, the placeholder:
   each time it comes back after a defeat there is a chance that the
@@ -253,9 +258,14 @@ Settings > Controls has the stick deadzone and invert Y.
   time limit runs: the time left, red in the last minute), the map, the
   menus and the windows that open.
 - **Tutorial.** The game menu (Esc) has a Tutorial row, and `/tutorial`
-  opens the same window: one page each on getting party members, your other
-  characters and recruits, where to go next, moving, fighting, magic and
-  the hotbar, travel, jobs, missions, and saving. Enter opens a page,
+  opens the same window. Its first row starts the guided tutorial: eleven
+  short steps in the quest tracker's place (walking, targets, talking, the
+  map, filling and clearing the hotbar, saving, a first fight and more). Each
+  moves on when you do it; the same row skips one, and the choice of what the
+  tracker follows stops it. A new character is told of it once. Below are
+  pages to read: getting party members, your other
+  characters and recruits, where to go next, moving, fighting, magic, the
+  hotbar and macros, crafting, travel, jobs, missions, and saving. Enter opens a page,
   Left/Right turn to the next, Esc goes back. The party page also says what
   your character has to do next for its first alter ego.
 - **Quest tracker.** A small window at the left shows one mission or quest
@@ -266,7 +276,7 @@ Settings > Controls has the stick deadzone and invert Y.
   quest or your nation's mission first, then quests), else what you can
   begin. To follow another, turn to its page in the journal (F4) and press
   Enter or Track; the same again turns the tracker off. `/tracker` (also the
-  Tutorial window's first row) lists what is open, with Automatic and Off.
+  Tutorial window's second row) lists what is open, with Automatic and Off.
   It makes room for an open window or menu; Ctrl+L moves it ("Quest
   tracker"). The choice is kept per character beside the settings, in
   `character-<id>.tracker`, not in the save. The original game has no
@@ -367,17 +377,19 @@ Settings > Controls has the stick deadzone and invert Y.
   (ENGINE: the original's is five), ten items at most, and goes to the bag as
   soon as there is room. `/treasure` or Treasure on the action menu shows it.
   Leaving the area loses it. Items can be dropped during a fight. Crafting
-  materials the bag does not carry go to the crafting satchel (Synthesis >
-  Crafting satchel); the log says so.
+  materials and most crafted goods have no place in the bag and go to the
+  crafting satchel. The item list shows them after the bag's own items.
 - **Records of Eminence.** Every Vana'diel day (about an hour of play) has one
   objective, named in the log at midnight; it counts by itself. Completing it
   pays sparks and experience. Spend sparks with Rolandienne (Southern San
   d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods).
 - **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
-  per craft, guild rank tests; every craft reaches 110. Settings >
+  per craft, guild rank tests; every craft reaches 110. Once you have made something,
+  the first row (or `/lastsynth`) repeats it. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the
   original one.
-- **Food and medicines.** In Synthesis > Crafting satchel, U eats the
+- **Food and medicines.** Use one from the item list, or in Synthesis >
+  Crafting satchel, where U eats the
   selected food or uses the selected potion, ether, Remedy or Panacea
   (rows marked [food] or [medicine]). A meal lasts its original time, one
   at a time, across areas and saves; the log says when it wears off.

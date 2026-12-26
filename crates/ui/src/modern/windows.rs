@@ -229,13 +229,18 @@ pub fn recast_label(ticks: u32) -> String {
 
 /// The quick buttons' key labels (re843: the seventh opens the Interface
 /// page, Ctrl+I).
-pub const QUICK_KEYS: [&str; 7] = ["Num-", "I", "F2", "F3", "F5", "F1", "UI"];
+pub const QUICK_KEYS: [&str; 8] = ["Num-", "I", "F2", "F3", "F5", "F1", "UI", "T"];
 
 /// re844: the Modern log's rows: the window's most (7, or the log
 /// settings' fewer; the full log 20) and how many are open now.
 pub(super) fn log_rows(field: &FieldState, state: &ModernState) -> (usize, usize) {
     if field.full_log {
         return (20, 20);
+    }
+    if state.chat.is_some() {
+        // The chat box takes the lowest rows, so there are always a few.
+        let most = state.log_rows.map_or(7, |(most, _)| most.clamp(5, 7));
+        return (most, most);
     }
     match state.log_rows {
         None => (7, 7),
@@ -418,6 +423,7 @@ impl Painter<'_> {
             .iter()
             .flat_map(|l| self.wrap(l, size, w - 20.))
             .collect();
+        let rows = rows - self.chat_box(state, (x, y, w, height), row, rows);
         let start = wrapped.len().saturating_sub(rows);
         for (i, line) in wrapped[start..].iter().enumerate() {
             let age = wrapped.len() - start - i;
@@ -431,6 +437,80 @@ impl Painter<'_> {
                 false,
             );
         }
+    }
+
+    /// The chat box at the foot of the log's `area`; returns how many of the
+    /// log's `rows` it takes.
+    fn chat_box(
+        &mut self,
+        state: &ModernState,
+        (x, y, w, h): (f32, f32, f32, f32),
+        row: f32,
+        rows: usize,
+    ) -> usize {
+        let Some(chat) = &state.chat else {
+            return 0;
+        };
+        let k = state.layout.log_text();
+        let size = 14. * k;
+        let height = 24. * k;
+        let (bx, by, bw) = (x + 7., y + h - height - 7., w - 14.);
+        let r = self.r(bx, by, bw, height);
+        let s = self.s;
+        fill_round(self.canvas(), r, 4. * s, [6, 7, 11, 225], [14, 15, 22, 225]);
+        stroke_round(self.canvas(), r, 4. * s, 1.3 * s, [226, 190, 112, 235]);
+        let base = by + height / 2. + size * 0.35;
+        let room = bw - 16.;
+        let caret = if chat.draft.is_empty() {
+            let hint = self.fit(
+                "Chat or /command   Enter: send   Esc: close",
+                size * 0.86,
+                false,
+                room - 6.,
+            );
+            self.text(&hint, bx + 12., base, size * 0.86, TEXT_DIM, false);
+            bx + 8.
+        } else {
+            // The end of a long line stays in sight.
+            let mut shown = chat.draft.as_str();
+            while self.width(shown, size, false) > room {
+                let Some((at, _)) = shown.char_indices().nth(1) else {
+                    break;
+                };
+                shown = &shown[at..];
+            }
+            let shown = shown.to_owned();
+            self.text(&shown, bx + 8., base, size, TEXT, false);
+            bx + 9. + self.width(&shown, size, false)
+        };
+        let r = self.r(caret, by + 5. * k, 1.5, height - 10. * k);
+        fill_round(
+            self.canvas(),
+            r,
+            0.,
+            [240, 214, 150, 255],
+            [240, 214, 150, 255],
+        );
+        let mut taken = 2;
+        if let Some(error) = &chat.error {
+            // At most two rows, just over the box.
+            let small = 13. * k;
+            let lines = self.wrap(error, small, w - 20.);
+            let count = lines.len().min(2);
+            for (i, line) in lines.iter().take(2).enumerate() {
+                let up = (count - i) as f32 * row;
+                self.text(
+                    line,
+                    x + 10.,
+                    by - up + small,
+                    small,
+                    [240, 150, 130],
+                    false,
+                );
+            }
+            taken += count;
+        }
+        taken.min(rows)
     }
 
     pub(super) fn party(&mut self, model: &Model, field: &FieldState) {
@@ -503,7 +583,16 @@ impl Painter<'_> {
 
     pub(super) fn quick_buttons(&mut self) {
         let keys = QUICK_KEYS;
-        let words = ["Menu", "Items", "Map", "Log", "Save", "Help", "Interface"];
+        let words = [
+            "Menu",
+            "Items",
+            "Map",
+            "Log",
+            "Save",
+            "Help",
+            "Interface",
+            "Chat",
+        ];
         let size = 30.;
         let gap = 8.;
         let x0 = self.w - 14. - keys.len() as f32 * (size + gap) + gap;
@@ -1103,10 +1192,16 @@ impl Painter<'_> {
             self.width("00.0'", 13., false) + 8.
         };
         let room = room - far;
+        let lead = if t.notorious { 25. } else { 0. };
+        let room = room - lead;
         let size = 17. * crate::field::fit_scale(self.width(&t.name, 17., true), room, 13. / 17.);
         let name = self.fit(&t.name, size, true, room);
-        self.text(&name, x + 12., 30., size, colour, true);
-        let after = x + 12. + self.width(&name, size, true) + 8.;
+        if t.notorious {
+            let (px, py, across) = (self.u(x + 21.), self.u(24.5), self.u(23.));
+            crate::emblem::paint(self.canvas(), px, py, across);
+        }
+        self.text(&name, x + 12. + lead, 30., size, colour, true);
+        let after = x + 12. + lead + self.width(&name, size, true) + 8.;
         self.text(&t.distance, after, 30., 13., TEXT, false);
         self.text_right(&detail, x + w - 12., 30., 12., TEXT_DIM, false);
         if let Some((hp, max)) = t.hp {

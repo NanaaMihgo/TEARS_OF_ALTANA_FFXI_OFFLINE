@@ -81,6 +81,10 @@ pub struct Definition {
     /// the historical source binding of actors already in saved populations.
     actor_sources: BTreeMap<u32, Binding>,
     identity: u64,
+    /// Where people stand instead of their authored home
+    /// ([`Self::at_retail_spots`]); not part of the identity or the encoding,
+    /// so records bound to this population keep reading.
+    posts: BTreeMap<u32, Vec3>,
 }
 
 /// Consistency fingerprint, not a signature or proof of source provenance.
@@ -181,6 +185,50 @@ impl Definition {
         Ok(value)
     }
 
+    /// This population with its people at their retail spots (`lsb_npcs`)
+    /// where those stand on `world`. The area plans placed them by hand
+    /// around each area's entry, before the engine had the spots. A person
+    /// keeps the authored home when the retail spot is the area's entry or
+    /// another body's place.
+    pub fn at_retail_spots(&self, world: &CollisionWorld) -> Self {
+        let body = |a: &Actor, feet| crate::collision::BodyObstacle {
+            feet,
+            radius: a.radius,
+            height: a.height,
+        };
+        let mut moved = self.clone();
+        for actor in self.actors.iter().filter(|a| a.role == Role::Interactable) {
+            let Some(at) = (crate::lsb_npcs::is_person(actor.id)
+                && !crate::lsb_npcs::OUT_OF_REACH.contains(&actor.id))
+            .then(|| crate::lsb_npcs::stand(world, actor.id))
+            .flatten() else {
+                continue;
+            };
+            let taken = self
+                .spawn
+                .is_some_and(|spawn| body(actor, at).blocks(spawn))
+                || self.actors.iter().any(|other| {
+                    let there = moved.standing(other);
+                    other.id != actor.id
+                        && (there.y - at.y).abs() < actor.height
+                        && there.xz().distance(at.xz()) < actor.radius + other.radius
+                });
+            if !taken {
+                moved.posts.insert(actor.id, at);
+            }
+        }
+        moved
+    }
+    /// Where `actor` stands when nothing moves it: its retail spot, else its
+    /// authored home.
+    pub fn standing(&self, actor: &Actor) -> Vec3 {
+        self.posts.get(&actor.id).copied().unwrap_or(actor.home)
+    }
+    /// Whether `id` stands at its retail spot rather than its authored home.
+    pub fn moved(&self, id: u32) -> bool {
+        self.posts.contains_key(&id)
+    }
+
     pub fn actor_binding(&self, id: u32) -> Binding {
         self.actor_sources.get(&id).copied().unwrap_or(self.binding)
     }
@@ -271,6 +319,7 @@ impl Definition {
             spawn,
             actor_sources: BTreeMap::new(),
             identity: 0,
+            posts: BTreeMap::new(),
         };
         value.identity = fingerprint(&value.payload());
         if value.identity == 0 {
