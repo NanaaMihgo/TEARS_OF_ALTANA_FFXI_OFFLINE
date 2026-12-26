@@ -54,6 +54,29 @@ impl OwnedCommands {
             .push_back(OwnedCommand::Voice(VoiceCommand::Gain(id, gain)));
         true
     }
+    /// Queue a voice's side, folding it into its pending one as
+    /// [`Self::queue_gain`] does.
+    fn queue_pan(&mut self, id: VoiceId, pan: f32) -> bool {
+        if self.staging {
+            return false;
+        }
+        for command in self.pending.iter_mut().rev() {
+            match command {
+                OwnedCommand::Voice(VoiceCommand::Pan(other, value)) if *other == id => {
+                    *value = pan;
+                    return true;
+                }
+                OwnedCommand::Voice(_) => {}
+                _ => break,
+            }
+        }
+        if self.pending.len() >= 128 {
+            return false;
+        }
+        self.pending
+            .push_back(OwnedCommand::Voice(VoiceCommand::Pan(id, pan)));
+        true
+    }
 }
 struct Controls {
     identity: u64,
@@ -376,6 +399,19 @@ impl Playback {
         }
         state.queue_gain(id, gain.min(1.))
     }
+    /// Move a voice between the sides: -1 left, 0 the middle, 1 right.
+    pub fn voice_pan(&self, id: VoiceId, pan: f32) -> bool {
+        if !pan.is_finite() {
+            return false;
+        }
+        let Ok(mut state) = self.controls.owned.lock() else {
+            return false;
+        };
+        if !state.live.contains(&id) {
+            return true;
+        }
+        state.queue_pan(id, pan.clamp(-1., 1.))
+    }
     pub fn voice_active(&self, id: VoiceId) -> bool {
         !self.failed()
             && self
@@ -589,7 +625,11 @@ impl Mixer {
                 }
                 let mixed = i64::from(sample)
                     + i64::from(shots) * effects / 100
-                    + self.owned.sample(i / channels) * voices / 100;
+                    + self
+                        .owned
+                        .sample_on(i / channels, (channels == 2).then_some(i % 2 == 1))
+                        * voices
+                        / 100;
                 (mixed * i64::from(volume.min(100)) / 100)
                     .clamp(i64::from(i16::MIN), i64::from(i16::MAX)) as i16
             })

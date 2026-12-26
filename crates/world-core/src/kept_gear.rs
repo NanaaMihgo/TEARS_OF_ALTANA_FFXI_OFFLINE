@@ -248,6 +248,13 @@ pub fn weapon_catalog() -> &'static [Weapon] {
             .collect()
     })
 }
+/// A kept melee weapon of [`weapon_catalog`].
+pub fn weapon_definition(item: Item) -> Option<&'static Weapon> {
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(weapon_catalog().iter().map(|g| g.item)))
+        .get(&(item as u32))
+        .map(|at| &weapon_catalog()[*at])
+}
 /// The kept bows and guns as the ranged catalog holds them.
 pub fn ranged_catalog() -> &'static [Gear] {
     static DATA: OnceLock<Vec<Gear>> = OnceLock::new();
@@ -274,7 +281,10 @@ pub fn ranged_catalog() -> &'static [Gear] {
     })
 }
 pub fn ranged_definition(item: Item) -> Option<&'static Gear> {
-    ranged_catalog().iter().find(|g| g.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(ranged_catalog().iter().map(|g| g.item)))
+        .get(&(item as u32))
+        .map(|at| &ranged_catalog()[*at])
 }
 
 #[derive(Clone, Debug)]
@@ -412,7 +422,10 @@ pub(crate) fn armor_catalog() -> &'static [Armor] {
     })
 }
 pub(crate) fn armor_definition(item: Item) -> Option<&'static Armor> {
-    armor_catalog().iter().find(|a| a.item == item)
+    static AT: OnceLock<Index> = OnceLock::new();
+    AT.get_or_init(|| index(armor_catalog().iter().map(|g| g.item)))
+        .get(&(item as u32))
+        .map(|at| &armor_catalog()[*at])
 }
 /// The equipped rows whose job and level the career meets.
 pub fn worn(career: Career, bag: Bag) -> impl Iterator<Item = &'static Row> {

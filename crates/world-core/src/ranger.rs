@@ -858,6 +858,7 @@ fn recoverable(item: Item) -> bool {
             crate::ranged_gear::Kind::Arrow
                 | crate::ranged_gear::Kind::Bolt
                 | crate::ranged_gear::Kind::Bullet
+                | crate::ranged_gear::Kind::Shell
                 | crate::ranged_gear::Kind::Thrown
         )
     })

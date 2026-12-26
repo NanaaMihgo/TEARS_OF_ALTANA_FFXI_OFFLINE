@@ -1,5 +1,6 @@
-//! The equipment monsters drop: every piece `content/lsb/mob-drops.tsv`
-//! names that no other engine table holds.
+//! The equipment monsters drop, crafts make and sparks buy: every piece
+//! `content/lsb/mob-drops.tsv`, the recipe tables and `roe-sparks.tsv` name
+//! that no other engine table holds.
 //!
 //! `content/lsb/drop-gear.tsv` and `drop-weapons.tsv` hold LandSandBoat's
 //! numbers. The pieces are kept gear (`crate::kept_gear`, whose [`Row`]s and
@@ -11,8 +12,8 @@
 //! - A grip or strap ([`is_grip`]) is held in Sub under a two-handed weapon
 //!   and nothing else, hand-to-hand excepted.
 //! - Ammunition is a [`Kind`] the ranged rules fire. A trinket worn in the
-//!   ammo slot, a pet's food and the Heavy Shell (a cannon's; there is no
-//!   cannon) are worn for their modifiers only.
+//!   ammo slot, or a pet's food, is worn for its
+//!   modifiers only.
 //! - A name is the install's ([`install_names`], from the item cache), else
 //!   the table's.
 use std::sync::OnceLock;
@@ -223,11 +224,15 @@ pub(crate) fn rows() -> Result<Vec<Row>, String> {
 
 fn weapon_use(skill: u8, subskill: u8, ammo: bool) -> Option<Option<Use>> {
     Some(Some(match (skill, subskill, ammo) {
-        // Trinkets, pet food, grips and the cannon's shell: no weapon.
-        (0, _, _) | (26, 2, true) => return Some(None),
+        // Trinkets, pet food and grips: no weapon.
+        (0, _, _) => return Some(None),
         (25, 0 | 4, false) => Use::Ranged(Kind::Bow),
+        (25, 0, true) => Use::Ranged(Kind::Arrow),
+        (26, 0, true) => Use::Ranged(Kind::Bolt),
         (26, 0, false) => Use::Ranged(Kind::Crossbow),
         (26, 1, false) => Use::Ranged(Kind::Gun),
+        (26, 2, false) => Use::Ranged(Kind::Cannon),
+        (26, 2, true) => Use::Ranged(Kind::Shell),
         (26, 1, true) => Use::Ranged(Kind::Bullet),
         (27, 0, false) => Use::Ranged(Kind::Returning),
         (27, 0 | 3, true) => Use::Ranged(Kind::Thrown),
@@ -271,7 +276,7 @@ pub(crate) fn weapons() -> Result<Vec<WeaponRow>, String> {
         if row.hit == 0
             || row.delay == 0
             || row.damage == 0 && kind != Use::Instrument && !unarmed
-            || unarmed && row.delay <= crate::campaign_timing::BASE_HAND_TO_HAND_DELAY
+            || unarmed && row.delay < crate::campaign_timing::BASE_HAND_TO_HAND_DELAY
         {
             return Err(bad());
         }
@@ -285,9 +290,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_equipment_drop_is_an_item() {
+    fn every_piece_is_an_item_something_gives() {
+        let made: std::collections::HashSet<u16> = crate::crafting::items()
+            .iter()
+            .filter(|i| i.made)
+            .map(|i| i.id)
+            .collect();
         for item in items() {
-            assert!(crate::field_drops::yields(*item as u16), "{item:?}");
+            let id = *item as u16;
+            assert!(
+                crate::field_drops::yields(id)
+                    || made.contains(&id)
+                    || crate::roe::offers().iter().any(|o| o.item == *item),
+                "{item:?}"
+            );
             assert_eq!(Item::decode(*item as u32), Ok(*item));
         }
         assert!(ids::ITEMS.windows(2).all(|w| (w[0] as u32) < (w[1] as u32)));
@@ -328,7 +344,7 @@ mod tests {
         assert!(is_grip(Item::FireGrip) && shield(Item::FireGrip).is_none());
         let kind = |i| crate::kept_gear::weapon(i).map(|w| w.kind);
         assert_eq!(kind(Item::Shuriken), Some(Use::Ranged(Kind::Thrown)));
-        assert_eq!(kind(Item::HeavyShell), None);
+        assert_eq!(kind(Item::HeavyShell), Some(Use::Ranged(Kind::Shell)));
         assert_eq!(crate::kept_gear::weapon(Item::Ridill).unwrap().hit, 3);
     }
 }

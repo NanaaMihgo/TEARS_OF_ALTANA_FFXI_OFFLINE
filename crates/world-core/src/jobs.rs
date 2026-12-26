@@ -382,8 +382,25 @@ pub struct Career {
     party: crate::party::Party,
     support: crate::support_job::Progress,
     solo_trial: bool,
+    /// A battlefield's level cap (0: none). Session state only: no record
+    /// holds it, so a loaded career never has one.
+    level_cap: u8,
 }
 impl Career {
+    /// Hold every job's level at `cap` (0: none) until it is lifted. The
+    /// experience stays as earned.
+    pub fn set_level_cap(&mut self, cap: u8) {
+        self.level_cap = cap;
+    }
+    /// The level cap in force, if any.
+    pub fn level_cap(self) -> Option<u8> {
+        (self.level_cap != 0).then_some(self.level_cap)
+    }
+    /// The level `job` plays at: its earned one, at most the cap.
+    fn capped_level(self, job: Job, rules: &Rules) -> u8 {
+        let level = rules.level(self.xp_of(job));
+        self.level_cap().map_or(level, |cap| level.min(cap))
+    }
     pub fn start(main: Job, rules: &Rules) -> Self {
         Self {
             main: Some(main),
@@ -547,8 +564,10 @@ impl Career {
     pub fn support_level_for(self, job: Job, rules: &Rules) -> Result<u8, String> {
         self.validate(rules)?;
         Ok(crate::support_job::effective_level(
-            rules.level(self.xp_of(job)),
-            rules.level(self.xp_of(self.main.ok_or("No main job")?)),
+            // The support job's half follows the capped main job, and a
+            // support job is itself held at the cap.
+            self.capped_level(job, rules),
+            self.capped_level(self.main.ok_or("No main job")?, rules),
         ))
     }
     pub fn support_level_for_selected(self, rules: &Rules) -> Result<Option<(Job, u8)>, String> {
@@ -1272,7 +1291,7 @@ impl Career {
         let level = rules.level(xp);
         let start = rules.thresholds[usize::from(level) - 1];
         Ok(JobProgress {
-            level,
+            level: self.capped_level(job, rules),
             total_xp: xp,
             level_xp: xp - start,
             next_level_xp: rules
@@ -1343,7 +1362,7 @@ impl Career {
             return Ok(false);
         };
         let minimum = spell.level_for(job);
-        Ok(minimum != 0 && rules.level(self.xp_of(job)) >= minimum)
+        Ok(minimum != 0 && self.capped_level(job, rules) >= minimum)
     }
     pub fn can_learn(self, id: SpellId, rules: &Rules) -> Result<bool, String> {
         self.validate(rules)?;

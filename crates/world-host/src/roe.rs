@@ -2,7 +2,8 @@
 //! held, the day's count and the objectives completed) kept beside a save or
 //! journal, not in it: `<file>.roe`, which no older build opens. Its layout
 //! and its reading are `.conquest`'s (`crate::conquest`), with the magic
-//! `FFXIROE1`.
+//! `FFXIROE1`. Since version 2 the objectives taken on follow each record
+//! (`world_core::objectives::Ledger`); a version 1 file is read as well.
 //!
 //! Upgrade: a save from an earlier build has no sidecar, so its records load
 //! with no sparks and nothing counted.
@@ -18,7 +19,8 @@ use world_core::roe::{Record, RECORD_SIZE};
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXIROE1";
-const VERSION: u32 = 1;
+/// 1 held the sparks and the day's objective only.
+const VERSION: u32 = 2;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 20;
 
@@ -40,6 +42,7 @@ pub fn encode<'a>(main: &[u8], records: impl Iterator<Item = &'a Snapshot>) -> O
         }
         body.extend_from_slice(&u16::try_from(index).ok()?.to_le_bytes());
         body.extend_from_slice(&record.roe.encode());
+        body.extend_from_slice(&record.roe.ledger.encode());
         count = count.checked_add(1)?;
     }
     if count == 0 {
@@ -67,7 +70,8 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
     if fingerprint(data).to_le_bytes() != check {
         return Err("damaged Records of Eminence sidecar".into());
     }
-    if u32::from_le_bytes(data[8..12].try_into().unwrap()) != VERSION {
+    let version = u32::from_le_bytes(data[8..12].try_into().unwrap());
+    if !(1..=VERSION).contains(&version) {
         return Err("unknown Records of Eminence sidecar version".into());
     }
     let u64_at = |o: usize| u64::from_le_bytes(data[o..o + 8].try_into().unwrap());
@@ -83,11 +87,16 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
         if out.last().is_some_and(|(i, _)| *i >= index) {
             return Err("invalid Records of Eminence sidecar order".into());
         }
-        let record = Record::decode(&entry[2..])?;
+        let mut record = Record::decode(&entry[2..])?;
+        at += 2 + RECORD_SIZE;
+        if version >= 2 {
+            let (ledger, size) = world_core::objectives::Ledger::decode(&data[at..])?;
+            record.ledger = ledger;
+            at += size;
+        }
         if record.is_default() {
             return Err("invalid Records of Eminence sidecar record".into());
         }
-        at += 2 + RECORD_SIZE;
         out.push((index, record));
     }
     if at != data.len() {

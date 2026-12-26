@@ -338,13 +338,17 @@ fn parse_items(src: &str, legacy: bool) -> Result<Vec<ItemInfo>, String> {
             ah: n(4)? as u8,
             flags: n(5)?,
             guild: c[6] == "1",
-            catalog: c[7] == "1",
+            catalog: c[7] == "1" && n(0)? > ENGINE_ITEMS,
             made: c[8] == "1",
             legacy,
         });
     }
     Ok(out)
 }
+
+/// The engine's own items (the training blade, its salve...) took the first
+/// numbers, which are the beds' in the client: a bed is kept in the satchel.
+const ENGINE_ITEMS: u32 = 5;
 
 pub fn items() -> &'static [ItemInfo] {
     static TABLE: OnceLock<Vec<ItemInfo>> = OnceLock::new();
@@ -1155,14 +1159,14 @@ impl Record {
 
     /// LandSandBoat `calculateSynthResult` without gear modifiers.
     pub fn outcome(&mut self, recipe: &Recipe) -> Outcome {
-        self.outcome_with(recipe, 0)
+        self.outcome_with(recipe, [0; CRAFTS])
     }
     /// [`Self::outcome`] with the levels worn gear adds to Cooking.
-    pub fn outcome_with(&mut self, recipe: &Recipe, cooking: u8) -> Outcome {
+    pub fn outcome_with(&mut self, recipe: &Recipe, worn: [u8; CRAFTS]) -> Outcome {
         let mut final_tier = 4u8;
         let mut can_hq = true;
         for (craft, level) in recipe.involved() {
-            let more = if craft == Craft::Cooking { cooking } else { 0 };
+            let more = worn[craft as usize];
             let d = i32::from(level) - i32::from(self.level(craft)) - i32::from(more);
             let mut success = 95.0;
             let tier = if d >= 4 {

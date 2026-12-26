@@ -504,6 +504,11 @@ impl Table {
             .find(|(name, _)| *name == species)
             .map(|(_, family)| *family)
             .or_else(|| self.derived.species.get(species).copied())
+            // LandSandBoat's own names leave the apostrophes out.
+            .or_else(|| {
+                let plain = species.contains('\'').then(|| species.replace('\'', ""))?;
+                self.derived.species.get(plain.as_str()).copied()
+            })
     }
     /// The family of `species`, else of its first per-job template
     /// (LandSandBoat keeps some monsters only as `<name>_<job>` templates,

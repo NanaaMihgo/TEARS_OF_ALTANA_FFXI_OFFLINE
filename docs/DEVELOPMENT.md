@@ -286,6 +286,7 @@ says they are off.
 | `/debug level N` | The main job raised to level N (1 to 99; never lowered) |
 | `/debug item ID [COUNT]` | An item by its number, up to 99 of it: a catalog item to the bag, a crafting item (crystals, materials) to its satchel |
 | `/debug warp AREA` | Travel to the area whose name holds AREA (an exact name first), as the area list names it |
+| `/debug mog` | Into the Mog House of this town |
 | `/debug npc NAME` | Move the character a step from the actor of this area whose name holds NAME (an exact name first), facing it |
 
 ### Examples

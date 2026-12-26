@@ -45,6 +45,8 @@ pub mod dynamis;
 /// The magic skills kept beside the save (`world_core::magic_skills`).
 pub mod magic_skills;
 pub mod meals;
+/// Records of Eminence kept beside a save.
+pub mod mog_room;
 /// Nyzul Isle progress beside the save (`world_core::nyzul`).
 pub mod nyzul;
 pub mod openings;
@@ -55,7 +57,6 @@ mod presentation_host;
 mod quest_answers;
 pub mod quest_log;
 mod reentry;
-/// Records of Eminence kept beside a save.
 pub mod roe;
 pub mod roster;
 /// Rhapsodies of Vana'diel's record kept beside a save.
@@ -363,6 +364,17 @@ impl Host {
         }
         let request = world_core::authority::Request::decode(bytes)?;
         let command = request.command;
+        // The delivery box: what the other characters' saves hold for this
+        // one, read as the player comes in.
+        if let world_core::authority::Command::MogHouse(
+            world_core::authority::MogHouseCommand::Enter(_)
+            | world_core::authority::MogHouseCommand::Moogle,
+        ) = command
+        {
+            if let Some((root, current)) = self.companion_root() {
+                self.authority.set_post(mog_room::post(&root, &current));
+            }
+        }
         // re875: a character companion's equipment is written into its own
         // save first; the authority then applies the staged outcome.
         if let world_core::authority::Command::Trust(
@@ -2965,6 +2977,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         meal: state.meal,
         conquest: state.conquest,
         roe: state.roe,
+        mog_room: state.mog_room.clone(),
         acp: state.acp,
         post75_abilities: state.post75_abilities,
         dynamis: state.dynamis,
@@ -3140,6 +3153,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         meal: state.meal,
         conquest: state.conquest,
         roe: state.roe,
+        mog_room: state.mog_room.clone(),
         acp: state.acp,
         post75_abilities: state.post75_abilities,
         dynamis: state.dynamis,
@@ -3313,6 +3327,7 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         meal: snapshot.meal,
         conquest: snapshot.conquest,
         roe: snapshot.roe,
+        mog_room: snapshot.mog_room.clone(),
         acp: snapshot.acp,
         post75_abilities: snapshot.post75_abilities,
         dynamis: snapshot.dynamis,

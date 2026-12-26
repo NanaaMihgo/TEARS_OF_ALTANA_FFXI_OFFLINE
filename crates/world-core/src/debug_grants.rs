@@ -40,6 +40,8 @@ pub enum Grant {
     /// The character moved beside this actor of the current area (the
     /// chat finds it by name: `/debug npc NAME`).
     Near(u32),
+    /// Into the Mog House through this town's first entrance.
+    Mog,
 }
 impl Grant {
     /// The eight request bytes: the kind, its operands, zeros.
@@ -59,6 +61,7 @@ impl Grant {
                 bytes[0] = 6;
                 bytes[4..].copy_from_slice(&actor.to_le_bytes());
             }
+            Self::Mog => bytes[0] = 7,
         }
         bytes
     }
@@ -77,6 +80,7 @@ impl Grant {
             [6, 0, 0, 0, a, b, c, d] if (a, b, c, d) != (0, 0, 0, 0) => {
                 Self::Near(u32::from_le_bytes([a, b, c, d]))
             }
+            [7, 0, 0, 0, 0, 0, 0, 0] => Self::Mog,
             _ => return None,
         };
         Some(grant)
@@ -91,6 +95,7 @@ impl Grant {
             "trust" => Self::Trust,
             "gil" => Self::Gil,
             "ride" => Self::Ride,
+            "mog" => Self::Mog,
             "level" => Self::Level(parts.next()?.parse().ok()?),
             "item" => Self::Item {
                 id: parts.next()?.parse().ok()?,
@@ -114,6 +119,7 @@ impl Grant {
             Self::Level(_) => "the main job is already at that level or above, or cannot rise",
             Self::Item { .. } => "no such item, or no room for it",
             Self::Near(_) => "no such actor here, or no footing beside it",
+            Self::Mog => "no Mog House entrance here, or you are not free to go",
         }
     }
     /// The log line of a grant given.
@@ -126,13 +132,14 @@ impl Grant {
             Self::Level(_) => "Debug: your main job's level is raised.",
             Self::Item { .. } => "Debug: you receive the item.",
             Self::Near(_) => "Debug: you are moved beside them.",
+            Self::Mog => "Debug: you enter your Mog House.",
         }
     }
 }
 
 /// The chat line listing the commands (`warp` is the viewer's own).
 pub const LIST: &str =
-    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA | npc NAME";
+    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA | npc NAME | mog";
 
 #[cfg(test)]
 mod tests {
@@ -184,6 +191,8 @@ mod tests {
         // The chat finds an actor by name; the grant carries its id.
         let near = Grant::Near(0x010e_6001);
         assert_eq!(Grant::decode(near.encode()), Some(near));
+        assert_eq!(Grant::decode(Grant::Mog.encode()), Some(Grant::Mog));
+        assert_eq!(Grant::parse("mog"), Some(Grant::Mog));
         assert_eq!(Grant::parse("npc someone"), None);
         for head in [
             [0, 1, 0, 0],
@@ -191,7 +200,8 @@ mod tests {
             [4, 30, 1, 0],
             [5, 0, 0, 1],
             [6, 1, 0, 0],
-            [7, 0, 0, 0],
+            [7, 1, 0, 0],
+            [8, 0, 0, 0],
         ] {
             let mut bytes = [0; 8];
             bytes[..4].copy_from_slice(&head);

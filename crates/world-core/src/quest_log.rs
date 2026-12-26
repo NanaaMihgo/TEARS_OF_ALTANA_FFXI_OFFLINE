@@ -1107,6 +1107,11 @@ pub fn night(minute: u32) -> bool {
     !(5 * 60 + 40 + 1..=21 * 60 + 30).contains(&(minute % 1440))
 }
 
+/// Whether the engine can complete this quest.
+pub fn completes(log: u8, id: u16) -> bool {
+    quest(log, id).is_some() || weapon_skill_quest(log, id).is_some() || chain(log, id).is_some()
+}
+
 /// The name of the carried quest of a battle log id.
 pub fn name_by_code(code: u32) -> Option<&'static str> {
     if code & 0xff00_0000 != CODE {

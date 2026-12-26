@@ -622,10 +622,10 @@ fn earned_regional_claim_and_two_visited_worlds_survive_idempotent_upgrade_and_r
         reloaded.active().area_objective.phase(),
         world_core::area_objective::Phase::Claimed
     );
-    assert_eq!(
-        Journal::decode(&reloaded.encode().unwrap()).unwrap(),
-        reloaded
-    );
+    // The objectives' record has a file of its own; the journal's bytes hold
+    // the rest.
+    let bytes = reloaded.encode().unwrap();
+    assert_eq!(Journal::decode(&bytes).unwrap().encode().unwrap(), bytes);
 }
 
 #[test]

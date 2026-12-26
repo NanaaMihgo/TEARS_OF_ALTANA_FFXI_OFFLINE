@@ -119,7 +119,8 @@ pub fn cycle(career: Career, bag: Bag) -> Option<u16> {
 
 pub fn valid_cycle(cycle: u16) -> bool {
     (300..=BASE_HAND_TO_HAND_DELAY + CESTI_DELAY).contains(&cycle)
-        || crate::equipment::legacy_timing_weapons().any(|weapon| weapon.client_delay == cycle)
+        || cycle > 0
+            && crate::equipment::legacy_timing_weapons().any(|weapon| weapon.client_delay == cycle)
         || crate::equipment::legacy_timing_weapons()
             .filter(|w| crate::midgame::is_hand_to_hand(w.item))
             .any(|w| (300..=BASE_HAND_TO_HAND_DELAY + w.client_delay).contains(&cycle))

@@ -121,11 +121,16 @@ pub const RUNE_OF_TRANSFER_LOOK: u16 = 1509;
 /// zone): owned models 2323, 2324 and 2325 (`ROM/191/4.DAT`, `/5`,
 /// `ROM/250/54.DAT`).
 pub const MAW_LOOKS: [u16; 3] = [2323, 2324, 2325];
+/// The treasure chests' and coffers' looks (`crate::treasure`).
+pub const CHEST_LOOK: u16 = 960;
+pub const COFFER_LOOK: u16 = 961;
 /// re819: the models of the NPC model table drawn only for the engine's
 /// own site actors ([`site_model`]); never a town row's look. re828: also
 /// the Survival Guides', the Confluxes', the maws', Rholont's and the
 /// runes'.
-pub const SITE_MODELS: [u16; 9] = [
+pub const SITE_MODELS: [u16; 11] = [
+    CHEST_LOOK,
+    COFFER_LOOK,
     WAYPOINT_LOOK,
     SURVIVAL_GUIDE_LOOK,
     CONFLUX_LOOK,
@@ -188,6 +193,16 @@ pub fn bodiless_object(id: u32) -> bool {
 pub fn site_model(id: u32) -> Option<u16> {
     use crate::warp_network::Role;
     let zone = ((id >> 12) & 0xfff) as u16;
+    if let Some(c) = crate::treasure::container(zone, id) {
+        return Some(match c.kind {
+            crate::treasure::Kind::Chest => CHEST_LOOK,
+            crate::treasure::Kind::Coffer => COFFER_LOOK,
+        });
+    }
+    // An Armoury Crate of the orb battlefields looks as a coffer does.
+    if crate::bcnm::crate_zone(id).is_some() {
+        return Some(COFFER_LOOK);
+    }
     if let Some(site) = crate::warp_network::site_for(zone, id) {
         return match site.role {
             Role::Waypoint(_) => Some(WAYPOINT_LOOK),
@@ -572,6 +587,73 @@ pub fn stand(collision: &crate::collision::CollisionWorld, id: u32) -> Option<Ve
     Some(Vec3::new(p.x, g.height, p.z))
 }
 
+/// The retail spot of an area plan's mission person, door, point or manual
+/// outside the towns (`content/lsb/area-npcs.tsv`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AreaPost {
+    pub id: u32,
+    pub zone: u16,
+    pub name: &'static str,
+    /// Engine frame.
+    pub position: Vec3,
+    pub heading: f32,
+}
+
+pub fn area_posts() -> &'static [AreaPost] {
+    static POSTS: std::sync::LazyLock<Vec<AreaPost>> = std::sync::LazyLock::new(|| {
+        parse_posts(include_str!("../content/lsb/area-npcs.tsv")).expect("area-npcs.tsv")
+    });
+    &POSTS
+}
+
+fn parse_posts(text: &'static str) -> Result<Vec<AreaPost>, String> {
+    let mut out: Vec<AreaPost> = Vec::new();
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        let bad = || format!("Bad area post: {line}");
+        let [id, zone, name, x, y, z, turn] = line.split('\t').collect::<Vec<_>>()[..] else {
+            return Err(bad());
+        };
+        let number = |s: &str| s.parse::<f32>().ok().filter(|v| v.is_finite());
+        let post = AreaPost {
+            id: u32::from_str_radix(id, 16).map_err(|_| bad())?,
+            zone: zone.parse().map_err(|_| bad())?,
+            name,
+            position: Vec3::new(
+                number(x).ok_or_else(bad)?,
+                -number(y).ok_or_else(bad)?,
+                number(z).ok_or_else(bad)?,
+            ),
+            heading: heading(turn.parse::<u8>().map_err(|_| bad())?),
+        };
+        if (post.id >> 12) & 0xfff != u32::from(post.zone)
+            || out.last().is_some_and(|last| last.id >= post.id)
+        {
+            return Err(bad());
+        }
+        out.push(post);
+    }
+    Ok(out)
+}
+
+pub fn area_post(id: u32) -> Option<&'static AreaPost> {
+    let posts = area_posts();
+    posts
+        .binary_search_by_key(&id, |p| p.id)
+        .ok()
+        .map(|n| &posts[n])
+}
+
+/// How far above the floor an [`area_post`] may hang: a door's or a crystal's
+/// row gives its middle, not its foot.
+const POST_DROP: f32 = 3.6;
+
+/// Where an [`area_post`] stands on this collision: on the floor under it.
+pub fn stand_post(collision: &crate::collision::CollisionWorld, id: u32) -> Option<Vec3> {
+    let p = area_post(id)?.position;
+    let g = collision.ground(Vec2::new(p.x, p.z), p.y + GROUND_TOLERANCE)?;
+    (g.height >= p.y - POST_DROP).then_some(Vec3::new(p.x, g.height, p.z))
+}
+
 /// ENGINE: people the area plans keep at their authored places, because on
 /// the engine's collision nobody walks to within [`talk_reach`] of their
 /// retail spot (walked with `navigation::Reach::by_player`): Graegham
@@ -591,9 +673,13 @@ pub fn is_person(id: u32) -> bool {
 
 /// The row's facing when the actor stands at its row position.
 pub fn heading_at(id: u32, position: Vec3) -> Option<f32> {
-    let r = row(id)?;
-    (Vec2::new(r.position.x, r.position.z).distance(Vec2::new(position.x, position.z)) < 0.05)
-        .then_some(r.heading)
+    let there = |at: Vec3| Vec2::new(at.x, at.z).distance(Vec2::new(position.x, position.z)) < 0.05;
+    row(id)
+        .map(|r| (r.position, r.heading))
+        .into_iter()
+        .chain(area_post(id).map(|p| (p.position, p.heading)))
+        .find(|(at, _)| there(*at))
+        .map(|(_, heading)| heading)
 }
 
 /// How far the player may be to talk to `id` standing at `position`: the
@@ -879,6 +965,22 @@ pub fn resident_models(body: BodyKey) -> Vec<(u8, u16)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The table of people in deeper areas reads, and names those the
+    /// missions send the player to.
+    #[test]
+    fn area_posts_are_read_and_found_by_id() {
+        let posts = super::area_posts();
+        assert_eq!(posts.len(), 124);
+        for p in posts {
+            assert_eq!(super::area_post(p.id), Some(p));
+        }
+        let ayame = posts.iter().find(|p| p.name == "Ayame").unwrap();
+        assert_eq!(ayame.zone, 147);
+        assert_eq!(posts.iter().filter(|p| p.name == "Magicite").count(), 3);
+        assert!(super::area_post(0).is_none());
+        assert!(super::parse_posts("0100b0de\t12\tX\t0\t0\t0\t0").is_err());
+    }
 
     #[test]
     fn table_parses_with_owned_identities() {

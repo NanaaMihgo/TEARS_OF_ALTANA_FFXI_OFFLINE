@@ -195,6 +195,7 @@ fn regional_normal_interaction_three_repeat_victories_continue_and_claim_once() 
         "The distant giver cannot accept"
     );
     accept(&mut host);
+    super::roe_tests::basics_done(&mut host);
     for kill in 1..=3 {
         assert_eq!(host.state.area_combat.remaining(HORNET), Some(0));
         pose(&mut host, HORNET);

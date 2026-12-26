@@ -27,14 +27,14 @@ fn family(state: &State, id: u32) -> Option<&'static str> {
     if actor.role != crate::area::Role::Hostile {
         return None;
     }
-    // An Assault mission's monster LandSandBoat keeps only as per-job
-    // templates (Imperial Agent Rescue's Mamool Ja Warders) takes the
-    // first one's family.
-    let assault = matches!(
+    // An Assault mission's or an orb battlefield's monster LandSandBoat
+    // keeps only as templates of its own (Imperial Agent Rescue's Mamool Ja
+    // Warders, The Worm's Turn's Flesh Eaters) takes the first one's family.
+    let templates = matches!(
         crate::quest_spawns::spawn(id).map(|s| s.caller),
-        Some(crate::quest_spawns::Caller::Assault(_))
+        Some(crate::quest_spawns::Caller::Assault(_) | crate::quest_spawns::Caller::Orb(_))
     );
-    let family = if assault {
+    let family = if templates {
         ms::table().family_of_variant(&actor.name)?
     } else {
         ms::table().family_of(&actor.name)?
@@ -331,7 +331,7 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
             // Poison, Paralysis, Blindness and Silence: `apply_affliction`.
             _ => None,
         };
-        if resisted.is_some_and(|m| state.gear_resists(m)) {
+        if resisted.is_some_and(|m| state.gear_resists_status(m)) {
             return;
         }
     }

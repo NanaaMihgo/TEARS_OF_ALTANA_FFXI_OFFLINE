@@ -656,6 +656,8 @@ pub struct SnapshotData {
     pub conquest: world_core::conquest::Record,
     /// Records of Eminence (kept beside the save, `crate::roe`).
     pub roe: world_core::roe::Record,
+    /// The Mog House room (kept beside the save, `crate::mog_room`).
+    pub mog_room: world_core::mog_room::Record,
     /// A Crystalline Prophecy's mission and key items (kept beside the
     /// save, `crate::acp`).
     pub acp: world_core::acp::Record,
@@ -5138,6 +5140,7 @@ impl Snapshot {
             meal: Default::default(),
             conquest: Default::default(),
             roe: Default::default(),
+            mog_room: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),
@@ -8830,6 +8833,7 @@ pub(crate) mod tests {
             meal: Default::default(),
             conquest: Default::default(),
             roe: Default::default(),
+            mog_room: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),

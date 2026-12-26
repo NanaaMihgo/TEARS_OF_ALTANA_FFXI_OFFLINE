@@ -186,7 +186,8 @@ impl Definition {
     }
 
     /// This population with its people at their retail spots (`lsb_npcs`)
-    /// where those stand on `world`. The area plans placed them by hand
+    /// where those stand on `world`, and its mission doors, points and
+    /// manuals at theirs (`lsb_npcs::area_post`). The area plans placed them by hand
     /// around each area's entry, before the engine had the spots. A person
     /// keeps the authored home when the retail spot is the area's entry or
     /// another body's place.
@@ -201,7 +202,8 @@ impl Definition {
             let Some(at) = (crate::lsb_npcs::is_person(actor.id)
                 && !crate::lsb_npcs::OUT_OF_REACH.contains(&actor.id))
             .then(|| crate::lsb_npcs::stand(world, actor.id))
-            .flatten() else {
+            .flatten()
+            .or_else(|| crate::lsb_npcs::stand_post(world, actor.id)) else {
                 continue;
             };
             let taken = self

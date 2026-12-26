@@ -699,6 +699,11 @@ fn weapon_skills_and_their_chain() {
             .id;
         h.state.gear_element_ftp(id, 1000)
     };
+    // The Fotia pieces add to any, the Mekira head on the day's element.
+    for element in crate::skillchains::Element::EVERY {
+        let any = (27510, Mod::AnyTp, 1);
+        assert_eq!(rule(&h, any, |h| ftp(h, element)), (100, 109));
+    }
     for (id, m, element) in [
         (11758, Mod::EarthTp, crate::skillchains::Element::Earth),
         (11755, Mod::FireTp, crate::skillchains::Element::Fire),
@@ -1429,4 +1434,48 @@ fn a_summon_costs_less_in_the_weather_of_its_element() {
         at.state.clock.tick();
     }
     assert_eq!(rule(&at, gear, less), (0, 0), "another weather");
+}
+
+/// An elemental staff: its own element stronger and surer, the one it is weak
+/// to weaker.
+#[test]
+fn elemental_staves() {
+    let h = bare(Job::BlackMage);
+    let of = |id: u32, element: u8, m: Mod, n: i32| {
+        assert_eq!(row(id).modifier(m), n, "{id}");
+        given::during(&[(m, n)], || h.state.gear_spell_percent(element, 1, 0))
+    };
+    let base = given::during(&[], || h.state.gear_spell_percent(1, 1, 0));
+    assert_eq!(of(17548, 1, Mod::IceStaff, 3), base * 115 / 100);
+    assert_eq!(of(17546, 1, Mod::IceStaff, -3), base * 85 / 100);
+    // Another element's spells stay as they are.
+    let wind = given::during(&[], || h.state.gear_spell_percent(2, 1, 0));
+    assert_eq!(of(17548, 2, Mod::IceStaff, 3), wind);
+}
+
+/// A guild's smock is a level of its craft, field clothes spare the tools.
+#[test]
+fn smocks_and_field_clothes() {
+    use crate::crafting::Craft;
+    let h = bare(Job::Warrior);
+    let level = |h: &mut Authority| h.state.gear_craft(Craft::Smithing);
+    assert_eq!(rule(&h, (11330, Mod::Smithing, 1), level), (0, 1));
+    let other = |h: &mut Authority| h.state.gear_craft(Craft::Alchemy);
+    assert_eq!(rule(&h, (11330, Mod::Smithing, 1), other), (0, 0));
+    assert_eq!(row(14176).modifier(Mod::Harvesting), 73);
+    let breaks = |draw| crate::helm::breaks(crate::helm::Kind::Harvesting, draw);
+    assert!(breaks(32) && !breaks(33) && !breaks(32 + 7));
+}
+
+/// The killers of the crafted pieces hold back their own kind.
+#[test]
+fn every_killer_has_its_kind() {
+    for (id, m, n) in [
+        (17729, Mod::VerminKiller, 2),
+        (17735, Mod::DemonKiller, 2),
+        (18914, Mod::AmorphKiller, 5),
+        (18914, Mod::LizardKiller, 5),
+    ] {
+        assert_eq!(row(id).modifier(m), n, "{id}");
+    }
 }

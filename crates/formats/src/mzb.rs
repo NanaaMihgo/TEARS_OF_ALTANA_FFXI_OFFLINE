@@ -35,8 +35,8 @@ mod point_lights;
 pub use point_lights::{parse_point_light_source, MzbPointLightSource};
 mod terrain;
 pub use terrain::{
-    parse_terrain_source, MzbTerrainGeometry, MzbTerrainMatrix, MzbTerrainReference, MzbTerrainRow,
-    MzbTerrainSource,
+    ground_kind, parse_terrain_source, MzbTerrainGeometry, MzbTerrainMatrix, MzbTerrainReference,
+    MzbTerrainRow, MzbTerrainSource,
 };
 
 const MZB_HEADER_SIZE: usize = 0x20;
@@ -356,6 +356,8 @@ pub struct MzbTerrainBlock {
     pub triangles: Vec<[u16; 3]>,
     /// Normal index per triangle (index into [`Self::normals`]).
     pub triangle_normals: Vec<u16>,
+    /// Ground kind per triangle ([`ground_kind`]).
+    pub kinds: Vec<u8>,
 }
 
 /// The terrain geometry embedded in an MZB (the second header's mesh blocks).

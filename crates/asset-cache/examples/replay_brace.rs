@@ -77,6 +77,7 @@ fn main() -> Result<(), String> {
         meal: saved.meal,
         conquest: saved.conquest,
         roe: saved.roe,
+        mog_room: saved.mog_room.clone(),
         acp: saved.acp,
         post75_abilities: saved.post75_abilities,
         dynamis: saved.dynamis,

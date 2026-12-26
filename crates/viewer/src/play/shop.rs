@@ -298,6 +298,8 @@ impl PlayState {
                 Kind::Bow => "needs arrows",
                 Kind::Crossbow => "needs bolts",
                 Kind::Gun => "needs bullets",
+                Kind::Cannon => "needs shells",
+                Kind::Shell => "cannons",
                 Kind::Returning => "empty Ammo; reusable",
                 Kind::Arrow => "bows",
                 Kind::Bolt => "crossbows",

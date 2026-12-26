@@ -109,7 +109,18 @@ impl State {
         if element.is_some() && element == weather {
             less += self.gear(Mod::WeatherPerpetuation);
         }
+        if let Some(m) = element.and_then(Mod::element_upkeep) {
+            less += self.gear(m);
+        }
         less
+    }
+    /// The percent the worn gear takes off a cure's cast.
+    pub(super) fn gear_cure_cast(&self, spell: crate::spellbook::Spell) -> i32 {
+        if spell.healing() {
+            self.gear(Mod::CureCast).max(0)
+        } else {
+            0
+        }
     }
     /// Whether a bar-element spell is on the player.
     pub(super) fn barred(&self) -> bool {
@@ -127,6 +138,13 @@ impl State {
         let mut percent = 100;
         if element == self.day_element() {
             percent += self.gear(Mod::DayDamage).max(0);
+        }
+        if let Some(m) = Mod::element_staff(element) {
+            percent = percent * (100 + 5 * self.gear(m)).clamp(50, 200) / 100;
+        }
+        if let Some(m) = Mod::element_attack(element) {
+            let points = self.gear(m).max(0);
+            percent = percent * (100 + i32::from(attack) + points) / (100 + i32::from(attack));
         }
         let chance = self.gear_chance(Mod::MagicCritical);
         if chance > 0 && crate::zone_weather::mix(key ^ 0x4352_4954) % 100 < u64::from(chance) {
@@ -178,6 +196,24 @@ impl State {
         .filter(|(e, n)| *n > 0 && has(*e))
         .map(|(_, n)| n)
         .sum();
+        // Any weapon skill's, and one of the day's element.
+        let day = [
+            E::Fire,
+            E::Ice,
+            E::Wind,
+            E::Earth,
+            E::Lightning,
+            E::Water,
+            E::Light,
+            E::Darkness,
+        ][usize::from(self.day_element() % 8)];
+        let more = more
+            + self.gear(Mod::AnyTp).max(0)
+            + if has(day) {
+                self.gear(Mod::DayTp).max(0)
+            } else {
+                0
+            };
         100 + more as u32 * 100_000 / 256 / ftp.max(1)
     }
     /// The song skill the worn gear's family bonus is worth. ENGINE: a level
@@ -193,13 +229,35 @@ impl State {
             F::March => Mod::March,
             F::Paeon => Mod::Paeon,
             F::Prelude => Mod::Prelude,
-            _ => return 0,
+            F::Carol => Mod::Carol,
+            F::Elegy => Mod::Elegy,
+            F::Etude => Mod::Etude,
+            F::Minne => Mod::Minne,
+            F::Minuet => Mod::Minuet,
+            F::Requiem => Mod::Requiem,
+            F::Threnody => Mod::Threnody,
+            F::Virelai => Mod::Virelai,
+            _ => Mod::AllSongs,
         };
-        self.gear(m).clamp(0, 6) as u16 * 100
+        let all = if m == Mod::AllSongs {
+            0
+        } else {
+            self.gear(Mod::AllSongs)
+        };
+        (self.gear(m) + all).clamp(0, 6) as u16 * 100
+    }
+    /// The levels the worn gear adds to a craft.
+    pub(super) fn gear_craft(&self, craft: crate::crafting::Craft) -> u8 {
+        let worn = Mod::craft(craft).map_or(0, |m| self.gear(m).clamp(0, 20) as u8);
+        if craft == crate::crafting::Craft::Cooking {
+            worn.saturating_add(self.gear_cooking())
+        } else {
+            worn
+        }
     }
     /// The levels the knife in the main hand adds to Cooking (its latent asks
     /// for that hand).
-    pub(super) fn gear_cooking(&self) -> u8 {
+    fn gear_cooking(&self) -> u8 {
         let Some(row) = self
             .inventory
             .equipped(crate::loadout::Slot::Main)
@@ -247,6 +305,14 @@ impl State {
             Some("undead") => Mod::UndeadKiller,
             Some("arcana") => Mod::ArcanaKiller,
             Some("dragon") => Mod::DragonKiller,
+            Some("amorph") => Mod::AmorphKiller,
+            Some("demon") => Mod::DemonKiller,
+            Some("empty") => Mod::EmptyKiller,
+            Some("humanoid") => Mod::HumanoidKiller,
+            Some("lizard") => Mod::LizardKiller,
+            Some("luminian") => Mod::LuminianKiller,
+            Some("luminion") => Mod::LuminionKiller,
+            Some("vermin") => Mod::VerminKiller,
             _ => return 0,
         };
         self.gear_chance(m)
@@ -319,11 +385,21 @@ impl State {
         let chance = self.gear_chance(m);
         chance > 0 && self.tactical.skills.roll(chance)
     }
+    /// [`Self::gear_resists`] for a status, with what resists every one.
+    pub(super) fn gear_resists_status(&mut self, m: Mod) -> bool {
+        let chance = (self.gear(m) + self.gear(Mod::StatusResist)).clamp(0, 100) as u8;
+        chance > 0 && self.tactical.skills.roll(chance)
+    }
     /// The HP the worn gear gives and takes, and its MP, on the three-second
-    /// pulse of Regen and Refresh; Regain Down takes TP on the same pulse.
+    /// pulse of Regen and Refresh; Regain gives and Regain Down takes TP on
+    /// the same pulse.
     pub(super) fn gear_pulse(&mut self) -> (u16, u16, u16) {
         if !self.clock.ticks().is_multiple_of(180) || self.health.hp == 0 {
             return (0, 0, 0);
+        }
+        let given = self.gear(Mod::Regain).clamp(0, 3000) as u16;
+        if given > 0 {
+            self.tactical.weapon_skill_return(given);
         }
         let regain = self.gear(Mod::RegainDown).clamp(0, 3000) as u16;
         self.tactical.spend(regain.min(self.tactical.amount()));
@@ -427,8 +503,15 @@ impl State {
             .filter_map(crate::kept_gear::row)
             .find_map(HitEffect::of)?;
         let amount = match effect {
-            HitEffect::Damage(_, n) => n,
+            HitEffect::Damage(_, n) | HitEffect::DrainHp(n) => n,
             HitEffect::Bane(foe, _, n) if foe == id => n,
+            HitEffect::Down(..) | HitEffect::Control(..) => {
+                if round.active() && self.tactical.skills.roll(chance) {
+                    let divisor = effect_divisor(self, *round, effect.spell());
+                    self.hit_status(round.opponent, effect, divisor);
+                }
+                return None;
+            }
             _ => return None,
         };
         if !round.active() || !self.tactical.skills.roll(chance) {
@@ -437,7 +520,41 @@ impl State {
         let spell = effect.spell();
         let divisor = effect_divisor(self, *round, spell);
         let amount = round.apply_extra_damage(amount.checked_div(divisor).unwrap_or(0));
+        if matches!(effect, HitEffect::DrainHp(_)) {
+            let most = self.resource_caps().hp;
+            let healed = amount.min(most.saturating_sub(round.player_hp));
+            round.player_hp += healed;
+            if healed > 0 {
+                self.battle.push(
+                    self.clock.ticks(),
+                    crate::battle::Kind::Healed {
+                        amount: healed,
+                        source: crate::battle::Source::Strike,
+                    },
+                );
+            }
+        }
         (amount > 0).then_some(crate::battle::AddedKind::Damage { spell, amount })
+    }
+
+    /// The status an additional effect puts on `opponent`, for half its time
+    /// at the least or not at all (`divisor`, [`effect_divisor`]), and its
+    /// line. ENGINE: at the strength of the engine's own spell or move.
+    fn hit_status(&mut self, opponent: crate::practice::Opponent, effect: HitEffect, divisor: u16) {
+        if !(1..=2).contains(&divisor) {
+            return;
+        }
+        let now = self.clock.ticks();
+        if let Some(kind) = put_status(
+            &mut control_ops!(self),
+            &mut self.monster_statuses,
+            now,
+            opponent,
+            effect,
+            divisor,
+        ) {
+            self.battle.push(now, kind);
+        }
     }
 
     fn placed_members(&self) -> impl Iterator<Item = Member> + '_ {
@@ -496,8 +613,11 @@ impl State {
                     _ => !(7..17).contains(&hour),
                 }
             }
-            Condition::Firesday => day() == 0,
-            Condition::Darksday => day() == 7,
+            Condition::Day(d) => day() == u64::from(d),
+            Condition::Zone => self
+                .area
+                .as_ref()
+                .is_some_and(|a| i32::from(a.binding().area_ordinal) == n),
             Condition::MoonPhase => {
                 i32::from(crate::fishing::Sky::from_clock(self.clock).phase()) == n
             }
@@ -530,7 +650,11 @@ impl State {
             // Whole levels and the support job are the career's
             // (`gear_mods::total`); no modifier some rule reads hangs on a
             // slot.
-            Condition::JobLevel | Condition::Subjob | Condition::EquippedInSlot => false,
+            Condition::JobLevel
+            | Condition::JobMultiple
+            | Condition::Subjob
+            | Condition::MainJob
+            | Condition::EquippedInSlot => false,
         }
     }
     /// The statuses the latents ask for, by the client's numbers.
@@ -616,10 +740,10 @@ pub(super) enum HitEffect {
     DrainTp(u16),
     /// ENGINE: the engine's own Poison, for the weapon's seconds.
     Poison(u16),
-    /// Evasion points down, for the seconds.
-    EvasionDown(u16, u16),
-    /// ENGINE: the engine's own Flash, for the weapon's seconds.
-    Flash(u16),
+    /// Evasion points, or percents of attack or defense, down for the seconds.
+    Down(crate::monster_skills::Status, u16, u16),
+    /// ENGINE: what the engine's own spell does, for the weapon's seconds.
+    Control(crate::spellbook::Spell, u16),
     /// One of the monster's boosts off.
     Dispel,
     /// Damage of an element to one monster only.
@@ -663,8 +787,57 @@ pub(super) fn en_drain(difference: i32) -> u16 {
         (40 + difference).max(37)
     }) as u16
 }
+/// Put a [`HitEffect::Down`] or [`HitEffect::Control`] on a monster; the line
+/// the log shows for it.
+pub(super) fn put_status(
+    control: &mut super::control_ops::ControlOps,
+    statuses: &mut crate::monster_skills::Statuses,
+    now: u64,
+    opponent: crate::practice::Opponent,
+    effect: HitEffect,
+    divisor: u16,
+) -> Option<crate::battle::Kind> {
+    use crate::{battle::AddedKind, friendly_afflictions::Effect as E, spellbook::Spell as S};
+    let id = opponent.npc_id();
+    let ticks = |seconds: u16| seconds.saturating_mul(60) / divisor.max(1);
+    let status = match effect {
+        HitEffect::Down(status, points, seconds) => {
+            statuses.weaken(id, status, now, ticks(seconds), points);
+            status
+        }
+        HitEffect::Control(spell, seconds) => {
+            let ticks = ticks(seconds).min(crate::control_magic::duration(spell));
+            if ticks == 0 || !control.apply_duration(id, spell, ticks) {
+                return None;
+            }
+            let affliction = match spell {
+                S::Paralyze => E::Paralyze,
+                S::Blind => E::Blind,
+                S::Silence => E::Silence,
+                S::Sleep => return Some(gained(id, crate::monster_skills::Status::Sleep)),
+                S::Stun => return Some(gained(id, crate::monster_skills::Status::Stun)),
+                _ => return None,
+            };
+            return Some(crate::battle::Kind::AddedEffect {
+                opponent,
+                outgoing: true,
+                effect: AddedKind::Affliction(affliction),
+            });
+        }
+        _ => return None,
+    };
+    Some(gained(id, status))
+}
+fn gained(id: u32, status: crate::monster_skills::Status) -> crate::battle::Kind {
+    crate::battle::Kind::MonsterStatus {
+        holder: crate::monster_skills::Holder::Monster(id),
+        status,
+        gained: true,
+    }
+}
 impl HitEffect {
     pub(super) fn of(row: &crate::kept_gear::Row) -> Option<(u8, Self)> {
+        use crate::{monster_skills::Status as S, spellbook::Spell};
         let n = |m| row.modifier(m).clamp(0, i32::from(u16::MAX)) as u16;
         let power = n(Mod::EffectDamage);
         let id = row.item as u32;
@@ -678,10 +851,17 @@ impl HitEffect {
             1 if power > 0 => Self::Damage(n(Mod::EffectElement) as u8, power),
             2 => match n(Mod::EffectStatus) {
                 3 => Self::Poison(n(Mod::EffectDuration)),
-                148 => Self::EvasionDown(n(Mod::EffectPower), n(Mod::EffectDuration)),
+                147 => Self::Down(S::AttackDown, n(Mod::EffectPower), n(Mod::EffectDuration)),
+                148 => Self::Down(S::EvasionDown, n(Mod::EffectPower), n(Mod::EffectDuration)),
+                149 => Self::Down(S::DefenseDown, n(Mod::EffectPower), n(Mod::EffectDuration)),
+                2 => Self::Control(Spell::Sleep, n(Mod::EffectDuration)),
+                4 => Self::Control(Spell::Paralyze, n(Mod::EffectDuration)),
+                5 => Self::Control(Spell::Blind, n(Mod::EffectDuration)),
+                6 => Self::Control(Spell::Silence, n(Mod::EffectDuration)),
+                10 => Self::Control(Spell::Stun, n(Mod::EffectDuration)),
                 // LandSandBoat's row says 155 (Medicine) beside the Blind
                 // group's burst; the mace's effect is Flash, 156.
-                155 | 156 => Self::Flash(n(Mod::EffectDuration)),
+                155 | 156 => Self::Control(Spell::Flash, n(Mod::EffectDuration)),
                 _ => return None,
             },
             5 => Self::DrainHp(power),
@@ -709,8 +889,9 @@ impl HitEffect {
             Self::Damage(6, _) => S::Enwater,
             Self::Damage(7, _) => S::Auspice,
             Self::Damage(..) | Self::DrainHp(_) | Self::DrainTp(_) | Self::EnDrain => S::Drain,
-            Self::EvasionDown(..) => S::Gravity,
-            Self::Flash(_) => S::Flash,
+            Self::Down(crate::monster_skills::Status::EvasionDown, ..) => S::Gravity,
+            Self::Down(..) => S::Dia,
+            Self::Control(spell, _) => spell,
             Self::Dispel => S::Dispel,
             Self::DrainMp(_) => S::Aspir,
             Self::Poison(_) => S::Poison,

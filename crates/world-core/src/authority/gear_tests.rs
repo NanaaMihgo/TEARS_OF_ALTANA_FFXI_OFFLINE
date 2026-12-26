@@ -217,15 +217,30 @@ fn a_weapon_of_several_hits_lands_more_than_one() {
 }
 #[test]
 fn the_kinds_of_additional_effect_that_run() {
+    use crate::{monster_skills::Status, spellbook::Spell};
     use gear_actions::HitEffect;
+    // Bolts and arrows, and the crafted weapons.
+    for (id, effect) in [
+        (18148, HitEffect::Down(Status::DefenseDown, 12, 60)),
+        (18159, HitEffect::Down(Status::AttackDown, 12, 60)),
+        (18149, HitEffect::Control(Spell::Sleep, 25)),
+        (16454, HitEffect::Control(Spell::Blind, 30)),
+        (16429, HitEffect::Control(Spell::Silence, 30)),
+        (16431, HitEffect::Control(Spell::Stun, 5)),
+    ] {
+        assert_eq!(HitEffect::of(row(id)).map(|e| e.1), Some(effect), "{id}");
+    }
     let of = |id| HitEffect::of(row(id));
     assert_eq!(of(18359), Some((100, HitEffect::Damage(3, 15))));
     assert_eq!(of(17510), Some((10, HitEffect::DrainHp(15))));
     assert_eq!(of(16509), Some((10, HitEffect::DrainMp(3))));
     assert_eq!(of(19160), Some((5, HitEffect::DrainTp(2))));
     assert!(matches!(of(17650), Some((10, HitEffect::Poison(_)))));
-    assert_eq!(of(16773), Some((10, HitEffect::EvasionDown(12, 60))));
-    assert_eq!(of(17069), Some((10, HitEffect::Flash(12))));
+    assert_eq!(
+        of(16773),
+        Some((10, HitEffect::Down(Status::EvasionDown, 12, 60)))
+    );
+    assert_eq!(of(17069), Some((10, HitEffect::Control(Spell::Flash, 12))));
     assert_eq!(of(16944), Some((5, HitEffect::Dispel)));
     assert_eq!(of(16942), Some((10, HitEffect::Dispel)));
     assert_eq!(of(17651), Some((22, HitEffect::EnDrain)));
@@ -343,7 +358,7 @@ fn latent_bonuses_come_and_go_with_their_condition() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 5);
+    assert_eq!(seen, 10);
 }
 
 #[test]
@@ -648,6 +663,42 @@ fn a_bane_shot_hurts_its_own_god_only() {
         hurt += usize::from(h.state.shot_effect(shot, &mut round).is_some());
     }
     assert!(hurt > 0);
+}
+
+/// An acid bolt lowers the foe's defense, a sleep bolt puts it to sleep.
+#[test]
+fn the_status_of_a_bolt_lands_on_its_mark() {
+    let h = with(Job::Ranger, &[]);
+    let hit = |id: u32| {
+        let mut h = h.clone();
+        assert!(send(&mut h, Command::SelectTarget(Some(FOE))));
+        assert!(send(&mut h, Command::Engage));
+        let mut round = h.state.practice.unwrap();
+        let bolt = row(id).item;
+        let shot = crate::ranged_gear::Shot {
+            range: None,
+            ammo: Some(bolt),
+            skill: crate::melee_skills::Skill::Marksmanship,
+            class: crate::ranged_gear::Class::Crossbow,
+            damage: 1,
+            launcher_delay: 1,
+            ammo_delay: 1,
+            consume: Some(bolt),
+        };
+        let before = crate::physical::enemy(&h.state, round).defense;
+        let id = round.opponent.npc_id();
+        for _ in 0..40 {
+            assert_eq!(h.state.shot_effect(shot, &mut round), None);
+            h.advance(1. / 60.).unwrap();
+            if h.state.battle_group.controls.asleep(id) {
+                return (true, false);
+            }
+        }
+        let now = crate::physical::enemy(&h.state, round).defense;
+        (false, now < before)
+    };
+    assert_eq!(hit(18149), (true, false));
+    assert_eq!(hit(18148), (false, true));
 }
 
 /// Each weekday favours its own element.

@@ -250,7 +250,9 @@ pub fn validate_runtime() -> Result<(), String> {
                     crate::ranged_gear::Kind::Crossbow
                     | crate::ranged_gear::Kind::Gun
                     | crate::ranged_gear::Kind::Bolt
-                    | crate::ranged_gear::Kind::Bullet => Skill::Marksmanship,
+                    | crate::ranged_gear::Kind::Bullet
+                    | crate::ranged_gear::Kind::Cannon
+                    | crate::ranged_gear::Kind::Shell => Skill::Marksmanship,
                     crate::ranged_gear::Kind::Returning | crate::ranged_gear::Kind::Thrown => {
                         Skill::Throwing
                     }

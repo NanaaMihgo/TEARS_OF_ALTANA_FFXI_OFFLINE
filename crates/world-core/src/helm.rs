@@ -312,7 +312,7 @@ pub fn pick(area: &Area, found: u64, pick: u64, weekday: u8) -> Option<u16> {
 
 /// Whether a use breaks the tool (`draw` within its break chance).
 pub fn breaks(kind: Kind, draw: u64) -> bool {
-    draw % 100 < u64::from(tool(kind).breaks)
+    draw < u64::from(tool(kind).breaks)
 }
 
 /// One placed point.

@@ -34,13 +34,18 @@
 //!   [`crate::quest_spawns::Caller::Orb`]) on the engine's level profiles:
 //!   a pool LandSandBoat marks NOTORIOUS takes the notorious profile, the
 //!   rest the ordinary one, at the top of the level range (at most 75).
-//!   Their own scripts (special moves, pets, phases) are not carried.
-//! - The level cap is shown, not enforced: the engine has no level
-//!   restriction.
+//!   They use the special moves of their skill lists as every monster does
+//!   (`crate::monster_skills`); their own scripts (pets, phases) are not
+//!   carried.
+//! - The level cap holds every job's level while the fight is open
+//!   (`crate::jobs::Career::set_level_cap`): gear above it comes off, and
+//!   goes back on afterwards (the original leaves that to the player).
+//!   Companions and alter egos fight at their own levels.
 //! - Loot the engine does not carry (an item without an engine definition)
 //!   is left out; it is not replaced by gil. A bag item goes to the
-//!   treasure pool, a crafting item to the satchel. No Armoury Crate is
-//!   drawn: the loot is given as the fight is won.
+//!   treasure pool, a crafting item to the satchel. The loot is in the
+//!   Armoury Crate that appears as the fight is won; the fight's clock runs
+//!   on until it is opened, and at its end the loot is given unopened.
 //!
 //! **Source.** Shami in Port Jeuno sells the five orbs for Beastmen's Seals,
 //! which field monsters drop (`crate::seals`).
@@ -61,6 +66,22 @@ pub const ORBS: [u16; 5] = [1551, 1552, 1131, 1177, 1130];
 /// The five arenas (area ordinals): Horlais Peak, Ghelsba Outpost,
 /// Waughroon Shrine, Balga's Dais and Qu'Bia Arena.
 pub const ARENAS: [u16; 5] = [139, 140, 144, 146, 206];
+
+/// The Armoury Crate of an arena (LandSandBoat's npc_list row of its first
+/// battlefield area): the area, the owned entity id and the place (server
+/// frame: y is down). It is not there until a fight is won.
+pub const CRATES: [(u16, u32, [f32; 3]); 5] = [
+    (139, 0x0108_b025, [-396.159, 94.211, -64.397]),
+    (140, 0x0108_c114, [-188.704, -10.547, 45.326]),
+    (144, 0x0109_0031, [-177.0, 60.0, -142.0]),
+    (146, 0x0109_2028, [-139.016, 56.044, -224.25]),
+    (206, 0x010c_e04c, [-400.0, -202.125, 400.0]),
+];
+
+/// The arena of crate `id`.
+pub fn crate_zone(id: u32) -> Option<u16> {
+    CRATES.iter().find(|c| c.1 == id).map(|c| c.0)
+}
 
 /// One monster of a fight.
 #[derive(Clone, Debug, PartialEq)]
@@ -104,7 +125,7 @@ pub struct Fight {
     pub circle: u32,
     /// The orb spent to enter.
     pub orb: u16,
-    /// LandSandBoat's level cap (shown, not enforced).
+    /// LandSandBoat's level cap.
     pub level_cap: u8,
     /// LandSandBoat's time limit.
     pub minutes: u16,
@@ -366,6 +387,8 @@ pub enum Event {
     /// Fight `index` entered (its orb spent).
     Entered(u8),
     Won(u8),
+    /// The won fight's Armoury Crate appeared.
+    Crate,
     /// The time limit ran out.
     TimedOut(u8),
     /// The character fell.
@@ -389,7 +412,7 @@ impl Event {
             Self::Entered(i) => {
                 let f = fight(usize::from(i));
                 format!(
-                    "The {} is spent. {}: defeat every foe within {} minutes (level cap {}, not enforced).",
+                    "The {} is spent. {}: defeat every foe within {} minutes. Your level is held at {}.",
                     f.map_or("orb", |f| f.orb_name()),
                     Self::name(i),
                     f.map_or(0, |f| f.minutes),
@@ -397,6 +420,7 @@ impl Event {
                 )
             }
             Self::Won(i) => format!("{}: victory!", Self::name(i)),
+            Self::Crate => "An Armoury Crate appears. Open it to claim the spoils.".into(),
             Self::TimedOut(i) => format!("{}: time is up. The battlefield is lost.", Self::name(i)),
             Self::Fell(i) => format!(
                 "{}: you have fallen. The battlefield is lost.",
@@ -420,6 +444,8 @@ pub struct Battle {
     spent: u32,
     won: bool,
     lost: bool,
+    /// Won, its Armoury Crate standing unopened.
+    waits: bool,
 }
 
 impl Battle {
@@ -430,6 +456,7 @@ impl Battle {
             spent: 0,
             won: false,
             lost: false,
+            waits: false,
         }
     }
     pub fn definition(self) -> &'static Fight {
@@ -465,6 +492,18 @@ impl Battle {
     pub fn credit(&mut self) {
         self.won = true;
     }
+    /// The won fight's crate has appeared.
+    pub fn show_crate(&mut self) {
+        self.waits = self.won;
+    }
+    /// The won fight's crate stands unopened.
+    pub fn crate_waits(self) -> bool {
+        self.waits
+    }
+    /// Open the crate: `true` once.
+    pub fn open_crate(&mut self) -> bool {
+        std::mem::take(&mut self.waits)
+    }
     pub fn won(self) -> bool {
         self.won
     }
@@ -480,10 +519,11 @@ impl Battle {
     pub fn open_fight(self) -> bool {
         !self.won && !self.lost
     }
-    /// One 60 Hz tick; `true` once, at the time limit (a won or lost fight
-    /// never times out).
+    /// One 60 Hz tick; `true` at the time limit, which also runs while a won
+    /// fight's crate stands unopened (a won or lost fight without one never
+    /// times out).
     pub fn tick(&mut self) -> bool {
-        if !self.open_fight() {
+        if !self.open_fight() && !self.waits {
             return false;
         }
         self.spent = self.spent.saturating_add(1);
@@ -567,7 +607,7 @@ mod tests {
             .filter(|r| crate::treasure::carried(r.item))
             .count();
         // The Sky gods' items (`crate::sky`) brought four rows in.
-        assert_eq!((rows.len(), carried), (1599, 1237));
+        assert_eq!((rows.len(), carried), (1599, 1255));
     }
 
     #[test]

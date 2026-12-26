@@ -8,6 +8,7 @@
 //! position and smoothed as the original does for actors it does not steer.
 pub(crate) mod fire_controller;
 pub(crate) mod fishing;
+pub(crate) mod footsteps;
 pub(crate) mod shows;
 use asset_cache::{
     character::{AnimatedCharacter, CharacterError, HumeHead, LocalPose, Locomotion},
@@ -151,6 +152,9 @@ pub struct Playback {
     face_awake: bool,
     /// re882: the fishing routine shown, the cache and the rod.
     fishing: fishing::FishingBody,
+    footfalls: footsteps::Footfalls,
+    /// The feet model worn (0: the body's own).
+    feet_model: u16,
     /// The ground sit and the rider's clips (`asset_cache::body_shows`).
     shows: shows::ShowBody,
 }
@@ -906,6 +910,8 @@ impl Playback {
             face_layers: Vec::new(),
             face_awake: false,
             fishing: Default::default(),
+            footfalls: Default::default(),
+            feet_model: 0,
             shows: Default::default(),
         }
     }
@@ -1487,6 +1493,7 @@ impl Playback {
             std::sync::Arc::new(wardrobe.dress(&base, &outfit)?)
         };
         self.character = next;
+        self.feet_model = outfit.armor[4];
         self.weapon_visibility = None;
         self.dressed = (items != [None; 8]).then_some((items, base));
         if let Some(armed) = &mut self.armed {
@@ -1552,6 +1559,7 @@ impl Playback {
             .as_ref()
             .map_or_else(|| self.character.clone(), |(_, b)| b.clone());
         self.character = std::sync::Arc::new(wardrobe.dress(&base, &outfit)?);
+        self.feet_model = outfit.armor[4];
         self.weapon_visibility = None;
         self.dressed = None;
         self.layers = None;

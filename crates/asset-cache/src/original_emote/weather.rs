@@ -127,6 +127,61 @@ pub(crate) fn resolve(
     Ok(out)
 }
 
+/// The generators of a zone file that sound with the area itself
+/// (`crate::area_sounds`): create kind 0x3D, starting with the area (flag bit
+/// 12), outside the weather, door and event folders. Also the reasons of
+/// those left out.
+pub(crate) fn area_sounds(bytes: &[u8]) -> Result<(crate::area_sounds::Area, Vec<String>), String> {
+    let scoped = Scoped::new(bytes)?;
+    let points = root_points();
+    let mut bake = ParticleBake {
+        weather: true,
+        ..Default::default()
+    };
+    let mut direct = Vec::new();
+    let mut notes = Vec::new();
+    for (i, record) in scoped.records.iter().enumerate() {
+        let elsewhere = scoped.folders[i].iter().any(|f| {
+            let tag = scoped.records[*f].tag;
+            matches!(&tag, b"weat" | b"door") || tag.starts_with(b"ev") && tag[2].is_ascii_digit()
+        });
+        if record.declared & 0x7f != 5 || elsewhere {
+            continue;
+        }
+        // A generator this reader cannot follow is no sound of the area.
+        let Ok(program) = formats::effect::parse_type5_program(scoped.payload(i)?) else {
+            continue;
+        };
+        let flags = u32::from_le_bytes(program.header[0x68..0x6c].try_into().unwrap());
+        let sound = program.sections[1]
+            .commands
+            .first()
+            .and_then(|c| px::create(c.data).ok())
+            .is_some_and(|(create, _)| create.kind() == 0x3d);
+        if flags & (1 << 12) == 0 || !sound {
+            continue;
+        }
+        let built = match issue(&program)? {
+            Some(reason) => Err(reason.to_owned()),
+            None => bake.generator(&scoped, 0, i, &points, 0),
+        };
+        match built {
+            Ok(index) => direct.push(index),
+            Err(error) => notes.push(format!("{}: {error}", String::from_utf8_lossy(&record.tag))),
+        }
+    }
+    bake.set.validate_weather(1)?;
+    direct.sort_unstable();
+    direct.dedup();
+    Ok((
+        crate::area_sounds::Area {
+            particles: bake.set,
+            direct,
+        },
+        notes,
+    ))
+}
+
 /// re731: the folder's time-labelled ambient sound descriptors and its
 /// type-7 programs (auto-start ones and those they start), compiled to the
 /// presenter's scheduler commands. Generators a program launches are baked

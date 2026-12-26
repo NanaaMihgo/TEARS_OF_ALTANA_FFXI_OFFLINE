@@ -58,7 +58,15 @@ pub(super) fn examine(state: &mut State, actor: u32) -> bool {
         state.helm.draw(seed),
     );
     let weekday = (now / (crate::clock::TICKS_PER_MINUTE * 1440) % 8) as u8;
-    let broke = helm::breaks(kind, brk);
+    // The worn field gear, a tenth of its points in a hundred.
+    use crate::gear_mods::Mod;
+    let spared = match kind {
+        helm::Kind::Harvesting => state.gear(Mod::Harvesting),
+        helm::Kind::Logging => state.gear(Mod::Logging),
+        helm::Kind::Mining => state.gear(Mod::Mining),
+        _ => 0,
+    };
+    let broke = helm::breaks(kind, brk % 100 + spared.clamp(0, 990) as u64 / 10);
     match helm::pick(area, found, pick, weekday) {
         None => state.battle.push(now, Log::Helm(Event::Nothing(kind))),
         Some(item) if state.fish_give(item, 1) => {

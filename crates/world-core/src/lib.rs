@@ -142,6 +142,7 @@ pub mod expansion_magic;
 pub mod expansion_runtime;
 /// re823: the gambit evaluator (alter egos and character companions).
 pub mod gambit;
+pub mod gardening;
 pub mod gear_mods;
 pub mod geomancy;
 pub mod inventory;
@@ -238,6 +239,7 @@ pub mod lsb_shops;
 pub mod lsb_talk;
 pub mod mission_line;
 pub mod mog_house;
+pub mod mog_room;
 pub mod nation_mission;
 pub mod navigation;
 pub mod ninja_artifacts;
@@ -254,6 +256,8 @@ pub mod quest_guide;
 pub mod quest_log;
 // Awaheen's Imperial coin exchange.
 pub mod coin_exchange;
+/// Records of Eminence: the objectives a character takes on.
+pub mod objectives;
 pub mod quests;
 pub mod regimes;
 /// Records of Eminence.

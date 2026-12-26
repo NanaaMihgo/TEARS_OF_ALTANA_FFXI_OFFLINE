@@ -2,7 +2,8 @@
 //! actor while holding an orb of one of its fights spends the orb, carries
 //! the character into the arena and calls the fight's monsters up (quest
 //! monsters, `crystal_war_actions::summon_quest_spawns`); their defeats
-//! count here; the last one wins the fight and pays its loot. The clock and
+//! count here; the last one wins the fight, and its loot waits in the
+//! arena's Armoury Crate. The clock and
 //! the character's fall lose it. Once it has ended and nothing is still
 //! fighting, the monsters leave and the character is carried back to the
 //! area's entrance.
@@ -14,6 +15,65 @@ fn log(state: &mut State, event: Event) {
         state.clock.ticks(),
         crate::battle::Kind::OrbBattlefield(event),
     );
+}
+
+/// Put `worn` back on where its slot is still empty and the item is still
+/// owned and allowed.
+pub(super) fn wear_again(
+    bag: &mut crate::inventory::Bag,
+    career: crate::jobs::Career,
+    worn: &[(crate::loadout::Slot, crate::inventory::Item)],
+) {
+    // The main weapon comes first: an off hand may need it.
+    for (slot, item) in worn {
+        if bag.equipped(*slot).is_none() {
+            match slot {
+                crate::loadout::Slot::Main => bag.equip(Some(*item), career),
+                _ => bag.equip_slot(*slot, Some(*item), career),
+            };
+        }
+    }
+}
+
+/// Hold the character at the open fight's level cap, or lift the cap once
+/// no fight is open: the gear above it comes off and goes back on after
+/// (ENGINE: the original leaves putting it back on to the player), and HP
+/// and MP are cut to the capped most, not refilled.
+pub(super) fn settle_level_cap(state: &mut State) {
+    use crate::loadout::Slot;
+    let cap = state
+        .orb_battle
+        .filter(|b| b.open_fight() || fighting(state))
+        .map_or(0, |b| b.definition().level_cap);
+    if state.career.level_cap().unwrap_or(0) == cap {
+        return;
+    }
+    state.career.set_level_cap(cap);
+    if cap == 0 {
+        let worn = std::mem::take(&mut state.capped_gear);
+        wear_again(&mut state.inventory, state.career, &worn);
+    } else {
+        let before: Vec<_> = Slot::ALL
+            .into_iter()
+            .filter_map(|s| state.inventory.equipped(s).map(|i| (s, i)))
+            .collect();
+        if state
+            .inventory
+            .weapon
+            .is_some_and(|i| !crate::equipment::allowed(state.career, i))
+        {
+            state.inventory.weapon = None;
+        }
+        state.inventory.reconcile_loadout(state.career);
+        state.capped_gear = before
+            .into_iter()
+            .filter(|(s, _)| state.inventory.equipped(*s).is_none())
+            .collect();
+    }
+    let caps = state.resource_caps();
+    state.health.hp = state.health.hp.min(caps.hp);
+    state.magic.clamp_to_cap(caps.mp);
+    state.party_battle.cancel_actions();
 }
 
 /// Whether a round or a battlefield formation is still being fought.
@@ -103,6 +163,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     }
     state.orb_battle = Some(Battle::open(index));
     state.orb_last = Some(index as u8);
+    settle_level_cap(state);
     state.move_battlefield_player(pose, centre);
     log(state, Event::Entered(index as u8));
     true
@@ -120,7 +181,7 @@ pub(super) fn up(state: &State, id: u32) -> Option<bool> {
 }
 
 /// A won fight against `npc`, one of the open fight's monsters: it counts
-/// once; the last one wins the fight and pays its loot. `true` when it
+/// once; the last one wins the fight and brings its crate. `true` when it
 /// counted.
 pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
     let Some(mut battle) = state.orb_battle else {
@@ -132,9 +193,56 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
     if battle.winning() {
         battle.credit();
         log(state, Event::Won(battle.fight));
-        pay(state, battle.definition());
+        let zone = battle.definition().zone;
+        // Without its crate (no floor for it here) the loot is given at once.
+        if bcnm::CRATES
+            .iter()
+            .any(|(z, id, _)| *z == zone && state.npcs.iter().any(|n| n.id == *id))
+        {
+            battle.show_crate();
+            log(state, Event::Crate);
+        } else {
+            pay(state, battle.definition());
+        }
     }
     state.orb_battle = Some(battle);
+    true
+}
+
+/// The arena's Armoury Crate, where its place has floor on this collision.
+pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
+    bcnm::CRATES
+        .iter()
+        .filter(|(z, ..)| *z == zone)
+        .filter_map(|(_, id, [x, y, z])| {
+            let g = collision.ground(Vec2::new(*x, *z), -y + 2.)?;
+            Some(Npc {
+                id: *id,
+                name: "Armoury Crate".into(),
+                position: Vec3::new(*x, g.height, *z),
+                pages: vec![crate::limbus::text::EMPTY.into()],
+            })
+        })
+        .collect()
+}
+
+/// Whether `id` is an arena's crate that is not there (no won fight waits
+/// for it to be opened).
+pub(super) fn crate_hidden(state: &State, id: u32) -> bool {
+    bcnm::crate_zone(id).is_some() && !state.orb_battle.is_some_and(|b| b.crate_waits())
+}
+
+/// Open the won fight's Armoury Crate: its loot. `true` when `actor` is one.
+pub(super) fn open_crate(state: &mut State, actor: u32) -> bool {
+    if bcnm::crate_zone(actor).is_none() {
+        return false;
+    }
+    if let Some(mut battle) = state.orb_battle {
+        if battle.open_crate() {
+            state.orb_battle = Some(battle);
+            pay(state, battle.definition());
+        }
+    }
     true
 }
 
@@ -186,6 +294,14 @@ pub(super) fn tick(state: &mut State) {
     let Some(mut battle) = state.orb_battle else {
         return;
     };
+    if battle.crate_waits() {
+        if battle.tick() || state.health.hp == 0 {
+            battle.open_crate();
+            pay(state, battle.definition());
+        }
+        state.orb_battle = Some(battle);
+        return;
+    }
     if !battle.open_fight() {
         return;
     }
@@ -293,7 +409,11 @@ impl Authority {
         let Some(battle) = state.orb_battle else {
             return;
         };
-        if battle.open_fight() || fighting(state) || state.conversation.is_open() {
+        if battle.open_fight()
+            || battle.crate_waits()
+            || fighting(state)
+            || state.conversation.is_open()
+        {
             return;
         }
         if self.dismiss_quest_spawns().is_err() {
@@ -301,6 +421,7 @@ impl Authority {
         }
         let state = self.state.as_mut();
         state.orb_battle = None;
+        settle_level_cap(state);
         if state.health.hp == 0 {
             return;
         }
@@ -425,7 +546,18 @@ mod tests {
         assert!(h.state.orb_battle.unwrap().open_fight());
         assert!(defeated(&mut h.state, fight.mobs[2].id));
         let b = h.state.orb_battle.unwrap();
-        assert!(b.won() && !b.open_fight());
+        assert!(b.won() && !b.open_fight() && b.crate_waits());
+        // The loot waits in the crate, which was not there before.
+        let crate_id = 0x0109_0031;
+        assert_eq!(h.state.wallet.gil(), gil);
+        assert!(h.state.npc_visible(crate_id));
+        h.settle_orb_battle();
+        assert!(h.state.orb_battle.is_some());
+        assert!(open_crate(&mut h.state, crate_id));
+        assert_eq!(h.state.wallet.gil(), gil + 1500);
+        assert!(!h.state.npc_visible(crate_id));
+        // Opened once.
+        assert!(open_crate(&mut h.state, crate_id));
         assert_eq!(h.state.wallet.gil(), gil + 1500);
         assert!(h
             .state
@@ -539,6 +671,71 @@ mod tests {
         assert_eq!(h.state.inventory.count(Item::BeastmensSeal), 5);
         // A cancelled menu (0) buys nothing either.
         assert!(!buy_orb(&mut h.state, 0));
+    }
+
+    #[test]
+    fn the_level_is_held_while_the_fight_is_open_and_no_record_knows_it() {
+        let mut h = host();
+        let i = index(CRABS);
+        let cap = bcnm::table()[i].level_cap;
+        let rules = crate::job_content::rules_for(h.state.career).unwrap();
+        h.state.career.award(u32::MAX / 2, rules).unwrap();
+        let level = |h: &Authority| {
+            h.state
+                .career
+                .progress(crate::jobs::Job::Warrior, rules)
+                .unwrap()
+                .level
+        };
+        let own = level(&h);
+        assert!(own > cap);
+        let mut held = h.state.career;
+        held.set_level_cap(cap);
+        let weapon = crate::equipment::all_weapons()
+            .map(|w| w.item)
+            .find(|w| {
+                crate::equipment::allowed(h.state.career, *w)
+                    && !crate::equipment::allowed(held, *w)
+            })
+            .expect("a weapon above the cap");
+        assert!(h.state.inventory.add(weapon, 1));
+        assert!(h.state.inventory.equip(Some(weapon), h.state.career));
+        h.state.health.hp = h.state.resource_caps().hp;
+        let full = h.state.health.hp;
+        assert!(h.state.inventory.add(Item::CloudyOrb, 1));
+        assert!(talk(&mut h.state, bcnm::table()[i].circle));
+        assert_eq!(level(&h), cap);
+        assert_eq!(h.state.inventory.weapon, None);
+        assert!(h.state.health.hp < full);
+        assert_eq!(h.state.health.hp, h.state.resource_caps().hp);
+        // A record made now holds the level and the weapon as they are.
+        let record = h.checkpoint();
+        assert_eq!(record.career.level_cap(), None);
+        assert_eq!(record.inventory.weapon, Some(weapon));
+        // Lost: the cap is lifted and the weapon is back in hand.
+        let mut b = h.state.orb_battle.unwrap();
+        b.lose();
+        h.state.orb_battle = Some(b);
+        h.settle_orb_battle();
+        assert_eq!(level(&h), own);
+        assert_eq!(h.state.inventory.weapon, Some(weapon));
+        assert!(h.state.capped_gear.is_empty());
+    }
+
+    #[test]
+    fn their_monsters_know_special_moves() {
+        let mut without = Vec::new();
+        for m in bcnm::table().iter().flat_map(|f| &f.mobs) {
+            if crate::monster_skills::table()
+                .family_of_variant(&m.name)
+                .is_none()
+                && !without.contains(&m.name)
+            {
+                without.push(m.name.clone());
+            }
+        }
+        // The leech's only move is one the engine does not have.
+        assert_eq!(without, ["Phoedme"]);
     }
 
     fn shami_talk(h: &mut Authority, actor: u32) -> bool {

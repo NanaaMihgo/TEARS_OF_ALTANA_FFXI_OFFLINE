@@ -320,7 +320,8 @@ pub fn render(entry: &[u8], cx: &Context) -> Option<Vec<String>> {
                     // Trust message table, the row in parameter n (message
                     // 711, "(<alter ego>) <line>"); the caller looks the
                     // row up and passes its text as a name.
-                    [0x88, op @ ..] => match param(slot(op)?)? {
+                    // 0x41: the name of a Records of Eminence objective.
+                    [0x88 | 0x41, op @ ..] => match param(slot(op)?)? {
                         Param::Name(s) => line.push_str(s),
                         Param::Any => line.push('?'),
                         _ => return None,

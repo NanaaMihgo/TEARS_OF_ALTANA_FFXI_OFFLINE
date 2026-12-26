@@ -46,6 +46,9 @@ ui/cast.motions	-	cast_motions	bake {install} {out}
 ?ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
 ?ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
 ?ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
+?ui/foot.steps	FFXI_DATA_DIR	footsteps	bake {out}
+?ui/area.sounds	FFXI_DATA_DIR	area_sounds	bake {out}
+?ui/room.furniture	FFXI_DATA_DIR	bake_furniture	{out}
 ?ui/body.shows	FFXI_DATA_DIR	bake_body_shows	bake {out}
 ?ui/show.effects	FFXI_DATA_DIR	bake_show_effects	bake {out}
 ?ui/mount.creature	FFXI_DATA_DIR	bake_mount	bake {out}

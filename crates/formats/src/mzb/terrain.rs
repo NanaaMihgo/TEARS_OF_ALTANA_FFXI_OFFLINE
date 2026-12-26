@@ -103,6 +103,15 @@ impl MzbTerrainFaceProvenance<'_> {
     }
 }
 
+/// A face's ground kind (what a footstep on it sounds like): the top bit of
+/// each of its four words, the first the lowest bit.
+pub fn ground_kind(words: [u16; 4]) -> u8 {
+    words
+        .iter()
+        .enumerate()
+        .fold(0, |k, (i, w)| k | ((w >> 15) as u8) << i)
+}
+
 fn invalid(at: usize, n: usize) -> FormatError {
     FormatError::BadChunkRegion {
         offset: at,
@@ -442,6 +451,7 @@ impl MzbTerrainSource {
                 .collect();
             let mut triangles = Vec::with_capacity(g.triangle_words.len());
             let mut triangle_normals = Vec::with_capacity(g.triangle_words.len());
+            let mut kinds = Vec::with_capacity(g.triangle_words.len());
             for words in &g.triangle_words {
                 let [a, b, c, n] = words.map(|i| i & INDEX_MASK);
                 if a == b || b == c || a == c {
@@ -449,6 +459,7 @@ impl MzbTerrainSource {
                 }
                 triangles.push([a, b, c]);
                 triangle_normals.push(n);
+                kinds.push(ground_kind(*words));
             }
             blocks.push(MzbTerrainBlock {
                 vertices,
@@ -456,6 +467,7 @@ impl MzbTerrainSource {
                 mirrored: m.mirrored(),
                 triangles,
                 triangle_normals,
+                kinds,
             });
         }
         Ok(MzbTerrain { blocks })
@@ -577,6 +589,13 @@ mod tests {
         assert!(source.face_provenance(1, 0, 0).unwrap().is_none());
         assert!(source.face_provenance(0, 3, 0).unwrap().is_none());
         assert!(source.face_provenance(0, 0, 1).unwrap().is_none());
+    }
+
+    #[test]
+    fn the_top_bits_of_a_face_are_its_ground_kind() {
+        assert_eq!(ground_kind([0, 1, 2, 0x3fff]), 0);
+        assert_eq!(ground_kind([0x8000, 0x4001, 0x8002, 0]), 5);
+        assert_eq!(ground_kind([0, 0x8001, 0, 0x8000]), 10);
     }
 
     #[test]

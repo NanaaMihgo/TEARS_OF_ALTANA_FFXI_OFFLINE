@@ -34,6 +34,7 @@ pub(super) fn allowed_inside(command: Command) -> bool {
             | Command::DiscardItem { .. }
             | Command::SelectTarget(None)
             | Command::SetAutoAttack(false)
+            | Command::DebugGrant(crate::debug_grants::Grant::Item { .. })
     )
 }
 
@@ -319,6 +320,7 @@ impl Authority {
                     deposit,
                 ))
             }
+            other => Ok(mog_room_actions::command(self.state.as_mut(), other)),
         }
     }
 }

@@ -12,6 +12,7 @@ pub mod area;
 pub mod area_loot;
 pub mod area_objective;
 pub mod area_presentation;
+pub mod area_sounds;
 pub mod automaton;
 pub mod automaton_sources;
 pub mod avatar;
@@ -41,6 +42,8 @@ pub mod field_doors;
 pub mod fishing_motions;
 /// re916: the owned fishing sounds.
 pub mod fishing_sounds;
+pub mod footsteps;
+pub mod furniture;
 pub mod lifts;
 pub mod local_path;
 pub mod luopan;

@@ -155,7 +155,7 @@ pub(super) fn maneuver(s: &mut State, h: bool, e: usize) -> bool {
             s.puppetmaster_gear_effects,
             s.career,
             s.inventory,
-        )
+        ) + s.gear(crate::gear_mods::Mod::Overload).clamp(0, 100) as u16
     };
     // Compatible correction for new admissions: existing Water can prevent a
     // different element's overload, never the Water maneuver's own overload.

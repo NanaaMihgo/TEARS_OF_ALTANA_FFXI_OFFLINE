@@ -23,7 +23,33 @@ Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
 not be read back, autosave, the Treasure Pool; equipment drops and Records
 of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue);
 0.142.0-rc18 (testers' reports on rc17: crafted items, chat in Modern,
-aggression, targeting, the hotbar).
+aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
+Records of Eminence objectives, chests, the Mog House, sound).
+
+**New in rc19.**
+- Nearly all crafted equipment can be worn, with its original statistics and
+  conditional bonuses, and the Sparks shops sell it too. 344 more general items
+  exist, and 884 more kinds of monster drop something.
+- Records of Eminence: 695 objectives to take on, among them a first list
+  for new characters, plus daily and weekly ones (Quests window or `/roe`).
+- Treasure chests and coffers can be seen, in 38 zones. Thieves can pick
+  them; there are traps and mimics.
+- Mog House: furniture, gardening in flowerpots, and a delivery box between
+  your own characters.
+- Orb battlefields: monsters use their special moves, the level cap holds,
+  and the loot is in an Armoury Crate.
+- Sound: areas sound of water, fire, wind and bells, steps sound by the
+  ground, and sounds come from their side.
+- 124 mission and quest people and points of the deeper areas have their
+  original places, among them Ayame in Beadeaux and the Magicites.
+- A crafted bed is a bed again (it became one of the engine's practice items).
+- Experience from training regimes and objectives becomes limit points in
+  limit mode.
+
+**New files in the build.** Rebuild `effects:ui/foot.steps`,
+`effects:ui/area.sounds`, `effects:ui/room.furniture` and the NPC models for
+the new sounds, furniture and chests; without them the game runs, silent and
+with plain markers.
 
 **Crafted items were not lost.** Most results, such as a Sweet Lizard, have no
 place in the bag and went to the crafting satchel, which only the Synthesis

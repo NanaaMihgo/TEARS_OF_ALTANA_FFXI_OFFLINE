@@ -2044,7 +2044,7 @@ mod tests {
                 )
                 .unwrap()
                 .total_xp,
-            100
+            600
         );
         assert!(game
             .command(Command::SelectTarget(Some(0x010642fd)))
@@ -3456,7 +3456,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             (progress.level, progress.total_xp, progress.next_level_xp),
-            (1, 100, Some(500))
+            (2, 600, Some(750)) // (The first defeat completes the first objective: 500 more.)
         );
         game.travel(campaign_area_authority(99, 93), other, camera())
             .unwrap();
@@ -4325,6 +4325,7 @@ mod tests {
                 meal: Default::default(),
                 conquest: Default::default(),
                 roe: Default::default(),
+                mog_room: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),

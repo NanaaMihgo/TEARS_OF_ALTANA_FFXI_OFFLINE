@@ -31,6 +31,10 @@ fn base_cycle(career: Career, bag: Bag) -> u16 {
     }
 }
 pub(crate) fn valid_cycle(cycle: u16) -> bool {
+    // Fists may add no delay of their own; no interval is that short.
+    if cycle == 0 {
+        return false;
+    }
     ranger_registered(cycle)
         || legacy_cycle(cycle)
         || special_cycle(cycle)

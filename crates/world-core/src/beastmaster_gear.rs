@@ -677,7 +677,6 @@ mod tests {
             assert!(crate::ranged_gear::definition(s.item).is_none());
             assert!(crate::loadout::definition(s.item).is_none());
         }
-        assert!(Item::decode(17022).is_err());
         assert_eq!(
             Item::BeastmasterTestimony.testimony_job(),
             Some(Job::Beastmaster)

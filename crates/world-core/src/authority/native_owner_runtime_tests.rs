@@ -662,6 +662,7 @@ fn native_owner_runtime_malformed_union_request_and_advance_refuse_before_clocks
 #[test]
 fn native_owner_runtime_simultaneous_fatal_primary_and_overflow_poison_award_once() {
     let (mut host, ids) = small_at(3);
+    super::roe_tests::basics_done(&mut host);
     let mut primary = host.state.practice.unwrap();
     primary.apply_extra_damage(primary.enemy_hp - 2);
     host.state.practice = Some(primary);
