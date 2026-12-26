@@ -2,15 +2,52 @@
 use super::*;
 use world_core::inventory::Item;
 pub(super) mod owned;
+/// One row of the item list: a bag item, or one the bag has no kind for,
+/// which the crafting satchel holds (most synthesis results, fish, ores).
+/// The list shows both, so that nothing a player made seems lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Entry {
+    Bag(Item),
+    Satchel(u16),
+}
+/// A satchel row's choice id: its item id above every bag item's.
+const SATCHEL_CHOICE: u32 = 1 << 16;
+impl Entry {
+    /// The owned item id.
+    fn item_id(self) -> u32 {
+        match self {
+            Self::Bag(item) => item as u32,
+            Self::Satchel(id) => u32::from(id),
+        }
+    }
+    fn choice(self) -> u32 {
+        match self {
+            Self::Bag(item) => item as u32,
+            Self::Satchel(id) => SATCHEL_CHOICE | u32::from(id),
+        }
+    }
+    fn label(self) -> String {
+        match self {
+            Self::Bag(item) => item_label(item).into(),
+            Self::Satchel(id) => world_core::crafting::item_name(id),
+        }
+    }
+    fn bag(self) -> Option<Item> {
+        match self {
+            Self::Bag(item) => Some(item),
+            Self::Satchel(_) => None,
+        }
+    }
+}
 #[derive(Clone, Copy)]
 pub(super) struct Confirmation {
-    item: Item,
+    item: Entry,
     count: u16,
     expected: u16,
 }
 #[derive(Clone, Copy)]
 pub(super) struct Menu {
-    selected: Option<Item>,
+    selected: Option<Entry>,
     quantity: u16,
     confirmation: Option<Confirmation>,
     yes: bool,
@@ -62,28 +99,111 @@ impl PlayState {
             "Stack limit: 99".into(),
         ]
     }
-    fn item_choices(&self) -> Vec<Item> {
-        let mut items: Vec<Item> = self
+    fn item_choices(&self) -> Vec<Entry> {
+        let mut items: Vec<Entry> = self
             .inventory
             .stacks
             .iter()
             .filter_map(|s| s.item)
+            .map(Entry::Bag)
             .collect();
+        items.extend(
+            self.crafts
+                .satchel_held()
+                .into_iter()
+                .map(|(id, _)| Entry::Satchel(id)),
+        );
         // re732: the owned list's Auto sort (presentation order only).
         if self.item_sorted && self.owned_items() {
             let art = self.item_art.clone();
             items.sort_by_key(|i| {
-                let id = *i as u32;
+                let id = i.item_id();
                 (art.as_ref().map_or(id, |a| a.sort_key(id)), id)
             });
         }
         items
     }
-    pub(super) fn selected_item(&self) -> Option<Item> {
+    /// How many of a row's item are held.
+    fn entry_count(&self, entry: Entry) -> u16 {
+        match entry {
+            Entry::Bag(item) => self.inventory.count(item),
+            Entry::Satchel(id) => self.crafts.satchel_for(id).count(id),
+        }
+    }
+    pub(super) fn selected_entry(&self) -> Option<Entry> {
         self.items
             .and_then(|m| m.selected)
-            .filter(|i| self.inventory.count(*i) > 0)
+            .filter(|i| self.entry_count(*i) > 0)
             .or_else(|| self.item_choices().first().copied())
+    }
+    /// The selected row's bag item.
+    pub(super) fn selected_item(&self) -> Option<Item> {
+        self.selected_entry().and_then(Entry::bag)
+    }
+    /// Whether Use on a row opens the Synthesis menu (a crystal).
+    fn entry_starts_synthesis(&self, entry: Entry) -> bool {
+        match entry {
+            Entry::Bag(item) => self.starts_synthesis(item),
+            Entry::Satchel(id) => {
+                self.career.campaign().is_some() && world_core::crafting::element(id).is_some()
+            }
+        }
+    }
+    /// Why a row's item cannot be used now.
+    fn entry_use_blocker(&self, entry: Entry) -> Option<&'static str> {
+        if self.entry_starts_synthesis(entry) {
+            return None;
+        }
+        match entry {
+            Entry::Bag(item) => self.item_use_blocker(item),
+            Entry::Satchel(id) => self.satchel_use_blocker(id),
+        }
+    }
+    /// Why `count` of a row's `expected` items cannot be dropped now.
+    fn entry_discard_blocker(
+        &self,
+        entry: Entry,
+        count: u16,
+        expected: u16,
+    ) -> Option<&'static str> {
+        match entry {
+            Entry::Bag(item) => self.item_discard_blocker(item, count, expected),
+            Entry::Satchel(_) if expected == 0 || self.entry_count(entry) != expected => {
+                Some("Item stack changed; select it again")
+            }
+            Entry::Satchel(_) => {
+                (count == 0 || count > expected).then_some("Invalid discard quantity")
+            }
+        }
+    }
+    /// The details of a satchel row.
+    fn satchel_lines(&self, id: u16) -> Vec<String> {
+        let owned = self
+            .item_art
+            .as_ref()
+            .and_then(|a| a.get(u32::from(id)))
+            .map(|e| {
+                e.description
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .filter(|d| !d.is_empty());
+        let mut lines: Vec<String> = owned.into_iter().collect();
+        let entry = Entry::Satchel(id);
+        lines.push(
+            if self.entry_starts_synthesis(entry) {
+                "Crystal | Use opens Synthesis"
+            } else if world_core::meals::food(id).is_some() {
+                "Food | Use eats it"
+            } else if world_core::meals::medicine(id).is_some() {
+                "Medicine | Use takes it"
+            } else {
+                "Kept in the crafting satchel | Y Synthesis uses or sells it"
+            }
+            .into(),
+        );
+        lines
     }
     pub(super) fn open_items(&mut self) {
         self.gear_help_open = false;
@@ -135,22 +255,22 @@ impl PlayState {
     pub(super) fn items_modal(&self) -> ui::game::Modal {
         use ui::game::{ItemChoice, ItemConfirmation, Modal};
         let menu = self.items.unwrap();
+        let row = self.selected_entry();
         let selected = self.selected_item();
-        let owned = selected.map_or(0, |i| self.inventory.count(i));
+        let owned = row.map_or(0, |i| self.entry_count(i));
         let quantity = menu.quantity.min(owned);
         let offline = (!self.online()).then_some("Connection unavailable");
         let use_blocker = offline
-            .or_else(|| {
-                selected
-                    .filter(|i| !self.starts_synthesis(*i))
-                    .and_then(|i| self.item_use_blocker(i))
-            })
-            .or_else(|| selected.is_none().then_some("Bag is empty"));
+            .or_else(|| row.and_then(|i| self.entry_use_blocker(i)))
+            .or_else(|| row.is_none().then_some("Bag is empty"));
         let discard_blocker = offline
-            .or_else(|| selected.and_then(|i| self.item_discard_blocker(i, quantity, owned)))
-            .or_else(|| selected.is_none().then_some("Bag is empty"));
+            .or_else(|| row.and_then(|i| self.entry_discard_blocker(i, quantity, owned)))
+            .or_else(|| row.is_none().then_some("Bag is empty"));
         let mut details = selected.map_or_else(
-            || vec!["No owned items".into()],
+            || match row {
+                Some(Entry::Satchel(id)) => self.satchel_lines(id),
+                _ => vec!["No owned items".into()],
+            },
             |item| match item {
                 Item::InstantWarp => vec![
                     "Returns you to the campaign home point.".into(),
@@ -260,18 +380,16 @@ impl PlayState {
                 .item_choices()
                 .into_iter()
                 .map(|i| ItemChoice {
-                    id: i as u32,
-                    label: if i == Item::TrainingSalve {
-                        "Salve".into()
-                    } else {
-                        i.label().into()
-                    },
-                    count: self.inventory.count(i),
-                    equipped: self.inventory.equipped_count(i) > 0,
+                    id: i.choice(),
+                    label: i.label(),
+                    count: self.entry_count(i),
+                    equipped: i
+                        .bag()
+                        .is_some_and(|i| self.inventory.equipped_count(i) > 0),
                 })
                 .collect(),
-            selected: selected.map(|i| i as u32),
-            label: selected.map_or("Empty bag", item_label).into(),
+            selected: row.map(Entry::choice),
+            label: row.map_or("Empty bag".into(), Entry::label),
             details,
             quantity,
             owned,
@@ -284,12 +402,12 @@ impl PlayState {
             use_blocker: use_blocker.map(str::to_owned),
             discard_blocker: discard_blocker.map(str::to_owned),
             confirmation: menu.confirmation.map(|c| ItemConfirmation {
-                item: c.item as u32,
-                label: item_label(c.item).into(),
+                item: c.item.choice(),
+                label: c.item.label(),
                 count: c.count,
                 expected: c.expected,
                 blocker: offline
-                    .or_else(|| self.item_discard_blocker(c.item, c.count, c.expected))
+                    .or_else(|| self.entry_discard_blocker(c.item, c.count, c.expected))
                     .map(str::to_owned),
                 yes: menu.yes,
             }),
@@ -298,7 +416,7 @@ impl PlayState {
             collect_enabled: self.online() && self.loot_collection_blocker().is_none(),
         }
     }
-    pub(super) fn choose_item(&mut self, item: Item) {
+    pub(super) fn choose_item(&mut self, item: Entry) {
         let top = self.items.map_or(0, |m| m.top);
         self.items = Some(Menu {
             selected: Some(item),
@@ -312,13 +430,17 @@ impl PlayState {
         self.item_focus_tick = self.clock.ticks();
     }
     pub(super) fn use_selected_item(&mut self) {
+        if let Some(Entry::Satchel(id)) = self.selected_entry() {
+            self.use_satchel_item(id);
+            return;
+        }
         let Some(item) = self.selected_item() else {
             return;
         };
         if self.starts_synthesis(item) {
             self.inventory_open = false;
             self.items = None;
-            self.open_synthesis_with(item);
+            self.open_synthesis_with(item as u16);
             return;
         }
         let Some(command) = world_core::authority::item_use_command(item) else {
@@ -350,13 +472,29 @@ impl PlayState {
             self.items = None;
         }
     }
+    /// Use on a satchel row: a crystal starts a synthesis, food is eaten and
+    /// a medicine taken (the log tells what it did).
+    fn use_satchel_item(&mut self, id: u16) {
+        if self.entry_starts_synthesis(Entry::Satchel(id)) {
+            self.inventory_open = false;
+            self.items = None;
+            self.open_synthesis_with(id);
+            return;
+        }
+        match self.satchel_use_blocker(id) {
+            Some(why) => self.set_notice(Some(why.into())),
+            None => {
+                self.synth_command(world_core::authority::CraftIntent::Use(id));
+            }
+        }
+    }
     fn begin_discard(&mut self) {
-        let Some(item) = self.selected_item() else {
+        let Some(item) = self.selected_entry() else {
             return;
         };
-        let expected = self.inventory.count(item);
+        let expected = self.entry_count(item);
         let count = self.items.unwrap().quantity.min(expected);
-        if let Some(reason) = self.item_discard_blocker(item, count, expected) {
+        if let Some(reason) = self.entry_discard_blocker(item, count, expected) {
             self.set_notice(Some(reason.into()));
             return;
         }
@@ -377,24 +515,28 @@ impl PlayState {
             self.items.as_mut().unwrap().confirmation = None;
             return;
         }
-        if let Some(reason) = self.item_discard_blocker(c.item, c.count, c.expected) {
+        if let Some(reason) = self.entry_discard_blocker(c.item, c.count, c.expected) {
             self.set_notice(Some(reason.into()));
             return;
         }
-        let changed = self.command(Command::DiscardItem {
-            item: c.item,
-            count: c.count,
-            expected: c.expected,
+        let changed = self.command(match c.item {
+            Entry::Bag(item) => Command::DiscardItem {
+                item,
+                count: c.count,
+                expected: c.expected,
+            },
+            Entry::Satchel(item) => Command::Craft(world_core::authority::CraftIntent::Drop {
+                item,
+                count: c.count,
+            }),
         });
         self.items.as_mut().unwrap().confirmation = None;
         self.items.as_mut().unwrap().quantity = 1;
         self.set_notice(Some(if changed {
             // The original "You throw away ..." (system 180) when the log
             // shows the original wording.
-            self.original_discard(item_label(c.item), u32::from(c.count))
-                .unwrap_or_else(|| {
-                    format!("Discarded {} x{}. F5 saves.", item_label(c.item), c.count)
-                })
+            self.original_discard(&c.item.label(), u32::from(c.count))
+                .unwrap_or_else(|| format!("Discarded {} x{}. F5 saves.", c.item.label(), c.count))
         } else {
             "Discard rejected; select the current stack again.".into()
         }));
@@ -437,7 +579,7 @@ impl PlayState {
                 if !choices.is_empty() {
                     let at = choices
                         .iter()
-                        .position(|i| Some(*i) == self.selected_item())
+                        .position(|i| Some(*i) == self.selected_entry())
                         .unwrap_or(0);
                     let step = if matches!(key, KeyCode::PageUp | KeyCode::PageDown) {
                         8
@@ -453,7 +595,7 @@ impl PlayState {
                 }
             }
             KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::Home | KeyCode::End => {
-                let max = self.selected_item().map_or(0, |i| self.inventory.count(i));
+                let max = self.selected_entry().map_or(0, |i| self.entry_count(i));
                 let m = self.items.as_mut().unwrap();
                 m.quantity = match key {
                     KeyCode::Home => 1.min(max),
@@ -518,7 +660,11 @@ impl PlayState {
         }
         let key = match hit {
             Hit::ChooseItem(id) if choices.iter().any(|i| i.id == id) => {
-                self.choose_item(Item::decode(id).unwrap());
+                let rows = self.item_choices();
+                let Some(row) = rows.into_iter().find(|i| i.choice() == id) else {
+                    return false;
+                };
+                self.choose_item(row);
                 return true;
             }
             Hit::ItemQuantity(true) if quantity < owned => KeyCode::ArrowRight,

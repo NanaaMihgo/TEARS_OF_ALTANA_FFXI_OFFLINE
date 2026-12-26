@@ -123,6 +123,10 @@ impl Tone {
             | Kind::Eminence(
                 world_core::roe::Event::Complete { .. } | world_core::roe::Event::Bought { .. },
             )
+            | Kind::Synthesized { .. }
+            | Kind::Desynthesized { .. }
+            | Kind::CraftSkill(_)
+            | Kind::CraftRank { .. }
             | Kind::RegimeComplete { .. } => Self::Reward,
             _ => return None,
         })

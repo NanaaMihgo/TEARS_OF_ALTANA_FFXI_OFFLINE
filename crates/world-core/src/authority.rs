@@ -1042,7 +1042,11 @@ pub struct State {
     pub selected_hostile_pet: Option<(u32, u32)>,
     /// Session input (`Command::LockFacing`): the presenter's camera lock
     /// holds the selected target, so movement keeps facing it. Never saved.
-    pub facing_lock: bool,
+    ///
+    /// `None` until the presenter has said either way: a client without a
+    /// view (a scripted fight) has no facing of its own to hold, and its
+    /// swings do not wait for one.
+    pub facing_lock: Option<bool>,
     pub inventory: crate::inventory::Bag,
     pub progression: crate::progression::Progress,
     pub career: crate::jobs::Career,
@@ -1421,7 +1425,7 @@ impl State {
                 .filter(|a| a.role == crate::area::Role::Interactable)
                 .any(|a| {
                     BodyObstacle {
-                        feet: a.home,
+                        feet: self.area.as_ref().unwrap().standing(a),
                         radius: a.radius,
                         height: a.height,
                     }
@@ -2032,7 +2036,7 @@ impl State {
             .iter()
             .filter(|a| a.role == crate::area::Role::Interactable)
             .map(|a| BodyObstacle {
-                feet: a.home,
+                feet: area.standing(a),
                 radius: a.radius,
                 height: a.height,
             })
@@ -5895,6 +5899,13 @@ impl State {
                     Some("Cooldown")
                 } else if !combat_reachable(self) {
                     Some("Out of reach")
+                } else if !self.may_swing_at(
+                    self.npcs
+                        .iter()
+                        .find(|n| n.id == round.opponent.npc_id())
+                        .map(|n| n.position),
+                ) {
+                    Some(NOT_FACING)
                 } else {
                     None
                 }
@@ -6652,6 +6663,7 @@ impl State {
             {
                 let mut caps = crate::resources::active_caps(
                     self.career,
+                    self.party_battle.race_attributes.race(),
                     self.group1_merits,
                     false,
                     false,
@@ -7487,7 +7499,7 @@ impl State {
         // re764: a placeholder is not up while its slot's lottery NM is.
         if crate::field_spawns::lotteries_of_placeholder(id)
             .iter()
-            .any(|nm| self.area_combat.lottery_up(*nm))
+            .any(|nm| self.lottery_stands(*nm))
             && !self.round_for_actor(id).is_some_and(|r| r.active())
         {
             return false;
@@ -7510,7 +7522,10 @@ impl State {
             .pose(id)
             .map(|p| p.position)
             .or_else(|| self.npcs.iter().find(|n| n.id == id).map(|n| n.position))
-            .or_else(|| self.area.as_ref()?.actor(id).map(|a| a.home))
+            .or_else(|| {
+                let area = self.area.as_ref()?;
+                area.actor(id).map(|a| area.standing(a))
+            })
             .unwrap_or(Vec3::splat(f32::INFINITY))
     }
     pub fn npc_moving(&self, id: u32) -> bool {
@@ -7871,6 +7886,9 @@ impl State {
         let reason = self.action_blocker(Action::Strike);
         if reason == Some("Cooldown") {
             (!combat_reachable(self)).then_some("Out of reach")
+        } else if reason == Some(NOT_FACING) {
+            // Engaging needs no facing; the swing waits for it.
+            None
         } else {
             reason
         }
@@ -10209,6 +10227,7 @@ pub fn checkpoint_resource_caps(cp: &Checkpoint) -> crate::resources::Caps {
         {
             let mut caps = crate::resources::active_caps(
                 cp.career,
+                cp.party_battle.race_attributes.race(),
                 cp.group1_merits,
                 false,
                 false,
@@ -11591,11 +11610,12 @@ impl Authority {
         }
         let collision = collision.for_scene(scene);
         definition.validate_scene(scene, &collision)?;
+        let definition = std::sync::Arc::new(definition.at_retail_spots(&collision));
         let bodies: Vec<_> = definition
             .actors()
             .iter()
             .map(|a| BodyObstacle {
-                feet: a.home,
+                feet: definition.standing(a),
                 radius: a.radius,
                 height: a.height,
             })
@@ -11612,7 +11632,7 @@ impl Authority {
             .map(|a| Npc {
                 id: a.id,
                 name: a.name.clone(),
-                position: a.home,
+                position: definition.standing(a),
                 pages: Vec::new(),
             })
             .collect();
@@ -11643,12 +11663,14 @@ impl Authority {
             if npcs.iter().any(|npc| npc.id == n.id) {
                 continue;
             }
-            // re750: mission NPCs keep the v96 placement (their owned
-            // events' point, else the ring): their events start from it,
-            // so a retail spot would change the certified scenes.
-            let position =
-                crate::nation_events::placement_for(&collision, spawn, slot, &taken, n.home)
-                    .unwrap_or_else(|| spawn + crate::nation_events::spawn_offset(slot));
+            // Their retail spot (`lsb_npcs`) first, where guides and the
+            // game's own map put them; else their owned events' point, else
+            // the ring.
+            let position = crate::lsb_npcs::stand(&collision, n.id)
+                .or_else(|| {
+                    crate::nation_events::placement_for(&collision, spawn, slot, &taken, n.home)
+                })
+                .unwrap_or_else(|| spawn + crate::nation_events::spawn_offset(slot));
             taken.push(position);
             npcs.push(Npc {
                 id: n.id,
@@ -11894,7 +11916,7 @@ impl Authority {
                 .iter()
                 .filter(|a| a.role == crate::area::Role::Interactable)
                 .map(|a| BodyObstacle {
-                    feet: a.home,
+                    feet: area.standing(a),
                     radius: a.radius,
                     height: a.height,
                 })
@@ -12230,7 +12252,7 @@ impl Authority {
                 engage_pending: None,
                 selected_target: None,
                 selected_hostile_pet: None,
-                facing_lock: false,
+                facing_lock: None,
                 inventory: crate::inventory::Bag::default(),
                 progression: crate::progression::Progress::default(),
                 career: crate::jobs::Career::default(),
@@ -12345,6 +12367,7 @@ impl Authority {
         let titles_before = crate::titles::implied(&titles_done(&candidate.state));
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
+        let peaceful = !aggro_actions::busy(&candidate.state);
         let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
         // A weapon skill used without an engagement opens the fight itself.
         let opened = engage_actions::weapon_skill_opening(&candidate, request.command);
@@ -12373,6 +12396,9 @@ impl Authority {
                     changed = true;
                 }
             }
+        }
+        if changed && peaceful {
+            aggro_actions::begun(candidate.state.as_mut());
         }
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
@@ -12407,7 +12433,7 @@ impl Authority {
         // The camera lock is session input like a target selection: it is
         // taken in every state, so the presenter and the host never differ.
         if let Command::LockFacing(on) = request.command {
-            self.state.facing_lock = on;
+            self.state.facing_lock = Some(on);
             self.next_sequence = next;
             return Ok(true);
         }
@@ -15546,7 +15572,7 @@ impl Authority {
             // detect them.
             aggro_actions::note(&mut self.state, &request.command);
         }
-        if changed && self.movement == Vec2::ZERO && self.state.facing_lock {
+        if changed && self.movement == Vec2::ZERO && self.state.facing_lock == Some(true) {
             // re719: under the camera lock, engaging or casting turns the
             // player to the opponent at once, from any angle. Without the
             // lock the player's own facing stands.
@@ -15916,6 +15942,7 @@ impl Authority {
         while self.accumulator >= 1. / 60. {
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
+            aggro_actions::settle_unaware(state);
             let admitted = aggro_actions::tick(state);
             // Nyzul Isle: an Archaic Gear that found the character.
             nyzul_actions::aggro(state, &admitted);
@@ -16137,7 +16164,8 @@ impl Authority {
                     .iter()
                     .flatten()
                     .filter(|r| {
-                        state.ranger.bound(r.opponent.npc_id())
+                        state.aggro.unaware(r.opponent.npc_id())
+                            || state.ranger.bound(r.opponent.npc_id())
                             || state.beastmaster.terror(
                                 state.area.as_ref().map_or(0, |a| a.binding().scene),
                                 crate::pets::Target::Enemy(r.opponent.npc_id()),
@@ -16225,7 +16253,7 @@ impl Authority {
                     state.field_dormant(*id)
                         || crate::field_spawns::lotteries_of_placeholder(*id)
                             .iter()
-                            .any(|nm| state.area_combat.lottery_up(*nm))
+                            .any(|nm| state.lottery_stands(*nm))
                 }));
                 // Monsters going for an escort or ally do not roam.
                 resting.extend(escort_actions::chasers(state));
@@ -16236,7 +16264,6 @@ impl Authority {
                     &resting,
                     state.battle_group,
                     &state.collision,
-                    state.player.position,
                     &closed_doors,
                 );
                 let due = state
@@ -16262,7 +16289,7 @@ impl Authority {
                                     feet: state
                                         .area_motion
                                         .pose(a.id)
-                                        .map_or(a.home, |p| p.position),
+                                        .map_or_else(|| area.standing(a), |p| p.position),
                                     radius: a.radius,
                                     height: a.height,
                                 }
@@ -16701,9 +16728,12 @@ impl Authority {
                 self.bodies.push(body);
             }
             let active_bodies = state.area.as_ref().map(|area| {
-                state
+                let mut bodies = state
                     .area_motion
-                    .bodies_filtered(area, |id| state.npc_visible(id))
+                    .solid_to_player(area, |id| state.npc_visible(id));
+                // Somebody the player already stands in does not hold them.
+                bodies.retain(|b| !b.blocks(state.player.position));
+                bodies
             });
             let before = state.player.position;
             // re735: closed field doors are solid (the client's door box).
@@ -17061,7 +17091,12 @@ impl Authority {
             // re836: an alter ego engages the master's target once the
             // master has engaged it or the party has claimed it, and stays
             // engaged until the round ends (`trust_engagement`).
-            self.trust_engaged = trust_engagement(state.practice);
+            // Nobody joins while the target does not know of the fight yet.
+            self.trust_engaged = trust_engagement(
+                state
+                    .practice
+                    .filter(|r| !state.aggro.unaware(r.opponent.npc_id())),
+            );
             let trusts_engaged = self.trust_engaged.is_some();
             state.party_battle.move_members(
                 &state.collision,
@@ -17121,7 +17156,7 @@ impl Authority {
                 if !trusts_engaged {
                     let seats = state.party_battle.seats();
                     for (i, seat) in seats.iter().enumerate() {
-                        if seat.bound() {
+                        if seat.bound() || state.aggro.unaware_target().is_some() {
                             companion_reach[i] = false;
                         }
                     }
@@ -17458,6 +17493,7 @@ impl Authority {
                 .flatten()
                 .filter(|r| {
                     monster_spell_actions::casting(state, r.opponent.npc_id())
+                        || state.aggro.unaware(r.opponent.npc_id())
                         // re830: a monster readying a TP move holds its swing.
                         || monster_skill_actions::readying(state, r.opponent.npc_id()).is_some()
                         || state.beastmaster.terror(
@@ -18146,7 +18182,7 @@ impl Authority {
             // Standing in reach, the body follows the opponent only while the
             // camera lock holds it: without the lock the player's own facing
             // stands, so a gaze can be turned away from.
-            if self.movement == Vec2::ZERO && reachable && state.facing_lock {
+            if self.movement == Vec2::ZERO && reachable && state.facing_lock == Some(true) {
                 if let Some(round) = state.practice.filter(|r| {
                     r.active()
                         && (r.player_swing.is_some() || state.auto_attack == Some(r.opponent))
@@ -20035,6 +20071,8 @@ impl Authority {
                 let lost = !hit && cast_target_lost(state, cast);
                 if lost {
                     state.real_magic.return_payment();
+                } else if let Some(target) = cast.target {
+                    aggro_actions::landed(state, target.npc_id());
                 }
                 if state.real_magic.resolve(hit)? {
                     if lost {
@@ -20121,6 +20159,9 @@ impl Authority {
                 let enemy_hp = state.practice.map_or(0, |round| round.enemy_hp);
                 let source = crate::battle::Source::Prototype(state.magic.spell);
                 let target = state.magic.target;
+                if let Some(target) = target.filter(|_| !state.magic.spell.healing()) {
+                    aggro_actions::landed(state, target.npc_id());
+                }
                 match state.magic.spell {
                     crate::magic::Spell::Restore | crate::magic::Spell::Mend => {
                         let amount = if state.magic.spell == crate::magic::Spell::Mend {
@@ -26529,14 +26570,17 @@ impl Authority {
             || self.state.area.as_ref().map_or_else(
                 || self.bodies.iter().any(|body| body.blocks(feet)),
                 |area| {
+                    // A record made before people moved to their retail spots
+                    // may stand in one; the player walks out of them.
                     restored_motion
-                        .bodies_filtered(area, |id| {
-                            id != crate::support_job::GHOUL
-                                || area.binding().scene != crate::support_job::DUNES
-                                || crate::support_job::ghoul_night(checkpoint.clock)
-                                || checkpoint
-                                    .practice
-                                    .is_some_and(|r| r.active() && r.opponent.npc_id() == id)
+                        .solid_to_player(area, |id| {
+                            !area.moved(id)
+                                && (id != crate::support_job::GHOUL
+                                    || area.binding().scene != crate::support_job::DUNES
+                                    || crate::support_job::ghoul_night(checkpoint.clock)
+                                    || checkpoint
+                                        .practice
+                                        .is_some_and(|r| r.active() && r.opponent.npc_id() == id))
                         })
                         .iter()
                         .any(|body| body.blocks(feet))
@@ -27942,6 +27986,7 @@ fn physical_party_defender_for(state: &State, enemy: u32) -> Option<crate::party
 }
 
 fn enmity_action(state: &mut State, enemy: u32, actor: u8) {
+    state.aggro.rouse(enemy);
     if !state.party_abilities.enabled() {
         return;
     }
@@ -28176,6 +28221,7 @@ pub(super) fn player_subtle_blow(state: &State) -> u16 {
     crate::gear_mods::add(own, gear).min(own.max(50))
 }
 fn enmity_damage(state: &mut State, enemy: u32, actor: u8, hp: u16) {
+    state.aggro.rouse(enemy);
     if !state.party_abilities.enabled() || hp == 0 {
         return;
     }
@@ -30733,7 +30779,9 @@ impl State {
         if self.health.hp == 0 || self.ride.is_some() {
             return None;
         }
-        let id = self.facing_lock.then_some(self.selected_target).flatten()?;
+        let id = self
+            .selected_target
+            .filter(|_| self.facing_lock == Some(true))?;
         let npc = self
             .npcs
             .iter()
@@ -30746,6 +30794,33 @@ impl State {
 
 // Host-owned presentation direction. Movement retains its camera-relative heading;
 // acquiring a selection alone never rotates the player or authorizes an action.
+/// Why a swing waits though its target is in reach.
+pub const NOT_FACING: &str = "Not facing the target";
+/// The cosine of how far to either side of the player's front a target may
+/// stand for a swing to start (LandSandBoat: a quarter turn in all, 45
+/// degrees each way).
+const SWING_FACING: f32 = std::f32::consts::FRAC_1_SQRT_2;
+impl State {
+    /// Whether a lottery monster stands in its placeholder's stead: up, or
+    /// walking home from a fight it gave up.
+    pub(crate) fn lottery_stands(&self, id: u32) -> bool {
+        self.area_combat.lottery_up(id) || self.area_motion.returning(id)
+    }
+    /// Whether a swing at a target standing `at` may start now: the player
+    /// faces it, or the client holds no facing (`facing_lock`).
+    pub(crate) fn may_swing_at(&self, at: Option<Vec3>) -> bool {
+        self.facing_lock.is_none() || at.is_none_or(|at| self.faces_point(at))
+    }
+    /// Whether the player faces `at` closely enough to strike there. The
+    /// same spot counts as faced.
+    pub fn faces_point(&self, at: Vec3) -> bool {
+        let to = (at - self.player.position).xz();
+        let heading = self.player.heading;
+        to.length_squared() <= 1e-6
+            || to.normalize().dot(Vec2::new(heading.sin(), heading.cos())) >= SWING_FACING - 1e-4
+    }
+}
+
 fn face_opponent(state: &mut State, opponent: crate::practice::Opponent) {
     if state.moving || state.health.hp == 0 || state.paused || state.conversation.is_open() {
         return;
@@ -30854,6 +30929,7 @@ fn tick_projectile_with_damage(
         return Ok(());
     };
     let channel = state.ranger.channel();
+    aggro_actions::landed(state, p.target);
     let Some(mut round) = state
         .round_for_actor(p.target)
         .filter(|round| round.active())
@@ -35341,15 +35417,17 @@ mod tests {
                 practice: Some(crate::practice::Round::default()),
                 ..(cp).data().clone()
             }),
-            Checkpoint::new(CheckpointData {
-                position: host.state().npcs[0].position,
-                ..(cp).data().clone()
-            }),
         ] {
             assert!(host.restore((bad).clone()).is_err());
             assert_eq!(host.checkpoint(), cp);
             assert_eq!(host.state().selected_target, Some(0x106e001));
         }
+        // A monster is no obstacle: a save may stand inside it.
+        let inside = Checkpoint::new(CheckpointData {
+            position: host.state().npcs[0].position,
+            ..(cp).data().clone()
+        });
+        area_server(71, 91).restore(inside).unwrap();
         assert!(server().restore((cp).clone()).is_err());
         assert!(area_server(71, 92).restore((cp).clone()).is_err());
     }
@@ -36849,10 +36927,18 @@ mod tests {
         host.advance(0.1).unwrap();
         assert_eq!(host.checkpoint(), escaped);
         assert!(send(&mut host, Command::TogglePause));
-        // Returning enemies remain solid. Inventing an overlap now rejects atomically.
+        // A living enemy stops nobody (tester report 0.142.0-rc17): a save made
+        // inside one loads, and the player walks through it and out again.
         let mut overlap = (escaped).clone();
         overlap.position = host.state.npcs[0].position;
-        assert!(host.restore((overlap).clone()).is_err());
+        let mut inside = area_fighter();
+        inside.restore((overlap).clone()).unwrap();
+        for _ in 0..60 {
+            inside.state.player.heading = 0.;
+            inside.movement = Vec2::Y;
+            inside.advance(1. / 60.).unwrap();
+        }
+        assert!(inside.state.player.position.distance(overlap.position) > 2.);
         assert_eq!(host.checkpoint(), escaped);
         // A defeated enemy has no live body; occupied-home respawn still waits for clearance.
         host.state.practice.as_mut().unwrap().enemy_hp = 0;
@@ -37447,7 +37533,7 @@ mod tests {
         let mut locked = placed();
         assert!(send(&mut locked, Command::SelectTarget(Some(SCOUT))));
         assert!(send(&mut locked, Command::LockFacing(true)));
-        assert!(locked.state.facing_lock);
+        assert_eq!(locked.state.facing_lock, Some(true));
         let back = walk(&mut locked, Vec2::new(0., -1.), yaw, 30);
         assert!(
             faces(&locked, SCOUT),
@@ -37473,7 +37559,7 @@ mod tests {
         // The lock is session input: a checkpoint does not keep it.
         let mut restored = server();
         restored.restore(locked.checkpoint()).unwrap();
-        assert!(!restored.state.facing_lock);
+        assert_eq!(restored.state.facing_lock, None);
         assert_eq!(restored.checkpoint(), locked.checkpoint());
         // Released, the body turns and runs again.
         assert!(send(&mut locked, Command::LockFacing(false)));
@@ -37505,7 +37591,7 @@ mod tests {
         let mut host = server();
         assert!(send(&mut host, Command::TogglePause));
         assert!(send(&mut host, Command::LockFacing(true)));
-        assert!(host.state.facing_lock);
+        assert_eq!(host.state.facing_lock, Some(true));
     }
     #[test]
     fn offensive_cast_faces_bound_enemy_self_cure_keeps_heading() {
@@ -47409,6 +47495,8 @@ mod control_authority_tests {
             h.advance(1. / 60.).unwrap();
         }
         let saved = h.checkpoint();
+        // A save does not hold that the target had not noticed the cast yet.
+        h.state.aggro.rouse(0x01064007);
         let mut resumed = fixture();
         resumed.restore((saved).clone()).unwrap();
         for _ in 37..150 {
@@ -47864,6 +47952,8 @@ mod friendly_affliction_authority_tests {
         bad.real_magic = paid;
         assert!(h.restore((bad).clone()).is_err());
         assert_eq!(h.checkpoint(), saved);
+        // A save does not hold that the target had not noticed the cast yet.
+        h.state.aggro.rouse(0x01064007);
         let mut resumed = fixture();
         resumed.restore((saved).clone()).unwrap();
         for _ in 0..50 {
@@ -53046,6 +53136,8 @@ mod attribute_authority_tests {
         enable_race(&mut h, crate::attributes::Race::Elvaan);
         let mut candidate = h.checkpoint();
         candidate.health.hp = candidate.health.hp.saturating_sub(1);
+        // The race lowered the most MP under what the fixture held.
+        candidate.magic.clamp_to_cap(h.state.resource_caps().mp);
         h.movement = Vec2::new(0.25, -0.5);
         h.yaw = 1.25;
         h.accumulator = 0.0125;
@@ -53119,7 +53211,10 @@ mod attribute_authority_tests {
         let mut expected = (before).clone();
         expected.party_battle.race_attributes = h.state.party_battle.race_attributes;
         assert_eq!(h.checkpoint(), expected);
-        assert_eq!(h.state.resource_caps(), caps);
+        // An Elvaan has more HP and less MP than a Hume.
+        let own = h.state.resource_caps();
+        assert!(own.hp > caps.hp && own.mp < caps.mp, "{own:?} {caps:?}");
+        h.state.magic.clamp_to_cap(own.mp);
         assert_eq!(h.state.player_attributes().0, [46, 31, 43, 31, 31, 55, 43]);
         h.state.inventory.add(Scroll::Stoneskin.item(), 1);
         assert!(send(&mut h, Command::LearnRealScroll(Scroll::Stoneskin)));
@@ -53163,7 +53258,8 @@ mod attribute_authority_tests {
             .unwrap();
         let caps = h.state.resource_caps();
         enable_race(&mut h, crate::attributes::Race::Elvaan);
-        assert_eq!(h.state.resource_caps(), caps);
+        let own = h.state.resource_caps();
+        assert!(own.hp > caps.hp && own.mp == 0, "{own:?} {caps:?}");
         assert_eq!(h.state.player_attributes().get(Attribute::Vitality), 52);
         h.state.health.hp = 1;
         assert!(send(

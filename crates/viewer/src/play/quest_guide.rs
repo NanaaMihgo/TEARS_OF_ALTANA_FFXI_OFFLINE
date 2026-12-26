@@ -76,6 +76,8 @@ enum Follow {
     Off,
     /// This one, while it is open; then as `Auto`.
     Only(Topic),
+    /// Step `n` of the guided tutorial (`tutorial::STEPS`).
+    Lesson(u8),
 }
 impl Follow {
     fn code(self) -> String {
@@ -83,13 +85,21 @@ impl Follow {
             Self::Auto => "auto".into(),
             Self::Off => "off".into(),
             Self::Only(t) => t.code(),
+            Self::Lesson(n) => format!("lesson.{n}"),
         }
     }
     fn from_code(code: &str) -> Option<Self> {
         match code {
             "auto" => Some(Self::Auto),
             "off" => Some(Self::Off),
-            _ => Topic::from_code(code).map(Self::Only),
+            _ => match code.strip_prefix("lesson.") {
+                Some(n) => n
+                    .parse()
+                    .ok()
+                    .filter(|n| usize::from(*n) < tutorial::STEPS.len())
+                    .map(Self::Lesson),
+                None => Topic::from_code(code).map(Self::Only),
+            },
         }
     }
 }
@@ -104,8 +114,19 @@ enum Window {
     /// What can be followed (the selected row).
     Tracker(u8),
 }
-/// The topics window's first row, before the topics.
-const TRACKER_ROW: u8 = 0;
+/// The topics window's rows before the topics.
+const LESSON_ROW: u8 = 0;
+const TRACKER_ROW: u8 = 1;
+const TOPIC_ROW: u8 = 2;
+
+/// How things stood when the shown step of the guided tutorial began.
+#[derive(Clone, Copy, Debug)]
+struct Began {
+    at: Vec3,
+    yaw: f32,
+    slots: (u32, u32),
+    saves: u32,
+}
 
 /// Where the step is, worked out now and then (`REFRESH`).
 #[derive(Clone, Debug, Default)]
@@ -127,6 +148,12 @@ pub struct QuestGuide {
     shown: Shown,
     /// The tick and scene of the last look.
     looked: Option<(u64, u64)>,
+    began: Option<Began>,
+    /// Saves begun by the player.
+    pub(super) saves: u32,
+    /// A character without a tracker file: the guided tutorial is offered
+    /// once.
+    offer: bool,
 }
 const HEADER: &str =
     "# Tears of Altana Offline quest tracker: presentation preference, never part of a save.\n";
@@ -138,6 +165,8 @@ impl QuestGuide {
         }
         self.loaded = true;
         self.looked = None;
+        self.began = None;
+        self.offer = store.as_ref().is_some_and(|p| !p.exists());
         self.follow = store
             .as_ref()
             .and_then(|p| std::fs::read_to_string(p).ok())
@@ -152,6 +181,8 @@ impl QuestGuide {
     fn set_follow(&mut self, follow: Follow) {
         self.follow = follow;
         self.looked = None;
+        self.began = None;
+        self.offer = false;
         let Some(path) = &self.store else {
             return;
         };
@@ -183,7 +214,7 @@ impl PlayState {
     /// The hint followed now.
     fn followed(&self) -> Option<Hint> {
         let open = match self.guide.follow {
-            Follow::Off => return None,
+            Follow::Off | Follow::Lesson(_) => return None,
             _ => quest_guide::open(self),
         };
         let chosen = match self.guide.follow {
@@ -241,8 +272,65 @@ impl PlayState {
             None,
         )
     }
+    /// The step after `n` of the guided tutorial, or its end.
+    fn next_lesson(&mut self, n: u8) {
+        if usize::from(n) + 1 < tutorial::STEPS.len() {
+            self.guide.set_follow(Follow::Lesson(n + 1));
+        } else {
+            self.guide.set_follow(Follow::Auto);
+            self.set_notice(Some(
+                "That was the guided tutorial. Esc, Tutorial has a page on everything else.".into(),
+            ));
+        }
+    }
+    /// Whether the shown step of the guided tutorial has been done.
+    fn lesson_done(&mut self, step: tutorial::Step) -> bool {
+        use tutorial::Step;
+        let now = Began {
+            at: self.player.position,
+            yaw: self.yaw,
+            slots: self.hotbar.changes,
+            saves: self.guide.saves,
+        };
+        let from = *self.guide.began.get_or_insert(now);
+        match step {
+            Step::Walk => from.at.distance(now.at) > 3.,
+            Step::Look => (from.yaw - now.yaw).abs() > 0.3,
+            Step::Target => self.selected_target.is_some(),
+            Step::Talk => self.conversation.is_open(),
+            Step::Map => self.area_map_open,
+            // Classic without its hotbar has nothing to fill.
+            Step::Place => !self.hotbar.enabled || now.slots.0 != from.slots.0,
+            Step::Clear => !self.hotbar.enabled || now.slots.1 != from.slots.1,
+            Step::Journal => self.journal_page.is_some(),
+            Step::Save => now.saves != from.saves,
+            Step::Fight => self.auto_attack.is_some(),
+            Step::Rest => self.health.resting.is_some(),
+        }
+    }
+    /// Moves the guided tutorial on, and offers it once to a new character.
+    fn follow_lesson(&mut self) {
+        if let Follow::Lesson(n) = self.guide.follow {
+            if self.lesson_done(tutorial::STEPS[usize::from(n)].0) {
+                self.hud_nav
+                    .sounds
+                    .push(asset_cache::ui_sounds::UiSound::Confirm);
+                self.next_lesson(n);
+            }
+        } else if self.guide.offer && self.online() && self.hud_context() == HudContext::World {
+            // Writes the file, so it is offered once.
+            self.guide.set_follow(self.guide.follow);
+            if world_core::melee_skills::career_level(self.career) == 1 {
+                self.set_notice(Some(
+                    "New here? Type /tutorial, or Esc and Tutorial, and start the guided tutorial."
+                        .into(),
+                ));
+            }
+        }
+    }
     /// Looks at the next step again when it is due (every frame's call).
     pub fn refresh_quest_guide(&mut self) {
+        self.follow_lesson();
         let (tick, scene) = (
             self.clock.ticks(),
             self.area.as_ref().map_or(0, |a| a.binding().scene),
@@ -259,6 +347,22 @@ impl PlayState {
         self.scanned = self
             .scanned
             .filter(|id| self.npcs.iter().any(|n| n.id == *id) && self.npc_visible(*id));
+        if let Follow::Lesson(n) = self.guide.follow {
+            let (_, title, text) = tutorial::STEPS[usize::from(n)];
+            self.guide.shown = Shown {
+                tracker: Some(ui::tracker::Tracker {
+                    title: title.into(),
+                    text: text.into(),
+                    way: Some(format!(
+                        "Step {} of {}. Skip it: Esc, Tutorial",
+                        n + 1,
+                        tutorial::STEPS.len()
+                    )),
+                }),
+                ..Shown::default()
+            };
+            return;
+        }
         self.guide.shown = match self.followed() {
             Some(hint) => {
                 let (way, npc, exit) = self.way(&hint);
@@ -292,7 +396,7 @@ impl PlayState {
     /// Opens the Tutorial window (the game menu, `/tutorial`).
     pub(super) fn open_tutorial(&mut self) {
         self.hud_nav.menu = None;
-        self.guide.window = Some(Window::Topics(TRACKER_ROW + 1));
+        self.guide.window = Some(Window::Topics(LESSON_ROW));
     }
     /// Opens the list of what the tracker can follow (`/tracker`).
     pub(super) fn open_tracker_list(&mut self) {
@@ -328,10 +432,15 @@ impl PlayState {
         Some(match self.guide.window? {
             Window::Topics(selected) => {
                 let topics = tutorial::topics().iter().map(|t| t.title.to_owned());
+                let lesson = match self.guide.follow {
+                    Follow::Lesson(_) => "Guided tutorial: skip this step",
+                    _ => "Start the guided tutorial",
+                };
                 Modal::Warp {
                     title: "Tutorial".into(),
                     lines: vec!["Enter opens a page. Esc closes.".into()],
-                    rows: std::iter::once("Quest tracker...".to_owned())
+                    rows: [lesson.to_owned(), "Quest tracker...".to_owned()]
+                        .into_iter()
                         .chain(topics)
                         .enumerate()
                         .map(|(i, label)| choice(i, label))
@@ -389,7 +498,7 @@ impl PlayState {
             return KeyAction::Ignored;
         };
         let rows = match window {
-            Window::Topics(_) => tutorial::topics().len() + 1,
+            Window::Topics(_) => tutorial::topics().len() + usize::from(TOPIC_ROW),
             Window::Page(_) => tutorial::topics().len(),
             Window::Tracker(_) => self.tracker_rows().len(),
         };
@@ -408,11 +517,18 @@ impl PlayState {
         );
         self.guide.window = match window {
             Window::Topics(_) | Window::Tracker(_) if key == KeyCode::Escape => None,
+            Window::Topics(LESSON_ROW) if confirm => {
+                match self.guide.follow {
+                    Follow::Lesson(n) => self.next_lesson(n),
+                    _ => self.guide.set_follow(Follow::Lesson(0)),
+                }
+                None
+            }
             Window::Topics(TRACKER_ROW) if confirm => Some(Window::Tracker(0)),
-            Window::Topics(at) if confirm => Some(Window::Page(at.min(last) - 1)),
+            Window::Topics(at) if confirm => Some(Window::Page(at.min(last) - TOPIC_ROW)),
             Window::Topics(at) => Some(Window::Topics(step(at))),
             Window::Page(at) => match key {
-                KeyCode::Escape | KeyCode::F4 => Some(Window::Topics(at.min(last) + 1)),
+                KeyCode::Escape | KeyCode::F4 => Some(Window::Topics(at.min(last) + TOPIC_ROW)),
                 KeyCode::ArrowLeft | KeyCode::PageUp => Some(Window::Page(at.saturating_sub(1))),
                 KeyCode::ArrowRight | KeyCode::PageDown => Some(Window::Page((at + 1).min(last))),
                 _ => Some(window),
@@ -477,6 +593,7 @@ impl PlayState {
 
 #[cfg(test)]
 mod tests {
+    use super::super::field_hud::ListKind;
     use super::*;
 
     #[test]
@@ -507,9 +624,12 @@ mod tests {
         let Some(Modal::Warp { rows, selected, .. }) = play.game_modal() else {
             panic!("the topics");
         };
-        assert_eq!(rows.len(), tutorial::topics().len() + 1);
-        // The first topic, not the tracker row, is picked: Enter reads it.
-        assert!(rows[usize::from(selected)].label.contains("party"));
+        assert_eq!(rows.len(), tutorial::topics().len() + 2);
+        // The guided tutorial is picked; the pages follow the tracker row.
+        assert!(rows[usize::from(selected)].label.contains("guided"));
+        assert!(rows[2].label.contains("party"));
+        play.key(KeyCode::ArrowDown, false);
+        play.key(KeyCode::ArrowDown, false);
         play.key(KeyCode::Enter, false);
         let page = |play: &PlayState| match play.game_modal() {
             Some(Modal::Journal {
@@ -530,6 +650,54 @@ mod tests {
         assert!(matches!(play.game_modal(), Some(Modal::Warp { .. })));
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none());
+    }
+
+    /// The guided tutorial is started from the Tutorial window, moves on
+    /// when its step is done or skipped, and ends in the quest tracker.
+    #[test]
+    fn the_guided_tutorial_moves_on_by_doing() {
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::WhiteMage, |_| {});
+        play.set_modern_ui(true, None);
+        let start = |play: &mut PlayState| {
+            play.open_tutorial();
+            play.key(KeyCode::Enter, false);
+            assert!(!play.quest_guide_open());
+            play.refresh_quest_guide();
+        };
+        let title = |play: &PlayState| play.tracker().unwrap().title;
+        start(&mut play);
+        assert_eq!(title(&play), "Walking");
+        play.refresh_quest_guide();
+        assert_eq!(title(&play), "Walking", "nothing done yet");
+        play.yaw += 1.;
+        play.refresh_quest_guide();
+        assert_eq!(title(&play), "Walking", "another step's");
+        // Skipped to the hotbar's steps.
+        while title(&play) != "Filling the hotbar" {
+            start(&mut play);
+        }
+        play.open_field_list(ListKind::Emotes, ui::field::MenuKind::Main, 0);
+        let id = play.field_action_list().unwrap().rows[0].id;
+        assert!(play.hotbar_add_row(id));
+        play.refresh_quest_guide();
+        assert_eq!(title(&play), "Clearing a hotbar slot");
+        play.refresh_quest_guide();
+        assert!(play.hotbar_clear_slot(0));
+        play.refresh_quest_guide();
+        assert_eq!(title(&play), "The journal");
+        play.key(KeyCode::F4, false);
+        play.refresh_quest_guide();
+        assert_eq!(title(&play), "Saving");
+        play.key(KeyCode::Escape, false);
+        for _ in 0..3 {
+            start(&mut play);
+        }
+        assert_eq!(play.guide.follow, Follow::Auto);
+        for (n, _) in tutorial::STEPS.iter().enumerate() {
+            let f = Follow::Lesson(n as u8);
+            assert_eq!(Follow::from_code(&f.code()), Some(f));
+        }
+        assert_eq!(Follow::from_code("lesson.99"), None);
     }
 
     #[test]

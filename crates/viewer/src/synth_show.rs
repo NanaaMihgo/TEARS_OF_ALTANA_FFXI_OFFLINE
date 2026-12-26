@@ -74,8 +74,14 @@ pub struct Times {
     pub effects: Option<(u16, u16)>,
 }
 
+/// ENGINE: a synthesis is quicker than the original's (about ten seconds of
+/// work): the longest the work and the result run before the body stands
+/// and the result shows. The result's effect still plays to its end.
+const QUICK_WORK: u16 = 120;
+const QUICK_RESULT: u16 = 80;
+
 /// ENGINE: how long a body without the crystal effects crafts.
-const BODY_ONLY_WORK: u16 = 180;
+const BODY_ONLY_WORK: u16 = 120;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SynthShow {
@@ -98,7 +104,12 @@ impl SynthShow {
             effect: synthesis::effect(request.element)?,
             result: request.result,
             started: now,
-            times,
+            times: Times {
+                effects: times
+                    .effects
+                    .map(|(work, end)| (work.min(QUICK_WORK), end.min(QUICK_RESULT))),
+                ..times
+            },
             work_cued: false,
             result_cued: false,
         })
@@ -130,6 +141,10 @@ impl SynthShow {
     /// result scheduler has run and the body stands.
     pub fn result_shown_at(&self) -> u64 {
         self.started + self.rise_at()
+    }
+    /// The result is due and not yet cued: the work's effects end now.
+    pub fn work_over(&self, now: u64) -> bool {
+        !self.result_cued && self.elapsed(now).is_some_and(|t| t >= self.result_at())
     }
     /// The effect entries (`synthesis::action`) due at `now`, each once.
     pub fn cues(&mut self, now: u64) -> Vec<u16> {
@@ -217,14 +232,15 @@ mod tests {
         assert_eq!(show.cues(1031), Vec::<u16>::new());
         assert_eq!(show.cues(1032), vec![work]);
         assert_eq!(show.cues(1033), Vec::<u16>::new());
-        // The result follows the work; the body crafts until it ends.
-        assert_eq!(show.cues(1661), Vec::<u16>::new());
-        assert_eq!(show.cues(1662), vec![result]);
-        assert_eq!(show.body(1861), Some((BodyShow::Craft, 861.)));
-        assert_eq!(show.body(1862), Some((BodyShow::Rise, 0.)));
-        assert!(!show.done(1917));
-        assert!(show.done(1918));
-        assert_eq!(show.body(1918), None);
+        // The result follows the shortened work; the body stands soon after.
+        assert_eq!(show.cues(1151), Vec::<u16>::new());
+        assert!(!show.work_over(1151) && show.work_over(1152));
+        assert_eq!(show.cues(1152), vec![result]);
+        assert_eq!(show.body(1231), Some((BodyShow::Craft, 231.)));
+        assert_eq!(show.body(1232), Some((BodyShow::Rise, 0.)));
+        assert!(!show.done(1287));
+        assert!(show.done(1288));
+        assert_eq!(show.body(1288), None);
         // A clock that went back ends the show.
         assert!(show.done(999));
         assert_eq!(show.body(999), None);
@@ -242,8 +258,8 @@ mod tests {
         )
         .unwrap();
         // 32 ticks to the work, 630 of work, 200 of the result.
-        assert_eq!(show.result_shown_at(), 1862);
-        assert_eq!(show.body(1862), Some((BodyShow::Rise, 0.)));
+        assert_eq!(show.result_shown_at(), 1232);
+        assert_eq!(show.body(1232), Some((BodyShow::Rise, 0.)));
         let fx = SynthShow::new(
             request(Stage::Failure),
             0,
@@ -253,7 +269,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(fx.result_shown_at(), 730);
+        assert_eq!(fx.result_shown_at(), 200);
     }
 
     #[test]
@@ -270,7 +286,7 @@ mod tests {
         .unwrap();
         assert_eq!(fx.cues(0).len(), 1);
         assert_eq!(fx.body(10), None);
-        assert!(fx.done(730));
+        assert!(fx.done(200));
         // A body alone crafts for the engine's window and cues nothing.
         let mut body = SynthShow::new(
             request(Stage::Success),
@@ -282,9 +298,9 @@ mod tests {
         )
         .unwrap();
         assert!(body.cues(500).is_empty());
-        assert_eq!(body.body(211), Some((BodyShow::Craft, 211.)));
-        assert_eq!(body.body(212), Some((BodyShow::Rise, 0.)));
-        assert!(body.done(268));
+        assert_eq!(body.body(151), Some((BodyShow::Craft, 151.)));
+        assert_eq!(body.body(152), Some((BodyShow::Rise, 0.)));
+        assert!(body.done(208));
         assert!(SynthShow::new(request(Stage::Success), 0, Times::default()).is_none());
     }
 }

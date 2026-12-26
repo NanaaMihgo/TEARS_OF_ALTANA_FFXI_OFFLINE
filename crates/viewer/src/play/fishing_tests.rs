@@ -249,6 +249,7 @@ fn fishing_capture() {
             layout: Default::default(),
             edit: None,
             log_rows: None,
+            chat: None,
             macros: None,
             countdown: None,
         }));

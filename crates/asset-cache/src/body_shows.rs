@@ -23,6 +23,10 @@
 //!   `res0`'s first step, then `ri0` as a held loop; [`Show::Rise`] is
 //!   `res2`.
 //!
+//! - **Using an item.** The body's movement file holds the item start
+//!   `cait` (take it out and hold it) and the release `ssit`.
+//!   [`Show::UseItem`] joins the two, one after the other (ENGINE).
+//!
 //! The cache keeps, per race, those routines' clip steps (start, stretch,
 //! blends, loops) and parts 0 (legs) and 1 (upper body) of every clip they
 //! name. Private: it holds only owned clip records.
@@ -41,7 +45,9 @@ pub const FILE_NAME: &str = "body.shows";
 /// The riding file's ordinal in the action bank.
 pub const RIDING_ORDINAL: u16 = 0;
 const MAGIC: &[u8; 8] = b"FFXIBSHW";
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
+/// The cache before the item use: still read, for the same reason.
+const VERSION_3: u32 = 3;
 /// The cache before the back step: still read, so that a build updated
 /// without a rebake keeps its riders ([`RaceShows::ride_played`]).
 const VERSION_2: u32 = 2;
@@ -51,6 +57,12 @@ const MAX_STEPS: usize = 8;
 const MAX_CLIPS: usize = 32;
 
 fn rules() -> u64 {
+    fingerprint(
+        b"engine-body-shows-v4:movement-sit0-sit2:action-ordinal0-chi-wlk-run-mvb-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:item-cait-then-ssit-once:parts-0-1:first-match",
+    )
+}
+
+fn rules_v3() -> u64 {
     fingerprint(
         b"engine-body-shows-v3:movement-sit0-sit2:action-ordinal0-chi-wlk-run-mvb-coff:craft-res0-first-step-then-ri0-loop-blend30:rise-res2:parts-0-1:first-match",
     )
@@ -75,7 +87,11 @@ pub enum Show {
     Craft = 3,
     /// `res2`: stand up from the kneel.
     Rise = 4,
+    /// `cait` then `ssit`: use an item. A cache before version 4 lacks it.
+    UseItem = 5,
 }
+/// The first clip of `ssit`, the release of an item.
+const ITEM_RELEASE: [u8; 3] = *b"mi2";
 /// The crafting clip the crystal effects ask the body for.
 pub const CRAFT_CLIP: [u8; 3] = *b"ri0";
 /// Its blend, from the crystal effects' own request.
@@ -84,12 +100,16 @@ pub const CRAFT_BLEND: u16 = 30;
 /// the crafting clip.
 pub const CRAFT_CLIP_DELAY: u16 = 20;
 impl Show {
-    pub const ALL: [Self; 5] = [
+    /// The routines of every cache version; a new one holds [`Self::UseItem`]
+    /// besides.
+    const BEFORE_ITEMS: usize = 5;
+    pub const ALL: [Self; 6] = [
         Self::SitDown,
         Self::SitUp,
         Self::GetOff,
         Self::Craft,
         Self::Rise,
+        Self::UseItem,
     ];
     pub fn routine(self) -> [u8; 4] {
         match self {
@@ -98,6 +118,7 @@ impl Show {
             Self::GetOff => *b"coff",
             Self::Craft => *b"res0",
             Self::Rise => *b"res2",
+            Self::UseItem => *b"cait",
         }
     }
     /// A routine that plays once and returns the body to its stance.
@@ -144,9 +165,24 @@ impl RaceShows {
     pub fn routine(&self, show: Show) -> &original_states::Routine {
         &self.routines[show as usize]
     }
+    /// Whether the cache holds a routine.
+    pub fn has(&self, show: Show) -> bool {
+        (show as usize) < self.routines.len()
+    }
+    /// The ticks into [`Show::UseItem`] at which the item is released.
+    pub fn item_release(&self) -> Option<u16> {
+        self.routines
+            .get(Show::UseItem as usize)?
+            .steps()
+            .iter()
+            .find(|s| s.family() == ITEM_RELEASE)
+            .map(|s| s.start())
+    }
     fn clips(&self, show: Show) -> &[Motion] {
         match show {
-            Show::SitDown | Show::SitUp | Show::Craft | Show::Rise => &self.sit_clips,
+            Show::SitDown | Show::SitUp | Show::Craft | Show::Rise | Show::UseItem => {
+                &self.sit_clips
+            }
             Show::GetOff => &self.ride_clips,
         }
     }
@@ -184,7 +220,7 @@ impl RaceShows {
     }
     fn validate(&self) -> Result<()> {
         if LookRace::ALL.iter().all(|r| *r as u8 != self.race)
-            || self.routines.len() != Show::ALL.len()
+            || !(Show::BEFORE_ITEMS..=Show::ALL.len()).contains(&self.routines.len())
             || self.sit_clips.len() > MAX_CLIPS
             || self.ride_clips.len() > MAX_CLIPS
         {
@@ -202,7 +238,7 @@ impl RaceShows {
                 return Err("Invalid body show clips".into());
             }
         }
-        for show in Show::ALL {
+        for show in Show::ALL.into_iter().filter(|s| self.has(*s)) {
             let r = self.routine(show);
             if r.steps().is_empty()
                 || r.steps().len() > MAX_STEPS
@@ -251,6 +287,9 @@ impl BodyShows {
     pub fn encode(&self) -> Result<Vec<u8>> {
         if self.races.iter().any(|r| r.ride(Ride::Back).is_none()) {
             return Err("Body shows lack the back step".into());
+        }
+        if self.races.iter().any(|r| !r.has(Show::UseItem)) {
+            return Err("Body shows lack the item use".into());
         }
         self.encode_as(VERSION, rules())
     }
@@ -304,6 +343,7 @@ impl BodyShows {
         let version = r.u32()?;
         let expected = match version {
             VERSION => rules(),
+            VERSION_3 => rules_v3(),
             VERSION_2 => rules_v2(),
             _ => return Err(bad()),
         };
@@ -315,7 +355,12 @@ impl BodyShows {
         for _ in 0..n {
             let race = r.u8()?;
             let mut routines = Vec::with_capacity(Show::ALL.len());
-            for _ in Show::ALL {
+            let held = if version == VERSION {
+                Show::ALL.len()
+            } else {
+                Show::BEFORE_ITEMS
+            };
+            for _ in 0..held {
                 let count = r.count(MAX_STEPS as u32)?;
                 let mut steps = Vec::with_capacity(count);
                 for _ in 0..count {
@@ -351,7 +396,7 @@ impl BodyShows {
         }
         let out = Self { races };
         out.validate().map_err(|_| bad())?;
-        if version == VERSION && out.races.iter().any(|r| r.ride(Ride::Back).is_none()) {
+        if version != VERSION_2 && out.races.iter().any(|r| r.ride(Ride::Back).is_none()) {
             return Err(bad());
         }
         Ok(out)
@@ -468,6 +513,26 @@ fn craft(moves: &[u8]) -> Result<original_states::Routine> {
     })
 }
 
+/// The item use of a movement file: `cait`, then `ssit`, each clip once.
+fn use_item(moves: &[u8]) -> Result<original_states::Routine> {
+    let mut steps = Vec::new();
+    let mut at = 0u16;
+    for name in [Show::UseItem.routine(), *b"ssit"] {
+        let part = routine(moves, name)?;
+        for s in part.steps() {
+            steps.push(original_states::Step {
+                start: at.saturating_add(s.start()),
+                loops: 1,
+                ..*s
+            });
+        }
+        at = steps
+            .last()
+            .map_or(at, |s| s.start.saturating_add(s.duration));
+    }
+    Ok(original_states::Routine { steps, length: at })
+}
+
 /// Bake every race's ground sit and riding motions. A race whose files
 /// lack them is reported and left out.
 pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
@@ -521,6 +586,7 @@ pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
                 held(&riding, routine(&riding, Show::GetOff.routine())?)?,
                 craft(&moves)?,
                 held(&moves, routine(&moves, Show::Rise.routine())?)?,
+                use_item(&moves)?,
             ];
             let families = |r: &original_states::Routine| -> Vec<[u8; 3]> {
                 r.steps().iter().map(|s| s.family()).collect()
@@ -529,6 +595,7 @@ pub fn bake(root: &Path) -> Result<(BodyShows, Vec<String>)> {
             sit.extend(families(&routines[1]));
             sit.extend(families(&routines[3]));
             sit.extend(families(&routines[4]));
+            sit.extend(families(&routines[5]));
             let mut ride: Vec<[u8; 3]> = Ride::ALL.iter().map(|r| r.family()).collect();
             ride.extend(families(&routines[2]));
             let shows = RaceShows {
@@ -588,6 +655,11 @@ mod tests {
             assert!(!r.routine(Show::GetOff).steps().is_empty());
             assert!(!r.routine(Show::Craft).steps().is_empty());
             assert!(!r.routine(Show::Rise).steps().is_empty());
+            // An item is taken out, held, and released: four clips, once each.
+            let item = r.routine(Show::UseItem);
+            assert_eq!(item.steps().len(), 4);
+            let release = r.item_release().unwrap();
+            assert!(release > 60 && release < item.length(), "{release}");
         }
     }
 
@@ -602,6 +674,7 @@ mod tests {
         let (mut shows, _) = bake(Path::new(&root)).unwrap();
         for r in &mut shows.races {
             r.ride_clips.retain(|c| c.tag[..3] != *b"mvb");
+            r.routines.truncate(Show::BEFORE_ITEMS);
         }
         assert!(shows.encode().is_err());
         let old = shows.encode_as(VERSION_2, rules_v2()).unwrap();

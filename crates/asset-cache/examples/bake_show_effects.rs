@@ -4,13 +4,15 @@
 //!   (`asset_cache::action_effects::synthesis`): for each of the eight
 //!   crystal effects, the work scheduler and the three result schedulers;
 //! - a Trust call's own cast effects
-//!   (`asset_cache::action_effects::trust_cast`): its start and finish.
+//!   (`asset_cache::action_effects::trust_cast`): its start and finish;
+//! - a used scroll's effect (`asset_cache::action_effects::item_use`).
 //!
 //! Each for every PC body. `bake_show_effects bake <NEW show.effects>`
 //! (needs `FFXI_DATA_DIR`) | `check <show.effects>`. The viewer joins it
 //! to its action effects from `FFXI_SHOW_EFFECTS`.
 use asset_cache::action_effects::{
-    synthesis, trust_cast, Cache, SYNTHESIS_CATEGORY, TRUST_CAST_CATEGORY,
+    item_use, synthesis, trust_cast, Cache, ITEM_USE_CATEGORY, SYNTHESIS_CATEGORY,
+    TRUST_CAST_CATEGORY,
 };
 use formats::pc_tables::LookRace;
 use std::path::Path;
@@ -33,12 +35,18 @@ fn check(cache: &Cache) -> Result<(), String> {
                 .entry(trust_cast::key(stage, race))
                 .ok_or_else(|| format!("no Trust cast entry {stage:?} {race:?}"))?;
         }
+        for scroll in item_use::Scroll::ALL {
+            cache
+                .entry(item_use::key(scroll, race))
+                .ok_or_else(|| format!("no scroll entry {scroll:?} {race:?}"))?;
+        }
     }
-    if cache
-        .entries
-        .iter()
-        .any(|e| !matches!(e.key.category, SYNTHESIS_CATEGORY | TRUST_CAST_CATEGORY))
-    {
+    if cache.entries.iter().any(|e| {
+        !matches!(
+            e.key.category,
+            SYNTHESIS_CATEGORY | TRUST_CAST_CATEGORY | ITEM_USE_CATEGORY
+        )
+    }) {
         return Err("The cache holds an entry of another kind".into());
     }
     Ok(())
@@ -79,6 +87,12 @@ fn main() -> Result<(), String> {
                 for stage in trust_cast::Stage::ALL {
                     let (entry, left) = trust_cast::bake(&root, race, stage)
                         .map_err(|e| format!("Trust cast {stage:?} {race:?}: {e}"))?;
+                    skipped += left.len();
+                    entries.push(entry);
+                }
+                for scroll in item_use::Scroll::ALL {
+                    let (entry, left) = item_use::bake(&root, race, scroll)
+                        .map_err(|e| format!("scroll {scroll:?} {race:?}: {e}"))?;
                     skipped += left.len();
                     entries.push(entry);
                 }

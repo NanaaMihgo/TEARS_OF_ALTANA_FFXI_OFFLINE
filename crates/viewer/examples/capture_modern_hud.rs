@@ -8,7 +8,9 @@
 //! `FFXI_CAPTURE_MACROS=ctrl` (or `alt`: a sample macro palette of that row
 //! over the Modern scenes), `FFXI_CAPTURE_PET=1` (a sample pet gauge; `luopan`:
 //! a luopan's), `FFXI_CAPTURE_COUNTDOWN=<seconds>` (a sample battlefield
-//! countdown with that time left), `FFXI_CAPTURE_TRACKER=1` (a sample quest
+//! countdown with that time left), `FFXI_CAPTURE_CHAT=<text>` (the chat box
+//! with that line typed), `FFXI_CAPTURE_NOTORIOUS=1` (the target is a
+//! notorious monster), `FFXI_CAPTURE_TRACKER=1` (a sample quest
 //! tracker).
 use std::path::Path;
 use ui::field::{
@@ -36,6 +38,7 @@ fn model() -> Model {
             detail: "Easy prey | 6.2m | C Attack".into(),
             hp: Some((62, 100)),
             hostile: true,
+            notorious: std::env::var_os("FFXI_CAPTURE_NOTORIOUS").is_some(),
             note: String::new(),
         }),
         objective: String::new(),
@@ -202,6 +205,7 @@ fn state() -> ModernState {
         layout: Default::default(),
         edit: None,
         log_rows: None,
+        chat: None,
         macros: None,
         countdown: None,
         list_recasts: vec![(3, 900, 1800)],
@@ -1485,6 +1489,14 @@ fn main() -> Result<(), String> {
                 hover,
                 macros,
                 countdown,
+                chat: std::env::var("FFXI_CAPTURE_CHAT").ok().map(|draft| {
+                    ui::modern::ChatBox {
+                        error: draft
+                            .starts_with("/x")
+                            .then(|| "Unknown command: /x. Type /help for the list.".into()),
+                        draft,
+                    }
+                }),
                 ..state()
             }));
             if std::env::var_os("FFXI_CAPTURE_TRACKER").is_some() {

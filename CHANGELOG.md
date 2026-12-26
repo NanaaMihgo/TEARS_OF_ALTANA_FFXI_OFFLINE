@@ -21,7 +21,63 @@ could not build the game); 0.142.0-rc15 (testers' reports on rc14: chases,
 facing, monster movement, the map key, two hotbar rows and Notorious
 Monster spawns); 0.142.0-rc16 (testers' reports on rc15: saves that could
 not be read back, autosave, the Treasure Pool; equipment drops and Records
-of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue).
+of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue);
+0.142.0-rc18 (testers' reports on rc17: crafted items, chat in Modern,
+aggression, targeting, the hotbar).
+
+**Crafted items were not lost.** Most results, such as a Sweet Lizard, have no
+place in the bag and went to the crafting satchel, which only the Synthesis
+menu showed. The item list now shows them too, and uses and drops them.
+
+**New in rc18.**
+- Synthesis: "Repeat last synthesis" (first row, or `/lastsynth`), a much
+  shorter animation, and one line per result: the skill first, then the
+  item, in the rewards color.
+- A guided tutorial (Esc, Tutorial): steps shown on the screen that move on
+  as you do them. The Tutorial also has new pages on the hotbar (filling and
+  clearing slots) and on crafting.
+- A chat box in Modern's log window (T, or the T button).
+- Notorious Monsters have an emblem beside their name.
+- 611 Synergy recipes are ordinary recipes now, made with a crystal. Synergy
+  needs several people at one furnace, so the Synergy Engineers and their
+  furnaces are gone from the towns.
+- People who answer you turn to you and gesture as they speak, and the town
+  no longer freezes while you talk.
+- Learning a scroll shows the original's motion and light. Rebuild
+  `effects:ui/body.shows` and `effects:ui/show.effects` for it.
+- Maximum HP and MP differ by race: Galka and Elvaan have more HP, Tarutaru
+  more MP.
+
+**Changed in rc18.**
+- A spell, song or ability on the hotbar goes to your current target at once
+  instead of asking for one. The target cursor still asks without a target,
+  and for a cure while you have party members.
+- You walk through enemies, and they through you, as in the original. People
+  still stand in the way. A game saved while standing inside an enemy does
+  not load in rc17 or older.
+- Auto-attack waits while you do not face the enemy.
+- A monster at peace turns on you when a spell, song or shot lands, not when
+  you begin it. Resisted still counts; interrupted does not.
+- Some monster families help each other, as in the original: Bugbears and
+  Goblins, Taurus and Demons, Saplings and Treants, and others.
+- Tab takes only what is on the screen, and a left click takes a monster or
+  person anywhere on the body or just beside it.
+
+**Fixed in rc18.**
+- The maps' squares are the original's: Cleades stands at D-11 of Bastok
+  Markets, as any guide says.
+- Townspeople stand where the original has them. About 80 did not, some
+  of whom missions need: Cleades and the other gate guards, and Naji, without
+  whom Bastok's first mission could not be finished. People no longer
+  sink into counters and daises. Gilgamesh, Graegham and Ekokoko keep the
+  places they had: here nobody can walk up to where the original has them.
+- Leaping Lizzy, and any other monster that gave up a fight, could turn
+  invisible.
+- The interface no longer disappears for a moment while the game saves.
+- A right click really empties a hotbar slot; before, the number's built-in
+  action came back or could not be removed.
+- With an action moved to another key (auto-run from Q to R, say), neither
+  key's letter could be typed in the macro editor.
 
 **Continue.** In rc16 the game stopped with an error as soon as a character
 with more than a few minutes of play was continued: autosave took the

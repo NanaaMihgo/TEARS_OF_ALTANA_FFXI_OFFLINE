@@ -15,6 +15,9 @@
 //! - **Synthesis.** The kneel with the crafting clip, then the stand
 //!   (`crate::synth_show`), as two more routines.
 //!
+//! - **Using an item.** Taking it out and releasing it
+//!   (`crate::item_show`), as one more.
+//!
 //! A body without the cache, or one whose skeleton the clips do not fit,
 //! keeps its stance.
 use super::*;
@@ -110,6 +113,12 @@ impl Playback {
             race.routine(Show::Rise).length(),
         ))
     }
+    /// The ticks into the item use at which the item is released, and its
+    /// length, when this body can show it.
+    pub fn item_times(&self) -> Option<(u16, u16)> {
+        let race = self.show_capable()?;
+        Some((race.item_release()?, race.routine(Show::UseItem).length()))
+    }
     /// The hips' height above the body's origin in the riding clip now
     /// playing, once the clip has blended in, and whether that clip is
     /// the still one (which does not bob). The mount is sized by it
@@ -188,6 +197,9 @@ impl Playback {
         let Some(race) = self.race_shows() else {
             return;
         };
+        if !race.has(pose.show) {
+            return;
+        }
         let routine = race.routine(pose.show);
         if pose.show.ends() && asset_cache::fishing_motions::finished(routine, pose.ticks) {
             // Played: the clip slot finishes on its own and returns.

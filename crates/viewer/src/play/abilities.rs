@@ -619,7 +619,7 @@ impl PlayState {
                                 } else {
                                     format!(
                                         "Heal basis: cap/4 = {} HP (attribute pack not adopted)",
-                                        world_core::resources::caps(self.career).hp / 4
+                                        self.resource_caps().hp / 4
                                     )
                                 },
                                 format!(

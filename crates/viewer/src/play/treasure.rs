@@ -110,7 +110,7 @@ mod tests {
             assert!(cp.inventory.add(Item::WindCrystal, 12));
         });
         play.inventory_open = true;
-        play.choose_item(Item::WindCrystal);
+        play.choose_item(super::items::Entry::Bag(Item::WindCrystal));
         let Modal::Items { use_blocker, .. } = play.items_modal() else {
             panic!("the item list");
         };

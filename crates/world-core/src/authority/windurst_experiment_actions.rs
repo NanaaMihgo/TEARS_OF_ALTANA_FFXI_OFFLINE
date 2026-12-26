@@ -220,7 +220,7 @@ pub(super) fn result(state: &mut State, played: bool) -> Option<bool> {
         && state.npcs.iter().any(|n| {
             n.id == pending.actor
                 && n.position.distance(pending.home) < 0.001
-                && n.position.distance(stood) <= 2.5
+                && n.position.distance(stood) <= crate::lsb_npcs::talk_reach(n.id, n.position)
                 && state
                     .collision
                     .segment_hit(stood + Vec3::Y, n.position + Vec3::Y)
@@ -361,7 +361,7 @@ impl Authority {
                         || !self.state.collision.can_stand(home, 0.3)
                         || area.actors().iter().any(|a| {
                             BodyObstacle {
-                                feet: a.home,
+                                feet: area.standing(a),
                                 radius: a.radius,
                                 height: a.height,
                             }

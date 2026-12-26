@@ -189,6 +189,9 @@ impl State {
         ) {
             return Some("Hostile pet beyond melee reach");
         }
+        if !self.may_swing_at(Some(self.pets.hostile().position())) {
+            return Some(NOT_FACING);
+        }
         None
     }
 }

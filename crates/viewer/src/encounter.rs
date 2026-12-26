@@ -153,7 +153,12 @@ fn model_for_cap(
         ],
     }
 }
-fn career_resources(mut model: Model, career: world_core::jobs::Career, mana: u16) -> Model {
+fn career_resources(
+    mut model: Model,
+    career: world_core::jobs::Career,
+    mana: u16,
+    cap: u16,
+) -> Model {
     if !career.training_actions_allowed() {
         let remaining = career.manafont_remaining();
         if remaining > 0 {
@@ -164,7 +169,6 @@ fn career_resources(mut model: Model, career: world_core::jobs::Career, mana: u1
                 [65, 195, 245, 255],
             );
         } else {
-            let cap = world_core::resources::caps(career).mp;
             model.lines[5] = format!("MP {mana}/{cap}");
             model.bars[4] = (mana, cap.max(1), [65, 145, 245, 255]);
         }
@@ -195,6 +199,7 @@ fn model_for_state(round: Round, state: &world_core::authority::State) -> Model 
         ),
         state.career,
         state.magic.mana,
+        state.resource_caps().mp,
     );
     if let world_core::practice::Opponent::Area(id) = round.opponent {
         if let Some(npc) = state.npcs.iter().find(|n| n.id == id) {
@@ -513,18 +518,19 @@ mod tests {
             None,
         );
         assert!(
-            career_resources(base.clone(), Career::default(), 40).lines[5].starts_with("Brace:")
+            career_resources(base.clone(), Career::default(), 40, 40).lines[5]
+                .starts_with("Brace:")
         );
-        let warrior = career_resources(base.clone(), Career::start(Job::Warrior, rules), 0);
+        let warrior = career_resources(base.clone(), Career::start(Job::Warrior, rules), 0, 0);
         assert_eq!(warrior.lines[5], "MP 0/0");
         assert_eq!((warrior.bars[4].0, warrior.bars[4].1), (0, 1));
         let mut career = Career::start(Job::BlackMage, rules);
         assert!(career.begin_manafont());
-        let active = career_resources(base.clone(), career, 4);
+        let active = career_resources(base.clone(), career, 4, 40);
         assert_eq!(active.lines[5], "Manafont 60.0s");
         assert_eq!((active.bars[4].0, active.bars[4].1), (3600, 3600));
         career.cancel_manafont();
-        let cancelled = career_resources(base, career, 4);
+        let cancelled = career_resources(base, career, 4, 40);
         assert_eq!(cancelled.lines[5], "MP 4/40");
         assert_eq!((cancelled.bars[4].0, cancelled.bars[4].1), (4, 40));
     }

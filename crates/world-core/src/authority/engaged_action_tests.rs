@@ -287,3 +287,143 @@ fn a_weapon_skill_needs_no_engagement() {
         assert!(h.state.practice.is_none_or(|r| r.player_swing.is_none()));
     }
 }
+
+/// A Red Mage at peace, eight metres from the target, who knows Stone and
+/// Dia.
+fn at_peace(selected: bool) -> Authority {
+    let mut h = crate::special_abilities::tests::fixture(Job::RedMage);
+    for scroll in [Scroll::Stone, Scroll::Dia] {
+        if !h.state.real_magic.knows(h.state.career, scroll.spell()) {
+            assert!(h.state.inventory.add(scroll.item(), 1));
+            assert!(send(&mut h, Command::LearnRealScroll(scroll)));
+        }
+    }
+    let at = position(&h);
+    h.state.player.position = at + Vec3::new(-8., 0., 0.);
+    if selected {
+        assert!(send(&mut h, Command::SelectTarget(Some(TARGET))));
+    }
+    h
+}
+fn position(h: &Authority) -> Vec3 {
+    h.state
+        .npcs
+        .iter()
+        .find(|n| n.id == TARGET)
+        .unwrap()
+        .position
+}
+
+/// Tester report 0.142.0-rc17: monsters turned on the caster as the cast
+/// began. One turns on the caster when the spell reaches it.
+#[test]
+fn a_spell_rouses_its_target_when_it_lands() {
+    for spell in [Spell::Stone, Spell::Dia] {
+        let mut h = at_peace(true);
+        let home = position(&h);
+        assert!(send_when_ready(&mut h, Command::CastReal(spell)));
+        let mut casting = 0;
+        while h.state.real_magic.cast().is_some() {
+            assert!(h.state.aggro.unaware(TARGET), "{spell:?}");
+            assert_eq!(position(&h), home, "{spell:?}: it does not come yet");
+            assert!(!h.state.aggro.unaware(TARGET + 1));
+            let round = h.state.practice.unwrap();
+            assert_eq!((round.enemy_hp, round.enemy_swing), (round.max_hp(), None));
+            step(&mut h, 1);
+            casting += 1;
+            assert!(casting < 1200);
+        }
+        assert!(casting > 20, "{spell:?} took {casting} ticks");
+        assert!(!h.state.aggro.unaware(TARGET));
+        assert!(h.state.practice.is_some_and(|r| r.active()));
+        step(&mut h, 60);
+        assert!(
+            position(&h).distance(h.state.player.position) < 7.9,
+            "{spell:?}: it comes for the caster"
+        );
+    }
+}
+
+#[test]
+fn an_interrupted_spell_leaves_its_target_at_peace() {
+    for engaged in [false, true] {
+        let mut h = at_peace(true);
+        if engaged {
+            assert!(send(&mut h, Command::Engage));
+            assert!(engage_actions::pending(&h.state).is_some());
+        }
+        assert!(send_when_ready(&mut h, Command::CastReal(Spell::Stone)));
+        step(&mut h, 10);
+        assert!(h.state.aggro.unaware(TARGET));
+        h.state.real_magic.interrupt();
+        step(&mut h, 2);
+        assert!(!h.state.aggro.unaware(TARGET));
+        assert_eq!(h.state.practice, None);
+        assert!(h.state.area_combat.available(TARGET));
+        assert!(!h.state.area_motion.returning(TARGET));
+        assert_eq!(h.state.encounter_target_blocker(TARGET), None);
+        assert_eq!(engage_actions::pending(&h.state).is_some(), engaged);
+        // Saved and restored, and cast at again.
+        let saved = h.checkpoint();
+        h.clone().restore(saved).unwrap();
+        assert!(send_when_ready(&mut h, Command::CastReal(Spell::Stone)));
+        assert!(h.state.aggro.unaware(TARGET));
+    }
+}
+
+/// A save made during the cast opens again; the monster fights then.
+#[test]
+fn a_save_during_a_cast_at_a_monster_at_peace_opens() {
+    let mut h = at_peace(true);
+    assert!(send_when_ready(&mut h, Command::CastReal(Spell::Stone)));
+    step(&mut h, 5);
+    let saved = h.checkpoint();
+    let mut resumed = h.clone();
+    resumed.restore(saved).unwrap();
+    assert!(!resumed.state.aggro.unaware(TARGET));
+    assert!(resumed.state.practice.is_some_and(|r| r.active()));
+    step(&mut resumed, 120);
+}
+
+/// Tester report 0.142.0-rc17: the character went on swinging at a monster
+/// behind it. The engagement stays, the swing waits until it faces it.
+#[test]
+fn a_fighter_facing_away_waits_with_its_swing() {
+    let mut h = engaged(Job::Warrior);
+    let target = Some(TARGET);
+    let turn = |h: &mut Authority, away: bool| {
+        let at = h
+            .state
+            .npcs
+            .iter()
+            .find(|n| Some(n.id) == target)
+            .unwrap()
+            .position;
+        h.state.health.hp = h.state.resource_caps().hp;
+        h.state.player.position = at + Vec3::new(-1.2, 0., 0.);
+        h.state.player.heading =
+            std::f32::consts::FRAC_PI_2 + if away { std::f32::consts::PI } else { 0. };
+    };
+    assert!(send(&mut h, Command::LockFacing(false)));
+    // Whatever was under way ends.
+    for _ in 0..120 {
+        turn(&mut h, true);
+        step(&mut h, 1);
+    }
+    let hp = h.state.practice.unwrap().enemy_hp;
+    for _ in 0..600 {
+        turn(&mut h, true);
+        step(&mut h, 1);
+        assert!(h.state.practice.unwrap().player_swing.is_none());
+        assert_eq!(h.state.auto_attack, Some(Opponent::Area(TARGET)));
+    }
+    assert!(h.state.practice.unwrap().enemy_hp >= hp);
+    turn(&mut h, true);
+    assert_eq!(h.state.action_blocker(Action::Strike), Some(NOT_FACING));
+    let swung = (0..600).any(|_| {
+        turn(&mut h, false);
+        step(&mut h, 1);
+        h.state.practice.is_none_or(|r| r.player_swing.is_some())
+    });
+    assert!(swung, "it swings again once it faces the monster");
+}

@@ -695,6 +695,8 @@ pub struct Target {
     pub detail: String,
     pub hp: Option<(u16, u16)>,
     pub hostile: bool,
+    /// A notorious monster: its emblem stands beside the name.
+    pub notorious: bool,
     /// A second line, empty for none: what examining it tells besides
     /// `detail` ("High evasion, low defense"), or the actor selected while
     /// this one is fought.

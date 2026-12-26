@@ -637,6 +637,7 @@ impl GameHud {
                 detail: String::new(),
                 hp: None,
                 hostile: false,
+                notorious: false,
                 note: String::new(),
             };
             self.target_window(&art, &sample, screen, -1);
@@ -2393,6 +2394,7 @@ pub(super) mod tests {
                 detail: String::new(),
                 hp: Some((40, 100)),
                 hostile: true,
+                notorious: false,
                 note: String::new(),
             }),
             objective: "Find the bat".into(),

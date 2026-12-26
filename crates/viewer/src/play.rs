@@ -197,12 +197,22 @@ pub struct PlayState {
     /// re885: bumped by every [`Self::set_notice`], so a repeated line
     /// is seen as new.
     notice_serial: u64,
+    /// The notice's words stand in the battle log already.
+    notice_logged: bool,
+    /// The synthesis last made: its recipe and its crystal.
+    last_synthesis: Option<(u32, u16)>,
     /// re885: the shown notice's life (when it goes, the window it
     /// belongs to).
     notice_life: Option<notices::Life>,
     /// re885: passed notices, kept in the log.
     system_log: std::collections::VecDeque<notices::Line>,
     chat: crate::chat::Editor,
+    /// The chat line was opened from the battle log, which comes back when
+    /// it closes without a word said.
+    chat_from_battle: bool,
+    /// The host tick the player was last told that a swing waits for them
+    /// to face the target.
+    facing_told: Option<u64>,
     battle_view: bool,
     battle_scroll: usize,
     active: Option<bool>,
@@ -226,6 +236,8 @@ pub struct PlayState {
     treasure_menu: Option<u16>,
     /// A synthesis the host resolved that the show has not taken yet.
     synthesis_shown: Option<crate::synth_show::Request>,
+    /// The item last used, until it is shown (`item_show`).
+    item_used: Option<crate::item_show::Used>,
     /// That synthesis's log lines and notice, which the show may hold
     /// until its result (`synthesis::ResultLines`).
     synthesis_result: Option<synthesis::ResultLines>,
@@ -292,6 +304,9 @@ pub struct PlayState {
     /// Settings: whether Tab / Shift+Tab also lock the camera on the target
     /// they take (on by default).
     pub tab_lock: bool,
+    /// The camera of the frame last drawn (view and projection): Tab steps
+    /// through what it shows. `None` without a drawn frame.
+    pub drawn_view: Option<glam::Mat4>,
     /// Settings > Interface: a monster's level beside its name.
     pub enemy_levels: bool,
     /// The order Tab is stepping through and the tick of its last press:
@@ -862,9 +877,13 @@ impl PlayState {
             distance: 6.,
             notice: None,
             notice_serial: 0,
+            notice_logged: false,
+            last_synthesis: None,
             notice_life: None,
             system_log: std::collections::VecDeque::new(),
             chat: crate::chat::Editor::default(),
+            chat_from_battle: false,
+            facing_told: None,
             battle_view: true,
             battle_scroll: 0,
             active: None,
@@ -906,6 +925,7 @@ impl PlayState {
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
             tab_lock: true,
+            drawn_view: None,
             enemy_levels: true,
             tab_cycle: None,
             camera_rig: follow_camera::Rig::default(),
@@ -962,6 +982,7 @@ impl PlayState {
             synthesis_menu: None,
             treasure_menu: None,
             synthesis_shown: None,
+            item_used: None,
             synthesis_result: None,
             trade_menu: None,
             fishing_menu: None,
@@ -990,8 +1011,18 @@ impl PlayState {
         self.storage_pending() || self.shop.is_some() || self.pause_menu.is_some()
     }
     pub fn editing(&self) -> bool {
-        self.storage_pending()
-            || self.preferences.open()
+        self.storage_pending() || self.window_open()
+    }
+    /// Whether a key means its field action. In a window it is the key
+    /// itself: with auto-run moved to R, the macro editor would else take
+    /// neither Q nor R as a letter.
+    pub fn takes_field_keys(&self) -> bool {
+        !self.editing() && !self.pause_menu_open() && !self.macro_window_open()
+    }
+    /// Whether a window, list or entry line of the world screen is open. A
+    /// save under way is not one: the interface stays as it is meanwhile.
+    pub fn window_open(&self) -> bool {
+        self.preferences.open()
             || self.hud_nav.emote_choice.is_some()
             || self.shop.is_some()
             || self.chat.open()
@@ -1500,10 +1531,20 @@ impl PlayState {
                 return Some(KeyAction::Handled);
             }
             if key == Some(KeyCode::KeyT) && !repeat {
+                self.chat_from_battle = self.battle_view;
                 self.battle_view = false;
             }
         }
+        let typing = self.chat.open();
+        let said = self.authority.snapshot().chat.messages.back().cloned();
         let result = self.chat.key(&mut self.authority, key, repeat, text);
+        if typing
+            && !self.chat.open()
+            && std::mem::take(&mut self.chat_from_battle)
+            && self.authority.snapshot().chat.messages.back() == said.as_ref()
+        {
+            self.battle_view = true;
+        }
         // re878: `/fish` casts.
         if self.chat.take_fish() {
             self.fish_cast();
@@ -1565,6 +1606,7 @@ impl PlayState {
     }
     fn command(&mut self, command: Command) -> bool {
         let ability = world_core::ability_effects::presented(&command);
+        let used = crate::item_show::Used::of(&command);
         let seen = self.battle.entries().back().map(|e| e.sequence);
         let accepted = self.authority.command(command).unwrap_or_else(|error| {
             self.set_notice(Some(format!("Host: {error}")));
@@ -1576,8 +1618,13 @@ impl PlayState {
                 let failed = self.ability_failed(seen);
                 self.note_ability(row, failed);
             }
+            self.item_used = used.or(self.item_used);
         }
         accepted
+    }
+    /// The item used since the last call, for its show.
+    pub fn take_item_used(&mut self) -> Option<crate::item_show::Used> {
+        self.item_used.take()
     }
     /// re765: whether the use the host just accepted failed, from the feed
     /// entries it pushed after `seen`: a Steal that took nothing, a Mug
@@ -1762,6 +1809,7 @@ impl PlayState {
         }
         self.refresh_camera_lock();
         self.sync_facing_lock();
+        self.tell_facing();
         // re775: inside the Mog House the walk is the room's own.
         let input = if self.in_mog_house() {
             self.room_step(input, dt);
@@ -1829,9 +1877,28 @@ impl PlayState {
     pub fn back_stepping(&self) -> bool {
         self.step_side() == Some(world_core::collision::StepSide::Back)
     }
+    /// Say why auto-attack waits: the target is in reach and the weapon is
+    /// ready, but the player looks away. Told again only after a weapon's
+    /// delay, as LandSandBoat does.
+    fn tell_facing(&mut self) {
+        let waits = self.online()
+            && self.auto_attack.is_some()
+            && self.action_blocker(world_core::authority::Action::Strike)
+                == Some(world_core::authority::NOT_FACING);
+        let now = self.clock.ticks();
+        if !waits
+            || self
+                .facing_told
+                .is_some_and(|t| now >= t && now - t < u64::from(self.attack_cycle()))
+        {
+            return;
+        }
+        self.facing_told = Some(now);
+        self.set_notice(Some(world_core::authority::NOT_FACING.into()));
+    }
     fn sync_facing_lock(&mut self) {
         let locked = self.camera_lock.is_some();
-        if self.online() && locked != self.facing_lock {
+        if self.online() && Some(locked) != self.facing_lock {
             self.command(Command::LockFacing(locked));
         }
     }
@@ -2836,6 +2903,7 @@ impl PlayState {
                 name: self.shown_name(npc),
                 distance: format!("{:.1}'", npc.position.distance(self.player.position)),
                 hostile,
+                notorious: self.notorious(npc.id),
                 note,
                 hp,
                 detail: format!(
@@ -2932,7 +3000,7 @@ impl PlayState {
                 })
                 .into()
             },
-            message: self.notice.clone(),
+            message: self.field_notice(),
             target,
             objective: self.objective_line(),
             objective_detail: if self.stars.inside() {
@@ -3269,7 +3337,7 @@ impl PlayState {
                     world_core::attributes::Race::Mithra => "Mithra",
                     world_core::attributes::Race::Galka => "Galka",
                 };
-                format!("{summary} Race attributes: {label} (approx). HP/MP rules unchanged.")
+                format!("{summary} Race attributes: {label} (approx); its HP and MP, too.")
             } else {
                 summary
             };
@@ -6761,6 +6829,7 @@ impl PlayState {
             menu,
             auto: false,
         });
+        self.guide.saves += 1;
         self.autosave_from = Some(self.clock.ticks());
         self.camera_lock = None;
         Ok(())
@@ -7172,6 +7241,15 @@ impl PlayState {
     fn enemy_in_hand(&self) -> bool {
         self.auto_attack.is_some() || self.selected_target.is_some_and(|id| self.hostile(id))
     }
+    /// Whether `id` is a notorious monster (its emblem stands by its name).
+    pub fn notorious(&self, id: u32) -> bool {
+        self.hostile(id)
+            && self.career.encounters_enabled()
+            && world_core::enemies::builtin()
+                .ok()
+                .and_then(|c| c.actor(id).ok())
+                .is_some_and(|d| d.notorious())
+    }
     /// The level shown beside a monster's name (Settings > Interface >
     /// Enemy levels): its definition's, `None` for anything else.
     pub fn shown_level(&self, id: u32) -> Option<u8> {
@@ -7248,6 +7326,11 @@ impl PlayState {
     fn lock_reach(&self, npc: &Npc) -> bool {
         self.within(npc, self.target_range)
     }
+    /// Whether a body or doorway at `feet` is on the screen as last drawn.
+    fn on_screen(&self, feet: Vec3) -> bool {
+        self.drawn_view
+            .is_none_or(|view| crate::nameplates::on_screen(view, feet, 1.75))
+    }
     pub fn cycle_target(&mut self, reverse: bool, repeat: bool) -> KeyAction {
         if repeat {
             return KeyAction::Ignored;
@@ -7269,12 +7352,15 @@ impl PlayState {
             && self.npcs.iter().any(|npc| {
                 self.hostile(npc.id)
                     && self.npc_visible(npc.id)
+                    && self.on_screen(npc.position)
                     && self.within(npc, self.target_range)
             });
         let candidates: Vec<_> = self
             .npcs
             .iter()
             .filter(|npc| self.npc_visible(npc.id) && self.within(npc, self.target_range))
+            // Only what the screen shows.
+            .filter(|npc| self.on_screen(npc.position))
             .filter(|npc| !enemies_only || self.hostile(npc.id))
             .map(|npc| targeting::Candidate {
                 id: npc.id,
@@ -7288,6 +7374,7 @@ impl PlayState {
                     .iter()
                     .filter(|d| !enemies_only && !self.npcs.iter().any(|n| n.id == d.id))
                     .filter(|d| d.centre.distance(player) <= self.target_range)
+                    .filter(|d| self.on_screen(d.centre - Vec3::Y * (d.extent.y * 0.5)))
                     .filter(|d| {
                         self.collision
                             .segment_hit(player + Vec3::Y, d.centre)
@@ -7299,6 +7386,10 @@ impl PlayState {
                     }),
             )
             .collect();
+        // Nothing on the screen to take: the target in hand stays.
+        if candidates.is_empty() && self.drawn_view.is_some() {
+            return KeyAction::Handled;
+        }
         // Presses that follow one another step through the order the
         // first of them found: each lock turns the camera, and an order
         // read again from the new view would jump about.
@@ -10526,6 +10617,14 @@ mod tests {
             )
         }
         .unwrap();
+        // An Elvaan has less MP than the Hume saved above.
+        let caps = world_core::race_resources::apply(
+            world_core::resources::caps(selected.career),
+            selected.career,
+            selected.party_battle.race_attributes.race(),
+        );
+        selected.magic.mana = selected.magic.mana.min(caps.mp);
+        selected.health.hp = caps.hp;
         play.restore(selected.clone(), 42).unwrap();
         if play.paused {
             play.toggle_pause();
@@ -10536,7 +10635,7 @@ mod tests {
         assert!(matches!(&stats, Modal::Skills { attributes, summary, .. }
             if attributes.iter().map(String::as_str).eq(["STR 46 (approx)", "DEX 31 (approx)", "VIT 43 (approx)",
                 "AGI 31 (approx)", "INT 31 (approx)", "MND 55 (approx)", "CHR 43 (approx)"])
-            && summary.contains("Race attributes: Elvaan (approx). HP/MP rules unchanged.")));
+            && summary.contains("Race attributes: Elvaan (approx); its HP and MP, too.")));
         assert!(play.modal_input(&stats, Hit::SkillsClose));
         play.key(KeyCode::KeyK, false);
         let shown = play.game_modal().unwrap();
@@ -12251,6 +12350,7 @@ mod tests {
         assert!(play.interact());
         let mut saved = play.snapshot(71);
         saved.position = [4., 0., 1.2];
+        saved.heading = std::f32::consts::PI; // facing the enemy
         play.restore(saved.clone(), 71).unwrap();
         assert!(play.command(Command::SelectTarget(Some(0x106e00b))));
         assert!(play.command(Command::Engage));
@@ -12548,6 +12648,8 @@ mod tests {
             rendered.dot(Vec3::X) > 0.99999,
             "active combat must not replace the walking model direction"
         );
+        // The player turns to the enemy: it only strikes what it faces.
+        play.update(Vec2::Y, 1. / 60.);
         play.update(Vec2::ZERO, 1. / 60.);
         for _ in 0..3 {
             assert!(play.command(Command::Attack));
@@ -12563,7 +12665,7 @@ mod tests {
             play.actor_model()
                 .transform_vector3(Vec3::Z)
                 .normalize()
-                .dot(Vec3::X)
+                .dot(-Vec3::Z)
                 > 0.99999,
             "without the camera lock no attack turns the player"
         );
@@ -14830,6 +14932,46 @@ mod tests {
         assert_eq!(play.practice, round);
     }
 
+    /// Tester report 0.142.0-rc17: Tab steps only through what the screen
+    /// shows, and leaves the target alone when it shows nothing.
+    #[test]
+    fn tab_takes_only_what_the_screen_shows() {
+        let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
+        let scout = play.npcs.iter().find(|n| n.id == SCOUT).unwrap().position;
+        let mut saved = play.snapshot(1);
+        saved.position = (scout + Vec3::Z * 3.).to_array();
+        play.restore(saved, 1).unwrap();
+        let eye = play.player.position + Vec3::Y * 2.;
+        let look = |at: Vec3| {
+            glam::Mat4::perspective_rh(0.8, 16. / 9., 0.1, 500.)
+                * glam::Mat4::look_at_rh(eye, at, Vec3::Y)
+        };
+        // The camera looks away from the Scout, then at it.
+        play.drawn_view = Some(look(eye + Vec3::Z * 5.));
+        for _ in 0..12 {
+            play.key(KeyCode::Tab, false);
+            assert_ne!(play.selected_target, Some(SCOUT));
+        }
+        play.drawn_view = Some(look(scout + Vec3::Y));
+        play.key(KeyCode::Backspace, false);
+        let mut seen = false;
+        for _ in 0..12 {
+            play.key(KeyCode::Tab, false);
+            let id = play.selected_target.expect("a target on the screen");
+            let at = play.npcs.iter().find(|n| n.id == id).unwrap().position;
+            assert!(play.on_screen(at));
+            seen |= id == SCOUT;
+        }
+        assert!(seen);
+        // Straight up: nothing to take, and the target is kept.
+        let kept = play.selected_target;
+        play.drawn_view = Some(
+            glam::Mat4::perspective_rh(0.8, 16. / 9., 0.1, 500.)
+                * glam::Mat4::look_at_rh(eye, eye + Vec3::Y, Vec3::Z),
+        );
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, kept);
+    }
     #[test]
     fn re719_tab_takes_a_monster_behind_the_player_and_engaging_does_not_turn() {
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
@@ -15319,7 +15461,11 @@ mod tests {
         for _ in 0..20 {
             play.update(Vec2::new(0., -1.), 1. / 60.);
         }
-        assert!(play.facing_lock, "the host holds the camera lock");
+        assert_eq!(
+            play.facing_lock,
+            Some(true),
+            "the host holds the camera lock"
+        );
         assert!(play.back_stepping());
         assert!(facing(&play) > 0.999, "the body keeps facing the target");
         assert!(play.player.position.distance(scout) > start);
@@ -15344,7 +15490,7 @@ mod tests {
         for _ in 0..20 {
             play.update(Vec2::new(0., -1.), 1. / 60.);
         }
-        assert!(!play.facing_lock);
+        assert_eq!(play.facing_lock, Some(false));
         assert!(!play.back_stepping());
         assert!(facing(&play) < -0.99);
     }

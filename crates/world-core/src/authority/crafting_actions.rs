@@ -43,6 +43,11 @@ pub enum Intent {
     KeyItem(u16),
     /// Eat a food or use a medicine of the satchel (`crate::meals`).
     Use(u16),
+    /// Throw away `count` of a satchel item.
+    Drop {
+        item: u16,
+        count: u16,
+    },
 }
 
 impl Intent {
@@ -64,6 +69,7 @@ impl Intent {
             Self::Sell { item, count } => pair(5, item, count),
             Self::KeyItem(id) => pair(6, id, 0),
             Self::Use(item) => pair(7, item, 0),
+            Self::Drop { item, count } => pair(8, item, count),
         }
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
@@ -81,6 +87,7 @@ impl Intent {
             5 => Self::Sell { item: a, count: c },
             6 => Self::KeyItem(a),
             7 => Self::Use(a),
+            8 => Self::Drop { item: a, count: c },
             _ => return Err("Unknown crafting intent".into()),
         };
         if intent.encode() != b {
@@ -349,6 +356,9 @@ pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
             );
             Ok(true)
         }
+        Intent::Drop { item, count } => {
+            Ok(count > 0 && s.crafts.satchel_for_mut(item).remove(item, count))
+        }
         Intent::Synthesize { recipe, crystal } => {
             let Some(recipe) = craft::recipe(recipe) else {
                 s.battle.push(
@@ -469,6 +479,8 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
     };
     let materials = recipe.materials();
     let broke = matches!(outcome, Outcome::Break(_));
+    // The result's line comes after the skill it raised.
+    let mut made = None;
     if broke {
         s.battle.push(tick, crate::battle::Kind::SynthesisFailed);
         // Each ingredient slot is checked on its own.
@@ -498,27 +510,27 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
         if !s.craft_give(item, u16::from(qty)) {
             return Err("synthesis result room".into());
         }
-        s.battle.push(
-            tick,
-            if recipe.desynth {
-                crate::battle::Kind::Desynthesized {
-                    item,
-                    count: qty,
-                    quality: tier as u8,
-                }
-            } else {
-                crate::battle::Kind::Synthesized {
-                    item,
-                    count: qty,
-                    quality: tier as u8,
-                }
-            },
-        );
+        made = Some(if recipe.desynth {
+            crate::battle::Kind::Desynthesized {
+                item,
+                count: qty,
+                quality: tier as u8,
+            }
+        } else {
+            crate::battle::Kind::Synthesized {
+                item,
+                count: qty,
+                quality: tier as u8,
+            }
+        });
     }
     let percent = s.session_rules.skill_up_percent();
     let limit = s.session_rules.craft_limit();
     for change in s.crafts.skill_up(recipe, broke, percent, limit) {
         s.battle.push(tick, crate::battle::Kind::CraftSkill(change));
+    }
+    if let Some(kind) = made {
+        s.battle.push(tick, kind);
     }
     Ok(())
 }
@@ -546,12 +558,13 @@ mod tests {
             },
             Intent::KeyItem(1986),
             Intent::Use(4376),
+            Intent::Drop { item: 5, count: 2 },
         ] {
             assert_eq!(Intent::decode(&i.encode()), Ok(i));
         }
         assert!(Intent::decode(&[2, 9, 0, 0, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[2, 1, 1, 0, 0, 0, 0, 0]).is_err());
-        assert!(Intent::decode(&[8, 0, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[9, 0, 0, 0, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[7, 1, 0, 1, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[6, 1, 0, 1, 0, 0, 0, 0]).is_err());
     }

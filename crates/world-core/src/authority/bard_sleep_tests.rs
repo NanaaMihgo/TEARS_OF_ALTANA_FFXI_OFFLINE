@@ -87,6 +87,8 @@ fn bard_sleep_actual_foe_pending_and_active_cold_preserve_costs_native_motion_an
     let p = cast(&mut h, crate::bard_sleep::FOE);
     step(&mut h, 17);
     let pending = Box::new(h.checkpoint());
+    // A save does not hold that the target had not noticed the cast yet.
+    h.state.aggro.rouse(ENEMY);
     let mut cold = fixture(true);
     cold.restore((*pending).clone()).unwrap();
     for _ in 17..p.remaining {

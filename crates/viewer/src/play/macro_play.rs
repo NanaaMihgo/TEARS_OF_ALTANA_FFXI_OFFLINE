@@ -666,6 +666,11 @@ impl PlayState {
                 self.key(KeyCode::KeyH, false);
                 Ok(())
             }
+            // Its result, or why not, is in the log.
+            Act::LastSynth => {
+                self.repeat_synthesis();
+                Ok(())
+            }
             Act::Follow(aim) => self.start_follow(&aim),
             Act::Assist(aim) => self.assist(&aim),
             Act::LockOn => self.lock_on(),
@@ -1102,6 +1107,17 @@ mod tests {
             .unwrap()
             .contains("left as it is"));
         std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+    }
+
+    /// Tester report 0.142.0-rc17: with auto-run on R, neither Q nor R
+    /// could be typed in the macro editor.
+    #[test]
+    fn the_macro_window_takes_letters_not_field_actions() {
+        let mut play = super::super::tests::menu_play(Job::WhiteMage);
+        play.set_macro_store(None);
+        assert!(play.takes_field_keys());
+        play.open_macros();
+        assert!(play.macro_window_open() && !play.takes_field_keys());
     }
 
     #[test]

@@ -94,15 +94,14 @@ impl View {
 }
 use glam::Vec3Swizzles;
 
-/// The large map's square a place in an area of this extent lies in.
-fn square_at(at: Vec3, lo: Vec2, hi: Vec2) -> Option<String> {
-    let (centre, span) = crate::local_map::area_square(lo, hi);
-    crate::area_map::square(View::Area(centre, span).project(at, at))
+/// The original map's squares where the player stands (`world_core::map_grid`).
+pub(crate) fn squares_here(state: &PlayState) -> Option<world_core::map_grid::Grid> {
+    world_core::map_grid::grid(world_core::quest_guide::here(state)?, state.player.position)
 }
-/// The large map's lines on a round map showing `view` around `player`.
-fn grid(view: View, player: Vec3, lo: Vec2, hi: Vec2) -> ui::modern::MapGrid {
-    let (centre, span) = crate::local_map::area_square(lo, hi);
-    let squares = crate::area_map::SQUARES as u32;
+/// The map's lines on a round map showing `view` around `player`.
+fn grid(view: View, player: Vec3, map: world_core::map_grid::Grid) -> ui::modern::MapGrid {
+    let (centre, span) = map.frame();
+    let squares = world_core::map_grid::SQUARES as u32;
     ui::modern::MapGrid {
         middle: view.project(player, Vec3::new(centre.x, player.y, centre.y)),
         step: span / squares as f32 / (view.span() / 2.),
@@ -288,10 +287,9 @@ impl MinimapCache {
         }
         self.bounds_of.and_then(|(_, b)| b)
     }
-    /// The large map's square the player stands in ("H-8").
-    pub fn square(&mut self, state: &PlayState) -> Option<String> {
-        let (lo, hi) = self.bounds(state)?;
-        square_at(state.player.position, lo, hi)
+    /// The original map's square the player stands in ("H-8").
+    pub fn square(&self, state: &PlayState) -> Option<String> {
+        squares_here(state)?.square(state.player.position)
     }
 
     /// The round map for this frame at `range` (re896), with the area's
@@ -410,7 +408,7 @@ impl MinimapCache {
             marks.extend(party_marks(places, p, view, turn));
         }
         let square = self.square(state);
-        let grid = self.bounds(state).map(|(lo, hi)| grid(view, p, lo, hi));
+        let grid = squares_here(state).map(|map| grid(view, p, map));
         let range = match self.levels(state) {
             Some(levels) => format!("{} · {}", view.label(), levels_label(levels)),
             None => view.label(),
@@ -496,6 +494,7 @@ pub fn state(
         layout: inputs.layout,
         edit: inputs.edit,
         log_rows: inputs.log_rows,
+        chat: play.chat_box(),
         macros: None,
         countdown: None,
     }
@@ -609,19 +608,19 @@ mod tests {
         }
     }
 
-    /// The round map's lines and square are the large map's: the middle
-    /// line lies where the area's centre does, sixteen squares fill it.
+    /// The round map's lines are the original map's squares: 40 metres in
+    /// Bastok Markets, and the crossing of their middle lies where they do.
     #[test]
-    fn the_round_maps_grid_is_the_large_maps() {
-        let (lo, hi) = (Vec2::new(-300., -120.), Vec2::new(500., 260.));
-        let (centre, span) = crate::local_map::area_square(lo, hi);
+    fn the_round_maps_grid_is_the_original_maps() {
+        let cleades = Vec3::new(-361.9, 0., -169.1);
+        let map = world_core::map_grid::grid(235, cleades).unwrap();
+        assert_eq!(map.square(cleades).as_deref(), Some("D-11"));
+        let (centre, span) = map.frame();
         let player = Vec3::new(centre.x, 5., centre.y);
-        let around = grid(View::Around(64.), player, lo, hi);
+        let around = grid(View::Around(64.), player, map);
         assert_eq!(around.middle, (0., 0.));
-        assert_eq!(around.step, span / 16. / 32.);
-        let whole = grid(View::Area(centre, span), Vec3::ZERO, lo, hi);
+        assert_eq!(around.step, 40. / 32.);
+        let whole = grid(View::Area(centre, span), Vec3::ZERO, map);
         assert_eq!((whole.middle, whole.step), ((0., 0.), 2. / 16.));
-        assert_eq!(square_at(player, lo, hi).as_deref(), Some("I-9"));
-        assert_eq!(square_at(Vec3::new(5000., 0., 0.), lo, hi), None);
     }
 }

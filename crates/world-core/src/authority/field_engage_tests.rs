@@ -220,6 +220,21 @@ fn a_song_on_a_held_target_provokes_it() {
         Some(crate::practice::Opponent::Area(ENEMY))
     );
     assert_eq!(engage_actions::pending(&h.state), None);
+    // It knows of the song when the song reaches it, not before.
+    let mut singing = 0;
+    while h
+        .state
+        .bard_runtime
+        .pending(crate::bard_music::Source::Player)
+        .is_some()
+    {
+        assert!(h.state.aggro.unaware(ENEMY));
+        h.advance(1. / 60.).unwrap();
+        singing += 1;
+        assert!(singing < 1200);
+    }
+    assert!(singing > 20 && !h.state.aggro.unaware(ENEMY));
+    assert!(h.state.practice.is_some_and(|r| r.active()));
 }
 
 /// Tester report 0.142.0-rc14: Leaping Lizzy does come up in play. Her
@@ -309,5 +324,31 @@ fn leaping_lizzy_comes_up_for_her_placeholder() {
     h.state.player.position = at + Vec3::new(2., 0., 0.);
     assert!(!send(&mut h, Command::SelectTarget(Some(placeholder))));
     assert!(send(&mut h, Command::SelectTarget(Some(LIZZY))));
+    assert_eq!(h.state.encounter_target_blocker(LIZZY), None);
+    // Tester report 0.142.0-rc17: a fight she gives up is no defeat. She
+    // walks home in sight, keeps the placeholder hidden and can be fought
+    // again (she vanished and stayed away).
+    assert!(send(&mut h, Command::Engage));
+    for _ in 0..30 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(h.state.practice.is_some_and(|r| r.active()));
+    let mut gave_up = false;
+    for _ in 0..60 * 60 {
+        h.state.health.hp = h.state.resource_caps().hp;
+        h.state.player.position = Vec3::new(-55., 0., -55.);
+        h.advance(1. / 60.).unwrap();
+        gave_up |= h.state.area_motion.returning(LIZZY);
+        assert!(h.state.npc_visible(LIZZY), "she stays in sight");
+        assert!(!h.state.npc_visible(placeholder));
+        if gave_up && h.state.area_combat.available(LIZZY) {
+            break;
+        }
+    }
+    assert!(gave_up, "she gives up the chase");
+    assert!(h.state.area_combat.available(LIZZY));
+    let at = h.state.area_motion.pose(LIZZY).unwrap().position;
+    h.state.player.position = at + Vec3::new(2., 0., 0.);
+    h.advance(1. / 60.).unwrap();
     assert_eq!(h.state.encounter_target_blocker(LIZZY), None);
 }

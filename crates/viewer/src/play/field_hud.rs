@@ -657,7 +657,7 @@ impl PlayState {
         }));
     }
 
-    fn open_field_list(&mut self, list: ListKind, parent: MenuKind, focus: usize) {
+    pub(super) fn open_field_list(&mut self, list: ListKind, parent: MenuKind, focus: usize) {
         // The child list has replaced this category. Its old nine-tick press
         // afterimage must not reappear when the list closes for target choice.
         self.hud_nav.pressed = None;
@@ -1232,10 +1232,18 @@ impl PlayState {
                 })
                 .collect()
         };
-        if self.chat.open() {
+        // Modern has a box of its own for the line being typed.
+        if self.chat.open() && !self.modern_ui() {
             lines.extend(self.chat.lines(log).into_iter().skip(1));
         }
         lines
+    }
+    /// The Modern chat box while a line is typed.
+    pub fn chat_box(&self) -> Option<ui::modern::ChatBox> {
+        self.chat.entry().map(|(draft, error)| ui::modern::ChatBox {
+            draft: draft.into(),
+            error: error.map(Into::into),
+        })
     }
     /// Everything the owned field HUD shows this frame.
     pub fn field_hud(&self, name: &str) -> FieldState {
@@ -1273,7 +1281,7 @@ impl PlayState {
         log: (usize, Option<u64>),
     ) -> ui::field::RetailField {
         let mut lines = field.log.clone();
-        lines.extend(self.notice.iter().cloned());
+        lines.extend(self.field_notice());
         let hold =
             self.hud_nav.log_focus || field.full_log || self.chat.open() || self.battle_scroll > 0;
         let tick = self.clock.ticks();

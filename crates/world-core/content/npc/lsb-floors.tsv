@@ -4,13 +4,13 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
 # (no code): the id and name columns are LandSandBoat's entity ids and names;
 # see NOTICE and docs/research/provenance.md.
-# Modified: 19 selected rows; the height and evidence columns are
+# Modified: 22 selected rows; the height and evidence columns are
 # ENGINE-AUTHORED from the owned client's drawn floors (header below).
 #
 # FFXI New Engine: drawn floors of LandSandBoat town rows (re750).
 # ENGINE-AUTHORED from owned data: a row whose retail height stands on a
 # drawn dais, stage or deck that the zone's walkable collision lacks (the
-# collision ground lies 0.4-1.2 m under it). The height is the owned drawn
+# collision ground lies 0.4-1.4 m under it). The height is the owned drawn
 # mesh's floor at the row (every sub-area interior loaded), found by
 # `town_npc_placements` (re750). world_core::lsb_npcs::stand reads it.
 # Columns: id  height  name  evidence
@@ -26,3 +26,13 @@
 010fa03d	12.083	Kyun Magopiteh	owned drawn floor of zone 250 at the row; collision ground -0.60 m under it
 01032101	6.500	Qutiba	owned drawn floor of zone 50 at the row; collision ground -0.50 m under it
 01032102	6.500	Ulamaal	owned drawn floor of zone 50 at the row; collision ground -0.50 m under it
+010e7019	0.511	Halaviabeau	owned drawn floor of zone 231 at the row; collision ground -0.51 m under it
+010e7025	-11.150	Amarefice	owned drawn floor of zone 231 at the row; collision ground -0.85 m under it
+010e702d	-11.250	Pinok-Morok	owned drawn floor of zone 231 at the row; collision ground -0.75 m under it
+010e7024	-11.000	Ulycille	owned drawn floor of zone 231 at the row; collision ground -1.00 m under it
+010e70ec	-11.000	Andreas	owned drawn floor of zone 231 at the row; collision ground -1.00 m under it
+010f5019	-4.600	Muckvix	owned drawn floor of zone 245 at the row; collision ground -0.90 m under it
+010f5069	-5.150	Stinknix	owned drawn floor of zone 245 at the row; collision ground -0.75 m under it
+010f507b	-5.150	Creepstix	owned drawn floor of zone 245 at the row; collision ground -0.75 m under it
+010f5018	-4.090	Pawkrix	owned drawn floor of zone 245 at the row; collision ground -1.40 m under it
+010ee047	3.010	Kipo-Opo	owned drawn and collision floor of zone 238 at the row, 1.23 m under the row's height

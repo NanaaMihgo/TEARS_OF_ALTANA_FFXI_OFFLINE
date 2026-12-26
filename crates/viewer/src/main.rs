@@ -29,6 +29,7 @@ mod frontend_inputs;
 mod gamepad;
 mod geography;
 mod graphics_settings;
+mod item_show;
 mod layout_edit;
 mod lighting_capture;
 mod loading_screen;
@@ -56,6 +57,7 @@ mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
 mod resident_stream;
+mod resident_talk;
 mod result_hold;
 mod save;
 mod save_check;
@@ -1916,6 +1918,8 @@ struct App {
     trust_cast_seen: Option<(u16, u16)>,
     /// The synthesis shown on the player (`synth_show`).
     synth_show: Option<synth_show::SynthShow>,
+    /// The item use shown on the player (`item_show`).
+    item_show: Option<item_show::ItemShow>,
     was_riding: bool,
     getting_off: Option<f32>,
     weather: Option<weather::Weather>,
@@ -2001,6 +2005,7 @@ struct App {
     close_after_event: bool,
     /// re699: the field conversation page whose NPC last spoke.
     field_speech: field_speech::FieldSpeech,
+    resident_talk: resident_talk::ResidentTalk,
     area_effects: Option<area_effects::AreaEffects>,
     /// re704: owned melee battle routines (`FFXI_BATTLE_EFFECTS`).
     battle_fx: Option<effects::battle::BattleEffects>,
@@ -2626,7 +2631,10 @@ impl App {
                 dpi: window.scale_factor() as f32,
                 playing: true,
             };
-            if let Some(id) = nameplates.pick(state, view, point) {
+            if let Some(id) = nameplates
+                .pick(state, view, point)
+                .or_else(|| nameplates.pick_body(state, view, point))
+            {
                 state.select_camera_npc(id);
             } else if let Some(id) = nameplates::pick_door(state, view, point) {
                 // A door is used with one click when it is in reach, else
@@ -2674,6 +2682,9 @@ impl App {
                 KeyCode::F3,
                 KeyCode::F5,
                 KeyCode::F1,
+                // 6 (the quick page) is above; 7 opens the chat box.
+                KeyCode::F1,
+                KeyCode::KeyT,
             ]
             .get(i)
             .copied(),
@@ -3514,7 +3525,8 @@ impl App {
         let field = matches!(
             &self.mode,
             Some(Mode::Play { state, session, .. })
-                if session.playing && !state.editing() && !state.pause_menu_open()
+                if session.playing
+                    && state.takes_field_keys()
         );
         // R returns a downed player to the home point even when a field
         // action is bound to it.
@@ -4483,6 +4495,7 @@ impl App {
             mount_pose: None,
             trust_cast_seen: None,
             synth_show: None,
+            item_show: None,
             was_riding: false,
             getting_off: None,
             fishing_sounds: None,
@@ -4537,6 +4550,7 @@ impl App {
             cutscene: None,
             close_after_event: false,
             field_speech: Default::default(),
+            resident_talk: Default::default(),
             area_effects: area_effects::AreaEffects::from_environment(),
             battle_fx: effects::battle::BattleEffects::from_environment(),
             battle_models: Default::default(),
@@ -4619,11 +4633,8 @@ impl App {
         }
         match &self.mode {
             Some(Mode::Play { state, session, .. }) if session.playing && state.online() => {
-                play_needs_redraw(
-                    state.paused || state.conversation.is_open(),
-                    self.focused,
-                    &self.keys,
-                ) || (self.focused && self.pad_moving)
+                play_needs_redraw(state.paused, self.focused, &self.keys)
+                    || (self.focused && self.pad_moving)
             }
             Some(Mode::Cube { .. }) => true,
             Some(Mode::Zone { camera, .. }) => camera.auto_orbit,
@@ -6484,6 +6495,10 @@ impl App {
                     .partition(|n| state.event_set_aside.contains(&n.id));
                 *npcs = kept;
                 self.parked_residents = parked;
+                c.plain_talk = self
+                    .events
+                    .clone()
+                    .map(|events| (events, Default::default()));
                 self.cutscene = Some(c);
             }
             Err(error) => {
@@ -6967,12 +6982,38 @@ impl App {
                     self.synth_show = None;
                     state.release_synthesis_result(u64::MAX);
                 } else {
+                    if show.work_over(now) {
+                        effects.stop_synthesis();
+                    }
                     for action in show.cues(now) {
                         effects.present_synthesis(action, now);
                     }
                 }
             }
             state.release_synthesis_result(now);
+            // A scroll read (food eaten, a medicine taken): the body's own
+            // motion, then the scroll's light (`item_show`).
+            if let Some(used) = state.take_item_used() {
+                effects.stop_scroll();
+                self.item_show = Some(item_show::ItemShow::new(
+                    used,
+                    now,
+                    animation.as_deref().and_then(|a| a.item_times()),
+                ));
+            }
+            if let Some(show) = &mut self.item_show {
+                if let Some(scroll) = show.light(now) {
+                    effects.present_scroll(scroll, now, &hold_poses);
+                }
+                if show.done(now)
+                    || state.moving
+                    || !state.online()
+                    || self.cutscene.is_some()
+                    || self.synth_show.is_some()
+                {
+                    self.item_show = None;
+                }
+            }
             // A Trust call's own cast effects: the start as the call begins,
             // the finish when it ends completed. ENGINE: a call that ended
             // within a few ticks of its full time counts as completed.
@@ -7299,6 +7340,13 @@ impl App {
                     field_speech::Cue::Hush { .. } => body.hush(),
                 }
             }
+            self.resident_talk.observe(
+                state.conversation.line(&state.npcs),
+                state.player.position,
+                if faces_awake { dt } else { 0. },
+                self.events.as_deref(),
+                |id| npcs.iter().find(|n| n.id == id).map(|n| &n.animation),
+            );
             for npc in npcs.iter_mut() {
                 if let Some(body) = npc.animation.face_body() {
                     body.set_face_awake(faces_awake);
@@ -7308,10 +7356,7 @@ impl App {
                 animation.set_face_awake(faces_awake);
                 animation.set_health(state.health);
                 animation.set_dialogue(state.conversation.is_open());
-                let active = state.online()
-                    && !state.storage_pending()
-                    && !state.paused
-                    && !state.conversation.is_open();
+                let active = state.online() && !state.storage_pending() && !state.paused;
                 let event_view = self
                     .cutscene
                     .as_ref()
@@ -7455,7 +7500,20 @@ impl App {
                         .as_ref()
                         .and_then(|s| s.body(state.clock.ticks()))
                         .map(|(show, ticks)| avatar::shows::ShowPose { show, ticks });
-                    animation.set_body_show(avatar::shows::sit_pose(state.emote).or(off).or(craft));
+                    let item = self
+                        .item_show
+                        .as_ref()
+                        .and_then(|s| s.body(state.clock.ticks()))
+                        .map(|ticks| avatar::shows::ShowPose {
+                            show: asset_cache::body_shows::Show::UseItem,
+                            ticks,
+                        });
+                    animation.set_body_show(
+                        avatar::shows::sit_pose(state.emote)
+                            .or(off)
+                            .or(craft)
+                            .or(item),
+                    );
                 }
                 // Stage S4b: the level visual with the level jingle.
                 let entries = state.shown_battle();
@@ -7631,10 +7689,12 @@ impl App {
                 if self.cutscene.as_ref().is_some_and(|c| c.drives(npc.id)) {
                     continue;
                 }
+                // The town goes on around a talk; only a body on its way
+                // waits with the host.
                 let active = state.online()
                     && !state.storage_pending()
                     && !state.paused
-                    && !state.conversation.is_open();
+                    && !(state.conversation.is_open() && state.npc_moving(npc.id));
                 // re917: the posed body uploads when a frame draws it
                 // (an NPC off screen uploads nothing). Posed every frame
                 // near and on screen, less often farther or off screen
@@ -7657,7 +7717,13 @@ impl App {
                 let result = match posed {
                     Some(step) => npc
                         .animation
-                        .update(state, npc.id, active, step)
+                        .update_talking(
+                            state,
+                            npc.id,
+                            active,
+                            step,
+                            self.resident_talk.gesture(npc.id),
+                        )
                         .map_err(|e| e.to_string())
                         .and_then(|mesh| match mesh {
                             Some(mesh) => npc.renderer.defer_dynamic(mesh),
@@ -7725,7 +7791,17 @@ impl App {
                     }
                 }
                 if let Some(source) = state.npcs.iter().find(|source| source.id == npc.id) {
-                    let model = play::npc_model(state, source) * npc.local;
+                    let mut model = play::npc_model(state, source);
+                    let ahead = model.transform_vector3(glam::Vec3::Z);
+                    let heading = ahead.x.atan2(ahead.z);
+                    let turned = self.resident_talk.heading(npc.id, source.position, heading);
+                    if turned != heading {
+                        model = glam::Mat4::from_rotation_translation(
+                            glam::Quat::from_rotation_y(turned),
+                            model.w_axis.truncate(),
+                        );
+                    }
+                    let model = model * npc.local;
                     npc.renderer.set_model(model);
                     if !npc.arms.is_empty() {
                         if posed.is_some() {
@@ -10186,7 +10262,7 @@ impl ApplicationHandler for App {
                                 hud.update_lines(state.interaction_lines(), size, dpi)
                             } else if playing
                                 && state.gameplay_presentation()
-                                && (!state.editing()
+                                && (!state.window_open()
                                     || matches!(
                                         state.hud_context(),
                                         play::HudContext::Inventory
@@ -10199,12 +10275,15 @@ impl ApplicationHandler for App {
                                     // (and its Settings window) is a game
                                     // window too.
                                     || state.config_open()
+                                    // The chat line is typed in the game's
+                                    // own log.
+                                    || state.chat_open()
                                     // re826: the party window (N) is a
                                     // Modern window; re875: Classic draws
                                     // its game window too (the Party menu
                                     // with the companions' equipment).
                                     || state.party_window_open())
-                                && (!state.storage_pending() || state.pause_menu_open())
+                                && (!state.loading() || state.pause_menu_open())
                             {
                                 hud.set_gameplay_mode(true);
                                 let name = session.name().unwrap_or("Traveler");
@@ -11268,6 +11347,8 @@ impl ApplicationHandler for App {
                             }
                             renderer::frame_profile::mark("s.fx");
                             nameplates.set_event_hidden(event_hidden);
+                            // What Tab may take: what this frame shows.
+                            state.drawn_view = scene_visible.then_some(vp);
                             // re693 Settings: plate and number visibility.
                             nameplates.set_presentation(
                                 self.settings.gameplay.name_plates,
@@ -17493,6 +17574,7 @@ mod tests {
                 detail: "Enemy | 1.6m | C Attack".into(),
                 hp: Some((19, 48)),
                 hostile: true,
+                notorious: false,
                 note: String::new(),
             }),
             objective: "Field Practice: 1/2 | Warrior".into(),

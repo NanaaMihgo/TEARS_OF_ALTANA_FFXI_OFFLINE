@@ -1,0 +1,27 @@
+# FFXI New Engine: monster families that help each other (world_core::aggro).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/mob_species_mods.sql (the SUBLINK rows).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code); see docs/research/provenance.md.
+# Modified: written per family (the server's rows are per species; every
+# species of a listed family takes the group here), and only the groups that
+# join two families or more (a family's own links are in mob-aggro.tsv).
+# Columns: group  family_id  family
+1	88	demon
+1	94	taurus
+2	63	orc
+2	64	orcish_warmachine
+3	77	bat
+3	81	flock_bat
+3	179	vampyr
+4	150	sapling
+4	152	treant
+5	56	bugbear
+5	58	goblin
+6	197	wamoura
+6	198	wamouracampa
+8	60	mamool_ja
+8	68	sahagin
+15	35	chariot
+15	36	gear
+15	38	rampart

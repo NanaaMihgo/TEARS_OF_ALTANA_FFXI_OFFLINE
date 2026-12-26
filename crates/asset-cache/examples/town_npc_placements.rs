@@ -14,6 +14,10 @@
 //! `inside` when a drawn shape rises 0.25-1.9 m over its feet
 //! (`town_vendors::drawn_rise`).
 //!
+//! `off by` is the distance to the retail spot, and `unreached` an NPC no
+//! floor leads to from the area's entry on foot (over a counter, behind a
+//! lift or a door it may still be spoken to).
+//!
 //! re756: a placed NPC drawn with its own owned model (`lsb_npcs::
 //! drawn_model`) is counted `own-model` and noted with the model.
 //!
@@ -81,25 +85,35 @@ fn main() {
         }
         let bundle = asset_cache::bundle::ExplorationBundle::read(&dir.join(bin)).unwrap();
         let mesh = &bundle.terrain;
-        let collision = world_core::collision::CollisionWorld::new(
-            mesh.indices
-                .as_chunks::<3>()
-                .0
-                .iter()
-                .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
-        );
+        let ground = || {
+            world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+        };
         let b = mesh.bounds().unwrap().center();
         let scene = area.binding().scene;
         let population: Vec<u32> = area.actors().iter().map(|a| a.id).collect();
         let authority = world_core::authority::Authority::new_area(
-            collision,
+            ground(),
             glam::Vec2::new(b[0], b[2]),
             scene,
             std::sync::Arc::new(area),
         )
         .unwrap();
+        let collision = &ground();
         let drawn = drawn_world(zone);
         let state = authority.state();
+        // Everywhere the entry's floor leads on foot (no lift, door or drop).
+        let reach = world_core::navigation::Reach::from(
+            collision,
+            state.player.position,
+            f32::INFINITY,
+            400_000,
+        );
         let mut counts = std::collections::BTreeMap::<&str, usize>::new();
         for r in rows {
             let npc = state.npcs.iter().find(|n| n.id == r.id);
@@ -120,8 +134,64 @@ fn main() {
                 None => "not-served",
             };
             let mut note = String::new();
+            let above = |world: &world_core::collision::CollisionWorld, up: f32| {
+                world
+                    .ground(
+                        glam::Vec2::new(r.position.x, r.position.z),
+                        r.position.y + up,
+                    )
+                    .map(|g| g.height - r.position.y)
+            };
+            if kind == "dropped" {
+                note = format!(
+                    "collision {:?}/{:?} drawn {:?}/{:?}",
+                    above(collision, 0.3),
+                    above(collision, 3.),
+                    drawn.as_ref().and_then(|d| above(d, 0.3)),
+                    drawn.as_ref().and_then(|d| above(d, 1.9)),
+                );
+            }
+            if let Some(n) = npc {
+                let off = glam::Vec2::new(n.position.x, n.position.z)
+                    .distance(glam::Vec2::new(r.position.x, r.position.z));
+                if off >= 0.05 {
+                    note = format!(
+                        "off by {off:.1} m, dy {:+.1}, there collision {:?} drawn {:?}",
+                        n.position.y - r.position.y,
+                        above(collision, 0.3),
+                        drawn.as_ref().and_then(|d| above(d, 0.3)),
+                    );
+                    *counts.entry("off-spot").or_default() += 1;
+                }
+                if let Some(d) = &drawn {
+                    // Drawn walls within a shoulder's width of the body's axis
+                    // at chest height, and feet under or over the drawn floor.
+                    let chest = n.position + glam::Vec3::Y * 1.1;
+                    let walls = (0..8)
+                        .filter(|k| {
+                            let a = std::f32::consts::TAU * *k as f32 / 8.;
+                            let out = chest + glam::Vec3::new(a.cos(), 0., a.sin()) * 0.2;
+                            d.segment_hit(chest, out).is_some()
+                        })
+                        .count();
+                    if walls > 0 {
+                        note.push_str(&format!(" wall {walls}/8"));
+                        *counts.entry("in-wall").or_default() += 1;
+                    }
+                    let gap = d
+                        .ground(
+                            glam::Vec2::new(n.position.x, n.position.z),
+                            n.position.y + 0.25,
+                        )
+                        .map(|g| n.position.y - g.height);
+                    if gap.is_none_or(|g| !(-0.08..=0.2).contains(&g)) {
+                        note.push_str(&format!(" feet-gap {gap:?}"));
+                        *counts.entry("feet-off-floor").or_default() += 1;
+                    }
+                }
+            }
             if let Some(n) = npc.filter(|_| at_row) {
-                note = format!("ground {:+.2}", n.position.y - r.position.y);
+                note.push_str(&format!(" ground {:+.2}", n.position.y - r.position.y));
                 if let Some(d) = &drawn {
                     if world_core::town_vendors::drawn_rise(d, n.position).is_some() {
                         // The drawn floor at the row's own height (a dais or
@@ -136,6 +206,10 @@ fn main() {
                         *counts.entry("inside-drawn").or_default() += 1;
                     }
                 }
+            }
+            if npc.is_some_and(|n| reach.distance_to(n.position).is_none()) {
+                note.push_str(" unreached");
+                *counts.entry("unreached").or_default() += 1;
             }
             *counts.entry(kind).or_default() += 1;
             // re756: an NPC drawn with its own owned model (moogles,

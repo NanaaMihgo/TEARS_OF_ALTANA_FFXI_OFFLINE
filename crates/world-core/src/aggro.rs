@@ -37,6 +37,36 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 pub const SOURCE: &str = include_str!("../content/lsb/mob-aggro.tsv");
+/// The families that help one another (goblins, moblins and bugbears; orcs
+/// and their war machines; ...).
+const LINK_GROUPS: &str = include_str!("../content/lsb/mob-link-groups.tsv");
+
+fn parse_groups(source: &str) -> Result<HashMap<u16, u16>, String> {
+    let mut groups = HashMap::new();
+    for line in source.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<_> = line.split('\t').collect();
+        let [group, family, name] = c[..] else {
+            return Err(format!("bad link group row {line}"));
+        };
+        let number = |v: &str| {
+            v.parse::<u16>()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or_else(|| format!("bad link group number {v}"))
+        };
+        if name.is_empty() || groups.insert(number(family)?, number(group)?).is_some() {
+            return Err(format!("bad link group family {line}"));
+        }
+    }
+    Ok(groups)
+}
+
+/// Whether two different families help each other.
+fn allied(a: u16, b: u16) -> bool {
+    static GROUPS: OnceLock<HashMap<u16, u16>> = OnceLock::new();
+    let groups = GROUPS.get_or_init(|| parse_groups(LINK_GROUPS).expect("bundled link groups"));
+    a != b && groups.get(&a).is_some_and(|g| groups.get(&b) == Some(g))
+}
 
 /// Detection flags (LandSandBoat `xi.detects`).
 pub const SIGHT: u16 = 0x001;
@@ -263,13 +293,13 @@ pub fn facing(at: Vec3, heading: f32, target: Vec3, half: f32) -> bool {
 }
 
 /// Whether linker `l` (at `at`, facing `heading`) joins kin `engaged`
-/// fighting at `kin`: both link, the same family, within the linker's link
+/// fighting at `kin`: both link and are the same family, or their families
+/// help each other (whether or not they help their own), within the linker's link
 /// radius, and a sight-only linker faces it. Line of sight is the caller's.
 pub fn links_to(l: &Behaviour, at: Vec3, heading: f32, engaged: &Behaviour, kin: Vec3) -> bool {
-    l.links
-        && engaged.links
+    let kin_links = l.links && engaged.links && l.family == engaged.family;
+    (kin_links || allied(l.family, engaged.family))
         && !l.no_link
-        && l.family == engaged.family
         && at.distance(kin) <= l.link_radius
         && (l.detects & SIGHT == 0
             || l.detects & HEARING != 0
@@ -314,6 +344,9 @@ pub struct Session {
     /// re778: each fighting field monster's last tick of detecting its
     /// target.
     tracked: BTreeMap<u32, u64>,
+    /// The monster a cast, song or shot under way is meant for, while
+    /// nothing has reached it yet.
+    unaware: Option<u32>,
 }
 
 impl Default for Session {
@@ -324,6 +357,7 @@ impl Default for Session {
             ability_until: 0,
             on: false,
             tracked: BTreeMap::new(),
+            unaware: None,
         }
     }
 }
@@ -361,6 +395,22 @@ impl Session {
     pub fn ability(&self, now: u64) -> bool {
         now < self.ability_until
     }
+    /// Whether monster `id` does not know yet that it is being acted on.
+    pub fn unaware(&self, id: u32) -> bool {
+        self.unaware == Some(id)
+    }
+    pub fn unaware_target(&self) -> Option<u32> {
+        self.unaware
+    }
+    pub fn keep_unaware(&mut self, id: u32) {
+        self.unaware = Some(id);
+    }
+    /// Monster `id` was reached (or noticed someone): it fights.
+    pub fn rouse(&mut self, id: u32) {
+        if self.unaware == Some(id) {
+            self.unaware = None;
+        }
+    }
     pub fn in_grace(&self) -> bool {
         self.grace > 0
     }
@@ -388,6 +438,30 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Goblins, moblins and bugbears, orcs and war machines, single bats and
+    /// bat trios, saplings and treants help each other; other families do
+    /// not, and the radius and the facing hold for them too.
+    #[test]
+    fn allied_families_link_across() {
+        assert!(allied(58, 56) && allied(63, 64) && allied(77, 81) && allied(150, 152));
+        assert!(!allied(58, 63) && !allied(58, 58));
+        let goblin = table().unwrap()[&(101, "Goblin_Thug".to_string())];
+        assert_eq!(goblin.family, 58);
+        let bugbear = Behaviour {
+            family: 56,
+            links: false,
+            ..goblin
+        };
+        let near = Vec3::new(0., 0., 6.);
+        assert!(links_to(&bugbear, Vec3::ZERO, 0., &goblin, near));
+        assert!(links_to(&goblin, Vec3::ZERO, 0., &bugbear, near));
+        assert!(!links_to(&goblin, Vec3::ZERO, 0., &bugbear, near * 2.));
+        assert!(!links_to(&goblin, Vec3::ZERO, 0., &orc(), near));
+        // Its own family still needs the link flag.
+        assert!(!links_to(&bugbear, Vec3::ZERO, 0., &bugbear, near));
+        assert!(parse_groups("1\t2").is_err());
+    }
 
     fn orc() -> Behaviour {
         table().unwrap()[&(100, "Orcish_Fodder".to_string())]

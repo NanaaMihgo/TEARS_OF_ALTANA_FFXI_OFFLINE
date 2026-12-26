@@ -535,9 +535,11 @@ impl Population {
     ) {
         for record in &mut self.records[..self.count] {
             if record.remaining > 0 {
-                // re764: a lottery NM waits here for its draw.
+                // re764: a lottery NM waits here for its draw, unless it only
+                // gave up a fight: it recovers and stands again.
                 if record.remaining == LOTTERY_WAIT
                     && crate::field_spawns::lottery(record.id).is_some()
+                    && !motion.is_some_and(|m| m.returning(record.id))
                 {
                     continue;
                 }

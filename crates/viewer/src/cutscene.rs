@@ -156,6 +156,12 @@ pub struct Cutscene {
     motions: asset_cache::events::Motions,
     /// Resolved event routines by (file, name, skeleton bones, creature).
     routines: RoutineCache,
+    /// ENGINE: the talk gesture of someone who answers in a plain talk whose
+    /// script names none, and the files it is found in (set by the host).
+    pub plain_talk: Option<(
+        Arc<asset_cache::events::Events>,
+        crate::resident_talk::ResidentTalk,
+    )>,
     /// Gate F1: the area ordinal the event switched to and its ground, once
     /// the host has loaded that area's scene.
     switched: Option<(u16, Arc<world_core::collision::CollisionWorld>)>,
@@ -666,6 +672,7 @@ impl Cutscene {
             unrigged,
             motions: events.motions.clone(),
             routines: Default::default(),
+            plain_talk: None,
             switched: None,
             mode_stats: ModeStats::default(),
             passes: Default::default(),
@@ -1274,6 +1281,28 @@ impl Cutscene {
         let faces = std::env::var_os("FFXI_EVENT_CHECK_NO_FACE").is_none();
         let (player, spawned) = (&self.player, &mut self.spawned);
         let clock = player.clock();
+        if let Some((events, talk)) = self.plain_talk.as_mut().filter(|_| !strict) {
+            // Two people and no event camera: not a scene, just an answer.
+            let plain = player.camera().is_none()
+                && player.actors().count() == 2
+                && player
+                    .actors()
+                    .all(|a| a.routine.is_none() && a.emote.is_none());
+            let line = player.dialogue().filter(|_| plain).and_then(|d| {
+                let speaker = player.actors().find(|a| a.talking && !a.moving)?;
+                // A script's lines all open on page 0: tell them apart by text.
+                let mut hash = std::hash::DefaultHasher::new();
+                std::hash::Hash::hash(&(d.page, d.text), &mut hash);
+                let key = std::hash::Hasher::finish(&hash) as usize;
+                Some((speaker.id, key, d.text))
+            });
+            talk.observe(line, glam::Vec3::ZERO, dt, Some(events), |id| {
+                npcs.iter()
+                    .chain(spawned.iter())
+                    .find(|n| n.id == id)
+                    .map(|n| &n.animation)
+            });
+        }
         for npc in npcs.iter_mut().chain(spawned.iter_mut()) {
             if self.inert.contains(&npc.id) {
                 continue;
@@ -1335,6 +1364,10 @@ impl Cutscene {
                     .window()
                     .is_none_or(|w| ticks < w)
                     .then_some((found, ticks))
+            });
+            let routine = routine.or_else(|| {
+                let (_, talk) = self.plain_talk.as_ref()?;
+                talk.gesture(npc.id)
             });
             if let crate::npc_animation::Playback::Hume(p)
             | crate::npc_animation::Playback::BoundHume(p) = &mut npc.animation
