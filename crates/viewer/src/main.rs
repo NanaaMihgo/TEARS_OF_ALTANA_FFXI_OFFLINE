@@ -4057,6 +4057,10 @@ impl App {
                 {
                     continue;
                 }
+                // A mission door is the area's own door, drawn with the area.
+                if state.field_doors.door(npc.id).is_some() {
+                    continue;
+                }
                 // re756: a town NPC whose retail look is an owned model of
                 // the NPC model table is drawn with that model.
                 let recovered = npc_looks_enabled()

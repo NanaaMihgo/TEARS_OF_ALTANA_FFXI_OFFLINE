@@ -35,8 +35,8 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 - Monsters drawn as another kind have their own bodies: the placed lizards,
   worms and birds of the first areas (they were Cockatrices), La Theine's
   Poison Funguars, two Goobbues and a Damselfly.
-- The Poltergeists of La Theine, Konschtat and Tahrongi are the floating
-  weapons they should be; they were drawn as ghosts, or as Goobbues.
+- The Poltergeists of La Theine, Konschtat and Tahrongi are Evil Weapons, up
+  at every hour; they were drawn as ghosts, or as Goobbues.
 - A companion's main and support job can be changed from the Trust list.
 - What alter egos say is shown in the party chat's teal (Settings > Interface
   has its color).
@@ -44,7 +44,7 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
   other people of the story (Naja Salaheem, Pyopyoroon, Raillefal, Esha'ntarl,
   Daswil and more): each has its own body.
 - Norg's Oaken Door can be targeted, named and used, and so can every other
-  mission door, at the door itself. Upper Jeuno's Marble Bridge door is
+  mission door, at the door itself, without a book on it. Upper Jeuno's Marble Bridge door is
   where the door stands.
 - The auctioneers of Norg, Kazham, Rabao, Upper and Port Jeuno, Al Zahbi,
   Nashmau and Tavnazian Safehold (there after Darkness Named) open the
@@ -79,8 +79,7 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
   its share, and a new rank empties it. Trade crystals to a conquest guard of
   your nation or donate them from its menu; what is over becomes conquest
   points. The bar is in the status window, the mission log and the guard's
-  window. Older characters start with enough for their next
-  missions.
+  window. Older characters start with enough for their next missions.
 
 **New in rc19.**
 - Nearly all crafted equipment can be worn, with its original statistics and
