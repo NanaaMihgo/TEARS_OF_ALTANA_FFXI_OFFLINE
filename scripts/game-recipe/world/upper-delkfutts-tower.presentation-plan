@@ -39,7 +39,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0109e029 creature:ROM/7/55.DAT@owned 1 0
 0x0109e02a creature:ROM/7/57.DAT@owned 1 0
 0x0109e02c creature:ROM/7/56.DAT@owned 1 0
-0x0109e02d creature:ROM/7/50.DAT@owned 1 0
+0x0109e02d creature:ROM/97/85.DAT@owned 1 0
 0x0109e02e creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x0109e02f creature:ROM/5/77.DAT@owned-battle-stance 1 0
 0x0109e030 creature:ROM/7/55.DAT@owned 1 0
@@ -55,9 +55,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0109e03e creature:ROM/5/56.DAT@owned 1 0
 0x0109e03f creature:ROM/5/56.DAT@owned 1 0
 0x0109e040 creature:ROM/5/56.DAT@owned 1 0
-0x0109e041 creature:ROM/4/103.DAT@owned 1 0
-0x0109e042 creature:ROM/4/103.DAT@owned 1 0
-0x0109e043 creature:ROM/4/103.DAT@owned 1 0
+0x0109e041 creature:ROM/172/68.DAT@owned 1 0
+0x0109e042 creature:ROM/172/68.DAT@owned 1 0
+0x0109e043 creature:ROM/172/68.DAT@owned 1 0
 0x0109e044 creature:ROM/7/54.DAT@owned 1 0
 0x0109e045 creature:ROM/7/50.DAT@owned 1 0
 0x0109e046 creature:ROM/97/84.DAT@owned 1 0
@@ -87,8 +87,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0109e063 creature:ROM/5/1.DAT@owned 1 0
 0x0109e064 creature:ROM/5/56.DAT@owned 1 0
 0x0109e065 creature:ROM/5/56.DAT@owned 1 0
-0x0109e066 creature:ROM/4/103.DAT@owned 1 0
-0x0109e067 creature:ROM/4/103.DAT@owned 1 0
+0x0109e066 creature:ROM/172/68.DAT@owned 1 0
+0x0109e067 creature:ROM/172/68.DAT@owned 1 0
 0x0109e068 creature:ROM/5/1.DAT@owned 1 0
 0x0109e069 creature:ROM/7/54.DAT@owned 1 0
 0x0109e06a creature:ROM/7/50.DAT@owned 1 0

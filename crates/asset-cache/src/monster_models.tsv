@@ -123,15 +123,15 @@ Tunnel Worm	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	high	br
 Rock Eater	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	grey worm palette, stationary (was the cockatrice rig)
 Snipper	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	blue crab rig
 River Crab	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	blue crab rig
-Robber Crab	crab	355	ROM/304/109.DAT	owned	1.00	4cfb46bb92e13d14	medium	brown crab palette
-Clipper	crab	355	ROM/304/109.DAT	owned	1.00	4cfb46bb92e13d14	medium	brown crab palette
+Robber Crab	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	LandSandBoat pool look model 356
+Clipper	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	LandSandBoat pool look model 356
 Goobbue	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	high	owned goobbue rig (was the gigas rig)
 Goobbue Farmer	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	high	owned goobbue rig (was the gigas rig)
 Poison Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was the goobbue rig)
 Jugner Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was model 320, not a funguar)
 Marsh Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig
 Poltergeist	evil_weapon	451	ROM/5/84.DAT	owned	1.00	aff9fc1db94f4214	high	LandSandBoat pool look model 451, an Evil Weapon (was the ghost rig)
-Lost Soul	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	ghost rig, purple palette (was a skeleton); F1: the name is a ghost-family name in general knowledge, the palette choice stays authored
+Lost Soul	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	high	LandSandBoat pool look model 572
 Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
 Tiny Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
 Yuhtunga Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
@@ -146,7 +146,7 @@ Flamingo	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	pink wading-bi
 Bomb	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
 Grenade	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
 Explosure	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
-Exoray	morbol	-	models/morbol.creature	cache	1.00	b26df6a9d6ac2095	medium	morbol family (was the funguar rig)
+Exoray	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	LandSandBoat pool look model 376
 Orcish Fodder	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	high	tier-0 orc, axe (warrior); was the Hume stand-in
 Fodderchief Vokdek	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	tier-0 orc, war axe; was the Hume stand-in
 Sureshot Snatgat	orc	619	ROM/6/101.DAT	owned	1.00	015be50be9550adb	medium	tier-0 orc, bow; was the Hume stand-in
@@ -4184,6 +4184,68 @@ lsb-model:2231	chigoe	2231	ROM5/9/37.DAT	owned-hidden-defeat	1.00	0ea31bd0724732
 lsb-model:2052	orc	2052	ROM5/6/25.DAT	owned	1.00	74af33bf1fc244fe	medium	LandSandBoat pool look model 2052 (orc; Orcish Guard); owned rig, as monster_models probe finds it
 lsb-model:1146	skeleton	1146	ROM/9/106.DAT	owned	1.00	66d955a78b53ec72	medium	LandSandBoat pool look model 1146 (skeleton); owned rig, as monster_models probe finds it
 lsb-model:2241	hippogryph	2241	ROM5/9/47.DAT	owned	1.00	ac4cdde44c592388	medium	LandSandBoat pool look model 2241 (hippogryph); owned rig, as monster_models probe finds it
+lsb-model:260	bats	260	ROM/4/104.DAT	owned	1.00	43cbae7c26edaf50	medium	LandSandBoat pool look model 260 (bats; Ding Bats, Seeker Bats, Dark Bats); owned 91-bone rig converted with its own idle, move, strike and death clips
+lsb-model:268	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	LandSandBoat pool look model 268 (rabbit; Bog Bunny); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:269	rabbit	269	ROM/4/109.DAT	owned	1.00	f6d7eb5b8cc521d8	medium	LandSandBoat pool look model 269 (rabbit; Savanna Rarab, Canyon Rarab, Shikaree X's Rabbit); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:270	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	LandSandBoat pool look model 270 (rabbit; Variable Hare); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:272	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	LandSandBoat pool look model 272 (bee; Death Wasp); owned 30-bone rig converted with its own idle, move, strike and death clips
+lsb-model:273	bee	273	ROM/4/112.DAT	owned	1.00	719465497034c60a	medium	LandSandBoat pool look model 273 (bee; Bumblebee, Killer Bee); owned 30-bone rig converted with its own idle, move, strike and death clips
+lsb-model:278	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	LandSandBoat pool look model 278 (bomb; Snoll); owned 21-bone rig converted with its own idle, move, strike and death clips
+lsb-model:283	bomb	283	ROM/239/68.DAT	owned-hidden-defeat	1.00	314d0dd791397094	medium	LandSandBoat pool look model 283 (bomb; Snoll Tzar); owned 26-bone rig converted with its own idle, move, strike and death clips
+lsb-model:300	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	LandSandBoat pool look model 300 (mandragora; Pygmaioi); owned 33-bone rig converted with its own idle, move, strike and death clips
+lsb-model:328	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	LandSandBoat pool look model 328 (lizard; Rock Lizard, Mist Lizard, Labyrinth Lizard); owned 49-bone rig converted with its own idle, move, strike and death clips
+lsb-model:336	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	LandSandBoat pool look model 336 (bird; Suparna, Suparna Fledgling); owned 84-bone rig converted with its own idle, move, strike and death clips
+lsb-model:356	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	LandSandBoat pool look model 356 (crab; Robber Crab, Clipper); owned 48-bone rig converted with its own idle, move, strike and death clips
+lsb-model:376	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	LandSandBoat pool look model 376 (funguar; Exoray); owned 31-bone rig converted with its own idle, move, strike and death clips
+lsb-model:424	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	LandSandBoat pool look model 424 (worm; Rock Eater); owned 24-bone rig converted with its own idle, move, strike and death clips
+lsb-model:444	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	LandSandBoat pool look model 444 (bird; Ba, Akbaba, Flamingo); owned 70-bone rig converted with its own idle, move, strike and death clips
+lsb-model:484	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	medium	LandSandBoat pool look model 484 (goblin; Goblin Thug, Goblin Robber); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:486	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	LandSandBoat pool look model 486 (goblin; Goblin Ambusher); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:493	goblin	493	ROM/5/126.DAT	owned	1.00	c4c17245529afccb	medium	LandSandBoat pool look model 493 (goblin; Goblin Field Doctor); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:496	goblin	496	ROM/6/1.DAT	owned	1.00	1b9591fec1626b44	medium	LandSandBoat pool look model 496 (goblin; Goblin Poacher); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:498	goblin	498	ROM/6/3.DAT	owned	1.00	a1fbfab2e7835a4c	medium	LandSandBoat pool look model 498 (goblin; Goblin Trader); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:500	goblin	500	ROM/6/5.DAT	owned	1.00	0e43e9ee46aa4e7a	medium	LandSandBoat pool look model 500 (goblin; Goblin Robber); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:503	goblin	503	ROM/6/8.DAT	owned	1.00	e46e8a74c1e30875	medium	LandSandBoat pool look model 503 (goblin; Goblin Paratrooper); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:510	goblin	510	ROM/6/15.DAT	owned	1.00	e1bf9d8bc7af7b9e	medium	LandSandBoat pool look model 510 (goblin; Goblin Bombardier); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:581	yagudo	581	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	LandSandBoat pool look model 581 (yagudo; Yagudo Votary); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:582	yagudo	582	ROM/6/71.DAT	owned	1.00	a201d79f374ee3db	medium	LandSandBoat pool look model 582 (yagudo; Yagudo Mendicant, Chaa Paqa the Profound); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:583	yagudo	583	ROM/6/72.DAT	owned	1.00	04a4ff76245d1c20	medium	LandSandBoat pool look model 583 (yagudo; Yagudo Acolyte, Yagudo Priest, Nuu Kofu the Gentle); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:584	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	LandSandBoat pool look model 584 (yagudo; Yagudo Scribe); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:586	yagudo	586	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	LandSandBoat pool look model 586 (yagudo; Yagudo Sentinel); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:589	yagudo	589	ROM/6/76.DAT	owned	1.00	d6e908dffefed579	medium	LandSandBoat pool look model 589 (yagudo; Yagudo Theologist, Yagudo Scribe); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:592	yagudo	592	ROM/6/78.DAT	owned	1.00	958265e08b19f809	medium	LandSandBoat pool look model 592 (yagudo; Yagudo Drummer); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:598	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	LandSandBoat pool look model 598 (yagudo; Buu Xolo the Bloodfaced, Yagudo Persecutor); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:605	yagudo	605	ROM/6/91.DAT	owned	1.00	c7719580b901f1fc	medium	LandSandBoat pool look model 605 (yagudo; Yagudo Prelate); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:606	yagudo	606	ROM/6/92.DAT	owned	1.00	7e44aa442893f642	medium	LandSandBoat pool look model 606 (yagudo; Yagudo High Priest, Yagudo Abbot); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:614	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	LandSandBoat pool look model 614 (orc; Orcish Fodder); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:616	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	medium	LandSandBoat pool look model 616 (orc; Orcish Fighter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:617	orc	617	ROM/6/99.DAT	owned	1.00	db4073ba893b3108	medium	LandSandBoat pool look model 617 (orc; Orcish Bowshooter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:619	orc	619	ROM/6/101.DAT	owned	1.00	015be50be9550adb	medium	LandSandBoat pool look model 619 (orc; Orcish Bowshooter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:628	orc	628	ROM/6/110.DAT	owned	1.00	343b894076f58651	medium	LandSandBoat pool look model 628 (orc; Rojgnoj's Left Hand); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:646	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	LandSandBoat pool look model 646 (quadav; Young Quadav, Go'Bhu Gascon, De'Vyu Headhunter); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:648	quadav	648	ROM/6/123.DAT	owned	1.00	6f1a8fe393bf8890	medium	LandSandBoat pool look model 648 (quadav; Elder Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:650	quadav	650	ROM/6/125.DAT	owned	1.00	e1674c93aa669093	medium	LandSandBoat pool look model 650 (quadav; Copper Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:653	quadav	653	ROM/7/0.DAT	owned	1.00	68ee71b6f4effacd	medium	LandSandBoat pool look model 653 (quadav; Iron Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:658	quadav	658	ROM/7/5.DAT	owned	1.00	04124cf50a4f109d	medium	LandSandBoat pool look model 658 (quadav; Silver Quadav, Copper Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:661	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	LandSandBoat pool look model 661 (quadav; Zircon Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:662	quadav	662	ROM/7/9.DAT	owned	1.00	f75739202b03fd65	medium	LandSandBoat pool look model 662 (quadav; Spinel Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:663	quadav	663	ROM/7/10.DAT	owned	1.00	7778a8d9d15bba0a	medium	LandSandBoat pool look model 663 (quadav; Garnet Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:671	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	LandSandBoat pool look model 671 (quadav; Garnet Quadav, Sapphire Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:712	goblin	712	ROM3/7/85.DAT	owned	1.00	a0f0b74970cdf269	medium	LandSandBoat pool look model 712 (goblin; Goblin Craftsman); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:778	spheroid	778	ROM/123/9.DAT	owned+strike-atb0	1.00	9a2b385cb106e925	medium	LandSandBoat pool look model 778 (spheroid; Warder Aglaia, Warder Euphrosyne, Warder Thalia); owned 5-bone rig converted with its own idle, move, strike and death clips
+lsb-model:1781	caturae	1781	ROM4/12/96.DAT	owned	1.00	96df961371893d1a	medium	LandSandBoat pool look model 1781 (caturae; Lancelord Gaheel Ja); owned 109-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2036	orc	2036	ROM5/6/9.DAT	owned	1.00	4f324bb03c036b2b	medium	LandSandBoat pool look model 2036 (orc; Orcish Fodder); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2038	orc	2038	ROM5/6/11.DAT	owned	1.00	07413915f963e9c0	medium	LandSandBoat pool look model 2038 (orc; Orcish Dreadnought); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2042	orc	2042	ROM5/6/15.DAT	owned	1.00	44ba1d5037c76e59	medium	LandSandBoat pool look model 2042 (orc; Orcish Trooper); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2076	yagudo	2076	ROM5/6/49.DAT	owned	1.00	de89ba492e13f38e	medium	LandSandBoat pool look model 2076 (yagudo; Yagudo Persecutor); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2077	yagudo	2077	ROM5/6/50.DAT	owned	1.00	f8ff2682b05a6bb9	medium	LandSandBoat pool look model 2077 (yagudo; Yagudo Knight Templar); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2079	yagudo	2079	ROM5/6/52.DAT	owned	1.00	fc64b6d9891a107f	medium	LandSandBoat pool look model 2079 (yagudo; Yagudo Herald); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2082	yagudo	2082	ROM5/6/55.DAT	owned	1.00	bb83a36953fbb7f2	medium	LandSandBoat pool look model 2082 (yagudo; Yagudo Votary, Yagudo Initiate); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2083	yagudo	2083	ROM5/6/56.DAT	owned	1.00	1cc105453c2ad11f	medium	LandSandBoat pool look model 2083 (yagudo; Yagudo Sentinel); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2084	yagudo	2084	ROM5/6/57.DAT	owned	1.00	7026a4cf6878bd1f	medium	LandSandBoat pool look model 2084 (yagudo; Yagudo Flagellant); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2116	quadav	2116	ROM5/6/89.DAT	owned	1.00	2f44cd4bb5460b94	medium	LandSandBoat pool look model 2116 (quadav; Young Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2117	quadav	2117	ROM5/6/90.DAT	owned	1.00	5f8793c6057a5ff1	medium	LandSandBoat pool look model 2117 (quadav; Ancient Quadav, Elder Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2126	quadav	2126	ROM5/6/99.DAT	owned	1.00	f4f5d38dbaee9d1f	medium	LandSandBoat pool look model 2126 (quadav; Veteran Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
 Tzee Xicu the Manifest	yagudo	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	ENGINE-AUTHORED stand-in: drawn on the Yagudo Avatar's look 607; her own (781) is converted as Windurst's Avatar, who does not fight
 # Looks of field spawn revision 31.
 Ambusher Antlion	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	ENGINE-AUTHORED stand-in: drawn on the look 1347 of the other antlions; its own (1348) lies below the ground in its idle pose, which the engine cannot draw yet

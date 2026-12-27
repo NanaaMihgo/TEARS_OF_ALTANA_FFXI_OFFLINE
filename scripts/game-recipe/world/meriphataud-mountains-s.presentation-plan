@@ -3,17 +3,17 @@ FFXI_PRESENTATION_PLAN 1
 # creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
-0x01061001 creature:ROM/6/70.DAT@owned 1 0
-0x01061002 creature:ROM/6/70.DAT@owned 1 0
-0x01061004 creature:ROM/6/70.DAT@owned 1 0
+0x01061001 creature:ROM/6/81.DAT@owned 1 0
+0x01061002 creature:ROM/6/93.DAT@owned 1 0
+0x01061004 creature:ROM5/6/50.DAT@owned 1 0
 0x01061005 creature:events/creatures/priest.creature 1 0
 0x01061006 creature:events/creatures/2080-yagudo.creature 1 0
 0x01061007 creature:ROM/6/91.DAT@owned 1 0
-0x01061008 creature:ROM/6/70.DAT@owned 1 0
-0x01061009 creature:ROM/6/89.DAT@owned 1 0
-0x0106100b creature:ROM/6/77.DAT@owned 1 0
+0x01061008 creature:ROM5/6/56.DAT@owned 1 0
+0x01061009 creature:ROM/6/93.DAT@owned 1 0
+0x0106100b creature:ROM/6/81.DAT@owned 1 0
 0x0106100d creature:events/creatures/2080-yagudo.creature 1 0
-0x0106100e creature:ROM/6/86.DAT@owned 1 0
+0x0106100e creature:ROM5/6/56.DAT@owned 1 0
 0x0106100f creature:events/creatures/priest.creature 1 0
 0x01061010 creature:ROM/6/91.DAT@owned 1 0
 0x01061012 creature:events/creatures/2080-yagudo.creature 1 0
@@ -21,10 +21,10 @@ FFXI_PRESENTATION_PLAN 1
 0x01061016 creature:ROM/6/91.DAT@owned 1 0
 0x01061017 creature:events/creatures/priest.creature 1 0
 0x01061018 creature:events/creatures/2080-yagudo.creature 1 0
-0x01061019 creature:ROM/6/77.DAT@owned 1 0
-0x0106101a creature:ROM/6/86.DAT@owned 1 0
+0x01061019 creature:ROM/6/81.DAT@owned 1 0
+0x0106101a creature:ROM5/6/56.DAT@owned 1 0
 0x0106101b creature:events/creatures/priest.creature 1 0
-0x0106101c creature:ROM/6/86.DAT@owned 1 0
+0x0106101c creature:ROM5/6/56.DAT@owned 1 0
 0x0106101e creature:ROM/259/35.DAT@owned 1 0
 0x0106101f creature:ROM/259/35.DAT@owned 1 0
 0x01061020 creature:ROM/259/35.DAT@owned 1 0
@@ -88,8 +88,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0106105a creature:ROM/5/54.DAT@owned 1 0
 0x0106105b creature:ROM/5/81.DAT@owned 1 0
 0x0106105c creature:ROM/5/81.DAT@owned 1 0
-0x0106105d creature:ROM/6/14.DAT@owned 1 0
-0x0106105e creature:ROM/5/126.DAT@owned 1 0
+0x0106105d creature:ROM/6/8.DAT@owned 1 0
+0x0106105e creature:ROM/6/15.DAT@owned 1 0
 0x0106105f creature:ROM/259/35.DAT@owned 1 0
 0x01061060 creature:ROM/259/35.DAT@owned 1 0
 0x01061061 creature:ROM/259/35.DAT@owned 1 0
@@ -106,8 +106,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0106106c creature:ROM/5/81.DAT@owned 1 0
 0x0106106d creature:ROM/5/81.DAT@owned 1 0
 0x0106106e creature:ROM/5/81.DAT@owned 1 0
-0x0106106f creature:ROM/6/14.DAT@owned 1 0
-0x01061070 creature:ROM/5/121.DAT@owned 1 0
+0x0106106f creature:ROM/6/8.DAT@owned 1 0
+0x01061070 creature:ROM/5/126.DAT@owned 1 0
 0x01061071 creature:ROM/5/48.DAT@owned 1 0
 0x01061072 creature:ROM/5/48.DAT@owned 1 0
 0x01061073 creature:ROM/259/35.DAT@owned 1 0
@@ -195,9 +195,9 @@ FFXI_PRESENTATION_PLAN 1
 0x010610c7 creature:ROM/306/65.DAT@owned-death-overlay 1 0
 0x010610c8 creature:ROM/306/65.DAT@owned-death-overlay 1 0
 0x010610c9 creature:ROM/306/65.DAT@owned-death-overlay 1 0
-0x010610ca creature:ROM/6/14.DAT@owned 1 0
-0x010610cb creature:ROM/5/121.DAT@owned 1 0
-0x010610cc creature:ROM/5/126.DAT@owned 1 0
+0x010610ca creature:ROM/6/8.DAT@owned 1 0
+0x010610cb creature:ROM/5/126.DAT@owned 1 0
+0x010610cc creature:ROM/6/15.DAT@owned 1 0
 0x010610cd creature:ROM/5/7.DAT@owned 1 0
 0x010610ce creature:ROM/5/7.DAT@owned 1 0
 0x010610cf creature:ROM/5/7.DAT@owned 1 0
@@ -242,9 +242,9 @@ FFXI_PRESENTATION_PLAN 1
 0x01061106 creature:ROM/5/80.DAT@owned 1 0
 0x01061108 creature:ROM/5/13.DAT@owned 1 0
 0x01061109 creature:ROM/5/13.DAT@owned 1 0
-0x0106110a creature:ROM/5/121.DAT@owned 1 0
-0x0106110b creature:ROM/5/126.DAT@owned 1 0
-0x0106110c creature:ROM/6/14.DAT@owned 1 0
+0x0106110a creature:ROM/5/126.DAT@owned 1 0
+0x0106110b creature:ROM/6/15.DAT@owned 1 0
+0x0106110c creature:ROM/6/8.DAT@owned 1 0
 0x0106110d creature:ROM/5/13.DAT@owned 1 0
 0x0106110e creature:ROM/5/13.DAT@owned 1 0
 0x0106110f creature:ROM/5/13.DAT@owned 1 0
@@ -298,9 +298,9 @@ FFXI_PRESENTATION_PLAN 1
 0x01061156 creature:ROM/197/76.DAT@owned 1 0
 0x01061157 creature:ROM/197/76.DAT@owned 1 0
 0x01061158 creature:ROM/197/76.DAT@owned 1 0
-0x01061159 creature:ROM/6/11.DAT@owned 1 0
-0x0106115a creature:ROM/6/11.DAT@owned 1 0
-0x0106115b creature:ROM/6/11.DAT@owned 1 0
+0x01061159 creature:events/creatures/1383-goblin.creature 1 0
+0x0106115a creature:events/creatures/1383-goblin.creature 1 0
+0x0106115b creature:events/creatures/1383-goblin.creature 1 0
 0x0106115f creature:ROM/207/9.DAT@owned 1 0
 0x01061160 creature:ROM/207/9.DAT@owned 1 0
 0x01061161 creature:ROM/306/65.DAT@owned-death-overlay 1 0

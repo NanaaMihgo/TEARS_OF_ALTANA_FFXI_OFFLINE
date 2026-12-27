@@ -4,6 +4,15 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
+
+## Unreleased
+
+- Monsters: about 4,000 field monsters in 127 areas now have their own model.
+  Many shared one body or one colour with a relative (crabs, goblins, orcs,
+  Quadav, Yagudo, rabbits, lizards, Aern); the Lost Souls are skeletons, the
+  Exoray a mushroom, and the birds of the desert are no longer giant birds.
+  Needs a rebuild of the game.
+
 ## 0.142.0
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2

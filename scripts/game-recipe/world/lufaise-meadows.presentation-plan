@@ -137,10 +137,10 @@ FFXI_PRESENTATION_PLAN 1
 0x010180b0 creature:ROM/7/55.DAT@owned 1 0
 0x010180b1 creature:ROM/7/56.DAT@owned 1 0
 0x010180b2 creature:ROM/7/56.DAT@owned 1 0
-0x010180b3 creature:ROM/6/108.DAT@owned 1 0
+0x010180b3 creature:events/creatures/619-orc.creature 1 0
 0x010180b4 creature:events/creatures/616-orc.creature 1 0
 0x010180b5 creature:ROM/6/106.DAT@owned 1 0
-0x010180b6 creature:ROM/6/117.DAT@owned 1 0
+0x010180b6 creature:ROM/6/113.DAT@owned 1 0
 0x010180bb creature:events/creatures/1351-bugard.creature 1 0
 0x010180bc creature:ROM/5/48.DAT@owned 1 0
 0x010180bd creature:events/creatures/1351-bugard.creature 1 0
@@ -156,8 +156,8 @@ FFXI_PRESENTATION_PLAN 1
 0x010180c8 creature:events/creatures/1351-bugard.creature 1 0
 0x010180c9 creature:ROM/7/55.DAT@owned 1 0
 0x010180ca creature:ROM/7/56.DAT@owned 1 0
-0x010180cb creature:ROM/6/117.DAT@owned 1 0
-0x010180cc creature:ROM/6/108.DAT@owned 1 0
+0x010180cb creature:ROM/6/113.DAT@owned 1 0
+0x010180cc creature:events/creatures/619-orc.creature 1 0
 0x010180cd creature:events/creatures/1351-bugard.creature 1 0
 0x010180ce creature:events/creatures/1351-bugard.creature 1 0
 0x010180cf creature:ROM/7/57.DAT@owned 1 0
@@ -169,11 +169,11 @@ FFXI_PRESENTATION_PLAN 1
 0x010180dc creature:events/creatures/1351-bugard.creature 1 0
 0x010180dd creature:events/creatures/1351-bugard.creature 1 0
 0x010180de creature:ROM/7/55.DAT@owned 1 0
-0x010180df creature:ROM/6/108.DAT@owned 1 0
+0x010180df creature:events/creatures/619-orc.creature 1 0
 0x010180e0 creature:events/creatures/1351-bugard.creature 1 0
 0x010180e1 creature:events/creatures/1351-bugard.creature 1 0
 0x010180e2 creature:ROM/7/56.DAT@owned 1 0
-0x010180e3 creature:ROM/6/117.DAT@owned 1 0
+0x010180e3 creature:ROM/6/113.DAT@owned 1 0
 0x010180e5 creature:ROM/7/55.DAT@owned 1 0
 0x010180e6 creature:events/creatures/616-orc.creature 1 0
 0x010180e7 creature:ROM/7/56.DAT@owned 1 0
