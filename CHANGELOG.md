@@ -45,8 +45,51 @@ Records of Eminence objectives, chests, the Mog House, sound).
 - A crafted bed is a bed again (it became one of the engine's practice items).
 - Experience from training regimes and objectives becomes limit points in
   limit mode.
+- Mog Satchel, Mog Sack and Mog Case, as large as your bag, and eight Mog
+  Wardrobes, worn from directly. Open them anywhere (Storage in the menu, or
+  `/satchel`, `/sack`, `/case`, `/wardrobe 1`).
+- The equipment screen shows HP, MP and the attributes, with what gear, food
+  and effects add in green. Food tells what it gives.
+- The Key Items menu lists your key items, and Quests opens at Records of
+  Eminence.
+- What characters say in scenes stays in the chat log.
+- The geysers of Dangruf Wadi erupt, throw you up onto the ledges, and turn
+  Cid's acidity tester.
 
-**New files in the build.** Rebuild `effects:ui/foot.steps`,
+**Changed in rc19.**
+- The next spell waits two seconds after the one before, as in the original.
+- A spell can be started in the middle of a swing, which it breaks off.
+- Every special move of a monster takes at least 1.5 seconds to prepare.
+- Survival Guides cost 100 gil everywhere.
+- The three pieces for "Fetichism" are items the Quadav drop. Quadav beaten
+  for them in an older build no longer count; collect the pieces.
+- The zones' own lamps light them without Dynamic lighting, and lamps, candles
+  and fires have their flames.
+
+**Fixed in rc19.**
+- A game could not be saved ("Invalid saved mana") after changing to gear
+  that lowers the most MP.
+- Monsters follow you over slopes, ledges and between rocks where they used to
+  stop. A few still get stuck below a steep ledge.
+- With faster notorious monsters or respawns, a fallen monster's death played
+  many times too fast.
+- Stairs are walked as a ramp, by you, by others and in scenes.
+- Mining, logging and harvesting points are sparkles, not books.
+- The passage from Zeruhn Mines to Korroloka Tunnel is a gate that opens. With
+  nothing targeted, E uses a door that is closer than anybody around.
+- The President's Office door in the Metalworks is upstairs at the office, not
+  a man at the entrance, and guards look like themselves instead of one man with a spear.
+- The water of the Bastok Mines is muddy brown, not orange.
+- Speckled squares on the ground in Konschtat and elsewhere are flowers.
+- Key items are announced by name, in blue.
+- The items file grew past its size limit, so no item would have had its icon
+  or description.
+- Three Assault chest keys do not stack, as in the original.
+
+**New files in the build.** Rebuild the zones (flowers), `events/field.doors`
+(the Korroloka passage), `ui/effect.models` (sparkles and geysers),
+`ui/zone.flames`, `ui/items.ui` (the new items' icons and texts),
+`effects:ui/foot.steps`,
 `effects:ui/area.sounds`, `effects:ui/room.furniture` and the NPC models for
 the new sounds, furniture and chests; without them the game runs, silent and
 with plain markers.

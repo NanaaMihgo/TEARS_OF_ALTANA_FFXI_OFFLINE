@@ -306,8 +306,9 @@ fn leaping_lizzy_comes_up_for_her_placeholder() {
         defeats += 1;
         // Out of the way, and the five minutes run short.
         h.state.player.position = Vec3::new(-40., 0., -40.);
-        h.state.area_combat.hasten(u32::MAX, 30);
         for _ in 0..60 * 20 {
+            // Once the body's fall is over.
+            h.state.area_combat.hasten(u32::MAX, 30);
             h.advance(1. / 60.).unwrap();
             if h.state.area_combat.available(placeholder) {
                 break;

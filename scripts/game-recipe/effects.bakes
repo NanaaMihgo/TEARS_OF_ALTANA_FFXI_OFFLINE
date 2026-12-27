@@ -44,6 +44,7 @@
 ?ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
 ui/cast.motions	-	cast_motions	bake {install} {out}
 ?ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
+?ui/zone.flames	FFXI_DATA_DIR	zone_flames	bake {out}
 ?ui/fishing.motions	FFXI_DATA_DIR	bake_fishing_motions	bake {out}
 ?ui/fishing.sfx	FFXI_DATA_DIR	bake_fishing_motions	sounds {out}
 ?ui/foot.steps	FFXI_DATA_DIR	footsteps	bake {out}

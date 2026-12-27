@@ -89,6 +89,8 @@ pub enum JournalKind {
     Plain,
     /// A mission or quest under way: whether the tracker follows it.
     Quest { tracked: bool },
+    /// Records of Eminence: its button opens the lists.
+    Eminence,
     /// A page of the Tutorial window.
     Tutorial,
 }
@@ -98,6 +100,7 @@ impl JournalKind {
         match self {
             Self::Quest { tracked: false } => Some("Track"),
             Self::Quest { tracked: true } => Some("Untrack"),
+            Self::Eminence => Some("Open"),
             _ => None,
         }
     }
@@ -470,6 +473,9 @@ pub enum Modal {
         bag_used: usize,
         bag_capacity: usize,
         stored_used: usize,
+        stored_capacity: usize,
+        /// Whether another bag can be shown in its place (Tab).
+        others: bool,
         blocker: Option<String>,
     },
     Items {
@@ -640,6 +646,8 @@ pub enum Hit {
     StorageAll,
     StorageTransfer,
     StorageClose,
+    /// The next (or previous) bag in the storage window.
+    StorageNext(bool),
     ItemsWeapons,
     ChooseItem(u32),
     ItemQuantity(bool),

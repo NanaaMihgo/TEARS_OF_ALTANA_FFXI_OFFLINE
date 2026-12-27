@@ -185,7 +185,7 @@ pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) 
                 && state.craft_give(id, u16::from(count))
         }
         // The authority places the player itself (`debug_near`).
-        Grant::Near(_) | Grant::Mog => false,
+        Grant::Near(_) | Grant::At(_) | Grant::Mog => false,
     };
     if given {
         state

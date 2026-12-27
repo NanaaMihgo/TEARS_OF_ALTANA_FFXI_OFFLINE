@@ -2951,7 +2951,7 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
     {
         fire_witness = fire_witness.without_admission();
     }
-    save::Snapshot::new(save::SnapshotData {
+    let mut record = save::Snapshot::new(save::SnapshotData {
         mixed: state.mixed.clone(),
         area_identity: state.area.as_ref().map_or(0, |a| a.identity()),
         area_combat: population,
@@ -3114,7 +3114,9 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         brace: state.brace,
         rival: state.rival.map(|r| r.record),
         practice: state.practice,
-    })
+    });
+    record.lower_mana();
+    record
 }
 fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> save::Snapshot {
     let mut population = state.area_combat;
@@ -3127,7 +3129,7 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
     {
         fire_witness = fire_witness.without_admission();
     }
-    save::Snapshot::new(save::SnapshotData {
+    let mut record = save::Snapshot::new(save::SnapshotData {
         mixed: state.mixed.clone(),
         area_identity: state.area_identity,
         area_combat: population,
@@ -3290,7 +3292,9 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         brace: state.brace,
         rival: state.rival,
         practice: state.practice,
-    })
+    });
+    record.lower_mana();
+    record
 }
 fn checkpoint(snapshot: &save::Snapshot) -> Checkpoint {
     checkpoint_ref(snapshot)

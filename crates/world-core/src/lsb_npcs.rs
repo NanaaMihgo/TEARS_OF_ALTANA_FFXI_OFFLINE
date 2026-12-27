@@ -165,6 +165,8 @@ pub fn bodiless_object(id: u32) -> bool {
         return false;
     }
     crate::lsb_shops::auction_counters(zone).any(|r| r.id == id)
+        || crate::nation_events::object(id)
+        || crate::helm::is_point(id)
         || matches!(
             (zone, id),
             (crate::wotg::SOUTHERN_SAN_DORIA_S, crate::wotg::LION_SPRINGS)
@@ -588,7 +590,8 @@ pub fn stand(collision: &crate::collision::CollisionWorld, id: u32) -> Option<Ve
 }
 
 /// The retail spot of an area plan's mission person, door, point or manual
-/// outside the towns (`content/lsb/area-npcs.tsv`).
+/// outside the towns, and of the President's Office door
+/// (`content/lsb/area-npcs.tsv`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AreaPost {
     pub id: u32,
@@ -971,7 +974,7 @@ mod tests {
     #[test]
     fn area_posts_are_read_and_found_by_id() {
         let posts = super::area_posts();
-        assert_eq!(posts.len(), 124);
+        assert_eq!(posts.len(), 125);
         for p in posts {
             assert_eq!(super::area_post(p.id), Some(p));
         }

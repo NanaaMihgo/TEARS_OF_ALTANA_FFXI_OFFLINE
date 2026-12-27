@@ -71,6 +71,8 @@ pub(super) fn learn(h: &mut Authority, scroll: Scroll) {
 }
 
 pub(super) fn cast_real(h: &mut Authority, spell: Spell) {
+    // The wait after the spell before is not what these tests are about.
+    h.state.aftercast = Default::default();
     assert_eq!(h.state.real_spell_blocker(spell), None, "{spell:?}");
     assert!(send(h, Command::CastReal(spell)), "{spell:?}");
     wait(h, u64::from(spell.definition().casting_ticks) + 2);

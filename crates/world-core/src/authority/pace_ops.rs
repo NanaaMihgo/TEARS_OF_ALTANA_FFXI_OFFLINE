@@ -51,12 +51,35 @@ impl State {
 }
 
 impl super::Authority {
+    /// ENGINE: whether, with nothing targeted, a shut door that opens to
+    /// whoever uses it stands closer than every person of the area.
+    fn door_is_nearest(&self) -> bool {
+        let state = &self.state;
+        let feet = state.player.position;
+        if state.selected_target.is_some() {
+            return false;
+        }
+        let Some(door) = state.field_doors.reachable(feet, None).filter(|d| {
+            !d.locked
+                && !crate::field_doors::gated(d.id)
+                && !state.field_doors.is_open(d.id)
+                && !state.npcs.iter().any(|n| n.id == d.id)
+        }) else {
+            return false;
+        };
+        let near = door.footprint_distance(feet);
+        !state
+            .npcs
+            .iter()
+            .any(|n| state.npc_visible(n.id) && n.position.distance(feet) <= near)
+    }
     /// What an Interact does (and a trade, with its offer standing).
     pub(super) fn interact_command(&mut self) -> Result<bool, String> {
         if self.claim_live_artifact()? {
             Ok(true)
-        } else if self.talk_to_door(true) {
-            // re735: the targeted door in reach answers first.
+        } else if self.talk_to_door(true) || self.door_is_nearest() && self.talk_to_door(false) {
+            // re735: the targeted door in reach answers first, and without a
+            // target one that is closer than anybody.
             Ok(true)
         } else {
             // Otherwise the nearest talkable actor, else the nearest door

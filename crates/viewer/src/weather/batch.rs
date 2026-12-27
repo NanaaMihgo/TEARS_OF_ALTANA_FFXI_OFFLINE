@@ -49,7 +49,7 @@ struct Batch {
     full_vertices: usize,
 }
 #[derive(Default)]
-pub(super) struct Batches {
+pub(crate) struct Batches {
     batches: Vec<Batch>,
     #[cfg(test)]
     builds: usize,
@@ -365,7 +365,7 @@ fn geometry(
 }
 
 impl Batches {
-    pub(super) fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.batches.clear();
     }
     pub(super) fn count(&self) -> usize {
@@ -376,7 +376,7 @@ impl Batches {
             (vertices + batch.vertices, full + batch.full_vertices)
         })
     }
-    pub(super) fn update<'a>(
+    pub(crate) fn update<'a>(
         &'a mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,

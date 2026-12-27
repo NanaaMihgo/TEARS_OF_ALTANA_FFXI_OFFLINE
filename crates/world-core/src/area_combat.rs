@@ -68,6 +68,9 @@ pub const LOTTERY_WAIT: u32 = 1;
 /// How long a defeated notorious monster's wait keeps its authored pace
 /// before a shorter one applies: its body has gone by then.
 const BODY_TICKS: u32 = 30 * 60;
+/// How long a fallen monster is in view: its death, its corpse and the fade
+/// (the viewer's five seconds and 90 ticks).
+const FALL_TICKS: u32 = 400;
 /// The most misses a lottery counts: a 1 % chance is certain by then.
 const MAX_MISSES: u8 = 99;
 /// The longest wait [`NmSpawns::Standard`] keeps of a notorious monster's:
@@ -579,10 +582,14 @@ impl Population {
     /// re754: take `extra` more ticks off every respawn wait still above
     /// `floor` (never below it), for a shorter session respawn rate. Recovery
     /// timers (at most [`RECOVERY`]) and the last `floor` ticks of a respawn
-    /// keep their authored pace, so occupied and held respawns defer as before.
+    /// keep their authored pace, as do its first [`FALL_TICKS`], so occupied
+    /// and held respawns defer as before.
     pub(crate) fn hasten(&mut self, extra: u32, floor: u32) {
         for record in &mut self.records[..self.count] {
-            if record.remaining > floor {
+            // The body's fall is told from this clock (the viewer's death
+            // clip), so it keeps its pace until the body is gone.
+            let elapsed = respawn_ticks(record.id).saturating_sub(record.remaining);
+            if record.remaining > floor && (elapsed > FALL_TICKS || record.remaining <= RECOVERY) {
                 record.remaining = record.remaining.saturating_sub(extra).max(floor);
             }
         }

@@ -573,6 +573,8 @@ pub struct ActorView {
     pub position: Vec3,
     pub heading: f32,
     pub hidden: bool,
+    /// The floating flag (op 0x33): the actor is not kept on the ground.
+    pub floating: bool,
     /// 0..1 (op 0x6C).
     pub alpha: f32,
     /// Walking this frame.
@@ -1641,6 +1643,7 @@ impl Player {
             position: to_world(a.pose.position),
             heading: heading_to_world(a.pose.heading),
             hidden: a.hidden,
+            floating: a.floating,
             alpha: a.alpha,
             moving: a.moving,
             talking: speaker == Some(i),

@@ -32,6 +32,8 @@ impl GameHud {
                 bag_used,
                 bag_capacity,
                 stored_used,
+                stored_capacity,
+                others,
                 blocker,
             }),
             Some(art),
@@ -60,7 +62,7 @@ impl GameHud {
         let count = if *deposit {
             format!("Bag {bag_used}/{bag_capacity}")
         } else {
-            format!("Stored {stored_used}/50")
+            format!("Stored {stored_used}/{stored_capacity}")
         };
         self.retail_list(
             &art,
@@ -106,6 +108,11 @@ impl GameHud {
             Some(o) => format!("{}: {} x{}", title, o.label, o.count),
             None => title.clone(),
         };
+        let line = if *others {
+            format!("{line}  (Tab: next bag)")
+        } else {
+            line
+        };
         self.retail_help(
             &art,
             screen,
@@ -126,6 +133,8 @@ impl GameHud {
             bag_used,
             bag_capacity,
             stored_used,
+            stored_capacity,
+            others,
             blocker,
         }) = &m.modal
         else {
@@ -151,7 +160,7 @@ impl GameHud {
         );
         self.text(
             &format!(
-                "{} | Bag {bag_used}/{bag_capacity} | Storage {stored_used}/50 stacks",
+                "{} | Bag {bag_used}/{bag_capacity} | Storage {stored_used}/{stored_capacity} stacks",
                 m.name
             ),
             rect(x + 16., y + 44., 584., 22., d, screen),
@@ -217,7 +226,23 @@ impl GameHud {
             white,
             1,
         );
-        let help = if title.starts_with("Mog Safe") {
+        if *others {
+            for (label, at, hit) in [
+                ("< Bag", 396., Hit::StorageNext(false)),
+                ("Bag >", 448., Hit::StorageNext(true)),
+            ] {
+                self.button(
+                    label,
+                    rect(x + at - 66., y + 394., 50., 30., d, screen),
+                    hit,
+                    true,
+                    d,
+                );
+            }
+        }
+        let help = if title.starts_with("Mog ") && !title.starts_with("Mog Safe") {
+            "Carried everywhere. Wardrobes hold equipment only, worn straight from them. Tab: next bag."
+        } else if title.starts_with("Mog Safe") {
             "Any Mog House. Rare items stay out of the safe. Unequip weapons before storing."
         } else {
             "Initial San d'Oria home only. Unequip weapons before storing. Items retain their normal stack limits."
@@ -275,7 +300,7 @@ impl GameHud {
         );
         self.visible.extend([
             title.clone(),
-            format!("Bag {bag_used}/{bag_capacity} | Storage {stored_used}/50"),
+            format!("Bag {bag_used}/{bag_capacity} | Storage {stored_used}/{stored_capacity}"),
             status.into(),
         ]);
         self.visible

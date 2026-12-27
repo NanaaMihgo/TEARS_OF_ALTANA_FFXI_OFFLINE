@@ -281,6 +281,33 @@ impl Painter<'_> {
         }
     }
 
+    /// The wearer's HP, MP and attributes in a box under the equipment
+    /// screen: the own value, then what gear, food and effects add in green
+    /// ("DEX 13+3"), or take in red.
+    fn character_sheet(&mut self, sheet: &[(&'static str, u16, i32)], x: f32, y: f32, w: f32) {
+        const COLUMNS: usize = 5;
+        const LOSS: [u8; 3] = [232, 112, 96];
+        if sheet.is_empty() {
+            return;
+        }
+        let rows = sheet.len().div_ceil(COLUMNS);
+        self.window(x, y, w, 40. + rows as f32 * 24. + 10., "Stats");
+        let cell = (w - 28.) / COLUMNS as f32;
+        for (i, (label, own, bonus)) in sheet.iter().enumerate() {
+            let cx = x + 16. + (i % COLUMNS) as f32 * cell;
+            let cy = y + 58. + (i / COLUMNS) as f32 * 24.;
+            self.text(label, cx, cy, 12., TEXT_GOLD, true);
+            let own = own.to_string();
+            let at = cx + 32.;
+            self.text(&own, at, cy, 14., TEXT, false);
+            if *bonus != 0 {
+                let rgb = if *bonus > 0 { TEXT_GEAR } else { LOSS };
+                let at = at + self.width(&own, 14., false) + 1.;
+                self.text(&format!("{bonus:+}"), at, cy, 14., rgb, false);
+            }
+        }
+    }
+
     /// re826: the equipment screen from the owned equipment view: the 4x4
     /// slot grid (owned icons), the focused item's help, the candidate list
     /// and the stated-value comparison while choosing.
@@ -396,6 +423,7 @@ impl Painter<'_> {
         if choosing {
             self.equipment_choices(&view, x + w + 10., y, focused_item);
         }
+        self.character_sheet(&view.sheet, x, y + h + 8., w);
         // re834: the stats card of the hovered (else selected) item, right
         // of the windows.
         if let Some((id, candidate)) = super::gear::equipment_card_item(&view, self.hover) {
@@ -1141,6 +1169,8 @@ impl Painter<'_> {
             bag_used,
             bag_capacity,
             stored_used,
+            stored_capacity,
+            others,
             blocker,
         }) = &model.modal
         else {
@@ -1151,7 +1181,7 @@ impl Painter<'_> {
         let title = title.split(" | ").next().unwrap_or(title).to_string();
         self.window(x, y, w, h, &title);
         self.text_right(
-            &format!("Bag {bag_used}/{bag_capacity}   Stored {stored_used}/50"),
+            &format!("Bag {bag_used}/{bag_capacity}   Stored {stored_used}/{stored_capacity}"),
             x + w - 16.,
             y + 22.,
             13.,
@@ -1176,6 +1206,19 @@ impl Painter<'_> {
             Some(Hit::StorageTab(false)),
             !*deposit,
         );
+        if *others {
+            for (label, at, next) in [("< Bag", w - 160., false), ("Bag >", w - 88., true)] {
+                self.button(
+                    label,
+                    x + at,
+                    y + 44.,
+                    70.,
+                    26.,
+                    Some(Hit::StorageNext(next)),
+                    false,
+                );
+            }
+        }
         let (lx, ly, lw) = (x + 12., y + 80., 370.);
         let per = 11usize;
         let index = choices
@@ -1247,6 +1290,10 @@ impl Painter<'_> {
         );
         let help = if title.starts_with("Mog Safe") {
             "Any Mog House. Rare items stay out of the safe. Unequip weapons before storing."
+        } else if title.starts_with("Mog Wardrobe") {
+            "Equipment only, carried everywhere. What you wear from here goes back when you take it off."
+        } else if title.starts_with("Mog ") {
+            "Carried everywhere, as large as your bag. Tab shows the next bag."
         } else {
             "Unequip weapons before storing. Items keep their normal stack limits."
         };
@@ -1746,6 +1793,7 @@ impl Painter<'_> {
             );
         }
         let keys = match kind.track_label() {
+            Some("Open") => "Enter Open   F4/Esc Close",
             Some(_) => "Enter Track   F4/Esc Close",
             None => "Left/Right Pages   F4/Esc Close",
         };

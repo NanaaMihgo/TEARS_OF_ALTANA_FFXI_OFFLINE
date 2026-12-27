@@ -2,7 +2,6 @@
 //! Presentation loads an owned character when available;
 //! the authored avatar remains a fallback for standalone zone diagnostics.
 use crate::geography::compass;
-use viewer::log_colours::Tone;
 mod weather_save;
 use weather_save::SaveRequest;
 mod abilities;
@@ -1468,10 +1467,7 @@ impl PlayState {
         let before = |l: &&notices::Line| l.after.is_none_or(|a| first.is_some_and(|f| a < f));
         let mut rendered = Vec::new();
         while let Some(line) = system.next_if(before) {
-            rendered.push(
-                self.log_colours
-                    .paint(Some(Tone::Notice), line.text.clone()),
-            );
+            rendered.push(self.log_colours.paint(Some(line.tone()), line.text.clone()));
         }
         let mut segment: Vec<&world_core::battle::Entry> = Vec::new();
         for entry in &window {
@@ -1483,15 +1479,12 @@ impl PlayState {
                 rendered.extend(self.render_battle(&segment));
                 segment.clear();
                 while let Some(line) = system.next_if(|l| l.after == Some(entry.sequence)) {
-                    rendered.push(
-                        self.log_colours
-                            .paint(Some(Tone::Notice), line.text.clone()),
-                    );
+                    rendered.push(self.log_colours.paint(Some(line.tone()), line.text.clone()));
                 }
             }
         }
         rendered.extend(self.render_battle(&segment));
-        rendered.extend(system.map(|l| self.log_colours.paint(Some(Tone::Notice), l.text.clone())));
+        rendered.extend(system.map(|l| self.log_colours.paint(Some(l.tone()), l.text.clone())));
         rendered
             .iter()
             .skip(rendered.len().saturating_sub(rows))
@@ -2279,8 +2272,7 @@ impl PlayState {
             KeyCode::Semicolon => self.open_party_abilities(),
             KeyCode::F12 => self.open_weapon_skills(),
             KeyCode::F4 if self.gameplay_presentation() => {
-                self.inventory_open = false;
-                self.journal_page = Some(0);
+                self.open_journal(field_hud::JournalAt::Missions);
             }
             KeyCode::F1 => {
                 self.help_open = !self.help_open;
@@ -3435,7 +3427,11 @@ impl PlayState {
             let entries = self.journal_pages();
             let page = page.min(entries.len() - 1);
             return Some(ui::game::Modal::Journal {
-                kind: self.journal_kind(entries[page].0),
+                kind: if entries[page].1 == quest_guide::EMINENCE_PAGE {
+                    ui::game::JournalKind::Eminence
+                } else {
+                    self.journal_kind(entries[page].0)
+                },
                 page,
                 pages: entries.len(),
                 title: entries[page].1.clone(),
@@ -5431,6 +5427,11 @@ impl PlayState {
                 body,
             ),
         }];
+        let mut lines = self.eminence_lines().to_vec();
+        lines.push(
+            "Objectives and their rewards, Trust and the timed objective among them. Enter (or Open) shows the lists.".into(),
+        );
+        pages.push((None, quest_guide::EMINENCE_PAGE.into(), lines.join("\n\n")));
         if self.kazham.enabled() {
             let keys = world_core::kazham::KEYS.map(|k| {
                 format!(
@@ -5562,7 +5563,7 @@ impl PlayState {
                     .join("\n\n"),
             ));
         }
-        if pages.len() == 1 {
+        if pages.len() == 2 {
             pages.push((None, "Quest log".into(), "No city quests recorded. Speak with Parvipon by the Southern San d'Oria starting gate for The Merchant's Bidding, or Secodiand in Northern San d'Oria for Fear of the Dark.".into()));
         }
         // re846: the Titles page (earned and implied titles, the current
@@ -5582,7 +5583,60 @@ impl PlayState {
             );
             pages.push((Some(Topic::Trust), hint.title, body));
         }
+        pages.extend(self.key_item_pages());
         pages
+    }
+
+    /// Every key item held, by the name the game shows for it.
+    fn key_items_held(&self) -> Vec<String> {
+        let mission = self.nation_mission;
+        let mut held: Vec<String> = self.key_items.held().map(|k| k.label().into()).collect();
+        let mut also: Vec<&str> = Vec::new();
+        also.extend(mission.delkfutt_access().then_some("Delkfutt key"));
+        also.extend(mission.magicite_keys());
+        also.extend(mission.shadow_keys());
+        also.extend(self.royal_mission.keys());
+        also.extend(
+            self.rank_seven
+                .has_tablet()
+                .then_some("Ancient San d'Orian tablet"),
+        );
+        also.extend(self.kazham.has_pass().then_some("Airship pass for Kazham"));
+        for label in also {
+            if !held.iter().any(|h| h.eq_ignore_ascii_case(label)) {
+                held.push(label.into());
+            }
+        }
+        held
+    }
+    /// The journal's Key Items pages, its last: at least one.
+    fn key_item_pages(&self) -> Vec<(Option<world_core::quest_guide::Topic>, String, String)> {
+        /// The lines a page has room for.
+        const PAGE: usize = 16;
+        let held = self.key_items_held();
+        if held.is_empty() {
+            return vec![(None, "Key Items".into(), "No key items held.".into())];
+        }
+        held.chunks(PAGE)
+            .map(|part| {
+                let title = format!("Key Items ({} held)", held.len());
+                (None, title, part.join("\n"))
+            })
+            .collect()
+    }
+    /// Opens the journal: its missions, its quests (Records of Eminence
+    /// first) or its key items.
+    fn open_journal(&mut self, at: field_hud::JournalAt) {
+        use field_hud::JournalAt;
+        if !self.gameplay_presentation() {
+            return;
+        }
+        self.inventory_open = false;
+        self.journal_page = Some(match at {
+            JournalAt::Missions => 0,
+            JournalAt::Quests => 1,
+            JournalAt::KeyItems => self.journal_pages().len() - self.key_item_pages().len(),
+        });
     }
 
     /// re846: the titles the character holds (`world_core::titles::shown`).
@@ -5623,6 +5677,12 @@ impl PlayState {
             return KeyAction::Ignored;
         };
         if matches!(key, KeyCode::Enter | KeyCode::NumpadEnter) {
+            let page = self.journal_pages().into_iter().nth(page);
+            if page.is_some_and(|p| p.1 == quest_guide::EMINENCE_PAGE) {
+                self.journal_page = None;
+                self.open_objectives();
+                return KeyAction::Handled;
+            }
             self.track_journal_page();
             return KeyAction::Handled;
         }
@@ -7182,7 +7242,7 @@ impl PlayState {
         let mut choices = vec![None];
         choices.extend(
             world_core::equipment::all_weapons()
-                .filter(|weapon| self.inventory.count(weapon.item) > 0)
+                .filter(|weapon| self.gear_count(weapon.item) > 0)
                 .map(|weapon| Some(weapon.item)),
         );
         if self
@@ -7343,6 +7403,11 @@ impl PlayState {
     pub fn cycle_target(&mut self, reverse: bool, repeat: bool) -> KeyAction {
         if repeat {
             return KeyAction::Ignored;
+        }
+        // The bag window's Tab shows the next bag.
+        if self.inventory_open && self.storage_menu.is_some() {
+            self.next_container(!reverse);
+            return KeyAction::Handled;
         }
         if self.editing() || self.conversation.is_open() || !self.online() {
             return KeyAction::Handled;
@@ -7682,7 +7747,16 @@ impl PlayState {
     /// (see [`tick_lerp`]), the host position itself when it has placed the
     /// player since or under test stepping.
     pub fn drawn_position(&self) -> Vec3 {
-        self.drawn.position(self.player.position)
+        let at = self.drawn.position(self.player.position);
+        if self.player.motion.airborne() {
+            return at;
+        }
+        self.on_ramp(at)
+    }
+    /// `at` with its height drawn over stairs as over a ramp
+    /// ([`world_core::collision::CollisionWorld::ramp`]).
+    fn on_ramp(&self, at: Vec3) -> Vec3 {
+        Vec3::new(at.x, self.collision.ramp(at), at.z)
     }
     /// re880: feed the drawn player this frame's host tick and position,
     /// seen at `now` seconds on the drawn clock.
@@ -7707,16 +7781,17 @@ impl PlayState {
     /// ticks (see [`tick_lerp`]), the host's own placement when it has
     /// moved the actor since or under test stepping.
     pub fn npc_drawn_position(&self, npc: &Npc) -> Vec3 {
-        self.drawn
-            .actor_position(npc.id, npc_host_position(self, npc))
-            + self.knockback.offset(npc.id)
+        self.on_ramp(
+            self.drawn
+                .actor_position(npc.id, npc_host_position(self, npc)),
+        ) + self.knockback.offset(npc.id)
     }
     /// re891: where companion seat `member` is drawn this frame.
     pub fn companion_drawn_position(&self, member: world_core::party::Member) -> Vec3 {
-        self.drawn.actor_position(
+        self.on_ramp(self.drawn.actor_position(
             tick_lerp::companion_key(member),
             self.party_battle.actor(member).position,
-        ) + self
+        )) + self
             .knockback
             .offset(crate::combat_presence::companion_entity(member))
     }
@@ -9750,12 +9825,21 @@ mod tests {
             &first,
             Modal::Journal {
                 page: 0,
-                pages: 4,
+                pages: 6,
                 ..
             }
         ));
         assert!(play.modal_input(&first, Hit::JournalPage(true)));
         assert!(!play.modal_input(&first, Hit::JournalPage(true)));
+        // Records of Eminence come before the quests.
+        assert!(matches!(
+            play.game_modal(),
+            Some(Modal::Journal {
+                kind: ui::game::JournalKind::Eminence,
+                ..
+            })
+        ));
+        play.key(KeyCode::ArrowRight, false);
         assert!(
             matches!(play.game_modal(), Some(Modal::Journal {title, body, ..}) if title == "Fear of the Dark" && body.contains("Active"))
         );
@@ -9763,10 +9847,15 @@ mod tests {
         assert!(
             matches!(play.game_modal(), Some(Modal::Journal {title, body, ..}) if title == "The Merchant's Bidding" && body.contains("Completed 1 times"))
         );
-        // The way to the first alter ego comes last until a permit is held.
+        // The way to the first alter ego follows until a permit is held.
+        play.key(KeyCode::ArrowRight, false);
+        assert!(
+            matches!(play.game_modal(), Some(Modal::Journal { body, .. }) if body.contains("Reach level 5"))
+        );
+        // The key items come last.
         play.key(KeyCode::ArrowRight, false);
         let last = play.game_modal().unwrap();
-        assert!(matches!(&last, Modal::Journal { body, .. } if body.contains("Reach level 5")));
+        assert!(matches!(&last, Modal::Journal { title, .. } if title.starts_with("Key Items")));
         assert!(!play.modal_input(&last, Hit::JournalPage(true)));
         play.key(KeyCode::KeyE, false);
         play.key(KeyCode::KeyG, false);
@@ -11486,8 +11575,7 @@ mod tests {
             0
         );
         assert_eq!(
-            play.world_storage()
-                .count(world_core::inventory::Item::TrainingSalve),
+            play.stored_count(world_core::inventory::Item::TrainingSalve),
             3
         );
         assert!(
@@ -11504,8 +11592,7 @@ mod tests {
             1
         );
         assert_eq!(
-            play.world_storage()
-                .count(world_core::inventory::Item::TrainingSalve),
+            play.stored_count(world_core::inventory::Item::TrainingSalve),
             2
         );
         play.key(KeyCode::Escape, false);
@@ -13401,7 +13488,8 @@ mod tests {
         );
         assert!(play.sub_target().is_none());
         assert_eq!(play.real_magic.cast().unwrap().spell, Spell::Cure);
-        for _ in 0..240 {
+        // The cast and the wait after it.
+        for _ in 0..300 {
             play.update(Vec2::ZERO, 1. / 60.);
         }
         // Black Mage Stone <st>: the default is the nearest valid actor in
@@ -19124,7 +19212,7 @@ mod tests {
         assert!(play.field_hud("Tester").actions.is_none());
     }
     #[test]
-    fn owned_hud_storage_opens_existing_home_service_and_refuses_remote_transfers() {
+    fn owned_hud_storage_opens_the_carried_bags_away_from_home() {
         use ui::{
             field::MenuKind,
             game::{Hit, Modal},
@@ -19141,19 +19229,30 @@ mod tests {
         assert!(!play.field_hud("Tester").menu.unwrap().disabled.contains(&4));
         play.key(KeyCode::Enter, false);
         let shown = play.game_modal().unwrap();
-        assert!(
-            matches!(
-                &shown,
-                Modal::Storage {
-                    blocker: Some(_),
-                    ..
-                }
-            ),
-            "remote storage can be inspected but not transferred"
-        );
-        let before = play.snapshot(42);
-        assert!(!play.modal_input(&shown, Hit::StorageTransfer));
-        assert_eq!(play.snapshot(42), before);
+        let Modal::Storage { title, others, .. } = &shown else {
+            panic!("{shown:?}");
+        };
+        // The Mog Safe stays in the Mog House.
+        assert_eq!(title, "Mog Satchel");
+        assert!(others);
+        assert!(play.modal_input(&shown, Hit::StorageNext(true)));
+        assert!(matches!(
+            play.game_modal(),
+            Some(Modal::Storage { title, .. }) if title == "Mog Sack"
+        ));
+        // The game sends Tab here.
+        play.cycle_target(false, false);
+        assert!(matches!(
+            play.game_modal(),
+            Some(Modal::Storage { title, .. }) if title == "Mog Case"
+        ));
+        play.cycle_target(true, false);
+        // Opened from the field, Esc goes back to it.
+        play.key(KeyCode::Escape, false);
+        play.key(KeyCode::Escape, false);
+        play.open_mog_bag(3);
+        play.key(KeyCode::Escape, false);
+        assert!(play.game_modal().is_none(), "{:?}", play.game_modal());
     }
     #[test]
     fn mp_merit_selection_never_aliases_thief_adoption_when_keyboard_confirms_a_blocked_row() {

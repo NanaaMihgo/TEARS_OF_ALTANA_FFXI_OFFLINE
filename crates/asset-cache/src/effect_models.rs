@@ -20,26 +20,54 @@ pub const VERSION: u32 = 1;
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 const HOME_POINT_ROUTINES: [[u8; 4]; 2] = [*b"aper", *b"bind"];
 const GUIDE_ROUTINES: [[u8; 4]; 1] = [*b"main"];
+const GEYSER_ROUTINES: [[[u8; 4]; 1]; 3] = [[*b"kkj2"], [*b"kkj1"], [*b"kkj3"]];
+const POINT_ROUTINES: [[u8; 4]; 1] = [*b"str0"];
 
 /// What a model stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Site {
     HomePoint,
     SurvivalGuide,
+    /// The gathering points' sparkles (`world_core::helm`).
+    HarvestingPoint,
+    LoggingPoint,
+    /// Mining and excavation points.
+    MiningPoint,
+    /// The steam of Dangruf Wadi's geysers, in the order of
+    /// `world_core::geysers::GEYSERS`. Not a look: routines of the zone's
+    /// own file, whose generators stand at their places in the zone.
+    Geyser1,
+    Geyser2,
+    Geyser3,
 }
 impl Site {
-    pub const ALL: [Self; 2] = [Self::HomePoint, Self::SurvivalGuide];
+    pub const GEYSERS: [Self; 3] = [Self::Geyser1, Self::Geyser2, Self::Geyser3];
+    pub const ALL: [Self; 8] = [
+        Self::HomePoint,
+        Self::SurvivalGuide,
+        Self::HarvestingPoint,
+        Self::LoggingPoint,
+        Self::MiningPoint,
+        Self::Geyser1,
+        Self::Geyser2,
+        Self::Geyser3,
+    ];
     fn code(self) -> u8 {
         self as u8
     }
     fn from_code(c: u8) -> Option<Self> {
         Self::ALL.into_iter().find(|s| s.code() == c)
     }
-    /// The owned look model (LandSandBoat's look word, re751).
+    /// The owned look model (LandSandBoat's look word, re751); 0 for the
+    /// steam, which is no look.
     pub fn look(self) -> u16 {
         match self {
             Self::HomePoint => 51,
             Self::SurvivalGuide => 2433,
+            Self::HarvestingPoint => 2422,
+            Self::LoggingPoint => 2423,
+            Self::MiningPoint => 2424,
+            Self::Geyser1 | Self::Geyser2 | Self::Geyser3 => 0,
         }
     }
     /// The owned model file of the look.
@@ -54,6 +82,26 @@ impl Site {
                 path: "ROM/318/32.DAT",
                 bytes: 140336,
                 sha256: "aff56973fd175d2494ee0f39edd0bced56d50dcf4a6bef7dc426663d48363f82",
+            },
+            Self::HarvestingPoint => SourceFile {
+                path: "ROM/317/117.DAT",
+                bytes: 25760,
+                sha256: "d76ac0b285c3241048e36ae3e3499c8bf0c7d53071b8c788b7d08a759579a29d",
+            },
+            Self::LoggingPoint => SourceFile {
+                path: "ROM/317/118.DAT",
+                bytes: 25760,
+                sha256: "246b8b811e30acbf8ded3772e4a26dac7fd3ff0dc70dd975d5e5fcaa38ab2f09",
+            },
+            Self::MiningPoint => SourceFile {
+                path: "ROM/317/119.DAT",
+                bytes: 25760,
+                sha256: "c125d00cb347a8e43e424a0b7c6d05b6d50645b660ccb26744735e120b3d01dd",
+            },
+            Self::Geyser1 | Self::Geyser2 | Self::Geyser3 => SourceFile {
+                path: "ROM/0/52.DAT",
+                bytes: 10082848,
+                sha256: "01980b398442673af7ee11a683b131ee3941e9afd48f01fa49590aca3c4e79c3",
             },
         }
     }
@@ -71,6 +119,10 @@ impl Site {
         match self {
             Self::HomePoint => &HOME_POINT_ROUTINES,
             Self::SurvivalGuide => &GUIDE_ROUTINES,
+            Self::HarvestingPoint | Self::LoggingPoint | Self::MiningPoint => &POINT_ROUTINES,
+            Self::Geyser1 => &GEYSER_ROUTINES[0],
+            Self::Geyser2 => &GEYSER_ROUTINES[1],
+            Self::Geyser3 => &GEYSER_ROUTINES[2],
         }
     }
 }
@@ -98,7 +150,7 @@ impl Cache {
 }
 
 fn rules() -> u64 {
-    fingerprint(b"effect-models-v1:look51-rom3-25-aper-bind:look2433-rom318-32-main:own-type7-routines:root-points:system-bank-0-0:action-particle-codec")
+    fingerprint(b"effect-models-v1:look51-rom3-25-aper-bind:look2433-rom318-32-main:looks2422-2424-rom317-117-119-str0:zone191-rom0-52-kkj2-kkj1-kkj3:own-type7-routines:root-points:system-bank-0-0:action-particle-codec")
 }
 
 /// Bake both models from an owned install. Returns the cache and, per
@@ -278,6 +330,9 @@ pub struct Presenter {
     looped: Schedule,
     periods: u32,
     window: u32,
+    /// Run the routine a single time.
+    once: bool,
+    eye: Option<glam::Vec3>,
 }
 
 /// The longest window, in ticks.
@@ -292,7 +347,25 @@ impl Presenter {
             window: 0,
             seed,
             model,
+            once: false,
+            eye: None,
         }
+    }
+    /// A presenter that runs its routine a single time.
+    pub fn once(model: Model, seed: u64) -> Self {
+        Self {
+            once: true,
+            ..Self::new(model, seed)
+        }
+    }
+    /// Whether a single run is over and its last particles are gone.
+    pub fn over(&self, tick: u32) -> bool {
+        self.once && tick > period(&self.model) && self.simulation.live_particles() == 0
+    }
+    /// Where the camera is (source frame): a generator with a range (emitter
+    /// op 0x0A) runs only within it, and without a camera not at all.
+    pub fn look_from(&mut self, eye: glam::Vec3) {
+        self.eye = Some(eye);
     }
     pub fn model(&self) -> &Model {
         &self.model
@@ -312,7 +385,11 @@ impl Presenter {
         // The repeated launches, one period ahead of the tick. A generator
         // that keeps one particle alive (the crystal's standing body) is
         // launched in the first period only: it never runs out.
-        let wanted = (local / period + 1).min(span / period);
+        let wanted = if self.once {
+            1
+        } else {
+            (local / period + 1).min(span / period)
+        };
         let generators = self.model.particles.generators();
         while self.periods < wanted {
             let base = (self.periods * period) as u16;
@@ -340,6 +417,16 @@ impl Presenter {
             light: None,
             ground: None,
         };
+        let view = self.eye.map(|eye| px::ops_j::PathView {
+            camera: px::weather::Camera {
+                view: glam::Mat4::from_translation(-eye),
+                distance: px::ops_j::DEFAULT_FAR,
+            },
+            day_phase: 0.,
+            calendar: px::ops_j::calendar(0, 0.),
+        });
+        // A camera that is not finite is no camera.
+        let _ = self.simulation.set_path_view(view);
         self.simulation
             .advance_to(&self.model.particles, &self.looped, local, &pose);
         self.simulation.drain_sounds();
@@ -389,12 +476,25 @@ mod tests {
             );
             assert_eq!(*a.schedule, *b.schedule);
             let mut p = Presenter::new(b.clone(), 1);
-            let mut live = Vec::new();
-            for t in [120, 600, 3600] {
-                p.advance_to(t, glam::Mat4::IDENTITY);
-                live.push(p.draws().len());
+            // A geyser's generators stand at their places in the zone.
+            if matches!(site, Site::Geyser1 | Site::Geyser2 | Site::Geyser3) {
+                assert!(!b.particles.generators().is_empty(), "{site:?}");
+                continue;
             }
-            assert!(live.iter().all(|n| *n > 0 && *n < 64), "{site:?} {live:?}");
+            // The points' generators run only near a camera.
+            p.look_from(glam::Vec3::new(0., -1.5, -5.));
+            let live: Vec<_> = (12..=60)
+                .map(|t| {
+                    p.advance_to(t * 10, glam::Mat4::IDENTITY);
+                    p.draws().len()
+                })
+                .collect();
+            // A point twinkles; the others are steady.
+            let steady = matches!(site, Site::HomePoint | Site::SurvivalGuide);
+            assert!(
+                live.iter().all(|n| (*n > 0 || !steady) && *n < 200) && live.iter().any(|n| *n > 0),
+                "{site:?} {live:?}"
+            );
         }
         let crystal = cache.model(Site::HomePoint).unwrap();
         assert!(crystal

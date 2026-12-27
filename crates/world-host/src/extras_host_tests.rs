@@ -2238,3 +2238,63 @@ fn each_starting_job_carries_its_starting_items_once() {
     // The Red Mage in the world with control magic.
     assert_eq!(dia, 1);
 }
+
+/// rc18 testers' report ("Invalid saved mana/cast/timing."): the HP rings
+/// lower the most MP and are kept beside the record, so the record held more
+/// MP than the character wearing them may have. It comes down, and the save
+/// opens.
+#[test]
+fn a_ring_that_lowers_mp_never_makes_the_save_unreadable() {
+    use world_core::loadout::Slot;
+    let root = temp_root("mp-ring");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::WhiteMage))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let ring = Item::decode(13454).unwrap();
+    let mut cp = host.checkpoint();
+    let career = cp.career;
+    let own = host.state().resource_caps().mp;
+    assert!(cp.inventory.add(ring, 1));
+    assert!(cp.inventory.equip_slot(Slot::RingLeft, Some(ring), career));
+    // Full of the MP without the ring: it was put on after the record was read.
+    cp.magic.mana = own;
+    host.restore(cp).unwrap();
+    let least = host.state().resource_caps().mp;
+    assert!(least < own);
+    assert_eq!(host.state().magic.mana, least);
+    host.save(&store, camera()).unwrap();
+    host.save(&store, camera()).unwrap();
+    let path = host.character_save_path().unwrap().to_owned();
+    // What rc18 wrote: the record alone may hold the whole MP.
+    let mut journal = crate::journal::Journal::decode(&fs::read(&path).unwrap()).unwrap();
+    for s in journal.snapshots_mut() {
+        s.data_mut().magic.mana = own;
+    }
+    let bytes = journal.encode_for_test().unwrap();
+    let old = fs::read(&path).unwrap();
+    let side = crate::extras::path(&path);
+    // The file beside it names the bytes it belongs to.
+    let mut beside = fs::read(&side).unwrap();
+    beside[12..20].copy_from_slice(&(bytes.len() as u64).to_le_bytes());
+    beside[20..28].copy_from_slice(&save::fingerprint(&bytes).to_le_bytes());
+    let end = beside.len() - 8;
+    let check = save::fingerprint(&beside[..end]);
+    beside[end..].copy_from_slice(&check.to_le_bytes());
+    crate::extras::decode(&beside, &bytes).unwrap();
+    assert_ne!(old, bytes);
+    drop(host);
+    drop(entry);
+    fs::write(&path, &bytes).unwrap();
+    fs::write(&side, &beside).unwrap();
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    assert_eq!(host.state().inventory.equipped(Slot::RingLeft), Some(ring));
+    assert_eq!(host.state().magic.mana, least);
+    fs::remove_dir_all(&root).unwrap();
+}

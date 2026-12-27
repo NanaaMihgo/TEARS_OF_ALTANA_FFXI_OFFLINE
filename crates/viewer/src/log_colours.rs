@@ -24,9 +24,11 @@ pub enum Tone {
     Enemy,
     /// Experience, gil, items and what you earn.
     Reward,
+    /// A key item obtained.
+    KeyItem,
 }
 impl Tone {
-    pub const ALL: [Tone; 8] = [
+    pub const ALL: [Tone; 9] = [
         Self::Chat,
         Self::Notice,
         Self::Dealt,
@@ -35,6 +37,7 @@ impl Tone {
         Self::Healed,
         Self::Enemy,
         Self::Reward,
+        Self::KeyItem,
     ];
     /// Its key in `interface.toml`.
     pub fn id(self) -> &'static str {
@@ -47,6 +50,7 @@ impl Tone {
             Self::Healed => "log_color_healed",
             Self::Enemy => "log_color_enemy",
             Self::Reward => "log_color_reward",
+            Self::KeyItem => "log_color_keyitem",
         }
     }
     pub fn label(self) -> &'static str {
@@ -59,6 +63,7 @@ impl Tone {
             Self::Healed => "Log color: healing",
             Self::Enemy => "Log color: enemy skills",
             Self::Reward => "Log color: rewards",
+            Self::KeyItem => "Log color: key items",
         }
     }
     /// The kind of a battle log entry; `None` for a line no colour setting
@@ -134,6 +139,56 @@ impl Tone {
             _ => return None,
         })
     }
+}
+
+/// How a line that names a key item obtained begins.
+const KEY_ITEM: &str = "Obtained Key Item: ";
+/// `line` with every key item it says was obtained on a line of its own, as
+/// "Obtained Key Item: Zeruhn Report."; what else it says keeps its order.
+pub fn key_item_lines(line: String) -> Vec<String> {
+    const SAID: [&str; 5] = [
+        "Obtained key item: ",
+        "Key item obtained: ",
+        "key item obtained: ",
+        "obtained key item: ",
+        "Obtained key items: ",
+    ];
+    let mut out = Vec::new();
+    let mut rest = line.as_str();
+    while let Some((at, said)) = SAID
+        .iter()
+        .filter_map(|s| rest.find(s).map(|at| (at, s)))
+        .min()
+    {
+        let before = rest[..at].trim().trim_end_matches([':', ',']);
+        if !before.is_empty() {
+            out.push(if before.ends_with(['.', '!', '?', ')']) {
+                before.to_owned()
+            } else {
+                format!("{before}.")
+            });
+        }
+        let name = &rest[at + said.len()..];
+        // The name ends at its sentence's end.
+        let end = name
+            .match_indices('.')
+            .map(|(i, _)| i)
+            .find(|i| name[i + 1..].is_empty() || name[i + 1..].starts_with(' '))
+            .unwrap_or(name.len());
+        out.push(format!("{KEY_ITEM}{}.", name[..end].trim()));
+        rest = name[end..].trim_start_matches('.').trim_start();
+    }
+    if out.is_empty() {
+        return vec![line];
+    }
+    if !rest.is_empty() {
+        out.push(rest.to_owned());
+    }
+    out
+}
+/// Whether `line` tells of a key item obtained.
+pub fn is_key_item(line: &str) -> bool {
+    line.starts_with(KEY_ITEM)
 }
 
 /// The colours a kind of line can take.
@@ -214,7 +269,7 @@ impl Colour {
 
 /// Every kind's colour, in [`Tone::ALL`] order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Colours([Colour; 8]);
+pub struct Colours([Colour; 9]);
 impl Default for Colours {
     fn default() -> Self {
         Self([
@@ -226,12 +281,13 @@ impl Default for Colours {
             Colour::Green,
             Colour::Orange,
             Colour::Yellow,
+            Colour::Blue,
         ])
     }
 }
 impl Colours {
     /// Every kind in the log's own colour.
-    pub const PLAIN: Self = Self([Colour::Normal; 8]);
+    pub const PLAIN: Self = Self([Colour::Normal; 9]);
     pub fn get(self, tone: Tone) -> Colour {
         self.0[tone as usize]
     }
@@ -263,6 +319,24 @@ mod tests {
     use super::*;
     use world_core::{battle::Source, practice::Opponent};
 
+    #[test]
+    fn a_key_item_has_a_line_of_its_own() {
+        let split = |s: &str| key_item_lines(s.to_owned());
+        assert_eq!(split("A hit."), ["A hit."]);
+        assert_eq!(
+            split("Obtained key item: Zeruhn Report."),
+            ["Obtained Key Item: Zeruhn Report."]
+        );
+        assert_eq!(
+            split("Mission done. Key item obtained: Annals of Truth. Return to the throne."),
+            [
+                "Mission done.",
+                "Obtained Key Item: Annals of Truth.",
+                "Return to the throne."
+            ]
+        );
+        assert!(is_key_item("Obtained Key Item: Zeruhn Report."));
+    }
     #[test]
     fn blows_take_their_kind_and_the_players_colour() {
         let hit = |outgoing, amount| Kind::Hit {

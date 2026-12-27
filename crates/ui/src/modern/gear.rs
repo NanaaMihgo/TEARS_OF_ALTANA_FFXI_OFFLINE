@@ -435,6 +435,7 @@ mod tests {
             slots: vec![(Some(16465), Hit::GearSlot(0)), (None, Hit::GearSlot(4))],
             slot: 1,
             stats: (None, None),
+            sheet: Vec::new(),
             help: None,
             notice: None,
             hotkeys: String::new(),

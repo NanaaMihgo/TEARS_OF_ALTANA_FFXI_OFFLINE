@@ -10,7 +10,7 @@ use engine::mesh::{MeshData, MeshVertex};
 use formats::weather::Sample;
 use glam::{Mat4, Vec3};
 use renderer::mesh::{LightRig, Lighting, MeshRenderer};
-mod batch;
+pub(crate) mod batch;
 #[cfg(feature = "lightning-owned-probe")]
 pub mod lightning_probe;
 mod normal;

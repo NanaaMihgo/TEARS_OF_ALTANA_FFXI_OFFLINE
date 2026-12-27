@@ -627,7 +627,10 @@ fn pay(state: &mut State, mission: &asl::Mission) {
         }
         match crate::crafting::bag_item(item) {
             Some(bag) => {
-                let events = state.treasure.deliver(bag, &mut state.inventory, now);
+                let events =
+                    state
+                        .treasure
+                        .deliver(bag, &mut state.inventory, &state.mog_room.bags, now);
                 for e in events {
                     state.battle.push(now, crate::battle::Kind::FieldDrop(e));
                 }

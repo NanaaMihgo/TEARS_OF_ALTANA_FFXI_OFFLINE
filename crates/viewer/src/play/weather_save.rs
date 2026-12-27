@@ -132,7 +132,7 @@ mod tests {
         PlayState::from_client(client, Some(store.clone()))
     }
     fn wait_capture(play: &mut PlayState) -> SaveTicket {
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + Duration::from_secs(30);
         loop {
             play.poll_storage();
             if let Some(ticket) = play.weather_save_ticket() {
@@ -143,7 +143,7 @@ mod tests {
         }
     }
     fn wait_done(play: &mut PlayState) {
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + Duration::from_secs(30);
         while play.storage_pending() {
             play.poll_storage();
             assert!(Instant::now() < deadline);

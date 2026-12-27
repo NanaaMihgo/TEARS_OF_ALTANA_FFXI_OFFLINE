@@ -269,8 +269,11 @@ fn nation(state: &State) -> Option<Hint> {
                     .or(talks.first());
                 (zones, npc.map_or(Who::InText, |t| Who::Id(t.npc.id)))
             }
-            Trigger::Arrive(zone) => (vec![zone], Who::Holding(String::new())),
+            Trigger::Arrive(zone) | Trigger::Geyser(zone) => {
+                (vec![zone], Who::Holding(String::new()))
+            }
             Trigger::Defeat { zone, name } => (vec![zone], Who::Holding(name.into())),
+            Trigger::Collect { zone, name, .. } => (vec![zone], Who::Holding(name.into())),
             Trigger::Battlefield { entrance, .. } => (vec![entrance.zone], Who::Id(entrance.id)),
         };
         return Some(Hint {

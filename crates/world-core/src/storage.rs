@@ -19,7 +19,7 @@ impl Default for Storage {
         }
     }
 }
-fn storable(item: Item) -> bool {
+pub(crate) fn storable(item: Item) -> bool {
     // An item kept beside the save stays in the bag, but for equipment: the
     // storage record older builds read leaves it out ([`Storage::encode`])
     // and the host keeps it beside the save ([`Storage::kept`]).

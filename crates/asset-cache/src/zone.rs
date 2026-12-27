@@ -1003,6 +1003,10 @@ pub fn textured_placed_mesh_with_images(
     for placed in &world.placements {
         let normals = normal_matrix(&placed.object)?;
         let mirrored = placed.object.scale.into_iter().product::<f32>() < 0.;
+        // A model whose name begins with `_` is drawn with the client's alpha
+        // test (as `scene_surfaces` draws it): the clear texels of a flower
+        // field's overlay are holes, not a pale sheet over the ground.
+        let alpha_test = world.models[placed.model].model_name[0] == b'_';
         for model in world.models[placed.model]
             .pieces
             .iter()
@@ -1057,7 +1061,11 @@ pub fn textured_placed_mesh_with_images(
                     vertices.push(SurfaceVertex {
                         uv: v.uv,
                         layer,
-                        alpha_cutoff: if model.blend & 0x2000 != 0 { 0.25 } else { 0.0 },
+                        alpha_cutoff: if model.blend & 0x2000 != 0 || (alpha_test && !blended) {
+                            0.25
+                        } else {
+                            0.0
+                        },
                         alpha_mode: if blended {
                             engine::surface::AlphaMode::BLEND
                         } else {

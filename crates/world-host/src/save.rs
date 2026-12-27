@@ -895,6 +895,15 @@ impl Snapshot {
             LOWERED.with(|n| n.set(n.get() + 1));
         }
     }
+    /// MP above the maximum with the gear and meal of this record comes down
+    /// to it (gear that lowers the maximum may be put back after the MP was
+    /// read; world conditions count for the living character only).
+    pub(crate) fn lower_mana(&mut self) {
+        let caps = self.resource_caps();
+        if self.magic.mana > caps.mp && self.magic.casting.is_none() {
+            self.data_mut().magic.clamp_to_cap(caps.mp);
+        }
+    }
     fn resource_caps_with(
         &self,
         inventory: world_core::inventory::Bag,

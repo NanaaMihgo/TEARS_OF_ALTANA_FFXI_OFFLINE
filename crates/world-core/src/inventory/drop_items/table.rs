@@ -35,6 +35,9 @@
 //! (`crate::limbus_sectors`) were added the same way, and later the other
 //! sectors' chips, materials and Omega's parts.
 //!
+//! The Lamian Bone, Halvung Brass and Mamool Ja Blackscale Keys do not
+//! stack: the owned item table says so, where LandSandBoat has 12.
+//!
 //! The field ???'s pop items (`content/lsb/field-pops.tsv`) were added the same way.
 use crate::inventory::Item;
 
@@ -639,10 +642,10 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::GpwdrSwathe, "Gpwdr. Swathe", 12, false),
     (Item::LamianClawKey, "Lamian Claw Key", 1, true),
     (Item::LamianFangKey, "Lamian Fang Key", 1, true),
-    (Item::LamianBoneKey, "Lamian Bone Key", 12, false),
-    (Item::HalvBrassKey, "Halv. Brass Key", 12, false),
+    (Item::LamianBoneKey, "Lamian Bone Key", 1, false),
+    (Item::HalvBrassKey, "Halv. Brass Key", 1, false),
     (Item::MTanscaleKey, "M. Tanscale Key", 1, true),
-    (Item::MBlackscaleKey, "M. Blackscale Key", 12, false),
+    (Item::MBlackscaleKey, "M. Blackscale Key", 1, false),
     (Item::JodysAcid, "Jody's Acid", 1, true),
     (Item::MoldyBuckler, "Moldy Buckler", 1, true),
     (Item::HoaryBattleHorn, "Hoary Battle Horn", 1, true),

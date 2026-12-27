@@ -267,6 +267,11 @@ pub fn area_of(zone: u16, id: u32) -> Option<&'static Area> {
         .find(|a| a.zone == zone && a.points.contains(&id))
 }
 
+/// Whether `id` is a gathering point of its own zone.
+pub fn is_point(id: u32) -> bool {
+    area_of(((id >> 12) & 0xfff) as u16, id).is_some()
+}
+
 /// Where `spot` (server frame) stands on `collision`: the quest points'
 /// rule, floor within 2 m of the spot.
 pub fn floor(collision: &crate::collision::CollisionWorld, spot: [f32; 3]) -> Option<Vec3> {

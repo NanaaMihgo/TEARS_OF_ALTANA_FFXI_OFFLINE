@@ -465,10 +465,12 @@ impl Move {
             .or_else(|| lsb.mob_skills.values().find(named))
     }
     /// re830: the readying window in host ticks (LandSandBoat's
-    /// `mob_prepare_time`: "readies" to the move landing); 0 lands at once.
+    /// `mob_prepare_time`: "readies" to the move landing), at least
+    /// [`READY_TICKS`].
     pub fn prepare_ticks(&self) -> u16 {
         self.lsb_skill()
             .map_or(0, |s| (u32::from(s.prepare_ms) * 60 / 1000) as u16)
+            .max(READY_TICKS)
     }
     /// The knockback level LandSandBoat gives the move (0 when it has none
     /// or no LandSandBoat skill matches); presentation only: the host moves
@@ -483,6 +485,11 @@ impl Move {
             .is_none_or(|s| s.flag & crate::lsb_battle::NO_START_MSG == 0)
     }
 }
+
+/// ENGINE: the least time a monster readies a move, 1.5 seconds. LandSandBoat
+/// gives most moves that and some less or none; here every move leaves the
+/// player time to answer it.
+pub const READY_TICKS: u16 = 90;
 
 #[derive(Debug)]
 pub struct Table {

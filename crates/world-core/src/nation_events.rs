@@ -77,9 +77,19 @@ pub enum Trigger {
     /// Arriving in this area (an objective the owned text places in a zone
     /// this world lacks, carried out in the stand-in area it names).
     Arrive(u16),
+    /// Standing on a steam geyser of this area (`crate::geysers`).
+    Geyser(u16),
     /// Defeating a hostile whose name contains `name` in area `zone` (an
     /// empty name: any hostile of the area).
     Defeat { zone: u16, name: &'static str },
+    /// Holding one more of these items, which the monsters of area `zone`
+    /// drop (LandSandBoat's drop lists). The steps of one collection follow
+    /// each other, one per item; the stage says how many are held.
+    Collect {
+        zone: u16,
+        name: &'static str,
+        items: &'static [u16],
+    },
     /// Gate N3: winning an owned battlefield formation (`battle_group`,
     /// entered at `entrance`) whose boss is `boss` in area `zone`.
     Battlefield {
@@ -267,6 +277,13 @@ pub const FADED_CRYSTAL: i32 = 613;
 pub const LIZARD_EGG: i32 = 4362;
 pub const GLOCOLITE: i32 = 563;
 
+/// Fetichism's four parts (LandSandBoat items 606-609: head, torso, arms and
+/// legs), dropped by the Quadav of the Palborough Mines.
+const FETICH: Trigger = Trigger::Collect {
+    zone: 143,
+    name: "Quadav",
+    items: &[606, 607, 608, 609],
+};
 const BASTOK_1: [Step; 13] = [
     Step {
         mission: "1-1",
@@ -327,24 +344,24 @@ const BASTOK_1: [Step; 13] = [
         params: NONE,
         outcome: Outcome::Always,
         journal: "See Chief Engineer Cid upstairs in the Metalworks.",
-        log: "Cid hands you his survey device.",
+        log: "Take the device to the Dangruf Wadi.",
         reminders: &BASTOK_BUSY,
         evidence: "237/503 (player block; Cid, Raibaht) msgs 7530-7543",
-        grant: K,
+        grant: &[KeyItem::BlueAcidityTester],
         take: K,
     },
     Step {
         mission: "1-2",
         title: "A Geological Survey",
-        trigger: Trigger::Arrive(191),
+        trigger: Trigger::Geyser(191),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Take Cid's device to the wadi near South Gustaberg and find where it changes color.",
         log: "Cid's device reacts: the reading is taken.",
         reminders: &[talk(CID, 502)],
-        evidence: "237/503 msg 7540 (zone 191; engine-authored: arriving there turns the device); 237/504 msg 7544",
-        grant: K,
-        take: K,
+        evidence: "237/503 msg 7540 (zone 191); 191/10-12 (LandSandBoat: a geyser turns the device); 237/504 msg 7544",
+        grant: &[KeyItem::RedAcidityTester],
+        take: &[KeyItem::BlueAcidityTester],
     },
     Step {
         mission: "1-2",
@@ -357,7 +374,7 @@ const BASTOK_1: [Step; 13] = [
         reminders: &BASTOK_BUSY,
         evidence: "237/504 (player block; Cid, Volker) msgs 7544-7558",
         grant: K,
-        take: K,
+        take: &[KeyItem::RedAcidityTester],
     },
     Step {
         mission: "1-3",
@@ -375,64 +392,52 @@ const BASTOK_1: [Step; 13] = [
     Step {
         mission: "1-3",
         title: "Fetichism",
-        trigger: Trigger::Defeat {
-            zone: 107,
-            name: "Young Quadav",
-        },
+        trigger: FETICH,
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Hunt the Quadav near South Gustaberg for the four doll parts (0 of 4).",
-        log: "You find a part of a Quadav doll (1 of 4).",
+        journal: "Collect the head, torso, arms and legs of a fetich from the Quadav of the Palborough Mines (0 of 4 held).",
+        log: "You hold 1 of the fetich's 4 parts.",
         reminders: &BASTOK_BUSY,
-        evidence: "235/1001 msgs 6517-6518 (Palborough Mines, Quadav, items 606-609); engine-authored: one part per Quadav defeated; Gate B1 stand-in: the Palborough Mines' only hostile here is the lv 23 Copper Quadav authored for 3-1 and Kazham (bound by fingerprint), not a rank-1 fight, so the engine's Young Quadav (lv 10) of South Gustaberg (107) stand for the mine's Quadav",
+        evidence: "235/1001 msgs 6517-6518 (Palborough Mines, Quadav, items 606-609); LandSandBoat's drop lists give them to the Quadav",
         grant: K,
         take: K,
     },
     Step {
         mission: "1-3",
         title: "Fetichism",
-        trigger: Trigger::Defeat {
-            zone: 107,
-            name: "Young Quadav",
-        },
+        trigger: FETICH,
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Hunt the Quadav near South Gustaberg for the four doll parts (1 of 4).",
-        log: "You find a part of a Quadav doll (2 of 4).",
+        journal: "Collect the head, torso, arms and legs of a fetich from the Quadav of the Palborough Mines (1 of 4 held).",
+        log: "You hold 2 of the fetich's 4 parts.",
         reminders: &BASTOK_BUSY,
-        evidence: "as above",
+        evidence: "235/1001 msgs 6517-6518 (Palborough Mines, Quadav, items 606-609); LandSandBoat's drop lists give them to the Quadav",
         grant: K,
         take: K,
     },
     Step {
         mission: "1-3",
         title: "Fetichism",
-        trigger: Trigger::Defeat {
-            zone: 107,
-            name: "Young Quadav",
-        },
+        trigger: FETICH,
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Hunt the Quadav near South Gustaberg for the four doll parts (2 of 4).",
-        log: "You find a part of a Quadav doll (3 of 4).",
+        journal: "Collect the head, torso, arms and legs of a fetich from the Quadav of the Palborough Mines (2 of 4 held).",
+        log: "You hold 3 of the fetich's 4 parts.",
         reminders: &BASTOK_BUSY,
-        evidence: "as above",
+        evidence: "235/1001 msgs 6517-6518 (Palborough Mines, Quadav, items 606-609); LandSandBoat's drop lists give them to the Quadav",
         grant: K,
         take: K,
     },
     Step {
         mission: "1-3",
         title: "Fetichism",
-        trigger: Trigger::Defeat {
-            zone: 107,
-            name: "Young Quadav",
-        },
+        trigger: FETICH,
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Hunt the Quadav near South Gustaberg for the four doll parts (3 of 4).",
-        log: "You find a part of a Quadav doll (4 of 4).",
+        journal: "Collect the head, torso, arms and legs of a fetich from the Quadav of the Palborough Mines (3 of 4 held).",
+        log: "You hold 4 of the fetich's 4 parts.",
         reminders: &BASTOK_BUSY,
-        evidence: "as above",
+        evidence: "235/1001 msgs 6517-6518 (Palborough Mines, Quadav, items 606-609); LandSandBoat's drop lists give them to the Quadav",
         grant: K,
         take: K,
     },
@@ -442,7 +447,7 @@ const BASTOK_1: [Step; 13] = [
         trigger: Trigger::Talk(&BASTOK_RANK_UP),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Present all four doll parts to a gate guard.",
+        journal: "Present the fetich's head, torso, arms and legs to a gate guard.",
         log: "Mission complete: Fetichism. You are now Bastok rank 2.",
         reminders: &[],
         evidence: "235/1004 (also 234, 236, 237) msgs 6520-6527",
@@ -4385,6 +4390,27 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
     out
 }
 
+/// Whether mission NPC `id` is a door, a gate, a statue or a mark rather
+/// than a person: the zone draws it, or nothing does.
+pub fn object(id: u32) -> bool {
+    npc_name(id).is_some_and(|name| {
+        name == "???"
+            || name == "DIRECTOR"
+            || name.starts_with("Door:")
+            || name.starts_with("Gate")
+            || [
+                " Door",
+                " Wall",
+                " Spring",
+                "Tome of Magic",
+                "Burning Circle",
+                "Throne Room",
+            ]
+            .iter()
+            .any(|end| name.ends_with(end))
+    })
+}
+
 /// The owned name of a mission NPC.
 pub fn npc_name(id: u32) -> Option<&'static str> {
     let zone = ((id >> 12) & 0xfff) as u16;
@@ -4455,6 +4481,15 @@ pub fn placement_for(
     None
 }
 
+/// Whether the next step is a reading taken on a geyser of `zone`.
+pub fn reading(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> bool {
+    active
+        && line(nation, rank).is_some_and(|line| {
+            next_step(line, active, stage)
+                .is_some_and(|i| line.steps[i].trigger == Trigger::Geyser(zone))
+        })
+}
+
 /// The step an arrival in `zone` carries out, if the next step is one.
 pub fn arrival(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> Option<usize> {
     let line = line(nation, rank)?;
@@ -4477,6 +4512,29 @@ pub fn defeat(
         Trigger::Defeat { zone: z, name: n } if active && z == zone && name.contains(n) => Some(i),
         _ => None,
     }
+}
+
+/// The collection the served rank is at: the stage it begins at (nothing
+/// held) and its items. It lasts until the step after it is carried out, so
+/// a part lost before it is handed over is asked for again.
+pub fn collection(
+    nation: Nation,
+    rank: u8,
+    active: bool,
+    stage: u8,
+) -> Option<(u8, &'static [u16])> {
+    let line = line(nation, rank).filter(|_| active)?;
+    let i = next_step(line, active, stage)?;
+    let first = line
+        .steps
+        .iter()
+        .position(|s| matches!(s.trigger, Trigger::Collect { .. }))?;
+    let Trigger::Collect { items, .. } = line.steps[first].trigger else {
+        return None;
+    };
+    (first..=first + items.len())
+        .contains(&i)
+        .then_some(((first - 1) as u8, items))
 }
 
 /// An admitted later-nation encounter. The inclusive stage range preserves the
@@ -4726,7 +4784,10 @@ mod tests {
         assert_eq!(m.params[0] as u32, !(0b10 | 1 << 31));
         assert!(m.outcome.accepts(1) && !m.outcome.accepts(31));
         assert_eq!(talk_cue(n, 1, true, 3, CID.id).unwrap().event, 503);
-        assert_eq!(arrival(n, 1, true, 4, 191), Some(5));
+        // The reading is a geyser's, not the arrival's.
+        assert_eq!(arrival(n, 1, true, 4, 191), None);
+        assert!(reading(n, 1, true, 4, 191));
+        assert!(!reading(n, 1, true, 4, 107));
         assert_eq!(arrival(n, 1, true, 4, 107), None);
         assert_eq!(talk_cue(n, 1, true, 4, CID.id).unwrap().event, 502);
         assert_eq!(talk_cue(n, 1, true, 5, CID.id).unwrap().event, 504);
@@ -4734,11 +4795,14 @@ mod tests {
             talk_cue(n, 1, true, 6, RASHID.id).unwrap().params[0] as u32 & 0b100,
             0
         );
-        // Gate B1: Fetichism's Quadav are South Gustaberg's Young Quadav.
-        for stage in 7..11 {
-            assert!(defeat(n, 1, true, stage, 107, "Young Quadav").is_some());
-            assert!(defeat(n, 1, true, stage, 143, "Copper Quadav").is_none());
-            assert!(defeat(n, 1, true, stage, 107, "Rock Lizard").is_none());
+        // Fetichism's parts are items the Quadav drop, not kills.
+        assert_eq!(collection(n, 1, true, 6), None);
+        for stage in 7..=11 {
+            assert!(defeat(n, 1, true, stage, 107, "Young Quadav").is_none());
+            assert_eq!(
+                collection(n, 1, true, stage),
+                Some((7, &[606, 607, 608, 609][..]))
+            );
         }
         let done = talk_cue(n, 1, true, 11, CLEADES.id).unwrap();
         assert_eq!((done.event, done.advances), (1004, true));

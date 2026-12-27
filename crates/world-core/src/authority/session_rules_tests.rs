@@ -293,18 +293,26 @@ fn respawn_rate_shortens_the_wait_and_never_lengthens_it() {
         let mut host = camp::enemy(rules);
         camp::win(&mut host);
         let start = host.state.area_combat.remaining(camp::SMITHY).unwrap();
-        for _ in 0..100 {
+        // The body's fall keeps its pace at any rate: the viewer tells the
+        // death's age from this clock.
+        for _ in 0..400 {
+            host.advance(1. / 60.).unwrap();
+        }
+        let fallen = host.state.area_combat.remaining(camp::SMITHY).unwrap();
+        assert_eq!(fallen, start - 400);
+        // Short of the last ticks, which keep their pace too.
+        for _ in 0..5 {
             host.advance(1. / 60.).unwrap();
         }
         (
             start,
-            start - host.state.area_combat.remaining(camp::SMITHY).unwrap(),
+            fallen - host.state.area_combat.remaining(camp::SMITHY).unwrap(),
         )
     };
     let (start, plain) = respawn(None);
     assert_eq!(start, crate::area_combat::respawn_ticks(camp::SMITHY));
     assert!(start >= 600, "a long wait to measure: {start}");
-    assert_eq!(plain, 100);
+    assert_eq!(plain, 5);
     assert_eq!(respawn(Some(Rules::DEFAULT)), (start, plain));
     let (fast_start, fast) = respawn(Some(rate(|v| v[5] = 50)));
     assert_eq!(

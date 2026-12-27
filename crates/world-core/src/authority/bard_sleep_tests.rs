@@ -38,6 +38,8 @@ fn learn(h: &mut Authority, id: u16) {
 }
 fn cast(h: &mut Authority, id: u16) -> crate::bard_runtime::Pending {
     let song = SongId::new(id).unwrap();
+    // The wait after the song before is not what these tests are about.
+    h.state.aftercast = Default::default();
     assert_eq!(
         h.state
             .bard_song_blocker(song, BardTarget::Hostile(Target::Enemy(ENEMY))),

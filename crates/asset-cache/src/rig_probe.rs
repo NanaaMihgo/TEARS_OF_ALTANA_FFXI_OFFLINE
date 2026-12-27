@@ -763,7 +763,7 @@ struct SourceProof {
 impl SourceProof {
     fn open(root: &RootProof, source: SourceFile) -> Result<Self, String> {
         if source.bytes == 0
-            || source.bytes > 8 * 1024 * 1024
+            || source.bytes > SOURCE_BOUND
             || Path::new(source.path)
                 .components()
                 .any(|c| !matches!(c, Component::Normal(_)))

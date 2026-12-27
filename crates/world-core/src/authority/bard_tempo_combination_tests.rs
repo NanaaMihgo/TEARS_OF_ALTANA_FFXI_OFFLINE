@@ -130,6 +130,7 @@ fn bard_tempo_actual_chainspell_cure_and_stone_keep_paid_proof_and_shared_afterc
             let definition = *h.state.real_magic.definition(spell);
             let mana = h.state.magic.mana;
             h.state.battle = Default::default();
+            h.state.aftercast = Default::default();
             assert!(send(&mut h, Command::CastReal(spell)));
             let paid_mp = mana - definition.mp;
             assert_eq!(h.state.magic.mana, paid_mp);

@@ -1322,6 +1322,9 @@ pub struct ItemView {
     pub slot: usize,
     /// Equipment: the values beside the owned Attack/Defense labels.
     pub stats: (Option<u16>, Option<u16>),
+    /// Equipment: the wearer's HP, MP and attributes: the label, the own
+    /// value and what gear, food and effects add to it. Empty: not shown.
+    pub sheet: Vec<(&'static str, u16, i32)>,
     /// The help window's line: the focused window's owned help string, then
     /// the engine's notice or blocker.
     pub help: Option<String>,

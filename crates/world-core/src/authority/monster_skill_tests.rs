@@ -81,19 +81,27 @@ fn moves(h: &Authority) -> Vec<(crate::monster_skills::Skill, u16)> {
 
 #[test]
 fn a_rabbit_at_its_threshold_uses_a_family_move_in_place_of_its_swing() {
-    let mut h = field("Wild Rabbit");
-    h.state.health.hp = 999.min(h.state.resource_caps().hp);
-    h.state
-        .monster_tp
-        .credit(RABBIT, crate::monster_skills::THRESHOLD);
-    let mut used = Vec::new();
-    for _ in 0..900 {
-        h.advance(1. / 60.).unwrap();
-        used = moves(&h);
-        if !used.is_empty() {
-            break;
-        }
-    }
+    // The move may miss, by the tick it lands on: one that landed is watched.
+    let (h, used) = (0..8)
+        .find_map(|wait| {
+            let mut h = field("Wild Rabbit");
+            // The player's own blows would fell it while it readies.
+            assert!(send(&mut h, Command::Disengage));
+            h.state.health.hp = 999.min(h.state.resource_caps().hp);
+            for _ in 0..wait * 7 {
+                h.advance(1. / 60.).unwrap();
+            }
+            h.state
+                .monster_tp
+                .credit(RABBIT, crate::monster_skills::THRESHOLD);
+            (0..900)
+                .find_map(|_| {
+                    h.advance(1. / 60.).unwrap();
+                    Some(moves(&h)).filter(|m| !m.is_empty())
+                })
+                .map(|used| (h, used))
+        })
+        .expect("one TP move that lands");
     let [(skill, _)] = used.as_slice() else {
         panic!("one TP move expected: {used:?}");
     };

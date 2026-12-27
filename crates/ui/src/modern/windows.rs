@@ -1737,6 +1737,7 @@ fn items_view_from(model: &Model) -> Option<ItemView> {
         slots: Vec::new(),
         slot: 0,
         stats: (None, None),
+        sheet: Vec::new(),
         help: None,
         notice: None,
         hotkeys: String::new(),

@@ -509,6 +509,7 @@ mod tests {
             slots: Vec::new(),
             slot: 1,
             stats: (None, None),
+            sheet: Vec::new(),
             help: Some("Pick a made-up thing.".into()),
             notice: None,
             hotkeys: String::new(),

@@ -598,7 +598,10 @@ impl GraphicsSettings {
             ambient_occlusion: self.ambient_occlusion,
             bloom: self.bloom,
             bloom_intensity: self.bloom_intensity,
-            local_lights: self.dynamic.enabled && self.dynamic.local_lights,
+            // The zones' own lamps light them as the original does, whether
+            // or not the engine's dynamic lighting is on; its row turns
+            // them off with the rest of it.
+            local_lights: !self.dynamic.enabled || self.dynamic.local_lights,
             effect_lights: self.dynamic.enabled && self.dynamic.effect_lights,
             natural_light: self.dynamic.enabled && self.dynamic.natural_light,
             atmospherics: self.dynamic.enabled && self.dynamic.atmospherics,
@@ -3305,6 +3308,14 @@ pub fn parse(text: &str) -> Result<Settings, String> {
 mod tests {
     use super::*;
 
+    /// The original's picture: only the zones' own lamps.
+    fn lamps() -> renderer::GraphicsOptions {
+        renderer::GraphicsOptions {
+            local_lights: true,
+            ..Default::default()
+        }
+    }
+
     fn temp_root(tag: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!(
             "ffxi-settings-{tag}-{}-{}",
@@ -3330,11 +3341,8 @@ mod tests {
         assert!(s.display.vsync, "the context's AutoVsync");
         assert!(s.graphics.is_original(), "all enhancements off");
         assert_eq!(Preset::of(&s.graphics), Preset::Original);
-        assert_eq!(s.graphics.adapter(), renderer::GraphicsOptions::default());
-        assert!(
-            s.graphics.adapter().is_off(),
-            "the renderer's original path"
-        );
+        // The zones' own lamps light them, as in the original; nothing else.
+        assert_eq!(s.graphics.adapter(), lamps());
         assert_eq!(
             [
                 s.audio.master,
@@ -4324,7 +4332,11 @@ mod tests {
         // With bloom off the intensity changes nothing: still the original.
         let quiet = parse("version = 1\n[graphics]\nbloom_intensity = 30\n").unwrap();
         assert!(quiet.graphics.is_original());
-        assert!(quiet.graphics.adapter().is_off());
+        assert!(renderer::GraphicsOptions {
+            local_lights: false,
+            ..quiet.graphics.adapter()
+        }
+        .is_off());
     }
 
     #[test]
@@ -4338,7 +4350,6 @@ mod tests {
         assert_eq!(
             Preset::High.graphics().unwrap().adapter(),
             GraphicsOptions {
-                local_lights: false,
                 effect_lights: false,
                 natural_light: false,
                 atmospherics: false,
@@ -4356,12 +4367,12 @@ mod tests {
                 ambient_occlusion: false,
                 bloom: false,
                 bloom_intensity: renderer::DEFAULT_BLOOM_INTENSITY,
-                local_lights: false,
+                local_lights: true,
                 effect_lights: false,
                 ..GraphicsOptions::default()
             }
         );
-        assert!(Preset::Original.graphics().unwrap().adapter().is_off());
+        assert_eq!(Preset::Original.graphics().unwrap().adapter(), lamps());
         // A re693 file's "msaa4" reads as FXAA and is written back as such.
         let old = parse("version = 1\n[graphics]\nanti_aliasing = \"msaa4\"\n").unwrap();
         assert_eq!(old.graphics.anti_aliasing, AntiAliasing::Fxaa);
@@ -4896,7 +4907,7 @@ mod tests {
     fn dynamic_lighting_is_off_round_trips_and_older_parsers_load_it() {
         let d = Settings::default();
         assert!(!d.graphics.dynamic.enabled);
-        assert!(d.graphics.adapter().is_off());
+        assert_eq!(d.graphics.adapter(), lamps());
         assert!(d.graphics.is_original());
         let plain = serialize(&d);
         assert!(!plain.contains("dynamic"), "a default file is v128's");
@@ -4928,7 +4939,7 @@ mod tests {
         on.graphics.dynamic.enabled = false;
         let kept = parse(&serialize(&on)).unwrap();
         assert_eq!(kept.graphics.dynamic, on.graphics.dynamic);
-        assert!(kept.graphics.adapter().is_off());
+        assert_eq!(kept.graphics.adapter(), lamps());
         // Every line the new build adds is a comment to an older reader: the
         // file without its comment lines is the default file.
         let strip = |t: &str| -> String {

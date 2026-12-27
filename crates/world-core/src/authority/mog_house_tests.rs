@@ -113,6 +113,17 @@ fn mog_house_commands_round_trip_on_the_wire() {
             piece: 2,
             care: Care::Give(575),
         },
+        MogHouseCommand::Bag {
+            bag: 10,
+            item: crate::inventory::Item::BronzeHarness,
+            count: 1,
+            expected: 2,
+            deposit: true,
+        },
+        MogHouseCommand::Wear {
+            slot: crate::loadout::Slot::Body,
+            item: crate::inventory::Item::BronzeHarness,
+        },
     ] {
         let r = Request {
             sequence: 9,
@@ -624,4 +635,43 @@ fn level_99_scrolls_are_bought_from_their_vendor_or_the_auction_house_and_learne
     let mut h = town(235, &[(c.x, c.z, c.y, 6.)]);
     level_99_in_town(&mut h, Job::WhiteMage);
     buy_and_learn(&mut h, counter.id, c, Scroll::CuragaV);
+}
+
+/// The carried bags open in the field, and a wardrobe's piece is worn from it.
+#[test]
+fn a_wardrobe_dresses_the_player_anywhere() {
+    use crate::{inventory::Item, loadout::Slot};
+    let mut h = town(230, &[]);
+    let state = h.state.as_mut();
+    state
+        .inventory
+        .enable_loadout(state.career, Default::default())
+        .unwrap();
+    let item = Item::BronzeHarness;
+    let had = h.state.inventory.count(item);
+    assert!(h.state.as_mut().inventory.add(item, 1));
+    let store = |bag, expected| {
+        Command::MogHouse(MogHouseCommand::Bag {
+            bag,
+            item,
+            count: 1,
+            expected,
+            deposit: true,
+        })
+    };
+    // A stale count is refused.
+    assert!(!send(&mut h, store(4, had + 2)));
+    assert!(send(&mut h, store(4, had + 1)));
+    assert_eq!(h.state.mog_room.bags.wardrobe_count(item), 1);
+    let wear = Command::MogHouse(MogHouseCommand::Wear {
+        slot: Slot::Body,
+        item,
+    });
+    assert!(
+        send(&mut h, wear),
+        "{:?}",
+        h.state.wardrobe_blocker(Slot::Body, item)
+    );
+    assert_eq!(h.state.inventory.equipped(Slot::Body), Some(item));
+    assert_eq!(h.state.mog_room.bags.wardrobe_count(item), 0);
 }

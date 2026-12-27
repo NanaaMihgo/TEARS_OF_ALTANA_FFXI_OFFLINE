@@ -143,6 +143,24 @@ impl PlayState {
             .unwrap_or(self.inventory)
     }
 
+    /// How many of `item` the screen's owner can wear: the inventory's and,
+    /// for the player, the Mog Wardrobes'.
+    pub(super) fn gear_count(&self, item: Item) -> u16 {
+        let wardrobes = if self.companion_gear.is_none() {
+            self.mog_room.bags.wardrobe_count(item)
+        } else {
+            0
+        };
+        self.gear_bag().count(item).saturating_add(wardrobes)
+    }
+    /// Whether the player would wear `item` in `slot` from a wardrobe: the
+    /// inventory has no copy of it left to wear.
+    fn worn_from_wardrobe(&self, slot: Slot, item: Item) -> bool {
+        self.inventory.equipped(slot) != Some(item)
+            && self.inventory.count(item) <= self.inventory.equipped_count(item)
+            && self.mog_room.bags.wardrobe_count(item) > 0
+    }
+
     /// re875: the equipment screen's owner caption (`None`: the player's).
     pub(super) fn gear_owner(&self) -> Option<String> {
         self.companion_gear.as_ref().map(|c| {
@@ -165,7 +183,10 @@ impl PlayState {
     /// player's own equipment rules.
     pub(super) fn gear_blocker(&self, slot: Slot, item: Option<Item>) -> Option<&'static str> {
         let Some(c) = &self.companion_gear else {
-            return self.slot_equipment_blocker(slot, item);
+            return match item.filter(|i| self.worn_from_wardrobe(slot, *i)) {
+                Some(i) => self.wardrobe_blocker(slot, i),
+                None => self.slot_equipment_blocker(slot, item),
+            };
         };
         if let Some(reason) = self.trust_equip_blocker() {
             return Some(reason);
@@ -186,7 +207,12 @@ impl PlayState {
     /// or the companion's change in its own save (then read back).
     pub(super) fn gear_equip(&mut self, slot: Slot, item: Option<Item>) -> bool {
         let Some(c) = &self.companion_gear else {
-            return self.command(Command::EquipSlot { slot, item });
+            return self.command(match item.filter(|i| self.worn_from_wardrobe(slot, *i)) {
+                Some(item) => {
+                    Command::MogHouse(world_core::authority::MogHouseCommand::Wear { slot, item })
+                }
+                None => Command::EquipSlot { slot, item },
+            });
         };
         let row = c.companion.row;
         let changed = self.command(Command::Trust(

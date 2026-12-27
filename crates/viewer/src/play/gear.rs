@@ -25,7 +25,7 @@ impl PlayState {
         out.extend(
             world_core::loadout::all_armor()
                 .filter(|a| {
-                    a.slots & (1 << self.gear_slot as u8) != 0 && self.gear_bag().count(a.item) > 0
+                    a.slots & (1 << self.gear_slot as u8) != 0 && self.gear_count(a.item) > 0
                 })
                 .map(|a| Some(a.item)),
         );
@@ -35,14 +35,14 @@ impl PlayState {
                 .flatten()
                 .chain(world_core::equipment_mods::ranged_catalog().iter())
                 .chain(world_core::kept_gear::ranged_catalog().iter())
-                .filter(|g| g.kind.slot() == self.gear_slot && self.gear_bag().count(g.item) > 0)
+                .filter(|g| g.kind.slot() == self.gear_slot && self.gear_count(g.item) > 0)
                 .map(|g| Some(g.item)),
         );
         if self.gear_slot == Slot::Range {
             out.extend(
                 [Item::Animator, Item::TurboAnimator, Item::AnimatorPlusOne]
                     .into_iter()
-                    .filter(|i| self.gear_bag().count(*i) > 0)
+                    .filter(|i| self.gear_count(*i) > 0)
                     .map(Some),
             );
         }
@@ -52,20 +52,20 @@ impl PlayState {
                     .iter()
                     .filter(|s| {
                         world_core::puppetmaster_gear::oil(s.item).is_some()
-                            && self.gear_bag().count(s.item) > 0
+                            && self.gear_count(s.item) > 0
                     })
                     .map(|s| Some(s.item)),
             );
             out.extend(
                 world_core::dragoon_gear::supplies()
                     .iter()
-                    .filter(|s| self.gear_bag().count(s.item) > 0)
+                    .filter(|s| self.gear_count(s.item) > 0)
                     .map(|s| Some(s.item)),
             );
             out.extend(
                 world_core::beastmaster_gear::supplies()
                     .iter()
-                    .filter(|s| self.gear_bag().count(s.item) > 0)
+                    .filter(|s| self.gear_count(s.item) > 0)
                     .map(|s| Some(s.item)),
             );
         }
@@ -109,7 +109,7 @@ impl PlayState {
                         format!("Angon | Ammo | Main DRG{}", s.level),
                         format!(
                             "One per use | x{}/{}",
-                            self.gear_bag().count(i),
+                            self.gear_count(i),
                             world_core::inventory::stack_limit(i)
                         ),
                     ]
@@ -123,7 +123,7 @@ impl PlayState {
                             } else {
                                 "Reward food"
                             },
-                            self.gear_bag().count(i),
+                            self.gear_count(i),
                             world_core::inventory::stack_limit(i)
                         ),
                     ]
@@ -139,7 +139,7 @@ impl PlayState {
                         format!(
                             "{jobs} | {:?} | x{}/{}",
                             g.kind,
-                            self.gear_bag().count(i),
+                            self.gear_count(i),
                             world_core::inventory::stack_limit(i)
                         ),
                     ]
@@ -222,7 +222,7 @@ impl PlayState {
                         || "Empty".into(),
                         |i| {
                             if s == Slot::Ammo {
-                                format!("{} x{}", i.label(), self.gear_bag().count(i))
+                                format!("{} x{}", i.label(), self.gear_count(i))
                             } else {
                                 i.label().into()
                             }
@@ -243,7 +243,7 @@ impl PlayState {
                                 || world_core::beastmaster_gear::supply(item).is_some()
                                 || world_core::dragoon_gear::supply(item).is_some()
                             {
-                                format!("{} x{}", item.label(), self.gear_bag().count(item))
+                                format!("{} x{}", item.label(), self.gear_count(item))
                             } else {
                                 item.label().into()
                             }

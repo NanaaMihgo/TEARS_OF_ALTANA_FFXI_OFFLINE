@@ -113,6 +113,64 @@ impl State {
         self.mog_house
             .safe_blocker(self.inventory, item, count, expected, deposit)
     }
+    /// Why `count` of `item` cannot move between the inventory and the
+    /// carried bag `bag` (`crate::mog_bags`) now.
+    pub fn mog_bag_blocker(
+        &self,
+        bag: u8,
+        item: crate::inventory::Item,
+        count: u16,
+        expected: u16,
+        deposit: bool,
+    ) -> Option<&'static str> {
+        if self.career.campaign().is_none() {
+            return Some("The Mog bags require a campaign character");
+        }
+        if let Some(reason) = self.equipment_context_blocker() {
+            return Some(reason);
+        }
+        // The save's own rules allow one across the inventory and storage.
+        if !deposit && item.single_owned() && self.storage.count(item) > 0 {
+            return Some("You can hold only one of these");
+        }
+        self.mog_room.bags.blocker(
+            usize::from(bag),
+            &self.inventory,
+            item,
+            count,
+            expected,
+            deposit,
+        )
+    }
+    /// Why `item` cannot be worn in `slot` from the Mog Wardrobes, as far as
+    /// can be told before it is fetched (the full check follows then).
+    pub fn wardrobe_blocker(
+        &self,
+        slot: crate::loadout::Slot,
+        item: crate::inventory::Item,
+    ) -> Option<&'static str> {
+        if let Some(reason) = self.equipment_context_blocker() {
+            return Some(reason);
+        }
+        if !self.inventory.loadout.enabled() {
+            return Some("Upgrade campaign equipment rules first");
+        }
+        if self.mog_room.bags.wardrobe_count(item) == 0 {
+            return Some("No Mog Wardrobe holds that");
+        }
+        if item.single_owned() && self.storage.count(item) > 0 {
+            return Some("You can hold only one of these");
+        }
+        if !crate::gear_mods::race_allows(item, self.party_battle.race_attributes.race()) {
+            return Some("Your race cannot equip this item");
+        }
+        let allowed = if slot == crate::loadout::Slot::Main {
+            crate::equipment::allowed(self.career, item)
+        } else {
+            crate::loadout::allowed(self.career, slot, item)
+        };
+        (!allowed).then_some("Your job or level cannot equip this")
+    }
     /// re775: the resident shop (`lsb_shops`) `actor` keeps, when the
     /// session offers retail shops.
     pub fn resident_shop(&self, actor: u32) -> Option<&'static crate::lsb_shops::Shop> {
@@ -319,6 +377,48 @@ impl Authority {
                     expected,
                     deposit,
                 ))
+            }
+            MogHouseCommand::Bag {
+                bag,
+                item,
+                count,
+                expected,
+                deposit,
+            } => {
+                if self
+                    .state
+                    .mog_bag_blocker(bag, item, count, expected, deposit)
+                    .is_some()
+                {
+                    return Ok(false);
+                }
+                let state = self.state.as_mut();
+                Ok(state.mog_room.bags.transfer(
+                    usize::from(bag),
+                    &mut state.inventory,
+                    item,
+                    count,
+                    expected,
+                    deposit,
+                ))
+            }
+            MogHouseCommand::Wear { slot, item } => {
+                if self.state.wardrobe_blocker(slot, item).is_some() {
+                    return Ok(false);
+                }
+                let state = self.state.as_mut();
+                let before = (state.inventory, state.mog_room.bags.clone());
+                let worn = state
+                    .mog_room
+                    .bags
+                    .fetch(&mut state.inventory, slot, item)
+                    .is_ok()
+                    && state.slot_equipment_blocker(slot, Some(item)).is_none()
+                    && state.inventory.equip_slot(slot, Some(item), state.career);
+                if !worn {
+                    (state.inventory, state.mog_room.bags) = before;
+                }
+                Ok(worn)
             }
             other => Ok(mog_room_actions::command(self.state.as_mut(), other)),
         }

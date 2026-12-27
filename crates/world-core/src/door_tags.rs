@@ -108,6 +108,11 @@ pub fn zone(zone: u16) -> impl Iterator<Item = &'static Row> {
     table().iter().filter(move |r| r.zone == zone)
 }
 
+/// Whether the table calls entity `name` of `zone_id` a door.
+pub fn names(zone_id: u16, name: &str) -> bool {
+    zone(zone_id).any(|r| r.opens.is_none() && r.name == name)
+}
+
 /// The tag (and, for a lever, the door tag it opens) of each of the zone's
 /// entities the table names. `names` are the zone's entity rows (id, name)
 /// in id order; a name whose count differs from the table's is left out.
@@ -132,12 +137,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_table_parses_and_names_the_five_dungeons() {
+    fn the_table_parses_and_names_the_dungeons() {
         let rows = table();
         let zones: std::collections::BTreeSet<u16> = rows.iter().map(|r| r.zone).collect();
         assert_eq!(
             zones.into_iter().collect::<Vec<_>>(),
-            [191, 192, 194, 196, 198]
+            [172, 191, 192, 194, 196, 198]
         );
         // Gusgen Mines: six oak doors, each with its own lever.
         let levers: Vec<_> = zone(196).filter(|r| r.opens.is_some()).collect();

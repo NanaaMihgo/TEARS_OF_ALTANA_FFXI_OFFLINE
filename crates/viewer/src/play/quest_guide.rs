@@ -125,6 +125,8 @@ const UNDER_WAY: u8 = 0;
 const LESSON_ROW: u8 = 0;
 const TRACKER_ROW: u8 = 1;
 const EMINENCE_ROW: u8 = 2;
+/// The title of the journal's Records of Eminence page.
+pub(super) const EMINENCE_PAGE: &str = "Records of Eminence";
 const TOPIC_ROW: u8 = 3;
 
 /// How things stood when the shown step of the guided tutorial began.
@@ -765,6 +767,38 @@ mod tests {
         assert!(matches!(play.game_modal(), Some(Modal::Warp { .. })));
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none());
+    }
+
+    /// The Commands menu's Quests and Key Items open their own pages of the
+    /// journal, and Enter on the first page of Quests the objectives.
+    #[test]
+    fn the_journal_opens_at_quests_and_at_key_items() {
+        use super::super::field_hud::JournalAt;
+        let mut play = super::super::tests::menu_play(world_core::jobs::Job::WhiteMage);
+        let shown = |play: &PlayState| match play.game_modal() {
+            Some(Modal::Journal { title, body, .. }) => (title, body),
+            other => panic!("{other:?}"),
+        };
+        play.open_journal(JournalAt::KeyItems);
+        assert!(shown(&play).0.starts_with("Key Items"));
+        let mut saved = play.snapshot(42);
+        assert!(saved
+            .data_mut()
+            .key_items
+            .grant(world_core::key_items::KeyItem::BlueAcidityTester));
+        play.restore(saved, 42).unwrap();
+        play.open_journal(JournalAt::KeyItems);
+        assert!(shown(&play).1.contains("Blue acidity tester"));
+        play.open_journal(JournalAt::Quests);
+        assert_eq!(shown(&play).0, EMINENCE_PAGE);
+        play.journal_key(KeyCode::Enter);
+        match play.game_modal() {
+            Some(Modal::Warp { title, .. }) => assert_eq!(title, "Records of Eminence"),
+            other => panic!("{other:?}"),
+        }
+        play.key(KeyCode::Escape, false);
+        play.open_journal(JournalAt::Missions);
+        assert!(shown(&play).0.contains("mission"), "{:?}", shown(&play));
     }
 
     /// Records of Eminence: a list, an objective taken on, and given up.

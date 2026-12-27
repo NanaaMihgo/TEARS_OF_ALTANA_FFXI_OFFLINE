@@ -61,45 +61,68 @@ fn bastok(steps: usize) -> crate::other_nations::State {
 }
 
 #[test]
-fn quadav_defeats_yield_the_four_doll_parts() {
-    // Gate B1: Fetichism's stand-in Quadav are South Gustaberg's Young Quadav.
-    let mut h = host_named(107, "Young Quadav");
-    // Before Fetichism is accepted a defeat does nothing.
-    h.state.other_nations = bastok(7);
-    assert!(!nation_event_actions::defeat(&mut h.state, QUADAV));
+fn fetichism_counts_the_parts_in_the_bag_and_the_guard_takes_them() {
+    let part = |id| crate::inventory::Item::decode(id).unwrap();
+    let mut h = host_named(143, "Young Quadav");
     h.state.other_nations = bastok(8);
-    for part in 1..=4 {
-        let before = h.state.other_nations.progress(Nation::Bastok).stage();
-        assert!(
-            nation_event_actions::defeat(&mut h.state, QUADAV),
-            "part {part}"
-        );
-        assert_eq!(
-            h.state.other_nations.progress(Nation::Bastok).stage(),
-            before + 1
-        );
-    }
-    // The fifth Quadav yields nothing: the next step is the report.
+    // A defeat alone gives nothing.
     assert!(!nation_event_actions::defeat(&mut h.state, QUADAV));
-    assert!(matches!(
-        h.state.battle.entries().back().unwrap().kind,
-        crate::battle::Kind::MissionStep { step: 11, .. }
-    ));
-    // The Palborough Mines' lv 23 Copper Quadav is not a doll part.
-    let mut other = host(143);
-    other.state.other_nations = bastok(8);
-    assert!(!nation_event_actions::defeat(&mut other.state, QUADAV));
+    let stage = |h: &Authority| h.state.other_nations.progress(Nation::Bastok).stage();
+    for (n, id) in [608, 606, 609, 607].into_iter().enumerate() {
+        assert!(h.state.inventory.add(part(id), 1));
+        nation_event_actions::settle_parts(&mut h.state);
+        assert_eq!(stage(&h), 8 + n as u8);
+    }
+    // A part dropped again is missing again, and the guard does not pay.
+    assert!(h.state.inventory.remove(part(609), 1));
+    h.state.wallet = h.state.wallet.prepare();
+    nation_event_actions::talk(&mut h.state, ne::CLEADES.id);
+    assert_eq!(stage(&h), 10);
+    assert_eq!(h.state.other_nations.progress(Nation::Bastok).rank(), 0);
+    assert!(h.state.inventory.add(part(609), 1));
+    assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));
+    assert_eq!(h.state.other_nations.progress(Nation::Bastok).rank(), 1);
+    assert!((606..=609).all(|id| h.state.inventory.count(part(id)) == 0));
+    // The kills an older build counted are no parts.
+    h.state.other_nations = bastok(12);
+    nation_event_actions::settle_parts(&mut h.state);
+    assert_eq!(stage(&h), 7);
 }
 
 #[test]
-fn arrival_in_the_wadi_carries_out_the_survey() {
+fn a_geyser_of_the_wadi_throws_the_player_and_takes_the_survey() {
+    use crate::geysers::GEYSERS;
     let mut h = host(191);
     h.state.other_nations = bastok(5);
-    assert!(nation_event_actions::arrive(&mut h.state));
-    assert!(!nation_event_actions::arrive(&mut h.state), "only once");
-    let mut early = host(191);
-    early.state.other_nations = bastok(4);
-    assert!(!nation_event_actions::arrive(&mut early.state));
+    assert!(
+        !nation_event_actions::arrive(&mut h.state),
+        "not on arrival"
+    );
+    let stage = |h: &Authority| h.state.other_nations.progress(Nation::Bastok).stage();
+    let before = stage(&h);
+    nation_event_actions::geyser(&mut h.state);
+    assert_eq!(stage(&h), before, "nor beside one");
+    let throw = |h: &mut Authority| {
+        h.state.player.position = (GEYSERS[0].low + GEYSERS[0].high) * 0.5;
+        h.state.player.motion = crate::falling::Motion::Grounded;
+        for _ in 0..GEYSERS[0].ticks {
+            nation_event_actions::geyser(&mut h.state);
+            // A save made in the air is a valid fall.
+            let p = h.state.player;
+            p.motion.validate(p.position).unwrap();
+        }
+        assert!(h.state.geyser.is_none());
+        assert!(h.state.player.position.distance(GEYSERS[0].landing) < 1e-3);
+    };
+    throw(&mut h);
+    assert_eq!(stage(&h), before + 1);
+    assert!(h
+        .state
+        .key_items
+        .has(crate::key_items::KeyItem::RedAcidityTester));
+    // It throws anybody, any time; the reading is taken once.
+    throw(&mut h);
+    assert_eq!(stage(&h), before + 1);
 }
 
 #[test]
@@ -124,6 +147,10 @@ fn guard_talk_waits_for_the_event_outcome_and_the_last_talk_pays() {
     assert_eq!(h.state.other_nations.progress(Nation::Bastok).stage(), 3);
     // The rank-up talk completes rank 1 and pays its row once.
     h.state.other_nations = bastok(12);
+    for id in 606..=609 {
+        let part = crate::inventory::Item::decode(id).unwrap();
+        assert!(h.state.inventory.add(part, 1));
+    }
     h.state.wallet = h.state.wallet.prepare();
     let gil = h.state.wallet.gil();
     assert!(nation_event_actions::talk(&mut h.state, ne::CLEADES.id));

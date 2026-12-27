@@ -12,6 +12,34 @@ pub struct Water {
     shaded: bool,
 }
 
+/// Whether the layer's owned model has no texture (its images are the
+/// single texels the bake gives such a layer).
+fn untextured(layer: &WaterLayer) -> bool {
+    !layer.surface.images.is_empty()
+        && layer
+            .surface
+            .images
+            .iter()
+            .all(|i| (i.width, i.height) == (1, 1))
+}
+
+/// The tint of an untextured layer. The layer's tint is held over 128, the
+/// scale a texel is multiplied by; without a texel the client's colour is
+/// twice vertex colour times tint, both over 255, in display values (the
+/// mesh shader's `MmbCombiner::Untextured`), so the muddy water of the
+/// Bastok Mines is a dark brown. The shader multiplies in linear light.
+fn untextured_tint(tint: [f32; 4]) -> [f32; 4] {
+    let linear = |c: f32| {
+        let c = (0.5 * c).max(0.);
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    [linear(tint[0]), linear(tint[1]), linear(tint[2]), tint[3]]
+}
+
 impl Water {
     pub fn new(
         device: &wgpu::Device,
@@ -44,11 +72,17 @@ impl Water {
             .sum::<f64>()
             / layer.mesh.vertices.len().max(1) as f64;
         renderer.set_layered(Some(height as f32));
-        renderer.set_surface_parameters(layer.tint, [0.; 2])?;
-        log::info!("cached authored water uploaded: {:?}; {:?}; world-anchored, scene lighting/fog, saved tick UV rate={:?}; source lifecycle/collision remain unassigned", renderer.upload_stats(), renderer.surface_stats(),layer.uv_per_tick);
+        let tint = if untextured(&layer) {
+            untextured_tint(layer.tint)
+        } else {
+            layer.tint
+        };
+        renderer.set_surface_parameters(tint, [0.; 2])?;
+        let at = layer.mesh.vertices.first().map(|v| v.position);
+        log::info!("cached authored water uploaded: {:?}; {:?}; first vertex {at:?}; world-anchored, scene lighting/fog, saved tick UV rate={:?}; source lifecycle/collision remain unassigned", renderer.upload_stats(), renderer.surface_stats(),layer.uv_per_tick);
         Ok(Self {
             renderer,
-            tint: layer.tint,
+            tint,
             uv_per_tick: layer.uv_per_tick,
             shaded: layer.blend == WaterBlend::Alpha,
         })
@@ -370,5 +404,13 @@ mod tests {
         let mut invalid = layer;
         invalid.uv_per_tick[0] = f32::NAN;
         assert!(Water::new(&gpu.device, &gpu.queue, format, invalid).is_err());
+    }
+
+    #[test]
+    fn water_without_a_texture_is_dark_mud_and_not_orange() {
+        // Half a tint of 128 / 128 in display values.
+        let t = untextured_tint([1., 0.5, 0., 0.25]);
+        assert!((t[0] - 0.214).abs() < 1e-3 && t[1] < 0.06);
+        assert_eq!((t[2], t[3]), (0., 0.25));
     }
 }

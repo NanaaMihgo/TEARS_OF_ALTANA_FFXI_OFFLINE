@@ -1296,6 +1296,16 @@ Auction House counter buys those with a BaseSell (it never stocks them;
 ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
 
+**The carried bags.** The Mog Satchel, Sack and Case each hold as many stacks
+as the inventory, and the eight Mog Wardrobes 80 pieces of equipment each
+(`world_core::mog_bags`). ENGINE: every character has all of them and opens
+them anywhere, where the original gives them out one by one. The equipment
+window lists what the wardrobes hold; a piece worn from one takes a place in
+the inventory while it is worn and goes back when it is taken off, so a full
+inventory cannot dress from a wardrobe. A RARE item in a bag counts as held.
+They are kept beside the save with the Mog House room (`<file>.room`), which a
+build older than this feature leaves out.
+
 **The pieces show on the character**, on all eight bodies: armour, weapons,
 shields, bows, guns and instruments (accessories, grips and a few bracelets
 and headbands have no model in the original either). The bake finds each
@@ -4042,6 +4052,11 @@ your own are heard). Effects, voices and area sounds are panned between left
 and right, and those behind you less so, as in the original. Under a roof the
 weather is heard as indoors. Missing: the sounds of town doors, and other
 people's footsteps. Not listened to in play.
+
+The lamps, candles, torches and fires a zone places show their flames, with
+the smoke, spray and sparkles placed the same way (`ui/zone.flames`,
+`FFXI_ZONE_FLAMES`). Each stands at its own place and follows its own range
+and hours. Glows built from the zone's encoded models are not drawn yet.
 
 ### Platform
 

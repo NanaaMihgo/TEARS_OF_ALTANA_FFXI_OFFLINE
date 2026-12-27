@@ -14,7 +14,7 @@ pub(crate) struct Folder {
 }
 
 /// Weather owners have a local root, not a PC skeleton or borrowed bones.
-fn root_points() -> formats::skeleton::SemanticTable {
+pub(super) fn root_points() -> formats::skeleton::SemanticTable {
     use formats::skeleton::{SemanticPoint, SemanticTable, StateBox};
     SemanticTable {
         points: vec![
@@ -127,6 +127,15 @@ pub(crate) fn resolve(
     Ok(out)
 }
 
+/// Whether record `i` belongs to a weather, door or event folder, which do
+/// not start with the area.
+pub(super) fn elsewhere(scoped: &Scoped<'_>, i: usize) -> bool {
+    scoped.folders[i].iter().any(|f| {
+        let tag = scoped.records[*f].tag;
+        matches!(&tag, b"weat" | b"door") || tag.starts_with(b"ev") && tag[2].is_ascii_digit()
+    })
+}
+
 /// The generators of a zone file that sound with the area itself
 /// (`crate::area_sounds`): create kind 0x3D, starting with the area (flag bit
 /// 12), outside the weather, door and event folders. Also the reasons of
@@ -141,11 +150,7 @@ pub(crate) fn area_sounds(bytes: &[u8]) -> Result<(crate::area_sounds::Area, Vec
     let mut direct = Vec::new();
     let mut notes = Vec::new();
     for (i, record) in scoped.records.iter().enumerate() {
-        let elsewhere = scoped.folders[i].iter().any(|f| {
-            let tag = scoped.records[*f].tag;
-            matches!(&tag, b"weat" | b"door") || tag.starts_with(b"ev") && tag[2].is_ascii_digit()
-        });
-        if record.declared & 0x7f != 5 || elsewhere {
+        if record.declared & 0x7f != 5 || elsewhere(&scoped, i) {
             continue;
         }
         // A generator this reader cannot follow is no sound of the area.
@@ -400,7 +405,9 @@ fn folder_audio(
 /// (day-clock opacity) is the shared particle consumer for any anchor-0
 /// sprite or mesh (SPEC-weather-mmb-dayrgb-and-flash), including the sun
 /// and moon frames (anchors 14/15, placed by `weather::celestial`).
-fn issue(program: &formats::effect::Type5Program<'_>) -> Result<Option<&'static str>, String> {
+pub(super) fn issue(
+    program: &formats::effect::Type5Program<'_>,
+) -> Result<Option<&'static str>, String> {
     let command = program.sections[1]
         .commands
         .first()

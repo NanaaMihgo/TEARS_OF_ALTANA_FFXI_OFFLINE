@@ -549,7 +549,8 @@ mod town_vendor_owned_tests {
                 .iter()
                 .filter(|r| r.name_bytes == c.kind.name().as_bytes())
                 .count();
-            assert_eq!(same, 1, "zone {}", c.zone);
+            // Some areas have several rows of the name.
+            assert!(same >= 1, "zone {}", c.zone);
         }
         // Every Field Manual and Grounds Tome (`world_core::regimes`).
         for b in world_core::regimes::books() {
@@ -1431,7 +1432,9 @@ mod town_vendor_owned_tests {
                     ));
                 }
                 let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
-                if !g.is_some_and(|g| (g.height - at.y).abs() <= fp::FLOOR_REACH) {
+                // A mimic comes up where its coffer stands, not here.
+                if name != "Mimic" && !g.is_some_and(|g| (g.height - at.y).abs() <= fp::FLOOR_REACH)
+                {
                     wrong.push(format!(
                         "zone {zone} {name} {id:#010x}: floor {:?}",
                         g.map(|g| g.height)

@@ -70,7 +70,7 @@ pub const CORRECTIONS_SOURCE: &str = include_str!("../content/npc/warp-network.t
 /// Gil for a Home Point warp, per fee multiplier.
 pub const HOME_POINT_FEE: u32 = 500;
 /// Gil for a Survival Guide warp (engine policy; tabs are not modelled).
-pub const GUIDE_FEE: u32 = 1_000;
+pub const GUIDE_FEE: u32 = 100;
 /// How far from the site a warp request still holds (the 2.5 m talk range
 /// with half a metre of slack, as `teleport::REACH`).
 pub const REACH: f32 = 3.;

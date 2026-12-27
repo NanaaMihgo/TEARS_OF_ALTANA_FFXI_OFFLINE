@@ -792,6 +792,17 @@ fn mission_zone_host(
     let (root, entry, mut host, store) = fresh(&definition, false);
     let mut cp = host.checkpoint();
     cp.other_nations = carried;
+    // A collection's stage is the number of its parts held.
+    if let Some((line, p)) = carried.line() {
+        use world_core::nation_events as ne;
+        if let Some((first, items)) = ne::collection(line.nation, line.rank, p.active(), p.stage())
+        {
+            for id in &items[..usize::from(p.stage() - first)] {
+                let part = world_core::inventory::Item::decode(u32::from(*id)).unwrap();
+                assert!(cp.inventory.add(part, 1));
+            }
+        }
+    }
     let spawn = glam::Vec3::new(0., 0., 1.5);
     cp.position = focus
         .map(|focus| {
@@ -905,7 +916,10 @@ fn walk_owned_line(
                 *carried = host.state().other_nations;
                 drop(root);
             }
-            Trigger::Defeat { .. } | Trigger::Battlefield { .. } => {
+            Trigger::Geyser(_)
+            | Trigger::Defeat { .. }
+            | Trigger::Collect { .. }
+            | Trigger::Battlefield { .. } => {
                 // The defeat hook is checked in world-core
                 // (`nation_event_tests`); here the step is carried out as the
                 // hook does.

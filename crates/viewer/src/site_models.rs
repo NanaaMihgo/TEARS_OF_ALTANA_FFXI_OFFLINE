@@ -21,6 +21,10 @@ use std::sync::Arc;
 /// residents' draw range).
 pub const RANGE: f32 = crate::play::RESIDENT_RANGE;
 
+/// How long a geyser's steam lasts before it can go off again (host ticks;
+/// a little over the throw).
+const STEAM: u64 = 150;
+
 struct Running {
     id: u32,
     presenter: Presenter,
@@ -32,12 +36,24 @@ struct Running {
 pub struct SiteModels {
     cache: Option<Option<Arc<Cache>>>,
     running: Vec<Running>,
+    /// The steam of the geysers that have gone off (`world_core::geysers`).
+    steam: Vec<Running>,
 }
 
 /// The model kind of actor `id` of the player's area, when it is a Home
-/// Point or a Survival Guide.
+/// Point, a Survival Guide or a gathering point.
 pub fn site_of(state: &PlayState, id: u32) -> Option<Site> {
     let zone = state.area.as_ref()?.binding().area_ordinal;
+    // ENGINE: every gathering point sparkles, also the older ones the
+    // original keeps unseen.
+    if let Some(area) = world_core::helm::area_of(zone, id) {
+        use world_core::helm::Kind;
+        return Some(match area.kind {
+            Kind::Harvesting => Site::HarvestingPoint,
+            Kind::Logging => Site::LoggingPoint,
+            Kind::Mining | Kind::Excavation => Site::MiningPoint,
+        });
+    }
     match world_core::warp_network::site_for(zone, id)?.role {
         world_core::warp_network::Role::HomePoint(_) => Some(Site::HomePoint),
         world_core::warp_network::Role::SurvivalGuide(_) => Some(Site::SurvivalGuide),
@@ -125,6 +141,7 @@ impl SiteModels {
             // engine frame, then the world.
             let world = presentation().inverse() * *actor * presentation();
             let tick = ticks.saturating_sub(r.start).min(u64::from(u32::MAX)) as u32;
+            r.presenter.look_from(presentation().transform_point3(eye));
             r.presenter.advance_to(tick, world);
             let back = *actor * presentation() * world.inverse();
             let draws: Vec<_> = r
@@ -139,11 +156,60 @@ impl SiteModels {
             let visuals = r.presenter.model().particles.visuals();
             out.extend(r.pool.update(device, queue, format, visuals, &draws, eye)?);
         }
+        // A geyser's generators stand at their own places in the zone, so its
+        // frame is the zone's.
+        let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+        if let Some(i) = zone.and_then(|z| world_core::geysers::erupting(z, state.player.position))
+        {
+            let id = i as u32;
+            // One already steaming goes on; it goes off again once spent.
+            let steaming = self
+                .steam
+                .iter()
+                .any(|r| r.id == id && ticks.saturating_sub(r.start) < STEAM);
+            if !steaming {
+                if let Some(model) = cache.model(Site::GEYSERS[i]) {
+                    self.steam.retain(|r| r.id != id);
+                    self.steam.push(Running {
+                        id,
+                        presenter: Presenter::once(model.clone(), ticks),
+                        pool: ParticlePool::with_light(renderer::lighting::LightKind::Local),
+                        start: ticks,
+                    });
+                }
+            }
+        }
+        self.steam.retain(|r| {
+            zone == Some(world_core::geysers::GEYSERS[r.id as usize].zone)
+                && ticks >= r.start
+                && !r
+                    .presenter
+                    .over((ticks - r.start).min(u64::from(u32::MAX)) as u32)
+        });
+        // Zone source space (y down) and back.
+        let flip = Mat4::from_scale(Vec3::new(1., -1., 1.));
+        for r in &mut self.steam {
+            r.presenter.look_from(flip.transform_point3(eye));
+            r.presenter
+                .advance_to((ticks - r.start) as u32, Mat4::IDENTITY);
+            let draws: Vec<_> = r
+                .presenter
+                .draws()
+                .into_iter()
+                .filter_map(|mut d| {
+                    d.matrix = flip * d.matrix;
+                    d.matrix.is_finite().then_some(d)
+                })
+                .collect();
+            let visuals = r.presenter.model().particles.visuals();
+            out.extend(r.pool.update(device, queue, format, visuals, &draws, eye)?);
+        }
         Ok(out)
     }
 
     /// Forget every running site (a new scene).
     pub fn clear(&mut self) {
         self.running.clear();
+        self.steam.clear();
     }
 }

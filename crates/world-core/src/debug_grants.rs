@@ -40,6 +40,9 @@ pub enum Grant {
     /// The character moved beside this actor of the current area (the
     /// chat finds it by name: `/debug npc NAME`).
     Near(u32),
+    /// The character moved to this place of the area, in whole metres (east,
+    /// up, north), on the ground there.
+    At([i16; 3]),
     /// Into the Mog House through this town's first entrance.
     Mog,
 }
@@ -62,6 +65,12 @@ impl Grant {
                 bytes[4..].copy_from_slice(&actor.to_le_bytes());
             }
             Self::Mog => bytes[0] = 7,
+            Self::At(at) => {
+                bytes[0] = 8;
+                for (b, v) in bytes[2..].as_chunks_mut::<2>().0.iter_mut().zip(at) {
+                    *b = v.to_le_bytes();
+                }
+            }
         }
         bytes
     }
@@ -81,6 +90,11 @@ impl Grant {
                 Self::Near(u32::from_le_bytes([a, b, c, d]))
             }
             [7, 0, 0, 0, 0, 0, 0, 0] => Self::Mog,
+            [8, 0, a, b, c, d, e, f] => Self::At([
+                i16::from_le_bytes([a, b]),
+                i16::from_le_bytes([c, d]),
+                i16::from_le_bytes([e, f]),
+            ]),
             _ => return None,
         };
         Some(grant)
@@ -96,6 +110,10 @@ impl Grant {
             "gil" => Self::Gil,
             "ride" => Self::Ride,
             "mog" => Self::Mog,
+            "at" => {
+                let mut next = || parts.next()?.parse().ok();
+                Self::At([next()?, next()?, next()?])
+            }
             "level" => Self::Level(parts.next()?.parse().ok()?),
             "item" => Self::Item {
                 id: parts.next()?.parse().ok()?,
@@ -119,6 +137,7 @@ impl Grant {
             Self::Level(_) => "the main job is already at that level or above, or cannot rise",
             Self::Item { .. } => "no such item, or no room for it",
             Self::Near(_) => "no such actor here, or no footing beside it",
+            Self::At(_) => "no footing there, or you are not free to go",
             Self::Mog => "no Mog House entrance here, or you are not free to go",
         }
     }
@@ -132,6 +151,7 @@ impl Grant {
             Self::Level(_) => "Debug: your main job's level is raised.",
             Self::Item { .. } => "Debug: you receive the item.",
             Self::Near(_) => "Debug: you are moved beside them.",
+            Self::At(_) => "Debug: you are moved.",
             Self::Mog => "Debug: you enter your Mog House.",
         }
     }
@@ -139,7 +159,7 @@ impl Grant {
 
 /// The chat line listing the commands (`warp` is the viewer's own).
 pub const LIST: &str =
-    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA | npc NAME | mog";
+    "/debug licence | trust | gil | ride | level N | item ID [COUNT] | warp AREA | npc NAME | at X Y Z | mog";
 
 #[cfg(test)]
 mod tests {
@@ -160,6 +180,7 @@ mod tests {
                 },
                 "item 4096 12",
             ),
+            (Grant::At([-133, -2, 512]), "at -133 -2 512"),
         ];
         for (grant, words) in all {
             assert_eq!(Grant::decode(grant.encode()), Some(grant));
@@ -185,6 +206,8 @@ mod tests {
             "gil 5",
             "warp bastok",
             "mission",
+            "at 1 2",
+            "at 1 2 40000",
         ] {
             assert_eq!(Grant::parse(words), None, "{words}");
         }
@@ -201,7 +224,8 @@ mod tests {
             [5, 0, 0, 1],
             [6, 1, 0, 0],
             [7, 1, 0, 0],
-            [8, 0, 0, 0],
+            [8, 1, 0, 0],
+            [9, 0, 0, 0],
         ] {
             let mut bytes = [0; 8];
             bytes[..4].copy_from_slice(&head);

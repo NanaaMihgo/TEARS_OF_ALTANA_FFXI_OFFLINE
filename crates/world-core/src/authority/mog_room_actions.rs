@@ -227,7 +227,9 @@ pub(super) fn command(state: &mut State, intent: MogHouseCommand) -> bool {
         MogHouseCommand::Enter(_)
         | MogHouseCommand::Leave
         | MogHouseCommand::Moogle
-        | MogHouseCommand::Safe { .. } => false,
+        | MogHouseCommand::Safe { .. }
+        | MogHouseCommand::Bag { .. }
+        | MogHouseCommand::Wear { .. } => false,
     }
 }
 
