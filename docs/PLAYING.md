@@ -353,15 +353,21 @@ Settings > Controls has the stick deadzone and invert Y.
   Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in
   Crimson five.
   Once you hold a Trust permit, your other characters can join as
-  companions in a role you pick. The Party window (N) equips a character
-  companion from its own bag and save; alter egos keep their own gear.
+  companions in a role you pick. "Change its jobs", under its name in the
+  Trust list, picks its main and support job of those it has unlocked (in
+  its own save, while it is not called). The Party window (N) equips a
+  character companion from its own bag and save; alter egos keep their own
+  gear.
 - **Experience and limits.** Maat's limit-break quests raise the cap from
   50 to 75 and the Nomad Moogle's from 75 to 99. Merits and, at 99, job
   points use the original menus.
 - **Drops, crystals and the Auction House.** Monsters drop what their
   LandSandBoat drop list gives; under Signet (from your nation's guards)
   monsters in the original regions also drop crystals. Any Auction Counter
-  sells, at set prices, what your job can use at its level.
+  or auctioneer sells, at set prices, what your job can use at its level.
+- **Nomad Moogles.** Those of Selbina, Mhaura, Kazham, Norg, Rabao, Nashmau
+  and Tavnazian Safehold open the Mog Safe and the delivery box and change
+  your job. The home storage, furniture and flowerpots stay at home.
   Enemies drop gil only where the original's do, unless Settings > Gameplay >
   Every monster drops gil is on.
 - **Shops.** Town shopkeepers sell their original goods beside the engine's
@@ -390,7 +396,10 @@ Settings > Controls has the stick deadzone and invert Y.
   crafting satchel. The item list shows them after the bag's own items.
 - **Records of Eminence.** Every Vana'diel day (about an hour of play) has one
   objective, named in the log at midnight; it counts by itself. Completing it
-  pays sparks and experience. Spend sparks with Rolandienne (Southern San
+  pays sparks and experience, once in its day. The first list ("Tutorial:
+  Basics") is under way from the start: nothing to take on, just do what each
+  one asks. The others are taken on and given up with Enter; a repeatable one
+  begins again by itself until you give it up. Spend sparks with Rolandienne (Southern San
   d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods).
 - **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Once you have made something,

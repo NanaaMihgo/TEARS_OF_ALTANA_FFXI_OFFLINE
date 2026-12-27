@@ -164,6 +164,8 @@ pub struct QuestGuide {
     /// A character without a tracker file: the guided tutorial is offered
     /// once.
     offer: bool,
+    /// What Enter just did to the selected objective.
+    said: Option<String>,
 }
 const HEADER: &str =
     "# Tears of Altana Offline quest tracker: presentation preference, never part of a save.\n";
@@ -429,6 +431,47 @@ impl PlayState {
             }
         }
     }
+    /// Where an objective stands and what Enter does to it.
+    fn objective_state(&self, o: &objectives::Objective) -> String {
+        let l = &self.roe.ledger;
+        let day = world_core::roe::day(self.clock.ticks());
+        match (l.count(o.id), l.blocker(o, day)) {
+            (Some(n), _) if n >= o.goal => {
+                "Complete: make room in your bag for its bonus items.".into()
+            }
+            (Some(_), _) if o.basic() => {
+                "Under way from the start: there is nothing to take on. Esc goes back.".into()
+            }
+            (Some(n), _) => format!(
+                "Under way, {n} of {}. Enter gives it up. Esc goes back.",
+                o.goal
+            ),
+            (None, Some(why)) => format!("Cannot be taken on: {why}. Esc goes back."),
+            (None, None) => "Enter takes it on. Esc goes back.".into(),
+        }
+    }
+    /// Enter on an objective: takes it on or gives it up, and says so.
+    fn choose_objective(&mut self, id: u16) {
+        let Some(o) = objectives::get(id) else {
+            return;
+        };
+        let was = self.roe.ledger.count(id).is_some();
+        self.guide.said = Some(
+            if self.command(world_core::authority::Command::Objective(id)) {
+                match was {
+                    true => format!("Given up: {}.", o.name),
+                    false => format!("Taken on: {}. Enter again gives it up.", o.name),
+                }
+            } else if was && o.basic() {
+                format!(
+                    "{} is already under way: do what it asks and it completes by itself.",
+                    o.name
+                )
+            } else {
+                self.objective_state(o)
+            },
+        );
+    }
     pub(super) fn quest_guide_open(&self) -> bool {
         self.guide.window.is_some()
     }
@@ -527,16 +570,20 @@ impl PlayState {
                 let mut lines = Vec::new();
                 if let Some(o) = rows.get(selected) {
                     let first = !self.roe.ledger.completed(o.id);
-                    lines.push(format!("Reward: {}.", o.reward(first)));
+                    let how = match o.basic() {
+                        true => objectives::advice(&o.counts),
+                        false => o.again(),
+                    };
+                    let line = format!("{how} Reward: {}.", o.reward(first));
+                    lines.push(line.trim_start().to_owned());
                 }
-                lines.push(
-                    if rows.is_empty() {
-                        "None is under way. Take one on from a list. Esc goes back."
-                    } else {
-                        "Enter takes it on, or gives it up. Esc goes back."
+                lines.push(match (rows.get(selected), &self.guide.said) {
+                    (_, Some(said)) => said.clone(),
+                    (Some(o), None) => self.objective_state(o),
+                    (None, None) => {
+                        "None is under way. Take one on from a list. Esc goes back.".into()
                     }
-                    .into(),
-                );
+                });
                 Modal::Warp {
                     title: match list {
                         UNDER_WAY => "Objectives under way".into(),
@@ -550,7 +597,8 @@ impl PlayState {
                             let l = &self.roe.ledger;
                             let day = world_core::roe::day(self.clock.ticks());
                             let state = match l.count(o.id) {
-                                Some(n) => format!(": {n}/{}", o.goal),
+                                Some(n) if list == UNDER_WAY => format!(": {n}/{}", o.goal),
+                                Some(n) => format!(": under way, {n}/{}", o.goal),
                                 None if l.completed(o.id) => ": completed before".into(),
                                 None => String::new(),
                             };
@@ -614,6 +662,7 @@ impl PlayState {
             key,
             KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space | KeyCode::KeyE
         );
+        self.guide.said = None;
         self.guide.window = match window {
             Window::Topics(_) | Window::Tracker(_) | Window::Lists(_) if key == KeyCode::Escape => {
                 None
@@ -625,7 +674,7 @@ impl PlayState {
             Window::Objectives(list, at) if confirm => {
                 let row = self.objective_rows(list).get(usize::from(at)).map(|o| o.id);
                 if let Some(id) = row {
-                    self.command(world_core::authority::Command::Objective(id));
+                    self.choose_objective(id);
                 }
                 Some(window)
             }
@@ -814,6 +863,21 @@ mod tests {
         // Under way from the start: the basics.
         play.key(KeyCode::Enter, false);
         assert!(rows(&play).1[0].label.starts_with("First Step Forward"));
+        // They cannot be taken on again; the window says so and how to do
+        // them, before and after Enter, and after a click.
+        let lines = |play: &PlayState| match play.game_modal() {
+            Some(Modal::Warp { lines, .. }) => lines,
+            other => panic!("{other:?}"),
+        };
+        assert!(lines(&play)[0].starts_with("Speak with Rolandienne"));
+        assert!(lines(&play)[1].starts_with("Under way from the start"));
+        play.key(KeyCode::Enter, false);
+        assert!(lines(&play)[1].contains("already under way"));
+        let shown = play.game_modal().unwrap();
+        assert!(play.modal_input(&shown, Hit::PassageAction(1)));
+        assert!(lines(&play)[1].starts_with("Vanquish 1 Enemy is already"));
+        play.key(KeyCode::ArrowDown, false);
+        assert!(lines(&play)[1].starts_with("Under way from the start"));
         play.key(KeyCode::Escape, false);
         let spoils = objectives::lists()
             .iter()
@@ -824,9 +888,15 @@ mod tests {
         let label = rows(&play).1[0].label.clone();
         play.key(KeyCode::Enter, false);
         assert_eq!(play.roe.ledger.taken(), 1, "{label}");
-        assert!(rows(&play).1[0].label.contains(": 0/"));
+        assert!(rows(&play).1[0].label.contains(": under way, 0/"));
+        assert!(lines(&play)[1].starts_with("Taken on: "));
+        play.key(KeyCode::ArrowUp, false);
+        assert!(lines(&play)[1].contains("Enter gives it up"));
         play.key(KeyCode::Enter, false);
         assert_eq!(play.roe.ledger.taken(), 0);
+        assert!(lines(&play)[1].starts_with("Given up: "));
+        play.key(KeyCode::ArrowUp, false);
+        assert!(lines(&play)[1].starts_with("Enter takes it on"));
     }
 
     /// The guided tutorial is started from the Tutorial window, moves on

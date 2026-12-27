@@ -155,8 +155,7 @@ fn main() -> Result<(), String> {
             ["casts"] => {
                 // Every owned model of the engine's monster model table and
                 // the recorded legacy caches: a caster species is drawn
-                // with whatever body its package's creature cache records
-                // (La Theine's Poltergeist is the goobbue body 296 there).
+                // with whatever body its package's creature cache records.
                 let mut models: Vec<u16> = asset_cache::monster_models::table()?
                     .iter()
                     .filter_map(|r| r.model)

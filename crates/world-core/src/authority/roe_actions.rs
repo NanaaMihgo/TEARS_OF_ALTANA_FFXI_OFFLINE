@@ -23,12 +23,6 @@ pub(super) fn tick(state: &mut State) {
         log(state, roe::Event::New { day });
     }
     read_log(state);
-    if state
-        .warp_site()
-        .is_some_and(|s| s.role == wn::Role::Eminence)
-    {
-        count(state, Deed::First);
-    }
     // What is read from the character, and what waits for room.
     if state.clock.ticks().is_multiple_of(60) {
         let held: Vec<_> = state
@@ -46,6 +40,15 @@ pub(super) fn tick(state: &mut State) {
         for o in waiting {
             settle(state, o, false);
         }
+    }
+}
+
+/// Spoken to: a Records of Eminence person counts for "First Step Forward".
+/// (Not in [`tick`]: the world stands still while a conversation is open.)
+pub(super) fn greeted(state: &mut State) {
+    let site = state.warp_site();
+    if site.is_some_and(|s| s.role == wn::Role::Eminence) {
+        count(state, Deed::First);
     }
 }
 
@@ -200,10 +203,12 @@ fn late_san_doria(state: &State, rank: u8, step: u8) -> bool {
 /// Counts what the battle log says happened since the last look.
 fn read_log(state: &mut State) {
     use crate::battle::{Kind, Source};
-    let last = state.battle.entries().back().map_or(0, |e| e.sequence);
-    let seen = std::mem::replace(&mut state.objectives_seen, last);
-    // The first look of a session, or a log that began again.
-    if seen == 0 || last <= seen {
+    // One past the newest entry: they are numbered from 0.
+    let next = state.battle.entries().back().map_or(0, |e| e.sequence + 1);
+    let seen = std::mem::replace(&mut state.objectives_seen, next);
+    // Each area's log begins empty, so its first entry counts too (an alter
+    // ego called at once on arrival). Less than before: a log begun again.
+    if next <= seen {
         return;
     }
     let zone = state.area.as_ref().map_or(0, |a| a.binding().area_ordinal);
@@ -220,7 +225,7 @@ fn read_log(state: &mut State) {
         .battle
         .entries()
         .iter()
-        .filter(|e| e.sequence > seen)
+        .filter(|e| e.sequence >= seen)
         .map(|e| (e.tick, e.kind));
     for (tick, kind) in own {
         match kind {

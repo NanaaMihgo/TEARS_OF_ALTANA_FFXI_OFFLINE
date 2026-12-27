@@ -816,3 +816,244 @@ fn nation_battlefields_lost_attempt_does_not_advance_and_failed_retry_does_not_s
         );
     }
 }
+
+/// A Bastok character at `stage` of rank 2 (rank 1 done).
+fn bastok_two(zone: u16, stage: u8) -> Authority {
+    let mut h = host(zone);
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        crate::campaign::Campaign::Bastok,
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    h.state.other_nations = bastok(13);
+    for _ in 0..=stage {
+        h.state
+            .other_nations
+            .perform_step(Nation::Bastok)
+            .expect("a step of rank 2");
+    }
+    assert_eq!(stage_of(&h), stage);
+    h
+}
+
+fn stage_of(h: &Authority) -> u8 {
+    h.state.other_nations.progress(Nation::Bastok).stage()
+}
+
+fn offer(h: &mut Authority, item: u16) {
+    let mut slots = TradeOffer::default();
+    slots[0] = (item, 1);
+    h.state.trade_offer = Some(slots);
+}
+
+#[test]
+fn the_faded_crystal_is_made_at_a_telepoint_and_cid_takes_it() {
+    const FADED: u16 = 613;
+    let mut h = bastok_two(108, 1);
+    // Being in the Konschtat Highlands does nothing by itself.
+    assert!(!nation_event_actions::arrive(&mut h.state));
+    nation_event_actions::settle_parts(&mut h.state);
+    assert_eq!(stage_of(&h), 1);
+    // Anything else traded to the Telepoint is kept.
+    let telepoint = ne::TELEPOINTS[0].id;
+    assert!(h.state.fish_give(4362, 1));
+    offer(&mut h, 4362);
+    assert!(nation_event_actions::talk(&mut h.state, telepoint));
+    assert_eq!((h.state.fish_held(4362), h.state.fish_held(FADED)), (1, 0));
+    // One crystal of any element becomes the Faded Crystal.
+    assert!(h.state.fish_give(4100, 2));
+    offer(&mut h, 4100);
+    assert!(nation_event_actions::talk(&mut h.state, telepoint));
+    assert_eq!((h.state.fish_held(4100), h.state.fish_held(FADED)), (1, 1));
+    assert_eq!(stage_of(&h), 2);
+    // Cid takes it and speaks his own event.
+    let carried = h.state.clone();
+    let mut cid = host(237);
+    let npcs = std::mem::take(&mut cid.state.npcs);
+    let area = cid.state.area.clone();
+    cid.state = carried;
+    (cid.state.npcs, cid.state.area) = (npcs, area);
+    cid.state.trade_offer = None;
+    assert!(nation_event_actions::talk(&mut cid.state, ne::CID.id));
+    assert_eq!(cid.state.fish_held(FADED), 0);
+    assert_eq!(stage_of(&cid), 3);
+    assert!(cid.state.battle.entries().iter().any(|r| matches!(
+        r.kind,
+        crate::battle::Kind::MissionCue { npc, advances: true, .. } if npc == ne::CID.id
+    )));
+}
+
+#[test]
+fn a_save_that_skipped_the_crystal_or_egg_goes_back_for_it() {
+    // rc19 set the stage on arrival or a kill, without the item.
+    for (stage, back) in [(2, 1), (6, 5)] {
+        let mut h = bastok_two(237, stage);
+        nation_event_actions::settle_parts(&mut h.state);
+        assert_eq!(stage_of(&h), back);
+    }
+}
+
+#[test]
+fn any_lizard_egg_already_held_completes_the_geological_survey() {
+    let mut h = bastok_two(237, 5);
+    assert!(h.state.fish_give(4362, 1));
+    // A wrong trade is not taken.
+    assert!(h.state.fish_give(4100, 1));
+    offer(&mut h, 4100);
+    nation_event_actions::talk(&mut h.state, ne::ALOIS.id);
+    assert_eq!((h.state.fish_held(4362), h.state.fish_held(4100)), (1, 1));
+    offer(&mut h, 4362);
+    assert!(nation_event_actions::talk(&mut h.state, ne::ALOIS.id));
+    assert_eq!(h.state.fish_held(4362), 0);
+    assert_eq!(stage_of(&h), 7);
+}
+
+#[test]
+fn the_emissary_starts_with_either_consul() {
+    // Windurst first, from Port Windurst.
+    let mut h = bastok_two(240, 9);
+    rank_point_actions::settle(&mut h.state);
+    assert!(nation_event_actions::talk(&mut h.state, ne::MELEK.id));
+    assert_eq!(stage_of(&h), 40);
+    // The record keeps the fork's stage and walks to rank 3.
+    let saved = crate::other_nations::State::decode(&h.state.other_nations.encode()).unwrap();
+    assert_eq!(saved, h.state.other_nations);
+    let mut s = saved;
+    for _ in 0..10 {
+        assert_eq!(s.perform_step(Nation::Bastok), Some(Performed::Advanced));
+    }
+    assert!(matches!(
+        s.perform_step(Nation::Bastok),
+        Some(Performed::Completed(_))
+    ));
+    assert_eq!(s.progress(Nation::Bastok).rank(), 2);
+    // San d'Oria first still walks its own line.
+    let mut h = bastok_two(231, 9);
+    assert!(nation_event_actions::talk(&mut h.state, ne::HELAKU.id));
+    assert_eq!(stage_of(&h), 10);
+}
+
+#[test]
+fn rank_points_hold_an_unaccepted_mission_and_crystals_open_it() {
+    use crate::rank_points as rp;
+    // 2-1 waits; a new character comes with an empty bar.
+    let mut h = bastok_two(237, 0);
+    h.state.other_nations = bastok(13);
+    h.state.conquest.set_rank(0, 3);
+    assert!(nation_event_actions::talk(&mut h.state, ne::MALDUC.id));
+    assert!(h.state.mission_pending.is_none(), "held back");
+    let page = |h: &Authority| {
+        let npc = h.state.npcs.iter().find(|n| n.id == ne::MALDUC.id);
+        npc.unwrap().pages[0].clone()
+    };
+    assert!(page(&h).contains("672"), "{}", page(&h));
+    // Three fire crystals are enough; the menu asks for no more.
+    assert!(h.state.fish_give(4096, 9));
+    let rows = h.state.donation_rows();
+    assert_eq!(rows.len(), 2);
+    rank_point_actions::choose(&mut h.state, rows[0].0);
+    assert_eq!((h.state.rank_bar(), h.state.fish_held(4096)), (999, 6));
+    assert!(nation_event_actions::talk(&mut h.state, ne::MALDUC.id));
+    assert!(h.state.mission_pending.is_some());
+    // A trade counts too; the overflow becomes conquest points.
+    h.state.conquest.set_rank(rp::CAP - 100, 3);
+    let points = h.state.conquest.points(1);
+    offer(&mut h, 4096);
+    assert!(rank_point_actions::trade(&mut h.state));
+    assert_eq!(h.state.rank_bar(), rp::CAP);
+    assert_eq!(h.state.conquest.points(1), points + 233);
+    // A full bar takes none.
+    offer(&mut h, 4096);
+    assert!(rank_point_actions::trade(&mut h.state));
+    assert_eq!(h.state.fish_held(4096), 5);
+}
+
+#[test]
+fn an_older_save_gets_a_fair_bar_and_keeps_its_mission() {
+    use crate::rank_points as rp;
+    // Mid 2-2 (accepted): no bar yet, never asked for one.
+    let mut h = bastok_two(237, 6);
+    assert!(h.state.fish_give(4362, 1));
+    assert_eq!(h.state.conquest.rank(), None);
+    rank_point_actions::settle(&mut h.state);
+    assert_eq!(h.state.rank_bar(), rp::fair_start(1, 4));
+    // 2-3 opens too once 2-2 (under way at the upgrade) is done.
+    assert!(rp::completed(h.state.rank_bar(), 1, 4) >= rp::need(5));
+    h.state.conquest.set_rank(0, 4);
+    assert!(nation_event_actions::talk(&mut h.state, ne::ALOIS.id));
+    assert_eq!(stage_of(&h), 7);
+    // Completing the rank empties the bar.
+    h.state.conquest.set_rank(3_300, 5);
+    h.state.other_nations = bastok(13 + 20);
+    rank_point_actions::settle(&mut h.state);
+    assert_eq!(h.state.conquest.rank(), Some((0, 6)));
+}
+
+/// Windurst 2-3 with Bastok first: Grohm's pickaxes, the real refinery and
+/// Horlais Peak's battlefield.
+#[test]
+fn the_three_kingdoms_bastok_first_refines_sand_and_fights_at_horlais() {
+    use crate::nation_mission::journey::{LID, LOWER_LEVER, SEAM, UPPER_LEVER};
+    let windurst = |zone: u16, choices: &[usize]| {
+        let mut h = host(zone);
+        let mut s = crate::other_nations::State::default();
+        s.adopt(Nation::Windurst).unwrap();
+        while s.progress(Nation::Windurst).rank() < 1 {
+            assert!(s.perform_step(Nation::Windurst).is_some());
+        }
+        for _ in 0..17 {
+            assert!(s.perform_step(Nation::Windurst).is_some());
+        }
+        for step in choices {
+            assert!(s.perform_choice(Nation::Windurst, *step).is_some());
+        }
+        h.state.other_nations = s;
+        h
+    };
+    let stage = |h: &Authority| h.state.other_nations.progress(Nation::Windurst).stage();
+    let mut h = windurst(237, &[40, 41]);
+    assert!(nation_event_actions::talk(&mut h.state, ne::GROHM.id));
+    assert_eq!((stage(&h), h.state.fish_held(605)), (42, 5));
+    let mut h = windurst(143, &[40, 41, 42]);
+    assert!(h.state.fish_give(605, 1));
+    // Out of order the machine does nothing.
+    nation_event_actions::talk(&mut h.state, LOWER_LEVER);
+    assert_eq!(h.state.fish_held(599), 0);
+    for id in [SEAM, LID, UPPER_LEVER, LOWER_LEVER] {
+        assert!(nation_event_actions::talk(&mut h.state, id));
+    }
+    assert_eq!(
+        (
+            h.state.fish_held(605),
+            h.state.fish_held(597),
+            h.state.fish_held(599)
+        ),
+        (0, 0, 1)
+    );
+    assert_eq!(stage(&h), 43);
+    // Only Horlais Peak's own fight counts, and only there.
+    let to_fight = [40, 41, 42, 43, 44, 45, 46];
+    let mut away = windurst(143, &to_fight);
+    assert!(!nation_event_actions::fight_won(
+        &mut away.state,
+        ne::HORLAIS_KEY
+    ));
+    let mut h = windurst(139, &to_fight);
+    assert!(!nation_event_actions::fight_won(&mut h.state, "another"));
+    assert!(nation_event_actions::fight_won(
+        &mut h.state,
+        ne::HORLAIS_KEY
+    ));
+    assert_eq!(stage(&h), 47);
+}
+
+/// The battlefields shared with San d'Oria's missions are recognised in a
+/// save by the served nation's step.
+#[test]
+fn a_shared_battlefield_belongs_to_the_step_that_enters_it() {
+    let at = |stage| bastok_two(237, stage).state.other_nations;
+    assert_eq!(ne::step_formation(at(15)), Some(3));
+    assert_eq!(ne::step_formation(at(9)), None);
+    assert_eq!(ne::step_formation(Default::default()), None);
+}

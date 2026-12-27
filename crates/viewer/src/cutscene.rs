@@ -401,6 +401,15 @@ fn drawn_post(state: &crate::play::PlayState, npc: &world_core::interaction::Npc
     })
 }
 
+/// The gesture an event actor shows outside the strict protocol.
+/// ENGINE-AUTHORED: an actor the event walks walks. A gesture it was given
+/// before (Naji's talk as he comes to the President's Office) covers the
+/// whole body, legs too, and would have it slide along; it shows again where
+/// the walk ends.
+fn gesture<T>(strict: bool, moving: bool, routine: Option<T>) -> Option<T> {
+    routine.filter(|_| !strict && !moving)
+}
+
 impl Cutscene {
     /// Start `request` for the player in `state` (named `name`, female
     /// or not, with the event parameters the engine sends as the server).
@@ -422,7 +431,7 @@ impl Cutscene {
         ))?;
         // Packaged play certifies scenes individually; an uncertified scene
         // keeps the non-strict path rather than refusing (and aborting) it.
-        let certified = event_motion::strict_scene(request.file(), request.event)?;
+        let mut certified = event_motion::strict_scene(request.file(), request.event)?;
         let mut named_host = if certified {
             event_motion::Host::environment()?
         } else {
@@ -558,8 +567,23 @@ impl Cutscene {
         // through the established per-actor resolver instead of being
         // refused for lack of a provider host. Without a list every scene
         // binds the strict protocol, as before.
-        if let Some(host) = &named_host {
-            host.admit_scene(&zone.data, request.event, own_body, npcs, &spawned)?;
+        // A scene is certified with its event bodies; an NPC the area draws
+        // with its own model (Cid, Alois: `npc_body::npc_model`) has no
+        // provider in the event cache. Such a scene plays on the same
+        // non-strict path as an uncertified one: refused, it did not play
+        // at all while the talk's mission step was already carried out.
+        let refused = named_host.as_ref().and_then(|host| {
+            host.admit_scene(&zone.data, request.event, own_body, npcs, &spawned)
+                .err()
+        });
+        if let Some(why) = refused {
+            log::warn!(
+                "event {}/{} plays with non-strict named motion: {why}",
+                request.file(),
+                request.event
+            );
+            named_host = None;
+            certified = false;
         }
         let start = if certified {
             Player::start_strict_with_warp_ground
@@ -1350,7 +1374,8 @@ impl Cutscene {
                 }
                 _ => None,
             };
-            let routine = (!strict).then_some(view.routine).flatten().and_then(|m| {
+            let gesture = gesture(strict, view.moving, view.routine);
+            let routine = gesture.and_then(|m| {
                 let (bones, creature, rig) = body?;
                 let rig = rig
                     .filter(|_| asset_cache::original_emote::TaruEventRig::certified_file(m.file));
@@ -2722,6 +2747,14 @@ mod tests {
              0x0107a11b 81=0 at tick 20]; nameplates hidden for 1 actors (op 92); \
              81/7c drive the face; the rest recorded only"
         );
+    }
+
+    /// rc19 testers' report: people slid through cutscenes.
+    #[test]
+    fn a_walking_actor_shows_its_walk_and_not_a_gesture() {
+        assert_eq!(gesture(false, true, Some("tlk0")), None);
+        assert_eq!(gesture(false, false, Some("tlk0")), Some("tlk0"));
+        assert_eq!(gesture(true, false, Some("tlk0")), None);
     }
 
     #[test]

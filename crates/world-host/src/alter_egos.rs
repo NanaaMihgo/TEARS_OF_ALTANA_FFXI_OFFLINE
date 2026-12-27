@@ -17,7 +17,7 @@ use crate::identity::Profile;
 use std::path::{Path, PathBuf};
 use world_core::{
     inventory::{Bag, Item},
-    jobs::Career,
+    jobs::{Career, Job},
     loadout::Slot,
 };
 
@@ -240,6 +240,147 @@ pub fn equip(
     item: Option<Item>,
     backed_up: &mut Vec<PathBuf>,
 ) -> Result<Companion, &'static str> {
+    rewrite(
+        root,
+        current,
+        row,
+        backed_up,
+        |c| equip_blocker(c, slot, item),
+        |d| {
+            d.inventory
+                .equip_slot(slot, item, d.career)
+                .then_some(())
+                .ok_or("Cannot equip that")
+        },
+    )
+}
+
+/// The jobs the companion may take: its main job, or (`support`) its support
+/// job, each with the level it has in it.
+pub fn jobs(c: &Companion, support: bool) -> Vec<(Job, u8)> {
+    let Some((career, _)) = c.gear else {
+        return Vec::new();
+    };
+    let level = |j| world_core::expansion_runtime::job_level(career, j).map_or(1, |l| l.0);
+    Job::ROSTER
+        .into_iter()
+        .filter(|j| job_blocker(c, support, Some(*j)).is_none())
+        .map(|j| (j, level(j)))
+        .collect()
+}
+/// The companion's main or support job as its save has it.
+pub fn current_job(c: &Companion, support: bool) -> Option<Job> {
+    let ego = c.ego.as_ref().ok()?;
+    if support {
+        ego.sub
+    } else {
+        Some(ego.job)
+    }
+}
+/// Why the companion cannot take `job` as its main (or support) job.
+pub fn job_blocker(c: &Companion, support: bool, job: Option<Job>) -> Option<&'static str> {
+    let Some((career, _)) = c.gear else {
+        return Some("This character's save cannot be read");
+    };
+    if let Some(reason) = c.locked {
+        return Some(reason);
+    }
+    if support && !career.support().unlocked() {
+        return Some("This character has not unlocked support jobs yet");
+    }
+    if support && career.support().pending_zone() {
+        return Some("This character must leave the area before it picks a support job");
+    }
+    let Some(job) = job else {
+        return (!support).then_some("A main job is needed");
+    };
+    if let Some(reason) = world_core::job_access::blocker(job) {
+        return Some(reason);
+    }
+    if !career.job_unlocked(job) {
+        return Some("This character has not unlocked that job");
+    }
+    if support && career.main() == Some(job) {
+        return Some("Main and support jobs must differ");
+    }
+    None
+}
+
+/// Change companion row `row`'s main job, or (`support`) its support job, in
+/// its own save, by the rules of its own job change: what the new job cannot
+/// wear comes off into its bag, and HP and MP are held at the new most.
+pub fn change_job(
+    root: &Path,
+    current: &str,
+    row: u8,
+    support: bool,
+    job: Option<Job>,
+    backed_up: &mut Vec<PathBuf>,
+) -> Result<Companion, &'static str> {
+    let context = world_core::jobs::ChangeContext {
+        at_job_change_location: true,
+        alive: true,
+        ..Default::default()
+    };
+    const RULES: &str = "This character's rules do not allow that job yet";
+    rewrite(
+        root,
+        current,
+        row,
+        backed_up,
+        |c| job_blocker(c, support, job),
+        |d| {
+            if d.health.hp == 0 {
+                return Err("This character is defeated; raise it first");
+            }
+            if support {
+                d.career.select_support(job, context).map_err(|_| RULES)?;
+            } else if let Some(job) = job.filter(|j| d.career.main() != Some(*j)) {
+                let rules = world_core::job_content::rules_for(d.career).map_err(|_| RULES)?;
+                let changed = d.career.change_main(job, context, rules);
+                if !changed.map_err(|_| RULES)? {
+                    return Err(RULES);
+                }
+                d.career
+                    .adopt_combat_rules(context, rules)
+                    .map_err(|_| RULES)?;
+            }
+            let (career, bag) = (d.career, &mut d.inventory);
+            if bag
+                .weapon
+                .is_some_and(|w| !world_core::equipment::allowed(career, w))
+            {
+                bag.weapon = None;
+            }
+            bag.reconcile_loadout(career);
+            // Without its gear's and merits' share: never above the real most.
+            let caps = world_core::resources::active_caps(
+                career,
+                d.party_battle.race_attributes.race(),
+                d.group1_merits,
+                false,
+                false,
+                d.dark_knight,
+                d.dark_magic,
+                d.dragoon,
+            );
+            d.health.hp = d.health.hp.min(caps.hp);
+            d.magic.clamp_to_cap(caps.mp);
+            d.party_battle.reconcile_level(career);
+            Ok(())
+        },
+    )
+}
+
+/// One checked change of companion row `row`'s own save.
+fn rewrite(
+    root: &Path,
+    current: &str,
+    row: u8,
+    backed_up: &mut Vec<PathBuf>,
+    blocker: impl Fn(&Companion) -> Option<&'static str>,
+    change: impl FnOnce(&mut crate::save::SnapshotData) -> Result<(), &'static str>,
+) -> Result<Companion, &'static str> {
     let loaded = crate::roster::Store::new(root)
         .load()
         .map_err(|_| "The saves folder's roster cannot be read")?;
@@ -253,7 +394,7 @@ pub fn equip(
         return Err("That is the character being played");
     }
     let before = companion_of(root, row, &profile);
-    if let Some(reason) = equip_blocker(&before, slot, item) {
+    if let Some(reason) = blocker(&before) {
         return Err(reason);
     }
     let store = crate::journal::Store::new(root, &profile)
@@ -262,7 +403,7 @@ pub fn equip(
     // starts meanwhile plays without its lock and refuses no write of ours,
     // but its own journal commit compares revisions.
     let _playing = playing_lock(store.path(), true)
-        .map_err(|_| "That character is being played; equip it there")?;
+        .map_err(|_| "That character is being played; change it there")?;
     let journal = store
         .load()
         .ok()
@@ -275,15 +416,12 @@ pub fn equip(
     if before.gear != Some((snapshot.career, snapshot.inventory)) {
         return Err("This character's save changed; reopen the Party window");
     }
-    let career = snapshot.career;
-    if !snapshot.data_mut().inventory.equip_slot(slot, item, career) {
-        return Err("Cannot equip that");
-    }
+    change(snapshot.data_mut())?;
     let revision = journal.revision();
     let presentation = journal.active_presentation().map(|c| c.payload().to_vec());
     let candidate = journal
         .checkpoint(snapshot)
-        .map_err(|_| "This character's rules do not allow that item yet")?;
+        .map_err(|_| "This character's rules do not allow that yet")?;
     let candidate = match presentation {
         Some(payload) => candidate
             .with_presentation(payload)

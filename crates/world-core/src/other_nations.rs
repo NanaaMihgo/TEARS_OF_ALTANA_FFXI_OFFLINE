@@ -667,6 +667,16 @@ impl State {
     pub fn perform_step(&mut self, nation: Nation) -> Option<Performed> {
         let (line, progress) = self.line().filter(|(l, _)| l.nation == nation)?;
         let next = crate::nation_events::next_step(line, progress.active, progress.stage)?;
+        self.perform_choice(nation, next)
+    }
+    /// [`Self::perform_step`] with the step chosen where the line forks
+    /// (`nation_events::choices`); any other step is refused.
+    pub fn perform_choice(&mut self, nation: Nation, next: usize) -> Option<Performed> {
+        let (line, progress) = self.line().filter(|(l, _)| l.nation == nation)?;
+        if !crate::nation_events::choices(line, progress.active, progress.stage).any(|c| c == next)
+        {
+            return None;
+        }
         let slot = nation.index();
         if !progress.active {
             if !self.accept(nation) {
@@ -682,10 +692,7 @@ impl State {
             self.progress[slot].titled = self.progress[slot].rank == MAX_RANK;
             return Some(Performed::Completed(row));
         }
-        if progress.stage >= MAX_STAGE {
-            return None;
-        }
-        self.progress[slot].stage = progress.stage + 1;
+        self.progress[slot].stage = u8::try_from(next).ok().filter(|s| *s <= MAX_STAGE)?;
         Some(Performed::Advanced)
     }
     /// The served nation's active rank stands at `stage` of its collection

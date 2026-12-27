@@ -56,6 +56,13 @@ pub const ENTRIES: [Entry; 7] = [
     Entry::ChangeJob,
     Entry::Leave,
 ];
+/// What a Nomad Moogle does (`State::nomad_moogle`).
+pub const NOMAD_ENTRIES: [Entry; 4] = [
+    Entry::MogSafe,
+    Entry::Delivery,
+    Entry::ChangeJob,
+    Entry::Leave,
+];
 impl Entry {
     pub fn label(self) -> &'static str {
         match self {
@@ -285,16 +292,38 @@ impl PlayState {
         }
         true
     }
+    /// The services of the Nomad Moogle just spoken to.
+    pub(super) fn open_nomad_moogle(&mut self, spoken: Option<u32>) {
+        if spoken.is_some_and(world_core::lsb_npcs::is_nomad_moogle)
+            && self.nomad_moogle().is_some()
+            && self.career.campaign().is_some()
+        {
+            self.open_page(Page::Moogle);
+            self.notice = None;
+        }
+    }
+    /// The moogle's rows: at home, or a Nomad Moogle's.
+    fn moogle_entries(&self) -> &'static [Entry] {
+        if self.in_mog_house() {
+            &ENTRIES
+        } else {
+            &NOMAD_ENTRIES
+        }
+    }
     fn room_rows(&self) -> Vec<ServiceChoice> {
         if self.room_page != Page::Moogle {
             return self.page_choices(self.room_page);
         }
-        ENTRIES
+        self.moogle_entries()
             .iter()
             .enumerate()
             .map(|(i, e)| ServiceChoice {
                 id: i as u8,
-                label: e.label().into(),
+                label: if *e == Entry::Leave && !self.in_mog_house() {
+                    "Say goodbye".into()
+                } else {
+                    e.label().into()
+                },
                 blocker: match e {
                     Entry::Storage => self.storage_access_blocker().map(str::to_owned),
                     Entry::ChangeJob => self.job_selection_blocker().map(str::to_owned),
@@ -307,7 +336,11 @@ impl PlayState {
         let selected = self.room_menu?;
         let rows = self.room_rows();
         let mut lines = vec![
-            "Welcome home, kupo! What would you like to do?".to_owned(),
+            if self.in_mog_house() {
+                "Welcome home, kupo! What would you like to do?".to_owned()
+            } else {
+                "What would you like to do, kupo?".to_owned()
+            },
             format!(
                 "Mog Safe {}/{} stacks",
                 self.mog_house
@@ -344,7 +377,7 @@ impl PlayState {
         if self.room_page != Page::Moogle {
             return self.page_action(self.room_page, index);
         }
-        let Some(entry) = ENTRIES.get(index).copied() else {
+        let Some(entry) = self.moogle_entries().get(index).copied() else {
             return false;
         };
         if let Some(reason) = self.room_rows()[index].blocker.clone() {
@@ -362,6 +395,7 @@ impl PlayState {
                 self.open_storage();
             }
             Entry::ChangeJob => self.career_choice = Some(0),
+            Entry::Leave if !self.in_mog_house() => {}
             Entry::Leave => {
                 return self.leave_mog_house();
             }
@@ -380,7 +414,7 @@ impl PlayState {
                 self.room_menu = None;
                 self.notice = None;
                 // Without a drawn room the menu is the room.
-                if self.room().is_none() {
+                if self.in_mog_house() && self.room().is_none() {
                     self.room_menu = Some(selected);
                 }
             }
@@ -447,6 +481,89 @@ mod tests {
         assert!(out);
     }
 
+    /// Norg's Nomad Moogle: its line first, then its services; the Mog Safe
+    /// returns to them, and they close when the player leaves it.
+    #[test]
+    fn a_nomad_moogle_opens_its_services_after_its_line() {
+        use world_core::{
+            area::{Binding, Definition},
+            authority::Authority,
+            campaign::Campaign,
+            jobs::{Career, Job},
+        };
+        const MOOGLE: u32 = 0x010f_c02f;
+        let at = world_core::lsb_npcs::row(MOOGLE).unwrap().position;
+        let beside = at + Vec3::X * 1.5;
+        let scene = world_core::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == 252)
+            .unwrap()
+            .scene;
+        let area = Definition::new_with_spawn(
+            Binding {
+                scene,
+                area_ordinal: 252,
+                entity_slot: 6972,
+                entity_source: 91,
+                area_source: 92,
+            },
+            vec![],
+            beside,
+        )
+        .unwrap();
+        let (x, y, z) = (at.x, at.y, at.z);
+        let mut authority = Authority::new_area(
+            CollisionWorld::new([
+                [
+                    [x - 30., y, z - 30.],
+                    [x + 30., y, z + 30.],
+                    [x + 30., y, z - 30.],
+                ],
+                [
+                    [x - 30., y, z - 30.],
+                    [x - 30., y, z + 30.],
+                    [x + 30., y, z + 30.],
+                ],
+            ]),
+            Vec2::new(beside.x, beside.z),
+            scene,
+            Arc::new(area),
+        )
+        .unwrap();
+        let mut cp = authority.checkpoint();
+        cp.data_mut().career = Career::start_campaign(Job::Warrior, Campaign::SanDoria).unwrap();
+        authority.restore(cp).unwrap();
+        let client = Client::diagnostic(authority).unwrap();
+        let mut play = PlayState::from_client(client, None);
+        assert_eq!(play.nomad_moogle(), Some(MOOGLE));
+        assert!(play.command(Command::SelectTarget(Some(MOOGLE))));
+        assert!(play.interact());
+        assert_eq!(play.conversation.npc_id(), Some(MOOGLE));
+        assert!(play.room_menu.is_none());
+        for _ in 0..8 {
+            if play.conversation.is_open() {
+                play.interact();
+            }
+        }
+        let rows = play.room_rows();
+        assert_eq!(rows.len(), NOMAD_ENTRIES.len());
+        assert!(rows.iter().all(|r| r.blocker.is_none()), "{rows:?}");
+        assert_eq!(play.room_menu, Some(0));
+        assert!(play.room_modal().is_some());
+        play.room_key(KeyCode::Enter);
+        assert!(play.storage_menu.is_some_and(|m| m.is_safe()));
+        play.storage_key(KeyCode::Escape);
+        assert_eq!(play.room_menu, Some(0));
+        // Its last row says goodbye; Escape does too.
+        play.room_action(NOMAD_ENTRIES.len() - 1);
+        assert!(play.room_menu.is_none());
+        play.open_nomad_moogle(Some(MOOGLE));
+        play.room_key(KeyCode::Escape);
+        assert!(play.room_menu.is_none());
+        // Ru'Lude Gardens' keeps to the limit breaks.
+        play.open_nomad_moogle(Some(0x010f_3075));
+        assert!(play.room_menu.is_none());
+    }
     #[test]
     fn the_room_walk_keeps_the_gameplay_movement_rate() {
         // At twice the movement rate the body covers twice the ground, so

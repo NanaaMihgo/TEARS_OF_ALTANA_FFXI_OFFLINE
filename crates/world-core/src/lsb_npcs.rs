@@ -70,6 +70,11 @@ pub const EVENT_LOOKS: &str = include_str!("../content/lsb/event-looks.tsv");
 /// looks of the actors an event names, data only), keyed by owned id.
 pub const EVENT_MODELS: &str = include_str!("../content/lsb/event-models.tsv");
 
+/// The looks (`equipped` or `standard`) of the people the area plans place
+/// who have no row in [`SOURCE`] (LandSandBoat's `npc_list`, data only),
+/// keyed by owned id.
+pub const FIELD_LOOKS: &str = include_str!("../content/lsb/field-looks.tsv");
+
 /// re756: the engine's NPC model table (the monster model table's columns,
 /// `asset_cache::npc_models`): the `standard` look models it draws with
 /// their own owned rig.
@@ -269,7 +274,7 @@ pub fn drawn_model(id: u32) -> Option<u16> {
     if let Some(m) = site_model(id) {
         return model_ids().contains(&m).then_some(m);
     }
-    match row(id)?.look {
+    match row(id).map(|r| r.look).or_else(|| field_look(id))? {
         LookKind::Standard(m) if model_ids().contains(&m) && !SITE_MODELS.contains(&m) => Some(m),
         _ => None,
     }
@@ -668,6 +673,7 @@ pub const OUT_OF_REACH: [u32; 3] = [0x010f_800e, 0x010f_9010, 0x010f_c003];
 pub fn is_person(id: u32) -> bool {
     row(id).is_some_and(|r| matches!(r.look, LookKind::Equipped { .. }))
         || (drawn_model(id).is_some() && site_model(id).is_none())
+        || field_look(id).is_some()
         || crate::npc_look::look(id).is_some()
         || crate::aht_urhgan_zones::WHITEGATE_RESIDENTS
             .iter()
@@ -683,6 +689,14 @@ pub fn heading_at(id: u32, position: Vec3) -> Option<f32> {
         .chain(area_post(id).map(|p| (p.position, p.heading)))
         .find(|(at, _)| there(*at))
         .map(|(_, heading)| heading)
+}
+
+/// Whether resident `id` is a Nomad Moogle that keeps a Mog House moogle's
+/// services: every one but Ru'Lude Gardens', which serves only the limit
+/// breaks. (Facts: https://www.bg-wiki.com/ffxi/Nomad_Moogle, read
+/// 2026-12-26; LandSandBoat's scripts of the same zones send the menu.)
+pub fn is_nomad_moogle(id: u32) -> bool {
+    row(id).is_some_and(|r| r.name == "Nomad Moogle" && r.zone != 243)
 }
 
 /// How far the player may be to talk to `id` standing at `position`: the
@@ -798,6 +812,37 @@ fn event_look(id: u32) -> Option<LookKind> {
         .map(|(_, look)| *look)
 }
 
+/// The look of a person an area plan places, from [`FIELD_LOOKS`].
+pub fn field_look(id: u32) -> Option<LookKind> {
+    static LOOKS: OnceLock<Vec<(u32, LookKind)>> = OnceLock::new();
+    LOOKS
+        .get_or_init(|| {
+            FIELD_LOOKS
+                .lines()
+                .filter(|l| !l.starts_with('#') && !l.is_empty())
+                .map(|l| {
+                    let f: Vec<&str> = l.split('\t').collect();
+                    assert!(f.len() == 15, "field-looks: {l}");
+                    let id = u32::from_str_radix(f[0], 16).expect("field-looks id");
+                    let n = |i: usize| f[i].parse::<u16>().expect("field-looks number");
+                    let look = match f[3] {
+                        "equipped" => LookKind::Equipped {
+                            race: n(5) as u8,
+                            face: n(6) as u8,
+                            gear: std::array::from_fn(|k| n(7 + k)),
+                        },
+                        "standard" => LookKind::Standard(n(4)),
+                        _ => panic!("field-looks look: {l}"),
+                    };
+                    (id, look)
+                })
+                .collect()
+        })
+        .iter()
+        .find(|(i, _)| *i == id)
+        .map(|(_, look)| *look)
+}
+
 /// re924: [`EVENT_MODELS`]' model for a LandSandBoat `door` look (the
 /// zone's own gate or door mesh moves; the entity has no body).
 pub const EVENT_DOOR_LOOK: u16 = 0;
@@ -881,7 +926,8 @@ fn look(id: u32) -> Option<LookKind> {
                     gear,
                 })
             })
-            .or_else(|| event_look(id)),
+            .or_else(|| event_look(id))
+            .or_else(|| field_look(id)),
     }
 }
 
@@ -1026,6 +1072,38 @@ mod tests {
         for (id, _, _) in event_models() {
             assert!(event_look(*id).is_none(), "{id:08x}");
         }
+    }
+
+    /// Every person of an area plan has a look of their own: the table's
+    /// rows parse, none repeats a town row, and each draws.
+    #[test]
+    fn the_area_plans_people_have_their_own_looks() {
+        let ids: Vec<u32> = FIELD_LOOKS
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(|l| u32::from_str_radix(l.split('\t').next().unwrap(), 16).unwrap())
+            .collect();
+        assert_eq!(ids.len(), 30);
+        for id in ids {
+            assert!(row(id).is_none(), "{id:08x}");
+            assert!(field_name(id).is_some(), "{id:08x}");
+            assert!(is_person(id), "{id:08x}");
+            assert!(
+                appearance(id).is_some() != drawn_model(id).is_some(),
+                "{id:08x}"
+            );
+        }
+        // Norg's two people the plan marked with a book.
+        assert_eq!(
+            appearance(0x010f_c010).map(|a| a.0),
+            Some(BodyKey::ElvaanMale)
+        );
+        assert_eq!(
+            appearance(0x010f_c011).map(|a| a.0),
+            Some(BodyKey::HumeMale)
+        );
+        assert_eq!(drawn_model(0x0103_5044), Some(1736)); // Pyopyoroon
+        assert_eq!(drawn_model(0x0103_208c), Some(1534)); // Naja Salaheem
     }
 
     #[test]

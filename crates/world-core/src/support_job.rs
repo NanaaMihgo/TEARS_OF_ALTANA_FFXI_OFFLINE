@@ -8,6 +8,13 @@ pub const QUEST_ID: u32 = 3;
 pub const SELBINA: u64 = 0x553c9e55254afb90;
 pub const DUNES: u64 = 0x687abf25c0e09539;
 pub const ISACIO: u32 = 0x010f8022;
+/// Who gives The Old Lady, the other support job quest (Mhaura).
+pub const VERA: u32 = 0x010f_9024;
+/// The two quests in the quest log (LandSandBoat's Other Areas log and ids).
+pub const ELDER_MEMORIES: (u8, u16) = (4, 24);
+pub const THE_OLD_LADY: (u8, u16) = (4, 10);
+/// The main job level both ask for.
+pub const LEVEL: u8 = 18;
 pub const SNIPPER: u32 = 0x0106702b;
 pub const GHOUL: u32 = 0x01067022;
 pub const DAMSELFLY: u32 = 0x0106701a;
@@ -118,6 +125,24 @@ impl Progress {
         }
         Some(item)
     }
+    /// Unlocked without Isacio's items: ready at once. Elder Memories, if
+    /// under way, ends with it.
+    pub fn unlock(&mut self) -> bool {
+        if self.unlocked {
+            return false;
+        }
+        (self.stage, self.unlocked) = (0, true);
+        true
+    }
+    /// How many of Elder Memories' four steps (accepted, the three items)
+    /// are done.
+    pub fn elder_steps(self) -> usize {
+        match (self.accepted(), self.pending_zone()) {
+            (true, _) => usize::from(self.stage),
+            (_, true) => 4,
+            _ => 0,
+        }
+    }
     pub fn observe_zone(&mut self) -> bool {
         if !self.pending_zone() {
             return false;
@@ -214,7 +239,7 @@ impl Progress {
     }
     pub fn pages(self, level: u8, bag: Bag) -> Vec<String> {
         if self.ready() {
-            vec!["Elder Memories complete. You may now choose a support job at the San d'Oria home job service. Its level is limited to half your main job, and only your main job earns EXP.".into()]
+            vec!["Support jobs are unlocked. You may now choose a support job at the San d'Oria home job service. Its level is limited to half your main job, and only your main job earns EXP.".into()]
         } else if self.pending_zone() {
             vec!["You have proven your resolve. Support jobs are unlocked. Leave Selbina through the Dunes entrance before selecting one at your home job service.".into()]
         } else if let Some(item) = self.requested() {

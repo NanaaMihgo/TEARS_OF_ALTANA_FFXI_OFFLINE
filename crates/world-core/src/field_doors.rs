@@ -140,6 +140,22 @@ impl Door {
         (near <= far).then_some(near)
     }
 
+    /// Where its name and the target mark stand: over the doorway's sill.
+    pub fn sill(&self) -> Vec3 {
+        self.centre - Vec3::Y * (self.extent.y * 0.5)
+    }
+
+    /// Whether `eye` sees the door: nothing stands before it. Its own leaf,
+    /// which a zone's walls may hold too, does not count.
+    pub fn in_sight(&self, world: &crate::collision::CollisionWorld, eye: Vec3) -> bool {
+        let to = self.centre - eye;
+        let way = to.normalize_or_zero();
+        let far = self.ray(eye, way).unwrap_or(to.length());
+        world
+            .segment_hit(eye, eye + way * (far - 0.5).max(0.))
+            .is_none()
+    }
+
     fn bottom(&self) -> f32 {
         self.centre.y - self.extent.y * 0.5
     }

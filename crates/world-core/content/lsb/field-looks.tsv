@@ -1,0 +1,42 @@
+# Tears of Altana: the looks of the people the area plans place outside the town table.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/npc_list.sql (its look column).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data table only (no code).
+# Modified: only the people of field-npc-names.tsv with no row in npc-list.tsv;
+# the id is the engine's (the plan's), the LandSandBoat row the one of the same
+# name at the nearest index. Doors, levers, circles and other bodiless points
+# are left out. Values unchanged.
+# world_core::lsb_npcs::field_look reads it: such a person is drawn in this
+# look, whatever marker or stand-in the plan names.
+# Columns: id  lsb_id  name  look  model  race  face  head  body  hands  legs  feet  main  sub  ranged
+0100b0de	0100b0df	Louverance	equipped	0	3	2	4158	8236	12288	16484	20580	24640	28672	0
+0100c0cd	0100c0ce	Moblin Showman	standard	983	0	0	0	0	0	0	0	0	0	0
+0101914a	0101914b	Ulmia	standard	1472	0	0	0	0	0	0	0	0	0	0
+0102008c	0102008d	Prishe	standard	1446	0	0	0	0	0	0	0	0	0	0
+010320cd	010320cd	Raillefal	standard	1533	0	0	0	0	0	0	0	0	0	0
+0103418b	010341b5	Daswil	equipped	0	1	13	4261	8357	12459	16549	20651	24951	28672	0
+01035044	01035044	Pyopyoroon	standard	1736	0	0	0	0	0	0	0	0	0	0
+010501aa	010501ab	Landeric	equipped	0	3	9	4096	8200	12296	16384	20488	24576	28672	0
+01052327	01052328	Larkin, C.A.	equipped	0	1	2	4246	8249	12438	16534	20630	24576	28672	0
+0105a2c6	0105a2c7	Barnett, C.A.	equipped	0	1	7	4246	8249	12438	16534	20630	24576	28672	0
+0106130a	0106130b	Kearney, C.A.	equipped	0	1	11	4246	8249	12438	16534	20630	24576	28672	0
+01066257	01066258	Equesobillot	equipped	0	3	2	4124	8220	12316	16412	20508	24576	28672	0
+01066258	01066259	Deaufrain	equipped	0	3	3	4124	8220	12316	16412	20508	24576	28672	0
+0106625e	0106625f	Galaihaurat	equipped	0	3	2	4124	8220	12316	16412	20508	24576	28672	0
+0106625f	01066260	Vicorpasse	equipped	0	3	4	4122	8218	12314	16410	20506	24576	28672	0
+0107625f	01076260	Ganemu-Punnemu, W.W.	equipped	0	5	7	4114	8211	12293	16389	20485	24838	28702	0
+01076267	01076268	Lobho Ukipturi	equipped	0	7	2	4114	8216	12303	16391	20497	24576	28672	0
+01082174	01082178	Zeid	standard	830	0	0	0	0	0	0	0	0	0	0
+01082175	01082179	Aldo	standard	78	0	0	0	0	0	0	0	0	0	0
+010951d3	010951d4	Sedal-Godjal	equipped	0	5	4	4096	8202	12298	16394	20490	24576	28672	0
+010951d6	010951d7	Quemaricond	equipped	0	3	3	4123	8219	12315	16411	20507	24576	28672	0
+010951e5	010951e6	Zantaviat	standard	804	0	0	0	0	0	0	0	0	0	0
+010a2138	010a2139	Moogle	standard	82	0	0	0	0	0	0	0	0	0	0
+010a7109	010a710b	Couchatorage	equipped	0	3	8	4124	8220	12316	16412	20508	24581	28700	0
+010ac054	010ac05b	Lasthenes	equipped	0	1	5	4096	8197	12310	16389	20485	24760	28672	0
+010b506c	010b5091	Zeid	standard	830	0	0	0	0	0	0	0	0	0	0
+010b506d	010b5092	Aldo	standard	78	0	0	0	0	0	0	0	0	0	0
+010c11aa	010c11ab	Ruillont	standard	804	0	0	0	0	0	0	0	0	0	0
+010f2012	010f2012	Kupipi	equipped	0	6	0	4096	8211	12307	16403	20499	24576	28672	0
+010fb027	010fb028	Esha'ntarl	standard	1441	0	0	0	0	0	0	0	0	0	0

@@ -47,6 +47,11 @@
 //!   Armoury Crate that appears as the fight is won; the fight's clock runs
 //!   on until it is opened, and at its end the loot is given unopened.
 //!
+//! **Mission battlefields.** A row with orb 0 is a nation mission's (the
+//! rank 2 one of Horlais Peak): it costs nothing, opens only while the
+//! mission asks for it (`nation_events::Trigger::Fight`) and its win is the
+//! mission's step, with no crate.
+//!
 //! **Source.** Shami in Port Jeuno sells the five orbs for Beastmen's Seals,
 //! which field monsters drop (`crate::seals`).
 //!
@@ -123,7 +128,7 @@ pub struct Fight {
     pub zone: u16,
     /// The entrance actor that opens it.
     pub circle: u32,
-    /// The orb spent to enter.
+    /// The orb spent to enter; 0: a mission battlefield.
     pub orb: u16,
     /// LandSandBoat's level cap.
     pub level_cap: u8,
@@ -137,6 +142,10 @@ impl Fight {
     /// The time limit in 60 Hz ticks.
     pub fn limit(&self) -> u32 {
         u32::from(self.minutes) * 60 * 60
+    }
+    /// A nation mission's battlefield, entered without an orb.
+    pub fn mission(&self) -> bool {
+        self.orb == 0
     }
     /// The orb's name.
     pub fn orb_name(&self) -> &'static str {
@@ -223,7 +232,7 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                 return Err(bad("circle not of the zone"));
             }
             let orb: u16 = f[4].parse().map_err(|_| bad("orb"))?;
-            if !ORBS.contains(&orb) {
+            if orb != 0 && !ORBS.contains(&orb) {
                 return Err(bad("not an orb"));
             }
             let level_cap: u8 = f[5].parse().map_err(|_| bad("level cap"))?;
@@ -411,6 +420,12 @@ impl Event {
         match self {
             Self::Entered(i) => {
                 let f = fight(usize::from(i));
+                if let Some(f) = f.filter(|f| f.mission()) {
+                    return format!(
+                        "{}: defeat every foe within {} minutes. Your level is held at {}.",
+                        f.name, f.minutes, f.level_cap
+                    );
+                }
                 format!(
                     "The {} is spent. {}: defeat every foe within {} minutes. Your level is held at {}.",
                     f.map_or("orb", |f| f.orb_name()),
@@ -427,8 +442,8 @@ impl Event {
                 Self::name(i)
             ),
             Self::LeftOut(n) => format!("{n} reward(s) the engine does not carry are left out."),
-            Self::NoFloor => "The battlefield cannot be fought here; your orb is kept.".into(),
-            Self::Busy => "The battlefield cannot be entered now; your orb is kept.".into(),
+            Self::NoFloor => "The battlefield cannot be fought here; an orb is kept.".into(),
+            Self::Busy => "The battlefield cannot be entered now; an orb is kept.".into(),
         }
     }
 }
@@ -549,12 +564,12 @@ mod tests {
     #[test]
     fn the_table_parses_and_holds_the_built_arenas_orb_fights() {
         let t = table();
-        assert_eq!(t.len(), 30);
-        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 125);
+        assert_eq!(t.len(), 31);
+        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 127);
         for f in t {
             assert!(crate::landscapes::VERIFIED.iter().any(|l| l.area == f.zone));
             // The orb is an item the engine carries.
-            assert!(crate::inventory::Item::decode(u32::from(f.orb)).is_ok());
+            assert!(f.mission() || crate::inventory::Item::decode(u32::from(f.orb)).is_ok());
             for g in &f.loot {
                 assert!(g.rows.iter().map(|r| u32::from(r.weight)).sum::<u32>() > 0);
             }

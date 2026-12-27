@@ -52,7 +52,10 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
     spots
         .into_iter()
         .filter_map(|(id, name, at)| {
-            let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
+            // The Oaken Door's spot is its leaf's middle: the floor below it,
+            // not the top of the leaf above.
+            let up = if id == rov::OAKEN_DOOR { 0. } else { 2. };
+            let g = collision.ground(Vec2::new(at.x, at.z), at.y + up)?;
             ((g.height - at.y).abs() <= 2.).then(|| Npc {
                 id,
                 name: name.to_owned(),

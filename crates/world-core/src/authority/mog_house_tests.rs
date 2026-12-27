@@ -675,3 +675,110 @@ fn a_wardrobe_dresses_the_player_anywhere() {
     assert_eq!(h.state.inventory.equipped(Slot::Body), Some(item));
     assert_eq!(h.state.mog_room.bags.wardrobe_count(item), 0);
 }
+
+/// The town of resident `id`, floored around it, the player beside it.
+fn beside(id: u32) -> Authority {
+    let r = crate::lsb_npcs::row(id).unwrap();
+    let mut h = town_over(r.zone, r.position);
+    let npc = h.state.npcs.iter().find(|n| n.id == id).cloned();
+    let at = npc
+        .unwrap_or_else(|| panic!("{id:08x} not placed"))
+        .position;
+    assert!(
+        [Vec3::X, -Vec3::X, Vec3::Z, -Vec3::Z]
+            .into_iter()
+            .any(|d| h.relocate_within_area(at + d * 1.5, 0.).is_ok()),
+        "{id:08x}"
+    );
+    h
+}
+
+/// The people who keep an Auction House (Norg's, the report) open it as the
+/// counters do; Tavnazian Safehold's only once Darkness Named is done.
+#[test]
+fn auctioneers_open_the_auction_house() {
+    for id in [
+        0x010f_c02d,
+        0x010f_a054,
+        0x010f_7015,
+        0x010f_405d,
+        0x010f_604a,
+    ] {
+        let mut h = beside(id);
+        h.state.as_mut().selected_target = Some(id);
+        assert!(send(&mut h, Command::Interact), "{id:08x}");
+        assert_eq!(h.state.conversation.npc_id(), Some(id));
+        assert_eq!(h.state.resident_shop_label(id), Some("Auction House"));
+        h.state.as_mut().wallet.credit(1);
+        assert!(send(&mut h, Command::OpenShop(id)), "{id:08x}");
+        assert_eq!(h.state.shop, Some(id));
+    }
+    let eliot = 0x0101_a056;
+    let mut h = beside(eliot);
+    h.refresh_auction_stock();
+    assert!(h.state.shop_def(eliot).is_none());
+    assert_eq!(h.state.resident_shop_label(eliot), None);
+    let mut b = h.state.cop.encode().unwrap();
+    b[..8].copy_from_slice(&<crate::mission_line::Promathia as crate::mission_line::Line>::MAGIC);
+    let done = crate::promathia_zones::DARKNESS_NAMED + 1;
+    b[8] = done;
+    let cop = crate::mission_line::PromathiaProgress::decode(&b).unwrap();
+    assert_eq!(cop.completed(), done);
+    h.state.as_mut().cop = cop;
+    h.refresh_auction_stock();
+    assert!(h.state.shop_def(eliot).is_some());
+    assert_eq!(h.state.resident_shop_label(eliot), Some("Auction House"));
+}
+
+/// A Nomad Moogle keeps the Mog Safe, the delivery box and job changes, for
+/// whoever stands beside it; the home storage and the room stay at home.
+/// Ru'Lude Gardens' does none of it.
+#[test]
+fn nomad_moogles_serve_beside_them() {
+    use crate::inventory::Item;
+    let mut h = beside(0x010f_c02f);
+    assert_eq!(h.state.nomad_moogle(), Some(0x010f_c02f));
+    assert_eq!(h.state.job_selection_blocker(), None);
+    assert!(h.state.storage_access_blocker().is_some());
+    assert!(h.state.as_mut().fish_give(Item::Antidote as u16, 2));
+    let held = h.state.inventory.count(Item::Antidote);
+    let put = Command::MogHouse(MogHouseCommand::Safe {
+        item: Item::Antidote,
+        count: 1,
+        expected: held,
+        deposit: true,
+    });
+    assert!(send(&mut h, put));
+    assert_eq!(h.state.inventory.count(Item::Antidote), held - 1);
+    assert_eq!(
+        h.state.parcel_blocker(0, 0, 1),
+        Some("There is nobody to send it to")
+    );
+    assert!(h.state.furnish_blocker(21, [0, 0, 0], 0).is_some());
+    // Away from it: nothing.
+    let away = h.state.area.as_ref().unwrap().spawn().unwrap();
+    h.relocate_within_area(away, 0.).unwrap();
+    assert_eq!(h.state.nomad_moogle(), None);
+    assert!(h.state.job_selection_blocker().is_some());
+    assert!(h
+        .state
+        .mog_safe_blocker(Item::Antidote, 1, held - 1, true)
+        .is_some());
+    assert_eq!(
+        h.state.parcel_blocker(0, 0, 1),
+        Some("The delivery box is in the Mog House")
+    );
+    assert!(!crate::lsb_npcs::is_nomad_moogle(0x010f_3075));
+    // Every town that has one: three or two of them, all drawn.
+    let zones = |z: u16| {
+        crate::lsb_npcs::rows()
+            .iter()
+            .filter(|r| r.zone == z && crate::lsb_npcs::is_nomad_moogle(r.id))
+            .inspect(|r| assert!(crate::lsb_npcs::drawn_model(r.id).is_some()))
+            .count()
+    };
+    assert_eq!(
+        [26, 53, 247, 248, 249, 250, 252].map(zones),
+        [3, 2, 3, 2, 2, 2, 3]
+    );
+}

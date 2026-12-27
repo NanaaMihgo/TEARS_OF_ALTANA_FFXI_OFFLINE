@@ -185,6 +185,7 @@ pub mod progression_weapons;
 pub mod ranged_combat;
 pub mod ranged_gear;
 pub mod ranged_skills;
+pub mod rank_points;
 
 pub mod magic;
 pub mod magic_hit;

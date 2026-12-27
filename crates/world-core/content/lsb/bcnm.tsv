@@ -16,6 +16,9 @@
 # whose script holds no more than "defeat every monster" (no unspawned group,
 # no win or spawn function). The circle column is ENGINE-AUTHORED: the owned
 # entrance actor each arena's area plan already places.
+# The mission row (orb 0) is Horlais Peak's rank 2 mission battlefield
+# (scripts/battlefields/Horlais_Peak/rank_2_mission.lua); its empty loot row is the
+# engine's: that battlefield has no crate.
 # Left out (and why):
 #   every Themis, Clotho, Lachesis and Atropos Orb fight (KSNMs: not yet);
 #   3, 2, 1... and The Final Bout (Waughroon Shrine): scripted fights;
@@ -1858,3 +1861,7 @@ loot	idol-thoughts	6	1	4896	400	1
 loot	idol-thoughts	6	1	4902	400	1
 loot	idol-thoughts	6	1	4172	200	1
 loot	idol-thoughts	6	1	4174	200	1
+fight	rank-2-final-mission	139	0108b223	0	25	15	The Rank 2 Final Mission
+mob	rank-2-final-mission	0108b001	Dread Dragon	-396.000	94.000	-64.000	25	25	420	nm
+mob	rank-2-final-mission	0108b002	Spotter	-400.000	94.000	-64.000	23	23	264	nm
+loot	rank-2-final-mission	1	1	0	1	1

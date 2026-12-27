@@ -11,9 +11,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0107600b creature:ROM/4/109.DAT@owned 1 0
 0x0107600c creature:ROM/4/109.DAT@owned 1 0
 0x0107600d creature:ROM/4/109.DAT@owned 1 0
-0x0107600e creature:ROM/4/121.DAT@owned 1 0
-0x0107600f creature:ROM/4/121.DAT@owned 1 0
-0x01076010 creature:ROM/4/121.DAT@owned 1 0
+0x0107600e creature:ROM/5/17.DAT@owned 1 0
+0x0107600f creature:ROM/5/17.DAT@owned 1 0
+0x01076010 creature:ROM/5/17.DAT@owned 1 0
 0x01076011 creature:events/creatures/484-goblin.creature 1 0
 0x01076016 creature:ROM/4/127.DAT@owned 1 0
 0x01076017 creature:ROM/4/127.DAT@owned 1 0
@@ -23,9 +23,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0107601b creature:ROM/4/109.DAT@owned 1 0
 0x0107601c creature:ROM/4/109.DAT@owned 1 0
 0x0107601d creature:ROM/4/109.DAT@owned 1 0
-0x0107601e creature:ROM/4/121.DAT@owned 1 0
-0x0107601f creature:ROM/4/121.DAT@owned 1 0
-0x01076020 creature:ROM/4/121.DAT@owned 1 0
+0x0107601e creature:ROM/5/17.DAT@owned 1 0
+0x0107601f creature:ROM/5/17.DAT@owned 1 0
+0x01076020 creature:ROM/5/17.DAT@owned 1 0
 0x01076021 creature:events/creatures/484-goblin.creature 1 0
 0x01076026 creature:ROM/4/127.DAT@owned 1 0
 0x01076027 creature:ROM/4/127.DAT@owned 1 0

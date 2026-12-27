@@ -1230,14 +1230,14 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::NationMissionCompleted(mission) => format!("Mission complete: {}. Rank points earned.", mission.label()),
             Self::MissionCue { nation, rank, step, npc, advances } => {
                 let name = crate::nation_events::npc_name(npc).unwrap_or("The guard");
-                match crate::nation_events::line(nation, rank).and_then(|l| l.steps.get(usize::from(step))) {
+                match crate::nation_events::line(nation, rank).and_then(|l| l.step(usize::from(step))) {
                     Some(s) if advances => format!("{name}: mission {} {}.", s.mission, s.title),
                     Some(s) => format!("{name} reminds you of mission {} {}.", s.mission, s.title),
                     None => format!("{name} speaks with you."),
                 }
             }
             Self::MissionStep { nation, rank, step } => crate::nation_events::line(nation, rank)
-                .and_then(|l| l.steps.get(usize::from(step)))
+                .and_then(|l| l.step(usize::from(step)))
                 .map_or_else(|| "Mission step recorded.".into(), |s| s.log.to_owned()),
             Self::NationMissionInvestigated(mission) => format!("Mission event recorded: {}. Follow your objective tracker for the next step.", mission.label()),
             Self::NationMissionItem { item: crate::inventory::Item::SanDorianFlag, received: true } => "Obtained the San d'Orian Flag. The Heir to the Light is complete, rank10 is recorded, and 100,000 gil has been awarded.".into(),

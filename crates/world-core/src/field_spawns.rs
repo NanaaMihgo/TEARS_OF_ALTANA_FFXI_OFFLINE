@@ -485,9 +485,36 @@ pub fn dormant(id: u32, clock: crate::clock::WorldClock) -> bool {
     spawn(id).is_some_and(|s| dormant_row(s, clock))
 }
 
+/// ENGINE-AUTHORED: the Vana'diel hours the undead of the open country are
+/// up. LandSandBoat's table gives most of them 20:00 to 4:00, and some none.
+pub const UNDEAD_HOURS: (u8, u8) = (18, 6);
+
+/// The areas of the open country with field spawns: LandSandBoat's outdoor
+/// ones (`zone_settings`). Not told by their weather, which mines and caves
+/// have too: the Gusgen Mines have dust and mist.
+const OPEN_COUNTRY: &[u16] = &[
+    2, 4, 5, 7, 24, 25, 33, 51, 52, 54, 61, 79, 81, 82, 83, 84, 85, 88, 89, 90, 91, 95, 97, 98,
+    100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118,
+    119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 130, 136, 137, 260, 261, 262, 263, 267,
+];
+
+/// The hours row `s` is up: its own window, but [`UNDEAD_HOURS`] for an
+/// ordinary undead of an area under the open sky. The undead of dungeons,
+/// Dynamis and Abyssea, notorious and quest monsters keep the table's.
+pub fn hours(s: &Spawn) -> Option<(u8, u8)> {
+    let night = s.condition == Condition::Always
+        && OPEN_COUNTRY.contains(&s.zone)
+        && crate::roe::ecosystem(s.id) == Some("undead");
+    if night {
+        Some(UNDEAD_HOURS)
+    } else {
+        s.window
+    }
+}
+
 /// Whether field spawn row `s` is not up at `clock` ([`dormant`]).
 pub fn dormant_row(s: &Spawn, clock: crate::clock::WorldClock) -> bool {
-    if s.window
+    if hours(s)
         .is_some_and(|w| !crate::lsb_mobs::in_window(w, (clock.calendar().game_minute / 60) as u8))
     {
         return true;
@@ -2704,14 +2731,40 @@ mod tests {
         );
     }
 
+    /// rc19 testers' report: ghosts by day. (The Poltergeists of the open
+    /// country are Evil Weapons, up at every hour.)
+    #[test]
+    fn the_undead_of_the_open_country_come_out_at_night_only() {
+        let at = |hour: u64| crate::clock::WorldClock::decode(hour * 60 * 144).unwrap();
+        let rows = |zone: u16, name: &'static str| {
+            let of = move |s: &&Spawn| s.zone == zone && s.name == name;
+            table().unwrap().iter().filter(of).collect::<Vec<_>>()
+        };
+        for (zone, name) in [(108, "Ghost"), (117, "Skeleton Warrior"), (112, "Etemmu")] {
+            let rows = rows(zone, name);
+            assert!(!rows.is_empty(), "{zone} {name}");
+            for s in rows {
+                let up: Vec<u64> = (0..24).filter(|h| !dormant_row(s, at(*h))).collect();
+                let night: Vec<u64> = (0..24).filter(|h| !(6..18).contains(h)).collect();
+                assert_eq!(up, night, "{zone} {name}");
+            }
+        }
+        assert!(rows(108, "Poltergeist")
+            .iter()
+            .all(|s| !dormant_row(s, at(12))));
+        // The Gusgen Mines' are underground, up at every hour.
+        assert!(rows(196, "Ghoul").iter().all(|s| !dormant_row(s, at(12))));
+        assert!(!rows(196, "Ghoul").is_empty());
+    }
+
     #[test]
     fn windowed_spawns_sleep_outside_their_hours() {
         let s = table()
             .unwrap()
             .iter()
-            .find(|s| s.window.is_some_and(|w| w.0 > w.1))
+            .find(|s| hours(s).is_some_and(|w| w.0 > w.1))
             .expect("a night spawn");
-        let (a, b) = s.window.unwrap();
+        let (a, b) = hours(s).unwrap();
         let at = |hour: u64| crate::clock::WorldClock::decode(hour * 60 * 144).unwrap();
         assert!(!dormant(s.id, at(u64::from(a))));
         assert!(!dormant(s.id, at(u64::from(b + 23) % 24)));
@@ -2720,7 +2773,7 @@ mod tests {
         let always = table()
             .unwrap()
             .iter()
-            .find(|s| s.window.is_none())
+            .find(|s| hours(s).is_none())
             .unwrap();
         assert!(!dormant(always.id, at(12)) && !dormant(always.id, at(0)));
     }

@@ -17,6 +17,7 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
 }
 mod board;
 mod character;
+pub(crate) use character::split_rank;
 mod countdown;
 mod field;
 mod gear;

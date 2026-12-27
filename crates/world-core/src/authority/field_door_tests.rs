@@ -222,9 +222,8 @@ fn door_state_is_session_presentation_only() {
 }
 
 /// re737: a door whose actor the authority serves itself (here the area's
-/// guard row) answers through the authority when that actor stands within
-/// talk reach, and is locked elsewhere (the authority's Heavy Stone Door
-/// of King Ranperre's Tomb stands at its own authored spot).
+/// guard row) answers through the authority, whether that actor stands beside
+/// the door or its spot is elsewhere: a mission door is used at the door.
 #[test]
 fn a_door_the_authority_serves_yields_to_its_actor_in_reach() {
     let guard = 0x010e6011;
@@ -235,12 +234,17 @@ fn a_door_the_authority_serves_yields_to_its_actor_in_reach() {
             .iter()
             .any(|e| matches!(e.kind, crate::battle::Kind::PassageBlocked(_)))
     };
-    // The actor far away: the door is locked.
+    // The actor's spot far away: the door itself is its actor.
     let mut far = sandoria(guard);
     place(&mut far, 3.5);
     far.state.selected_target = Some(guard);
     assert!(send(&mut far, Command::Interact));
-    assert!(blocked(&far));
+    let served = far
+        .state
+        .npcs
+        .iter()
+        .any(|n| n.id == guard && !n.pages.is_empty());
+    assert_eq!(blocked(&far), !served);
     assert!(!far.state.field_doors.is_open(guard));
     // The actor beside the door: the door yields to it.
     let mut near = sandoria(guard);
@@ -377,4 +381,54 @@ fn closed_floor_slabs_join_the_area_collision() {
     walk(&mut host, 1.);
     let p = host.state.player.position;
     assert!(p.z > 8.5 && (p.y - 0.3).abs() < 1e-3, "{p:?}");
+}
+
+/// Norg's Oaken Door (the rc19 report): the zone's walls hold the door's own
+/// leaf, and the mission's actor stood on top of it, out of reach and of
+/// sight, while the door gave way to the actor. The door is selected and used
+/// as the door.
+#[test]
+fn a_mission_actor_inside_or_on_its_door_is_reached_at_the_door() {
+    let guard = 0x010e6011;
+    let mut host = sandoria(guard);
+    // The leaf as walls: both faces and the top, z 4.925 to 5.075.
+    let mut walls = vec![
+        [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+        [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+        [[-1.2, 3., 4.925], [1.2, 3., 5.075], [1.2, 3., 4.925]],
+        [[-1.2, 3., 4.925], [-1.2, 3., 5.075], [1.2, 3., 5.075]],
+    ];
+    for z in [4.925, 5.075] {
+        walls.push([[-1.2, 0., z], [1.2, 0., z], [1.2, 3., z]]);
+        walls.push([[-1.2, 0., z], [1.2, 3., z], [-1.2, 3., z]]);
+    }
+    host.state.as_mut().collision = Arc::new(CollisionWorld::new(walls));
+    for y in [0., 3.] {
+        let npc = host
+            .state
+            .as_mut()
+            .npcs
+            .iter_mut()
+            .find(|n| n.id == guard)
+            .unwrap();
+        npc.position = Vec3::new(0., y, 5.);
+        npc.pages = vec!["Nothing.".into()];
+        let npc = npc.clone();
+        place(&mut host, 3.5);
+        let feet = host.state.player.position;
+        // Inside the leaf it is out of sight, on top of it out of reach.
+        assert!(
+            !crate::interaction::in_sight(&host.state.collision, feet, &npc)
+                || npc.position.distance(feet) > 2.5
+        );
+        assert!(host.state.target_in_sight(&npc));
+        assert!(send(&mut host, Command::SelectTarget(None)));
+        assert!(send(&mut host, Command::SelectTarget(Some(guard))));
+        assert!(send(&mut host, Command::Interact), "actor at {y}");
+        assert_eq!(host.state.conversation.npc_id(), Some(guard));
+        send(&mut host, Command::CloseDialogue);
+        // Out of the door's reach nobody answers.
+        place(&mut host, -3.);
+        assert!(!send(&mut host, Command::Interact));
+    }
 }

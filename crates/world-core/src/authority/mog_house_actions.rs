@@ -39,6 +39,36 @@ pub(super) fn allowed_inside(command: Command) -> bool {
 }
 
 impl State {
+    /// The Nomad Moogle in reach (`lsb_npcs::is_nomad_moogle`): outside the
+    /// Mog House it keeps the Mog Safe, the delivery box and job changes; not
+    /// the home storage, the furniture or the flowerpots.
+    pub fn nomad_moogle(&self) -> Option<u32> {
+        if self.mog_house.inside() {
+            return None;
+        }
+        self.npcs
+            .iter()
+            .filter(|n| crate::lsb_npcs::is_nomad_moogle(n.id))
+            .find(|n| {
+                n.position.distance_squared(self.player.position)
+                    <= crate::lsb_npcs::talk_reach(n.id, n.position).powi(2)
+                    && self.npc_visible(n.id)
+                    && crate::interaction::in_sight(&self.collision, self.player.position, n)
+            })
+            .map(|n| n.id)
+    }
+    /// Whether the player is with a moogle that keeps their things: in the
+    /// Mog House, or beside a Nomad Moogle.
+    pub fn with_moogle(&self) -> bool {
+        self.mog_house.inside() || self.nomad_moogle().is_some()
+    }
+    /// Whether `actor` opens the Auction House for this character: Tavnazian
+    /// Safehold's auctioneers only after Darkness Named.
+    pub fn trades_auctions(&self, actor: u32) -> bool {
+        crate::lsb_shops::opens_auction(actor)
+            && ((actor >> 12) & 0xfff != u32::from(crate::lsb_shops::TAVNAZIAN_SAFEHOLD)
+                || self.cop.completed() > crate::promathia_zones::DARKNESS_NAMED)
+    }
     /// The configured owned entrance `entrance` of the current zone.
     pub fn mog_house_entrance(&self, entrance: u8) -> Option<&mh::Entrance> {
         let zone = self.area.as_ref()?.binding().area_ordinal;
@@ -101,7 +131,7 @@ impl State {
         expected: u16,
         deposit: bool,
     ) -> Option<&'static str> {
-        if !self.mog_house.inside() {
+        if !self.with_moogle() {
             return Some("Speak with the moogle in your Mog House");
         }
         if self.career.campaign().is_none() {
@@ -205,7 +235,7 @@ impl State {
     }
     /// The menu wording of a resident shop or the Auction House.
     pub fn resident_shop_label(&self, actor: u32) -> Option<&'static str> {
-        if crate::lsb_shops::is_auction_counter(actor) && self.session_rules.auction_house() {
+        if self.trades_auctions(actor) && self.session_rules.auction_house() {
             return Some("Auction House");
         }
         self.resident_shop(actor).map(|s| s.label())
@@ -233,8 +263,8 @@ impl Authority {
             .filter(|n| area.actor(n.id).is_none())
             .filter(|n| crate::town_vendors::vendor_for(n.id).is_none())
             .filter_map(|n| {
-                let offers = if crate::lsb_shops::is_auction_counter(n.id) {
-                    if !rules.auction_house() {
+                let offers = if crate::lsb_shops::opens_auction(n.id) {
+                    if !rules.auction_house() || !self.state.trades_auctions(n.id) {
                         return None;
                     }
                     let (job, level) = self.state.auction_bracket;
@@ -256,6 +286,22 @@ impl Authority {
     /// or its level differs from the one it was built for (session shops
     /// only; an open Auction House keeps its window with the new list).
     pub(super) fn refresh_auction_stock(&mut self) {
+        // Auctioneers the story has just opened.
+        if self.state.session_rules.auction_house()
+            && self.state.npcs.iter().any(|n| {
+                crate::lsb_shops::is_auctioneer(n.id)
+                    && self.state.trades_auctions(n.id)
+                    && self
+                        .state
+                        .area
+                        .as_ref()
+                        .is_some_and(|a| a.actor(n.id).is_none())
+                    && self.state.shop_def(n.id).is_none()
+            })
+        {
+            self.refresh_vendor_shops();
+            return;
+        }
         let now = self.state.auction_bracket_now();
         let gear = self.state.auction_gear_now();
         if now == self.state.auction_bracket && gear == self.state.auction_gear {
@@ -268,7 +314,7 @@ impl Authority {
                 .state
                 .vendor_shops
                 .iter()
-                .any(|d| crate::lsb_shops::is_auction_counter(d.actor()))
+                .any(|d| crate::lsb_shops::opens_auction(d.actor()))
         {
             return;
         }
@@ -278,7 +324,7 @@ impl Authority {
         let offers = crate::lsb_shops::auction_stock_for(now.0, now.1, &self.state.auction_gear);
         let state = self.state.as_mut();
         for d in &mut state.vendor_shops {
-            if !crate::lsb_shops::is_auction_counter(d.actor()) {
+            if !crate::lsb_shops::opens_auction(d.actor()) {
                 continue;
             }
             if let Ok(next) =

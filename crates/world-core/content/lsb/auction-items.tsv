@@ -12,6 +12,8 @@
 # 10167-10171, 10139, 10146, 10180) added from the same tables.
 # The Assault ciphers of Ovjang and Mnejing (10121, 10122) added from
 # sql/item_basic.sql of commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
+# The Faded Crystal (613, no auction category) added from sql/item_basic.sql of the
+# same commit.
 # Every item of the engine's catalog (world_core::inventory::Item) that
 # item_basic has: not the engine's own placeholders 1-5 nor its authored
 # ids from 40000. world_core::lsb_shops reads it (the Auction House's stock,
@@ -126,6 +128,7 @@
 607	quadav_fetich_torso	1	200	MYSTERY_BOX,RARE	50	-	-	-	-
 608	quadav_fetich_arms	1	200	MYSTERY_BOX,RARE	50	-	-	-	-
 609	quadav_fetich_legs	1	200	MYSTERY_BOX,RARE	50	-	-	-	-
+613	faded_crystal	12	26	MYSTERY_BOX	0	-	-	-	-
 637	vial_of_slime_oil	12	250	MYSTERY_BOX	44	-	-	-	-
 640	chunk_of_copper_ore	12	3	MYSTERY_BOX	38	-	-	-	-
 641	chunk_of_tin_ore	12	10	MYSTERY_BOX	38	-	-	-	-

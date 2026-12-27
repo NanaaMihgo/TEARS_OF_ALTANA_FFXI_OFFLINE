@@ -1750,6 +1750,18 @@ impl Ledger {
         }
         false
     }
+    /// `chain` is no longer under way: it reads as never begun.
+    pub fn withdraw(&mut self, chain: &Chain) {
+        if self.status(chain.log, chain.id) != Status::Accepted {
+            return;
+        }
+        for (slot, count) in self.chains.iter_mut().zip(&mut self.counts) {
+            if slot.1 > 0 && slot.0 == chain.key() {
+                (*slot, *count) = ((0, 0), 0);
+            }
+        }
+        self.set_status(chain.log, chain.id, Status::Available);
+    }
     /// The quest of several steps whose next step is arriving in `zone`
     /// (at `minute` of the Vana'diel day, its conditions met).
     pub fn chain_arrival(&self, zone: u16, minute: u32) -> Option<&'static Chain> {
@@ -2182,7 +2194,7 @@ mod tests {
         // Making the Grade: three steps at two residents.
         assert!(!chain(2, 4).unwrap().minimal());
         let c = counts();
-        assert_eq!((c.full, c.minimal), (343, 111), "{c:?}");
+        assert_eq!((c.full, c.minimal), (344, 110), "{c:?}");
     }
 
     #[test]

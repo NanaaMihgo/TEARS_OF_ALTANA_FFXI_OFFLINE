@@ -23,7 +23,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01067017 creature:ROM/5/19.DAT@owned 1 0
 0x01067018 creature:ROM/5/19.DAT@owned 1 0
 0x01067019 creature:ROM/5/81.DAT@owned 1 0
-0x0106701a creature:ROM/172/70.DAT@owned 0.8 0
+0x0106701a creature:ROM/5/81.DAT@owned 0.8 0
 0x0106701b creature:ROM/5/81.DAT@owned 1 0
 0x01067022 hume-hostile 1 0
 0x01067025 creature:ROM/172/69.DAT@owned 1 0
@@ -80,8 +80,8 @@ FFXI_PRESENTATION_PLAN 1
 0x01067083 creature:ROM/172/69.DAT@owned 1 0
 0x01067084 creature:ROM/5/19.DAT@owned 1 0
 0x01067085 creature:ROM/5/19.DAT@owned 1 0
-0x0106708a creature:ROM/4/121.DAT@owned 0.9 0
-0x0106708b creature:ROM/4/121.DAT@owned 0.9 0
+0x0106708a creature:ROM/5/13.DAT@owned 0.9 0
+0x0106708b creature:ROM/5/13.DAT@owned 0.9 0
 0x0106708c creature:ROM/5/13.DAT@owned 1 0
 0x0106708d creature:events/creatures/484-goblin.creature 1 0
 0x0106708e creature:ROM/5/121.DAT@owned 1 0

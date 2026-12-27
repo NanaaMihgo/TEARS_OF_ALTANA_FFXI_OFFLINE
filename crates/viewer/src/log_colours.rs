@@ -26,9 +26,11 @@ pub enum Tone {
     Reward,
     /// A key item obtained.
     KeyItem,
+    /// What party members (the alter egos) say.
+    Party,
 }
 impl Tone {
-    pub const ALL: [Tone; 9] = [
+    pub const ALL: [Tone; 10] = [
         Self::Chat,
         Self::Notice,
         Self::Dealt,
@@ -38,6 +40,7 @@ impl Tone {
         Self::Enemy,
         Self::Reward,
         Self::KeyItem,
+        Self::Party,
     ];
     /// Its key in `interface.toml`.
     pub fn id(self) -> &'static str {
@@ -51,6 +54,7 @@ impl Tone {
             Self::Enemy => "log_color_enemy",
             Self::Reward => "log_color_reward",
             Self::KeyItem => "log_color_keyitem",
+            Self::Party => "log_color_party",
         }
     }
     pub fn label(self) -> &'static str {
@@ -64,6 +68,7 @@ impl Tone {
             Self::Enemy => "Log color: enemy skills",
             Self::Reward => "Log color: rewards",
             Self::KeyItem => "Log color: key items",
+            Self::Party => "Log color: party chat",
         }
     }
     /// The kind of a battle log entry; `None` for a line no colour setting
@@ -136,6 +141,12 @@ impl Tone {
             | Kind::CraftSkill(_)
             | Kind::CraftRank { .. }
             | Kind::RegimeComplete { .. } => Self::Reward,
+            // Their own lines: called, fallen, released.
+            Kind::Trust(
+                world_core::trust::Event::Called(_)
+                | world_core::trust::Event::Fell(_)
+                | world_core::trust::Event::Released(_),
+            ) => Self::Party,
             _ => return None,
         })
     }
@@ -207,9 +218,10 @@ pub enum Colour {
     Violet,
     Pink,
     Grey,
+    Teal,
 }
 impl Colour {
-    pub const ALL: [Colour; 11] = [
+    pub const ALL: [Colour; 12] = [
         Self::Normal,
         Self::White,
         Self::Red,
@@ -221,6 +233,7 @@ impl Colour {
         Self::Violet,
         Self::Pink,
         Self::Grey,
+        Self::Teal,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -235,6 +248,7 @@ impl Colour {
             Self::Violet => "Violet",
             Self::Pink => "Pink",
             Self::Grey => "Grey",
+            Self::Teal => "Teal",
         }
     }
     /// Its value in `interface.toml`.
@@ -263,13 +277,14 @@ impl Colour {
             Self::Violet => [200, 160, 255],
             Self::Pink => [255, 160, 208],
             Self::Grey => [168, 168, 168],
+            Self::Teal => [43, 251, 227],
         })
     }
 }
 
 /// Every kind's colour, in [`Tone::ALL`] order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Colours([Colour; 9]);
+pub struct Colours([Colour; 10]);
 impl Default for Colours {
     fn default() -> Self {
         Self([
@@ -282,12 +297,13 @@ impl Default for Colours {
             Colour::Orange,
             Colour::Yellow,
             Colour::Blue,
+            Colour::Teal,
         ])
     }
 }
 impl Colours {
     /// Every kind in the log's own colour.
-    pub const PLAIN: Self = Self([Colour::Normal; 9]);
+    pub const PLAIN: Self = Self([Colour::Normal; 10]);
     pub fn get(self, tone: Tone) -> Colour {
         self.0[tone as usize]
     }

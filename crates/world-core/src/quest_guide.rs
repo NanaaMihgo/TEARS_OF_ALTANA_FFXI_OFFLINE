@@ -253,8 +253,8 @@ fn nation(state: &State) -> Option<Hint> {
     {
         use crate::nation_events::Trigger;
         let i = crate::nation_events::next_step(line, progress.active(), progress.stage())?;
-        let step = &line.steps[i];
-        let (zones, who) = match step.trigger {
+        let step = line.step(i)?;
+        let (mut zones, who) = match step.trigger {
             Trigger::Talk(talks) => {
                 let mut zones = Vec::new();
                 for t in talks {
@@ -273,8 +273,33 @@ fn nation(state: &State) -> Option<Hint> {
                 (vec![zone], Who::Holding(String::new()))
             }
             Trigger::Defeat { zone, name } => (vec![zone], Who::Holding(name.into())),
-            Trigger::Collect { zone, name, .. } => (vec![zone], Who::Holding(name.into())),
-            Trigger::Battlefield { entrance, .. } => (vec![entrance.zone], Who::Id(entrance.id)),
+            Trigger::Collect { zones, name, .. } => (
+                zones.to_vec(),
+                if crate::nation_events::TELEPOINTS[0].name == name {
+                    Who::Named(name.into())
+                } else {
+                    Who::Holding(name.into())
+                },
+            ),
+            Trigger::Battlefield { entrance, .. } | Trigger::Fight { entrance, .. } => {
+                (vec![entrance.zone], Who::Id(entrance.id))
+            }
+        };
+        // Where the line forks, the other order's first area too.
+        let other = crate::nation_events::choices(line, progress.active(), progress.stage())
+            .nth(1)
+            .and_then(|s| line.step(s))
+            .map(|s| s.trigger);
+        let who = match other {
+            Some(Trigger::Talk(talks)) => {
+                let there = here(state);
+                zones.extend(talks.iter().map(|t| t.npc.zone));
+                talks
+                    .iter()
+                    .find(|t| Some(t.npc.zone) == there)
+                    .map_or(who, |t| Who::Id(t.npc.id))
+            }
+            _ => who,
         };
         return Some(Hint {
             topic: Topic::Nation,
@@ -451,11 +476,13 @@ fn trust(state: &State) -> Option<Hint> {
 
 fn quests(state: &State) -> Vec<Hint> {
     let ledger = &state.quest_log;
+    // The letter's hint stands in for the quest it completes.
+    let taken = letter(state).map(|h| h.topic);
     quest_log::pages(ledger, |item| held(state, item))
         .into_iter()
         .filter_map(|page| {
             let (log, id) = page.key?;
-            if ledger.status(log, id) != Status::Accepted {
+            if ledger.status(log, id) != Status::Accepted || taken == Some(Topic::Quest(log, id)) {
                 return None;
             }
             let text = page
@@ -492,6 +519,43 @@ fn quests(state: &State) -> Vec<Hint> {
             Some(hint)
         })
         .collect()
+}
+
+/// Gilgamesh's Introductory Letter while support jobs are locked: who
+/// takes it.
+fn letter(state: &State) -> Option<Hint> {
+    use crate::support_job as sj;
+    if state.career.support().unlocked()
+        || !state
+            .quest_log
+            .has_key(crate::rov::GILGAMESHS_INTRODUCTORY_LETTER)
+    {
+        return None;
+    }
+    let begun = |(log, id): (u8, u16)| state.quest_log.status(log, id) == Status::Accepted;
+    let (key, who) = if begun(sj::THE_OLD_LADY) && !begun(sj::ELDER_MEMORIES) {
+        (sj::THE_OLD_LADY, "Vera in Mhaura")
+    } else if begun(sj::ELDER_MEMORIES) {
+        (sj::ELDER_MEMORIES, "Isacio in Selbina")
+    } else {
+        (sj::ELDER_MEMORIES, "Isacio in Selbina or Vera in Mhaura")
+    };
+    let ready = crate::melee_skills::career_level(state.career) >= sj::LEVEL;
+    let text = if ready {
+        format!("Speak with {who} until the letter unlocks support jobs.")
+    } else {
+        format!(
+            "At main level {}, speak with {who} to unlock support jobs.",
+            sj::LEVEL
+        )
+    };
+    Some(from_text(
+        Topic::Quest(key.0, key.1),
+        "Gilgamesh's Introductory Letter".into(),
+        text,
+        // Something to do now only from the level on.
+        ready,
+    ))
 }
 
 fn cities(state: &State) -> Vec<Hint> {
@@ -550,6 +614,7 @@ fn expansion(topic: Topic, page: Option<(String, String)>) -> Option<Hint> {
 pub fn open(state: &State) -> Vec<Hint> {
     let mut out: Vec<Hint> = trust(state).into_iter().collect();
     out.extend(nation(state));
+    out.extend(letter(state));
     out.extend(quests(state));
     out.extend(cities(state));
     let acp = (!state.acp.is_default()).then(|| state.acp.page());

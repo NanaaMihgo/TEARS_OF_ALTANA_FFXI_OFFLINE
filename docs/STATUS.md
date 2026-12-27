@@ -1094,9 +1094,11 @@ Rhapsodies of Vana'diel plays 1-1 to 2-19 (LandSandBoat's scripts) and
 stops at 2-20, Temporary Farewells (current, not carried yet). It
 begins on arriving in a nation town at level 3 and takes the Selbina or
 the Mhaura path. Every scene plays its original event in its own zone,
-Whitegate's (165 to 169) from its second event table, except the
-Shattered Telepoints' The Path Untraveled scenes, which are engine lines
-(they repeat their question on the default answer). Eddies of Despair
+Whitegate's (165 to 169) from its second event table; the Shattered
+Telepoints' The Path Untraveled scenes ask where to go until the answer is
+Qufim Island. Gilgamesh's Introductory Letter, given by Set Free while
+support jobs are locked, unlocks them at main level 18 with Isacio
+(Selbina) or Vera (Mhaura): speak twice. Eddies of Despair
 I's 64 carries the character to Escha - Zi'Tah, whose arrival scene (1)
 completes the mission. Sacrifice (2-17) is played in the Walk of Echoes,
 entered through Grauberg [S]'s Veridical Conflux (an engine choice:
@@ -1143,8 +1145,8 @@ them. 454 quests are carried (the count grows as the reference's scripts
 are turned into step lists, each with its monsters standing while wanted
 and unsupplied rewards left out; ten of Abyssea's twenty carried quests
 are counted, the other ten cannot be completed yet: see Story; the
-Assault promotion tests are not counted here). Of them, 343 are full
-quests and 111 are minimal ones: only an accepting scene and an item
+Assault promotion tests are not counted here). Of them, 344 are full
+quests and 110 are minimal ones: only an accepting scene and an item
 trade at the same resident (at most two steps, both at that resident,
 the last handing over items or gil, with no fight, place, worn item or
 time window). The project counts the minimal ones as carried by its own
@@ -1380,7 +1382,9 @@ before. Its limits:
 thirty at once) from the Quests window or `/roe`: tutorials, exploration,
 combat, crafting, missions and quests, 27 weekly and 3 daily ones. The first
 list, "Tutorial: Basics", is under way from the start and shows a new
-character the first things to do. ENGINE: "daily" and "weekly" follow the
+character the first things to do. A repeatable one begins again
+by itself until it is given up, as in the original; daily and weekly ones
+are taken on again. ENGINE: "daily" and "weekly" follow the
 Vana'diel calendar, and the Unity's records are open to all. Records whose
 deed or monster the engine does not have are left out; an item it does not
 have is not given.
@@ -3916,10 +3920,21 @@ original event's shop; Signet's event offers "set my home point here",
 which the engine does not do. Left out: the 80 stock rows whose items the
 engine lacks (Tenzen's cipher among them: his alter ego has no owned
 model the converter accepts), buying from another nation's guards, the
-titles a ranked purchase grants, the experience bands' weekly limit and recharge, crystal
-donations, supply runs, garrisons, expeditionary forces, guard-delivered
+titles a ranked purchase grants, the experience bands' weekly limit and recharge,
+supply runs, garrisons, expeditionary forces, guard-delivered
 missions, the outpost vendors, Besieged and Campaign links and
 conquest-based shop prices. Not played.
+
+Rank points (`world_core::rank_points`) follow LandSandBoat's numbers,
+which its authors call unaudited. A character from a build without them
+starts with what its next mission and the one after it need. San d'Oria's repeated missions add
+none. A Telepoint and the refinery of the Palborough Mines answer with
+engine wording, and the Sword Offering, Dull Sword and Kindred Crest of the
+two orders of Bastok and Windurst 2-3 are mission progress, not key items.
+Stand-ins that remain in the missions of ranks 1 to 3: Bastok 3-1's twenty
+Copper Quadav fall in the Palborough Mines, any monster of the Gusgen Mines
+yields 3-2's Glocolite, and Windurst 2-1, 3-1 and (without the engine's
+experiment and charge objectives) 1-1 and 1-2 have a step completed by arriving.
 
 ### Trust
 

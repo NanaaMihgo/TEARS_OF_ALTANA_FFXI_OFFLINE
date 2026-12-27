@@ -147,7 +147,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010690b9 creature:ROM/5/48.DAT@owned 1 0
 0x010690ba creature:ROM/5/48.DAT@owned 1 0
 0x010690bb creature:events/creatures/388-treant.creature 1 0
-0x010690bc creature:ROM/4/121.DAT@owned 1 0
+0x010690bc creature:ROM/5/18.DAT@owned 1 0
 0x010690bd creature:ROM/5/81.DAT@owned 1 0
 0x010690be creature:ROM/5/81.DAT@owned 1 0
 0x010690bf creature:ROM/5/48.DAT@owned 1 0
@@ -155,7 +155,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010690c1 creature:ROM/5/48.DAT@owned 1 0
 0x010690c2 creature:ROM/5/3.DAT@owned 1 0
 0x010690c4 creature:ROM/5/33.DAT@owned 1 0
-0x010690c5 creature:ROM/4/121.DAT@owned 1 0
+0x010690c5 creature:ROM/5/18.DAT@owned 1 0
 0x010690c6 creature:ROM/5/81.DAT@owned 1 0
 0x010690c7 creature:ROM/5/81.DAT@owned 1 0
 0x010690c8 creature:ROM/5/48.DAT@owned 1 0
@@ -165,7 +165,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010690cc creature:ROM/5/33.DAT@owned 1 0
 0x010690cd creature:ROM/5/36.DAT@owned 1 0
 0x010690ce creature:ROM/5/36.DAT@owned 1 0
-0x010690cf creature:ROM/4/121.DAT@owned 1 0
+0x010690cf creature:ROM/5/18.DAT@owned 1 0
 0x010690d0 creature:ROM/5/81.DAT@owned 1 0
 0x010690d1 creature:ROM/5/48.DAT@owned 1 0
 0x010690d2 creature:ROM/5/48.DAT@owned 1 0
@@ -181,7 +181,7 @@ FFXI_PRESENTATION_PLAN 1
 0x010690de creature:ROM/6/62.DAT@owned 1 0
 0x010690df creature:ROM/6/54.DAT@owned 1 0
 0x010690e0 creature:ROM/5/74.DAT@owned-battle-stance 1 0
-0x010690e1 creature:ROM/4/121.DAT@owned 1 0
+0x010690e1 creature:ROM/5/18.DAT@owned 1 0
 0x010690e2 creature:ROM/5/81.DAT@owned 1 0
 0x010690e3 creature:ROM/5/81.DAT@owned 1 0
 0x010690e4 creature:ROM/5/48.DAT@owned 1 0
@@ -288,8 +288,8 @@ FFXI_PRESENTATION_PLAN 1
 0x01069185 creature:ROM/6/12.DAT@owned 1 0
 0x0106918e creature:events/creatures/388-treant.creature 1 0
 0x0106918f creature:events/creatures/484-goblin.creature 1 0
-0x01069191 creature:ROM/4/121.DAT@owned 1 0
-0x01069192 creature:ROM/4/121.DAT@owned 1 0
+0x01069191 creature:ROM/5/18.DAT@owned 1 0
+0x01069192 creature:ROM/5/18.DAT@owned 1 0
 0x010691da creature:ROM/6/2.DAT@owned 1 0
 0x010691db creature:ROM/6/2.DAT@owned 1 0
 0x010691dc creature:ROM/6/2.DAT@owned 1 0

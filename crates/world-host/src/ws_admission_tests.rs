@@ -919,6 +919,7 @@ fn walk_owned_line(
             Trigger::Geyser(_)
             | Trigger::Defeat { .. }
             | Trigger::Collect { .. }
+            | Trigger::Fight { .. }
             | Trigger::Battlefield { .. } => {
                 // The defeat hook is checked in world-core
                 // (`nation_event_tests`); here the step is carried out as the

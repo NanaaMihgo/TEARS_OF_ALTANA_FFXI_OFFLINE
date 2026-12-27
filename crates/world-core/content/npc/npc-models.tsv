@@ -242,3 +242,12 @@ npc-model:2420	npc	2420	ROM/288/107.DAT	owned-npc	1.00	0161d3b0041612cf	medium	r
 npc-model:2433	npc	2433	ROM/308/91.DAT	owned-npc	1.00	48c9c9d41123cc7f	medium	re828: LandSandBoat npcs.yaml standard look 2433 (Survival Guide); owned rig owned-npc, 36 bones, 3 parts
 npc-model:960	npc	960	ROM/8/113.DAT	owned-npc	1.00	60935733c69d70b4	medium	LandSandBoat npc_list standard look 960 (Treasure Chest); owned rig owned-npc, 3 bones, 2 parts, 6 textures; site actors only
 npc-model:961	npc	961	ROM/92/101.DAT	owned-npc	1.00	f83224c1ca0cafa9	medium	LandSandBoat npc_list standard look 961 (Treasure Coffer); owned rig owned-npc, 3 bones, 2 parts, 6 textures; site actors only
+npc-model:78	npc	78	ROM/3/52.DAT	owned-interactable	1.00	57f8cd62d8dadc13	medium	LandSandBoat npc_list standard look 78 (Aldo); owned rig owned-interactable, 100 bones
+npc-model:804	npc	804	ROM/7/85.DAT	owned-interactable	1.00	9d013690c098a228	medium	LandSandBoat npc_list standard look 804 (Zantaviat, Ruillont); owned rig owned-interactable, 99 bones
+npc-model:830	npc	830	ROM/7/111.DAT	owned-interactable	1.00	dc052cb2afd8184b	medium	LandSandBoat npc_list standard look 830 (Zeid); owned rig owned-interactable, 107 bones
+npc-model:1441	npc	1441	ROM/261/56.DAT	owned-interactable	1.00	64a91e62ee15503f	medium	LandSandBoat npc_list standard look 1441 (Esha'ntarl); owned rig owned-interactable, 97 bones
+npc-model:1446	npc	1446	ROM3/3/94.DAT	owned-interactable	1.00	935628981907a87b	medium	LandSandBoat npc_list standard look 1446 (Prishe); owned rig owned-interactable, 97 bones
+npc-model:1472	npc	1472	ROM3/3/93.DAT	owned-interactable	1.00	ef1763a36431a2e7	medium	LandSandBoat npc_list standard look 1472 (Ulmia); owned rig owned-interactable, 99 bones
+npc-model:1533	npc	1533	ROM4/2/5.DAT	owned-npc	1.00	bf2c23151bddd2ae	medium	LandSandBoat npc_list standard look 1533 (Raillefal); owned rig owned-npc, 99 bones
+npc-model:1534	npc	1534	ROM4/2/6.DAT	owned-npc	1.00	abd63907175732cc	medium	LandSandBoat npc_list standard look 1534 (Naja Salaheem); owned rig owned-npc, 108 bones
+npc-model:1736	npc	1736	ROM/189/39.DAT	owned-interactable	1.00	08880f6372362459	medium	LandSandBoat npc_list standard look 1736 (the Qiqirn of Nashmau, Al Zahbi and Whitegate); owned rig owned-interactable, 108 bones

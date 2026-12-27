@@ -544,6 +544,21 @@ impl Career {
     ) -> Option<crate::inventory::Item> {
         self.support.trade(bag)
     }
+    /// Support jobs unlocked at once: Gilgamesh's Introductory Letter, or
+    /// The Old Lady's last item (`authority::support_quest_actions`). `false`
+    /// when they already are.
+    pub fn unlock_support(&mut self) -> Result<bool, String> {
+        self.validate(crate::job_content::rules_for(*self)?)?;
+        if !crate::campaign::nation_play(self.campaign) || !self.encounters {
+            return Ok(false);
+        }
+        let upgrades = self.upgrades_enabled();
+        if !self.support.unlock() {
+            return Ok(false);
+        }
+        self.combat = crate::support_job::identity(upgrades);
+        Ok(true)
+    }
     pub fn observe_support_zone(&mut self) -> bool {
         self.support.observe_zone()
     }

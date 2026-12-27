@@ -4091,8 +4091,20 @@ impl App {
                         continue;
                     }
                 }
+                // A person with a retail look of their own wears it, whatever
+                // marker or stand-in rig the plan binds.
+                let person = looks
+                    .as_mut()
+                    .filter(|_| {
+                        recovered.is_none()
+                            && binding.is_some_and(|b| area_scene::wears_own_look(b.kind, npc.id))
+                    })
+                    .and_then(|l| l.body(npc.id).ok());
+                let own_body = person.is_some();
                 let mut animation = if let Some((rig, _)) = recovered {
                     npc_animation::Playback::creature(rig)
+                } else if let Some(body) = person {
+                    npc_animation::Playback::BoundHume(body)
                 } else if let Some(binding) = binding {
                     match binding.kind {
                         asset_cache::area_presentation::Kind::BundledBat
@@ -4184,13 +4196,15 @@ impl App {
                 let mut renderer = MeshRenderer::new(&ctx.device, ctx.config.format);
                 renderer.upload_dynamic(&ctx.device, &ctx.queue, &mesh);
                 renderer.attach_surface(&ctx.device, &ctx.queue, &mesh, &surface)?;
-                let local = binding.map_or(glam::Mat4::IDENTITY, |b| {
-                    glam::Mat4::from_scale_rotation_translation(
-                        Vec3::splat(b.scale),
-                        glam::Quat::from_rotation_y(b.yaw),
-                        Vec3::ZERO,
-                    )
-                });
+                let local = binding
+                    .filter(|_| !own_body)
+                    .map_or(glam::Mat4::IDENTITY, |b| {
+                        glam::Mat4::from_scale_rotation_translation(
+                            Vec3::splat(b.scale),
+                            glam::Quat::from_rotation_y(b.yaw),
+                            Vec3::ZERO,
+                        )
+                    });
                 let local =
                     recovered_scale.map_or(local, |s| glam::Mat4::from_scale(Vec3::splat(s)));
                 renderer.set_model(play::npc_model(&state, npc) * local);
@@ -11962,6 +11976,7 @@ fn verify_event(
         })
         .cloned()
         .collect();
+    let field_bodies = std::env::var_os("FFXI_EVENT_CHECK_FIELD_BODIES").is_some();
     let mut before = Vec::new();
     let mut area_npcs = Vec::new();
     for npc in &figures {
@@ -11984,7 +11999,12 @@ fn verify_event(
             }
         ));
         let recovered = npc_looks_enabled()
-            .then(|| npc_body::creature(npc.id, &npc.name))
+            .then(|| {
+                npc_body::creature(npc.id, &npc.name).or_else(|| {
+                    // The bodies play draws, not the certified event ones.
+                    field_bodies.then(|| npc_body::npc_model(npc.id)).flatten()
+                })
+            })
             .flatten();
         area_npcs.push(match recovered {
             Some((rig, scale)) => npc_body::upload(
@@ -12830,7 +12850,7 @@ fn verify_event(
     let strict = cut.strict_named_motion();
     let certified = cutscene::Cutscene::scene_certified(zone, opening.event).unwrap();
     assert!(
-        strict || std::env::var_os("FFXI_EVENT_MOTIONS").is_none() || !certified,
+        strict || field_bodies || std::env::var_os("FFXI_EVENT_MOTIONS").is_none() || !certified,
         "FFXI_EVENT_MOTIONS was supplied for a certified scene but the strict named host is inactive"
     );
     let ready_missing = cut.ready_missing_motions();

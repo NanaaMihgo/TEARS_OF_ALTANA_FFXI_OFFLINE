@@ -58,11 +58,25 @@ impl State {
             return Some(entries);
         }
         let nation = seller(self, site)?;
+        // A guard takes crystals for rank points; an outpost's overseer
+        // does not.
+        let donations = match site.role {
+            wn::Role::Guard(_) => self.donation_rows(),
+            _ => Vec::new(),
+        };
+        let donations = donations.into_iter().map(|(code, label)| {
+            let choice = wn::Choice::Conquest(code);
+            wn::Entry {
+                choice,
+                label,
+                fee: 0,
+                blocker: self.conquest_blocker(site, choice),
+            }
+        });
+        let stock = cq::offers(nation);
         Some(
-            cq::offers(nation)
-                .iter()
-                .enumerate()
-                .filter_map(|(code, o)| {
+            donations
+                .chain(stock.iter().enumerate().filter_map(|(code, o)| {
                     let choice = wn::Choice::Conquest(u8::try_from(code).ok()?);
                     Some(wn::Entry {
                         choice,
@@ -75,7 +89,7 @@ impl State {
                         fee: 0,
                         blocker: self.conquest_blocker(site, choice),
                     })
-                })
+                }))
                 .collect(),
         )
     }
@@ -91,7 +105,11 @@ impl State {
                 site.name,
                 self.conquest.points(nation)
             ),
-            lines: vec![self.signet_line(), cq::text::OVERSEER.into()],
+            lines: [self.signet_line()]
+                .into_iter()
+                .chain(self.rank_line())
+                .chain([cq::text::OVERSEER.into(), cq::text::DONATE.into()])
+                .collect(),
             entries,
         })
     }
@@ -147,6 +165,12 @@ impl State {
         let Some(nation) = seller(self, site) else {
             return Some("Only a conquest guard of your nation sells for conquest points".into());
         };
+        if matches!(site.role, wn::Role::Guard(_))
+            && [cq::DONATE_ALL, cq::DONATE_NEED].contains(&code)
+        {
+            return (self.rank_bar() >= crate::rank_points::CAP)
+                .then(|| cq::text::RANK_FULL.into());
+        }
         let Some(offer) = cq::offer(nation, code) else {
             return Some("This guard does not offer that".into());
         };
@@ -208,6 +232,10 @@ pub(super) fn choose(
     let Some(nation) = seller(state, site) else {
         return Ok(false);
     };
+    if [cq::DONATE_ALL, cq::DONATE_NEED].contains(&code) {
+        super::rank_point_actions::choose(state, code);
+        return Ok(true);
+    }
     let Some(offer) = cq::offer(nation, code) else {
         return Ok(false);
     };

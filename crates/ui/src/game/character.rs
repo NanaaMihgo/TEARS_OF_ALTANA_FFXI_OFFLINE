@@ -21,6 +21,16 @@ fn split_line(line: &str, tint: [f32; 4]) -> Vec<(String, [f32; 4])> {
         .collect()
 }
 
+/// The combat line without the nation rank at its end, and that rank as a
+/// line of its own ("Rank 2 | Rank points | [###-------] 1200/4000"): the
+/// engine windows have one line's width for each.
+pub(crate) fn split_rank(combat: &str) -> (&str, Option<String>) {
+    match combat.find(" | Rank ") {
+        Some(i) => (&combat[..i], Some(combat[i + 3..].replace(" | ", "  "))),
+        None => (combat, None),
+    }
+}
+
 /// "Sword 34 / 40" as a row: the name, then the figures right-aligned.
 fn skill_row(text: &str) -> BoardRow {
     let split = text
@@ -1036,5 +1046,27 @@ mod tests {
         let lines = split_line("ATK 1 | DEF 2 | ACC 3", WHITE);
         assert_eq!(lines[0].0, "ATK 1  DEF 2");
         assert_eq!(lines[1].0, "ACC 3");
+    }
+}
+
+#[cfg(test)]
+mod rank_tests {
+    use super::*;
+
+    #[test]
+    fn the_rank_bar_takes_its_own_lines() {
+        let line = "ATK 1 | DEF 2 | ACC 3 | EVA 4 | Rank 2 | Rank points | [###-------] 1200/4000";
+        let (combat, rank) = split_rank(line);
+        assert_eq!(combat, "ATK 1 | DEF 2 | ACC 3 | EVA 4");
+        assert_eq!(
+            rank.as_deref(),
+            Some("Rank 2  Rank points  [###-------] 1200/4000")
+        );
+        let board: Vec<String> = split_line(line, GOLD).into_iter().map(|l| l.0).collect();
+        assert_eq!(
+            board[2..],
+            ["Rank 2  Rank points", "[###-------] 1200/4000"]
+        );
+        assert_eq!(split_rank("ATK 1"), ("ATK 1", None));
     }
 }

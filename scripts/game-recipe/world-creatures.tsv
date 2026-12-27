@@ -274,7 +274,6 @@ batallia-downs.creatures	c99b37d2776947f0	ROM/6/111.DAT@owned
 batallia-downs.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 batallia-downs.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
 batallia-downs.creatures	d70410b74608111d	ROM/6/104.DAT@owned
-batallia-downs.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 batallia-downs.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 batallia-downs.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
 batallia-downs.creatures	deefa19c977f7be6	ROM/6/100.DAT@owned
@@ -440,7 +439,6 @@ buburimu-peninsula.creatures	a3044be334d58705	ROM/4/113.DAT@owned
 buburimu-peninsula.creatures	a897b4b767925480	ROM/3/48.DAT@owned-interactable
 buburimu-peninsula.creatures	b23fb6a4b4afd9ca	ROM/4/127.DAT@owned
 buburimu-peninsula.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
-buburimu-peninsula.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 buburimu-peninsula.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 buburimu-peninsula.creatures	dc8813d9f943c0e2	ROM/5/75.DAT@owned-battle-stance
 buburimu-peninsula.creatures	e699679a80cce656	ROM/5/23.DAT@owned
@@ -1303,7 +1301,6 @@ jugner-forest.creatures	072529797d58346d	ROM/6/95.DAT@owned
 jugner-forest.creatures	136e8d1ef658187d	ROM/5/27.DAT@owned
 jugner-forest.creatures	165f979891e7b554	ROM/5/124.DAT@owned
 jugner-forest.creatures	1cc7cdbc5996a550	events/creatures/484-goblin.creature
-jugner-forest.creatures	23ced24a76e37e29	ROM/5/9.DAT@owned
 jugner-forest.creatures	2609a424fc8836e1	ROM/5/19.DAT@owned
 jugner-forest.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 jugner-forest.creatures	2c1b7add215d7a80	events/creatures/388-treant.creature
@@ -1380,10 +1377,10 @@ konschtat-highlands.creatures	8fcc7ab1ca03179a	ROM/6/32.DAT@owned-layered
 konschtat-highlands.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 konschtat-highlands.creatures	a77d3d33e4df1446	ROM/6/122.DAT@owned
 konschtat-highlands.creatures	aab85606083fec3e	ROM/5/14.DAT@owned
+konschtat-highlands.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
 konschtat-highlands.creatures	be524a9757145f5c	ROM/7/13.DAT@owned
 konschtat-highlands.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 konschtat-highlands.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
-konschtat-highlands.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 konschtat-highlands.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 konschtat-highlands.creatures	db5b4938277e034e	ROM/5/13.DAT@owned
 konschtat-highlands.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
@@ -1445,12 +1442,11 @@ la-theine-plateau.creatures	4d405b771d0d578a	ROM/5/125.DAT@owned
 la-theine-plateau.creatures	4e8e238be2f7fc2f	ROM/6/106.DAT@owned
 la-theine-plateau.creatures	664c640cc2403ab5	ROM/5/17.DAT@owned
 la-theine-plateau.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
-la-theine-plateau.creatures	9ec3e368885f82ab	ROM/4/125.DAT@owned
+la-theine-plateau.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
 la-theine-plateau.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 la-theine-plateau.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
 la-theine-plateau.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 la-theine-plateau.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
-la-theine-plateau.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 la-theine-plateau.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 la-theine-plateau.creatures	dc8813d9f943c0e2	ROM/5/75.DAT@owned-battle-stance
 la-theine-plateau.creatures	dfb27136d2d3b1c1	ROM/6/97.DAT@owned
@@ -1784,7 +1780,6 @@ north-gustaberg.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 north-gustaberg.creatures	be524a9757145f5c	ROM/7/13.DAT@owned
 north-gustaberg.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 north-gustaberg.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
-north-gustaberg.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 north-gustaberg.creatures	d94f144da7e8f3d9	ROM/4/103.DAT@owned
 north-gustaberg.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 north-gustaberg.creatures	e699679a80cce656	ROM/5/23.DAT@owned
@@ -1926,7 +1921,6 @@ pashhow-marshlands.creatures	9ec3e368885f82ab	ROM/4/125.DAT@owned
 pashhow-marshlands.creatures	a3044be334d58705	ROM/4/113.DAT@owned
 pashhow-marshlands.creatures	a41e4cf0b929ea65	ROM/5/76.DAT@owned-battle-stance
 pashhow-marshlands.creatures	a77d3d33e4df1446	ROM/6/122.DAT@owned
-pashhow-marshlands.creatures	ab5bc096ba9f5da9	ROM/7/50.DAT@owned
 pashhow-marshlands.creatures	b26df6a9d6ac2095	ROM/5/42.DAT@owned
 pashhow-marshlands.creatures	b387606939f861eb	events/creatures/569-skeleton.creature
 pashhow-marshlands.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
@@ -2002,7 +1996,6 @@ psoxja.creatures	c4c17245529afccb	ROM/5/126.DAT@owned
 psoxja.creatures	d2b67fbf924de4c0	ROM/152/3.DAT@owned
 psoxja.creatures	d4a44bfabfcc2cf9	ROM/130/123.DAT@owned
 psoxja.creatures	d64b1c02d73a52e1	ROM/6/9.DAT@owned
-psoxja.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 psoxja.creatures	d9279aa4d6c94b45	ROM/156/17.DAT@owned
 psoxja.creatures	d94f144da7e8f3d9	ROM/4/103.DAT@owned
 psoxja.creatures	e46e8a74c1e30875	ROM/6/8.DAT@owned
@@ -2155,7 +2148,6 @@ rolanberry-fields.creatures	75a462a74ed53c45	ROM/5/121.DAT@owned
 rolanberry-fields.creatures	9ec3e368885f82ab	ROM/4/125.DAT@owned
 rolanberry-fields.creatures	a3044be334d58705	ROM/4/113.DAT@owned
 rolanberry-fields.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
-rolanberry-fields.creatures	ab5bc096ba9f5da9	ROM/7/50.DAT@owned
 rolanberry-fields.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
 rolanberry-fields.creatures	b26df6a9d6ac2095	ROM/5/42.DAT@owned
 rolanberry-fields.creatures	c5f08053ee67ecd8	ROM/7/16.DAT@owned
@@ -2316,7 +2308,6 @@ south-gustaberg.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
 south-gustaberg.creatures	be524a9757145f5c	ROM/7/13.DAT@owned
 south-gustaberg.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
 south-gustaberg.creatures	d683a5f7499b698a	ROM/5/33.DAT@owned
-south-gustaberg.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 south-gustaberg.creatures	d94f144da7e8f3d9	ROM/4/103.DAT@owned
 south-gustaberg.creatures	db4ba08935e78505	ROM/6/62.DAT@owned
 south-gustaberg.creatures	db5b4938277e034e	ROM/5/13.DAT@owned
@@ -2345,6 +2336,7 @@ tahrongi-canyon.creatures	684cb43946b2ce20	ROM/5/15.DAT@owned
 tahrongi-canyon.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
 tahrongi-canyon.creatures	719465497034c60a	ROM/4/112.DAT@owned
 tahrongi-canyon.creatures	ab6a34274aa6f370	ROM/6/84.DAT@owned
+tahrongi-canyon.creatures	aff9fc1db94f4214	ROM/5/84.DAT@owned
 tahrongi-canyon.creatures	b23fb6a4b4afd9ca	ROM/4/127.DAT@owned
 tahrongi-canyon.creatures	cafd4c67f6b92000	ROM/5/73.DAT@owned-battle-stance
 tahrongi-canyon.creatures	ce2e582954e5e67f	ROM/5/48.DAT@owned
@@ -2541,7 +2533,6 @@ valkurm-dunes.creatures	2a8558cdb4ef5e4e	ROM/5/36.DAT@owned
 valkurm-dunes.creatures	39989c4f20791311	ROM/5/81.DAT@owned
 valkurm-dunes.creatures	43cbae7c26edaf50	ROM/4/104.DAT@owned
 valkurm-dunes.creatures	459b12664f0f425a	ROM/6/2.DAT@owned
-valkurm-dunes.creatures	472fd6731b05e6d5	ROM/172/70.DAT@owned
 valkurm-dunes.creatures	56609170bda03730	ROM/5/118.DAT@owned
 valkurm-dunes.creatures	65eb54f3f1d50faa	ROM/5/127.DAT@owned
 valkurm-dunes.creatures	68bb8110a71a54a3	ROM/6/0.DAT@owned
@@ -2550,7 +2541,6 @@ valkurm-dunes.creatures	a3044be334d58705	ROM/4/113.DAT@owned
 valkurm-dunes.creatures	a77eeb4ca329b475	ROM/5/71.DAT@owned-battle-stance
 valkurm-dunes.creatures	b387606939f861eb	events/creatures/569-skeleton.creature
 valkurm-dunes.creatures	b95e7619d8b17ee8	ROM/172/68.DAT@owned
-valkurm-dunes.creatures	d9053ab8485f8fc8	ROM/4/121.DAT@owned
 valkurm-dunes.creatures	db5b4938277e034e	ROM/5/13.DAT@owned
 valkurm-dunes.creatures	dcd153e3ab450b96	ROM/5/74.DAT@owned-battle-stance
 valkurm-dunes.creatures	e699679a80cce656	ROM/5/23.DAT@owned

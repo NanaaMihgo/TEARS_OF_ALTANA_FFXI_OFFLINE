@@ -10,8 +10,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0106600a creature:ROM/5/48.DAT@owned 1 0
 0x0106600b creature:ROM/5/48.DAT@owned 1 0
 0x0106600c creature:ROM/5/48.DAT@owned 1 0
-0x0106600d creature:ROM/4/121.DAT@owned 1 0
-0x0106600e creature:ROM/4/121.DAT@owned 1 0
+0x0106600d creature:ROM/5/17.DAT@owned 1 0
+0x0106600e creature:ROM/5/17.DAT@owned 1 0
 0x0106600f creature:ROM/172/69.DAT@owned 1 0
 0x01066010 creature:ROM/172/69.DAT@owned 1 0
 0x01066011 creature:ROM/172/69.DAT@owned 1 0
@@ -19,7 +19,7 @@ FFXI_PRESENTATION_PLAN 1
 0x01066013 creature:ROM/5/48.DAT@owned 1 0
 0x01066014 creature:ROM/5/48.DAT@owned 1 0
 0x01066015 creature:ROM/5/48.DAT@owned 1 0
-0x01066016 creature:ROM/4/121.DAT@owned 1 0
+0x01066016 creature:ROM/5/17.DAT@owned 1 0
 0x01066018 creature:ROM/172/69.DAT@owned 1 0
 0x01066019 creature:ROM/172/69.DAT@owned 1 0
 0x0106601a creature:ROM/172/69.DAT@owned 1 0
@@ -170,9 +170,9 @@ FFXI_PRESENTATION_PLAN 1
 0x010660e9 creature:ROM/4/104.DAT@owned 1 0
 0x010660ea creature:ROM/172/68.DAT@owned 1 0
 0x010660eb creature:ROM/172/68.DAT@owned 1 0
-0x010660ec creature:ROM/4/125.DAT@owned 1 0
-0x010660ed creature:ROM/4/125.DAT@owned 1 0
-0x010660ee creature:ROM/4/125.DAT@owned 1 0
+0x010660ec creature:ROM/5/40.DAT@owned 1 0
+0x010660ed creature:ROM/5/40.DAT@owned 1 0
+0x010660ee creature:ROM/5/40.DAT@owned 1 0
 0x010660ef creature:ROM/172/70.DAT@owned 1 0
 0x010660f0 creature:ROM/172/70.DAT@owned 1 0
 0x010660f1 creature:ROM/4/104.DAT@owned 1 0
@@ -275,8 +275,8 @@ FFXI_PRESENTATION_PLAN 1
 0x01066195 creature:ROM/5/40.DAT@owned 1 0
 0x01066197 creature:ROM/4/104.DAT@owned 1 0
 0x01066199 creature:ROM/172/68.DAT@owned 1 0
-0x0106619b creature:ROM/4/125.DAT@owned 1 0
-0x0106619c creature:ROM/4/125.DAT@owned 1 0
+0x0106619b creature:ROM/5/84.DAT@owned 1 0
+0x0106619c creature:ROM/5/84.DAT@owned 1 0
 0x0106619d creature:ROM/152/21.DAT@owned-stationary 1 0
 0x0106619e creature:ROM/152/21.DAT@owned-stationary 1 0
 0x0106619f creature:ROM/5/40.DAT@owned 1 0
