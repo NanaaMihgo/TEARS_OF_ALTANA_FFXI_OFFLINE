@@ -295,6 +295,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
     let mut order: Vec<&ql::Chain> = ql::chains().iter().collect();
     order.sort_by_key(|c| state.quest_log.status(c.log, c.id) != ql::Status::Accepted);
     for chain in order {
+        if super::support_quest_actions::owns(chain) {
+            continue;
+        }
         let Some(step) = state.quest_log.next_step(chain, level) else {
             continue;
         };

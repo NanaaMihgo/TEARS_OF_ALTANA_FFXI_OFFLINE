@@ -319,7 +319,11 @@ impl Event {
         match self {
             Self::New { day } => {
                 let o = objective(day);
-                format!("Records of Eminence, today: {} ({}).", o.name, o.task())
+                format!(
+                    "Records of Eminence: a new objective for this Vana'diel day, {} ({}). It counts by itself and pays once.",
+                    o.name,
+                    o.task()
+                )
             }
             Self::Progress { day, count } => {
                 let o = objective(day);
@@ -337,7 +341,7 @@ impl Event {
                     String::new()
                 };
                 format!(
-                    "Records of Eminence: {} complete! You receive {sparks} sparks{gained} (sparks held: {total}).",
+                    "Records of Eminence: {} complete! You receive {sparks} sparks{gained} (sparks held: {total}). Another objective comes with the next Vana'diel day.",
                     objective(day).name
                 )
             }
@@ -363,9 +367,12 @@ impl Event {
                 exp,
             } => match objectives::get(id) {
                 Some(o) => format!(
-                    "Records of Eminence: {} complete! You receive {sparks} sparks and {exp} experience points (sparks held: {total}).",
-                    o.name
-                ),
+                    "Records of Eminence: {} complete! You receive {sparks} sparks and {exp} experience points (sparks held: {total}). {}",
+                    o.name,
+                    o.again()
+                )
+                .trim_end()
+                .to_owned(),
                 None => String::new(),
             },
             Self::Gift { item, count } => {
@@ -487,7 +494,7 @@ impl Record {
         let o = objective(day);
         let left = minutes_left(ticks);
         let state = if self.done(day) {
-            "complete".to_owned()
+            "complete for today".to_owned()
         } else {
             format!("{}/{}", self.count(day), o.goal)
         };

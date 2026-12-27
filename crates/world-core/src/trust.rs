@@ -815,6 +815,8 @@ pub enum Event {
     Refused(&'static str),
     /// re875: a character companion's equipment changed (its own save).
     Equipped(&'static str),
+    /// A character companion's job changed (its own save).
+    JobChanged(&'static str),
     /// re824: an alter ego's enfeeble on the enemy (`divisor` 0: resisted;
     /// 1, 2, 4: full, half, quarter duration).
     Enfeebled {
@@ -871,6 +873,7 @@ impl Event {
             Self::Interrupted => "Your casting is interrupted.".into(),
             Self::Refused(r) => (*r).into(),
             Self::Equipped(n) => format!("{n}'s equipment changes."),
+            Self::JobChanged(n) => format!("{n} changes jobs."),
             Self::Enfeebled {
                 spell,
                 target,

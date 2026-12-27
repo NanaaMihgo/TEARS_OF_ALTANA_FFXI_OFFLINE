@@ -593,14 +593,22 @@ impl Motion {
                     && !self.at_home(actor)
                     // re749: a ready monster may stand where it roamed.
                     && pose.position.xz().distance(actor.home.xz()) > ROAM_LEASH + 0.01)
-                || !supported(
-                    world,
-                    Girth::walking(actor),
-                    pose.position,
-                    walk_step(actor, stairs),
-                )
+                // `Definition::validate_scene` has checked every home by the
+                // standing rule, which looks at other points than the walking
+                // one: a sound home must not close its area, whether its
+                // monster is up or a notorious one waits its turn.
+                || !self.at_home(actor)
+                    && !supported(
+                        world,
+                        Girth::walking(actor),
+                        pose.position,
+                        walk_step(actor, stairs),
+                    )
             {
-                return Err("Area actor pose outside supported home bounds".into());
+                return Err(format!(
+                    "Area actor pose outside supported home bounds: {} {:#x} at {:.2} (home {:.2})",
+                    actor.name, actor.id, pose.position, actor.home
+                ));
             }
             if pose.phase != Phase::Defeated && !hidden.contains(&pose.id) {
                 let body = BodyObstacle {
@@ -2349,6 +2357,32 @@ mod tests {
         assert!(blocked.x < -0.2 && blocked.x > -1., "{blocked:?}");
         let open = run(&[]);
         assert!(open.distance(player) <= STOP + 0.01, "{open:?}");
+    }
+    /// rc19 testers' report: the Gusgen Mines were "unavailable". A home the
+    /// standing rule takes (feet within 0.1 of the floor) and the walking
+    /// rule does not (0.02) keeps its area open, up or not.
+    #[test]
+    fn a_sound_home_never_closes_its_area() {
+        let area = area();
+        let y = area.actor(17).unwrap().home.y - 0.06;
+        let world = CollisionWorld::new([
+            [[-40., y, -40.], [40., y, 40.], [40., y, -40.]],
+            [[-40., y, -40.], [-40., y, 40.], [40., y, 40.]],
+        ]);
+        area.validate_scene(area.binding().scene, &world).unwrap();
+        let population = Population::new(&area);
+        let player = Vec3::new(20., 0., 20.);
+        let mut motion = Motion::from_population(&area, &population, None);
+        motion
+            .validate_scene(&area, &population, None, &world, player)
+            .unwrap();
+        // Away from home the walking rule holds, and names the monster.
+        let pose = motion.poses.iter_mut().find(|p| p.id == 17).unwrap();
+        pose.position.x += 2.;
+        let told = motion
+            .validate_scene(&area, &population, None, &world, player)
+            .unwrap_err();
+        assert!(told.contains(&area.actor(17).unwrap().name), "{told}");
     }
     #[test]
     fn ready_monsters_roam_their_leash_with_pauses_and_settle_home_in_saves() {

@@ -34,6 +34,9 @@
 //!   shield). An outpost
 //!   teleporter also warps to a registered outpost for a tenth of the
 //!   outpost's gil fee in points (LandSandBoat's `cpFee`).
+//! - **Rank points** (`crate::rank_points`): a guard of the character's own
+//!   nation, home or in another nation's city, takes crystals for them, by
+//!   trade or from its menu; the record carries the bar.
 //! - **Signet** lasts (rank + nation rank + 3) hours (`field_drops`), counts
 //!   down in play and is kept with the save (retail keeps it through a
 //!   logout), with the points, in the [`Record`].
@@ -53,7 +56,7 @@
 //! sieges of the regions; supply runs, garrisons and expeditionary forces;
 //! buying from another nation's guards (their doubled prices); the titles a
 //! ranked purchase grants; the experience bands' once-a-week limit and
-//! recharge; crystal donations for rank points; setting the home point at a
+//! recharge; setting the home point at a
 //! guard; the outpost vendors (their shop and their warp home); Besieged and
 //! Campaign links; conquest-based shop prices.
 use std::sync::OnceLock;
@@ -80,6 +83,10 @@ pub const MAX_SIGNET_TICKS: u32 = 14 * 3600 * 60;
 /// outpost's region (`warp_network::Choice::Conquest`); a lower code is a
 /// row of the guard's stock.
 pub const WARP: u8 = 0xe0;
+/// A guard's donation rows: every crystal held, or as many as the next
+/// mission still needs.
+pub const DONATE_ALL: u8 = 0xff;
+pub const DONATE_NEED: u8 = 0xfe;
 
 /// Engine text.
 pub mod text {
@@ -89,6 +96,10 @@ pub mod text {
         "The engine sets the home point at a Home Point crystal, not at a guard.";
     pub const NO_POINTS: &str = "You do not have enough conquest points.";
     pub const BAG_FULL: &str = "Your inventory is full.";
+    pub const RANK_ONE: &str = "The guard takes no crystals from someone of rank 1.";
+    pub const RANK_FULL: &str = "Your rank points are full; keep your crystals.";
+    pub const DONATE: &str =
+        "Trade crystals to a guard, or donate them here, to raise your rank points.";
     pub const OVERSEER: &str =
         "Under Signet, defeats in the conquest regions earn conquest points. Spend them here.";
 }
@@ -309,6 +320,15 @@ pub enum Event {
     Declined,
     /// The guard's home point answer (not modelled).
     HomePoint,
+    /// Crystals were donated: how many, the rank points after, and the
+    /// conquest points for what was over.
+    Donated {
+        crystals: u16,
+        bar: u16,
+        excess: u32,
+    },
+    /// The next mission needs more rank points.
+    RankWanting { bar: u16, need: u16 },
 }
 
 impl Event {
@@ -325,12 +345,36 @@ impl Event {
             Self::SignetOff => text::SIGNET_OFF.into(),
             Self::Declined => text::DECLINED.into(),
             Self::HomePoint => text::HOME_POINT.into(),
+            Self::Donated {
+                crystals,
+                bar,
+                excess,
+            } => {
+                let mut line = format!(
+                    "You donate {crystals} crystals. Rank points {} {bar}/{}.",
+                    crate::rank_points::bar(bar),
+                    crate::rank_points::CAP
+                );
+                if excess > 0 {
+                    line.push_str(&format!(" The rest becomes {excess} conquest points."));
+                }
+                line
+            }
+            Self::RankWanting { bar, need } => format!(
+                "The next mission needs {need} rank points; you have {bar}. Donate crystals to a conquest guard of your nation."
+            ),
         }
     }
 }
 
-pub const RECORD_SIZE: usize = 28;
-const MAGIC: &[u8; 4] = b"CNQ1";
+/// Magic, rules identity, points, Signet, rank points, missions counted
+/// ([`NO_RANK`]: no bar yet) and a zero byte.
+pub const RECORD_SIZE: usize = 32;
+const MAGIC: &[u8; 4] = b"CNQ2";
+/// The record of a build before rank points: the first 28 bytes.
+pub const OLD_RECORD_SIZE: usize = 28;
+const OLD_MAGIC: &[u8; 4] = b"CNQ1";
+const NO_RANK: u8 = 0xff;
 
 /// The character's conquest record: each nation's points and the Signet's
 /// ticks left. Kept beside the save (`world_host::conquest`).
@@ -338,9 +382,19 @@ const MAGIC: &[u8; 4] = b"CNQ1";
 pub struct Record {
     points: [u32; 3],
     signet: u32,
+    /// The rank points and how many missions they count
+    /// (`crate::rank_points`); `None` before the first one, and in a save
+    /// from a build without them.
+    rank: Option<(u16, u8)>,
 }
 
 impl Record {
+    pub fn rank(self) -> Option<(u16, u8)> {
+        self.rank
+    }
+    pub fn set_rank(&mut self, points: u16, counted: u8) {
+        self.rank = Some((points.min(crate::rank_points::CAP), counted));
+    }
     pub fn is_default(self) -> bool {
         self == Self::default()
     }
@@ -397,6 +451,12 @@ impl Record {
         if self.points.iter().any(|p| *p > MAX_POINTS) || self.signet > MAX_SIGNET_TICKS {
             return Err("Invalid conquest record".into());
         }
+        if self.rank.is_some_and(|(points, counted)| {
+            points > crate::rank_points::CAP
+                || usize::from(counted) > crate::rank_points::MISSIONS.len()
+        }) {
+            return Err("Invalid rank points".into());
+        }
         Ok(())
     }
     pub fn encode(self) -> [u8; RECORD_SIZE] {
@@ -407,17 +467,32 @@ impl Record {
             b[12 + 4 * i..16 + 4 * i].copy_from_slice(&p.to_le_bytes());
         }
         b[24..28].copy_from_slice(&self.signet.to_le_bytes());
+        let (points, counted) = self.rank.unwrap_or((0, NO_RANK));
+        b[28..30].copy_from_slice(&points.to_le_bytes());
+        b[30] = counted;
         b
     }
+    /// A record of this build, or of one before rank points.
     pub fn decode(b: &[u8]) -> Result<Self, String> {
-        let b: &[u8; RECORD_SIZE] = b.try_into().map_err(|_| "Invalid conquest record extent")?;
-        if &b[..4] != MAGIC || u64::from_le_bytes(b[4..12].try_into().unwrap()) != identity() {
+        let (magic, rules) = match b.len() {
+            RECORD_SIZE => (MAGIC, identity()),
+            OLD_RECORD_SIZE => (OLD_MAGIC, old_identity()),
+            _ => return Err("Invalid conquest record extent".into()),
+        };
+        if &b[..4] != magic || u64::from_le_bytes(b[4..12].try_into().unwrap()) != rules {
             return Err("Invalid conquest record rules/header".into());
         }
         let u32_at = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
+        let rank = match b.get(28..32) {
+            None => None,
+            Some([0, 0, NO_RANK, 0]) => None,
+            Some([low, high, counted, 0]) => Some((u16::from_le_bytes([*low, *high]), *counted)),
+            Some(_) => return Err("Invalid rank points".into()),
+        };
         let r = Self {
             points: [u32_at(12), u32_at(16), u32_at(20)],
             signet: u32_at(24),
+            rank,
         };
         r.validate()?;
         Ok(r)
@@ -426,6 +501,13 @@ impl Record {
 
 /// The record's rules: its layout and limits.
 pub fn identity() -> u64 {
+    crate::area::fingerprint(
+        b"conquest-v2:points-per-nation:cap2147483647:signet-ticks-left:max14h:rank-points4000",
+    )
+}
+
+/// The rules of a record from before rank points.
+fn old_identity() -> u64 {
     crate::area::fingerprint(
         b"conquest-v1:points-per-nation:cap2147483647:signet-ticks-left:max14h",
     )

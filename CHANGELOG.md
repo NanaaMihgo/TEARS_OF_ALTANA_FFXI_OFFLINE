@@ -24,7 +24,62 @@ not be read back, autosave, the Treasure Pool; equipment drops and Records
 of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue);
 0.142.0-rc18 (testers' reports on rc17: crafted items, chat in Modern,
 aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
-Records of Eminence objectives, chests, the Mog House, sound).
+Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
+(testers' reports on rc19).
+
+**New in rc20.**
+- Areas whose monsters stand on uneven ground open again: the Gusgen Mines
+  could not be entered ("Area actor pose outside supported home bounds").
+- People in cutscenes walk and run instead of sliding along in a talking pose.
+- The undead of the open country are up from 18:00 to 6:00 only.
+- Monsters drawn as another kind have their own bodies: the placed lizards,
+  worms and birds of the first areas (they were Cockatrices), La Theine's
+  Poison Funguars, two Goobbues and a Damselfly.
+- The Poltergeists of La Theine, Konschtat and Tahrongi are Evil Weapons, up
+  at every hour; they were drawn as ghosts, or as Goobbues.
+- A companion's main and support job can be changed from the Trust list.
+- What alter egos say is shown in the party chat's teal (Settings > Interface
+  has its color).
+- Norg's Jaucribaix and Comitiolus were drawn as an open book, and so were
+  other people of the story (Naja Salaheem, Pyopyoroon, Raillefal, Esha'ntarl,
+  Daswil and more): each has its own body.
+- Norg's Oaken Door can be targeted, named and used, and so can every other
+  mission door, at the door itself, without a book on it. Upper Jeuno's Marble Bridge door is
+  where the door stands.
+- The auctioneers of Norg, Kazham, Rabao, Upper and Port Jeuno, Al Zahbi,
+  Nashmau and Tavnazian Safehold (there after Darkness Named) open the
+  Auction House.
+- The Nomad Moogles of Selbina, Mhaura, Kazham, Norg, Rabao, Nashmau and
+  Tavnazian Safehold open the Mog Safe and the delivery box and change jobs.
+- Gilgamesh's Introductory Letter (Rhapsodies of Vana'diel, Set Free) unlocks
+  support jobs: at main level 18, speak twice with Isacio in Selbina or Vera
+  in Mhaura. The quest tracker says so.
+- The Old Lady (Vera) unlocks support jobs; before, it paid nothing. Isacio no
+  longer takes a Crab Apron out of turn for nothing. A save in which either
+  quest was already complete gets its support jobs on loading.
+- Records of Eminence: the window says what each objective asks, whether it is
+  under way, what Enter does to it and why one cannot be taken on. The
+  "Tutorial: Basics" are under way from the start and need no taking on. An
+  alter ego called (or anything else done) first thing on arriving in an area
+  counts, and speaking with a Records of Eminence person completes "First Step
+  Forward" (it never did). The log says which objectives begin again by
+  themselves.
+- Rhapsodies of Vana'diel's The Path Untraveled plays its original scene.
+- Bastok 2-1: the Faded Crystal is a real item now. Trade a crystal to the
+  Telepoint at the crag of Holla, Dem or Mea, then see Cid; nothing completes
+  on arrival any more.
+- Bastok 2-2: any Lizard Egg you hold completes it, whichever lizard it came
+  from. Senator Alois in the Metalworks takes it.
+- Bastok 2-3 and Windurst 2-3 begin with whichever consul you see first, each
+  order with its own scenes, and end with the rank 2 battlefields (Balga's
+  Dais, Waughroon Shrine or Horlais Peak).
+- A mission scene with someone whose body the certified scene does not know
+  (Cid, Alois) plays instead of being skipped.
+- Rank points: missions and crystals fill the bar, the next mission asks for
+  its share, and a new rank empties it. Trade crystals to a conquest guard of
+  your nation or donate them from its menu; what is over becomes conquest
+  points. The bar is in the status window, the mission log and the guard's
+  window. Older characters start with enough for their next missions.
 
 **New in rc19.**
 - Nearly all crafted equipment can be worn, with its original statistics and

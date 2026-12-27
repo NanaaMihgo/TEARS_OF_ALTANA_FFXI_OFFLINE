@@ -1434,7 +1434,7 @@ pub fn lines_with(
             }
             Some((l, false))
         }
-        // Records of Eminence: progress 697 and 698; complete 690, the
+        // Records of Eminence: progress 697 and 698; complete 690 (691: it repeats), the
         // experience 8, the sparks 707 (a first time) or 692; a bonus item
         // 693, no room for it 695.
         Kind::Eminence(event) => {
@@ -1480,7 +1480,12 @@ pub fn lines_with(
                     exp,
                 } => {
                     let o = objectives::get(id)?;
-                    done(o.name, sparks, total, exp, sparks > o.sparks)
+                    let mut l = done(o.name, sparks, total, exp, sparks > o.sparks)?;
+                    // 691: it may be repeated, and cancelled from the menu.
+                    if o.often == objectives::Often::Repeat {
+                        l.extend(one(691, player, player, [none; 4])?);
+                    }
+                    Some(l)
                 }
                 Event::Gift { item, count: 1 } => {
                     let name = world_core::quest_log::item_name(item);
@@ -1985,7 +1990,7 @@ pub fn render_coloured(
         // The key items a mission step hands over, each told by its name.
         if let Kind::MissionStep { nation, rank, step } = entry.kind {
             let step = world_core::nation_events::line(nation, rank)
-                .and_then(|l| l.steps.get(usize::from(step)));
+                .and_then(|l| l.step(usize::from(step)));
             for k in step.iter().flat_map(|s| s.grant) {
                 let named = format!("Obtained key item: {}.", k.label());
                 if !out[from..].iter().any(|l| l.contains(k.label())) {

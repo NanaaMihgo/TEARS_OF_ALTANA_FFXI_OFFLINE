@@ -68,7 +68,7 @@ spawn 102 0x010660ee 15 2
  enemy 16 1 latheine.grenade.veteran 17 330 36 100
 spawn 102 0x0106605d 16 2
 # La Theine Poltergeist names and published 18-20 level band are verified;
-# stats, static positions, timing, and the mossy rig stand-in are authored.
+# stats, static positions and timing are authored.
  enemy 17 1 latheine.poltergeist.young 18 345 38 100
  enemy 18 1 latheine.poltergeist.veteran 20 405 44 100
 spawn 102 0x0106619b 17 2

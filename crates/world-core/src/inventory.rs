@@ -1395,6 +1395,7 @@ pub enum Item {
     FetichTorso = 607,
     FetichArms = 608,
     FetichLegs = 609,
+    FadedCrystal = 613,
     SlimeOil = 637,
     CopperOre = 640,
     TinOre = 641,

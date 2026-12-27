@@ -987,6 +987,15 @@ pub fn npc_visual(
         None => Ok(NpcVisual::Unbound),
     }
 }
+/// Whether area actor `id`, which the plan draws as `kind`, wears its own
+/// retail look instead (`world_core::lsb_npcs::appearance`): a person the
+/// plan marks with a book or lends another person's rig. A look that is an
+/// owned model is drawn before this is asked (`npc_body::npc_model`).
+pub fn wears_own_look(kind: asset_cache::area_presentation::Kind, id: u32) -> bool {
+    use asset_cache::area_presentation::Kind;
+    matches!(kind, Kind::AuthoredBook | Kind::RegisteredCreatureNpc)
+        && world_core::lsb_npcs::appearance(id).is_some()
+}
 /// re751: whether actor `id` of the area is a Home Point crystal.
 pub fn home_point_site(area: Option<&world_core::area::Definition>, id: u32) -> bool {
     area.and_then(|a| world_core::warp_network::site_for(a.binding().area_ordinal, id))
@@ -2041,5 +2050,51 @@ mod admission_policy_capability_tests {
             "Promathia needs Zilart"
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// No person the area plans place is drawn as the plan's book or in
+    /// somebody else's rig: each has an owned model or wears a retail look.
+    #[test]
+    fn no_plan_draws_a_person_as_a_book() {
+        use asset_cache::area_presentation::Kind;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/game-recipe/world");
+        let mut people = 0;
+        for file in std::fs::read_dir(dir).unwrap() {
+            let path = file.unwrap().path();
+            if path.extension().is_none_or(|e| e != "presentation-plan") {
+                continue;
+            }
+            for line in std::fs::read_to_string(&path).unwrap().lines() {
+                let mut f = line.split_whitespace();
+                let (Some(id), Some(kind)) = (f.next(), f.next()) else {
+                    continue;
+                };
+                let kind = match kind {
+                    "authored-book" => Kind::AuthoredBook,
+                    k if k.starts_with("npc-creature:") => Kind::RegisteredCreatureNpc,
+                    _ => continue,
+                };
+                let id = u32::from_str_radix(id.trim_start_matches("0x"), 16).unwrap();
+                if world_core::lsb_npcs::drawn_model(id).is_some() || wears_own_look(kind, id) {
+                    people += 1;
+                } else {
+                    // What is left is a door, a lever, a circle, a manual or
+                    // a "???" (or a person no retail look is known for).
+                    assert!(
+                        world_core::lsb_npcs::row(id).is_none_or(|r| {
+                            !matches!(r.look, world_core::lsb_npcs::LookKind::Equipped { .. })
+                        }),
+                        "{path:?} {id:#010x}"
+                    );
+                }
+            }
+        }
+        assert!(people >= 41, "{people}");
+        // Norg's Jaucribaix and Comitiolus, the report.
+        assert!(wears_own_look(Kind::AuthoredBook, 0x010f_c010));
+        assert!(wears_own_look(Kind::AuthoredBook, 0x010f_c011));
+        // A hostile keeps the rig its plan names.
+        assert!(!wears_own_look(Kind::RegisteredCreature, 0x010f_c010));
     }
 }

@@ -54,6 +54,14 @@ mod tests {
             return;
         };
         let rows = table().unwrap();
+        // The people of the story and the Qiqirn: loading checks each rig
+        // against its row's fingerprint.
+        for model in [78, 804, 830, 1441, 1446, 1472, 1533, 1534, 1736] {
+            lookup(&rows, model)
+                .unwrap()
+                .load(Path::new(&root), Path::new("."))
+                .unwrap_or_else(|e| panic!("{model}: {e}"));
+        }
         for model in [82, 86, 141, 142, 166, 182] {
             let row = lookup(&rows, model).unwrap();
             let rig = row

@@ -69,6 +69,7 @@ mod nation_event_actions;
 mod nation_event_tests;
 mod ninja_actions;
 mod pet_hate_ops;
+mod rank_point_actions;
 mod retail_merit_actions;
 #[cfg(test)]
 mod room_tests;
@@ -83,6 +84,7 @@ mod asa_actions;
 /// The level-99 areas' ways (`crate::level99_areas`).
 mod level99_actions;
 mod rov_actions;
+mod support_quest_actions;
 #[cfg(test)]
 mod town_vendor_tests;
 mod warp_actions;
@@ -904,6 +906,9 @@ pub struct State {
     /// The open orb battlefield (`crate::bcnm`); session only, never saved:
     /// a restore and a new area end it (its orb stays spent).
     pub orb_battle: Option<crate::bcnm::Battle>,
+    /// What the Palborough Mines refiner holds for a Windurst mission (0
+    /// nothing, 1 gravel, 2 sand; session only: lost on leaving).
+    pub(crate) refiner: u8,
     /// What a battlefield's level cap took off the character, put back on as
     /// the cap is lifted (session only; a save records it as worn).
     pub capped_gear: Vec<(crate::loadout::Slot, crate::inventory::Item)>,
@@ -2992,6 +2997,11 @@ impl State {
         .then_some("Complete Puppetmaster catalog unavailable")
     }
     pub fn job_selection_blocker(&self) -> Option<&'static str> {
+        self.job_station_blocker(true)
+    }
+    /// [`State::job_selection_blocker`]; without `nomad` a Nomad Moogle does
+    /// not stand for the station (the home storage is not with it).
+    fn job_station_blocker(&self, nomad: bool) -> Option<&'static str> {
         if self.puppetmaster_instance.active() {
             return Some("Use the checked Puppetmaster trial exit first");
         }
@@ -3006,7 +3016,8 @@ impl State {
         }
         if let Some(campaign) = self.career.campaign() {
             // re775: the Mog House is a job change location.
-            if self.mog_house.inside() {
+            // So is a Nomad Moogle's side.
+            if self.mog_house.inside() || nomad && self.nomad_moogle().is_some() {
                 return None;
             }
             let position = self.area.as_ref().and_then(|area| {
@@ -3480,7 +3491,7 @@ impl State {
             return Some("Home storage requires a campaign character");
         };
         let [visit, approach, visit_storage, approach_storage] = campaign.station_blockers();
-        self.job_selection_blocker().map(|reason| {
+        self.job_station_blocker(false).map(|reason| {
             if reason == visit {
                 visit_storage
             } else if reason == approach {
@@ -7627,10 +7638,11 @@ impl State {
             .any(|(target, _)| *target == id)
         {
             None
-        } else if npc.position.distance_squared(self.player.position) > TARGET_RANGE * TARGET_RANGE
+        } else if self.target_spot(npc).distance_squared(self.player.position)
+            > TARGET_RANGE * TARGET_RANGE
         {
             Some("Target beyond 50m")
-        } else if !crate::interaction::in_sight(&self.collision, self.player.position, npc) {
+        } else if !self.target_in_sight(npc) {
             Some("Target not in sight")
         } else {
             None
@@ -12409,6 +12421,7 @@ impl Authority {
                 halphas: None,
                 instance_battle: None,
                 orb_battle: None,
+                refiner: 0,
                 capped_gear: Vec::new(),
                 limbus_run: None,
                 orb_last: None,
@@ -13610,14 +13623,8 @@ impl Authority {
                         .state
                         .career
                         .trade_elder_memories(&mut self.state.inventory);
-                    if traded.is_some() && self.state.career.support().unlocked() {
-                        self.state.battle.push(
-                            self.state.clock.ticks(),
-                            crate::battle::Kind::QuestCompleted {
-                                id: crate::support_job::QUEST_ID,
-                                gil: 0,
-                            },
-                        );
+                    if traded.is_some() {
+                        support_quest_actions::handed(&mut self.state);
                     }
                     self.refresh_task_pages();
                     traded.is_some()
@@ -14355,7 +14362,11 @@ impl Authority {
                 self.yaw = yaw.rem_euclid(std::f32::consts::TAU);
                 true
             }
-            Command::Interact => self.interact_command()?,
+            Command::Interact => {
+                let answered = self.interact_command()?;
+                roe_actions::greeted(self.state.as_mut());
+                answered
+            }
             Command::Trade { offer } => {
                 let used: Vec<(u16, u8)> = offer.into_iter().filter(|(i, _)| *i != 0).collect();
                 let held = |state: &State| -> Vec<u16> {
@@ -16273,10 +16284,12 @@ impl Authority {
             }
             // The day's Records of Eminence objective.
             roe_actions::tick(state);
+            support_quest_actions::tick(state);
             // The plants of the Mog House grow (`crate::gardening`).
             if state.clock.ticks().is_multiple_of(60) {
                 state.mog_room.grow(state.clock.ticks());
                 nation_event_actions::settle_parts(state);
+                rank_point_actions::settle(state);
             }
             // What was worn from a Mog Wardrobe goes back to it, but for
             // what a level cap took off for a while.
@@ -22536,14 +22549,13 @@ impl Authority {
             return false;
         }
         // re737: a door actor the authority serves itself (a mission door)
-        // answers through the authority's own interaction when that actor
-        // stands within its talk reach; elsewhere the door is locked.
-        if state.npcs.iter().any(|n| {
-            n.id == id
-                && state.npc_visible(n.id)
-                && !n.pages.is_empty()
-                && n.position.distance(feet) <= 2.5
-        }) {
+        // answers through the authority's own interaction, wherever that
+        // actor's own spot is (`State::talkable`).
+        if state
+            .npcs
+            .iter()
+            .any(|n| n.id == id && state.npc_visible(n.id) && !n.pages.is_empty())
+        {
             return false;
         }
         // re737: also a lever or event door (the bake's owned-data policy).
@@ -22577,12 +22589,7 @@ impl Authority {
         let sandoria_before = state.sandoria_event.map(|c| c.serial);
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
-        let talkable = state
-            .npcs
-            .iter()
-            .filter(|n| state.npc_visible(n.id))
-            .cloned()
-            .collect::<Vec<_>>();
+        let talkable = state.talkable();
         if state.battle_group.active()
             || state.ambient.has_rounds()
             || !state.mixed.owners.is_empty()
@@ -22858,12 +22865,7 @@ impl Authority {
                         );
                     }
                     self.accumulator = 0.;
-                    let talkable = state
-                        .npcs
-                        .iter()
-                        .filter(|n| state.npc_visible(n.id))
-                        .cloned()
-                        .collect::<Vec<_>>();
+                    let talkable = state.talkable();
                     return Ok(state.conversation.open_talk(
                         &state.collision,
                         state.player.position,
@@ -23042,6 +23044,8 @@ impl Authority {
                     || field_drop_actions::talk(state, actor)
                     // A treasure chest or coffer (`crate::treasure`).
                     || treasure_actions::open(state, actor)
+                    // The support job quests (Isacio, Vera).
+                    || support_quest_actions::talk(state, actor)
                     // A carried LandSandBoat quest's resident or point,
                     // unless a story or mission step just answered here.
                     || (before
@@ -23196,6 +23200,8 @@ impl Authority {
             if nearest == Some(crate::nation_mission::ENDRACION)
                 && state.nation_mission_guard_available()
                 && state.lifecycle_blocker(true).is_none()
+                && !(state.san_doria_mission_waits()
+                    && rank_point_actions::held_back(state, crate::nation_mission::ENDRACION))
             {
                 if let Some(mission) = state
                     .nation_mission
@@ -23300,6 +23306,14 @@ impl Authority {
                     npc.pages = state.nation_mission.pages(state.inventory);
                 }
             }
+            // Magicite (4-1) comes from Nelcabrit, once the bar is full enough.
+            let magicite_waits = nearest == Some(crate::nation_mission::appointment::NELCABRIT)
+                && state.nation_mission.active().is_none()
+                && state.nation_mission.available() == Some(crate::nation_mission::Id::Magicite)
+                && rank_point_actions::held_back(
+                    state,
+                    crate::nation_mission::appointment::NELCABRIT,
+                );
             if crate::campaign::nation_play(state.career.campaign())
                 && state.lifecycle_blocker(true).is_none()
             {
@@ -23512,16 +23526,17 @@ impl Authority {
                         state.health.hp = state.health.hp.min(caps.hp);
                         state.magic.clamp_to_cap(caps.mp);
                     }
-                    if let Some(mission) = crate::nation_mission::magicite::supports_events(area)
-                        .then(|| {
-                            state.nation_mission.visit_magicite(
-                                area.binding().scene,
-                                actor,
-                                &mut state.inventory,
-                                &mut state.wallet,
-                            )
-                        })
-                        .flatten()
+                    if let Some(mission) = (!magicite_waits
+                        && crate::nation_mission::magicite::supports_events(area))
+                    .then(|| {
+                        state.nation_mission.visit_magicite(
+                            area.binding().scene,
+                            actor,
+                            &mut state.inventory,
+                            &mut state.wallet,
+                        )
+                    })
+                    .flatten()
                     {
                         state.battle.push(
                             state.clock.ticks(),
@@ -23846,19 +23861,6 @@ impl Authority {
                     npc.pages = state.nation_mission.tombstone_pages();
                 }
             }
-            if nearest == Some(crate::support_job::ISACIO)
-                && state
-                    .area
-                    .as_ref()
-                    .is_some_and(|a| a.binding().scene == crate::support_job::SELBINA)
-                && state.lifecycle_blocker(true).is_none()
-                && state.career.accept_elder_memories().unwrap_or(false)
-            {
-                state.battle.push(
-                    state.clock.ticks(),
-                    crate::battle::Kind::QuestAccepted(crate::support_job::QUEST_ID),
-                );
-            }
             if crate::campaign::nation_play(state.career.campaign())
                 && state.lifecycle_blocker(true).is_none()
             {
@@ -24011,12 +24013,7 @@ impl Authority {
             if let Some(id) = nearest {
                 warp_actions::touch(state, id);
             }
-            let talkable = state
-                .npcs
-                .iter()
-                .filter(|n| state.npc_visible(n.id))
-                .cloned()
-                .collect::<Vec<_>>();
+            let talkable = state.talkable();
             // re879: the actor chosen above (pages may have changed since).
             let opened = state.conversation.open_talk(
                 &state.collision,
@@ -25251,6 +25248,11 @@ impl Authority {
     pub fn stage_alter_ego_equipped(&mut self, outcome: Result<String, &'static str>) {
         self.state.trust_session.equipped = Some(outcome);
     }
+    /// The outcome of the host's write of a character companion's job, for
+    /// the `TrustIntent::ChangeCharacterJob` it forwards next.
+    pub fn stage_alter_ego_rejobbed(&mut self, outcome: Result<String, &'static str>) {
+        self.state.trust_session.rejobbed = Some(outcome);
+    }
     pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
         self.free_wedged_fall(&mut checkpoint);
         lower_mana(&mut checkpoint);
@@ -26458,11 +26460,11 @@ impl Authority {
                 checkpoint.battle_group,
                 self.state.area.as_ref().map_or(0, |a| a.binding().scene),
             )?;
+            checkpoint.nation_mission.validate_journey_battle(
+                checkpoint.battle_group,
+                self.state.area.as_ref().map_or(0, |a| a.binding().scene),
+            )?;
         }
-        checkpoint.nation_mission.validate_journey_battle(
-            checkpoint.battle_group,
-            self.state.area.as_ref().map_or(0, |a| a.binding().scene),
-        )?;
         if checkpoint.battle_group.room_transport()
             && self.state.battlefield_return_pose().is_none()
         {
@@ -27217,6 +27219,7 @@ impl Authority {
         self.state.emote = None;
         self.state.practice = checkpoint.practice;
         self.state.battle = crate::battle::Feed::default();
+        self.state.objectives_seen = 0;
         self.state.auto_attack = None;
         self.state.selected_target = None;
         self.state.conversation.close();
@@ -35205,6 +35208,28 @@ mod tests {
         assert!(send(&mut cathedral, Command::CloseDialogue));
         assert!(send(&mut cathedral, Command::Interact));
         assert_eq!(cathedral.state.nation_mission.davoi_completions(), 1);
+    }
+
+    /// A new San d'Oria character: 2-1's reward alone does not open 2-2
+    /// (LandSandBoat asks for the points); crystals do.
+    #[test]
+    fn san_doria_rank_points_hold_the_next_mission_until_crystals_are_given() {
+        use crate::nation_mission::{self, Id};
+        let mut bytes = nation_mission::Progress::default().encode();
+        bytes[8..12].copy_from_slice(&4u32.to_le_bytes());
+        bytes[12..16].copy_from_slice(&15u32.to_le_bytes());
+        bytes[18..20].copy_from_slice(&4u16.to_le_bytes());
+        let mut town = nation_mission_server(true);
+        town.state.nation_mission = nation_mission::Progress::decode(&bytes).unwrap();
+        town.state.conquest.set_rank(972, 4);
+        assert!(send(&mut town, Command::Interact));
+        assert_eq!(town.state.nation_mission.active(), None);
+        assert!(town.state.fish_give(4096, 1));
+        rank_point_actions::choose(&mut town.state, crate::conquest::DONATE_NEED);
+        assert_eq!(town.state.rank_bar(), 1305);
+        assert!(send(&mut town, Command::CloseDialogue));
+        assert!(send(&mut town, Command::Interact));
+        assert_eq!(town.state.nation_mission.active(), Some(Id::DavoiReport));
     }
 
     #[test]

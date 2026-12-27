@@ -30,6 +30,14 @@ pub enum Intent {
         slot: crate::loadout::Slot,
         item: Option<crate::inventory::Item>,
     },
+    /// The character companion of roster row `row` takes another main job,
+    /// or (`support`) another support job (`None`: none), of those it has
+    /// unlocked; written into its own save as its equipment is.
+    ChangeCharacterJob {
+        row: u8,
+        support: bool,
+        job: Option<Job>,
+    },
 }
 impl Intent {
     pub fn encode(self) -> [u8; 4] {
@@ -48,6 +56,9 @@ impl Intent {
             Self::EquipCharacter { row, slot, item } => {
                 let [a, b] = item.map_or(0, |i| i as u32 as u16).to_le_bytes();
                 [6, (row << 4) | slot as u8, a, b]
+            }
+            Self::ChangeCharacterJob { row, support, job } => {
+                [7, row, u8::from(support), job.map_or(0, |j| j as u8)]
             }
         }
     }
@@ -76,6 +87,11 @@ impl Intent {
                     },
                 }
             }
+            7 => Self::ChangeCharacterJob {
+                row: *a,
+                support: *c != 0,
+                job: (*d != 0).then(|| Job::decode(*d)).transpose()?,
+            },
             _ => return Err("Unknown Trust intent".into()),
         };
         if intent.encode() != [*kind, *a, *c, *d] {
@@ -151,6 +167,9 @@ pub struct Session {
     /// re875: the outcome of the host's write for the next
     /// `Intent::EquipCharacter` (the companion's name, or the refusal).
     pub equipped: Option<Result<String, &'static str>>,
+    /// The outcome of the host's write for the next
+    /// `Intent::ChangeCharacterJob`.
+    pub rejobbed: Option<Result<String, &'static str>>,
     /// re875: the (level, bag) each seat's gear profile was computed for.
     pub gear_for: [Option<(u8, crate::inventory::Bag)>; 6],
 }
@@ -364,6 +383,17 @@ pub(super) fn command(state: &mut State, intent: Intent) -> Result<bool, String>
                 None => Ok(false),
             }
         }
+        Intent::ChangeCharacterJob { .. } => match state.trust_session.rejobbed.take() {
+            Some(Ok(name)) => {
+                log(state, [Event::JobChanged(trust::static_name(&name))]);
+                Ok(true)
+            }
+            Some(Err(reason)) => {
+                log(state, [Event::Refused(reason)]);
+                Ok(false)
+            }
+            None => Ok(false),
+        },
     }
 }
 
@@ -1708,6 +1738,16 @@ mod tests {
             Intent::Release(crate::party::Member::SanDoriaHealer),
             Intent::ReleaseAll,
             Intent::TradeCipher,
+            Intent::ChangeCharacterJob {
+                row: 2,
+                support: false,
+                job: Some(Job::RedMage),
+            },
+            Intent::ChangeCharacterJob {
+                row: 2,
+                support: true,
+                job: None,
+            },
         ] {
             assert_eq!(Intent::decode(&intent.encode()).unwrap(), intent);
         }

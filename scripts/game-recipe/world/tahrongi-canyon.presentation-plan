@@ -261,9 +261,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0107516e creature:ROM/6/77.DAT@owned 1 0
 0x0107516f creature:ROM/6/84.DAT@owned 1 0
 0x01075171 creature:ROM/6/54.DAT@owned 1 0
-0x01075173 creature:ROM/5/36.DAT@owned 1 0
-0x01075174 creature:ROM/5/36.DAT@owned 1 0
-0x01075175 creature:ROM/5/36.DAT@owned 1 0
+0x01075173 creature:ROM/5/84.DAT@owned 1 0
+0x01075174 creature:ROM/5/84.DAT@owned 1 0
+0x01075175 creature:ROM/5/84.DAT@owned 1 0
 0x01075176 creature:ROM/172/69.DAT@owned 1 0
 0x01075177 creature:ROM/172/69.DAT@owned 1 0
 0x01075178 creature:ROM/5/0.DAT@owned 1 0

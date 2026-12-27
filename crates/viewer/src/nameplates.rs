@@ -333,7 +333,7 @@ impl Nameplates {
                 id: d.id,
                 name: d.name.clone(),
                 // The name stands over the doorway's sill like a body's.
-                position: d.centre - glam::Vec3::Y * (d.extent.y * 0.5),
+                position: d.sill(),
                 pages: vec![],
             });
         for npc in state
@@ -354,13 +354,20 @@ impl Nameplates {
             {
                 continue;
             }
-            let distance = state.player.position.distance(npc.position);
+            let distance = state.player.position.distance(state.target_spot(npc));
             // re895: a world actor's label (and the target cursor over it)
             // rides its drawn position (re891), not the host's tick.
             let position = if npc.id < 0xfff00000 && !is_door && npc.id != OWN {
                 state.npc_drawn_position(npc)
             } else {
                 npc.position
+            };
+            // A mission door's actor is named at the door it is.
+            let leaf = state.field_doors.door(npc.id);
+            let position = if leaf.is_some() && !is_door {
+                state.target_spot(npc)
+            } else {
+                position
             };
             let head = if npc.id == OWN {
                 let scale = if state.health.resting.is_some() {
@@ -372,7 +379,12 @@ impl Nameplates {
             } else {
                 self.anchor(state, npc.id, position)
             };
-            if distance > 80. || state.collision.segment_hit(view.camera.1, head).is_some() {
+            // The leaf the name stands in is no wall before it.
+            let hidden = match leaf {
+                Some(d) => !d.in_sight(&state.collision, view.camera.1),
+                None => state.collision.segment_hit(view.camera.1, head).is_some(),
+            };
+            if distance > 80. || hidden {
                 continue;
             }
             // The original skips anchors closer than about one unit (clip w < 1),

@@ -61,10 +61,20 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     if guard.nation != nation_rank(state).0 {
         return false;
     }
+    // Crystals traded to the guard are a donation, not a call for Signet.
+    if super::rank_point_actions::trade(state) {
+        let bar = state.rank_line().unwrap_or_default();
+        if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
+            npc.pages = vec![bar];
+        }
+        return true;
+    }
     let before = state.conquest;
     let page = bestow(state);
+    let bar = state.rank_line();
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
         npc.pages = vec![page, crate::conquest::text::OVERSEER.into()];
+        npc.pages.extend(bar);
     }
     super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, [0; 8]);
     state.event_answer = Some(crate::event_answer::Pending {

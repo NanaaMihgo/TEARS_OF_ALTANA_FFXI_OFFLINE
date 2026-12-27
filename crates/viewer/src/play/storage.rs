@@ -54,7 +54,7 @@ impl PlayState {
     fn container_blocker(&self) -> Option<&'static str> {
         match self.container() {
             Container::Safe => {
-                (!self.mog_house.inside()).then_some("Speak with the moogle in your Mog House")
+                (!self.with_moogle()).then_some("Speak with the moogle in your Mog House")
             }
             Container::Home => self.storage_access_blocker(),
             Container::Bag(_) => None,
@@ -102,7 +102,7 @@ impl PlayState {
     /// What the window can show here, in Tab's order.
     fn containers(&self) -> Vec<Container> {
         let mut out = Vec::new();
-        if self.mog_house.inside() {
+        if self.with_moogle() {
             out.push(Container::Safe);
         }
         if self.storage_access_blocker().is_none() {
@@ -282,7 +282,7 @@ impl PlayState {
                     self.inventory_open = false;
                 }
                 // re775: a container the moogle opened returns to its menu.
-                if self.in_mog_house() {
+                if self.in_mog_house() || (menu.is_safe() && self.with_moogle()) {
                     self.inventory_open = false;
                     self.room_menu = Some(0);
                 }

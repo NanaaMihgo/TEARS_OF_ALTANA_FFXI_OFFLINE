@@ -62,7 +62,11 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
         .iter()
         .filter(|line| world_core::nation_events::served(line))
     {
-        for step in line.steps {
+        for step in line
+            .steps
+            .iter()
+            .chain(line.fork().map_or(&[][..], |f| f.steps))
+        {
             if let world_core::nation_events::Trigger::Talk(talks) = step.trigger {
                 for talk in talks {
                     out.insert(Scene {

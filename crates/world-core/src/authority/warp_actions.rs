@@ -107,6 +107,9 @@ impl State {
                     self.conquest.points(nation)
                 ));
             }
+            if matches!(site.role, wn::Role::Overseer(..)) {
+                menu.lines.extend(self.rank_line());
+            }
             menu.entries.extend(rows);
         }
         if let Some(reason) = self.warp_lifecycle_blocker() {

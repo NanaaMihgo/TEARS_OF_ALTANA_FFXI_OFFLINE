@@ -9,21 +9,12 @@
 use super::*;
 use crate::nation_events::{self as ne, Outcome};
 
-/// The parts of the served rank's collection the bag holds, each once.
-fn parts(
-    state: &State,
-) -> Option<(
-    crate::other_nations::Nation,
-    u8,
-    Vec<crate::inventory::Item>,
-)> {
+/// How many of the served rank's collection the character holds, each once,
+/// with the stage it begins at.
+fn parts(state: &State) -> Option<(crate::other_nations::Nation, u8, usize)> {
     let (line, p) = state.other_nations.line()?;
     let (first, items) = ne::collection(line.nation, line.rank, p.active(), p.stage())?;
-    let held = items
-        .iter()
-        .filter_map(|id| crate::inventory::Item::decode(u32::from(*id)).ok())
-        .filter(|i| state.inventory.count(*i) > 0)
-        .collect::<Vec<_>>();
+    let held = items.iter().filter(|id| state.fish_held(**id) > 0).count();
     Some((line.nation, first, held))
 }
 
@@ -32,16 +23,32 @@ pub(super) fn settle_parts(state: &mut State) {
     let Some((nation, first, held)) = parts(state) else {
         return;
     };
-    let stage = first + held.len() as u8;
+    let stage = first + held as u8;
     if state.other_nations.progress(nation).stage() != stage {
         state.other_nations.collect(nation, stage);
         refresh_pages(state);
     }
 }
 
+/// Whether the served nation's step `step` hands over its collection now,
+/// and the items.
+fn hands_over(state: &State, step: usize) -> Option<&'static [u16]> {
+    let (line, p) = state.other_nations.line()?;
+    let (_, items) = ne::collection(line.nation, line.rank, p.active(), p.stage())?;
+    (!matches!(line.step(step)?.trigger, ne::Trigger::Collect { .. })).then_some(items)
+}
+
 /// Carry out the served nation's next step, logging it and paying the rank's
 /// reward when it completes the rank.
 pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -> bool {
+    let Some((line, p)) = state.other_nations.line() else {
+        return false;
+    };
+    ne::next_step(line, p.active(), p.stage()).is_some_and(|step| perform_step(state, nation, step))
+}
+
+/// [`perform`] with the step chosen where the line forks.
+fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: usize) -> bool {
     let Some((line, progress)) = state
         .other_nations
         .line()
@@ -51,36 +58,24 @@ pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -
     };
     // A saved stage past the line's end (a valid record from another table
     // revision) has no next step: nothing to carry out.
-    let Some(step) = ne::next_step(line, progress.active(), progress.stage()) else {
+    let Some(done_step) = line.step(step) else {
         return false;
     };
+    let choice = step;
     let step = step as u8;
     let rank = progress.rank() + 1;
     // The step after a collection hands its parts over.
-    let mut bag = state.inventory;
-    if let Some((_, items)) = ne::collection(nation, rank, progress.active(), progress.stage()) {
-        if !matches!(
-            line.steps[usize::from(step)].trigger,
-            ne::Trigger::Collect { .. }
-        ) {
-            for id in items {
-                let Ok(item) = crate::inventory::Item::decode(u32::from(*id)) else {
-                    return false;
-                };
-                if !bag.remove(item, 1) {
-                    return false;
-                }
-            }
-        }
+    let handed = hands_over(state, choice).unwrap_or_default();
+    if handed.iter().any(|id| state.fish_held(*id) == 0) {
+        return false;
     }
     let mut next = state.other_nations;
-    let Some(done) = next.perform_step(nation) else {
+    let Some(done) = next.perform_choice(nation, choice) else {
         return false;
     };
     // A generic arrival or report cannot bypass an adopted orb objective.
     // Prepare the legacy key delta before publishing any progress or reward;
     // the objective's own transaction must supply matching individual keys.
-    let done_step = &line.steps[usize::from(step)];
     let mut keys = state.key_items;
     for k in done_step.take {
         keys.take(*k);
@@ -103,7 +98,13 @@ pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -
     // Gate N2: the key items the step hands over or takes back (a key the
     // character does not hold, e.g. a save from before N2, is skipped).
     state.key_items = keys;
-    state.inventory = bag;
+    for id in handed {
+        state.fish_take(*id, 1);
+    }
+    let roll = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 40;
+    if let Some((item, count)) = ne::gifts(nation, rank, step, roll) {
+        give(state, item, count);
+    }
     state.battle.push(
         state.clock.ticks(),
         crate::battle::Kind::MissionStep { nation, rank, step },
@@ -126,8 +127,148 @@ pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -
     true
 }
 
+/// Give `count` of `item`, telling the log; without room it says so.
+fn give(state: &mut State, item: u16, count: u16) -> bool {
+    use crate::battle::Kind;
+    let given = state.fish_give(item, count);
+    let kind = match crate::inventory::Item::decode(u32::from(item)) {
+        Ok(item) if given => Kind::RewardObtained { item, count },
+        _ if given => Kind::TreasureFound(item),
+        _ => Kind::LimitBreakEvent("You have no room for what you were offered."),
+    };
+    state.battle.push(state.clock.ticks(), kind);
+    given
+}
+
+fn say(state: &mut State, line: &'static str) {
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::LimitBreakEvent(line),
+    );
+}
+
+const TELEPOINT_IDLE: &str = "The Telepoint would drink the light of a crystal traded to it.";
+
+/// A crag's Telepoint empties one crystal into a Faded Crystal (LandSandBoat:
+/// for anyone, at any time). A trade offers the crystal; ENGINE: while Cid
+/// waits for the faded crystal, a talk with a crystal in the bag does too.
+fn telepoint(state: &mut State, npc: u32) -> bool {
+    if !ne::TELEPOINTS.iter().any(|t| t.id == npc) {
+        return false;
+    }
+    const FADED: u16 = ne::FADED_CRYSTAL as u16;
+    let wanted = state.other_nations.line().is_some_and(|(l, p)| {
+        ne::collection(l.nation, l.rank, p.active(), p.stage())
+            .is_some_and(|(_, items)| items == [FADED])
+    }) && state.fish_held(FADED) == 0;
+    let mut page = TELEPOINT_IDLE;
+    if state.trade_offer.is_some() || wanted {
+        let crystal = ne::CRYSTALS
+            .into_iter()
+            .find(|id| super::quest_log_actions::held(state, *id) > 0);
+        if let Some(crystal) = crystal {
+            // The room first: a crystal is never lost.
+            page = if !state.fish_give(FADED, 1) {
+                "Make room in your bag for a Faded Crystal."
+            } else {
+                state.fish_take(crystal, 1);
+                if let Ok(item) = crate::inventory::Item::decode(u32::from(FADED)) {
+                    state.battle.push(
+                        state.clock.ticks(),
+                        crate::battle::Kind::RewardObtained { item, count: 1 },
+                    );
+                }
+                settle_parts(state);
+                "The Telepoint empties your crystal, leaving a Faded Crystal."
+            };
+        }
+    }
+    if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
+        n.pages = vec![page.into()];
+    }
+    true
+}
+
+/// The Palborough Mines refinery for a mission that wants Mythril Sand
+/// (Windurst 2-3): a Pickaxe at the Mythril Seam gives Mine Gravel, the
+/// Refiner Lid takes it, and the two levers turn it into the sand.
+/// ENGINE-AUTHORED as Journey Abroad's (`nation_mission::journey`): the
+/// seam never fails, and what the machine holds is lost on leaving.
+fn refinery(state: &mut State, npc: u32) -> bool {
+    use crate::nation_mission::journey::{LID, LOWER_LEVER, SEAM, UPPER_LEVER};
+    const PICKAXE: u16 = 605;
+    const GRAVEL: u16 = 597;
+    const SAND: u16 = 599;
+    if ![SEAM, LID, UPPER_LEVER, LOWER_LEVER].contains(&npc)
+        || !state.other_nations.line().is_some_and(|(l, p)| {
+            ne::collection(l.nation, l.rank, p.active(), p.stage())
+                .is_some_and(|(_, items)| items == [SAND])
+        })
+    {
+        return false;
+    }
+    let offered = |state: &State, id| super::quest_log_actions::held(state, id) > 0;
+    let line = if state.fish_held(SAND) > 0 {
+        "You hold the Mythril Sand already."
+    } else if npc == SEAM {
+        if state.fish_held(GRAVEL) > 0 {
+            "Put your Mine Gravel in the Refiner Lid first."
+        } else if !offered(state, PICKAXE) {
+            "You need a Pickaxe to dig here."
+        } else if !state.fish_give(GRAVEL, 1) {
+            "Make room in your bag for the Mine Gravel."
+        } else {
+            state.fish_take(PICKAXE, 1);
+            "Your Pickaxe breaks loose some Mine Gravel."
+        }
+    } else if npc == LID {
+        if state.refiner == 0 && offered(state, GRAVEL) && state.fish_take(GRAVEL, 1) {
+            state.refiner = 1;
+            "The gravel goes into the refiner. Pull the upper lever."
+        } else {
+            "The Refiner Lid takes Mine Gravel."
+        }
+    } else if npc == UPPER_LEVER {
+        if state.refiner == 1 {
+            state.refiner = 2;
+            "The refiner grinds the gravel. Pull the lower lever."
+        } else {
+            "Nothing happens."
+        }
+    } else if state.refiner == 2 {
+        if state.fish_give(SAND, 1) {
+            state.refiner = 0;
+            settle_parts(state);
+            "Mythril Sand falls out of the machine."
+        } else {
+            "Make room in your bag for the Mythril Sand."
+        }
+    } else {
+        "Nothing happens."
+    };
+    say(state, line);
+    true
+}
+
+/// The mission battlefield (`crate::bcnm` key) the served rank's next step
+/// fights in the loaded area, and its entrance.
+pub(super) fn mission_fight(state: &State) -> Option<(&'static str, u32)> {
+    let (line, p) = state.other_nations.line()?;
+    let zone = state.area.as_ref()?.binding().area_ordinal;
+    ne::fight(line.nation, line.rank, p.active(), p.stage(), zone).map(|(k, n)| (k, n.id))
+}
+
+/// Mission battlefield `key` won: the step that asked for it is done.
+pub(super) fn fight_won(state: &mut State, key: &str) -> bool {
+    let nation = state.other_nations.nation();
+    mission_fight(state).is_some_and(|(k, _)| k == key) && nation.is_some_and(|n| perform(state, n))
+}
+
 /// Talking to `npc`: the cue of the served rank, if the NPC has one now.
 pub(super) fn talk(state: &mut State, npc: u32) -> bool {
+    if telepoint(state, npc) || refinery(state, npc) {
+        return true;
+    }
     if let Some(result) = super::windurst_charge_actions::talk(state, npc) {
         return result;
     }
@@ -147,6 +288,24 @@ pub(super) fn talk(state: &mut State, npc: u32) -> bool {
     ) else {
         return false;
     };
+    // A mission is offered once the rank points it needs are held.
+    if cue.advances
+        && ne::accepts(line, usize::from(cue.step))
+        && super::rank_point_actions::held_back(state, npc)
+    {
+        return true;
+    }
+    // A trade must offer what the step takes.
+    if cue.advances
+        && state.trade_offer.is_some()
+        && hands_over(state, usize::from(cue.step)).is_some_and(|items| {
+            items
+                .iter()
+                .any(|id| super::quest_log_actions::held(state, *id) == 0)
+        })
+    {
+        return false;
+    }
     state.battle.push(
         state.clock.ticks(),
         crate::battle::Kind::MissionCue {
@@ -157,11 +316,13 @@ pub(super) fn talk(state: &mut State, npc: u32) -> bool {
             advances: cue.advances,
         },
     );
-    let step = &line.steps[usize::from(cue.step)];
+    let Some(step) = line.step(usize::from(cue.step)) else {
+        return false;
+    };
     let page = if !cue.advances {
         step.journal.to_owned()
     } else if cue.outcome == Outcome::Always {
-        perform(state, line.nation);
+        perform_step(state, line.nation, usize::from(cue.step));
         step.log.to_owned()
     } else {
         state.mission_pending = Some(cue);
@@ -188,12 +349,12 @@ pub(super) fn result(state: &mut State, played: bool, work: i32) -> bool {
     let still = state.other_nations.line().is_some_and(|(line, p)| {
         line.nation == cue.nation
             && line.rank == cue.rank
-            && ne::next_step(line, p.active(), p.stage()) == Some(usize::from(cue.step))
+            && ne::choices(line, p.active(), p.stage()).any(|s| s == usize::from(cue.step))
     });
     if !still || (played && !cue.outcome.accepts(work)) {
         return false;
     }
-    perform(state, cue.nation)
+    perform_step(state, cue.nation, usize::from(cue.step))
 }
 
 /// Arriving in the loaded area carries out an arrival step.
@@ -399,7 +560,9 @@ pub(super) fn refresh_pages(state: &mut State) {
         let cue =
             line.and_then(|(l, p)| ne::talk_cue(l.nation, l.rank, p.active(), p.stage(), n.id));
         let mut page = cue.map(|c| {
-            let step = &line.unwrap().0.steps[usize::from(c.step)];
+            let step = line
+                .and_then(|(l, _)| l.step(usize::from(c.step)))
+                .expect("a cue names a step");
             if c.advances {
                 format!("Mission {} {}: {}", step.mission, step.title, step.journal)
             } else {
@@ -416,13 +579,19 @@ pub(super) fn refresh_pages(state: &mut State) {
                 area.binding().area_ordinal,
             )
             .is_some_and(|(_, entrance, _)| entrance == n.id)
+                || mission_fight(state).is_some_and(|(_, entrance)| entrance == n.id)
             {
-                let step = &l.steps[ne::next_step(l, p.active(), p.stage()).unwrap()];
+                let step = ne::next_step(l, p.active(), p.stage())
+                    .and_then(|i| l.step(i))
+                    .expect("a battlefield is a step");
                 page = Some(format!(
                     "Mission {} {}: {}",
                     step.mission, step.title, step.journal
                 ));
             }
+        }
+        if n.name == "Telepoint" {
+            page = Some(TELEPOINT_IDLE.into());
         }
         let placed = area.actor(n.id).is_none();
         if let Some(npc) = state.npcs.iter_mut().find(|x| x.id == n.id) {

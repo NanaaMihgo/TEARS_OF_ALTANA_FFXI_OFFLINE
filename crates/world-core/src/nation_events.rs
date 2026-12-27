@@ -17,9 +17,12 @@
 //! defeats that stand for an owned objective, which key items a step grants
 //! or takes (names from the owned dialogue), the journal/log lines and the
 //! NPC placement (spawn-relative, like the other-nation givers). The route
-//! of the rank-2 journeys is engine-authored too: both nations visit San
-//! d'Oria first and the third nation second (the owned scripts carry both
-//! orders; the record holds no route).
+//! of the rank-2 journeys is the player's: both nations may visit San d'Oria
+//! or the other nation first, as the owned scripts and LandSandBoat's
+//! `2_3_*` mission scripts have it (read as a behaviour reference; no code
+//! copied). The second order's steps are a [`Fork`] of the line, counted
+//! from [`FORK_STAGE`] in the same stage byte, so an older save's stage
+//! keeps its meaning.
 //!
 //! ENGINE: the journal and log lines are the engine's own short summaries
 //! of each step, written fresh in plain words; they name places, people and
@@ -86,10 +89,14 @@ pub enum Trigger {
     /// drop (LandSandBoat's drop lists). The steps of one collection follow
     /// each other, one per item; the stage says how many are held.
     Collect {
-        zone: u16,
+        zones: &'static [u16],
+        /// Who gives them: part of the monsters' name, or a mark's.
         name: &'static str,
         items: &'static [u16],
     },
+    /// Winning the mission battlefield `key` of `crate::bcnm`, entered at
+    /// `entrance` (no orb is spent).
+    Fight { key: &'static str, entrance: Npc },
     /// Gate N3: winning an owned battlefield formation (`battle_group`,
     /// entered at `entrance`) whose boss is `boss` in area `zone`.
     Battlefield {
@@ -167,6 +174,38 @@ pub struct Line {
     /// still checked (`mission_events`, and this crate's own unit tests,
     /// which serve staged lines).
     pub wired: bool,
+}
+
+impl Line {
+    /// Step `i`: one of the line's own, or of its fork (from
+    /// [`FORK_STAGE`]).
+    pub fn step(&self, i: usize) -> Option<&'static Step> {
+        match i.checked_sub(FORK_STAGE) {
+            Some(k) if self.fork().is_some() => self.fork()?.steps.get(k),
+            _ => self.steps.get(i),
+        }
+    }
+    /// The line's other order, if it has one.
+    pub fn fork(&self) -> Option<&'static Fork> {
+        FORKS
+            .iter()
+            .find(|f| f.nation == self.nation && f.rank == self.rank)
+    }
+}
+
+/// The index of a fork's first step: its steps are counted from here in the
+/// saved stage, clear of the line's own.
+pub const FORK_STAGE: usize = 40;
+
+/// The other order of a journey: at step `at` the player may do this fork's
+/// first step instead; after its last one the line goes on at `back`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fork {
+    pub nation: Nation,
+    pub rank: u8,
+    pub at: usize,
+    pub back: usize,
+    pub steps: &'static [Step],
 }
 
 const fn npc(zone: u16, index: u32, name: &'static str) -> Npc {
@@ -280,7 +319,7 @@ pub const GLOCOLITE: i32 = 563;
 /// Fetichism's four parts (LandSandBoat items 606-609: head, torso, arms and
 /// legs), dropped by the Quadav of the Palborough Mines.
 const FETICH: Trigger = Trigger::Collect {
-    zone: 143,
+    zones: &[143],
     name: "Quadav",
     items: &[606, 607, 608, 609],
 };
@@ -488,13 +527,17 @@ const BASTOK_2: [Step; 20] = [
     Step {
         mission: "2-1",
         title: "The Crystal Line",
-        trigger: Trigger::Arrive(108),
+        trigger: Trigger::Collect {
+            zones: &[108, 102, 117],
+            name: "Telepoint",
+            items: &[FADED_CRYSTAL as u16],
+        },
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Take a crystal to a Telepoint by the Crag of Dem in the Konschtat Highlands.",
+        journal: "Trade a crystal to the Telepoint at the Crag of Dem (Konschtat Highlands), Holla (La Theine Plateau) or Mea (Tahrongi Canyon) for a faded crystal.",
         log: "The Telepoint empties your crystal, leaving a faded crystal.",
         reminders: &[talk(CID, 502)],
-        evidence: "stand-in arrival: the Telepoint trade (237/505 msgs 7564-7566) is carried out on arriving in the Konschtat Highlands (108), where 235/1001 msg 6528 places the Crag of Dem",
+        evidence: "237/505 msgs 7564-7566 (the Telepoint trade); LandSandBoat: any of the three crags' Telepoints turns a crystal into item 613",
         grant: K,
         take: K,
     },
@@ -540,16 +583,17 @@ const BASTOK_2: [Step; 20] = [
     Step {
         mission: "2-2",
         title: "Wading Beasts",
-        trigger: Trigger::Defeat {
-            zone: 191,
+        trigger: Trigger::Collect {
+            zones: &[191],
             name: "Lizard",
+            items: &[LIZARD_EGG as u16],
         },
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Collect a lizard egg from the beasts of the wadi near South Gustaberg.",
+        journal: "Get a lizard egg: any will do, from the lizards of the Dangruf Wadi or elsewhere.",
         log: "You find a lizard egg.",
         reminders: &BASTOK_BUSY,
-        evidence: "the Dangruf Wadi (zone 191, as for 1-2); engine-authored: one of its lizards (LandSandBoat's Rock and Steam Lizards) holds the egg; item 4362 (235/1001 msg 8161)",
+        evidence: "item 4362 (235/1001 msg 8161); LandSandBoat: any Lizard Egg traded to Alois, its drop lists give them to lizards (the Dangruf Wadi's, zone 191, among them)",
         grant: K,
         take: K,
     },
@@ -598,7 +642,7 @@ const BASTOK_2: [Step; 20] = [
         trigger: Trigger::Talk(&[talk(HELAKU, 536)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Present the letter at the Consulate of Bastok in Northern San d'Oria (Consul Helaku).",
+        journal: "Choose which nation to visit first: present the letter at the Consulate of Bastok to Consul Helaku in Northern San d'Oria, or to Consul Melek in Port Windurst.",
         log: "Helaku sends you to Monarlais Halver for your orders.",
         reminders: &[talk(NAJI, 713)],
         evidence: "231/536 msgs 11365-11393",
@@ -676,20 +720,22 @@ const BASTOK_2: [Step; 20] = [
     Step {
         mission: "2-3",
         title: "The Emissary",
-        trigger: Trigger::Defeat {
-            zone: 145,
-            name: "Zhuu Buxu",
+        trigger: Trigger::Battlefield {
+            zone: 146,
+            formation: 3,
+            entrance: BALGA_CIRCLE,
+            boss: 0x0109_2001,
         },
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Defeat the beast at the far end of Giddeus.",
-        log: "The Giddeus beast is defeated.",
+        journal: "Go through Giddeus to Balga's Dais and defeat the Black Dragon at the Burning Circle.",
+        log: "The Black Dragon of Balga's Dais is defeated.",
         reminders: &[
             talk(KUPIPI_EVENTS, 243),
             talk(KUPIPI, 243),
             talk(GOLD_SKULL, 62),
         ],
-        evidence: "240/61 msgs 3271-3273; stand-in: no such monster is in this world, the engine's Zhuu Buxu (lv 16) at the depths of Giddeus (145) stands for it",
+        evidence: "240/61 msgs 3271-3273; LandSandBoat's Balga's Dais rank 2 mission battlefield, the one San d'Oria's Journey Abroad enters too (formation 3)",
         grant: K,
         take: K,
     },
@@ -733,6 +779,345 @@ const BASTOK_2: [Step; 20] = [
         take: &[KeyItem::LetterOfIntroduction, KeyItem::KindredReport],
     },
 ];
+
+/// Aides of the Bastok consulates (240 events 51-70, 231 event 538).
+pub const ADA: Npc = npc(240, 0x02b, "Ada");
+pub const JOSEF: Npc = npc(240, 0x02c, "Josef");
+pub const SHAKIR: Npc = npc(231, 0x03d, "Shakir");
+/// The Yagudo of Giddeus who receives the offerings (145 events 40-44).
+pub const UU_ZHOUMO: Npc = npc(145, 0x1c7, "Uu Zhoumo");
+/// The Burning Circles of the rank 2 mission battlefields.
+pub const HORLAIS_CIRCLE: Npc = npc(139, 0x223, "Burning Circle");
+pub const WAUGHROON_CIRCLE: Npc = npc(144, 0x2db, "Burning Circle");
+pub const BALGA_CIRCLE: Npc = npc(146, 0x241, "Burning Circle");
+/// The three crags' Telepoints (Dem, Holla, Mea): the owned rows of the
+/// name, at LandSandBoat's npc_list spots (y negated).
+pub const TELEPOINTS: [Npc; 3] = [
+    npc(108, 0x229, "Telepoint").at([220., -19.104, 300.]),
+    npc(102, 0x261, "Telepoint").at([420., -19.104, 20.]),
+    npc(117, 0x250, "Telepoint").at([100., -35.15, 340.]),
+];
+/// The normal crystals a Telepoint empties, Fire to Dark.
+pub const CRYSTALS: [u16; 8] = [4096, 4097, 4098, 4099, 4100, 4101, 4102, 4103];
+const ASPIR_KNIFE: u16 = 16509;
+const MYTHRIL_SAND: u16 = 599;
+const PICKAXE: u16 = 605;
+/// 242/239 names the visitor's nation through parameter 3 (1 = Bastok).
+const BASTOK_NATION: [i32; 8] = [0, 0, 0, 1, 0, 0, 0, 0];
+/// Horlais Peak's rank 2 mission battlefield (`content/lsb/bcnm.tsv`).
+pub const HORLAIS_KEY: &str = "rank-2-final-mission";
+const HORLAIS_FIGHT: Trigger = Trigger::Fight {
+    key: HORLAIS_KEY,
+    entrance: HORLAIS_CIRCLE,
+};
+
+/// Bastok 2-3 with Windurst first (LandSandBoat's 2_3_2 and 2_3_3). The Sword
+/// Offering, the Dull Sword and the Kindred Crest are the stage alone, as the
+/// Giddeus key is: the key item record has two codes left.
+const BASTOK_2_WINDURST_FIRST: [Step; 11] = [
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(MELEK, 48)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Present the letter at the Consulate of Bastok in Port Windurst (Consul Melek).",
+        log: "Melek sends you to Heavens Tower.",
+        reminders: &[],
+        evidence: "240/48; LandSandBoat's 2_3_0 The Emissary",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[
+            talk_with(KUPIPI_EVENTS, 239, BASTOK_NATION),
+            talk_with(KUPIPI, 239, BASTOK_NATION),
+        ]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Speak to Kupipi in Heavens Tower.",
+        log: "Kupipi gives you the Sword Offering for Gold Skull.",
+        reminders: &[talk(MELEK, 49), talk(GOLD_SKULL, 50), talk(ADA, 51), talk(JOSEF, 52)],
+        evidence: "242/239 (parameter 3: the visitor's nation); LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(GOLD_SKULL, 53)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Show the Sword Offering to Gold Skull at the consulate in Port Windurst.",
+        log: "Gold Skull swaps the Sword Offering for a Dull Sword.",
+        reminders: &[talk(MELEK, 49), talk(ADA, 51), talk(JOSEF, 52)],
+        evidence: "240/53; LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(UU_ZHOUMO, 40)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Deliver the sword to Uu Zhoumo in Giddeus.",
+        log: "Uu Zhoumo refuses the sword and wants an Aspir Knife.",
+        reminders: &[talk(GOLD_SKULL, 54), talk(MELEK, 49), talk(ADA, 51), talk(JOSEF, 52)],
+        evidence: "145/40; LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Collect {
+            zones: &[145],
+            name: "Eyy Mon",
+            items: &[ASPIR_KNIFE],
+        },
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Get an Aspir Knife: Eyy Mon the Ironbreaker of Giddeus carries one.",
+        log: "You hold an Aspir Knife.",
+        reminders: &[talk(UU_ZHOUMO, 43), talk(KUPIPI_EVENTS, 240), talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
+        evidence: "145/40 and 145/43; item 16509 (LandSandBoat's drop list gives it to Eyy Mon the Ironbreaker)",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(UU_ZHOUMO, 41)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Trade the Aspir Knife to Uu Zhoumo in Giddeus.",
+        log: "Uu Zhoumo takes the knife and the Dull Sword.",
+        reminders: &[talk(KUPIPI_EVENTS, 240), talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
+        evidence: "145/41; LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(MELEK, 55)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Report to Consul Melek in Port Windurst.",
+        log: "Windurst will vouch for you; San d'Oria is next.",
+        reminders: &[talk(UU_ZHOUMO, 44), talk(KUPIPI_EVENTS, 241), talk(KUPIPI, 241), talk(GOLD_SKULL, 54)],
+        evidence: "240/55; LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(HELAKU, 537)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Present the letter at the Consulate of Bastok in Northern San d'Oria (Consul Helaku).",
+        log: "Helaku sends you to Monarlais Halver for your orders.",
+        reminders: &[talk(MELEK, 56), talk(GOLD_SKULL, 57), talk(ADA, 58), talk(JOSEF, 59)],
+        evidence: "231/537; LandSandBoat's 2_3_0",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(HALVER, 503)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Speak to Monarlais Halver in Chateau d'Oraguille.",
+        log: "Halver's orders: defeat the dragon of Horlais Peak.",
+        reminders: &[talk(SHAKIR, 538)],
+        evidence: "233/503; LandSandBoat's 2_3_3",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: HORLAIS_FIGHT,
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Go through Yughott Grotto to Horlais Peak and defeat the Dread Dragon at the Burning Circle.",
+        log: "The Dread Dragon falls; you take the Kindred Crest.",
+        reminders: &[talk(SHAKIR, 538)],
+        evidence: "LandSandBoat's Horlais Peak rank 2 mission battlefield and 2_3_3",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Emissary",
+        trigger: Trigger::Talk(&[talk(HELAKU, 545)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Report back to Consul Helaku in Northern San d'Oria.",
+        log: "Obtained key item: Kindred Report.",
+        reminders: &[talk(SHAKIR, 538)],
+        evidence: "231/545; LandSandBoat's 2_3_3",
+        grant: &[KeyItem::KindredReport],
+        take: K,
+    },
+];
+/// Windurst 2-3 with Bastok first (LandSandBoat's 2_3_2 and 2_3_3).
+const WINDURST_2_BASTOK_FIRST: [Step; 9] = [
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(PATT_POTT, 254)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Present the letter at the Consulate of Windurst in the Metalworks (Consul Patt-Pott).",
+        log: "Patt-Pott sends you to Sir Pius.",
+        reminders: &[],
+        evidence: "237/254; LandSandBoat's 2_3_0 The Three Kingdoms",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(PIUS, 355)]),
+        params: [1, 0, 0, 0, 0, 0, 0, 0],
+        outcome: Outcome::Always,
+        journal: "See Sir Pius at the Department of Industry in the Metalworks.",
+        log: "Pius sends you to Grohm at the Craftsmen's Eatery.",
+        reminders: &[],
+        evidence: "237/355 (parameter 0 = 1); LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(GROHM, 423)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Ask Grohm in the Metalworks about the mythril of the Palborough Mines.",
+        log: "Grohm gives you pickaxes to mine with.",
+        reminders: &[],
+        evidence: "237/423; LandSandBoat's 2_3_2 (five pickaxes)",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Collect {
+            zones: &[143],
+            name: "Mythril Seam",
+            items: &[MYTHRIL_SAND],
+        },
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Get Mythril Sand in the Palborough Mines: a Pickaxe at the Mythril Seam gives Mine Gravel; put it in the Refiner Lid and pull the upper, then the lower Refiner Lever.",
+        log: "You hold Mythril Sand.",
+        reminders: &[talk(GROHM, 424)],
+        evidence: "237/423 and 237/424; item 599; LandSandBoat's Palborough Mines refinery",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(PATT_POTT, 255)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Trade the Mythril Sand to Consul Patt-Pott in the Metalworks.",
+        log: "Bastok will vouch for you; San d'Oria is next.",
+        reminders: &[talk(GROHM, 422)],
+        evidence: "237/255; LandSandBoat's 2_3_2",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(KASARORO, 547)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Present the letter at the Consulate of Windurst in Northern San d'Oria (Consul Kasaroro).",
+        log: "Kasaroro sends you to Monarlais Halver for official orders.",
+        reminders: &[],
+        evidence: "231/547; LandSandBoat's 2_3_0",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(HALVER, 504)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Speak to Monarlais Halver in Chateau d'Oraguille.",
+        log: "Halver's orders: defeat the dragon of Horlais Peak.",
+        reminders: &[],
+        evidence: "233/504; LandSandBoat's 2_3_3",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: HORLAIS_FIGHT,
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Go through Yughott Grotto to Horlais Peak and defeat the Dread Dragon at the Burning Circle.",
+        log: "The Dread Dragon falls; you take the Kindred Crest.",
+        reminders: &[],
+        evidence: "LandSandBoat's Horlais Peak rank 2 mission battlefield and 2_3_3",
+        grant: K,
+        take: K,
+    },
+    Step {
+        mission: "2-3",
+        title: "The Three Kingdoms",
+        trigger: Trigger::Talk(&[talk(KASARORO, 551)]),
+        params: NONE,
+        outcome: Outcome::Always,
+        journal: "Report back to Consul Kasaroro in Northern San d'Oria.",
+        log: "Kasaroro clears you to go home to Windurst.",
+        reminders: &[],
+        evidence: "231/551; LandSandBoat's 2_3_3",
+        grant: K,
+        take: K,
+    },
+];
+/// The lines with two orders.
+pub const FORKS: [Fork; 2] = [
+    Fork {
+        nation: Nation::Bastok,
+        rank: 2,
+        at: 10,
+        back: 19,
+        steps: &BASTOK_2_WINDURST_FIRST,
+    },
+    Fork {
+        nation: Nation::Windurst,
+        rank: 2,
+        at: 17,
+        back: 26,
+        steps: &WINDURST_2_BASTOK_FIRST,
+    },
+];
+
+/// The items a step hands over with its event, item and count (LandSandBoat's
+/// mission scripts): Cid's crystal (2-1, one of eight by `roll`) and Grohm's
+/// pickaxes.
+pub fn gifts(nation: Nation, rank: u8, step: u8, roll: u64) -> Option<(u16, u16)> {
+    match (nation, rank, step) {
+        (Nation::Bastok, 2, 1) => Some((CRYSTALS[(roll % 8) as usize], 1)),
+        (Nation::Windurst, 2, 42) => Some((PICKAXE, 5)),
+        _ => None,
+    }
+}
 
 /// One of the Four Musketeers' twenty Copper Quadav (3-1), numbered.
 macro_rules! musketeer_defeats {
@@ -1402,7 +1787,7 @@ const WINDURST_2: [Step; 27] = {
             trigger: Trigger::Talk(&[talk(KASARORO, 546)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Present the letter at the Consulate of Windurst in Northern San d'Oria (Consul Kasaroro).",
+            journal: "Choose which nation to visit first: present the letter at the Consulate of Windurst to Consul Kasaroro in Northern San d'Oria, or to Consul Patt-Pott in the Metalworks.",
             log: "Kasaroro sends you to Monarlais Halver for official orders.",
             reminders: &[talk(KUPIPI_EVENTS, 97), talk(KUPIPI, 97)],
             evidence: "231/546 msgs 11424-11432",
@@ -1493,13 +1878,18 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-3",
             title: "The Three Kingdoms",
-            trigger: Trigger::Arrive(143),
+            trigger: Trigger::Battlefield {
+                zone: 144,
+                formation: 2,
+                entrance: WAUGHROON_CIRCLE,
+                boss: 0x0109_0001,
+            },
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Investigate the Quadav in the Palborough Mines.",
-            log: "In the Palborough Mines the Quadav work together, with a monster in their ranks.",
+            journal: "Go through the Palborough Mines to Waughroon Shrine and defeat the Dark Dragon at the Burning Circle.",
+            log: "The Dark Dragon of Waughroon Shrine is defeated.",
             reminders: &[talk(GROHM, 427), talk(PATT_POTT, 258)],
-            evidence: "237/256 msg 7713 (143, in this world); 237/257 msg 7725; engine-authored: the investigation is met on arrival (no fight is ordered)",
+            evidence: "237/256 msg 7713; 237/257 msg 7725; LandSandBoat's Waughroon Shrine rank 2 mission battlefield, the one San d'Oria's Journey Abroad enters too (formation 2)",
             grant: K,
             take: K,
         },
@@ -4288,11 +4678,36 @@ pub struct Cue {
 /// the saved progress): step 0 (accept) while not active, else `stage + 1`.
 pub fn next_step(line: &Line, active: bool, stage: u8) -> Option<usize> {
     let i = if active { usize::from(stage) + 1 } else { 0 };
-    (i < line.steps.len()).then_some(i)
+    if i < line.steps.len() {
+        return Some(i);
+    }
+    let fork = line.fork().filter(|_| i > FORK_STAGE)?;
+    match (i - FORK_STAGE).cmp(&fork.steps.len()) {
+        std::cmp::Ordering::Less => Some(i),
+        std::cmp::Ordering::Equal => Some(fork.back),
+        std::cmp::Ordering::Greater => None,
+    }
+}
+
+/// Whether step `i` accepts a mission (the first step of its number).
+pub fn accepts(line: &Line, i: usize) -> bool {
+    let of = |i: usize| line.steps.get(i).map(|s| s.mission);
+    i == 0 || i < line.steps.len() && of(i - 1) != of(i)
+}
+
+/// The steps that may come next: [`next_step`], and where the line forks
+/// the other order's first step.
+pub fn choices(line: &Line, active: bool, stage: u8) -> impl Iterator<Item = usize> {
+    let next = next_step(line, active, stage);
+    let other = line
+        .fork()
+        .filter(|f| next == Some(f.at))
+        .map(|_| FORK_STAGE);
+    next.into_iter().chain(other)
 }
 
 fn make_cue(line: &Line, i: usize, t: &Talk, advances: bool) -> Cue {
-    let step = &line.steps[i];
+    let step = line.step(i).expect("a step of the line");
     Cue {
         nation: line.nation,
         rank: line.rank,
@@ -4315,13 +4730,14 @@ fn make_cue(line: &Line, i: usize, t: &Talk, advances: bool) -> Cue {
 pub fn talk_cue(nation: Nation, rank: u8, active: bool, stage: u8, npc: u32) -> Option<Cue> {
     let line = line(nation, rank)?;
     let i = next_step(line, active, stage)?;
-    let step = &line.steps[i];
-    if let Trigger::Talk(talks) = step.trigger {
-        if let Some(t) = talks.iter().find(|t| t.npc.id == npc) {
-            return Some(make_cue(line, i, t, true));
+    for i in choices(line, active, stage) {
+        if let Trigger::Talk(talks) = line.step(i)?.trigger {
+            if let Some(t) = talks.iter().find(|t| t.npc.id == npc) {
+                return Some(make_cue(line, i, t, true));
+            }
         }
     }
-    if let Some(t) = step.reminders.iter().find(|t| t.npc.id == npc) {
+    if let Some(t) = line.step(i)?.reminders.iter().find(|t| t.npc.id == npc) {
         return Some(make_cue(line, i, t, false));
     }
     if active {
@@ -4347,7 +4763,7 @@ pub fn cue(nation: Nation, rank: u8, step: u8, npc: u32, advances: bool) -> Opti
     }
     let line = line(nation, rank)?;
     let i = usize::from(step);
-    let s = line.steps.get(i)?;
+    let s = line.step(i)?;
     let pick = |talks: &[Talk]| talks.iter().find(|t| t.npc.id == npc).copied();
     let t = if advances {
         match s.trigger {
@@ -4374,11 +4790,17 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
         }
     };
     for line in LINES.iter().filter(|l| served(l)) {
-        for step in line.steps {
+        for step in line
+            .steps
+            .iter()
+            .chain(line.fork().map_or(&[][..], |f| f.steps))
+        {
             match step.trigger {
                 Trigger::Talk(talks) => talks.iter().for_each(&mut add),
                 // Gate N3: a battlefield's entrance speaks while it is next.
-                Trigger::Battlefield { entrance, .. } => add(&talk(entrance, 0)),
+                Trigger::Battlefield { entrance, .. } | Trigger::Fight { entrance, .. } => {
+                    add(&talk(entrance, 0));
+                }
                 _ => {}
             }
             step.reminders.iter().for_each(&mut add);
@@ -4386,6 +4808,9 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
     }
     for (_, busy) in BUSY {
         busy.iter().for_each(&mut add);
+    }
+    for t in TELEPOINTS {
+        add(&talk(t, 0));
     }
     out
 }
@@ -4396,6 +4821,7 @@ pub fn object(id: u32) -> bool {
     npc_name(id).is_some_and(|name| {
         name == "???"
             || name == "DIRECTOR"
+            || name == "Telepoint"
             || name.starts_with("Door:")
             || name.starts_with("Gate")
             || [
@@ -4486,7 +4912,8 @@ pub fn reading(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> 
     active
         && line(nation, rank).is_some_and(|line| {
             next_step(line, active, stage)
-                .is_some_and(|i| line.steps[i].trigger == Trigger::Geyser(zone))
+                .and_then(|i| line.step(i))
+                .is_some_and(|s| s.trigger == Trigger::Geyser(zone))
         })
 }
 
@@ -4494,7 +4921,7 @@ pub fn reading(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> 
 pub fn arrival(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> Option<usize> {
     let line = line(nation, rank)?;
     let i = next_step(line, active, stage)?;
-    (active && line.steps[i].trigger == Trigger::Arrive(zone)).then_some(i)
+    (active && line.step(i)?.trigger == Trigger::Arrive(zone)).then_some(i)
 }
 
 /// The step defeating `name` in `zone` carries out, if the next step is one.
@@ -4508,7 +4935,7 @@ pub fn defeat(
 ) -> Option<usize> {
     let line = line(nation, rank)?;
     let i = next_step(line, active, stage)?;
-    match line.steps[i].trigger {
+    match line.step(i)?.trigger {
         Trigger::Defeat { zone: z, name: n } if active && z == zone && name.contains(n) => Some(i),
         _ => None,
     }
@@ -4524,17 +4951,38 @@ pub fn collection(
     stage: u8,
 ) -> Option<(u8, &'static [u16])> {
     let line = line(nation, rank).filter(|_| active)?;
-    let i = next_step(line, active, stage)?;
-    let first = line
-        .steps
-        .iter()
-        .position(|s| matches!(s.trigger, Trigger::Collect { .. }))?;
-    let Trigger::Collect { items, .. } = line.steps[first].trigger else {
-        return None;
+    let items = |i: usize| match line.step(i)?.trigger {
+        Trigger::Collect { items, .. } => Some(items),
+        _ => None,
     };
-    (first..=first + items.len())
-        .contains(&i)
-        .then_some(((first - 1) as u8, items))
+    // The next step collects, or the last one done did.
+    let next = next_step(line, active, stage)?;
+    let mut first = if items(next).is_some() {
+        next
+    } else {
+        usize::from(stage)
+    };
+    let of = items(first)?;
+    while first > 0 && items(first - 1) == Some(of) {
+        first -= 1;
+    }
+    Some(((first - 1) as u8, of))
+}
+
+/// The mission battlefield (`crate::bcnm` key) the next step fights in
+/// `zone`, and its entrance.
+pub fn fight(
+    nation: Nation,
+    rank: u8,
+    active: bool,
+    stage: u8,
+    zone: u16,
+) -> Option<(&'static str, Npc)> {
+    let line = line(nation, rank).filter(|_| active)?;
+    match line.step(next_step(line, active, stage)?)?.trigger {
+        Trigger::Fight { key, entrance } if entrance.zone == zone => Some((key, entrance)),
+        _ => None,
+    }
 }
 
 /// An admitted later-nation encounter. The inclusive stage range preserves the
@@ -4638,13 +5086,23 @@ pub fn battlefield(
     }
     let line = line(nation, rank)?;
     let i = next_step(line, active, stage)?;
-    match line.steps[i].trigger {
+    match line.step(i)?.trigger {
         Trigger::Battlefield {
             zone: z,
             formation,
             entrance,
             boss,
         } if active && z == zone => Some((formation, entrance.id, boss)),
+        _ => None,
+    }
+}
+
+/// The battlefield formation the served nation's next step fights, wherever
+/// the character is.
+pub fn step_formation(state: crate::other_nations::State) -> Option<u32> {
+    let (line, p) = state.line()?;
+    match line.step(next_step(line, p.active(), p.stage())?)?.trigger {
+        Trigger::Battlefield { formation, .. } if p.active() => Some(formation),
         _ => None,
     }
 }
@@ -4679,6 +5137,8 @@ pub const MESSAGE_ITEMS: &[u32] = &[
     FADED_CRYSTAL as u32,
     LIZARD_EGG as u32,
     GLOCOLITE as u32,
+    ASPIR_KNIFE as u32,
+    MYTHRIL_SAND as u32,
 ];
 
 #[cfg(test)]
@@ -4874,14 +5334,32 @@ mod tests {
         // Cid names the faded crystal through parameter 7.
         let cid = talk_cue(n, 2, true, 2, CID.id).unwrap();
         assert_eq!((cid.event, cid.params[7]), (506, FADED_CRYSTAL));
-        assert_eq!(arrival(n, 2, true, 1, 108), Some(2));
-        assert!(defeat(n, 2, true, 5, 191, "Rock Lizard").is_some());
-        assert!(defeat(n, 2, true, 5, 107, "Rock Lizard").is_none());
+        // The crystal and the egg are items; no arrival or kill stands in.
+        assert_eq!(arrival(n, 2, true, 1, 108), None);
+        assert_eq!(
+            collection(n, 2, true, 1),
+            Some((1, &[FADED_CRYSTAL as u16][..]))
+        );
+        assert_eq!(
+            collection(n, 2, true, 5),
+            Some((5, &[LIZARD_EGG as u16][..]))
+        );
+        assert!(defeat(n, 2, true, 5, 191, "Rock Lizard").is_none());
         assert_eq!(
             talk_cue(n, 2, true, 6, ALOIS.id).unwrap().params[7],
             LIZARD_EGG
         );
-        // The Emissary: San d'Oria first, then Windurst.
+        // The Emissary: either consul next, each with his own event.
+        let l2 = line(n, 2).unwrap();
+        assert_eq!(choices(l2, true, 9).collect::<Vec<_>>(), vec![10, 40]);
+        let melek = talk_cue(n, 2, true, 9, MELEK.id).unwrap();
+        assert_eq!((melek.step, melek.event), (40, 48));
+        assert_eq!(talk_cue(n, 2, true, 46, HELAKU.id).unwrap().event, 537);
+        assert_eq!(next_step(l2, true, 50), Some(19));
+        assert_eq!(talk_cue(n, 2, true, 50, NAJI.id).unwrap().event, 714);
+        // The other order's first consul is closed once one is chosen.
+        assert_eq!(choices(l2, true, 10).collect::<Vec<_>>(), vec![11]);
+        // San d'Oria first, then Windurst.
         assert_eq!(talk_cue(n, 2, true, 9, HELAKU.id).unwrap().event, 536);
         assert_eq!(talk_cue(n, 2, true, 10, HALVER.id).unwrap().event, 501);
         assert!(defeat(n, 2, true, 11, 140, "Warchief Vatgit").is_some());
@@ -4892,7 +5370,7 @@ mod tests {
             talk_cue(n, 2, true, 14, KUPIPI_EVENTS.id).unwrap().event,
             242
         );
-        assert!(defeat(n, 2, true, 15, 145, "Zhuu Buxu the Silent").is_some());
+        assert!(battlefield(n, 2, true, 15, 146).is_some());
         let done = talk_cue(n, 2, true, 18, NAJI.id).unwrap();
         assert_eq!((done.event, done.advances), (714, true));
         assert_eq!(next_step(line(n, 2).unwrap(), true, 19), None);
@@ -4973,8 +5451,16 @@ mod tests {
         let last = talk_cue(n, 3, true, 11, WINDURST_EMBASSY.id).unwrap();
         assert_eq!((last.zone, last.event), (243, 40));
         assert_eq!(next_step(line(n, 3).unwrap(), true, 12), None);
-        // Windurst 2-3's Palborough investigation is met on arrival.
-        assert_eq!(arrival(n, 2, true, 23, 143), Some(24));
+        // Windurst 2-3: San d'Oria first ends in Waughroon Shrine; Bastok
+        // first asks for real Mythril Sand and ends in Horlais Peak.
+        assert_eq!(arrival(n, 2, true, 23, 143), None);
+        assert!(battlefield(n, 2, true, 23, 144).is_some());
+        let l2 = line(n, 2).unwrap();
+        assert_eq!(choices(l2, true, 16).collect::<Vec<_>>(), vec![17, 40]);
+        assert_eq!(talk_cue(n, 2, true, 16, PATT_POTT.id).unwrap().event, 254);
+        assert_eq!(collection(n, 2, true, 42), Some((42, &[MYTHRIL_SAND][..])));
+        assert_eq!(fight(n, 2, true, 46, 139).unwrap().0, HORLAIS_KEY);
+        assert_eq!(next_step(l2, true, 48), Some(26));
     }
 
     #[test]

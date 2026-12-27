@@ -726,16 +726,22 @@ impl Painter<'_> {
         }
         let cy = y + 74. + 8. * 24. + 40.;
         self.rule_at(x + 14., cy - 18., w - 28.);
+        let (combat, rank) = crate::game::split_rank(combat);
         let t = self.fit(combat, 16., true, w - 40.);
         self.text(&t, x + 20., cy, 16., TEXT_GOLD, true);
+        let below = if rank.is_some() { 20. } else { 0. };
+        if let Some(rank) = &rank {
+            let t = self.fit(rank, 14., false, w - 40.);
+            self.text(&t, x + 20., cy + below, 14., TEXT_GOLD, false);
+        }
         self.paragraph(
             std::slice::from_ref(summary),
             x + 20.,
-            cy + 22.,
+            cy + 22. + below,
             w - 40.,
             12.,
             TEXT_DIM,
-            3,
+            if rank.is_some() { 2 } else { 3 },
         );
         // The page's commands (Classic's labels and enabled states).
         let by = y + h - 44.;

@@ -17497,7 +17497,10 @@ mod tests {
         for _ in 0..230 {
             authority.advance(1. / 60.).unwrap();
         }
-        let current = crate::snapshot(authority.state(), scene, camera);
+        let mut current = crate::snapshot(authority.state(), scene, camera);
+        // The rank points ride in the conquest sidecar, not in this record.
+        assert!(current.conquest.rank().is_some());
+        current.data_mut().conquest = Default::default();
         let encoded = current.encode();
         assert_eq!(&encoded[8..12], &45u32.to_le_bytes());
         assert_eq!(Snapshot::decode(&encoded).unwrap(), current.clone());
@@ -17514,7 +17517,8 @@ mod tests {
             fingerprint(&original)
         ));
         assert_eq!(fs::read(backup).unwrap(), original);
-        let saved = authority.checkpoint();
+        let mut saved = authority.checkpoint();
+        saved.data_mut().conquest = Default::default();
         authority
             .restore(crate::checkpoint(&(loaded.active())))
             .unwrap();

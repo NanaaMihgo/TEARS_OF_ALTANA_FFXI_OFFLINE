@@ -82,6 +82,7 @@ pub(crate) const ITEMS: &[(Item, &str, u16, bool)] = &[
     (Item::FetichTorso, "Fetich Torso", 1, true),
     (Item::FetichArms, "Fetich Arms", 1, true),
     (Item::FetichLegs, "Fetich Legs", 1, true),
+    (Item::FadedCrystal, "Faded Crystal", 12, false),
     (Item::SlimeOil, "Slime Oil", 12, false),
     (Item::CopperOre, "Copper Ore", 12, false),
     (Item::TinOre, "Tin Ore", 12, false),

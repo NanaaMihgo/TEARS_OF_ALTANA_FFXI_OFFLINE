@@ -3,6 +3,7 @@
 //! whoever presents it (the follow camera keeps pace with it).
 use super::State;
 use crate::collision::Rules;
+use glam::Vec3;
 
 impl State {
     /// The movement rules and stride of the player's next step.
@@ -47,6 +48,47 @@ impl State {
     pub fn player_pace(&self) -> f32 {
         let (rules, stride) = self.player_step();
         rules.speed * stride / crate::collision::RUN_SPEED
+    }
+}
+
+impl super::State {
+    /// Where the player meets `npc`: its own spot or, for a mission door, the
+    /// drawn door itself when that is closer (the actor's spot may be inside
+    /// the leaf, on top of it, or an authored one elsewhere).
+    pub fn target_spot(&self, npc: &crate::interaction::Npc) -> Vec3 {
+        let feet = self.player.position;
+        self.field_doors
+            .door(npc.id)
+            .map(crate::field_doors::Door::sill)
+            .filter(|sill| sill.distance_squared(feet) < npc.position.distance_squared(feet))
+            .unwrap_or(npc.position)
+    }
+    /// Whether the player sees `npc`, or the door it is.
+    pub fn target_in_sight(&self, npc: &crate::interaction::Npc) -> bool {
+        let feet = self.player.position;
+        crate::interaction::in_sight(&self.collision, feet, npc)
+            || self
+                .field_doors
+                .door(npc.id)
+                .is_some_and(|d| d.in_sight(&self.collision, feet + Vec3::Y))
+    }
+    /// The visible actors as a talk finds them: one that is a door in reach
+    /// answers from the door, as far away as its leaf is.
+    pub fn talkable(&self) -> Vec<crate::interaction::Npc> {
+        let feet = self.player.position;
+        self.npcs
+            .iter()
+            .filter(|n| self.npc_visible(n.id))
+            .map(|n| {
+                let mut n = n.clone();
+                if let Some(d) = self.field_doors.door(n.id).filter(|d| d.in_reach(feet)) {
+                    // Straight up, within the space the player's own body
+                    // takes: nothing can stand between the two.
+                    n.position = feet + Vec3::Y * d.footprint_distance(feet).min(0.8);
+                }
+                n
+            })
+            .collect()
     }
 }
 

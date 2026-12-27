@@ -46,6 +46,9 @@ pub(super) struct HudNav {
     /// and the role preset picked per roster row.
     pub(super) trust_companions: Vec<world_host::alter_egos::Companion>,
     pub(super) trust_presets: Vec<(u8, world_core::gambit::Preset)>,
+    /// The companion (roster row) whose jobs the Trust list shows, and which
+    /// of them is being chosen (`true`: the support job).
+    pub(super) trust_jobs: Option<(u8, Option<bool>)>,
     sub_target_return: Option<(ListKind, u16)>,
     log_focus: bool,
     full_log: bool,
@@ -704,6 +707,10 @@ impl PlayState {
             self.close_field_list();
             return KeyAction::Handled;
         };
+        if key == KeyCode::Escape && self.trust_jobs_back() {
+            self.hud_nav.sounds.push(UiSound::Cancel);
+            return KeyAction::Handled;
+        }
         if key == KeyCode::Escape {
             self.close_field_list();
             self.hud_nav.menu = self.hud_nav.parents.pop();

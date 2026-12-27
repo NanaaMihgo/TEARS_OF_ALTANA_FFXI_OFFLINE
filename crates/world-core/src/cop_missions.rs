@@ -663,7 +663,8 @@ pub const MARBLE_BRIDGE_DOOR: SessionActor = SessionActor {
     id: 0x010f4063,
     row: 99,
     name: "Door:\"Marble Bridge\"",
-    home: Vec3::new(-81., 0., 159.),
+    // The door's own place (the client's region record of `_6s1`).
+    home: Vec3::new(-97.989, 0.2, 90.756),
 };
 pub const SELBINA_AREA: u16 = 248;
 pub const SELBINA_SCENE: u64 = crate::support_job::SELBINA;

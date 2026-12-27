@@ -1368,6 +1368,15 @@ pub fn verify_mission(
                         .ok_or("the reading does not advance")?;
                     "the reading taken on a geyser".into()
                 }
+                // Only the other order of a journey fights one; the walk
+                // takes each line's own steps.
+                Trigger::Fight { key, .. } => {
+                    carried
+                        .other_nations
+                        .perform_step(nation)
+                        .ok_or("the battlefield does not advance")?;
+                    format!("mission battlefield {key} taken as won")
+                }
                 Trigger::Collect { items, .. } => {
                     let have = items
                         .iter()

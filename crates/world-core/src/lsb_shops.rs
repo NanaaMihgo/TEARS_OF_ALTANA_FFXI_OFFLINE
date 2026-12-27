@@ -27,7 +27,8 @@
 //!
 //! The Auction House ([`auction`]) is engine policy, not retail behaviour
 //! (there are no other players to trade with):
-//! - Every `Auction Counter` resident opens it. re811: a counter whose
+//! - Every `Auction Counter` resident opens it, and every auctioneer (the
+//!   people of [`AUCTIONEERS`]). re811: a counter whose
 //!   retail spot has no standable ground within the resident rule (1 m;
 //!   the spot is on a dais or inside the drawn counter: all of Southern San
 //!   d'Oria's, Bastok Mines' and Windurst Walls' and Woods' counters, so
@@ -351,6 +352,60 @@ pub fn auction_counters(zone: u16) -> impl Iterator<Item = &'static crate::lsb_n
     crate::lsb_npcs::rows().iter().filter(move |r| {
         r.zone == zone && r.name == "Auction Counter" && crate::lsb_npcs::served(r.content)
     })
+}
+
+/// The people who open the Auction House as a counter does: the residents
+/// whose LandSandBoat script (`scripts/zones/*/npcs`, `onTrigger`) sends the
+/// auction menu, by zone and name (names only; read at commit
+/// 8b86eb22dfce75f4883a133f148a729abe9c16f4). Unlike a counter each is a
+/// person with a body.
+pub const AUCTIONEERS: [(u16, &str); 26] = [
+    (TAVNAZIAN_SAFEHOLD, "Eliot"),
+    (TAVNAZIAN_SAFEHOLD, "Ferocious Artisan"),
+    (TAVNAZIAN_SAFEHOLD, "Senvaleget"),
+    (48, "Goyuyu"),
+    (48, "Sojan-Tamjan"),
+    (48, "Yando-Memondo"),
+    (53, "Momoroon"),
+    (53, "Pupuroon"),
+    (244, "Indika"),
+    (244, "Shama Pikholo"),
+    (244, "Ulesa"),
+    (244, "Wise Wolf"),
+    (246, "Basmus"),
+    (246, "Kouang"),
+    (246, "Rilve-Hitolve"),
+    (246, "Sapladrepoin"),
+    (247, "Cavalgrinne"),
+    (247, "Hyesun"),
+    (247, "Smiling Rat"),
+    (250, "Cha Chalco"),
+    (250, "Cophi Ricuub"),
+    (250, "Sulo Mouzho"),
+    (252, "Agatsum"),
+    (252, "Atrevaux"),
+    (252, "Gofufu"),
+    (252, "Zoldba"),
+];
+/// Its auctioneers trade once Chains of Promathia's Darkness Named is done.
+pub const TAVNAZIAN_SAFEHOLD: u16 = 26;
+
+/// Whether resident `id` is one of the [`AUCTIONEERS`].
+pub fn is_auctioneer(id: u32) -> bool {
+    static IDS: OnceLock<std::collections::HashSet<u32>> = OnceLock::new();
+    IDS.get_or_init(|| {
+        crate::lsb_npcs::rows()
+            .iter()
+            .filter(|r| AUCTIONEERS.contains(&(r.zone, r.name)))
+            .map(|r| r.id)
+            .collect()
+    })
+    .contains(&id)
+}
+
+/// Whether `id` opens the Auction House: a counter or an auctioneer.
+pub fn opens_auction(id: u32) -> bool {
+    is_auction_counter(id) || is_auctioneer(id)
 }
 
 /// Whether resident `id` is an Auction House counter.
@@ -1393,6 +1448,18 @@ mod tests {
             auction_stock_within(Some(Job::Warrior), 75, full.len()),
             full
         );
+    }
+
+    #[test]
+    fn every_auctioneer_is_a_resident_with_a_body() {
+        for (zone, name) in AUCTIONEERS {
+            let r = crate::lsb_npcs::area_npcs(zone)
+                .find(|r| r.name == name)
+                .unwrap_or_else(|| panic!("{zone} {name}"));
+            assert!(is_auctioneer(r.id) && opens_auction(r.id) && !is_auction_counter(r.id));
+            assert!(shop_for(r.id).is_none(), "{name} keeps a shop of his own");
+            assert!(crate::town_vendors::vendor_for(r.id).is_none(), "{name}");
+        }
     }
 
     #[test]

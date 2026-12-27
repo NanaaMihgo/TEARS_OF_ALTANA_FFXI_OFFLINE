@@ -718,6 +718,7 @@ impl GameHud {
                         1,
                     );
                 }
+                let (combat, rank) = super::character::split_rank(combat);
                 self.text(
                     combat,
                     rect(x + 20., y + 268., 576., 28., d, screen),
@@ -725,6 +726,16 @@ impl GameHud {
                     gold,
                     1,
                 );
+                let below = if rank.is_some() { 20. } else { 0. };
+                if let Some(rank) = &rank {
+                    self.text(
+                        rank,
+                        rect(x + 20., y + 292., 576., 26., d, screen),
+                        14. * d,
+                        gold,
+                        1,
+                    );
+                }
                 self.button(
                     match *page {
                         0 => "Adopt attributes",
@@ -792,7 +803,7 @@ impl GameHud {
                 );
                 self.text(
                     summary,
-                    rect(x + 20., y + 302., 576., 66., d, screen),
+                    rect(x + 20., y + 302. + below, 576., 66. - below / 2., d, screen),
                     13. * d,
                     muted,
                     3,

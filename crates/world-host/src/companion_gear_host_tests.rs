@@ -397,3 +397,99 @@ fn a_played_character_holds_its_session_lock_until_its_host_ends() {
     drop(entry);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// rc19 testers' report: a companion's jobs are changed from the Trust list,
+/// in the companion's own save.
+#[test]
+fn companion_jobs_are_changed_in_its_own_save() {
+    let root = temp_root("jobs");
+    let store = |z| save::SaveStore::new(&root, wn::scene(z).unwrap());
+    let harness = world_core::loadout::definition(Item::BronzeHarness).unwrap();
+    for name in ["Ayla", "Pathfinder"] {
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(field(100), entry.gate(), store(100));
+        if name == "Pathfinder" {
+            entry
+                .create_with_starting_job(name.into(), Appearance::Default, Some(Job::Warrior))
+                .unwrap();
+        }
+        entry
+            .enter_with_starting_job(name.into(), Appearance::Default, Some(Job::Warrior))
+            .unwrap();
+        host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+            .unwrap();
+        host.without_kept_items();
+        level(&mut host, 20);
+        let mut cp = host.checkpoint();
+        {
+            let d = cp.data_mut();
+            d.inventory.enable_loadout(d.career, d.journey).unwrap();
+            assert!(d.inventory.add(harness.item, 1));
+            let career = d.career;
+            assert!(d
+                .inventory
+                .equip_slot(Slot::Body, Some(harness.item), career));
+            d.trust = trust::Record::verification_seed().unwrap();
+        }
+        host.restore(cp).unwrap();
+        if name == "Ayla" {
+            host.save(&store(100), camera()).unwrap();
+            continue;
+        }
+        let ayla = || {
+            alter_egos::list(&root, "Pathfinder")
+                .into_iter()
+                .find(|c| c.profile.name == "Ayla")
+                .unwrap()
+        };
+        let row = ayla().row;
+        let change = |host: &mut Host, support, job| {
+            send(
+                host,
+                Command::Trust(TrustIntent::ChangeCharacterJob { row, support, job }),
+            )
+        };
+        // No support job before its quest; an unlocked job it may take.
+        assert!(alter_egos::jobs(&ayla(), true).is_empty());
+        assert!(!change(&mut host, true, Some(Job::WhiteMage)));
+        assert!(last_line(&host).contains("support jobs"));
+        assert!(alter_egos::jobs(&ayla(), false).contains(&(Job::Warrior, 20)));
+        assert!(alter_egos::jobs(&ayla(), false).contains(&(Job::BlackMage, 1)));
+        assert!(
+            change(&mut host, false, Some(Job::BlackMage)),
+            "{}",
+            last_line(&host)
+        );
+        assert!(last_line(&host).contains("Ayla changes jobs"));
+        let now = ayla();
+        let ego = now.ego.as_ref().unwrap();
+        assert_eq!((ego.job, ego.level), (Job::BlackMage, 1));
+        // What a Black Mage cannot wear came off, into the bag.
+        let bag = now.gear.unwrap().1;
+        assert_eq!(bag.equipped(Slot::Body), None);
+        assert_eq!(bag.count(harness.item), 1);
+        assert_eq!(backups(&root).len(), 1);
+        // Back again: the Warrior's level was kept.
+        assert!(change(&mut host, false, Some(Job::Warrior)));
+        assert_eq!(ayla().ego.unwrap().level, 20);
+        // Not while it is in the party.
+        assert!(send(
+            &mut host,
+            Command::Trust(TrustIntent::CallCharacter {
+                row,
+                preset: Preset::Melee,
+            })
+        ));
+        for _ in 0..180 {
+            host.advance(1. / 60.).unwrap();
+        }
+        assert!(!change(&mut host, false, Some(Job::BlackMage)));
+        assert!(last_line(&host).contains("Release"));
+    }
+    // It still plays on as itself.
+    let mut entry = CharacterEntry::load(&root);
+    entry
+        .enter_with_starting_job("Ayla".into(), Appearance::Default, None)
+        .unwrap();
+    std::fs::remove_dir_all(&root).unwrap();
+}

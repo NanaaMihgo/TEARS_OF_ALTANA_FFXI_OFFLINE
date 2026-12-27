@@ -130,7 +130,7 @@ Goobbue Farmer	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	high	owned 
 Poison Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was the goobbue rig)
 Jugner Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was model 320, not a funguar)
 Marsh Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig
-Poltergeist	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	high	owned ghost rig (was the goobbue rig)
+Poltergeist	evil_weapon	451	ROM/5/84.DAT	owned	1.00	aff9fc1db94f4214	high	LandSandBoat pool look model 451, an Evil Weapon (was the ghost rig)
 Lost Soul	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	ghost rig, purple palette (was a skeleton); F1: the name is a ghost-family name in general knowledge, the palette choice stays authored
 Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
 Tiny Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
@@ -969,6 +969,8 @@ entity:0108b059	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cot
 entity:0108b05a	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
 entity:0108b05b	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
 entity:0108b05c	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	Cottontail, a monster of the orb battlefield Tails of Woe (world_core::bcnm); LandSandBoat pool look model 268
+entity:0108b001	dragon	420	ROM/5/62.DAT	owned	1.00	14b118bcf74157f0	medium	Dread Dragon, a monster of the mission battlefield The Rank 2 Final Mission (world_core::bcnm); LandSandBoat pool look model 420
+entity:0108b002	ahriman	264	ROM/4/106.DAT	owned	1.00	8a1d8b704bb6fabc	medium	Spotter, a monster of the mission battlefield The Rank 2 Final Mission (world_core::bcnm); LandSandBoat pool look model 264
 entity:0108b070	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Sobbing Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384
 entity:0108b071	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Compound Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384
 entity:0108b072	hecteyes	384	ROM/172/72.DAT	owned	1.00	a48e59c3dc396cfc	medium	Compound Eyes, a monster of the orb battlefield Under Observation (world_core::bcnm); LandSandBoat pool look model 384

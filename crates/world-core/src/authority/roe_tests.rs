@@ -102,7 +102,7 @@ fn field_monsters_count_by_ecosystem_and_the_reward_is_paid_once() {
     // And 300 for the first "Vanquish 1 Enemy" of the basics.
     assert_eq!(h.state.roe.sparks(), 1200);
     assert!(h.state.roe.ledger.completed(2));
-    assert!(h.state.eminence_lines()[0].ends_with("complete."));
+    assert!(h.state.eminence_lines()[0].ends_with("complete for today."));
 }
 
 #[test]
@@ -123,6 +123,8 @@ fn a_seller_opens_the_shop_and_sells_for_sparks() {
     for (zone, name) in roe::SELLERS {
         let site = wn::area_sites(zone).find(|s| s.name == name).unwrap();
         let mut h = host(zone, site.at.position);
+        // (Speaking alone pays "First Step Forward".)
+        basics_done(&mut h);
         assert!(h.state.npcs.iter().any(|n| n.id == site.id), "{name}");
         assert!(send(&mut h, Command::Interact), "{name} speaks");
         assert_eq!(h.state.warp_site().map(|s| s.id), Some(site.id));
@@ -190,10 +192,6 @@ fn an_objective_counts_the_log_and_pays_its_items_once() {
             h.advance(1. / 60.).unwrap();
         }
     };
-    // The first entries of a session's log only set where it is read from.
-    let now = h.state.clock.ticks();
-    h.state.battle.push(now, Kind::Reinforcement);
-    h.advance(1. / 60.).unwrap();
     loot(&mut h);
     assert!(h.state.roe.ledger.completed(71));
     assert_eq!(h.state.roe.sparks(), 600);
@@ -219,4 +217,93 @@ fn an_objective_counts_the_log_and_pays_its_items_once() {
         h.advance(1. / 60.).unwrap();
     }
     assert!(h.state.roe.ledger.completed(level.id));
+}
+
+/// A few ticks (a sixtieth of a second alone can fall short of one).
+fn look(h: &mut Authority) {
+    for _ in 0..3 {
+        h.advance(1. / 60.).unwrap();
+    }
+}
+
+/// The first line of an area's battle log counts: an alter ego called at
+/// once on arrival completes "Call Forth an Alter Ego" and its own, also
+/// after a restore begins the log again.
+#[test]
+fn the_first_deed_after_an_arrival_counts() {
+    use crate::battle::Kind;
+    use crate::trust::Event;
+    let mut h = host(100, Vec3::ZERO);
+    let call = |h: &mut Authority, name| {
+        // The day is announced once a day: none of its lines goes before.
+        assert!(h.state.battle.entries().is_empty());
+        let now = h.state.clock.ticks();
+        h.state.battle.push(now, Kind::Trust(Event::Called(name)));
+        look(h);
+    };
+    look(&mut h);
+    call(&mut h, "Valaineral");
+    assert!(
+        h.state.roe.ledger.completed(932),
+        "{:?} {:?}",
+        h.state.roe.ledger.count(932),
+        h.state.battle.entries()
+    );
+    assert!(h.state.roe.ledger.completed(933));
+    let saved = h.checkpoint();
+    h.restore(saved).unwrap();
+    call(&mut h, "Tenzen");
+    assert!(h.state.roe.ledger.completed(935));
+}
+
+/// The day's objective pays once in its day: neither more deeds, a save
+/// and load, nor another area begins it again; the next day brings another.
+#[test]
+fn the_objective_of_the_day_does_not_repeat() {
+    let mut h = host(100, Vec3::ZERO);
+    let day = day_of(roe::Counts::Defeats("beast"));
+    set_day(&mut h, day);
+    let beast = monster("beast");
+    for _ in 0..20 {
+        roe_actions::defeat(&mut h.state, 50, beast);
+    }
+    assert!(h.state.roe.done(day));
+    let sparks = h.state.roe.sparks();
+    let saved = h.checkpoint();
+    h.restore(saved).unwrap();
+    // Another area: the record and the clock go along.
+    let mut next = host(101, Vec3::ZERO).with_session(h.state());
+    next.state.clock = h.state.clock;
+    for h in [&mut h, &mut next] {
+        for _ in 0..40 {
+            look(h);
+            roe_actions::defeat(&mut h.state, 50, beast);
+        }
+        assert!(h.state.roe.done(day));
+        assert_eq!(h.state.roe.sparks(), sparks);
+    }
+    set_day(&mut h, day + 1);
+    look(&mut h);
+    assert!(!h.state.roe.done(day + 1));
+}
+
+/// Speaking with a Records of Eminence person completes "First Step
+/// Forward", and nothing else does; the basics are neither taken nor given
+/// up.
+#[test]
+fn first_step_forward_is_speaking_with_one_of_them() {
+    let (zone, name) = roe::SELLERS[1];
+    let site = wn::area_sites(zone).find(|s| s.name == name).unwrap();
+    let mut h = host(zone, site.at.position);
+    assert!(!send(&mut h, Command::Objective(1)));
+    assert_eq!(h.state.roe.ledger.count(1), Some(0));
+    look(&mut h);
+    assert!(!h.state.roe.ledger.completed(1));
+    assert!(send(&mut h, Command::Interact));
+    assert!(
+        h.state.roe.ledger.completed(1),
+        "{:?} {:?}",
+        h.state.roe.ledger.count(1),
+        h.state.battle.entries()
+    );
 }

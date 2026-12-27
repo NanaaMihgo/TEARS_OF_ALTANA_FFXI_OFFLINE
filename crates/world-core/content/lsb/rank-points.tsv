@@ -1,0 +1,82 @@
+# Tears of Altana Offline: the nations' rank points (world_core::rank_points).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): scripts/globals/missions.lua
+# (crystalRequirements and the point formula they go through), scripts/globals/conquest.lua
+# (the crystals a guard takes and their weights), scripts/missions/{sandoria,bastok,windurst}
+# (each mission's rankPoints).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data (no code);
+# see NOTICE and docs/research/provenance.md.
+# Modified: the needed points are worked out here from LandSandBoat's crystal counts at the
+# mission's own rank, rounded up; the 100 points two missions add beside their reward (San
+# d'Oria's 3-1, Windurst's 3-2) are in it. LandSandBoat notes that its crystal counts are not
+# audited against the present retail game.
+# Rows:
+#   need    mission  points             the bar a gate guard asks for before the mission
+#   reward  nation   mission  points    what completing the mission adds
+#   crystal item     weight             an accepted crystal; it is worth
+#                                       4000 / (rank * 12 - weight) points, rounded down
+need	2-1	672
+need	2-2	1286
+need	2-3	3204
+need	3-1	856
+need	3-2	2167
+need	3-3	3477
+need	4-1	2152
+need	5-2	2019
+need	6-1	1237
+need	6-2	3207
+need	7-1	1168
+need	7-2	3097
+need	8-1	1137
+need	8-2	2959
+need	9-1	1503
+need	9-2	3574
+reward	bastok	1-3	200
+reward	bastok	2-1	200
+reward	bastok	2-2	250
+reward	bastok	3-1	350
+reward	bastok	3-2	400
+reward	bastok	5-1	600
+reward	bastok	6-1	650
+reward	bastok	7-1	700
+reward	bastok	8-1	1133
+reward	bastok	9-1	1500
+reward	windurst	1-1	250
+reward	windurst	1-2	250
+reward	windurst	2-1	300
+reward	windurst	2-2	300
+reward	windurst	3-1	450
+reward	windurst	3-2	500
+reward	windurst	5-1	600
+reward	windurst	6-1	650
+reward	windurst	7-1	700
+reward	windurst	8-1	750
+reward	windurst	9-1	800
+reward	san-doria	1-1	150
+reward	san-doria	1-2	200
+reward	san-doria	1-3	250
+reward	san-doria	2-1	300
+reward	san-doria	2-2	350
+reward	san-doria	3-1	400
+reward	san-doria	3-2	400
+reward	san-doria	5-1	400
+reward	san-doria	6-1	600
+reward	san-doria	7-1	1000
+reward	san-doria	8-1	800
+reward	san-doria	9-1	900
+crystal	4096	12
+crystal	4097	12
+crystal	4098	12
+crystal	4099	12
+crystal	4100	12
+crystal	4101	12
+crystal	4102	16
+crystal	4103	16
+crystal	4238	12
+crystal	4239	12
+crystal	4240	12
+crystal	4241	12
+crystal	4242	12
+crystal	4243	12
+crystal	4244	16
+crystal	4245	16

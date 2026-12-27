@@ -352,14 +352,14 @@ fn the_jungle_calls_siren() {
     assert_eq!(h.state.rov.mission(), r::VOLTO_OSCURO);
 }
 
-/// A telepoint's The Path Untraveled step is engine text (its scene never
-/// ends on the default answer); A Land After Time plays 15.
+/// A telepoint plays The Path Untraveled's scene (14 on La Theine Plateau)
+/// and then A Land After Time's (15).
 #[test]
 fn the_telepoints_answer() {
     let t = r::TELEPOINTS[1];
     let mut h = at(t.zone, t.at, r::PATH_UNTRAVELED, 1);
     assert!(h.state.npcs.iter().any(|n| n.id == t.id));
-    assert_eq!(talk_event(&mut h, t.id), None);
+    assert_eq!(talk_event(&mut h, t.id), Some((102, 14)));
     assert_eq!(h.state.rov.mission(), r::HEAVENS_DOOR);
     let npc = h.state.npcs.iter().find(|n| n.id == t.id).unwrap();
     assert_eq!(npc.pages, vec![r::text::TELEPOINT.to_owned()]);
@@ -427,4 +427,69 @@ fn cauterize_waits_for_cait_sith() {
     // Wings of the Goddess not begun: Cait Sith is away.
     assert_eq!(talk_event(&mut h, m.id), None);
     assert_eq!(h.state.rov.mission(), r::CAUTERIZE);
+}
+
+/// 1-5 to 1-8 by the player's own commands (select, speak): the Oaken
+/// Door's two scenes, a telepoint's and the Confluence's, with the hint of
+/// each step; the door is silent once it has nothing more.
+#[test]
+fn the_door_the_telepoint_and_the_confluence_answer_interact() {
+    let t = r::TELEPOINTS[0];
+    let mut rov = r::Record::at(r::THE_BEGINNING, 1);
+    let mut keys = crate::quest_log::Ledger::default();
+    for (zone, at, actor, hint, event, then) in [
+        (
+            r::NORG,
+            r::OAKEN_DOOR_AT,
+            r::OAKEN_DOOR,
+            "Oaken Door",
+            276,
+            r::FLAMES_OF_PRAYER,
+        ),
+        (
+            r::NORG,
+            r::OAKEN_DOOR_AT,
+            r::OAKEN_DOOR,
+            "Oaken Door",
+            277,
+            r::PATH_UNTRAVELED,
+        ),
+        (
+            t.zone,
+            t.at,
+            t.id,
+            "Shattered Telepoint",
+            t.untraveled,
+            r::HEAVENS_DOOR,
+        ),
+        (
+            r::QUFIM_ISLAND,
+            r::UNDULATING_CONFLUENCE_AT,
+            r::UNDULATING_CONFLUENCE,
+            "Undulating Confluence",
+            63,
+            r::LIONS_ROAR,
+        ),
+    ] {
+        let mut h = host(zone, at);
+        h.state.career = career(10);
+        (h.state.rov, h.state.quest_log) = (rov, keys);
+        assert!(r::journal(rov).unwrap().1.contains(hint));
+        let door = h.state.npcs.iter().find(|n| n.id == actor).unwrap();
+        h.state.player.position = door.position + Vec3::new(0., 0., 1.5);
+        for command in [Command::SelectTarget(Some(actor)), Command::Interact] {
+            let request = Request {
+                sequence: h.next_sequence(),
+                command,
+            };
+            assert!(
+                h.receive(&request.encode().unwrap()).unwrap(),
+                "{command:?}"
+            );
+        }
+        assert_eq!(h.state.maw_event.map(|m| (m.0, m.1)), Some((zone, event)));
+        assert_eq!(h.state.rov.mission(), then);
+        (rov, keys) = (h.state.rov, h.state.quest_log);
+    }
+    assert!(keys.has_key(r::REISENJIMA_SANCTORIUM_ORB) && keys.has_key(r::RHAPSODY_IN_WHITE));
 }

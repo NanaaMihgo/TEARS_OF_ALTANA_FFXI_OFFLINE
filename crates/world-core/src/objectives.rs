@@ -228,6 +228,20 @@ impl Objective {
         }
         out
     }
+    /// Under way from the start ([`BASICS`]): never taken on or given up.
+    pub fn basic(&self) -> bool {
+        self.list == BASICS
+    }
+    /// What becomes of it once complete, for the log and its window (none
+    /// for one done once).
+    pub fn again(&self) -> &'static str {
+        match self.often {
+            Often::Once => "",
+            Often::Repeat => "It begins again by itself until you give it up.",
+            Often::Daily => "It can be taken on again the next Vana'diel day.",
+            Often::Weekly => "It can be taken on again the next Vana'diel week.",
+        }
+    }
     /// How far between two lines of the log.
     fn notice(&self) -> u32 {
         (self.goal / 20).max(1)
@@ -418,6 +432,9 @@ pub fn lists() -> &'static [&'static str] {
 /// How to do one of the basics (ENGINE's words).
 pub fn advice(counts: &Counts) -> &'static str {
     match counts {
+        Counts::First => {
+            "Speak with Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods)."
+        }
         Counts::Defeat(_) => "Defeat any enemy.",
         Counts::Regime(false) => {
             "Examine a Field Manual, near the ways into the open areas, and take a training regime."
@@ -769,6 +786,23 @@ mod tests {
         assert_eq!(Ledger::decode(&bytes).unwrap(), (l, bytes.len()));
         for cut in 0..bytes.len() {
             assert!(Ledger::decode(&bytes[..cut]).is_err());
+        }
+    }
+
+    /// Only a repeatable objective begins again by itself; a daily or weekly
+    /// one is not under way after it is complete, in its time or after it.
+    #[test]
+    fn only_repeatable_objectives_begin_again() {
+        for o in all() {
+            let mut l = Ledger::default();
+            assert_eq!(l.take(o.id, 9), !o.basic(), "{}", o.name);
+            l.complete(o, 9);
+            let again = o.often == Often::Repeat;
+            assert_eq!(l.count(o.id).is_some(), again, "{}", o.name);
+            assert!(!l.take(o.id, 9), "{}", o.name);
+            let later = matches!(o.often, Often::Daily | Often::Weekly);
+            assert_eq!(l.take(o.id, 17), later, "{}", o.name);
+            assert_eq!(o.again().is_empty(), o.often == Often::Once);
         }
     }
 

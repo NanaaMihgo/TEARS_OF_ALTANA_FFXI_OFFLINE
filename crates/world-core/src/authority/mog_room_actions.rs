@@ -62,7 +62,7 @@ impl State {
     }
     /// Why `count` of `item` (0: gil) cannot be sent to person `to`.
     pub fn parcel_blocker(&self, to: u8, item: u16, count: u32) -> Option<&'static str> {
-        if !self.mog_house.inside() {
+        if !self.with_moogle() {
             return Some("The delivery box is in the Mog House");
         }
         if self.post.people.get(usize::from(to)).is_none() {
@@ -92,7 +92,14 @@ impl State {
 
 /// One of the room's intents; `false`: refused, nothing changed.
 pub(super) fn command(state: &mut State, intent: MogHouseCommand) -> bool {
-    if !state.mog_house.inside() {
+    // A Nomad Moogle keeps the delivery box, not the room.
+    let parcel = matches!(
+        intent,
+        MogHouseCommand::SendParcel { .. }
+            | MogHouseCommand::TakeParcel { .. }
+            | MogHouseCommand::RecallParcel { .. }
+    );
+    if !(state.mog_house.inside() || parcel && state.with_moogle()) {
         return false;
     }
     let now = state.clock.ticks();

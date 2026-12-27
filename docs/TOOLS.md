@@ -200,7 +200,9 @@ not drawn.
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging
 and motion), and `FFXI_VERIFY_EVENT_SKIP_AT=TICK` answers "Skip this
-cutscene?" with Yes at that event tick.
+cutscene?" with Yes at that event tick. `FFXI_EVENT_CHECK_FIELD_BODIES=1`
+draws the area's NPCs with the models play gives them instead of the bodies
+the scene was certified with.
 
 `scripts/build-game.py` runs these tools in order to build the complete
 game (title, lobby, every area and cache together, with a launcher); its

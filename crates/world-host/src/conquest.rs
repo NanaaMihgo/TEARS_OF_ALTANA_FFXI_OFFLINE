@@ -5,15 +5,16 @@
 //! No save or journal field holds it, so it rides in its own sidecar
 //! `<file>.conquest`, which no older build opens:
 //!
-//! - magic `FFXICNQ1`, version u32 (1), the main file's length (u64) and
+//! - magic `FFXICNQ1`, version u32 (2; 1 is read too), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
-//!   and its `Record::encode` bytes (`conquest::RECORD_SIZE`: magic `CNQ1`,
+//!   and its `Record::encode` bytes (`conquest::RECORD_SIZE`: magic `CNQ2`,
 //!   the record's rules identity `conquest::identity`, the three nations'
-//!   points, the Signet's ticks left);
+//!   points, the Signet's ticks left, the rank points and the missions they
+//!   count; version 1's records are `CNQ1` and end with the Signet);
 //! - a fingerprint (u64) of everything before it.
 //!
-//! Only records with points or Signet are written; the file is removed when
+//! Only records with points, Signet or rank points are written; the file is removed when
 //! none has them. Written atomically with the other sidecars before the
 //! main file (`crate::mission_progress::write`). Reading is `.meal`'s:
 //! exact bytes apply by record; a sidecar left stale by an older build that
@@ -30,12 +31,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use world_core::conquest::{Record, RECORD_SIZE};
+use world_core::conquest::{Record, OLD_RECORD_SIZE, RECORD_SIZE};
 
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXICNQ1";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 20;
 
@@ -84,9 +85,11 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
     if fingerprint(data).to_le_bytes() != check {
         return Err("damaged conquest sidecar".into());
     }
-    if u32::from_le_bytes(data[8..12].try_into().unwrap()) != VERSION {
-        return Err("unknown conquest sidecar version".into());
-    }
+    let size = match u32::from_le_bytes(data[8..12].try_into().unwrap()) {
+        VERSION => RECORD_SIZE,
+        1 => OLD_RECORD_SIZE,
+        _ => return Err("unknown conquest sidecar version".into()),
+    };
     let u64_at = |o: usize| u64::from_le_bytes(data[o..o + 8].try_into().unwrap());
     let exact = u64_at(12) == main.len() as u64 && u64_at(20) == fingerprint(main);
     let count = usize::from(u16::from_le_bytes([data[28], data[29]]));
@@ -94,7 +97,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
     let mut out: Vec<(usize, Record)> = Vec::with_capacity(count);
     for _ in 0..count {
         let entry = data
-            .get(at..at + 2 + RECORD_SIZE)
+            .get(at..at + 2 + size)
             .ok_or("conquest sidecar extent")?;
         let index = usize::from(u16::from_le_bytes([entry[0], entry[1]]));
         if out.last().is_some_and(|(i, _)| *i >= index) {
@@ -104,7 +107,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Record)>),
         if record.is_default() {
             return Err("invalid conquest sidecar record".into());
         }
-        at += 2 + RECORD_SIZE;
+        at += 2 + size;
         out.push((index, record));
     }
     if at != data.len() {
@@ -262,6 +265,34 @@ mod tests {
         let mut records = [plain.clone(), plain.clone(), plain];
         apply_kept(exact, &kept, records.iter_mut());
         assert!(records.iter().all(|r| r.conquest == a.conquest));
+    }
+
+    /// A sidecar of a build before rank points still gives its points and
+    /// Signet, with no bar yet.
+    #[test]
+    fn a_version_one_sidecar_is_read() {
+        let main = b"main save bytes".to_vec();
+        let a = sworn(1_500);
+        let mut old = encode(&main, [&a].into_iter()).unwrap();
+        old.truncate(HEADER + 2 + OLD_RECORD_SIZE);
+        old[8] = 1;
+        old[HEADER + 2..HEADER + 6].copy_from_slice(b"CNQ1");
+        let rules = world_core::area::fingerprint(
+            b"conquest-v1:points-per-nation:cap2147483647:signet-ticks-left:max14h",
+        );
+        old[HEADER + 6..HEADER + 14].copy_from_slice(&rules.to_le_bytes());
+        let check = fingerprint(&old);
+        old.extend_from_slice(&check.to_le_bytes());
+        let (exact, kept) = decode(&old, &main).unwrap();
+        assert!(exact);
+        assert_eq!(kept, vec![(0, a.conquest)]);
+        assert_eq!(kept[0].1.rank(), None);
+        // The bar itself round-trips.
+        let mut b = a.clone();
+        b.data_mut().conquest.set_rank(1_234, 4);
+        let new = encode(&main, [&b].into_iter()).unwrap();
+        let (_, kept) = decode(&new, &main).unwrap();
+        assert_eq!(kept[0].1.rank(), Some((1_234, 4)));
     }
 
     /// The record round-trips through a save on disk, and an older save

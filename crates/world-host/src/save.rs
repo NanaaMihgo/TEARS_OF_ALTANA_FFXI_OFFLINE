@@ -1442,10 +1442,16 @@ impl Snapshot {
             self.zone,
             self.career.party(),
         )?;
-        self.nation_mission
-            .validate_journey_battle(self.battle_group, self.zone)?;
-        self.nation_mission
-            .validate_feiyin_battle(self.battle_group, self.zone)?;
+        // A Bastok or Windurst mission in a battlefield San d'Oria shares.
+        let shared = self.battle_group.active()
+            && self.battle_group.formation_id()
+                == world_core::nation_events::step_formation(self.other_nations);
+        if !shared {
+            self.nation_mission
+                .validate_journey_battle(self.battle_group, self.zone)?;
+            self.nation_mission
+                .validate_feiyin_battle(self.battle_group, self.zone)?;
+        }
         let leased_sources: Vec<_> = [
             self.pets.player().source_actor(),
             self.pets.hostile().source_actor(),

@@ -1845,7 +1845,9 @@ impl PlayState {
         self.fishing_tick(dt);
         // The running macro's next line.
         self.macro_tick();
-        if !self.in_mog_house() && (self.room.is_some() || self.room_menu.is_some()) {
+        let moogle_menu =
+            self.room_menu.is_some() || self.storage_menu.is_some_and(|m| m.is_safe());
+        if !self.in_mog_house() && (self.room.is_some() || moogle_menu && !self.with_moogle()) {
             self.clear_room();
         }
         self.refresh_camera_lock();
@@ -3390,10 +3392,17 @@ impl PlayState {
                     )
                 } else if self.party_battle.physical.enabled() {
                     let f = world_core::physical::player(self);
-                    format!(
+                    let mut line = format!(
                         "ATK {} | DEF {} | ACC {} | EVA {}",
                         f.attack, f.defense, f.accuracy, f.evasion
-                    )
+                    );
+                    // The nation rank and its bar (`world_core::rank_points`).
+                    if let Some(rank) = self.rank_line().filter(|_| self.skills_page == 0) {
+                        line.push_str(" | ");
+                        // Three figures: the board shows two a line.
+                        line.push_str(&rank.replace(" points [", " points | ["));
+                    }
+                    line
                 } else {
                     format!(
                         "Legacy melee | {}",
@@ -3461,7 +3470,7 @@ impl PlayState {
                 } else if self.career.support().pending_zone() {
                     "Leave Selbina before choosing support.".into()
                 } else {
-                    "Complete Elder Memories with Isacio in Selbina at main level18.".into()
+                    "At main level 18, complete Elder Memories (Isacio, Selbina) or The Old Lady (Vera, Mhaura).".into()
                 },
                 clear_support_blocker: self.support_selection_blocker(None).map(str::to_owned),
                 selected: job_index,
@@ -5220,7 +5229,13 @@ impl PlayState {
     }
 
     pub fn interact(&mut self) -> bool {
-        self.command(Command::Interact)
+        let spoken = self.conversation.npc_id();
+        let done = self.command(Command::Interact);
+        // A Nomad Moogle has said its piece: its services.
+        if done && spoken.is_some() && !self.conversation.is_open() {
+            self.open_nomad_moogle(spoken);
+        }
+        done
     }
 
     /// Journal text for an engine-authored nation rank chain (Gate C1).
@@ -5235,6 +5250,10 @@ impl PlayState {
         };
         let progress = self.other_nations.progress(nation);
         let mut body = format!("Rank {} of {}", progress.rank(), on::MAX_RANK);
+        if let Some(rank) = self.rank_line() {
+            body.push('\n');
+            body.push_str(&rank);
+        }
         // Gate N1: a rank driven by the owned events shows its next step.
         if let Some(line) = world_core::nation_events::line(nation, progress.rank() + 1)
             .filter(|_| self.other_nations.nation() == Some(nation))
@@ -5242,7 +5261,7 @@ impl PlayState {
             if let Some(i) =
                 world_core::nation_events::next_step(line, progress.active(), progress.stage())
             {
-                let step = &line.steps[i];
+                let step = line.step(i).expect("next_step names a step");
                 body.push_str(&format!(
                     "\n\n{}: Mission {} {}\n{}",
                     if progress.active() { "Active" } else { "Next" },
@@ -5312,6 +5331,10 @@ impl PlayState {
                 body.push_str("\n\n");
                 body.push_str(task);
             }
+        }
+        if let Some(rank) = self.rank_line() {
+            body.push_str("\n\n");
+            body.push_str(&rank);
         }
         body.push_str("\n\nRecorded missions:");
         for mission in [
@@ -6242,7 +6265,7 @@ impl PlayState {
         } else if let Some(npc) = Conversation::talked_to(
             &self.collision,
             self.player.position,
-            &self.npcs,
+            &self.talkable(),
             self.selected_target,
         ) {
             vec![format!("E Talk to {}", npc.name)]
@@ -7378,8 +7401,8 @@ impl PlayState {
     }
     /// Whether `npc` stands within `range` units of the player and in sight.
     fn within(&self, npc: &Npc, range: f32) -> bool {
-        npc.position.distance_squared(self.player.position) <= range * range
-            && world_core::interaction::in_sight(&self.collision, self.player.position, npc)
+        self.target_spot(npc).distance_squared(self.player.position) <= range * range
+            && self.target_in_sight(npc)
     }
     /// A name plate that may be clicked to select its actor: the authority's
     /// targeting range, 50 units, whatever the Tab reach is set to. A plate
@@ -7434,11 +7457,14 @@ impl PlayState {
             .iter()
             .filter(|npc| self.npc_visible(npc.id) && self.within(npc, self.target_range))
             // Only what the screen shows.
-            .filter(|npc| self.on_screen(npc.position))
+            .filter(|npc| self.on_screen(self.target_spot(npc)))
             .filter(|npc| !enemies_only || self.hostile(npc.id))
-            .map(|npc| targeting::Candidate {
-                id: npc.id,
-                offset: Vec2::new(npc.position.x - player.x, npc.position.z - player.z),
+            .map(|npc| {
+                let at = self.target_spot(npc);
+                targeting::Candidate {
+                    id: npc.id,
+                    offset: Vec2::new(at.x - player.x, at.z - player.z),
+                }
             })
             // re735: the zone's field doors are targets too (within the
             // same 50 units, their doorway in sight).
@@ -7448,12 +7474,8 @@ impl PlayState {
                     .iter()
                     .filter(|d| !enemies_only && !self.npcs.iter().any(|n| n.id == d.id))
                     .filter(|d| d.centre.distance(player) <= self.target_range)
-                    .filter(|d| self.on_screen(d.centre - Vec3::Y * (d.extent.y * 0.5)))
-                    .filter(|d| {
-                        self.collision
-                            .segment_hit(player + Vec3::Y, d.centre)
-                            .is_none()
-                    })
+                    .filter(|d| self.on_screen(d.sill()))
+                    .filter(|d| d.in_sight(&self.collision, player + Vec3::Y))
                     .map(|d| targeting::Candidate {
                         id: d.id,
                         offset: Vec2::new(d.centre.x - player.x, d.centre.z - player.z),
@@ -10222,7 +10244,7 @@ mod tests {
         let active = play.game_modal().unwrap();
         assert!(
             matches!(&active, Modal::Skills{combat,summary,attributes,physical_blocker:Some(_),..}
-            if combat == &format!("ATK {} | DEF {} | ACC {} | EVA {}",f.attack,f.defense,f.accuracy,f.evasion)
+            if combat == &format!("ATK {} | DEF {} | ACC {} | EVA {} | Rank 1 | Rank points | [----------] 0/4000",f.attack,f.defense,f.accuracy,f.evasion)
             && attributes.len()==7 && summary.contains("DEX: ACC/crit") && summary.contains("INT/CHR combat pending"))
         );
         hud.update_game(play.game_ui_model("PhysicalTest"), (720, 480), 1.)

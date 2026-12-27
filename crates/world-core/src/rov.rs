@@ -29,7 +29,7 @@
 //!   plays 276 (the Reisenjima Sanctorium Orb); Heillal 281.
 //! - **5 Flames of Prayer [10]:** the Oaken Door, 277 (Rhapsody in White).
 //! - **6 The Path Untraveled [12]:** a Shattered Telepoint (Konschtat
-//!   Highlands, La Theine Plateau or Tahrongi Canyon).
+//!   Highlands, La Theine Plateau or Tahrongi Canyon), 3, 14 or 41.
 //! - **7 At the Heaven's Door [18]:** Qufim Island's Undulating Confluence,
 //!   63.
 //! - **8 The Lion's Roar [20]:** the Confluence calls Ophiotaurus; its fall
@@ -102,9 +102,11 @@
 //!   Voucher is not given.
 //! - There is no trade window: speaking to Abelard or Ekokoko while holding
 //!   three of the items hands them over.
-//! - The Shattered Telepoints' The Path Untraveled scenes (3, 14 and 41)
-//!   repeat their question on the default answer and never end headless, so
-//!   the step completes with an engine line instead of the scene.
+//! - The Shattered Telepoints' The Path Untraveled scenes (3, 14 and 41) ask
+//!   where to go until the answer is Qufim Island: run headless with the
+//!   default answers they never end (`event_run ... picks=0,2`).
+//! - Gilgamesh's Introductory Letter unlocks support jobs with Isacio
+//!   (Selbina) or Vera (Mhaura): `authority::support_quest_actions`.
 //! - The Walk of Echoes is entered through Grauberg [S]'s Veridical Conflux
 //!   (`crate::level99_areas`, ENGINE-AUTHORED: LandSandBoat scripts no way
 //!   in for Sacrifice); its arrival plays 26 each time, as LandSandBoat's
@@ -594,6 +596,8 @@ pub mod text {
     pub const NOTHING: &str = "You find nothing out of the ordinary.";
     pub const TELEPOINT: &str =
         "The Shattered Telepoint hums faintly. A voice from beyond it speaks of a path no one has walked before.";
+    pub const LETTER: &str =
+        "Show the letter to Isacio in Selbina or Vera in Mhaura, with a main job of level 18 or higher, to unlock support jobs.";
     pub const CETUS_FIRST: &str = "A sense of foreboding fills the air.";
     pub const SIREN_FIRST: &str = "Something stirs in the depths of the jungle.";
     pub const NOT_YET: &str = "You cannot progress in this mission now.";
@@ -1040,11 +1044,17 @@ impl Record {
                 let rank3 = i32::from(cx.rank >= 3);
                 done(self, keys, Beat::event(zone, 277, eighth(rank3)))
             }
-            (PATH_UNTRAVELED, z, a) if telepoint(z, a).is_some() => done(
-                self,
-                keys,
-                Beat::page(zone, text::TELEPOINT).with([Log::Text(text::TELEPOINT)]),
-            ),
+            (PATH_UNTRAVELED, z, a) if telepoint(z, a).is_some() => {
+                let t = telepoint(z, a)?;
+                done(
+                    self,
+                    keys,
+                    Beat {
+                        page: Some(text::TELEPOINT),
+                        ..Beat::event(zone, t.untraveled, eighth(cx.lion()))
+                    },
+                )
+            }
             (HEAVENS_DOOR, QUFIM_ISLAND, UNDULATING_CONFLUENCE) => {
                 done(self, keys, Beat::event(zone, 63, eighth(cx.lion())))
             }
@@ -1213,6 +1223,7 @@ impl Record {
         .with([Log::HandedItems(item, SET_FREE_COUNT)]);
         if !cx.support && keys.give_key(GILGAMESHS_INTRODUCTORY_LETTER) {
             beat.log.push(Log::Obtained(GILGAMESHS_INTRODUCTORY_LETTER));
+            beat.log.push(Log::Text(text::LETTER));
         }
         let log = self.complete(keys);
         beat.with(log)
@@ -1446,11 +1457,12 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (WALK_OF_ECHOES, 28, [0; 8]),
         (NORG, 285, [0; 8]),
     ]);
-    out.extend(
-        TELEPOINTS
-            .iter()
-            .map(|t| (t.zone, t.after_time, p(&[i32::from(t.zone)]))),
-    );
+    out.extend(TELEPOINTS.iter().flat_map(|t| {
+        [
+            (t.zone, t.untraveled, [0; 8]),
+            (t.zone, t.after_time, p(&[i32::from(t.zone)])),
+        ]
+    }));
     out.extend(MAWS.iter().map(|m| (m.zone, m.event, m.params)));
     out
 }
@@ -1529,10 +1541,10 @@ mod tests {
         let b = r.talk(&mut k, NORG, OAKEN_DOOR, cx, false).unwrap();
         assert_eq!((b.event, b.params.unwrap()[7]), (277, 1));
         assert!(k.has_key(RHAPSODY_IN_WHITE));
-        // 1-7: a telepoint (engine text).
+        // 1-7: a telepoint's own scene.
         let t = TELEPOINTS[1];
         let b = r.talk(&mut k, t.zone, t.id, cx, false).unwrap();
-        assert_eq!((b.event, b.page), (0, Some(text::TELEPOINT)));
+        assert_eq!((b.event, b.params.unwrap()[7]), (14, 1));
         // 1-8 to 1-10 at the Confluence; Ophiotaurus between.
         let q = (QUFIM_ISLAND, UNDULATING_CONFLUENCE);
         assert_eq!(r.talk(&mut k, q.0, q.1, cx, false).unwrap().event, 63);

@@ -333,6 +333,40 @@ impl Host {
         }
         self.authority.stage_alter_ego_equipped(outcome);
     }
+    /// Write character companion `row`'s job change into its own save
+    /// (`alter_egos::change_job`) and stage the outcome for the authority.
+    fn rejob_alter_ego(&mut self, row: u8, support: bool, job: Option<world_core::jobs::Job>) {
+        let outcome = match (
+            self.companion_root(),
+            self.authority.state().trust_equip_blocker(),
+        ) {
+            (None, _) => Err("Character companions need a saves folder"),
+            (_, Some(reason)) => Err(reason),
+            (Some((root, current)), None) => {
+                let called = alter_egos::companion(&root, &current, row).is_ok_and(|c| {
+                    let trust = &self.authority.state().trust;
+                    trust.seat_of_alter_ego(&c.profile.name).is_some()
+                });
+                if called {
+                    Err("Release this companion before it changes jobs")
+                } else {
+                    alter_egos::change_job(
+                        &root,
+                        &current,
+                        row,
+                        support,
+                        job,
+                        &mut self.companion_backups,
+                    )
+                }
+            }
+        };
+        if let Err(reason) = outcome {
+            log::warn!("character companion {row} job: {reason}");
+        }
+        self.authority
+            .stage_alter_ego_rejobbed(outcome.map(|c| c.profile.name));
+    }
     /// re875: read the gear of every seated character companion the
     /// authority has none staged for (once per session or restore).
     fn stage_seated_gear(&mut self) {
@@ -383,6 +417,14 @@ impl Host {
         {
             if request.sequence == self.authority.next_sequence() {
                 self.equip_alter_ego(row, slot, item);
+            }
+        }
+        if let world_core::authority::Command::Trust(
+            world_core::authority::TrustIntent::ChangeCharacterJob { row, support, job },
+        ) = command
+        {
+            if request.sequence == self.authority.next_sequence() {
+                self.rejob_alter_ego(row, support, job);
             }
         }
         // re823: a character companion is read (read-only) from its own save

@@ -138,8 +138,18 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         return false;
     };
     let held: Vec<usize> = bcnm::at_circle(zone, actor)
-        .filter(|i| state.fish_held(bcnm::table()[*i].orb) > 0)
+        .filter(|i| {
+            let f = &bcnm::table()[*i];
+            if f.mission() {
+                super::nation_event_actions::mission_fight(state)
+                    .is_some_and(|(key, entrance)| key == f.key && entrance == actor)
+            } else {
+                state.fish_held(f.orb) > 0
+            }
+        })
         .collect();
+    // A mission's battlefield comes before an orb's.
+    let mission = held.iter().copied().find(|i| bcnm::table()[*i].mission());
     let Some(first) = held.first().copied() else {
         return false;
     };
@@ -149,16 +159,18 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     }
     // Each later entry in the session takes the next fight the held orbs
     // open here (ENGINE-AUTHORED: there is no fight menu).
-    let index = state
-        .orb_last
-        .and_then(|last| held.iter().copied().find(|i| *i > usize::from(last)))
-        .unwrap_or(first);
+    let index = mission.unwrap_or_else(|| {
+        state
+            .orb_last
+            .and_then(|last| held.iter().copied().find(|i| *i > usize::from(last)))
+            .unwrap_or(first)
+    });
     let fight = &bcnm::table()[index];
     let Some((pose, centre)) = arena_pose(state, fight) else {
         log(state, Event::NoFloor);
         return true;
     };
-    if !state.fish_take(fight.orb, 1) {
+    if !fight.mission() && !state.fish_take(fight.orb, 1) {
         return false;
     }
     state.orb_battle = Some(Battle::open(index));
@@ -193,6 +205,11 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
     if battle.winning() {
         battle.credit();
         log(state, Event::Won(battle.fight));
+        if battle.definition().mission() {
+            super::nation_event_actions::fight_won(state, &battle.definition().key);
+            state.orb_battle = Some(battle);
+            return true;
+        }
         let zone = battle.definition().zone;
         // Without its crate (no floor for it here) the loot is given at once.
         if bcnm::CRATES
