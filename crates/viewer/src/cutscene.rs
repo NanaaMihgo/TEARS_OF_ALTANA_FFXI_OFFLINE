@@ -171,6 +171,8 @@ pub struct Cutscene {
     /// the frame's ground (its collision and source area ordinal).
     passes: passes::PassQueue,
     pass_ground: Option<(Arc<world_core::collision::CollisionWorld>, u16)>,
+    /// The ground of the latest pass, which the actors are drawn on.
+    drawn_ground: Option<Arc<world_core::collision::CollisionWorld>>,
     /// re695 player skip (`skip`): the state, whether this event offers it
     /// (the Interface settings), whether a skip ran, and the running
     /// batch (its wall-clock start and the switched area it began in).
@@ -337,6 +339,17 @@ pub fn play_camera(state: &crate::play::PlayState, aspect: f32) -> CameraView {
         target,
         fov,
         roll: 0.,
+    }
+}
+
+fn drawn_on(
+    ground: Option<&world_core::collision::CollisionWorld>,
+    view: &engine::event::ActorView,
+) -> Vec3 {
+    let at = view.position;
+    match ground {
+        Some(ground) if !view.floating => Vec3::new(at.x, ground.ramp(at), at.z),
+        _ => at,
     }
 }
 
@@ -677,6 +690,7 @@ impl Cutscene {
             mode_stats: ModeStats::default(),
             passes: Default::default(),
             pass_ground: None,
+            drawn_ground: None,
             skip: skip::Skip::Off,
             skip_offered: false,
             skipped: false,
@@ -799,6 +813,7 @@ impl Cutscene {
             (Some((ordinal, ground)), Some(area)) if *ordinal == area => ground.clone(),
             _ => area_collision.clone(),
         };
+        self.drawn_ground = Some(collision.clone());
         self.player.step_with_warp_ground(
             dt,
             &|p: Vec3| {
@@ -815,6 +830,12 @@ impl Cutscene {
                     .and_then(|(_, ground)| ground.event_warp_ground(p, player, area)),
             },
         );
+    }
+
+    /// Where event actor `view` is drawn: stairs as a ramp, like every other
+    /// body ([`world_core::collision::CollisionWorld::ramp`]).
+    pub fn drawn_position(&self, view: &engine::event::ActorView) -> Vec3 {
+        drawn_on(self.drawn_ground.as_deref(), view)
     }
 
     /// Preserve the explicit development shortcut for older receipt-less
@@ -1204,7 +1225,7 @@ impl Cutscene {
                     world: Mat4::from_scale_rotation_translation(
                         Vec3::splat(scale),
                         Quat::from_rotation_y(view.heading),
-                        view.position,
+                        drawn_on(self.drawn_ground.as_deref(), &view),
                     ),
                     bones,
                     size,
@@ -1236,8 +1257,10 @@ impl Cutscene {
                     }
                 },
             };
-            let model =
-                Mat4::from_rotation_translation(Quat::from_rotation_y(view.heading), view.position);
+            let model = Mat4::from_rotation_translation(
+                Quat::from_rotation_y(view.heading),
+                drawn_on(self.drawn_ground.as_deref(), &view),
+            );
             poses.push(crate::effects::event_actor::EventActorPose {
                 entity: id,
                 world: model * npc.local,
@@ -1280,6 +1303,7 @@ impl Cutscene {
         // blinks and lip flap (an A/B reference for face captures).
         let faces = std::env::var_os("FFXI_EVENT_CHECK_NO_FACE").is_none();
         let (player, spawned) = (&self.player, &mut self.spawned);
+        let ground = self.drawn_ground.clone();
         let clock = player.clock();
         if let Some((events, talk)) = self.plain_talk.as_mut().filter(|_| !strict) {
             // Two people and no event camera: not a scene, just an answer.
@@ -1310,8 +1334,10 @@ impl Cutscene {
             let Some(view) = player.actor(npc.id) else {
                 continue;
             };
-            let model =
-                Mat4::from_rotation_translation(Quat::from_rotation_y(view.heading), view.position);
+            let model = Mat4::from_rotation_translation(
+                Quat::from_rotation_y(view.heading),
+                drawn_on(ground.as_deref(), &view),
+            );
             let body = match &npc.animation {
                 crate::npc_animation::Playback::Hume(p)
                 | crate::npc_animation::Playback::BoundHume(p) => Some((
@@ -1665,6 +1691,11 @@ impl Cutscene {
             trial: None,
             transport: None,
         })
+    }
+
+    /// The open page: who speaks, and the words.
+    pub fn speech(&self) -> Option<(Option<&str>, &str)> {
+        self.player.dialogue().map(|d| (d.speaker, d.text))
     }
 
     /// True when the open page changed since the last call (the HUD resets

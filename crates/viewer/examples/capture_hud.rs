@@ -193,6 +193,7 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
         slots: (1..=16).map(|i| (None, Hit::ChooseItem(100 + i))).collect(),
         slot: 1,
         stats: (Some(31), Some(24)),
+        sheet: Vec::new(),
         help: Some("Pick a made-up thing.".into()),
         notice: None,
         hotkeys: String::new(),
@@ -523,6 +524,8 @@ fn storage_modal(deposit: bool) -> Modal {
         bag_used: 11,
         bag_capacity: 30,
         stored_used: 2,
+        stored_capacity: 50,
+        others: false,
         blocker: None,
         choices,
     }

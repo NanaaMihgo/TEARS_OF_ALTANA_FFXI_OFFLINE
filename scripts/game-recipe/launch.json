@@ -33,6 +33,7 @@
   "FFXI_MOUNT": "{build}/ui/mount.creature",
   "FFXI_MOUNT_PAST": "{build}/ui/mount-past.creature",
   "FFXI_ZONE_LIGHTS": "{build}/ui/zone.lights",
+  "FFXI_ZONE_FLAMES": "{build}/ui/zone.flames",
   "FFXI_NPC_MODELS": "{build}/npc-models/npc.models",
   "FFXI_TRUST_MODELS": "{build}/trust-models/trust.models",
   "FFXI_TRUST_SKILL_MOTIONS": "{build}/trust-models/trust.skill.motions",

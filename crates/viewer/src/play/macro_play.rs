@@ -707,6 +707,10 @@ impl PlayState {
                 self.open_treasure();
                 Ok(())
             }
+            Act::OpenBag(bag) => {
+                self.open_mog_bag(bag);
+                Ok(())
+            }
             Act::OpenWideScan => {
                 let shown = self.area_map_open && self.wide_scan_open;
                 self.area_map_open = !shown;

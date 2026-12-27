@@ -151,6 +151,21 @@ fn talking_to_a_door_opens_it_and_lets_the_body_through() {
 }
 
 #[test]
+fn without_a_target_the_closer_of_door_and_person_answers() {
+    for (guard, opens) in [(4., true), (0.8, false)] {
+        let mut host = sandoria(DOOR);
+        place(&mut host, 3.5);
+        host.state.as_mut().npcs[0].position = Vec3::new(guard, 0., 3.5);
+        host.state.as_mut().npcs[0].pages = vec!["Halt.".into()];
+        let door = host.state.field_doors.door(DOOR).unwrap();
+        let near = door.footprint_distance(host.state.player.position);
+        assert!(near > 0.8 && near < 2., "{near}");
+        assert!(send(&mut host, Command::Interact));
+        assert_eq!(host.state.field_doors.is_open(DOOR), opens, "{guard}");
+    }
+}
+
+#[test]
 fn a_targeted_door_answers_and_a_door_out_of_reach_does_not() {
     let mut host = sandoria(DOOR);
     place(&mut host, -3.);

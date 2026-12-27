@@ -163,6 +163,8 @@ pub struct Record {
     pub taken: Vec<(u64, u32)>,
     /// The last parcel number used.
     pub last: u32,
+    /// The Mog Satchel, Sack, Case and Wardrobes, carried everywhere.
+    pub bags: crate::mog_bags::Record,
 }
 
 /// Another character of the save folder.
@@ -288,9 +290,11 @@ impl Record {
             b.extend_from_slice(&from.to_le_bytes());
             b.extend_from_slice(&id.to_le_bytes());
         }
+        // Nothing when they are empty, as before there were any.
+        self.bags.encode(&mut b);
         b
     }
-    /// Read a record from the front of `b`, and how long it was.
+    /// Read a record, the whole of `b`, and how long it was.
     pub fn decode(b: &[u8]) -> Result<(Self, usize), String> {
         let mut r = Reader { b, at: 0 };
         let mut out = Self {
@@ -325,6 +329,11 @@ impl Record {
             out.taken
                 .push((u64::from_le_bytes(r.take()?), u32::from_le_bytes(r.take()?)));
         }
+        if r.at < b.len() {
+            let (bags, size) = crate::mog_bags::Record::decode(&b[r.at..])?;
+            out.bags = bags;
+            r.at += size;
+        }
         out.validate()?;
         Ok((out, r.at))
     }
@@ -348,7 +357,7 @@ impl Record {
         {
             return Err("Invalid Mog House room.".into());
         }
-        Ok(())
+        self.bags.validate()
     }
     pub fn can_take_more(&self) -> bool {
         self.taken.len() < MAX_TAKEN
@@ -471,9 +480,17 @@ mod tests {
         room.taken.push((42, 3));
         let mut b = room.encode();
         let long = b.len();
-        b.push(9);
         assert_eq!(Record::decode(&b).unwrap(), (room.clone(), long));
         assert!(Record::decode(&b[..long - 1]).is_err());
+        b.push(9);
+        assert!(Record::decode(&b).is_err());
+        // The carried bags follow the room.
+        let mut bag = crate::inventory::Bag::default();
+        let salve = crate::inventory::Item::TrainingSalve;
+        assert!(room.bags.transfer(1, &mut bag, salve, 3, 3, true));
+        let b = room.encode();
+        assert_eq!(Record::decode(&b).unwrap(), (room.clone(), b.len()));
+        room.bags = Default::default();
         // Only a flowerpot holds a plant.
         room.placed[0].pot = room.placed[1].pot;
         assert!(Record::decode(&room.encode()).is_err());

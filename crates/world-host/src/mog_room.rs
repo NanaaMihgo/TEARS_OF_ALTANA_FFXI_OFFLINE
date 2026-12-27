@@ -1,6 +1,6 @@
 //! The Mog House room (`world_core::mog_room::Record`: the furniture set up,
-//! the plants and the parcels under way) kept beside a save or journal, not
-//! in it: `<file>.room`, which no older build opens. Its layout and its
+//! the plants, the parcels under way and the carried Mog bags) kept beside a
+//! save or journal, not in it: `<file>.room`, which no older build opens. Its layout and its
 //! reading are `.roe`'s (`crate::roe`), with the magic `FFXIROO1`; each
 //! record follows its length (u32).
 //!
@@ -23,7 +23,7 @@ use crate::save::{fingerprint, SaveStore, Snapshot};
 const MAGIC: &[u8; 8] = b"FFXIROO1";
 const VERSION: u32 = 1;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
-const MAX_BYTES: usize = 1 << 20;
+const MAX_BYTES: usize = 1 << 23;
 
 /// What the other characters of `root`'s roster sent to `current` and took
 /// from them, as their committed saves say. A character whose save cannot
@@ -234,6 +234,7 @@ mod tests {
             }],
             taken: vec![(9, 4)],
             last: 1,
+            bags: Default::default(),
         };
         s
     }

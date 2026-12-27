@@ -49,6 +49,17 @@ pub struct Life {
 pub struct Line {
     pub after: Option<u64>,
     pub text: String,
+    /// Words a character spoke in an event, not a notice.
+    pub speech: bool,
+}
+impl Line {
+    pub fn tone(&self) -> viewer::log_colours::Tone {
+        if self.speech {
+            viewer::log_colours::Tone::Chat
+        } else {
+            viewer::log_colours::Tone::Notice
+        }
+    }
 }
 
 impl PlayState {
@@ -105,7 +116,27 @@ impl PlayState {
         let line = Line {
             after: life.after,
             text: life.text,
+            speech: false,
         };
+        self.log_line(line);
+    }
+    /// A page an event shows, kept in the log as the original keeps it.
+    pub fn log_speech(&mut self, speaker: Option<&str>, text: &str) {
+        let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if words.is_empty() {
+            return;
+        }
+        let line = Line {
+            after: self.newest_battle_entry(),
+            text: match speaker.filter(|s| !s.is_empty()) {
+                Some(who) => format!("{who} : {words}"),
+                None => words,
+            },
+            speech: true,
+        };
+        self.log_line(line);
+    }
+    fn log_line(&mut self, line: Line) {
         if self.system_log.back() == Some(&line) {
             return;
         }
@@ -181,6 +212,19 @@ mod tests {
     /// screen): each message path's line shows, passes after its time, is
     /// then in the log once and never shows again, through later frames,
     /// dialogues and menus.
+    #[test]
+    fn what_an_event_says_stays_in_the_log() {
+        let mut play = menu_play(Job::Warrior);
+        play.log_speech(Some("Cid"), "Ah, it's\nyou.");
+        play.log_speech(None, " \n");
+        play.log_speech(None, "The door is locked.");
+        let rows = play.battle_rows(8);
+        assert_eq!(
+            rows[rows.len() - 2..],
+            ["Cid : Ah, it's you.", "The door is locked."]
+        );
+    }
+
     #[test]
     fn every_notice_passes_after_its_time_and_stays_in_the_log() {
         let now = Instant::now();

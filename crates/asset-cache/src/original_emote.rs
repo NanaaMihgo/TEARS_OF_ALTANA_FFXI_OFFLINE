@@ -8,6 +8,7 @@ pub(crate) mod effect_model;
 mod environment;
 mod taru_event;
 pub(crate) mod weather;
+pub(crate) mod zone_flames;
 use crate::{
     character::{self, AnimatedCharacter},
     original_body,

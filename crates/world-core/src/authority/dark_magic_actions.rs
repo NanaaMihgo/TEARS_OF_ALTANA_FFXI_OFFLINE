@@ -50,7 +50,11 @@ impl State {
         if self.selected_hostile_pet.is_some() {
             return self.pet_dark_spell_blocker(spell);
         }
-        if let Some(reason) = self.special_lifecycle_blocker() {
+        // A swing in progress gives way to the spell (`cast_actions`).
+        if let Some(reason) = self
+            .special_lifecycle_blocker()
+            .filter(|r| *r != cast_actions::STRIKING)
+        {
             return Some(reason);
         }
         if self.shop.is_some() {
@@ -65,7 +69,7 @@ impl State {
         if self.projectile.busy() || self.item_use.busy() || self.medicine.locked(0) {
             return Some("Finish the current action first");
         }
-        if self.special.actor(0).aftercast() > 0 {
+        if self.special.actor(0).aftercast() > 0 || self.after_cast() {
             return Some("Recovering after spellcasting");
         }
         if self

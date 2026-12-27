@@ -688,6 +688,14 @@ impl State {
         self.progress[slot].stage = progress.stage + 1;
         Some(Performed::Advanced)
     }
+    /// The served nation's active rank stands at `stage` of its collection
+    /// (`nation_events::collection`): as many parts as are held now.
+    pub(crate) fn collect(&mut self, nation: Nation, stage: u8) {
+        let p = &mut self.progress[nation.index()];
+        if self.nation == Some(nation) && p.active && stage <= MAX_STAGE {
+            p.stage = stage;
+        }
+    }
     /// Meet the active rank's objective once.
     pub fn advance(&mut self, nation: Nation) -> bool {
         if self.nation != Some(nation) {

@@ -512,7 +512,11 @@ impl Player {
         } else {
             actor.pose.position = here + delta / distance * step;
             if !three_d {
-                actor.pose.position.y = target.y;
+                // Toward the target's height as it goes: the ground tail
+                // looks for the floor near the walker, so on a long flight
+                // of stairs it finds the tread under the feet rather than
+                // a floor at the far end's height.
+                actor.pose.position.y = here.y + (target.y - here.y) * (step / distance);
             }
             false
         }

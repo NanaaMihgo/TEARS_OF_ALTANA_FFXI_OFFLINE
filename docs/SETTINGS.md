@@ -142,11 +142,14 @@ occlusion and bloom together ("Original" is all off).
 | Weather | Off, Classic (the original effects and sounds) or Modern |
 | Sky / clouds | Classic or Modern sky; cloud quality |
 | Baked shading | The zones' own vertex colours (on by default) |
-| Dynamic lighting | The zones' own lamps, engine lamp lights where the data leaves lamps dark, light from spells and effects, sun and moon shadows and direction, and the three parts below; Light strength (default 2x), Light range (1x), Shadow strength (100 %) and Effect light strength (2x) |
+| Dynamic lighting | Engine lamp lights where the data leaves lamps dark, light from spells and effects, sun and moon shadows and direction, and the three parts below; Light strength (default 2x), Light range (1x), Shadow strength (100 %) and Effect light strength (2x) |
 | Natural light | (Dynamic lighting part, outdoors with Sun and moon direction) sunlight takes the sun's colour (golden low in the sky, white at noon, cool under the moon) and is a little brighter; shade takes the sky's colour and keeps its brightness |
 | Atmospherics | (Dynamic lighting part) haze that gathers low down and far off in the zone's fog colour, glowing toward the sun or moon; with shadows on, light shafts where the shadow map lets the light through |
 | Surface materials | (Dynamic lighting part) the texture's light and dark detail catches the light as relief, and pale unsaturated surfaces (stone, metal) take a specular highlight from the sun, moon and lamps |
 | Water | (Dynamic lighting part) rivers, ponds and the sea ripple, reflect the sky more the flatter you look across them, and glint in the sun, moon and lamps. An engine addition: the original draws water as a moving texture only. The reflection is the sky's colour, not the scene |
+
+The zones' own lamps light their surroundings whether Dynamic lighting is on
+or not, as in the original. With it on, its Local lights row turns them off.
 
 Each surface takes the 32 lights nearest the camera (a character the 8
 nearest itself). Where more lamps and fires reach than that, as in the

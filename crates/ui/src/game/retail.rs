@@ -774,6 +774,8 @@ pub(super) mod tests {
                 bag_used: 4,
                 bag_capacity: 30,
                 stored_used: 7,
+                stored_capacity: 50,
+                others: false,
                 blocker: blocker.map(str::to_string),
             }),
             ..shop(0, None, false)

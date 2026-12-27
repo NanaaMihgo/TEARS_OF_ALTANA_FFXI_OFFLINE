@@ -250,6 +250,7 @@ fn apply_weapon(record: &mut Snapshot, s: [u8; STORY_SIZE], grip: Option<Item>) 
             }
         }
         record.data_mut().inventory = bag;
+        record.lower_mana();
     }
 }
 
@@ -871,6 +872,7 @@ fn apply_record(
                 }
             }
             record.data_mut().inventory = bag;
+            record.lower_mana();
         }
         if let Some(t) = k.titles {
             record.data_mut().titles = t;

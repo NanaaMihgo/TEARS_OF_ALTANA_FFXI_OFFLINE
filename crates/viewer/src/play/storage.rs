@@ -1,28 +1,50 @@
 //! Home storage presentation; transfers carry only item/count and observed stack.
 use super::*;
+use world_core::authority::MogHouseCommand;
 use world_core::inventory::Item;
+use world_core::mog_bags;
+/// What the window shows beside the inventory.
+#[derive(Clone, Copy, PartialEq)]
+enum Container {
+    Home,
+    /// re775: the Mog Safe.
+    Safe,
+    /// A carried bag (`world_core::mog_bags`).
+    Bag(u8),
+}
 #[derive(Clone, Copy)]
 pub(super) struct Menu {
-    /// re775: the Mog Safe rather than the home storage.
-    safe: bool,
+    container: Container,
     deposit: bool,
     selected: Option<Item>,
     quantity: u16,
+    /// Opened from the field: closing it goes back there, not to the bag.
+    direct: bool,
 }
 impl Menu {
     /// re775: this menu shows the Mog Safe.
     pub(super) fn is_safe(self) -> bool {
-        self.safe
+        self.container == Container::Safe
     }
 }
 impl PlayState {
-    pub(super) fn world_storage(&self) -> world_core::storage::Storage {
+    fn container(&self) -> Container {
+        self.storage_menu.map_or(Container::Home, |m| m.container)
+    }
+    /// The open container's stacks.
+    fn stored(&self) -> &[world_core::inventory::Stack] {
         let state = self.authority.state().expect("play state");
-        if self.storage_menu.is_some_and(|m| m.safe) {
-            state.mog_house.safe
-        } else {
-            state.storage
+        match self.container() {
+            Container::Home => state.storage.slots(),
+            Container::Safe => state.mog_house.safe.slots(),
+            Container::Bag(b) => state.mog_room.bags.slots(b.into()),
         }
+    }
+    pub(super) fn stored_count(&self, item: Item) -> u16 {
+        self.stored()
+            .iter()
+            .find(|s| s.item == Some(item))
+            .map_or(0, |s| s.count)
     }
     /// The home storage, whichever container a menu shows.
     pub(super) fn home_storage(&self) -> world_core::storage::Storage {
@@ -30,10 +52,12 @@ impl PlayState {
     }
     /// re775: the open container's access blocker.
     fn container_blocker(&self) -> Option<&'static str> {
-        if self.storage_menu.is_some_and(|m| m.safe) {
-            (!self.mog_house.inside()).then_some("Speak with the moogle in your Mog House")
-        } else {
-            self.storage_access_blocker()
+        match self.container() {
+            Container::Safe => {
+                (!self.mog_house.inside()).then_some("Speak with the moogle in your Mog House")
+            }
+            Container::Home => self.storage_access_blocker(),
+            Container::Bag(_) => None,
         }
     }
     fn container_transfer_blocker(
@@ -43,10 +67,10 @@ impl PlayState {
         owned: u16,
         deposit: bool,
     ) -> Option<&'static str> {
-        if self.storage_menu.is_some_and(|m| m.safe) {
-            self.mog_safe_blocker(item, count, owned, deposit)
-        } else {
-            self.storage_transfer_blocker(item, count, owned, deposit)
+        match self.container() {
+            Container::Safe => self.mog_safe_blocker(item, count, owned, deposit),
+            Container::Home => self.storage_transfer_blocker(item, count, owned, deposit),
+            Container::Bag(b) => self.mog_bag_blocker(b, item, count, owned, deposit),
         }
     }
     fn storage_choices(&self, deposit: bool) -> Vec<Item> {
@@ -57,11 +81,7 @@ impl PlayState {
                 .filter_map(|s| s.item)
                 .collect()
         } else {
-            self.world_storage()
-                .slots()
-                .iter()
-                .filter_map(|s| s.item)
-                .collect()
+            self.stored().iter().filter_map(|s| s.item).collect()
         }
     }
     fn storage_selected(&self) -> Option<Item> {
@@ -71,19 +91,74 @@ impl PlayState {
             .filter(|i| choices.contains(i))
             .or_else(|| choices.first().copied())
     }
+    /// The home storage; away from home the Mog Satchel instead.
     pub(super) fn open_storage(&mut self) {
-        self.open_container(false);
+        if self.career.campaign().is_some() && self.storage_access_blocker().is_some() {
+            self.open_mog_bag(0);
+        } else {
+            self.open_container(Container::Home);
+        }
+    }
+    /// What the window can show here, in Tab's order.
+    fn containers(&self) -> Vec<Container> {
+        let mut out = Vec::new();
+        if self.mog_house.inside() {
+            out.push(Container::Safe);
+        }
+        if self.storage_access_blocker().is_none() {
+            out.push(Container::Home);
+        }
+        if self.career.campaign().is_some() {
+            out.extend((0..mog_bags::BAGS as u8).map(Container::Bag));
+        }
+        out
+    }
+    pub(super) fn next_container(&mut self, forward: bool) {
+        let all = self.containers();
+        if all.is_empty() {
+            return;
+        }
+        let at = all.iter().position(|c| *c == self.container());
+        let to = match (at, forward) {
+            (Some(i), true) => (i + 1) % all.len(),
+            (Some(i), false) => (i + all.len() - 1) % all.len(),
+            (None, _) => 0,
+        };
+        let (deposit, direct) = self
+            .storage_menu
+            .map_or((true, false), |m| (m.deposit, m.direct));
+        self.storage_menu = Some(Menu {
+            direct,
+            container: all[to],
+            deposit,
+            selected: None,
+            quantity: 1,
+        });
+        self.notice = None;
     }
     /// re775: the Mog Safe (the room moogle's menu).
     pub(super) fn open_mog_safe(&mut self) {
         self.inventory_open = true;
-        self.open_container(true);
+        self.open_container(Container::Safe);
     }
-    fn open_container(&mut self, safe: bool) {
+    /// A carried bag (`world_core::mog_bags`), its own contents first.
+    pub(super) fn open_mog_bag(&mut self, bag: u8) {
+        let direct = !self.inventory_open;
+        self.inventory_open = true;
+        self.open_container(Container::Bag(bag));
+        if let Some(menu) = self.storage_menu.as_mut() {
+            menu.direct = direct;
+        }
+        if !self.stored().is_empty() {
+            self.storage_key(KeyCode::ArrowRight);
+        }
+    }
+    fn open_container(&mut self, container: Container) {
         self.gear_help_open = false;
         self.items = None;
         self.storage_menu = Some(Menu {
-            safe,
+            container,
+            direct: false,
             deposit: true,
             selected: self.storage_choices(true).first().copied(),
             quantity: 1,
@@ -92,13 +167,12 @@ impl PlayState {
     }
     pub(super) fn storage_modal(&self) -> ui::game::Modal {
         let menu = self.storage_menu.unwrap();
-        let bank = self.world_storage();
         let selected = self.storage_selected();
         let count = |item| {
             if menu.deposit {
                 self.inventory.count(item)
             } else {
-                bank.count(item)
+                self.stored_count(item)
             }
         };
         let owned = selected.map_or(0, count);
@@ -121,10 +195,10 @@ impl PlayState {
                 })
         };
         ui::game::Modal::Storage {
-            title: if menu.safe {
-                "Mog Safe | Mog House".into()
-            } else {
-                "Home Storage | Offline service".into()
+            title: match menu.container {
+                Container::Safe => "Mog Safe | Mog House".into(),
+                Container::Home => "Home Storage | Offline service".into(),
+                Container::Bag(b) => mog_bags::label(b.into()).into(),
             },
             deposit: menu.deposit,
             selected: selected.map(|i| i as u32),
@@ -152,7 +226,12 @@ impl PlayState {
                 .iter()
                 .filter(|s| s.item.is_some())
                 .count(),
-            stored_used: bank.slots().iter().filter(|s| s.item.is_some()).count(),
+            stored_used: self.stored().iter().filter(|s| s.item.is_some()).count(),
+            stored_capacity: match menu.container {
+                Container::Bag(b) => mog_bags::capacity(b.into(), &self.inventory),
+                _ => world_core::storage::CAPACITY,
+            },
+            others: self.containers().len() > 1,
             blocker: blocker.map(str::to_owned),
         }
     }
@@ -178,6 +257,10 @@ impl PlayState {
             Hit::StorageAll => KeyCode::End,
             Hit::StorageTransfer if blocker.is_none() => KeyCode::Enter,
             Hit::StorageClose => KeyCode::Escape,
+            Hit::StorageNext(forward) => {
+                self.next_container(forward);
+                return true;
+            }
             _ => return false,
         };
         self.storage_key(key) == KeyAction::Handled
@@ -189,12 +272,15 @@ impl PlayState {
             if menu.deposit {
                 self.inventory.count(i)
             } else {
-                self.world_storage().count(i)
+                self.stored_count(i)
             }
         });
         match key {
             KeyCode::Escape | KeyCode::KeyZ => {
                 self.storage_menu = None;
+                if menu.direct {
+                    self.inventory_open = false;
+                }
                 // re775: a container the moogle opened returns to its menu.
                 if self.in_mog_house() {
                     self.inventory_open = false;
@@ -205,10 +291,12 @@ impl PlayState {
                 self.storage_menu = None;
                 self.inventory_open = false;
             }
+            KeyCode::Tab => self.next_container(true),
             KeyCode::ArrowLeft | KeyCode::ArrowRight => {
                 let deposit = key == KeyCode::ArrowLeft;
                 self.storage_menu = Some(Menu {
-                    safe: menu.safe,
+                    container: menu.container,
+                    direct: menu.direct,
                     deposit,
                     selected: self.storage_choices(deposit).first().copied(),
                     quantity: 1,
@@ -242,20 +330,27 @@ impl PlayState {
             KeyCode::Enter => {
                 if let Some(item) = selected {
                     let count = menu.quantity.min(owned);
-                    let changed = self.command(if menu.safe {
-                        Command::MogHouse(world_core::authority::MogHouseCommand::Safe {
+                    let (expected, deposit) = (owned, menu.deposit);
+                    let changed = self.command(match menu.container {
+                        Container::Safe => Command::MogHouse(MogHouseCommand::Safe {
                             item,
                             count,
-                            expected: owned,
-                            deposit: menu.deposit,
-                        })
-                    } else {
-                        Command::StorageTransfer {
+                            expected,
+                            deposit,
+                        }),
+                        Container::Home => Command::StorageTransfer {
                             item,
                             count,
-                            expected: owned,
-                            deposit: menu.deposit,
-                        }
+                            expected,
+                            deposit,
+                        },
+                        Container::Bag(bag) => Command::MogHouse(MogHouseCommand::Bag {
+                            bag,
+                            item,
+                            count,
+                            expected,
+                            deposit,
+                        }),
                     });
                     self.set_notice(Some(if changed {
                         format!(

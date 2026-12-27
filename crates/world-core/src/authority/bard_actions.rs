@@ -154,8 +154,8 @@ fn basic_blocker(s: &State) -> Option<&'static str> {
     {
         return Some("Finish the current paid action");
     }
-    if s.practice.is_some_and(|r| r.player_swing.is_some()) {
-        return Some("Finish the current swing");
+    if s.after_cast() {
+        return Some("Recovering after spellcasting");
     }
     s.lifecycle_with_combat(false, true)
 }

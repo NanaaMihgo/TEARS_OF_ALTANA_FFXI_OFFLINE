@@ -740,6 +740,12 @@ pub(crate) mod tests {
         assert!(send(&mut h, Command::UseSpecial(Ability::Chainspell)));
         assert_eq!(h.state().real_magic.remaining(Spell::CureII), prior);
         assert!(!send(&mut h, Command::CastReal(Spell::CureII)));
+        // Even under Chainspell a spell's animation is waited out.
+        assert!(!send(&mut h, Command::CastReal(Spell::Cure)));
+        for _ in 0..120 {
+            h.advance(1. / 60.).unwrap();
+        }
+        let prior = h.state().real_magic.remaining(Spell::CureII);
         let mana = h.state().magic.mana;
         assert!(send(&mut h, Command::CastReal(Spell::Cure)));
         assert_eq!(h.state().magic.mana, mana - Spell::Cure.definition().mp);

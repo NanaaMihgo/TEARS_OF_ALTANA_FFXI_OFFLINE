@@ -1907,6 +1907,8 @@ struct App {
     /// The player's footsteps (`FFXI_FOOTSTEPS`).
     step_sounds: Option<step_sounds::StepSounds>,
     area_sounds: Option<area_sounds::AreaVoices>,
+    /// The flames of the zone's own lamps (`FFXI_ZONE_FLAMES`).
+    zone_flames: viewer::zone_flames::Flames,
     /// The furniture of the Mog House room, opened with the first room.
     room_furniture: Option<room_furniture::RoomFurniture>,
     /// The bodies' ground sit and riding motions (`FFXI_BODY_SHOWS`).
@@ -4509,6 +4511,7 @@ impl App {
             fishing_sounds: None,
             step_sounds: None,
             area_sounds: None,
+            zone_flames: Default::default(),
             room_furniture: None,
             luopan: None,
             chocobo_ride: Default::default(),
@@ -7370,10 +7373,11 @@ impl App {
                 animation.set_health(state.health);
                 animation.set_dialogue(state.conversation.is_open());
                 let active = state.online() && !state.storage_pending() && !state.paused;
-                let event_view = self
-                    .cutscene
-                    .as_ref()
-                    .and_then(|c| c.player.actor(formats::event::PLAYER_ACTOR));
+                let event_view = self.cutscene.as_ref().and_then(|c| {
+                    let mut view = c.player.actor(formats::event::PLAYER_ACTOR)?;
+                    view.position = c.drawn_position(&view);
+                    Some(view)
+                });
                 let (position, moving) = play::body_motion(
                     event_view.as_ref().map(|v| (v.position, v.moving)),
                     state.room().map(|r| (r.position, r.moving)),
@@ -9182,6 +9186,7 @@ impl App {
         self.sandoria_events = None;
         self.resident_talks = None;
         self.site_models.clear();
+        self.zone_flames.clear();
         self.last_target = None;
         self.last_reaction = None;
         self.last_hp = None;
@@ -10432,6 +10437,9 @@ impl ApplicationHandler for App {
                                     // window shows during an event.
                                     if cut.page_changed() {
                                         hud.first_page();
+                                        if let Some((who, text)) = cut.speech() {
+                                            state.log_speech(who, text);
+                                        }
                                     }
                                     let mut model = state.game_ui_model(name);
                                     let mut field = ui::field::FieldState::default();
@@ -11326,6 +11334,23 @@ impl ApplicationHandler for App {
                                 ) {
                                     Ok(renderers) => actors.extend(renderers),
                                     Err(error) => log::warn!("site models: {error}"),
+                                }
+                                if let Some(zone) =
+                                    state.area.as_ref().map(|a| a.binding().area_ordinal)
+                                {
+                                    match self.zone_flames.renderers(
+                                        &ctx.device,
+                                        &ctx.queue,
+                                        ctx.config.format,
+                                        zone,
+                                        vp,
+                                        eye,
+                                        state.clock.ticks(),
+                                        state.clock.phase(),
+                                    ) {
+                                        Ok(renderers) => actors.extend(renderers),
+                                        Err(error) => log::warn!("zone flames: {error}"),
+                                    }
                                 }
                             }
                             if let (Some(show), Some(playback)) = (&emote_show, animation.as_ref())
@@ -15805,6 +15830,8 @@ mod tests {
                     {
                         let mut updated = (state.snapshot(0)).clone();
                         updated.position = approach.to_array();
+                        // A swing needs the target in front.
+                        updated.heading = std::f32::consts::PI;
                         updated
                     },
                     0,
@@ -15819,7 +15846,12 @@ mod tests {
             for _ in 0..15 {
                 state.update(Vec2::ZERO, 1. / 60.);
             }
-            assert_eq!(state.practice.as_ref().unwrap().enemy_hp, 20);
+            assert_eq!(
+                state.practice.as_ref().unwrap().enemy_hp,
+                20,
+                "{:?}",
+                state.action_blocker(world_core::authority::Action::Strike)
+            );
             assert_eq!(state.practice.as_ref().unwrap().player_hp, 88);
             for label in ["fight", "won"] {
                 if label == "won" {
@@ -16454,6 +16486,7 @@ mod tests {
                 .unwrap()
                 .height;
             encounter.position = approach.to_array();
+            encounter.heading = (-toward_spawn.x).atan2(-toward_spawn.z);
             state.restore(encounter.clone(), bundle.zone).unwrap();
             state.update(Vec2::ZERO, 1. / 60.);
             assert_eq!(state.combat_target(), Some(world_core::rival::ID));

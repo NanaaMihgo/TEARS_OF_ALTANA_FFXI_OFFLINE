@@ -28,6 +28,7 @@ pub mod sky;
 pub mod title_scenery;
 pub mod water;
 pub mod weather;
+pub mod zone_flames;
 pub mod zone_weather;
 
 pub mod particle_pool;

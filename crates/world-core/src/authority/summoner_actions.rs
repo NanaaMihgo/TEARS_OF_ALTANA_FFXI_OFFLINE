@@ -11,7 +11,6 @@ fn busy(state: &State) -> bool {
         || state.real_magic.cast().is_some()
         || state.magic.casting.is_some()
         || state.party_battle.traits_extra.petrified(0)
-        || state.practice.is_some_and(|r| r.player_swing.is_some())
 }
 pub(super) fn context(state: &State, learned: bool) -> UseContext {
     let (scene, population) = pet_actions::scene(state);

@@ -173,7 +173,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
         })
         // Gate N1: the owned NPCs of the owned-event missions
         // (`nation_events::area_npcs`), which `Authority::new_area` adds to
-        // their zone's areas: all people.
+        // their zone's areas: people, and the doors, tomes and marks among
+        // them.
         .or_else(|| {
             let verified = crate::landscapes::VERIFIED
                 .iter()
@@ -182,7 +183,13 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                 && crate::nation_events::area_npcs(b.area_ordinal)
                     .iter()
                     .any(|n| n.id == id))
-            .then_some(SessionKind::Figure)
+            .then(|| {
+                if crate::nation_events::object(id) {
+                    SessionKind::Object
+                } else {
+                    SessionKind::Figure
+                }
+            })
         })
         // re705: the owned town shopkeepers (`town_vendors`), which
         // `Authority::new_area` adds to their zone's areas: all people.

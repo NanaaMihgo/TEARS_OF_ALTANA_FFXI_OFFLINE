@@ -173,6 +173,13 @@ pub fn is_door_actor_name(name: &[u8]) -> bool {
         })
 }
 
+/// Whether entity name `n` of `zone` is a door's: by its words, or by a row
+/// of `world_core::door_tags` (a passage named for where it leads, such as
+/// Zeruhn Mines' "Korroloka Tunnel").
+fn names_door(zone: u16, n: &str) -> bool {
+    is_door_actor_name(n.as_bytes()) || world_core::door_tags::names(zone, n)
+}
+
 /// The tag suffix an owned entity name carries (re737): `Door_1g3`,
 /// `door_09p`, `L_door_i9t` and `Door_5` name their own region tag's last
 /// one to three characters (`_1g3`, `_09p`, `_i9t`, `_6n5` in a zone whose
@@ -880,7 +887,9 @@ fn lever_pairs(
 /// zone with a lever entity (a lever door). Town `Door:` doors keep re735's
 /// rule (only gated or authority-served doors are locked).
 fn locked_by_policy(name: &str, has_event: bool, lever_zone: bool) -> bool {
-    !name.starts_with("Door:") && (has_event || lever_zone)
+    // A passage (`names_door`'s table names) is open to all: LandSandBoat gives
+    // it no script, and its server opens such a door to whoever uses it.
+    is_door_actor_name(name.as_bytes()) && !name.starts_with("Door:") && (has_event || lever_zone)
 }
 
 /// Join one zone. `names` are the zone's entity rows (id, name) in entity
@@ -918,7 +927,7 @@ pub fn join_zone(
     let mut proven_name: Vec<(u32, [u8; 4])> = Vec::new();
     for (id, n) in names
         .iter()
-        .filter(|(id, n)| *id != 0 && is_door_actor_name(n.as_bytes()))
+        .filter(|(id, n)| *id != 0 && names_door(zone, n))
     {
         if let Some(s) = tag_suffix(n) {
             let all: Vec<[u8; 4]> = boxes
@@ -1204,10 +1213,7 @@ pub fn bake(root: &Path, zones: &[u16], log: &mut Vec<String>) -> Result<FieldDo
         };
         // No door actor and no door box: nothing to join (skips the event
         // runs).
-        if !names
-            .iter()
-            .any(|(id, n)| *id != 0 && is_door_actor_name(n.as_bytes()))
-        {
+        if !names.iter().any(|(id, n)| *id != 0 && names_door(zone, n)) {
             push_floors(&mut out, &[]);
             continue;
         }
@@ -1747,6 +1753,7 @@ mod tests {
         assert!(locked_by_policy("Brass Door", false, true));
         assert!(!locked_by_policy("Cermet Door", false, false));
         assert!(!locked_by_policy("Door:Cid's Lab", true, true));
+        assert!(!locked_by_policy("Korroloka Tunnel", true, false));
     }
 
     fn ids(indices: &[u32]) -> Vec<u32> {

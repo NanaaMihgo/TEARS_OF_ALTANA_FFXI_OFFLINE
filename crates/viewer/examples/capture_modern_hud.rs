@@ -354,6 +354,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
             slots,
             slot: 3,
             stats: (None, Some(19)),
+            sheet: Vec::new(),
             help: None,
             notice: None,
             hotkeys: "O Items  Z Storage  H Details".into(),
@@ -439,6 +440,8 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
         bag_used: 11,
         bag_capacity: 30,
         stored_used: 4,
+        stored_capacity: 50,
+        others: false,
         blocker: None,
     };
     let party = Modal::Party {
@@ -1003,6 +1006,7 @@ fn items() -> (Modal, ItemView) {
         slots: vec![],
         slot: 0,
         stats: (None, None),
+        sheet: Vec::new(),
         help: None,
         notice: None,
         hotkeys: String::new(),

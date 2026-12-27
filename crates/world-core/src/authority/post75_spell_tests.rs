@@ -2,7 +2,7 @@
 //! (`expansion_magic`): a level-99 character of the job learns and casts
 //! each family's new tier, and the tier works at its own magnitude, not the
 //! lower tier's.
-use super::re796_tests::{engage, wait};
+use super::re796_tests::{engage, send, wait};
 use super::re801_tests::{cast_real, expansion_99, learn, with_additional};
 use super::*;
 use crate::expansion_magic as xm;
@@ -170,4 +170,51 @@ fn the_record_keeps_revision_one_until_the_new_state_needs_two() {
         &old
     )
     .is_ok());
+}
+
+#[test]
+fn a_cure_sets_the_swing_aside_and_the_next_waits_for_its_animation() {
+    let mut h = ready(Job::WhiteMage, 99);
+    learn(&mut h, Scroll::Cure);
+    learn(&mut h, Scroll::CureII);
+    h.state.health.hp = 1;
+    // Mid-swing the cure still starts; a swing that had not landed comes
+    // again at once.
+    let mut round = crate::practice::Round::default();
+    (round.player_swing, round.cooldown, round.player_hp) = (Some(5), 90, 1);
+    h.state.practice = Some(round);
+    assert_eq!(h.state.real_spell_blocker(Spell::Cure), None);
+    assert!(send(&mut h, Command::CastReal(Spell::Cure)));
+    let round = h.state.practice.unwrap();
+    assert_eq!((round.player_swing, round.cooldown), (None, 0));
+    h.state.practice = None;
+    wait(
+        &mut h,
+        u64::from(Spell::Cure.definition().casting_ticks) + 2,
+    );
+    assert!(h.state.real_magic.cast().is_none());
+    assert_eq!(
+        h.state.real_spell_blocker(Spell::CureII),
+        Some("Recovering after spellcasting")
+    );
+    wait(&mut h, 120);
+    assert_eq!(h.state.real_spell_blocker(Spell::CureII), None);
+}
+
+#[test]
+fn the_sheet_tells_what_gear_and_food_add() {
+    let mut h = ready(Job::WhiteMage, 99);
+    let bare = h.state.player_sheet();
+    let sheet = |h: &Authority| h.state.player_sheet();
+    let now = h.state.player_attributes();
+    for i in 0..7 {
+        assert_eq!(
+            i32::from(bare[i + 2].0) + bare[i + 2].1,
+            i32::from(now.0[i])
+        );
+    }
+    h.state.meal = crate::meals::Meal::eat(crate::meals::food(4381).unwrap());
+    let fed = sheet(&h);
+    assert_eq!(fed[2], (bare[2].0, bare[2].1 + 5));
+    assert_eq!(fed[6], (bare[6].0, bare[6].1 - 2));
 }

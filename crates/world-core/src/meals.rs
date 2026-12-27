@@ -53,6 +53,39 @@ pub struct Effects {
 }
 
 impl Effects {
+    /// What the meal gives, in the game's stat words ("STR +5",
+    /// "Attack +25% (max. 60)"); a penalty with its minus sign.
+    pub fn labels(&self) -> Vec<String> {
+        const NAMES: [&str; 7] = ["STR", "DEX", "VIT", "AGI", "INT", "MND", "CHR"];
+        let flat = |name: &str, v: i16| (v != 0).then(|| format!("{name} {v:+}"));
+        let percent = |name: &str, (percent, cap): (u16, u16)| {
+            (percent > 0).then(|| format!("{name} +{percent}% (max. {cap})"))
+        };
+        [
+            flat("HP", self.hp),
+            percent("HP", self.hp_percent),
+            flat("MP", self.mp),
+            percent("MP", self.mp_percent),
+        ]
+        .into_iter()
+        .chain(
+            NAMES
+                .iter()
+                .zip(self.attributes)
+                .map(|(name, v)| flat(name, v)),
+        )
+        .chain([
+            flat("Attack", self.attack),
+            percent("Attack", self.attack_percent),
+            flat("Defense", self.defense),
+            percent("Defense", self.defense_percent),
+            flat("Accuracy", self.accuracy),
+            percent("Accuracy", self.accuracy_percent),
+            flat("Evasion", self.evasion),
+        ])
+        .flatten()
+        .collect()
+    }
     /// `base` with a percent bonus up to its cap (LandSandBoat's
     /// `min(base * percent / 100, cap)`).
     pub fn percent(base: u16, (percent, cap): (u16, u16)) -> u16 {
@@ -349,6 +382,14 @@ impl Meal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_food_tells_what_it_gives() {
+        assert_eq!(
+            food(4381).unwrap().effects.labels(),
+            ["STR +5", "AGI +1", "INT -2", "Attack +22% (max. 60)"]
+        );
+    }
 
     #[test]
     fn the_tables_parse_and_join_the_crafting_items() {

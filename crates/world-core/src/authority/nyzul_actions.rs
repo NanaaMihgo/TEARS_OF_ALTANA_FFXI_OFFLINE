@@ -638,7 +638,10 @@ fn drop_weapon(state: &mut State, item: u16) {
     }
     let now = state.clock.ticks();
     if let Ok(bag) = crate::inventory::Item::decode(u32::from(item)) {
-        for e in state.treasure.deliver(bag, &mut state.inventory, now) {
+        for e in state
+            .treasure
+            .deliver(bag, &mut state.inventory, &state.mog_room.bags, now)
+        {
             state.battle.push(now, crate::battle::Kind::FieldDrop(e));
         }
         log(state, Event::Vigil(item));

@@ -316,6 +316,15 @@ Settings > Controls has the stick deadzone and invert Y.
   5 metres and it comes out. One win in ten turns the abyssite into the next,
   which senses stronger ones; those above the Colorful Abyssite break on use.
 
+- **More room.** The Mog Satchel, Sack and Case hold as much as your bag, and
+  the eight Mog Wardrobes 80 pieces of equipment each. Open them anywhere:
+  Storage in the menu or Z on the equipment screen (Tab goes to the next
+  one), or `/satchel`, `/sack`, `/case` and `/wardrobe 1` to `8`. The
+  equipment screen offers what the wardrobes hold; it goes back there when
+  you take it off, and needs one free place in your bag while you wear it.
+- **Key items.** The journal lists them (Key Items in the menu).
+- **Records of Eminence.** Quests in the menu opens at its page; Enter, or the
+  Open button, shows the objectives (also `/roe`).
 - **Town quests and fame.** A few residents give one of the original
   quests: talk to begin it, then talk again while holding what it asks for
   to hand the items over and take the reward. Finishing quests raises your

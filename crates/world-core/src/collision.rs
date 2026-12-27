@@ -717,6 +717,52 @@ impl CollisionWorld {
             .max_by(|a, b| a.height.total_cmp(&b.height))
     }
 
+    /// ENGINE: the height to draw a body at whose feet stand at `feet`: the
+    /// mean floor around them, so a flight of stairs is drawn as a ramp and
+    /// a flat or sloped floor as it is. Floors more than a step above or
+    /// below (walls' tops, ledges) do not count. Feet that are not on the
+    /// floors around them (a jump, a fall, a lift, a flying body) stay
+    /// where they are. Drawing only: rules and saves keep `feet`.
+    pub fn ramp(&self, feet: Vec3) -> f32 {
+        const STEP: f32 = 0.5;
+        const RADII: [f32; 3] = [0.15, 0.3, 0.45];
+        const AROUND: usize = 8;
+        if !feet.is_finite() {
+            return feet.y;
+        }
+        let at = |x: f32, z: f32| {
+            self.ground(Vec2::new(feet.x + x, feet.z + z), feet.y + STEP)
+                .map(|h| h.height)
+                .filter(|y| (y - feet.y).abs() <= STEP)
+        };
+        let Some(centre) = at(0., 0.) else {
+            return feet.y;
+        };
+        let (mut low, mut high, mut sum, mut weight) = (centre, centre, centre, 1.);
+        for (ring, radius) in RADII.into_iter().enumerate() {
+            for i in 0..AROUND {
+                // Alternate rings are turned half a gap, so a tread's edge
+                // passes the points one by one.
+                let turn = (i as f32 + 0.5 * (ring % 2) as f32) / AROUND as f32;
+                let (s, c) = (turn * std::f32::consts::TAU).sin_cos();
+                let (here, there) = (at(s * radius, c * radius), at(-s * radius, -c * radius));
+                // Opposite points count together: beside a wall or a ledge
+                // the slope along it stays true.
+                if let (Some(a), Some(b)) = (here, there) {
+                    let w = ring as f32 + 1.;
+                    low = low.min(a);
+                    high = high.max(a);
+                    sum += (a + b) * 0.5 * w;
+                    weight += w;
+                }
+            }
+        }
+        if feet.y < low - 0.02 || feet.y > high + 0.02 {
+            return feet.y;
+        }
+        sum / weight
+    }
+
     /// [`Self::ground`] for a walking step. ENGINE: a step that lands in
     /// a crack narrower than a centimetre between two floors (the treads of
     /// a stair whose risers lean a millimetre, as on a flight in Windurst
@@ -2843,6 +2889,46 @@ mod tests {
             [[-10.0, 0.0, -10.0], [-10.0, 0.0, 10.0], [10.0, 0.0, 10.0]],
         ]
     }
+    #[test]
+    fn stairs_are_drawn_as_a_ramp_and_floors_as_they_are() {
+        // Treads 0.4 deep and 0.2 high along x, from x = 0 to 4.
+        let quad = |x0: f32, x1: f32, y0: f32, y1: f32| {
+            let (a, b) = ([x0, y0, -3.], [x1, y1, -3.]);
+            let (c, d) = ([x1, y1, 3.], [x0, y0, 3.]);
+            [[a, c, b], [a, d, c]]
+        };
+        let stairs = CollisionWorld::new((0..10).flat_map(|i| {
+            let (x, y) = (i as f32 * 0.4, i as f32 * 0.2);
+            quad(x, x + 0.4, y, y)
+        }));
+        let floor = |x: f32| stairs.ground(Vec2::new(x, 0.), 9.).unwrap().height;
+        let mut last = stairs.ramp(Vec3::new(1., floor(1.), 0.));
+        for i in 1..=100 {
+            let x = 1. + i as f32 * 0.02;
+            let y = stairs.ramp(Vec3::new(x, floor(x), 0.));
+            // The host's feet jump 0.2 at an edge; the drawn body never
+            // moves more than a fraction of that in two centimetres, and
+            // stays on the ramp's line.
+            assert!((-0.001..0.05).contains(&(y - last)), "{x}: {last} to {y}");
+            assert!((y - (x * 0.5 - 0.1)).abs() < 0.06, "{x}: {y}");
+            last = y;
+        }
+        // Above the stairs (a jump) or hanging below: where it is.
+        assert_eq!(stairs.ramp(Vec3::new(2.1, 3., 0.)), 3.);
+        // A slope and a floor beside a drop are drawn as they are.
+        let slope = CollisionWorld::new(quad(-4., 4., -2., 2.));
+        for x in [-1., 0., 0.7] {
+            assert!((slope.ramp(Vec3::new(x, x * 0.5, 0.)) - x * 0.5).abs() < 1e-3);
+        }
+        let ledge = CollisionWorld::new(
+            quad(-4., 0., 0., 0.)
+                .into_iter()
+                .chain(quad(0., 4., -3., -3.)),
+        );
+        assert!(ledge.ramp(Vec3::new(-0.1, 0., 0.)).abs() < 1e-6);
+        assert_eq!(CollisionWorld::new([]).ramp(Vec3::Y), 1.);
+    }
+
     #[test]
     fn event_warp_ground_is_bounded_selects_nearest_and_distinguishes_actor_margin() {
         let floors = |heights: &[f32]| {

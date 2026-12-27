@@ -1,5 +1,6 @@
 # The retail spots of the mission people, doors, points and manuals the area
-# plans hold outside the towns (`crate::lsb_npcs::area_post`).
+# plans hold outside the towns, and of the President's Office door in the
+# Metalworks (`crate::lsb_npcs::area_post`).
 # SOURCE: LandSandBoat sql/npc_list.sql, revision 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # LICENSE: GPL-3.0-or-later (see NOTICE).
 # Modified: only the actors of the engine's area plans and missions, by owned
@@ -126,6 +127,7 @@
 010e709c	231	Door:Papal Chambers	130.327	-13.002	122.323	0
 010e9028	233	Door:Prince Royal's Rm	-38.0	-4.951	75.444	0
 010e902c	233	Door:Great Hall	0.0	-3.151	17.0	0
+010ed056	237	Door:President's Office	95.624	-21.702	0.006	0
 010f2012	242	Kupipi	2.05	0.0	32.4	64
 010f2016	242	Semih Lafihna	-9.158	0.000	28.328	4
 010f201c	242	Door:Vestal Chamber	0.000	-51.471	40.250	0

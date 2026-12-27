@@ -158,6 +158,8 @@ pub enum Act {
     OpenMap,
     /// `/treasure`: the treasure pool window.
     OpenTreasure,
+    /// `/satchel`, `/sack`, `/case`, `/wardrobe 1`-`8`: a carried Mog bag.
+    OpenBag(u8),
     /// Records of Eminence: the objectives, and the sparks held (`/roe`).
     Eminence,
     /// `/widescan`: the large map with its Wide Scan list.
@@ -320,6 +322,16 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "tracker" => Ok(Step::Act(Act::OpenTracker)),
         "map" => Ok(Step::Act(Act::OpenMap)),
         "treasure" | "lootpool" => Ok(Step::Act(Act::OpenTreasure)),
+        "satchel" => Ok(Step::Act(Act::OpenBag(0))),
+        "sack" => Ok(Step::Act(Act::OpenBag(1))),
+        "case" => Ok(Step::Act(Act::OpenBag(2))),
+        "wardrobe" => match rest.trim() {
+            "" => Ok(Step::Act(Act::OpenBag(3))),
+            n => match n.parse::<u8>() {
+                Ok(n @ 1..=8) => Ok(Step::Act(Act::OpenBag(2 + n))),
+                _ => Err("Use /wardrobe with a number from 1 to 8".into()),
+            },
+        },
         "roe" | "eminence" | "objectives" => Ok(Step::Act(Act::Eminence)),
         "widescan" | "wide" => Ok(Step::Act(Act::OpenWideScan)),
         _ => return None,
@@ -746,6 +758,8 @@ mod tests {
         assert_eq!(act("/tracker"), Act::OpenTracker);
         assert_eq!(act("/map"), Act::OpenMap);
         assert_eq!(act("/treasure"), Act::OpenTreasure);
+        assert_eq!(act("/sack"), Act::OpenBag(1));
+        assert_eq!(act("/wardrobe 8"), Act::OpenBag(10));
         assert_eq!(act("/roe"), Act::Eminence);
         assert_eq!(act("/widescan"), Act::OpenWideScan);
         assert_eq!(parse_command("/wait 2"), Some(Ok(Step::Wait(120))));

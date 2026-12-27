@@ -449,7 +449,10 @@ fn pay_coins(state: &mut State, id: u32, family: &str, level: u8, notorious: boo
     let now = state.clock.ticks();
     for coin in coins {
         if let Ok(item) = crate::inventory::Item::decode(u32::from(coin)) {
-            let events = state.treasure.deliver(item, &mut state.inventory, now);
+            let events =
+                state
+                    .treasure
+                    .deliver(item, &mut state.inventory, &state.mog_room.bags, now);
             for e in events {
                 state.battle.push(now, crate::battle::Kind::FieldDrop(e));
             }

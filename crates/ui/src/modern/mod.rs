@@ -2351,6 +2351,7 @@ pub(super) mod tests {
             slots: vec![],
             slot: 0,
             stats: (None, None),
+            sheet: Vec::new(),
             help: None,
             notice: None,
             hotkeys: String::new(),

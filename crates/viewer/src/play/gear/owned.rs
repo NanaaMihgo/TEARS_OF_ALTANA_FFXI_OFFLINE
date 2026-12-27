@@ -222,7 +222,7 @@ impl PlayState {
             .map(|&c| ItemRow {
                 item: c.map(|i| i as u32),
                 label: c.map_or_else(String::new, |i| i.label().into()),
-                count: c.map_or(0, |i| self.gear_bag().count(i)),
+                count: c.map_or(0, |i| self.gear_count(i)),
                 equipped: c.is_some() && self.gear_bag().equipped(self.gear_slot) == c,
                 dim: self.gear_blocker(self.gear_slot, c).is_some(),
                 choose: Hit::ChooseWeapon(c.map(|i| i as u32)),
@@ -276,6 +276,17 @@ impl PlayState {
             slots,
             slot: element,
             stats: (None, Some(defense)),
+            sheet: if self.companion_gear.is_none() && self.career.main().is_some() {
+                const LABELS: [&str; 9] =
+                    ["HP", "MP", "STR", "DEX", "VIT", "AGI", "INT", "MND", "CHR"];
+                LABELS
+                    .into_iter()
+                    .zip(self.player_sheet())
+                    .map(|(label, (own, bonus))| (label, own, bonus))
+                    .collect()
+            } else {
+                Vec::new()
+            },
             help,
             notice,
             hotkeys: if self.gear_list {

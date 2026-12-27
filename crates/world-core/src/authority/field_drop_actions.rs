@@ -181,7 +181,9 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     super::quest_log_actions::drops(state, rolls, seed);
     let now = state.clock.ticks();
     for item in items {
-        let events = state.treasure.deliver(item, &mut state.inventory, now);
+        let events = state
+            .treasure
+            .deliver(item, &mut state.inventory, &state.mog_room.bags, now);
         log(state, events);
     }
     for drop in satchel {
@@ -231,7 +233,9 @@ pub(super) fn pay(state: &mut State, item: crate::inventory::Item) {
         return;
     }
     let now = state.clock.ticks();
-    let events = state.treasure.deliver(item, &mut state.inventory, now);
+    let events = state
+        .treasure
+        .deliver(item, &mut state.inventory, &state.mog_room.bags, now);
     log(state, events);
 }
 
@@ -242,7 +246,9 @@ pub(super) fn tick(state: &mut State) {
         return;
     }
     let now = state.clock.ticks();
-    let events = state.treasure.tick(&mut state.inventory, now);
+    let events = state
+        .treasure
+        .tick(&mut state.inventory, &state.mog_room.bags, now);
     log(state, events);
 }
 

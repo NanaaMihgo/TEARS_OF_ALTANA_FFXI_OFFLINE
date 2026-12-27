@@ -45,6 +45,7 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+mod cast_actions;
 #[cfg(test)]
 mod engaged_action_tests;
 mod event_answer_actions;
@@ -354,6 +355,7 @@ fn resident_facts(state: &State, actor: u32, serial: u64) -> crate::lsb_talk::Fa
             .iter()
             .chain(state.storage.slots())
             .chain(state.mog_house.safe.slots())
+            .chain((0..crate::mog_bags::BAGS).flat_map(|b| state.mog_room.bags.slots(b)))
             .filter(|s| s.count > 0)
             .filter_map(|s| s.item)
             .chain(state.inventory.weapon)
@@ -436,6 +438,10 @@ pub struct State {
     /// run from the host clock; never encoded in a save, journal or
     /// checkpoint record.
     pub lifts: crate::lifts::Runtime,
+    /// A geyser's throw in progress (`crate::geysers`), never saved.
+    pub(crate) geyser: Option<crate::geysers::Flight>,
+    /// The wait after the player's spell (`cast_actions`), never saved.
+    aftercast: cast_actions::Aftercast,
     /// re749: session roaming legs of ready field monsters; never encoded
     /// in a save, journal or checkpoint record (a checkpoint settles them
     /// at home, `area_motion::Motion::settled`).
@@ -4064,12 +4070,6 @@ impl State {
         if self.health.resting.is_some() {
             return Some("Stop resting first");
         }
-        if self
-            .practice
-            .is_some_and(|round| round.player_swing.is_some())
-        {
-            return Some("Striking");
-        }
         if !self.career.knows(scroll.spell()) {
             return Some("Learn the scroll first");
         }
@@ -5273,7 +5273,7 @@ impl State {
         {
             return Some("Recovering from paralysis");
         }
-        if self.special.actor(0).aftercast() > 0 {
+        if self.special.actor(0).aftercast() > 0 || self.after_cast() {
             return Some("Recovering after spellcasting");
         }
         if self.player_action_blocked() {
@@ -5309,9 +5309,6 @@ impl State {
         }
         if self.health.resting.is_some() {
             return Some("Stop resting first");
-        }
-        if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            return Some("Striking");
         }
         if (spell.additional() || spell.expansion()) && !self.real_magic.additional_enabled() {
             return Some("Upgrade additional magic first");
@@ -6199,7 +6196,7 @@ impl State {
         } else if self.health.resting.is_some() {
             Some("Stop resting first")
         } else if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            Some("Striking")
+            Some(cast_actions::STRIKING)
         } else {
             None
         }
@@ -6384,6 +6381,50 @@ impl State {
     }
     pub(crate) fn puppetmaster_trial_owner_hands(&self, id: u32) -> Option<u8> {
         puppetmaster_trial_runtime_actions::owner_hands(self, id)
+    }
+    /// The player's own HP, MP and attributes (STR to CHR) beside what worn
+    /// gear, the meal and effects add to or take from each. Race, jobs,
+    /// levels and merits are the player's own.
+    pub fn player_sheet(&self) -> [(u16, i32); 9] {
+        let merits = &self.general_merits;
+        let merits = [
+            merits.strength_bonus(),
+            merits.dexterity_bonus(),
+            merits.vitality_bonus(),
+            merits.agility_bonus(),
+            merits.intelligence_bonus(),
+            merits.mind_bonus(),
+            merits.charisma_bonus(),
+        ];
+        let own = crate::race_attributes::player(
+            self.career,
+            crate::inventory::Bag::default(),
+            self.party_battle.race_attributes,
+        );
+        let now = self.player_attributes();
+        let caps = self.resource_caps();
+        let bare = crate::retail_merits::apply_caps(
+            crate::resources::active_caps(
+                self.career,
+                self.party_battle.race_attributes.race(),
+                self.group1_merits,
+                false,
+                false,
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ),
+            self.merits.retail,
+            self.career,
+        );
+        std::array::from_fn(|i| {
+            let (own, now) = match i {
+                0 => (bare.hp, caps.hp),
+                1 => (bare.mp, caps.mp),
+                i => (own.0[i - 2].saturating_add(merits[i - 2]), now.0[i - 2]),
+            };
+            (own, i32::from(now) - i32::from(own))
+        })
     }
     pub fn player_attributes(&self) -> crate::attributes::Values {
         let mut values = crate::race_attributes::player(
@@ -8243,6 +8284,20 @@ pub enum MogHouseCommand {
     TakeParcel { from: u8, id: u32 },
     /// Take back a parcel nobody has fetched.
     RecallParcel(u32),
+    /// Move a stack between the inventory and a carried bag
+    /// (`crate::mog_bags`; anywhere).
+    Bag {
+        bag: u8,
+        item: crate::inventory::Item,
+        count: u16,
+        expected: u16,
+        deposit: bool,
+    },
+    /// Wear a piece from the Mog Wardrobes.
+    Wear {
+        slot: crate::loadout::Slot,
+        item: crate::inventory::Item,
+    },
 }
 
 /// What is done to a flowerpot.
@@ -9522,6 +9577,24 @@ impl Request {
                     bytes[20] = 11;
                     bytes[24..28].copy_from_slice(&id.to_le_bytes());
                 }
+                MogHouseCommand::Bag {
+                    bag,
+                    item,
+                    count,
+                    expected,
+                    deposit,
+                } => {
+                    bytes[20] = 12;
+                    bytes[21] = bag << 1 | u8::from(deposit);
+                    bytes[22..24].copy_from_slice(&count.to_le_bytes());
+                    bytes[24..28].copy_from_slice(&(item as u32).to_le_bytes());
+                    bytes[28..30].copy_from_slice(&expected.to_le_bytes());
+                }
+                MogHouseCommand::Wear { slot, item } => {
+                    bytes[20] = 13;
+                    bytes[21] = slot as u8;
+                    bytes[24..28].copy_from_slice(&(item as u32).to_le_bytes());
+                }
             }
         }
         Ok(bytes)
@@ -9696,6 +9769,21 @@ impl Request {
                         bytes[24..28].try_into().unwrap(),
                     ))?,
                     expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                },
+                12 if usize::from(bytes[21] >> 1) < crate::mog_bags::BAGS => MogHouseCommand::Bag {
+                    bag: bytes[21] >> 1,
+                    deposit: bytes[21] & 1 != 0,
+                    count: u16::from_le_bytes(bytes[22..24].try_into().unwrap()),
+                    item: crate::inventory::Item::decode(u32::from_le_bytes(
+                        bytes[24..28].try_into().unwrap(),
+                    ))?,
+                    expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                },
+                13 => MogHouseCommand::Wear {
+                    slot: crate::loadout::Slot::decode(bytes[21])?,
+                    item: crate::inventory::Item::decode(u32::from_le_bytes(
+                        bytes[24..28].try_into().unwrap(),
+                    ))?,
                 },
                 code @ 5..=11 => {
                     let short = |o: usize| u16::from_le_bytes([bytes[o], bytes[o + 1]]);
@@ -10370,6 +10458,21 @@ pub fn validate_puppetmaster_gear_effects_checkpoint(cp: &Checkpoint) -> Result<
     )
 }
 
+/// MP above the maximum comes down to it. Gear that lowers the maximum can be
+/// put back after the MP was read; the record is then lowered, not refused.
+pub fn lower_mana(cp: &mut Checkpoint) {
+    // A career that is not valid has no maximum; the record is refused.
+    if crate::job_content::rules_for(cp.career)
+        .and_then(|rules| cp.career.validate(rules))
+        .is_err()
+    {
+        return;
+    }
+    let caps = checkpoint_resource_caps(cp);
+    if cp.magic.mana > caps.mp && cp.magic.casting.is_none() {
+        cp.magic.clamp_to_cap(caps.mp);
+    }
+}
 pub fn checkpoint_resource_caps(cp: &Checkpoint) -> crate::resources::Caps {
     crate::puppetmaster_gear_effects::active_caps(
         cp.puppetmaster_gear_effects,
@@ -10619,9 +10722,14 @@ fn validate_command(command: Command) -> Result<(), String> {
     | Command::StorageTransfer {
         count, expected, ..
     }
-    | Command::MogHouse(MogHouseCommand::Safe {
-        count, expected, ..
-    }) = command
+    | Command::MogHouse(
+        MogHouseCommand::Safe {
+            count, expected, ..
+        }
+        | MogHouseCommand::Bag {
+            count, expected, ..
+        },
+    ) = command
     {
         if count == 0 || count > expected || expected > 99 {
             return Err("Invalid discard intent quantity/count.".into());
@@ -12107,6 +12215,8 @@ impl Authority {
                 expansion: Default::default(),
                 field_doors: Default::default(),
                 lifts: Default::default(),
+                geyser: None,
+                aftercast: Default::default(),
                 roam: Default::default(),
                 chase_range: crate::battle_group::CHASE_RANGE,
                 session_rules: Default::default(),
@@ -13869,6 +13979,7 @@ impl Authority {
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
             Command::Objective(id) => roe_actions::objective(self.state.as_mut(), id),
             Command::DebugGrant(crate::debug_grants::Grant::Near(actor)) => self.debug_near(actor),
+            Command::DebugGrant(crate::debug_grants::Grant::At(at)) => self.debug_at(at),
             Command::DebugGrant(crate::debug_grants::Grant::Mog) => self.debug_mog(),
             Command::DebugGrant(grant) => chocobo_actions::debug_grant(self.state.as_mut(), grant),
             Command::CastEmbrava => self.cast_embrava(),
@@ -15934,6 +16045,7 @@ impl Authority {
         reconcile_weapon_skill_effects(&mut self.state)?;
         reconcile_party_abilities(&mut self.state)?;
         self.next_sequence = next;
+        cast_actions::set_swing_aside(&mut self.state);
         reconcile_afflictions(&mut self.state);
         reconcile_medicine(&mut self.state);
         reconcile_kazham(&mut self.state);
@@ -16164,6 +16276,12 @@ impl Authority {
             // The plants of the Mog House grow (`crate::gardening`).
             if state.clock.ticks().is_multiple_of(60) {
                 state.mog_room.grow(state.clock.ticks());
+                nation_event_actions::settle_parts(state);
+            }
+            // What was worn from a Mog Wardrobe goes back to it, but for
+            // what a level cap took off for a while.
+            if state.capped_gear.is_empty() {
+                state.mog_room.bags.settle(&mut state.inventory);
             }
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
@@ -16973,6 +17091,8 @@ impl Authority {
             {
                 state.player.motion = crate::falling::Motion::Grounded;
             }
+            nation_event_actions::geyser(state);
+            cast_actions::tick(state);
             // re744: a door waits for every body in its doorway.
             let tick = state.clock.ticks();
             let mut feet = vec![state.player.position];
@@ -22087,6 +22207,36 @@ impl Authority {
         }
         placed
     }
+    /// `crate::debug_grants::Grant::At`: on the ground at a place.
+    fn debug_at(&mut self, at: [i16; 3]) -> bool {
+        use crate::debug_grants::{self, Grant};
+        let [x, y, z] = at.map(f32::from);
+        let free = debug_grants::enabled()
+            && self.state.health.hp > 0
+            && self.state.ride.is_none()
+            && !self.state.mog_house.inside()
+            && !self.state.conversation.is_open()
+            && !self.state.practice.is_some_and(|r| r.active());
+        let Some(ground) = self
+            .state
+            .collision
+            .ground(Vec2::new(x, z), y + 2.)
+            .filter(|_| free)
+        else {
+            return false;
+        };
+        let heading = self.state.player.heading;
+        let placed = self
+            .relocate_to(Vec3::new(x, ground.height, z), heading, false)
+            .is_ok();
+        if placed {
+            self.state.battle.push(
+                self.state.clock.ticks(),
+                crate::battle::Kind::LimitBreakEvent(Grant::At(at).line()),
+            );
+        }
+        placed
+    }
     /// `crate::debug_grants::Grant::Mog`: through this town's first Mog
     /// House entrance.
     fn debug_mog(&mut self) -> bool {
@@ -24877,11 +25027,11 @@ impl Authority {
         if self.state.wears_conditional_caps() {
             let caps = checkpoint_resource_caps(&checkpoint);
             checkpoint.health.hp = checkpoint.health.hp.min(caps.hp);
-            checkpoint.magic.mana = checkpoint.magic.mana.min(caps.mp);
             if let Some(round) = &mut checkpoint.practice {
                 round.player_hp = round.player_hp.min(caps.hp);
             }
         }
+        lower_mana(&mut checkpoint);
         checkpoint
     }
     fn checkpoint_as_it_stands(&self) -> Checkpoint {
@@ -25103,6 +25253,7 @@ impl Authority {
     }
     pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
         self.free_wedged_fall(&mut checkpoint);
+        lower_mana(&mut checkpoint);
         self.restore_checked(&checkpoint, true)?;
         // re794: an authored merit pool becomes retail merits (refunded).
         if self.state.retail_merits_available {
@@ -39128,6 +39279,7 @@ mod tests {
                 host.advance(1. / 60.).unwrap();
             }
             let round = host.state.practice;
+            host.state.aftercast = Default::default();
             assert!(send(&mut host, Command::CastReal(Spell::Stone)));
             assert_eq!(
                 host.state.practice, round,
@@ -39637,6 +39789,11 @@ mod tests {
         }
         let ready = host.checkpoint();
         assert_eq!(ready.health.hp, 88);
+        assert_eq!(
+            host.state.real_spell_blocker(Spell::Stone),
+            Some("Recovering after spellcasting")
+        );
+        host.state.aftercast = Default::default();
         assert!(send(&mut host, Command::CastReal(Spell::Stone)));
         for _ in 0..30 {
             host.advance(1. / 60.).unwrap();
@@ -42956,8 +43113,11 @@ mod tests {
         assert!(resumed.restore((forged).clone()).is_err());
         assert_eq!(resumed.checkpoint(), used);
         forged = used.clone();
+        // MP above the most is lowered to it, not refused.
         forged.magic.mana = 44;
-        assert!(resumed.restore((forged).clone()).is_err());
+        resumed.restore((forged).clone()).unwrap();
+        assert_eq!(resumed.state.magic.mana, resumed.state.resource_caps().mp);
+        resumed.restore(used.clone()).unwrap();
         assert_eq!(resumed.checkpoint(), used);
         let mut peaceful = (used).clone();
         peaceful.practice = None;
@@ -47756,6 +47916,7 @@ mod control_authority_tests {
         assert_eq!(h.checkpoint(), frozen);
         assert!(send(&mut h, Command::TogglePause));
         assert_eq!(h.checkpoint(), checkpoint);
+        h.state.aftercast = Default::default();
         assert!(send(&mut h, Command::CastReal(Spell::Stone)));
         let time = h.state.real_magic.definition(Spell::Stone).casting_ticks;
         for _ in 0..time {
@@ -53442,6 +53603,8 @@ mod attribute_authority_tests {
         enable_race(&mut h, crate::attributes::Race::Elvaan);
         let mut expected = (before).clone();
         expected.party_battle.race_attributes = h.state.party_battle.race_attributes;
+        // The record holds no more MP than the race has.
+        expected.magic.clamp_to_cap(h.state.resource_caps().mp);
         assert_eq!(h.checkpoint(), expected);
         // An Elvaan has more HP and less MP than a Hume.
         let own = h.state.resource_caps();

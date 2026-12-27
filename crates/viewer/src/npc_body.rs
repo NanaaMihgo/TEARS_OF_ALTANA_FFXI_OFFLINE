@@ -487,11 +487,10 @@ impl Bodies {
         if let Some(built) = self.built.get(&entity) {
             return built.clone().map_err(Generic::Failed);
         }
-        let Some(entry) = npc_look::look(entity) else {
-            // re750: a town resident without an engine look row wears its
-            // retail look (`lsb_npcs`): race, face and armor models.
-            let (body, look, armor) =
-                world_core::lsb_npcs::appearance(entity).ok_or(Generic::NoRow)?;
+        // re750: a person wears their retail look (`lsb_npcs`: race, face and
+        // armor models); the engine's own look row only dresses those who
+        // have none there.
+        if let Some((body, look, armor)) = world_core::lsb_npcs::appearance(entity) {
             let weapons = world_core::lsb_npcs::weapons(entity);
             let key = format!("lsb/{body:?}/{look:?}/{armor:?}/{weapons:?}");
             let built = match self.by_look.get(&key) {
@@ -508,7 +507,8 @@ impl Bodies {
             self.built.insert(entity, built.clone());
             self.keys.insert(entity, key);
             return built.map_err(Generic::Failed);
-        };
+        }
+        let entry = npc_look::look(entity).ok_or(Generic::NoRow)?;
         let (body, look, outfit) = match entry.appearance {
             Appearance::Generic(reason) => return Err(Generic::NonHumanoid(reason)),
             Appearance::Body { body, look, outfit } => (body, look, outfit),

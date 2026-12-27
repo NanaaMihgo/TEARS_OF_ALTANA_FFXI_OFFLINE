@@ -90,8 +90,18 @@ enum Entry {
     Macros,
     /// The large map (`crate::area_map`); F2 shows and hides the round one.
     Map,
+    /// The journal, at a part of it.
+    Journal(JournalAt),
     /// No engine action: drawn dimmed, confirm plays the error sound.
     None,
+}
+
+/// Where the journal opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum JournalAt {
+    Missions,
+    Quests,
+    KeyItems,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,7 +129,6 @@ const PARTY: &[KeyCode] = &[KeyCode::KeyN];
 const CHAT: &[KeyCode] = &[KeyCode::KeyT];
 const ENGAGE: &[KeyCode] = &[KeyCode::KeyC];
 const SWITCH: &[KeyCode] = &[KeyCode::Tab];
-const JOURNAL: &[KeyCode] = &[KeyCode::F4];
 
 fn entry(kind: MenuKind, element: usize) -> Entry {
     use Entry::*;
@@ -155,7 +164,9 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         // socialme: 1 Missions, 2 Quests, 3 Key Items (the engine journal),
         // 4 storage, 5 bazaar, 6 macros, 7 Config,
         // 8 help desk, 9 friends/emotes, 10 Clock, 11 log out, 12 title.
-        (MenuKind::Social, 1..=3) => Keys(JOURNAL),
+        (MenuKind::Social, 1) => Journal(JournalAt::Missions),
+        (MenuKind::Social, 2) => Journal(JournalAt::Quests),
+        (MenuKind::Social, 3) => Journal(JournalAt::KeyItems),
         (MenuKind::Social, 4) => Storage,
         (MenuKind::Social, 6) => Macros,
         (MenuKind::Social, 7) => Config,
@@ -379,7 +390,7 @@ impl PlayState {
                 .is_some_and(|a| a.menu("emote").is_some() || a.menu("ability").is_some()),
             Entry::Menu(_) | Entry::List(_) | Entry::Map => true,
             Entry::Keys(keys) if keys == PARTY => self.career.campaign().is_some(),
-            Entry::Keys(_) => true,
+            Entry::Keys(_) | Entry::Journal(_) => true,
         }
     }
     fn disabled(&self, kind: MenuKind) -> Vec<usize> {
@@ -538,6 +549,7 @@ impl PlayState {
                             self.inventory_open = true;
                             self.open_storage();
                         }
+                        Entry::Journal(at) => self.open_journal(at),
                         Entry::Synthesis => self.open_synthesis(),
                         Entry::Trade => self.open_trade(),
                         Entry::Treasure => self.open_treasure(),
@@ -1401,7 +1413,10 @@ mod tests {
         assert_eq!(entry(MenuKind::Normal, 5), Entry::Treasure, "treasure");
         // re878: Fish opens the Fishing menu.
         assert_eq!(entry(MenuKind::Normal, 6), Entry::Fish, "fish");
-        assert_eq!(entry(MenuKind::Social, 2), Entry::Keys(JOURNAL));
+        assert_eq!(
+            [1, 2, 3].map(|i| entry(MenuKind::Social, i)),
+            [JournalAt::Missions, JournalAt::Quests, JournalAt::KeyItems].map(Entry::Journal)
+        );
         assert_eq!(entry(MenuKind::Social, 7), Entry::Config);
         assert_eq!(entry(MenuKind::Social, 10), Entry::Clock);
         assert_eq!(entry(MenuKind::Social, 4), Entry::Storage);

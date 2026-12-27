@@ -593,7 +593,12 @@ impl Motion {
                     && !self.at_home(actor)
                     // re749: a ready monster may stand where it roamed.
                     && pose.position.xz().distance(actor.home.xz()) > ROAM_LEASH + 0.01)
-                || !supported(world, actor, pose.position, walk_step(actor, stairs))
+                || !supported(
+                    world,
+                    Girth::walking(actor),
+                    pose.position,
+                    walk_step(actor, stairs),
+                )
             {
                 return Err("Area actor pose outside supported home bounds".into());
             }
@@ -1103,11 +1108,15 @@ impl Motion {
                             <= group.movement_radius(pose.id, area.binding().scene).powi(2)
                 },
                 |r| r.contains_segment(pose.position, moving.position),
-            ) && supported(world, actor, moving.position, walk_step(actor, stairs))
-                && !obstacles.iter().any(|b| overlaps(body, *b))
+            ) && supported(
+                world,
+                Girth::walking(actor),
+                moving.position,
+                walk_step(actor, stairs),
+            ) && !obstacles.iter().any(|b| overlaps(body, *b))
                 && swept_clear(
                     world,
-                    actor,
+                    Girth::walking(actor),
                     pose.position,
                     moving.position,
                     walk_step(actor, stairs),
@@ -1117,6 +1126,24 @@ impl Motion {
                 self.poses[index].position = moving.position;
                 self.poses[index].heading = moving.heading;
                 self.poses[index].walked = moving.distance_walked;
+            }
+            let held = navigation.get_mut(&pose.id).is_some_and(|n| {
+                n.held = if self.poses[index].moved {
+                    0
+                } else {
+                    n.held.saturating_add(1)
+                };
+                n.held >= HELD_TICKS
+            });
+            if held && field && engaged && room.is_none() {
+                if let Some(at) = clamber(world, actor, pose.position, target, stop, &obstacles) {
+                    self.poses[index].moved = true;
+                    self.poses[index].walked += at.xz().distance(pose.position.xz());
+                    self.poses[index].position = at;
+                    if let Some(n) = navigation.get_mut(&pose.id) {
+                        n.held = 0;
+                    }
+                }
             }
         }
     }
@@ -1539,11 +1566,16 @@ impl Motion {
             let advanced = moving.position.distance_squared(pose.position) >= (step * 0.5).powi(2);
             if advanced
                 && moving.position.xz().distance(actor.home.xz()) <= ROAM_LEASH
-                && supported(world, actor, moving.position, walk_step(actor, false))
+                && supported(
+                    world,
+                    Girth::of(actor),
+                    moving.position,
+                    walk_step(actor, false),
+                )
                 && !obstacles.iter().any(|b| overlaps(body, *b))
                 && swept_clear(
                     world,
-                    actor,
+                    Girth::of(actor),
                     pose.position,
                     moving.position,
                     walk_step(actor, false),
@@ -1624,10 +1656,34 @@ pub fn stands(world: &CollisionWorld, radius: f32, height: f32, feet: Vec3) -> b
         height,
         role: Role::Hostile,
     };
-    supported(world, &actor, feet, STAND_STEP)
+    supported(world, Girth::of(&actor), feet, STAND_STEP)
 }
 /// How level the ground under a placed body must be.
 const STAND_STEP: f32 = 0.1;
+/// The room a body needs between walls and over the ground.
+#[derive(Clone, Copy)]
+struct Girth {
+    radius: f32,
+    height: f32,
+}
+impl Girth {
+    fn of(a: &Actor) -> Self {
+        Self {
+            radius: a.radius,
+            height: a.height,
+        }
+    }
+    /// ENGINE-AUTHORED: a monster gets through wherever the player does. The
+    /// original moves every monster, whatever its size, along one navigation
+    /// mesh; with its full width a sheep stood still on slopes and between
+    /// rocks the player runs over.
+    fn walking(a: &Actor) -> Self {
+        Self {
+            radius: a.radius.min(0.3),
+            height: a.height.min(1.8),
+        }
+    }
+}
 /// How far the ground at a walking body's edge may lie above or below its
 /// feet. ENGINE-AUTHORED: a room's or a long pursuit's bodies climb stairs;
 /// a field monster keeps its feet on any slope up to about 42 degrees (it
@@ -1642,10 +1698,10 @@ fn walk_step(a: &Actor, stairs: bool) -> f32 {
 /// Where the lowest ball of the body's clearance stands above its feet: clear
 /// of what it steps over, but never so high that the ball reaches over the
 /// body's own head (a short monster fits under what is above it).
-fn lowest(a: &Actor, step: f32) -> f32 {
+fn lowest(a: Girth, step: f32) -> f32 {
     (a.radius + step + 0.01).min(a.height - a.radius)
 }
-fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, step: f32) -> bool {
+fn supported(world: &CollisionWorld, a: Girth, feet: Vec3, step: f32) -> bool {
     world
         .ground(feet.xz(), feet.y + 0.05)
         .is_some_and(|g| (g.height - feet.y).abs() <= 0.02)
@@ -1664,7 +1720,7 @@ fn supported(world: &CollisionWorld, a: &Actor, feet: Vec3, step: f32) -> bool {
             )
             .is_none()
 }
-fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, step: f32) -> bool {
+fn swept_clear(world: &CollisionWorld, a: Girth, from: Vec3, to: Vec3, step: f32) -> bool {
     [lowest(a, step), (a.height + 0.11) / 2., a.height - a.radius]
         .into_iter()
         .all(|y| {
@@ -1672,6 +1728,64 @@ fn swept_clear(world: &CollisionWorld, a: &Actor, from: Vec3, to: Vec3, step: f3
                 .swept_sphere_hit(from + Vec3::Y * y, to + Vec3::Y * y, a.radius)
                 .is_none()
         })
+}
+/// ENGINE-AUTHORED: how many ticks a pursuer stands held up before it climbs.
+const HELD_TICKS: u16 = 75;
+/// ENGINE-AUTHORED: the nearest place towards `target` where a monster that
+/// found no way at all can stand again: over the rock or ledge that holds it,
+/// up or down no more than its own height and a half, and never through a
+/// wall (the way there is open above what it climbs).
+fn clamber(
+    world: &CollisionWorld,
+    a: &Actor,
+    from: Vec3,
+    target: Vec3,
+    stop: f32,
+    obstacles: &[BodyObstacle],
+) -> Option<Vec3> {
+    let way = (target - from).xz();
+    let reach = (way.length() - stop).min(3.);
+    let rise = (a.height * 1.5).clamp(1., 2.5);
+    let ahead = way.normalize_or_zero();
+    [0., 0.5, -0.5, 1., -1.].into_iter().find_map(|turn| {
+        let ahead = Vec2::from_angle(turn).rotate(ahead);
+        (1..=(reach / 0.25) as u32).find_map(|i| {
+            let flat = from.xz() + ahead * (i as f32 * 0.25);
+            let ground = world.ground(flat, from.y + rise)?.height;
+            let feet = Vec3::new(flat.x, ground, flat.y);
+            let body = BodyObstacle {
+                feet,
+                radius: a.radius,
+                height: a.height,
+            };
+            let over = from.y.max(ground) + 0.7;
+            let open = |p: Vec3, q: Vec3| world.segment_hit(p, q).is_none();
+            let (above, beyond) = (
+                Vec3::new(from.x, over, from.z),
+                Vec3::new(flat.x, over, flat.y),
+            );
+            // A door, or a body, on the way is not climbed over.
+            let passed = (1..i).any(|j| {
+                let at = from.xz() + ahead * (j as f32 * 0.25);
+                let feet = Vec3::new(at.x, from.y, at.y);
+                let body = BodyObstacle {
+                    feet,
+                    radius: 0.05,
+                    height: a.height,
+                };
+                obstacles.iter().any(|b| overlaps(body, *b))
+            });
+            (!passed
+                && (ground - from.y).abs() <= rise
+                && flat.distance(from.xz()) >= 0.5
+                && supported(world, Girth::walking(a), feet, walk_step(a, false))
+                && !obstacles.iter().any(|b| overlaps(body, *b))
+                && open(from + Vec3::Y * 0.7, above)
+                && open(above, beyond)
+                && open(beyond, feet + Vec3::Y * 0.7))
+            .then_some(feet)
+        })
+    })
 }
 /// ENGINE-AUTHORED: how many ticks a field monster pushes against what holds
 /// it up before it looks for a way round (0.3 to 0.8 s, its own).
@@ -2699,6 +2813,48 @@ mod tests {
         assert!(motion.at_home(area.actor(17).unwrap()));
         assert_eq!(motion.pose(17).unwrap().phase, Phase::Ready);
     }
+    /// A pursuer held up by a ledge climbs it; a wall, or a cliff, it does not.
+    #[test]
+    fn a_held_up_pursuer_climbs_a_ledge_and_no_wall() {
+        let ledge = |y: f32, wall: bool| {
+            let mut t = vec![
+                [[-30., 0., -30.], [2., 0., 30.], [2., 0., -30.]],
+                [[-30., 0., -30.], [-30., 0., 30.], [2., 0., 30.]],
+                [[2., y, -30.], [30., y, 30.], [30., y, -30.]],
+                [[2., y, -30.], [2., y, 30.], [30., y, 30.]],
+                [[2., 0., -30.], [2., y, 30.], [2., y, -30.]],
+                [[2., 0., -30.], [2., 0., 30.], [2., y, 30.]],
+            ];
+            if wall {
+                t.push([[2., 0., -30.], [2., 9., 30.], [2., 9., -30.]]);
+                t.push([[2., 0., -30.], [2., 0., 30.], [2., 9., 30.]]);
+            }
+            CollisionWorld::new(t)
+        };
+        let sheep = Actor {
+            radius: 0.8,
+            height: 1.6,
+            ..area().actor(17).unwrap().clone()
+        };
+        let climb = |world: &CollisionWorld, y: f32| {
+            let from = Vec3::new(1.2, 0., 0.);
+            clamber(world, &sheep, from, Vec3::new(8., y, 0.), 1.5, &[])
+        };
+        let up = climb(&ledge(1.2, false), 1.2).unwrap();
+        assert!(up.x > 2. && up.x < 4.3 && (up.y - 1.2).abs() < 0.01, "{up}");
+        // Along the wall at most, and in the end nowhere.
+        for world in [ledge(1.2, true), ledge(4., false)] {
+            let mut from = Vec3::new(1.2, 0., 0.);
+            let target = Vec3::new(8., world.ground(Vec2::X * 8., 9.).unwrap().height, 0.);
+            let mut steps = 0;
+            while let Some(at) = clamber(&world, &sheep, from, target, 1.5, &[]) {
+                assert!(at.x < 2., "{at}");
+                from = at;
+                steps += 1;
+                assert!(steps < 5);
+            }
+        }
+    }
     /// What hangs above a short monster's head does not take its footing,
     /// standing or walking; what it does not fit under still does.
     #[test]
@@ -2718,10 +2874,10 @@ mod tests {
         };
         let step = walk_step(&short, false);
         let (from, to) = (Vec3::ZERO, Vec3::X * 0.1);
-        assert!(supported(&roof(1.1), &short, from, step));
-        assert!(swept_clear(&roof(1.1), &short, from, to, step));
-        assert!(!supported(&roof(0.9), &short, from, step));
-        assert!(!swept_clear(&roof(0.9), &short, from, to, step));
+        assert!(supported(&roof(1.1), Girth::of(&short), from, step));
+        assert!(swept_clear(&roof(1.1), Girth::of(&short), from, to, step));
+        assert!(!supported(&roof(0.9), Girth::of(&short), from, step));
+        assert!(!swept_clear(&roof(0.9), Girth::of(&short), from, to, step));
     }
     #[test]
     fn motion_codec_context_and_terrain_reject_forged_noncanonical_records() {

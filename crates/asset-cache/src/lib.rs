@@ -106,6 +106,7 @@ pub mod vertex_merge;
 pub mod weather;
 pub mod world_plan;
 pub mod zone;
+pub mod zone_flames;
 pub mod zone_lights;
 pub mod zone_lines;
 pub mod zone_music;

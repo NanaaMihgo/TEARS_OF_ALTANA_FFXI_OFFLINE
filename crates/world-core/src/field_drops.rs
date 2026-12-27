@@ -426,6 +426,8 @@ pub enum Event {
     Obtained(Item),
     /// The bag could not take it: it waits in the treasure pool.
     Pooled(Item),
+    /// It is Rare and one is held already: it waits in the treasure pool.
+    Rare(Item),
     /// A pooled item went into the bag.
     Claimed(Item),
     /// A pooled item was lost (its time passed, or the pool was full).
@@ -438,6 +440,10 @@ impl Event {
     pub fn line(self) -> String {
         match self {
             Self::Obtained(i) | Self::Claimed(i) => format!("Obtained: {}.", i.label()),
+            Self::Rare(i) => format!(
+                "Treasure found: {}. You already hold one, and a Rare item can only be held once: it waits in the treasure pool for ten minutes (/treasure).",
+                i.label()
+            ),
             Self::Pooled(i) => format!(
                 "Treasure found: {}. Your inventory is full: it waits in the treasure pool for ten minutes (/treasure).",
                 i.label()
@@ -450,11 +456,23 @@ impl Event {
 
 impl Treasure {
     /// Put a drop into the bag, or the pool (the oldest lost when full).
-    pub fn deliver(&mut self, item: Item, bag: &mut crate::inventory::Bag, now: u64) -> Vec<Event> {
-        if bag.add(item, 1) {
+    /// `kept`: the character's other bags, where a Rare item counts as held.
+    pub fn deliver(
+        &mut self,
+        item: Item,
+        bag: &mut crate::inventory::Bag,
+        kept: &crate::mog_bags::Record,
+        now: u64,
+    ) -> Vec<Event> {
+        let elsewhere = item.single_owned() && kept.holds(item);
+        if !elsewhere && bag.add(item, 1) {
             return vec![Event::Obtained(item)];
         }
-        let mut out = vec![Event::Pooled(item)];
+        let mut out = vec![if elsewhere || item.single_owned() && bag.count(item) > 0 {
+            Event::Rare(item)
+        } else {
+            Event::Pooled(item)
+        }];
         if self.held.len() >= POOL {
             out.push(Event::Lost(self.held.remove(0).item));
         }
@@ -465,13 +483,18 @@ impl Treasure {
         out
     }
     /// Claim what the bag now has room for; lose what has waited too long.
-    pub fn tick(&mut self, bag: &mut crate::inventory::Bag, now: u64) -> Vec<Event> {
+    pub fn tick(
+        &mut self,
+        bag: &mut crate::inventory::Bag,
+        kept: &crate::mog_bags::Record,
+        now: u64,
+    ) -> Vec<Event> {
         if self.held.is_empty() {
             return Vec::new();
         }
         let mut out = Vec::new();
         self.held.retain(|h| {
-            if bag.add(h.item, 1) {
+            if !(h.item.single_owned() && kept.holds(h.item)) && bag.add(h.item, 1) {
                 out.push(Event::Claimed(h.item));
                 false
             } else if now >= h.until {
@@ -646,10 +669,11 @@ mod tests {
 
     #[test]
     fn the_pool_holds_ten_for_five_minutes() {
+        let none = crate::mog_bags::Record::default();
         let mut bag = crate::inventory::Bag::default();
         let mut t = Treasure::default();
         assert_eq!(
-            t.deliver(Item::FireCrystal, &mut bag, 0),
+            t.deliver(Item::FireCrystal, &mut bag, &none, 0),
             vec![Event::Obtained(Item::FireCrystal)]
         );
         // Fill the bag.
@@ -665,29 +689,32 @@ mod tests {
         assert_eq!(bag.used(), bag.capacity());
         assert!(!bag.add(Item::PetrifiedLog, 1));
         assert_eq!(
-            t.deliver(Item::PetrifiedLog, &mut bag, 10),
+            t.deliver(Item::PetrifiedLog, &mut bag, &none, 10),
             vec![Event::Pooled(Item::PetrifiedLog)]
         );
-        assert!(t.tick(&mut bag, 20).is_empty());
+        assert!(t.tick(&mut bag, &none, 20).is_empty());
         // Room made: claimed on the next tick.
         assert!(bag.remove(fillers[0], 1));
         assert_eq!(
-            t.tick(&mut bag, 30),
+            t.tick(&mut bag, &none, 30),
             vec![Event::Claimed(Item::PetrifiedLog)]
         );
         assert_eq!(bag.count(Item::PetrifiedLog), 1);
         // Five minutes without room: lost.
         let mut t = Treasure::default();
         let x = Item::IceCrystal;
-        assert_eq!(t.deliver(x, &mut bag, 100), vec![Event::Pooled(x)]);
-        assert!(t.tick(&mut bag, 100 + POOL_TICKS - 1).is_empty());
-        assert_eq!(t.tick(&mut bag, 100 + POOL_TICKS), vec![Event::Lost(x)]);
+        assert_eq!(t.deliver(x, &mut bag, &none, 100), vec![Event::Pooled(x)]);
+        assert!(t.tick(&mut bag, &none, 100 + POOL_TICKS - 1).is_empty());
+        assert_eq!(
+            t.tick(&mut bag, &none, 100 + POOL_TICKS),
+            vec![Event::Lost(x)]
+        );
         // Eleven pooled: the oldest is lost.
         let mut t = Treasure::default();
         for _ in 0..POOL {
-            t.deliver(x, &mut bag, 0);
+            t.deliver(x, &mut bag, &none, 0);
         }
-        let e = t.deliver(Item::WindCrystal, &mut bag, 1);
+        let e = t.deliver(Item::WindCrystal, &mut bag, &none, 1);
         assert_eq!(e, vec![Event::Pooled(Item::WindCrystal), Event::Lost(x)]);
         assert_eq!(t.held.len(), POOL);
     }

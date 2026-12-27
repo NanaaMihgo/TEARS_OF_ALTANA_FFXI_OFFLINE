@@ -191,6 +191,13 @@ impl PlayState {
             .filter(|d| !d.is_empty());
         let mut lines: Vec<String> = owned.into_iter().collect();
         let entry = Entry::Satchel(id);
+        if let Some(food) = world_core::meals::food(id) {
+            let gives = food.effects.labels();
+            if !gives.is_empty() {
+                lines.push(gives.join("  "));
+            }
+            lines.push(format!("Lasts {} minutes", food.seconds / 60));
+        }
         lines.push(
             if self.entry_starts_synthesis(entry) {
                 "Crystal | Use opens Synthesis"

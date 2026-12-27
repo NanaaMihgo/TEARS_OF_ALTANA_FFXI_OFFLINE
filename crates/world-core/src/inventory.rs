@@ -7932,7 +7932,7 @@ impl Item {
     }
     /// Whether only one copy may be held: the original's RARE items and the
     /// pieces a quest or mission counts.
-    fn single_owned(self) -> bool {
+    pub(crate) fn single_owned(self) -> bool {
         // The Assault, Vigil and similar RARE rewards stand together in
         // [`Item::BESIDE`].
         let kept = |i: Item| Self::BESIDE.iter().position(|b| *b == i);

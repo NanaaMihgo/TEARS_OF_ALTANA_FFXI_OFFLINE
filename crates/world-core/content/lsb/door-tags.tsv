@@ -5,7 +5,7 @@
 # scripts/zones/Gusgen_Mines/npcs/_5ga.lua to _5gf.lua (which door a lever opens).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: only Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
+# Modified: only the Zeruhn Mines (172, its two passages), Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
 # 194), Gusgen Mines (196) and the Maze of Shakhrami (198), and only the rows
 # whose name holds "Door" or is "Lever" and that name a tag (the mission
 # gates of the Horutoto Ruins, "Gate: Magical Gizmo", are left to the missions).
@@ -17,6 +17,8 @@
 # LandSandBoat it also closes the other two doors of its floor.
 # Columns (tab-separated): zone  name  ordinal  count  tag  opens
 #   opens  for a lever, the tag of the door it opens ("-": the row is a door).
+172	Korroloka Tunnel	0	1	_4s0	-
+172	ship	0	1	_4s1	-
 191	Cermet Door	0	1	_5b0	-
 192	Mahogany Door	0	1	_5ca	-
 194	Cermet Door	0	1	_5ed	-

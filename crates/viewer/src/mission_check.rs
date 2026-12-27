@@ -1360,6 +1360,29 @@ pub fn verify_mission(
                         }
                     }
                 }
+                // The parts are given: their drops are chance.
+                Trigger::Geyser(_) => {
+                    carried
+                        .other_nations
+                        .perform_step(nation)
+                        .ok_or("the reading does not advance")?;
+                    "the reading taken on a geyser".into()
+                }
+                Trigger::Collect { items, .. } => {
+                    let have = items
+                        .iter()
+                        .filter_map(|i| world_core::inventory::Item::decode(u32::from(*i)).ok())
+                        .find(|i| carried.inventory.count(*i) == 0)
+                        .ok_or("every part is held")?;
+                    if !carried.inventory.add(have, 1) {
+                        return Err(format!("no room for {}", have.label()));
+                    }
+                    carried
+                        .other_nations
+                        .perform_step(nation)
+                        .ok_or("the collection does not advance")?;
+                    format!("{} put into the bag", have.label())
+                }
                 Trigger::Defeat { zone, name } => {
                     let level = raise_to(&mut carried, options.level.unwrap_or(line.level))?;
                     let mut won = None;

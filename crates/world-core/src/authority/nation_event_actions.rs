@@ -9,6 +9,36 @@
 use super::*;
 use crate::nation_events::{self as ne, Outcome};
 
+/// The parts of the served rank's collection the bag holds, each once.
+fn parts(
+    state: &State,
+) -> Option<(
+    crate::other_nations::Nation,
+    u8,
+    Vec<crate::inventory::Item>,
+)> {
+    let (line, p) = state.other_nations.line()?;
+    let (first, items) = ne::collection(line.nation, line.rank, p.active(), p.stage())?;
+    let held = items
+        .iter()
+        .filter_map(|id| crate::inventory::Item::decode(u32::from(*id)).ok())
+        .filter(|i| state.inventory.count(*i) > 0)
+        .collect::<Vec<_>>();
+    Some((line.nation, first, held))
+}
+
+/// The stage of a collection follows what the bag holds.
+pub(super) fn settle_parts(state: &mut State) {
+    let Some((nation, first, held)) = parts(state) else {
+        return;
+    };
+    let stage = first + held.len() as u8;
+    if state.other_nations.progress(nation).stage() != stage {
+        state.other_nations.collect(nation, stage);
+        refresh_pages(state);
+    }
+}
+
 /// Carry out the served nation's next step, logging it and paying the rank's
 /// reward when it completes the rank.
 pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -> bool {
@@ -26,6 +56,23 @@ pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -
     };
     let step = step as u8;
     let rank = progress.rank() + 1;
+    // The step after a collection hands its parts over.
+    let mut bag = state.inventory;
+    if let Some((_, items)) = ne::collection(nation, rank, progress.active(), progress.stage()) {
+        if !matches!(
+            line.steps[usize::from(step)].trigger,
+            ne::Trigger::Collect { .. }
+        ) {
+            for id in items {
+                let Ok(item) = crate::inventory::Item::decode(u32::from(*id)) else {
+                    return false;
+                };
+                if !bag.remove(item, 1) {
+                    return false;
+                }
+            }
+        }
+    }
     let mut next = state.other_nations;
     let Some(done) = next.perform_step(nation) else {
         return false;
@@ -56,6 +103,7 @@ pub(super) fn perform(state: &mut State, nation: crate::other_nations::Nation) -
     // Gate N2: the key items the step hands over or takes back (a key the
     // character does not hold, e.g. a save from before N2, is skipped).
     state.key_items = keys;
+    state.inventory = bag;
     state.battle.push(
         state.clock.ticks(),
         crate::battle::Kind::MissionStep { nation, rank, step },
@@ -86,6 +134,7 @@ pub(super) fn talk(state: &mut State, npc: u32) -> bool {
     if let Some(result) = super::windurst_experiment_actions::talk(state, npc) {
         return result;
     }
+    settle_parts(state);
     let Some((line, progress)) = state.other_nations.line() else {
         return false;
     };
@@ -167,6 +216,44 @@ pub(super) fn arrive(state: &mut State) -> bool {
     )
     .is_some()
         && perform(state, line.nation)
+}
+
+/// A geyser under the player's feet throws them up its ledge
+/// (`crate::geysers`), and Cid's device takes its reading there.
+pub(super) fn geyser(state: &mut State) {
+    use crate::{falling::Motion, geysers};
+    let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+    let Some(zone) = zone else {
+        state.geyser = None;
+        return;
+    };
+    if state.geyser.is_none() && !state.player.motion.airborne() {
+        let feet = state.player.position;
+        if let Some(i) = geysers::under(zone, feet) {
+            state.geyser = Some(geysers::Flight::start(i, feet));
+            let line = state.other_nations.line().map(|(line, p)| {
+                (
+                    line.nation,
+                    ne::reading(line.nation, line.rank, p.active(), p.stage(), zone),
+                )
+            });
+            if let Some((nation, true)) = line {
+                perform(state, nation);
+            }
+        }
+    }
+    if let Some(mut flight) = state.geyser.take() {
+        let (at, over) = flight.step();
+        state.player.position = at;
+        state.player.motion = Motion::Falling {
+            origin: at,
+            velocity: 0.,
+            ticks: 0,
+        };
+        if !over {
+            state.geyser = Some(flight);
+        }
+    }
 }
 
 /// Defeating area actor `npc` carries out a defeat step.

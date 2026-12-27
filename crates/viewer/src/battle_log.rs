@@ -1943,6 +1943,11 @@ pub fn render_coloured(
         let entry = &&folded_entry;
         let from = out.len();
         tones.push((Tone::of(&entry.kind), from));
+        // A mission talk speaks for itself: its event's words are in the log
+        // (`PlayState::log_speech`), and the original adds none.
+        if table.is_some() && matches!(entry.kind, Kind::MissionCue { .. }) {
+            continue;
+        }
         // re721: a fact joined into its hit writes nothing of its own; a
         // critical whose hit landed nothing has no original line either.
         if table.is_some()
@@ -1977,6 +1982,17 @@ pub fn render_coloured(
                 }
             }
         }
+        // The key items a mission step hands over, each told by its name.
+        if let Kind::MissionStep { nation, rank, step } = entry.kind {
+            let step = world_core::nation_events::line(nation, rank)
+                .and_then(|l| l.steps.get(usize::from(step)));
+            for k in step.iter().flat_map(|s| s.grant) {
+                let named = format!("Obtained key item: {}.", k.label());
+                if !out[from..].iter().any(|l| l.contains(k.label())) {
+                    out.push(named);
+                }
+            }
+        }
         // ENGINE-AUTHORED: the hits that landed, after the damage.
         if hits > 1 && out.len() > from {
             if let Some(last) = out.last_mut() {
@@ -1985,15 +2001,24 @@ pub fn render_coloured(
             }
         }
     }
-    if colours != Colours::PLAIN {
-        for (k, (tone, from)) in tones.iter().enumerate() {
-            let to = tones.get(k + 1).map_or(out.len(), |t| t.1);
-            for line in &mut out[*from..to] {
-                *line = colours.paint(*tone, std::mem::take(line));
+    let mut told = Vec::with_capacity(out.len());
+    let mut lines = out.into_iter();
+    let mut at = 0;
+    for (k, (tone, _)) in tones.iter().enumerate() {
+        let to = tones.get(k + 1).map_or(usize::MAX, |t| t.1);
+        for line in lines.by_ref().take(to - at) {
+            at += 1;
+            for line in viewer::log_colours::key_item_lines(line) {
+                let tone = if viewer::log_colours::is_key_item(&line) {
+                    Some(Tone::KeyItem)
+                } else {
+                    *tone
+                };
+                told.push(colours.paint(tone, line));
             }
         }
     }
-    out
+    told
 }
 
 /// How a weapon skill's hits are told: the first carries the total and the

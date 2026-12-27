@@ -141,9 +141,13 @@ pub enum KeyItem {
     // re799: job points, appended (code 91): the Nomad Moogle's Job
     // Breaker, which lets a level-99 main job earn capacity points.
     JobBreaker,
+    // Bastok 1-2: the device Cid lends, before and after the geyser; codes
+    // 92 and 93 (KEY2).
+    BlueAcidityTester,
+    RedAcidityTester,
 }
 impl KeyItem {
-    pub const ALL: [Self; 92] = [
+    pub const ALL: [Self; 94] = [
         Self::MapOfNorg,
         Self::SacrificialChamberKey,
         Self::DarkFragment,
@@ -236,6 +240,8 @@ impl KeyItem {
         Self::SoulGem,
         Self::LimitBreaker,
         Self::JobBreaker,
+        Self::BlueAcidityTester,
+        Self::RedAcidityTester,
     ];
     /// re750: the Wings of the Goddess key items.
     pub const WINGS: [Self; 1] = [Self::PureWhiteFeather];
@@ -255,7 +261,7 @@ impl KeyItem {
         Self::WINGS.contains(&self)
     }
     /// Gate N2: the Bastok and Windurst nation-mission key items.
-    pub const NATION: [Self; 46] = [
+    pub const NATION: [Self; 48] = [
         Self::ZeruhnReport,
         Self::DarkManaOrbs,
         Self::GlowingManaOrbs,
@@ -302,6 +308,8 @@ impl KeyItem {
         Self::GlowingManaOrbFifth,
         Self::GlowingManaOrbSixth,
         Self::SoutheasternStarCharm,
+        Self::BlueAcidityTester,
+        Self::RedAcidityTester,
     ];
     pub fn nation(self) -> bool {
         Self::NATION.contains(&self)
@@ -345,6 +353,8 @@ impl KeyItem {
     }
     pub fn label(self) -> &'static str {
         match self {
+            Self::BlueAcidityTester => "Blue acidity tester",
+            Self::RedAcidityTester => "Red acidity tester",
             Self::MapOfNorg => "Map of Norg",
             Self::SacrificialChamberKey => "Sacrificial Chamber Key",
             Self::DarkFragment => "Dark Fragment",
@@ -699,7 +709,7 @@ mod tests {
         assert!(KeyItem::NATION
             .iter()
             .all(|k| k.nation() && !k.aht_urhgan()));
-        assert_eq!(KeyItem::ALL.iter().filter(|k| k.nation()).count(), 46);
+        assert_eq!(KeyItem::ALL.iter().filter(|k| k.nation()).count(), 48);
         // Gate N3: bits 53-58.
         assert_eq!(KeyItem::ArchducalAudiencePermit as u8, 53);
         assert_eq!(KeyItem::BurntSeal as u8, 58);
@@ -760,9 +770,9 @@ mod tests {
         assert!(k.has(KeyItem::OrasteryRing) && k.nation_used());
         k.take(KeyItem::OrasteryRing);
         assert_eq!(k.encode().unwrap(), key1);
-        // A code above the table (92-95) is refused in KEY2.
+        // A code above the table (94, 95) is refused in KEY2.
         let mut unknown = key2;
-        unknown[4 + 11] |= 0x10; // code 92
+        unknown[4 + 11] |= 0x40; // code 94
         assert!(KeyItems::decode(&unknown).is_err());
     }
     #[test]

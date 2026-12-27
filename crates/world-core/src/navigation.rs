@@ -21,6 +21,8 @@ pub struct Navigator {
     detour_failed: Option<(Vec3, u16)>,
     /// re834: ticks the walker's straight step has been blocked.
     pub(crate) stalled: u16,
+    /// Ticks a pursuer has not moved at all.
+    pub(crate) held: u16,
     /// Ticks the walker has been on its way home (`area_motion`).
     pub(crate) returning: u16,
     /// The world clock this tick (`area_motion` times a pursuer's looks by
@@ -165,6 +167,7 @@ impl Navigator {
             detour: None,
             detour_failed: None,
             stalled: 0,
+            held: 0,
             returning: 0,
             clock: None,
         }
