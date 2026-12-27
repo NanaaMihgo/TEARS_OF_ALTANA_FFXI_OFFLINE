@@ -365,6 +365,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // Limbus's sectors' Armoury Crates
                     // (`crate::limbus_sectors`).
                     || crate::limbus_sectors::actor(b.area_ordinal, id)
+                    // The orb battlefields' Armoury Crates (`crate::bcnm`).
+                    || crate::bcnm::crate_zone(id) == Some(b.area_ordinal)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || crate::abyssea_nms::actor(b.area_ordinal, id)
                     // The field areas' ??? (`crate::field_pops`).

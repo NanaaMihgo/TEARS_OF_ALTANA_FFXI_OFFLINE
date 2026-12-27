@@ -231,6 +231,7 @@ impl Authority {
         use crate::gear_mods::Mod;
         let roll = match ability {
             Ability::Tame => roll.saturating_sub(next.gear_chance(Mod::Tame)),
+            Ability::Charm => roll.saturating_sub(next.gear_chance(Mod::CharmChance)),
             // The jug pet's levels below its cap: three, the gear's range less.
             Ability::CallBeast => roll % (3 - next.gear(Mod::JugLevel).clamp(0, 2) as u8),
             _ => roll,

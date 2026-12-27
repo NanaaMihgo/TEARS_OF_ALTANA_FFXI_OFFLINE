@@ -381,9 +381,9 @@ impl Kind {
         use crate::ranged_gear::Kind as R;
         match kind {
             R::Bow => Some(Self::AimBow),
-            R::Gun | R::Crossbow => Some(Self::AimGun),
+            R::Gun | R::Crossbow | R::Cannon => Some(Self::AimGun),
             R::Returning | R::Thrown => Some(Self::AimThrow),
-            R::Arrow | R::Bolt | R::Bullet => None,
+            R::Arrow | R::Bolt | R::Bullet | R::Shell => None,
         }
     }
     fn routine_ticks(self) -> u16 {

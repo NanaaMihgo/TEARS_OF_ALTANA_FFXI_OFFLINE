@@ -700,7 +700,7 @@ impl PlayState {
                 Ok(())
             }
             Act::Eminence => {
-                self.set_notice(Some(self.eminence_lines().join(" ")));
+                self.open_objectives();
                 Ok(())
             }
             Act::OpenTreasure => {

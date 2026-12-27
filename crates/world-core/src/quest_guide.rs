@@ -27,6 +27,8 @@ pub enum Topic {
     Amk,
     Asa,
     Rov,
+    /// The next of the first Records of Eminence objectives.
+    Eminence,
 }
 impl Topic {
     /// The name the settings file keeps.
@@ -40,6 +42,7 @@ impl Topic {
             Self::Amk => "amk".into(),
             Self::Asa => "asa".into(),
             Self::Rov => "rov".into(),
+            Self::Eminence => "eminence".into(),
         }
     }
     pub fn from_code(code: &str) -> Option<Self> {
@@ -50,6 +53,7 @@ impl Topic {
             "amk" => Self::Amk,
             "asa" => Self::Asa,
             "rov" => Self::Rov,
+            "eminence" => Self::Eminence,
             _ => {
                 if let Some(id) = code.strip_prefix("city.") {
                     Self::City(id.parse().ok()?)
@@ -556,8 +560,10 @@ pub fn open(state: &State) -> Vec<Hint> {
         crate::asa::journal(state.asa, &state.quest_log),
     ));
     out.extend(expansion(Topic::Rov, crate::rov::journal(state.rov)));
+    out.extend(eminence(state));
     out.sort_by_key(|h| match h.topic {
         Topic::Acp | Topic::Amk | Topic::Asa | Topic::Rov => 3,
+        Topic::Eminence => 2,
         // The first alter ego, before its level: nothing to do yet.
         Topic::Trust if !h.active && h.zones.is_empty() => 4,
         Topic::Trust if !h.active => 1,
@@ -565,6 +571,50 @@ pub fn open(state: &State) -> Vec<Hint> {
         _ => 2,
     });
     out
+}
+
+/// The next of the basic objectives (`objectives::BASICS`).
+fn eminence(state: &State) -> Option<Hint> {
+    use crate::objectives::{self, Counts};
+    state.career.campaign()?;
+    let ledger = &state.roe.ledger;
+    let (o, _) = ledger
+        .active()
+        .find(|(o, n)| o.list == objectives::BASICS && *n < o.goal)?;
+    let (text, zones, who) = match &o.counts {
+        Counts::First => {
+            let sellers = crate::roe::SELLERS;
+            let near = sellers
+                .iter()
+                .find(|s| here(state) == Some(s.0))
+                .or_else(|| {
+                    let home = match state.career.campaign()? {
+                        crate::campaign::Campaign::Bastok => 1,
+                        crate::campaign::Campaign::Windurst => 2,
+                        _ => 0,
+                    };
+                    sellers.get(home)
+                })?;
+            (
+                format!("Speak with {} in {}.", near.1, zone_label(near.0)),
+                sellers.iter().map(|s| s.0).collect(),
+                Who::Named(near.1.into()),
+            )
+        }
+        other => (
+            objectives::advice(other).to_owned(),
+            Vec::new(),
+            Who::InText,
+        ),
+    };
+    Some(Hint {
+        topic: Topic::Eminence,
+        title: format!("Objective: {}", o.name),
+        text: format!("{text} Reward: {}.", o.reward(true)),
+        active: false,
+        zones,
+        who,
+    })
 }
 
 /// Who or what of this area the step is done at, when the step is here.

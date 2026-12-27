@@ -1,0 +1,702 @@
+# SOURCE: LandSandBoat (https://github.com/LandSandBoat/server), scripts/globals/roe_records.lua
+# at revision 8b86eb22dfce75f4883a133f148a729abe9c16f4: the numbers and names of the records.
+# LICENSE: GPL-3.0-or-later (LandSandBoat's data tables; see NOTICE).
+# Modified: one line a record; 695 of its 1083 records, those whose deed the engine knows. Left out: the
+#   timed records (roe-timed.tsv), every Unity leader's, and those of deeds or monsters the engine lacks.
+# Columns: id, how often (once, repeat, daily, weekly), list, name, what counts, how many, sparks, experience,
+#   items of the first completion (id:count).
+1	once	Tutorial: Basics	First Step Forward	first	1	100	300	4376:6
+2	once	Tutorial: Basics	Vanquish 1 Enemy	defeat	1	100	500	-
+3	once	Tutorial: Basics	Undertake a FoV Training Regime	regime;field	1	100	500	-
+4	once	Tutorial: Basics	Heal without magic	rest	1	100	500	-
+11	once	Tutorial: Basics	Undertake a GoV Training Regime	regime;grounds	1	100	500	-
+932	once	Tutorial: Basics	Call Forth an Alter Ego	trust	1	100	300	10116:1
+933	once	Tutorial: Basics	Alter Ego: Valaineral	trust;Valaineral	1	100	300	10115:1
+934	once	Tutorial: Basics	Alter Ego: Mihli Aliapoh	trust;Mihli Aliapoh	1	100	300	10114:1
+935	once	Tutorial: Basics	Alter Ego: Tenzen	trust;Tenzen	1	100	300	10153:1
+936	once	Tutorial: Basics	Alter Ego: Adelheid	trust;Adelheid	1	100	300	10117:1
+937	once	Tutorial: Basics	Alter Ego: Joachim	trust;Joachim	1	100	500	-
+1045	once	Tutorial: Intermediate	Achieve Level 99	level;99	1	200	300	8733:5
+1046	once	Tutorial: Intermediate	An Eminent Scholar	sparks;2000	1	200	200	9188:1
+1047	once	Tutorial: Intermediate	An Eminent Scholar 2	sparks;4000	1	200	200	9226:1
+1048	once	Tutorial: Intermediate	An Eminent Scholar 3	sparks;6000	1	200	200	9226:1
+108	once	Tutorial: Synthesis	Woodworking: Padded Box	synth;item=2775	1	100	500	-
+109	once	Tutorial: Synthesis	Smithing: Bronze Knife	synth;item=16465,16491	1	100	500	-
+110	once	Tutorial: Synthesis	Goldsmithing: Copper Ring	synth;item=13454,13492	1	100	500	-
+111	once	Tutorial: Synthesis	Weaving: Headgear	synth;item=12464,12471	1	100	500	-
+112	once	Tutorial: Synthesis	Tanning: Leather Bandana	synth;item=12440,12542	1	100	500	-
+113	once	Tutorial: Synthesis	Boneworking: Shell Powder	synth;item=1883	1	100	500	-
+114	once	Tutorial: Synthesis	Alchemy: Black Ink	synth;item=929	1	100	500	-
+115	once	Tutorial: Synthesis	Cooking: Pebble Soup	synth;item=4455,4592	1	100	500	-
+500	once	Tutorial: Quests 1	Mog House Exit: San d'Oria	quest;0;58	1	100	300	-
+501	once	Tutorial: Quests 1	Mog House Exit: Bastok	quest;1;50	1	100	300	-
+502	once	Tutorial: Quests 1	Mog House Exit: Windurst	quest;2;65	1	100	300	-
+503	once	Tutorial: Quests 1	Mog House Exit: Jeuno	quest;3;43	1	100	300	-
+504	once	Tutorial: Quests 1	Mog House Exit: Aht Urhgan	quest;6;0	1	100	300	-
+505	once	Tutorial: Quests 1	Obtain a Support Job	quest;4;24	1	100	500	-
+509	once	Tutorial: Quests 1	Obtain a Chocobo License	quest;3;4	1	100	600	-
+510	once	Tutorial: Quests 1	Obtain Job: Paladin	quest;0;29	1	100	300	-
+511	once	Tutorial: Quests 1	Obtain Job: Dark Knight	quest;1;28	1	100	300	-
+512	once	Tutorial: Quests 1	Obtain Job: Beastmaster	quest;3;5	1	100	300	-
+513	once	Tutorial: Quests 1	Obtain Job: Bard	quest;3;11	1	100	300	-
+514	once	Tutorial: Quests 1	Obtain Job: Ranger	quest;2;31	1	100	300	-
+515	once	Tutorial: Quests 1	Obtain Job: Samurai	quest;5;129	1	100	300	-
+516	once	Tutorial: Quests 1	Obtain Job: Ninja	quest;1;60	1	100	300	-
+517	once	Tutorial: Quests 1	Obtain Job: Dragoon	quest;0;93	1	100	300	-
+518	once	Tutorial: Quests 1	Obtain Job: Summoner	quest;2;75	1	100	300	-
+519	once	Tutorial: Quests 1	Obtain Job: Blue Mage	quest;6;5	1	100	300	-
+520	once	Tutorial: Quests 1	Obtain Job: Corsair	quest;6;6	1	100	300	-
+521	once	Tutorial: Quests 1	Obtain Job: Puppetmaster	quest;6;7	1	100	300	-
+522	once	Tutorial: Quests 1	Obtain Job: Dancer	quest;3;95	1	100	300	-
+523	once	Tutorial: Quests 1	Obtain Job: Scholar	quest;7;6	1	100	300	-
+525	once	Tutorial: Quests 1	Obtain Job: Runefencer	quest;9;119	1	100	300	-
+629	once	Tutorial: Quests (Artifact 1)	WAR Artifact Quest I	quest;1;54	1	100	300	-
+630	once	Tutorial: Quests (Artifact 1)	WAR Artifact Quest II	quest;1;55	1	100	300	-
+631	once	Tutorial: Quests (Artifact 1)	WAR Artifact Quest III	quest;1;56	1	100	300	-
+632	once	Tutorial: Quests (Artifact 1)	MNK Artifact Quest I	quest;1;51	1	100	300	-
+633	once	Tutorial: Quests (Artifact 1)	MNK Artifact Quest II	quest;1;52	1	100	300	-
+634	once	Tutorial: Quests (Artifact 1)	MNK Artifact Quest III	quest;1;53	1	100	300	-
+635	once	Tutorial: Quests (Artifact 1)	WHM Artifact Quest I	quest;0;87	1	100	300	-
+636	once	Tutorial: Quests (Artifact 1)	WHM Artifact Quest II	quest;0;88	1	100	300	-
+637	once	Tutorial: Quests (Artifact 1)	WHM Artifact Quest III	quest;0;89	1	100	300	-
+638	once	Tutorial: Quests (Artifact 1)	BLM Artifact Quest I	quest;2;66	1	100	300	-
+639	once	Tutorial: Quests (Artifact 1)	BLM Artifact Quest II	quest;2;67	1	100	300	-
+640	once	Tutorial: Quests (Artifact 1)	BLM Artifact Quest III	quest;2;68	1	100	300	-
+641	once	Tutorial: Quests (Artifact 1)	RDM Artifact Quest I	quest;0;84	1	100	300	-
+642	once	Tutorial: Quests (Artifact 1)	RDM Artifact Quest II	quest;0;85	1	100	300	-
+643	once	Tutorial: Quests (Artifact 1)	RDM Artifact Quest III	quest;0;86	1	100	300	-
+644	once	Tutorial: Quests (Artifact 1)	THF Artifact Quest I	quest;2;69	1	100	300	-
+645	once	Tutorial: Quests (Artifact 1)	THF Artifact Quest II	quest;2;70	1	100	300	-
+646	once	Tutorial: Quests (Artifact 1)	THF Artifact Quest III	quest;2;71	1	100	300	-
+647	once	Tutorial: Quests (Artifact 1)	PLD Artifact Quest I	quest;0;90	1	100	300	-
+648	once	Tutorial: Quests (Artifact 1)	PLD Artifact Quest II	quest;0;91	1	100	300	-
+649	once	Tutorial: Quests (Artifact 1)	PLD Artifact Quest III	quest;0;92	1	100	300	-
+650	once	Tutorial: Quests (Artifact 1)	DRK Artifact Quest I	quest;1;57	1	100	300	-
+651	once	Tutorial: Quests (Artifact 1)	DRK Artifact Quest II	quest;1;58	1	100	300	-
+652	once	Tutorial: Quests (Artifact 1)	DRK Artifact Quest III	quest;1;59	1	100	300	-
+653	once	Tutorial: Quests (Artifact 1)	BST Artifact Quest I	quest;3;60	1	100	300	-
+654	once	Tutorial: Quests (Artifact 1)	BST Artifact Quest II	quest;3;61	1	100	300	-
+655	once	Tutorial: Quests (Artifact 1)	BST Artifact Quest III	quest;3;62	1	100	300	-
+656	once	Tutorial: Quests (Artifact 2)	BRD Artifact Quest I	quest;3;63	1	100	300	-
+657	once	Tutorial: Quests (Artifact 2)	BRD Artifact Quest II	quest;3;64	1	100	300	-
+658	once	Tutorial: Quests (Artifact 2)	BRD Artifact Quest III	quest;3;65	1	100	300	-
+659	once	Tutorial: Quests (Artifact 2)	RNG Artifact Quest I	quest;2;72	1	100	300	-
+660	once	Tutorial: Quests (Artifact 2)	RNG Artifact Quest II	quest;2;73	1	100	300	-
+661	once	Tutorial: Quests (Artifact 2)	RNG Artifact Quest III	quest;2;74	1	100	300	-
+662	once	Tutorial: Quests (Artifact 2)	SAM Artifact Quest I	quest;5;140	1	100	300	-
+663	once	Tutorial: Quests (Artifact 2)	SAM Artifact Quest II	quest;5;141	1	100	300	-
+664	once	Tutorial: Quests (Artifact 2)	SAM Artifact Quest III	quest;5;142	1	100	300	-
+665	once	Tutorial: Quests (Artifact 2)	NIN Artifact Quest I	quest;5;143	1	100	300	-
+666	once	Tutorial: Quests (Artifact 2)	NIN Artifact Quest II	quest;5;144	1	100	300	-
+667	once	Tutorial: Quests (Artifact 2)	NIN Artifact Quest III	quest;5;145	1	100	300	-
+668	once	Tutorial: Quests (Artifact 2)	DRG Artifact Quest I	quest;0;94	1	100	300	-
+669	once	Tutorial: Quests (Artifact 2)	DRG Artifact Quest II	quest;0;95	1	100	300	-
+670	once	Tutorial: Quests (Artifact 2)	DRG Artifact Quest III	quest;0;96	1	100	300	-
+671	once	Tutorial: Quests (Artifact 2)	SMN Artifact Quest I	quest;2;81	1	100	300	-
+672	once	Tutorial: Quests (Artifact 2)	SMN Artifact Quest II	quest;2;82	1	100	300	-
+673	once	Tutorial: Quests (Artifact 2)	SMN Artifact Quest III	quest;2;83	1	100	300	-
+674	once	Tutorial: Quests (Artifact 2)	BLU Artifact Quest I	quest;6;21	1	100	300	-
+675	once	Tutorial: Quests (Artifact 2)	BLU Artifact Quest II	quest;6;22	1	100	300	-
+676	once	Tutorial: Quests (Artifact 2)	BLU Artifact Quest III	quest;6;23	1	100	300	-
+677	once	Tutorial: Quests (Artifact 2)	COR Artifact Quest I	quest;6;24	1	100	300	-
+678	once	Tutorial: Quests (Artifact 2)	COR Artifact Quest II	quest;6;25	1	100	300	-
+679	once	Tutorial: Quests (Artifact 2)	COR Artifact Quest III	quest;6;26	1	100	300	-
+680	once	Tutorial: Quests (Artifact 2)	PUP Artifact Quest I	quest;6;27	1	100	300	-
+681	once	Tutorial: Quests (Artifact 2)	PUP Artifact Quest II	quest;6;28	1	100	300	-
+682	once	Tutorial: Quests (Artifact 2)	PUP Artifact Quest III	quest;6;29	1	100	300	-
+683	once	Tutorial: Quests (Artifact 3)	DNC Artifact Quest I	quest;3;96	1	100	300	-
+684	once	Tutorial: Quests (Artifact 3)	DNC Artifact Quest II	quest;3;97	1	100	300	-
+685	once	Tutorial: Quests (Artifact 3)	DNC Artifact Quest III	quest;3;98	1	100	300	-
+686	once	Tutorial: Quests (Artifact 3)	SCH Artifact Quest I	quest;7;32	1	100	300	-
+687	once	Tutorial: Quests (Artifact 3)	SCH Artifact Quest II	quest;7;33	1	100	300	-
+688	once	Tutorial: Quests (Artifact 3)	SCH Artifact Quest III	quest;7;34	1	100	300	-
+715	once	Tutorial: Storage Expansion	Inventory Expansion 35	quest;3;27	1	100	300	-
+716	once	Tutorial: Storage Expansion	Inventory Expansion 40	quest;3;28	1	100	300	-
+717	once	Tutorial: Storage Expansion	Inventory Expansion 45	quest;3;29	1	100	300	-
+718	once	Tutorial: Storage Expansion	Inventory Expansion 50	quest;3;30	1	100	300	-
+719	once	Tutorial: Storage Expansion	Inventory Expansion 55	quest;3;74	1	100	300	-
+720	once	Tutorial: Storage Expansion	Inventory Expansion 60	quest;3;75	1	100	300	-
+939	once	Tutorial: Storage Expansion	Mog Safe Expansion: 60	quest;4;100	1	100	300	-
+940	once	Tutorial: Storage Expansion	Mog Safe Expansion: 70	quest;4;101	1	100	300	-
+941	once	Tutorial: Storage Expansion	Mog Safe Expansion: 80	quest;4;102	1	100	300	-
+839	once	Tutorial: Quests (Weapon Skills)	Asuran Fists	quest;1;69	1	100	300	-
+840	once	Tutorial: Quests (Weapon Skills)	Evisceration	quest;5;13	1	100	300	-
+841	once	Tutorial: Quests (Weapon Skills)	Savage Blade	quest;0;102	1	100	300	-
+842	once	Tutorial: Quests (Weapon Skills)	Ground Strike	quest;1;68	1	100	300	-
+843	once	Tutorial: Quests (Weapon Skills)	Decimation	quest;3;59	1	100	300	-
+844	once	Tutorial: Quests (Weapon Skills)	Steel Cyclone	quest;1;66	1	100	300	-
+845	once	Tutorial: Quests (Weapon Skills)	Spiral Hell	quest;0;99	1	100	300	-
+846	once	Tutorial: Quests (Weapon Skills)	Impulse Drive	quest;0;98	1	100	300	-
+847	once	Tutorial: Quests (Weapon Skills)	Blade: Ku	quest;5;147	1	100	300	-
+848	once	Tutorial: Quests (Weapon Skills)	Tachi: Kasha	quest;5;146	1	100	300	-
+849	once	Tutorial: Quests (Weapon Skills)	Black Halo	quest;2;86	1	100	300	-
+850	once	Tutorial: Quests (Weapon Skills)	Retribution	quest;2;87	1	100	300	-
+851	once	Tutorial: Quests (Weapon Skills)	Empyreal Arrow	quest;2;85	1	100	300	-
+852	once	Tutorial: Quests (Weapon Skills)	Detonator	quest;1;67	1	100	300	-
+1313	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 1-1	mission;sandoria;1;1	1	300	500	4096:6
+1314	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 1-2	mission;sandoria;1;2	1	300	500	4097:6
+1315	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 1-3	mission;sandoria;1;3	1	300	500	4096:6
+1316	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 2-1	mission;sandoria;2;1	1	300	500	4097:6
+1317	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 2-2	mission;sandoria;2;2	1	300	500	4096:6
+1318	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 2-3	mission;sandoria;2;3	1	300	500	4097:6
+1319	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 3-1	mission;sandoria;3;1	1	300	500	4096:6
+1320	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 3-2	mission;sandoria;3;2	1	300	500	4097:6
+1321	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 3-3	mission;sandoria;3;3	1	300	500	4096:8
+1322	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 4	mission;sandoria;4;1	1	300	500	4097:8
+1323	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 5-1	mission;sandoria;5;1	1	300	500	4096:8
+1324	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 5-2	mission;sandoria;5;2	1	300	500	4097:8
+1325	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 6-1	mission;sandoria;6;1	1	300	500	4096:10
+1326	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 6-2	mission;sandoria;6;2	1	300	500	4097:10
+1327	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 7-1	mission;sandoria;7;1	1	300	500	4096:10
+1328	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 7-2	mission;sandoria;7;2	1	300	500	4097:10
+1329	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 8-1	mission;sandoria;8;1	1	300	500	4096:12
+1330	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 8-2	mission;sandoria;8;2	1	300	500	4097:12
+1331	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 9-1	mission;sandoria;9;1	1	300	500	4096:12
+1332	once	Tutorial: Missions (San d'Oria)	San d'Oria Rank 9-2	mission;sandoria;9;2	1	300	500	4097:12
+1333	once	Tutorial: Missions (Bastok)	Bastok Rank 1-1	mission;bastok;1;1	1	300	500	4100:6
+1334	once	Tutorial: Missions (Bastok)	Bastok Rank 1-2	mission;bastok;1;2	1	300	500	4101:6
+1335	once	Tutorial: Missions (Bastok)	Bastok Rank 1-3	mission;bastok;1;3	1	300	500	4100:6
+1336	once	Tutorial: Missions (Bastok)	Bastok Rank 2-1	mission;bastok;2;1	1	300	500	4101:6
+1337	once	Tutorial: Missions (Bastok)	Bastok Rank 2-2	mission;bastok;2;2	1	300	500	4100:6
+1338	once	Tutorial: Missions (Bastok)	Bastok Rank 2-3	mission;bastok;2;3	1	300	500	4101:6
+1339	once	Tutorial: Missions (Bastok)	Bastok Rank 3-1	mission;bastok;3;1	1	300	500	4100:6
+1340	once	Tutorial: Missions (Bastok)	Bastok Rank 3-2	mission;bastok;3;2	1	300	500	4101:6
+1341	once	Tutorial: Missions (Bastok)	Bastok Rank 3-3	mission;bastok;3;3	1	300	500	4100:8
+1342	once	Tutorial: Missions (Bastok)	Bastok Rank 4	mission;bastok;4;1	1	300	500	4101:8
+1343	once	Tutorial: Missions (Bastok)	Bastok Rank 5-1	mission;bastok;5;1	1	300	500	4100:8
+1344	once	Tutorial: Missions (Bastok)	Bastok Rank 5-2	mission;bastok;5;2	1	300	500	4101:8
+1345	once	Tutorial: Missions (Bastok)	Bastok Rank 6-1	mission;bastok;6;1	1	300	500	4100:10
+1346	once	Tutorial: Missions (Bastok)	Bastok Rank 6-2	mission;bastok;6;2	1	300	500	4101:10
+1347	once	Tutorial: Missions (Bastok)	Bastok Rank 7-1	mission;bastok;7;1	1	300	500	4100:10
+1348	once	Tutorial: Missions (Bastok)	Bastok Rank 7-2	mission;bastok;7;2	1	300	500	4101:10
+1349	once	Tutorial: Missions (Bastok)	Bastok Rank 8-1	mission;bastok;8;1	1	300	500	4100:12
+1350	once	Tutorial: Missions (Bastok)	Bastok Rank 8-2	mission;bastok;8;2	1	300	500	4101:12
+1351	once	Tutorial: Missions (Bastok)	Bastok Rank 9-1	mission;bastok;9;1	1	300	500	4100:12
+1352	once	Tutorial: Missions (Bastok)	Bastok Rank 9-2	mission;bastok;9;2	1	300	500	4101:12
+1353	once	Tutorial: Missions (Windurst)	Windurst Rank 1-1	mission;windurst;1;1	1	300	500	4098:6
+1354	once	Tutorial: Missions (Windurst)	Windurst Rank 1-2	mission;windurst;1;2	1	300	500	4099:6
+1355	once	Tutorial: Missions (Windurst)	Windurst Rank 1-3	mission;windurst;1;3	1	300	500	4098:6
+1356	once	Tutorial: Missions (Windurst)	Windurst Rank 2-1	mission;windurst;2;1	1	300	500	4099:6
+1357	once	Tutorial: Missions (Windurst)	Windurst Rank 2-2	mission;windurst;2;2	1	300	500	4098:6
+1358	once	Tutorial: Missions (Windurst)	Windurst Rank 2-3	mission;windurst;2;3	1	300	500	4099:6
+1359	once	Tutorial: Missions (Windurst)	Windurst Rank 3-1	mission;windurst;3;1	1	300	500	4098:6
+1360	once	Tutorial: Missions (Windurst)	Windurst Rank 3-2	mission;windurst;3;2	1	300	500	4099:6
+1361	once	Tutorial: Missions (Windurst)	Windurst Rank 3-3	mission;windurst;3;3	1	300	500	4098:8
+1362	once	Tutorial: Missions (Windurst)	Windurst Rank 4	mission;windurst;4;1	1	300	500	4099:8
+1363	once	Tutorial: Missions (Windurst)	Windurst Rank 5-1	mission;windurst;5;1	1	300	500	4098:8
+1364	once	Tutorial: Missions (Windurst)	Windurst Rank 5-2	mission;windurst;5;2	1	300	500	4099:8
+1365	once	Tutorial: Missions (Windurst)	Windurst Rank 6-1	mission;windurst;6;1	1	300	500	4098:10
+1366	once	Tutorial: Missions (Windurst)	Windurst Rank 6-2	mission;windurst;6;2	1	300	500	4099:10
+1367	once	Tutorial: Missions (Windurst)	Windurst Rank 7-1	mission;windurst;7;1	1	300	500	4098:10
+1368	once	Tutorial: Missions (Windurst)	Windurst Rank 7-2	mission;windurst;7;2	1	300	500	4099:10
+1369	once	Tutorial: Missions (Windurst)	Windurst Rank 8-1	mission;windurst;8;1	1	300	500	4098:12
+1370	once	Tutorial: Missions (Windurst)	Windurst Rank 8-2	mission;windurst;8;2	1	300	500	4099:12
+1371	once	Tutorial: Missions (Windurst)	Windurst Rank 9-1	mission;windurst;9;1	1	300	500	4098:12
+1372	once	Tutorial: Missions (Windurst)	Windurst Rank 9-2	mission;windurst;9;2	1	300	500	4099:12
+1373	once	Tutorial: Missions (Rhapsodies of Vana'diel)	Rhapsodies of Vana'diel 1-1	mission;rov;5	1	300	500	8711:2
+1374	once	Tutorial: Missions (Rhapsodies of Vana'diel)	Rhapsodies of Vana'diel 1-2	mission;rov;10	1	300	500	8711:2
+1375	once	Tutorial: Missions (Rhapsodies of Vana'diel)	Rhapsodies of Vana'diel 1-3	mission;rov;3	1	300	500	8711:2
+1416	once	Tutorial: Missions (Rhapsodies of Vana'diel)	Rhapsodies of Vana'diel 2-1	mission;rov;19	1	300	500	8711:2
+1377	once	Tutorial: Missions (Zilart)	Zilart Mission 1	mission;zilart;THE_NEW_FRONTIER	1	300	500	-
+1378	once	Tutorial: Missions (Zilart)	Zilart Mission 2	mission;zilart;WELCOME_TNORG	1	300	500	-
+1379	once	Tutorial: Missions (Zilart)	Zilart Mission 3	mission;zilart;KAZHAMS_CHIEFTAINNESS	1	300	500	-
+1380	once	Tutorial: Missions (Zilart)	Zilart Mission 4	mission;zilart;THE_TEMPLE_OF_UGGALEPIH	1	300	500	-
+1381	once	Tutorial: Missions (Zilart)	Zilart Mission 5	mission;zilart;HEADSTONE_PILGRIMAGE	1	300	500	-
+1382	once	Tutorial: Missions (Zilart)	Zilart Mission 6	mission;zilart;THROUGH_THE_QUICKSAND_CAVES	1	300	500	-
+1383	once	Tutorial: Missions (Zilart)	Zilart Mission 7	mission;zilart;THE_CHAMBER_OF_ORACLES	1	300	500	-
+1384	once	Tutorial: Missions (Zilart)	Zilart Mission 8	mission;zilart;RETURN_TO_DELKFUTTS_TOWER	1	300	500	-
+1385	once	Tutorial: Missions (Zilart)	Zilart Mission 9	mission;zilart;ROMAEVE	1	300	500	-
+1386	once	Tutorial: Missions (Zilart)	Zilart Mission 10	mission;zilart;THE_TEMPLE_OF_DESOLATION	1	300	500	-
+1387	once	Tutorial: Missions (Zilart)	Zilart Mission 11	mission;zilart;THE_HALL_OF_THE_GODS	1	300	500	-
+1388	once	Tutorial: Missions (Zilart)	Zilart Mission 12	mission;zilart;THE_MITHRA_AND_THE_CRYSTAL	1	300	500	-
+1389	once	Tutorial: Missions (Zilart)	Zilart Mission 13	mission;zilart;THE_GATE_OF_THE_GODS	1	300	500	-
+1390	once	Tutorial: Missions (Zilart)	Zilart Mission 14	mission;zilart;ARK_ANGELS	1	300	500	-
+1391	once	Tutorial: Missions (Zilart)	Zilart Mission 15	mission;zilart;THE_SEALED_SHRINE	1	300	500	-
+1392	once	Tutorial: Missions (Zilart)	Zilart Mission 16	mission;zilart;THE_CELESTIAL_NEXUS	1	300	500	-
+1393	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 1	mission;cop;THE_MOTHERCRYSTALS	1	300	500	-
+1394	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 2	mission;cop;ANCIENT_VOWS	1	300	500	-
+1395	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 3	mission;cop;DARKNESS_NAMED	1	300	500	-
+1396	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 4	mission;cop;SLANDEROUS_UTTERINGS	1	300	500	-
+1397	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 5	mission;cop;THREE_PATHS	1	300	500	-
+1398	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 6	mission;cop;ONE_TO_BE_FEARED	1	300	500	-
+1399	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 7	mission;cop;THE_WARRIORS_PATH	1	300	500	-
+1400	once	Tutorial: Missions (Chains of Promathia)	Chains of Promathia Chapter 8	mission;cop;DAWN	1	300	500	-
+1410	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 1	mission;toau;A_MERCENARY_LIFE	1	300	500	-
+1411	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 2	mission;toau;PASSING_GLORY	1	300	500	-
+1412	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 3	mission;toau;PLAYING_THE_PART	1	300	500	-
+1413	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 4	mission;toau;SENTINELS_HONOR	1	300	500	-
+1414	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 5	mission;toau;STIRRINGS_OF_WAR	1	300	500	-
+1415	once	Tutorial: Missions (Treasures of Aht Urhgan)	Treasures of Aht Urhgan 6	mission;toau;THE_EMPRESS_CROWNED	1	300	500	-
+1402	once	Tutorial: Missions (Wings of the Goddess)	Wings of the Goddess 1	mission;wotg;1	1	300	500	-
+1403	once	Tutorial: Missions (Wings of the Goddess)	Wings of the Goddess 2	mission;wotg;2	1	300	500	-
+1404	once	Tutorial: Missions (Wings of the Goddess)	Wings of the Goddess 3	mission;wotg;7	1	300	500	-
+1405	once	Tutorial: Missions (Wings of the Goddess)	Wings of the Goddess 4	mission;wotg;14	1	300	500	-
+1406	once	Tutorial: Missions (Wings of the Goddess)	Wings of the Goddess 5	mission;wotg;25	1	300	500	-
+1426	once	Tutorial: Missions (Adoulin)	Seekers of Adoulin Chapter 1	mission;soa;9	1	300	500	-
+1427	once	Tutorial: Missions (Adoulin)	Seekers of Adoulin Chapter 2	mission;soa;35	1	300	500	-
+12	repeat	Combat (Wide Area): Combat (General)	Vanquish Multiple Enemies I - 200	defeat;xp	200	1000	5000	-
+13	once	Combat (Wide Area): Combat (General)	Vanquish Multiple Enemies II - 500	defeat;xp	500	2000	6000	6180:1
+14	once	Combat (Wide Area): Combat (General)	Vanquish Multiple Enemies III - 750	defeat;xp	750	5000	10000	6183:1
+16	repeat	Combat (Wide Area): Combat (General)	Deal 500+ Damage	deal;500	200	1000	5000	-
+17	once	Combat (Wide Area): Combat (General)	Deal 1000+ Damage	deal;1000	150	1000	5000	-
+18	once	Combat (Wide Area): Combat (General)	Deal 1500+ Damage	deal;1500	100	1000	5000	-
+698	once	Combat (Wide Area): Combat (General)	Deal 2000+ Damage	deal;2000	100	2000	5000	8711:6
+19	once	Combat (Wide Area): Combat (General)	Deal 10-20 Damage	deal;10;20	10	300	2500	-
+20	once	Combat (Wide Area): Combat (General)	Deal 110-120 Damage	deal;110;120	10	300	1500	-
+21	once	Combat (Wide Area): Combat (General)	Deal 310-320 Damage	deal;310;320	10	300	1500	-
+22	once	Combat (Wide Area): Combat (General)	Deal 510-520 Damage	deal;510;520	10	300	1500	-
+23	once	Combat (Wide Area): Combat (General)	Deal 1110-1120 Damage	deal;1110;1120	10	300	1500	8711:2
+29	once	Combat (Wide Area): Combat (General)	Total Damage I	deal;total	100000	1000	5000	6181:1
+30	once	Combat (Wide Area): Combat (General)	Total Damage II	deal;total	200000	3000	7000	6184:1
+696	once	Combat (Wide Area): Combat (General)	Total Damage III	deal;total	300000	3000	7000	6184:1
+31	once	Combat (Wide Area): Combat (General)	Total Healing I	heal;total	10000	1000	2500	6182:1
+32	once	Combat (Wide Area): Combat (General)	Total Healing II	heal;total	20000	3000	7000	6185:1
+699	once	Combat (Wide Area): Combat (General)	Total Healing III	heal;total	30000	3000	7000	6185:1
+33	once	Combat (Wide Area): Combat (General)	Total Damage Taken I	take;total	10000	1000	1000	8711:2
+34	once	Combat (Wide Area): Combat (General)	Total Damage Taken II	take;total	20000	3000	5000	8711:4
+697	once	Combat (Wide Area): Combat (General)	Total Damage Taken III	take;total	30000	3000	5000	8711:6
+45	once	Combat (Wide Area): Combat (General)	Weapon Skills 1	weaponskill	100	500	2500	-
+488	once	Combat (Wide Area): Combat (General)	Heal for 500+ HP	heal;500	100	2000	6000	-
+700	once	Combat (Wide Area): Combat (General)	Heal for 750+ HP	heal;750	100	3000	7000	6183:1
+57	repeat	Crafting: General	Total Successful Synthesis Attempts	synth	30	100	500	-
+71	repeat	Combat (Wide Area): Spoils 1	Spoils - Fire Crystals	loot;4096	10	200	1000	-
+72	repeat	Combat (Wide Area): Spoils 1	Spoils - Ice Crystals	loot;4097	10	200	1000	-
+73	repeat	Combat (Wide Area): Spoils 1	Spoils - Wind Crystals	loot;4098	10	200	1000	-
+74	repeat	Combat (Wide Area): Spoils 1	Spoils - Earth Crystals	loot;4099	10	200	1000	-
+75	repeat	Combat (Wide Area): Spoils 1	Spoils - Lightning Crystals	loot;4100	10	200	1000	-
+76	repeat	Combat (Wide Area): Spoils 1	Spoils - Water Crystals	loot;4101	10	200	1000	-
+77	repeat	Combat (Wide Area): Spoils 1	Spoils - Light Crystals	loot;4102	10	200	1000	-
+78	repeat	Combat (Wide Area): Spoils 1	Spoils - Dark Crystals	loot;4103	10	200	1000	-
+84	repeat	Combat (Wide Area): Spoils 1	Spoils - Flame Geode	loot;3297	3	200	1000	-
+85	repeat	Combat (Wide Area): Spoils 1	Spoils - Snow Geode	loot;3298	3	200	1000	-
+86	repeat	Combat (Wide Area): Spoils 1	Spoils - Breeze Geode	loot;3299	3	200	1000	-
+87	repeat	Combat (Wide Area): Spoils 1	Spoils - Soil Geode	loot;3300	3	200	1000	-
+88	repeat	Combat (Wide Area): Spoils 1	Spoils - Thunder Geode	loot;3301	3	200	1000	-
+89	repeat	Combat (Wide Area): Spoils 1	Spoils - Aqua Geode	loot;3302	3	200	1000	-
+90	repeat	Combat (Wide Area): Spoils 1	Spoils - Light Geode	loot;3303	3	200	1000	-
+91	repeat	Combat (Wide Area): Spoils 1	Spoils - Shadow Geode	loot;3304	3	200	1000	-
+92	repeat	Combat (Wide Area): Spoils 1	Spoils - Ifritite	loot;3520	3	200	1000	-
+93	repeat	Combat (Wide Area): Spoils 1	Spoils - Shivite	loot;3521	3	200	1000	-
+94	repeat	Combat (Wide Area): Spoils 1	Spoils - Garudite	loot;3522	3	200	1000	-
+95	repeat	Combat (Wide Area): Spoils 1	Spoils - Titanite	loot;3523	3	200	1000	-
+96	repeat	Combat (Wide Area): Spoils 1	Spoils - Ramuite	loot;3524	3	200	1000	-
+97	repeat	Combat (Wide Area): Spoils 1	Spoils - Leviatite	loot;3525	3	200	1000	-
+98	repeat	Combat (Wide Area): Spoils 1	Spoils - Carbite	loot;3526	3	200	1000	-
+99	repeat	Combat (Wide Area): Spoils 1	Spoils - Fenrite	loot;3527	3	200	1000	-
+120	repeat	Combat (Wide Area): Spoils 2	Spoils - Bat Wing	loot;922	2	100	300	-
+121	repeat	Combat (Wide Area): Spoils 2	Spoils - Black Tiger Fang	loot;884	2	100	300	-
+122	repeat	Combat (Wide Area): Spoils 2	Spoils - Flint Stone	loot;768	2	100	300	-
+123	repeat	Combat (Wide Area): Spoils 2	Spoils - Rabbit Hide	loot;856	2	100	300	-
+124	repeat	Combat (Wide Area): Spoils 2	Spoils - Honey	loot;4370	2	100	300	-
+125	repeat	Combat (Wide Area): Spoils 2	Spoils - Sheepskin	loot;505	2	100	300	-
+126	repeat	Combat (Wide Area): Spoils 2	Spoils - Lizard Skin	loot;852	2	100	300	-
+127	repeat	Combat (Wide Area): Spoils 2	Spoils - Beetle Shell	loot;889	2	100	300	-
+128	repeat	Combat (Wide Area): Spoils 2	Spoils - Zeruhn Soot	loot;560	2	100	300	-
+129	repeat	Combat (Wide Area): Spoils 2	Spoils - Silver Name Tag	loot;13116	1	100	300	-
+130	repeat	Combat (Wide Area): Spoils 2	Spoils - Quadav Helm	loot;501	2	100	300	-
+132	repeat	Combat (Wide Area): Spoils 2	Spoils - Treant Bulb	loot;953	2	100	300	-
+133	repeat	Combat (Wide Area): Spoils 2	Spoils - Wild Onion	loot;4387	2	100	300	-
+134	repeat	Combat (Wide Area): Spoils 2	Spoils - Sleepshroom	loot;4374	2	100	300	-
+135	repeat	Combat (Wide Area): Spoils 2	Spoils - Sand Bat Fang	loot;1015	2	100	300	-
+136	repeat	Combat (Wide Area): Spoils 2	Spoils - Zinc Ore	loot;642	2	100	300	-
+137	repeat	Combat (Wide Area): Spoils 2	Spoils - Giant Bird Feather	loot;842	2	100	300	-
+138	repeat	Combat (Wide Area): Spoils 2	Spoils - Three-leaf Mandragora Bud	loot;1154	1	100	300	-
+139	repeat	Combat (Wide Area): Spoils 2	Spoils - Four-leaf Mandragora Bud	loot;4369	1	100	300	-
+140	repeat	Combat (Wide Area): Spoils 2	Spoils - Cornette	loot;17344	2	100	300	-
+141	repeat	Combat (Wide Area): Spoils 2	Spoils - Yuhtunga Sulfur	loot;934	1	100	300	-
+142	repeat	Combat (Wide Area): Spoils 2	Spoils - Snobby Letter	loot;1150	1	100	300	-
+143	repeat	Combat (Wide Area): Spoils 2	Spoils - Yagudo Bead Necklace	loot;498	2	100	300	-
+144	repeat	Combat (Wide Area): Spoils 2	Spoils - Woozyshroom	loot;4373	2	100	300	-
+145	repeat	Combat (Wide Area): Spoils 2	Spoils - Beehive Chip	loot;912	2	100	300	-
+146	repeat	Combat (Wide Area): Spoils 2	Spoils - Remi Shell	loot;1016	2	100	300	-
+147	repeat	Combat (Wide Area): Spoils 2	Spoils - Twinstone Earring	loot;13360	2	100	300	-
+215	repeat	Combat (Region) - Original Areas 1	Conflict: West Ronfaure	defeat;zone=100	10	10	500	4439:1
+216	once	Combat (Region) - Original Areas 1	Subjugation: Jaggedy-Eared Jack	defeat;id=17187111	1	250	500	-
+217	repeat	Combat (Region) - Original Areas 1	Conflict: East Ronfaure	defeat;zone=101	10	10	500	12577:1
+218	once	Combat (Region) - Original Areas 1	Subjugation: Swamfisk	defeat;id=17191189,17191291	1	250	500	-
+219	repeat	Combat (Region) - Original Areas 1	Conflict: Ghelsba Outpost	defeat;zone=140	10	10	500	13331:1
+220	once	Combat (Region) - Original Areas 1	Subjugation: Thousandarm Deshglesh	defeat;id=17350826	1	250	550	-
+221	repeat	Combat (Region) - Original Areas 1	Conflict: Fort Ghelsba	defeat;zone=141	10	10	500	13333:1
+222	once	Combat (Region) - Original Areas 1	Subjugation: Hundredscar Hajwaj	defeat;id=17354828	1	500	1000	-
+223	repeat	Combat (Region) - Original Areas 1	Conflict: Yughott Grotto	defeat;zone=142	10	10	500	13336:1
+224	once	Combat (Region) - Original Areas 1	Subjugation: Ashmaker Gotblut	defeat;id=17358932	1	250	500	-
+225	repeat	Combat (Region) - Original Areas 1	Conflict: King Ranperre's Tomb	defeat;zone=190	10	10	100	13443:1
+226	once	Combat (Region) - Original Areas 1	Subjugation: Barbastelle	defeat;id=17555721	1	250	500	-
+227	repeat	Combat (Region) - Original Areas 1	Conflict: Bostaunieux Oubliette	defeat;zone=167	10	15	100	11532:1
+228	once	Combat (Region) - Original Areas 1	Subjugation: Bloodsucker	defeat;id=17461478	1	500	1000	-
+229	repeat	Combat (Region) - Original Areas 1	Conflict: Valkurm Dunes	defeat;zone=103	10	11	550	13456:1
+230	once	Combat (Region) - Original Areas 1	Subjugation: Valkurm Emperor	defeat;id=17199438	1	250	550	-
+231	repeat	Combat (Region) - Original Areas 1	Conflict: Konschtat Highlands	defeat;zone=108	10	11	550	13472:1
+232	once	Combat (Region) - Original Areas 1	Subjugation: Bendigeit Vran	defeat;id=17220001	1	250	600	-
+233	repeat	Combat (Region) - Original Areas 1	Conflict: Gusgen Mines	defeat;zone=196	10	11	100	13471:1
+234	once	Combat (Region) - Original Areas 1	Subjugation: Juggler Hecatomb	defeat;id=17580248	1	250	600	-
+235	repeat	Combat (Region) - Original Areas 1	Conflict: La Theine Plateau	defeat;zone=102	10	11	550	13444:1
+236	once	Combat (Region) - Original Areas 1	Subjugation: Bloodtear Baldurf	defeat;id=17195318	1	500	1000	-
+237	repeat	Combat (Region) - Original Areas 1	Conflict: Ordelle's Caves	defeat;zone=193	10	12	100	13470:1
+238	once	Combat (Region) - Original Areas 1	Subjugation: Morbolger	defeat;id=17568127	1	500	1000	-
+239	repeat	Combat (Region) - Original Areas 2	Conflict: Jugner Forest	defeat;zone=104	10	12	600	4381:12
+240	once	Combat (Region) - Original Areas 2	Subjugation: King Arthro	defeat;id=17203216	1	500	1000	-
+241	repeat	Combat (Region) - Original Areas 2	Conflict: Batallia Downs	defeat;zone=105	10	13	650	13685:1
+242	once	Combat (Region) - Original Areas 2	Subjugation: Lumber Jack	defeat;id=17207308	1	500	1000	-
+243	repeat	Combat (Region) - Original Areas 2	Conflict: The Eldieme Necropolis	defeat;zone=195	10	14	100	13198:1
+244	once	Combat (Region) - Original Areas 2	Subjugation: Cwn Cyrff	defeat;id=17576054	1	250	800	-
+245	repeat	Combat (Region) - Original Areas 2	Conflict: Davoi	defeat;zone=149	10	13	650	12554:1
+246	once	Combat (Region) - Original Areas 2	Subjugation: Hawkeyed Dnatbat	defeat;id=17387567	1	250	600	-
+247	repeat	Combat (Region) - Original Areas 2	Conflict: North Gustaberg	defeat;zone=106	10	10	500	4488:1
+248	once	Combat (Region) - Original Areas 2	Subjugation: Maighdean Uaine	defeat;id=17211702,17211714	1	250	500	-
+249	repeat	Combat (Region) - Original Areas 2	Conflict: South Gustaberg	defeat;zone=107	10	10	500	12592:1
+250	once	Combat (Region) - Original Areas 2	Subjugation: Carnero	defeat;id=17215613,17215626	1	250	500	-
+251	repeat	Combat (Region) - Original Areas 2	Conflict: Zeruhn Mines	defeat;zone=172	10	10	100	13335:1
+252	repeat	Combat (Region) - Original Areas 2	Conflict: Palborough Mines	defeat;zone=143	10	10	500	13330:1
+253	once	Combat (Region) - Original Areas 2	Subjugation: Zi-Ghi Bone-eater	defeat;id=17363208	1	250	500	-
+254	repeat	Combat (Region) - Original Areas 2	Conflict: Dangruf Wadi	defeat;zone=191	10	10	100	13473:1
+255	once	Combat (Region) - Original Areas 2	Subjugation: Teporingo	defeat;id=17559584	1	250	500	-
+256	repeat	Combat (Region) - Original Areas 2	Conflict: Pashhow Marshlands	defeat;zone=109	10	12	600	5721:12
+257	once	Combat (Region) - Original Areas 2	Subjugation: Ni'Zho Bladebender	defeat;id=17223797	1	250	700	-
+258	repeat	Combat (Region) - Original Areas 2	Conflict: Rolanberry Fields	defeat;zone=110	10	12	600	15487:1
+259	once	Combat (Region) - Original Areas 2	Subjugation: Simurgh	defeat;id=17228242	1	250	1000	-
+260	repeat	Combat (Region) - Original Areas 2	Conflict: Crawler's Nest	defeat;zone=197	10	14	100	13271:1
+261	once	Combat (Region) - Original Areas 2	Subjugation: Demonic Tiphia	defeat;id=17584398	1	250	800	-
+262	repeat	Combat (Region) - Original Areas 2	Conflict: Beadeaux	defeat;zone=147	10	13	650	13703:1
+263	once	Combat (Region) - Original Areas 2	Subjugation: Zo'Khu Blackcloud	defeat;id=17379564	1	250	700	-
+264	repeat	Combat (Region) - Original Areas 3	Conflict: West Sarutabaruta	defeat;zone=115	10	10	500	4498:1
+265	once	Combat (Region) - Original Areas 3	Subjugation: Nunyenunc	defeat;id=17248517	1	250	500	-
+266	repeat	Combat (Region) - Original Areas 3	Conflict: East Sarutabaruta	defeat;zone=116	10	10	500	12601:1
+267	once	Combat (Region) - Original Areas 3	Subjugation: Spiny Spipi	defeat;id=17252657	1	250	500	-
+268	repeat	Combat (Region) - Original Areas 3	Conflict: Giddeus	defeat;zone=145	10	10	500	13337:1
+269	once	Combat (Region) - Original Areas 3	Subjugation: Hoo Mjuu the Torrent	defeat;id=17371515	1	250	500	-
+270	repeat	Combat (Region) - Original Areas 3	Conflict: Toraimarai Canal	defeat;zone=169	10	15	100	13586:1
+271	once	Combat (Region) - Original Areas 3	Subjugation: Oni Carcass	defeat;id=17469587	1	250	800	-
+272	repeat	Combat (Region) - Original Areas 3	Conflict: Inner Horutoto Ruins	defeat;zone=192	10	10	100	13332:1
+273	once	Combat (Region) - Original Areas 3	Subjugation: Maltha	defeat;id=17563749	1	250	500	-
+274	repeat	Combat (Region) - Original Areas 3	Conflict: Outer Horutoto Ruins	defeat;zone=194	10	10	100	13334:1
+275	once	Combat (Region) - Original Areas 3	Subjugation: Bomb King	defeat;id=17572094,17572142,17572146	1	250	500	-
+276	repeat	Combat (Region) - Original Areas 3	Conflict: Buburimu Peninsula	defeat;zone=118	10	12	600	13474:1
+277	once	Combat (Region) - Original Areas 3	Subjugation: Helldiver	defeat;id=17260907	1	250	600	-
+278	repeat	Combat (Region) - Original Areas 3	Conflict: Tahrongi Canyon	defeat;zone=117	10	11	550	13468:1
+279	once	Combat (Region) - Original Areas 3	Subjugation: Serpopard Ishtar	defeat;id=17256563,17256690	1	250	600	-
+280	repeat	Combat (Region) - Original Areas 3	Conflict: Maze of Shakhrami	defeat;zone=198	10	12	100	13321:1
+281	once	Combat (Region) - Original Areas 3	Subjugation: Argus	defeat;id=17588674	1	500	1000	-
+282	repeat	Combat (Region) - Original Areas 3	Conflict: Meriphataud Mountains	defeat;zone=119	10	12	600	4413:12
+283	once	Combat (Region) - Original Areas 3	Subjugation: Daggerclaw Dracos	defeat;id=17264818	1	250	600	-
+284	repeat	Combat (Region) - Original Areas 3	Conflict: Sauromugue Champaign	defeat;zone=120	10	13	650	13577:1
+285	once	Combat (Region) - Original Areas 3	Subjugation: Roc	defeat;id=17269106	1	500	1000	-
+286	repeat	Combat (Region) - Original Areas 3	Conflict: Garlaige Citadel	defeat;zone=200	10	14	100	15907:1
+287	once	Combat (Region) - Original Areas 3	Subjugation: Serket	defeat;id=17596720	1	500	1000	-
+288	repeat	Combat (Region) - Original Areas 3	Conflict: Castle Oztroja	defeat;zone=151	10	13	650	13723:1
+289	once	Combat (Region) - Original Areas 3	Subjugation: Lii Jixa the Somnolist	defeat;id=17395896	1	250	800	-
+290	repeat	Combat (Region) - Original Areas 4	Conflict: Beaucedine Glacier	defeat;zone=111	10	14	700	16261:1
+291	once	Combat (Region) - Original Areas 4	Subjugation: Nue	defeat;id=17231971	1	250	700	-
+292	repeat	Combat (Region) - Original Areas 4	Conflict: Ranguemont Pass	defeat;zone=166	10	11	100	13323:1
+293	once	Combat (Region) - Original Areas 4	Subjugation: Gloom Eye	defeat;id=17457204	1	250	700	-
+294	repeat	Combat (Region) - Original Areas 4	Conflict: Fei'Yin	defeat;zone=204	10	14	100	13324:1
+295	once	Combat (Region) - Original Areas 4	Subjugation: Goliath	defeat;id=17613046,17613048,17613052,17613054	1	250	800	-
+296	repeat	Combat (Region) - Original Areas 4	Conflict: Xarcabard	defeat;zone=112	10	14	700	13315:1
+297	once	Combat (Region) - Original Areas 4	Subjugation: Biast	defeat;id=17235988	1	500	1000	-
+298	repeat	Combat (Region) - Original Areas 4	Conflict: Castle Zvahl Baileys	defeat;zone=161	10	15	750	13688:1
+299	once	Combat (Region) - Original Areas 4	Subjugation: Duke Haborym	defeat;id=17436923	1	500	1000	-
+300	repeat	Combat (Region) - Original Areas 4	Conflict: Castle Zvahl Keep	defeat;zone=162	10	15	750	13689:1
+301	once	Combat (Region) - Original Areas 4	Subjugation: Baron Vapula	defeat;id=17440963	1	250	800	-
+302	repeat	Combat (Region) - Original Areas 4	Conflict: Qufim Island	defeat;zone=126	10	13	650	16301:1
+303	once	Combat (Region) - Original Areas 4	Subjugation: Dosetsu Tree	defeat;id=17293640	1	500	1000	-
+304	repeat	Combat (Region) - Original Areas 4	Conflict: Lower Delkfutt's Tower	defeat;zone=184	10	13	100	5147:12
+305	once	Combat (Region) - Original Areas 4	Subjugation: Epialtes	defeat;id=17530881	1	250	700	-
+306	repeat	Combat (Region) - Original Areas 4	Conflict: Middle Delkfutt's Tower	defeat;zone=157	10	13	100	5149:12
+307	once	Combat (Region) - Original Areas 4	Subjugation: Ogygos	defeat;id=17420592	1	250	700	-
+308	repeat	Combat (Region) - Original Areas 4	Conflict: Upper Delkfutt's Tower	defeat;zone=158	10	14	100	5757:12
+309	once	Combat (Region) - Original Areas 4	Subjugation: Enkelados	defeat;id=17424385,17424423	1	250	800	-
+380	repeat	Combat (Region) - Original Areas 4	Conflict: Behemoth's Dominion	defeat;zone=127	10	14	100	4398:12
+310	repeat	Combat (Region) - Adoulin 1	Conflict: Rala Waterways I	defeat;zone=258;name=Spoutdrenched Toad	5	100	500	-
+311	repeat	Combat (Region) - Adoulin 1	Conflict: Rala Waterways II	defeat;zone=258;name=Stillwater Funguar	5	100	500	-
+312	repeat	Combat (Region) - Adoulin 1	Conflict: Rala Waterways III	defeat;zone=258;name=Pewter Diremite	5	100	500	-
+313	repeat	Combat (Region) - Adoulin 1	Conflict: Ceizak Battlegrounds I	defeat;zone=261;name=Blanched Mandragora	5	100	500	-
+314	repeat	Combat (Region) - Adoulin 1	Conflict: Ceizak Battlegrounds II	defeat;zone=261;name=Careening Twitherym	5	100	500	-
+315	repeat	Combat (Region) - Adoulin 1	Conflict: Ceizak Battlegrounds III	defeat;zone=261;name=Resplendent Luckybug	5	100	500	-
+316	repeat	Combat (Region) - Adoulin 1	Conflict: Yahse Hunting Grounds I	defeat;zone=260;name=Calfcleaving Chapuli	5	100	500	-
+317	repeat	Combat (Region) - Adoulin 1	Conflict: Yahse Hunting Grounds II	defeat;zone=260;name=Twitherym Infestation	5	100	500	-
+318	repeat	Combat (Region) - Adoulin 1	Conflict: Yahse Hunting Grounds III	defeat;zone=260;name=Nettled Wasp	5	100	500	-
+319	repeat	Combat (Region) - Adoulin 1	Conflict: Foret de Hennitiel I	defeat;zone=262;name=Perfidious Crab	5	110	500	-
+320	repeat	Combat (Region) - Adoulin 1	Conflict: Foret de Hennitiel II	defeat;zone=262;name=Scummy Slug	5	110	500	-
+321	repeat	Combat (Region) - Adoulin 1	Conflict: Foret de Hennitiel III	defeat;zone=262;name=Vorst Gnat	5	110	500	-
+325	repeat	Combat (Region) - Adoulin 1	Conflict: Yorcia Weald I	defeat;zone=263;name=Snapweed	5	120	500	-
+326	repeat	Combat (Region) - Adoulin 1	Conflict: Yorcia Weald II	defeat;zone=263;name=Cheeky Opo-opo	5	120	500	-
+327	repeat	Combat (Region) - Adoulin 1	Conflict: Yorcia Weald III	defeat;zone=263;name=Bronzecap	5	120	500	-
+331	repeat	Combat (Region) - Adoulin 2	Conflict: Kamihr Drifts I	defeat;zone=267;name=Snowpelt Rabbit	5	130	500	-
+332	repeat	Combat (Region) - Adoulin 2	Conflict: Kamihr Drifts II	defeat;zone=267;name=Cicatricose Raaz	5	130	500	-
+333	repeat	Combat (Region) - Adoulin 2	Conflict: Kamihr Drifts III	defeat;zone=267;name=Shaggy Ovim	5	130	500	-
+334	repeat	Combat (Region) - Adoulin 2	Conflict: Sih Gates I	defeat;zone=268;name=Bonaria	5	160	500	-
+335	repeat	Combat (Region) - Adoulin 2	Conflict: Sih Gates II	defeat;zone=268;name=Loathsome Obdella	5	160	500	-
+336	repeat	Combat (Region) - Adoulin 2	Conflict: Sih Gates III	defeat;zone=268;name=Ferocious Funguar	5	160	500	-
+340	repeat	Combat (Region) - Adoulin 2	Conflict: Cirdas Caverns I	defeat;zone=270;name=Subterrane Spider	5	160	500	-
+341	repeat	Combat (Region) - Adoulin 2	Conflict: Cirdas Caverns II	defeat;zone=270;name=Livid Umbril	5	160	500	-
+342	repeat	Combat (Region) - Adoulin 2	Conflict: Cirdas Caverns III	defeat;zone=270;name=Flatus Acuex	5	160	500	-
+346	repeat	Combat (Region) - Adoulin 2	Conflict: Woh Gates I	defeat;zone=273;name=Metalcruncher Worm	5	160	500	-
+347	repeat	Combat (Region) - Adoulin 2	Conflict: Woh Gates II	defeat;zone=273;name=Drusy Twitherym	5	160	500	-
+348	repeat	Combat (Region) - Adoulin 2	Conflict: Woh Gates III	defeat;zone=273;name=Wheezing Acuex	5	160	500	-
+390	repeat	Combat (Region) - Zilart 1	Conflict: Sanctuary of Zi'Tah	defeat;zone=121	10	12	600	4151:12
+392	repeat	Combat (Region) - Zilart 1	Conflict: Ro'Maeve	defeat;zone=122	10	16	800	4156:12
+394	repeat	Combat (Region) - Zilart 1	Conflict: Boyahda Tree	defeat;zone=153	10	16	100	4166:12
+396	repeat	Combat (Region) - Zilart 1	Conflict: Dragon's Aery	defeat;zone=154	10	17	850	4136:1
+398	repeat	Combat (Region) - Zilart 1	Conflict: Eastern Altepa Desert	defeat;zone=114	10	13	650	4164:12
+400	repeat	Combat (Region) - Zilart 1	Conflict: Western Altepa Desert	defeat;zone=125	10	14	700	4165:12
+402	repeat	Combat (Region) - Zilart 1	Conflict: Quicksand Caves	defeat;zone=208	10	15	100	13637:1
+404	repeat	Combat (Region) - Zilart 1	Conflict: Gustav Tunnel	defeat;zone=212	10	16	100	13579:1
+406	repeat	Combat (Region) - Zilart 1	Conflict: Kuftal Tunnel	defeat;zone=174	10	14	100	16233:1
+408	repeat	Combat (Region) - Zilart 1	Conflict: Cape Terrigan	defeat;zone=113	10	16	800	16263:1
+410	repeat	Combat (Region) - Zilart 1	Conflict: Valley of Sorrows	defeat;zone=128	10	16	800	13108:1
+412	repeat	Combat (Region) - Zilart 1	Conflict: Yuhtunga Jungle	defeat;zone=123	10	13	650	13125:1
+414	repeat	Combat (Region) - Zilart 2	Conflict: Sea Serpent Grotto	defeat;zone=176	10	13	100	13207:1
+416	repeat	Combat (Region) - Zilart 2	Conflict: Yhoator Jungle	defeat;zone=124	10	13	650	13273:1
+418	repeat	Combat (Region) - Zilart 2	Conflict: Temple of Uggalepih	defeat;zone=159	10	15	100	15913:1
+420	repeat	Combat (Region) - Zilart 2	Conflict: Den of Rancor	defeat;zone=160	10	16	100	13208:1
+422	repeat	Combat (Region) - Zilart 2	Conflict: Ifrit's Cauldron	defeat;zone=205	10	16	100	13344:1
+424	repeat	Combat (Region) - Zilart 2	Conflict: Ru'Aun Gardens	defeat;zone=130	10	70	850	13346:1
+426	repeat	Combat (Region) - Zilart 2	Conflict: Ve'Lugannon Palace	defeat;zone=177	10	70	100	13348:1
+428	repeat	Combat (Region) - Zilart 2	Conflict: Shrine of Ru'Avitau	defeat;zone=178	10	70	100	13343:1
+430	repeat	Combat (Region) - Zilart 2	Conflict: Labyrinth of Onzozo	defeat;zone=213	10	14	700	13345:1
+432	repeat	Combat (Region) - Zilart 2	Conflict: Korroloka Tunnel	defeat;zone=173	10	12	600	13347:1
+434	repeat	Combat (Region) - Promathia 1	Conflict: Oldton Movalpolos	defeat;zone=11	10	13	650	13350:1
+436	repeat	Combat (Region) - Promathia 1	Conflict: Newton Movalpolos	defeat;zone=12	10	16	800	13349:1
+438	repeat	Combat (Region) - Promathia 1	Conflict: Lufaise Meadows	defeat;zone=24	10	13	650	14725:1
+440	repeat	Combat (Region) - Promathia 1	Conflict: Misareaux Coast	defeat;zone=25	10	13	650	13417:1
+442	repeat	Combat (Region) - Promathia 1	Conflict: Phomiuna Aqueducts	defeat;zone=27	10	13	650	13325:1
+444	repeat	Combat (Region) - Promathia 1	Conflict: Riverne - Site #A01	defeat;zone=30	10	13	650	13461:1
+446	repeat	Combat (Region) - Promathia 1	Conflict: Riverne - Site #B01	defeat;zone=29	10	14	700	15813:1
+448	repeat	Combat (Region) - Promathia 1	Conflict: Sacrarium	defeat;zone=28	10	14	700	13485:1
+450	repeat	Combat (Region) - Promathia 1	Conflict: Promyvion - Holla	defeat;zone=16	10	12	600	13487:1
+452	repeat	Combat (Region) - Promathia 1	Conflict: Promyvion - Dem	defeat;zone=18	10	12	600	13489:1
+454	repeat	Combat (Region) - Promathia 1	Conflict: Promyvion - Mea	defeat;zone=20	10	12	600	13484:1
+456	repeat	Combat (Region) - Promathia 1	Conflict: Promyvion - Vahzl	defeat;zone=22	10	14	700	13486:1
+458	repeat	Combat (Region) - Promathia 2	Conflict: Al'Taieu	defeat;zone=33	10	70	850	13488:1
+460	repeat	Combat (Region) - Promathia 2	Conflict: Grand Palace of Hu'Xzoi	defeat;zone=34	10	70	850	13491:1
+462	repeat	Combat (Region) - Promathia 2	Conflict: Garden of Ru'Hmet	defeat;zone=35	10	80	900	17285:1
+464	repeat	Combat (Region) - Promathia 2	Conflict: Carpenters' Landing	defeat;zone=2	10	11	550	13490:1
+468	repeat	Combat (Region) - Promathia 2	Conflict: Bibiki Bay	defeat;zone=4	10	13	650	13546:1
+472	repeat	Combat (Region) - Promathia 2	Conflict: Attohwa Chasm	defeat;zone=7	10	13	650	13464:1
+474	repeat	Combat (Region) - Promathia 2	Conflict: Pso'Xja	defeat;zone=9	10	14	700	13445:1
+476	repeat	Combat (Region) - Promathia 2	Conflict: Uleguerand Range	defeat;zone=5	10	16	800	13591:1
+533	repeat	Combat (Region) - Aht Urhgan	Conflict: Bhaflau Thickets	defeat;zone=52	10	60	800	12324:1
+537	repeat	Combat (Region) - Aht Urhgan	Conflict: Wajaom Woodlands	defeat;zone=51	10	60	800	13275:1
+539	repeat	Combat (Region) - Aht Urhgan	Conflict: Aydeewa Subterrane	defeat;zone=68	10	60	800	13197:1
+543	repeat	Combat (Region) - Aht Urhgan	Conflict: Mount Zhayolm	defeat;zone=61	10	70	850	13629:1
+545	repeat	Combat (Region) - Aht Urhgan	Conflict: Caedarva Mire	defeat;zone=79	10	60	800	13212:1
+547	repeat	Combat (Region) - Aht Urhgan	Conflict: Arrapago Reef	defeat;zone=54	10	70	850	16235:1
+549	repeat	Combat (Region) - Aht Urhgan	Conflict: Alzadaal Undersea Ruins	defeat;zone=72	10	70	850	13587:1
+553	repeat	Combat (Region) - Goddess 1	Conflict: East Ronfaure [S]	defeat;zone=81	10	11	550	13092:1
+555	repeat	Combat (Region) - Goddess 1	Conflict: Jugner Forest [S]	defeat;zone=82	10	14	700	12311:1
+557	repeat	Combat (Region) - Goddess 1	Conflict: Batallia Downs [S]	defeat;zone=84	10	12	600	13087:1
+559	repeat	Combat (Region) - Goddess 1	Conflict: La Vaule [S]	defeat;zone=85	10	70	850	13329:1
+561	repeat	Combat (Region) - Goddess 1	Conflict: The Eldieme Necropolis [S]	defeat;zone=175	10	16	800	16231:1
+563	repeat	Combat (Region) - Goddess 1	Conflict: North Gustaberg [S]	defeat;zone=88	10	11	550	13088:1
+565	repeat	Combat (Region) - Goddess 1	Conflict: Grauberg [S]	defeat;zone=89	10	13	650	13316:1
+567	repeat	Combat (Region) - Goddess 1	Conflict: Vunkerl Inlet [S]	defeat;zone=83	10	13	650	14727:1
+569	repeat	Combat (Region) - Goddess 1	Conflict: Pashhow Marshlands [S]	defeat;zone=90	10	16	800	13312:1
+571	repeat	Combat (Region) - Goddess 1	Conflict: Rolanberry Fields [S]	defeat;zone=91	10	13	650	12308:1
+573	repeat	Combat (Region) - Goddess 1	Conflict: Beadeaux [S]	defeat;zone=92	10	70	850	15991:1
+575	repeat	Combat (Region) - Goddess 1	Conflict: Crawlers' Nest [S]	defeat;zone=171	10	16	800	15993:1
+577	repeat	Combat (Region) - Goddess 2	Conflict: West Sarutabaruta [S]	defeat;zone=95	10	11	550	13079:1
+579	repeat	Combat (Region) - Goddess 2	Conflict: Fort Karugo-Narugo [S]	defeat;zone=96	10	12	600	16265:1
+581	repeat	Combat (Region) - Goddess 2	Conflict: Meriphataud Mountains [S]	defeat;zone=97	10	13	650	12302:1
+583	repeat	Combat (Region) - Goddess 2	Conflict: Sauromugue Champaign [S]	defeat;zone=98	10	13	650	16170:1
+587	repeat	Combat (Region) - Goddess 2	Conflict: Garlaige Citadel [S]	defeat;zone=164	10	16	800	13466:1
+589	repeat	Combat (Region) - Goddess 2	Conflict: Beaucedine Glacier [S]	defeat;zone=136	10	70	850	15805:1
+591	repeat	Combat (Region) - Goddess 2	Conflict: Xarcabard [S]	defeat;zone=137	10	80	900	12385:1
+593	repeat	Combat (Region) - Goddess 2	Conflict: Castle Zvahl Baileys [S]	defeat;zone=138	10	80	900	15539:1
+595	repeat	Combat (Region) - Goddess 2	Conflict: Castle Zvahl Keep [S]	defeat;zone=155	10	80	900	15780:1
+613	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - La Theine	defeat;zone=132	30	80	900	10914:1
+614	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Konschtat	defeat;zone=15	30	80	900	15891:1
+615	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Tahrongi	defeat;zone=45	30	80	900	11765:1
+616	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Attohwa	defeat;zone=215	30	80	900	11763:1
+617	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Misareaux	defeat;zone=216	30	80	900	10966:1
+618	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Vunkerl	defeat;zone=217	30	80	900	10964:1
+619	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Altepa	defeat;zone=218	30	80	900	10968:1
+620	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Uleguerand	defeat;zone=253	30	80	900	11644:1
+621	repeat	Combat (Region) - Abyssea 1	Conflict: Abyssea - Grauberg	defeat;zone=254	30	80	900	11644:1
+885	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah I	defeat;zone=288;name=Eschan Yztarg	10	300	900	6391:1
+886	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah II	defeat;zone=288;name=Eschan Bugard	10	300	900	6391:1
+887	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah III	defeat;zone=288;name=Eschan Tarichuk	10	300	900	6391:1
+888	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah IV	defeat;zone=288;name=Eschan Shadow Dragon	10	300	900	6391:1
+889	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah V	defeat;zone=288;name=Eschan Mosquito	10	300	900	6392:1
+901	repeat	Combat (Region) - Escha 1	Conflict: Escha - Zi'Tah VI	defeat;zone=288;name=Eschan Puk	10	300	900	6392:1
+904	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun II	defeat;zone=289;name=Eschan Phuabo	10	300	900	6392:1
+905	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun III	defeat;zone=289;name=Eschan Euvhi	10	300	900	6391:1
+906	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun IV	defeat;zone=289;name=Eschan Clionid	10	300	900	6392:1
+907	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun V	defeat;zone=289;name=Eschan Hpemde	10	300	900	6391:1
+908	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun VI	defeat;zone=289;name=Eschan Amoeban	10	300	900	6392:1
+909	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun VII	defeat;zone=289;name=Eschan Xzomit	10	300	900	6391:1
+910	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun VIII	defeat;zone=289;name=Eschan Murex	10	300	900	6392:1
+911	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun IX	defeat;zone=289;name=Eschan Ghrah	10	300	900	6391:1
+912	repeat	Combat (Region) - Escha 1	Conflict: Escha - Ru'Aun X	defeat;zone=289;name=Eschan Limule	10	300	900	6392:1
+943	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima I	defeat;zone=291;name=Obstreperous Panopt	10	300	900	6392:1
+944	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima II	defeat;zone=291;name=Snaggletoothed Tiger	10	300	900	6391:1
+945	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima III	defeat;zone=291;name=Agitated Chapuli	10	300	900	6392:1
+946	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima IV	defeat;zone=291;name=Indomitable Faaz	10	300	900	6391:1
+947	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima V	defeat;zone=291;name=Territorial Mantis	10	300	900	6392:1
+948	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima VI	defeat;zone=291;name=Devouring Mosquito	10	300	900	6391:1
+949	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima VII	defeat;zone=291;name=Lentic Toad	10	300	900	6392:1
+950	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima VIII	defeat;zone=291;name=Quarrelsome Hippogryph	10	300	900	6391:1
+951	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima IX	defeat;zone=291;name=Rampaging Beetle	10	300	900	6392:1
+952	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima X	defeat;zone=291;name=Glowering Ladybug	10	300	900	6391:1
+953	repeat	Combat (Region) - Escha 2	Conflict: Reisenjima XI	defeat;zone=291;name=Lucani	10	300	900	6391:1
+180	repeat	Harvesting - Original Areas	Harvesting: East Ronfaure	helm;zone=101	5	100	500	1021:12
+181	repeat	Harvesting - Original Areas	Harvesting: Ghelsba Outpost	helm;zone=140	5	100	500	1021:12
+182	repeat	Harvesting - Original Areas	Harvesting: Gusgen Mines	helm;zone=196	5	100	500	605:12
+183	repeat	Harvesting - Original Areas	Harvesting: Jugner Forest	helm;zone=104	5	100	500	1021:12
+184	repeat	Harvesting - Original Areas	Harvesting: Zeruhn Mines	helm;zone=172	5	100	500	605:12
+185	repeat	Harvesting - Original Areas	Harvesting: Palborough Mines	helm;zone=143	5	100	500	605:12
+186	repeat	Harvesting - Original Areas	Harvesting: West Sarutabaruta	helm;zone=115	5	100	500	1020:12
+187	repeat	Harvesting - Original Areas	Harvesting: Giddeus	helm;zone=145	5	100	500	1020:12
+188	repeat	Harvesting - Original Areas	Harvesting: Buburimu Peninsula	helm;zone=118	5	100	500	1021:12
+189	repeat	Harvesting - Original Areas	Harvesting: Tahrongi Canyon	helm;zone=117	5	100	500	605:12
+190	repeat	Harvesting - Original Areas	Harvesting: Maze of Shakhrami	helm;zone=198	5	100	500	605:12
+389	repeat	Harvesting - Original Areas	Harvesting: Yughott Grotto	helm;zone=142	5	100	500	605:12
+478	repeat	Harvesting - Zilart	Harvesting: Yuhtunga Jungle	helm;zone=123	5	100	500	1021:12
+479	repeat	Harvesting - Zilart	Harvesting: Yhoator Jungle	helm;zone=124	5	100	500	1021:12
+480	repeat	Harvesting - Zilart	Harvesting: Ifrit's Cauldron	helm;zone=205	5	100	500	605:12
+485	repeat	Harvesting - Zilart	Harvesting: Korroloka Tunnel	helm;zone=173	5	100	500	605:12
+481	repeat	Harvesting - Promathia	Harvesting: Oldton Movalpolos	helm;zone=11	5	100	500	605:12
+482	repeat	Harvesting - Promathia	Harvesting: Newton Movalpolos	helm;zone=12	5	100	500	605:12
+483	repeat	Harvesting - Promathia	Harvesting: Lufaise Meadows	helm;zone=24	5	100	500	1021:12
+484	repeat	Harvesting - Promathia	Harvesting: Misareaux Coast	helm;zone=25	5	100	500	1021:12
+486	repeat	Harvesting - Promathia	Harvesting: Carpenters' Landing	helm;zone=2	5	100	500	1021:12
+487	repeat	Harvesting - Promathia	Harvesting: Attohwa Chasm	helm;zone=7	5	100	500	605:12
+599	repeat	Harvesting - Aht Urhgan	Harvesting: Bhaflau Thickets	helm;zone=52	5	100	500	1020:12
+600	repeat	Harvesting - Aht Urhgan	Harvesting: Mamook	helm;zone=65	5	100	500	1021:12
+601	repeat	Harvesting - Aht Urhgan	Harvesting: Wajaom Woodlands	helm;zone=51	5	100	500	1020:12
+602	repeat	Harvesting - Aht Urhgan	Harvesting: Halvung	helm;zone=62	5	100	500	605:12
+603	repeat	Harvesting - Aht Urhgan	Harvesting: Mount Zhayolm	helm;zone=61	5	100	500	605:12
+604	repeat	Harvesting - Aht Urhgan	Harvesting: Caedarva Mire	helm;zone=79	5	100	500	1021:12
+606	repeat	Harvesting - Goddess	Harvesting: East Ronfaure [S]	helm;zone=81	5	100	500	1021:12
+607	repeat	Harvesting - Goddess	Harvesting: Jugner Forest [S]	helm;zone=82	5	100	500	1021:12
+608	repeat	Harvesting - Goddess	Harvesting: North Gustaberg [S]	helm;zone=88	5	100	500	605:12
+609	repeat	Harvesting - Goddess	Harvesting: Grauberg [S]	helm;zone=89	5	100	500	1020:12
+610	repeat	Harvesting - Goddess	Harvesting: West Sarutabaruta [S]	helm;zone=95	5	100	500	1020:12
+611	repeat	Harvesting - Goddess	Harvesting: Fort Karugo-Narugo [S]	helm;zone=96	5	100	500	1021:12
+772	repeat	Content (Limbus)	Spoils - Ivory Chip	loot;1904	1	300	1500	-
+773	repeat	Content (Limbus)	Spoils - Scarlet Chip	loot;1905	1	300	1500	-
+774	repeat	Content (Limbus)	Spoils - Emerald Chip	loot;1906	1	300	1500	-
+775	repeat	Content (Limbus)	Spoils - Orchid Chip	loot;1986	1	300	1500	-
+776	repeat	Content (Limbus)	Spoils - Cerulean Chip	loot;1908	1	300	1500	-
+777	repeat	Content (Limbus)	Spoils - Silver Chip	loot;1907	1	300	1500	-
+778	repeat	Content (Limbus)	Spoils - Smoky Chip	loot;1910	1	300	1500	-
+779	repeat	Content (Limbus)	Spoils - Magenta Chip	loot;1988	1	300	1500	-
+780	repeat	Content (Limbus)	Spoils - Charcoal Chip	loot;1987	1	300	1500	-
+781	repeat	Content (Limbus)	Spoils - Smalt Chip	loot;1909	1	300	1500	-
+1200	once	Achievements - Job Levels 1	Level 30 Warrior	level;30;1	1	100	500	6152:12
+1201	once	Achievements - Job Levels 1	Level 50 Warrior	level;50;1	1	200	500	6151:12
+1202	once	Achievements - Job Levels 1	Level 75 Warrior	level;75;1	1	300	500	3190:4
+1203	once	Achievements - Job Levels 1	Level 99 Warrior	level;99;1	1	400	500	4064:2
+1204	once	Achievements - Job Levels 1	Level 30 Monk	level;30;2	1	100	500	6147:12
+1205	once	Achievements - Job Levels 1	Level 50 Monk	level;50;2	1	200	500	6158:12
+1206	once	Achievements - Job Levels 1	Level 75 Monk	level;75;2	1	300	500	3191:4
+1207	once	Achievements - Job Levels 1	Level 99 Monk	level;99;2	1	400	500	4065:2
+1208	once	Achievements - Job Levels 1	Level 30 White Mage	level;30;3	1	100	500	6167:12
+1209	once	Achievements - Job Levels 1	Level 50 White Mage	level;50;3	1	200	500	6166:12
+1210	once	Achievements - Job Levels 1	Level 75 White Mage	level;75;3	1	300	500	3192:4
+1211	once	Achievements - Job Levels 1	Level 99 White Mage	level;99;3	1	400	500	4066:2
+1212	once	Achievements - Job Levels 1	Level 30 Black Mage	level;30;4	1	100	500	6170:12
+1213	once	Achievements - Job Levels 1	Level 50 Black Mage	level;50;4	1	200	500	6171:12
+1214	once	Achievements - Job Levels 1	Level 75 Black Mage	level;75;4	1	300	500	3193:4
+1215	once	Achievements - Job Levels 1	Level 99 Black Mage	level;99;4	1	400	500	4067:2
+1216	once	Achievements - Job Levels 1	Level 30 Red Mage	level;30;5	1	100	500	6169:12
+1217	once	Achievements - Job Levels 1	Level 50 Red Mage	level;50;5	1	200	500	6168:12
+1218	once	Achievements - Job Levels 1	Level 75 Red Mage	level;75;5	1	300	500	3194:4
+1219	once	Achievements - Job Levels 1	Level 99 Red Mage	level;99;5	1	400	500	4068:2
+1220	once	Achievements - Job Levels 1	Level 30 Thief	level;30;6	1	100	500	6148:12
+1221	once	Achievements - Job Levels 1	Level 50 Thief	level;50;6	1	200	500	6149:12
+1222	once	Achievements - Job Levels 1	Level 75 Thief	level;75;6	1	300	500	3195:4
+1223	once	Achievements - Job Levels 1	Level 99 Thief	level;99;6	1	400	500	4069:2
+1224	once	Achievements - Job Levels 2	Level 30 Paladin	level;30;7	1	100	500	6149:12
+1225	once	Achievements - Job Levels 2	Level 50 Paladin	level;50;7	1	200	500	6164:12
+1226	once	Achievements - Job Levels 2	Level 75 Paladin	level;75;7	1	300	500	3196:4
+1227	once	Achievements - Job Levels 2	Level 99 Paladin	level;99;7	1	400	500	4065:2
+1228	once	Achievements - Job Levels 2	Level 30 Dark Knight	level;30;8	1	100	500	6153:12
+1229	once	Achievements - Job Levels 2	Level 50 Dark Knight	level;50;8	1	200	500	6150:12
+1230	once	Achievements - Job Levels 2	Level 75 Dark Knight	level;75;8	1	300	500	3197:4
+1231	once	Achievements - Job Levels 2	Level 99 Dark Knight	level;99;8	1	400	500	4066:2
+1232	once	Achievements - Job Levels 2	Level 30 Beastmaster	level;30;9	1	100	500	6151:12
+1233	once	Achievements - Job Levels 2	Level 50 Beastmaster	level;50;9	1	200	500	6153:12
+1234	once	Achievements - Job Levels 2	Level 75 Beastmaster	level;75;9	1	300	500	3198:4
+1235	once	Achievements - Job Levels 2	Level 99 Beastmaster	level;99;9	1	400	500	4067:2
+1236	once	Achievements - Job Levels 2	Level 30 Bard	level;30;10	1	100	500	6172:12
+1237	once	Achievements - Job Levels 2	Level 50 Bard	level;50;10	1	200	500	6173:12
+1238	once	Achievements - Job Levels 2	Level 75 Bard	level;75;10	1	300	500	3199:4
+1239	once	Achievements - Job Levels 2	Level 99 Bard	level;99;10	1	400	500	4068:2
+1240	once	Achievements - Job Levels 2	Level 30 Ranger	level;30;11	1	100	500	6159:12
+1241	once	Achievements - Job Levels 2	Level 50 Ranger	level;50;11	1	200	500	6160:12
+1242	once	Achievements - Job Levels 2	Level 75 Ranger	level;75;11	1	300	500	3200:4
+1243	once	Achievements - Job Levels 2	Level 99 Ranger	level;99;11	1	400	500	4064:2
+1244	once	Achievements - Job Levels 2	Level 30 Samurai	level;30;12	1	100	500	6156:12
+1245	once	Achievements - Job Levels 2	Level 50 Samurai	level;50;12	1	200	500	6154:12
+1246	once	Achievements - Job Levels 2	Level 75 Samurai	level;75;12	1	300	500	3201:4
+1247	once	Achievements - Job Levels 2	Level 99 Samurai	level;99;12	1	300	500	4065:2
+1248	once	Achievements - Job Levels 3	Level 30 Ninja	level;30;13	1	100	500	6155:12
+1249	once	Achievements - Job Levels 3	Level 50 Ninja	level;50;13	1	200	500	6175:12
+1250	once	Achievements - Job Levels 3	Level 75 Ninja	level;75;13	1	300	500	3202:4
+1251	once	Achievements - Job Levels 3	Level 99 Ninja	level;99;13	1	400	500	4066:2
+1252	once	Achievements - Job Levels 3	Level 30 Dragoon	level;30;14	1	100	500	6154:12
+1253	once	Achievements - Job Levels 3	Level 50 Dragoon	level;50;14	1	200	500	6158:12
+1254	once	Achievements - Job Levels 3	Level 75 Dragoon	level;75;14	1	300	500	3203:4
+1255	once	Achievements - Job Levels 3	Level 99 Dragoon	level;99;14	1	400	500	4067:2
+1256	once	Achievements - Job Levels 3	Level 30 Summoner	level;30;15	1	100	500	6176:12
+1257	once	Achievements - Job Levels 3	Level 50 Summoner	level;50;15	1	200	500	6158:12
+1258	once	Achievements - Job Levels 3	Level 75 Summoner	level;75;15	1	300	500	3204:4
+1259	once	Achievements - Job Levels 3	Level 99 Summoner	level;99;15	1	400	500	4068:2
+1260	once	Achievements - Job Levels 3	Level 30 Blue Mage	level;30;16	1	100	500	6149:12
+1261	once	Achievements - Job Levels 3	Level 50 Blue Mage	level;50;16	1	200	500	6177:12
+1262	once	Achievements - Job Levels 3	Level 75 Blue Mage	level;75;16	1	300	500	3205:4
+1263	once	Achievements - Job Levels 3	Level 99 Blue Mage	level;99;16	1	400	500	4064:2
+1264	once	Achievements - Job Levels 3	Level 30 Corsair	level;30;17	1	100	500	6148:12
+1265	once	Achievements - Job Levels 3	Level 50 Corsair	level;50;17	1	200	500	6160:12
+1266	once	Achievements - Job Levels 3	Level 75 Corsair	level;75;17	1	300	500	3206:4
+1267	once	Achievements - Job Levels 3	Level 99 Corsair	level;99;17	1	400	500	4065:2
+1268	once	Achievements - Job Levels 3	Level 30 Puppetmaster	level;30;18	1	100	500	6147:12
+1269	once	Achievements - Job Levels 3	Level 50 Puppetmaster	level;50;18	1	200	500	6148:12
+1270	once	Achievements - Job Levels 3	Level 75 Puppetmaster	level;75;18	1	300	500	3207:4
+1271	once	Achievements - Job Levels 3	Level 99 Puppetmaster	level;99;18	1	400	500	4066:2
+1272	once	Achievements - Job Levels 4	Level 30 Dancer	level;30;19	1	100	500	6148:12
+1273	once	Achievements - Job Levels 4	Level 50 Dancer	level;50;19	1	200	500	6147:12
+1274	once	Achievements - Job Levels 4	Level 75 Dancer	level;75;19	1	300	500	3208:4
+1275	once	Achievements - Job Levels 4	Level 99 Dancer	level;99;19	1	400	500	4067:2
+1276	once	Achievements - Job Levels 4	Level 30 Scholar	level;30;20	1	100	500	6158:12
+1277	once	Achievements - Job Levels 4	Level 50 Scholar	level;50;20	1	200	500	6157:12
+1278	once	Achievements - Job Levels 4	Level 75 Scholar	level;75;20	1	300	500	3209:4
+1279	once	Achievements - Job Levels 4	Level 99 Scholar	level;99;20	1	400	500	4068:2
+1280	once	Achievements - Job Levels 4	Level 30 Geomancer	level;30;21	1	100	500	6178:12
+1281	once	Achievements - Job Levels 4	Level 50 Geomancer	level;50;21	1	200	500	6179:12
+1282	once	Achievements - Job Levels 4	Level 75 Geomancer	level;75;21	1	300	500	6092:1
+1283	once	Achievements - Job Levels 4	Level 99 Geomancer	level;99;21	1	400	500	4069:1
+1284	once	Achievements - Job Levels 4	Level 30 Runefencer	level;30;22	1	100	500	6150:12
+1285	once	Achievements - Job Levels 4	Level 50 Runefencer	level;50;22	1	200	500	6149:12
+1286	once	Achievements - Job Levels 4	Level 75 Runefencer	level;75;22	1	300	500	5103:1
+1287	once	Achievements - Job Levels 4	Level 99 Runefencer	level;99;22	1	400	500	4070:1
+3002	weekly	Unity - Shared A	Vanquish Multiple Enemies A	defeat;xp	20	100	500	-
+3003	weekly	Unity - Shared A	Vanquish Aquans A	defeat;xp;system=aquan	20	100	500	-
+3006	weekly	Unity - Shared A	Total Successful Woodworking Syntheses A	synth;craft=woodworking	10	100	500	-
+3007	weekly	Unity - Shared A	Total Successful Leatherworking Syntheses A	synth;craft=leathercraft	10	100	500	-
+3008	weekly	Unity - Shared A	Total Suc. Mining Attempts A	helm;kind=4	10	100	500	-
+3011	weekly	Unity - Shared B	Vanquish Multiple Enemies B	defeat;xp	20	100	500	-
+3012	weekly	Unity - Shared B	Vanquish Arcana B	defeat;xp;system=arcana	20	100	500	-
+3015	weekly	Unity - Shared B	Total Successful Blacksmithing Syntheses B	synth;craft=smithing	10	100	500	-
+3017	weekly	Unity - Shared B	Total Suc. Logging Attempts B	helm;kind=3	10	100	500	-
+3020	weekly	Unity - Shared C	Vanquish Multiple Enemies C	defeat;xp	20	100	500	-
+3021	weekly	Unity - Shared C	Vanquish Vermin C	defeat;xp;system=vermin	20	100	500	-
+3024	weekly	Unity - Shared C	Total Successful Goldsmithing Syntheses C	synth;craft=goldsmithing	10	100	500	-
+3026	weekly	Unity - Shared C	Total Suc. Harvesting Attempts C	helm;kind=1	10	100	500	-
+3029	weekly	Unity - Shared D	Vanquish Multiple Enemies D	defeat;xp	20	100	500	-
+3030	weekly	Unity - Shared D	Vanquish Beasts D	defeat;xp;system=beast	20	100	500	-
+3033	weekly	Unity - Shared D	Total Successful Cloth Syntheses D	synth;craft=clothcraft	10	100	500	-
+3034	weekly	Unity - Shared D	Total Successful Bone Syntheses D	synth;craft=bonecraft	10	100	500	-
+3035	weekly	Unity - Shared D	Total Suc. Mining Attempts D	helm;kind=4	10	100	500	-
+3038	weekly	Unity - Shared E	Vanquish Multiple Enemies E	defeat;xp	20	100	500	-
+3039	weekly	Unity - Shared E	Vanquish Plantoids E	defeat;xp;system=plantoid	20	100	500	-
+3042	weekly	Unity - Shared E	Total Successful Cooking Syntheses E	synth;craft=cooking	10	100	500	-
+3044	weekly	Unity - Shared E	Total Suc. Logging Attempts E	helm;kind=3	10	100	500	-
+3047	weekly	Unity - Shared F	Vanquish Multiple Enemies F	defeat;xp	20	100	500	-
+3048	weekly	Unity - Shared F	Vanquish Lizards F	defeat;xp;system=lizard	20	100	500	-
+3051	weekly	Unity - Shared F	Total Successful Alchemy Syntheses F	synth;craft=alchemy	10	100	500	-
+3053	weekly	Unity - Shared F	Total Suc. Harvesting Attempts F	helm;kind=1	10	100	500	-
+3367	weekly	Vana'versary - 15th Vana'versary I	Signet, brb	signet	1	50	1115	-
+4082	daily	Other - Daily Objectives	Vanquish Multiple Enemies	defeat;xp	30	100	500	8711:1
+4083	daily	Other - Daily Objectives	Buff Allies	buff	20	300	1500	8711:1
+4084	daily	Other - Daily Objectives	Heal for 500+ HP	heal;500	30	300	1500	8711:1

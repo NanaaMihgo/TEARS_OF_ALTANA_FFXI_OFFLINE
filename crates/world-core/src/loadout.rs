@@ -184,6 +184,10 @@ pub fn all_armor() -> impl Iterator<Item = &'static Armor> {
         .chain(crate::kept_gear::armor_catalog().iter())
 }
 pub fn definition(item: Item) -> Option<&'static Armor> {
+    // The kept pieces are by far the most: by their index.
+    if let Some(kept) = crate::kept_gear::armor_definition(item) {
+        return Some(kept);
+    }
     catalog()
         .ok()?
         .iter()
@@ -209,7 +213,6 @@ pub fn definition(item: Item) -> Option<&'static Armor> {
         .or_else(|| crate::gear_extensions::armor_definition(item))
         .or_else(|| crate::equipment_mods::armor_definition(item))
         .or_else(|| crate::expansion_gear::armor_definition(item))
-        .or_else(|| crate::kept_gear::armor_definition(item))
 }
 /// Report missing acquisition sources for a pack introducing armor. Earlier
 /// catalogs without armor remain valid legacy checkpoints.

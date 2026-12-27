@@ -158,7 +158,7 @@ pub enum Act {
     OpenMap,
     /// `/treasure`: the treasure pool window.
     OpenTreasure,
-    /// Records of Eminence: the day's objective and the sparks held.
+    /// Records of Eminence: the objectives, and the sparks held (`/roe`).
     Eminence,
     /// `/widescan`: the large map with its Wide Scan list.
     OpenWideScan,
@@ -320,7 +320,7 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "tracker" => Ok(Step::Act(Act::OpenTracker)),
         "map" => Ok(Step::Act(Act::OpenMap)),
         "treasure" | "lootpool" => Ok(Step::Act(Act::OpenTreasure)),
-        "roe" | "eminence" => Ok(Step::Act(Act::Eminence)),
+        "roe" | "eminence" | "objectives" => Ok(Step::Act(Act::Eminence)),
         "widescan" | "wide" => Ok(Step::Act(Act::OpenWideScan)),
         _ => return None,
     })
@@ -742,6 +742,7 @@ mod tests {
         }
         assert_eq!(act("/macros"), Act::OpenWindow);
         assert_eq!(act("/tutorial"), Act::OpenTutorial);
+        assert_eq!(act("/objectives"), Act::Eminence);
         assert_eq!(act("/tracker"), Act::OpenTracker);
         assert_eq!(act("/map"), Act::OpenMap);
         assert_eq!(act("/treasure"), Act::OpenTreasure);
@@ -880,6 +881,8 @@ mod tests {
             "macro",
             "macros",
             "tutorial",
+            "objectives",
+            "roe",
             "tracker",
             "follow",
             "assist",

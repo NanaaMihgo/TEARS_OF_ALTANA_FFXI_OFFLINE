@@ -379,7 +379,7 @@ pub(super) fn maneuver(s: &mut State, h: bool, e: usize) -> bool {
             s.puppetmaster_gear_effects,
             s.career,
             s.inventory,
-        )
+        ) + s.gear(crate::gear_mods::Mod::Overload).clamp(0, 100) as u16
     };
     // Preserve already-paid state; only a newly admitted non-Water maneuver
     // may consume existing Water to prevent its overload.

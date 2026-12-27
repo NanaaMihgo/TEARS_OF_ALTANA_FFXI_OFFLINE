@@ -8,6 +8,7 @@
 //! moogle opens its menu: the Mog Safe, the home storage, the job change and
 //! leaving. Leaving also happens by walking back out through the doorway the
 //! player came in by.
+use super::mog_room::Page;
 use super::*;
 use ui::game::{Hit, Modal, ServiceChoice};
 use world_core::authority::MogHouseCommand;
@@ -40,12 +41,18 @@ pub struct Room {
 pub enum Entry {
     MogSafe,
     Storage,
+    Furniture,
+    Flowerpots,
+    Delivery,
     ChangeJob,
     Leave,
 }
-pub const ENTRIES: [Entry; 4] = [
+pub const ENTRIES: [Entry; 7] = [
     Entry::MogSafe,
     Entry::Storage,
+    Entry::Furniture,
+    Entry::Flowerpots,
+    Entry::Delivery,
     Entry::ChangeJob,
     Entry::Leave,
 ];
@@ -54,6 +61,9 @@ impl Entry {
         match self {
             Self::MogSafe => "Mog Safe",
             Self::Storage => "Storage (home storage)",
+            Self::Furniture => "Furniture",
+            Self::Flowerpots => "Flowerpots",
+            Self::Delivery => "Delivery box",
             Self::ChangeJob => "Change job",
             Self::Leave => "Leave the Mog House",
         }
@@ -197,10 +207,22 @@ impl PlayState {
             }
             return;
         }
+        let before = self.room.as_ref().map(|r| r.position);
         let Some(room) = self.room.as_mut() else {
             return;
         };
         let out = room.walk(input, yaw, dt, pace);
+        // Furniture stands in the way, but never holds who is in it already.
+        if let (Some(before), Some(now)) = (before, self.room.as_ref().map(|r| r.position)) {
+            if self.mog_room.in_the_way(now) && !self.mog_room.in_the_way(before) {
+                if let Some(room) = self.room.as_mut() {
+                    room.position = before;
+                }
+            }
+        }
+        let Some(room) = self.room.as_mut() else {
+            return;
+        };
         room.moving = input.is_finite() && input.length_squared() >= 1e-6;
         self.event_pose = Some((room.position, room.heading));
         if out {
@@ -246,7 +268,10 @@ impl PlayState {
             return false;
         }
         if self.room().is_none_or(Room::near_moogle) {
-            self.room_menu = Some(0);
+            self.open_page(Page::Moogle);
+            if self.mog_room.waiting(&self.post).next().is_some() {
+                self.moogle_cue.set(Some(asset_cache::mog_moogle::DELIVERY));
+            }
             self.notice = None;
             // A Moogle Kupo d'Etat: the moogle's own news first (the host
             // writes its lines to the log).
@@ -261,6 +286,9 @@ impl PlayState {
         true
     }
     fn room_rows(&self) -> Vec<ServiceChoice> {
+        if self.room_page != Page::Moogle {
+            return self.page_choices(self.room_page);
+        }
         ENTRIES
             .iter()
             .enumerate()
@@ -291,17 +319,31 @@ impl PlayState {
                 world_core::mog_house::SAFE_SLOTS
             ),
         ];
+        let waiting = self.mog_room.waiting(&self.post).count();
+        if waiting > 0 {
+            lines.push(match waiting {
+                1 => "A parcel waits in the delivery box.".into(),
+                n => format!("{n} parcels wait in the delivery box."),
+            });
+        }
+        let (title, text) = self.page_text(self.room_page);
+        if self.room_page != Page::Moogle {
+            lines = text;
+        }
         if let Some(notice) = &self.notice {
             lines.insert(0, notice.clone());
         }
         Some(Modal::Warp {
-            title: "Moogle".into(),
+            title: title.into(),
             lines,
             selected: selected.min(rows.len().saturating_sub(1) as u16),
             rows,
         })
     }
     fn room_action(&mut self, index: usize) -> bool {
+        if self.room_page != Page::Moogle {
+            return self.page_action(self.room_page, index);
+        }
         let Some(entry) = ENTRIES.get(index).copied() else {
             return false;
         };
@@ -311,6 +353,9 @@ impl PlayState {
         }
         self.room_menu = None;
         match entry {
+            Entry::Furniture => self.open_page(Page::Furniture),
+            Entry::Flowerpots => self.open_page(Page::Pots),
+            Entry::Delivery => self.open_page(Page::Delivery),
             Entry::MogSafe => self.open_mog_safe(),
             Entry::Storage => {
                 self.inventory_open = true;
@@ -324,10 +369,14 @@ impl PlayState {
         true
     }
     pub(super) fn room_key(&mut self, key: KeyCode) -> KeyAction {
-        let last = ENTRIES.len() as u16 - 1;
+        let last = (self.room_rows().len() as u16).saturating_sub(1);
         let selected = self.room_menu.unwrap_or(0);
         match key {
             KeyCode::Escape => {
+                if self.page_back() {
+                    self.notice = None;
+                    return KeyAction::Handled;
+                }
                 self.room_menu = None;
                 self.notice = None;
                 // Without a drawn room the menu is the room.

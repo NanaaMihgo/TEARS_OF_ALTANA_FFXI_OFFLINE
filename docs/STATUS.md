@@ -120,15 +120,33 @@ units) and fade in and out at its edge.
 
 ### Treasure
 
-The treasure chests and coffers of nineteen dungeons and
-strongholds (24 in all: Fort Ghelsba and Yughott Grotto, Palborough
-Mines, Giddeus, Beadeaux, Davoi, the Monastic Cavern, Castle Oztroja,
-the Middle and Upper Delkfutt's Tower, the Temple of Uggalepih, Kuftal
-Tunnel, King Ranperre's Tomb, Ordelle's Caves, the Eldieme Necropolis,
-the Crawlers' Nest, Garlaige Citadel, Fei'Yin and the Quicksand Caves),
-from LandSandBoat's data. Examining one while holding the zone's key,
-which its monsters drop, uses the key and gives gil or an item (or the
-map a few coffers hold); it is empty for three minutes after.
+Chests and coffers are drawn by their own models, in 38 zones. After an
+opening one is gone for three minutes and comes back at another of its
+places. Its key, which the zone's monsters drop, opens it for certain and
+gives gil or an item (or the map a few coffers hold). A main job Thief can
+use Thief's Tools, a Living Key or a Skeleton Key instead, which may fail,
+set off a trap (Weakness) or, at a coffer, meet a mimic; a mimic drops the
+zone's coffer key. A chest whose loot was taken not long ago is an illusion.
+
+### Mog House
+
+Talk to the moogle for the pages below.
+
+- **Furniture**: a piece you hold is set up in front of you, on the floor, on
+  a table or on the wall you face; it can be moved, turned by quarters and put
+  away, and stands in your way. Up to 40 pieces. The build bakes the models
+  (`ui/room.furniture`, `FFXI_FURNITURE`); a piece whose file holds particles
+  only is a plain box. ENGINE: a piece stands anywhere instead of on the
+  original's squares.
+- **Flowerpots**: a Porcelain or a Brass Flowerpot takes seeds, then a
+  crystal when the plant asks for one (trees twice). Look at a slow plant now
+  and then, or it wilts. The results are LandSandBoat's; those the engine has
+  no item for are passed over. ENGINE: a plant's "day" is one Vana'diel hour
+  of play, since the world stands still while nobody plays.
+- **Delivery box**: sends items and gil to the other characters of the same
+  save folder, up to eight parcels at once (ENGINE; there is nobody else to
+  send to). A parcel can be taken back until it is fetched. It is sent when
+  the sender saves.
 
 ### Orb battlefields
 
@@ -245,7 +263,7 @@ effects at once, as every interrupted cast's effects end in the engine
 (the routine's own stop lets its particles die out). The scheduler commands the engine's sources never mention are
 listed in `docs/research/scheduler-commands.md`.
 
-The Mog House moogle plays two of its own routines, read from its model
+The Mog House moogle plays four of its own routines, read from its model
 at bake time (`mog/moogle.motions`), where the install's Mog House menu
 lines carry them (a message control code plays a routine on the moogle):
 its dance (`job0`) with a change of main or support job, and its
@@ -253,10 +271,10 @@ explaining (`exp0`, a loop) while the Mog Safe or the storage is open.
 Each plays the sound its event script pairs with it (ENGINE: the menu
 line's code starts the routine only, and whether the client plays that
 sound there is not established), and the explaining ends as the window
-closes (ENGINE). The menu's lines themselves are not shown. The moogle's
-other routines are baked but not played: `new0` (new deliveries: the
-engine has no delivery box), `hap0` and `tlk0` (gardening, layout, the
-diary and album, and its own events) and `gak0` (its own events only).
+closes (ENGINE). The menu's lines themselves are not shown. It shows its joy (`hap0`) when
+furniture is set up or a plant harvested, and its news (`new0`) when you talk
+to it while a parcel waits (ENGINE: which moment plays them). `tlk0` and
+`gak0` are baked but not played.
 A build made before the file was baked keeps the moogle idle and
 silent. Not seen or heard in play yet.
 
@@ -1239,26 +1257,27 @@ stand in for the avatar pacts (Waking the Beast is not carried).
 
 ### Orb battlefields
 
-Shami keeps no seals for you: he counts and takes
-the Beastmen's Seals you carry (there is no deposit, and taking seals
-back does nothing); his menu opens while you hold a seal or crest, and
-his KSNM orbs are not items the engine has. The seal drop's split
-between Beastmen's and Kindred's Seals and its five-minute cooldown
-(kept for the area only, started by either seal) are the engine's
-reading of the original rule, and orb battlefield monsters drop no
-seals. The level cap is shown but not enforced (the engine has no level
-restriction). There is no trade window or fight menu: where your orbs
-open several fights at one arena, the first is entered, and each later
-entry in the session takes the next. The monsters fight as ordinary or
-notorious engine enemies of their level, without their own special
-moves, pets or phases; only LandSandBoat's first battlefield area is
-used, the fight is not saved (a restore or leaving the area ends it,
-the orb stays spent), no Armoury Crate is drawn, and loot the engine
-does not carry (362 of 1,599 item rows) is left out. Not carried: the
-Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs), and 3, 2, 1...,
-The Final Bout, Royal Jelly, Treasure and Tribulations, An Awful
-Autopsy, Factory Rejects, Undying Promise, Let Sleeping Dogs Die and Die
-by the Sword (scripted fights, or monsters without a model). Not played.
+Shami keeps no seals for you: he counts and takes the Beastmen's Seals you
+carry (there is no deposit, and taking seals back does nothing); his menu
+opens while you hold a seal or crest, and his KSNM orbs are not items the
+engine has. The seal drop's split between Beastmen's and Kindred's Seals and
+its five-minute cooldown (kept for the area only, started by either seal) are
+the engine's reading of the original rule, and orb battlefield monsters drop
+no seals. The level cap holds every job's level, its abilities and spells
+while the fight is open; equipment above it comes off and is worn again after.
+There is no trade window or fight menu: where your orbs open several fights at
+one arena, the first is entered, and each later entry in the session takes the
+next. The monsters use the special moves of their skill lists, but not the
+pets and phases of their own scripts (one leech of Charming Trio has no
+move the engine knows); only LandSandBoat's first battlefield
+area is used, the fight is not saved (a restore or leaving the area ends it,
+the orb stays spent). An Armoury Crate appears in the arena after the win:
+open it for the loot and to leave. Loot the engine does not carry (344 of
+1,599 item rows) is left out. Not carried: the Themis, Clotho, Lachesis and
+Atropos Orb fights (KSNMs), and 3, 2, 1..., The Final Bout, Royal Jelly,
+Treasure and Tribulations, An Awful Autopsy, Factory Rejects, Undying Promise,
+Let Sleeping Dogs Die and Die by the Sword (scripted fights, or monsters
+without a model). Not played.
 
 ### Treasure pool and equipment drops
 
@@ -1347,31 +1366,42 @@ before. Its limits:
 
 ### Records of Eminence
 
-Only the timed objectives run, 11 of LandSandBoat's 14: defeat 20 of one of
+**Objectives.** 695 of LandSandBoat's 1,083 records can be taken on (up to
+thirty at once) from the Quests window or `/roe`: tutorials, exploration,
+combat, crafting, missions and quests, 27 weekly and 3 daily ones. The first
+list, "Tutorial: Basics", is under way from the start and shows a new
+character the first things to do. ENGINE: "daily" and "weekly" follow the
+Vana'diel calendar, and the Unity's records are open to all. Records whose
+deed or monster the engine does not have are left out; an item it does not
+have is not given.
+
+**Timed objectives.** 11 of LandSandBoat's 14: defeat 20 of one of
 nine kinds of monster, gain 5,000 experience points, or obtain 3 seals. One
 runs each Vana'diel day (57.6 minutes; ENGINE, the original changes them
 every four hours of real time), with no need to undertake it, and pays 300
 Sparks of Eminence (900 the first time) and 1,500 experience points.
 Unfinished progress is lost at midnight. `/roe` shows it.
 
-Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm
-Jobeizat (Windurst Woods) sell for sparks: the 100 of the shop's 516 rows
-whose item the engine carries in the bag. Missing: every permanent, daily,
-weekly and monthly objective; the timed ones for treasure caskets and for
-physical and magic damage kills; Unity and its accolades; the Copper
-A.M.A.N. voucher. Tested by the engine's tests; not played.
+Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm Jobeizat
+(Windurst Woods) sell for sparks: the rows of the shop whose item the engine
+carries in the bag. Missing: the timed ones for treasure caskets and for
+physical and magic damage kills; Unity and its accolades; the Copper A.M.A.N.
+voucher. Tested by the engine's tests; not played.
 
 ### Treasure
 
-A chest or coffer is not drawn (it is examined where it
-stands, like a quest's ???) and stays at one of its original places
-instead of moving after each opening; leaving the area closes an empty
-one again. Opening always succeeds: there are no Thief's Tools, Living
-or Skeleton Keys, failures, traps, mimics or illusions, and no artifact
-armor or other quest items from chests. The zones whose key the engine
-does not carry yet (among them the later dungeons added last, the Castle
-Zvahl zones, the Den of Rancor, Ru'Aun Gardens, Ve'Lugannon Palace, the
-Sacrarium, Movalpolos and Pso'Xja) have none. Not played.
+Leaving the area closes an empty chest again. Missing: the lid's opening
+motion, artifact armor and other quest items from chests, and the zones
+whose key the engine does not carry. A chest was seen standing in Fort
+Ghelsba; opening, traps and mimics are checked by the engine's tests only.
+
+### Mog House
+
+Furniture gives no Moghancement and no extra storage, and there is no second
+floor. A plant is not drawn in its flowerpot, and the day, the moon, the pot
+and the furniture around it do not count. Setting up, moving away, wall
+pieces and the saved room were looked at in play; gardening and the delivery
+box are checked by the engine's tests only.
 
 ### Areas
 
@@ -4002,7 +4032,16 @@ music, and the music a battlefield or an event sets itself is not
 followed outside cutscenes. A build made before this table changed keeps
 its old tracks until its zone music cache is baked again
 (`build-game.py --only`, [TOOLS.md](TOOLS.md)); a track the cache lacks
-is silent. Ambience and spatial sound are incomplete.
+is silent.
+
+Waterfalls, rivers, fires, bells and the other sounds of an area come from
+their places (`ui/area.sounds`, `FFXI_AREA_SOUNDS`), each with the range and
+the hours its own program gives. Your footsteps sound by the ground, your
+footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`; ENGINE: only
+your own are heard). Effects, voices and area sounds are panned between left
+and right, and those behind you less so, as in the original. Under a roof the
+weather is heard as indoors. Missing: the sounds of town doors, and other
+people's footsteps. Not listened to in play.
 
 ### Platform
 

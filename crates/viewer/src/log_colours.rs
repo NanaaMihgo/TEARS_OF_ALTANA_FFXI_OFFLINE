@@ -121,7 +121,10 @@ impl Tone {
             | Kind::TreasureFound(_)
             | Kind::QuestCompleted { .. }
             | Kind::Eminence(
-                world_core::roe::Event::Complete { .. } | world_core::roe::Event::Bought { .. },
+                world_core::roe::Event::Complete { .. }
+                | world_core::roe::Event::Bought { .. }
+                | world_core::roe::Event::Done { .. }
+                | world_core::roe::Event::Gift { .. },
             )
             | Kind::Synthesized { .. }
             | Kind::Desynthesized { .. }

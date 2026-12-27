@@ -10,30 +10,38 @@
 //! **Behaviour** (LandSandBoat's treasure script read as a behaviour
 //! reference; no code copied):
 //! - Opening with the zone's key always succeeds and uses the key up.
-//! - A map the chest holds (a few coffers) comes first, while it is not
-//!   held; otherwise one roll in 1000 picks the loot by weight.
+//! - A main job Thief opens one with Thief's Tools, a Living Key or a
+//!   Skeleton Key instead ([`Pick`]). It may fail, meet a trap (Weakness for
+//!   five minutes or more) or, at a coffer, a mimic. Each treasure level over
+//!   the Thief's takes five points from the chance and adds them to the
+//!   failures. The pick is used up either way. Nobody weakened can open one.
+//! - A map the chest holds comes first, while it is not held; otherwise one
+//!   roll in 1000 picks the loot by weight.
 //! - Gil is `m·L² + m·L·r`, `L` the treasure level, `r` from 0 to `L`, `m`
 //!   the count LandSandBoat makes for a character alone (two: its count
 //!   starts at one and the character adds itself).
-//! - An opened container is empty for 180 seconds (LandSandBoat's hide
-//!   time), then can be opened again.
+//! - An opened container is gone for 180 seconds, then stands closed at
+//!   another of its places. For half an hour to an hour after its loot was
+//!   taken it is an illusion: opening it gives nothing (the key is kept) and
+//!   it moves on.
+//! - A mimic stands where the coffer stood and drops the zone's coffer key.
 //!
 //! **ENGINE-AUTHORED.**
 //! - There is no trade window: examining the container while holding its
-//!   key opens it, as a quest's items are handed over by talking.
-//! - The container stands at the first of LandSandBoat's places that has
-//!   floor on the zone's collision and stays there (LandSandBoat moves it
-//!   to a random place after each opening). It is an undrawn object, as
-//!   the quest points are.
-//! - The empty time is kept for the area only: it is not saved, and a new
-//!   arrival in the area finds the container closed again.
+//!   key opens it, as a quest's items are handed over by talking. The key
+//!   goes before the picks, and those in the order above.
+//! - On arrival the container stands at the first of LandSandBoat's places
+//!   that has floor on the zone's collision.
+//! - The empty and illusion times are kept for the area only: they are not
+//!   saved, and a new arrival finds the container closed again.
+//! - A trap's Weakness is at most five minutes, the longest the engine's
+//!   save record holds (LandSandBoat's grows past that only for a character
+//!   far above the treasure's level).
 //! - Loot the engine does not carry (an item without an engine definition)
 //!   is gil instead. A reward that does not fit leaves the key and the
 //!   container as they were.
 //!
-//! **Left out** (the table's header lists it too): the zones whose key the
-//! engine does not carry, Thief's Tools and the other picks, failed
-//! openings, traps, mimics, illusions and the artifact or quest rewards
+//! **Left out**: the lid's opening motion and the artifact or quest rewards
 //! LandSandBoat gives from some chests.
 use std::sync::OnceLock;
 
@@ -43,6 +51,9 @@ pub const SOURCE: &str = include_str!("../content/lsb/treasure-chests.tsv");
 /// How long an opened container stays empty, in 60 Hz ticks
 /// (LandSandBoat's 180-second hide time).
 pub const EMPTY_TICKS: u64 = 180 * 60;
+/// How long an opened container still shows before it is gone
+/// (LandSandBoat's seven seconds).
+pub const FADE_TICKS: u64 = 7 * 60;
 /// LandSandBoat's member count for a character alone (see the module).
 pub const ALONE: u32 = 2;
 
@@ -73,6 +84,87 @@ impl Kind {
             Self::Coffer => "coffer",
         }
     }
+}
+
+/// What opens a container.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pick {
+    Key,
+    ThiefsTools,
+    LivingKey,
+    SkeletonKey,
+}
+
+/// How an attempt ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Opens,
+    Fails,
+    Trapped,
+    Mimic,
+}
+
+impl Pick {
+    /// The Thief's picks, in the order they are used.
+    pub const THIEF: [Self; 3] = [Self::ThiefsTools, Self::LivingKey, Self::SkeletonKey];
+    /// The pick's item; the key is the container's own.
+    pub fn item(self) -> Option<u16> {
+        match self {
+            Self::Key => None,
+            Self::ThiefsTools => Some(1022),
+            Self::LivingKey => Some(1023),
+            Self::SkeletonKey => Some(1115),
+        }
+    }
+    /// LandSandBoat's percentages: opens, fails, trap, mimic.
+    pub fn odds(self, kind: Kind) -> [u32; 4] {
+        match (self, kind) {
+            (Self::Key, _) => [100, 0, 0, 0],
+            (Self::ThiefsTools, Kind::Chest) => [75, 10, 15, 0],
+            (Self::ThiefsTools, Kind::Coffer) => [65, 15, 10, 10],
+            (Self::LivingKey, Kind::Chest) => [75, 20, 5, 0],
+            (Self::LivingKey, Kind::Coffer) => [70, 15, 5, 10],
+            (Self::SkeletonKey, Kind::Chest) => [75, 15, 10, 0],
+            (Self::SkeletonKey, Kind::Coffer) => [75, 20, 0, 5],
+        }
+    }
+    /// The end of an attempt at a level-`treasure` container by a
+    /// level-`player` character, `roll` from 0 to 99.
+    pub fn outcome(self, kind: Kind, treasure: u8, player: u8, roll: u32) -> Outcome {
+        let [opens, fails, trap, _] = self.odds(kind);
+        let penalty = match self {
+            Self::Key => 0,
+            _ => (5 * u32::from(treasure.saturating_sub(player))).min(opens),
+        };
+        // The penalty moves from the openings to the failures, so the sum of
+        // both stays.
+        if roll < opens - penalty {
+            Outcome::Opens
+        } else if roll < opens + fails {
+            Outcome::Fails
+        } else if roll < opens + fails + trap {
+            Outcome::Trapped
+        } else {
+            Outcome::Mimic
+        }
+    }
+}
+
+/// How long a trap weakens, in ticks: LandSandBoat's five minutes and more,
+/// held at the five the save record can keep (see the module).
+pub const TRAP_TICKS: u16 = 5 * 60 * 60;
+
+/// How long a container is an illusion after its loot was taken: half an
+/// hour to an hour, by `r`.
+pub fn illusion_ticks(r: u64) -> u64 {
+    (1800 + r % 1801) * 60
+}
+
+/// The mimic of `zone`'s coffer: its called monster.
+pub fn mimic(zone: u16) -> Option<u32> {
+    crate::quest_spawns::zone_spawns(zone)
+        .find(|s| s.name == "Mimic" && s.caller == crate::quest_spawns::Caller::Field)
+        .map(|s| s.id)
 }
 
 /// One chest or coffer.
@@ -211,7 +303,7 @@ pub fn zone(zone: u16) -> impl Iterator<Item = &'static Container> {
     table().iter().filter(move |c| c.zone == zone)
 }
 
-fn mix(mut z: u64) -> u64 {
+pub(crate) fn mix(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -254,16 +346,23 @@ impl Container {
         let r = (mix(seed ^ 0x5eed) % (u64::from(self.level) + 1)) as u32;
         Reward::Gil(gil(self.level, r))
     }
-    /// Where it stands: the first of its places with floor within two
-    /// yalms of the place on `collision` (engine frame).
-    pub fn stand(&self, collision: &crate::collision::CollisionWorld) -> Option<glam::Vec3> {
-        self.spots.iter().find_map(|p| {
+    /// Its places with floor within two yalms of the place on `collision`
+    /// (engine frame), in table order.
+    pub fn stands<'a>(
+        &'a self,
+        collision: &'a crate::collision::CollisionWorld,
+    ) -> impl Iterator<Item = glam::Vec3> + 'a {
+        self.spots.iter().filter_map(|p| {
             let at = glam::Vec3::new(p[0], -p[1], p[2]);
             collision
                 .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
                 .filter(|g| (g.height - at.y).abs() <= 2.)
                 .map(|g| glam::Vec3::new(at.x, g.height, at.z))
         })
+    }
+    /// Where it stands on arrival: the first of them.
+    pub fn stand(&self, collision: &crate::collision::CollisionWorld) -> Option<glam::Vec3> {
+        self.stands(collision).next()
     }
     /// The line shown when it is examined closed, without its key.
     pub fn locked_page(&self) -> String {
@@ -283,13 +382,13 @@ mod tests {
     #[test]
     fn the_table_parses_and_holds_the_built_zones_only() {
         let t = table();
-        assert_eq!(t.len(), 29);
+        assert_eq!(t.len(), 45);
         assert_eq!(
             t.iter()
                 .map(|c| c.zone)
                 .collect::<std::collections::BTreeSet<_>>()
                 .len(),
-            24
+            38
         );
         for c in t {
             assert!(
@@ -320,6 +419,62 @@ mod tests {
         assert_eq!(ghelsba.spots.len(), 5);
         assert_eq!(ghelsba.loot[0], (0, 725));
         assert_eq!(container(174, 0x010a_e180).unwrap().map, Some(421));
+    }
+
+    #[test]
+    fn picks_fail_trap_and_meet_mimics_by_the_originals_odds() {
+        for pick in [
+            Pick::Key,
+            Pick::ThiefsTools,
+            Pick::LivingKey,
+            Pick::SkeletonKey,
+        ] {
+            for kind in [Kind::Chest, Kind::Coffer] {
+                let odds = pick.odds(kind);
+                assert_eq!(odds.iter().sum::<u32>(), 100);
+                let count = |player, o| {
+                    (0..100)
+                        .filter(|r| pick.outcome(kind, 60, player, *r) == o)
+                        .count() as u32
+                };
+                assert_eq!(count(60, Outcome::Opens), odds[0]);
+                assert_eq!(count(60, Outcome::Fails), odds[1]);
+                assert_eq!(count(60, Outcome::Trapped), odds[2]);
+                assert_eq!(count(60, Outcome::Mimic), odds[3]);
+                // Two levels short: ten points; far short: never.
+                let short = if pick == Pick::Key { 0 } else { 10 };
+                assert_eq!(count(58, Outcome::Opens), odds[0] - short);
+                assert_eq!(count(58, Outcome::Trapped), odds[2]);
+                if pick != Pick::Key {
+                    assert_eq!(count(1, Outcome::Opens), 0);
+                    assert!(carried(pick.item().unwrap()));
+                }
+            }
+        }
+        assert_eq!(illusion_ticks(0), 30 * 60 * 60);
+        assert_eq!(illusion_ticks(1800), 60 * 60 * 60);
+    }
+
+    #[test]
+    fn every_coffer_has_its_mimic_which_drops_its_key() {
+        for c in table() {
+            let id = mimic(c.zone);
+            assert_eq!(
+                id.is_some(),
+                table()
+                    .iter()
+                    .any(|o| o.zone == c.zone && o.kind == Kind::Coffer),
+                "{}",
+                c.zone
+            );
+            if c.kind == Kind::Coffer {
+                let row = format!("{}\tMimic\t0\t1000\t{}:1000", c.zone, c.key);
+                assert!(
+                    crate::field_drops::SOURCE.lines().any(|l| l == row),
+                    "{row}"
+                );
+            }
+        }
     }
 
     #[test]

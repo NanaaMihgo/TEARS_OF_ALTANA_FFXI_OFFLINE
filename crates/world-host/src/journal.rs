@@ -4602,6 +4602,7 @@ impl Journal {
         world.meal = outgoing.meal;
         world.conquest = outgoing.conquest;
         world.roe = outgoing.roe;
+        world.mog_room = outgoing.mog_room.clone();
         world.acp = outgoing.acp;
         world.post75_abilities = outgoing.post75_abilities;
         world.dynamis = outgoing.dynamis;
@@ -6596,6 +6597,7 @@ struct Character {
     meal: world_core::meals::Meal,
     conquest: world_core::conquest::Record,
     roe: world_core::roe::Record,
+    mog_room: world_core::mog_room::Record,
     acp: world_core::acp::Record,
     /// The level 76-99 abilities' recasts and effects
     /// (`world_core::post75_abilities`; kept beside the save,
@@ -6744,6 +6746,7 @@ fn character(s: &Snapshot) -> Character {
         meal: s.meal,
         conquest: s.conquest,
         roe: s.roe,
+        mog_room: s.mog_room.clone(),
         acp: s.acp,
         post75_abilities: s.post75_abilities,
         dynamis: s.dynamis,
@@ -15221,6 +15224,7 @@ mod tests {
             meal: Default::default(),
             conquest: Default::default(),
             roe: Default::default(),
+            mog_room: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
             dynamis: Default::default(),
@@ -17078,7 +17082,9 @@ mod tests {
             u16::MAX
         );
         let travel = current.travel(outgoing.clone(), incoming).unwrap();
-        assert_eq!(Journal::decode(&travel.encode().unwrap()).unwrap(), travel);
+        // (The objectives' record has a file of its own.)
+        let bytes = travel.encode().unwrap();
+        assert_eq!(Journal::decode(&bytes).unwrap().encode().unwrap(), bytes);
         fs::remove_dir_all(root).unwrap();
     }
 

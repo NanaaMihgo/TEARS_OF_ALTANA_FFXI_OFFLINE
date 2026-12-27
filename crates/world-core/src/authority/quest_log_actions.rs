@@ -1850,7 +1850,7 @@ mod tests {
             Item::FrayedArrow,
             Item::TuftOfColorfulHair,
         ] {
-            assert!(crate::lsb_shops::quest_supply(item), "{item:?}");
+            assert!(crate::lsb_shops::obtainable(item as u16), "{item:?}");
         }
         // The other quests these people begin are out of the way.
         others_done(s, &[(6, 44), (6, 45), (6, 46), (6, 47), (6, 48)]);

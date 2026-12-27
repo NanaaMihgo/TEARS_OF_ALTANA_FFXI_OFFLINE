@@ -246,6 +246,19 @@ impl State {
                 a.set(slot, 0);
             }
         }
+        // The pieces the character wears count as well.
+        use crate::loadout::Slot as Worn;
+        for (slot, worn) in [
+            (fish::Slot::Body, Worn::Body),
+            (fish::Slot::Hands, Worn::Hands),
+            (fish::Slot::Legs, Worn::Legs),
+            (fish::Slot::Feet, Worn::Feet),
+        ] {
+            let piece = self.inventory.equipped(worn).map(|i| i as u16);
+            if let Some(id) = piece.filter(|id| fish::gear(*id).is_some_and(|g| slot.fits(g))) {
+                a.set(slot, id);
+            }
+        }
         a
     }
     /// re916: the zone's fishing monsters that may come up now: not up

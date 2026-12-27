@@ -30,6 +30,12 @@ fn qualifies(state: &State, stable: &chocobo::Stable) -> bool {
 /// price, the gil held, the low-level flag), whose answer rents
 /// ([`hire`]). `false` for anyone else, or without the licence or level
 /// (the renter's own refusal plays, its LandSandBoat talk rule).
+/// A ride's length, with the minutes of the worn gear.
+fn ride_ticks(state: &State) -> u64 {
+    let more = state.gear(crate::gear_mods::Mod::RidingTime).clamp(0, 60) as u64;
+    chocobo::duration(level(state)) + more * 3600
+}
+
 pub(super) fn rent(state: &mut State, actor: u32) -> bool {
     let Some((renter, stable)) = stable_of(state, actor) else {
         return false;
@@ -97,7 +103,7 @@ pub(super) fn hire(state: &mut State, actor: u32, option: i32) -> bool {
     }
     state.chocobo_sales.sold(stable.zone);
     state.ride = Some(Ride {
-        until: now + chocobo::duration(level(state)),
+        until: now + ride_ticks(state),
     });
     state
         .battle
@@ -151,7 +157,7 @@ pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) 
                 && !state.practice.is_some_and(|r| r.active());
             if free {
                 state.ride = Some(Ride {
-                    until: now + chocobo::duration(level(state)),
+                    until: now + ride_ticks(state),
                 });
                 state.moving = false;
             }
@@ -179,7 +185,7 @@ pub(super) fn debug_grant(state: &mut State, grant: crate::debug_grants::Grant) 
                 && state.craft_give(id, u16::from(count))
         }
         // The authority places the player itself (`debug_near`).
-        Grant::Near(_) => false,
+        Grant::Near(_) | Grant::Mog => false,
     };
     if given {
         state

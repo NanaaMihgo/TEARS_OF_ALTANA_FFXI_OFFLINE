@@ -208,7 +208,7 @@ pub(super) fn eligible(s: &State) -> bool {
         && s.castle_zvahl_challenge.phase() != crate::castle_zvahl_challenge::Phase::Active
 }
 
-fn player_level(s: &State) -> Option<u8> {
+pub(super) fn player_level(s: &State) -> Option<u8> {
     let job = s.career.main()?;
     let rules = crate::job_content::rules_for(s.career).ok()?;
     Some(s.career.progress(job, rules).ok()?.level)

@@ -10,6 +10,7 @@ use super::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use ui::game::{Hit, JournalKind, Modal, ServiceChoice};
+use world_core::objectives;
 use world_core::quest_guide::{self, Hint, Topic};
 use world_core::tutorial;
 use world_core::warp_network::zone_label;
@@ -113,11 +114,18 @@ enum Window {
     Page(u8),
     /// What can be followed (the selected row).
     Tracker(u8),
+    /// Records of Eminence: the lists (the selected row).
+    Lists(u8),
+    /// One list's objectives, or those under way ([`UNDER_WAY`]).
+    Objectives(u8, u8),
 }
+/// The objectives under way, among the lists.
+const UNDER_WAY: u8 = 0;
 /// The topics window's rows before the topics.
 const LESSON_ROW: u8 = 0;
 const TRACKER_ROW: u8 = 1;
-const TOPIC_ROW: u8 = 2;
+const EMINENCE_ROW: u8 = 2;
+const TOPIC_ROW: u8 = 3;
 
 /// How things stood when the shown step of the guided tutorial began.
 #[derive(Clone, Copy, Debug)]
@@ -403,6 +411,22 @@ impl PlayState {
         self.hud_nav.menu = None;
         self.guide.window = Some(Window::Tracker(0));
     }
+    /// Opens Records of Eminence (`/roe`).
+    pub(super) fn open_objectives(&mut self) {
+        self.hud_nav.menu = None;
+        self.guide.window = Some(Window::Lists(0));
+    }
+    /// The objectives of a list's window.
+    fn objective_rows(&self, list: u8) -> Vec<&'static objectives::Objective> {
+        match usize::from(list).checked_sub(1) {
+            None => self.roe.ledger.active().map(|(o, _)| o).collect(),
+            Some(i) => {
+                let name = objectives::lists().get(i);
+                let of = |o: &&objectives::Objective| Some(&o.list) == name;
+                objectives::all().iter().filter(of).collect()
+            }
+        }
+    }
     pub(super) fn quest_guide_open(&self) -> bool {
         self.guide.window.is_some()
     }
@@ -439,12 +463,16 @@ impl PlayState {
                 Modal::Warp {
                     title: "Tutorial".into(),
                     lines: vec!["Enter opens a page. Esc closes.".into()],
-                    rows: [lesson.to_owned(), "Quest tracker...".to_owned()]
-                        .into_iter()
-                        .chain(topics)
-                        .enumerate()
-                        .map(|(i, label)| choice(i, label))
-                        .collect(),
+                    rows: [
+                        lesson.to_owned(),
+                        "Quest tracker...".to_owned(),
+                        "Records of Eminence...".to_owned(),
+                    ]
+                    .into_iter()
+                    .chain(topics)
+                    .enumerate()
+                    .map(|(i, label)| choice(i, label))
+                    .collect(),
                     selected: selected.into(),
                 }
             }
@@ -468,6 +496,73 @@ impl PlayState {
                     pages: topics.len(),
                     title: topic.title.into(),
                     body,
+                }
+            }
+            Window::Lists(selected) => {
+                let l = &self.roe.ledger;
+                let mut lines = self.eminence_lines().to_vec();
+                lines.push("Enter opens a list. Esc closes.".into());
+                let row = |(i, list): (usize, &&str)| {
+                    let of = || objectives::all().iter().filter(|o| o.list == *list);
+                    let done = of().filter(|o| l.completed(o.id)).count();
+                    choice(i + 1, format!("{list} ({done}/{})", of().count()))
+                };
+                Modal::Warp {
+                    title: "Records of Eminence".into(),
+                    lines,
+                    rows: std::iter::once(choice(
+                        0,
+                        format!("Under way ({} of {})", l.taken(), objectives::MAX_ACTIVE),
+                    ))
+                    .chain(objectives::lists().iter().enumerate().map(row))
+                    .collect(),
+                    selected: selected.into(),
+                }
+            }
+            Window::Objectives(list, selected) => {
+                let rows = self.objective_rows(list);
+                let selected = usize::from(selected).min(rows.len().saturating_sub(1));
+                let mut lines = Vec::new();
+                if let Some(o) = rows.get(selected) {
+                    let first = !self.roe.ledger.completed(o.id);
+                    lines.push(format!("Reward: {}.", o.reward(first)));
+                }
+                lines.push(
+                    if rows.is_empty() {
+                        "None is under way. Take one on from a list. Esc goes back."
+                    } else {
+                        "Enter takes it on, or gives it up. Esc goes back."
+                    }
+                    .into(),
+                );
+                Modal::Warp {
+                    title: match list {
+                        UNDER_WAY => "Objectives under way".into(),
+                        n => objectives::lists()[usize::from(n) - 1].into(),
+                    },
+                    lines,
+                    rows: rows
+                        .iter()
+                        .enumerate()
+                        .map(|(i, o)| {
+                            let l = &self.roe.ledger;
+                            let day = world_core::roe::day(self.clock.ticks());
+                            let state = match l.count(o.id) {
+                                Some(n) => format!(": {n}/{}", o.goal),
+                                None if l.completed(o.id) => ": completed before".into(),
+                                None => String::new(),
+                            };
+                            ServiceChoice {
+                                id: i as u8,
+                                label: format!("{}{}{state}", o.name, o.often.label()),
+                                blocker: l
+                                    .blocker(o, day)
+                                    .filter(|_| l.count(o.id).is_none())
+                                    .map(Into::into),
+                            }
+                        })
+                        .collect(),
+                    selected: selected as u16,
                 }
             }
             Window::Tracker(selected) => {
@@ -501,6 +596,8 @@ impl PlayState {
             Window::Topics(_) => tutorial::topics().len() + usize::from(TOPIC_ROW),
             Window::Page(_) => tutorial::topics().len(),
             Window::Tracker(_) => self.tracker_rows().len(),
+            Window::Lists(_) => objectives::lists().len() + 1,
+            Window::Objectives(list, _) => self.objective_rows(list).len().max(1),
         };
         let last = (rows - 1) as u8;
         let page = ui::game::WARP_ROWS as u8;
@@ -516,7 +613,21 @@ impl PlayState {
             KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space | KeyCode::KeyE
         );
         self.guide.window = match window {
-            Window::Topics(_) | Window::Tracker(_) if key == KeyCode::Escape => None,
+            Window::Topics(_) | Window::Tracker(_) | Window::Lists(_) if key == KeyCode::Escape => {
+                None
+            }
+            Window::Topics(EMINENCE_ROW) if confirm => Some(Window::Lists(0)),
+            Window::Lists(at) if confirm => Some(Window::Objectives(at.min(last), 0)),
+            Window::Lists(at) => Some(Window::Lists(step(at))),
+            Window::Objectives(list, _) if key == KeyCode::Escape => Some(Window::Lists(list)),
+            Window::Objectives(list, at) if confirm => {
+                let row = self.objective_rows(list).get(usize::from(at)).map(|o| o.id);
+                if let Some(id) = row {
+                    self.command(world_core::authority::Command::Objective(id));
+                }
+                Some(window)
+            }
+            Window::Objectives(list, at) => Some(Window::Objectives(list, step(at))),
             Window::Topics(LESSON_ROW) if confirm => {
                 match self.guide.follow {
                     Follow::Lesson(n) => self.next_lesson(n),
@@ -552,6 +663,8 @@ impl PlayState {
                 self.guide.window = match self.guide.window {
                     Some(Window::Topics(_)) => Some(Window::Topics(id)),
                     Some(Window::Tracker(_)) => Some(Window::Tracker(id)),
+                    Some(Window::Lists(_)) => Some(Window::Lists(id)),
+                    Some(Window::Objectives(list, _)) => Some(Window::Objectives(list, id)),
                     other => other,
                 };
                 KeyCode::Enter
@@ -624,10 +737,12 @@ mod tests {
         let Some(Modal::Warp { rows, selected, .. }) = play.game_modal() else {
             panic!("the topics");
         };
-        assert_eq!(rows.len(), tutorial::topics().len() + 2);
+        assert_eq!(rows.len(), tutorial::topics().len() + 3);
         // The guided tutorial is picked; the pages follow the tracker row.
         assert!(rows[usize::from(selected)].label.contains("guided"));
-        assert!(rows[2].label.contains("party"));
+        assert!(rows[2].label.contains("Eminence"));
+        assert!(rows[3].label.contains("party"));
+        play.key(KeyCode::ArrowDown, false);
         play.key(KeyCode::ArrowDown, false);
         play.key(KeyCode::ArrowDown, false);
         play.key(KeyCode::Enter, false);
@@ -650,6 +765,34 @@ mod tests {
         assert!(matches!(play.game_modal(), Some(Modal::Warp { .. })));
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none());
+    }
+
+    /// Records of Eminence: a list, an objective taken on, and given up.
+    #[test]
+    fn an_objective_is_taken_on_and_given_up_from_its_list() {
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::WhiteMage, |_| {});
+        play.open_objectives();
+        let rows = |play: &PlayState| match play.game_modal() {
+            Some(Modal::Warp { title, rows, .. }) => (title, rows),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(rows(&play).1.len(), objectives::lists().len() + 1);
+        // Under way from the start: the basics.
+        play.key(KeyCode::Enter, false);
+        assert!(rows(&play).1[0].label.starts_with("First Step Forward"));
+        play.key(KeyCode::Escape, false);
+        let spoils = objectives::lists()
+            .iter()
+            .position(|l| l.contains("Spoils 1"))
+            .unwrap();
+        let shown = play.game_modal().unwrap();
+        assert!(play.modal_input(&shown, Hit::PassageAction(spoils as u8 + 1)));
+        let label = rows(&play).1[0].label.clone();
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.roe.ledger.taken(), 1, "{label}");
+        assert!(rows(&play).1[0].label.contains(": 0/"));
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.roe.ledger.taken(), 0);
     }
 
     /// The guided tutorial is started from the Tutorial window, moves on

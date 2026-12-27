@@ -142,7 +142,8 @@ Windows machine.
 - [x] The Windows target passes Clippy.
 - [ ] A first real build and play test of the engine, the builder and the
   launcher.
-- [ ] Audio ambience and spatial sound (on both systems).
+- [x] Audio ambience and spatial sound.
+- [ ] The sounds of town doors, and other people's footsteps.
 
 ### 8. macOS
 

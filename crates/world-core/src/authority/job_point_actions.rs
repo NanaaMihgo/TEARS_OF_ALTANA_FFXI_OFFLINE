@@ -66,6 +66,8 @@ pub(super) fn award_at(s: &mut State, level: u8) -> u32 {
     };
     let base = s.merits.job_points.fight_capacity(level, s.career);
     let amount = s.session_rules.experience(base);
+    let more = s.gear(crate::gear_mods::Mod::Capacity).clamp(0, 200) as u32;
+    let amount = amount + amount * more / 100;
     if amount == 0 {
         return 0;
     }

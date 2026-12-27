@@ -18,7 +18,7 @@
 # strike and death are idle aliases), and the converted fingerprint the bake
 # checks. Rows came from `monster_models probe` over every standard model of
 # served npc_list rows (<work-dir>/re756/probe-std.txt); left out:
-# rigs under 10 bones (doors, chests, counters, markers), files without a rig
+# rigs under 10 bones (doors, counters, markers), files without a rig
 # record, and the Home Point (51) and Survival Guide (2433) models.
 # re819: one of those small rigs is drawn, for the engine's Waypoint site
 # actors only (world_core::lsb_npcs::SITE_MODELS, never a town row): the
@@ -240,3 +240,5 @@ npc-model:2325	npc	2325	ROM/250/54.DAT	owned-npc	1.00	f82b7c74b9502560	medium	re
 npc-model:2402	npc	2402	ROM/240/111.DAT	owned-npc	1.00	b5bec64a7c7e1170	medium	re828: LandSandBoat npcs.yaml standard look 2402 (Veridical Conflux); owned rig owned-npc, 13 bones, 8 parts
 npc-model:2420	npc	2420	ROM/288/107.DAT	owned-npc	1.00	0161d3b0041612cf	medium	re819: LandSandBoat npcs.yaml standard look 2420 (Waypoint, Proto-Waypoint); owned rig owned-npc, 5 bones, 4 parts, 3 textures (later model slot 51795 + 920)
 npc-model:2433	npc	2433	ROM/308/91.DAT	owned-npc	1.00	48c9c9d41123cc7f	medium	re828: LandSandBoat npcs.yaml standard look 2433 (Survival Guide); owned rig owned-npc, 36 bones, 3 parts
+npc-model:960	npc	960	ROM/8/113.DAT	owned-npc	1.00	60935733c69d70b4	medium	LandSandBoat npc_list standard look 960 (Treasure Chest); owned rig owned-npc, 3 bones, 2 parts, 6 textures; site actors only
+npc-model:961	npc	961	ROM/92/101.DAT	owned-npc	1.00	f83224c1ca0cafa9	medium	LandSandBoat npc_list standard look 961 (Treasure Coffer); owned rig owned-npc, 3 bones, 2 parts, 6 textures; site actors only

@@ -34,6 +34,10 @@ pub const FILE_NAME: &str = "moogle.motions";
 pub const ROUTINES: [[u8; 4]; 6] = [*b"tlk0", *b"gak0", *b"job0", *b"hap0", *b"new0", *b"exp0"];
 /// The routine the moogle plays when the player changes job.
 pub const JOB: [u8; 4] = *b"job0";
+/// A parcel waits.
+pub const DELIVERY: [u8; 4] = *b"new0";
+/// Its joy (gardening, the layout).
+pub const JOY: [u8; 4] = *b"hap0";
 /// The routine the moogle plays when it talks.
 pub const TALK: [u8; 4] = *b"tlk0";
 /// The routine the moogle plays while it explains: the Mog House menu's

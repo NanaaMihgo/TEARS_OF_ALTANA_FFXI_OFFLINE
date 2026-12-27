@@ -86,7 +86,7 @@ impl Authority {
             },
             shared_special_recast: staged.shared_special_recast(),
         };
-        let Some(outcome) = staged.dark_knight.begin(
+        let Some(mut outcome) = staged.dark_knight.begin(
             staged.career,
             ability,
             context,
@@ -106,6 +106,8 @@ impl Authority {
             }
         }
         if ability == Ability::WeaponBash {
+            let worn = staged.gear(crate::gear_mods::Mod::WeaponBash).max(0) / 100;
+            outcome.damage += worn as u16;
             if staged.selected_hostile_pet.is_some() {
                 // The native book supplies its normal paid recast and potency.
                 // Its temporary owner placeholder must never become an effect.

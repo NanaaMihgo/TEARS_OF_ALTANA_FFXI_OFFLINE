@@ -456,8 +456,24 @@ impl EventVolume {
     }
 }
 
+/// How far to a side (-1 left, 1 right) a sound at `at` is heard at `eye`;
+/// one behind the listener less so, as the original pans it. ENGINE: within
+/// two metres it comes to the middle.
+fn side(right: glam::Vec3, eye: glam::Vec3, at: glam::Vec3) -> f32 {
+    const BEHIND: f32 = 0.65;
+    let to = (at - eye).with_y(0.);
+    let far = to.length();
+    if far < 1e-3 {
+        return 0.;
+    }
+    let ahead = to.dot(glam::Vec3::Y.cross(right));
+    let pan = to.dot(right) / far * (far / 2.).min(1.);
+    (if ahead < 0. { pan * BEHIND } else { pan }).clamp(-1., 1.)
+}
+
 pub struct Bgm {
     playback: Playback,
+    right: std::cell::Cell<glam::Vec3>,
     fire: std::cell::RefCell<FireStream>,
     settings: Settings,
     observer: crate::sound::Observer,
@@ -591,6 +607,7 @@ impl Bgm {
                 held: false,
             }),
             playback,
+            right: Default::default(),
             settings: Settings {
                 muted: false,
                 volume: 35,
@@ -614,6 +631,7 @@ impl Bgm {
     }
     fn zone_on(zone: ZoneTracks, ids: [u16; 8], device: String) -> Result<Self, String> {
         Ok(Self {
+            right: Default::default(),
             fire: std::cell::RefCell::new(FireStream {
                 device: Some(device.clone()),
                 playback: None,
@@ -889,6 +907,15 @@ impl Bgm {
     }
     pub fn voice_gain(&self, voice: audio::voices::VoiceId, gain: f32) -> bool {
         self.playback.voice_gain(voice, gain)
+    }
+    /// The listener's right-hand side (unit, level), once a frame.
+    pub fn face(&self, right: glam::Vec3) {
+        self.right.set(right.with_y(0.).normalize_or_zero());
+    }
+    /// Put `voice` on the side the sound at `at` is heard from at `eye`.
+    pub fn voice_side(&self, voice: audio::voices::VoiceId, eye: glam::Vec3, at: glam::Vec3) {
+        let pan = side(self.right.get(), eye, at);
+        self.playback.voice_pan(voice, pan);
     }
     pub fn voice_active(&self, voice: audio::voices::VoiceId) -> bool {
         self.playback.voice_active(voice)

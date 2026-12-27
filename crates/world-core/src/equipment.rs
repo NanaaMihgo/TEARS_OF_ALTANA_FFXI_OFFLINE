@@ -109,7 +109,9 @@ pub fn all_weapons() -> impl Iterator<Item = &'static Weapon> {
         .chain(crate::kept_gear::weapon_catalog().iter())
 }
 pub fn definition(item: Item) -> Option<&'static Weapon> {
-    all_weapons().find(|weapon| weapon.item == item)
+    // The kept weapons are by far the most: by their index.
+    crate::kept_gear::weapon_definition(item)
+        .or_else(|| all_weapons().find(|weapon| weapon.item == item))
 }
 /// Preserve the historical timing vocabulary; independent later weapons use
 /// their contextual extension without broadening old structural admission.

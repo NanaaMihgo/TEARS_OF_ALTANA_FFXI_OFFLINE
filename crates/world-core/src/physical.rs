@@ -335,7 +335,7 @@ pub fn player(s: &State) -> Fighter {
         f.accuracy = add(f.accuracy, s.gear(Mod::Accuracy));
         f.attack = add(f.attack, s.gear(Mod::Attack));
         f.evasion = add(f.evasion, s.gear(Mod::Evasion));
-        f.damage = add(f.damage, s.gear(Mod::Damage));
+        f.damage = add(f.damage, s.gear(Mod::Damage) + s.gear(Mod::MainDamage));
         f.defense = add(f.defense, s.gear(Mod::Defense));
         let percent = s.gear(Mod::DefensePercent).max(0) as u16;
         f.defense = crate::job_traits::scale_up(f.defense, percent);
@@ -768,6 +768,15 @@ pub fn enemy(s: &State, r: Round) -> Fighter {
     };
     f.defense = raise(f.defense, s.monster_statuses.defense_percent(id, now));
     f.attack = raise(f.attack, s.monster_statuses.attack_percent(id, now));
+    // The downs a weapon or an arrow of the player put on it, in percent.
+    {
+        use crate::monster_skills::Status;
+        let down = |v: u16, status| {
+            crate::job_traits::reduce(v, s.monster_statuses.monster_down(id, status, now))
+        };
+        f.defense = down(f.defense, Status::DefenseDown);
+        f.attack = down(f.attack, Status::AttackDown);
+    }
     // re768: Evasion Boost (points).
     f.evasion = f
         .evasion

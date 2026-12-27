@@ -62,6 +62,7 @@ mod lift_tests;
 mod mog_house_actions;
 #[cfg(test)]
 mod mog_house_tests;
+mod mog_room_actions;
 mod nation_event_actions;
 #[cfg(test)]
 mod nation_event_tests;
@@ -664,6 +665,12 @@ pub struct State {
     pub conquest: crate::conquest::Record,
     /// Sparks and the day's objective (`crate::roe`; kept beside the save).
     pub roe: crate::roe::Record,
+    /// The Mog House room's furniture, plants and parcels (`crate::mog_room`;
+    /// kept beside the save).
+    pub mog_room: crate::mog_room::Record,
+    /// The other characters' parcels (`crate::mog_room::Post`; session
+    /// configuration, never saved).
+    pub post: std::sync::Arc<crate::mog_room::Post>,
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
@@ -891,6 +898,9 @@ pub struct State {
     /// The open orb battlefield (`crate::bcnm`); session only, never saved:
     /// a restore and a new area end it (its orb stays spent).
     pub orb_battle: Option<crate::bcnm::Battle>,
+    /// What a battlefield's level cap took off the character, put back on as
+    /// the cap is lifted (session only; a save records it as worn).
+    pub capped_gear: Vec<(crate::loadout::Slot, crate::inventory::Item)>,
     /// The Limbus sector under way (`crate::limbus_sectors`); session only,
     /// never saved: a restore and a new area end it (its card and the
     /// Cosmo-Cleanse stay spent).
@@ -907,6 +917,10 @@ pub struct State {
     pub ride: Option<crate::chocobo::Ride>,
     /// The stables' recent sales (`crate::chocobo::Sales`); session only.
     pub chocobo_sales: crate::chocobo::Sales,
+    /// The open category of the Sparks shop (0: none; the session only).
+    pub sparks_category: u8,
+    /// The last battle log entry the objectives counted (the session only).
+    pub(crate) objectives_seen: u64,
     /// re777: the last owned San d'Oria mission event (`sandoria_events`);
     /// presentation plays it once per serial; transient, never saved.
     pub sandoria_event: Option<crate::sandoria_events::Cue>,
@@ -926,6 +940,9 @@ pub struct State {
     /// The treasure chests and coffers opened in this area and the tick
     /// each is closed again (`crate::treasure`); transient, never saved.
     pub treasure_empty: Vec<(u32, u64)>,
+    /// The containers whose loot was taken and the tick until which the next
+    /// opening finds an illusion; transient like `treasure_empty`.
+    pub treasure_illusion: Vec<(u32, u64)>,
     /// The training regime under way (`crate::regimes`); transient, never
     /// saved: leaving the area ends it.
     pub regime: Option<crate::regimes::Active>,
@@ -5145,7 +5162,7 @@ impl State {
                 E::Blind => Mod::BlindResist,
                 E::Silence => Mod::SilenceResist,
             };
-            if self.gear_resists(resist) {
+            if self.gear_resists_status(resist) {
                 return false;
             }
         }
@@ -6796,7 +6813,15 @@ impl State {
             .area
             .as_ref()
             .and_then(|a| crate::zone_weather::table().id_at(a.binding().area_ordinal, now));
-        crate::magic_hit::day_weather(element, day, weather)
+        let (damage, accuracy) = crate::magic_hit::day_weather(element, day, weather);
+        // Iridescence: five accuracy points a step, for or against, with the
+        // weather's.
+        let more = if weather.and_then(crate::zone_weather::element).is_some() {
+            5 * accuracy.signum() * self.gear(crate::gear_mods::Mod::Iridescence)
+        } else {
+            0
+        };
+        (damage, accuracy + more)
     }
     /// The player's spell `native` on monster `id` after its magic attack:
     /// the day and the weather (a helix always takes them, others one time in
@@ -6866,11 +6891,12 @@ impl State {
         // The Magic Damage gifts (BLM, GEO; main job at 99) add to an attack
         // spell's base damage before the magic attack scale.
         let base = if spell.elemental_attack() || spell.divine_attack() {
-            base.saturating_add(
+            let base = base.saturating_add(
                 self.merits
                     .job_points
                     .gift_bonus(crate::job_points::modifier::MAGIC_DAMAGE, self.career),
-            )
+            );
+            crate::gear_mods::add(base, self.gear(crate::gear_mods::Mod::MagicDamage))
         } else {
             base
         };
@@ -7362,6 +7388,9 @@ impl State {
     }
     pub fn npc_visible(&self, id: u32) -> bool {
         if pet_actions::suppressed(self, id) {
+            return false;
+        }
+        if treasure_actions::hidden(self, id) || bcnm_actions::crate_hidden(self, id) {
             return false;
         }
         if let Some(visible) = helm_actions::visible(self, id) {
@@ -8200,6 +8229,31 @@ pub enum MogHouseCommand {
         expected: u16,
         deposit: bool,
     },
+    /// Set up a piece of furniture held (`crate::mog_room`).
+    Furnish { item: u16, at: [i16; 3], turn: u8 },
+    /// Set a piece up elsewhere.
+    Rearrange { piece: u8, at: [i16; 3], turn: u8 },
+    /// Take a piece back.
+    PutAway(u8),
+    /// See to the flowerpot `piece`.
+    Garden { piece: u8, care: Care },
+    /// Send to person `to` of the post; item 0 is gil.
+    SendParcel { to: u8, item: u16, count: u32 },
+    /// Take parcel `id` from person `from` of the post.
+    TakeParcel { from: u8, id: u32 },
+    /// Take back a parcel nobody has fetched.
+    RecallParcel(u32),
+}
+
+/// What is done to a flowerpot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Care {
+    Examine,
+    /// Sow a seed or feed a crystal.
+    Give(u16),
+    Harvest,
+    /// Throw the plant away.
+    Clear,
 }
 
 /// Commands contain intent, never client-authored task rewards/position/time.
@@ -8588,6 +8642,9 @@ pub enum Command {
     /// Use a temporary item (`crate::temporary_items`; 0 lists the bag in
     /// the log); request extension page 1, code 9.
     UseTemporaryItem(u16),
+    /// Take on an objective of Records of Eminence (`crate::objectives`), or
+    /// give it up when it is under way; request extension page 1, code 13.
+    Objective(u16),
     /// A developer-only grant (`crate::debug_grants`), refused unless the
     /// process turned the grants on; request extension page 1, code 11.
     DebugGrant(crate::debug_grants::Grant),
@@ -8866,6 +8923,10 @@ impl Request {
                 bytes[10] = 1;
                 9
             }
+            Command::Objective(_) => {
+                bytes[10] = 1;
+                13
+            }
             Command::DebugGrant(_) => {
                 bytes[10] = 1;
                 11
@@ -9050,6 +9111,9 @@ impl Request {
         }
         if let Command::Post75Ability(a) = self.command {
             bytes[20] = a.code();
+        }
+        if let Command::Objective(id) = self.command {
+            bytes[20..22].copy_from_slice(&id.to_le_bytes());
         }
         if let Command::UseTemporaryItem(id) = self.command {
             bytes[20..22].copy_from_slice(&id.to_le_bytes());
@@ -9410,6 +9474,54 @@ impl Request {
                     bytes[24..28].copy_from_slice(&(item as u32).to_le_bytes());
                     bytes[28..30].copy_from_slice(&expected.to_le_bytes());
                 }
+                MogHouseCommand::Furnish { item, at, turn } => {
+                    bytes[20] = 5;
+                    bytes[21] = turn;
+                    bytes[22..24].copy_from_slice(&item.to_le_bytes());
+                    for (i, v) in at.iter().enumerate() {
+                        bytes[24 + 2 * i..26 + 2 * i].copy_from_slice(&v.to_le_bytes());
+                    }
+                }
+                MogHouseCommand::Rearrange { piece, at, turn } => {
+                    bytes[20] = 6;
+                    bytes[21] = turn;
+                    bytes[22] = piece;
+                    for (i, v) in at.iter().enumerate() {
+                        bytes[24 + 2 * i..26 + 2 * i].copy_from_slice(&v.to_le_bytes());
+                    }
+                }
+                MogHouseCommand::PutAway(piece) => {
+                    bytes[20] = 7;
+                    bytes[21] = piece;
+                }
+                MogHouseCommand::Garden { piece, care } => {
+                    bytes[20] = 8;
+                    bytes[21] = piece;
+                    bytes[22] = match care {
+                        Care::Examine => 0,
+                        Care::Give(item) => {
+                            bytes[24..26].copy_from_slice(&item.to_le_bytes());
+                            1
+                        }
+                        Care::Harvest => 2,
+                        Care::Clear => 3,
+                    };
+                }
+                MogHouseCommand::SendParcel { to, item, count } => {
+                    bytes[20] = 9;
+                    bytes[21] = to;
+                    bytes[22..24].copy_from_slice(&item.to_le_bytes());
+                    bytes[24..28].copy_from_slice(&count.to_le_bytes());
+                }
+                MogHouseCommand::TakeParcel { from, id } => {
+                    bytes[20] = 10;
+                    bytes[21] = from;
+                    bytes[24..28].copy_from_slice(&id.to_le_bytes());
+                }
+                MogHouseCommand::RecallParcel(id) => {
+                    bytes[20] = 11;
+                    bytes[24..28].copy_from_slice(&id.to_le_bytes());
+                }
             }
         }
         Ok(bytes)
@@ -9454,6 +9566,7 @@ impl Request {
                         .ok_or("Unknown level 76-99 ability")?,
                 ),
                 9 => Command::UseTemporaryItem(u16::from_le_bytes([bytes[20], bytes[21]])),
+                13 => Command::Objective(u16::from_le_bytes([bytes[20], bytes[21]])),
                 10 => Command::Trade {
                     offer: std::array::from_fn(|k| {
                         (
@@ -9584,6 +9697,44 @@ impl Request {
                     ))?,
                     expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
                 },
+                code @ 5..=11 => {
+                    let short = |o: usize| u16::from_le_bytes([bytes[o], bytes[o + 1]]);
+                    let at = [24, 26, 28].map(|o| short(o) as i16);
+                    let long = u32::from_le_bytes(bytes[24..28].try_into().unwrap());
+                    match code {
+                        5 => MogHouseCommand::Furnish {
+                            item: short(22),
+                            at,
+                            turn: bytes[21],
+                        },
+                        6 => MogHouseCommand::Rearrange {
+                            piece: bytes[22],
+                            at,
+                            turn: bytes[21],
+                        },
+                        7 => MogHouseCommand::PutAway(bytes[21]),
+                        8 => MogHouseCommand::Garden {
+                            piece: bytes[21],
+                            care: match bytes[22] {
+                                0 => Care::Examine,
+                                1 => Care::Give(short(24)),
+                                2 => Care::Harvest,
+                                3 => Care::Clear,
+                                _ => return Err("unknown Mog House intent".into()),
+                            },
+                        },
+                        9 => MogHouseCommand::SendParcel {
+                            to: bytes[21],
+                            item: short(22),
+                            count: long,
+                        },
+                        10 => MogHouseCommand::TakeParcel {
+                            from: bytes[21],
+                            id: long,
+                        },
+                        _ => MogHouseCommand::RecallParcel(long),
+                    }
+                }
                 _ => return Err("unknown Mog House intent".into()),
             }),
             51 if bytes[28] <= 1 => Command::StorageTransfer {
@@ -10382,9 +10533,7 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         {
             return Ok(Choice::Conquest(index))
         }
-        18 if usize::from(index) < crate::roe::offers().len() => {
-            return Ok(Choice::Eminence(index))
-        }
+        18 if crate::roe::is_row(index) => return Ok(Choice::Eminence(index)),
         1 => Network::HomePoint,
         2 => Network::SurvivalGuide,
         3 => Network::Outpost,
@@ -10609,6 +10758,9 @@ pub struct CheckpointData {
     pub conquest: crate::conquest::Record,
     /// Sparks and the day's objective (`crate::roe`; kept beside the save).
     pub roe: crate::roe::Record,
+    /// The Mog House room's furniture, plants and parcels (`crate::mog_room`;
+    /// kept beside the save).
+    pub mog_room: crate::mog_room::Record,
     /// A Crystalline Prophecy's progress (kept beside the save).
     pub acp: crate::acp::Record,
     /// The level 76-99 abilities' recasts and effects
@@ -10919,6 +11071,8 @@ impl Authority {
         let mut next = self.with_session_rules(previous.session_rules);
         next.state.conquest = previous.conquest;
         next.state.roe = previous.roe;
+        next.state.mog_room = previous.mog_room.clone();
+        next.state.post = previous.post.clone();
         chocobo_actions::carry(next.state.as_mut(), previous);
         // Dynamis: an entry taken, or the hour under way, goes along.
         next.state.as_mut().dynamis_visit = previous.dynamis_visit;
@@ -11667,6 +11821,7 @@ impl Authority {
             // game's own map put them; else their owned events' point, else
             // the ring.
             let position = crate::lsb_npcs::stand(&collision, n.id)
+                .or_else(|| crate::lsb_npcs::stand_post(&collision, n.id))
                 .or_else(|| {
                     crate::nation_events::placement_for(&collision, spawn, slot, &taken, n.home)
                 })
@@ -11788,6 +11943,8 @@ impl Authority {
             .chain(sea_actions::markers(&collision, zone))
             // Limbus's sectors' Armoury Crates (`crate::limbus_sectors`).
             .chain(limbus_actions::markers(&collision, zone))
+            // The orb battlefields' Armoury Crates (`crate::bcnm`).
+            .chain(bcnm_actions::markers(&collision, zone))
             // Abyssea's ??? (`crate::abyssea_nms`).
             .chain(abyssea_nm_actions::markers(&collision, zone))
             // The field areas' ??? (`crate::field_pops`).
@@ -12048,6 +12205,8 @@ impl Authority {
                 auction_gear: Vec::new(),
                 conquest: Default::default(),
                 roe: Default::default(),
+                mog_room: Default::default(),
+                post: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 dynamis: Default::default(),
@@ -12140,17 +12299,21 @@ impl Authority {
                 halphas: None,
                 instance_battle: None,
                 orb_battle: None,
+                capped_gear: Vec::new(),
                 limbus_run: None,
                 orb_last: None,
                 seal_cooldown: 0,
                 ride: None,
                 chocobo_sales: Default::default(),
+                sparks_category: 0,
+                objectives_seen: 0,
                 sandoria_event: None,
                 sandoria_pending: None,
                 resident_talk: None,
                 helm: Default::default(),
                 resident_turns: Vec::new(),
                 treasure_empty: Vec::new(),
+                treasure_illusion: Vec::new(),
                 regime: None,
                 town_residents: Vec::new(),
                 event_placement: None,
@@ -13704,7 +13867,9 @@ impl Authority {
             Command::ChocoboDig => amk_actions::dig(self.state.as_mut()),
             Command::Post75Ability(a) => self.use_post75_ability(a)?,
             Command::UseTemporaryItem(id) => temporary_actions::use_item(self.state.as_mut(), id),
+            Command::Objective(id) => roe_actions::objective(self.state.as_mut(), id),
             Command::DebugGrant(crate::debug_grants::Grant::Near(actor)) => self.debug_near(actor),
+            Command::DebugGrant(crate::debug_grants::Grant::Mog) => self.debug_mog(),
             Command::DebugGrant(grant) => chocobo_actions::debug_grant(self.state.as_mut(), grant),
             Command::CastEmbrava => self.cast_embrava(),
             Command::BuyCorsairCard(item) => self.buy_corsair_card(item),
@@ -15912,6 +16077,7 @@ impl Authority {
         // Abyssea's calls.
         self.settle_abyssea_nms();
         self.settle_field_pops();
+        treasure_actions::tick(self.state.as_mut());
         // Dynamis's statues and calls.
         self.settle_dynamis();
         // Nyzul Isle's floor monsters.
@@ -15961,6 +16127,7 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            bcnm_actions::settle_level_cap(state);
             // A Limbus sector's clock, gates and the character's fall.
             limbus_actions::tick(state);
             // A field monster's rise (`crate::field_reraise`).
@@ -15994,6 +16161,10 @@ impl Authority {
             }
             // The day's Records of Eminence objective.
             roe_actions::tick(state);
+            // The plants of the Mog House grow (`crate::gardening`).
+            if state.clock.ticks().is_multiple_of(60) {
+                state.mog_room.grow(state.clock.ticks());
+            }
             // re823: a Trust call in progress, fallen and left-behind alter egos.
             trust_actions::tick(state);
             // re757: encounters begun since the last tick adopt the
@@ -16612,7 +16783,9 @@ impl Authority {
                         } else {
                             0
                         };
-                        let gear = gear + scholar_actions::gear_grimoire(state, cast.spell);
+                        let gear = gear
+                            + scholar_actions::gear_grimoire(state, cast.spell)
+                            + state.gear_cure_cast(cast.spell);
                         let fast = crate::gear_mods::add(fast.max(celerity), gear);
                         100u16.saturating_sub(fast).max(1)
                     })
@@ -16620,6 +16793,7 @@ impl Authority {
                     let gear = state.gear(crate::gear_mods::Mod::FastCast);
                     let gear = state.real_magic.cast().map_or(gear, |cast| {
                         gear + scholar_actions::gear_grimoire(state, cast.spell)
+                            + state.gear_cure_cast(cast.spell)
                     });
                     100u16.saturating_sub(gear.clamp(0, 99) as u16)
                 };
@@ -19194,31 +19368,19 @@ impl Authority {
                                 let taken = state.monster_tp.drain(id, part(n));
                                 state.tactical.weapon_skill_return(taken);
                             }
-                            // Half its time at the least, or nothing.
-                            HitEffect::EvasionDown(points, seconds) => {
-                                let ticks = part(seconds.saturating_mul(60));
-                                if ticks > 0 && divisor <= 2 {
-                                    let status = crate::monster_skills::Status::EvasionDown;
-                                    state.monster_statuses.weaken(
-                                        id,
-                                        status,
-                                        state.clock.ticks(),
-                                        ticks,
-                                        points,
-                                    );
-                                    defense_events.push(crate::battle::Kind::MonsterStatus {
-                                        holder: crate::monster_skills::Holder::Monster(id),
-                                        status,
-                                        gained: true,
-                                    });
-                                }
+                            HitEffect::Down(..) | HitEffect::Control(..)
+                                if (1..=2).contains(&divisor) =>
+                            {
+                                defense_events.extend(gear_actions::put_status(
+                                    &mut control_ops!(state),
+                                    &mut state.monster_statuses,
+                                    state.clock.ticks(),
+                                    round.opponent,
+                                    effect,
+                                    u16::from(divisor),
+                                ));
                             }
-                            HitEffect::Flash(seconds) => {
-                                let ticks = part(seconds.saturating_mul(60));
-                                if ticks > 0 && divisor <= 2 {
-                                    control_ops!(state).apply_duration(id, spell, ticks);
-                                }
-                            }
+                            HitEffect::Down(..) | HitEffect::Control(..) => {}
                             HitEffect::Dispel => {
                                 gear_dispel = Some((id, damage_rng.sample_below(100) as u16));
                             }
@@ -21925,6 +22087,51 @@ impl Authority {
         }
         placed
     }
+    /// `crate::debug_grants::Grant::Mog`: through this town's first Mog
+    /// House entrance.
+    fn debug_mog(&mut self) -> bool {
+        use crate::debug_grants;
+        let zone = self
+            .state
+            .area
+            .as_ref()
+            .map_or(0, |a| a.binding().area_ordinal);
+        let Some(e) = self.state.mog_houses.zone(zone).next().copied() else {
+            return false;
+        };
+        let back = (self.state.player.position, self.state.player.heading);
+        if !debug_grants::enabled()
+            || self.state.health.hp == 0
+            || self.state.ride.is_some()
+            || self.state.mog_house.inside()
+            || self.state.conversation.is_open()
+            || self.state.practice.is_some_and(|r| r.active())
+            || ![0., 0.25, 0.5, 0.75, 1.].into_iter().any(|t| {
+                // The box and its marker hang over the street.
+                let p = e.centre.lerp(e.arrival, t);
+                let ground = self.state.collision.ground(p.xz(), p.y + 0.5);
+                ground.is_some_and(|g| {
+                    let p = Vec3::new(p.x, g.height, p.z);
+                    e.near(p, crate::mog_house::ENTRANCE_REACH)
+                        && self.relocate_to(p, back.1, false).is_ok()
+                })
+            })
+        {
+            return false;
+        }
+        let entered = self
+            .mog_house_command(MogHouseCommand::Enter(e.entrance))
+            .unwrap_or(false);
+        if !entered {
+            let _ = self.relocate_to(back.0, back.1, false);
+        } else {
+            self.state.battle.push(
+                self.state.clock.ticks(),
+                crate::battle::Kind::LimitBreakEvent(debug_grants::Grant::Mog.line()),
+            );
+        }
+        entered
+    }
     pub fn relocate_within_area(&mut self, position: Vec3, heading: f32) -> Result<(), String> {
         self.relocate_to(position, heading, false)
     }
@@ -22672,6 +22879,8 @@ impl Authority {
                     || sea_actions::talk(state, actor)
                     // A Limbus sector's Armoury Crate (`crate::limbus_sectors`).
                     || limbus_actions::talk(state, actor)
+                    // An orb battlefield's Armoury Crate (`crate::bcnm`).
+                    || bcnm_actions::open_crate(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
                     // The field areas' ??? (`crate::field_pops`).
@@ -24656,6 +24865,13 @@ impl Authority {
     }
     pub fn checkpoint(&self) -> Checkpoint {
         let mut checkpoint = self.checkpoint_as_it_stands();
+        // A battlefield's level cap is the session's: the record holds the
+        // character as they are without it.
+        if checkpoint.career.level_cap().is_some() {
+            checkpoint.career.set_level_cap(0);
+            let career = checkpoint.career;
+            bcnm_actions::wear_again(&mut checkpoint.inventory, career, &self.state.capped_gear);
+        }
         // What the world's conditions add to the most HP and MP
         // (`State::conditional_caps`) is no part of a record.
         if self.state.wears_conditional_caps() {
@@ -24707,6 +24923,7 @@ impl Authority {
             meal: self.state.meal,
             conquest: self.state.conquest,
             roe: self.state.roe,
+            mog_room: self.state.mog_room.clone(),
             acp: self.state.acp,
             post75_abilities: self.state.post75_abilities,
             dynamis: self.state.dynamis,
@@ -24934,6 +25151,7 @@ impl Authority {
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
         self.state.orb_battle = None;
+        bcnm_actions::settle_level_cap(self.state.as_mut());
         // Nor a Limbus sector (its card and Cosmo-Cleanse stay spent).
         self.state.limbus_run = None;
         // re796: auras, the luopan and runes are session-only.
@@ -26227,6 +26445,7 @@ impl Authority {
         checkpoint.meal.validate()?;
         checkpoint.conquest.validate()?;
         checkpoint.roe.validate()?;
+        checkpoint.mog_room.validate()?;
         checkpoint.acp.validate()?;
         checkpoint.post75_abilities.validate()?;
         checkpoint.dynamis.validate()?;
@@ -26624,6 +26843,8 @@ impl Authority {
         self.state.meal = checkpoint.meal;
         self.state.conquest = checkpoint.conquest;
         self.state.roe = checkpoint.roe;
+        self.state.mog_room = checkpoint.mog_room.clone();
+        self.state.mog_room.settle(&self.state.post.clone());
         self.state.acp = checkpoint.acp;
         self.state.post75_abilities = checkpoint.post75_abilities;
         self.state.dynamis = checkpoint.dynamis;
@@ -26956,6 +27177,7 @@ fn magic_landing_at(
     );
     let mut accuracy = i32::from(skill)
         + crate::gear_mods::Mod::element_accuracy(row.element).map_or(0, |m| state.gear(m))
+        + 10 * crate::gear_mods::Mod::element_staff(row.element).map_or(0, |m| state.gear(m))
         + hit::stat_accuracy(
             state.player_attributes().get(row.stat),
             crate::physical::enemy(state, round).stats.get(row.stat),
@@ -28680,13 +28902,16 @@ pub(super) fn store_tp_bonus(state: &State) -> i32 {
     ) + state.gear(crate::gear_mods::Mod::StoreTp)
 }
 /// Paladin's Shield Mastery TP on a block plus the Shield Mastery gifts
-/// (main job at 99).
+/// (main job at 99) and the equipment's.
 pub(super) fn shield_mastery_tp(state: &State) -> u16 {
     crate::paladin::shield_mastery_tp(state.career).saturating_add(
         state
             .merits
             .job_points
-            .gift_bonus(crate::job_points::modifier::SHIELD_MASTERY_TP, state.career),
+            .gift_bonus(crate::job_points::modifier::SHIELD_MASTERY_TP, state.career)
+            .saturating_add(
+                u16::try_from(state.gear(crate::gear_mods::Mod::ShieldMasteryTp)).unwrap_or(0),
+            ),
     )
 }
 fn samurai_normal_tp(
@@ -33653,6 +33878,9 @@ mod tests {
             "Quemaricond",
         );
         scout.state.nation_mission = prince.state.nation_mission;
+        // Quemaricond stands at his original spot.
+        let at = scout.state.npcs[0].position;
+        scout.relocate_to(at - Vec3::Z * 1.5, 0., false).unwrap();
         assert!(send(&mut scout, Command::Interact));
         assert_eq!(
             scout.state.nation_mission.infiltrate_keys(),
@@ -33913,6 +34141,7 @@ mod tests {
                     crate::job_content::rules_for(fresh.state.career).unwrap(),
                 )
                 .unwrap();
+            roe_tests::basics_done(&mut fresh);
             for _ in 0..2 {
                 // Bound the transaction check to one ordinary strike, no earned level grind.
                 fresh.state.practice.as_mut().unwrap().enemy_hp = 1;
@@ -34129,6 +34358,7 @@ mod tests {
             "{:?}",
             fresh.state.target_selection_blocker(Some(feiyin::ARCHLICH))
         );
+        roe_tests::basics_done(&mut fresh);
         assert!(
             send(&mut fresh, Command::Attack),
             "{:?}",
@@ -35276,6 +35506,7 @@ mod tests {
         copy.restore((cp).clone()).unwrap();
         assert_eq!(copy.checkpoint(), cp);
         assert!(!copy.state.auto_attack.is_some());
+        roe_tests::basics_done(&mut copy);
         for _ in 0..60 * 120 {
             if copy.state.practice.is_some_and(|r| r.active()) && copy.state.auto_attack.is_none() {
                 send(&mut copy, Command::Engage);
@@ -36414,6 +36645,7 @@ mod tests {
                 .equip(Some(Item::OnionSword), portable_data.career)
         });
         host.restore((cp).clone()).unwrap();
+        roe_tests::basics_done(&mut host);
         assert!(!send(&mut host, Command::Interact));
         assert_eq!(host.state.area_objective.phase(), Phase::Available);
         objective_pose(&mut host, 0x106e25a);
@@ -59849,7 +60081,12 @@ mod puppetmaster_admission_guard_tests {
 /// (`melee_skills::State::adopt_skill_up_percent`; transient, never saved).
 /// At the default 100 % every skill-up roll is today's.
 fn adopt_skill_ups(state: &mut State) {
+    // ENGINE: gear for the combat skills and for the magic skills both raise
+    // the one rate.
+    use crate::gear_mods::Mod;
+    let more = state.gear(Mod::CombatSkillUp) + state.gear(Mod::MagicSkillUp);
     let percent = state.session_rules.skill_up_percent();
+    let percent = crate::job_traits::scale_up(percent, more.clamp(0, 100) as u16);
     state.tactical.skills.adopt_skill_up_percent(percent);
 }
 

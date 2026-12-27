@@ -6,6 +6,16 @@ use crate::roe;
 use crate::warp_network as wn;
 use glam::{Vec2, Vec3};
 
+/// The first list complete, for tests that count experience or gil.
+pub(super) fn basics_done(host: &mut Authority) {
+    let ledger = &mut host.state.roe.ledger;
+    for o in crate::objectives::all() {
+        if o.list == crate::objectives::BASICS {
+            ledger.complete(o, 0);
+        }
+    }
+}
+
 /// An Authority in `zone` on a flat floor, beside `at` (engine frame).
 fn host(zone: u16, at: Vec3) -> Authority {
     let scene = crate::landscapes::VERIFIED
@@ -89,7 +99,9 @@ fn field_monsters_count_by_ecosystem_and_the_reward_is_paid_once() {
         roe_actions::defeat(&mut h.state, 50, beast);
     }
     assert!(h.state.roe.done(day));
-    assert_eq!(h.state.roe.sparks(), 900);
+    // And 300 for the first "Vanquish 1 Enemy" of the basics.
+    assert_eq!(h.state.roe.sparks(), 1200);
+    assert!(h.state.roe.ledger.completed(2));
     assert!(h.state.eminence_lines()[0].ends_with("complete."));
 }
 
@@ -115,7 +127,18 @@ fn a_seller_opens_the_shop_and_sells_for_sparks() {
         assert!(send(&mut h, Command::Interact), "{name} speaks");
         assert_eq!(h.state.warp_site().map(|s| s.id), Some(site.id));
         let menu = h.state.warp_menu().expect(name);
-        assert_eq!(menu.entries.len(), roe::offers().len());
+        // The categories first, then the rows of the one opened.
+        assert!(menu.entries.iter().all(|e| e.blocker.is_none()));
+        let mut rows = 0;
+        for e in &menu.entries {
+            assert!(send(&mut h, Command::Warp(e.choice)));
+            rows += h.state.warp_menu().unwrap().entries.len() - 1;
+            assert!(send(&mut h, Command::Warp(wn::Choice::Eminence(roe::BACK))));
+        }
+        assert_eq!(rows, roe::offers().len());
+        assert!(send(&mut h, Command::Warp(menu.entries[0].choice)));
+        let mut menu = h.state.warp_menu().unwrap();
+        menu.entries.remove(0);
         assert!(
             menu.entries.iter().all(|e| e.blocker.is_some()),
             "no sparks"
@@ -135,15 +158,65 @@ fn a_seller_opens_the_shop_and_sells_for_sparks() {
 
 #[test]
 fn a_shop_row_crosses_the_intent_protocol() {
-    let last = u8::try_from(roe::offers().len() - 1).unwrap();
-    for row in [0, last] {
+    let last = (0..roe::OPEN).rfind(|r| roe::is_row(*r)).unwrap();
+    for row in [0, roe::OPEN + 3, roe::BACK, last] {
         let r = Request {
             sequence: 7,
             command: Command::Warp(wn::Choice::Eminence(row)),
         };
         let mut bytes = r.encode().unwrap();
         assert_eq!(Request::decode(&bytes).unwrap(), r);
-        bytes[21] = last + 1;
-        assert!(Request::decode(&bytes).is_err());
+        for bad in [last + 1, roe::OPEN, roe::OPEN + 11] {
+            bytes[21] = bad;
+            assert!(Request::decode(&bytes).is_err());
+        }
     }
+}
+
+/// The objectives over the authority: one is taken on by its command, its
+/// deed read from the battle log, and the first completion pays its items.
+#[test]
+fn an_objective_counts_the_log_and_pays_its_items_once() {
+    use crate::battle::Kind;
+    use crate::field_drops::Event;
+    let mut h = host(100, glam::Vec3::ZERO);
+    assert!(send(&mut h, Command::Objective(71)));
+    assert_eq!(h.state.roe.ledger.count(71), Some(0));
+    let loot = |h: &mut Authority| {
+        for _ in 0..10 {
+            let now = h.state.clock.ticks();
+            let drop = Event::Obtained(Item::FireCrystal);
+            h.state.battle.push(now, Kind::FieldDrop(drop));
+            h.advance(1. / 60.).unwrap();
+        }
+    };
+    // The first entries of a session's log only set where it is read from.
+    let now = h.state.clock.ticks();
+    h.state.battle.push(now, Kind::Reinforcement);
+    h.advance(1. / 60.).unwrap();
+    loot(&mut h);
+    assert!(h.state.roe.ledger.completed(71));
+    assert_eq!(h.state.roe.sparks(), 600);
+    assert_eq!(h.state.roe.ledger.count(71), Some(0), "repeats");
+    loot(&mut h);
+    assert_eq!(h.state.roe.sparks(), 800, "the second time pays once");
+    // Given up by the same command.
+    assert!(send(&mut h, Command::Objective(71)));
+    assert_eq!(h.state.roe.ledger.count(71), None);
+    // A level reached before the objective was taken counts.
+    let level = crate::objectives::all()
+        .iter()
+        .find(|o| matches!(o.counts, crate::objectives::Counts::Quest(..)))
+        .unwrap();
+    let crate::objectives::Counts::Quest(log, id) = level.counts else {
+        unreachable!()
+    };
+    h.state
+        .quest_log
+        .mark(log, id, crate::quest_log::Status::Completed);
+    assert!(send(&mut h, Command::Objective(level.id)));
+    for _ in 0..61 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(h.state.roe.ledger.completed(level.id));
 }

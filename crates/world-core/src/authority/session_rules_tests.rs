@@ -224,6 +224,7 @@ mod camp {
         checkpoint.health.hp = caps.hp;
         checkpoint.magic.mana = caps.mp;
         host.restore(checkpoint).unwrap();
+        crate::authority::roe_tests::basics_done(&mut host);
         host
     }
     /// Win the fight; the EXP and gil it paid.

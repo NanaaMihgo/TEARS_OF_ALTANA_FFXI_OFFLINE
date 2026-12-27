@@ -26,12 +26,16 @@ pub(crate) enum Command {
     Start(VoiceId, Vec<i16>, Option<usize>, f32),
     Stop(VoiceId, u32),
     Gain(VoiceId, f32),
+    /// Left (-1) to right (1).
+    Pan(VoiceId, f32),
 }
 struct Voice {
     samples: Vec<i16>,
     frame: usize,
     loop_start: Option<usize>,
     gain: f32,
+    /// Left (-1) to right (1); not part of a checkpoint.
+    pan: f32,
     volume: i64,
     envelope: Option<(u32, i64)>,
     identity: Option<checkpoint::PcmIdentity>,
@@ -68,6 +72,7 @@ impl Pool {
                             frame: 0,
                             loop_start,
                             gain,
+                            pan: 0.,
                             volume: FULL_CONTROL,
                             envelope: None,
                             identity: None,
@@ -92,6 +97,11 @@ impl Pool {
                     voice.gain = gain;
                 }
             }
+            Command::Pan(id, pan) => {
+                if let Some(voice) = self.voices.get_mut(&id) {
+                    voice.pan = pan;
+                }
+            }
         }
     }
     pub fn tick(&mut self) {
@@ -104,12 +114,25 @@ impl Pool {
             true
         });
     }
+    #[cfg(test)]
     pub fn sample(&self, offset: usize) -> i64 {
+        self.sample_on(offset, None)
+    }
+    /// The mix for one side of a stereo stream (`Some(true)`: the right
+    /// one), or for a stream without sides. ENGINE: a voice to one side is
+    /// lowered on the other in proportion, and not raised on its own.
+    pub fn sample_on(&self, offset: usize, right: Option<bool>) -> i64 {
         self.voices
             .values()
             .map(|v| {
                 let sample = f64::from(v.index_after(offset).map_or(0, |i| v.samples[i]));
-                (sample * f64::from(v.gain) * v.volume.max(0) as f64 / FULL_CONTROL as f64) as i64
+                let side = match right {
+                    Some(true) => 1. + v.pan.min(0.),
+                    Some(false) => 1. - v.pan.max(0.),
+                    None => 1.,
+                };
+                (sample * f64::from(v.gain) * f64::from(side) * v.volume.max(0) as f64
+                    / FULL_CONTROL as f64) as i64
             })
             .sum()
     }
@@ -158,6 +181,17 @@ mod tests {
         assert_eq!(p.ids().collect::<Vec<_>>(), [VoiceId(2)]);
         p.command(Command::Stop(VoiceId(999), 30));
         assert_eq!(p.sample(0), 1000);
+    }
+    #[test]
+    fn a_voice_to_one_side_is_lowered_on_the_other() {
+        let mut p = Pool::default();
+        start(&mut p, 1);
+        let sides = |p: &Pool| [Some(false), Some(true), None].map(|s| p.sample_on(0, s));
+        assert_eq!(sides(&p), [1000; 3]);
+        p.command(Command::Pan(VoiceId(1), 0.75));
+        assert_eq!(sides(&p), [250, 1000, 1000]);
+        p.command(Command::Pan(VoiceId(1), -1.));
+        assert_eq!(sides(&p), [1000, 0, 1000]);
     }
     #[test]
     fn owned_voice_zero_short_fades_and_failed_start_are_scoped() {

@@ -600,6 +600,9 @@ impl Voices {
                 match voice.kind {
                     StreamKind::Ordinary => {
                         audio.voice_gain(voice.handle, volume);
+                        if let Some(at) = voice.position {
+                            audio.voice_side(voice.handle, eye, at);
+                        }
                     }
                     StreamKind::Fire => {
                         audio.fire_voice_gain(voice.stream, voice.handle, volume);

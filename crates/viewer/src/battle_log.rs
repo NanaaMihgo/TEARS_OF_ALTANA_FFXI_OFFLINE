@@ -1434,6 +1434,73 @@ pub fn lines_with(
             }
             Some((l, false))
         }
+        // Records of Eminence: progress 697 and 698; complete 690, the
+        // experience 8, the sparks 707 (a first time) or 692; a bonus item
+        // 693, no room for it 695.
+        Kind::Eminence(event) => {
+            use world_core::{objectives, roe, roe::Event};
+            let counted = |name: &'static str, count: u32, goal: u32| {
+                let mut l = one(697, player, player, [Param::Name(name), none, none, none])?;
+                l.extend(one(698, player, player, [n(count), n(goal), none, none])?);
+                Some(l)
+            };
+            let done = |name: &'static str, sparks: u32, total: u32, exp: u32, first: bool| {
+                let mut l = one(690, player, player, [Param::Name(name), none, none, none])?;
+                if exp > 0 {
+                    l.extend(one(8, player, player, [n(exp), none, none, none])?);
+                }
+                if sparks > 0 {
+                    let id = if first { 707 } else { 692 };
+                    l.extend(one(id, player, player, [n(sparks), n(total), none, none])?);
+                }
+                Some(l)
+            };
+            single(match event {
+                Event::Progress { day, count } => {
+                    let o = roe::objective(day);
+                    counted(o.name, count, o.goal)
+                }
+                Event::Counted { id, count } => {
+                    let o = objectives::get(id)?;
+                    counted(o.name, count, o.goal)
+                }
+                Event::Complete {
+                    day,
+                    sparks,
+                    total,
+                    exp,
+                } => {
+                    let o = roe::objective(day);
+                    done(o.name, sparks, total, exp, sparks > o.sparks)
+                }
+                Event::Done {
+                    id,
+                    sparks,
+                    total,
+                    exp,
+                } => {
+                    let o = objectives::get(id)?;
+                    done(o.name, sparks, total, exp, sparks > o.sparks)
+                }
+                Event::Gift { item, count: 1 } => {
+                    let name = world_core::quest_log::item_name(item);
+                    let (plural, an) = item_param(&name);
+                    let it = Param::Item {
+                        singular: &name,
+                        plural: &plural,
+                        an,
+                    };
+                    one(693, player, player, [it, none, none, none])
+                }
+                Event::Waiting(id) => {
+                    let o = objectives::get(id)?;
+                    let mut l = one(690, player, player, [s(o.name), none, none, none])?;
+                    l.extend(one(695, player, player, [none; 4])?);
+                    Some(l)
+                }
+                _ => None,
+            })
+        }
         Kind::CapacityPoints {
             points,
             job_point_total,

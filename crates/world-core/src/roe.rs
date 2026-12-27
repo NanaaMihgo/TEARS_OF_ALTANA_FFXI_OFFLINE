@@ -20,9 +20,10 @@
 //! - The "Gain Experience" objective counts the experience of defeats.
 //! - The messages are engine text.
 //!
-//! Left out: every other record (the tutorial, combat, crafting, content and
-//! monthly lists), the three timed records `roe-timed.tsv` names, Unity
+//! The objectives a character takes on are `objectives`'. Left out: the three
+//! timed records `roe-timed.tsv` names, Unity
 //! accolades and the Copper A.M.A.N. voucher.
+use crate::objectives;
 use std::sync::OnceLock;
 
 const TIMED: &str = include_str!("../content/lsb/roe-timed.tsv");
@@ -38,7 +39,7 @@ pub const SELLERS: [(u16, &str); 3] = [
 /// The most sparks held.
 pub const MAX_SPARKS: u32 = 99_999;
 /// The first completion of an objective pays this many times its sparks.
-const FIRST_TIME: u32 = 3;
+pub(crate) const FIRST_TIME: u32 = 3;
 const TICKS_PER_DAY: u64 = crate::clock::TICKS_PER_MINUTE * 1440;
 
 /// What an objective counts.
@@ -92,6 +93,8 @@ fn plural(kind: &str) -> &str {
 pub struct Offer {
     pub item: crate::inventory::Item,
     pub sparks: u32,
+    /// Its category ([`category_name`]).
+    pub category: u8,
 }
 
 struct Tables {
@@ -154,19 +157,24 @@ fn parse(timed: &'static str, sparks: &'static str) -> Result<Tables, String> {
     }
     let mut offers: Vec<Offer> = Vec::new();
     for f in rows(sparks) {
-        let [item, sparks] = f[..] else {
+        let [item, sparks, category] = f[..] else {
             return Err(format!("roe-sparks.tsv row {f:?}"));
         };
         let offer = Offer {
             item: crate::inventory::Item::decode(num(item)?)?,
             sparks: num(sparks)?,
+            category: num(category)? as u8,
         };
-        if offer.sparks == 0 || offers.iter().any(|o| o.item == offer.item) {
+        if offer.sparks == 0
+            || category_name(offer.category).is_none()
+            || offers.last().is_some_and(|o| o.category > offer.category)
+            || offers.iter().any(|o| o.item == offer.item)
+        {
             return Err(format!("roe-sparks.tsv item {item}"));
         }
         offers.push(offer);
     }
-    if offers.is_empty() || offers.len() > 256 {
+    if offers.is_empty() || offers.len() > 1024 {
         return Err("roe-sparks.tsv extent".into());
     }
     Ok(Tables {
@@ -181,6 +189,36 @@ fn tables() -> &'static Tables {
     T.get_or_init(|| parse(TIMED, SPARKS).expect("Records of Eminence tables"))
 }
 
+/// The shop's categories, by level as the original's.
+pub fn category_name(category: u8) -> Option<&'static str> {
+    Some(match category {
+        1 => "Items",
+        2 => "Skill books",
+        3 => "Equipment (Lv. 1-9)",
+        4 => "Equipment (Lv. 10-19)",
+        5 => "Equipment (Lv. 20-29)",
+        6 => "Equipment (Lv. 30-39)",
+        7 => "Equipment (Lv. 40-50)",
+        8 => "Equipment (Lv. 51-70)",
+        9 => "Equipment (Lv. 71-98)",
+        10 => "Equipment (Lv. 99)",
+        _ => return None,
+    })
+}
+/// The rows of one category.
+pub fn category(category: u8) -> impl Iterator<Item = &'static Offer> {
+    offers().iter().filter(move |o| o.category == category)
+}
+/// A menu row (`warp_network::Choice::Eminence`): below [`OPEN`] a row of the
+/// open category, from it on a category to open, [`BACK`] the categories
+/// again.
+pub const OPEN: u8 = 200;
+pub const BACK: u8 = 255;
+pub fn is_row(row: u8) -> bool {
+    row == BACK
+        || row >= OPEN && category_name(row - OPEN).is_some()
+        || (1..=10).any(|c| usize::from(row) < category(c).count())
+}
 /// The Sparks shop's rows, in its order.
 pub fn offers() -> &'static [Offer] {
     &tables().offers
@@ -200,6 +238,11 @@ pub fn minutes_left(ticks: u64) -> u32 {
 pub fn objective(day: u32) -> &'static Objective {
     let t = tables();
     &t.objectives[t.order[day as usize % t.order.len()]]
+}
+
+/// The area of an entity's owned id.
+pub fn zone_of(id: u32) -> u16 {
+    (id >> 12 & 0xfff) as u16
 }
 
 /// The ecosystem of a monster (its owned id), from the spawn tables.
@@ -249,6 +292,26 @@ pub enum Event {
         sparks: u32,
     },
     BagFull,
+    /// An objective of `objectives`: taken on, given up, counted, complete.
+    Taken(u16),
+    GivenUp(u16),
+    Counted {
+        id: u16,
+        count: u32,
+    },
+    Done {
+        id: u16,
+        sparks: u32,
+        total: u32,
+        exp: u32,
+    },
+    /// A bonus item of a first completion.
+    Gift {
+        item: u16,
+        count: u8,
+    },
+    /// Its bonus items have no room: it waits.
+    Waiting(u16),
 }
 
 impl Event {
@@ -281,6 +344,44 @@ impl Event {
             Self::Bought { item, sparks } => {
                 format!("Obtained: {} for {sparks} sparks.", item.label())
             }
+            Self::Taken(id) => match objectives::get(id) {
+                Some(o) => format!("Objective taken on: {}.", o.name),
+                None => String::new(),
+            },
+            Self::GivenUp(id) => match objectives::get(id) {
+                Some(o) => format!("Objective given up: {}.", o.name),
+                None => String::new(),
+            },
+            Self::Counted { id, count } => match objectives::get(id) {
+                Some(o) => format!("Records of Eminence: {} {count}/{}.", o.name, o.goal),
+                None => String::new(),
+            },
+            Self::Done {
+                id,
+                sparks,
+                total,
+                exp,
+            } => match objectives::get(id) {
+                Some(o) => format!(
+                    "Records of Eminence: {} complete! You receive {sparks} sparks and {exp} experience points (sparks held: {total}).",
+                    o.name
+                ),
+                None => String::new(),
+            },
+            Self::Gift { item, count } => {
+                let name = crate::quest_log::item_name(item);
+                match count {
+                    1 => format!("Obtained: {name}."),
+                    n => format!("Obtained: {n} {name}."),
+                }
+            }
+            Self::Waiting(id) => match objectives::get(id) {
+                Some(o) => format!(
+                    "Records of Eminence: {} is complete. Make room in your bag for its bonus items.",
+                    o.name
+                ),
+                None => String::new(),
+            },
             Self::BagFull => "Your bag has no room for that. You keep your sparks.".into(),
         }
     }
@@ -300,6 +401,8 @@ pub struct Record {
     done: bool,
     /// The objectives completed at least once (table rows).
     completed: u32,
+    /// The objectives taken on (`objectives`).
+    pub ledger: objectives::Ledger,
 }
 
 impl Record {
@@ -364,6 +467,12 @@ impl Record {
         self.sparks = (before + o.sparks * times).min(MAX_SPARKS);
         Some((self.count, Some(self.sparks - before)))
     }
+    /// Receive sparks: how many fit.
+    pub fn earn(&mut self, amount: u32) -> u32 {
+        let before = self.sparks;
+        self.sparks = before.saturating_add(amount).min(MAX_SPARKS);
+        self.sparks - before
+    }
     /// Spend sparks: all or nothing.
     pub fn spend(&mut self, amount: u32) -> bool {
         let Some(left) = self.sparks.checked_sub(amount) else {
@@ -405,6 +514,8 @@ impl Record {
         }
         Ok(())
     }
+    /// The sparks and the day's objective; `ledger` is kept after it
+    /// (`world_host::roe`).
     pub fn encode(self) -> [u8; RECORD_SIZE] {
         let mut b = [0; RECORD_SIZE];
         b[..4].copy_from_slice(MAGIC);
@@ -436,6 +547,7 @@ impl Record {
             count: at(20),
             completed: at(24),
             done: b[28] == 1,
+            ledger: Default::default(),
         };
         r.validate()?;
         Ok(r)
@@ -470,7 +582,10 @@ mod tests {
     fn the_tables_parse_and_refuse_what_they_do_not_know() {
         let t = tables();
         assert_eq!((t.objectives.len(), t.order.len()), (11, 33));
-        assert_eq!(offers().len(), 100);
+        assert_eq!(offers().len(), 471);
+        for c in 1..=10 {
+            assert!(category(c).count() < usize::from(OPEN), "{c}");
+        }
         let kinds: Vec<_> = crate::lsb_mobs::tables()
             .unwrap()
             .species

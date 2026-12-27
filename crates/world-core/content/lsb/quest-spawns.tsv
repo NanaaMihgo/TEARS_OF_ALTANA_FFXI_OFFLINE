@@ -1663,3 +1663,26 @@
 117	17256908	Dawon	121	0	-69	85	85	2386	voidwalker
 117	17256907	Yilbegan	121	0	-69	90	92	2174	voidwalker
 72	17072171	Ob	542.000	0.000	-129.000	78	80	1977	qm
+# The coffers' mimics (`crate::treasure`): LandSandBoat's Mimic of each zone with a
+# coffer (commit 8b86eb22dfce75f4883a133f148a729abe9c16f4, sql/mob_spawn_points.sql,
+# mob_groups.sql and mob_pools.sql: levels and look). The id is the owned client's
+# entity row of that name (ENGINE-AUTHORED choice; LandSandBoat's differs in some
+# zones). It stands where its coffer stood, so it has no place of its own.
+12	16826564	Mimic	0	0	0	70	70	259	qm
+130	17309979	Mimic	0	0	0	70	70	259	qm
+147	17379783	Mimic	0	0	0	60	60	259	qm
+150	17391805	Mimic	0	0	0	60	60	259	qm
+151	17396144	Mimic	0	0	0	60	60	259	qm
+153	17404336	Mimic	0	0	0	60	60	259	qm
+159	17428497	Mimic	0	0	0	60	60	259	qm
+160	17432583	Mimic	0	0	0	65	65	259	qm
+161	17436965	Mimic	0	0	0	60	60	259	qm
+169	17469761	Mimic	0	0	0	60	60	259	qm
+174	17490230	Mimic	0	0	0	60	60	259	qm
+176	17498564	Mimic	0	0	0	55	55	259	qm
+177	17502567	Mimic	0	0	0	70	70	259	qm
+195	17576270	Mimic	0	0	0	60	60	259	qm
+197	17584426	Mimic	0	0	0	55	55	259	qm
+200	17596728	Mimic	0	0	0	60	60	259	qm
+205	17617157	Mimic	0	0	0	60	60	259	qm
+208	17629190	Mimic	0	0	0	55	55	259	qm

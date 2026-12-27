@@ -383,6 +383,7 @@ impl Prepared {
                         frame: cursor.frame as usize,
                         loop_start: resource.loop_start,
                         gain: cursor.gain,
+                        pan: 0.,
                         volume: cursor.volume,
                         envelope: cursor.envelope,
                         identity: Some(row.pcm),

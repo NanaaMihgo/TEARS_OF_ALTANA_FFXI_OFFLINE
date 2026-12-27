@@ -43,6 +43,7 @@ mod merits;
 #[cfg(test)]
 pub(crate) mod message_census;
 pub mod mog_house;
+mod mog_room;
 mod notices;
 mod party;
 mod party_abilities;
@@ -226,6 +227,10 @@ pub struct PlayState {
     /// open menu row.
     room: Option<mog_house::Room>,
     room_menu: Option<u16>,
+    /// The page of that menu (furniture, flowerpots, delivery box).
+    room_page: mog_room::Page,
+    /// The routine the room moogle plays next (`asset_cache::mog_moogle`).
+    pub moogle_cue: std::cell::Cell<Option<[u8; 4]>>,
     /// re794: the open merit menu (Abilities panel, N).
     merit_menu: Option<merits::MeritMenu>,
     /// re799: the open job point menu (Abilities panel or merit menu, O).
@@ -977,6 +982,8 @@ impl PlayState {
             result_hold: Default::default(),
             room: None,
             room_menu: None,
+            room_page: Default::default(),
+            moogle_cue: Default::default(),
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
@@ -6380,6 +6387,7 @@ impl PlayState {
             meal: self.meal,
             conquest: self.conquest,
             roe: self.roe,
+            mog_room: self.mog_room.clone(),
             acp: self.acp,
             post75_abilities: self.post75_abilities,
             dynamis: self.dynamis,
@@ -6561,6 +6569,7 @@ impl PlayState {
                     meal: snapshot.meal,
                     conquest: snapshot.conquest,
                     roe: snapshot.roe,
+                    mog_room: snapshot.mog_room.clone(),
                     acp: snapshot.acp,
                     post75_abilities: snapshot.post75_abilities,
                     dynamis: snapshot.dynamis,

@@ -27,9 +27,8 @@
 #   Die by the Sword (Qu'Bia Arena): its weapons have no owned rig.
 # Rows:
 #   fight  key  zone  circle(hex)  orb  cap  minutes  name
-#     orb the item spent to enter; cap LandSandBoat's level cap (the engine
-#     has no level restriction: it is shown, not enforced); minutes the time
-#     limit.
+#     orb the item spent to enter; cap LandSandBoat's level cap; minutes the
+#     time limit.
 #   mob  key  id(hex)  name  x  y  z  level_min  level_max  model  kind
 #     a monster of the fight (server frame: y is down); model the pool's look
 #     model; kind nm (the pool's NOTORIOUS bit) or troop.

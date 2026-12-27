@@ -129,7 +129,8 @@ pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
         .ok_or("Pact master MP changed")?;
     {
         use crate::gear_mods::Mod;
-        let seconds = state.gear(Mod::PactDelay).clamp(0, 15) as u32;
+        let seconds = (state.gear(Mod::PactDelay).clamp(0, 15)
+            + state.gear(Mod::PactDelayMore).clamp(0, 15)) as u32;
         let ward = d.group == crate::summoner_pacts::Group::Ward;
         state.summoner.shorten_pact(ward, seconds * 60);
         if !d.flow && state.gear_resists(Mod::BloodBoon) {

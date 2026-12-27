@@ -18,7 +18,7 @@ fn quad(x: f32, z: f32, y: f32, half: f32) -> [[[f32; 3]; 3]; 2] {
     ]
 }
 
-fn town(zone: u16, floors: &[(f32, f32, f32, f32)]) -> Authority {
+pub(super) fn town(zone: u16, floors: &[(f32, f32, f32, f32)]) -> Authority {
     town_floors(zone, 40., floors)
 }
 
@@ -104,6 +104,15 @@ fn mog_house_commands_round_trip_on_the_wire() {
             expected: 7,
             deposit: true,
         },
+        MogHouseCommand::Furnish {
+            item: 21,
+            at: [-150, 70, 30],
+            turn: 3,
+        },
+        MogHouseCommand::Garden {
+            piece: 2,
+            care: Care::Give(575),
+        },
     ] {
         let r = Request {
             sequence: 9,
@@ -117,7 +126,7 @@ fn mog_house_commands_round_trip_on_the_wire() {
     }
     .encode()
     .unwrap();
-    bad[20] = 9;
+    bad[20] = 99;
     assert!(Request::decode(&bad).is_err());
 }
 

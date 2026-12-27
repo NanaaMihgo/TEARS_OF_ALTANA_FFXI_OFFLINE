@@ -1430,7 +1430,7 @@ pub enum Choice {
     /// guard's stock row; `conquest::WARP` + region, an outpost teleporter's
     /// warp paid in conquest points.
     Conquest(u8),
-    /// A Sparks shop row (`roe::offers`).
+    /// A Sparks shop row (`roe::is_row`).
     Eminence(u8),
     /// A Dynamis row (`dynamis_actions`): `dynamis::BUY_HOURGLASS` buys the
     /// Prismatic Hourglass from a goblin.

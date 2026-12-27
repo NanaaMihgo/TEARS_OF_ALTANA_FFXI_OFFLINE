@@ -105,6 +105,10 @@ pub(super) fn choose(
         return Ok(false);
     };
     state.regime = Some(rg::Active::new(page));
+    let grounds = rg::books()
+        .iter()
+        .any(|b| b.zone == site.at.zone && b.kind == rg::Kind::Grounds);
+    super::roe_actions::count(state, crate::objectives::Deed::Regime(grounds));
     Ok(true)
 }
 
@@ -164,6 +168,20 @@ pub(super) fn award_exp(state: &mut State, amount: u32) -> u32 {
         return 0;
     };
     let amount = state.session_rules.experience(amount);
+    // In limit mode (or at the banked limit) it is limit points, as a won
+    // fight's.
+    if state.merits.retail.active() {
+        if let Some((points, gained)) = super::retail_merit_actions::award(state, amount, rules) {
+            state.battle.push(
+                state.clock.ticks(),
+                crate::battle::Kind::LimitPoints {
+                    points,
+                    merit_total: (gained > 0).then_some(state.merits.retail.points()),
+                },
+            );
+            return 0;
+        }
+    }
     state.career.award(amount, rules).unwrap_or(0)
 }
 

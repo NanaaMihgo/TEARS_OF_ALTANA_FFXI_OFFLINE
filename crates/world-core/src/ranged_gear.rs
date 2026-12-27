@@ -22,18 +22,23 @@ pub enum Kind {
     Bolt,
     Bullet,
     Thrown,
+    /// A cannon and its shells: no bullet fits one.
+    Cannon,
+    Shell,
 }
 impl Kind {
     pub fn slot(self) -> Slot {
         match self {
-            Self::Bow | Self::Crossbow | Self::Gun | Self::Returning => Slot::Range,
+            Self::Bow | Self::Crossbow | Self::Gun | Self::Returning | Self::Cannon => Slot::Range,
             _ => Slot::Ammo,
         }
     }
     pub fn skill(self) -> Skill {
         match self {
             Self::Bow | Self::Arrow => Skill::Archery,
-            Self::Crossbow | Self::Gun | Self::Bolt | Self::Bullet => Skill::Marksmanship,
+            Self::Crossbow | Self::Gun | Self::Bolt | Self::Bullet | Self::Cannon | Self::Shell => {
+                Skill::Marksmanship
+            }
             _ => Skill::Throwing,
         }
     }
@@ -205,6 +210,9 @@ pub fn catalog() -> Result<&'static [Gear], String> {
         .map_err(Clone::clone)
 }
 pub fn definition(item: Item) -> Option<&'static Gear> {
+    if let Some(kept) = crate::kept_gear::ranged_definition(item) {
+        return Some(kept);
+    }
     catalog()
         .ok()?
         .iter()
@@ -214,7 +222,6 @@ pub fn definition(item: Item) -> Option<&'static Gear> {
         .or_else(|| crate::ranger_rewards::ranged_definition(item))
         .or_else(|| crate::corsair_gear::ranged_definition(item))
         .or_else(|| crate::dancer_gear::ranged_definition(item))
-        .or_else(|| crate::kept_gear::ranged_definition(item))
 }
 pub fn owned(bag: Bag, storage: Storage) -> bool {
     bag.stacks
@@ -320,7 +327,7 @@ pub fn shot_definition(range: Option<Item>, ammo: Option<Item>) -> Result<Shot, 
             let class = match (r.kind, a.kind) {
                 (Kind::Bow, Kind::Arrow) => Class::Bow,
                 (Kind::Crossbow, Kind::Bolt) => Class::Crossbow,
-                (Kind::Gun, Kind::Bullet) => Class::Gun,
+                (Kind::Gun, Kind::Bullet) | (Kind::Cannon, Kind::Shell) => Class::Gun,
                 _ => return Err("Launcher and ammunition are incompatible; returning weapons require an empty ammo slot".into()),
             };
             Ok(Shot {

@@ -5,6 +5,7 @@
 //! without game data, `--zone` and `--textures` view owned files.
 
 mod action_bar;
+mod area_sounds;
 mod battle_log;
 use viewer::{area_catalog, area_scene, frontend, sky, title_scenery, water, weather};
 mod area_check;
@@ -59,6 +60,7 @@ mod presentation_runtime;
 mod resident_stream;
 mod resident_talk;
 mod result_hold;
+mod room_furniture;
 mod save;
 mod save_check;
 mod save_rebase;
@@ -67,6 +69,7 @@ mod scene_surfaces;
 mod session;
 mod site_models;
 mod sound;
+mod step_sounds;
 mod synth_show;
 mod title_names;
 mod ui_sfx;
@@ -1901,6 +1904,11 @@ struct App {
     fishing_motions: Option<Arc<asset_cache::fishing_motions::FishingMotions>>,
     /// re916: the owned fishing sounds (`FFXI_FISHING_SOUNDS`).
     fishing_sounds: Option<Arc<asset_cache::fishing_sounds::FishingSounds>>,
+    /// The player's footsteps (`FFXI_FOOTSTEPS`).
+    step_sounds: Option<step_sounds::StepSounds>,
+    area_sounds: Option<area_sounds::AreaVoices>,
+    /// The furniture of the Mog House room, opened with the first room.
+    room_furniture: Option<room_furniture::RoomFurniture>,
     /// The bodies' ground sit and riding motions (`FFXI_BODY_SHOWS`).
     body_shows: Option<Arc<asset_cache::body_shows::BodyShows>>,
     /// The player's body can show the rider's clips, so it is drawn on the
@@ -4499,6 +4507,9 @@ impl App {
             was_riding: false,
             getting_off: None,
             fishing_sounds: None,
+            step_sounds: None,
+            area_sounds: None,
+            room_furniture: None,
             luopan: None,
             chocobo_ride: Default::default(),
             action_motions: None,
@@ -5907,6 +5918,8 @@ impl App {
                 }
                 state.set_room(Some(drawn));
                 self.mog_room = Some(room);
+                self.room_furniture
+                    .get_or_insert_with(room_furniture::RoomFurniture::from_environment);
             }
             Err(error) => {
                 log::warn!("Mog House room {model}: {error}; the moogle's menu is shown");
@@ -7090,7 +7103,7 @@ impl App {
                     {
                         Some(asset_cache::mog_moogle::EXPLAIN)
                     } else {
-                        None
+                        state.moogle_cue.take()
                     };
                     if let Some(r) = start.and_then(|name| routines.routine(name)) {
                         // The routine's subroutine starts its sound with it.
@@ -7612,6 +7625,29 @@ impl App {
                         }
                     }
                 }
+                // The feet that came down (the Mog House room has no
+                // ground record of its own: ENGINE, silent).
+                let on_foot = moving && state.room().is_none() && state.ride.is_none();
+                let steps = animation.footfalls(on_foot && self.step_sounds.is_some());
+                let step_area = state.area.as_ref().map(|a| a.binding().area_ordinal);
+                if let (true, Some(bgm), Some(sounds), Some(area)) = (
+                    steps > 0,
+                    self.bgm.as_ref(),
+                    self.step_sounds.as_mut(),
+                    step_area,
+                ) {
+                    let weather = self
+                        .weather
+                        .as_ref()
+                        .and_then(|w| w.weather_id(area, None, state.clock.ticks()));
+                    let body = (animation.look_race() as u8, animation.feet_model());
+                    if let Some(pcm) = sounds.step(area, position, body, weather) {
+                        let aspect = self.ctx.as_ref().map_or(16. / 9., |c| {
+                            c.config.width as f32 / c.config.height.max(1) as f32
+                        });
+                        bgm.play_pcm(&pcm.samples, pcm.rate, state.own_sound_gain(aspect));
+                    }
+                }
                 // Stage S3q: the emote routine's sounds (/clap, /praise),
                 // positional from the follow camera.
                 let emote_sounds = animation.drain_emote_sounds();
@@ -8079,6 +8115,8 @@ impl App {
                     }
                 }
             });
+            self.step_sounds = step_sounds::StepSounds::from_environment();
+            self.area_sounds = area_sounds::AreaVoices::from_environment();
             self.fishing_sounds = std::env::var_os("FFXI_FISHING_SOUNDS").and_then(|path| {
                 match asset_cache::fishing_sounds::read(std::path::Path::new(&path)) {
                     Ok(sounds) => {
@@ -10779,6 +10817,24 @@ impl ApplicationHandler for App {
                                 if body_drawn {
                                     actors.push(weather::light_actor(actor, player_light));
                                 }
+                                if let (true, Some(furniture)) =
+                                    (room_drawn, self.room_furniture.as_mut())
+                                {
+                                    furniture.sync(
+                                        (&ctx.device, &ctx.queue, ctx.config.format),
+                                        &state.mog_room.placed,
+                                    );
+                                    for piece in furniture.renderers() {
+                                        piece
+                                            .set_lighting(lighting)
+                                            .expect("bounded world lighting");
+                                        piece
+                                            .set_light_rig(light_rig)
+                                            .expect("bounded weather lights");
+                                        piece.set_vertex_colours(self.atmosphere.baked_shading);
+                                        actors.push(piece);
+                                    }
+                                }
                                 if let Some((_, r, env)) = self.sub_area_scene.as_mut() {
                                     let light = env.as_ref().and_then(|e| {
                                         weather::environment_light(e, sub_area_weather, phase)
@@ -11240,6 +11296,24 @@ impl ApplicationHandler for App {
                                 }
                             }
 
+                            // The area's own sounds, each from its place.
+                            if let Some(bgm) = self.bgm.as_ref() {
+                                bgm.face(vp.row(0).truncate());
+                            }
+                            if let Some(sounds) = self.area_sounds.as_mut() {
+                                let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+                                let ticks = state.clock.ticks();
+                                match zone.filter(|_| scene_visible && !switched) {
+                                    Some(zone) => sounds.service(
+                                        zone,
+                                        state.clock.phase(),
+                                        eye,
+                                        ticks,
+                                        self.bgm.as_ref(),
+                                    ),
+                                    None => sounds.silence(self.bgm.as_ref()),
+                                }
+                            }
                             // re757: the warp sites' owned models.
                             if scene_visible && !switched {
                                 match self.site_models.renderers(
@@ -11299,7 +11373,7 @@ impl ApplicationHandler for App {
                                         context.area,
                                         context.day_phase,
                                         eye,
-                                        false,
+                                        indoor,
                                         self.bgm.as_ref(),
                                     );
                                     let renderers = weather.renderers_and_screen(
