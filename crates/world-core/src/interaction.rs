@@ -10,17 +10,24 @@ pub struct Npc {
     pub pages: Vec<String>,
 }
 
-/// Whether the player sees `npc` (head-high, nothing drawn in between).
+/// Whether the player sees `npc` (nothing drawn in between, at the waist or
+/// at the head).
 /// re811: an Auction House counter always: its talk target stands behind
 /// the drawn counter (`lsb_shops::counter_stand`), which the line would
 /// cross; it is talked to across the counter, as in retail.
 pub fn in_sight(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
     crate::lsb_shops::is_auction_counter(npc.id)
         || set_in_wall(npc.id)
-        || world
-            .segment_hit(player + Vec3::Y, npc.position + Vec3::Y)
-            .is_none()
+        || [1., HEAD_HEIGHT].into_iter().any(|height| {
+            let up = Vec3::Y * height;
+            world.segment_hit(player + up, npc.position + up).is_none()
+        })
 }
+
+/// ENGINE: the second line of [`in_sight`], over a shop counter or a desk
+/// that hides the first (Kupipi in Heavens Tower, most clerks). A wall
+/// stands in both.
+const HEAD_HEIGHT: f32 = 1.75;
 
 /// re848: undrawn examine spots set in a wall (a gate passage's door, the
 /// library's History shelf): the wall or shelf they are part of stands
@@ -204,6 +211,23 @@ mod tests {
                 Conversation::nearest(&wall, Vec3::ZERO, &npcs).is_some(),
                 answers,
                 "{id:#x}"
+            );
+        }
+    }
+    #[test]
+    fn people_answer_across_a_counter_but_not_through_a_wall() {
+        let barrier = |top: f32| {
+            CollisionWorld::new([
+                [[0.5, 0.0, -2.0], [0.5, top, -2.0], [0.5, top, 2.0]],
+                [[0.5, 0.0, -2.0], [0.5, top, 2.0], [0.5, 0.0, 2.0]],
+            ])
+        };
+        let npcs = [npc(7, Vec3::X)];
+        for (top, answers) in [(0.8, true), (1.4, true), (1.7, true), (2.0, false)] {
+            assert_eq!(
+                Conversation::nearest(&barrier(top), Vec3::ZERO, &npcs).is_some(),
+                answers,
+                "{top}"
             );
         }
     }

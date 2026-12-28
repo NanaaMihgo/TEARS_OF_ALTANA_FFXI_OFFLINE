@@ -23,7 +23,13 @@ fn camera() -> save::Camera {
     }
 }
 fn northern_sandoria() -> Authority {
-    let scene = wn::scene(231).unwrap();
+    town(231)
+}
+fn southern_sandoria() -> Authority {
+    town(230)
+}
+fn town(zone: u16) -> Authority {
+    let scene = wn::scene(zone).unwrap();
     let floor = CollisionWorld::new([
         [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
         [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
@@ -32,8 +38,8 @@ fn northern_sandoria() -> Authority {
         Definition::new_with_spawn(
             Binding {
                 scene,
-                area_ordinal: 231,
-                entity_slot: 86235 + 231,
+                area_ordinal: zone,
+                entity_slot: 86235 + u32::from(zone),
                 entity_source: 91,
                 area_source: 97,
             },
@@ -207,4 +213,63 @@ fn a_meals_raised_hp_never_makes_the_journal_unreadable() {
     host.save(&store, camera()).unwrap();
     crate::journal::Journal::decode(&fs::read(&path).unwrap()).unwrap();
     fs::remove_dir_all(&root).unwrap();
+}
+
+/// rc21 testers' report ("Northern materials require their versioned loot
+/// policy"): materials from a source the area's own loot table does not know
+/// (a casket, a quest, a newer drop) neither stop the save nor the next area,
+/// and come back on Continue.
+#[test]
+fn materials_from_any_source_save_and_change_area() {
+    use world_core::inventory::Item;
+    for item in [
+        Item::BlackTigerFang,
+        Item::TigerHide,
+        Item::YagudoFeather,
+        Item::RockSalt,
+        Item::RabbitHide,
+        Item::BatFang,
+        Item::LizardSkin,
+    ] {
+        let root = temp_root("materials");
+        let store = save::SaveStore::new(&root, wn::scene(231).unwrap());
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(northern_sandoria(), entry.gate(), store.clone());
+        entry
+            .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+            .unwrap();
+        host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+            .unwrap();
+        world_core::debug_grants::enable();
+        let grant = world_core::debug_grants::Grant::Item {
+            id: item as u32 as u16,
+            count: 1,
+        };
+        let request = world_core::authority::Request {
+            sequence: host.next_sequence(),
+            command: world_core::authority::Command::DebugGrant(grant),
+        };
+        assert!(
+            host.receive(&request.encode().unwrap()).unwrap(),
+            "{item:?}"
+        );
+        assert_eq!(host.state().inventory.count(item), 1, "{item:?}");
+        host.save(&store, camera())
+            .unwrap_or_else(|e| panic!("{item:?}: {e}"));
+        let next = save::SaveStore::new(&root, wn::scene(230).unwrap());
+        host.travel(southern_sandoria(), next.clone(), camera())
+            .unwrap_or_else(|e| panic!("{item:?}: {e}"));
+        assert_eq!(host.state().inventory.count(item), 1, "{item:?}");
+        host.save(&next, camera()).unwrap();
+        let checkpoint = host.checkpoint();
+        host.restore(checkpoint).unwrap();
+        drop(host);
+        drop(entry);
+        let mut entry = CharacterEntry::load(&root);
+        let mut host = Host::new(southern_sandoria(), entry.gate(), next.clone());
+        host.continue_character(&mut entry).unwrap();
+        assert_eq!(host.state().inventory.count(item), 1, "{item:?}");
+        drop(host);
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

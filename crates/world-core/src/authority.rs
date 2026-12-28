@@ -25470,7 +25470,11 @@ impl Authority {
             dagger_study: self.state.dagger_study,
             hand_study: self.state.hand_study,
             poison: self.state.poison,
-            loot: self.state.loot,
+            loot: self.state.loot.for_holdings(
+                &self.state.inventory,
+                &self.state.storage,
+                self.state.progression.wins,
+            ),
             role: self.state.role,
             health: self.state.health,
             brace: self.state.brace,

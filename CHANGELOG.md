@@ -26,7 +26,17 @@ of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue);
 aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
 Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
-activities, usable items, jobs, monster models).
+activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
+rc21: area changes and clerks behind counters).
+
+**New in rc22** (the baked game data is the same as in rc21).
+
+- Carrying a Black Tiger Fang, a Tiger Hide or another early material that came
+  from a newer source (a Treasure Casket, a quest, a drop) no longer stops area
+  changes ("Northern materials require their versioned loot policy") and saves.
+- People behind a counter or a desk can be targeted and talked to from in front
+  of it: Kupipi in Heavens Tower could not be reached at all from there, and many
+  clerks and shopkeepers only from some sides.
 
 **New in rc21** (needs a rebuild of the game).
 - Monsters: about 4,000 field monsters in 127 areas now have their own model.
