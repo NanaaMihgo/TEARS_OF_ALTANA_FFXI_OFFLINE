@@ -379,6 +379,16 @@ impl Runtime {
     pub fn pending(&self, source: Source) -> Option<Pending> {
         self.channel(source).and_then(|c| c.pending)
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        if let Some(channel) = self.channel_mut(Source::Player) {
+            let clock = &mut channel.abilities[Ability::SoulVoice.index()];
+            let mut recast = clock.recast(Ability::SoulVoice);
+            let was = recast;
+            crate::ability_wait::rest(&mut recast, 7200 * 60, less);
+            clock.elapsed += was - recast;
+        }
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {

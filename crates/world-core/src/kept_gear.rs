@@ -498,8 +498,8 @@ mod tests {
         // weapons, 19 Vigil weapons, the conquest guards' 54 pieces of
         // armour and 40 weapons, the 32 starter outfit pieces, belt and
         // rings and the Thief's Onion Knife (`crate::starter_outfit`).
-        assert_eq!(rows().len(), 213 + crate::drop_gear::items().len());
-        assert_eq!(parse_weapons().unwrap().len(), 75);
+        assert_eq!(rows().len(), 215 + crate::drop_gear::items().len());
+        assert_eq!(parse_weapons().unwrap().len(), 77);
         let knife = weapon(Item::OnionKnife).unwrap();
         assert_eq!((knife.damage, knife.delay), (4, 205));
         assert_eq!(row(Item::OnionKnife).unwrap().level, 1);

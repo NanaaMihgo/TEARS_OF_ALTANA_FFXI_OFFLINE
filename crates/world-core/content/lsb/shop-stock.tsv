@@ -9,6 +9,9 @@
 # Only items of the engine's catalog (world_core::inventory::Item) are kept;
 # re801 adds the six rows of its new spell scrolls (Aspir II, Baramnesia,
 # Baramnesra, Regen IV, Shell V, Crusade) from the same literal stock tables;
+# Flurry (Falgima), Addle (Creepstix, Hasim) and the Jug of Seedbed Soil
+# (Toji Mumosulah), the Boost and Gain scrolls (Hasim, Creepstix) and Break
+# (Ezura-Romazura) added from the same tables;
 # a shop with none of them is absent. world_core::lsb_shops reads it.
 # Columns: npc  zone  name  kind  open  close  holiday  item  price  sell
 #   npc     LandSandBoat npc_list id (hex), resolved to the owned identity by
@@ -217,6 +220,7 @@
 010fa03e	250	Toji Mumosulah	shop	-	-	-	4964	9590	959
 010fa03e	250	Toji Mumosulah	shop	-	-	-	17351	5160	860
 010fa03e	250	Toji Mumosulah	shop	-	-	-	17876	90	15
+010fa03e	250	Toji Mumosulah	shop	-	-	-	17880	499	108
 010fa03e	250	Toji Mumosulah	shop	-	-	-	4988	3600	400
 010f507a	245	Amalasanda	shop	-	-	-	1161	40	10
 010f507a	245	Amalasanda	shop	-	-	-	1164	40	10
@@ -272,6 +276,15 @@
 010f507b	245	Creepstix	shop	-	-	-	5023	8160	680
 010f507b	245	Creepstix	shop	-	-	-	4734	7074	1179
 010f507b	245	Creepstix	shop	-	-	-	4738	1760	352
+010f507b	245	Creepstix	shop	-	-	-	4849	130378	6862
+010f507b	245	Creepstix	shop	-	-	-	5089	73740	3687
+010f507b	245	Creepstix	shop	-	-	-	5092	77500	3875
+010f507b	245	Creepstix	shop	-	-	-	5090	85680	4080
+010f507b	245	Creepstix	shop	-	-	-	5093	81900	3900
+010f507b	245	Creepstix	shop	-	-	-	5096	73740	3779
+010f507b	245	Creepstix	shop	-	-	-	5099	77500	3875
+010f507b	245	Creepstix	shop	-	-	-	5097	85680	4080
+010f507b	245	Creepstix	shop	-	-	-	5100	81900	3997
 010f5082	245	Hasim	shop	-	-	-	4612	23400	2600
 010f5082	245	Hasim	shop	-	-	-	4616	11200	1600
 010f5082	245	Hasim	shop	-	-	-	4617	19932	2204
@@ -320,6 +333,21 @@
 010f5082	245	Hasim	shop	-	-	-	6569	139135	1000
 010f5082	245	Hasim	shop	-	-	-	6570	139135	10000
 010f5082	245	Hasim	shop	-	-	-	6571	139135	9275
+010f5082	245	Hasim	shop	-	-	-	4849	130378	6862
+010f5082	245	Hasim	shop	-	-	-	5089	73740	3687
+010f5082	245	Hasim	shop	-	-	-	5092	77500	3875
+010f5082	245	Hasim	shop	-	-	-	5090	85680	4080
+010f5082	245	Hasim	shop	-	-	-	5093	81900	3900
+010f5082	245	Hasim	shop	-	-	-	5087	89804	4082
+010f5082	245	Hasim	shop	-	-	-	5091	94461	4107
+010f5082	245	Hasim	shop	-	-	-	5088	99613	4439
+010f5082	245	Hasim	shop	-	-	-	5096	73740	3779
+010f5082	245	Hasim	shop	-	-	-	5099	77500	3875
+010f5082	245	Hasim	shop	-	-	-	5097	85680	4080
+010f5082	245	Hasim	shop	-	-	-	5100	81900	3997
+010f5082	245	Hasim	shop	-	-	-	5094	89804	4163
+010f5082	245	Hasim	shop	-	-	-	5098	94461	4209
+010f5082	245	Hasim	shop	-	-	-	5095	99613	4417
 010f5085	245	Rhimonne	shop	-	-	-	17307	10	2
 010f5069	245	Stinknix	shop	-	-	-	17320	8	2
 010f5083	245	Susu	shop	-	-	-	4867	18720	2080
@@ -574,6 +602,7 @@
 010f806d	248	Falgima	shop	-	-	-	4744	5754	959
 010f806d	248	Falgima	shop	-	-	-	4745	2500	500
 010f806d	248	Falgima	shop	-	-	-	4746	1295	259
+010f806d	248	Falgima	shop	-	-	-	5104	34320	3300
 010f802b	248	Quelpia	shop	-	-	-	4610	650	130
 010f802b	248	Quelpia	shop	-	-	-	4611	3624	604
 010f802b	248	Quelpia	shop	-	-	-	4616	11200	1600
@@ -1088,6 +1117,7 @@
 0105e27d	94	Ezura-Romazura	shop	-	-	-	4895	176700	9300
 0105e27d	94	Ezura-Romazura	shop	-	-	-	4890	193800	9690
 0105e27d	94	Ezura-Romazura	shop	-	-	-	4892	185240	9262
+0105e27d	94	Ezura-Romazura	shop	-	-	-	4863	126000	6300
 01100127	256	Ledericus	shop	-	-	-	4916	34000	4250
 01100127	256	Ledericus	shop	-	-	-	4917	604800	8977
 01100127	256	Ledericus	shop	-	-	-	4918	46440	5160

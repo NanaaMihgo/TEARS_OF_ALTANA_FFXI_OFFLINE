@@ -1,0 +1,120 @@
+FFXI_PET_LOOKS 1
+# Tears of Altana Offline: what a called pet looks like, and the animation of
+# a jug pet's Ready move (world_core::pet_looks). A row names the engine's pet
+# profile (world_core::pets::profile) or Ready move
+# (world_core::beastmaster::MoveId) and the client's own number.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4: sql/pet_list.sql (each pet's
+# pool), sql/mob_pools.sql (the pool's look model), sql/pet_skills.sql (a Ready
+# move's animation).
+# LICENSE: GPL-3.0-or-later
+# Modified for Tears of Altana Offline: only the pets and moves the engine
+# has, keyed by its own numbers.
+# Tab-separated: look, profile, LandSandBoat pet id, model
+#                move, move id, LandSandBoat pet skill id (m: its
+#                sql/mob_skills.sql id, for a move no pet there has), animation
+look	2	22	268
+look	3	48	24
+look	4	8	16
+look	6	22	268
+look	7	37	268
+look	8	21	340
+look	9	36	340
+look	10	23	356
+look	11	24	360
+look	20	0	8
+look	21	1	9
+look	22	2	10
+look	23	3	11
+look	24	4	13
+look	25	5	12
+look	26	6	14
+look	27	7	15
+look	28	9	17
+look	29	10	18
+look	30	11	19
+look	31	12	20
+look	32	13	21
+look	33	14	22
+look	34	15	23
+look	35	16	25
+look	36	18	26
+look	37	17	27
+look	62	31	448
+look	63	41	448
+look	64	30	328
+look	65	40	328
+look	66	28	300
+look	67	38	300
+look	68	27	308
+look	69	39	308
+look	70	33	408
+look	71	45	408
+look	72	32	376
+look	73	25	301
+look	74	47	372
+look	75	26	1345
+look	76	42	1345
+look	77	29	1349
+look	78	43	1349
+look	79	35	1353
+look	80	44	1353
+look	81	34	1347
+look	82	46	1347
+look	83	67	2239
+look	84	68	350
+move	100	672	1
+move	101	673	2
+move	102	674	3
+move	103	689	4
+move	104	690	5
+move	105	691	6
+move	106	692	8
+move	107	693	186
+move	108	694	187
+move	109	695	188
+move	110	696	189
+move	111	697	192
+move	112	m622	366
+move	113	701	53
+move	114	683	110
+move	115	712	403
+move	116	m395	139
+move	117	682	17
+move	118	713	404
+move	119	684	111
+move	120	685	112
+move	121	686	113
+move	122	675	44
+move	123	676	45
+move	124	677	46
+move	125	678	49
+move	126	680	14
+move	127	681	15
+move	128	707	82
+move	129	709	84
+move	130	700	52
+move	131	702	54
+move	132	703	55
+move	133	705	58
+move	134	706	59
+move	135	698	65
+move	136	699	66
+move	137	718	806
+move	138	719	808
+move	139	720	807
+move	140	722	816
+move	141	723	817
+move	142	724	818
+move	143	725	814
+move	144	726	830
+move	145	727	831
+move	146	728	833
+move	147	729	832
+move	148	714	809
+move	149	715	810
+move	150	716	811
+move	151	717	813
+move	152	758	193
+move	153	759	973
+move	154	760	197

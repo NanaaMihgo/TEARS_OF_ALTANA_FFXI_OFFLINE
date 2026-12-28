@@ -1402,6 +1402,8 @@ mod town_vendor_owned_tests {
                         "Rabbit Footprint",
                         "Scrawled Writing",
                         "Moblin Showman",
+                        "Chamnaet Spring",
+                        "Cradle of Rebirth",
                     ];
                     let name = if known.contains(&name.as_str()) {
                         name
@@ -1445,6 +1447,85 @@ mod town_vendor_owned_tests {
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
         assert!(checked > 300, "{checked}");
+    }
+
+    /// Garrison's attackers, the Pirate's Chart's three, the charts' ??? and
+    /// the Strange Apparatuses (`world_core::side_systems`): each is the
+    /// unique owned row of its id under its name, with floor at its spot.
+    #[test]
+    fn the_side_systems_monsters_and_objects_are_owned_rows_on_owned_floor() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        use world_core::side_systems::{charts, garrison, strange_apparatus};
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables.resolve(slot).unwrap(),
+            ))
+            .unwrap()
+        };
+        let mut rows: Vec<(u16, u32, String, glam::Vec3)> = garrison::spawns()
+            .chain(charts::spawns())
+            .map(|s| (s.zone, s.id, s.name, s.at))
+            .collect();
+        for s in charts::SPOTS {
+            rows.push((
+                s.0,
+                s.1,
+                "???".into(),
+                glam::Vec3::new(s.2[0], -s.2[1], s.2[2]),
+            ));
+        }
+        for s in &strange_apparatus::table().sites {
+            rows.push((
+                s.zone,
+                s.id,
+                "Strange Apparatus".into(),
+                glam::Vec3::new(s.at[0], -s.at[1], s.at[2]),
+            ));
+        }
+        let mut zones: Vec<u16> = rows.iter().map(|r| r.0).collect();
+        zones.sort_unstable();
+        zones.dedup();
+        let mut wrong = Vec::new();
+        for zone in zones {
+            let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
+            let names = EntityNames::decode(&bytes).unwrap();
+            let dat = read(formats::ftable::zone_slot(u32::from(zone)));
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let scene = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap()
+                .scene;
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(scene);
+            for (_, id, name, at) in rows.iter().filter(|r| r.0 == zone) {
+                let owned: Vec<_> = names.candidates(*id).collect();
+                if owned.len() != 1 || owned[0].name_bytes != name.as_bytes() {
+                    wrong.push(format!("{zone} {id:#010x} {name}: not the owned row"));
+                }
+                let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                if !g.is_some_and(|g| (g.height - at.y).abs() <= 2.5) {
+                    wrong.push(format!(
+                        "{zone} {id:#010x} {name}: floor {:?} for {}",
+                        g.map(|g| g.height),
+                        at.y
+                    ));
+                }
+            }
+        }
+        assert_eq!(rows.len(), 16 * 9 + 3 + 2 + 8);
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// Dynamis's statues and called monsters (`world_core::dynamis_spawns`):
@@ -1957,8 +2038,9 @@ mod town_vendor_owned_tests {
             rows.push((s.zone, id, name, Some(s.at)));
         }
         // The Walk of Echoes' Ornate Door and Grauberg [S]'s two ??? (2-17,
-        // 2-18), and Cetus.
-        assert_eq!(rows.len(), 10 + 1 + 3 + 1 + 1 + 1 + 6 + 3 + 3);
+        // 2-18), and Cetus; Misareaux Coast's ??? and the Granite Door (2-20
+        // to 2-25).
+        assert_eq!(rows.len(), 10 + 1 + 3 + 1 + 1 + 1 + 6 + 3 + 3 + 2);
         let mut misses = Vec::new();
         for (zone, id, name, at) in rows {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
@@ -2081,6 +2163,7 @@ mod town_vendor_owned_tests {
             .unwrap()
         };
         let mut checked = 0;
+        let mut bad = Vec::new();
         for zone in world_core::bcnm::ARENAS {
             let bytes = read(formats::entity_names::zone_slot(u32::from(zone)) as usize);
             let names = EntityNames::decode(&bytes).unwrap();
@@ -2100,22 +2183,28 @@ mod town_vendor_owned_tests {
             )
             .for_scene(scene);
             for f in world_core::bcnm::table().iter().filter(|f| f.zone == zone) {
-                assert_eq!(names.candidates(f.circle).count(), 1, "{}", f.key);
+                if names.candidates(f.circle).count() != 1 {
+                    bad.push(format!("{} entrance", f.key));
+                }
                 for (m, at) in f.mobs.iter().zip(f.spots()) {
                     let owned: Vec<_> = names.candidates(m.id).collect();
-                    assert_eq!(owned.len(), 1, "{:#010x}", m.id);
-                    assert_eq!(owned[0].name_bytes, m.name.as_bytes(), "{:#010x}", m.id);
-                    let g = world
-                        .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
-                        .unwrap_or_else(|| panic!("{} {:#010x} has no floor", f.key, m.id));
-                    assert!((g.height - at.y).abs() < 3., "{} {:#010x}", f.key, m.id);
+                    if owned.len() != 1 || owned[0].name_bytes != m.name.as_bytes() {
+                        bad.push(format!("{} {:#010x} name", f.key, m.id));
+                    }
+                    let g = world.ground(glam::Vec2::new(at.x, at.z), at.y + 2.);
+                    if g.is_none_or(|g| (g.height - at.y).abs() >= 3.) {
+                        bad.push(format!("{} {:#010x} floor", f.key, m.id));
+                    }
                     checked += 1;
                 }
                 // The character's place in the arena (the authority's
                 // search: 6 to 12 yalms from the monsters' middle, on its
                 // floor) exists.
                 let c = f.centre();
-                let g = world.ground(glam::Vec2::new(c.x, c.z), c.y + 2.).unwrap();
+                let Some(g) = world.ground(glam::Vec2::new(c.x, c.z), c.y + 2.) else {
+                    bad.push(format!("{} middle", f.key));
+                    continue;
+                };
                 let centre = glam::Vec3::new(c.x, g.height, c.z);
                 let placed = [8f32, 10., 6., 12.].into_iter().any(|r| {
                     (0..16).any(|b| {
@@ -2129,10 +2218,35 @@ mod town_vendor_owned_tests {
                             })
                     })
                 });
-                assert!(placed, "{}", f.key);
+                if !placed {
+                    bad.push(format!("{} place", f.key));
+                }
+            }
+            // The arena's crate, and its entrance where the engine puts one.
+            for (z, id, [x, y, z_at]) in world_core::bcnm::CRATES {
+                if z == zone
+                    && world
+                        .ground(glam::Vec2::new(x, z_at), -y + 2.)
+                        .is_none_or(|g| (g.height + y).abs() > 3.)
+                {
+                    bad.push(format!("crate {id:#010x}"));
+                }
+            }
+            for (z, id, _, [x, y, z_at]) in world_core::bcnm::ENTRANCES {
+                if z == zone
+                    && !world
+                        .ground(glam::Vec2::new(x, z_at), y + 2.)
+                        .is_some_and(|g| {
+                            (g.height - y).abs() < 1.
+                                && world.can_stand(glam::Vec3::new(x, g.height, z_at), 0.3)
+                        })
+                {
+                    bad.push(format!("entrance {id:#010x}"));
+                }
             }
         }
-        assert_eq!(checked, 125);
+        assert!(bad.is_empty(), "{bad:#?}");
+        assert_eq!(checked, 299);
     }
 
     /// Every Assault mission's monster (`world_core::assault`) is the unique

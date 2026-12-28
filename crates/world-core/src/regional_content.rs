@@ -734,6 +734,8 @@ mod tests {
                     | crate::quest_spawns::Caller::Pet
                     | crate::quest_spawns::Caller::Dynamis
                     | crate::quest_spawns::Caller::Nyzul
+                    | crate::quest_spawns::Caller::Garrison
+                    | crate::quest_spawns::Caller::Chart
                     // The field areas' ??? monsters and the Voidwalkers.
                     | crate::quest_spawns::Caller::Field
                     | crate::quest_spawns::Caller::Voidwalker
@@ -760,7 +762,8 @@ mod tests {
         // (the notorious profile); and A Crystalline Prophecy's Seed
         // beastmen's troop at 50 (its Seed Mandragoras, notorious at 32,
         // share the leech's).
-        assert_eq!(quest.len(), 38 + fished.len() + overflows);
+        // And quest 0:105's Giollemitte B Feroun at 38.
+        assert_eq!(quest.len(), 39 + fished.len() + overflows);
         assert_eq!(
             full.len(),
             old.len()

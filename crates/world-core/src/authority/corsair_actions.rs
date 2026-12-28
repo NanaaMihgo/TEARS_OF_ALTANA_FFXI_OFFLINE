@@ -102,7 +102,13 @@ impl Authority {
             return false;
         }
 
-        self.corsair_level(crate::corsair_rolls::FOLD_LEVEL) && self.state.corsair_roll.fold()
+        let folded =
+            self.corsair_level(crate::corsair_rolls::FOLD_LEVEL) && self.state.corsair_roll.fold();
+        let chance = self.state.merit("fold") as u8;
+        if folded && chance > 0 && self.state.tactical.skills.roll(chance) {
+            self.state.corsair_roll.roll_again();
+        }
+        folded
     }
     /// Wild Card: the shared two-hour special; resets every Corsair recast.
     pub(super) fn wild_card(&mut self) -> bool {
@@ -141,14 +147,28 @@ impl Authority {
             .position(|r| r == row)
             .expect("catalog roll") as u8;
         // Snake Eye fixes the die at 1 without consuming the shared stream.
-        let die = if self.state.corsair_roll.snake_ready() {
+        let snake = self.state.corsair_roll.snake_ready();
+        let die = if snake {
             1
         } else {
             self.state.tactical.skills.sample_below(6) as u8 + 1
         };
+        // ENGINE: a bust the job points avoid stops at eleven.
+        let total = self.state.corsair_roll.active().map_or(0, |(_, t)| t);
+        let luck = self.state.job_rank("bust_evasion") as u8;
+        let die = if total + die > 11 && luck > 0 && self.state.tactical.skills.roll(luck) {
+            11 - total
+        } else {
+            die
+        };
         let Some(total) = self.state.corsair_roll.double_up(die) else {
             return false;
         };
+        // Each Snake Eye merit past the first: ten in 100 to keep it.
+        let keep = self.state.merit("snake_eye").saturating_sub(10) as u8;
+        if snake && keep > 0 && self.state.tactical.skills.roll(keep) {
+            self.state.corsair_roll.keep_snake();
+        }
         self.state.battle.push(
             self.state.clock.ticks(),
             crate::battle::Kind::PhantomRoll { roll: index, total },
@@ -259,7 +279,8 @@ impl Authority {
         let mut amount = 0;
         if divisor > 0 {
             let before = round.enemy_hp;
-            round.elemental_spell(crate::corsair_cards::potency(level) / u16::from(divisor));
+            let power = crate::corsair_cards::potency(level) + 2 * s.job_rank("quick_draw_effect");
+            round.elemental_spell(power / u16::from(divisor));
             amount = before - round.enemy_hp;
             store_control_round(s, round)?;
             if amount > 0 {

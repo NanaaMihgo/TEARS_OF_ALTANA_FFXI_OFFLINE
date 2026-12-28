@@ -1,0 +1,62 @@
+# Tears of Altana Offline: the goods the battlefields give and their key items cost
+# (world_core::bcnm, world_core::enm), kept in the satchel (world_core::crafting).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), sql/item_basic.sql.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md.
+# Modified: only the items of bcnm.tsv and enm.rs that no other item table
+#   holds and that are not equipment. Columns as craft-items.tsv: item  name
+#   stack  sell  ah  flags  guild  catalog  made.
+474	Red Chip	1	7000	0	68	0	0	0
+475	Blue Chip	1	7000	0	68	0	0	0
+476	Yellow Chip	1	7000	0	68	0	0	0
+477	Green Chip	1	7000	0	68	0	0	0
+478	Clear Chip	1	7000	0	68	0	0	0
+479	Purple Chip	1	7000	0	68	0	0	0
+480	White Chip	1	7000	0	68	0	0	0
+481	Black Chip	1	7000	0	68	0	0	0
+972	King of Cups Card	1	1050	36	32772	0	0	0
+985	King of Batons Card	1	1050	36	32772	0	0	0
+998	King of Swords Card	1	1050	36	32772	0	0	0
+1011	King of Coins Card	1	1050	36	32772	0	0	0
+1601	Mannequin Head	1	0	0	45124	0	0	0
+1602	Mannequin Body	1	0	0	45124	0	0	0
+1603	Mannequin Hands	1	0	0	45124	0	0	0
+1777	Flaxen Pouch	1	0	0	61520	0	0	0
+1778	Parradamo Stones	1	0	0	61504	0	0	0
+1779	Cotton Pouch	1	0	0	61520	0	0	0
+1780	Chamnaet Ice	1	0	0	61504	0	0	0
+1790	Impetuous Vision	1	0	0	28752	0	0	0
+1791	Tenuous Vision	1	0	0	28752	0	0	0
+1792	Snide Vision	1	0	0	28752	0	0	0
+1793	Grave Image	1	0	0	28756	0	0	0
+1794	Beatific Image	1	0	0	28756	0	0	0
+1795	Valorous Image	1	0	0	28756	0	0	0
+1796	Ancient Image	1	0	0	28756	0	0	0
+1797	Virgin Image	1	0	0	28756	0	0	0
+1798	Vernal Vision	1	0	0	28752	0	0	0
+1799	Punctilious Vision	1	0	0	28752	0	0	0
+1800	Violent Vision	1	0	0	28752	0	0	0
+1801	Solemn Vision	1	0	0	28752	0	0	0
+1802	Audacious Vision	1	0	0	28752	0	0	0
+1803	Painful Vision	1	0	0	28752	0	0	0
+1804	Valiant Vision	1	0	0	28752	0	0	0
+1805	Timorous Vision	1	0	0	28752	0	0	0
+1806	Pretentious Vision	1	0	0	28752	0	0	0
+1807	Vivid Vision	1	0	0	28752	0	0	0
+1808	Brilliant Vision	1	0	0	28752	0	0	0
+1809	Malicious Vision	1	0	0	28752	0	0	0
+1810	Endearing Vision	1	0	0	28752	0	0	0
+1811	Venerable Vision	1	0	0	28752	0	0	0
+1812	Pristine Vision	1	0	0	28752	0	0	0
+1842	Cloud Evoker	1	0	0	61520	0	0	0
+2318	Chocobo Egg	1	0	0	28784	0	0	0
+2319	Chocobo Egg	1	0	0	28784	0	0	0
+5286	Cluster of Burning Memories	12	0	63	5636	0	0	0
+5287	Cluster of Bitter Memories	12	0	63	5636	0	0	0
+5288	Cluster of Fleeting Memories	12	0	63	5636	0	0	0
+5289	Cluster of Profane Memories	12	0	63	5636	0	0	0
+5290	Cluster of Startling Memories	12	0	63	5636	0	0	0
+5291	Cluster of Somber Memories	12	0	63	5636	0	0	0
+5292	Cluster of Radiant Memories	12	0	63	5636	0	0	0
+5293	Cluster of Malevolent Memories	12	0	63	5636	0	0	0

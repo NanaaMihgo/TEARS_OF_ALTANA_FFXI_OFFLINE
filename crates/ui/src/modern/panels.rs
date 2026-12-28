@@ -1730,8 +1730,7 @@ impl Painter<'_> {
         };
         let h = 470.;
         let (x, y, w) = self.place(680., h);
-        let tutorial = *kind == crate::game::JournalKind::Tutorial;
-        let heading = if tutorial { "Tutorial" } else { "Journal" };
+        let heading = kind.heading().unwrap_or("Journal");
         self.window(x, y, w, h, heading);
         self.text_right(
             &format!("{} / {}", page + 1, pages),

@@ -597,13 +597,12 @@ impl Motion {
                 // standing rule, which looks at other points than the walking
                 // one: a sound home must not close its area, whether its
                 // monster is up or a notorious one waits its turn.
+                // It pursues in its walking girth and roams in its full one:
+                // each may stand where the other would not.
                 || !self.at_home(actor)
-                    && !supported(
-                        world,
-                        Girth::walking(actor),
-                        pose.position,
-                        walk_step(actor, stairs),
-                    )
+                    && ![Girth::walking(actor), Girth::of(actor)]
+                        .into_iter()
+                        .any(|g| supported(world, g, pose.position, walk_step(actor, stairs)))
             {
                 return Err(format!(
                     "Area actor pose outside supported home bounds: {} {:#x} at {:.2} (home {:.2})",
@@ -2383,6 +2382,39 @@ mod tests {
             .validate_scene(&area, &population, None, &world, player)
             .unwrap_err();
         assert!(told.contains(&area.actor(17).unwrap().name), "{told}");
+    }
+    /// A save holds a monster where it roamed. It roams in its full girth, so
+    /// a crack its walking girth would not stand by must not refuse the save.
+    #[test]
+    fn a_save_loads_with_a_monster_where_its_full_girth_roamed() {
+        let mut actors = area().actors().to_vec();
+        let wide = actors.iter_mut().find(|a| a.id == 17).unwrap();
+        wide.radius = 1.;
+        wide.height = 2.5;
+        let at = wide.home + Vec3::X * 4.;
+        let (wide, area) = (
+            wide.clone(),
+            Definition::new(area().binding(), actors).unwrap(),
+        );
+        // Floor on both sides of a crack 0.3 from where it stands.
+        let floor = |x0: f32, x1: f32| {
+            [
+                [[x0, 0., -40.], [x1, 0., 40.], [x1, 0., -40.]],
+                [[x0, 0., -40.], [x0, 0., 40.], [x1, 0., 40.]],
+            ]
+        };
+        let world =
+            CollisionWorld::new([floor(-40., at.x + 0.25), floor(at.x + 0.35, 40.)].concat());
+        let step = walk_step(&wide, false);
+        assert!(supported(&world, Girth::of(&wide), at, step));
+        assert!(!supported(&world, Girth::walking(&wide), at, step));
+        let population = Population::new(&area);
+        let mut motion = Motion::from_population(&area, &population, None);
+        let pose = motion.poses.iter_mut().find(|p| p.id == 17).unwrap();
+        pose.position = at;
+        motion
+            .validate_scene(&area, &population, None, &world, Vec3::new(20., 0., 20.))
+            .unwrap();
     }
     #[test]
     fn ready_monsters_roam_their_leash_with_pauses_and_settle_home_in_saves() {

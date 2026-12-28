@@ -184,7 +184,10 @@ fn parse(text: &'static str) -> Result<Table, String> {
             }
             ["point", name, z, x, y, w, r] => {
                 let z = zone(z)?;
-                if name != "sacrifice" || z != GRAUBERG_S {
+                if (name == "sacrifice") != points.is_empty()
+                    || points.iter().any(|(n, _)| *n == name)
+                    || crate::warp_network::scene(z).is_none()
+                {
                     return Err(format!("level99 point: {line}"));
                 }
                 points.push((
@@ -195,7 +198,7 @@ fn parse(text: &'static str) -> Result<Table, String> {
             _ => return Err(format!("level99 row: {line}")),
         }
     }
-    if ways.len() != 10 || points.len() != 1 {
+    if ways.len() != 10 || points.is_empty() || ways.len() + points.len() > 255 {
         return Err("level99 table shape".into());
     }
     Ok(Table { ways, points })
@@ -238,6 +241,22 @@ pub fn way_into(zone: u16, dest: u16) -> Option<u8> {
 /// Grauberg [S] (Rhapsodies of Vana'diel 2-17).
 pub fn sacrifice_index() -> u8 {
     (ways().len()) as u8
+}
+
+/// The `Network::Level99` index of the scene point `name`: where a scene's
+/// end carries the character (LandSandBoat's `setPos`).
+pub fn scene_point(name: &str) -> Option<u8> {
+    points()
+        .iter()
+        .position(|(n, _)| *n == name)
+        .map(|i| (ways().len() + i) as u8)
+}
+
+/// The spot of scene point `index` (`None`: a way's index).
+pub fn scene_spot(index: u8) -> Option<Point> {
+    points()
+        .get(usize::from(index).checked_sub(ways().len())?)
+        .map(|(_, p)| *p)
 }
 
 /// The sites placed as undrawn talk targets in `zone` (name, spot in the

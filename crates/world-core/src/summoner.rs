@@ -740,6 +740,10 @@ impl State {
             p.remaining = p.remaining.saturating_sub(1)
         }
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.special, SPECIAL_RECAST, less);
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {
@@ -819,7 +823,7 @@ impl State {
         {
             return Some("Summon this pact's living avatar first");
         }
-        if ctx.pet.pending().is_some() || ctx.pet.recovery() > 0 {
+        if ctx.pet.committed() {
             return Some("Avatar is recovering");
         }
         if self.rage_ward(d.group == crate::summoner_pacts::Group::Ward) > 0 {

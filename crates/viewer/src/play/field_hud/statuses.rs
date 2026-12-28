@@ -58,6 +58,16 @@ impl PlayState {
         if let Some(ride) = self.ride {
             push(252, left(ride.remaining(now)));
         }
+        // What used items gave (a spell's effect shows with the spells).
+        for h in self.item_uses.held() {
+            if h.status() != 0 {
+                push(h.status(), Some(h.left));
+            }
+        }
+        push(
+            world_core::item_uses::MEDICATED,
+            Some(self.item_uses.medicated()),
+        );
         let barrier = self.party_battle.absorption.at(0);
         if barrier.capacity > 0 {
             push(37, Some(u32::from(barrier.remaining)));
@@ -188,9 +198,11 @@ impl PlayState {
             };
             push(id, Some(u32::from(dancer.samba_remaining())));
         }
-        // Spectral Jig is Sneak and Invisible.
-        push(71, Some(u32::from(dancer.jig_remaining())));
-        push(69, Some(u32::from(dancer.jig_remaining())));
+        // Chocobo Jig is Quickening.
+        push(176, Some(u32::from(dancer.jig_remaining())));
+        for (effect, held) in self.job_kit.on(0) {
+            push(effect.status().1, Some(held.left));
+        }
         push(376, Some(u32::from(dancer.trance_remaining())));
         match dancer.finishing_moves() {
             0 => {}

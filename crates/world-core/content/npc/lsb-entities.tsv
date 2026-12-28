@@ -34,6 +34,14 @@
 # Anguenet and Lourdaude (2) by owned name.
 0100216c	0100216b	Anguenet	owned-name-nearest-index:-1
 0100216d	0100216c	Lourdaude	owned-name-nearest-index:-1
+010051bc	010051bb	Zebada	owned-name-nearest-index:-1
+010071e8	010071e7	Jakaka	owned-name-nearest-index:-1
+0100b0d9	0100b0d8	Tarnotik	owned-name-nearest-index:-1
+0100b107	0100b106	Twinkbrix	owned-name-nearest-index:-1
+0106625e	0106625d	Narvecaint	owned-name-nearest-index:-1
+010842d5	010842d4	Secodiand	owned-name-nearest-index:-1
+010842d6	010842d5	Curilla	owned-name-nearest-index:-1
+010842ed	010842ec	Halver	owned-name-nearest-index:-1
 0100f22c	0100f22b	Cavernous Maw	owned-name-nearest-index:-1
 0101a0b8	0101a0b7	Ombelotte	owned-name-nearest-index:-1
 0101a0b9	0101a0b8	Survival Guide	owned-name-nearest-index:-1
@@ -461,12 +469,14 @@
 010602ce	010602cd	Rotih Moalghett	owned-name-nearest-index:-1
 01061314	01061313	Cavernous Maw	owned-name-nearest-index:-1
 010622ce	010622cd	Cavernous Maw	owned-name-nearest-index:-1
+010642af	010642ae	Vilatroire	owned-name-nearest-index:-1
 01065268	01065267	Cavernous Maw	owned-name-nearest-index:-1
 01066293	01066292	Cavernous Maw	owned-name-nearest-index:-1
 0106729c	0106729b	Cavernous Maw	owned-name-nearest-index:-1
 010682ae	010682ad	Cavernous Maw	owned-name-nearest-index:-1
 010682df	010682de	Cavernous Maw	owned-name-nearest-index:-1
 01069230	01069229	Cavernous Maw	owned-event-block:910 (re797)
+0106a292	0106a291	Hunting Bear	owned-name-nearest-index:-1
 0106a2c8	0106a2c7	Cavernous Maw	owned-name-nearest-index:-1
 0106a2cd	0106a2cc	Cavernous Maw	owned-name-nearest-index:-1
 0106b2c8	0106b2c7	Cavernous Maw	owned-name-nearest-index:-1
@@ -480,6 +490,9 @@
 0107728e	0107728d	Cavernous Maw	owned-name-nearest-index:-1
 010781fc	010781f8	Cavernous Maw	owned-name-nearest-index:-4
 010842d1	010842d0	Cavernous Maw	owned-name-nearest-index:-1
+0109b2a7	0109b2a6	Rikke	owned-name-nearest-index:-1
+0109b2a8	0109b2a7	Rakke	owned-name-nearest-index:-1
+0109b2a9	0109b2a8	Rokke	owned-name-nearest-index:-1
 010a4213	010a4212	Randecque	owned-name-nearest-index:-1
 010a421a	010a4219	Diordinne	owned-name-nearest-index:-1
 010a7107	010a7105	Novalmauge	owned-name-nearest-index:-2
@@ -1045,6 +1058,9 @@
 01101133	01101135	Survival Guide	owned-name-nearest-index:+2
 01101135	-	Mandragora Assistant	dropped:no-owned-row
 01102149	01102146	Yeggha Dolashi	owned-name-nearest-index:-3
+01102153	01102150	Saldinor	owned-name-nearest-index:-3
+0110622e	0110622d	Choubollet	owned-name-nearest-index:-1
+0110b16a	0110b167	Traiffeaux	owned-name-nearest-index:-3
 0111801d	0111801c	Green Thumb Moogle	owned-name-nearest-index:-1
 0111801f	0111801d	Mog Dinghy	owned-name-nearest-index:-2
 01118020	0111801f	Garden Furrow	owned-name-nearest-index:-1

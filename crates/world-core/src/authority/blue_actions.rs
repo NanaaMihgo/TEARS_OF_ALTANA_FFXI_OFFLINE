@@ -586,7 +586,9 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             before - round.enemy_hp
         }
     } else if magical {
-        let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
+        let converged = kit_99::converge(s);
+        let bonus =
+            affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy() + converged as i16;
         let landing = super::magic_landing(s, spell.native, round, bonus, false);
         let divisor = super::magic_divisor(s, landing);
         if divisor == 0 {
@@ -597,6 +599,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             // The shared player magic attack bonus (traits, merits, Blue
             // buffs) applies to Blue nukes.
             let base = s.magic_atk_potency(base);
+            let base = crate::job_traits::scale_up(base, converged);
             let base = s.magic_damage_on(spell.native, id, base, false);
             let base = if spell.name.ends_with("Breath") {
                 let more = s.gear(crate::gear_mods::Mod::BreathDamage).clamp(0, 100);
@@ -623,6 +626,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         // Physical Potency merit (authored +2% per rank).
         let percent =
             s.blue_book.empower(true, false) * (100 + s.blue_book.physical_percent()) / 100;
+        let percent = percent * kit_99::correlation(s, native, id) / 1000;
         let base = u32::from(a.damage) * multiplier(spell.level) / 100 * percent / 100;
         let pdif = s.tactical.skills.sample_below(1_000_001);
         let fuzz = s.tactical.skills.sample_below(51);

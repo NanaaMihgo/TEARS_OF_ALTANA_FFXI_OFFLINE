@@ -167,6 +167,9 @@ impl Change<'_> {
         let mut next = record.clone();
         next.fire_witness = next.fire_witness.without_admission();
         next.area_identity = new;
+        let data = next.data_mut();
+        data.pets.rebind_population(record.zone, old, new);
+        data.beastmaster.rebind_population(record.zone, old, new);
         next.enmity.rebind_population(scene, old, new)?;
         next.weapon_skill_effects
             .rebind_population(scene, old, new)?;

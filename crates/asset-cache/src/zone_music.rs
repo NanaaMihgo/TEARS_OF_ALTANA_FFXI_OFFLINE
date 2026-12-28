@@ -30,6 +30,10 @@ pub const DEATH_TRACK: u16 = 111;
 pub const MOG_HOUSE_TRACK: u16 = 126;
 pub const FISHING_TRACK: u16 = 129;
 pub const BIG_FISH_TRACK: u16 = 136;
+/// What the mount slot plays on a chocobo (LandSandBoat names it to every
+/// client that enters an area). No area's row names it, so it is baked with
+/// the event music.
+pub const CHOCOBO_TRACK: u16 = 212;
 pub const FIXED_TRACKS: [u16; 4] = [DEATH_TRACK, MOG_HOUSE_TRACK, FISHING_TRACK, BIG_FISH_TRACK];
 /// Owned install folders in the client's search order.
 pub const SOUND_FOLDERS: [&str; 9] = formats::bgw3::SOUND_FOLDERS;

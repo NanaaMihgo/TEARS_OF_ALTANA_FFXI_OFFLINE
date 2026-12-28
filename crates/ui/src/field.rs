@@ -891,7 +891,7 @@ fn letter_colour(layout: &crate::layout::LayoutArt, q: &Quad) -> [f32; 4] {
         .unwrap_or(0);
     let bright: Vec<&[u8; 4]> = px
         .iter()
-        .filter(|p| p[3] >= 64 && p[0].max(p[1]).max(p[2]) * 4 >= peak * 3)
+        .filter(|p| p[3] >= 64 && u16::from(p[0].max(p[1]).max(p[2])) * 4 >= u16::from(peak) * 3)
         .collect();
     if bright.is_empty() {
         return quad;

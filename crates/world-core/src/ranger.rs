@@ -284,6 +284,11 @@ impl State {
     pub fn recast(self, a: Ability) -> u32 {
         self.recasts[a.index()]
     }
+    /// A job point type's longer effect (`ability_wait::hold`).
+    pub(crate) fn hold(&mut self, a: Ability, more: u32, now: u64) {
+        let full = a.definition().duration;
+        crate::ability_wait::hold(&mut self.remaining[a.index()], full, more, now);
+    }
     pub fn remaining(self, a: Ability) -> u32 {
         self.remaining[a.index()]
     }
@@ -713,6 +718,14 @@ impl State {
         }
         Ok(())
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(
+            &mut self.recasts[Ability::EagleEyeShot.index()],
+            SPECIAL_RECAST,
+            less,
+        );
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {
@@ -727,6 +740,11 @@ impl State {
         if self.validate_record().is_err() {
             *self = before;
         }
+    }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
     }
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {

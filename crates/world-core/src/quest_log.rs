@@ -72,8 +72,13 @@ pub const CHAINS: usize = 16;
 pub const RECORD_SIZE_V1: usize = 2 + STATUS_BYTES + POOLS * 2 + KEY_BYTES + POUCH * 4;
 /// Version 2: with step progress, without the steps' counts.
 pub const RECORD_SIZE_V2: usize = RECORD_SIZE_V1 + CHAINS * 3;
-pub const RECORD_SIZE: usize = RECORD_SIZE_V2 + CHAINS * 2;
-const VERSION: u8 = 3;
+/// Version 3: with the counts, in 16 bits each.
+pub const RECORD_SIZE_V3: usize = RECORD_SIZE_V2 + CHAINS * 2;
+/// Version 4: 32 bits a count (a round of visits has a bit for each).
+pub const RECORD_SIZE: usize = RECORD_SIZE_V2 + CHAINS * 4;
+const VERSION: u8 = 4;
+/// The most residents one round of visits (`visit` row) names.
+pub const VISITS: usize = 32;
 
 /// The points at which fame levels 2 to 9 begin.
 pub const FAME_LEVELS: [u16; 8] = [50, 125, 225, 325, 425, 488, 550, 613];
@@ -253,6 +258,9 @@ pub struct Step {
     /// A step that is seeing every colour of the weather: the areas whose
     /// arrival shows one (area, its event), with `trade`'s first item held.
     pub rainbow: Vec<(u16, u16)>,
+    /// A step that is speaking with each of these residents once, in any
+    /// order (area, name, event; `visit` row).
+    pub visits: Vec<(u16, String, u16)>,
     /// A step that is the defeat of any monster of the step's zone whose
     /// name holds the step's target.
     pub fell: bool,
@@ -273,9 +281,41 @@ pub struct Step {
     /// Aht Urhgan Whitegate's 1000, LandSandBoat's `text_table = 0`);
     /// `None`: the zone's own.
     pub table: Option<u16>,
+    /// Where the step's end carries the character (`carry` row: a scene
+    /// point of `crate::level99_areas`, LandSandBoat's `setPos`).
+    pub carry: Option<u8>,
+    /// A step that takes one of several hand-overs (`either` row), the one
+    /// the trade window offers.
+    pub either: Vec<Either>,
+    /// A step that takes items over many visits (`amass` row).
+    pub amass: Option<Amass>,
+    /// A step that happens only in a party of at least this many, the
+    /// character at this level or below (`party` row). ENGINE-AUTHORED: the
+    /// alter egos count as the party.
+    pub party: Option<(u8, Option<u8>)>,
     /// A Vigil weapon the step asks for with all its weapon skill points
     /// (`myth` row, Unlocking a Myth).
     pub myth: Option<Myth>,
+}
+
+/// One hand-over of an `either` row: `item` x count joined by `+`, with
+/// `gil:N` taken too, its own event `@N` and what it gives (`>item`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Either {
+    pub trade: Vec<(u16, u16)>,
+    pub pay: u32,
+    pub event: Option<u16>,
+    pub gift: Option<u16>,
+}
+
+/// An `amass` row: the step is done once `wanted` of `items` (each with the
+/// gil one pays) are handed over; each visit takes every one held, playing
+/// `event` until the last.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Amass {
+    pub wanted: u32,
+    pub event: u16,
+    pub items: Vec<(u16, u32)>,
 }
 
 /// A `myth` row: the step before it happens only while this Vigil weapon
@@ -321,6 +361,13 @@ pub struct Chain {
     /// It begins only while one of these quests is accepted or completed
     /// (`begun` row; empty: no such gate).
     pub begun: Vec<(u8, u16)>,
+    /// It begins only while this quest is neither accepted nor completed
+    /// (`instead` row: The Rivalry or The Competition).
+    pub instead: Option<(u8, u16)>,
+    /// It begins only from this Wings of the Goddess mission on (1-54), with
+    /// this quest of the Crystal War's own log completed
+    /// (`crate::crystal_war`; `wings` row).
+    pub wings: Option<(u8, Option<u8>)>,
     /// An Assault promotion test (`promotion` row, `crate::assault`): its
     /// key item is a Wildcat Badge; it begins only for the rank before
     /// that badge with the promotion count asked, and its completion takes
@@ -330,6 +377,11 @@ pub struct Chain {
     /// retail weapon skill id; Unlocking a Myth). It is learned for the
     /// quest's job while the quest is completed.
     pub mythic: Option<u16>,
+    /// Experience points, cruor and bayld its completion pays (`reward`
+    /// rows).
+    pub exp: u32,
+    pub cruor: u32,
+    pub bayld: u32,
     pub steps: Vec<Step>,
 }
 
@@ -454,8 +506,13 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     artifact: None,
                     artifact_piece: 1,
                     begun: Vec::new(),
+                    instead: None,
+                    wings: None,
                     promotion: false,
                     mythic: None,
+                    exp: 0,
+                    cruor: 0,
+                    bayld: 0,
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
@@ -500,6 +557,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     },
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    visits: Vec::new(),
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
@@ -511,6 +569,10 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     stone: false,
                     table: None,
                     myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -529,6 +591,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     params: [0; 8],
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    visits: Vec::new(),
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
@@ -540,6 +603,10 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     stone: false,
                     table: None,
                     myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -566,6 +633,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         .into_iter()
                         .map(|(z, e)| (z as u16, e as u16))
                         .collect(),
+                    visits: Vec::new(),
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
@@ -577,12 +645,84 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     stone: false,
                     table: None,
                     myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
                     return Err(at("rainbow row"));
                 }
                 chain.steps.push(step);
+            }
+            ("visit", 2) => {
+                let visits = f[1]
+                    .split(' ')
+                    .map(|v| {
+                        let p: Vec<&str> = v.split(':').collect();
+                        match p.as_slice() {
+                            [zone, npc, event] if !npc.is_empty() => Ok((
+                                num(zone, 65535)? as u16,
+                                npc.replace('_', " "),
+                                num(event, 65535)? as u16,
+                            )),
+                            _ => Err(at("visit row")),
+                        }
+                    })
+                    .collect::<Result<Vec<_>, String>>()?;
+                let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
+                let twice = |i: usize| {
+                    visits[..i]
+                        .iter()
+                        .any(|v| (v.0, &v.1) == (visits[i].0, &visits[i].1))
+                };
+                if chain.steps.is_empty() || visits.len() > VISITS || (0..visits.len()).any(twice) {
+                    return Err(at("visit row"));
+                }
+                chain.steps.push(Step {
+                    zone: visits[0].0,
+                    target: String::new(),
+                    event: None,
+                    trade: Vec::new(),
+                    needs_key: None,
+                    worn: Vec::new(),
+                    pay: 0,
+                    night: false,
+                    monster: None,
+                    params: [0; 8],
+                    gifts: Vec::new(),
+                    rainbow: Vec::new(),
+                    visits,
+                    fell: false,
+                    arrive: false,
+                    kills: 0,
+                    dusk: false,
+                    tally: None,
+                    stone: false,
+                    table: None,
+                    myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
+                });
+            }
+            ("reward", 3) => {
+                let value = num(f[2], 1_000_000)?;
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && value > 0)
+                    .ok_or_else(|| at("a reward row after its quest row"))?;
+                let slot = match f[1] {
+                    "exp" => &mut chain.exp,
+                    "cruor" => &mut chain.cruor,
+                    "bayld" => &mut chain.bayld,
+                    _ => return Err(at("reward row")),
+                };
+                if std::mem::replace(slot, value) != 0 {
+                    return Err(at("reward row"));
+                }
             }
             ("job", 2) | ("artifact", 2) | ("artifact", 3) | ("unlocks", 2) => {
                 let value = num(f[1], 255)? as u8;
@@ -620,6 +760,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     params: [0; 8],
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    visits: Vec::new(),
                     fell: true,
                     needs_key: None,
                     worn: Vec::new(),
@@ -631,6 +772,10 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     stone: false,
                     table: None,
                     myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.is_empty() {
@@ -712,6 +857,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     },
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
+                    visits: Vec::new(),
                     fell: false,
                     needs_key: None,
                     worn: Vec::new(),
@@ -727,6 +873,10 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     stone: false,
                     table: None,
                     myth: None,
+                    carry: None,
+                    either: Vec::new(),
+                    amass: None,
+                    party: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 // The first step begins the quest at a resident or point,
@@ -781,6 +931,107 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("begun row"));
                 }
                 chain.begun = quests;
+            }
+            ("wings", 3) => {
+                let mission = num(f[1], 54)? as u8;
+                let quest = match f[2] {
+                    "-" => None,
+                    q => Some(num(q, u32::from(crate::crystal_war::MAX_ID))? as u8),
+                };
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.wings.is_none() && mission > 0)
+                    .ok_or_else(|| at("a wings row after its quest row"))?;
+                chain.wings = Some((mission, quest));
+            }
+            ("carry", 2) => {
+                let to = crate::level99_areas::scene_point(f[1])
+                    .ok_or_else(|| at("a scene point of level99-areas.tsv"))?;
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| s.carry.is_none() && s.visits.is_empty() && s.rainbow.is_empty())
+                    .ok_or_else(|| at("carry after a step"))?;
+                step.carry = Some(to);
+            }
+            ("either", 2) => {
+                let sets = f[1]
+                    .split(' ')
+                    .map(|set| {
+                        let (set, gift) = match set.split_once('>') {
+                            Some((s, g)) => (s, Some(num(g, 65535)? as u16)),
+                            None => (set, None),
+                        };
+                        let (set, event) = match set.split_once('@') {
+                            Some((s, e)) => (s, Some(num(e, 65535)? as u16)),
+                            None => (set, None),
+                        };
+                        let mut one = Either {
+                            trade: Vec::new(),
+                            pay: 0,
+                            event,
+                            gift,
+                        };
+                        for part in set.split('+') {
+                            match part.strip_prefix("gil:") {
+                                Some(g) => one.pay = num(g, crate::currency::MAX_GIL)?,
+                                None => {
+                                    let (i, c) = part.split_once('x').unwrap_or((part, "1"));
+                                    let count = num(c, 65535)?.max(1) as u16;
+                                    one.trade.push((num(i, 65535)? as u16, count));
+                                }
+                            }
+                        }
+                        Ok(one)
+                    })
+                    .collect::<Result<Vec<_>, String>>()?;
+                let step = out
+                    .last_mut()
+                    .filter(|c| c.steps.len() > 1)
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .filter(|s| s.trade.is_empty() && s.either.is_empty())
+                    .filter(|_| sets.iter().all(|e| !e.trade.is_empty()))
+                    .ok_or_else(|| at("either after a later step at a resident or point"))?;
+                step.either = sets;
+            }
+            ("amass", 4) => {
+                let amass = Amass {
+                    wanted: num(f[1], 1_000_000)?,
+                    event: num(f[2], 65535)? as u16,
+                    items: pairs(f[3], ':')?
+                        .into_iter()
+                        .map(|(i, g)| (i as u16, g))
+                        .collect(),
+                };
+                let step = out
+                    .last_mut()
+                    .filter(|c| c.steps.len() > 1)
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .filter(|s| s.trade.is_empty() && s.either.is_empty() && s.amass.is_none())
+                    .filter(|_| amass.wanted > 0 && !amass.items.is_empty())
+                    .ok_or_else(|| at("amass after a later step at a resident or point"))?;
+                step.amass = Some(amass);
+            }
+            ("party", 3) => {
+                let least = num(f[1], 6)? as u8;
+                let level = opt(f[2], 99)?.map(|v| v as u8);
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.target.is_empty() && s.monster.is_none() && !s.fell)
+                    .filter(|s| s.party.is_none() && least > 1)
+                    .ok_or_else(|| at("party after a step at a resident or point"))?;
+                step.party = Some((least, level));
+            }
+            ("instead", 2) => {
+                let other = pairs(f[1], ':')?;
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.instead.is_none() && other.len() == 1)
+                    .ok_or_else(|| at("an instead row after its quest row"))?;
+                chain.instead = Some((other[0].0 as u8, other[0].1 as u16));
             }
             ("table", 2) => {
                 let table = num(f[1], 65535)? as u16;
@@ -859,9 +1110,9 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
     // A rewarded item is handed over at a resident or point.
     if out.iter().any(|c| {
         (c.item.is_some()
-            && c.steps
-                .last()
-                .is_some_and(|s| s.monster.is_some() || s.arrive || s.kills > 0))
+            && c.steps.last().is_some_and(|s| {
+                s.monster.is_some() || s.arrive || s.kills > 0 || !s.visits.is_empty()
+            }))
             || (c.artifact.is_some()
                 && c.steps
                     .last()
@@ -920,7 +1171,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         let taken = |i: u16| {
             out.iter()
                 .flat_map(|c| &c.steps)
-                .flat_map(|s| &s.trade)
+                .flat_map(|s| s.trade.iter().chain(s.either.iter().flat_map(|e| &e.trade)))
                 .any(|(t, _)| *t == i)
         };
         let given = |i: u16| {
@@ -944,7 +1195,26 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 c.name
             ));
         }
-        if c.steps.iter().flat_map(|s| &s.trade).any(|(i, _)| {
+        if c.steps
+            .iter()
+            .flat_map(|s| &s.either)
+            .any(|e| e.gift.is_some_and(|i| !holdable(i)))
+        {
+            return Err(format!(
+                "quest-chains.tsv: {} gives an unknown item",
+                c.name
+            ));
+        }
+        let asked = |s: &Step| -> Vec<u16> {
+            s.trade
+                .iter()
+                .chain(s.either.iter().flat_map(|e| &e.trade))
+                .map(|(i, _)| *i)
+                .chain(s.amass.iter().flat_map(|a| &a.items).map(|(i, _)| *i))
+                .collect()
+        };
+        if c.steps.iter().flat_map(asked).any(|i| {
+            let i = &i;
             !holdable(*i)
                 && !given(*i)
                 && !crate::field_drops::yields(*i)
@@ -1001,6 +1271,10 @@ impl Chain {
                     && !s.arrive
                     && s.kills == 0
                     && s.rainbow.is_empty()
+                    && s.visits.is_empty()
+                    && s.either.is_empty()
+                    && s.amass.is_none()
+                    && s.party.is_none()
                     && s.needs_key.is_none()
                     && s.worn.is_empty()
                     && !s.night
@@ -1307,6 +1581,11 @@ pub fn given_items() -> &'static std::collections::HashSet<u16> {
                 c.item
                     .into_iter()
                     .chain(c.steps.iter().flat_map(|s| s.gifts.iter().map(|(i, _)| *i)))
+                    .chain(
+                        c.steps
+                            .iter()
+                            .flat_map(|s| s.either.iter().filter_map(|e| e.gift)),
+                    )
             })
             .chain(table().iter().filter_map(|q| q.item))
             .collect()
@@ -1334,7 +1613,10 @@ pub fn pouch_item(item: u16) -> bool {
 
 /// Whether the engine has an item for `item` (the bag's or the satchel's).
 fn holdable(item: u16) -> bool {
-    crate::crafting::item(item).is_some() || crate::inventory::Item::decode(u32::from(item)).is_ok()
+    crate::crafting::item(item).is_some()
+        || crate::inventory::Item::decode(u32::from(item)).is_ok()
+        // The creel (Indomitable Spirit's Ebisu Fishing Rod).
+        || crate::fishing::creel_item(item)
 }
 
 /// The names of the pouch items and quest key items (data only).
@@ -1501,10 +1783,30 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
                             RAINBOW
                         );
                     }
+                    if !step.visits.is_empty() {
+                        let seen = ledger.count(c);
+                        let left: Vec<String> = step
+                            .visits
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| seen >> i & 1 == 0)
+                            .map(|(_, (zone, name, _))| {
+                                let area =
+                                    crate::warp_network::area_name(*zone).unwrap_or("its area");
+                                format!("{name} in {area}")
+                            })
+                            .collect();
+                        body = format!(
+                            "Active\n\nNext: speak with everyone, {} / {} done; still {}",
+                            step.visits.len() - left.len(),
+                            step.visits.len(),
+                            left.join(", ")
+                        );
+                    }
                     if step.kills > 0 {
                         body = format!(
                             "Active\n\nNext: defeat monsters: {} / {}",
-                            ledger.count(c).min(step.kills),
+                            ledger.count(c).min(u32::from(step.kills)),
                             step.kills
                         );
                     }
@@ -1531,6 +1833,45 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
                             ", with {} {} / {count}",
                             item_name(*item),
                             held(*item).min(*count)
+                        ));
+                    }
+                    if let Some((least, level)) = step.party {
+                        body.push_str(&format!(
+                            ", in a party of {least} or more (alter egos count)"
+                        ));
+                        if let Some(level) = level {
+                            body.push_str(&format!(", at level {level} or below"));
+                        }
+                    }
+                    if !step.either.is_empty() {
+                        let sets: Vec<String> = step
+                            .either
+                            .iter()
+                            .map(|e| {
+                                let mut parts: Vec<String> = e
+                                    .trade
+                                    .iter()
+                                    .map(|(i, n)| match n {
+                                        1 => item_name(*i),
+                                        n => format!("{n} {}", item_name(*i)),
+                                    })
+                                    .collect();
+                                if e.pay > 0 {
+                                    parts.push(format!("{} gil", e.pay));
+                                }
+                                parts.join(" + ")
+                            })
+                            .collect();
+                        body.push_str(&format!(", and trade one of: {}", sets.join("; ")));
+                    }
+                    if let Some(a) = &step.amass {
+                        let names: Vec<String> =
+                            a.items.iter().map(|(i, _)| item_name(*i)).collect();
+                        body.push_str(&format!(
+                            ", and trade {}: {} / {} handed over",
+                            names.join(" and "),
+                            ledger.count(c).min(a.wanted),
+                            a.wanted
                         ));
                     }
                     body.push('.');
@@ -1584,7 +1925,7 @@ pub struct Ledger {
     /// (log << 8 | id, steps done; 0 steps: a free slot).
     chains: [(u16, u8); CHAINS],
     /// The count of the step each such quest is on (a step of defeats).
-    counts: [u16; CHAINS],
+    counts: [u32; CHAINS],
 }
 
 impl Default for Ledger {
@@ -1712,6 +2053,9 @@ impl Ledger {
                             .begun
                             .iter()
                             .any(|(l, q)| self.status(*l, *q) != Status::Available))
+                    && chain
+                        .instead
+                        .is_none_or(|(l, q)| self.status(l, q) == Status::Available)
                     && (chain.steps.len() == 1 || self.chains.iter().any(|(_, s)| *s == 0));
                 open.then(|| &chain.steps[0])
             }
@@ -1824,6 +2168,42 @@ impl Ledger {
         }
         None
     }
+    /// The quest under way whose round of visits still wants `name` of
+    /// `zone`: the visit's number and event.
+    pub fn visit(&self, zone: u16, name: &str) -> Option<(&'static Chain, usize, u16)> {
+        chains()
+            .iter()
+            .filter(|c| self.status(c.log, c.id) == Status::Accepted)
+            .find_map(|c| {
+                let step = c.steps.get(self.steps_done(c))?;
+                let seen = self.count(c);
+                let (i, v) = step
+                    .visits
+                    .iter()
+                    .enumerate()
+                    .find(|(i, (z, n, _))| *z == zone && n == name && seen >> i & 1 == 0)?;
+                Some((c, i, v.2))
+            })
+    }
+    /// Visit `n` of the round `chain` is on is made. Returns whether every
+    /// one now is (the caller moves the quest on).
+    pub fn visited(&mut self, chain: &Chain, n: usize) -> bool {
+        let Some(want) = chain
+            .steps
+            .get(self.steps_done(chain))
+            .map(|s| s.visits.len())
+        else {
+            return false;
+        };
+        let slot = self
+            .chains
+            .iter()
+            .position(|(k, s)| *s > 0 && *k == chain.key());
+        slot.filter(|_| n < want).is_some_and(|i| {
+            self.counts[i] |= 1 << n;
+            self.counts[i].count_ones() as usize >= want
+        })
+    }
     /// A monster fell: each quest whose next step is a count of defeats
     /// counts it. Returns the quests whose count is now full (the caller
     /// moves them on).
@@ -1847,15 +2227,26 @@ impl Ledger {
                 .position(|(k, s)| *s > 0 && *k == c.key())
             {
                 self.counts[i] = self.counts[i].saturating_add(1);
-                if self.counts[i] >= needed {
+                if self.counts[i] >= u32::from(needed) {
                     full.push(c);
                 }
             }
         }
         full
     }
+    /// `n` more counted for the step `chain` is on (`Step::amass`): the
+    /// new count.
+    pub fn count_more(&mut self, chain: &Chain, n: u32) -> u32 {
+        self.chains
+            .iter()
+            .position(|(k, s)| *s > 0 && *k == chain.key())
+            .map_or(0, |i| {
+                self.counts[i] = self.counts[i].saturating_add(n);
+                self.counts[i]
+            })
+    }
     /// The count of the step `chain` is on.
-    pub fn count(&self, chain: &Chain) -> u16 {
+    pub fn count(&self, chain: &Chain) -> u32 {
         self.chains
             .iter()
             .position(|(k, s)| *s > 0 && *k == chain.key())
@@ -2121,15 +2512,16 @@ impl Ledger {
             at += 3;
         }
         for c in self.counts {
-            b[at..at + 2].copy_from_slice(&c.to_le_bytes());
-            at += 2;
+            b[at..at + 4].copy_from_slice(&c.to_le_bytes());
+            at += 4;
         }
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         // Older builds' records: version 1 has no step progress, version 2
-        // no counts.
+        // no counts, version 3 counts of 16 bits.
         let known = (b.len() == RECORD_SIZE && b[0] == VERSION)
+            || (b.len() == RECORD_SIZE_V3 && b[0] == 3)
             || (b.len() == RECORD_SIZE_V2 && b[0] == 2)
             || (b.len() == RECORD_SIZE_V1 && b[0] == 1);
         if !known || b[1] != 0 {
@@ -2158,10 +2550,16 @@ impl Ledger {
                 at += 3;
             }
         }
-        if b.len() == RECORD_SIZE {
+        let wide = b.len() == RECORD_SIZE;
+        if wide || b.len() == RECORD_SIZE_V3 {
             for count in &mut out.counts {
-                *count = u16::from_le_bytes([b[at], b[at + 1]]);
+                let low = u32::from(u16::from_le_bytes([b[at], b[at + 1]]));
+                *count = low;
                 at += 2;
+                if wide {
+                    *count |= u32::from(u16::from_le_bytes([b[at], b[at + 1]])) << 16;
+                    at += 2;
+                }
             }
         }
         out.validate()?;
@@ -2194,7 +2592,7 @@ mod tests {
         // Making the Grade: three steps at two residents.
         assert!(!chain(2, 4).unwrap().minimal());
         let c = counts();
-        assert_eq!((c.full, c.minimal), (344, 110), "{c:?}");
+        assert_eq!((c.full, c.minimal), (395, 131), "{c:?}");
     }
 
     #[test]

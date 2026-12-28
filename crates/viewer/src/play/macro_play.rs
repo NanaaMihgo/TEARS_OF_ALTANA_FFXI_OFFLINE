@@ -676,11 +676,11 @@ impl PlayState {
             Act::LockOn => self.lock_on(),
             Act::Echo(text) => {
                 if !text.is_empty() {
-                    self.set_notice(Some(text));
+                    self.set_notice(Some(self.fill_words(&text)));
                 }
                 Ok(())
             }
-            Act::Say(text) => self.authority.chat(text),
+            Act::Say(text) => self.authority.chat(self.fill_words(&text)),
             Act::Skip => Ok(()),
             Act::Chat(text) => self.macro_chat_line(&text),
             Act::OpenWindow => {
@@ -718,6 +718,10 @@ impl PlayState {
                 Ok(())
             }
             Act::Invalid(e) => Err(e),
+            // The rest answer in the log or open a list window.
+            act => self
+                .run_text_command(act)
+                .unwrap_or_else(|_| Err("That command does nothing here.".into())),
         };
         if let Err(e) = result {
             self.set_notice(Some(e));
@@ -725,6 +729,8 @@ impl PlayState {
         }
     }
     fn macro_chat_line(&mut self, text: &str) -> Result<(), String> {
+        let filled = self.fill_words(text);
+        let text = if text.starts_with('/') { text } else { &filled };
         let result = self.chat.run_line(&mut self.authority, text);
         if self.chat.take_fish() {
             self.fish_cast();
@@ -762,14 +768,12 @@ impl PlayState {
     /// `<bt>` targets the battle target before the action runs, and
     /// `<lastst>` an enemy last chosen with the sub-target cursor; `<pN>`
     /// must name a party row.
-    fn macro_pretarget(&mut self, target: Token) -> Result<(), String> {
+    pub(super) fn macro_pretarget(&mut self, target: Token) -> Result<(), String> {
         match target {
-            Token::Battle => {
-                let id = self
-                    .battle_target()
-                    .ok_or("You are not fighting anything (<bt>).")?;
-                self.macro_select(id)
-            }
+            Token::Battle | Token::Help | Token::Focus => match self.stands_for(target)? {
+                Candidate::Npc(id) => self.macro_select(id),
+                _ => Ok(()),
+            },
             Token::LastSub => match self
                 .last_sub_target()
                 .ok_or("No sub-target has been chosen yet (<lastst>).")?
@@ -783,24 +787,15 @@ impl PlayState {
     }
     fn macro_target(&mut self, target: Token) -> Result<(), String> {
         match target {
-            Token::Battle => self.macro_pretarget(target),
-            Token::Me | Token::Party(0) => {
-                Err("Targeting yourself is not available; use <t>, <bt> or <st>.".into())
+            Token::Battle | Token::Help => self.macro_pretarget(target),
+            Token::Me | Token::Party(_) | Token::LastSub | Token::Focus => {
+                match self.stands_for(target)? {
+                    Candidate::Npc(id) => self.macro_select(id),
+                    who => self.select_friend(who),
+                }
             }
-            Token::Party(n) => self.party_token(n).and_then(|_| {
-                Err(format!(
-                    "Party members are not targets; name them in an action, e.g. /ma \"Name\" <p{n}>."
-                ))
-            }),
-            Token::LastSub => match self.last_sub_target() {
-                Some(Candidate::Npc(id)) => self.macro_select(id),
-                Some(_) => Err(
-                    "The last sub-target was not an enemy or other actor; /ta cannot take it."
-                        .into(),
-                ),
-                None => Err("No sub-target has been chosen yet (<lastst>).".into()),
-            },
-            Token::Sub => {
+            Token::SubParty => self.next_friend(),
+            Token::Sub | Token::SubNpc => {
                 self.cycle_target(false, false);
                 Ok(())
             }
@@ -889,11 +884,8 @@ impl PlayState {
         };
         let candidate = match target {
             Token::Default | Token::Sub => return Ok(()),
-            Token::Me => Some(Candidate::Own),
-            Token::Target => self.selected_target.map(Candidate::Npc),
-            Token::Battle => self.battle_target().map(Candidate::Npc),
-            Token::LastSub => self.last_sub_target(),
-            Token::Party(n) => self.party_token(n).ok(),
+            Token::SubNpc | Token::SubParty => return self.narrow_sub_target(target, label),
+            token => self.stands_for(token).ok(),
         };
         match candidate.filter(|c| self.sub_candidates(sub.action).contains(c)) {
             Some(candidate) => {
@@ -910,22 +902,44 @@ impl PlayState {
             }
         }
     }
+    /// `<stnpc>` and `<stpc>`: the cursor steps through one kind only.
+    fn narrow_sub_target(&mut self, target: Token, label: &str) -> Result<(), String> {
+        use super::follow::SubKind;
+        self.targets.sub_kind = Some(if target == Token::SubNpc {
+            SubKind::Npcs
+        } else {
+            SubKind::Party
+        });
+        let Some(sub) = self.sub_target else {
+            return Ok(());
+        };
+        let list = self.sub_candidates(sub.action);
+        if list.is_empty() {
+            self.cancel_sub_target();
+            return Err(format!("{label}: no such target is near."));
+        }
+        if !list.contains(&sub.candidate) {
+            self.cycle_sub_target(false);
+        }
+        Ok(())
+    }
     fn macro_item(&mut self, name: &str, target: Token) -> Result<(), String> {
         let wanted = macros::name_key(name);
-        let found = self
-            .inventory
-            .stacks
-            .iter()
-            .filter_map(|s| s.item)
-            .find_map(|item| {
-                let id = item as u32;
-                let label = self
-                    .item_art
-                    .as_ref()
-                    .map_or(item.label(), |a| a.name(id, item.label()))
-                    .to_string();
-                macros::label_matches(&label, &wanted).then_some((id, label))
-            });
+        let found = self.item_choices().into_iter().find_map(|entry| {
+            let id = entry.item_id();
+            let engine = entry.label();
+            let label = self
+                .item_art
+                .as_ref()
+                .map_or(engine.as_str(), |a| a.name(id, &engine))
+                .to_string();
+            // The list's name, or the engine's own.
+            let own = world_core::inventory::Item::decode(id).map_or("", |i| i.label());
+            [label.as_str(), own]
+                .iter()
+                .any(|l| macros::label_matches(l, &wanted))
+                .then_some((id, label))
+        });
         let Some((id, label)) = found else {
             return Err(format!("You have no item named \"{name}\"."));
         };
@@ -959,6 +973,44 @@ mod tests {
             }
             other => panic!("no macro window: {other:?}"),
         }
+    }
+
+    /// `<stpc>` and `<stnpc>` leave the cursor one kind; a friendly target
+    /// is `<t>` for a helpful spell.
+    #[test]
+    fn the_cursor_keeps_to_the_kind_asked_for() {
+        use super::super::sub_target::SubAction;
+        use world_core::spellbook::Spell;
+        let mut play = super::super::tests::menu_play(Job::WhiteMage);
+        play.begin_sub_target(SubAction::Spell(Spell::Cure));
+        assert!(play.sub_target.is_some());
+        assert!(play.narrow_sub_target(Token::SubParty, "Cure").is_ok());
+        assert!(play.sub_target.is_some());
+        assert!(play.narrow_sub_target(Token::SubNpc, "Cure").is_err());
+        assert!(play.sub_target.is_none(), "Cure has no enemy to choose");
+        // The next cursor is free again.
+        play.begin_sub_target(SubAction::Spell(Spell::Cure));
+        assert_eq!(play.sub_target.map(|s| s.candidate), Some(Candidate::Own));
+        play.cancel_sub_target();
+    }
+
+    /// Ranged Attack shoots: without a bow it says why, and opens no page.
+    #[test]
+    fn the_ranged_attack_row_and_command_shoot() {
+        use ui::field::MenuKind;
+        let mut play = super::super::tests::menu_play(Job::Ranger);
+        play.set_field_art(Some(super::super::tests::field_art()));
+        let why = play.fire_ranged_blocker().map(str::to_owned);
+        play.hud_nav.menu = Some((MenuKind::Abilities, 4));
+        play.key(KeyCode::Enter, false);
+        assert!(!play.skills_open);
+        assert!(play.notice.is_some());
+        if why.is_some() {
+            assert_eq!(play.notice, why);
+        }
+        play.set_notice(None);
+        play.run_macro_act(crate::macros::parse_chat("/ra").unwrap().unwrap());
+        assert!(play.notice.is_some());
     }
 
     #[test]

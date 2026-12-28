@@ -219,7 +219,9 @@ impl Authority {
         }
         use crate::gear_mods::{self, Mod};
         let longer = match ability {
-            Ability::Cover => staged.gear_ticks(Mod::CoverSeconds, gear_mods::LONGEST_COVER),
+            Ability::Cover => (staged.gear_ticks(Mod::CoverSeconds, gear_mods::LONGEST_COVER)
+                + 60 * (staged.merit("cover_effect_length") + staged.job_rank("cover_duration")))
+            .min(gear_mods::LONGEST_COVER),
             Ability::Rampart => staged.gear_ticks(Mod::RampartSeconds, gear_mods::LONGEST_RAMPART),
             _ => 0,
         };
@@ -254,8 +256,18 @@ impl Authority {
                 award_victory(&mut staged)?;
             }
         } else {
+            let lasting = if ability == Ability::Invincible {
+                100 * staged.job_rank("invincible_effect")
+            } else {
+                0
+            };
             for target in party_action_enemies(&staged) {
                 enmity_action(&mut staged, target, 0);
+                if lasting > 0 && staged.party_abilities.enabled() {
+                    let scene = staged.area.as_ref().map_or(0, |a| a.binding().scene);
+                    let population = staged.area.as_ref().map_or(0, |a| a.identity());
+                    enmity_ops!(staged).claim(target, 0, lasting, 0, scene, population)?;
+                }
             }
         }
         staged.battle.push(

@@ -1,6 +1,6 @@
 //! Bounded embedded request/reply transport. A worker owns host/entry/storage;
 //! clients hold independent immutable snapshots. This is not socket transport.
-mod presentation;
+pub(crate) mod presentation;
 use crate::{
     identity::{Appearance, CharacterEntry, EntryView, Look},
     save::{Camera, SaveStore},
@@ -718,6 +718,7 @@ impl Client {
                     let now = Instant::now();
                     if save_barrier.as_ref().is_some_and(|barrier|now>=barrier.expires) {
                         save_barrier=None; scheduler.reset(now);
+                        if let Some(host) = host.as_mut() { host.recall_after_save(); }
                     }
                     let entered = entry.as_ref().is_some_and(|e| e.view().playing);
                     let running = realtime && entered && !worker_failed.load(Ordering::Acquire);
@@ -795,9 +796,6 @@ impl Client {
                         },
                         Operation::PreparePresentationSave(store,preferences)=>(|| {
                             let host=host.as_mut().ok_or("No active world")?;
-                            // re851: as Host::save does.
-                            host.settle_departed_companions();
-                            let host=&*host;
                             let barrier=SaveBarrier::new(host,store,preferences,presentation::next_nonce()?)?;
                             save_ticket=Some(barrier.ticket.clone());save_barrier=Some(barrier);
                             scheduler.reset(Instant::now());Ok(true)
@@ -807,12 +805,16 @@ impl Client {
                                 return Err("Prepared Save ticket expired, mismatched or already consumed".into());
                             }
                             let barrier=save_barrier.take().unwrap();
-                            let result=barrier.commit(host.as_mut().ok_or("No active world")?,ticket,payload);
+                            let host=host.as_mut().ok_or("No active world")?;
+                            let result=barrier.commit(host,ticket,payload);
+                            host.recall_after_save();
                             scheduler.reset(Instant::now());result.map(|_|true)
                         })(),
                         Operation::AbortPresentationSave(ticket)=>(|| {
                             if save_barrier.as_ref().is_none_or(|b|b.ticket!=ticket) {return Err("Save ticket is stale or mismatched".into());}
-                            save_barrier=None;scheduler.reset(Instant::now());Ok(true)
+                            save_barrier=None;scheduler.reset(Instant::now());
+                            if let Some(host)=host.as_mut() {host.recall_after_save();}
+                            Ok(true)
                         })(),
                         Operation::Inspect => Ok(true),
                         Operation::RequirePresentationRestoreAck => {
@@ -4326,8 +4328,11 @@ mod tests {
                 conquest: Default::default(),
                 roe: Default::default(),
                 mog_room: Default::default(),
+                side: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
+                job_kit: Default::default(),
+                item_uses: Default::default(),
                 dynamis: Default::default(),
                 amk: Default::default(),
                 asa: Default::default(),

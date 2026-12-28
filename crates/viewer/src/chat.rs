@@ -14,7 +14,18 @@ pub struct Editor {
     /// A macro action command entered on the chat line (`crate::macros`),
     /// until the play state runs it.
     action: Option<crate::macros::Act>,
+    /// Letters of the draft that stand after the caret.
+    after: usize,
+    /// The lines entered, oldest first, and the one Up has gone back to.
+    sent: Vec<String>,
+    recalled: Option<usize>,
+    /// What was being typed before Up was pressed.
+    kept: String,
+    /// The draft with its `<...>` words replaced, for local chat.
+    filled: Option<String>,
 }
+/// Lines Up can go back to.
+const SENT: usize = 50;
 /// The text after `/temp` (empty for the list), or `None` for another
 /// command.
 fn temporary_command(text: &str) -> Option<&str> {
@@ -44,6 +55,59 @@ impl Editor {
     pub fn entry(&self) -> Option<(&str, Option<&str>)> {
         Some((self.draft.as_deref()?, self.error.as_deref()))
     }
+    /// The bytes of the draft after the caret.
+    pub fn after_caret(&self) -> usize {
+        let draft = self.draft.as_deref().unwrap_or("");
+        draft.len() - self.caret()
+    }
+    /// The caret's place in the draft, in bytes.
+    fn caret(&self) -> usize {
+        let draft = self.draft.as_deref().unwrap_or("");
+        match self.after {
+            0 => draft.len(),
+            n => draft.char_indices().rev().nth(n - 1).map_or(0, |(i, _)| i),
+        }
+    }
+    /// The line being typed, when the next Enter would say it: its words in
+    /// `<...>` are the play state's to replace.
+    pub fn say_as(&mut self, filled: impl FnOnce(&str) -> String) {
+        self.filled = self
+            .draft
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.starts_with('/') && t.contains('<'))
+            .map(filled);
+    }
+    /// Opens the line with `text` typed.
+    pub fn open_with(&mut self, text: &str) {
+        self.draft = Some(text.into());
+        self.error = None;
+        self.after = 0;
+        self.recalled = None;
+    }
+    /// Up and Down: the lines entered before; past the newest, what was
+    /// being typed.
+    fn recall(&mut self, back: bool) {
+        let at = match (self.recalled, back) {
+            (None, true) => self.sent.len().checked_sub(1),
+            (Some(i), true) => Some(i.saturating_sub(1)),
+            (Some(i), false) => Some(i + 1).filter(|i| *i < self.sent.len()),
+            (None, false) => None,
+        };
+        if at == self.recalled {
+            return;
+        }
+        if self.recalled.is_none() {
+            self.kept = self.draft.clone().unwrap_or_default();
+        }
+        self.draft = Some(match at {
+            Some(i) => self.sent[i].clone(),
+            None => std::mem::take(&mut self.kept),
+        });
+        self.recalled = at;
+        self.after = 0;
+        self.error = None;
+    }
     /// re878: whether `/fish` was entered since the last call.
     pub fn take_fish(&mut self) -> bool {
         std::mem::take(&mut self.fish)
@@ -62,12 +126,39 @@ impl Editor {
     pub fn run_line(&mut self, client: &mut Client, text: &str) -> Result<(), String> {
         let previous = (self.draft.take(), self.error.take());
         self.draft = Some(text.to_owned());
-        self.key(client, Some(KeyCode::Enter), false, None);
+        self.edit(client, Some(KeyCode::Enter), false, None);
         let error = self.error.take();
         (self.draft, self.error) = previous;
         error.map_or(Ok(()), Err)
     }
     pub fn key(
+        &mut self,
+        client: &mut Client,
+        key: Option<KeyCode>,
+        repeat: bool,
+        text: Option<&str>,
+    ) -> Option<KeyAction> {
+        let entered = self
+            .draft
+            .as_deref()
+            .filter(|_| key == Some(KeyCode::Enter))
+            .map(|d| d.trim().to_owned());
+        let action = self.edit(client, key, repeat, text);
+        self.filled = None;
+        if self.draft.is_none() {
+            self.after = 0;
+            self.recalled = None;
+            if let Some(line) = entered.filter(|l| !l.is_empty()) {
+                self.sent.retain(|l| *l != line);
+                self.sent.push(line);
+                if self.sent.len() > SENT {
+                    self.sent.remove(0);
+                }
+            }
+        }
+        action
+    }
+    fn edit(
         &mut self,
         client: &mut Client,
         key: Option<KeyCode>,
@@ -272,7 +363,7 @@ impl Editor {
                         Err(e) => self.error = Some(e.into()),
                     }
                 } else if !text.is_empty() {
-                    match client.chat(text) {
+                    match client.chat(self.filled.take().unwrap_or(text)) {
                         Ok(()) => {
                             self.draft = None;
                             self.error = None;
@@ -284,15 +375,38 @@ impl Editor {
             }
             Some(KeyCode::Enter | KeyCode::Escape) => {}
             Some(KeyCode::Backspace) => {
-                self.draft.as_mut().unwrap().pop();
+                let caret = self.caret();
+                let draft = self.draft.as_mut().unwrap();
+                if let Some((at, _)) = draft[..caret].char_indices().next_back() {
+                    draft.remove(at);
+                }
                 self.error = None;
             }
+            Some(KeyCode::Delete) => {
+                if self.after > 0 {
+                    let caret = self.caret();
+                    self.draft.as_mut().unwrap().remove(caret);
+                    self.after -= 1;
+                }
+                self.error = None;
+            }
+            Some(KeyCode::ArrowLeft) => {
+                let letters = self.draft.as_ref().unwrap().chars().count();
+                self.after = (self.after + 1).min(letters);
+            }
+            Some(KeyCode::ArrowRight) => self.after = self.after.saturating_sub(1),
+            Some(KeyCode::Home) => self.after = self.draft.as_ref().unwrap().chars().count(),
+            Some(KeyCode::End) => self.after = 0,
+            Some(KeyCode::ArrowUp) => self.recall(true),
+            Some(KeyCode::ArrowDown) => self.recall(false),
             _ => {
                 if let Some(text) = text {
+                    let mut caret = self.caret();
                     let draft = self.draft.as_mut().unwrap();
                     for c in text.chars().filter(|c| !c.is_control()) {
                         if draft.len() + c.len_utf8() <= world_host::chat::MAX_TEXT {
-                            draft.push(c);
+                            draft.insert(caret, c);
+                            caret += c.len_utf8();
                         }
                     }
                     self.error = None;
@@ -314,8 +428,9 @@ impl Editor {
             lines.push(format!("{}: {}", message.author, message.text));
         }
         if let Some(draft) = &self.draft {
-            lines.push(format!("> {draft}_"));
-            lines.push("Enter Send   Esc Cancel".into());
+            let (before, after) = draft.split_at(self.caret());
+            lines.push(format!("> {before}_{after}"));
+            lines.push("Enter Send   Esc Cancel   Up Earlier lines".into());
         }
         if let Some(error) = &self.error {
             lines.push(error.clone());
@@ -326,6 +441,46 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_caret_moves_and_earlier_lines_come_back() {
+        let authority = Authority::new(
+            CollisionWorld::new([
+                [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+                [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+            ]),
+            Vec2::ZERO,
+        )
+        .unwrap();
+        let mut client = Client::diagnostic(authority).unwrap();
+        let mut editor = Editor::default();
+        let mut key = |editor: &mut Editor, k: Option<KeyCode>, text: Option<&str>| {
+            editor.key(&mut client, k, false, text);
+            editor.lines(&Log::default())[1].clone()
+        };
+        key(&mut editor, Some(KeyCode::KeyT), Some("t"));
+        key(&mut editor, None, Some("/echo é"));
+        key(&mut editor, Some(KeyCode::ArrowLeft), None);
+        assert_eq!(key(&mut editor, None, Some("ab")), "> /echo ab_é");
+        assert_eq!(editor.after_caret(), 2);
+        assert_eq!(
+            key(&mut editor, Some(KeyCode::Backspace), None),
+            "> /echo a_é"
+        );
+        assert_eq!(key(&mut editor, Some(KeyCode::Delete), None), "> /echo a_");
+        assert_eq!(key(&mut editor, Some(KeyCode::Home), None), "> _/echo a");
+        editor.key(&mut client, Some(KeyCode::Enter), false, None);
+        assert!(!editor.open());
+        let mut key = |editor: &mut Editor, k: Option<KeyCode>, text: Option<&str>| {
+            editor.key(&mut client, k, false, text);
+            editor.lines(&Log::default())[1].clone()
+        };
+        key(&mut editor, Some(KeyCode::KeyT), Some("t"));
+        key(&mut editor, None, Some("new"));
+        assert_eq!(key(&mut editor, Some(KeyCode::ArrowUp), None), "> /echo a_");
+        assert_eq!(key(&mut editor, Some(KeyCode::ArrowUp), None), "> /echo a_");
+        assert_eq!(key(&mut editor, Some(KeyCode::ArrowDown), None), "> new_");
+        assert_eq!(key(&mut editor, Some(KeyCode::ArrowDown), None), "> new_");
+    }
     use glam::Vec2;
     use world_core::{authority::Authority, collision::CollisionWorld};
     #[test]

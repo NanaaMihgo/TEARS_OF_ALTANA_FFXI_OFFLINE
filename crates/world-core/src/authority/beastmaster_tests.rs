@@ -123,7 +123,10 @@ pub(super) fn call(h: &mut Authority, jug: JugId) -> u32 {
         h.state.beastmaster_ability_blocker(Ability::CallBeast),
         None
     );
-    assert!(send(h, Command::UseBeastmasterAbility(Ability::CallBeast)));
+    assert!(
+        send(h, Command::UseBeastmasterAbility(Ability::CallBeast)),
+        "{jug:?}"
+    );
     step(h, 1);
     assert!(h.state.pets.player().placed());
     h.state.pets.player().generation()
@@ -1407,4 +1410,274 @@ fn actual_follow_moves_toward_the_moving_owner_with_camera_relative_input() {
         .state
         .collision
         .can_stand(h.state.pets.player().position(), 0.3));
+}
+#[test]
+fn every_jug_up_to_75_calls_its_pet_with_its_moves() {
+    use crate::beastmaster as bst;
+    assert_eq!(JugId::EVERY.len(), 29);
+    let mut called = std::collections::BTreeSet::new();
+    for jug in JugId::EVERY {
+        let mut h = fixture();
+        call(&mut h, jug);
+        let pet = h.state.pets.player();
+        let profile = pet.profile().unwrap();
+        assert_eq!(profile.label, jug.definition().pet_label);
+        assert!(called.insert(profile.reference.id), "{jug:?}");
+        assert_eq!(
+            h.state
+                .inventory
+                .count(Item::decode(jug.native_id()).unwrap()),
+            1,
+            "one jug is spent"
+        );
+        for m in bst::jug_moves(jug) {
+            assert_eq!(MoveId::decode(*m as u16), Ok(*m));
+            assert!(MoveId::READY.contains(m), "{m:?} has no menu row");
+        }
+        // A save carries it.
+        let saved = h.checkpoint();
+        let mut back = fixture();
+        back.restore(saved.clone()).unwrap();
+        assert_eq!(back.checkpoint().pets, saved.pets);
+    }
+}
+#[test]
+fn bestial_loyalty_calls_the_pet_and_keeps_the_jug() {
+    use crate::job_kit::Ability as Kit;
+    let mut h = fixture();
+    let item = Item::decode(JugId::MoleBroth.native_id()).unwrap();
+    assert!(h.state.inventory.add(item, 1));
+    assert!(send(
+        &mut h,
+        Command::EquipSlot {
+            slot: crate::loadout::Slot::Ammo,
+            item: Some(item)
+        }
+    ));
+    assert!(send(&mut h, Command::JobKit(Kit::BestialLoyalty)));
+    assert!(h.state.pets.player().present());
+    assert_eq!(h.state.inventory.count(item), 1);
+    assert_eq!(h.state.job_kit.recast(Kit::BestialLoyalty), 1200 * 60);
+    // Call Beast has its own wait.
+    assert_eq!(
+        h.state.beastmaster_ability_blocker(Ability::CallBeast),
+        Some("Release the current pet first")
+    );
+}
+
+/// A pet left far behind is brought to its owner, and a defeated one is
+/// reported as fallen rather than released.
+#[test]
+fn a_far_pet_is_brought_along_and_a_defeated_one_falls() {
+    let mut h = at_level(50);
+    call(&mut h, JugId::CarrotBroth);
+    let owner = h.state.player.position;
+    let far = owner + Vec3::X * 40.;
+    assert!(h.state.pets.player_mut().set_position(far, 0.));
+    step(&mut h, 1);
+    let near = h.state.pets.player().position().distance(owner);
+    assert!(near < 6., "{near}");
+    let profile = h.state.pets.player().profile().unwrap().reference.id;
+    while h.state.pets.player().alive() {
+        let hp = h.state.pets.player().hp();
+        h.state.pets.player_mut().receive_damage(hp);
+    }
+    step(&mut h, 2);
+    assert!(!h.state.pets.player().present());
+    let fell = |k: &crate::battle::Kind| matches!(k, crate::battle::Kind::PetFell { profile: p } if *p == profile);
+    let entries = h.state.battle.entries();
+    assert_eq!(entries.iter().filter(|e| fell(&e.kind)).count(), 1);
+    assert!(!entries
+        .iter()
+        .any(|e| matches!(e.kind, crate::battle::Kind::PetReleased { .. })));
+}
+
+/// A pet more than a route graph's reach behind still walks after its owner.
+#[test]
+fn a_pet_twenty_yalms_behind_walks_after_its_owner() {
+    let mut h = at_level(50);
+    call(&mut h, JugId::CarrotBroth);
+    step(&mut h, 2);
+    let owner = h.state.player.position;
+    let start = (0..16)
+        .map(|n| {
+            let (z, x) = (n as f32 * std::f32::consts::TAU / 16.).sin_cos();
+            owner + Vec3::new(x, 0., z) * 20.
+        })
+        .filter_map(|p| {
+            let g = h.state.collision.ground(p.xz(), owner.y + 1.)?;
+            Some(Vec3::new(p.x, g.height, p.z))
+        })
+        .find(|p| {
+            h.state.collision.can_stand(*p, 0.3)
+                && h.state
+                    .collision
+                    .segment_hit(*p + Vec3::Y, owner + Vec3::Y)
+                    .is_none()
+        })
+        .expect("open ground twenty yalms off");
+    assert!(h.state.pets.player_mut().set_position(start, 0.));
+    step(&mut h, 60);
+    let left = h.state.pets.player().position().distance(owner);
+    assert!(left < 18., "{left}");
+}
+/// The pet's own swing and the wait after it do not hold back a Ready move:
+/// the master's order comes first. A move under way does.
+#[test]
+fn a_ready_move_comes_before_the_pets_next_swing() {
+    let mut h = fixture();
+    call(&mut h, JugId::FishBroth);
+    let enemy = h.state.practice.unwrap().opponent.npc_id();
+    let target = crate::pets::Target::Enemy(enemy);
+    let p = h.state.pets.player_mut();
+    p.yield_swing();
+    p.grant_tp(1000);
+    assert!(p.begin_action(crate::pets::SWING, target, 15, 240, 0, 0));
+    assert!(p.recovery() > 0);
+    let id = MoveId::BubbleCurtain;
+    assert_eq!(h.state.beastmaster_ready_blocker(id), None);
+    assert!(send(&mut h, Command::UseBeastmasterReady(id)));
+    let pending = h.state.pets.player().pending().unwrap();
+    assert_eq!(pending.action, id as u16);
+    assert_eq!(h.state.pets.player().tp(), 0);
+    h.state.pets.player_mut().grant_tp(1000);
+    assert!(h.state.beastmaster_ready_blocker(id).is_some());
+}
+
+/// A body on the straight way back does not hold the pet up.
+#[test]
+fn a_pet_comes_back_past_a_body_in_its_way() {
+    let mut h = at_level(50);
+    call(&mut h, JugId::CarrotBroth);
+    step(&mut h, 2);
+    let area = h.state.area.clone().unwrap();
+    let (body, at) = area
+        .actors()
+        .iter()
+        .find_map(|a| {
+            // One with open ground on both sides of it.
+            (0..8).find_map(|n| {
+                let (z, x) = (n as f32 * std::f32::consts::TAU / 8.).sin_cos();
+                let way = Vec3::new(x, 0., z) * 4.;
+                let sides = [a.home + way, a.home - way];
+                sides
+                    .iter()
+                    .all(|p| {
+                        let g = h.state.collision.ground(p.xz(), p.y + 0.5);
+                        g.is_some_and(|g| (g.height - p.y).abs() < 0.05)
+                            && h.state.collision.can_stand(*p, 0.3)
+                    })
+                    .then_some((a.home, sides))
+            })
+        })
+        .expect("an actor on open ground");
+    // Its place beside the owner lies straight behind the body.
+    h.state.player.position = at[0] - Vec3::new(-1.5, 0., 1.5);
+    assert!(h.state.pets.player_mut().set_position(at[1], 0.));
+    assert!(at[1].distance(body) > 3.);
+    step(&mut h, 180);
+    let left = h.state.pets.player().position().distance(at[0]);
+    assert!(left < 2., "{left}");
+}
+
+/// A pet in a gap too tight for the route graph, walled off from its master,
+/// comes back to it instead of standing there for good.
+#[test]
+fn a_pet_pinned_against_a_wall_comes_back_to_its_master() {
+    let mut h = at_level(50);
+    call(&mut h, JugId::CarrotBroth);
+    step(&mut h, 2);
+    let owner = h.state.player.position;
+    let y = owner.y;
+    let pet = owner + Vec3::new(10., 0., 0.);
+    let quad = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]| [[a, b, c], [a, c, d]];
+    let (x0, z0, x1, z1) = (owner.x - 40., owner.z - 40., owner.x + 40., owner.z + 40.);
+    let mut tris = Vec::from(quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]));
+    let g = 0.4;
+    let corners = [(-g, -g), (g, -g), (g, g), (-g, g)].map(|(x, z)| (pet.x + x, pet.z + z));
+    for i in 0..4 {
+        let ((ax, az), (bx, bz)) = (corners[i], corners[(i + 1) % 4]);
+        tris.extend(quad(
+            [ax, y, az],
+            [bx, y, bz],
+            [bx, y + 4., bz],
+            [ax, y + 4., az],
+        ));
+    }
+    h.state.collision = std::sync::Arc::new(crate::collision::CollisionWorld::new(tris));
+    assert!(h.state.collision.can_stand(pet, 0.3));
+    assert!(h.state.pets.player_mut().set_position(pet, 0.));
+    step(&mut h, 60);
+    let left = h
+        .state
+        .pets
+        .player()
+        .position()
+        .distance(h.state.player.position);
+    assert!(left < 5., "{left}");
+}
+
+/// A pet follows its master down a ledge, by order or in a fight.
+#[test]
+fn a_pet_comes_down_a_ledge() {
+    let mut h = at_level(50);
+    call(&mut h, JugId::CarrotBroth);
+    step(&mut h, 2);
+    let owner = h.state.player.position;
+    let (y, top) = (owner.y, owner.y + 3.);
+    let quad = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]| [[a, b, c], [a, c, d]];
+    let (x0, z0, x1, z1) = (owner.x - 40., owner.z - 40., owner.x + 40., owner.z + 40.);
+    let edge = owner.x + 8.;
+    let mut tris = Vec::from(quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]));
+    tris.extend(quad(
+        [edge, top, z0],
+        [edge, top, z1],
+        [x1, top, z1],
+        [x1, top, z0],
+    ));
+    tris.extend(quad(
+        [edge, y, z0],
+        [edge, y, z1],
+        [edge, top, z1],
+        [edge, top, z0],
+    ));
+    h.state.collision = std::sync::Arc::new(crate::collision::CollisionWorld::new(tris));
+    let pet = Vec3::new(owner.x + 11., top, owner.z);
+    assert!(h.state.pets.player_mut().set_position(pet, 0.));
+    let mut last = pet;
+    for _ in 0..240 {
+        step(&mut h, 1);
+        let now = h.state.pets.player().position();
+        // It walks and drops; it is not set down beside its master.
+        assert!((now - last).xz().length() < 2.5, "{last} {now}");
+        last = now;
+    }
+    assert!((last.y - y).abs() < 0.1, "{last}");
+    assert!(last.distance(h.state.player.position) < 4., "{last}");
+}
+
+/// Hits wear the pet's hate down to nothing: the monster stays on the pet
+/// that fights it, not on the master who has done nothing.
+#[test]
+fn a_monster_stays_on_a_pet_whose_hate_has_worn_off() {
+    let mut h = fixture();
+    call(&mut h, JugId::FishBroth);
+    let enemy = h.state.practice.unwrap().opponent.npc_id();
+    let p = h.state.pets.player_mut();
+    p.set_target(Some(crate::pets::Target::Enemy(enemy)));
+    p.set_order(crate::pets::Order::Attack);
+    p.enmity_claim(enemy, 1, 0).unwrap();
+    let cap = p.caps().hp;
+    p.enmity_hurt(enemy, cap);
+    assert_eq!(h.state.pet_enmity_score(enemy), 0);
+    let view = h.state.enmity_view().unwrap();
+    let mask = crate::enmity::actor_mask(h.state.career, h.state.health.hp, h.state.party_battle);
+    let master = view.victim(enemy, mask).and_then(|a| view.entry(enemy, a));
+    assert!(master.is_none_or(|m| m == (0, 0)), "{master:?}");
+    assert!(pet_actions::defender(&h.state, enemy).is_some());
+    h.state
+        .pets
+        .player_mut()
+        .set_order(crate::pets::Order::Follow);
+    assert!(pet_actions::defender(&h.state, enemy).is_none());
 }

@@ -305,6 +305,7 @@ pub fn used_ability(command: &Command) -> Option<&'static str> {
         Command::Manafont => "Manafont",
         // The level 76-99 abilities of existing families.
         Command::Post75Ability(a) => a.label(),
+        Command::JobKit(a) => a.label(),
         _ => return None,
     })
 }
@@ -337,6 +338,12 @@ pub fn engine_names() -> Vec<&'static str> {
     out.extend(
         crate::special_abilities::Ability::ALL
             .iter()
+            .map(|a| a.label()),
+    );
+    out.extend(
+        crate::job_kit::Ability::ALL
+            .iter()
+            .filter(|a| a.presented())
             .map(|a| a.label()),
     );
     out.extend(crate::paladin::Ability::EVERY.iter().map(|a| a.label()));

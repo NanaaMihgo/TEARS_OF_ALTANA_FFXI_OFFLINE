@@ -398,7 +398,8 @@ fn release_inner(
             _ => 0,
         };
         let resistance = resistance
-            - bard_enfeebling_actions::element_bonus(s, key.target, definition.cast_element);
+            - bard_enfeebling_actions::element_bonus(s, key.target, definition.cast_element)
+            - s.job_rank("song_accuracy_bonus") as i16;
         let roll = field.sample_percentile()?;
         let d = crate::control_magic::resist_divisor(
             roll,

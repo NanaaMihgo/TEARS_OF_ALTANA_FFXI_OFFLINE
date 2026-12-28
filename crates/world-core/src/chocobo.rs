@@ -28,8 +28,10 @@
 //!   run.
 //! - The sales count is kept for the session only; there is no riding-time
 //!   gear, no Chocopass or Chocobo Ticket trade, no chocobo race (the San
-//!   d'Oria renters' riding game), no [S] stables and no field renters (they
-//!   are not placed); companions are not sent away on renting.
+//!   d'Oria renters' riding game); companions are not sent away on renting.
+//! - Al Zahbi's, the [S] cities' and the field's renters rent by an engine
+//!   menu (`authority::side_actions`), the [S] ones for gil instead of
+//!   allied notes. A field renter's ride starts in place.
 use crate::warp_network::{server_point, Point};
 use std::sync::OnceLock;
 
@@ -38,8 +40,14 @@ pub const SOURCE: &str = include_str!("../content/lsb/chocobo.tsv");
 /// The Chocobo License: quest key item 138 (`quest_log`, Chocobo's Wounds).
 pub const LICENCE: u16 = 138;
 /// The first Waypoint network destination index of the stables' exits
-/// (`warp_network`; 0xd0 + the stable's row).
+/// (`warp_network`): the first [`FIRST_EXITS`] rows count from here, the
+/// later ones from [`LATER_EXIT_INDEX`] (0xda and up are the gate
+/// passages').
 pub const EXIT_INDEX: u8 = 0xd0;
+const FIRST_EXITS: usize = 9;
+/// Between Onward to Adoulin's (200) and the first exits: seven indices.
+pub const LATER_EXIT_INDEX: u8 = 0xc9;
+const MOST_EXITS: usize = FIRST_EXITS + (EXIT_INDEX - LATER_EXIT_INDEX) as usize;
 /// The level from which a ride lasts the longer time.
 pub const LONG_RIDE_LEVEL: u8 = 20;
 /// The ride's length in 60 Hz ticks: 15 minutes, 30 from level 20.
@@ -68,7 +76,7 @@ pub struct Renter {
     pub id: u32,
     pub zone: u16,
     pub name: &'static str,
-    /// The rental menu (price, gil held, low-level flag).
+    /// The rental menu (price, gil held, low-level flag); 0: an engine menu.
     pub succeed: u16,
     /// The refusal (no licence or too low a level).
     pub fail: u16,
@@ -178,7 +186,7 @@ fn parse(source: &'static str) -> Result<Table, String> {
             return Err(format!("chocobo.tsv: renter {} without a stable", r.name));
         }
     }
-    if stables.len() > 16 {
+    if stables.iter().skip(MOST_EXITS).any(|s| s.exit.is_some()) {
         return Err("chocobo.tsv: more stables than exit indices".into());
     }
     Ok(Table {
@@ -213,18 +221,26 @@ pub fn renters() -> &'static [Renter] {
     &table().renters
 }
 
+/// The exit index of row `i` of the stables.
+fn row_index(i: usize) -> u8 {
+    match i.checked_sub(FIRST_EXITS) {
+        None => EXIT_INDEX + i as u8,
+        Some(later) => LATER_EXIT_INDEX + later as u8,
+    }
+}
+
 /// The stables' exits: (Waypoint destination index, arrival).
 pub fn exits() -> impl Iterator<Item = (u8, Point)> {
     stables()
         .iter()
         .enumerate()
-        .filter_map(|(i, s)| Some((EXIT_INDEX + i as u8, s.exit?)))
+        .filter_map(|(i, s)| Some((row_index(i), s.exit?)))
 }
 
 /// The exit destination index of `zone`'s stable.
 pub fn exit_index(zone: u16) -> Option<u8> {
     let i = stables().iter().position(|s| s.zone == zone)?;
-    stables()[i].exit.map(|_| EXIT_INDEX + i as u8)
+    stables()[i].exit.map(|_| row_index(i))
 }
 
 /// Whether `index` is a stable exit's Waypoint destination index.
@@ -344,8 +360,8 @@ mod tests {
     #[test]
     fn the_table_parses_with_its_stables_and_renters() {
         let t = table();
-        assert_eq!(t.stables.len(), 9);
-        assert_eq!(t.renters.len(), 18);
+        assert_eq!(t.stables.len(), 22);
+        assert_eq!(t.renters.len(), 31);
         assert_eq!(t.ride.len(), 62);
         // Every renter is a row of the city NPC table under its name.
         for r in renters() {
@@ -354,8 +370,8 @@ mod tests {
         }
         // Each exit is a ride zone; no city allows mounts.
         for s in stables() {
-            assert!(!rideable(s.zone), "{}", s.zone);
-            assert!(rideable(s.exit.unwrap().zone));
+            assert_eq!(rideable(s.zone), s.exit.is_none(), "{}", s.zone);
+            assert!(s.exit.is_none_or(|e| rideable(e.zone)));
         }
         let sandoria = stable(230).unwrap();
         assert_eq!((sandoria.level, sandoria.premium), (15, false));
@@ -364,7 +380,31 @@ mod tests {
         assert_eq!(exit.position, glam::Vec3::new(-126., 62., 274.));
         assert!(stable(244).unwrap().premium);
         assert_eq!(exit_index(230), Some(EXIT_INDEX));
-        assert!(is_exit(EXIT_INDEX) && !is_exit(EXIT_INDEX + 10));
+        assert_eq!(exit_index(252), Some(EXIT_INDEX + 8));
+        assert_eq!(exit_index(48), Some(LATER_EXIT_INDEX));
+        assert!(!is_exit(EXIT_INDEX + 9) && exits().count() == 13);
+    }
+
+    #[test]
+    fn no_exit_shares_its_index_with_another_waypoint_passage() {
+        let mut all: Vec<u8> = exits().map(|(i, _)| i).collect();
+        for i in &all {
+            assert!(crate::gate_passages::by_index(*i).is_none(), "{i:#x}");
+            assert!(crate::soa::waypoint(*i).is_none(), "{i:#x}");
+            assert_ne!(*i, crate::warp_network::ONWARD);
+            assert!(![
+                crate::gate_passages::CIRDAS_SLOT,
+                crate::gate_passages::YORCIA_SLOT
+            ]
+            .contains(i));
+        }
+        all.sort_unstable();
+        all.dedup();
+        assert_eq!(all.len(), exits().count());
+    }
+
+    #[test]
+    fn a_rider_is_faster() {
         assert!((speed_scale() - 1.6).abs() < 1e-6);
     }
 

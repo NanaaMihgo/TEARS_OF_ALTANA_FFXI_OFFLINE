@@ -438,6 +438,13 @@ pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
     // The kept gear's Ranged Accuracy and Ranged Attack.
     fighter.accuracy = add(fighter.accuracy, s.gear(Mod::RangedAccuracy));
     fighter.attack = add(fighter.attack, s.gear(Mod::RangedAttack));
+    fighter.attack = crate::job_traits::scale_up(fighter.attack, s.side_run.valor.attack());
+    // The meal's percents, up to their caps.
+    if let Some(meal) = s.meal.effects() {
+        use crate::meals::Effects;
+        fighter.accuracy = Effects::percent(fighter.accuracy, meal.ranged_accuracy_percent);
+        fighter.attack = Effects::percent(fighter.attack, meal.ranged_attack_percent);
+    }
     // re799: the job point gifts' ranged bonuses and COR's Ranged Accuracy
     // Bonus type (main job at 99).
     {

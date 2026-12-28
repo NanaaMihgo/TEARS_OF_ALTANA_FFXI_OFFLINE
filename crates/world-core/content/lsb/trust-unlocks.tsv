@@ -22,13 +22,13 @@
 903	Volker	quest	quests/bastok/Trust_Bastok	engine: nation quest / teacher (re823)
 904	Ajido-Marujido	quest	zones/Windurst_Woods/npcs/Apururu	engine: nation quest / teacher (re823)
 905	Trion	quest	zones/Chateau_dOraguille/npcs/_6h0	engine: the Prince Royal's door, rank 6 (re824)
-906	Zeid	cipher 10112	Festive Moogle (campaign event)	blocked: no source in the engine
-907	Lion	cipher 10113	Festive Moogle (campaign event)	blocked: no source in the engine
-908	Tenzen	cipher 10114	conquest points; Records of Eminence objective; Festive Moogle (campaign event)	blocked: his model (3012) has no owned rig the converter accepts, so the conquest guards do not sell his cipher
-909	Mihli Aliapoh	cipher 10115	Besieged imperial standing; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
-910	Valaineral	cipher 10116	Campaign allied notes; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
-911	Joachim	cipher 10117	Abyssea cruor (Cruor Prospector); Records of Eminence objective; Festive Moogle (campaign event)	blocked: the Cruor Prospector sells only the Lunar Abyssite (cruor is tracked; no cipher row)
-912	Naja Salaheem	cipher 10118	Festive Moogle (campaign event); login campaign	blocked: no source in the engine
+906	Zeid	cipher 10112	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+907	Lion	cipher 10113	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+908	Tenzen	cipher 10114	conquest points; Records of Eminence objective; Festive Moogle (campaign event)	engine: the Records of Eminence objective Alter Ego: Mihli Aliapoh gives the cipher
+909	Mihli Aliapoh	cipher 10115	Besieged imperial standing; Records of Eminence objective; Festive Moogle (campaign event)	engine: the Records of Eminence objective Alter Ego: Valaineral gives the cipher
+910	Valaineral	cipher 10116	Campaign allied notes; Records of Eminence objective; Festive Moogle (campaign event)	engine: the Records of Eminence objective Call Forth an Alter Ego gives the cipher
+911	Joachim	cipher 10117	Abyssea cruor (Cruor Prospector); Records of Eminence objective; Festive Moogle (campaign event)	engine: the Records of Eminence objective Alter Ego: Adelheid gives the cipher
+912	Naja Salaheem	cipher 10118	Festive Moogle (campaign event); login campaign	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 913	Prishe	quest	quests/hiddenQuests/Trust_Prishe	blocked: the Tavnazian Safehold door _0qa is not decoded among the engine actors (CoP past Dawn is tracked)
 914	Ulmia	quest	quests/hiddenQuests/Trust_Ulmia	blocked: the Misareaux Coast door _0p0 is not decoded among the engine actors (CoP past Dawn is tracked)
 915	Shikaree Z	quest	quests/hiddenQuests/Trust_ShikareeZ	engine: Perih Vashai (Windurst Woods), Windurst permit, CoP Three Paths done, not on 6-4/6-5/8-2 (re830)
@@ -38,76 +38,76 @@
 919	Gadalar	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 920	Rainemard	cipher 10119	Shanene (Batallia Downs [S])	blocked: no source in the engine
 921	Ingrid	quest	quests/hiddenQuests/Trust_Ingrid	engine: Rigobertine (Eastern Adoulin) after SoA The Merciless One
-922	Lehko Habhoka	cipher 10120	Festive Moogle (campaign event); login campaign	blocked: no source in the engine
+922	Lehko Habhoka	cipher 10120	Festive Moogle (campaign event); login campaign	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 923	Nashmeira	quest	quests/hiddenQuests/Trust_Nashmeira	engine: Imperial Whitegate, ToAU The Empress Crowned done (re830)
 924	Zazarg	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 925	Ovjang	cipher 10121	assault points; Festive Moogle (campaign event)	engine: an Assault commander sells the cipher for 3,000 Assault points (world_core::assault)
 926	Mnejing	cipher 10122	assault points; Festive Moogle (campaign event)	engine: an Assault commander sells the cipher for 3,000 Assault points (world_core::assault)
-927	Sakura	cipher 10123	Fields of Valor / Grounds of Tome tabs; Festive Moogle (campaign event)	blocked: no source in the engine
-928	Luzaf	cipher 10124	Festive Moogle (campaign event)	blocked: no source in the engine
-929	Najelith	cipher 10125	Festive Moogle (campaign event)	blocked: no source in the engine
-930	Aldo	cipher 10126	Festive Moogle (campaign event)	blocked: no source in the engine
-931	Moogle	cipher 10127	Festive Moogle (campaign event)	blocked: no source in the engine
-932	Fablinix	cipher 10128	Festive Moogle (campaign event)	blocked: no source in the engine
+927	Sakura	cipher 10123	Fields of Valor / Grounds of Tome tabs; Festive Moogle (campaign event)	engine: a Field Manual or Grounds Tome sells the cipher for 300 tabs
+928	Luzaf	cipher 10124	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+929	Najelith	cipher 10125	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+930	Aldo	cipher 10126	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+931	Moogle	cipher 10127	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+932	Fablinix	cipher 10128	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 933	Maat	quest	quests/hiddenQuests/Trust_Maat	engine: Maat (Ru'Lude Gardens) after six jobs beat him (limit_break::stars wins; re830)
-934	D.Shantotto	cipher 10129	Festive Moogle (campaign event)	blocked: no source in the engine
-935	Star Sibyl	cipher 10134	Festive Moogle (campaign event)	blocked: no source in the engine
-936	Karaha-Baruha	cipher 10142	Festive Moogle (campaign event)	blocked: no source in the engine
-937	Cid	cipher 10138	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
-938	Gilgamesh	cipher 10148	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
-939	Areuhat	cipher 10149	Festive Moogle (campaign event)	blocked: no source in the engine
+934	D.Shantotto	cipher 10129	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+935	Star Sibyl	cipher 10134	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+936	Karaha-Baruha	cipher 10142	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+937	Cid	cipher 10138	sparks of eminence; Festive Moogle (campaign event)	engine: the Sparks shops sell the cipher for 500 sparks
+938	Gilgamesh	cipher 10148	sparks of eminence; Festive Moogle (campaign event)	engine: the Sparks shops sell the cipher for 500 sparks
+939	Areuhat	cipher 10149	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 940	Semih Lafihna	cipher 10157	mission windurst 2_3_0_The_Three_Kingdoms; mission sandoria 2_3_2_Journey_to_Windurst; mission bastok 2_3_2_The_Emissary_Windurst; hidden quest Trust_Semih	engine: Cipher: Semih at San d'Oria 2-3, Windurst leg (re824)
-941	Elivira	cipher 10130	Festive Moogle (campaign event)	blocked: no source in the engine
-942	Noillurie	cipher 10131	Festive Moogle (campaign event)	blocked: no source in the engine
-943	Lhu Mhakaracca	cipher 10132	Festive Moogle (campaign event)	blocked: no source in the engine
-944	Ferreous Coffin	cipher 10133	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
+941	Elivira	cipher 10130	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+942	Noillurie	cipher 10131	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+943	Lhu Mhakaracca	cipher 10132	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+944	Ferreous Coffin	cipher 10133	sparks of eminence; Festive Moogle (campaign event)	engine: the Sparks shops sell the cipher for 500 sparks
 945	Lilisette	cipher 10137	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-946	Mumor	cipher 10135	Festive Moogle (campaign event)	blocked: no source in the engine
-947	Uka Totlihn	cipher 10136	Festive Moogle (campaign event)	blocked: no source in the engine
+946	Mumor	cipher 10135	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+947	Uka Totlihn	cipher 10136	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 948	Klara	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 949	Romaa Mihgo	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-950	Kuyin Hathdenna	cipher 10141	Festive Moogle (campaign event)	blocked: no source in the engine
+950	Kuyin Hathdenna	cipher 10141	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 951	Rahal	cipher 10139	conquest points; Festive Moogle (campaign event)	engine: Cipher: Rahal from a conquest guard (1000 conquest points)
-952	Koru-Moru	cipher 10140	Fields of Valor / Grounds of Tome tabs; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
+952	Koru-Moru	cipher 10140	Fields of Valor / Grounds of Tome tabs; Records of Eminence objective; Festive Moogle (campaign event)	engine: a Field Manual or Grounds Tome sells the cipher for 300 tabs
 953	Pieuje (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 954	Invincible Shld (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 955	Apururu (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 956	Jakoh Wahcondalo (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 957	Flaviria (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-958	Babban	cipher 10143	Festive Moogle (campaign event)	blocked: no source in the engine
-959	Abenzio	cipher 10144	Festive Moogle (campaign event)	blocked: no source in the engine
-960	Rughadjeen	cipher 10145	Festive Moogle (campaign event)	blocked: no source in the engine
+958	Babban	cipher 10143	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+959	Abenzio	cipher 10144	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+960	Rughadjeen	cipher 10145	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 961	Kukki-Chebukki	cipher 10146	conquest points; Festive Moogle (campaign event)	engine: Cipher: Kukki from a conquest guard (1000 conquest points)
-962	Margret	cipher 10147	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: no source in the engine
+962	Margret	cipher 10147	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 963	Chacharoon	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-964	Lhe Lhangavo	cipher 10150	Festive Moogle (campaign event)	blocked: no source in the engine
+964	Lhe Lhangavo	cipher 10150	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 965	Arciela	cipher 10184	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-966	Mayakov	cipher 10151	Festive Moogle (campaign event)	blocked: no source in the engine
-967	Qultada	cipher 10152	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
-968	Adelheid	cipher 10153	Campaign allied notes; Records of Eminence objective; Festive Moogle (campaign event)	blocked: no source in the engine
-969	Amchuchu	cipher 10154	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: no source in the engine
-970	Brygid	cipher 10155	Festive Moogle (campaign event)	blocked: no source in the engine
-971	Mildaurion	cipher 10156	Festive Moogle (campaign event)	blocked: no source in the engine
+966	Mayakov	cipher 10151	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+967	Qultada	cipher 10152	sparks of eminence; Festive Moogle (campaign event)	engine: the Sparks shops sell the cipher for 500 sparks
+968	Adelheid	cipher 10153	Campaign allied notes; Records of Eminence objective; Festive Moogle (campaign event)	engine: the Records of Eminence objective Alter Ego: Tenzen gives the cipher
+969	Amchuchu	cipher 10154	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+970	Brygid	cipher 10155	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+971	Mildaurion	cipher 10156	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 972	Halver	cipher 10158	mission windurst 2_3_3_The_Three_Kingdoms_Sandoria2; mission windurst 2_3_1_The_Three_Kingdoms_Sandoria; mission sandoria 2_3_0_Journey_Abroad; mission bastok 2_3_1_The_Emissary_Sandoria; mission bastok 2_3_3_The_Emissary_Sandoria2; hidden quest Trust_Halver	engine: Cipher: Halver at San d'Oria 2-3 (re824)
-973	Rongelouts	cipher 10161	Festive Moogle (campaign event)	blocked: no source in the engine
-974	Leonoyne	cipher 10163	Festive Moogle (campaign event)	blocked: no source in the engine
-975	Maximilian	cipher 10164	Festive Moogle (campaign event)	blocked: no source in the engine
-976	Kayeel-Payeel	cipher 10165	Festive Moogle (campaign event)	blocked: no source in the engine
-977	Robel-Akbel	cipher 10166	Festive Moogle (campaign event)	blocked: no source in the engine
-978	Kupofried	cipher 10162	Festive Moogle (campaign event)	blocked: no source in the engine
+973	Rongelouts	cipher 10161	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+974	Leonoyne	cipher 10163	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+975	Maximilian	cipher 10164	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+976	Kayeel-Payeel	cipher 10165	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+977	Robel-Akbel	cipher 10166	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+978	Kupofried	cipher 10162	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 979	Selh'teus	cipher 10173	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 980	Yoran-Oran (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 981	Sylvie (UC)	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 982	Abquhbah	cipher 10169	hidden quest Trust_Abquhbah	engine: Cipher: Abquhbah from Abquhbah (Whitegate), ToAU Immortal Sentries done, RoV at Ever Forward or later
 983	Balamor	cipher 10172	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-984	August	cipher 10175	Festive Moogle (campaign event)	blocked: no source in the engine
-985	Rosulatia	cipher 10176	Festive Moogle (campaign event)	blocked: no source in the engine
-986	Teodor	cipher 10179	Festive Moogle (campaign event)	blocked: no source in the engine
-987	Ullegore	cipher 10178	Festive Moogle (campaign event)	blocked: no source in the engine
+984	August	cipher 10175	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+985	Rosulatia	cipher 10176	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+986	Teodor	cipher 10179	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+987	Ullegore	cipher 10178	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 988	Makki-Chebukki	cipher 10180	conquest points; Festive Moogle (campaign event)	engine: Cipher: Makki from a conquest guard (1000 conquest points)
-989	King Of Hearts	cipher 10181	sparks of eminence; Festive Moogle (campaign event)	blocked: no source in the engine
-990	Morimar	cipher 10182	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: no source in the engine
-991	Darrcuiln	cipher 10183	Festive Moogle (campaign event)	blocked: no source in the engine
+989	King Of Hearts	cipher 10181	sparks of eminence; Festive Moogle (campaign event)	engine: the Sparks shops sell the cipher for 500 sparks
+990	Morimar	cipher 10182	Festive Moogle (campaign event); bayld (Ujlei Zelekko)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+991	Darrcuiln	cipher 10183	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 992	Ark HM	cipher 10188	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 993	Ark EV	cipher 10191	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 994	Ark MR	cipher 10190	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
@@ -129,8 +129,8 @@
 1012	Nashmeira II	cipher 10170	mission rov 2_07_Ever_Forward; mission rov 2_09_Aphmaus_Light	engine: Cipher: Nashmeira II at RoV Ever Forward
 1013	Lilisette II	cipher 10171	mission rov 2_16_Ganged_Up_On	engine: Cipher: Lilisette II at RoV Ganged Up On
 1014	Tenzen II	cipher 10167	mission rov 2_02_Crashing_Waves	engine: Cipher: Tenzen II at RoV Crashing Waves
-1015	Mumor II	cipher 10177	Festive Moogle (campaign event)	blocked: no source in the engine
-1016	Ingrid II	cipher 10174	Festive Moogle (campaign event)	blocked: no source in the engine
+1015	Mumor II	cipher 10177	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
+1016	Ingrid II	cipher 10174	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)
 1017	Arciela II	quest	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
 1018	Iroha II	cipher 10186	-	blocked: LandSandBoat gives no source (login/campaign only or unimplemented)
-1019	Shantotto II	cipher 10187	Festive Moogle (campaign event)	blocked: no source in the engine
+1019	Shantotto II	cipher 10187	Festive Moogle (campaign event)	blocked: only a timed campaign gives it, which LandSandBoat keeps off (its people are not in the client)

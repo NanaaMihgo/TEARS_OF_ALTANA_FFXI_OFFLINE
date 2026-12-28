@@ -258,3 +258,8 @@ id	name	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	use	other
 #   8b86eb22dfce75f4883a133f148a729abe9c16f4, by hand; it has no item_mods. Its
 #   weapon numbers are kept-weapons.tsv's.
 16483	onion_knife	1	474849	3	159	0	0	0	0	0	0	0	0	0	0	-	-
+# The Ram Staff and Fourth Staff (world_core::crystal_war gives them; their
+#   enchantment is world_core::item_uses'): item_equipment (level, jobs, slot,
+#   MId), same commit, by hand; they have no item_mods.
+18612	ram_staff	1	4194303	1	355	0	0	0	0	0	0	0	0	0	0	-	-
+18613	fourth_staff	1	4194303	1	357	0	0	0	0	0	0	0	0	0	0	-	-

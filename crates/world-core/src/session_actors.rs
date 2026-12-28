@@ -374,6 +374,11 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::limbus_sectors::actor(b.area_ordinal, id)
                     // The orb battlefields' Armoury Crates (`crate::bcnm`).
                     || crate::bcnm::crate_zone(id) == Some(b.area_ordinal)
+                    || crate::bcnm::is_entrance(b.area_ordinal, id)
+                    // The Treasure Caskets (`crate::side_systems`).
+                    || crate::side_systems::caskets::is_casket(b.area_ordinal, id)
+                    || crate::side_systems::clamming::point(id).is_some()
+                    || crate::side_systems::beastman_treasure::site(id).is_some()
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || crate::abyssea_nms::actor(b.area_ordinal, id)
                     // The field areas' ??? (`crate::field_pops`).
@@ -475,6 +480,9 @@ mod tests {
             if crate::field_pops::actor(p.zone, p.id) {
                 markers.push((p.zone, p.id));
             }
+        }
+        for f in crate::field_pops::finds() {
+            markers.push((f.zone, f.id));
         }
         // Dynamis's ??? (`crate::dynamis_spawns`), in the ten areas.
         for zone in [185, 186, 187, 188, 134, 135, 39, 40, 41, 42] {
@@ -861,7 +869,7 @@ mod tests {
     fn every_runtime_actor_source_is_covered() {
         let mut found = Vec::new();
         for (path, text) in world_core_sources() {
-            if path.ends_with("_tests.rs") || path.ends_with("session_actors.rs") {
+            if path.ends_with("tests.rs") || path.ends_with("session_actors.rs") {
                 continue;
             }
             // Library code only: stop at the file's inline test module.

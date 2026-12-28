@@ -70,6 +70,10 @@ pub(super) fn answer(
                 npc.pages = vec![offer.page];
             }
         }
+        Otherwise::Epilogue(row) => {
+            wotg_actions::settle_epilogue(state, row, keep);
+            state.conversation.close();
+        }
         Otherwise::MawPassage { before } => {
             if !keep {
                 state.warp_request = None;
@@ -220,6 +224,10 @@ pub(super) fn answer(
                 }
                 if to_norg {
                     super::rov_actions::to_norg(state);
+                }
+                // Brushing Up's answer names the dish.
+                if played {
+                    state.rov.choose_dish(option);
                 }
                 super::trust_actions::rov_ciphers(state);
             } else {

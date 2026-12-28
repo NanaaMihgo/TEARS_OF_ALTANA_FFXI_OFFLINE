@@ -10,7 +10,7 @@ fn level(state: &State) -> u8 {
 }
 
 /// The stable of the current area and `actor`, when `actor` is its renter.
-fn stable_of(
+pub(super) fn stable_of(
     state: &State,
     actor: u32,
 ) -> Option<(&'static chocobo::Renter, &'static chocobo::Stable)> {
@@ -21,8 +21,13 @@ fn stable_of(
 
 /// Whether the character may rent at `stable`: the Chocobo License held
 /// and the stable's level reached.
-fn qualifies(state: &State, stable: &chocobo::Stable) -> bool {
+pub(super) fn qualifies(state: &State, stable: &chocobo::Stable) -> bool {
     state.quest_log.has_key(chocobo::LICENCE) && level(state) >= stable.level
+}
+
+/// What a ride from `stable` costs now.
+pub(super) fn price(state: &State, stable: &chocobo::Stable) -> u32 {
+    chocobo::price(stable, level(state), state.chocobo_sales.count(stable.zone))
 }
 
 /// Talk to a stable's renter: with the licence and the level, the renter's
@@ -40,7 +45,7 @@ pub(super) fn rent(state: &mut State, actor: u32) -> bool {
     let Some((renter, stable)) = stable_of(state, actor) else {
         return false;
     };
-    if !qualifies(state, stable) {
+    if renter.succeed == 0 || !qualifies(state, stable) {
         return false;
     }
     let now = state.clock.ticks();
@@ -51,7 +56,7 @@ pub(super) fn rent(state: &mut State, actor: u32) -> bool {
         );
         return true;
     }
-    let price = chocobo::price(stable, level(state), state.chocobo_sales.count(stable.zone));
+    let price = price(state, stable);
     let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
     state.resident_talk = Some(crate::lsb_talk::Cue {
         zone: renter.zone,
@@ -94,7 +99,7 @@ pub(super) fn hire(state: &mut State, actor: u32, option: i32) -> bool {
             return false;
         }
     }
-    let price = chocobo::price(stable, level(state), state.chocobo_sales.count(stable.zone));
+    let price = price(state, stable);
     if !state.wallet.debit(price) {
         state
             .battle

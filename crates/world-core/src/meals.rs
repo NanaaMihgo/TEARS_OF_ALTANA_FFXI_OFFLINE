@@ -14,9 +14,13 @@
 //!   defense, accuracy and evasion (`physical::player`; LandSandBoat adds
 //!   `min(stat * percent / 100, cap)`).
 //!
-//! Every other modifier of the table (ranged attack and accuracy, HP and MP
-//! recovered while resting, resistances, killer effects, magic accuracy and
-//! the rest) is kept as data and not applied yet. **ENGINE**: LandSandBoat
+//! - every modifier the worn gear can have too (HP and MP while resting,
+//!   Store TP, killer effects, resistances, magic accuracy and the rest):
+//!   `State::gear` adds the meal's ([`Meal::modifier`]);
+//! - ranged attack, ranged accuracy and magic accuracy by percent;
+//! - what helps a synthesis or a fisher ([`Craft`]).
+//!
+//! **ENGINE**: LandSandBoat
 //! refuses raw fish to all but Mithra and raw meat to all but Galka; the
 //! engine lets every race eat them.
 //!
@@ -28,6 +32,7 @@
 //!
 //! The meal rides beside the save (`world_host::meals`, `.meal`): the item
 //! and the ticks left.
+use crate::gear_mods::Mod;
 use std::sync::OnceLock;
 
 pub const FOODS: &str = include_str!("../content/lsb/food-effects.tsv");
@@ -46,10 +51,26 @@ pub struct Effects {
     pub attack_percent: (u16, u16),
     pub defense_percent: (u16, u16),
     pub accuracy_percent: (u16, u16),
+    pub ranged_attack_percent: (u16, u16),
+    pub ranged_accuracy_percent: (u16, u16),
+    pub magic_accuracy_percent: (u16, u16),
     pub attack: i16,
     pub defense: i16,
     pub accuracy: i16,
     pub evasion: i16,
+    pub craft: Craft,
+}
+
+/// What a meal does for a synthesis: percent points of success, 512ths of
+/// high quality, percent points off a lost material and on a skill gain; and
+/// the last for a catch.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Craft {
+    pub success: u8,
+    pub quality: u8,
+    pub loss: u8,
+    pub gain: u8,
+    pub fishing: u8,
 }
 
 impl Effects {
@@ -81,7 +102,15 @@ impl Effects {
             percent("Defense", self.defense_percent),
             flat("Accuracy", self.accuracy),
             percent("Accuracy", self.accuracy_percent),
+            percent("Ranged Attack", self.ranged_attack_percent),
+            percent("Ranged Accuracy", self.ranged_accuracy_percent),
+            percent("Magic Accuracy", self.magic_accuracy_percent),
             flat("Evasion", self.evasion),
+            flat("Synthesis success rate", self.craft.success.into()),
+            flat("High-quality success rate", self.craft.quality.into()),
+            flat("Synthesis material loss", -i16::from(self.craft.loss)),
+            flat("Synthesis skill gain rate", self.craft.gain.into()),
+            flat("Fishing skill gain rate", self.craft.fishing.into()),
         ])
         .flatten()
         .collect()
@@ -110,9 +139,74 @@ pub struct Food {
     pub name: &'static str,
     pub seconds: u32,
     pub effects: Effects,
+    /// The modifiers it shares with worn gear.
+    pub more: Vec<(Mod, i32)>,
     /// How many of its modifiers the engine applies, and how many it has.
     pub applied: u8,
     pub mods: u8,
+}
+
+impl Food {
+    /// Everything it gives, in the game's words.
+    pub fn labels(&self) -> Vec<String> {
+        let mut out = self.effects.labels();
+        out.extend(
+            self.more
+                .iter()
+                .map(|(m, v)| format!("{} {v:+}{}", words(*m), if m.percent() { "%" } else { "" })),
+        );
+        out
+    }
+}
+/// A shared modifier in the game's words.
+fn words(m: Mod) -> &'static str {
+    match m {
+        Mod::RestHp => "HP recovered while healing",
+        Mod::RestMp => "MP recovered while healing",
+        Mod::StoreTp => "\"Store TP\"",
+        Mod::SubtleBlow => "\"Subtle Blow\"",
+        Mod::DoubleAttack => "\"Double Attack\"",
+        Mod::TripleAttack => "\"Triple Attack\"",
+        Mod::Enmity => "Enmity",
+        Mod::RangedAccuracy => "Ranged Accuracy",
+        Mod::RangedAttack => "Ranged Attack",
+        Mod::MagicAccuracy => "Magic Accuracy",
+        Mod::MagicAttack => "\"Magic Atk. Bonus\"",
+        Mod::MagicDefense => "\"Magic Def. Bonus\"",
+        Mod::MagicEvasion => "Magic Evasion",
+        Mod::DefensePercent => "Defense",
+        Mod::FireEvasion => "Resistance against fire",
+        Mod::WindEvasion => "Resistance against wind",
+        Mod::EarthEvasion => "Resistance against earth",
+        Mod::DarkEvasion => "Resistance against dark",
+        Mod::SleepResist => "\"Resist Sleep\"",
+        Mod::PoisonResist => "\"Resist Poison\"",
+        Mod::ParalyzeResist => "\"Resist Paralyze\"",
+        Mod::BlindResist => "\"Resist Blind\"",
+        Mod::SilenceResist => "\"Resist Silence\"",
+        Mod::PetrifyResist => "\"Resist Petrify\"",
+        Mod::VirusResist => "\"Resist Virus\"",
+        Mod::StunResist => "\"Resist Stun\"",
+        Mod::CurseResist => "\"Resist Curse\"",
+        Mod::GravityResist => "\"Resist Gravity\"",
+        Mod::SlowResist => "\"Resist Slow\"",
+        Mod::AmnesiaResist => "\"Resist Amnesia\"",
+        Mod::CharmResist => "\"Resist Charm\"",
+        Mod::BeastKiller => "\"Beast Killer\"",
+        Mod::PlantoidKiller => "\"Plantoid Killer\"",
+        Mod::AquanKiller => "\"Aquan Killer\"",
+        Mod::BirdKiller => "\"Bird Killer\"",
+        Mod::UndeadKiller => "\"Undead Killer\"",
+        Mod::ArcanaKiller => "\"Arcana Killer\"",
+        Mod::DragonKiller => "\"Dragon Killer\"",
+        Mod::AmorphKiller => "\"Amorph Killer\"",
+        Mod::DemonKiller => "\"Demon Killer\"",
+        Mod::LizardKiller => "\"Lizard Killer\"",
+        Mod::VerminKiller => "\"Vermin Killer\"",
+        Mod::CombatSkillUp => "Combat skill gain rate",
+        Mod::MagicSkillUp => "Magic skill gain rate",
+        other => other.name(),
+    }
 }
 
 /// What a medicine removes.
@@ -167,6 +261,7 @@ fn parse_foods() -> Result<Vec<Food>, String> {
             return Err(bad());
         }
         let mut e = Effects::default();
+        let mut more = Vec::new();
         let (mut applied, mut mods) = (0u8, 0u8);
         for m in f[4].split(',') {
             let (name, value) = m.split_once(':').ok_or_else(bad)?;
@@ -198,10 +293,21 @@ fn parse_foods() -> Result<Vec<Food>, String> {
                 "DEF" => e.defense = v,
                 "ACC" => e.accuracy = v,
                 "EVA" => e.evasion = v,
-                n if !n.is_empty() && n.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') => {
-                    applied -= 1
-                }
-                _ => return Err(bad()),
+                "FOOD_RATTP" => e.ranged_attack_percent.0 = u,
+                "FOOD_RATT_CAP" => e.ranged_attack_percent.1 = u,
+                "FOOD_RACCP" => e.ranged_accuracy_percent.0 = u,
+                "FOOD_RACC_CAP" => e.ranged_accuracy_percent.1 = u,
+                "FOOD_MACCP" => e.magic_accuracy_percent.0 = u,
+                "FOOD_MACC_CAP" => e.magic_accuracy_percent.1 = u,
+                "SYNTH_SUCCESS_RATE" => e.craft.success = u.min(99) as u8,
+                "SYNTH_HQ_RATE" => e.craft.quality = u.min(99) as u8,
+                "SYNTH_MATERIAL_LOSS" => e.craft.loss = u.min(99) as u8,
+                "SYNTH_SKILL_GAIN" => e.craft.gain = u.min(99) as u8,
+                "FISHING_SKILL_GAIN" => e.craft.fishing = u.min(99) as u8,
+                n => match Mod::decode(n).map_err(|_| bad())? {
+                    Some(m) => more.push((m, i32::from(v))),
+                    None => applied -= 1,
+                },
             }
         }
         out.push(Food {
@@ -209,6 +315,7 @@ fn parse_foods() -> Result<Vec<Food>, String> {
             name: f[1],
             seconds,
             effects: e,
+            more,
             applied,
             mods,
         });
@@ -216,7 +323,8 @@ fn parse_foods() -> Result<Vec<Food>, String> {
     Ok(out)
 }
 
-fn cure(name: &str) -> Option<Cure> {
+/// The harmful effect LandSandBoat calls `name`.
+pub(crate) fn cure(name: &str) -> Option<Cure> {
     use crate::friendly_afflictions::Effect as A;
     Some(match name {
         "poison" => Cure::Affliction(A::Poison),
@@ -282,8 +390,95 @@ pub fn foods() -> &'static [Food] {
 pub fn medicines() -> &'static [Medicine] {
     &tables().medicines
 }
-/// The food of a satchel item (the table is sorted by item).
+/// The rations the books of Fields and Grounds of Valor hand over
+/// (`crate::side_systems::valor`): eaten on the spot, never carried, so their
+/// numbers are the engine's own and no item's. The first four are in both
+/// books, the rest in the Grounds'.
+pub fn rations() -> &'static [Food] {
+    static T: OnceLock<Vec<Food>> = OnceLock::new();
+    T.get_or_init(|| {
+        let ration = |n: u16, name, effects, more: Vec<(Mod, i32)>| Food {
+            item: 0xff00 + n,
+            name,
+            seconds: 1800,
+            effects,
+            more,
+            applied: 1,
+            mods: 1,
+        };
+        let stat = |i: usize, v: i16| {
+            let mut a = [0; 7];
+            a[i] = v;
+            a
+        };
+        let none = Effects::default();
+        vec![
+            ration(
+                1,
+                "Dried Meat",
+                Effects {
+                    attributes: stat(0, 4),
+                    attack_percent: (22, 63),
+                    ..none
+                },
+                vec![],
+            ),
+            ration(
+                2,
+                "Salted Fish",
+                Effects {
+                    attributes: stat(2, 2),
+                    defense_percent: (30, 86),
+                    ..none
+                },
+                vec![],
+            ),
+            ration(
+                3,
+                "Hard Cookie",
+                Effects {
+                    attributes: stat(4, 4),
+                    mp: 30,
+                    ..none
+                },
+                vec![],
+            ),
+            ration(
+                4,
+                "Instant Noodles",
+                Effects {
+                    attributes: stat(2, 1),
+                    hp_percent: (27, 75),
+                    ..none
+                },
+                vec![(Mod::StoreTp, 5)],
+            ),
+            ration(
+                5,
+                "Dried Agaricus",
+                Effects {
+                    attributes: stat(5, 4),
+                    ..none
+                },
+                vec![],
+            ),
+            ration(
+                6,
+                "Instant Rice",
+                Effects {
+                    attributes: stat(6, 6),
+                    ..none
+                },
+                vec![],
+            ),
+        ]
+    })
+}
+/// The food of a satchel item (the table is sorted by item), or a ration.
 pub fn food(item: u16) -> Option<&'static Food> {
+    if let Some(r) = rations().iter().find(|r| r.item == item) {
+        return Some(r);
+    }
     let foods = foods();
     foods
         .binary_search_by_key(&item, |f| f.item)
@@ -346,6 +541,20 @@ impl Meal {
     pub fn effects(self) -> Option<&'static Effects> {
         food(self.item()?).map(|f| &f.effects)
     }
+    /// What it adds to a modifier the worn gear can have too.
+    pub fn modifier(self, m: Mod) -> i32 {
+        self.item().and_then(food).map_or(0, |f| {
+            f.more
+                .iter()
+                .filter(|(have, _)| *have == m)
+                .map(|(_, v)| v)
+                .sum()
+        })
+    }
+    /// What it does for a synthesis.
+    pub fn craft(self) -> Craft {
+        self.effects().map(|e| e.craft).unwrap_or_default()
+    }
     pub fn validate(self) -> Result<(), String> {
         let ok = if self.remaining == 0 {
             self.item == 0
@@ -386,7 +595,7 @@ mod tests {
     #[test]
     fn a_food_tells_what_it_gives() {
         assert_eq!(
-            food(4381).unwrap().effects.labels(),
+            food(4381).unwrap().labels(),
             ["STR +5", "AGI +1", "INT -2", "Attack +22% (max. 60)"]
         );
     }
@@ -394,7 +603,7 @@ mod tests {
     #[test]
     fn the_tables_parse_and_join_the_crafting_items() {
         validate_definition().unwrap();
-        assert_eq!(foods().len(), 659);
+        assert_eq!(foods().len(), 660);
         assert_eq!(medicines().len(), 22);
         // Meat Jerky: STR +3, INT -1, attack +23 % up to 30, 30 minutes.
         let jerky = food(4376).unwrap();
@@ -406,13 +615,24 @@ mod tests {
         let pie = food(4413).unwrap();
         assert_eq!(pie.effects.mp, 25);
         assert_eq!(pie.effects.attributes, [0, 0, 0, -1, 3, 0, 0]);
-        // Rice Ball keeps HP while healing as data only.
+        // Rice Ball: HP while healing, an effect it shares with gear.
         let rice = food(4405).unwrap();
-        assert_eq!((rice.effects.hp, rice.applied + 1), (10, rice.mods));
+        assert_eq!((rice.effects.hp, rice.applied), (10, rice.mods));
+        assert_eq!(rice.more, [(Mod::RestHp, 1)]);
+        assert_eq!(Meal::eat(rice).modifier(Mod::RestHp), 1);
+        assert_eq!(Meal::default().modifier(Mod::RestHp), 0);
+        let rusk = food(5784).unwrap().effects.craft;
+        assert_eq!((rusk.quality, rusk.loss), (3, 6));
+        // Every modifier does something, and every shared one has its words.
+        let idle: i32 = foods().iter().map(|f| i32::from(f.mods - f.applied)).sum();
+        assert_eq!(idle, 0);
+        for (m, _) in foods().iter().flat_map(|f| &f.more) {
+            assert_ne!(words(*m), m.name(), "{m:?}");
+        }
         // Every food is a crafting item; most take effect in full.
         assert!(foods().iter().all(|f| f.mods > 0 && f.applied <= f.mods));
         let full = foods().iter().filter(|f| f.applied == f.mods).count();
-        assert!(full > 200, "{full}");
+        assert!(full >= 650, "{full}");
         assert!(foods().iter().filter(|f| f.applied > 0).count() > 600);
         assert_eq!(food(4112), None);
         // Potions, ethers, the Remedy and the Panacea.

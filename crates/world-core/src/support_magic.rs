@@ -374,6 +374,15 @@ impl Effects {
         }
         Some(remaining)
     }
+    /// End one effect: Sublimation takes Refresh off.
+    pub fn end(&mut self, target: u8, s: Spell) {
+        self.buffs[usize::from(target)][kind(s)] = Buff::default();
+        if s == Spell::Refresh {
+            if let Some(slot) = crate::expansion_magic::overlay(Spell::RefreshII) {
+                self.overlay[usize::from(target)][slot] = 0;
+            }
+        }
+    }
     pub fn clear(&mut self, target: u8) {
         self.buffs[usize::from(target)] = [Buff::default(); 8];
         self.overlay[usize::from(target)] = [0; crate::expansion_magic::OVERLAY];
@@ -418,6 +427,43 @@ impl Effects {
             }
         }
         pulses
+    }
+    /// `more` ticks on top of an effect's own duration, given back a tick at a
+    /// time (`crate::ability_wait::held`), so a record holds ordinary values.
+    pub(crate) fn lengthen(&mut self, more: u32, now: u64) {
+        for b in self.buffs.iter_mut().flatten() {
+            if let Some(s) = b.spell {
+                crate::ability_wait::hold(&mut b.remaining, duration(s), more, now);
+            }
+        }
+    }
+    /// What is left of `spell` on `target`: its own buff or the overlay's.
+    pub(crate) fn left(&self, target: u8, spell: Spell) -> Option<u32> {
+        let row = self.buffs.get(usize::from(target))?;
+        let own = row.iter().find(|b| b.spell == Some(spell));
+        own.map(|b| b.remaining)
+            .or_else(|| {
+                let slot = crate::expansion_magic::overlay(spell)?;
+                Some(self.overlay[usize::from(target)][slot])
+            })
+            .filter(|n| *n > 0)
+    }
+    /// Give `spell` on `target` one tick back, never above its full time.
+    pub(crate) fn give_back(&mut self, target: u8, spell: Spell) {
+        let t = usize::from(target);
+        if let Some(b) = self
+            .buffs
+            .get_mut(t)
+            .and_then(|r| r.iter_mut().find(|b| b.spell == Some(spell)))
+        {
+            b.remaining = (b.remaining + 1).min(duration(spell));
+        } else if let Some(slot) = crate::expansion_magic::overlay(spell) {
+            if let Some(n) = self.overlay.get_mut(t).map(|r| &mut r[slot]) {
+                if *n > 0 {
+                    *n = (*n + 1).min(crate::expansion_magic::duration(spell));
+                }
+            }
+        }
     }
     pub fn magical(self, target: u8, amount: u16) -> u16 {
         ((u32::from(amount) * (1024 - u32::from(self.power(target, 1)))) / 1024) as u16

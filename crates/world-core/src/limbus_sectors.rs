@@ -1031,6 +1031,7 @@ fn parse(text: &str) -> Result<Table, String> {
                 };
                 if usize::from(group) == groups.len() + 1 {
                     groups.push(LootGroup {
+                        whose: Default::default(),
                         rolls,
                         rows: Vec::new(),
                     });

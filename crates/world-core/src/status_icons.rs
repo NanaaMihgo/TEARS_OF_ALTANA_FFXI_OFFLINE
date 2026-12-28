@@ -3,8 +3,15 @@
 //! ENGINE-AUTHORED label, whose first letters stand in for an icon a baked
 //! HUD does not hold.
 
-/// Status number and label, in id order.
+/// Status number and label, in id order. The harmful ones here (Curse, Charm,
+/// Amnesia, Terror, Plague, Max HP Down) are those the baked HUD's older set of
+/// harmful icons lacks.
 pub const BUFFS: &[(u16, &str)] = &[
+    (9, "Curse"),
+    (14, "Charm"),
+    (16, "Amnesia"),
+    (28, "Terror"),
+    (31, "Plague"),
     (32, "Flee"),
     (34, "Blaze Spikes"),
     (35, "Ice Spikes"),
@@ -44,7 +51,16 @@ pub const BUFFS: &[(u16, &str)] = &[
     (77, "Camouflage"),
     (78, "Divine Seal"),
     (79, "Elemental Seal"),
+    (80, "STR Boost"),
+    (81, "DEX Boost"),
+    (82, "VIT Boost"),
+    (83, "AGI Boost"),
+    (84, "INT Boost"),
+    (85, "MND Boost"),
+    (86, "CHR Boost"),
     (87, "Trick Attack"),
+    (88, "Max HP Boost"),
+    (89, "Max MP Boost"),
     (90, "Accuracy Boost"),
     (91, "Attack Boost"),
     (92, "Evasion Boost"),
@@ -69,6 +85,22 @@ pub const BUFFS: &[(u16, &str)] = &[
     (117, "Warding Circle"),
     (118, "Ancient Circle"),
     (126, "Spirit Surge"),
+    (144, "Max HP Down"),
+    (155, "Medicated"),
+    (162, "Enchantment"),
+    (169, "Potency"),
+    (170, "Regain"),
+    (176, "Quickening"),
+    (178, "Firestorm"),
+    (179, "Hailstorm"),
+    (180, "Windstorm"),
+    (181, "Sandstorm"),
+    (182, "Thunderstorm"),
+    (183, "Rainstorm"),
+    (184, "Aurorastorm"),
+    (185, "Voidstorm"),
+    (187, "Sublimation: Activated"),
+    (188, "Sublimation: Complete"),
     (190, "Magic Attack Boost"),
     (191, "Magic Defense Boost"),
     (195, "Paeon"),
@@ -94,10 +126,13 @@ pub const BUFFS: &[(u16, &str)] = &[
     (221, "Dirge"),
     (229, "Manawell"),
     (230, "Spontaneity"),
+    (249, "Dedication"),
     (251, "Food"),
     (252, "Mounted"),
     (253, "Signet"),
+    (274, "Enlight"),
     (275, "Auspice"),
+    (288, "Endark"),
     (310, "Fighter's Roll"),
     (311, "Monk's Roll"),
     (312, "Healer's Roll"),
@@ -123,6 +158,7 @@ pub const BUFFS: &[(u16, &str)] = &[
     (334, "Tactician's Roll"),
     (335, "Allies' Roll"),
     (338, "Avenger's Roll"),
+    (339, "Naturalist's Roll"),
     (340, "Warrior's Charge"),
     (341, "Formless Strikes"),
     (342, "Assassin's Charge"),
@@ -141,11 +177,17 @@ pub const BUFFS: &[(u16, &str)] = &[
     (359, "Dark Arts"),
     (360, "Penury"),
     (361, "Parsimony"),
+    (362, "Celerity"),
+    (363, "Alacrity"),
     (364, "Rapture"),
     (365, "Ebullience"),
+    (366, "Accession"),
+    (367, "Manifestation"),
     (368, "Drain Samba"),
     (369, "Aspir Samba"),
+    (370, "Haste Samba"),
     (371, "Velocity Shot"),
+    (375, "Building Flourish"),
     (376, "Trance"),
     (377, "Tabula Rasa"),
     (381, "Finishing Move 1"),
@@ -153,16 +195,27 @@ pub const BUFFS: &[(u16, &str)] = &[
     (383, "Finishing Move 3"),
     (384, "Finishing Move 4"),
     (385, "Finishing Move 5"),
+    (401, "Addendum: White"),
+    (402, "Addendum: Black"),
     (403, "Reprisal"),
     (405, "Retaliation"),
     (406, "Footwork"),
+    (407, "Klimaform"),
     (408, "Sekkanoki"),
+    (410, "Saber Dance"),
+    (411, "Fan Dance"),
+    (412, "Altruism"),
+    (413, "Focalization"),
+    (414, "Tranquility"),
+    (415, "Equanimity"),
+    (416, "Enlightenment"),
     (417, "Afflatus Solace"),
     (418, "Afflatus Misery"),
     (419, "Composure"),
     (420, "Yonin"),
     (421, "Innin"),
     (431, "Avatar's Favor"),
+    (432, "Multi Strikes"),
     (439, "Nether Void"),
     (460, "Blood Rage"),
     (490, "Brazen Rush"),
@@ -188,22 +241,49 @@ pub const BUFFS: &[(u16, &str)] = &[
     (568, "Foil"),
     (569, "Blaze of Glory"),
     (570, "Battuta"),
+    (579, "Commitment"),
+    (581, "Flurry"),
+    (582, "Contradance"),
+    (583, "Apogee"),
     (584, "Entrust"),
+    (599, "Consume Mana"),
+    (600, "Runeist's Roll"),
     (612, "Colure Active"),
+    (619, "Spirit Bond"),
+    (621, "Majesty"),
 ];
 
-/// The engine's label of a helpful status.
+/// The helpful statuses whose icons the baked HUD held first.
+const EARLIER: &[(u16, &str)] = &[
+    (33, "Haste"),
+    (36, "Blink"),
+    (39, "Aquaveil"),
+    (40, "Protect"),
+    (41, "Shell"),
+    (42, "Regen"),
+    (43, "Refresh"),
+    (94, "Enfire"),
+    (95, "Enblizzard"),
+    (96, "Enaero"),
+    (97, "Enstone"),
+    (98, "Enthunder"),
+    (99, "Enwater"),
+];
+
+/// The engine's label of a status.
 pub fn label(id: u16) -> Option<&'static str> {
-    BUFFS
-        .binary_search_by_key(&id, |row| row.0)
-        .ok()
-        .map(|at| BUFFS[at].1)
+    [BUFFS, EARLIER].into_iter().find_map(|table| {
+        table
+            .binary_search_by_key(&id, |row| row.0)
+            .ok()
+            .map(|at| table[at].1)
+    })
 }
 /// The status of a Corsair roll by its label.
 pub fn roll(name: &str) -> Option<u16> {
     BUFFS
         .iter()
-        .find(|(id, label)| (310..=339).contains(id) && *label == name)
+        .find(|(id, label)| matches!(id, 310..=339 | 600) && *label == name)
         .map(|row| row.0)
 }
 

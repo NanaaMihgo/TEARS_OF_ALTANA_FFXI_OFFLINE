@@ -6,7 +6,7 @@
 #   code or script was copied into the engine (docs/research/provenance.md).
 # Modified: derived from scripts/items/<name>.lua (each script that gives xi.effect.FOOD)
 #   and sql/item_basic.sql (the item id of the script's name); only the items of the
-#   engine's crafting tables (content/lsb/craft-items.tsv, craft-items-more.tsv) are kept.
+#   engine's crafting tables (content/lsb/craft-items.tsv, -more.tsv, -side.tsv) are kept.
 #   item     the item id
 #   name     the script's (item_basic) name
 #   seconds  the effect's duration
@@ -210,6 +210,7 @@ item	name	seconds	kind	mods
 4507	rarab_meatball	10800	basic	FOOD_HP:10,STR:2,VIT:2,INT:-1,FOOD_ATTP:30,FOOD_ATT_CAP:20,FOOD_RATTP:30,FOOD_RATT_CAP:20
 4508	serving_of_royal_jelly	10800	basic	MPHEAL:3
 4510	acorn_cookie	180	basic	AQUAN_KILLER:10,SILENCERES:10,MPHEAL:3
+4511	bowl_of_ambrosia	14400	basic	FOOD_HP:7,FOOD_MP:7,STR:7,DEX:7,VIT:7,AGI:7,INT:7,MND:7,CHR:7,ATT:7,RATT:7,ACC:7,RACC:7,HPHEAL:7,MPHEAL:7,DEF:7,EVA:7
 4514	quus	300	raw_fish	DEX:2,MND:-4
 4515	copper_frog	300	raw_fish	DEX:2,AGI:2,MND:-4
 4516	slice_of_grilled_black_hare	14400	basic	STR:2,INT:-1,FOOD_ATTP:20,FOOD_ATT_CAP:30

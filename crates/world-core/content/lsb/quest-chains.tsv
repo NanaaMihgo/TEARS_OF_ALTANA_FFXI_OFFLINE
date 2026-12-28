@@ -496,6 +496,18 @@
 #   mythic ws: after its quest row: its completion teaches this mythic weapon skill
 #          (retail id, weapon-skills.tsv) to the quest's job (`job` row), learned while
 #          the quest is completed (Unlocking a Myth; LandSandBoat `addLearnedWeaponskill`).
+#   visit  zone:Npc:event ...: a step of its own: each of these people is spoken with once, in any order.
+#   reward exp|cruor|bayld  n: after its quest row: what its completion also pays.
+#   wings  mission  quest|-: after its quest row: the quest begins only from that Wings of the Goddess
+#          mission on (1-54), with that quest of the Crystal War log (world_core::crystal_war) completed.
+#   instead  log:id: after its quest row: the quest begins only while that other one never was.
+#   carry  name: the step before it ends by carrying the character to that point of level99-areas.tsv.
+#   party  n  level|-: the step before it happens only in a party of n or more (alter egos count), at that
+#          level or below.
+#   either itemxn+item[+gil:n][@event][>item] ...: the step before it takes one of these hand-overs, chosen in
+#          the trade window, may play that event instead of its own and gives the item after ">".
+#   amass  n  event  item:gil ...: the step before it is done once n of these items are traded, over any number
+#          of trades; each pays its gil, and every trade before the last plays the event.
 #   myth   item  e1 e2 e3  waiting: the step before it happens only while this Vigil
 #          weapon is held with all its weapon skill points (world_core::weapon_points);
 #          LandSandBoat trades the weapon and hands it back, so it is shown, not taken.
@@ -576,8 +588,8 @@
 # and the days of waiting it asks for. Corsair's quests: the Lost Soul stands
 # while wanted; the Hydrogauge handed to Leleroon is left out, and with
 # it the step at the Leypoint of Wajaom Woodlands (an actor of an Aht Urhgan
-# mission here), and the waits. Scholar's On Sabbatical rewards a schema the engine
-# has no item for; its two arrivals count from anywhere.
+# mission here), and the waits. Scholar's On Sabbatical rewards the Klimaform schema;
+# its two arrivals count from anywhere.
 # Ranger's quests (ENGINE-AUTHORED): the pinch of glittersand, the old earring
 # and the gold earring their NPCs ask for are left out; Koenigstiger stands
 # while wanted after the ???'s scene; the 99 ice arrows of Xarcabard's ??? are
@@ -808,8 +820,7 @@
 # written here (LandSandBoat: any order). What Friends Are For asks for the tin ore and the
 # cobalt jellyfish (retail: a fished item, which the engine has) and always gives the map
 # (LandSandBoat: by the choice at the ???, else a bronze piece). Key items that only track
-# progress are not kept. Rewards the engine does not have are left out: the Bibiki
-# Seashell, an Imperial bronze piece, two Imperial silver pieces.
+# progress are not kept.
 # Five Bastok quests (written by hand from their scripts; ENGINE-AUTHORED): Shady Business and A
 # Flash in the Pan are done once (LandSandBoat lets them be repeated, the second after a wait of
 # fifteen minutes). Gourmet is the sleepshroom handed over at night (LandSandBoat takes it from 18:00
@@ -944,23 +955,22 @@
 # are left out. Unforgiven ends at Pradiulot's scene (its two later scenes are not kept).
 # Baumesel, Bloody Coffin and the Arcane Phantasm stand while wanted (LandSandBoat: called
 # at the ???, Baumesel only in fog, the phantasm at the monument); the key items they lead
-# to are not kept. X Marks the Spot's Tavnazian liver, an item the engine does not have, is
-# not asked for: Odeya's second scene follows her first. Leporaitceau's side scene of The
+# to are not kept. Leporaitceau's side scene of The
 # Call of the Sea is left out. The rewards the engine does not have are left out: Powerful
-# Rope, Memento Muffler, Minstrel's Dagger. The Arcane Phantasm's model (568, LandSandBoat
-# family Fomor) is new to the engine.
-# Grimy Signposts, Fear of the Dark, To Cure a Cough, Blackmail and A Timely Visit
+# Rope, Memento Muffler. The Arcane Phantasm is dressed in its owned look (field-looks.tsv).
+# The Stone Monument is examined two and a half metres beside its own spot, where the
+# engine's floor holds a target.
+# Grimy Signposts, To Cure a Cough, Blackmail and A Timely Visit
 # (written by hand from their scripts; ENGINE-AUTHORED): Grimy Signposts' four
 # signposts are cleaned in a fixed order (LandSandBoat: any order). Fear of the
-# Dark is done once (LandSandBoat lets it be repeated). To Cure a Cough begins at
+# Dark is not here: campaign/quests.txt has it. To Cure a Cough begins at
 # Nenne's scene (LandSandBoat enters it in the log at Amaura's, and also lets it
 # begin from the diary upstairs, which is left out); the thyme moss and the cough
 # medicine are not kept as key items. Blackmail does not ask for rank 3, its
 # suspicious envelope is not kept as a key item, and it is done once (LandSandBoat
 # lets the floor plans be handed in again). A Timely Visit: Giollemitte B Feroun
 # stands while wanted, by day as by night, without the Skeleton Esquire called
-# beside him and without the wait before the ???; its Medieval Collar (item
-# 13163) is not an item the engine has and is left out.
+# beside him and without the wait before the ???.
 # A Job for the Consortium (written by hand from its script; ENGINE-AUTHORED): it does
 # not ask for the Tenshodo members card (the key item of a Tenshodo quest not carried
 # here) nor for Norg fame 1 (a row names one fame, San d'Oria's); the Port Jeuno customs
@@ -1044,10 +1054,8 @@
 # is left out. Mysteries of Beadeaux I's start wants the Silver Bell, the key item of a rank 4
 # mission the engine does not carry, so the quest begins on the talk (as Crest of Davoi does).
 # Mysteries of Beadeaux II is begun by Mysteries of Beadeaux I's own event in LandSandBoat,
-# one event flagging both. Both quests are left out: the Quadav Charm (495) and the
-# Quadav Augury Shell (494) they trade are items the engine lists but nothing supplies
-# (LandSandBoat gives them to Beadeaux's notorious Quadavs, which the engine does not
-# place).
+# one event flagging both: here it may be handed in once the first is begun. The Quadav Charm
+# (495) and the Quadav Augury Shell (494) fall from Beadeaux's notorious Quadavs.
 # The Rescue keeps its door scene without the Quadav Charm (495) traded there, for the
 # same reason, and its Trader's Sack key item is not kept. Rat Race keeps the fish it
 # trades but not the Imperial Bronze Piece (2184), which the engine lists and nothing
@@ -1419,10 +1427,8 @@
 # residents (LandSandBoat has one) and is written as a point; the quest pays its
 # 1,500 gil, its 80 Windurst fame and its title.
 # Toraimarai Turmoil is gated in LandSandBoat on completing Blue Ribbon Blues
-# (2:17), which is not carried (its notes are in quest-chains.tsv but its quest
-# row has been in no commit of that file), so the gate is dropped and the quest
-# opens on Windurst fame 6 alone: the row asks Windurst fame 6 and nothing of
-# Blue Ribbon Blues. Its Rhinostery Certificate (key item 267) only tracks
+# (2:17). It was carried before that quest was, so the gate is dropped and the
+# quest opens on Windurst fame 6 alone, as in older saves. Its Rhinostery Certificate (key item 267) only tracks
 # progress and is not kept, and its repeat completion (three more Starmite
 # Shells for 4,500 gil and 50 more fame) is not kept: the quest is done once.
 # Tuning In is gated in LandSandBoat on the Chains of Promathia mission Distant
@@ -1843,8 +1849,7 @@
 # and the Dodo Skin traded to her complete it (213). The Morbolger Vine (1013) is a catalog
 # item stocked by the Auction House's quest-supply rule (in LandSandBoat a notorious
 # monster drops it, which the engine does not place). It pays 125 Norg fame and the Brown
-# Belt title; the Brown Belt itself (13202) is no item the engine has and is left out, which
-# also leaves Beat Around the Bushin (its last trade) uncarried. Vola's reminder (215) is
+# Belt title and the Brown Belt, which Beat Around the Bushin asks for. Vola's reminder (215) is
 # left out.
 # A Squire's Test II: the dew is taken at the second ??? without the half
 # minute's limit after the first. A Knight's Test: the two books are asked
@@ -2230,7 +2235,7 @@ artifact	17	5
 step	54	qm6	232	-	any
 step	53	Leleroon	283	-	any
 step	54	qm6	233	-	any
-quest	7	32	On Sabbatical	40	-	-	0	-	0	-	-	-
+quest	7	32	On Sabbatical	40	-	-	0	-	0	-	6058	-
 job	20
 step	175	Erlene	18	-	any
 step	87	Gentle Tiger	46	-	any
@@ -4286,7 +4291,7 @@ step	238	Leepe-Hoppe	844	-	any	0,1125,334
 tally	6	5:12 1:61 5:133 5:194 0:59 4:27
 hunt	170	Fenrir_Prime	17473538
 step	238	Leepe-Hoppe	-	-	any
-quest	3	41	Fistful of Fury	0	5:3	1:48	0	5	125	163	-	-
+quest	3	41	Fistful of Fury	0	5:3	1:48	0	5	125	163	13202	-
 step	245	Vola	216	-	any
 step	245	Vola	213	1012x1 1013x1 1014x1	any
 # The Assault promotion tests past Private First Class (Private First Class
@@ -4630,3 +4635,494 @@ step	245	Zalsuhm	10086	-	any	20
 worn	18592
 step	245	Zalsuhm	10088	-	any	20
 myth	18592	10091	10092	10093	10087
+# The quests from here on (0.142.0-rc21) are written by hand from the scripts named, at the same
+# LandSandBoat commit; every event was run to its end with event_run. ENGINE-AUTHORED, for all of
+# them: a mission or key item LandSandBoat asks for to begin, waits, zonings and key items that
+# only track progress are left out, and each is done once.
+# scripts/quests/ahtUrhgan/Got_It_All.lua, Three_Men_and_a_Closet.lua and Led_Astray.lua,
+# scripts/quests/windurst/Blue_Ribbon_Blues.lua and Scooped.lua, scripts/quests/sandoria/
+# A_Timely_Visit.lua and Fear_of_the_Dark.lua, scripts/quests/otherAreas/X_Marks_the_Spot.lua and
+# Confessions_of_a_Bellmaker.lua (their notes are above).
+# Lure of the Wildcat, once in each of the four cities: scripts/quests/jeuno/
+# Lure_of_the_Wildcat_Jeuno.lua, scripts/quests/bastok/Lure_of_the_Wildcat_Bastok.lua,
+# scripts/zones/Southern_San_dOria/npcs/Amutiyaal.lua and scripts/zones/Windurst_Woods/npcs/
+# Ibwam.lua with the twenty people's own scripts. The twenty are spoken with in any order (a
+# `visit` row).
+quest	6	3	Got It All	0	-	-	0	-	0	-	18257	-
+step	50	Tehf_Kimasnahya	520	-	any
+step	50	Ekhu_Pesshyadha	522	-	any
+step	50	Zabahf	523	-	any
+step	50	Ekhu_Pesshyadha	524	-	any
+step	50	Tehf_Kimasnahya	525	-	any
+step	50	Tehf_Kimasnahya	527	-	any
+step	50	Tehf_Kimasnahya	528	-	any
+quest	6	31	Three Men and a Closet	0	-	6:3	0	-	0	-	2184	-
+step	50	Kubhe_Ijyuhla	836	-	any
+arrive	51	510
+step	50	Kubhe_Ijyuhla	838	-	any
+step	50	Ratihb	840	-	any
+step	50	Tehf_Kimasnahya	843	-	any
+step	50	Kubhe_Ijyuhla	845	-	any
+quest	6	65	Led Astray	0	-	-	0	-	0	-	2185	-
+step	50	Mhasbaf	808	-	any
+step	50	Tohka_Telposkha	810	-	any
+step	50	Rubahah	811	-	any
+step	50	Cacaroon	812	-	any
+step	53	Tataroon	305	-	any
+quest	2	17	Blue Ribbon Blues	0	2:5	2:16	3600	2	140	130	-	-
+step	238	Kerutoto	357	-	any
+step	241	Roberta	376	-	any
+gift	13569x1
+step	238	Kerutoto	358	13569x1	any	0,3600
+step	238	Kerutoto	360	-	any
+gift	13569x1
+step	195	Hume_Bones	-	13569x1	any
+hunt	195	Lich_C_Magnus	17575937
+step	195	Hume_Bones	-	-	any
+gift	12521x1
+step	238	Kerutoto	362	-	any
+quest	2	38	Scooped	0	-	2:37	1500	-	0	-	-	-
+step	238	Naiko-Paneiko	676	-	any
+step	238	Naiko-Paneiko	680	580x1	any
+quest	0	105	A Timely Visit	0	0:4	-	0	0	60	308	13163	-
+step	230	Deraquien	33	-	any
+step	102	Narvecaint	0	-	any
+step	230	Deraquien	80	-	any
+step	233	Halver	112	-	any
+step	230	Deraquien	87	-	any
+step	230	Phillone	78	-	any
+step	230	Deraquien	38	-	any
+hunt	104	Giollemitte_B_Feroun	17203666
+step	104	qm1	18	-	any
+step	230	Phillone	21	-	any
+step	102	Narvecaint	1	-	any
+step	230	Phillone	14	-	any
+quest	4	65	X Marks the Spot	0	-	-	4000	-	0	-	-	-
+step	26	Despachiaire	144	-	any
+step	26	Parelbriaux	145	-	any
+step	26	Odeya	141	-	any	0,5154
+step	26	Odeya	142	5154x1	any
+step	27	_0r9	37	-	any
+step	26	Odeya	143	-	any
+quest	4	79	Confessions of a Bellmaker	0	-	-	0	-	0	-	16487	-
+step	30	Stone_Monument	101	-	any
+step	235	Reinberta	402	-	any
+step	231	Mevreauche	74	-	any
+step	30	Stone_Monument	102	-	any
+hunt	30	Arcane_Phantasm	16900319
+step	30	Stone_Monument	103	-	any
+quest	0	113	Lure of the Wildcat	0	-	-	0	0	150	-	-	753
+step	230	Amutiyaal	812	-	any
+visit	230:Daggao:810 230:Authere:809 230:Rouva:808 230:Femitte:807 230:Deraquien:811 231:Giaunne:805 231:Anilla:808 231:Maloquedil:807 231:Phairupegiont:806 231:Bertenont:809 232:Perdiouvilet:750 232:Pomilla:749 232:Cherlodeau:748 232:Parcarin:747 232:Rugiette:746 233:Curilla:562 233:Halver:558 233:Rahal:559 233:Perfaumand:560 233:Chalvatot:561
+step	230	Amutiyaal	815	-	any
+quest	1	84	Lure of the Wildcat	0	-	-	0	1	150	-	-	754
+step	236	Alib-Mufalib	357	-	any
+visit	236:Kaede:352 236:Patient_Wheel:354 236:Paujean:355 236:Hilda:356 236:Tilian:353 237:Raibaht:933 237:Invincible_Shield:932 237:Manilam:931 237:Kaela:934 237:Ayame:935 235:Harmodios:430 235:Arawn:429 235:Horatius:428 235:Ken:432 235:Pavel:431 234:Griselda:507 234:Goraow:506 234:Echo_Hawk:505 234:Deidogg:504 234:Vaghron:503
+step	236	Alib-Mufalib	360	-	any
+quest	2	94	Lure of the Wildcat	0	-	-	0	2	150	-	-	755
+step	241	Ibwam	736	-	any
+visit	241:Soni-Muni:735 241:Etsa_Rhuyuli:734 241:Cayu_Pensharhumi:733 241:Umumu:731 241:Nanaa_Mihgo:732 239:Yoriri:496 239:Shantotto:498 239:Moan-Maon:497 239:Chomomo:499 239:Naih_Arihmepp:500 238:Npopo:936 238:Lago-Charago:940 238:Amagusa-Chigurusa:937 238:Funpo-Shipo:938 238:Kyume-Romeh:939 240:Kunchichi:623 240:Yaman-Hachuman:624 240:Choyi_Totlihpa:622 240:Three_of_Clubs:625 240:Yujuju:621
+step	241	Ibwam	739	-	any
+quest	3	90	Lure of the Wildcat	0	-	-	0	3	150	-	-	756
+step	244	Ajithaam	10088	-	any
+visit	243:Albiona:10089 243:Crooked_Arrow:10090 243:Muhoho:10093 243:Adolie:10091 243:Yavoraile:10092 244:Sibila-Mobla:10083 244:Shiroro:10084 244:Luto_Mewrilah:10085 244:Renik:10086 244:Hinda:10087 245:Sutarara:10055 245:Saprut:10054 245:Bluffnix:10056 245:Naruru:10053 245:Gurdern:10052 246:Red_Ghost:314 246:Karl:316 246:Shami:317 246:Rinzei:315 246:Sagheera:313
+step	244	Ajithaam	10091	-	any
+# scripts/quests/sandoria/Tea_with_a_Tonberry.lua: Riche's scene aboard the Phanauet Channel barge
+# is left out (the engine has no barge area); the Hematic Cyst stands while wanted.
+# scripts/quests/bastok/Welcome_to_Bastok.lua, Guest_of_Hauteur.lua, Chips.lua and
+# Return_to_the_Depths.lua: the battle beyond the Shaft Entrance is left out (its arena is not
+# carried), and the scene at the entrance is the quest's step there; Muckvix's 2,000 gil for the
+# garlic are not paid. The Misareaux Garlic comes from the Auction House's quest-supply rule.
+# scripts/quests/jeuno/In_the_Mood_for_Love.lua, Hook_Line_and_Sinker.lua, The_Gobbiebag_Part_VII.lua
+# to The_Gobbiebag_Part_X.lua (as Parts I to VI: fame and the trade only), Mysteries_of_Beadeaux_I.lua
+# and Mysteries_of_Beadeaux_II.lua.
+# scripts/quests/otherAreas/Paradise_Salvation_and_Maps.lua: Sacrarium's chest is examined at the
+# first of its spots (no key asked), and Nivorajean always places the plans rightly.
+# Knocking_on_Forbidden_Doors.lua: Alsha stands while wanted; it ends at Fyi Chalmwoh's own scene.
+# scripts/quests/outlands/Secret_of_the_Damp_Scroll.lua, Wrath_of_the_Opo_Opos.lua,
+# Wandering_Souls.lua and Soul_Searching.lua: the Zilart mission's headstones begin the last three
+# in LandSandBoat; here the headstone itself does, and Soul Searching follows the other two (it
+# asks for the Prismatic Fragment there).
+# scripts/quests/ahtUrhgan/Give_Peace_a_Chance.lua, Rock_Bottom.lua (a Mythril Pick, not its +1)
+# and Striking_a_Balance.lua (the scene at the square, 690, is left out; the package lies at the
+# first of its seven spots). A ??? of the area stands for the two unnamed spots and the package.
+# scripts/quests/abyssea/Fear_of_the_Dark_III.lua, Lost_Memories.lua and An_Eye_for_Revenge.lua.
+# scripts/zones/Lower_Jeuno/npcs/Chululu.lua (Collect Tarut Cards: five of The Fool are given, where
+# LandSandBoat draws one of the four at random, and the other three come from the Auction House;
+# Rubbish Day), scripts/zones/Garlaige_Citadel/npcs/Mashira.lua, scripts/zones/Lower_Jeuno/npcs/
+# _6tc.lua, Bastok_Markets/npcs/Degenhard.lua and RuLude_Gardens/npcs/Maat.lua (Beat Around the
+# Bushin), scripts/zones/Tavnazian_Safehold/npcs/Ferchinne.lua (Fly High), scripts/zones/Kazham/npcs/
+# Gatih_Mijurabi.lua (Personal Hygiene: entering Korroloka Tunnel is the bath in its springs) and
+# the ten Opo-opos' (The Opo-opo and I: a wrong trade costs nothing), scripts/zones/Rabao/npcs/
+# Irmilant.lua (Indomitable Spirit), scripts/zones/Western_Adoulin/npcs/Merleg.lua, Ruth.lua (A
+# Pioneer's Best (Imaginary) Friend, without the Ionis asked for) and Westerly_Breeze.lua (Always
+# More, Quoth the Ravenous).
+quest	0	109	Tea with a Tonberry	0	0:4	0:108	0	-	0	375	13174	-
+step	230	Sobane	738	-	any
+step	2	Anguenet	27	-	any	0,1683
+step	2	Anguenet	29	1683x1	any
+step	149	qm2	-	1682x1	any
+hunt	149	Hematic_Cyst	17387972
+step	149	qm2	126	-	any	149,1682
+step	230	Sobane	740	-	any
+quest	1	2	Welcome to Bastok	0	-	-	0	1	80	81	16565	-
+step	236	Powhatan	50	-	any
+step	236	Bartolomeo	52	-	any
+worn	12415
+step	236	Powhatan	53	-	any
+quest	1	3	Guest of Hauteur	31	1:3	1:2	0	1	80	-	12300	-
+step	236	Powhatan	55	-	any
+step	236	Steel_Bones	57	-	any
+worn	17045
+step	236	Powhatan	58	-	any
+quest	1	82	Chips	0	-	-	0	-	0	-	5268	-
+step	245	Ghebi_Damomohe	169	-	any
+step	237	Cid	883	1692x1 1693x1 1694x1	any
+quest	1	78	Return to the Depths	0	1:5	1:77	0	1	50	373	14660	-
+step	237	Ayame	879	-	any
+arrive	11	40
+step	245	Muckvix	99	1661x1	any
+step	250	Magriffon	299	-	any
+step	250	Magriffon	301	-	any
+pay	10000
+step	245	Muckvix	100	-	any
+arrive	11	41
+step	11	Tarnotik	42	-	any
+step	11	Tarnotik	44	921x1	any
+step	13	_0d0	5	-	any
+step	237	Ayame	881	-	any
+quest	3	69	In the Mood for Love	0	-	-	4800	3	30	345	-	-
+step	245	Odasel	10035	-	any	0,1666
+step	245	Odasel	10036	1666x1	any	0,1666
+quest	3	71	Hook Line and Sinker	0	-	-	3000	-	0	342	-	-
+step	245	Omer	10040	-	any	0,4478,4473,0,1726
+step	245	Omer	10042	1726x1	any	0,0,0,0,1726
+quest	3	93	The Gobbiebag Part VII	0	3:4	3:75	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	2530x1 655x1 830x1 812x1	any
+quest	3	94	The Gobbiebag Part VIII	0	3:4	3:93	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	2529x1 2536x1 2537x1 813x1	any
+quest	3	123	The Gobbiebag Part IX	0	3:5	3:94	0	3	30	-	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	747x1 2538x1 2704x1 2743x1	any
+quest	3	124	The Gobbiebag Part X	0	3:5	3:123	0	3	30	611	-	-
+step	245	Bluffnix	43	-	any
+step	245	Bluffnix	73	1711x1 1459x1 2705x1 2744x1	any
+quest	3	31	Mysteries of Beadeaux I	0	-	-	0	3	30	-	-	46
+step	245	Sattal-Mansal	89	-	any
+step	245	Sattal-Mansal	91	495x1	any
+quest	3	32	Mysteries of Beadeaux II	0	-	-	0	3	30	-	-	47
+begun	3:31
+step	245	Sattal-Mansal	92	494x1	any
+quest	4	68	Paradise Salvation and Maps	0	-	-	2000	-	0	-	-	442
+reward	exp	2000
+step	26	Nivorajean	223	-	any
+step	28	Treasure_Chest	-	-	any
+step	26	Nivorajean	225	-	any	0
+step	26	Nivorajean	228	-	any
+quest	4	78	Knocking on Forbidden Doors	0	-	4:77	0	-	0	-	-	713
+step	26	Enaremand	535	-	any
+step	26	Chemioue	536	-	any
+step	27	Wooden_Ladder	38	-	any	27
+step	25	qm_mire_incense	-	-	any
+step	25	qm_alsha	556	-	any	0,709
+hunt	25	Alsha	16879898
+step	25	qm_alsha	558	-	any
+step	249	Fyi_Chalmwoh	321	-	any	704,0,0,0,0,0,713
+quest	5	135	Secret of the Damp Scroll	10	5:3	-	0	5	75	270	4949	-
+step	252	Shivivi	31	-	any	1210
+step	139	Hot_Springs	2	1210x1	any	1210
+quest	5	160	Wrath of the Opo-opos	0	-	-	0	-	0	282	13143	-
+step	123	Cermet_Headstone	-	-	any
+step	123	Cermet_Headstone	202	790x1	any	790
+quest	5	161	Wandering Souls	0	-	-	0	-	0	281	13248	-
+step	113	Cermet_Headstone	-	-	any
+step	113	Cermet_Headstone	202	949x1	any	949
+quest	5	162	Soul Searching	0	-	5:160 5:161	0	-	0	280	13416	-
+step	121	Cermet_Headstone	202	-	any	247
+quest	6	9	Give Peace a Chance	0	-	-	0	-	0	-	2185	-
+step	50	Mishhar	562	-	any
+step	51	qm_give_peace	504	-	night
+step	50	Mishhar	575	-	any
+step	65	qm4	211	-	any
+step	50	Mishhar	576	-	any
+quest	6	20	Rock Bottom	0	-	-	0	-	0	-	-	1860
+step	61	qm_rock_bottom	7	-	any
+step	61	qm_rock_bottom	8	605x1	any
+step	61	qm_rock_bottom	9	16651x1	any	16651
+quest	6	63	Striking a Balance	0	-	-	0	-	0	-	-	-
+step	50	Wazyih	684	-	any
+step	50	Saliyahf	686	-	any
+step	50	Wazyih	688	-	any
+step	50	Wazyih	691	-	any
+step	48	Munahdas_Package	-	-	any
+arrive	50	695
+step	50	Saliyahf	696	-	any
+gift	2184x3
+quest	8	2	Fear of the Dark III	0	-	-	0	8	10	-	-	-
+reward	cruor	200
+step	132	Secodiand	161	-	any
+step	132	Secodiand	160	2890x3	any
+quest	8	9	Lost Memories	0	8:5	-	0	-	0	-	-	1563
+reward	cruor	480
+step	132	Halver	165	-	any
+step	132	Halver	164	2874x2	any
+quest	8	3	An Eye for Revenge	0	-	8:9	0	-	0	-	-	1430
+reward	cruor	800
+step	132	Curilla	190	-	any
+fell	132	Lugarhoo
+step	132	Curilla	192	-	any
+quest	3	10	Collect Tarut Cards	0	3:3	-	0	3	30	154	-	-
+step	245	Chululu	28	-	any
+gift	558x5
+step	245	Chululu	200	558x1 559x1 561x1 562x1	any
+quest	3	13	Rubbish Day	0	-	3:10	6000	-	0	-	13083	-
+step	245	Chululu	198	-	any
+step	200	Mashira	11	-	any	1
+step	245	Chululu	197	-	any
+quest	3	67	Beat Around the Bushin	0	-	3:41	0	5	125	289	13186	-
+step	245	_6tc	155	-	any
+step	245	_6tc	156	1526x1	any
+step	235	Degenhard	342	-	any
+step	245	_6tc	157	1527x1	any
+step	243	Maat	117	-	any
+step	245	_6tc	158	1525x1	any
+step	245	_6tc	159	13202x1	any
+quest	4	71	Fly High	0	-	-	0	-	0	-	5265	-
+step	26	Ferchinne	241	-	any
+step	26	Ferchinne	243	1690x2	any
+quest	5	10	Personal Hygiene	0	-	5:9	0	-	0	-	13247	-
+step	250	Gatih_Mijurabi	191	-	any
+arrive	173	-
+step	250	Gatih_Mijurabi	193	-	any
+quest	5	11	The Opo-opo and I	0	-	5:9	0	2	75	257	13870	-
+step	250	Lulupp	217	-	any	0,483
+step	250	Lulupp	219	483x1	any
+step	250	Kukupp	220	22x1	any
+step	250	Mumupp	221	1008x1	any
+step	250	Roropp	222	1157x1	any
+step	250	Popopp	223	1158x1	any
+step	250	Bubupp	224	904x1	any
+step	250	Tatapp	225	4599x1	any
+step	250	Kakapp	226	905x1	any
+step	250	Lalapp	227	1147x1	any
+step	250	Nenepp	241	4600x1	any
+gift	4468x3
+quest	5	201	Indomitable Spirit	0	-	-	0	4	100	402	17011	-
+step	247	Irmilant	131	-	any
+step	247	Irmilant	132	1837x1 1826x1	any
+step	247	Irmilant	134	-	any
+quest	9	88	Always More Quoth the Ravenous	0	15:3	-	0	15	30	-	-	-
+reward	exp	1500
+reward	bayld	1000
+step	256	Westerly_Breeze	3010	-	any
+step	256	Westerly_Breeze	3012	4234x1	any
+quest	9	75	A Pioneers Best Imaginary Friend	0	-	-	0	15	30	-	-	2273
+reward	exp	500
+reward	bayld	200
+step	256	Merleg	2520	-	any
+step	256	Ruth	2523	-	any
+step	256	Merleg	2522	-	any
+# Wings of the Goddess: Chasing Shadows, Face of the Future, The Truth Lies Hid, Bonds of Mythril and the four
+# quests of Her Memories (scripts/quests/crystalWar, same commit). ENGINE-AUTHORED: the day waits, the
+# registered maws and the nation of allegiance asked for are left out; The Truth Lies Hid's four imps are spoken to
+# in one order; Face of the Future's battle in Everbloom Hollow, which LandSandBoat has no script for, is one Orcish
+# Hexspinner; Bonds of Mythril's battle in the Throne Room is left out and its ring is given with Gentle
+# Tiger's last scene; Her Memories: Homecoming Queen ends once the three quests it sends the character to are done,
+# and either of the two Footfalls quests may be done.
+quest	7	60	Chasing Shadows	0	-	-	0	-	0	-	-	-
+wings	1	52
+step	80	Rongelouts_N_Distaud	165	-	any
+arrive	137	30
+step	137	Backfilled_Pit	31	-	any
+step	137	Compact_Footprint	32	-	any
+step	137	Sunken_Footprint	33	-	any
+step	137	Compact_Footprint	34	-	any
+arrive	84	114
+step	84	Fresh_Snowmelt	115	-	any
+step	84	Fresh_Snowmelt	116	-	any
+hunt	84	Menechme	17122047
+step	84	Fresh_Snowmelt	117	-	any
+carry	shadows-end
+quest	7	61	Face of the Future	0	-	7:60	0	-	0	-	-	-
+arrive	104	44
+step	104	Metallic_Hodgepodge	45	-	any
+arrive	140	57
+step	140	Clandestine_Marking	-	-	any
+step	142	Scrape_Mark	1	-	any
+carry	future-hollow
+hunt	86	Orcish Hexspinner	17129590
+carry	future-grotto
+arrive	142	2
+carry	future-outpost
+step	105	Cavernous_Maw	504	-	any
+carry	future-maw
+arrive	105	505
+carry	future-xarcabard
+arrive	137	40
+carry	future-maw
+arrive	105	508
+carry	future-maw
+arrive	105	507
+carry	future-end
+quest	7	58	The Truth Lies Hid	0	-	-	0	-	0	-	16305	-
+wings	38	50
+step	87	Gentle_Tiger	211	-	any
+arrive	138	12
+step	155	Rikke	9	-	any	155,0,0
+step	155	Rakke	10	-	any	155,0,0
+step	155	Rokke	11	-	any	155,0,0
+step	155	Rikke	12	4145x1	any	155,0,1
+step	155	qm	15	-	any
+step	155	Displaced_Block	16	-	any
+quest	7	59	Bonds of Mythril	0	-	7:58	0	-	0	627	-	-
+wings	38	-
+arrive	138	13
+step	155	qm	17	-	any
+hunt	155	Gargouille Warden	17412643
+step	155	qm	18	-	any
+step	156	_4c1	12	-	any
+step	87	Gentle_Tiger	213	-	any	87,0,2964,0
+gift	15857x1
+carry	mythril-metalworks
+arrive	237	972
+carry	mythril-gustaberg
+arrive	88	13
+quest	7	64	Her Memories Homecoming Queen	0	-	-	0	-	0	-	-	1606
+wings	41	-
+arrive	230	957
+arrive	230	-
+tally	3	7:65 7:66 7:67
+quest	7	68	Her Memories Operation Cupid	0	-	-	0	-	0	-	-	1612
+wings	41	-
+arrive	84	23
+step	98	Bulwark_Gate	11	-	any
+step	83	Leadavox	4	1652x1 5164x1 1590x1	any
+step	98	Bulwark_Gate	13	-	any
+arrive	84	24
+quest	7	70	Her Memories Azure Footfalls	0	-	-	0	-	0	-	-	1613
+wings	41	-
+arrive	87	358
+step	87	Adelbrecht	359	-	any
+step	88	Gebhardt	14	-	any
+step	88	Roderich	15	-	any
+step	88	Barricade	16	-	any
+step	87	Adelbrecht	360	-	any
+quest	7	69	Her Memories Carnelian Footfalls	0	-	-	0	-	0	-	-	1613
+wings	41	-
+arrive	80	170
+step	80	Mainchelite	171	-	any	80,90
+arrive	81	12
+step	81	qm3	13	-	any	81,0,1756,0,0,0,3,4095
+step	81	qm4	14	-	any	81,1,1756,0,0,0,3,4095
+step	81	qm5	15	-	any	81,0,1756,0,0,0,3,4095
+step	80	Mainchelite	172	-	any	1,23,1749
+# Nine quests of Adoulin (scripts/quests/adoulin, same commit). ENGINE-AUTHORED: the mission asked for and the
+# badge are left out, the key items that only track progress too, and the three fame quests are done once, not
+# in turns. A Stones Throw Away, Hide and Go Peak and Lerenes Lament are in areas the engine does not have.
+quest	9	54	Breaking the Ice	0	-	-	0	15	30	-	-	2461
+reward	bayld	500
+step	267	Traiffeaux	24	-	any
+step	267	Traiffeaux	26	856x3 8709x1	any
+quest	9	55	Im on a Boat	0	-	-	0	15	30	-	-	2205
+reward	bayld	500
+step	262	Choubollet	2561	-	any
+step	262	Choubollet	2576	848x3 3935x1 3931x1	any
+step	262	Castoff_Point_4	19	-	any	4
+step	262	Castoff_Point_5	19	-	any	5
+step	262	Choubollet	2563	-	any
+quest	9	76	Hunger Strikes	0	-	-	0	15	30	-	-	-
+reward	exp	1000
+reward	bayld	500
+step	256	Westerly_Breeze	2530	-	any
+step	256	Westerly_Breeze	2532	4592x1	any
+quest	9	84	The Starving	0	-	9:76	0	15	30	-	-	-
+reward	exp	1000
+reward	bayld	500
+step	256	Westerly_Breeze	3005	-	any
+step	256	Westerly_Breeze	3007	4541x1	any
+quest	9	78	A Certain Substitute Patrolman	0	-	-	0	15	30	-	-	-
+reward	exp	1000
+reward	bayld	500
+step	256	Rising_Solstice	2550	-	any
+step	256	Zaoso	2553	-	any
+step	256	Clemmar	2554	-	any
+step	256	Kongramm	2555	-	any
+step	256	Virsaint	2556	-	any
+step	256	Shipilolo	2557	-	any
+step	256	Dangueubert	2558	-	any
+step	256	Nylene	2559	-	any
+step	256	Rising_Solstice	2552	-	any
+quest	9	91	The Longest Way Round	0	-	-	0	15	30	-	-	-
+reward	exp	1000
+reward	bayld	500
+step	257	Vastran	2510	-	any
+step	257	Fostaig	2513	-	any
+step	257	Lamaron	2514	-	any
+step	257	Irate_Destrier	2515	-	any
+step	257	Nhili_Uvolep	2516	-	any
+step	257	Ploh_Trishbahk	2517	-	any
+step	257	Cunegonde	2518	-	any
+step	257	Ndah_Tolohjin	2519	-	any
+step	257	Vastran	2512	-	any
+quest	9	79	It Sets My Heart Aflutter	0	-	-	0	15	6	-	-	-
+reward	exp	500
+reward	bayld	200
+step	258	Saldinor	330	-	any
+step	258	Saldinor	331	3930x2	any
+quest	9	93	A Good Pair of Crocs	0	-	-	0	15	6	-	-	-
+reward	exp	500
+reward	bayld	200
+step	257	Felmsy	3001	-	any
+step	257	Felmsy	3002	-	any
+either	3928x1 3929x1
+quest	9	96	A Shot in the Dark	0	-	-	0	15	6	-	-	-
+reward	exp	500
+reward	bayld	200
+step	257	Pudith	3011	-	any
+step	257	Pudith	3012	3935x1	any
+# The quests that ask for a party, a choice or a great many items (scripts/quests/sandoria, bastok, jeuno and
+# outlands, same commit). ENGINE-AUTHORED: any party counts for the three Teamwork quests, alter egos too, not one
+# of a nation, race or job; Empty Memories does not wait for a mission and is done once; The Road to Aht Urhgan
+# takes no gil and does not wait a day.
+quest	0	63	Introduction to Teamwork	10	0:2	-	0	0	80	78	13442	-
+step	100	Vilatroire	135	-	any
+step	100	Vilatroire	129	-	any	15,1
+party	2	-
+quest	0	64	Intermediate Teamwork	10	0:3	0:63	0	0	80	79	4994	-
+step	100	Vilatroire	133	-	any
+step	100	Vilatroire	129	-	any	15,2
+party	2	-
+quest	0	65	Advanced Teamwork	10	0:4	0:64	0	0	80	80	13459	-
+step	100	Vilatroire	131	-	any
+step	100	Vilatroire	129	-	any	15,3
+party	2	-
+quest	1	45	The Gustaberg Tour	0	-	-	500	1	20	107	-	-
+step	237	Izabele	745	-	any
+step	106	Hunting_Bear	22	-	any
+party	2	15
+quest	5	195	The Kuftal Tour	0	4:3	1:45	8000	4	30	264	-	-
+step	247	Datta	74	-	any
+step	174	qm5	14	-	any
+party	2	40
+step	247	Datta	75	-	any
+quest	3	70	Empty Memories	0	-	-	0	3	30	-	-	-
+step	243	Harith	113	-	any
+step	243	Harith	110	-	any
+either	1688x1+gil:2000@109>5262 1687x1+gil:2000@109>5261 1689x1+gil:2000@109>5263 1759x1>17208 1761x1>13177 1760x1>17466
+quest	3	91	The Road to Aht Urhgan	0	-	-	0	3	30	-	-	781
+step	245	Faursel	10062	-	any
+step	245	Faursel	10069	-	any
+either	537x1+538x1+539x1+540x1+541x1+542x1 1532x1+1533x1+1535x1 1692x1+1693x1+1694x1 1042x1 1043x1 1044x1 1049x1 1050x1 1054x1 1059x1 1426x1 1427x1 1428x1 1429x1 1430x1 1431x1 1432x1 1433x1 1434x1 1435x1 1436x1 1437x1 1438x1 1439x1 1440x1 2331x1 2332x1 2333x1 2556x1 2557x1
+step	245	Faursel	10070	-	any
+quest	0	75	The Rivalry	0	-	-	0	0	30	76	17386	169
+instead	0:76
+step	232	Gallijaux	300	-	any	4401,4289
+step	232	Gallijaux	303	-	any
+amass	10000	301	4401:10 4289:15
+quest	0	76	The Competition	0	-	-	0	0	30	76	17386	169
+instead	0:75
+step	232	Joulet	304	-	any	4401,4289
+step	232	Joulet	307	-	any
+amass	10000	305	4401:10 4289:15

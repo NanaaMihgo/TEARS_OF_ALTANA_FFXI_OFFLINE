@@ -1,0 +1,172 @@
+# Tears of Altana Offline: the Brigand's Chart, the Pirate's Chart and the fish
+#   Zaldon opens (world_core::side_systems::charts).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/globals/brigands_chart.lua, scripts/globals/pirates_chart.lua (what
+#     the etuis and the box hold), scripts/quests/otherAreas/Inside_the_Belly.lua
+#     (what each fish is worth and may hold), scripts/enum/item.lua,
+#   sql/mob_spawn_points.sql, mob_groups.sql, mob_pools.sql (the attackers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by script; entity ids in hex; the weights as
+#   numbers (scripts/globals/battlefield.lua); the chances per mille.
+# Rows (tab-separated):
+#   mob  id  name  x  y  z  level  model
+#   etui  weight  item
+#   box  group  weight  item
+#   fish  item  gil
+#   inside  chance  item  least  most   (of the fish above)
+mob	010671f2	Houu the Shoalwader	-164.304	3.967	-133.407	24	1299
+mob	010671f3	Beach Monk	-163.806	3.702	-132.222	23	352
+mob	010671f4	Heike Crab	-162.553	4.118	-132.584	22	356
+etui	50	656
+etui	50	91
+etui	10	190
+etui	50	17007
+etui	30	748
+etui	30	749
+etui	30	16537
+etui	30	1452
+etui	10	1455
+etui	10	751
+etui	30	12522
+etui	50	14117
+etui	50	750
+etui	30	105
+etui	10	220
+box	1	10	887
+box	1	50	17006
+box	1	30	17007
+box	1	10	3270
+box	1	30	1893
+box	1	100	4484
+box	1	30	4288
+box	2	70	688
+box	2	50	4580
+box	2	10	887
+box	2	50	17006
+box	2	50	17007
+box	2	30	4361
+box	2	70	4484
+box	3	50	18104
+box	3	2	18020
+box	3	10	1311
+box	4	1000	15552
+fish	4304	350
+inside	50	13445	1	1
+inside	50	13446	1	1
+inside	50	13456	1	1
+fish	4305	800
+inside	13	18377	1	1
+fish	4306	96
+inside	47	1833	1	1
+fish	4307	300
+inside	30	1832	1	1
+fish	4308	550
+inside	12	1278	1	1
+fish	4309	800
+inside	262	17007	1	1
+fish	4316	475
+inside	4	13736	1	1
+fish	4319	810
+inside	40	645	1	1
+fish	4385	15
+inside	14	770	1	1
+fish	4462	150
+inside	100	943	1	6
+fish	4428	10
+inside	46	772	1	1
+fish	4451	250
+inside	14	16837	1	1
+fish	4454	300
+inside	10	12955	1	1
+fish	4463	350
+inside	24	942	1	1
+fish	4471	200
+inside	117	17002	1	1
+fish	4474	300
+inside	25	12317	1	1
+fish	4475	350
+inside	261	17006	1	1
+fish	4476	350
+inside	13	16533	1	1
+inside	50	888	1	1
+fish	4477	250
+inside	49	13361	1	1
+fish	4478	250
+inside	100	945	1	10
+fish	4479	150
+inside	143	1873	1	1
+inside	44	1874	1	1
+fish	4480	50
+inside	25	19186	1	1
+fish	4481	16
+inside	25	13480	1	1
+fish	5120	810
+inside	7	19290	1	1
+fish	5127	880
+inside	4	1837	1	1
+fish	5129	880
+inside	5	1826	1	1
+fish	5133	390
+inside	67	795	1	1
+fish	5134	487
+inside	18	16850	1	1
+fish	5135	300
+inside	32	11624	1	1
+fish	5136	50
+inside	100	944	1	6
+fish	5137	340
+inside	10	1262	1	1
+inside	14	1256	1	1
+inside	14	1260	1	1
+fish	5140	390
+inside	33	16184	1	1
+fish	5141	225
+inside	50	4361	1	1
+inside	50	888	1	1
+fish	5450	51
+inside	60	792	1	1
+inside	19	793	1	1
+fish	5451	150
+inside	25	16606	1	1
+fish	5455	350
+inside	185	2886	1	1
+inside	102	2887	1	1
+fish	5462	300
+inside	50	12699	1	1
+fish	5463	50
+inside	50	14649	1	1
+fish	5467	532
+inside	30	483	1	1
+inside	30	17380	1	1
+fish	5468	12592
+inside	12	11009	1	1
+fish	5470	516
+inside	50	1122	1	1
+inside	25	2523	1	1
+fish	5471	423
+inside	12	11492	1	1
+fish	5475	119
+inside	100	929	1	6
+fish	5476	690
+inside	15	5818	1	1
+inside	78	5818	2	2
+inside	125	5818	3	3
+inside	7	10372	1	1
+fish	5537	1512
+inside	468	9099	1	1
+fish	5538	1512
+inside	481	9100	1	1
+fish	5539	1512
+inside	481	9101	1	1
+fish	4469	50
+inside	62	17076	1	1
+fish	5813	568
+inside	50	745	1	4
+fish	5814	1763
+inside	23	11654	1	1
+fish	5815	360
+inside	18	11655	1	1
+fish	6489	735
+inside	50	25864	1	1

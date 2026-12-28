@@ -578,6 +578,10 @@ impl Book {
             }
         }
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.azure_recast, AZURE_RECAST, less);
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {

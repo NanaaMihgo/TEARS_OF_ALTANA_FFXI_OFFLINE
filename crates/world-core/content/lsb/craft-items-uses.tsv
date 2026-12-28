@@ -1,0 +1,82 @@
+# Tears of Altana Offline: containers and scrolls that are only used
+# (world_core::item_uses), kept in the satchel (world_core::crafting).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Modified: the sql/item_basic.sql rows of the usable items that give items the
+#   engine has (toolbags, quivers, pouches, card cases) and of the Instant
+#   scrolls. Columns as craft-items.tsv.
+4182	Instant Reraise	1	0	0	63060	0	0	0
+4219	Stone Quiver	12	25	15	1540	0	0	0
+4220	Bone Quiver	12	24	15	1540	0	0	0
+4221	Beetle Quiver	12	100	15	1540	0	0	0
+4222	Horn Quiver	12	893	15	1540	0	0	0
+4223	Scorpion Quiver	12	25	15	1540	0	0	0
+4224	Demon Quiver	12	700	15	1540	0	0	0
+4225	Iron Quiver	12	200	15	1540	0	0	0
+4226	Silver Quiver	12	300	15	1540	0	0	0
+4227	Bronze Bolt Quiver	12	25	15	1540	0	0	0
+4228	Mythril Bolt Quiver	12	600	15	1540	0	0	0
+4229	Darksteel Bolt Quiver	12	900	15	1540	0	0	0
+5308	Toolbag (Uchitake)	12	900	49	1540	0	0	0
+5309	Toolbag (Tsurara)	12	900	49	1540	0	0	0
+5310	Toolbag (Kawahori-ogi)	12	900	49	1540	0	0	0
+5311	Toolbag (Makibishi)	12	900	49	1540	0	0	0
+5312	Toolbag (Hiraishin)	12	900	49	1540	0	0	0
+5313	Toolbag (Mizu-deppo)	12	900	49	1540	0	0	0
+5314	Toolbag (Shihei)	12	1920	49	1540	0	0	0
+5315	Toolbag (Jusatsu)	12	1920	49	1540	0	0	0
+5316	Toolbag (Kaginawa)	12	1920	49	1540	0	0	0
+5317	Toolbag (Sairui-ran)	12	1920	49	1540	0	0	0
+5318	Toolbag (Kodoku)	12	1920	49	1540	0	0	0
+5319	Toolbag (Shinobi-tabi)	12	1920	49	1540	0	0	0
+5332	Kabura Quiver	12	700	15	1540	0	0	0
+5333	Sleep Quiver	12	700	15	1540	0	0	0
+5334	Blind Bolt Quiver	12	600	15	1540	0	0	0
+5335	Acid Bolt Quiver	12	600	15	1540	0	0	0
+5336	Holy Bolt Quiver	12	600	15	1540	0	0	0
+5337	Sleep Bolt Quiver	12	600	15	1540	0	0	0
+5338	Venom Bolt Quiver	12	600	15	1540	0	0	0
+5339	Bloody Bolt Quiver	12	600	15	1540	0	0	0
+5340	Silver Bullet Pouch	12	900	15	1540	0	0	0
+5341	Spartan Bullet Pouch	12	900	15	1540	0	0	0
+5353	Iron Bullet Pouch	12	900	15	1540	0	0	0
+5359	Bronze Bullet Pouch	12	300	15	1540	0	0	0
+5363	Bullet Pouch	12	900	15	1540	0	0	0
+5402	Fire Card Case	12	900	36	1540	0	0	0
+5403	Ice Card Case	12	900	36	1540	0	0	0
+5404	Wind Card Case	12	900	36	1540	0	0	0
+5405	Earth Card Case	12	900	36	1540	0	0	0
+5406	Thunder Card Case	12	900	36	1540	0	0	0
+5407	Water Card Case	12	900	36	1540	0	0	0
+5408	Light Card Case	12	900	36	1540	0	0	0
+5409	Dark Card Case	12	900	36	1540	0	0	0
+5416	Steel Bullet Pouch	12	900	15	1540	0	0	0
+5417	Toolbag (Sanjaku-tenugui)	12	1920	49	1540	0	0	0
+5734	Toolbag (Soshi)	12	1920	49	1540	0	0	0
+5819	Antlion Quiver	12	700	15	1540	0	0	0
+5820	Darkling Bolt Quiver	12	600	15	1540	0	0	0
+5821	Fusion Bolt Quiver	12	221	15	1540	0	0	0
+5822	Dweomer Bullet Pouch	12	900	15	1540	0	0	0
+5823	Oberon Bullet Pouch	12	900	15	1540	0	0	0
+5863	Toolbag (Kabenro)	12	1920	49	1540	0	0	0
+5864	Toolbag (Jinko)	12	1920	49	1540	0	0	0
+5866	Toolbag (Mokujin)	12	1920	49	1540	0	0	0
+5871	Ruszor Quiver	12	1050	15	1540	0	0	0
+5872	Dark Adaman Bolt Quiver	12	960	15	1540	0	0	0
+5873	Dark Adaman Bullet Pouch	12	950	15	1540	0	0	0
+5912	Gargouille Quiver	12	1050	15	1540	0	0	0
+5913	Adaman Bolt Quiver	12	900	15	1540	0	0	0
+5914	Orichalcum Bullet Pouch	12	950	15	1540	0	0	0
+5915	Adaman Bullet Pouch	12	950	15	1540	0	0	0
+5988	Instant Protect	1	0	0	63060	0	0	0
+5989	Instant Shell	1	0	0	63060	0	0	0
+5990	Instant Stoneskin	1	0	0	63060	0	0	0
+6265	Toolbag (Ranka)	12	2600	49	1540	0	0	0
+6297	Juji Shuriken Pouch	12	255	15	1540	0	0	0
+6298	Manji Shuriken Pouch	12	584	15	1540	0	0	0
+6299	Shuriken Pouch	12	60	15	1540	0	0	0
+6302	Fuma Shuriken Pouch	12	1687	15	1540	0	0	0
+6417	Divine Quiver	12	1410	15	1540	0	0	0

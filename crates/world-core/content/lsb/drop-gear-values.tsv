@@ -53,6 +53,7 @@ id	label	sell	category	flags
 10364	Dux Greaves +1	0	21	-
 10365	Chelona Boots	5390	21	-
 10366	Chelona Boots +1	6352	21	-
+10372	Plumb Boots	0	0	EX,RARE,NOAUCTION,NOSALE
 10385	Cumulus Masque +1	0	0	EX,RARE,NOAUCTION,NOSALE
 10392	Malison Medallion	9625	22	-
 10393	Debilis Medallion	10587	22	-
@@ -197,6 +198,7 @@ id	label	sell	category	flags
 11000	Swith Cape	7026	26	-
 11001	Swith Cape +1	7988	26	-
 11002	Dragon Tank	0	26	-
+11009	Shapers Shawl	0	0	EX,RARE,NOAUCTION,NOSALE
 11014	Flame Pearl	0	24	-
 11015	Snow Pearl	0	24	-
 11016	Breeze Pearl	0	24	-
@@ -227,11 +229,22 @@ id	label	sell	category	flags
 11282	Aurum Cuirass	0	0	EX,RARE,NOAUCTION,NOSALE
 11283	Oracles Robe	0	0	EX,RARE,NOAUCTION,NOSALE
 11284	Enkidus Harness	0	0	EX,RARE,NOAUCTION,NOSALE
+11291	Magus Jubbah +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11292	Mirage Jubbah	0	0	EX,RARE,NOAUCTION,NOSALE
+11293	Mirage Jubbah +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11294	Corsairs Frac +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11295	Commodore Frac	0	0	EX,RARE,NOAUCTION,NOSALE
+11296	Commodore Frac +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11297	Puppetry Tobe +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11298	Pantin Tobe	0	0	EX,RARE,NOAUCTION,NOSALE
+11299	Pantin Tobe +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11302	Dancers Casaque +1 (11302)	0	0	EX,RARE,NOAUCTION,NOSALE
+11303	Dancers Casaque +1 (11303)	0	0	EX,RARE,NOAUCTION,NOSALE
+11304	Scholars Gown +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11305	Etoile Casaque	0	0	EX,RARE,NOAUCTION,NOSALE
+11306	Etoile Casaque +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11307	Argute Gown	0	0	EX,RARE,NOAUCTION,NOSALE
+11308	Argute Gown +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11310	Argent Coat	6160	18	-
 11311	Platino Coat	6609	18	-
 11320	Skeleton Robe	820	18	-
@@ -274,12 +287,23 @@ id	label	sell	category	flags
 11378	Enkidus Leggings	0	0	EX,RARE,NOAUCTION,NOSALE
 11379	Hermes Sandals	4607	21	-
 11380	Hermes Sandals +1	5758	21	-
+11381	Magus Charuqs +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11382	Mirage Charuqs	0	0	EX,RARE,NOAUCTION,NOSALE
+11383	Mirage Charuqs +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11384	Corsairs Bottes +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11385	Commodore Bottes	0	0	EX,RARE,NOAUCTION,NOSALE
+11386	Commodore Bottes +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11387	Puppetry Babouches +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11388	Pantin Babouches	0	0	EX,RARE,NOAUCTION,NOSALE
+11389	Pantin Babouches +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11390	Llwyds Clogs	0	21	RARE,NOSALE
+11393	Dancers Toe Shoes +1 (11393)	0	0	EX,RARE,NOAUCTION,NOSALE
+11394	Dancers Toe Shoes +1 (11394)	0	0	EX,RARE,NOAUCTION,NOSALE
+11395	Scholars Loafers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11396	Etoile Toe Shoes	0	0	EX,RARE,NOAUCTION,NOSALE
+11397	Etoile Toe Shoes +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11398	Argute Loafers	0	0	EX,RARE,NOAUCTION,NOSALE
+11399	Argute Loafers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11404	Promptitude Solea	0	0	EX,RARE,NOAUCTION,NOSALE
 11405	Kyoshu Kyahan	0	0	EX,RARE,NOAUCTION,NOSALE
 11406	Stimulus Sabots	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -308,13 +332,25 @@ id	label	sell	category	flags
 11451	Nebula Pigaches	0	21	-
 11452	Nebula Pigaches +1	0	21	-
 11461	Aifes Pumps	0	0	EX,RARE,NOAUCTION,NOSALE
+11464	Magus Keffiyeh +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11465	Mirage Keffiyeh	0	0	EX,RARE,NOAUCTION,NOSALE
+11466	Mirage Keffiyeh +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11467	Corsairs Tricorne +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11468	Commodore Tricorne	0	0	EX,RARE,NOAUCTION,NOSALE
+11469	Commodore Tricorne +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11470	Puppetry Taj +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11471	Pantin Taj	0	0	EX,RARE,NOAUCTION,NOSALE
+11472	Pantin Taj +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11473	Mirror Tiara	0	17	RARE,NOSALE
 11474	Louhis Mask	0	17	RARE,NOSALE
+11475	Dancers Tiara +1 (11475)	0	0	EX,RARE,NOAUCTION,NOSALE
+11476	Dancers Tiara +1 (11476)	0	0	EX,RARE,NOAUCTION,NOSALE
+11477	Scholars Mortarboard +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11478	Etoile Tiara	0	0	EX,RARE,NOAUCTION,NOSALE
+11479	Etoile Tiara +1	0	0	EX,RARE,NOAUCTION,NOSALE
 11480	Argute Mortarboard	0	0	EX,RARE,NOAUCTION,NOSALE
+11481	Argute Mortarboard +1	0	0	EX,RARE,NOAUCTION,NOSALE
+11492	Risky Patch	983	17	RARE
 11493	Precision Bandana	1150	17	RARE
 11494	Circes Hat	1845	17	RARE
 11495	Zeal Cap	1265	17	-
@@ -382,6 +418,7 @@ id	label	sell	category	flags
 11607	Artemis's Medal	0	22	RARE
 11608	Barcarolle Medal	0	22	RARE
 11616	Bale Choker	0	0	EX,RARE,NOAUCTION,NOSALE
+11624	Solon Torque	0	22	-
 11628	Strigoi Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 11629	Zilant Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 11630	Corneus Ring	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -401,6 +438,8 @@ id	label	sell	category	flags
 11650	Heed Ring	7500	25	RARE
 11651	Eponas Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 11653	Keen Ring	7687	25	RARE
+11654	Puffin Ring	519	25	RARE
+11655	Noddy Ring	519	25	RARE
 11656	Pyrosoul Ring	8904	25	-
 11657	Icesoul Ring	9180	25	-
 11658	Stormsoul Ring	9180	25	-
@@ -433,6 +472,7 @@ id	label	sell	category	flags
 11692	Apollos Earring	0	24	-
 11693	Plutos Earring	0	24	-
 11695	Volley Earring	7375	24	RARE
+11697	Moonshade Earring	0	0	EX,RARE,NOAUCTION,NOSALE
 11698	Hecates Earring	0	0	EX,RARE,NOAUCTION,NOSALE
 11701	Skald Breloque	0	24	RARE
 11702	Centaurus Earring	0	24	RARE
@@ -591,6 +631,7 @@ id	label	sell	category	flags
 12308	Darksteel Shield	5400	16	-
 12309	Ritter Shield	6440	16	-
 12310	Diamond Shield	5640	16	-
+12317	Flame Shield	0	16	RARE
 12318	Argos Shield	0	16	RARE
 12319	Elm Shield +1	457	16	-
 12320	Seigneur Shield	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -615,6 +656,9 @@ id	label	sell	category	flags
 12346	Darksteel Shield +1	5463	16	-
 12347	Spiked Buckler	4298	16	-
 12348	Serket Shield	3715	16	RARE
+12349	Balance Buckler	3259	16	RARE
+12350	Strike Shield	2940	16	RARE
+12351	Astral Shield	4225	16	RARE
 12352	Round Shield +1	5555	16	-
 12353	Gilt Buckler	4735	16	-
 12354	Tower Shield +1	5918	16	-
@@ -649,7 +693,26 @@ id	label	sell	category	flags
 12386	Acheron Shield +1	35126	16	-
 12387	Koenig Shield	22312	16	-
 12388	Kaiser Shield	5318	16	-
+12389	Mercenarys Targe	2185	16	RARE
+12390	Wrestlers Aspis	1500	16	RARE
+12391	Healers Shield	2185	16	RARE
+12392	Wizards Shield	2185	16	RARE
+12393	Warlocks Shield	2185	16	RARE
+12394	Pilferers Aspis	2185	16	RARE
+12395	Varlets Targe	2185	16	RARE
+12396	Killer Targe	2185	16	RARE
+12397	Trimmers Aspis	2185	16	RARE
+12398	Singers Shield	2185	16	RARE
+12399	Beaters Aspis	2185	16	RARE
+12400	Ashigaru Targe	2185	16	RARE
+12401	Genin Aspis	2185	16	RARE
+12402	Wyvern Targe	2185	16	RARE
+12403	Magicians Shield	2185	16	RARE
+12404	Elegant Shield	3000	16	RARE
+12405	Jennet Shield	2760	16	RARE
 12406	Coated Shield	2622	16	-
+12407	Palmerins Shield	3125	16	-
+12408	Absorbing Shield	5172	16	RARE
 12409	Numinous Shield	6462	16	-
 12410	Numinous Shield +1	8077	16	-
 12411	Dominus Shield	5026	16	-
@@ -704,6 +767,7 @@ id	label	sell	category	flags
 12482	Scorpion Mask +1	1345	17	-
 12483	Aristocrats Crown	9333	17	-
 12485	Fungus Hat	510	17	RARE
+12486	Emperor Hairpin	750	17	RARE
 12487	Faceguard +1	370	17	-
 12490	Yasha Jinpachi	4144	17	-
 12494	Gold Hairpin	2040	17	-
@@ -718,6 +782,7 @@ id	label	sell	category	flags
 12506	Shell Hairpin	750	17	-
 12507	Horn Hairpin	910	17	-
 12508	Coral Hairpin	3200	17	-
+12521	Blue Ribbon	0	0	EX,RARE,NOAUCTION,NOSALE
 12524	Iron Mask +1	2137	17	-
 12525	Strong Cap	2042	17	-
 12526	Copper Hairpin +1	79	17	-
@@ -855,6 +920,7 @@ id	label	sell	category	flags
 12739	Black Mitts	2720	19	-
 12740	Silk Mitts	4830	19	-
 12741	Ludic Mitts	0	0	EX,RARE,NOAUCTION,NOSALE
+12742	Rune Bangles	6579	19	-
 12744	Cuffs +1	41	19	-
 12748	Thiefs Kote	7537	19	-
 12751	Scorpion Gauntlets	4517	19	-
@@ -1054,6 +1120,8 @@ id	label	sell	category	flags
 13050	Moccasins +1	2167	21	-
 13051	Coarse Leggings	126	21	-
 13052	Light Soleas	597	21	-
+13054	Fuma Kyahan	3828	21	-
+13056	Peacock Charm	2068	22	RARE
 13057	Buburimu Gorget	885	22	RARE
 13058	Bloodbead Amulet	517	22	RARE
 13059	Fine Gorget	1407	22	-
@@ -1087,6 +1155,7 @@ id	label	sell	category	flags
 13096	Dog Collar	140	22	RARE
 13097	Brisingamen	21527	22	-
 13108	Coral Gorget	3283	22	-
+13109	Harmonias Torque	3459	22	-
 13111	Nodowa	2783	22	-
 13112	Rabbit Charm	54	22	RARE
 13114	Moon Amulet	2340	22	-
@@ -1098,18 +1167,43 @@ id	label	sell	category	flags
 13124	Nodowa +1	3440	22	-
 13125	Torque	2902	22	-
 13126	Torque +1	4251	22	-
+13127	Guarding Gorget	2603	22	RARE
+13128	Spectacles	3459	22	RARE
+13129	Spirit Torque	2072	22	RARE
 13130	Jeweled Collar +1	5130	22	-
 13131	Darksteel Gorget +1	3221	22	-
 13132	Torama Gorget	3577	22	-
 13133	Darksteel Nodowa +1	3825	22	-
 13137	Spider Torque	3459	22	-
+13143	Opo-opo Necklace	3577	22	-
 13144	Wing Gorget	5236	22	-
 13147	Uggalepih Necklace	0	0	EX,RARE,NOAUCTION,NOSALE
+13148	Evasion Torque	3225	22	RARE
+13149	Parrying Torque	3811	22	RARE
+13151	Guarding Torque	3225	22	RARE
+13152	Divine Torque	3225	22	RARE
+13154	Enhancing Torque	3225	22	RARE
+13156	Elemental Torque	3225	22	RARE
+13158	Summoning Torque	3225	22	RARE
+13159	Ninjutsu Torque	3225	22	RARE
 13162	Brisingamen +1	26908	22	-
+13163	Medieval Collar	1800	22	-
+13164	Agile Gorget	2345	22	RARE
+13165	Jagd Gorget	2345	22	RARE
+13166	Hateful Collar	2932	22	-
+13167	Storm Gorget	2932	22	-
+13168	Intellect Torque	2932	22	-
+13169	Benign Necklace	2932	22	-
 13170	Stoneskin Torque	3401	22	-
 13171	Reraise Gorget	3315	22	-
 13172	Pachamacs Collar	3166	22	-
+13174	Willpower Torque	300	22	-
+13175	Ajari Bead Necklace	1800	22	-
+13176	Philomath Stole	1998	22	-
+13177	Stone Gorget	0	0	EX,RARE,NOAUCTION,NOSALE
+13182	Oscar Scarf	700	22	RARE
 13185	Muscle Belt	1800	23	-
+13186	Black Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 13188	Star Sash	4538	23	-
 13190	Heko Obi +1	134	23	-
 13191	Lizard Belt +1	548	23	-
@@ -1121,6 +1215,7 @@ id	label	sell	category	flags
 13198	Swordbelt	2178	23	-
 13199	Blood Stone	25	23	-
 13200	Waistbelt	1713	23	-
+13202	Brown Belt	1980	23	-
 13203	Barbarians Belt	506	23	-
 13205	Silver Obi	613	23	-
 13206	Gold Obi	2204	23	-
@@ -1143,10 +1238,35 @@ id	label	sell	category	flags
 13233	Gold Obi +1	2755	23	-
 13234	Brocade Obi +1	3727	23	-
 13235	Prism Obi	4084	23	-
+13236	Master Belt	4836	23	RARE
+13237	Survival Belt	2456	23	RARE
+13238	Druids Rope	2520	23	RARE
 13239	Kaiser Belt	4344	23	-
 13240	Warriors Belt +1	400	23	-
+13247	Mithran Stone	0	23	NOSALE
+13248	Flagellant's Rope	0	23	NOSALE
 13249	Sonic Belt	8200	23	-
 13250	Sonic Belt +1	5267	23	-
+13251	Ocean Belt	3241	23	RARE
+13252	Forest Belt	712	23	RARE
+13253	Steppe Belt	700	23	RARE
+13254	Jungle Belt	3241	23	RARE
+13255	Desert Belt	714	23	RARE
+13256	Ocean Stone	3241	23	RARE
+13257	Forest Stone	3241	23	RARE
+13258	Steppe Stone	717	23	RARE
+13259	Jungle Stone	703	23	RARE
+13260	Desert Stone	3241	23	RARE
+13261	Ocean Sash	4538	23	RARE
+13262	Forest Sash	4538	23	RARE
+13263	Steppe Sash	4538	23	RARE
+13264	Jungle Sash	4538	23	RARE
+13265	Desert Sash	4538	23	RARE
+13266	Ocean Rope	1200	23	RARE
+13267	Forest Rope	1224	23	RARE
+13268	Steppe Rope	4538	23	RARE
+13269	Jungle Rope	4538	23	RARE
+13270	Desert Rope	4538	23	RARE
 13271	Corsette	2882	23	-
 13272	Corsette +1	3750	23	-
 13273	Twinthread Obi	3371	23	-
@@ -1161,6 +1281,21 @@ id	label	sell	category	flags
 13283	Saintly Ring +1	67	25	-
 13284	Eremites Ring	80	25	-
 13285	Eremites Ring +1	88	25	-
+13286	Soldier's Ring	2	25	RARE
+13287	Kampfer Ring	2	25	RARE
+13288	Medicine Ring	2	25	RARE
+13289	Sorcerer's Ring	2	25	RARE
+13290	Fencer's Ring	2	25	RARE
+13291	Rogue's Ring	2	25	RARE
+13292	Guardian's Ring	2	25	RARE
+13293	Slayer's Ring	2	25	RARE
+13294	Tamer's Ring	2	25	RARE
+13295	Minstrel's Ring	2	25	RARE
+13296	Tracker's Ring	2	25	RARE
+13297	Ronin Ring	2	25	RARE
+13298	Shinobi Ring	2	25	RARE
+13299	Drake Ring	2	25	RARE
+13300	Conjurer's Ring	2	25	RARE
 13301	Vivian Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13302	Bloodbead Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13303	Jelly Ring	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -1255,8 +1390,11 @@ id	label	sell	category	flags
 13395	Mana Earring	1981	24	-
 13396	Allure Earring	1981	24	-
 13397	Platinum Earring +1	3032	24	-
+13400	Bitter Earring	2264	24	RARE
 13401	Arete Del Sol	2871	24	-
 13402	Cassie Earring	4375	24	RARE
+13403	Assault Earring	3762	24	RARE
+13405	Enhancing Earring	2100	24	RARE
 13406	Mermans Earring	5250	24	-
 13407	Nimble Earring	2709	24	-
 13408	Triumph Earring	4637	24	-
@@ -1267,9 +1405,30 @@ id	label	sell	category	flags
 13413	Hades Earring	2709	24	-
 13414	Heavens Earring	2709	24	-
 13415	Pixie Earring	0	0	EX,RARE,NOAUCTION,NOSALE
+13416	Bat Earring	3325	24	-
 13417	Eris Earring	2480	24	-
 13418	Eris Earring +1	2728	24	-
+13419	Soldier's Earring	2	24	RARE
+13420	Kampfer Earring	1	24	RARE
+13421	Medicine Earring	2	24	RARE
+13422	Sorcerer's Earring	2	24	RARE
+13423	Fencer's Earring	2	24	RARE
+13424	Rogue's Earring	2	24	RARE
+13425	Guardian Earring	2	24	RARE
+13426	Slayer's Earring	2	24	RARE
+13427	Tamer's Earring	2	24	RARE
+13428	Minstrel's Earring	2	24	RARE
+13429	Tracker's Earring	2	24	RARE
+13430	Ronin Earring	2	24	RARE
+13431	Shinobi Earring	2	24	RARE
+13432	Drake Earring	2	24	RARE
+13433	Conjurer's Earring	2	24	RARE
 13434	Triton Earring	3032	24	-
+13435	Mercenarys Earring	1230	24	RARE
+13436	Wrestler's Earring	1213	24	RARE
+13437	Healer's Earring	1230	24	RARE
+13438	Wizard's Earring	1206	24	RARE
+13439	Warlock's Earring	1200	24	RARE
 13441	Bone Ring	302	25	-
 13442	Shell Ring	154	25	-
 13443	Opal Ring	250	25	-
@@ -1331,6 +1490,7 @@ id	label	sell	category	flags
 13503	Carapace Ring +1	2537	25	-
 13504	Mermans Ring	4900	25	-
 13506	Bomb Ring	423	25	RARE
+13507	Malflood Ring	1300	25	RARE
 13508	Maldust Ring	1326	25	RARE
 13509	Malfrost Ring	1300	25	RARE
 13510	Malflame Ring	1300	25	RARE
@@ -1367,11 +1527,19 @@ id	label	sell	category	flags
 13545	Demons Ring +1	1441	25	-
 13546	Hard Leather Ring	785	25	-
 13547	Tiger Ring	897	25	-
+13548	Astral Ring	2643	25	-
+13549	Ether Ring	1025	25	RARE
+13550	Crossbowmans Ring	1000	25	RARE
+13551	Kshama Ring No.8	0	0	EX,RARE,NOAUCTION
 13552	Serket Ring	4375	25	RARE
+13553	Blitz Ring	2030	25	RARE
+13554	Aegis Ring	1960	25	RARE
+13555	Peace Ring	3850	25	RARE
 13556	Behemoth Ring +1	4687	25	-
 13566	Defending Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13567	Bomb Queen Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13568	Scarlet Ribbon	250	17	-
+13569	Purple Ribbon	0	0	EX,RARE,NOAUCTION,NOSALE
 13570	Ram Mantle	873	26	-
 13571	Wolf Mantle	1248	26	-
 13573	Searing Cape	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -1417,6 +1585,7 @@ id	label	sell	category	flags
 13622	Amity Cape	5075	26	RARE
 13626	Blue Cape +1	5048	26	-
 13627	Prism Cape	9342	26	-
+13628	Hexerei Cape	9474	26	-
 13629	Peace Cape	8684	26	-
 13630	Peace Cape +1	10855	26	-
 13631	Nomads Mantle	650	26	-
@@ -1435,19 +1604,51 @@ id	label	sell	category	flags
 13644	Midnight Cape	3947	26	-
 13645	Amemet Mantle	975	26	-
 13646	Amemet Mantle +1	1950	26	-
+13647	Settlers Cape	1912	26	-
+13648	Gigant Mantle	1200	26	-
 13649	Taffeta Cape	8552	26	-
 13650	Taffeta Cape +1	10690	26	-
 13651	Cheviot Cape	5750	26	-
 13652	Umbra Cape	6900	26	-
 13653	Desert Mantle	8158	26	-
 13654	Desert Mantle +1	10197	26	-
+13655	Sand Mantle	8552	26	RARE
 13656	Errant Cape	9605	26	-
 13657	Mahatma Cape	9605	26	-
 13658	Shadow Mantle	13250	0	EX,RARE,NOAUCTION
+13659	Mercenary Mantle	1350	26	RARE
+13660	Wrestlers Mantle	1350	26	RARE
+13661	Healers Mantle	1350	26	RARE
+13662	Wizards Mantle	1350	26	RARE
+13663	Warlocks Mantle	1350	26	RARE
+13664	Pilferers Mantle	1350	26	RARE
+13665	Esquires Mantle	1350	26	RARE
+13666	Killer Mantle	1350	26	RARE
+13667	Trimmers Mantle	1350	26	RARE
+13668	Singers Mantle	1350	26	RARE
+13669	Beaters Mantle	1350	26	RARE
+13670	Ashigaru Mantle	1350	26	RARE
+13671	Genin Mantle	1350	26	RARE
+13672	Wyvern Mantle	1350	26	RARE
+13673	Magicians Mantle	1350	26	RARE
+13674	Agile Mantle	0	26	RARE
+13675	Rearguard Mantle	5263	26	RARE
+13676	Heavy Mantle	2579	26	-
+13677	Esoteric Mantle	6579	26	-
+13678	Snipers Mantle	6579	26	-
+13679	Templars Mantle	6579	26	-
+13680	Variable Mantle	0	0	EX,RARE,NOAUCTION,NOSALE
+13681	Variable Cape	0	0	EX,RARE,NOAUCTION,NOSALE
 13682	Ether Tank	214	26	-
 13683	Water Tank	241	26	-
 13684	Potion Tank	215	26	-
 13685	Invisible Mantle	1470	26	-
+13687	Sapient Cape	7895	26	-
+13690	Foragers Mantle	1837	26	-
+13691	Knightly Mantle	950	26	-
+13693	Aries Mantle	700	0	EX,RARE,NOAUCTION
+13694	Psilos Mantle	1175	26	-
+13695	Commanders Cape	1955	26	-
 13696	Wool Gambison +1	9912	18	-
 13697	Fine Jerkin	259	18	-
 13698	Beak Helm	3385	17	-
@@ -1482,6 +1683,7 @@ id	label	sell	category	flags
 13733	Shinobi Gi +1	10120	18	-
 13734	Scorpion Harness +1	6930	18	-
 13735	Haubergeon +1	10780	18	-
+13736	Stolid Breastplate	4920	18	-
 13737	Mythril Breastplate +1	9571	18	-
 13738	Gilt Cuirass	9913	18	-
 13739	Beak Jerkin +1	2753	18	-
@@ -1555,6 +1757,7 @@ id	label	sell	category	flags
 13815	Penance Robe	8261	18	-
 13816	Narasimhas Vest	12226	18	-
 13817	Vishnus Vest	12226	18	-
+13818	Garrison Tunica	2974	18	-
 13823	Regen Cuirass	11565	18	-
 13824	Strong Bandana	1751	17	-
 13825	Bone Hairpin +1	181	17	-
@@ -1592,6 +1795,7 @@ id	label	sell	category	flags
 13865	Zunari Kabuto +1	4606	17	-
 13866	Green Beret +1	3818	17	-
 13867	War Beret +1	10075	17	-
+13870	Opo-opo Crown	0	0	EX,RARE,NOAUCTION,NOSALE
 13871	Iron Visor	3024	17	-
 13872	Iron Visor +1	3873	17	-
 13873	Steel Visor	4480	17	-
@@ -1652,9 +1856,14 @@ id	label	sell	category	flags
 13942	Panther Mask	3375	17	-
 13943	Panther Mask +1	4218	17	-
 13944	Gavial Mask +1	843	17	-
+13945	Shaded Spectacles	0	0	EX,RARE,NOAUCTION,NOSALE
+13946	Magnifying Spectacles	0	0	EX,RARE,NOAUCTION,NOSALE
+13947	Protective Spectacles	0	0	EX,RARE,NOAUCTION,NOSALE
+13948	Chefs Hat	0	0	EX,RARE,NOAUCTION,NOSALE
 13949	Roshi Jinpachi +1	5326	17	-
 13950	Elite Beret	9812	17	-
 13951	Elite Beret +1	9961	17	-
+13952	Ochiudos Kote	3174	19	-
 13953	White Mitts +1	1013	19	-
 13954	Silk Cuffs +1	4533	19	-
 13955	Shinobi Tekko +1	4191	19	-
@@ -1836,8 +2045,18 @@ id	label	sell	category	flags
 14192	Heroic Boots +1	3811	21	-
 14193	Gem Sabatons	4805	21	-
 14194	Gavial Greaves +1	5923	21	-
+14195	Waders	0	0	EX,RARE,NOAUCTION,NOSALE
 14196	Dance Shoes	5900	21	-
 14197	Dance Shoes +1	7375	21	-
+14198	Marine M Boots	5000	21	-
+14199	Marine F Boots	5100	21	-
+14200	Wood M Ledelsens	5100	21	-
+14201	Wood F Ledelsens	4081	21	-
+14202	Creek M Clomps	5125	21	-
+14203	Creek F Clomps	5100	21	-
+14204	River Gaiters	5000	21	-
+14205	Dune Sandals	5000	21	-
+14206	Garrison Boots	447	21	-
 14207	Noct Gaiters +1	2264	21	-
 14208	Scorpion Subligar +1	1629	20	-
 14209	Darksteel Breeches +1	7200	20	-
@@ -1913,6 +2132,7 @@ id	label	sell	category	flags
 14311	Penance Slops	4881	20	-
 14312	Gem Cuisses	7126	20	-
 14313	Gavial Cuisses +1	2562	20	-
+14314	Garrison Hose	725	20	-
 14315	Shair Seraweels	7029	20	-
 14316	Sheikh Seraweels	7029	20	-
 14317	Barone Cosciales	6737	20	-
@@ -2016,6 +2236,21 @@ id	label	sell	category	flags
 14465	Nanban Kariginu	2700	18	RARE
 14467	Archers Jupon	6000	0	EX,RARE,NOAUCTION
 14468	Yinyang Robe	6002	0	EX,RARE,NOAUCTION
+14473	Fighters Lorica +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14474	Temple Cyclas +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14475	Healers Bliaut +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14476	Wizards Coat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14477	Warlocks Tabard +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14478	Rogues Vest +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14479	Gallant Surcoat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14480	Chaos Cuirass +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14481	Beast Jackcoat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14482	Choral Justaucorps +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14483	Hunters Jerkin +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14484	Myochin Domaru +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14485	Ninja Chainmail +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14486	Drachen Mail +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14487	Evokers Doublet +1	0	0	EX,RARE,NOAUCTION,NOSALE
 14490	Mana Tunic	1321	18	-
 14491	Mana Cloak	5617	18	-
 14492	High Mana Cloak	8261	18	-
@@ -2026,6 +2261,21 @@ id	label	sell	category	flags
 14497	High Healing Harness	7435	18	-
 14498	Crow Jupon	3080	18	-
 14499	Raven Jupon	8261	18	-
+14500	Warriors Lorica +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14501	Melee Cyclas +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14502	Clerics Bliaut +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14503	Sorcerers Coat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14504	Duelists Tabard +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14505	Assassins Vest +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14506	Valor Surcoat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14507	Abyss Cuirass +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14508	Monster Jackcoat +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14509	Bards Justaucorps +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14510	Scouts Jerkin +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14511	Saotome Domaru +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14512	Koga Chainmail +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14513	Wyrm Mail +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14514	Summoners Doublet +1	0	0	EX,RARE,NOAUCTION,NOSALE
 14515	Hydra Doublet	0	0	EX,RARE,NOAUCTION,NOSALE
 14516	Hydra Harness	0	0	EX,RARE,NOAUCTION,NOSALE
 14517	Hydra Haubert	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -2035,6 +2285,7 @@ id	label	sell	category	flags
 14528	Abtal Jawshan	9748	18	-
 14529	Akinji Peti	9087	18	-
 14531	Bannaret Mail	3965	18	-
+14536	Arakan Samue	11070	18	-
 14537	Hydra Mail	11896	18	-
 14538	Hydra Mail +1	14870	18	-
 14539	Kyudogi	12945	18	-
@@ -2048,6 +2299,10 @@ id	label	sell	category	flags
 14567	Stout Jacket	11731	18	-
 14571	Tabin Jupon	5590	18	-
 14572	Tabin Jupon +1	6987	18	-
+14573	Shadow Breastplate	0	0	EX,RARE,NOAUCTION,NOSALE
+14574	Valkyries Breastplate	0	0	EX,RARE,NOAUCTION,NOSALE
+14575	Shadow Coat	0	0	EX,RARE,NOAUCTION,NOSALE
+14576	Valkyries Coat	0	0	EX,RARE,NOAUCTION,NOSALE
 14592	Reflex Ring +1	461	25	-
 14593	Courage Ring +1	450	25	-
 14594	Knowledge Ring +1	461	25	-
@@ -2081,6 +2336,7 @@ id	label	sell	category	flags
 14622	Robust Ring +1	5533	25	-
 14623	Hades Ring +1	5533	25	-
 14624	Heavens Ring +1	5533	25	-
+14626	Mermaids Ring	1435	25	RARE
 14627	Dragon Ring +1	5611	25	-
 14631	Vulcans Ring	0	25	-
 14633	Neptunes Ring	0	25	-
@@ -2093,11 +2349,31 @@ id	label	sell	category	flags
 14644	Dark Ring	33800	25	-
 14645	Plutos Ring	0	25	-
 14646	Shadow Ring	14575	0	EX,RARE,NOAUCTION
+14649	Telluric Ring	2540	25	-
+14650	Marksmans Ring	3000	25	RARE
+14651	Mana Ring	3000	25	RARE
+14652	Protean Ring	1229	0	-
+14653	Variable Ring	1229	0	-
 14654	Poisona Ring	3965	25	-
 14656	Poseidons Ring	3997	25	-
 14658	Atlaua's Ring	11250	25	RARE
 14659	Hercules Ring	11000	25	RARE
+14660	Bowyer Ring	1783	25	RARE
+14661	Teleport Ring Holla	2687	25	-
+14662	Teleport Ring Dem	2687	25	-
+14663	Teleport Ring Mea	2687	25	-
+14664	Teleport Ring Vahzl	2687	25	-
+14665	Teleport Ring Yhoat	2687	25	-
+14666	Teleport Ring Altep	268	25	-
 14669	Jaeger Ring	400	0	EX,RARE,NOAUCTION
+14673	Serene Ring	4243	25	-
+14674	Toreadors Ring	1312	25	-
+14675	Woodsman Ring	768	25	-
+14682	Kshama Ring No.2	0	0	EX,RARE,NOAUCTION
+14684	Kshama Ring No.3	0	0	EX,RARE,NOAUCTION
+14685	Kshama Ring No.5	0	0	EX,RARE,NOAUCTION
+14686	Kshama Ring No.9	0	0	EX,RARE,NOAUCTION
+14687	Kshama Ring No.6	0	0	EX,RARE,NOAUCTION
 14688	Reflex Earring +1	505	24	-
 14689	Courage Earring +1	505	24	-
 14690	Knowledge Earring +1	505	24	-
@@ -2138,12 +2414,59 @@ id	label	sell	category	flags
 14726	Melody Earring +1	6000	24	-
 14727	Phantom Earring	6650	24	-
 14728	Phantom Earring +1	8312	24	-
+14729	Pilferer's Earring	1383	24	RARE
+14730	Esquire's Earring	1213	24	RARE
+14731	Killer Earring	1213	24	RARE
+14732	Trimmer's Earring	1213	24	RARE
+14733	Singer's Earring	1213	24	RARE
+14734	Beater's Earring	1350	24	RARE
+14735	Ashigaru Earring	1213	24	RARE
+14736	Genin Earring	1350	24	RARE
+14737	Wyvern Earring	1350	24	RARE
+14738	Magician's Earring	1350	24	RARE
+14744	Undead Earring	2021	24	-
+14745	Arcana Earring	2021	24	-
+14746	Vermin Earring	2224	24	-
+14747	Bird Earring	4200	24	-
+14748	Amorph Earring	2021	24	-
+14749	Lizard Earring	2021	24	-
+14750	Aquan Earring	2021	24	-
+14751	Plantoid Earring	2224	24	-
+14752	Beast Earring	2021	24	-
+14753	Demon Earring	2021	24	-
+14754	Dragon Earring	4074	24	-
+14755	Refresh Earring	2062	24	-
+14756	Accurate Earring	2102	24	-
+14757	Mecurial Earring	808	24	-
 14759	Curaga Earring	5400	24	-
+14761	Elusive Earring	2422	24	-
+14762	Attilas Earring	3000	24	-
+14764	Minuet Earring	950	24	RARE
+14765	Titanis Earring	950	24	RARE
+14766	Geist Earring	920	24	-
+14767	Evasion Earring	800	24	RARE
+14768	Parrying Earring	800	24	RARE
+14769	Buckler Earring	816	24	RARE
+14770	Guarding Earring	800	24	RARE
+14771	Divine Earring	800	24	RARE
+14772	Dark Earring	1415	24	RARE
+14773	Augmenting Earring	800	24	RARE
+14774	Enfeebling Earring	800	24	RARE
+14775	Elemental Earring	800	24	RARE
+14776	Healing Earring	800	24	RARE
+14777	Summoning Earring	800	24	RARE
+14778	Ninjutsu Earring	1415	24	RARE
+14779	Singing Earring	1415	24	RARE
+14780	String Earring	800	24	RARE
+14781	Wind Earring	800	24	RARE
 14783	Vampire Earring	2709	24	-
 14790	Reraise Earring	2064	24	-
 14803	Optical Earring	318	0	EX,RARE,NOAUCTION
 14806	Intruder Earring	3750	0	EX,RARE,NOAUCTION
 14807	Hospitaler Earring	2183	24	RARE
+14812	Loquacious Earring	0	0	EX,RARE,NOAUCTION,NOSALE
+14813	Brutal Earring	0	0	EX,RARE,NOAUCTION,NOSALE
+14815	Stealth Earring	0	0	EX,RARE,NOAUCTION,NOSALE
 14817	Field Gloves	760	19	-
 14818	Worker Gloves	1026	19	-
 14819	Rasetsu Tekko	15000	19	-
@@ -2155,6 +2478,22 @@ id	label	sell	category	flags
 14827	Penance Cuffs	3422	19	-
 14828	Gem Gauntlets	4996	19	-
 14829	Gavial Finger Gauntlets +1	6160	19	-
+14830	Carpenters Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
+14831	Smithys Mitts	0	0	EX,RARE,NOAUCTION,NOSALE
+14832	Tanners Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
+14833	Marine M Gloves	4243	19	-
+14834	Marine F Gloves	4243	19	-
+14835	Wood Gauntlets	4243	19	-
+14836	Wood Gloves	4243	19	-
+14837	Creek M Mitts	4243	19	-
+14838	Creek F Mitts	4243	19	-
+14839	River Gauntlets	5000	19	-
+14840	Dune Bracers	4243	19	-
+14841	Garrison Gloves	450	19	-
+14842	Ivory Mitts	3422	19	-
+14843	Spiked Finger Gauntlets	3150	19	-
+14844	Rush Gloves	3150	19	-
+14845	Sly Gauntlets	3422	19	-
 14846	Shair Gages	7000	19	-
 14847	Sheikh Gages	4928	19	-
 14848	Barone Manopolas	4791	19	-
@@ -2178,6 +2517,9 @@ id	label	sell	category	flags
 14866	Concealing Cuffs	3080	19	-
 14867	Magical Mitts	3833	19	-
 14869	Noritsune Kote	5065	19	-
+14870	Trainers Wristbands	4106	19	-
+14871	Trainers Gloves	3000	19	-
+14872	Ostreger Mitts	3315	19	-
 14873	Bandomusha Kote	1275	0	EX,RARE,NOAUCTION
 14875	Blessed Mitts	3360	19	-
 14876	Hachiman Kote	13464	19	-
@@ -2193,18 +2535,52 @@ id	label	sell	category	flags
 14887	Ocelot Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
 14888	Augurs Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
 14889	Barbarian Mittens	0	0	EX,RARE,NOAUCTION
+14890	Fighters Mufflers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14891	Temple Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14892	Healers Mitts +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14893	Wizards Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14894	Warlocks Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14895	Rogues Armlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14896	Gallant Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14897	Chaos Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14898	Beast Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14899	Choral Cuffs +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14900	Hunters Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14901	Myochin Kote +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14902	Ninja Tekko +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14903	Drachen Finger Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14904	Evokers Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 14907	Crow Bracers	1820	19	-
 14908	Raven Bracers	3422	19	-
+14909	Warriors Mufflers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14910	Melee Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14911	Clerics Mitts +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14912	Sorcerers Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14913	Duelists Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14914	Assassins Armlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14915	Valor Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14916	Abyss Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14917	Monster Gloves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14918	Bards Cuffs +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14919	Scouts Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14920	Saotome Kote +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14921	Koga Tekko +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14922	Wyrm Finger Gauntlets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+14923	Summoners Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 14924	Hydra Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
 14925	Hydra Mittens	0	0	EX,RARE,NOAUCTION,NOSALE
 14926	Hydra Moufles	0	0	EX,RARE,NOAUCTION,NOSALE
 14927	Hydra Bracers	0	0	EX,RARE,NOAUCTION,NOSALE
 14932	Sipahi Dastana	4038	19	-
 14934	Jaridah Bazubands	1918	19	-
+14936	Storm Manopolas	0	0	EX,RARE,NOAUCTION,NOSALE
+14937	Storm Gages	0	0	EX,RARE,NOAUCTION,NOSALE
 14938	Abtal Dastanas	4038	19	-
 14939	Akinji Bazubands	3764	19	-
 14941	Marid Mittens	4449	19	-
 14942	Marid Mittens +1	5561	19	-
+14944	Deadeye Gloves	4106	19	-
+14946	Nightmare Gloves	5962	19	-
 14947	Hanzo Tekko	4996	19	-
 14949	Hydra Finger Gauntlets	4928	19	-
 14950	Hydra Finger Gauntlets +1	6160	19	-
@@ -2224,6 +2600,10 @@ id	label	sell	category	flags
 14992	Water Mitts	3422	19	-
 14993	Tabin Bracers	4397	19	-
 14994	Tabin Bracers +1	5496	19	-
+14995	Shadow Gauntlets	0	0	EX,RARE,NOAUCTION,NOSALE
+14996	Valkyries Gauntlets	0	0	EX,RARE,NOAUCTION,NOSALE
+14997	Shadow Cuffs	0	0	EX,RARE,NOAUCTION,NOSALE
+14998	Valkyries Cuffs	0	0	EX,RARE,NOAUCTION,NOSALE
 15013	Vicious Mufflers	0	0	EX,RARE,NOAUCTION,NOSALE
 15014	Patricians Cuffs	4791	19	RARE
 15015	Hachiryu Kote	0	0	RARE,NOAUCTION,NOSALE
@@ -2231,12 +2611,23 @@ id	label	sell	category	flags
 15021	Aurum Gauntlets	0	0	EX,RARE,NOAUCTION,NOSALE
 15022	Oracles Gloves	0	0	EX,RARE,NOAUCTION,NOSALE
 15023	Enkidus Mittens	0	0	EX,RARE,NOAUCTION,NOSALE
+15024	Magus Bazubands +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15025	Mirage Bazubands	0	0	EX,RARE,NOAUCTION,NOSALE
+15026	Mirage Bazubands +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15027	Corsairs Gants +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15028	Commodore Gants	0	0	EX,RARE,NOAUCTION,NOSALE
+15029	Commodore Gants +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15030	Puppetry Dastanas +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15031	Pantin Dastanas	0	0	EX,RARE,NOAUCTION,NOSALE
+15032	Pantin Dastanas +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15033	Danzo Tekko	0	19	RARE,NOSALE
+15035	Dancers Bangles +1 (15035)	0	0	EX,RARE,NOAUCTION,NOSALE
+15036	Dancers Bangles +1 (15036)	0	0	EX,RARE,NOAUCTION,NOSALE
+15037	Scholars Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15038	Etoile Bangles	0	0	EX,RARE,NOAUCTION,NOSALE
+15039	Etoile Bangles +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15040	Argute Bracers	0	0	EX,RARE,NOAUCTION,NOSALE
+15041	Argute Bracers +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15043	Carpenters Cuffs	0	0	EX,RARE,NOAUCTION,NOSALE
 15044	Blacksmiths Cuffs	0	0	EX,RARE,NOAUCTION,NOSALE
 15045	Goldsmiths Cuffs	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -2329,6 +2720,12 @@ id	label	sell	category	flags
 15144	Koga Kyahan	0	0	EX,RARE,NOAUCTION,NOSALE
 15145	Wyrm Greaves	0	0	EX,RARE,NOAUCTION,NOSALE
 15146	Summoners Pigaches	0	0	EX,RARE,NOAUCTION,NOSALE
+15147	Garrison Sallet	452	17	-
+15148	Mana Circlet	0	17	-
+15149	Rival Ribbon	2918	17	-
+15150	Shock Mask	2918	17	-
+15151	Super Ribbon	3035	17	-
+15152	Cactuar Ribbon	4085	17	RARE
 15153	Shair Turban	4202	17	-
 15154	Sheikh Turban	4202	17	-
 15155	Barone Zucchetto	25112	17	-
@@ -2351,9 +2748,12 @@ id	label	sell	category	flags
 15172	Noct Beret +1	2188	17	-
 15174	Frenzy Sallet	3735	17	-
 15175	Revilers Helm	12250	17	-
+15181	Pineal Hat	3062	17	-
 15182	Zoolater Hat	1275	0	EX,RARE,NOAUCTION
 15183	Dobson Bandana	480	0	EX,RARE,NOAUCTION
 15184	Voyager Sallet	520	0	EX,RARE,NOAUCTION
+15185	Walkure Mask	574	17	-
+15186	Trump Crown	700	17	RARE
 15187	Hachiman Jinpachi +1	5106	17	-
 15188	Hachiman Jinpachi	4085	17	-
 15189	Lords Armet	9000	17	-
@@ -2361,6 +2761,7 @@ id	label	sell	category	flags
 15191	Wise Cap +1	5252	17	-
 15192	Yasha Jinpachi +1	5180	17	-
 15193	Kings Armet	4085	17	-
+15195	Faerie Hairpin	4085	17	-
 15197	Vampire Mask	3262	17	-
 15200	Orc Helm	0	0	NOAUCTION,NOSALE
 15201	Quadav Barbut	0	0	NOAUCTION,NOSALE
@@ -2380,18 +2781,72 @@ id	label	sell	category	flags
 15222	Spelunkers Hat	4000	0	EX,RARE,NOAUCTION
 15223	Aces Helm	5980	0	EX,RARE,NOAUCTION
 15224	Empress Hairpin	1651	0	EX,RARE,NOAUCTION
+15225	Fighters Mask +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15226	Temple Crown +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15227	Healers Cap +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15228	Wizards Petasos +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15229	Warlocks Chapeau +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15230	Rogues Bonnet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15231	Gallant Coronet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15232	Chaos Burgeonet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15233	Beast Helm +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15234	Choral Roundlet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15235	Hunters Beret +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15236	Myochin Kabuto +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15237	Ninja Hatsuburi +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15238	Drachen Armet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15239	Evokers Horn +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15242	Crow Beret	2100	17	-
 15243	Raven Beret	2918	17	-
+15244	Flawless Ribbon	0	0	EX,RARE,NOAUCTION,NOSALE
+15245	Warriors Mask +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15246	Melee Crown +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15247	Clerics Cap +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15248	Sorcerers Petasos +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15249	Duelists Chapeau +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15250	Assassins Bonnet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15251	Valor Coronet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15252	Abyss Burgeonet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15253	Monster Helm +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15254	Bards Roundlet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15255	Scouts Beret +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15256	Saotome Kabuto +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15257	Koga Hatsuburi +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15258	Wyrm Armet +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15259	Summoners Horn +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15260	Hydra Beret	0	0	EX,RARE,NOAUCTION,NOSALE
 15261	Hydra Tiara	0	0	EX,RARE,NOAUCTION,NOSALE
 15262	Hydra Salade	0	0	EX,RARE,NOAUCTION,NOSALE
 15263	Hydra Cap	0	0	EX,RARE,NOAUCTION,NOSALE
 15268	Eldritch Bone Hairpin	291	17	-
 15269	Eldritch Horn Hairpin	1005	17	-
+15271	Axe Belt	1945	23	RARE
+15272	Cestus Belt	1945	23	RARE
+15273	Mace Belt	1945	23	RARE
+15274	Staff Belt	1945	23	RARE
+15275	Rapier Belt	1350	23	RARE
+15276	Dagger Belt	1350	23	RARE
+15277	Shield Belt	1350	23	RARE
+15278	Scythe Belt	1350	23	RARE
+15279	Pick Belt	1380	23	RARE
+15280	Song Belt	1309	23	RARE
+15281	Gun Belt	1350	23	RARE
+15282	Katana Obi	1350	23	RARE
+15283	Sarashi	1945	23	RARE
+15284	Lance Belt	1350	23	RARE
+15285	Avatar Belt	1350	23	RARE
+15286	Tilt Belt	1500	23	RARE
+15287	Mantra Belt	1500	23	RARE
 15288	Pellet Belt	64	23	-
 15289	Bolt Belt	603	23	-
 15290	Haste Belt	2593	23	-
 15291	Hojutsu Belt	3400	23	-
+15292	Penitents Rope	2375	23	-
+15293	Gleemans Belt	2375	23	-
+15294	Warwolf Belt	3062	23	-
+15295	Hierarch Belt	3062	23	-
+15301	Venturers Belt	4603	23	-
+15302	Scouters Rope	2295	23	-
 15303	Shair Crackows	21125	21	-
 15304	Sheikh Crackows	4739	21	-
 15305	Barone Gambieras	4607	21	-
@@ -2413,6 +2868,9 @@ id	label	sell	category	flags
 15321	Kampfschuhs	3075	21	-
 15323	Cure Clogs	9250	21	-
 15324	Caitiffs Socks	10501	21	-
+15325	Evokers Boots	3312	0	EX,RARE,NOAUCTION
+15327	Fuma Sune-Ate	700	21	RARE
+15328	Root Sabots	700	21	RARE
 15329	Blessed Pumps	3000	21	-
 15330	Hachiman Sune-Ate	10972	21	-
 15331	Blessed Pumps +1	3750	21	-
@@ -2435,6 +2893,21 @@ id	label	sell	category	flags
 15348	Mountain Gaiters	2501	21	RARE
 15349	Rutter Sabatons	5962	0	EX,RARE,NOAUCTION
 15351	Bounding Boots	0	0	EX,RARE,NOAUCTION,NOSALE
+15352	Fighters Calligae +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15353	Temple Gaiters +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15354	Healers Duckbills +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15355	Wizards Sabots +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15356	Warlocks Boots +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15357	Rogues Poulaines +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15358	Gallant Leggings +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15359	Chaos Sollerets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15360	Beast Gaiters +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15361	Choral Slippers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15362	Hunters Socks +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15363	Myochin Sune-Ate +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15364	Ninja Kyahan +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15365	Drachen Greaves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15366	Evokers Pigaches +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15367	Falconers Hose	4881	20	-
 15369	Aikido Koshita	7000	20	-
 15370	Sable Cuisses	4881	20	-
@@ -2442,6 +2915,7 @@ id	label	sell	category	flags
 15372	Magic Slacks	5000	20	-
 15373	Bravos Subligar	6400	20	-
 15374	Druids Slops	6248	20	-
+15387	Trackers Kecks	3000	20	-
 15391	Blessed Trousers	7200	20	-
 15392	Hachiman Hakama	6833	20	-
 15393	Blessed Trousers +1	9000	20	-
@@ -2463,6 +2937,17 @@ id	label	sell	category	flags
 15425	Galliard Trousers	6000	0	EX,RARE,NOAUCTION
 15427	Teutates Subligar	0	0	EX,RARE,NOAUCTION,NOSALE
 15429	Wicca Subligar	7250	20	RARE
+15431	Astral Rope	3306	23	-
+15432	Quick Belt	1040	23	-
+15444	Carpenters Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15445	Blacksmiths Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15446	Goldsmiths Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15447	Weavers Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15448	Tanners Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15449	Boneworkers Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15450	Alchemists Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15451	Culinarians Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15452	Fishermans Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15453	Lugworm Belt	428	23	-
 15454	Little Worm Belt	428	23	-
 15457	Swift Belt	4690	0	EX,RARE,NOAUCTION
@@ -2470,11 +2955,15 @@ id	label	sell	category	flags
 15460	Deductive Gold Obi	2204	23	-
 15461	Enthralling Gold Obi	2204	23	-
 15462	Sagacious Brocade Obi	2665	23	-
+15463	Safety Mantle	1486	26	-
 15465	Toreadors Cape	9474	26	RARE
 15467	Lucent Cape	5526	26	RARE
 15468	Resentment Cape	3900	0	EX,RARE,NOAUCTION
 15469	Bellicose Mantle	4950	26	RARE
 15474	Harmony Cape	0	0	EX,RARE,NOAUCTION,NOSALE
+15475	Charger Mantle	0	0	EX,RARE,NOAUCTION,NOSALE
+15476	Jaeger Mantle	0	0	EX,RARE,NOAUCTION,NOSALE
+15477	Boxers Mantle	0	0	EX,RARE,NOAUCTION,NOSALE
 15478	Melee Cape	0	0	EX,RARE,NOAUCTION,NOSALE
 15479	Abyss Cape	0	0	EX,RARE,NOAUCTION,NOSALE
 15480	Assassins Cape	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -2484,6 +2973,8 @@ id	label	sell	category	flags
 15485	Talisman Cape	2368	26	-
 15486	Breath Mantle	607	26	-
 15487	High Breath Mantle	951	26	-
+15488	Gunners Mantle	0	0	EX,RARE,NOAUCTION,NOSALE
+15489	Storm Cape	0	0	EX,RARE,NOAUCTION,NOSALE
 15503	Van Pendant	449	0	EX,RARE,NOAUCTION
 15504	Ajase Bead Necklace	2520	0	EX,RARE,NOAUCTION
 15505	Dhalmel Whistle	2464	0	EX,RARE,NOAUCTION
@@ -2497,7 +2988,10 @@ id	label	sell	category	flags
 15513	Temperance Torque	0	0	EX,RARE,NOAUCTION,NOSALE
 15514	Love Torque	0	0	EX,RARE,NOAUCTION,NOSALE
 15515	Peacock Amulet	0	0	EX,RARE,NOAUCTION,NOSALE
+15519	Storm Muffler	0	0	EX,RARE,NOAUCTION,NOSALE
+15520	Storm Torque	0	0	EX,RARE,NOAUCTION,NOSALE
 15526	Regen Collar	46	22	-
+15528	Sacrifice Torque	3307	22	-
 15529	Ace's Locket	4339	22	-
 15530	Berserker's Torque	3577	22	-
 15531	Qiqirn Collar	4339	22	-
@@ -2506,10 +3000,42 @@ id	label	sell	category	flags
 15546	Fasting Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15547	Vilmas Ring	3600	0	EX,RARE,NOAUCTION
 15551	Shikaree Ring	2580	0	EX,NOAUCTION
+15552	Albatross Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15556	Penguin Ring	0	0	EX,NOAUCTION,NOSALE
 15558	Mighty Ring	860	25	-
 15559	Vision Ring	264	25	-
+15561	Fighters Cuisses +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15562	Temple Hose +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15563	Healers Pantaloons +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15564	Wizards Tonban +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15565	Warlocks Tights +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15566	Rogues Culottes +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15567	Gallant Breeches +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15568	Chaos Flanchard +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15569	Beast Trousers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15570	Choral Cannions +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15571	Hunters Braccae +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15572	Myochin Haidate +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15573	Ninja Hakama +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15574	Drachen Brais +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15575	Evokers Spats +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15578	Crow Hose	2870	20	-
 15579	Raven Hose	4881	20	-
+15580	Warriors Cuisses +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15581	Melee Hose +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15582	Clerics Pantaloons +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15583	Sorcerers Tonban +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15584	Duelists Tights +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15585	Assassins Culottes +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15586	Valor Breeches +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15587	Abyss Flanchard +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15588	Monster Trousers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15589	Bards Cannions +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15590	Scouts Braccae +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15591	Saotome Haidate +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15592	Koga Hakama +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15593	Wyrm Brais +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15594	Summoners Spats +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15595	Hydra Brais	0	0	EX,RARE,NOAUCTION,NOSALE
 15596	Hydra Tights	0	0	EX,RARE,NOAUCTION,NOSALE
 15597	Hydra Brayettes	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -2535,18 +3061,40 @@ id	label	sell	category	flags
 15652	Blaze Hose	4686	20	-
 15653	Tabin Hose	5955	20	-
 15654	Tabin Hose +1	3877	20	-
+15655	Shadow Cuishes	0	0	EX,RARE,NOAUCTION,NOSALE
+15656	Valkyries Cuishes	0	0	EX,RARE,NOAUCTION,NOSALE
+15657	Shadow Trews	0	0	EX,RARE,NOAUCTION,NOSALE
+15658	Valkyries Trews	0	0	EX,RARE,NOAUCTION,NOSALE
 15663	Crow Gaiters	3850	21	-
 15664	Raven Gaiters	3291	21	-
+15665	Warriors Calligae +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15666	Melee Gaiters +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15667	Clerics Duckbills +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15668	Sorcerers Sabots +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15669	Duelists Boots +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15670	Assassins Poulaines +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15671	Valor Leggings +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15672	Abyss Sollerets +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15673	Monster Gaiters +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15674	Bards Slippers +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15675	Scouts Socks +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15676	Saotome Sune-Ate +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15677	Koga Kyahan +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15678	Wyrm Greaves +1	0	0	EX,RARE,NOAUCTION,NOSALE
+15679	Summoners Pigaches +1	0	0	EX,RARE,NOAUCTION,NOSALE
 15680	Hydra Gaiters	0	0	EX,RARE,NOAUCTION,NOSALE
 15681	Hydra Spats	0	0	EX,RARE,NOAUCTION,NOSALE
 15682	Hydra Sollerets	0	0	EX,RARE,NOAUCTION,NOSALE
 15683	Hydra Boots	0	0	EX,RARE,NOAUCTION,NOSALE
 15687	Sipahi Boots	3883	21	-
 15689	Jaridah Nails	3620	21	-
+15691	Storm Gambieras	0	0	EX,RARE,NOAUCTION,NOSALE
+15692	Storm Crackows	0	0	EX,RARE,NOAUCTION,NOSALE
 15693	Abtal Boots	3883	21	-
 15694	Akinji Nails	3620	21	-
 15696	Marid Leggings	4278	21	-
 15697	Marid Leggings +1	5347	21	-
+15699	Templar Sabatons	4015	21	-
 15701	Arborist Nails	4739	21	-
 15703	Hydra Greaves	4739	21	-
 15704	Hydra Greaves +1	5923	21	-
@@ -2559,14 +3107,21 @@ id	label	sell	category	flags
 15737	Sarutobi Kyahan	0	0	EX,RARE,NOAUCTION,NOSALE
 15738	Tabin Boots	3883	21	-
 15739	Tabin Boots +1	3487	21	-
+15740	Shadow Sabatons	0	0	EX,RARE,NOAUCTION,NOSALE
+15741	Valkyries Sabatons	0	0	EX,RARE,NOAUCTION,NOSALE
+15742	Shadow Clogs	0	0	EX,RARE,NOAUCTION,NOSALE
+15743	Valkyries Clogs	0	0	EX,RARE,NOAUCTION,NOSALE
 15759	Mahant Sandals	1280	21	RARE
 15760	Marabout Sandals	4673	21	RARE
 15771	Shining Ring	4366	25	-
 15772	Scintillant Ring	4366	25	-
+15773	Imperial Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15774	Storm Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15780	Cerberus Ring	3888	25	-
 15781	Cerberus Ring +1	5765	25	-
 15782	Manashell Ring	676	25	-
 15783	Armored Ring	860	25	-
+15784	Dominion Ring	3689	25	-
 15788	Marid Ring	1236	25	-
 15789	Marid Ring +1	1545	25	-
 15801	Tigereye Ring	611	25	-
@@ -2583,6 +3138,14 @@ id	label	sell	category	flags
 15816	Ladybug Ring +1	268	25	-
 15817	Ecphoria Ring	680	25	RARE
 15818	Molioness Ring	4304	25	RARE
+15819	Carpenters Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15820	Smiths Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15821	Goldsmiths Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15822	Tailors Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15823	Tanners Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15824	Bonecrafters Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15825	Alchemists Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15826	Chefs Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15827	Insect Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15828	Blood Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15830	Patriots Ring	0	25	RARE,NOSALE
@@ -2595,6 +3158,7 @@ id	label	sell	category	flags
 15853	Dasras Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15854	Sortie Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15855	Krousis Ring +1	6000	25	-
+15857	Excelsis Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15859	Succor Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15861	Deductive Brocade Obi	4084	23	-
 15862	Enthralling Brocade Obi	4084	23	-
@@ -2621,6 +3185,7 @@ id	label	sell	category	flags
 15891	Al Zahbi Sash	3724	23	-
 15892	Moon Sash	4603	23	-
 15893	Marid Belt +1	5753	23	-
+15894	Bitter Corset	3100	23	-
 15896	Immortals Sash	4668	23	-
 15899	Velocious Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15905	Mohbwa Sash	260	23	-
@@ -2652,6 +3217,11 @@ id	label	sell	category	flags
 15953	Marching Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15954	Fierce Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15955	Fatality Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15961	Musical Earring	0	0	EX,RARE,NOAUCTION,NOSALE
+15968	Storm Loop	0	0	EX,RARE,NOAUCTION,NOSALE
+15969	Storm Earring	0	0	EX,RARE,NOAUCTION,NOSALE
+15975	Immortal's Earring	2426	24	RARE
+15976	Pirate's Earring	2426	24	RARE
 15978	Rapture Earring	2830	24	RARE
 15979	Fowling Earring	3000	24	RARE
 15991	Star Earring	7250	24	-
@@ -2707,8 +3277,10 @@ id	label	sell	category	flags
 16059	Graiai Earring	6875	24	RARE
 16061	Sipahi Turban	3398	17	-
 16063	Jaridah Khud	3210	17	-
+16066	Storm Turban	0	0	EX,RARE,NOAUCTION,NOSALE
 16067	Abtal Turban	3443	17	-
 16068	Akinji Khud	3210	17	-
+16071	Kawahori Kabuto	6757	17	-
 16072	Brigands Mask	4261	17	-
 16073	Hydra Mask	4202	17	-
 16074	Hydra Mask +1	5252	17	-
@@ -2720,6 +3292,10 @@ id	label	sell	category	flags
 16110	Plain Cap	1	17	-
 16111	Tabin Beret	3794	17	-
 16112	Tabin Beret +1	4742	17	-
+16113	Shadow Helm	0	0	EX,RARE,NOAUCTION,NOSALE
+16114	Valkyries Helm	0	0	EX,RARE,NOAUCTION,NOSALE
+16115	Shadow Hat	0	0	EX,RARE,NOAUCTION,NOSALE
+16116	Valkyries Hat	0	0	EX,RARE,NOAUCTION,NOSALE
 16121	Mamool Ja Helm	1366	17	-
 16122	Troll Coif	3794	17	-
 16123	Lamia Garland	2862	17	-
@@ -2752,6 +3328,7 @@ id	label	sell	category	flags
 16176	Simba Buckler	0	0	EX,RARE,NOAUCTION,NOSALE
 16177	Legion Scutum	0	0	EX,RARE,NOAUCTION,NOSALE
 16181	Terror Shield	0	16	RARE,NOSALE
+16184	Flat Shield	2607	16	RARE
 16185	Pelte	107	16	RARE
 16186	Spellcasters Ecu	2700	16	RARE
 16187	Adoubeurs Pavise	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -2765,6 +3342,8 @@ id	label	sell	category	flags
 16214	Lamia Mantle +1	1459	26	-
 16215	Marid Mantle +1	2582	26	-
 16216	Cerberus Mantle +1	8050	26	-
+16217	Immortals Cape	4085	26	RARE
+16219	Buskers Cape	7895	26	RARE
 16223	Orange Au Lait Tank	209	26	-
 16224	Apple Au Lait Tank	259	26	-
 16225	Pear Au Lait Tank	309	26	-
@@ -2805,6 +3384,7 @@ id	label	sell	category	flags
 16301	Focus Collar	569	22	-
 16303	Larans Pendant	0	0	EX,RARE,NOAUCTION,NOSALE
 16304	Focus Collar +1	650	22	-
+16305	Sanctus Rosary	0	0	EX,RARE,NOAUCTION,NOSALE
 16306	Halting Stole	0	0	EX,RARE,NOAUCTION,NOSALE
 16307	Repelling Collar	0	0	EX,RARE,NOAUCTION,NOSALE
 16309	Invidia Torque	5120	22	RARE
@@ -2814,12 +3394,23 @@ id	label	sell	category	flags
 16341	Aurum Cuisses	0	0	EX,RARE,NOAUCTION,NOSALE
 16342	Oracles Braconi	0	0	EX,RARE,NOAUCTION,NOSALE
 16343	Enkidus Subligar	0	0	EX,RARE,NOAUCTION,NOSALE
+16345	Magus Shalwar +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16346	Mirage Shalwar	0	0	EX,RARE,NOAUCTION,NOSALE
+16347	Mirage Shalwar +1	0	0	EX,RARE,NOAUCTION,NOSALE
+16348	Corsairs Culottes +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16349	Commodore Trews	0	0	EX,RARE,NOAUCTION,NOSALE
+16350	Commodore Trews +1	0	0	EX,RARE,NOAUCTION,NOSALE
+16351	Puppetry Churidars +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16352	Pantin Churidars	0	0	EX,RARE,NOAUCTION,NOSALE
+16353	Pantin Churidars +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16354	Malagigis Trousers	0	20	RARE,NOSALE
+16357	Dancers Tights +1 (16357)	0	0	EX,RARE,NOAUCTION,NOSALE
+16358	Dancers Tights +1 (16358)	0	0	EX,RARE,NOAUCTION,NOSALE
+16359	Scholars Pants +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16360	Etoile Tights	0	0	EX,RARE,NOAUCTION,NOSALE
+16361	Etoile Tights +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16362	Argute Pants	0	0	EX,RARE,NOAUCTION,NOSALE
+16363	Argute Pants +1	0	0	EX,RARE,NOAUCTION,NOSALE
 16365	Argent Hose	3905	20	-
 16366	Platino Hose	7687	20	-
 16373	Kyoshu Sitabaki	4228	20	-
@@ -2846,6 +3437,7 @@ id	label	sell	category	flags
 16404	Venom Katars	3747	1	-
 16405	Cat Baghnakhs	29	1	-
 16406	Baghnakhs	1440	1	-
+16408	Rune Baghnakhs	12000	1	-
 16410	Poison Baghnakhs	2154	1	-
 16411	Claws	1824	1	-
 16413	Darksteel Claws	3093	1	-
@@ -2899,6 +3491,7 @@ id	label	sell	category	flags
 16481	Yataghan +1	0	2	-
 16485	Yataghan	6875	2	-
 16486	Beestinger	100	2	RARE
+16487	Minstrel's Dagger	0	0	EX,RARE,NOAUCTION,NOSALE
 16489	Poison Kukri +1	1620	2	-
 16490	Blind Knife +1	162	2	-
 16491	Bronze Knife +1	51	2	-
@@ -2934,6 +3527,7 @@ id	label	sell	category	flags
 16528	Bloody Rapier	7600	3	-
 16530	Xiphos	168	3	-
 16532	Gladius	2688	3	-
+16533	Ancient Sword	5997	3	-
 16536	Iron Sword	1320	3	-
 16538	Darksteel Sword	7525	3	-
 16541	Jagdplaute	13545	3	-
@@ -2955,6 +3549,7 @@ id	label	sell	category	flags
 16559	Darksteel Falchion	9250	3	-
 16560	Cutlass	12250	3	-
 16562	Platinum Cutlass	9393	3	-
+16563	Rune Blade	12000	3	-
 16564	Flame Blade	7750	3	-
 16565	Spatha	372	3	-
 16568	Saber	10378	3	-
@@ -3008,6 +3603,7 @@ id	label	sell	category	flags
 16641	Brass Axe	312	5	-
 16642	Bone Axe	205	5	-
 16646	Bronze Axe +1	96	5	-
+16647	Rune Axe	12000	5	-
 16649	Bone Pick	362	5	-
 16651	Mythril Pick	7395	5	-
 16653	Nadziak	5565	5	-
@@ -3033,8 +3629,10 @@ id	label	sell	category	flags
 16679	Wrath Tabar	6045	5	RARE
 16682	Darksteel Pick +1	12566	5	-
 16683	Darksteel Tabar +1	8925	5	-
+16684	Kabrakans Axe	12372	5	RARE
 16685	Nadziak +1	9175	5	-
 16686	Arcanabane	11500	5	-
+16687	Platoon Axe	1127	5	-
 16688	Mythril Claws +1	3618	1	-
 16689	Brass Knuckles +1	222	1	-
 16690	Cesti +1	32	1	-
@@ -3060,6 +3658,7 @@ id	label	sell	category	flags
 16721	Huge Moth Axe	8085	6	-
 16723	Executioner	12624	6	-
 16725	Massive Darksteel Axe	8021	6	-
+16726	Forsetis Axe	7885	6	RARE
 16727	Eisentaenzer	0	0	EX,RARE,NOAUCTION,NOSALE
 16728	Schwarz Axt	0	0	EX,RARE,NOAUCTION,NOSALE
 16730	Colossal Axe	11550	6	-
@@ -3106,6 +3705,7 @@ id	label	sell	category	flags
 16785	Harvester	5886	7	-
 16786	Barbarians Scythe	9676	7	-
 16787	Demonslicer	6510	7	-
+16788	Vassagos Scythe	12800	7	RARE
 16789	Darksteel Scythe	12535	7	-
 16790	Darksteel Scythe +1	9617	7	-
 16791	Death Scythe +1	8615	7	-
@@ -3145,6 +3745,7 @@ id	label	sell	category	flags
 16847	Mythril Lance	2580	8	-
 16848	Darksteel Lance	4826	8	-
 16849	Cermet Lance	2716	8	-
+16850	Mercurial Spear	9600	8	-
 16853	Lizard Piercer	4624	8	-
 16855	Colossal Lance	6599	8	-
 16856	Obelisk	110	8	-
@@ -3184,6 +3785,7 @@ id	label	sell	category	flags
 16894	Ox Tongue +1	8367	8	-
 16895	Ice Lance +1	1656	8	-
 16896	Kunai	221	9	-
+16897	Kageboshi	3480	9	-
 16899	Hototogisu	0	0	EX,RARE,NOAUCTION,NOSALE
 16900	Wakizashi	300	9	-
 16901	Kodachi	1680	9	-
@@ -3239,11 +3841,13 @@ id	label	sell	category	flags
 16956	Skofnung	0	0	EX,RARE,NOAUCTION,NOSALE
 16957	Faussar	6688	4	-
 16958	Faussar +1	8360	4	-
+16959	Platoon Sword	1100	4	-
 16960	Uchigatana	667	10	-
 16961	Murasame	6362	10	-
 16962	Ashura	3250	10	-
 16963	Taimakuniyuki	3915	10	-
 16964	Zanbato	6325	10	-
+16965	Koryukagemitsu	4544	10	RARE
 16966	Tachi	349	10	-
 16967	Mikazuki	3740	10	-
 16968	Kamewari	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3252,6 +3856,7 @@ id	label	sell	category	flags
 16971	Yukitsugu	6875	10	-
 16972	Kazaridachi	7950	10	-
 16973	Homura	2300	10	-
+16976	Onimaru	6634	10	RARE
 16977	Yukitsugu +1	0	10	-
 16978	Uchigatana +1	728	10	-
 16979	Ashura +1	4143	10	-
@@ -3264,6 +3869,7 @@ id	label	sell	category	flags
 16986	Homura +1	2392	10	-
 16989	Mikazuki +1	4791	10	-
 16990	Daihannya	6171	10	-
+16991	Odenta	4362	10	-
 17022	Pet Food Eta Biscuit	191	48	-
 17023	Pet Food Theta Biscuit	210	48	-
 17024	Ash Club	18	11	-
@@ -3289,6 +3895,7 @@ id	label	sell	category	flags
 17053	Rose Wand	1360	11	-
 17054	Ebony Wand	1912	11	-
 17056	Mythic Wand	2847	11	-
+17058	Caduceus	0	0	EX,RARE,NOAUCTION,NOSALE
 17059	Bronze Rod	25	11	-
 17060	Rod	144	11	-
 17062	Bone Rod	1122	11	-
@@ -3308,6 +3915,7 @@ id	label	sell	category	flags
 17089	Holly Staff	127	12	-
 17091	Oak Staff	1218	12	-
 17092	Mahogany Staff	2356	12	-
+17093	Rune Staff	10383	12	-
 17095	Ash Pole	105	12	-
 17097	Elm Pole	760	12	-
 17101	Mythic Pole	4858	12	-
@@ -3328,6 +3936,7 @@ id	label	sell	category	flags
 17127	Oak Staff +1	1798	12	-
 17131	Lituus	0	12	-
 17132	Monster Signa	751	12	-
+17133	Chanters Staff	5933	12	RARE
 17134	Dolphin Staff	4004	12	-
 17135	Walrus Staff	7416	12	-
 17137	Ash Club +1	26	11	-
@@ -3346,6 +3955,7 @@ id	label	sell	category	flags
 17153	Self Bow	134	13	-
 17155	Composite Bow	1250	13	-
 17156	Kaman	2465	13	-
+17158	Rune Bow	12000	13	-
 17161	Power Bow	991	13	-
 17163	Battle Bow	3600	13	-
 17165	Arco De Velocidad	3457	13	-
@@ -3362,7 +3972,9 @@ id	label	sell	category	flags
 17182	Kaman +1	2550	13	-
 17183	Hunters Longbow	886	13	-
 17184	Assassins Bow	2484	13	-
+17187	Eurytos Bow	2678	13	-
 17189	Rapid Bow +1	4511	13	-
+17190	Sarnga	2873	13	RARE
 17191	Pharaohs Bow	3068	13	-
 17193	Shadow Bow	1655	13	-
 17194	Shadow Bow +1	2068	13	-
@@ -3373,12 +3985,20 @@ id	label	sell	category	flags
 17199	Loxley Bow	0	0	EX,RARE,NOAUCTION,NOSALE
 17200	Rosenbogen	3409	13	-
 17201	Rosenbogen +1	4261	13	-
+17202	Platoon Bow	1122	13	-
+17203	Shikar Bow	1533	13	RARE
+17204	Mighty Bow	3409	13	-
 17205	Gendawa	3409	13	-
 17206	Gendawa +1	4261	13	-
+17207	Expunger	3125	0	EX,RARE,NOAUCTION
+17208	Hamayumi	1461	0	EX,RARE,NOAUCTION
+17209	Martial Bow	3506	13	-
+17210	Martial Gun	4256	13	-
 17211	Almogavar Bow	1000	13	RARE
 17212	Selenes Bow	5992	0	EX,RARE,NOAUCTION
 17213	Staurobow	6500	13	-
 17214	Staurobow +1	8287	13	-
+17215	Thugs Zamburak	2200	13	RARE
 17217	Crossbow	471	13	-
 17219	Arbalest	2550	13	-
 17221	Repeating Crossbow	5425	13	-
@@ -3392,6 +4012,7 @@ id	label	sell	category	flags
 17232	Lion Crossbow	7885	13	-
 17233	Machine Crossbow	4079	13	-
 17234	Flagellants Crossbow	4020	13	-
+17235	Armbrust	4950	13	RARE
 17236	Leo Crossbow	6235	13	-
 17237	Leo Crossbow +1	7793	13	-
 17238	Bastokan Crossbow	352	13	-
@@ -3401,6 +4022,8 @@ id	label	sell	category	flags
 17242	Velocity Bow	5330	13	-
 17243	Velocity Bow +1	6662	13	-
 17244	Othinus Bow	0	0	EX,RARE,NOAUCTION,NOSALE
+17245	Grosveneurs Bow	4138	13	RARE
+17246	Ziskas Crossbow	4197	13	RARE
 17247	Rikonodo	12000	13	-
 17248	Arquebus	5204	13	-
 17250	Matchlock Gun	3310	13	-
@@ -3422,6 +4045,10 @@ id	label	sell	category	flags
 17268	Negoroshiki +1	3103	13	-
 17269	Musketeer Gun +1	3695	13	-
 17270	Musketeer Gun +2	4618	13	-
+17271	Platoon Gun	1100	13	-
+17272	Military Gun	4612	13	-
+17275	Coffinmaker	3195	0	EX,RARE,NOAUCTION
+17277	Hedgehog Bomb	1800	15	-
 17278	Gold Bullet	35	15	-
 17279	Moonring Blade +1	3901	13	-
 17281	Wingedge	1266	13	-
@@ -3453,13 +4080,16 @@ id	label	sell	category	flags
 17323	Ice Arrow	14	15	-
 17324	Lightning Arrow	14	15	-
 17325	Kabura Arrow	15	15	-
+17331	Old Arrow	1	15	NOSALE
 17332	Fang Arrow	6	15	-
+17333	Rune Arrow	1200	15	-
 17334	Platinum Arrow	10	15	-
 17336	Crossbow Bolt	1	15	-
 17341	Silver Bullet	31	15	-
 17342	Cannon Shell	100	15	-
 17343	Bronze Bullet	3	15	-
 17358	Oneiros Harp	6765	14	RARE
+17365	Frenzy Fife	6237	14	RARE
 17366	Marys Horn	500	14	RARE
 17368	Piccolo +1	264	14	-
 17369	Cornette +1	74	14	-
@@ -3472,6 +4102,7 @@ id	label	sell	category	flags
 17376	Rose Harp +1	3000	14	-
 17377	Crumhorn +1	2236	14	-
 17378	Angels Flute +1	1537	14	-
+17379	Hamelin Flute	2614	14	RARE
 17408	Great Club +1	1407	11	-
 17409	Mythril Rod +1	996	11	-
 17410	Bone Rod +1	1402	11	-
@@ -3485,6 +4116,8 @@ id	label	sell	category	flags
 17425	Spiked Club +1	330	12	-
 17427	Ebony Wand +1	3391	11	-
 17428	Darksteel Mace +1	6168	11	-
+17429	Dominion Mace	2668	11	RARE
+17430	Fey Wand	2623	11	RARE
 17431	Platinum Mace +1	3787	11	-
 17432	Darksteel Maul +1	7515	11	-
 17433	Mythic Wand +1	3108	11	-
@@ -3492,6 +4125,7 @@ id	label	sell	category	flags
 17435	Darksteel Rod +1	3447	11	-
 17436	Platinum Rod +1	3957	11	-
 17437	Curse Wand	0	0	EX,RARE,NOAUCTION,NOSALE
+17440	Kraken Club	10250	11	RARE
 17441	Eremites Wand	564	11	-
 17442	Eremites Wand +1	705	11	-
 17444	Windurstian Club	678	11	-
@@ -3500,13 +4134,23 @@ id	label	sell	category	flags
 17447	Tactician Magicians Wand +2	3081	11	-
 17448	San Dorian Mace	1537	11	-
 17449	Kingdom Mace	1537	11	-
+17451	Morgenstern	0	0	EX,RARE,NOAUCTION
 17452	Bastokan Hammer	1029	11	-
 17453	Republic Hammer	1040	11	-
 17454	Asklepios	0	0	EX,RARE,NOAUCTION,NOSALE
 17455	Skirnirs Wand	0	0	EX,RARE,NOAUCTION,NOSALE
 17459	Scepter +1	4070	11	-
 17460	Buzdygan +1	4013	11	-
+17461	Rune Rod	12000	11	-
+17462	Platoon Mace	1022	11	-
+17463	Sealed Mace	1340	11	RARE
+17464	Purgatory Mace	3166	11	RARE
+17465	Mighty Cudgel	3166	11	-
+17466	Dia Wand	0	0	EX,RARE,NOAUCTION,NOSALE
+17467	Martial Wand	1875	11	-
+17468	Raise Rod	1130	11	RARE
 17470	Pealing Buzdygan	3211	11	-
+17472	Cross-Counters	2974	1	-
 17473	Torama Cesti	3093	1	-
 17475	Darksteel Katars +1	4386	1	-
 17476	Cat Baghnakhs +1	35	1	-
@@ -3523,6 +4167,7 @@ id	label	sell	category	flags
 17488	Cermet Claws +1	6539	1	-
 17489	Gold Patas +1	7962	1	-
 17490	Feral Fangs	3770	1	-
+17491	Spartan Cesti	3450	1	RARE
 17493	Tropical Punches	82	1	-
 17494	Tropical Punches +1	110	1	-
 17495	San Dorian Cesti	892	1	-
@@ -3537,6 +4182,7 @@ id	label	sell	category	flags
 17504	Pagures	0	0	EX,RARE,NOAUCTION,NOSALE
 17505	Narasimhas Cesti	3985	1	-
 17506	Vishnus Cesti	3985	1	-
+17509	Destroyers	3185	0	EX,RARE,NOAUCTION
 17510	Vampiric Claws	480	0	EX,RARE,NOAUCTION
 17511	Indra Katars	0	0	EX,RARE,NOAUCTION,NOSALE
 17512	Hydro Baghnakhs	654	1	-
@@ -3546,6 +4192,7 @@ id	label	sell	category	flags
 17516	Hydro Patas	2601	1	-
 17517	Hydro Patas +1	3251	1	-
 17518	Manoples +1	5501	1	-
+17519	Platoon Cesti	1189	1	-
 17520	Heavy Staff	8751	12	-
 17521	Mahogany Pole +1	7700	12	-
 17522	Pride Staff	7861	12	RARE
@@ -3591,10 +4238,24 @@ id	label	sell	category	flags
 17568	Eight-Sided Pole +1	1455	12	-
 17569	Iron-Splitter	3853	12	-
 17570	Iron-Splitter +1	4816	12	-
+17571	Platoon Pole	1025	12	-
+17572	Dusky Staff	2050	12	RARE
+17573	Himmel Stock	2040	12	RARE
+17574	Archalauss Pole	8899	12	RARE
+17575	Somnus Signa	7500	12	RARE
+17576	Grim Staff	10531	12	RARE
+17577	Capricorn Staff	10976	12	RARE
+17578	Zen Pole	7650	12	RARE
+17579	Wyvern Perch	10828	12	RARE
+17580	Military Pole	4894	12	-
+17581	Mighty Pole	10679	12	-
+17582	Prelatic Pole	9996	12	RARE
 17586	Mercurial Pole	12000	0	EX,RARE,NOAUCTION
+17589	Thyrsusstab	10828	0	EX,RARE,NOAUCTION
 17590	Primate Staff	10828	12	-
 17591	Primate Staff +1	13535	12	-
 17592	Kinkobo	5737	12	-
+17593	Martial Staff	1818	12	-
 17594	Gelong Staff	443	0	EX,RARE,NOAUCTION
 17595	Hope Staff	0	0	EX,RARE,NOAUCTION,NOSALE
 17596	Steel-Splitter	3825	12	-
@@ -3613,10 +4274,12 @@ id	label	sell	category	flags
 17612	Beetle Knife	1025	2	-
 17613	Beetle Knife +1	1310	2	-
 17614	Stun Kukri +1	5756	2	-
+17615	Chicken Knife	6665	2	RARE
 17618	Kidney Dagger	8760	2	-
 17619	Daylight Dagger	0	0	EX,RARE,NOAUCTION,NOSALE
 17620	Misericorde +1	5926	2	-
 17621	Gully +1	2890	2	-
+17624	Anubis's Knife	1050	2	RARE
 17625	Ponderous Gully	4805	2	-
 17626	Auric Dagger	0	0	EX,RARE,NOAUCTION,NOSALE
 17628	Behemoth Knife	4800	2	-
@@ -3636,6 +4299,8 @@ id	label	sell	category	flags
 17642	Hanger +1	9988	3	-
 17645	Espadon +1	3480	3	-
 17646	Carnage Sword	8832	3	-
+17647	Aramiss Rapier	9000	3	RARE
+17648	Dragvandil	8271	3	RARE
 17649	Nightmare Sword	0	0	EX,RARE,NOAUCTION,NOSALE
 17650	Nadrs	0	0	EX,RARE,NOAUCTION,NOSALE
 17651	Dainslaif	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3645,6 +4310,7 @@ id	label	sell	category	flags
 17657	Anelace +1	12617	3	-
 17659	Seiryus Sword	0	0	EX,RARE,NOAUCTION,NOSALE
 17660	Kilij	7710	3	-
+17661	Storm Scimitar	0	0	EX,RARE,NOAUCTION,NOSALE
 17662	Company Sword	6757	3	-
 17663	Kilij +1	9637	3	-
 17664	Firmament	6875	3	-
@@ -3672,12 +4338,22 @@ id	label	sell	category	flags
 17689	Spark Degen +1	6308	3	-
 17690	Spark Rapier	8972	3	-
 17691	Spark Rapier +1	11215	3	-
+17692	Platoon Spatha	2803	3	-
+17693	Grudge Sword	1440	3	RARE
+17694	Guespiere	6375	3	RARE
+17695	Bayards Sword	6400	3	RARE
+17696	Buzzard Tuck	1500	3	RARE
+17697	Mighty Talwar	10094	3	-
+17698	Princely Sword	10094	3	RARE
+17699	Dissector	3016	0	EX,RARE,NOAUCTION
+17700	Durandal	3062	3	-
 17701	Shotel	5888	3	-
 17702	Shotel +1	7360	3	-
 17703	Pealing Anelace	10094	3	-
 17704	Vulcan Sword	2523	3	-
 17705	Vulcan Degen	5607	3	-
 17706	Vulcan Blade	6589	3	-
+17707	Martial Anelace	1912	3	-
 17708	Auriga Xiphos	933	0	EX,RARE,NOAUCTION
 17709	Swan Bilbo	5814	0	EX,RARE,NOAUCTION
 17710	Justice Sword	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3685,6 +4361,10 @@ id	label	sell	category	flags
 17713	Macuahuitl	2127	3	-
 17714	Macuahuitl +1	2211	3	-
 17716	Macuahuitl -1	2081	3	-
+17718	Leech Scimitar	7125	3	-
+17719	Mensur Epee	9562	3	-
+17720	Company Fleuret	8062	3	-
+17721	Sanguine Sword	0	0	EX,RARE,NOAUCTION,NOSALE
 17724	Darksteel Kilij	9112	3	-
 17725	Darksteel Kilij +1	11390	3	-
 17727	Adaman Kilij	10234	3	-
@@ -3726,11 +4406,19 @@ id	label	sell	category	flags
 17783	Reppu +1	3697	9	-
 17784	Keppu	3758	9	-
 17785	Keppu +1	4697	9	-
+17786	Ganko	1000	9	-
+17787	Ohaguro	1440	9	RARE
+17788	Sairen	4176	9	RARE
+17789	Unsho	6125	9	RARE
+17790	Unji	6250	9	RARE
+17791	Rai Kunimitsu	5151	9	-
 17792	Nikkariaoe	3000	9	RARE
+17793	Senjuinrikio	3125	0	EX,RARE,NOAUCTION
 17794	Niokiyotsuna	2645	0	EX,RARE,NOAUCTION
 17795	Sai	2029	9	-
 17796	Sai +1	2310	9	-
 17797	Seito	1113	9	-
+17798	Shamo	5011	9	-
 17800	Hosodachi +1	4130	10	-
 17801	Kikugosaku	0	0	EX,RARE,NOAUCTION,NOSALE
 17803	Zanbato +1	6930	10	-
@@ -3742,14 +4430,27 @@ id	label	sell	category	flags
 17817	Shinkotetsu	6543	10	-
 17818	Kanesada +1	5227	10	-
 17819	Shinkanesada	5725	10	-
+17820	Gunromaru	977	10	-
+17821	Kagehide	3635	10	RARE
+17822	Omokage	5453	10	RARE
+17823	Shinsoku	6543	10	RARE
+17824	Nukemaru	6634	10	-
+17825	Honebami	6362	10	RARE
 17826	Messhikimaru	6089	10	-
+17827	Michishiba-No-Tsuyu	6543	0	EX,RARE,NOAUCTION
 17828	Koen	3090	10	-
+17829	Hagun	1875	10	-
 17832	Shofar +1	5625	14	-
 17833	Ebony Harp +1	5941	14	-
 17834	Mythic Harp +1	7318	14	-
 17835	San Dorian Horn	1126	14	-
 17836	Kingdom Horn	1407	14	-
 17837	Cythara Anglica +1	7022	14	-
+17838	Harlequins Horn	3155	14	RARE
+17839	Military Harp	4680	14	-
+17840	Angel Lyre	5624	14	RARE
+17841	Nursemaids Harp	2375	14	-
+17842	Sorrowful Harp	3067	14	-
 17843	Oliphant	4000	14	RARE
 17844	Flute +2	15	14	-
 17845	Traversiere +2	2520	14	-
@@ -3758,6 +4459,7 @@ id	label	sell	category	flags
 17848	Ebony Harp +2	7426	14	-
 17849	Hellish Bugle	750	14	-
 17850	Hellish Bugle +1	957	14	-
+17852	Requiem Flute	6250	14	-
 17854	Cradle Horn	0	0	EX,RARE,NOAUCTION,NOSALE
 17855	Ney	0	14	RARE
 17862	Jug of Bug Broth	74	48	-
@@ -3774,6 +4476,7 @@ id	label	sell	category	flags
 17875	Jug of Razor Brain Broth	225	48	-
 17878	Jug of Lucky Carrot Broth	82	48	-
 17879	Jug of Curdled Plasma Broth	153	48	-
+17880	Jug of Seedbed Soil	108	48	-
 17881	Jug of Deepbed Soil	65	48	-
 17882	Jug of Alchemists Water	82	48	-
 17883	Jug of Mellow Bird Broth	189	48	-
@@ -3822,8 +4525,17 @@ id	label	sell	category	flags
 17931	Combat Casters Axe +1	7200	5	-
 17932	Combat Casters Axe +2	9000	5	-
 17935	Tabarzin +1	9580	5	-
+17936	De Saintres Axe	1440	5	RARE
+17937	Leopard Axe	7772	5	RARE
+17938	Woodvilles Axe	6250	5	RARE
+17939	Kriegsbeil	6000	5	RARE
+17940	Military Pick	3903	5	-
+17941	Mighty Pick	7880	5	-
 17942	Tomahawk	825	5	-
 17943	Tomahawk +1	1125	5	-
+17944	Retributor	3187	0	EX,RARE,NOAUCTION
+17945	Martial Axe	1875	5	-
+17946	Maneater	5992	5	RARE
 17947	Garde Pick	2754	0	EX,RARE,NOAUCTION
 17948	Temperance Axe	0	0	EX,RARE,NOAUCTION,NOSALE
 17949	Furnace Tabarzin	7664	5	-
@@ -3864,20 +4576,34 @@ id	label	sell	category	flags
 17990	Combat Casters Dagger +1	3336	2	-
 17991	Combat Casters Dagger +2	4170	2	-
 17992	Tritons Dagger	4672	2	-
+17993	Platoon Dagger	500	2	-
+17994	Calveleys Dagger	1620	2	RARE
+17995	Jongleurs Dagger	2803	2	RARE
+17996	Stylet	4738	2	RARE
+17997	Argent Dagger	4805	2	RARE
+17998	Thanatos Baselard	4939	2	RARE
+17999	Taillefers Dagger	6000	2	RARE
+18000	Mighty Knife	4872	2	-
 18001	Harpe	4538	2	RARE
 18002	Perseuss Harpe	4872	0	EX,RARE,NOAUCTION
+18004	Trailers Kukri	2437	2	-
+18005	Heart Snatcher	3187	0	EX,RARE,NOAUCTION
 18007	Chiroptera Dagger	450	0	EX,RARE,NOAUCTION
 18008	Hushed Dagger	300	2	-
+18009	Martial Knife	4805	2	-
 18010	Melt Dagger	1535	2	-
 18011	Melt Knife	2069	2	-
 18012	Melt Baselard	2669	2	-
 18013	Melt Kukri	2269	2	-
 18014	Odorous Knife	0	0	NOAUCTION,NOSALE
+18015	Blau Dolch	6000	2	RARE
 18016	Odorous Knife +1	0	0	NOAUCTION,NOSALE
 18018	Sirocco Kukri	5992	0	EX,RARE,NOAUCTION
+18020	Mercurial Kris	3850	2	RARE
 18022	Adaman Kris +1	5840	2	-
 18023	Jambiya	4872	2	-
 18024	Jambiya +1	6090	2	-
+18026	Magnet Knife	6000	2	-
 18029	Piercing Dagger	600	2	-
 18030	Khimaira Jambiya	4805	2	-
 18031	Amir Jambiya	4805	2	-
@@ -3893,14 +4619,22 @@ id	label	sell	category	flags
 18042	Ascention	0	0	EX,RARE,NOAUCTION,NOSALE
 18043	Suzakus Scythe	0	0	EX,RARE,NOAUCTION,NOSALE
 18044	Scarecrow Scythe	0	0	EX,RARE,NOAUCTION,NOSALE
+18045	Platoon Zaghnal	1067	7	-
+18046	Mutilator	2045	7	RARE
+18047	Havoc Scythe	7200	7	RARE
+18048	King Maker	7200	7	RARE
+18049	Mighty Zaghnal	8523	7	-
 18051	Antlion Sickle	5445	7	-
 18052	Tredecim Scythe	13000	7	-
+18053	Gravedigger	8641	0	EX,RARE,NOAUCTION
 18054	Ivory Sickle	5355	7	-
 18055	Ivory Sickle +1	6693	7	-
+18056	Martial Scythe	8523	7	-
 18058	Orichalcum Scythe	8641	7	-
 18059	Tritons Scythe	8641	7	-
 18060	Blizzard Scythe	8641	7	-
 18062	Lucent Scythe	2130	7	-
+18064	Volunteer's Scythe	0	0	EX,RARE,NOAUCTION,NOSALE
 18066	Blackjack	8168	7	-
 18067	Keen Zaghnal	1183	7	-
 18068	San Dorian Spear	1853	8	-
@@ -3917,16 +4651,31 @@ id	label	sell	category	flags
 18081	Spark Fork +1	9402	8	-
 18082	Barchha	6505	8	-
 18083	Barchha +1	8131	8	-
+18084	Rune Halberd	1200	8	-
+18085	Platoon Lance	1100	8	-
+18086	Behourd Lance	2000	8	RARE
+18087	Schwarz Lance	5657	8	RARE
+18088	Dreizack	7500	8	RARE
+18089	Schiltron Spear	6599	8	RARE
+18090	Military Spear	3990	8	-
+18091	Mighty Lance	10200	8	-
+18092	Bourdonasse	9840	8	RARE
 18093	Couse	4826	8	-
 18094	Couse +1	6152	8	-
 18095	Dispel Couse	4854	8	-
+18097	Gondo-Shizunori	6788	0	EX,RARE,NOAUCTION
+18098	Martial Lance	1875	8	-
+18099	Stone-splitter	6242	8	RARE
 18100	Love Halberd	0	0	EX,RARE,NOAUCTION,NOSALE
+18104	Fuscina	920	8	-
 18105	Orichalcum Lance	7071	8	-
 18106	Tritons Lance	7071	8	-
 18107	Ponderous Lance	7071	8	-
 18108	Lucent Lance	3205	8	-
 18110	Mezraq	11016	8	-
 18111	Mezraq +1	13770	8	-
+18112	Puk Lance	0	0	EX,RARE,NOAUCTION,NOSALE
+18114	Tournament Lance	14575	8	-
 18115	Engetsuto	6599	8	-
 18116	Engetsuto +1	8248	8	-
 18117	Gimlet Spear	250	8	-
@@ -3972,6 +4721,14 @@ id	label	sell	category	flags
 18164	Antarctic Wind	0	15	RARE,NOAUCTION,NOSALE
 18168	Imperial Egg	31500	15	-
 18169	Tsars Egg	4106	15	-
+18170	Platoon Edge	1022	13	-
+18171	Platoon Disc	1000	13	-
+18172	Light Boomerang	5225	13	RARE
+18173	Nokizaru Shuriken	637	15	RARE
+18174	Mantra Coin	207	15	RARE
+18175	Optical Needle	207	15	RARE
+18176	Nazar Bonjuk	207	15	RARE
+18177	Kakanpu	207	15	RARE
 18178	Bodkin Arrow	7	15	-
 18197	Bhuj +1	12066	6	-
 18198	Byakkos Axe	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3982,13 +4739,21 @@ id	label	sell	category	flags
 18203	Hydro Cutter +1	5777	6	-
 18204	Hydro Chopper	8021	6	-
 18205	Hydro Chopper +1	10026	6	-
+18206	Rune Chopper	12000	6	-
 18208	Kheten +1	6042	6	-
+18209	Platoon Cutter	1083	6	-
+18210	Raifu	2160	6	RARE
+18211	Gawains Axe	9653	6	RARE
+18212	Military Axe	3903	6	-
+18213	Mighty Axe	9925	6	-
 18214	Voulge	2966	6	-
 18215	Voulge +1	3286	6	-
 18216	Twicer	4214	6	-
+18217	Rampager	3125	0	EX,RARE,NOAUCTION
 18218	Leucous Voulge	6798	6	-
 18219	Leucous Voulge +1	8497	6	-
 18220	Prominence Axe	900	6	-
+18221	Martial Bhuj	9789	6	-
 18222	Fortitude Axe	0	0	EX,RARE,NOAUCTION,NOSALE
 18223	Toporok	9925	6	-
 18224	Toporok +1	12406	6	-
@@ -4007,6 +4772,7 @@ id	label	sell	category	flags
 18246	Rogetsurin	519	0	EX,RARE,NOAUCTION
 18254	Tiphia Sting	5220	15	RARE
 18255	Heavy Shell	4080	0	EX,RARE,NOAUCTION
+18257	Bibiki Seashell	0	0	EX,RARE,NOAUCTION,NOSALE
 18258	Throwing Tomahawk	186	15	-
 18260	Relic Knuckles	0	0	EX,RARE,NOAUCTION,NOSALE
 18266	Relic Dagger	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -4023,10 +4789,15 @@ id	label	sell	category	flags
 18332	Relic Gun	0	0	EX,RARE,NOAUCTION,NOSALE
 18338	Relic Horn	0	0	EX,RARE,NOAUCTION,NOSALE
 18344	Relic Bow	0	0	EX,RARE,NOAUCTION,NOSALE
+18350	Tourney Patas	2000	1	RARE
+18351	Meteor Cesti	7350	1	RARE
+18352	Mighty Patas	4282	1	-
 18353	Adargas	2795	1	-
 18354	Adargas +1	3493	1	-
 18355	Hushed Baghnakhs	1130	1	-
+18356	Martial Knuckles	1875	1	-
 18357	Melt Claws	2438	1	-
+18358	Wagh Baghnakhs	6278	1	RARE
 18359	Boreas Cesti	2700	0	EX,RARE,NOAUCTION
 18360	Faith Baghnakhs	0	0	EX,RARE,NOAUCTION,NOSALE
 18361	Ponderous Manoples	4401	1	-
@@ -4038,15 +4809,23 @@ id	label	sell	category	flags
 18369	Gust Sword +1	6671	4	-
 18370	Gust Tongue	8982	4	-
 18371	Gust Tongue +1	11227	4	-
+18372	Balans Sword	9503	4	RARE
+18373	Balins Sword	7650	4	RARE
+18374	Mighty Sword	9373	4	-
 18375	Falx	5328	4	-
 18376	Falx +1	6692	4	-
+18377	Mercurial Sword	8071	4	-
+18378	Subduer	3195	0	EX,RARE,NOAUCTION
 18379	Vulcan Claymore	1692	4	-
+18380	Martial Sword	9373	4	-
 18381	Prominence Sword	3514	4	-
 18382	Darksteel Falx	7420	4	-
 18383	Darksteel Falx +1	9275	4	-
 18384	Lucent Sword	2603	4	-
 18385	Algol	0	0	EX,RARE,NOAUCTION,NOSALE
 18386	Gloom Claymore	12600	4	-
+18387	Djinnbringer	0	0	EX,RARE,NOAUCTION,NOSALE
+18389	Crude Sword	12600	4	-
 18390	Templar Hammer	2876	11	-
 18391	Sacred Mace	1944	11	-
 18392	Sacred Maul	1718	11	-
@@ -4059,6 +4838,7 @@ id	label	sell	category	flags
 18406	Jadagna +1	2397	11	-
 18409	Jadagna -1	1918	11	-
 18410	Melt Katana	3202	9	-
+18411	Buboso	3480	9	RARE
 18412	Gassan	495	0	EX,RARE,NOAUCTION
 18413	Hirenjaku	5081	9	-
 18414	Hirenjaku +1	6351	9	-
@@ -4073,6 +4853,10 @@ id	label	sell	category	flags
 18430	Oninohocho	0	0	EX,RARE,NOAUCTION,NOSALE
 18431	Butachi	6634	10	-
 18432	Butachi +1	8292	10	-
+18433	Kagiroi	12874	10	-
+18434	Kosetsusamonji	0	0	EX,RARE,NOAUCTION,NOSALE
+18437	Namikirimaru	6634	10	-
+18438	Kumokirimaru	0	0	EX,RARE,NOAUCTION,NOSALE
 18439	Shirogatana	6453	10	-
 18440	Shirogatana +1	8066	10	-
 18442	Taimakuniyuki +1	0	10	-
@@ -4096,6 +4880,8 @@ id	label	sell	category	flags
 18481	Lucent Axe	4622	6	-
 18482	Amood	10197	6	-
 18483	Amood +1	12746	6	-
+18484	Wamoura Axe	0	0	EX,RARE,NOAUCTION,NOSALE
+18486	Wardancer	9517	6	-
 18488	Assailants Axe	679	6	-
 18489	Dark Amood	9157	6	-
 18490	Dark Amood +1	11446	6	-
@@ -4169,6 +4955,8 @@ id	label	sell	category	flags
 18635	Melisseus Staff	0	12	-
 18681	Aht Urhgan Dart	10	15	-
 18682	Lamian Kaman +1	2732	13	-
+18683	Imperial Bow	0	0	EX,RARE,NOAUCTION,NOSALE
+18684	Storm Zamburak	0	0	EX,RARE,NOAUCTION,NOSALE
 18687	Hexagun +1	4802	13	-
 18688	Lamian Kaman -1	2562	13	-
 18695	Cerberus Bow	5168	13	-
@@ -4307,6 +5095,10 @@ id	label	sell	category	flags
 19018	Bugard Leather Strap +1	813	62	-
 19019	Platinum Grip	988	62	-
 19020	Platinum Grip +1	1235	62	-
+19024	Sword Strap	1650	62	-
+19025	Pole Grip	1900	62	-
+19026	Spear Strap	2193	62	-
+19027	Claymore Grip	2150	62	-
 19031	Fire Grip	519	62	RARE
 19032	Water Grip	519	62	RARE
 19033	Wind Grip	519	62	RARE
@@ -4366,6 +5158,7 @@ id	label	sell	category	flags
 19183	Dark Adaman Bolt	5	15	-
 19184	Dark Adaman Bullet	8	15	-
 19185	Can of Automaton Oil +3	0	61	-
+19186	Tiny Tathlum	389	15	RARE
 19189	Virtus Crossbow	0	0	EX,RARE,NOAUCTION,NOSALE
 19190	Fluid Crossbow	0	0	EX,RARE,NOAUCTION,NOSALE
 19195	Antlion Arrow	2	15	-
@@ -4426,6 +5219,7 @@ id	label	sell	category	flags
 19285	Kakko	6875	9	-
 19286	Kakko +1	6875	9	-
 19289	Toki	0	0	EX,RARE,NOAUCTION,NOSALE
+19290	Aizenkunitoshi	0	9	RARE
 19291	Oirandori	0	0	EX,RARE,NOAUCTION,NOSALE
 19292	Kogara	0	0	EX,RARE,NOAUCTION,NOSALE
 19293	Ichi-An	5610	9	-
@@ -4729,6 +5523,16 @@ id	label	sell	category	flags
 25544	Futhark Torque +1	0	22	-
 25545	Futhark Torque +2	0	22	-
 25587	Kakai Cap +1	0	0	EX,NOAUCTION,NOSALE
+25609	Emicho Coronet	0	0	EX,NOAUCTION,NOSALE
+25610	Emicho Coronet +1	0	0	EX,NOAUCTION,NOSALE
+25611	Ryuo Somen	0	0	EX,NOAUCTION,NOSALE
+25612	Ryuo Somen +1	0	0	EX,NOAUCTION,NOSALE
+25613	Adhemar Bonnet	0	0	EX,NOAUCTION,NOSALE
+25614	Adhemar Bonnet +1	0	0	EX,NOAUCTION,NOSALE
+25615	Amalric Coif	0	0	EX,NOAUCTION,NOSALE
+25616	Amalric Coif +1	0	0	EX,NOAUCTION,NOSALE
+25617	Kaykaus Mitra	0	0	EX,NOAUCTION,NOSALE
+25618	Kaykaus Mitra +1	0	0	EX,NOAUCTION,NOSALE
 25619	Vexed Coronet	0	37	-
 25620	Jinxed Coronet	0	37	-
 25621	Vexed Somen	0	37	-
@@ -4745,6 +5549,16 @@ id	label	sell	category	flags
 25673	Snoll Masque +1	0	0	EX,NOAUCTION,NOSALE
 25678	Arthros Cap +1	0	0	EX,RARE,NOAUCTION,NOSALE
 25679	White Rarab Cap +1	0	0	EX,RARE,NOAUCTION,NOSALE
+25682	Emicho Haubert	0	0	EX,NOAUCTION,NOSALE
+25683	Emicho Haubert +1	0	0	EX,NOAUCTION,NOSALE
+25684	Ryuo Domaru	0	0	EX,NOAUCTION,NOSALE
+25685	Ryuo Domaru +1	0	0	EX,NOAUCTION,NOSALE
+25686	Adhemar Jacket	0	0	EX,NOAUCTION,NOSALE
+25687	Adhemar Jacket +1	0	0	EX,NOAUCTION,NOSALE
+25688	Amalric Doublet	0	0	EX,NOAUCTION,NOSALE
+25689	Amalric Doublet +1	0	0	EX,NOAUCTION,NOSALE
+25690	Kaykaus Bliaut	0	0	EX,NOAUCTION,NOSALE
+25691	Kaykaus Bliaut +1	0	0	EX,NOAUCTION,NOSALE
 25692	Vexed Haubert	0	37	-
 25693	Jinxed Haubert	0	37	-
 25694	Vexed Domaru	0	37	-
@@ -4784,6 +5598,18 @@ id	label	sell	category	flags
 26411	Diamond Buckler +1	0	0	EX,NOAUCTION,NOSALE
 26497	Regis	0	0	EX,RARE,NOAUCTION,NOSALE
 26515	Poroggo Fleece +1	0	0	EX,NOAUCTION,NOSALE
+26668	Lustratio Cap	0	0	EX,NOAUCTION,NOSALE
+26669	Lustratio Cap +1	0	0	EX,NOAUCTION,NOSALE
+26670	Souveran Schaller	0	0	EX,NOAUCTION,NOSALE
+26671	Souveran Schaller +1	0	0	EX,NOAUCTION,NOSALE
+26672	Argosy Celata	0	0	EX,NOAUCTION,NOSALE
+26673	Argosy Celata +1	0	0	EX,NOAUCTION,NOSALE
+26674	Rao Kabuto	0	0	EX,NOAUCTION,NOSALE
+26675	Rao Kabuto +1	0	0	EX,NOAUCTION,NOSALE
+26676	Apogee Crown	0	0	EX,NOAUCTION,NOSALE
+26677	Apogee Crown +1	0	0	EX,NOAUCTION,NOSALE
+26678	Carmine Mask	0	0	EX,NOAUCTION,NOSALE
+26679	Carmine Mask +1	0	0	EX,NOAUCTION,NOSALE
 26680	Bewitched Cap	0	37	-
 26681	Voodoo Cap	0	37	-
 26682	Bewitched Schaller	0	37	-
@@ -4802,6 +5628,18 @@ id	label	sell	category	flags
 26720	Sheep Cap +1	0	0	EX,NOAUCTION,NOSALE
 26728	Frosty Cap	0	0	EX,RARE,NOAUCTION,NOSALE
 26739	Leafkin Cap +1	0	0	EX,NOAUCTION,NOSALE
+26844	Lustratio Harness	0	0	EX,NOAUCTION,NOSALE
+26845	Lustratio Harness +1	0	0	EX,NOAUCTION,NOSALE
+26846	Souveran Cuirass	0	0	EX,NOAUCTION,NOSALE
+26847	Souveran Cuirass +1	0	0	EX,NOAUCTION,NOSALE
+26848	Argosy Hauberk	0	0	EX,NOAUCTION,NOSALE
+26849	Argosy Hauberk +1	0	0	EX,NOAUCTION,NOSALE
+26850	Rao Togi	0	0	EX,NOAUCTION,NOSALE
+26851	Rao Togi +1	0	0	EX,NOAUCTION,NOSALE
+26852	Apogee Dalmatica	0	0	EX,NOAUCTION,NOSALE
+26853	Apogee Dalmatica +1	0	0	EX,NOAUCTION,NOSALE
+26854	Carmine Scale Mail	0	0	EX,NOAUCTION,NOSALE
+26855	Carmine Scale Mail +1	0	0	EX,NOAUCTION,NOSALE
 26856	Bewitched Harness	0	37	-
 26857	Voodoo Harness	0	37	-
 26858	Bewitched Cuirass	0	37	-
@@ -4819,6 +5657,18 @@ id	label	sell	category	flags
 26879	Wretched Coat	0	18	-
 26880	Wretched Coat +1	0	18	-
 26957	Poroggo Coat +1	0	0	EX,NOAUCTION,NOSALE
+27020	Lustratio Mittens	0	0	EX,NOAUCTION,NOSALE
+27021	Lustratio Mittens +1	0	0	EX,NOAUCTION,NOSALE
+27022	Souveran Handschuhs	0	0	EX,NOAUCTION,NOSALE
+27023	Souveran Handschuhs +1	0	0	EX,NOAUCTION,NOSALE
+27024	Argosy Mufflers	0	0	EX,NOAUCTION,NOSALE
+27025	Argosy Mufflers +1	0	0	EX,NOAUCTION,NOSALE
+27026	Rao Kote	0	0	EX,NOAUCTION,NOSALE
+27027	Rao Kote +1	0	0	EX,NOAUCTION,NOSALE
+27028	Apogee Mitts	0	0	EX,NOAUCTION,NOSALE
+27029	Apogee Mitts +1	0	0	EX,NOAUCTION,NOSALE
+27030	Carmine Finger Gauntlets	0	0	EX,NOAUCTION,NOSALE
+27031	Carmine Finger Gauntlets +1	0	0	EX,NOAUCTION,NOSALE
 27032	Bewitched Gloves	0	37	-
 27033	Voodoo Gloves	0	37	-
 27034	Bewitched Handschuhs	0	37	-
@@ -4831,6 +5681,16 @@ id	label	sell	category	flags
 27041	Voodoo Mitts	0	37	-
 27042	Bewitched Finger Gauntlets	0	37	-
 27043	Voodoo Finger Gauntlets	0	37	-
+27113	Emicho Gauntlets	0	0	EX,NOAUCTION,NOSALE
+27114	Emicho Gauntlets +1	0	0	EX,NOAUCTION,NOSALE
+27115	Ryuo Tekko	0	0	EX,NOAUCTION,NOSALE
+27116	Ryuo Tekko +1	0	0	EX,NOAUCTION,NOSALE
+27117	Adhemar Wristbands	0	0	EX,NOAUCTION,NOSALE
+27118	Adhemar Wristbands +1	0	0	EX,NOAUCTION,NOSALE
+27119	Amalric Gages	0	0	EX,NOAUCTION,NOSALE
+27120	Amalric Gages +1	0	0	EX,NOAUCTION,NOSALE
+27121	Kaykaus Cuffs	0	0	EX,NOAUCTION,NOSALE
+27122	Kaykaus Cuffs +1	0	0	EX,NOAUCTION,NOSALE
 27123	Vexed Gauntlets	0	37	-
 27124	Jinxed Gauntlets	0	37	-
 27125	Vexed Tekko	0	37	-
@@ -4841,6 +5701,18 @@ id	label	sell	category	flags
 27130	Jinxed Gages	0	37	-
 27131	Vexed Cuffs	0	37	-
 27132	Jinxed Cuffs	0	37	-
+27196	Lustratio Subligar	0	0	EX,NOAUCTION,NOSALE
+27197	Lustratio Subligar +1	0	0	EX,NOAUCTION,NOSALE
+27198	Souveran Diechlings	0	0	EX,NOAUCTION,NOSALE
+27199	Souveran Diechlings +1	0	0	EX,NOAUCTION,NOSALE
+27200	Argosy Breeches	0	0	EX,NOAUCTION,NOSALE
+27201	Argosy Breeches +1	0	0	EX,NOAUCTION,NOSALE
+27202	Rao Haidate	0	0	EX,NOAUCTION,NOSALE
+27203	Rao Haidate +1	0	0	EX,NOAUCTION,NOSALE
+27204	Apogee Slacks	0	0	EX,NOAUCTION,NOSALE
+27205	Apogee Slacks +1	0	0	EX,NOAUCTION,NOSALE
+27206	Carmine Cuisses	0	0	EX,NOAUCTION,NOSALE
+27207	Carmine Cuisses +1	0	0	EX,NOAUCTION,NOSALE
 27208	Bewitched Subligar	0	37	-
 27209	Voodoo Subligar	0	37	-
 27210	Bewitched Diechlings	0	37	-
@@ -4853,6 +5725,16 @@ id	label	sell	category	flags
 27217	Voodoo Slacks	0	37	-
 27218	Bewitched Cuisses	14707	37	-
 27219	Voodoo Cuisses	0	37	-
+27298	Emicho Hose	0	0	EX,NOAUCTION,NOSALE
+27299	Emicho Hose +1	0	0	EX,NOAUCTION,NOSALE
+27300	Ryuo Hakama	0	0	EX,NOAUCTION,NOSALE
+27301	Ryuo Hakama +1	0	0	EX,NOAUCTION,NOSALE
+27302	Adhemar Kecks	0	0	EX,NOAUCTION,NOSALE
+27303	Adhemar Kecks +1	0	0	EX,NOAUCTION,NOSALE
+27304	Amalric Slops	0	0	EX,NOAUCTION,NOSALE
+27305	Amalric Slops +1	0	0	EX,NOAUCTION,NOSALE
+27306	Kaykaus Tights	0	0	EX,NOAUCTION,NOSALE
+27307	Kaykaus Tights +1	0	0	EX,NOAUCTION,NOSALE
 27308	Vexed Hose	0	37	-
 27309	Jinxed Hose	0	37	-
 27310	Vexed Hakama	0	37	-
@@ -4864,6 +5746,18 @@ id	label	sell	category	flags
 27316	Vexed Tights	0	37	-
 27317	Jinxed Tights	0	37	-
 27326	Track Pants +1	0	0	EX,NOAUCTION,NOSALE
+27372	Lustratio Leggings	0	0	EX,NOAUCTION,NOSALE
+27373	Lustratio Leggings +1	0	0	EX,NOAUCTION,NOSALE
+27374	Souveran Schuhs	0	0	EX,NOAUCTION,NOSALE
+27375	Souveran Schuhs +1	0	0	EX,NOAUCTION,NOSALE
+27376	Argosy Sollerets	0	0	EX,NOAUCTION,NOSALE
+27377	Argosy Sollerets +1	0	0	EX,NOAUCTION,NOSALE
+27378	Rao Sune-Ate	0	0	EX,NOAUCTION,NOSALE
+27379	Rao Sune-Ate +1	0	0	EX,NOAUCTION,NOSALE
+27380	Apogee Pumps	0	0	EX,NOAUCTION,NOSALE
+27381	Apogee Pumps +1	0	0	EX,NOAUCTION,NOSALE
+27382	Carmine Greaves	0	0	EX,NOAUCTION,NOSALE
+27383	Carmine Greaves +1	0	0	EX,NOAUCTION,NOSALE
 27384	Bewitched Leggings	0	37	-
 27385	Voodoo Leggings	0	37	-
 27386	Bewitched Schuhs	0	37	-
@@ -4877,6 +5771,16 @@ id	label	sell	category	flags
 27394	Bewitched Greaves	0	37	-
 27395	Voodoo Greaves	0	37	-
 27456	Criers Gaiters	0	0	EX,RARE,NOAUCTION,NOSALE
+27469	Emicho Gambieras	0	0	EX,NOAUCTION,NOSALE
+27470	Emicho Gambieras +1	0	0	EX,NOAUCTION,NOSALE
+27471	Ryuo Sune-Ate	0	0	EX,NOAUCTION,NOSALE
+27472	Ryuo Sune-Ate +1	0	0	EX,NOAUCTION,NOSALE
+27473	Adhemar Gamashes	0	0	EX,NOAUCTION,NOSALE
+27474	Adhemar Gamashes +1	0	0	EX,NOAUCTION,NOSALE
+27475	Amalric Nails	0	0	EX,NOAUCTION,NOSALE
+27476	Amalric Nails +1	0	0	EX,NOAUCTION,NOSALE
+27477	Kaykaus Boots	0	0	EX,NOAUCTION,NOSALE
+27478	Kaykaus Boots +1	0	0	EX,NOAUCTION,NOSALE
 27479	Vexed Gambieras	0	37	-
 27480	Jinxed Gambieras	0	37	-
 27481	Vexed Sune-Ate	13301	37	-

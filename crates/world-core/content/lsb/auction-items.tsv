@@ -10,8 +10,10 @@
 # re824: the Halver and Semih ciphers (10157, 10158) added from the same tables.
 # The Rhapsodies of Vana'diel, Abquhbah and conquest ciphers (10159, 10160,
 # 10167-10171, 10139, 10146, 10180) added from the same tables.
-# The Assault ciphers of Ovjang and Mnejing (10121, 10122) added from
-# sql/item_basic.sql of commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
+# The Assault ciphers of Ovjang and Mnejing (10121, 10122) and the Records of
+# Eminence ciphers (10114-10117, 10133, 10138, 10148, 10152, 10153, 10181)
+# and the two the books of Valor sell (10123, 10140) added
+# from sql/item_basic.sql of commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # The Faded Crystal (613, no auction category) added from sql/item_basic.sql of the
 # same commit.
 # Every item of the engine's catalog (world_core::inventory::Item) that
@@ -41,11 +43,19 @@
 # re817: 495 items added from the same table (world_core::inventory::drop_items):
 # the field drop items, the crystals and clusters, and the Plate of
 # Indi-Poison (Dances with Luopans' reward).
+# The scrolls and schemas of the storms, Klimaform, Distract, Frazzle, Flurry, Addle,
+# Gravity II, Haste II, Temper, Enlight and Endark (world_core::expansion_magic) added
+# from the same tables.
 # The level 76-99 spell tiers' twenty scrolls (world_core::expansion_magic)
 # added from the same tables; all RARE, so never on the auction.
+# The scrolls of Break, Absorb-Attri, Arise and the Boost and Gain spells
+# (world_core::expansion_magic) added from the same tables at LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # Beastmen's Seal (1126; world_core::seals) added from item_basic at the same
 # LandSandBoat commit as the orbs (EX and NOAUCTION: never on the Auction House).
-# The five orbs of the orb battlefields (1130, 1131, 1177, 1551, 1552; world_core::bcnm)
+# Sanraku's camera and its plates (18721, 18722; world_core::znm) added from the same
+# tables at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
+# The nine orbs of the orb battlefields (1130, 1131, 1175, 1177, 1178, 1180, 1551-1553; world_core::bcnm)
 # added from item_basic at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4
 # (EX, RARE and NOAUCTION: never on the Auction House).
 # The Sky gods' items (world_core::sky): the gems, stones and seals, Diorite, the
@@ -327,9 +337,12 @@
 1167	kawahori-ogi	99	10	MYSTERY_BOX	49	-	-	-	-
 1170	makibishi	99	10	MYSTERY_BOX	49	-	-	-	-
 1173	hiraishin	99	10	MYSTERY_BOX	49	-	-	-	-
+1175	clotho_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1176	mizu-deppo	99	10	MYSTERY_BOX	49	-	-	-	-
 1177	comet_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1178	lachesis_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1179	shihei	99	25	MYSTERY_BOX	49	-	-	-	-
+1180	atropos_orb	1	0	NOAUCTION,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1182	jusatsu	99	25	MYSTERY_BOX	49	-	-	-	-
 1185	kaginawa	99	25	MYSTERY_BOX	49	-	-	-	-
 1188	sairui-ran	99	25	MYSTERY_BOX	49	-	-	-	-
@@ -435,6 +448,7 @@
 1543	coeurl_leather_missive	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1551	cloudy_orb	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1552	sky_orb	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1553	themis_orb	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 1591	high-quality_coeurl_hide	12	860	MYSTERY_BOX	41	-	-	-	-
 1592	cactuar_root	12	1060	MYSTERY_BOX	44	-	-	-	-
 1617	flytrap_leaf	12	1350	MYSTERY_BOX	44	-	-	-	-
@@ -1522,6 +1536,8 @@
 18259	angon	99	62	MYSTERY_BOX,CANEQUIP	15	75	2000	8	-
 18311	yoshimitsu	1	0	NOAUCTION,CANEQUIP,NOSALE,NODELIVERY,EX,RARE	0	75	1000	3	-
 18702	trump_gun	1	0	NOAUCTION,CANEQUIP,NOSALE,NODELIVERY,EX,RARE	0	40	10000	4	-
+18721	soultrapper	1	0	CAN_SEND_ACCT,NOAUCTION,CANTRADENPC,CANEQUIP,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+18722	blank_soul_plate	12	0	CAN_SEND_ACCT,NOAUCTION,CANEQUIP,NOSALE,NODELIVERY,EX	0	-	-	-	-
 18731	can_of_automaton_oil	12	10	MYSTERY_BOX,CANEQUIP	61	15	20000	8	-
 18732	can_of_automaton_oil_+1	12	50	MYSTERY_BOX,CANEQUIP	61	30	20000	8	-
 18733	can_of_automaton_oil_+2	12	100	MYSTERY_BOX,CANEQUIP	61	50	20000	8	-
@@ -1579,6 +1595,18 @@
 10180	cipher_of_makkis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10121	cipher_of_ovjangs_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10122	cipher_of_mnejings_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10116	cipher_of_valainerals_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10115	cipher_of_mihlis_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10114	cipher_of_tenzens_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10153	cipher_of_adelheids_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10117	cipher_of_joachims_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10133	cipher_of_f._coffins_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10138	cipher_of_cids_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10148	cipher_of_gilgameshs_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10152	cipher_of_qultadas_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10181	cipher_of_kings_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10123	cipher_of_sakuras_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10140	cipher_of_koru-morus_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 4614	scroll_of_cure_vi	1	6670	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:80
 4619	scroll_of_curaga_v	1	6365	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:91
 4630	scroll_of_holy_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:95,7:99
@@ -2152,3 +2180,56 @@
 6020	zaffre_yggrete_shard_v	1	0	MYSTERY_BOX,CANUSE,CANTRADENPC,RARE	64	-	-	-	-
 8801	vial_of_moblin_oil	1	0	MYSTERY_BOX,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 8996	slashed_vine	1	0	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1693	cyan_chip	1	600	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX	0	-	-	-	-
+5268	ccb_polymer_pump	1	200	MYSTERY_BOX,CANUSE,CANTRADENPC,RARE	33	-	-	-	-
+1661	bulb_of_misareaux_garlic	1	382	MYSTERY_BOX,CAN_SEND_ACCT,NOAUCTION,NODELIVERY,EX,RARE	0	-	-	-	-
+5265	mistmelt	1	1940	MYSTERY_BOX,CANUSE,CANTRADENPC	39	-	-	-	-
+4600	lucky_egg	1	400	MYSTERY_BOX,MOG_GARDEN,CAN_SEND_ACCT,NOAUCTION,CANUSE,CANTRADENPC,NODELIVERY,EX,RARE	0	-	-	-	-
+1837	saber_shoot	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+1826	spool_of_opal_silk	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+558	tarut_card_the_fool	12	0	NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+559	tarut_card_death	12	0	NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+561	tarut_card_the_king	12	0	NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+562	tarut_card_the_hermit	12	0	NOAUCTION,NOSALE,NODELIVERY	0	-	-	-	-
+5261	bottle_of_psychoanima	1	0	MYSTERY_BOX,CANUSE,CANTRADENPC,NOSALE,RARE	63	-	-	-	-
+5262	bottle_of_hysteroanima	1	0	MYSTERY_BOX,CANUSE,CANTRADENPC,NOSALE,RARE	63	-	-	-	-
+5263	bottle_of_terroanima	1	0	MYSTERY_BOX,CANUSE,CANTRADENPC,NOSALE,RARE	63	-	-	-	-
+6053	sandstorm_schema	1	2652	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:41
+6050	rainstorm_schema	1	1858	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:42
+6054	windstorm_schema	1	3060	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:43
+6049	firestorm_schema	1	3264	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:44
+6052	hailstorm_schema	1	3468	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:45
+6051	thunderstorm_schema	1	2204	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:46
+6056	voidstorm_schema	1	2290	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:47
+6055	aurorastorm_schema	1	2377	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	20:48
+6058	klimaform_schema	1	0	MOG_GARDEN,NOAUCTION,SCROLL,CANUSE,CANTRADENPC,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	20:46
+4912	scroll_of_distract	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC	29	-	-	-	5:35
+4914	scroll_of_frazzle	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC	29	-	-	-	5:42
+5104	scroll_of_flurry	1	3300	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC	28	-	-	-	5:48
+4849	scroll_of_addle	1	6862	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93,5:83
+4825	scroll_of_gravity_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	5:98
+4692	scroll_of_haste_ii	1	9250	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:96
+4705	scroll_of_temper	1	6172	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:95
+4706	scroll_of_enlight	1	5040	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	7:85
+4707	scroll_of_endark	1	5040	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	8:85
+4913	scroll_of_distract_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	5:85
+4915	scroll_of_frazzle_ii	1	6737	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	5:92
+5105	scroll_of_flurry_ii	1	43	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:96
+4863	scroll_of_break	1	6300	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	4:85,5:87,8:95,20:90
+4887	scroll_of_absorb-attri	1	5347	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	8:91
+5101	scroll_of_arise	1	13475	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:99
+5094	scroll_of_boost-str	1	4163	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5095	scroll_of_boost-dex	1	4417	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5096	scroll_of_boost-vit	1	3779	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5097	scroll_of_boost-agi	1	4080	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5098	scroll_of_boost-int	1	4209	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5099	scroll_of_boost-mnd	1	3875	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5100	scroll_of_boost-chr	1	3997	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93
+5087	scroll_of_gain-str	1	4082	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5088	scroll_of_gain-dex	1	4439	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5089	scroll_of_gain-vit	1	3687	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5090	scroll_of_gain-agi	1	4080	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5091	scroll_of_gain-int	1	4107	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5092	scroll_of_gain-mnd	1	3875	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+5093	scroll_of_gain-chr	1	3900	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:93
+17880	jug_of_seedbed_soil	12	108	MYSTERY_BOX,CANEQUIP	48	33	100	8	-

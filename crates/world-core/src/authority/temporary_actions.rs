@@ -68,9 +68,48 @@ impl State {
         match item.use_ {
             Use::Hp(_) if hp_full => Some("HP is full"),
             Use::Mp(_) if mp_full => Some("MP is full"),
+            Use::Share(_, 0) if hp_full => Some("HP is full"),
+            Use::Share(0, _) if mp_full => Some("MP is full"),
             Use::Share(..) if hp_full && mp_full => Some("HP and MP are full"),
+            Use::Tp(_) if self.tactical.amount() >= 3000 => Some("TP is full"),
+            Use::Medicine(_) | Use::Cure(_) | Use::Cures(_)
+                if self.temporary_cures(item.use_).is_empty() =>
+            {
+                Some("It would have no effect")
+            }
             _ => None,
         }
+    }
+}
+
+impl State {
+    /// What a remedy of the temporary bag would remove now.
+    fn temporary_cures(&self, use_: Use) -> Vec<crate::meals::Cure> {
+        let (medicines, most) = match use_ {
+            Use::Cure(cure) => {
+                let one = crate::meals::Medicine {
+                    item: 0,
+                    name: "",
+                    hp: 0,
+                    mp: 0,
+                    cures: vec![cure],
+                };
+                return self.medicine_cures(&one);
+            }
+            Use::Medicine(item) => (crate::meals::medicine(item).into_iter().collect(), 100),
+            Use::Cures(n) => (
+                crate::meals::medicines().iter().collect::<Vec<_>>(),
+                usize::from(n),
+            ),
+            _ => return Vec::new(),
+        };
+        let mut out = Vec::new();
+        for cure in medicines.into_iter().flat_map(|m| self.medicine_cures(m)) {
+            if !out.contains(&cure) && out.len() < most {
+                out.push(cure);
+            }
+        }
+        out
     }
 }
 
@@ -91,6 +130,7 @@ pub(super) fn use_item(state: &mut State, id: u16) -> bool {
     let Some(item) = tmp::item(id) else {
         return false;
     };
+    let cures = state.temporary_cures(item.use_);
     state.temporary.take(id);
     state.thf.break_hide();
     let caps = state.resource_caps();
@@ -101,8 +141,13 @@ pub(super) fn use_item(state: &mut State, id: u16) -> bool {
             (u32::from(caps.hp) * u32::from(h) / 100) as u16,
             (u32::from(caps.mp) * u32::from(m) / 100) as u16,
         ),
-        Use::Tool | Use::None => (0, 0),
+        Use::Tp(n) => {
+            state.tactical.weapon_skill_return(n);
+            (0, 0)
+        }
+        Use::Tool | Use::None | Use::Medicine(_) | Use::Cure(_) | Use::Cures(_) => (0, 0),
     };
+    super::crafting_actions::remove_cures(state, &cures);
     let before = (state.health.hp, state.magic.mana);
     if hp > 0 {
         state.health.heal_for_cap(hp, caps.hp);

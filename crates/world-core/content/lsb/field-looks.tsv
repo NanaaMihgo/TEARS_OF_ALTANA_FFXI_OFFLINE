@@ -40,3 +40,14 @@
 010c11aa	010c11ab	Ruillont	standard	804	0	0	0	0	0	0	0	0	0	0
 010f2012	010f2012	Kupipi	equipped	0	6	0	4096	8211	12307	16403	20499	24576	28672	0
 010fb027	010fb028	Esha'ntarl	standard	1441	0	0	0	0	0	0	0	0	0	0
+# Three quest monsters (0.142.0-rc21, quest-spawns.tsv): the look the owned model file LandSandBoat's pool
+# names (565, 567 and 568) equips.
+010681d2	010681d2	Giollemitte B Feroun	equipped	0	3	28	4109	8205	12301	16397	20493	24855	28699	0
+0101e0df	0101e0df	Arcane Phantasm	equipped	0	1	29	4115	8211	12307	16403	20499	24740	0	0
+0101911a	0101911a	Alsha	equipped	0	4	30	4096	8308	12404	16500	20596	24912	0	0
+# The Spitewardens of WotG mission 46 and Menechme of Chasing Shadows (quest-spawns.tsv): LandSandBoat's
+# mob_pools looks.
+010b61ed	010b61ed	Ragelise	equipped	0	3	31	4096	8434	12530	16626	20722	24980	28702	0
+010b61ee	010b61ee	Portia	equipped	0	2	31	4096	8411	12507	16603	20699	24985	29081	0
+010b61ef	010b61ef	Larzos	equipped	0	8	27	4338	8434	12530	16626	20722	25017	28672	0
+010542ff	010542ff	Menechme	equipped	0	3	30	4156	8252	12505	16601	20697	24785	28672	0

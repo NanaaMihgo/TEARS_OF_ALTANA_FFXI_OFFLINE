@@ -168,7 +168,7 @@ fn a_shop_row_crosses_the_intent_protocol() {
         };
         let mut bytes = r.encode().unwrap();
         assert_eq!(Request::decode(&bytes).unwrap(), r);
-        for bad in [last + 1, roe::OPEN, roe::OPEN + 11] {
+        for bad in [last + 1, roe::OPEN, roe::OPEN + 12] {
             bytes[21] = bad;
             assert!(Request::decode(&bytes).is_err());
         }

@@ -1,0 +1,29 @@
+# FFXI New Engine: the shared spells the expansion spell record has no room for
+#   (world_core::expansion_magic::MORE): Break, Absorb-Attri, Arise and the
+#   seven Boost and seven Gain spells. The sidecar beside the save keeps them.
+# Source: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17)
+# License: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from: sql/spell_list.sql and sql/item_basic.sql (the scroll's item id).
+# Modified: 2026-12-27, selected rows and columns; the columns are
+#   expansion-magic.tsv's.
+id	name	scroll	levels	element	skill	mp	cast	recast	animation	aoe	targets	power	ga	gapower
+255	break	4863	blm:85,rdm:87,drk:95,sch:90	4	35	39	3000	30000	255	3	4	0	0	0
+243	absorb-attri	4887	drk:91	8	37	33	500	60000	285	3	4	0	0	0
+494	arise	5101	whm:99	7	33	300	12000	120000	846	0	32	0	0	0
+479	boost-str	5094	whm:93	1	34	36	5000	10000	0	1	1	0	0	0
+480	boost-dex	5095	whm:99	5	34	36	5000	10000	0	1	1	0	0	0
+481	boost-vit	5096	whm:81	4	34	36	5000	10000	0	1	1	0	0	0
+482	boost-agi	5097	whm:90	3	34	36	5000	10000	0	1	1	0	0	0
+483	boost-int	5098	whm:96	2	34	36	5000	10000	0	1	1	0	0	0
+484	boost-mnd	5099	whm:84	6	34	36	5000	10000	0	1	1	0	0	0
+485	boost-chr	5100	whm:87	7	34	36	5000	10000	0	1	1	0	0	0
+486	gain-str	5087	rdm:93	1	34	36	5000	10000	817	0	1	0	0	0
+487	gain-dex	5088	rdm:99	5	34	36	5000	10000	835	0	1	0	0	0
+488	gain-vit	5089	rdm:81	4	34	36	5000	10000	813	0	1	0	0	0
+489	gain-agi	5090	rdm:90	3	34	36	5000	10000	815	0	1	0	0	0
+490	gain-int	5091	rdm:96	2	34	36	5000	10000	818	0	1	0	0	0
+491	gain-mnd	5092	rdm:84	6	34	36	5000	10000	814	0	1	0	0	0
+492	gain-chr	5093	rdm:87	7	34	36	5000	10000	816	0	1	0	0	0

@@ -22,11 +22,12 @@
 //!
 //! **Shami** (LandSandBoat's Port Jeuno script, read as a behaviour
 //! reference): his menu (event 322, the original; its exchange answers 1 to
-//! 5) trades Beastmen's Seals for the five orbs at LandSandBoat's prices.
+//! 9) trades Beastmen's Seals for five orbs and Kindred's Seals for the four
+//! orbs of the KSNMs at LandSandBoat's prices.
 //! ENGINE-AUTHORED: there is no deposit; he counts and takes the seals the
 //! character holds, and his menu opens while any seal or crest is held
-//! (else his own line, event 23). The other orbs of his menu (the KSNM
-//! orbs) are not engine items, and taking seals back has nothing to return.
+//! (else his own line, event 23). The other orbs of his menu (those for the
+//! crests) are not engine items, and taking seals back has nothing to return.
 
 /// Port Jeuno.
 pub const PORT_JEUNO: u16 = 246;
@@ -38,20 +39,39 @@ pub const SHAMI_MENU: u16 = 322;
 /// The five-minute seal cooldown in 60 Hz ticks.
 pub const COOLDOWN: u64 = 5 * 60 * 60;
 
-/// The orbs Shami trades: (menu answer, orb item, Beastmen's Seals).
-pub const ORBS: [(i32, u16, u16); 5] = [
-    (1, 1551, 20),
-    (2, 1552, 30),
-    (3, 1131, 40),
-    (4, 1177, 50),
-    (5, 1130, 60),
+/// What Shami takes for an orb.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Seal {
+    Beastmen,
+    Kindred,
+}
+impl Seal {
+    pub fn item(self) -> crate::inventory::Item {
+        match self {
+            Self::Beastmen => crate::inventory::Item::BeastmensSeal,
+            Self::Kindred => crate::inventory::Item::KindredSeal,
+        }
+    }
+}
+
+/// The orbs Shami trades: (menu answer, orb item, seal, seals).
+pub const ORBS: [(i32, u16, Seal, u16); 9] = [
+    (1, 1551, Seal::Beastmen, 20),
+    (2, 1552, Seal::Beastmen, 30),
+    (3, 1131, Seal::Beastmen, 40),
+    (4, 1177, Seal::Beastmen, 50),
+    (5, 1130, Seal::Beastmen, 60),
+    (6, 1175, Seal::Kindred, 30),
+    (7, 1178, Seal::Kindred, 30),
+    (8, 1180, Seal::Kindred, 30),
+    (9, 1553, Seal::Kindred, 99),
 ];
 
 /// The orb and its price for Shami's menu answer `option`.
-pub fn orb(option: i32) -> Option<(u16, u16)> {
+pub fn orb(option: i32) -> Option<(u16, Seal, u16)> {
     ORBS.iter()
-        .find(|(o, _, _)| *o == option)
-        .map(|(_, item, cost)| (*item, *cost))
+        .find(|(o, ..)| *o == option)
+        .map(|(_, item, seal, cost)| (*item, *seal, *cost))
 }
 
 /// Shami's menu parameters for the seals and crests held (LandSandBoat's
@@ -132,12 +152,13 @@ mod tests {
     }
 
     #[test]
-    fn shami_sells_the_five_orbs_at_landsandboats_prices() {
-        assert_eq!(orb(1), Some((1551, 20)));
-        assert_eq!(orb(5), Some((1130, 60)));
+    fn shami_sells_the_nine_orbs_at_landsandboats_prices() {
+        assert_eq!(orb(1), Some((1551, Seal::Beastmen, 20)));
+        assert_eq!(orb(5), Some((1130, Seal::Beastmen, 60)));
+        assert_eq!(orb(9), Some((1553, Seal::Kindred, 99)));
         assert_eq!(orb(0), None);
-        assert_eq!(orb(9), None);
-        for (_, item, _) in ORBS {
+        assert_eq!(orb(10), None);
+        for (_, item, ..) in ORBS {
             assert!(crate::bcnm::ORBS.contains(&item));
         }
         assert_eq!(shami_params(30, 2, 0, 0)[0], 2 * 65536 + 30);

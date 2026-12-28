@@ -233,6 +233,8 @@ pub fn unturned(rotation: f32, (x, y): (f32, f32)) -> (f32, f32) {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChatBox {
     pub draft: String,
+    /// The bytes of the draft after the caret.
+    pub after: usize,
     pub error: Option<String>,
 }
 

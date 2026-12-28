@@ -177,7 +177,7 @@ fn charm_source(state: &State) -> Option<CharmSource> {
         population: area.identity(),
     })
 }
-fn use_context(state: &State, roll: u8) -> UseContext {
+pub(super) fn use_context(state: &State, roll: u8) -> UseContext {
     use crate::attributes::Attribute;
     let stats = crate::physical::player(state).stats;
     let equipped = state
@@ -198,6 +198,22 @@ fn use_context(state: &State, roll: u8) -> UseContext {
         mnd: stats.get(Attribute::Mind),
         roll,
     }
+}
+/// The jug's pet comes to its master; `roll` picks its levels below the cap.
+pub(super) fn admit_jug(next: &mut State, jug: bst::JugId, roll: u8) -> Result<bool, String> {
+    let (scene, population) = pet_actions::scene(next);
+    let admission = jug.admission(
+        next.career,
+        next.beastmaster_rewards.merits(),
+        scene,
+        population,
+        roll,
+    )?;
+    if !next.pets.player_mut().admit(admission)? {
+        return Ok(false);
+    }
+    next.beastmaster.bind_pet(next.pets.player(), Some(jug))?;
+    Ok(true)
 }
 impl Authority {
     pub(super) fn scan_beastmaster(&mut self) -> bool {
@@ -278,21 +294,10 @@ impl Authority {
             }
         }
         if let Some(jug) = out.call {
-            let (scene, population) = pet_actions::scene(&next);
-            let admission = jug.admission(
-                next.career,
-                next.beastmaster_rewards.merits(),
-                scene,
-                population,
-                roll,
-            )?;
             let item = crate::inventory::Item::decode(jug.native_id())?;
-            if !next.inventory.consume_equipped_ammo(item)
-                || !next.pets.player_mut().admit(admission)?
-            {
+            if !next.inventory.consume_equipped_ammo(item) || !admit_jug(&mut next, jug, roll)? {
                 return Ok(false);
             }
-            next.beastmaster.bind_pet(next.pets.player(), Some(jug))?;
         }
         if let Some(food) = out.food {
             if !next
@@ -383,6 +388,7 @@ fn begin_move(state: &mut State, payment: bst::MovePayment) -> Result<(), String
     if let Target::Enemy(enemy) = payment.target {
         pet_actions::claim_enemy(state, enemy, false)?;
     }
+    state.pets.player_mut().yield_swing();
     if !state.pets.player_mut().begin_action(
         payment.action,
         payment.target,
@@ -881,6 +887,7 @@ pub(super) fn resolve_move(
                 crate::physical::resolve(source, defender, &mut state.tactical.skills)
             };
             damage = (u32::from(base) * u32::from(d.power) / 100).min(u32::from(u16::MAX)) as u16;
+            damage = state.job_scale(damage, "ready_effect", 1);
         }
         let actual = match target {
             Target::Enemy(enemy) => {
@@ -902,6 +909,10 @@ pub(super) fn resolve_move(
                         MoveEffect::Stun => Some(crate::spellbook::Spell::Stun),
                         MoveEffect::Sleep => Some(crate::spellbook::Spell::Sleep),
                         MoveEffect::Paralyze => Some(crate::spellbook::Spell::Paralyze),
+                        MoveEffect::Poison => Some(crate::spellbook::Spell::Poison),
+                        MoveEffect::Silence => Some(crate::spellbook::Spell::Silence),
+                        MoveEffect::Slow => Some(crate::spellbook::Spell::Slow),
+                        MoveEffect::Bind => Some(crate::spellbook::Spell::Bind),
                         _ => None,
                     };
                     if let Some(spell) = spell {
@@ -989,6 +1000,10 @@ pub(super) fn resolve_move(
                     MoveEffect::Stun => Some(Status::Stun),
                     MoveEffect::Sleep => Some(Status::Sleep),
                     MoveEffect::Paralyze => Some(Status::Paralyze),
+                    MoveEffect::Poison => Some(Status::Poison),
+                    MoveEffect::Silence => Some(Status::Silence),
+                    MoveEffect::Slow => Some(Status::Slow),
+                    MoveEffect::Bind => Some(Status::Bind),
                     _ => None,
                 };
                 if landed {

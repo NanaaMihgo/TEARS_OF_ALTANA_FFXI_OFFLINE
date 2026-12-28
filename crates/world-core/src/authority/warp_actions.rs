@@ -53,6 +53,9 @@ impl State {
     /// The menu of the site whose dialogue is open. re797: a maw whose
     /// passage is closed (and not under way) has no menu, only its page.
     pub fn warp_menu(&self) -> Option<wn::Menu> {
+        self.side_menu(self.site_menu())
+    }
+    fn site_menu(&self) -> Option<wn::Menu> {
         let site = self.warp_site()?;
         // re803: Abyssea's maws, confluxes and Conflux Surveyor.
         if matches!(
@@ -141,6 +144,10 @@ impl State {
     pub fn warp_blocker(&self, choice: wn::Choice) -> Option<String> {
         if let Some(reason) = self.warp_lifecycle_blocker() {
             return Some(reason.into());
+        }
+        // A side system's row (`side_systems`).
+        if let wn::Choice::Side(row) = choice {
+            return self.side_blocker(row);
         }
         let Some(site) = self.warp_site() else {
             return Some("Speak with a Home Point, Survival Guide or outpost teleporter".into());
@@ -238,6 +245,13 @@ pub(super) fn examine_maw(state: &mut State, actor: u32) {
     let Some(m) = crate::shadowreign::maw_for(zone, actor) else {
         return;
     };
+    // A later mission's or a quest's scene at the maw comes before its
+    // passage.
+    if super::wotg_actions::epilogue_talk(state, actor)
+        || super::quest_log_actions::maw_talk(state, actor)
+    {
+        return;
+    }
     let fresh = !state
         .key_items
         .has(crate::key_items::KeyItem::PureWhiteFeather);
@@ -361,6 +375,9 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
     if state.warp_blocker(choice).is_some() {
         return Ok(false);
     }
+    if let wn::Choice::Side(row) = choice {
+        return super::side_actions::choose(state, row);
+    }
     let site = state.warp_site().ok_or("Missing warp site")?;
     if matches!(
         site.role,
@@ -394,6 +411,7 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
         return super::conquest_actions::choose(state, site, choice);
     }
     match choice {
+        wn::Choice::Side(_) => return Ok(false),
         wn::Choice::SetHome => {
             let wn::Role::HomePoint(hp) = site.role else {
                 return Ok(false);

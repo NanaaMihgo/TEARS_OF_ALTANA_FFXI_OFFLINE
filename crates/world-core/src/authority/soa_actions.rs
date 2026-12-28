@@ -878,6 +878,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         // Cave; 3-6-2's Hollowed Pathway and 4-2's Alpine Trail on their
         // kept answer, another restores the record and withdraws the
         // passage).
+        if let Some(to) = step.scene {
+            let to = crate::level99_areas::scene_point(to);
+            super::quest_log_actions::carry(state, actor, to);
+        }
         if let Some(index) = step.carry {
             carry(state, index, actor);
             if let Some(before) = step.carry_unless {
@@ -1219,6 +1223,17 @@ impl Authority {
         }
         log(state, events);
         true
+    }
+}
+
+/// 4-3's foe in Cirdas Caverns [U] defeated: back to Woh Gates.
+pub(super) fn gates_defeated(state: &mut State, id: u32) {
+    use soa::chapter_four as four;
+    let mut record = state.soa;
+    if id == four::ADUMBRATION && record.gates_battle_won() {
+        state.soa = record;
+        let to = crate::level99_areas::scene_point(four::GATES_OUT);
+        super::quest_log_actions::carry(state, 0, to);
     }
 }
 

@@ -4,15 +4,6 @@ Each release's section is also its release notes. Versions follow the
 game builds: 0.140.0 is the 140th build, and 0.x means the game is early
 and still changing.
 
-
-## Unreleased
-
-- Monsters: about 4,000 field monsters in 127 areas now have their own model.
-  Many shared one body or one colour with a relative (crabs, goblins, orcs,
-  Quadav, Yagudo, rabbits, lizards, Aern); the Lost Souls are skeletons, the
-  Exoray a mushroom, and the birds of the desert are no longer giant birds.
-  Needs a rebuild of the game.
-
 ## 0.142.0
 
 Release candidates: 0.142.0-rc1 (testers' reports on 0.141.0); 0.142.0-rc2
@@ -34,7 +25,182 @@ of Eminence); 0.142.0-rc17 (rc16 stopped with an error on Continue);
 0.142.0-rc18 (testers' reports on rc17: crafted items, chat in Modern,
 aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
 Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
-(testers' reports on rc19).
+(testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
+activities, usable items, jobs, monster models).
+
+**New in rc21** (needs a rebuild of the game).
+- Monsters: about 4,000 field monsters in 127 areas now have their own model.
+  Many shared one body or one colour with a relative (crabs, goblins, orcs,
+  Quadav, Yagudo, rabbits, lizards, Aern); the Lost Souls are skeletons, the
+  Exoray a mushroom, and the birds of the desert are no longer giant birds.
+  Needs a rebuild of the game.
+- Ranged Attack in the Abilities menu shoots (it opened a page), and so does
+  `/ra`. Geomancy has its own list in the Magic menu.
+- Equipment sets: keep what you wear as one of 200 sets, name it, and wear it
+  again from a window (`/equipsets`) or a macro (`/equipset 3`).
+  `/equip main "Name"` wears one item. `/lockstyle` keeps your look while you
+  change armor.
+- New windows: Currencies (`/currencies`), Region Info, Log Filters
+  (`/chatfilter`) and Map Markers (`/marker`: a note where you stand, shown on
+  the large map). Key Items shows the original's categories and descriptions
+  and marks new ones; the descriptions need a rebuild of the game
+  (`ui/key_items.ui`). The social menu's Help Desk row lists these windows
+  and the time you have played.
+- More text commands: `/recast`, `/check`, `/checkparam`, `/clock`,
+  `/playtime`, `/random`, `/itemsearch`, `/targetnpc`, `/targetbnpc`,
+  `/focustarget`, `/logout`, `/shutdown`. `<hp>`, `<tp>`, `<pos>`, `<t>` and
+  the like are replaced in what you say. `/ta <me>` and `/ta <p1>` target
+  yourself and your party; `<stnpc>` and `<stpc>` choose among one kind.
+- Search and Shut Down in the menus do something: Search looks through your
+  bags, Shut Down asks before it leaves the game.
+- The chat line has a caret you can move, and Up brings back earlier lines.
+- The results of spells, weapon skills and monsters' special attacks (the log
+  line, the number, the HP) show when they hit, not when they begin.
+- Music while riding a chocobo and while a fish is on the line. Residents'
+  and party members' footsteps are heard.
+- Print Screen (or `/screenshot`) keeps a picture of the game.
+- Battlefields: 49 more. The 18 Kindred's Seal fights (Shami sells the Themis,
+  Clotho, Lachesis and Atropos Orbs; three of them give the items that call
+  Fafnir, Adamantoise and Behemoth), 11 more Beastmen's Seal fights, 14 ENMs
+  and six Imperial order fights. Venessa, Morangeart, Ghebi Damomohe,
+  Zebada, Jakaka, Twinkbrix and Shajaf hand out the key items. In some fights
+  more monsters join as it goes on. 412 pieces of equipment their crates hold,
+  which were left out before, can be won and worn. Needs a rebuild of the game.
+- The notorious monsters of Aht Urhgan can be called: Ryo sells a Soultrapper
+  and blank soul plates, Sanraku pays zeni for pictures of the monsters you
+  fight and sells their pop items for it. Khimaira stands in Caedarva Mire.
+- Three ??? of the Temple of Uggalepih and one of the Quicksand Caves hide pop
+  items.
+- Usable items work: about 130 more potions, drinks, powders, reraisers,
+  fireworks and the like, from the item list, `/item`, macros and the hotbar.
+  They take their casting time, and walking breaks them off.
+- Enchanted equipment can be used while worn (Warp Cudgel, teleport rings and
+  earrings, experience rings and others). The item window shows the charges
+  left and the wait.
+- The Ram Staff and the Fourth Staff can be equipped, so their teleports work.
+- Toolbags, quivers and bullet pouches open into what they hold. The Curio
+  Vendor Moogles in the three ports sell them, with medicine, food, Instant
+  Reraise and more, once you hold the Rhapsody in White.
+- Monsters' special attacks can now put Slow, Weight, Plague, Curse, Terror,
+  Amnesia, Charm and Max HP Down on you. Erase, Viruna, Cursna and Holy Water
+  end what they should; Charm holds you still for at most 15 seconds.
+- Ten more Trust ciphers: Valaineral, Mihli Aliapoh, Tenzen, Adelheid and
+  Joachim from the first Records of Eminence objectives (if you had completed
+  one already, speak to Gondebaud, Clarion Star or Wetata), and Ferreous
+  Coffin, Cid, Gilgamesh, Qultada and King of Hearts from the Sparks shops.
+- Treasure Caskets: in 60 areas one monster in ten hides one where it falls.
+  A blue casket holds temporary items (`/temp` uses them). A brown one holds items behind a lock:
+  find its number, from 10 to 99. The caskets' models need a rebuild of the
+  game (`npc.models`).
+- Chocobo digging: `/dig` on a rented chocobo with Gysahl Greens finds things
+  in the ground of 52 areas, and the skill rises.
+- Alphollon C Meriard (Northern San d'Oria) lifts the curse of cursed armor
+  with its abjuration.
+- Sagheera (Port Jeuno) keeps Ancient Beastcoins, takes Limbus chips for them,
+  sells accessories, and turns relic armor into its +1. Artifact armor has its
+  +1 too, for every job, whether the piece is the original's or one the
+  engine's own quests gave you. A porter's slip takes both.
+- Garrison: bring your nation's overseer the beastmen's token of the area at
+  one of 16 outposts and hold it through four waves, at the area's level cap,
+  for gil and a piece of equipment. Once in eight Vana'diel days, from rank 2.
+  The beastmen need a rebuild of the game.
+- The Strange Apparatuses of eight dungeons take an Infinity Core and a chip
+  and give Rune equipment and clusters.
+- The Brigand's Chart (Buburimu Peninsula) and the Pirate's Chart (Valkurm
+  Dunes). Zaldon in Selbina finds them, and much else, in the fish you bring.
+- Unappraised items: Assaults and Nyzul Isle's notorious monsters give them,
+  and Drahbah in Aht Urhgan Whitegate appraises them for 500 gil. Eight
+  Assaults have the loot of their Ancient Lockbox.
+- All 242 cursed pieces can be uncursed. Alphollon sells the abjurations of
+  the latest sets for Domain points, which the monsters of Escha - Zi'Tah,
+  Escha - Ru'Aun and Reisenjima pay.
+- Clamming: Toh Zonikki on Purgonorgo Isle (Bibiki Bay) lends the kit.
+- Field Manuals and Grounds Tomes: finished regimes pay tabs, which buy
+  Reraise, Regen, Refresh, Protect, Shell and more. A regime can repeat by
+  itself, and the Grounds' pages give prowesses that last until you leave.
+  They also sell rations, eaten on the spot, and the ciphers of Sakura and
+  Koru-Moru; a Grounds Tome hides you with Sneak and Invisible.
+- Guild points: the union representatives of the nine guilds take the day's
+  item and give gear, furniture, crystals and key items for points.
+- Porter Moogles keep your equipment on storage slips.
+- Peddlestox (Yuhtunga and Yhoator Jungle, Western Altepa Desert, one day of
+  the week each) trades the beastmen's four pieces for the place of a buried
+  casket.
+- Chocobo renters stand in Al Zahbi, the three [S] cities and nine field
+  areas. The [S] ones take gil.
+- 264 pieces of equipment that these systems give are new: the artifact and
+  relic +1 armor, the uncursed armor and the guilds' equipment. Their icons
+  and looks need a rebuild of the game.
+- Wings of the Goddess goes on to its last mission: Chasing Shadows, Face of the
+  Future, The Truth Lies Hid and Bonds of Mythril, then missions 38 to 54 with
+  the Her Memories quests, the Spitewardens and Lady Lilith in the Walk of
+  Echoes and the Moonshade Earring. Needs a rebuild of the game.
+- Rhapsodies of Vana'diel goes on from 2-20 to 2-25, Seekers of Adoulin from
+  4-3 to 4-3-1.
+- 72 more quests, among them Lure of the Wildcat in the four cities, Tea with
+  a Tonberry, The Gobbiebag Part VII to X, Hook, Line, and Sinker, the
+  Teamwork quests, The Rivalry and The Competition (10,000 carp for Lu Shang's
+  Fishing Rod, over as many trades as you like), Empty Memories and nine
+  quests of Adoulin.
+- Experience chains: monsters of even match or better beaten in time pay more
+  and more, with the original's log lines.
+- Food gives its ranged attack and accuracy, HP and MP while resting, Store TP,
+  magic accuracy, resistances and killer effects. 126 equipment sets give
+  their set bonus.
+- Merits: nearly a hundred categories that took points and did nothing now
+  work (recasts, elemental potency and accuracy, durations and more). The
+  eleven that still have no rule say "No effect in this version" and take no
+  points. New among the working ones: Convergence, Battuta (which now raises
+  the parry rate and answers a parry), Scavenge Effect and Monster Correlation.
+- Physical Blue Magic is a quarter stronger against the kind of monster its own
+  kind is strong against, and a quarter weaker the other way round.
+- Job points: 107 of the 220 types have an effect. A type without one takes
+  no points while the job has a working type left to raise; after that it does,
+  so every gift can still be reached. Points an older save put into such a type
+  still count for the gifts, and Enter on the type takes them back one rank at
+  a time. More gifts
+  apply: magic evasion, critical damage and defense, magic skills, Dual Wield,
+  Martial Arts, Snapshot, blood pact delay and the shorter two-hour wait.
+- Dancer: Haste Samba, Healing Waltz, Spectral Jig, Chocobo Jig II, Stutter
+  Step, Animated, Reverse and Building Flourish, Contradance, No Foot Rise,
+  Saber Dance and Fan Dance.
+- Scholar: Addendum: White and Black, Celerity, Alacrity, Accession,
+  Manifestation, Sublimation, Enlightenment, the merit stratagems, the eight
+  storms and Klimaform (On Sabbatical's reward). As in the original, some
+  spells need an Addendum. Gear that helps Sublimation, Celerity and Alacrity
+  counts.
+- New abilities: Naturalist's and Runeist's Rolls, Consume Mana, Konzen-ittai, Spirit Bond, Majesty, Apogee,
+  Bestial Loyalty, Maintenance and Deus Ex Automata.
+- New abilities past level 75: Restraint, Impetus, Mana Wall, Saboteur, Double
+  Shot, Triple Shot, Hagakure, Presto and Perpetuance.
+- Beastmasters can call all 29 jug pets up to level 75, with 37 more Ready
+  moves. A jug pet is drawn with its own body: it stands beside you, walks,
+  strikes, uses its Ready moves and falls. This needs a rebuild of the game.
+- Saving works in an area whose monsters have pets of their own, or where a
+  quest monster has been called. F5, the menu and autosave refused there with
+  "Saved world population identity has changed" or "Pet placement differs from
+  its saved world".
+- `/pet "Fight" <t>` and `/pet "Foot Kick" <t>` work in macros and in chat; no
+  pet command or Ready move was found by its name.
+- A monster that fights your pet no longer walks home because you stand out of
+  its sight, and the log no longer says it misses you when it strikes the pet.
+- A save no longer refuses to load ("Area actor pose outside supported home
+  bounds") because a large monster had wandered next to a gap or ledge. Saves
+  that were refused for it load again.
+- Ready moves and Blood Pacts work while the pet fights. They were refused until
+  the pet had waited out its swing, which a fighting pet never does.
+- A monster no longer stops fighting a pet once the pet's enmity has worn off.
+- Pets come down a ledge after their master. One stuck in a tight spot no longer
+  stands there for good: it comes back to its master.
+- Pets keep up with their master over any distance, and one left 35 yalms
+  behind is brought along.
+- New spells: Distract and Frazzle I and II, Flurry I and II, Addle, Gravity II,
+  Haste II, Temper, Enlight, Endark, Break, Arise, Absorb-Attri, the seven Boost
+  and the seven Gain spells. Scrolls no shop in play sells are at the Auction
+  House.
+- Cure VI, Curaga V, Refresh II and Haste II can be cast on a companion.
+- The new abilities' and spells' own log lines and motions need a rebuild of the
+  game; without it the log uses the engine's words.
 
 **New in rc20.**
 - Areas whose monsters stand on uneven ground open again: the Gusgen Mines

@@ -642,7 +642,11 @@ mod tests {
             if let Some(w) = world_core::kept_gear::weapon(*item) {
                 // Hand-to-hand as above: the owned record counts the fists in.
                 let h2h = u16::from(w.skill == 1);
-                let owned = (e.skill, e.damage, e.delay);
+                // The Mensur Epee's record names its damage in a full party;
+                // the table has it alone, less 2 for each of the other four
+                // steps (gear-latents.tsv, `party_members`).
+                let party = 8 * u16::from(*item as u32 == 17719);
+                let owned = (e.skill, e.damage + party, e.delay);
                 if owned != (w.skill, w.damage + 3 * h2h, w.delay - 240 * h2h) {
                     differ.push(format!(
                         "{item:?} weapon owned {:?} table {:?}",

@@ -1,0 +1,52 @@
+# Tears of Altana Offline: clamming in Bibiki Bay (world_core::side_systems::clamming).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/globals/hobbies/clamming/data.lua (each item's weight in ponzes,
+#     each point's list and its weights without gear),
+#   sql/npc_list.sql (the points' places), scripts/enum/item.lua (numbers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by script. The owned entity ids (hex) are
+# those of Bibiki Bay's owned entity-name table (one block below
+# LandSandBoat's), in its order. Server frame: y is down.
+# Rows (tab-separated):
+#   weight  item  ponzes
+#   point  id(owned)  x  y  z  item:weight,...
+weight	5122	3
+weight	5123	11
+weight	17296	7
+weight	1654	35
+weight	624	6
+weight	4484	6
+weight	864	6
+weight	4361	6
+weight	936	6
+weight	4325	6
+weight	881	6
+weight	507	6
+weight	5187	6
+weight	510	6
+weight	485	6
+weight	3270	6
+weight	4328	6
+weight	888	6
+weight	4468	6
+weight	691	6
+weight	703	6
+weight	887	6
+weight	690	6
+weight	5124	20
+weight	1586	6
+weight	4318	6
+weight	1446	6
+weight	1193	6
+weight	885	6
+weight	1311	6
+point	01004140	-307.816	-0.191	-414.720	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,881:50,1193:40,1311:10
+point	01004141	-132.255	0.257	-628.940	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,510:50,4328:40,703:10
+point	01004142	-132.003	0.260	-667.839	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,507:50,4325:40,703:10
+point	01004143	-328.517	-0.754	-903.955	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,624:50,485:40,887:10
+point	01004144	-372.802	-0.153	-905.358	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,4484:50,3270:40,1446:10
+point	01004145	-351.823	-0.222	-934.048	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,691:50,885:40,1586:10
+point	01004146	-623.773	-0.863	-712.074	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,4361:50,5187:40,690:10
+point	01004147	-624.433	-0.641	-671.316	5122:5000,17296:2000,5123:500,1654:500,5124:500,864:500,936:500,888:400,4318:50,4468:40,690:10

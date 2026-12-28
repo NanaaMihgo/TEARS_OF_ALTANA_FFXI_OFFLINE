@@ -245,8 +245,13 @@ pub(super) fn resolve_breath(
             if let Target::Friendly(r) = paid.target {
                 let power = paid
                     .power
+                    .saturating_add(10 * state.job_rank("wyvern_breath_effect"))
                     .saturating_add((u32::from(pet.caps().hp) * gear / 256) as u16);
                 actual = heal(state, r, power)?;
+                // Spirit Bond: the wyvern has the same HP back.
+                if state.job_kit.active(crate::job_kit::Effect::SpiritBond) {
+                    state.pets.player_mut().heal(power);
+                }
                 healing_hate(state, pet, actual)?;
             }
         } else if paid.cleanse() {
@@ -375,7 +380,9 @@ fn elemental_impact(
         return Ok(0);
     }
     let gear = state.gear(crate::gear_mods::Mod::WyvernBreath).clamp(0, 64) as u32;
-    let damage = (u32::from(payment.power) * (256 + gear) / 256) as u16 / u16::from(divisor);
+    let more = 10 * u32::from(state.job_rank("wyvern_breath_effect"));
+    let damage =
+        ((u32::from(payment.power) + more) * (256 + gear) / 256) as u16 / u16::from(divisor);
     let actual = match payment.target {
         Target::Enemy(enemy) => {
             let mut round = state

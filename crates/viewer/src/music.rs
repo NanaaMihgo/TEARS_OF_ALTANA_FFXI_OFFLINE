@@ -73,6 +73,7 @@ pub(crate) enum Slot {
 }
 /// Fixed original track ids of the death and Mog House slots.
 pub(crate) const DEATH_TRACK: u16 = asset_cache::zone_music::DEATH_TRACK;
+use asset_cache::zone_music::{BIG_FISH_TRACK, CHOCOBO_TRACK, FISHING_TRACK};
 #[cfg(test)]
 pub(crate) const MOG_HOUSE_TRACK: u16 = asset_cache::zone_music::MOG_HOUSE_TRACK;
 /// Battle is triggered by a party-claimed monster within this distance.
@@ -90,6 +91,8 @@ pub(crate) struct Situation {
     pub dead: bool,
     pub mounted: bool,
     pub fishing: bool,
+    /// What is on the line is of the large kind.
+    pub big_fish: bool,
     pub engaged: bool,
     pub claimed_nearby: bool,
     /// Party list size including the player.
@@ -180,6 +183,15 @@ impl Director {
     /// Re-evaluates the rules; returns a new change when the chosen slot's
     /// track differs from the one playing.
     pub fn update(&mut self, s: Situation) -> Option<Change> {
+        // The fishing slot holds one of two tracks, by what is on the line.
+        let fishing = &mut self.ids[Slot::Fishing as usize];
+        if s.fishing && [FISHING_TRACK, BIG_FISH_TRACK].contains(fishing) {
+            *fishing = if s.big_fish {
+                BIG_FISH_TRACK
+            } else {
+                FISHING_TRACK
+            };
+        }
         let slot = choose(s, &self.ids)?;
         let to = self.ids[slot as usize];
         if self.playing.map(|p| p.1) == Some(to) {
@@ -241,8 +253,9 @@ impl Director {
     }
 }
 
-/// The slot situation of the engine's state. The engine has no mount or
-/// fishing states; re775: an open Mog House visit plays the Mog House slot.
+/// The slot situation of the engine's state. re775: an open Mog House visit
+/// plays the Mog House slot. ENGINE: the fishing music plays while something
+/// is on the line, not while the line only waits.
 pub(crate) fn situation(state: &world_core::authority::State) -> Situation {
     let claimed_nearby = state
         .practice
@@ -256,6 +269,8 @@ pub(crate) fn situation(state: &world_core::authority::State) -> Situation {
     } else {
         0
     };
+    let line = &state.fishing_session;
+    let hook = line.hook.as_ref().filter(|_| line.active());
     Situation {
         dead: state.health.hp == 0,
         engaged: state.auto_attack.is_some(),
@@ -263,7 +278,9 @@ pub(crate) fn situation(state: &world_core::authority::State) -> Situation {
         party,
         hour: state.clock.calendar().game_minute / 60,
         mog_house: state.mog_house.inside(),
-        ..Situation::default()
+        mounted: state.ride.is_some(),
+        fishing: hook.is_some(),
+        big_fish: hook.is_some_and(|h| h.size == 1 || h.legendary),
     }
 }
 
@@ -331,12 +348,23 @@ impl ZoneTracks {
             }
         }
     }
+    fn has(&self, track: u16) -> bool {
+        self.cache.contains(track) || self.events.as_ref().is_some_and(|e| e.contains(track))
+    }
     /// The eight director slot ids of `area`, if the table has it.
     pub fn ids(&self, area: &str) -> Option<[u16; 8]> {
         self.rows
             .iter()
             .find(|r| r.area == area)
             .map(Row::director_ids)
+            .map(|mut ids| {
+                // The chocobo's track, where the build has it.
+                let mount = &mut ids[Slot::Mount as usize];
+                if *mount == 0 && self.has(CHOCOBO_TRACK) {
+                    *mount = CHOCOBO_TRACK;
+                }
+                ids
+            })
     }
 }
 
@@ -1212,6 +1240,22 @@ mod tests {
             ..dead
         };
         assert_eq!(choose(home, &ids), Some(Slot::MogHouse));
+    }
+
+    #[test]
+    fn riding_and_a_fish_on_the_line_have_their_music() {
+        let mut big = Situation {
+            fishing: true,
+            ..field(12)
+        };
+        let ids = [10, 11, 12, 13, CHOCOBO_TRACK, 1, 2, FISHING_TRACK];
+        let mut d = Director::new(ids);
+        assert_eq!(d.update(big).unwrap().to, FISHING_TRACK);
+        big.big_fish = true;
+        assert_eq!(d.update(big).unwrap().to, BIG_FISH_TRACK);
+        // An event's own track in every slot is left alone.
+        d.ids = [77; 8];
+        assert_eq!(d.update(big).unwrap().to, 77);
     }
 
     #[test]

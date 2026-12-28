@@ -200,7 +200,8 @@ impl State {
         if let Some(target) = self.combat_target() {
             down = self.expansion_hostile(target, Effect::MagicAttackDown) / 10;
             if rt.mark_of(target).is_some_and(|m| m.odyllic_until > now) {
-                down = down.max(rf::ODYLLIC_PERCENT);
+                down =
+                    down.max(rf::ODYLLIC_PERCENT + 2 * self.job_rank("odyllic_subterfuge_effect"));
             }
         }
         let damage = crate::job_traits::reduce(damage, down.min(100));
@@ -240,7 +241,10 @@ impl State {
                 return 0;
             }
             if rt.active(Timer::Valiance, now) {
-                return crate::job_traits::reduce(amount, (ward * rf::WARD_PERCENT).min(90));
+                return crate::job_traits::reduce(
+                    amount,
+                    (ward * (rf::WARD_PERCENT + self.merit("vallation_effect"))).min(90),
+                );
             }
             return amount;
         }
@@ -262,7 +266,7 @@ impl State {
             .sum();
         let mut pct = rf::resistance_percent(points);
         if rt.active(Timer::Vallation, now) || rt.active(Timer::Valiance, now) {
-            pct += ward * rf::WARD_PERCENT;
+            pct += ward * (rf::WARD_PERCENT + self.merit("vallation_effect"));
         }
         crate::job_traits::reduce(amount, pct.min(90))
     }
@@ -274,11 +278,12 @@ impl State {
         if !rt.active(Timer::Pflug, now) {
             return 0;
         }
-        let per = if rt.ward_support {
-            rf::PFLUG_SUPPORT
-        } else {
-            rf::PFLUG_MAIN
-        };
+        let per = self.merit("pflug_effect") as u8
+            + if rt.ward_support {
+                rf::PFLUG_SUPPORT
+            } else {
+                rf::PFLUG_MAIN
+            };
         (per as usize * rt.ward_runes.len()).min(90) as u8
     }
     /// Foil's chance (percent) that a monster TP move misses the player.
@@ -503,15 +508,17 @@ fn use_rune(s: &mut State, rune: Rune) -> bool {
         return false;
     };
     let now = s.clock.ticks();
-    s.expansion
-        .add_rune(rune, rf::rune_power(level), rf::max_runes(level), now);
+    let power = rf::rune_power(level)
+        + s.merit("rune_enhance") as u8
+        + s.job_rank("rune_enchantment_effect") as u8;
+    s.expansion.add_rune(rune, power, rf::max_runes(level), now);
     s.expansion.rune_ready = now + rf::RUNE_RECAST_TICKS;
     push(s, Event::Rune(rune));
     true
 }
 
 /// Damage the engaged round's enemy; whether it fell.
-fn strike(s: &mut State, target: u32, amount: u16) -> Result<u16, String> {
+pub(super) fn strike(s: &mut State, target: u32, amount: u16) -> Result<u16, String> {
     let Some(mut round) = s
         .practice
         .filter(|r| r.active() && r.opponent.npc_id() == target)
@@ -573,13 +580,25 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
         }
         Ability::FullCircle => {
             let l = s.expansion.luopan.expect("gated luopan");
-            let back =
-                (u32::from(l.mp_cost) * u32::from(l.hp) / u32::from(l.max_hp.max(1)) / 2) as u16;
+            // LandSandBoat: half the cost by the luopan's HP, a tenth more for
+            // each point of the merit; Curative Recantation gives HP too.
+            let share = |tenths: u32| {
+                (u32::from(l.mp_cost) * tenths * u32::from(l.hp) / u32::from(l.max_hp.max(1)) / 10)
+                    as u16
+            };
+            let back = share(5 + u32::from(s.merit("full_circle_effect")));
+            let cure = s.merit("curative_recantation");
+            let healed = if cure > 0 {
+                share(5 + 7 * u32::from(cure)).min(caps.hp - s.health.hp.min(caps.hp))
+            } else {
+                0
+            };
+            s.health.hp += healed;
             s.magic.mana = s.magic.mana.saturating_add(back).min(caps.mp);
             dismiss_luopan(s);
             event = Event::Restored {
                 ability: a,
-                hp: 0,
+                hp: healed,
                 mp: back,
             };
         }
@@ -602,18 +621,21 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
         Ability::LifeCycle => {
             let amount = s.health.hp / 4;
             s.health.hp -= amount;
+            let more = s.job_scale(amount, "life_cycle_effect", 1);
             let l = s.expansion.luopan.as_mut().expect("gated luopan");
-            let gained = amount.min(l.max_hp - l.hp);
+            let gained = more.min(l.max_hp - l.hp);
             l.hp += gained;
         }
         Ability::Dematerialize => {
+            let more = u64::from(s.job_rank("dematerialize_duration"));
             let l = s.expansion.luopan.as_mut().expect("gated luopan");
-            l.dematerialized_until = now + 60 * SECOND;
+            l.dematerialized_until = now + (60 + more) * SECOND;
         }
         Ability::ConcentricPulse => {
             let l = s.expansion.luopan.expect("gated luopan");
             let target = s.combat_target().expect("gated target");
-            let damage = strike(s, target, l.hp)?;
+            let power = s.job_scale(l.hp, "concentric_pulse_effect", 1);
+            let damage = strike(s, target, power)?;
             dismiss_luopan(s);
             event = Event::Effusion { ability: a, damage };
         }
@@ -622,14 +644,16 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
             let party = s.career.party();
             let (mut hp, mut mp) = (0, 0);
             if a == Ability::MendingHalation {
-                let n = 7 * u16::from(l.level);
+                // 5% a rank (LandSandBoat `mending_halation.lua`).
+                let n = 7 * u16::from(l.level) * (100 + 5 * s.merit("mending_halation")) / 100;
                 hp = n.min(caps.hp - s.health.hp.min(caps.hp));
                 s.health.hp += hp;
                 for m in party.members() {
                     s.party_battle.heal_member(party, m, n);
                 }
             } else {
-                let n = 3 * u16::from(l.level);
+                // 3% a rank (`radial_arcana.lua`).
+                let n = 3 * u16::from(l.level) * (100 + 3 * s.merit("radial_arcana")) / 100;
                 mp = n.min(caps.mp - s.magic.mana.min(caps.mp));
                 s.magic.mana += mp;
                 for m in party.members() {
@@ -660,14 +684,19 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
                         && friendly_position(s, *m as u8).is_some_and(|p| p.distance(center) <= 10.)
                 })
                 .fold(0u8, |mask, m| mask | (1 << (m as u8)));
+            let ward = SECOND * u64::from(s.job_rank("vallation_duration"));
             let rt = &mut s.expansion;
             rt.ward_party = reached;
             match a {
                 Ability::Vallation => {
                     rt.end(Timer::Valiance);
                     rt.start(Timer::Vallation, now);
+                    rt.timers[Timer::Vallation as usize] += ward;
                 }
-                Ability::Valiance => rt.start(Timer::Valiance, now),
+                Ability::Valiance => {
+                    rt.start(Timer::Valiance, now);
+                    rt.timers[Timer::Valiance as usize] += ward;
+                }
                 Ability::Pflug => rt.start(Timer::Pflug, now),
                 Ability::Battuta => rt.start(Timer::Battuta, now),
                 _ => {
@@ -685,6 +714,8 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
             s.expansion.one_for_all = caps.hp / 5;
             s.expansion.shield_spent.take();
             s.expansion.start(Timer::OneForAll, now);
+            s.expansion.timers[Timer::OneForAll as usize] +=
+                SECOND * u64::from(s.job_rank("one_for_all_effect_duration"));
         }
         Ability::VivaciousPulse => {
             let divine = crate::melee_skills::grade_cap(rf::DIVINE_GRADE, level);
@@ -698,10 +729,13 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
                     None => tenebrae += 1,
                 }
             }
-            let hp = hp.min(caps.hp - s.health.hp.min(caps.hp));
+            let hp = s
+                .job_scale(hp, "vivacious_pulse", 1)
+                .min(caps.hp - s.health.hp.min(caps.hp));
             s.health.hp += hp;
             let mp = if tenebrae > 0 {
-                (divine / 10 * (tenebrae + 1)).min(caps.mp - s.magic.mana.min(caps.mp))
+                s.job_scale(divine / 10 * (tenebrae + 1), "vivacious_pulse", 1)
+                    .min(caps.mp - s.magic.mana.min(caps.mp))
             } else {
                 0
             };
@@ -716,6 +750,7 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
             let main = s.career.main().unwrap_or(Job::RuneFencer);
             let skill =
                 crate::melee_skills::cap(main, crate::melee_skills::career_level(s.career), weapon);
+            let skill = s.job_scale(skill, "swipe_effect", 1);
             let foe = foe_level(s, target);
             let player = crate::melee_skills::career_level(s.career);
             let mut total = 0u16;
@@ -742,6 +777,8 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
             let target = s.combat_target().expect("gated target");
             let held = s.expansion.runes(now);
             s.expansion.clear_runes();
+            let rayke = u64::from(s.merit("rayke"));
+            let gambit = u64::from(s.job_rank("gambit_effect_duration"));
             let m: &mut Mark = s.expansion.mark(target);
             for r in held {
                 let e = r.rune.element() as usize;
@@ -752,9 +789,9 @@ fn use_ability(s: &mut State, a: Ability) -> Result<bool, String> {
                 }
             }
             if a == Ability::Gambit {
-                m.gambit_until = now + 60 * SECOND;
+                m.gambit_until = now + (60 + gambit) * SECOND;
             } else {
-                m.rayke_until = now + 27 * SECOND;
+                m.rayke_until = now + (27 + rayke) * SECOND;
             }
         }
         Ability::OdyllicSubterfuge => {
@@ -805,7 +842,9 @@ fn release(s: &mut State, cast: Casting) {
                     let aura = Aura {
                         spell: index,
                         potency_tenths: xr::potency(&spell, skill, bonus, false, false),
-                        until: now + geomancy::INDI_TICKS,
+                        until: now
+                            + geomancy::INDI_TICKS
+                            + 2 * SECOND * u64::from(s.job_rank("indicolure_spell_effect_dur")),
                     };
                     let entrusted = s.expansion.active(Timer::Entrust, now);
                     match entrusted.then(|| entrust_member(s)).flatten() {
@@ -833,7 +872,11 @@ fn release(s: &mut State, cast: Casting) {
                         s.player.position
                     };
                     let max_hp = geomancy::luopan_max_hp(level);
-                    let hp = if blaze { max_hp / 2 } else { max_hp };
+                    let hp = if blaze {
+                        max_hp / 2 + max_hp * s.job_rank("blaze_of_glory_effect") / 100
+                    } else {
+                        max_hp
+                    };
                     s.expansion.luopan = Some(Luopan {
                         aura: Aura {
                             spell: index,
@@ -895,9 +938,10 @@ fn pulse(s: &mut State) -> Result<(), String> {
             dismiss_luopan(s);
         }
     }
+    let cap = rf::SWORDPLAY_CAP + s.job_rank("swordplay_effect");
     let rt = &mut s.expansion;
     if rt.swordplay > 0 {
-        rt.swordplay = (rt.swordplay + rf::SWORDPLAY_STEP).min(rf::SWORDPLAY_CAP);
+        rt.swordplay = (rt.swordplay + rf::SWORDPLAY_STEP).min(cap);
     }
     rt.foil = rt.foil.saturating_sub(rf::FOIL_DECAY);
     Ok(())

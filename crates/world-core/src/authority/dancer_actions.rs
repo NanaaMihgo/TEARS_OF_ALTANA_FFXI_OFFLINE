@@ -42,6 +42,11 @@ impl Authority {
         let before = s.health.hp;
         let more = s.gear(crate::gear_mods::Mod::WaltzPotency).clamp(0, 50) as u16;
         let potency = crate::job_traits_extra::scale_up(waltz.potency(), more);
+        let double = s
+            .job_kit
+            .end(0, crate::job_kit::Effect::Contradance)
+            .is_some();
+        let potency = potency * (1 + u16::from(double));
         if s.player_heal(potency) {
             if let Some(r) = s.practice.as_mut() {
                 r.player_hp = s.health.hp;
@@ -116,6 +121,9 @@ impl Authority {
         let mut next = s.dancer_state;
         if landed {
             next.land_step(step, id);
+            if s.job_kit.end(0, crate::job_kit::Effect::Presto).is_some() {
+                next.presto();
+            }
         } else if !next.miss_step() {
             return false;
         }
@@ -250,6 +258,8 @@ impl Authority {
         if !s.dancer_state.use_trance() {
             return false;
         }
+        s.tactical
+            .weapon_skill_return(100 * s.job_rank("trance_effect"));
         s.battle.push(
             s.clock.ticks(),
             crate::battle::Kind::LimitBreakEvent("You use Trance."),
@@ -312,6 +322,8 @@ impl Authority {
             return false;
         }
         s.dancer_state = next;
+        // One samba at a time.
+        s.job_kit.end(0, crate::job_kit::Effect::HasteSamba);
         true
     }
 }
@@ -533,6 +545,12 @@ impl State {
             }
             _ if self.health.hp == 0 || self.player_action_blocked() => {
                 return Some("Cannot act in the current state")
+            }
+            Command::UseWaltz(_) if self.job_kit.active(crate::job_kit::Effect::SaberDance) => {
+                return Some("Saber Dance allows no waltzes")
+            }
+            Command::UseSamba(_) if self.job_kit.active(crate::job_kit::Effect::FanDance) => {
+                return Some("Fan Dance allows no sambas")
             }
             Command::UseWaltz(w) => {
                 level >= w.level()

@@ -3,10 +3,15 @@
 //! and the weather, played as each foot of the drawn body comes down
 //! (`crate::avatar::Playback::footfalls`).
 //!
-//! ENGINE: only the player's own steps are heard; the client sounds those of
-//! every walking actor within 30 yalms.
+//! Every body built on a character's skeleton (the player, party members,
+//! residents) is heard within [`RANGE`] of the camera, as in the client.
+//! ENGINE: monsters and the Trusts drawn with their own models walk silently
+//! (the baked shoes are those of the character bodies).
 use asset_cache::footsteps::{Footsteps, Ground, Step};
 use std::collections::HashMap;
+
+/// How far from the camera a step is heard (yalms).
+pub const RANGE: f32 = 30.;
 
 /// The weathers whose steps sound wet (rain, squall, thunderstorm).
 fn wet(weather: Option<u8>) -> bool {

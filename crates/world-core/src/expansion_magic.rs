@@ -31,7 +31,8 @@
 //! layout. Revision 2 (more than [`MAX_SPELLS`] learned spells, or a Protect
 //! V, Regen V or Refresh II timer) keeps knowledge as a bitset and recasts
 //! in [`SPELLS`] order, and every overlay timer in three bytes (Crusade's
-//! for the caster only).
+//! for the caster only). [`MORE`] joined when the record was full: a sidecar
+//! beside the save keeps those spells, and a cast of one is not kept.
 use crate::{
     campaign_magic::Entry,
     jobs::Job,
@@ -42,7 +43,7 @@ use std::sync::OnceLock;
 pub const SOURCE: &str = include_str!("../content/lsb/expansion-magic.tsv");
 /// Append-only. Revision 1 of the record is keyed by spell id; revision 2
 /// stores knowledge and recasts in this order, so it never changes.
-pub const SPELLS: [Spell; 39] = [
+pub const SPELLS: [Spell; 60] = [
     Spell::ShellV,
     Spell::Baramnesia,
     Spell::Baramnesra,
@@ -83,7 +84,65 @@ pub const SPELLS: [Spell; 39] = [
     Spell::Thundaja,
     Spell::Waterja,
     Spell::RegenV,
+    Spell::Sandstorm,
+    Spell::Rainstorm,
+    Spell::Windstorm,
+    Spell::Firestorm,
+    Spell::Hailstorm,
+    Spell::Thunderstorm,
+    Spell::Voidstorm,
+    Spell::Aurorastorm,
+    Spell::Klimaform,
+    Spell::Distract,
+    Spell::Frazzle,
+    Spell::Flurry,
+    Spell::Addle,
+    Spell::GravityII,
+    Spell::HasteII,
+    Spell::Temper,
+    Spell::Enlight,
+    Spell::Endark,
+    Spell::DistractII,
+    Spell::FrazzleII,
+    Spell::FlurryII,
 ];
+/// The table of [`MORE`].
+pub const MORE_SOURCE: &str = include_str!("../content/lsb/expansion-magic-more.tsv");
+/// The spells the record has no room for: `world_host::job_kit`'s sidecar
+/// keeps their knowledge and recasts by id ([`Book::more`]). Append-only.
+pub const MORE: [Spell; 17] = [
+    Spell::Break,
+    Spell::AbsorbAttri,
+    Spell::Arise,
+    Spell::BoostStr,
+    Spell::BoostDex,
+    Spell::BoostVit,
+    Spell::BoostAgi,
+    Spell::BoostInt,
+    Spell::BoostMnd,
+    Spell::BoostChr,
+    Spell::GainStr,
+    Spell::GainDex,
+    Spell::GainVit,
+    Spell::GainAgi,
+    Spell::GainInt,
+    Spell::GainMnd,
+    Spell::GainChr,
+];
+/// Every spell of this module: the record's, then the sidecar's.
+pub const EVERY: [Spell; SPELLS.len() + MORE.len()] = {
+    let mut v = [Spell::Cure; SPELLS.len() + MORE.len()];
+    let mut i = 0;
+    while i < v.len() {
+        v[i] = if i < SPELLS.len() {
+            SPELLS[i]
+        } else {
+            MORE[i - SPELLS.len()]
+        };
+        i += 1;
+    }
+    v
+};
 const TICKS: u32 = 60;
 /// Engine Shell V: 300/1024 magic damage taken off (retail -29%); Shell IV is
 /// 224/1024 in `support-magic.txt`.
@@ -130,6 +189,15 @@ pub enum Kind {
     Nuke,
     /// A -ja spell: the shared area-damage path around the target, as -ga.
     Ja,
+    /// An effect `job_kit` keeps on the caster (or, Haste II, one party
+    /// member): the storms, Klimaform, Flurry, Temper, Enlight and Endark.
+    Kit,
+    /// A mark `job_kit` keeps on the target, or Gravity II.
+    Mark,
+    /// Arise: a fallen party member stands again, with Reraise.
+    Raise,
+    /// Absorb-Attri: one of the target's enhancements.
+    Steal,
 }
 pub fn kind(spell: Spell) -> Kind {
     match spell {
@@ -155,6 +223,44 @@ pub fn kind(spell: Spell) -> Kind {
         Spell::Baramnesia | Spell::Baramnesra => Kind::Bar,
         Spell::AspirII => Kind::Aspir,
         Spell::PoisongaII => Kind::Poison,
+        Spell::Sandstorm
+        | Spell::Rainstorm
+        | Spell::Windstorm
+        | Spell::Firestorm
+        | Spell::Hailstorm
+        | Spell::Thunderstorm
+        | Spell::Voidstorm
+        | Spell::Aurorastorm
+        | Spell::Klimaform
+        | Spell::Flurry
+        | Spell::FlurryII
+        | Spell::HasteII
+        | Spell::Temper
+        | Spell::Enlight
+        | Spell::Endark
+        | Spell::BoostStr
+        | Spell::BoostDex
+        | Spell::BoostVit
+        | Spell::BoostAgi
+        | Spell::BoostInt
+        | Spell::BoostMnd
+        | Spell::BoostChr
+        | Spell::GainStr
+        | Spell::GainDex
+        | Spell::GainVit
+        | Spell::GainAgi
+        | Spell::GainInt
+        | Spell::GainMnd
+        | Spell::GainChr => Kind::Kit,
+        Spell::Arise => Kind::Raise,
+        Spell::AbsorbAttri => Kind::Steal,
+        Spell::Distract
+        | Spell::DistractII
+        | Spell::Frazzle
+        | Spell::FrazzleII
+        | Spell::Addle
+        | Spell::GravityII
+        | Spell::Break => Kind::Mark,
         _ => Kind::Ra,
     }
 }
@@ -168,6 +274,8 @@ pub fn friendly(spell: Spell) -> bool {
             | Kind::Protect
             | Kind::Refresh
             | Kind::Heal
+            | Kind::Kit
+            | Kind::Raise
     )
 }
 /// Whether the spell resolves in `authority::expansion_spells` (its own
@@ -237,6 +345,28 @@ pub fn party_area(spell: Spell) -> bool {
 /// others outside [`party_area`] take the chosen party member (Refresh II).
 pub fn self_only(spell: Spell) -> bool {
     matches!(spell, Spell::Crusade | Spell::Baramnesia)
+        || kind(spell) == Kind::Kit && spell != Spell::HasteII && attribute(spell).is_none()
+        || attribute(spell).is_some_and(|(_, party)| !party)
+}
+/// A friendly spell that takes no companion as its target. The rest, Cure VI,
+/// Curaga V, Refresh II, Haste II and Arise, take one.
+pub fn centred(spell: Spell) -> bool {
+    spell.expansion()
+        && friendly(spell)
+        && (party_area(spell)
+            || self_only(spell)
+            || cura(spell)
+            || attribute(spell).is_some_and(|(_, party)| party))
+}
+/// The attribute (Strength first) a Boost or Gain spell raises, and whether it
+/// reaches the party (Boost).
+pub fn attribute(spell: Spell) -> Option<(usize, bool)> {
+    let id = spell as usize;
+    match id {
+        479..=485 => Some((id - 479, true)),
+        486..=492 => Some((id - 486, false)),
+        _ => None,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -260,8 +390,8 @@ const JOB_KEYS: [&str; 22] = [
     "war", "mnk", "whm", "blm", "rdm", "thf", "pld", "drk", "bst", "brd", "rng", "sam", "nin",
     "drg", "smn", "blu", "cor", "pup", "dnc", "sch", "geo", "run",
 ];
-fn parse() -> Result<Vec<Row>, String> {
-    let mut lines = SOURCE
+fn parse(source: &'static str, spells: &[Spell]) -> Result<Vec<Row>, String> {
+    let mut lines = source
         .lines()
         .filter(|l| !l.starts_with('#') && !l.is_empty());
     if lines.next()
@@ -314,14 +444,18 @@ fn parse() -> Result<Vec<Row>, String> {
             ga_power: n(14)? as u16,
         });
     }
-    if rows.len() != SPELLS.len() || rows.iter().zip(SPELLS).any(|(r, s)| r.spell != s) {
+    if rows.len() != spells.len() || rows.iter().zip(spells).any(|(r, s)| r.spell != *s) {
         return Err("Expansion magic rows differ from the catalog".into());
     }
     Ok(rows)
 }
 pub fn rows() -> &'static [Row] {
     static DATA: OnceLock<Vec<Row>> = OnceLock::new();
-    DATA.get_or_init(|| parse().expect("bundled expansion magic table"))
+    DATA.get_or_init(|| {
+        let mut rows = parse(SOURCE, &SPELLS).expect("bundled expansion magic table");
+        rows.extend(parse(MORE_SOURCE, &MORE).expect("bundled expansion magic table"));
+        rows
+    })
 }
 pub fn row(spell: Spell) -> &'static Row {
     rows()
@@ -346,7 +480,13 @@ fn effect(spell: Spell) -> Effect {
         Kind::Heal if spell == Spell::CureVI => Effect::RestoreHp,
         Kind::Heal => Effect::RestorePartyHp,
         Kind::Aspir => Effect::AbsorbMp,
-        Kind::Crusade | Kind::Bar | Kind::Poison => Effect::Enfeeble,
+        Kind::Crusade
+        | Kind::Bar
+        | Kind::Poison
+        | Kind::Kit
+        | Kind::Mark
+        | Kind::Raise
+        | Kind::Steal => Effect::Enfeeble,
         Kind::Nuke if row(spell).element == 7 => Effect::LightDamage,
         Kind::Ra | Kind::Nuke | Kind::Ja => match row(spell).element {
             1 => Effect::FireDamage,
@@ -380,8 +520,39 @@ pub fn price(spell: Spell) -> u32 {
         Spell::ThundaraII => 722_700,
         Spell::Watera => 21_000,
         Spell::WateraII => 530_265,
+        // LandSandBoat's shops of these: Layton's storm schemas (the engine
+        // does not place him), Falgima, Tya Padolih, Nilerouche, Hasim and
+        // Mamaroon.
+        Spell::Firestorm => 8_060,
+        Spell::Rainstorm => 6_318,
+        Spell::Thunderstorm => 9_100,
+        Spell::Hailstorm => 8_580,
+        Spell::Sandstorm => 5_200,
+        Spell::Windstorm => 6_786,
+        Spell::Aurorastorm => 11_440,
+        Spell::Voidstorm => 10_725,
+        Spell::Flurry => 34_320,
+        Spell::Distract => 20_384,
+        Spell::Frazzle => 28_304,
+        Spell::DistractII => 175_827,
+        Spell::FrazzleII => 217_000,
+        Spell::Addle => 130_378,
+        Spell::Enlight | Spell::Endark => 100_800,
+        Spell::Break => 126_000,
+        Spell::BoostStr | Spell::GainStr => 89_804,
+        Spell::BoostDex | Spell::GainDex => 99_613,
+        Spell::BoostVit | Spell::GainVit => 73_740,
+        Spell::BoostAgi | Spell::GainAgi => 85_680,
+        Spell::BoostInt | Spell::GainInt => 94_461,
+        Spell::BoostMnd | Spell::GainMnd => 77_500,
+        Spell::BoostChr | Spell::GainChr => 81_900,
         _ => 0,
     }
+}
+/// The spells that joined the table last, whose scrolls the Auction House
+/// sells at any level when no shop in play does (`lsb_shops`).
+pub fn newest() -> &'static [Spell] {
+    &EVERY[39..]
 }
 fn potency(spell: Spell) -> u16 {
     let r = row(spell);
@@ -406,7 +577,7 @@ fn potency(spell: Spell) -> u16 {
         Kind::Shell => SHELL_V_POWER,
         Kind::Regen => REGEN_IV_POWER,
         Kind::Crusade => CRUSADE_PERCENT,
-        Kind::Bar => 1,
+        Kind::Bar | Kind::Kit | Kind::Mark | Kind::Raise | Kind::Steal => 1,
         // Aspir II drains 5/3 of Aspir (LandSandBoat absorb_spell: 0.5 x skill
         // + 30 against 0.3 x skill + 20 below 300 skill).
         Kind::Aspir => crate::control_magic::entry(Spell::Aspir).potency * 5 / 3,
@@ -524,7 +695,8 @@ pub fn identity() -> u64 {
 }
 pub fn predecessors() -> &'static [u64] {
     // re801's nineteen-spell table, before the level 76-99 tiers joined.
-    &[0xa541_1af5_2c1b_8a1e]
+    // Then the thirty-nine, before the storms and their company joined.
+    &[0xa541_1af5_2c1b_8a1e, 0x5eca_1a9a_f381_b873]
 }
 
 /// The saved record: magic `XSP1`, revision, table identity, learned spells
@@ -572,7 +744,7 @@ pub fn overlay_v2_at(t: usize, slot: usize) -> Option<usize> {
 
 /// The record revision a learned book needs (1 when revision 1 holds it).
 pub fn revision_for(book: Book, overlay: &[[u32; OVERLAY]; ACTORS]) -> u32 {
-    if book.learned().count() <= MAX_SPELLS
+    if book.recorded().learned().count() <= MAX_SPELLS
         && overlay
             .iter()
             .all(|row| row[OVERLAY_V1..].iter().all(|t| *t == 0))
@@ -585,23 +757,54 @@ pub fn revision_for(book: Book, overlay: &[[u32; OVERLAY]; ACTORS]) -> u32 {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Book {
-    learned: u64,
-    recasts: [u16; SPELLS.len()],
+    learned: u128,
+    recasts: [u16; EVERY.len()],
 }
+/// The spells the record holds, as [`Book`]'s bits.
+const RECORDED: u128 = (1 << SPELLS.len()) - 1;
+/// The spells of [`MORE`] a book knows, with their recasts.
+pub type More = Vec<(Spell, u16)>;
 impl Default for Book {
     fn default() -> Self {
         Self {
             learned: 0,
-            recasts: [0; SPELLS.len()],
+            recasts: [0; EVERY.len()],
         }
     }
 }
 fn slot(spell: Spell) -> Option<usize> {
-    SPELLS.iter().position(|s| *s == spell)
+    EVERY.iter().position(|s| *s == spell)
 }
 impl Book {
+    /// Whether the record has something to hold.
     pub fn used(self) -> bool {
-        self != Self::default()
+        self.recorded() != Self::default()
+    }
+    /// The book as the record holds it.
+    fn recorded(mut self) -> Self {
+        self.learned &= RECORDED;
+        self.recasts[SPELLS.len()..].fill(0);
+        self
+    }
+    /// What the sidecar keeps.
+    pub fn more(self) -> More {
+        MORE.into_iter()
+            .filter(|s| self.knows(*s))
+            .map(|s| (s, self.remaining(s)))
+            .collect()
+    }
+    /// Put back what the sidecar kept.
+    pub fn restore_more(&mut self, more: &[(Spell, u16)]) -> Result<(), String> {
+        let mut next = self.recorded();
+        for (spell, recast) in more {
+            if !MORE.contains(spell) || !next.learn(*spell) {
+                return Err("Unknown or repeated spell".into());
+            }
+            next.set_recast(*spell, *recast);
+        }
+        next.validate()?;
+        *self = next;
+        Ok(())
     }
     pub fn knows(self, spell: Spell) -> bool {
         slot(spell).is_some_and(|i| self.learned & (1 << i) != 0)
@@ -637,13 +840,13 @@ impl Book {
         }
     }
     pub fn learned(self) -> impl Iterator<Item = Spell> {
-        SPELLS.into_iter().filter(move |s| self.knows(*s))
+        EVERY.into_iter().filter(move |s| self.knows(*s))
     }
     pub fn validate(self) -> Result<(), String> {
-        if self.learned >> SPELLS.len() != 0 {
+        if self.learned >> EVERY.len() != 0 {
             return Err("Unknown expansion spell knowledge".into());
         }
-        for (i, s) in SPELLS.iter().enumerate() {
+        for (i, s) in EVERY.iter().enumerate() {
             if self.recasts[i] > definition(*s).recast_ticks
                 || self.recasts[i] != 0 && self.learned & (1 << i) == 0
             {
@@ -660,14 +863,14 @@ impl Book {
         b[4..8].copy_from_slice(&revision.to_le_bytes());
         b[8..16].copy_from_slice(&identity().to_le_bytes());
         if revision == 2 {
-            b[16..24].copy_from_slice(&self.learned.to_le_bytes());
-            for (i, r) in self.recasts.into_iter().enumerate() {
+            b[16..24].copy_from_slice(&((self.learned & RECORDED) as u64).to_le_bytes());
+            for (i, r) in self.recasts.into_iter().take(SPELLS.len()).enumerate() {
                 let at = ENTRIES_AT + i * 2;
                 b[at..at + 2].copy_from_slice(&r.to_le_bytes());
             }
             return;
         }
-        let mut learned: Vec<Spell> = self.learned().collect();
+        let mut learned: Vec<Spell> = self.recorded().learned().collect();
         learned.sort_unstable_by_key(|s| *s as u16);
         b[16..20].copy_from_slice(&(learned.len() as u32).to_le_bytes());
         for (n, s) in learned.into_iter().enumerate() {
@@ -700,12 +903,15 @@ impl Book {
             {
                 return Err("Unknown expansion spell record revision; preserve save".into());
             }
-            let learned = u64::from_le_bytes(b[16..24].try_into().unwrap());
+            let learned = u64::from_le_bytes(b[16..24].try_into().unwrap()).into();
+            if learned & !RECORDED != 0 {
+                return Err("Unknown expansion spell knowledge".into());
+            }
             let mut book = Self {
                 learned,
                 ..Self::default()
             };
-            for (i, r) in book.recasts.iter_mut().enumerate() {
+            for (i, r) in book.recasts.iter_mut().take(SPELLS.len()).enumerate() {
                 let at = ENTRIES_AT + i * 2;
                 *r = u16::from_le_bytes(b[at..at + 2].try_into().unwrap());
             }
@@ -732,7 +938,7 @@ impl Book {
                 continue;
             }
             let spell = Spell::decode(id)?;
-            if !spell.expansion() || id <= last {
+            if !SPELLS.contains(&spell) || id <= last {
                 return Err("Expansion spell record holds an unknown or unsorted spell".into());
             }
             last = id;
@@ -749,7 +955,7 @@ mod tests {
     use super::*;
     #[test]
     fn the_table_matches_the_catalog_and_landsandboat_levels() {
-        assert_eq!(rows().len(), 39);
+        assert_eq!(rows().len(), 77);
         assert_eq!(Job::ROSTER[20], Job::Geomancer);
         assert_eq!(Job::ROSTER[21], Job::RuneFencer);
         assert_eq!(level(Spell::ShellV, Job::RuneFencer), Some(90));

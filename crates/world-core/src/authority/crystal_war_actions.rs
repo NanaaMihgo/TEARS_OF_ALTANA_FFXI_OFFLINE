@@ -25,7 +25,7 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
 /// of the Griffon's Fingerfilcher Dradzad, a quest monster the ??? calls up,
 /// `crate::quest_spawns`; re814: Galarhigg, called up while WotG mission
 /// 7's battlefield is open).
-fn quest_spawn_up(state: &State, id: u32) -> bool {
+pub(super) fn quest_spawn_up(state: &State, id: u32) -> bool {
     use crate::{crystal_war as cw, field_spawns::Condition, quest_spawns::Caller};
     // re842: an instance battle's monsters, while it is open.
     if let Some(up) = super::instance_actions::up(state, id) {
@@ -76,6 +76,10 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Dynamis => super::dynamis_actions::up(state, id),
             // Nyzul Isle's floor monsters, while the floor holds them.
             Caller::Nyzul => super::nyzul_actions::up(state, id),
+            // The Pirate's Chart's three, until each has fallen.
+            Caller::Chart => super::side_actions::chart_actions::up(state, id),
+            // Garrison's attackers, once their group has come.
+            Caller::Garrison => super::side_actions::garrison_actions::up(state, id),
             Caller::CrystalWar(cw::CLAWS_OF_THE_GRIFFON) => {
                 id == cw::FINGERFILCHER_DRADZAD && log.dradzad_up()
             }
@@ -104,6 +108,12 @@ fn quest_spawn_up(state: &State, id: u32) -> bool {
                 id == crate::wotg::CERNUNNOS
                     && state.cernunnos == Some(false)
                     && state.wotg.cernunnos_wanted(&state.key_items)
+            }
+            // Seekers of Adoulin 4-3's.
+            Caller::Adoulin(crate::soa::chapter_four::THE_GATES) => state.soa.gates_battle_wanted(),
+            // WotG missions 46 and 51's battles in the Walk of Echoes.
+            Caller::Wings(crate::wotg::WHEN_WILLS_COLLIDE | crate::wotg::MAIDEN_OF_THE_DUSK) => {
+                state.wotg.epilogue_foe_up(id)
             }
             // re861: WotG mission 19's Count Halphas, while the second
             // pawprint's call holds (until his defeat).
@@ -170,6 +180,8 @@ impl Authority {
                 (quest_spawn_up(state, s.id)
                     || super::limbus_actions::reserve(state, s.id)
                     || super::assault_actions::reserve(state, s.id)
+                    || super::bcnm_actions::reserve(state, s.id)
+                    || super::side_actions::garrison_actions::reserve(state, s.id)
                     || super::monster_pet_actions::reserve(state, s.id))
                     && area.actor(s.id).is_none()
             })
@@ -293,8 +305,14 @@ impl Authority {
                 || s.caller == crate::quest_spawns::Caller::Voidwalker
                 || s.caller == crate::quest_spawns::Caller::Dynamis
                 || s.caller == crate::quest_spawns::Caller::Nyzul
+                || s.caller == crate::quest_spawns::Caller::Garrison
+                || s.caller == crate::quest_spawns::Caller::Chart
                 || s.caller == crate::quest_spawns::Caller::Limbus
                 || s.caller == crate::quest_spawns::Caller::Pet
+                // WotG missions 46 and 51 and Seekers of Adoulin 4-3.
+                || crate::wotg::SPITEWARDENS.contains(&s.id)
+                || crate::wotg::LILITH.contains(&s.id)
+                || s.id == crate::soa::chapter_four::ADUMBRATION
                 || placed
             {
                 // A Limbus monster added where another fell stands beside
@@ -441,6 +459,16 @@ impl Authority {
             .weapon_skill_effects
             .rebind_population(scene, from, to)?;
         state.ambient.rebind_population(scene, from, to)?;
+        if state
+            .pets
+            .player()
+            .source_actor()
+            .is_some_and(|id| ids.contains(&id))
+        {
+            state.pets.player_mut().retire();
+        }
+        state.pets.rebind_population(scene, from, to);
+        state.beastmaster.rebind_population(scene, from, to);
         if state.steal.enabled() {
             state.steal_claims = state.steal_claims.retract(&area, &base)?;
         }
@@ -513,6 +541,8 @@ impl Authority {
         state.enmity = enmity;
         state.weapon_skill_effects = effects;
         state.ambient = ambient;
+        state.pets.rebind_population(scene, from, to);
+        state.beastmaster.rebind_population(scene, from, to);
         state.steal_claims = claims;
         state.area_combat = combat;
         state.area_motion = motion;

@@ -95,6 +95,11 @@ mods! {
     CriticalDefense "CRIT_DEF_BONUS",
     CurseResist "CURSERES",
     GravityResist "GRAVITYRES",
+    AmnesiaResist "AMNESIARES",
+    CharmResist "CHARMRES",
+    Sublimation "SUBLIMATION_BONUS",
+    QuickStratagem "ALACRITY_CELERITY_EFFECT",
+    SlowResist "SLOWRES",
     DoubleAttackDamage "DOUBLE_ATTACK_DMG",
     TripleAttackDamage "TRIPLE_ATTACK_DMG",
     EnspellDamage "ENSPELL_DMG_BONUS",
@@ -130,7 +135,7 @@ mods! {
     AbsorbSeconds "ENHANCES_ABSORB_EFFECTS",
     DrainAspir "ENH_DRAIN_ASPIR",
     FencerCritical "FENCER_CRITHITRATE",
-    FencerTp "FENCER_TP_BONUS",
+    FencerTp "FENCER_TP_BONUS", WeaponTp "TP_BONUS", DelayPercent "DELAYP",
     Finale "FINALE_EFFECT",
     Lullaby "LULLABY_EFFECT",
     Madrigal "MADRIGAL_EFFECT",
@@ -209,6 +214,7 @@ mods! {
     DayTp "DAY_FTP_BONUS", AnyTp "ANY_FTP_BONUS",
     PactDelayMore "BP_DELAY_II", StatusResist "STATUSRES",
     CombatSkillUp "COMBAT_SKILLUP_RATE", MagicSkillUp "MAGIC_SKILLUP_RATE",
+    SynthGain "SYNTH_SKILL_GAIN", CurePotencyMore "CURE_POTENCY_II",
     Capacity "CAPACITY_BONUS", RidingTime "CHOCOBO_RIDING_TIME",
     Iridescence "IRIDESCENCE", Overload "OVERLOAD_THRESH",
     WeaponBash "WEAPON_BASH", ShieldMasteryTp "SHIELD_MASTERY_TP",
@@ -221,8 +227,6 @@ pub const IDLE: &[&str] = &[
     "ABSORB_PHYSDMG_TO_MP",
     // The engine's weapon skills have their own share for the further hits.
     "ALL_WSDMG_ALL_HITS",
-    // Nothing puts Amnesia on the player.
-    "AMNESIARES",
     // Pets have only their level 75 definitions.
     "AUTOMATON_LVL_BONUS",
     "AVATAR_LVL_BONUS",
@@ -261,12 +265,19 @@ pub const IDLE: &[&str] = &[
     "REWARD_RECAST",
     // A Vigil weapon's: `crate::weapon_points` opens its skill by its points.
     "ADDS_WEAPONSKILL",
-    // The engine has neither Alacrity nor Celerity.
-    "ALACRITY_CELERITY_EFFECT",
+    // A Stoneskin takes no bonus from gear.
+    "STONESKIN_BONUS_HP",
+    // A weapon's damage rank only caps the strength bonus of its hits.
+    "MAIN_DMG_RANK",
+    "RANGED_DMG_RANK",
+    // One piece each: a point of Dia's damage and five percent of an
+    // enspell's time, both saved and checked as they are.
+    "DIA_DOT",
+    "ENSPELL_DURATION",
+    // Hymnus raises the fallen, which no song does here.
+    "HYMNUS_EFFECT",
     // Spends a virtue stone a swing, an item the engine does not have.
     "AMMO_SWING",
-    // Nothing charms the player.
-    "CHARMRES",
     // One dagger's three percent for its own swings; critical chance here is
     // the character's.
     "CRITHITRATE_ONLY_WEP",
@@ -288,15 +299,79 @@ pub const IDLE: &[&str] = &[
     "MAZURKA_EFFECT",
     // Marks a race's set.
     "RSE",
-    // Nothing casts Slow on the player.
-    "SLOWRES",
     // One piece's two percent more HP for Souleater; the engine's is a tenth.
     "SOULEATER_EFFECT",
-    // The engine has no Sublimation.
-    "SUBLIMATION_BONUS",
+    // Abilities, songs and crafts these +1 pieces and guild rewards help in ways
+    // the engine does not have.
+    "ANCIENT_CIRCLE_DURATION",
+    "ANCIENT_CIRCLE_POTENCY",
+    "ARCANE_CIRCLE_DURATION",
+    "ARCANE_CIRCLE_POTENCY",
+    "BARRAGE_COUNT",
+    "BLUE_LEARN_CHANCE",
+    "BOOST_EFFECT",
+    "CAMOUFLAGE_DURATION",
+    "COVER_MAGIC_AND_RANGED",
+    "DARK_ARTS_SKILL",
+    "DODGE_EFFECT",
+    "FLEE_DURATION",
+    "FOCUS_EFFECT",
+    "HIDE_DURATION",
+    "HOLY_CIRCLE_DURATION",
+    "HOLY_CIRCLE_POTENCY",
+    "JUMP_ATT_BONUS",
+    "LIGHT_ARTS_SKILL",
+    "MANEUVER_BONUS",
+    "QUICK_DRAW_DMG",
+    "REPAIR_EFFECT",
+    "SAMBA_DURATION",
+    "SCAVENGE_EFFECT",
+    "SHADOW_BIND_EXT",
+    "SHARPSHOT",
+    "SYNTH_ANTI_HQ_ALCHEMY",
+    "SYNTH_ANTI_HQ_BONECRAFT",
+    "SYNTH_ANTI_HQ_CLOTHCRAFT",
+    "SYNTH_ANTI_HQ_COOKING",
+    "SYNTH_ANTI_HQ_GOLDSMITHING",
+    "SYNTH_ANTI_HQ_LEATHERCRAFT",
+    "SYNTH_ANTI_HQ_SMITHING",
+    "SYNTH_ANTI_HQ_WOODWORKING",
+    "SYNTH_SUCCESS_RATE_ALCHEMY",
+    "SYNTH_SUCCESS_RATE_BONECRAFT",
+    "SYNTH_SUCCESS_RATE_CLOTHCRAFT",
+    "SYNTH_SUCCESS_RATE_COOKING",
+    "SYNTH_SUCCESS_RATE_GOLDSMITHING",
+    "SYNTH_SUCCESS_RATE_LEATHERCRAFT",
+    "SYNTH_SUCCESS_RATE_SMITHING",
+    "SYNTH_SUCCESS_RATE_WOODWORKING",
+    "TRICK_ATK_AGI",
+    "WARDING_CIRCLE_DURATION",
+    "WARDING_CIRCLE_POTENCY",
+    "WYVERN_EFFECTIVE_BREATH",
+    // The latest uncursed armor's: a longer Refresh,
+    // more Aquaveil, a Phalanx received, the elemental spells' recast, the
+    // chance of a shield block and True Shot have no rule for gear.
+    "ENHANCES_REFRESH",
+    "AQUAVEIL_COUNT",
+    "PHALANX_RECEIVED",
+    "ELEMENTAL_MAGIC_RECAST",
+    "SHIELDBLOCKRATE",
+    "TRUE_SHOT_EFFECT",
 ];
 
 impl Mod {
+    /// Whether its points are percents, for a label.
+    pub fn percent(self) -> bool {
+        matches!(
+            self,
+            Self::DefensePercent
+                | Self::DoubleAttack
+                | Self::TripleAttack
+                | Self::CombatSkillUp
+                | Self::MagicSkillUp
+                | Self::SynthGain
+        )
+    }
     /// A name of the tables: a modifier, `None` for one nothing reads.
     pub fn decode(name: &str) -> Result<Option<Self>, String> {
         static AT: OnceLock<HashMap<&'static str, Mod>> = OnceLock::new();
@@ -486,6 +561,8 @@ pub(crate) fn parse(other: &str) -> Result<Vec<(Mod, i32)>, String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Condition {
     HpUnderPercent,
+    /// HP at the share or below, and TP below 1000.
+    HpUnderWithoutTp,
     HpOverPercent,
     MpUnderPercent,
     MpOver,
@@ -496,6 +573,12 @@ pub enum Condition {
     Pet,
     WeaponDrawn,
     WeaponSheathed,
+    /// Fighting with more MP than the parameter.
+    WeaponDrawnMpOver,
+    /// Holding an outpost (`side_systems::garrison`) at the level or above.
+    InGarrison,
+    /// On an Assault mission.
+    InAssault,
     /// A status, by its number.
     Status,
     PartyMembers,
@@ -525,6 +608,7 @@ impl Condition {
     fn decode(name: &str) -> Result<Self, String> {
         Ok(match name {
             "hp_under_percent" => Self::HpUnderPercent,
+            "hp_under_tp_under_100" => Self::HpUnderWithoutTp,
             "hp_over_percent" => Self::HpOverPercent,
             "mp_under_percent" => Self::MpUnderPercent,
             "mp_over" => Self::MpOver,
@@ -534,6 +618,9 @@ impl Condition {
             "pet_id" => Self::Pet,
             "weapon_drawn" => Self::WeaponDrawn,
             "weapon_sheathed" => Self::WeaponSheathed,
+            "weapon_drawn_mp_over" => Self::WeaponDrawnMpOver,
+            "in_garrison" => Self::InGarrison,
+            "in_assault" => Self::InAssault,
             "status_effect_active" => Self::Status,
             "party_members" => Self::PartyMembers,
             "party_members_in_zone" => Self::PartyMembersInZone,
@@ -564,9 +651,8 @@ impl Condition {
     }
 }
 
-/// Statuses the engine's player never has: Amnesia (no monster's move gives
-/// it) and Allied Tags (no Campaign).
-pub const ABSENT_STATUSES: [i32; 2] = [16, 267];
+/// The status the engine's player never has: Allied Tags (no Campaign).
+pub const ABSENT_STATUSES: [i32; 1] = [267];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Latent {
@@ -591,6 +677,7 @@ impl Latent {
             && matches!(
                 self.condition,
                 Condition::HpUnderPercent
+                    | Condition::HpUnderWithoutTp
                     | Condition::HpOverPercent
                     | Condition::MpUnderPercent
                     | Condition::MpOver
@@ -679,7 +766,8 @@ pub fn total(career: Career, bag: Bag, m: Mod) -> i32 {
                     .map(|l| l.value)
                     .sum::<i32>()
         })
-        .sum()
+        .sum::<i32>()
+        + crate::gear_sets::bonus(career, bag, m)
 }
 /// The latents of the worn kept gear only the world answers.
 pub fn worn_latents(career: Career, bag: Bag, m: Mod) -> impl Iterator<Item = &'static Latent> {
@@ -690,7 +778,7 @@ pub fn worn_latents(career: Career, bag: Bag, m: Mod) -> impl Iterator<Item = &'
 
 /// The most a piece lengthens Cover, Rampart and Warcry, in ticks: a timer of
 /// a state may run so much past its own duration.
-pub const LONGEST_COVER: u16 = 10 * 60;
+pub const LONGEST_COVER: u16 = 30 * 60;
 pub const LONGEST_RAMPART: u16 = 15 * 60;
 pub const LONGEST_WARCRY: u16 = 10 * 60;
 /// The same for an Absorb spell's effect and for a jig.
@@ -743,7 +831,12 @@ pub const MAXIMUM: [Mod; 6] = [
     Mod::MpToHp,
 ];
 /// The modifiers that change a swing's interval.
-pub const SWING: [Mod; 3] = [Mod::Haste, Mod::DualWield, Mod::MartialArts];
+pub const SWING: [Mod; 4] = [
+    Mod::Haste,
+    Mod::DualWield,
+    Mod::MartialArts,
+    Mod::DelayPercent,
+];
 /// Whether a worn piece may change a swing's interval at any time. The
 /// equipped pieces only: a save's check knows no more.
 pub fn wears_haste(bag: Bag) -> bool {
@@ -756,6 +849,7 @@ pub fn wears_haste(bag: Bag) -> bool {
             r.mods.iter().any(|(m, _)| swings(*m))
                 || latents(r).iter().any(|l| l.modifier.is_some_and(swings))
         })
+        || crate::gear_sets::swings(bag)
 }
 /// Whether the round `swing` of a bag may be one its save, which keeps the
 /// worn kept gear apart, does not allow: a kept weapon in the main hand, or a
@@ -842,11 +936,11 @@ mod tests {
     #[test]
     fn the_latents_that_run_are_counted() {
         let all: Vec<&Latent> = latent_table().values().flatten().collect();
-        assert_eq!(all.len(), 760);
+        assert_eq!(all.len(), 1155);
         // Not running: a modifier nothing reads, a status the player never has
         // (Allied Tags above all).
         let idle = all.iter().filter(|l| !l.running()).count();
         let absent = |l: &&&Latent| l.condition == Condition::Status && !l.running();
-        assert_eq!((idle, all.iter().filter(absent).count()), (28, 20));
+        assert_eq!((idle, all.iter().filter(absent).count()), (27, 18));
     }
 }

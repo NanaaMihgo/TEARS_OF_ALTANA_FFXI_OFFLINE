@@ -408,6 +408,9 @@ pub fn profile(id: u16) -> Result<Definition, String> {
     if (20..=37).contains(&id) {
         return crate::summoner::profile_definition(id);
     }
+    if crate::beastmaster::JUG_PROFILES.contains(&id) {
+        return crate::beastmaster::jug_profile(id);
+    }
     let i = usize::from(id)
         .checked_sub(1)
         .filter(|i| *i < ROWS.len())
@@ -545,6 +548,8 @@ struct Hate {
     ce: u16,
     ve: u16,
 }
+/// The pending action that is a pet's ordinary swing.
+pub const SWING: u16 = 1;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lease {
     pub kind: Kind,
@@ -1216,6 +1221,19 @@ impl State {
         let p = self.pending.filter(|p| p.remaining == 0)?;
         self.pending = None;
         Some(p)
+    }
+    /// Whether a paid move, pact or cast of the pet's own holds it. Its
+    /// ordinary swing and the wait for the next do not: the master's command
+    /// comes before them.
+    pub fn committed(self) -> bool {
+        self.pending.is_some_and(|p| p.action != SWING)
+    }
+    /// The swing under way and its wait give way to the master's command.
+    pub fn yield_swing(&mut self) {
+        if !self.committed() {
+            self.pending = None;
+            self.recovery = 0;
+        }
     }
     pub fn cancel_action(&mut self) -> bool {
         self.pending.take().is_some()
@@ -2292,6 +2310,16 @@ impl Field {
     }
     pub fn used(self) -> bool {
         self != Self::default()
+    }
+    /// The area's population grew or shrank round living pets (a quest monster
+    /// came or left): the pets that stand in it, and a charmed one's source,
+    /// keep everything and name the new population.
+    pub fn rebind_population(&mut self, scene: u64, before: u64, after: u64) {
+        for pet in [&mut self.player, &mut self.hostile] {
+            if after != 0 && scene != 0 && pet.scene == scene && pet.population == before {
+                pet.population = after;
+            }
+        }
     }
     pub fn recipient(self, r: Recipient) -> bool {
         match r {

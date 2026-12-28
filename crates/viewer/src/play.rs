@@ -68,6 +68,11 @@ pub mod target_view;
 mod trade;
 // The treasure pool window.
 mod treasure;
+// The list windows (Currencies, Key Items, ...), equipment sets and the text
+// commands that answer in the log.
+mod books;
+mod gear_sets;
+mod text_commands;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
 mod follow;
@@ -385,6 +390,12 @@ pub struct PlayState {
     guide: quest_guide::QuestGuide,
     /// `/follow`, `<lastst>` (viewer-side, never saved).
     targets: follow::Targets,
+    /// Equipment sets, and the list windows with what is chosen in them
+    /// (viewer-side files, never saved with the world).
+    gear_sets: gear_sets::GearSets,
+    /// The next frame is kept as a picture (`crate::screenshot`).
+    pub screenshot: bool,
+    books: books::Books,
     /// Gate E1: the player's event pose while a cutscene plays
     /// (presentation only; the authority's position is unchanged).
     pub event_pose: Option<(Vec3, f32)>,
@@ -470,6 +481,14 @@ impl PlayState {
         } else {
             self.battle.entries()
         }
+    }
+    /// The host feed's entries the hold has not taken in yet.
+    pub fn new_results(&self) -> impl Iterator<Item = &world_core::battle::Entry> {
+        let seen = self.result_hold.seen();
+        self.battle
+            .entries()
+            .iter()
+            .filter(move |e| seen.is_none_or(|s| e.sequence > s))
     }
     /// Take the host feed's new results into the hold and show those whose
     /// blow has landed (`result_hold`).
@@ -964,6 +983,9 @@ impl PlayState {
             macros: Default::default(),
             guide: Default::default(),
             targets: Default::default(),
+            gear_sets: Default::default(),
+            screenshot: false,
+            books: Default::default(),
             event_pose: None,
             residents_parked: false,
             event_set_aside: Default::default(),
@@ -1023,7 +1045,7 @@ impl PlayState {
     /// itself: with auto-run moved to R, the macro editor would else take
     /// neither Q nor R as a letter.
     pub fn takes_field_keys(&self) -> bool {
-        !self.editing() && !self.pause_menu_open() && !self.macro_window_open()
+        !self.editing() && !self.pause_menu_open() && !self.typing_window_open()
     }
     /// Whether a window, list or entry line of the world screen is open. A
     /// save under way is not one: the interface stays as it is meanwhile.
@@ -1428,6 +1450,7 @@ impl PlayState {
             .shown_battle()
             .iter()
             .filter(|e| !self.synthesis_line_held(e.sequence))
+            .filter(|e| !self.log_kind_muted(&e.kind))
             .collect();
         let end = entries
             .len()
@@ -1450,6 +1473,7 @@ impl PlayState {
         let mut system = self
             .system_lines()
             .iter()
+            .filter(|l| !self.log_muted(l.tone()))
             .filter(|l| match (l.after, first, last) {
                 (_, None, _) | (_, _, None) => true,
                 (None, Some(_), Some(_)) => from_start,
@@ -1470,15 +1494,17 @@ impl PlayState {
             rendered.push(self.log_colours.paint(Some(line.tone()), line.text.clone()));
         }
         let mut segment: Vec<&world_core::battle::Entry> = Vec::new();
-        for entry in &window {
+        for (i, entry) in window.iter().enumerate() {
             segment.push(entry);
-            if system
-                .peek()
-                .is_some_and(|l| l.after == Some(entry.sequence))
-            {
+            // A line may follow an entry that is filtered out of the log.
+            let until = window
+                .get(i + 1)
+                .map_or(entry.sequence, |next| next.sequence - 1);
+            let due = |l: &notices::Line| l.after.is_some_and(|a| a <= until);
+            if system.peek().is_some_and(|l| due(l)) {
                 rendered.extend(self.render_battle(&segment));
                 segment.clear();
-                while let Some(line) = system.next_if(|l| l.after == Some(entry.sequence)) {
+                while let Some(line) = system.next_if(|l| due(l)) {
                     rendered.push(self.log_colours.paint(Some(line.tone()), line.text.clone()));
                 }
             }
@@ -1500,6 +1526,10 @@ impl PlayState {
         // The macro window takes every key, typed text included.
         if self.macro_window_open() && !self.storage_pending() && self.pause_menu.is_none() {
             return Some(self.macro_window_key(key, repeat, text));
+        }
+        // So do the list windows, which take a name or a note.
+        if self.books_open() && !self.storage_pending() && self.pause_menu.is_none() {
+            return Some(self.books_key(key, repeat, text));
         }
         if self.storage_pending()
             || self.preferences.open()
@@ -1537,6 +1567,11 @@ impl PlayState {
         }
         let typing = self.chat.open();
         let said = self.authority.snapshot().chat.messages.back().cloned();
+        if key == Some(KeyCode::Enter) && typing {
+            let mut chat = std::mem::take(&mut self.chat);
+            chat.say_as(|text| self.fill_words(text));
+            self.chat = chat;
+        }
         let result = self.chat.key(&mut self.authority, key, repeat, text);
         if typing
             && !self.chat.open()
@@ -1607,6 +1642,7 @@ impl PlayState {
     fn command(&mut self, command: Command) -> bool {
         let ability = world_core::ability_effects::presented(&command);
         let used = crate::item_show::Used::of(&command);
+        let choosing = matches!(command, Command::SelectTarget(_));
         let seen = self.battle.entries().back().map(|e| e.sequence);
         let accepted = self.authority.command(command).unwrap_or_else(|error| {
             self.set_notice(Some(format!("Host: {error}")));
@@ -1614,6 +1650,9 @@ impl PlayState {
             false
         });
         if accepted {
+            if choosing {
+                self.targets.friend = None;
+            }
             if let Some(row) = ability {
                 let failed = self.ability_failed(seen);
                 self.note_ability(row, failed);
@@ -2868,6 +2907,7 @@ impl PlayState {
             .filter(|_| self.modern_ui())
             .filter(|id| seen(*id).is_some());
         let selected = self.selected_target.filter(|id| Some(*id) != fought);
+        let friend = self.friendly_target_view().filter(|_| fought.is_none());
         let target = fought.or(selected).and_then(seen).map(|npc| {
             let hostile = self.area.as_ref().is_some_and(|a| {
                 a.actor(npc.id)
@@ -2919,6 +2959,7 @@ impl PlayState {
                 ),
             }
         });
+        let target = target.or(friend);
         let mut chat = self.chat_lines();
         if let Some(title) = chat.first_mut() {
             *title = if self.battle_view {
@@ -3093,6 +3134,9 @@ impl PlayState {
             return Some(modal);
         }
         if let Some(modal) = self.macro_modal() {
+            return Some(modal);
+        }
+        if let Some(modal) = self.books_modal() {
             return Some(modal);
         }
         if let Some(modal) = self.quest_guide_modal() {
@@ -4147,6 +4191,9 @@ impl PlayState {
         }
         if matches!(shown, Modal::Warp { .. }) && self.macro_window_open() {
             return self.macro_hit(hit);
+        }
+        if matches!(shown, Modal::Warp { .. } | Modal::Journal { .. }) && self.books_open() {
+            return self.books_hit(hit);
         }
         if self.quest_guide_open() {
             return self.quest_guide_hit(shown, hit);
@@ -5647,8 +5694,8 @@ impl PlayState {
             })
             .collect()
     }
-    /// Opens the journal: its missions, its quests (Records of Eminence
-    /// first) or its key items.
+    /// Opens the journal: its missions or its quests (Records of Eminence
+    /// first).
     fn open_journal(&mut self, at: field_hud::JournalAt) {
         use field_hud::JournalAt;
         if !self.gameplay_presentation() {
@@ -5658,7 +5705,6 @@ impl PlayState {
         self.journal_page = Some(match at {
             JournalAt::Missions => 0,
             JournalAt::Quests => 1,
-            JournalAt::KeyItems => self.journal_pages().len() - self.key_item_pages().len(),
         });
     }
 
@@ -6471,8 +6517,11 @@ impl PlayState {
             conquest: self.conquest,
             roe: self.roe,
             mog_room: self.mog_room.clone(),
+            side: self.side.clone(),
             acp: self.acp,
             post75_abilities: self.post75_abilities,
+            job_kit: self.job_kit.clone(),
+            item_uses: self.item_uses.clone(),
             dynamis: self.dynamis,
             amk: self.amk,
             asa: self.asa,
@@ -6653,8 +6702,11 @@ impl PlayState {
                     conquest: snapshot.conquest,
                     roe: snapshot.roe,
                     mog_room: snapshot.mog_room.clone(),
+                    side: snapshot.side.clone(),
                     acp: snapshot.acp,
                     post75_abilities: snapshot.post75_abilities,
+                    job_kit: snapshot.job_kit.clone(),
+                    item_uses: snapshot.item_uses.clone(),
                     dynamis: snapshot.dynamis,
                     amk: snapshot.amk,
                     asa: snapshot.asa,
@@ -7571,6 +7623,9 @@ impl PlayState {
         targeting::Mode::of(self.target_system, self.auto_target)
     }
     fn clear_target(&mut self) {
+        if self.targets.friend.take().is_some() {
+            return;
+        }
         if !self.editing()
             && !self.conversation.is_open()
             && self.online()
@@ -7796,6 +7851,13 @@ impl PlayState {
                     self.party_battle.actor(m).position,
                 )
             }))
+            .chain(
+                [self.pets.player(), self.pets.hostile()]
+                    .into_iter()
+                    .zip(0..)
+                    .filter(|(p, _)| p.placed())
+                    .map(|(p, slot)| (crate::pet_body::entity(slot), p.position())),
+            )
             .collect();
         self.drawn.observe_all(tick, position, npcs, now);
     }
@@ -7816,6 +7878,12 @@ impl PlayState {
         )) + self
             .knockback
             .offset(crate::combat_presence::companion_entity(member))
+    }
+    /// Where the pet of `slot` (0 the player's, 1 an enemy's), at `host`, is
+    /// drawn this frame.
+    pub fn pet_drawn_position(&self, slot: u32, host: Vec3) -> Vec3 {
+        self.drawn
+            .actor_position(crate::pet_body::entity(slot), host)
     }
     /// re775: the collision the camera meets: the room's in the Mog House.
     fn view_collision(&self) -> &CollisionWorld {
@@ -8137,10 +8205,21 @@ impl PlayState {
     /// the follow camera with the creation foley's positional falloff at
     /// the body's hips.
     pub fn own_sound_gain(&self, aspect: f32) -> f32 {
+        let hips = self.player.position + Vec3::Y * (0.5 * self.model_height);
+        self.sound_gain(aspect, hips)
+    }
+    /// How loud a foley sound at `at` is heard from the camera.
+    pub fn sound_gain(&self, aspect: f32, at: Vec3) -> f32 {
         let (_, eye) = self.camera(aspect);
         let forward = (self.look_target() - eye).normalize_or_zero();
-        let hips = self.player.position + Vec3::Y * (0.5 * self.model_height);
-        asset_cache::creation_sounds::foley_gain(eye.into(), forward.into(), hips.into())
+        asset_cache::creation_sounds::foley_gain(eye.into(), forward.into(), at.into())
+    }
+    /// Where actor `id` stands as drawn, and whether it
+    /// walks.
+    pub fn walker(&self, id: u32) -> Option<(Vec3, bool)> {
+        let npc = self.npcs.iter().find(|n| n.id == id)?;
+        let shown = self.npc_visible(id);
+        Some((self.npc_drawn_position(npc), shown && self.npc_moving(id)))
     }
 
     pub fn actor_model(&self) -> Mat4 {
@@ -11218,7 +11297,7 @@ mod tests {
         );
         assert_eq!(
             rows.len(),
-            37 + world_core::puppetmaster_rewards::Component::ALL.len(),
+            38 + world_core::puppetmaster_rewards::Component::ALL.len(),
             "unexpected WAR service catalogue: {rows:?}"
         );
         assert_eq!(
@@ -11403,7 +11482,7 @@ mod tests {
         };
         assert_eq!(
             rows.len(),
-            43 + world_core::puppetmaster_rewards::Component::ALL.len(),
+            44 + world_core::puppetmaster_rewards::Component::ALL.len(),
             "expanded WAR catalogue includes earned Provoke: {rows:?}"
         );
         assert_eq!(
@@ -14663,6 +14742,7 @@ mod tests {
                 scene: Some(1),
                 player,
                 monster_contact: &mut |_| None,
+                action_delay: &mut |_| None,
                 present: &|_| true,
                 knocked_out: false,
             });
@@ -18934,7 +19014,7 @@ mod tests {
         let social = play.field_hud("Tester").menu.unwrap();
         assert_eq!(
             social.disabled,
-            [4, 5, 8, 11, 12],
+            [4, 5, 11, 12],
             "Macros (6) opens the macro window"
         );
         assert!(social.frame < 6 && !social.pressed);
@@ -18945,8 +19025,9 @@ mod tests {
         assert_eq!(state.party[0].name, "Tester");
         let menu = state.menu.unwrap();
         assert_eq!((menu.kind, menu.focus), (MenuKind::Main, 1));
-        // Party needs a campaign career; Trade..Region Info have no engine action.
-        assert_eq!(menu.disabled, [6, 7, 8, 9, 10, 11]);
+        // Party, Trade and Synthesis need a campaign career; there is no
+        // linkshell.
+        assert_eq!(menu.disabled, [6, 7, 9, 10]);
         // Trade has no engine action: error, stays open.
         for _ in 0..6 {
             play.key(KeyCode::ArrowDown, false);

@@ -1,0 +1,125 @@
+# Tears of Altana Offline: the goods of the side systems that no other item
+#   table lists (world_core::side_systems), kept in the satchel
+#   (world_core::crafting): Garrison's pages, the Brigand's and Pirate's
+#   Charts, the unappraised items, the guilds' furniture and signboards, the
+#   abjurations and what they make.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Modified: the sql/item_basic.sql rows of those items. Columns as
+#   craft-items.tsv.
+28	Drawing Desk	1	19980	0	57408	0	0	0
+91	Blue Pitcher	1	37	34	4	0	0	0
+105	Sky Pot	1	50	0	24660	0	0	0
+113	Cleaning Tool Set	1	51	34	4	0	0	0
+134	Copy of Emeralda	1	0	0	57408	0	0	0
+137	Cordon Bleu Cooking Set	1	0	0	57408	0	0	0
+142	Drogarogas Fang	1	18915	0	57408	0	0	0
+151	Stack of Fools Gold	1	0	0	57408	0	0	0
+153	Mastersmith Anvil	1	0	0	57408	0	0	0
+190	Copy of Lines and Space	1	2884	0	24660	0	0	0
+191	Fishing Hole Map	1	0	0	57408	0	0	0
+198	Gilt Tapestry	1	0	0	57408	0	0	0
+202	Golden Fleece	1	0	0	57408	0	0	0
+220	Wooden Flowerpot	1	1428	34	4	0	0	0
+221	Arcane Flowerpot	1	3900	34	4	0	0	0
+334	Blacksmiths Signboard	1	0	0	61504	0	0	0
+335	Goldsmiths Signboard	1	0	0	61504	0	0	0
+336	Boneworkers Signboard	1	0	0	61504	0	0	0
+337	Weavers Signboard	1	0	0	61504	0	0	0
+338	Culinarians Signboard	1	0	0	61504	0	0	0
+339	Tanners Signboard	1	0	0	61504	0	0	0
+340	Fishermans Signboard	1	0	0	61504	0	0	0
+341	Carpenters Signboard	1	0	0	61504	0	0	0
+342	Alchemists Signboard	1	0	0	61504	0	0	0
+1873	Brigand's Chart	1	0	0	61524	0	0	0
+1874	Pirate's Chart	1	0	0	61524	0	0	0
+2190	??? Sword	1	0	0	12352	0	0	0
+2191	??? Dagger	1	0	0	12352	0	0	0
+2192	??? Polearm	1	0	0	12352	0	0	0
+2193	??? Axe	1	0	0	12352	0	0	0
+2194	??? Bow	1	0	0	12352	0	0	0
+2195	??? Gloves	1	0	0	12352	0	0	0
+2196	??? Footwear	1	0	0	12352	0	0	0
+2276	??? Headpiece	1	0	0	12352	0	0	0
+2277	??? Earring	1	0	0	12352	0	0	0
+2278	??? Ring	1	0	0	12352	0	0	0
+2279	??? Cape	1	0	0	12352	0	0	0
+2280	??? Sash	1	0	0	12352	0	0	0
+2281	??? Shield	1	0	0	12352	0	0	0
+2282	??? Necklace	1	0	0	12352	0	0	0
+2283	??? Ingot	1	0	0	12352	0	0	0
+2284	??? Potion	1	0	0	12352	0	0	0
+2285	Square of ??? Cloth	1	0	0	12352	0	0	0
+2286	??? Box	1	0	0	12352	0	0	0
+3595	Gemscope	1	0	34	4100	0	0	0
+3661	Stone Hearth	1	0	34	4100	0	0	0
+3663	Set of Bonecrafting Tools	1	0	34	4100	0	0	0
+3665	Spinning Wheel	1	0	34	4100	0	0	0
+3667	Brass Crock	1	0	34	4100	0	0	0
+3668	Hide Stretcher	1	0	34	4100	0	0	0
+3670	Net and Lure	1	0	34	4100	0	0	0
+3672	Carpenters Kit	1	0	34	4100	0	0	0
+3674	Alembic	1	0	34	4100	0	0	0
+4196	Rotten Quiver	12	0	15	5636	0	0	0
+4198	Page from the Dragon Chronicles	1	0	0	63044	0	0	0
+4247	Page from Miratete's Memoirs	1	0	0	63044	0	0	0
+4511	Bowl of Ambrosia	1	0	0	30300	0	0	0
+4513	Bottle of Amrita	1	1054	0	30300	0	0	0
+8762	Bushin Abjuration Head	1	0	0	61520	0	0	0
+8763	Bushin Abjuration Body	1	0	0	61520	0	0	0
+8764	Bushin Abjuration Hands	1	0	0	61520	0	0	0
+8765	Bushin Abjuration Legs	1	0	0	61520	0	0	0
+8766	Bushin Abjuration Feet	1	0	0	61520	0	0	0
+8767	Vale Abjuration Head	1	0	0	61520	0	0	0
+8768	Vale Abjuration Body	1	0	0	61520	0	0	0
+8769	Vale Abjuration Hands	1	0	0	61520	0	0	0
+8770	Vale Abjuration Legs	1	0	0	61520	0	0	0
+8771	Vale Abjuration Feet	1	0	0	61520	0	0	0
+8772	Grove Abjuration Head	1	0	0	61520	0	0	0
+8773	Grove Abjuration Body	1	0	0	61520	0	0	0
+8774	Grove Abjuration Hands	1	0	0	61520	0	0	0
+8775	Grove Abjuration Legs	1	0	0	61520	0	0	0
+8776	Grove Abjuration Feet	1	0	0	61520	0	0	0
+8777	Triton Abjuration Head	1	0	0	61520	0	0	0
+8778	Triton Abjuration Body	1	0	0	61520	0	0	0
+8779	Triton Abjuration Hands	1	0	0	61520	0	0	0
+8780	Triton Abjuration Legs	1	0	0	61520	0	0	0
+8781	Triton Abjuration Feet	1	0	0	61520	0	0	0
+8782	Shinryu Abjuration Head	1	0	0	61520	0	0	0
+8783	Shinryu Abjuration Body	1	0	0	61520	0	0	0
+8784	Shinryu Abjuration Hands	1	0	0	61520	0	0	0
+8785	Shinryu Abjuration Legs	1	0	0	61520	0	0	0
+8786	Shinryu Abjuration Feet	1	0	0	61520	0	0	0
+8787	Abyssal Abjuration Head	1	0	0	61520	0	0	0
+8788	Abyssal Abjuration Body	1	0	0	61520	0	0	0
+8789	Abyssal Abjuration Hands	1	0	0	61520	0	0	0
+8790	Abyssal Abjuration Legs	1	0	0	61520	0	0	0
+8791	Abyssal Abjuration Feet	1	0	0	61520	0	0	0
+9105	Cronian Abjuration Head	1	0	0	61520	0	0	0
+9106	Cronian Abjuration Body	1	0	0	61520	0	0	0
+9107	Cronian Abjuration Hands	1	0	0	61520	0	0	0
+9108	Cronian Abjuration Legs	1	0	0	61520	0	0	0
+9109	Cronian Abjuration Feet	1	0	0	61520	0	0	0
+9110	Arean Abjuration Head	1	0	0	61520	0	0	0
+9111	Arean Abjuration Body	1	0	0	61520	0	0	0
+9112	Arean Abjuration Hands	1	0	0	61520	0	0	0
+9113	Arean Abjuration Legs	1	0	0	61520	0	0	0
+9114	Arean Abjuration Feet	1	0	0	61520	0	0	0
+9115	Jovian Abjuration Head	1	0	0	61520	0	0	0
+9116	Jovian Abjuration Body	1	0	0	61520	0	0	0
+9117	Jovian Abjuration Hands	1	0	0	61520	0	0	0
+9118	Jovian Abjuration Legs	1	0	0	61520	0	0	0
+9119	Jovian Abjuration Feet	1	0	0	61520	0	0	0
+9120	Venerian Abjuration Head	1	0	0	61520	0	0	0
+9121	Venerian Abjuration Body	1	0	0	61520	0	0	0
+9122	Venerian Abjuration Hands	1	0	0	61520	0	0	0
+9123	Venerian Abjuration Legs	1	0	0	61520	0	0	0
+9124	Venerian Abjuration Feet	1	0	0	61520	0	0	0
+9125	Cyllenian Abjuration Head	1	0	0	61520	0	0	0
+9126	Cyllenian Abjuration Body	1	0	0	61520	0	0	0
+9127	Cyllenian Abjuration Hands	1	0	0	61520	0	0	0
+9128	Cyllenian Abjuration Legs	1	0	0	61520	0	0	0
+9129	Cyllenian Abjuration Feet	1	0	0	61520	0	0	0

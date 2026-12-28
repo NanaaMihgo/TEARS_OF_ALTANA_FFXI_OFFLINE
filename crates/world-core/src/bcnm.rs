@@ -1,19 +1,21 @@
 //! Orb battlefields (BCNMs): fights entered by spending an orb at an
-//! arena's Burning Circle.
+//! arena's Burning Circle, and the fights entered with a key item (ENMs and
+//! the Imperial orders' fights, `crate::enm`).
 //!
 //! **Data.** `content/lsb/bcnm.tsv` (LandSandBoat, GPL-3.0-or-later, a data
-//! copy with its source commit in the header): for the Cloudy, Sky, Star,
-//! Comet and Moon Orb fights of the five arenas the engine builds whose
-//! monsters all have an owned rig and whose script asks only that every
-//! monster be defeated, the orb, LandSandBoat's level cap and time limit,
-//! the monsters of its first battlefield area (owned entity rows, positions,
-//! levels, looks) and the loot groups. The table header lists the fights
-//! left out and why.
+//! copy with its source commit in the header): what a fight costs to enter,
+//! LandSandBoat's level cap (0: none) and time limit, the monsters of its
+//! first battlefield area (owned entity rows, positions, levels, looks),
+//! when each comes ([`When`]) and the loot groups. The table header lists
+//! what is left out and why.
 //!
 //! **Behaviour** (LandSandBoat's battlefield scripts read as a behaviour
 //! reference; no code copied):
-//! - The fight is won when every one of its monsters is defeated, and lost
+//! - The fight is won when every monster it needs is defeated, and lost
 //!   when the time limit runs out or the character falls.
+//! - Some monsters come later ([`When`]): as another falls, at a share of
+//!   another's HP, at a time, in waves; or stand as a choice of which one is
+//!   fought. A monster marked `add` need not fall.
 //! - The orb is spent on entering, whatever the outcome.
 //! - A win rolls each loot group its number of times, one row by weight per
 //!   roll; a row may give nothing, an item or gil (LandSandBoat's amount
@@ -52,11 +54,13 @@
 //! mission asks for it (`nation_events::Trigger::Fight`) and its win is the
 //! mission's step, with no crate.
 //!
-//! **Source.** Shami in Port Jeuno sells the five orbs for Beastmen's Seals,
-//! which field monsters drop (`crate::seals`).
+//! **Key items.** A fight with a pass costs a key item instead
+//! (`crate::enm`); the arenas of Promathia are entered through the story's
+//! own gate, and [`ENTRANCES`] stand beside the arrival.
 //!
-//! **Left out.** Themis, Clotho, Lachesis and Atropos Orb fights (KSNMs)
-//! and the scripted fights the table header names are not carried.
+//! **Source.** Shami in Port Jeuno sells the five orbs for Beastmen's Seals
+//! and the four of the KSNMs for Kindred's Seals, which field monsters drop
+//! (`crate::seals`).
 use std::sync::OnceLock;
 
 /// The LandSandBoat-derived table (data only).
@@ -65,27 +69,130 @@ pub const SOURCE: &str = include_str!("../content/lsb/bcnm.tsv");
 /// The loot item id of gil (LandSandBoat's `xi.item.GIL`).
 pub const GIL: u16 = 65535;
 
-/// The five orbs: Cloudy, Sky, Star, Comet and Moon.
-pub const ORBS: [u16; 5] = [1551, 1552, 1131, 1177, 1130];
+/// The nine orbs: Cloudy, Sky, Star, Comet and Moon (Beastmen's Seals), and
+/// Clotho, Lachesis, Atropos and Themis (Kindred's Seals).
+pub const ORBS: [u16; 9] = [1551, 1552, 1131, 1177, 1130, 1175, 1178, 1180, 1553];
 
-/// The five arenas (area ordinals): Horlais Peak, Ghelsba Outpost,
-/// Waughroon Shrine, Balga's Dais and Qu'Bia Arena.
-pub const ARENAS: [u16; 5] = [139, 140, 144, 146, 206];
+/// The arenas (area ordinals): Horlais Peak, Ghelsba Outpost, Waughroon
+/// Shrine, Balga's Dais, Qu'Bia Arena, the Throne Room and the Chamber of
+/// Oracles.
+pub const ARENAS: [u16; 17] = [
+    139, 140, 144, 146, 206, 165, 168, 57, 64, 67, 6, 8, 10, 13, 17, 21, 31,
+];
 
 /// The Armoury Crate of an arena (LandSandBoat's npc_list row of its first
 /// battlefield area): the area, the owned entity id and the place (server
 /// frame: y is down). It is not there until a fight is won.
-pub const CRATES: [(u16, u32, [f32; 3]); 5] = [
+pub const CRATES: [(u16, u32, [f32; 3]); 17] = [
     (139, 0x0108_b025, [-396.159, 94.211, -64.397]),
     (140, 0x0108_c114, [-188.704, -10.547, 45.326]),
     (144, 0x0109_0031, [-177.0, 60.0, -142.0]),
     (146, 0x0109_2028, [-139.016, 56.044, -224.25]),
     (206, 0x010c_e04c, [-400.0, -202.125, 400.0]),
+    (165, 0x010a_5017, [-456.5, -167.2, -240.0]),
+    (168, 0x010a_801a, [0.0, 100.0, -240.0]),
+    (57, 0x0103_900c, [-180.0, 39.08, 180.0]),
+    (64, 0x0104_0002, [380.0, -116.0, 380.0]),
+    (67, 0x0104_3002, [240.0, -31.5, 240.0]),
+    (6, 0x0100_600a, [-460.035, -0.097, 901.971]),
+    (8, 0x0100_8015, [-563.149, 2.989, -429.273]),
+    (10, 0x0100_a017, [-239.95, -16.5, 284.099]),
+    (13, 0x0100_d026, [-460.004, 121.532, 19.475]),
+    (17, 0x0101_1008, [-239.999, -59.75, 0.0]),
+    (21, 0x0101_5008, [-240.058, 60.25, 0.0]),
+    (31, 0x0101_f00e, [-598.0, 82.0, 0.0]),
 ];
+
+/// The entrances of the arenas whose area plan has none, with LandSandBoat's
+/// ids and names. ENGINE-AUTHORED places (engine frame): beside the spot the
+/// story's gate leads to, since that gate, not the arena's own hall, is the
+/// way in here.
+pub const ENTRANCES: [(u16, u32, &str, [f32; 3]); 5] = [
+    (10, 0x0100_a048, "Memento Circle", [1.5, -40.0, 25.0]),
+    (13, 0x0100_d07d, "Shaft Entrance", [18.0, 0.0, -28.0]),
+    (17, 0x0101_105c, "Web of Regret", [0.0, 0.0, -20.0]),
+    (21, 0x0101_5050, "Web of Regret", [0.0, 0.0, 20.0]),
+    (31, 0x0101_f092, "Spatial Displacement", [-12.0, -2.0, 0.5]),
+];
+
+/// Whether `id` is one of [`ENTRANCES`] in `zone`.
+pub fn is_entrance(zone: u16, id: u32) -> bool {
+    ENTRANCES.iter().any(|e| (e.0, e.1) == (zone, id))
+}
 
 /// The arena of crate `id`.
 pub fn crate_zone(id: u32) -> Option<u16> {
     CRATES.iter().find(|c| c.1 == id).map(|c| c.0)
+}
+
+/// When a monster of a fight comes. Mobs are numbered from 1, in table
+/// order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum When {
+    /// It stands from the start.
+    Start,
+    /// It stands from the start as a choice: once one of the fight's choices
+    /// is fought, the others leave, and only that one need fall.
+    Pick,
+    /// It comes as a choice is fought.
+    Picked,
+    /// It comes as mob `n` falls.
+    After(u8),
+    /// It comes when mob `n` (fighting) has at most this share of its HP
+    /// left, percent; it need fall only if it has come.
+    Hp(u8, u8),
+    /// It comes this many seconds into the fight while mob 1 stands; it need
+    /// fall only if it has come.
+    Time(u16),
+    /// It comes this many seconds after mob `n` fell, if the fight is still
+    /// open: the same monster on its feet again.
+    Rise(u8, u16),
+    /// The `n`th monster of wave `k`. A wave comes five seconds after the
+    /// one before it fell and has one to three monsters, drawn as the fight
+    /// opens.
+    Wave(u8, u8),
+    /// It stands from the start unless the character is of race kind `n`
+    /// (0 Hume, 1 Elvaan, 2 Tarutaru, 3 Mithra, 4 Galka).
+    NotRace(u8),
+}
+
+impl When {
+    fn parse(s: &str) -> Option<Self> {
+        let mut f = s.split(':');
+        let head = f.next()?;
+        let n: Vec<u16> = f.map(|v| v.parse().ok()).collect::<Option<_>>()?;
+        let small = |v: u16| u8::try_from(v).ok().filter(|v| (1..=32).contains(v));
+        Some(match (head, n.as_slice()) {
+            ("start", []) => Self::Start,
+            ("pick", []) => Self::Pick,
+            ("picked", []) => Self::Picked,
+            ("after", [m]) => Self::After(small(*m)?),
+            ("hp", [m, p]) if (1..=99).contains(p) => Self::Hp(small(*m)?, *p as u8),
+            ("time", [s]) if *s > 0 => Self::Time(*s),
+            ("rise", [m, s]) => Self::Rise(small(*m)?, *s),
+            ("wave", [k, n]) if (1..=3).contains(n) => Self::Wave(small(*k)?, *n as u8),
+            ("notrace", [r]) if *r < 5 => Self::NotRace(*r as u8),
+            _ => return None,
+        })
+    }
+    /// The mob it waits for.
+    fn waits_for(self) -> Option<u8> {
+        match self {
+            Self::After(n) | Self::Hp(n, _) | Self::Rise(n, _) => Some(n),
+            _ => None,
+        }
+    }
+}
+
+/// Who a loot group is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum For {
+    #[default]
+    Anyone,
+    /// A character of race kind `n` ([`When::NotRace`]'s numbers).
+    Race(u8),
+    /// A main job, by its LandSandBoat number.
+    Job(u8),
 }
 
 /// One monster of a fight.
@@ -101,6 +208,9 @@ pub struct Mob {
     pub model: u16,
     /// The pool's NOTORIOUS bit.
     pub notorious: bool,
+    pub when: When,
+    /// The fight does not need it defeated.
+    pub add: bool,
 }
 
 /// One loot row: nothing (`item` 0), gil (`item` [`GIL`], `amount` gil) or
@@ -115,6 +225,7 @@ pub struct Loot {
 /// A loot group: rolled `rolls` times, each roll one row by weight.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Group {
+    pub whose: For,
     pub rolls: u8,
     pub rows: Vec<Loot>,
 }
@@ -128,9 +239,16 @@ pub struct Fight {
     pub zone: u16,
     /// The entrance actor that opens it.
     pub circle: u32,
-    /// The orb spent to enter; 0: a mission battlefield.
+    /// The orb spent to enter; 0: a mission battlefield, or a [`Self::pass`].
     pub orb: u16,
-    /// LandSandBoat's level cap.
+    /// The key item spent to enter (`crate::enm::PASSES`' index).
+    pub pass: Option<u8>,
+    /// The experience a win grants (LandSandBoat's `grantXP`).
+    pub experience: u16,
+    /// The seconds after its first monster is fought at which that monster
+    /// blows itself up and loses the fight (0: it does not).
+    pub fuse: u16,
+    /// LandSandBoat's level cap (0: none).
     pub level_cap: u8,
     /// LandSandBoat's time limit.
     pub minutes: u16,
@@ -145,7 +263,14 @@ impl Fight {
     }
     /// A nation mission's battlefield, entered without an orb.
     pub fn mission(&self) -> bool {
-        self.orb == 0
+        self.orb == 0 && self.pass.is_none()
+    }
+    /// What it costs to enter, by name.
+    pub fn cost_name(&self) -> &'static str {
+        match self.pass {
+            Some(p) => crate::enm::PASSES[usize::from(p)].name,
+            None => self.orb_name(),
+        }
     }
     /// The orb's name.
     pub fn orb_name(&self) -> &'static str {
@@ -164,7 +289,22 @@ impl Fight {
     /// One win's loot from `seed`, in group order (nothing rolled is left
     /// out).
     pub fn roll(&self, seed: u64) -> Vec<Prize> {
-        roll_groups(&self.loot, seed)
+        self.roll_for(seed, u8::MAX, 0)
+    }
+    /// [`Self::roll`] for a character of race kind `race` and main job
+    /// `job` (LandSandBoat's number).
+    pub fn roll_for(&self, seed: u64, race: u8, job: u8) -> Vec<Prize> {
+        let mine: Vec<Group> = self
+            .loot
+            .iter()
+            .filter(|g| match g.whose {
+                For::Anyone => true,
+                For::Race(r) => r == race,
+                For::Job(j) => j == job,
+            })
+            .cloned()
+            .collect();
+        roll_groups(&mine, seed)
     }
 }
 
@@ -220,7 +360,7 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
             return Err(bad("columns"));
         }
         if f[0] == "fight" {
-            if f.len() != 8 {
+            if f.len() != 8 && f.len() != 9 {
                 return Err(bad("columns"));
             }
             let zone: u16 = f[2].parse().map_err(|_| bad("zone"))?;
@@ -235,9 +375,23 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
             if orb != 0 && !ORBS.contains(&orb) {
                 return Err(bad("not an orb"));
             }
+            let (mut pass, mut experience, mut fuse) = (None, 0, 0);
+            for o in f.get(8).into_iter().flat_map(|o| o.split(';')) {
+                match o.split_once(':') {
+                    Some(("pass", key)) => {
+                        pass = Some(crate::enm::pass(key).ok_or_else(|| bad("pass"))?);
+                    }
+                    Some(("xp", n)) => experience = n.parse().map_err(|_| bad("xp"))?,
+                    Some(("fuse", n)) => fuse = n.parse().map_err(|_| bad("fuse"))?,
+                    _ => return Err(bad("option")),
+                }
+            }
+            if orb != 0 && pass.is_some() {
+                return Err(bad("an orb and a key item"));
+            }
             let level_cap: u8 = f[5].parse().map_err(|_| bad("level cap"))?;
             let minutes: u16 = f[6].parse().map_err(|_| bad("minutes"))?;
-            if !(1..=99).contains(&level_cap) || !(1..=60).contains(&minutes) || f[7].is_empty() {
+            if level_cap > 99 || !(1..=60).contains(&minutes) || f[7].is_empty() {
                 return Err(bad("fight"));
             }
             if f[1].is_empty() || out.iter().any(|o| o.key == f[1]) {
@@ -249,6 +403,9 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                 zone,
                 circle,
                 orb,
+                pass,
+                experience,
+                fuse,
                 level_cap,
                 minutes,
                 mobs: Vec::new(),
@@ -261,7 +418,7 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
             .filter(|o| o.key == f[1])
             .ok_or_else(|| bad("a row outside its fight"))?;
         match (f[0], f.len()) {
-            ("mob", 11) => {
+            ("mob", 11 | 12) => {
                 let id = u32::from_str_radix(f[2], 16).map_err(|_| bad("id"))?;
                 if id >> 12 != 0x01000 | u32::from(fight.zone) || f[3].is_empty() {
                     return Err(bad("mob not of the zone"));
@@ -286,7 +443,18 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                     "troop" => false,
                     _ => return Err(bad("kind")),
                 };
+                let how = f.get(11).copied().unwrap_or("start");
+                let (how, add) = how.strip_suffix("+add").map_or((how, false), |h| (h, true));
+                let when = When::parse(how).ok_or_else(|| bad("when"))?;
+                if when
+                    .waits_for()
+                    .is_some_and(|m| usize::from(m) > fight.mobs.len())
+                {
+                    return Err(bad("waits for a later monster"));
+                }
                 fight.mobs.push(Mob {
+                    when,
+                    add,
                     id,
                     name: f[3].to_owned(),
                     at,
@@ -295,7 +463,23 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                     notorious,
                 });
             }
-            ("loot", 7) => {
+            ("loot", 7 | 8) => {
+                let whose = match f.get(7).map(|w| w.split_once(':')) {
+                    None => For::Anyone,
+                    Some(Some(("race", n))) => For::Race(
+                        n.parse()
+                            .ok()
+                            .filter(|n| *n < 5)
+                            .ok_or_else(|| bad("race"))?,
+                    ),
+                    Some(Some(("job", n))) => For::Job(
+                        n.parse()
+                            .ok()
+                            .filter(|n| (1..=22).contains(n))
+                            .ok_or_else(|| bad("job"))?,
+                    ),
+                    Some(_) => return Err(bad("whose")),
+                };
                 let group: usize = f[2].parse().map_err(|_| bad("group"))?;
                 let rolls: u8 = f[3].parse().map_err(|_| bad("rolls"))?;
                 let item: u16 = f[4].parse().map_err(|_| bad("item"))?;
@@ -307,6 +491,7 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                 // Groups are numbered from 1, in order.
                 if group == fight.loot.len() + 1 {
                     fight.loot.push(Group {
+                        whose,
                         rolls,
                         rows: Vec::new(),
                     });
@@ -315,7 +500,7 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
                     return Err(bad("group out of order"));
                 }
                 let g = fight.loot.last_mut().ok_or_else(|| bad("group"))?;
-                if g.rolls != rolls {
+                if g.rolls != rolls || g.whose != whose {
                     return Err(bad("rolls differ within a group"));
                 }
                 g.rows.push(Loot {
@@ -331,6 +516,16 @@ pub fn parse(source: &str) -> Result<Vec<Fight>, String> {
         // One defeat bit per monster.
         if f.mobs.is_empty() || f.mobs.len() > 32 || f.loot.is_empty() {
             return Err(format!("bcnm.tsv: {} needs monsters and loot", f.key));
+        }
+        // Somebody has to be there at the start, and to fall.
+        let stands = |w: When| {
+            matches!(
+                w,
+                When::Start | When::Pick | When::Wave(1, 1) | When::NotRace(_)
+            )
+        };
+        if !f.mobs.iter().any(|m| !m.add && stands(m.when)) {
+            return Err(format!("bcnm.tsv: {} has nothing to defeat", f.key));
         }
     }
     let mut ids: Vec<u32> = out
@@ -406,6 +601,14 @@ pub enum Event {
     LeftOut(u8),
     /// The arena's floor does not bear the fight here (the orb is kept).
     NoFloor,
+    /// More of the fight's monsters have come.
+    MoreCome(u8),
+    /// Pass `index` (`crate::enm`) handed out.
+    KeyItem(u8),
+    /// The bomb went off (the fight's `fuse`).
+    BlewUp(u8),
+    /// A win's experience.
+    Experience(u16),
     /// It cannot be entered now: another fight, battle or round is on, or
     /// the character cannot fight here (the orb is kept).
     Busy,
@@ -420,20 +623,30 @@ impl Event {
         match self {
             Self::Entered(i) => {
                 let f = fight(usize::from(i));
-                if let Some(f) = f.filter(|f| f.mission()) {
-                    return format!(
-                        "{}: defeat every foe within {} minutes. Your level is held at {}.",
-                        f.name, f.minutes, f.level_cap
-                    );
+                let Some(f) = f else {
+                    return Self::name(i).to_owned();
+                };
+                let mut line = if f.mission() {
+                    String::new()
+                } else {
+                    format!("The {} is spent. ", f.cost_name())
+                };
+                line += &format!("{}: defeat every foe within {} minutes.", f.name, f.minutes);
+                if f.level_cap > 0 {
+                    line += &format!(" Your level is held at {}.", f.level_cap);
                 }
-                format!(
-                    "The {} is spent. {}: defeat every foe within {} minutes. Your level is held at {}.",
-                    f.map_or("orb", |f| f.orb_name()),
-                    Self::name(i),
-                    f.map_or(0, |f| f.minutes),
-                    f.map_or(0, |f| f.level_cap),
-                )
+                line
             }
+            Self::KeyItem(p) => format!(
+                "You obtain the key item: {}.",
+                crate::enm::PASSES[usize::from(p)].name
+            ),
+            Self::MoreCome(i) => format!("{}: more foes join the battle!", Self::name(i)),
+            Self::BlewUp(i) => format!(
+                "{}: the bomb goes off! The battlefield is lost.",
+                Self::name(i)
+            ),
+            Self::Experience(n) => format!("You gain {n} experience points for the victory."),
             Self::Won(i) => format!("{}: victory!", Self::name(i)),
             Self::Crate => "An Armoury Crate appears. Open it to claim the spoils.".into(),
             Self::TimedOut(i) => format!("{}: time is up. The battlefield is lost.", Self::name(i)),
@@ -442,8 +655,8 @@ impl Event {
                 Self::name(i)
             ),
             Self::LeftOut(n) => format!("{n} reward(s) the engine does not carry are left out."),
-            Self::NoFloor => "The battlefield cannot be fought here; an orb is kept.".into(),
-            Self::Busy => "The battlefield cannot be entered now; an orb is kept.".into(),
+            Self::NoFloor => "The battlefield cannot be fought here; nothing is spent.".into(),
+            Self::Busy => "The battlefield cannot be entered now; nothing is spent.".into(),
         }
     }
 }
@@ -455,6 +668,18 @@ pub struct Battle {
     pub fight: u8,
     /// Defeated monsters (bit `n`: the fight's `n`th monster).
     defeated: u32,
+    /// Monsters that have come (likewise).
+    come: u32,
+    /// When each fell, in ticks spent.
+    fell: [u32; 32],
+    /// The choice fought ([`When::Pick`]), from 1; 0 none yet.
+    picked: u8,
+    /// When the first monster was first fought, in ticks spent, from 1.
+    lit: u32,
+    /// The character's race kind ([`When::NotRace`]'s numbers).
+    race: u8,
+    /// The draws' seed.
+    seed: u64,
     /// Ticks spent.
     spent: u32,
     won: bool,
@@ -463,16 +688,36 @@ pub struct Battle {
     waits: bool,
 }
 
+/// What one of the fight's monsters is doing, for [`Battle::advance`]: the
+/// share of its HP left while it fights, percent.
+pub type Fighting = Option<u8>;
+
+/// The seconds between a wave's fall and the next (LandSandBoat's).
+const WAVE_DELAY: u32 = 5;
+
 impl Battle {
     pub fn open(fight: usize) -> Self {
-        Self {
+        Self::open_for(fight, u8::MAX, 0)
+    }
+    /// Fight `fight` opened by a character of race kind `race`, its draws
+    /// from `seed`.
+    pub fn open_for(fight: usize, race: u8, seed: u64) -> Self {
+        let mut b = Self {
             fight: fight as u8,
             defeated: 0,
+            come: 0,
+            fell: [0; 32],
+            picked: 0,
+            lit: 0,
+            race,
+            seed,
             spent: 0,
             won: false,
             lost: false,
             waits: false,
-        }
+        };
+        b.advance(|_| None);
+        b
     }
     pub fn definition(self) -> &'static Fight {
         &table()[usize::from(self.fight)]
@@ -480,29 +725,148 @@ impl Battle {
     fn index(self, id: u32) -> Option<usize> {
         self.definition().mobs.iter().position(|m| m.id == id)
     }
-    /// Whether monster `id` is up: one of this fight's, not yet defeated,
-    /// while the fight is neither won nor lost.
+    fn down(self, i: usize) -> bool {
+        self.defeated & (1 << i) != 0
+    }
+    /// How many monsters wave `k` has (1 to 3).
+    fn wave_size(self, k: u8) -> u8 {
+        (mix(self.seed ^ u64::from(k).rotate_left(40)) % 3) as u8 + 1
+    }
+    /// Whether the `i`th monster belongs to this fight as it was drawn: not
+    /// one of the character's own race, nor past its wave's size.
+    fn taking_part(self, i: usize) -> bool {
+        match self.definition().mobs[i].when {
+            When::NotRace(r) => r != self.race,
+            When::Wave(k, n) => n <= self.wave_size(k),
+            _ => true,
+        }
+    }
+    /// Seconds spent since tick `at`.
+    fn since(self, at: u32) -> u32 {
+        self.spent.saturating_sub(at) / 60
+    }
+    /// The fight's monsters that come now, `fighting` telling each one's HP
+    /// share while it is fought. Returns the ids that joined.
+    pub fn advance(&mut self, fighting: impl Fn(u32) -> Fighting) -> Vec<u32> {
+        let mut joined = Vec::new();
+        if self.won || self.lost {
+            return joined;
+        }
+        let mobs = &self.definition().mobs;
+        if self.lit == 0 && fighting(mobs[0].id).is_some() {
+            self.lit = self.spent + 1;
+        }
+        if self.picked == 0 {
+            if let Some(i) = mobs.iter().enumerate().position(|(i, m)| {
+                m.when == When::Pick && (self.down(i) || fighting(m.id).is_some())
+            }) {
+                self.picked = i as u8 + 1;
+            }
+        }
+        for (i, m) in mobs.iter().enumerate() {
+            if self.come & (1 << i) != 0 || !self.taking_part(i) {
+                continue;
+            }
+            let of = |n: u8| usize::from(n) - 1;
+            let comes = match m.when {
+                When::Start | When::Pick | When::NotRace(_) => true,
+                When::Picked => self.picked > 0,
+                When::After(n) => self.down(of(n)),
+                When::Hp(n, p) => {
+                    !self.down(of(n)) && fighting(mobs[of(n)].id).is_some_and(|hp| hp <= p)
+                }
+                When::Time(s) => !self.down(0) && self.since(0) >= u32::from(s),
+                When::Rise(n, s) => {
+                    self.down(of(n)) && self.since(self.fell[of(n)]) >= u32::from(s)
+                }
+                When::Wave(1, _) => true,
+                When::Wave(k, _) => mobs
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, o)| {
+                        matches!(o.when, When::Wave(w, _) if w + 1 == k) && self.taking_part(*j)
+                    })
+                    .all(|(j, _)| self.down(j) && self.since(self.fell[j]) >= WAVE_DELAY),
+            };
+            if comes {
+                self.come |= 1 << i;
+                joined.push(m.id);
+            }
+        }
+        joined
+    }
+    /// Whether monster `id` is up: one of this fight's that has come, not
+    /// yet defeated nor sent away by the choice of another, while the fight
+    /// is neither won nor lost.
     pub fn calls(self, id: u32) -> bool {
         !self.won
             && !self.lost
             && self
                 .index(id)
-                .is_some_and(|i| self.defeated & (1 << i) == 0)
+                .is_some_and(|i| self.come & (1 << i) != 0 && !self.down(i) && !self.sent_away(i))
+    }
+    /// Whether the `i`th monster was a choice and another was fought.
+    fn sent_away(self, i: usize) -> bool {
+        self.definition().mobs[i].when == When::Pick
+            && self.picked != 0
+            && usize::from(self.picked) != i + 1
+    }
+    /// The choices another choice sent away.
+    pub fn away(self) -> impl Iterator<Item = u32> {
+        let mobs = &self.definition().mobs;
+        (0..mobs.len())
+            .filter(move |i| self.sent_away(*i))
+            .map(|i| mobs[i].id)
+    }
+    /// Whether monster `id` is still to come: it joins the area unseen as
+    /// the fight opens, for nothing joins while the character fights.
+    pub fn reserve(self, id: u32) -> bool {
+        self.open_fight()
+            && self
+                .index(id)
+                .is_some_and(|i| self.come & (1 << i) == 0 && self.taking_part(i))
     }
     /// `id` defeated: `true` when it counted.
     pub fn defeat(&mut self, id: u32) -> bool {
         if !self.calls(id) {
             return false;
         }
-        self.defeated |= 1 << self.index(id).unwrap();
+        let i = self.index(id).unwrap();
+        self.defeated |= 1 << i;
+        self.fell[i] = self.spent;
+        if self.definition().mobs[i].when == When::Pick {
+            self.picked = i as u8 + 1;
+        }
         true
     }
     pub fn defeats(self) -> usize {
         self.defeated.count_ones() as usize
     }
-    /// Every monster defeated, not yet credited.
+    /// Every monster the fight needs defeated, not yet credited.
     pub fn winning(self) -> bool {
-        !self.won && !self.lost && self.defeats() == self.definition().mobs.len()
+        !self.won
+            && !self.lost
+            && self.definition().mobs.iter().enumerate().all(|(i, m)| {
+                let come = self.come & (1 << i) != 0;
+                self.down(i)
+                    || m.add
+                    || !self.taking_part(i)
+                    || match m.when {
+                        When::Pick => self.sent_away(i),
+                        When::Hp(..) | When::Time(_) | When::Rise(..) => !come,
+                        _ => false,
+                    }
+            })
+    }
+    /// Whether the first monster's fuse has burnt down (the fight's
+    /// `fuse`).
+    pub fn blown(self) -> bool {
+        let fuse = self.definition().fuse;
+        self.open_fight()
+            && fuse > 0
+            && self.lit > 0
+            && !self.down(0)
+            && self.since(self.lit) >= u32::from(fuse)
     }
     pub fn credit(&mut self) {
         self.won = true;
@@ -564,12 +928,12 @@ mod tests {
     #[test]
     fn the_table_parses_and_holds_the_built_arenas_orb_fights() {
         let t = table();
-        assert_eq!(t.len(), 31);
-        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 127);
+        assert_eq!(t.len(), 80);
+        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 299);
         for f in t {
             assert!(crate::landscapes::VERIFIED.iter().any(|l| l.area == f.zone));
             // The orb is an item the engine carries.
-            assert!(f.mission() || crate::inventory::Item::decode(u32::from(f.orb)).is_ok());
+            assert!(f.orb == 0 || crate::inventory::Item::decode(u32::from(f.orb)).is_ok());
             for g in &f.loot {
                 assert!(g.rows.iter().map(|r| u32::from(r.weight)).sum::<u32>() > 0);
             }
@@ -603,8 +967,13 @@ mod tests {
             }
         );
         assert_eq!(crabs.loot[1].rolls, 2);
-        // Waughroon Shrine's circle opens its six.
-        assert_eq!(at_circle(144, 0x0109_02db).count(), 6);
+        // Waughroon Shrine's circle opens its thirteen.
+        assert_eq!(at_circle(144, 0x0109_02db).count(), 13);
+        // Every orb Shami sells opens a fight, the KSNMs' without a cap.
+        for orb in ORBS {
+            assert!(t.iter().any(|f| f.orb == orb), "{orb}");
+        }
+        assert_eq!(t.iter().filter(|f| f.level_cap == 0).count(), 21);
         assert_eq!(at_circle(144, 0x0109_02dc).count(), 0);
     }
 
@@ -621,8 +990,9 @@ mod tests {
             .iter()
             .filter(|r| crate::treasure::carried(r.item))
             .count();
-        // The Sky gods' items (`crate::sky`) brought four rows in.
-        assert_eq!((rows.len(), carried), (1599, 1255));
+        // Only the scroll of Absorb-STR, which the engine keeps under a
+        // number of its own.
+        assert_eq!((rows.len(), carried), (3507, 3498));
     }
 
     #[test]
@@ -637,7 +1007,7 @@ mod tests {
             // an item that is no orb.
             format!("fight\tk\t145\t010902db\t1551\t20\t15\tK\n{mob}\n{loot}"),
             format!("fight\tk\t144\t010912db\t1551\t20\t15\tK\n{mob}\n{loot}"),
-            format!("fight\tk\t144\t010902db\t1553\t20\t15\tK\n{mob}\n{loot}"),
+            format!("fight\tk\t144\t010902db\t1181\t20\t15\tK\n{mob}\n{loot}"),
             // A monster of another zone, an unknown kind, bad levels.
             format!("{fight}\nmob\tk\t0109102e\tCrab\t1\t2\t3\t22\t22\t356\ttroop\n{loot}"),
             format!("{fight}\nmob\tk\t0109002e\tCrab\t1\t2\t3\t22\t22\t356\tboss\n{loot}"),
@@ -701,5 +1071,74 @@ mod tests {
         assert!(t.tick());
         t.lose();
         assert!(t.lost() && !t.calls(ids[0]) && !t.defeat(ids[0]) && !t.tick());
+    }
+
+    fn battle_of(key: &str, race: u8) -> (Battle, Vec<u32>) {
+        let i = table().iter().position(|f| f.key == key).unwrap();
+        let b = Battle::open_for(i, race, 11);
+        (b, b.definition().mobs.iter().map(|m| m.id).collect())
+    }
+
+    fn pass_seconds(b: &mut Battle, seconds: u32) {
+        for _ in 0..seconds * 60 {
+            assert!(!b.tick());
+        }
+        b.advance(|_| None);
+    }
+
+    /// Chahnameed's organs come by the clock while his stomach stands; those
+    /// that came must fall, those that did not need not.
+    #[test]
+    fn the_organs_come_by_the_clock() {
+        let (mut b, ids) = battle_of("an-awful-autopsy", 0);
+        let mut early = b;
+        assert!(early.defeat(ids[0]) && early.winning());
+        pass_seconds(&mut b, 419);
+        assert!(!b.calls(ids[1]) && b.reserve(ids[1]));
+        pass_seconds(&mut b, 1);
+        assert!(b.calls(ids[1]) && !b.calls(ids[2]));
+        assert!(b.defeat(ids[0]) && !b.winning());
+        pass_seconds(&mut b, 300);
+        assert!(!b.calls(ids[2]));
+        assert!(b.defeat(ids[1]) && b.winning());
+    }
+
+    /// A hound gets up again half a minute after its fall unless all four
+    /// lie down together.
+    #[test]
+    fn the_hounds_rise_unless_all_are_down() {
+        let (mut b, ids) = battle_of("let-sleeping-dogs-die", 0);
+        let mut quick = b;
+        for id in &ids[..4] {
+            assert!(!quick.winning() && quick.defeat(*id));
+        }
+        assert!(quick.winning());
+        assert!(b.defeat(ids[0]));
+        pass_seconds(&mut b, 31);
+        assert!(b.calls(ids[4]));
+        for id in &ids[1..4] {
+            assert!(b.defeat(*id));
+        }
+        assert!(!b.winning());
+        assert!(b.defeat(ids[4]) && b.winning());
+    }
+
+    /// The time bomb's fuse burns from its first round; the minute over, it
+    /// goes off.
+    #[test]
+    fn the_time_bomb_goes_off_a_minute_into_its_fight() {
+        let (mut b, ids) = battle_of("3-2-1", 0);
+        pass_seconds(&mut b, 120);
+        assert!(!b.blown());
+        b.advance(|id| (id == ids[0]).then_some(100));
+        for _ in 0..59 * 60 {
+            b.tick();
+        }
+        assert!(!b.blown());
+        for _ in 0..61 {
+            b.tick();
+        }
+        assert!(b.blown());
+        assert!(b.defeat(ids[0]) && !b.blown() && b.winning());
     }
 }

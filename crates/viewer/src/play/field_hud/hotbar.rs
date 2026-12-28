@@ -134,9 +134,10 @@ fn list_id(list: ListKind) -> &'static str {
         ListKind::WeaponSkills => "weaponskills",
         ListKind::Pet => "pet",
         ListKind::Trust => "trust",
+        ListKind::Geomancy => "geomancy",
     }
 }
-const LISTS: [ListKind; 11] = [
+const LISTS: [ListKind; 12] = [
     ListKind::White,
     ListKind::Black,
     ListKind::Songs,
@@ -148,6 +149,7 @@ const LISTS: [ListKind; 11] = [
     ListKind::WeaponSkills,
     ListKind::Pet,
     ListKind::Trust,
+    ListKind::Geomancy,
 ];
 fn list_title(list: ListKind) -> &'static str {
     match list {
@@ -162,6 +164,7 @@ fn list_title(list: ListKind) -> &'static str {
         ListKind::WeaponSkills => "Weapon Skills",
         ListKind::Pet => "Pet Commands",
         ListKind::Trust => "Trust",
+        ListKind::Geomancy => "Geomancy",
     }
 }
 /// The command menu entry that opens a list (its parent for Escape).
@@ -178,6 +181,7 @@ fn list_parent(list: ListKind) -> (MenuKind, usize) {
         ListKind::Pet => (MenuKind::Abilities, 6),
         ListKind::Emotes => (MenuKind::Social, 9),
         ListKind::Trust => (MenuKind::Magic, 8),
+        ListKind::Geomancy => (MenuKind::Magic, 7),
     }
 }
 
@@ -293,9 +297,16 @@ fn entry(value: &str) -> Option<(Slot, String)> {
     let slot = if kind == "item" {
         Slot::Item(id.parse().ok()?)
     } else {
+        let id = id.parse().ok()?;
+        let list = LISTS.into_iter().find(|l| list_id(*l) == kind)?;
+        // Geomancy stood in the White Magic list before it had its own.
+        let geomancy = super::super::admitted_jobs::magic_category(id) == Some(7);
         Slot::List {
-            list: LISTS.into_iter().find(|l| list_id(*l) == kind)?,
-            id: id.parse().ok()?,
+            list: match list {
+                ListKind::White if geomancy => ListKind::Geomancy,
+                list => list,
+            },
+            id,
         }
     };
     Some((slot, label))
@@ -583,6 +594,24 @@ impl<'a> Probe<'a> {
 }
 
 impl PlayState {
+    /// The spell or ability of that name in the player's own lists, and how
+    /// long it still takes (ticks).
+    pub(in crate::play) fn action_recast(&mut self, wanted: &str) -> Option<(String, u32)> {
+        for list in LISTS {
+            if matches!(list, ListKind::Emotes | ListKind::WeaponSkills) {
+                continue;
+            }
+            let rows = self.macro_rows(list);
+            let row = rows
+                .into_iter()
+                .find(|r| crate::macros::label_matches(&r.label, wanted));
+            if let Some(row) = row {
+                let left = Probe::new(self).ready(list, row.id).0;
+                return Some((row.label, left));
+            }
+        }
+        None
+    }
     /// re820: the Modern interface is on (`store`: this character's hotbar
     /// file, `None` when this launch saves no settings).
     pub fn set_modern_ui(&mut self, enabled: bool, store: Option<PathBuf>) {
@@ -785,9 +814,9 @@ impl PlayState {
             return Some(KeyAction::Handled);
         }
         if self.inventory_open && self.items.is_some() {
-            if let Some(item) = self.selected_item() {
-                let label = self.hotbar_item_label(item);
-                self.assign_hotbar(index, Slot::Item(item as u32), label);
+            if let Some(entry) = self.selected_entry() {
+                let label = self.hotbar_item_label(entry);
+                self.assign_hotbar(index, Slot::Item(entry.item_id()), label);
             }
             return Some(KeyAction::Handled);
         }
@@ -852,18 +881,13 @@ impl PlayState {
     }
 
     pub(in crate::play) fn run_hotbar_item(&mut self, id: u32, label: &str) {
-        let Ok(item) = world_core::inventory::Item::decode(id) else {
-            self.set_notice(Some(format!("{label}: unknown item.")));
-            self.hud_nav.sounds.push(UiSound::Error);
-            return;
-        };
-        if self.inventory.count(item) == 0 {
+        let Some(entry) = self.held_entry(id) else {
             self.set_notice(Some(format!("You have no {label}.")));
             self.hud_nav.sounds.push(UiSound::Error);
             return;
-        }
+        };
         let saved = self.items.take();
-        self.choose_item(super::super::items::Entry::Bag(item));
+        self.choose_item(entry);
         self.use_selected_item();
         self.items = saved;
     }
@@ -907,23 +931,24 @@ impl PlayState {
         self.hotbar_place(Slot::List { list, id: row.id }, row.label);
         true
     }
-    fn hotbar_item_label(&self, item: world_core::inventory::Item) -> String {
+    fn hotbar_item_label(&self, entry: super::super::items::Entry) -> String {
+        let engine = entry.label();
         self.item_art
             .as_ref()
-            .map_or(item.label(), |a| a.name(item as u32, item.label()))
+            .map_or(engine.as_str(), |a| a.name(entry.item_id(), &engine))
             .to_string()
     }
     /// A right click on a row of the item window: the item goes on the first
     /// empty slot of the shown set, as a list's row does.
     pub fn hotbar_add_item(&mut self, id: u32) -> bool {
-        let Some(item) = world_core::inventory::Item::decode(id)
-            .ok()
+        let Some(entry) = self
+            .chosen_entry(id)
             .filter(|_| self.hotbar.enabled && self.inventory_open && self.items.is_some())
         else {
             return false;
         };
-        let label = self.hotbar_item_label(item);
-        self.hotbar_place(Slot::Item(id), label);
+        let label = self.hotbar_item_label(entry);
+        self.hotbar_place(Slot::Item(entry.item_id()), label);
         true
     }
     /// Place an entry on the first empty slot of the shown set.
@@ -1220,6 +1245,17 @@ impl PlayState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_geomancy_slot_of_the_white_list_moves_to_its_own() {
+        let list = |text: &str| match entry(text) {
+            Some((Slot::List { list, .. }, _)) => list,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(list("\"white 9001 Indi-Regen\""), ListKind::Geomancy);
+        assert_eq!(list("\"geomancy 9001 Indi-Regen\""), ListKind::Geomancy);
+        assert_eq!(list("\"white 1 Cure\""), ListKind::White);
+    }
     #[test]
     fn files_round_trip_and_reject_damage() {
         let mut bar = Bar::default();

@@ -3,7 +3,7 @@ use super::*;
 use crate::pets::{Command as OrderCommand, Kind, Owner, Recipient, Status, Target};
 use crate::puppetmaster_effects::AttackKind;
 
-const MELEE: u16 = 1;
+const MELEE: u16 = crate::pets::SWING;
 // A saved typed channel into the real player Round, not an eighth friendly
 // actor. The impossible NPC id and spell tag have no legacy wire meaning.
 pub(super) const PLAYER_MELEE: u32 = u32::MAX;
@@ -537,7 +537,13 @@ pub(super) fn defender(state: &State, enemy: u32) -> Option<crate::pets::State> 
         .and_then(|a| view.entry(enemy, a))
         .map_or(0, |(ce, ve)| u32::from(ce) + u32::from(ve));
     // Complete scores on both sides: ENV and PET hate may each use overflow.
-    (state.pet_enmity_score(enemy) > env).then_some(pet)
+    let score = state.pet_enmity_score(enemy);
+    // A tie leaves the monster on the one it is fighting: hits wear a pet's
+    // hate down to nothing, and its idle master has none either.
+    let fights = pet.order() == crate::pets::Order::Attack
+        && pet.target() == Some(crate::pets::Target::Enemy(enemy))
+        && state.pet_enmity_entry(enemy).is_some();
+    (score > env || score == env && fights).then_some(pet)
 }
 pub(super) fn defender_position(state: &State, enemy: u32) -> Option<Vec3> {
     defender(state, enemy).map(|p| p.position())
@@ -634,6 +640,9 @@ pub(super) fn fighter_without_smoke_accuracy(
                     state.career,
                     state.summoner_rewards.merits(),
                 ));
+        }
+        if let Some(kind) = pet.kind().filter(|_| pet.owner() == Some(Owner::Player)) {
+            state.job_point_pet(kind, &mut f);
         }
         if pet.owner() == Some(Owner::Player) {
             // The pet gifts of the main job at 99 (BST familiar, DRG wyvern,
@@ -991,6 +1000,12 @@ fn release_player_with(state: &mut State, active_return: bool) -> Result<bool, S
     let Some(lease) = state.pets.player().lease() else {
         return Ok(false);
     };
+    let fallen = state
+        .pets
+        .player()
+        .profile_reference()
+        .filter(|_| lease.hp == 0)
+        .map(|p| p.id);
     // Source settlement is staged and can fail without dropping the lease.
     let mut population = state.area_combat;
     let mut motion = state.area_motion;
@@ -1055,13 +1070,14 @@ fn release_player_with(state: &mut State, active_return: bool) -> Result<bool, S
     if lease.kind == Kind::Wyvern {
         state.dragoon.clear_pet();
     }
-    state.battle.push(
-        state.clock.ticks(),
-        crate::battle::Kind::PetReleased {
+    let event = match fallen {
+        Some(profile) => crate::battle::Kind::PetFell { profile },
+        None => crate::battle::Kind::PetReleased {
             kind: lease.kind,
             source: (lease.actor != 0).then_some(lease.actor),
         },
-    );
+    };
+    state.battle.push(state.clock.ticks(), event);
     Ok(true)
 }
 pub(super) fn settle_charmed_source(state: &mut State, source: u32) -> Result<(), String> {
@@ -1293,6 +1309,29 @@ pub(super) fn settle_lifecycle(state: &mut State) -> Result<(), String> {
     Ok(())
 }
 
+/// The most ticks a pet's fall from a ledge is followed for its landing.
+const LANDING: u32 = 90;
+/// A pet this far behind its following owner is brought to them, as in
+/// LandSandBoat's pet controller.
+const LEFT_BEHIND: f32 = 35.;
+/// Standing room beside a pet's owner.
+fn beside(state: &State, owner: Vec3, bodies: &[BodyObstacle]) -> Option<Vec3> {
+    (0..32)
+        .filter_map(|n| {
+            let angle = n as f32 * std::f32::consts::TAU / 16.;
+            let desired =
+                owner + Vec3::new(angle.cos(), 0., angle.sin()) * if n < 16 { 2. } else { 4. };
+            state
+                .collision
+                .ground(desired.xz(), owner.y + 1.)
+                .map(|g| Vec3::new(desired.x, g.height, desired.z))
+        })
+        .find(|p| {
+            (p.y - owner.y).abs() <= 1.
+                && state.collision.can_stand(*p, 0.3)
+                && !bodies.iter().any(|b| b.blocks(*p))
+        })
+}
 fn move_pet(
     state: &mut State,
     hostile: bool,
@@ -1352,21 +1391,7 @@ fn move_pet(
     }
     let (scene, population) = scene(state);
     if !pet.placed() || pet.scene() != scene {
-        let position = (0..32)
-            .filter_map(|n| {
-                let angle = n as f32 * std::f32::consts::TAU / 16.;
-                let desired =
-                    owner + Vec3::new(angle.cos(), 0., angle.sin()) * if n < 16 { 2. } else { 4. };
-                state
-                    .collision
-                    .ground(desired.xz(), owner.y + 1.)
-                    .map(|g| Vec3::new(desired.x, g.height, desired.z))
-            })
-            .find(|p| {
-                (p.y - owner.y).abs() <= 1.
-                    && state.collision.can_stand(*p, 0.3)
-                    && !bodies.iter().any(|b| b.blocks(*p))
-            });
+        let position = beside(state, owner, &bodies);
         if let Some(position) = position {
             let p = if hostile {
                 state.pets.hostile_mut()
@@ -1399,6 +1424,33 @@ fn move_pet(
     if distance <= if target.is_some() { 1.8 } else { 0.6 } {
         return;
     }
+    let following = !hostile && pet.order() != crate::pets::Order::Attack;
+    if following && distance >= LEFT_BEHIND {
+        if let Some(position) = beside(state, owner, &bodies) {
+            let heading = pet.heading();
+            state.pets.player_mut().set_position(position, heading);
+        }
+        return;
+    }
+    // ENGINE: it keeps up with the session's movement speed, and catches up
+    // when it has fallen behind.
+    let stride = if following {
+        let behind = if distance > 4. { 125 } else { 100 };
+        u32::from(pet.movement_percent())
+            * u32::from(state.session_rules.movement_percent().max(100))
+            / 100
+            * behind
+            / 100
+    } else {
+        pet.movement_percent().into()
+    };
+    // The route graph reaches sixteen yalms: a farther goal is walked towards.
+    const STAGE: f32 = 10.;
+    let goal = if distance > STAGE {
+        pet.position().lerp(goal, STAGE / distance)
+    } else {
+        goal
+    };
     let key = u8::from(hostile);
     // The route graph lies round a point of a fixed lattice near the pet, so
     // a restored pet takes the very same way.
@@ -1413,19 +1465,42 @@ fn move_pet(
     if entry.0 != home {
         *entry = build();
     }
-    let Some(waypoint) = entry.1.waypoint(pet.position(), goal) else {
-        return;
-    };
+    // Off the graph the pet walks straight on, as far as the ground lets it.
+    let waypoint = entry.1.waypoint(pet.position(), goal).unwrap_or(goal);
     let delta = waypoint - pet.position();
     let yaw = (-delta.x).atan2(-delta.z);
     let mut body = Player::new(pet.position());
     body.tick_with_stride(
         &state.collision,
         Vec2::Y,
-        (yaw, f32::from(pet.movement_percent()) / 100.),
+        (yaw, stride as f32 / 100.),
         1. / 60.,
         &bodies,
     );
+    // ENGINE: a pet keeps no fall of its own between ticks: it lands from a
+    // ledge at once, where steering on would have landed it.
+    for _ in 0..LANDING {
+        if !body.motion.airborne() {
+            break;
+        }
+        body.tick_with_stride(
+            &state.collision,
+            Vec2::Y,
+            (yaw, stride as f32 / 100.),
+            1. / 60.,
+            &bodies,
+        );
+    }
+    // ENGINE: in a spot too tight for the route graph, with a wall on the
+    // straight way, it would stand there for good: it comes to its master.
+    let pinned = body.motion.airborne() || body.position.distance_squared(pet.position()) < 1e-8;
+    if pinned && !hostile && pet.position().distance(owner) > 4. {
+        if let Some(position) = beside(state, owner, &bodies) {
+            let heading = pet.heading();
+            state.pets.player_mut().set_position(position, heading);
+        }
+        return;
+    }
     if !body.motion.airborne() {
         let p = if hostile {
             state.pets.hostile_mut()

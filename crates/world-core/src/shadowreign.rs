@@ -542,8 +542,8 @@ mod tests {
         assert!(scenes.contains(&(137, 29, [0; 8])));
         // re871: Seekers of Adoulin 5511, 1000 and 3-1-2 to 3-3-5's 24.
         // re907: 13 more; re911: 8 more (3-6-0 to 3-6-2); 3-6-3's 2;
-        // 3-6-4 to 4-2-4's 20.
-        assert_eq!(crate::soa::scenes().len(), 134);
+        // 3-6-4 to 4-2-4's 20; 4-3 and 4-3-1's 3.
+        assert_eq!(crate::soa::scenes().len(), 137);
         assert!(scenes.contains(&(80, 152, crate::wotg::MISSION_FOUR_DANCE_PARAMS)));
         assert!(scenes.contains(&(244, 10172, [0; 8])));
         assert!(scenes.contains(&(105, 500, [0, 0, 0, 0, 0, 0, 0, 0])));

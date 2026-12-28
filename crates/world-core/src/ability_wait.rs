@@ -33,6 +33,50 @@ where
     }
 }
 
+/// Take a merit's `less` ticks off a recast of `full` that has just begun.
+/// Its own record writes the full wait at the use; the next tick, before any
+/// other wait is worked out, comes here once.
+pub(crate) fn begin<T>(recast: &mut T, full: u32, less: u32)
+where
+    T: Copy + Into<u32> + TryFrom<u32>,
+{
+    let now: u32 = (*recast).into();
+    if less > 2 && now + 2 >= full {
+        cut(recast, less);
+    }
+}
+
+/// The gift that shortens the special ability's wait takes `less` ticks off
+/// it once, when its longest effect (Familiar's, thirty minutes) is over: a
+/// save's own checks tie the recast to the effect while that lasts.
+pub(crate) fn rest(recast: &mut u32, full: u32, less: u32) {
+    const EFFECT: u32 = 1810 * 60;
+    if less > 0 && *recast == full - EFFECT {
+        *recast = recast.saturating_sub(less).max(1);
+    }
+}
+
+/// Whether an effect of `full` ticks that lasts `more` longer stands still on
+/// tick `now`: `more` ticks in every `full + more`, evenly spread.
+pub(crate) fn held(full: u32, more: u32, now: u64) -> bool {
+    let (more, whole) = (u64::from(more), u64::from(full) + u64::from(more));
+    let now = now % whole.max(1);
+    more > 0 && (now + 1) * more / whole != now * more / whole
+}
+
+/// Give a running effect its tick back when it is [`held`].
+pub(crate) fn hold<T>(remaining: &mut T, full: u32, more: u32, now: u64)
+where
+    T: Copy + Into<u32> + TryFrom<u32>,
+{
+    let left: u32 = (*remaining).into();
+    if left > 0 && left < full && held(full, more, now) {
+        if let Ok(left) = T::try_from(left + 1) {
+            *remaining = left;
+        }
+    }
+}
+
 /// One tick of the player's spell recasts under worn haste and Fast Cast
 /// (`State::spell_wait`). ENGINE: they run down faster by what is worn now,
 /// where the original shortens the recast once by what was worn at the cast.
@@ -57,6 +101,8 @@ pub(crate) fn tick_spells(state: &mut crate::authority::State) {
 /// One tick of the session's ability wait.
 pub(crate) fn tick(state: &mut crate::authority::State) {
     let now = state.clock.ticks();
+    state.merit_recasts();
+    state.job_point_recasts();
     let extra = state.session_rules.ability_wait_extra(now);
     if extra == 0 {
         return;
@@ -80,6 +126,7 @@ pub(crate) fn tick(state: &mut crate::authority::State) {
     state.blue_book.hasten(extra);
     state.puppetmaster.hasten(extra);
     state.post75_abilities.hasten(extra);
+    state.job_kit.hasten(extra);
     state.steal.hasten(extra);
     state.bard_runtime.hasten(extra);
     state.expansion.hasten(extra, now);

@@ -1686,3 +1686,26 @@
 200	17596728	Mimic	0	0	0	60	60	259	qm
 205	17617157	Mimic	0	0	0	60	60	259	qm
 208	17629190	Mimic	0	0	0	55	55	259	qm
+# The monsters of the quests of 0.142.0-rc21 (LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4,
+# sql/mob_spawn_points.sql, mob_groups.sql and mob_pools.sql): each stands while its quest asks for it. The
+# last three wear an equipped look (field-looks.tsv); their model is the owned file that names it.
+195	17575937	Lich C Magnus	300.000	-0.750	19.921	58	58	576	quest:2:17
+149	17387972	Hematic Cyst	177.000	3.676	-372.524	40	40	294	quest:0:109
+104	17203666	Giollemitte B Feroun	-308.447	-0.354	405.531	38	38	565	quest:0:105
+30	16900319	Arcane Phantasm	-727.863	-43.951	-304.650	44	45	568	quest:4:79
+25	16879898	Alsha	-155.804	-16.191	644.617	55	55	567	quest:4:78
+# Wings of the Goddess missions 46 and 51 in the Walk of Echoes' first arena (wotg-epilogue.tsv; the same commit and
+# files; LandSandBoat's Fourth Spitewarden has no look and is left out; the engine's level cap holds).
+182	17523181	Ragelise	-705.667	-13.270	-152.907	84	84	0	wotg:45
+182	17523182	Portia	-705.000	-13.270	-135.000	84	84	0	wotg:45	troop
+182	17523183	Larzos	-701.587	-13.270	-151.453	84	84	0	wotg:45	troop
+182	17523185	Lady Lilith	-700.000	-13.270	-140.000	81	82	2189	wotg:50
+182	17523186	Lilith Ascendant	-700.000	-13.270	-140.000	83	84	2190	wotg:50
+# The Crystal War quests of 0.142.0-rc21 (quest-chains.tsv; the same commit and files; Menechme stands at the
+# floor). ENGINE-AUTHORED: Face of the Future's Orcish Hexspinner, at an owned row of Everbloom Hollow.
+84	17122047	Menechme	-69.244	0.338	441.760	75	75	0	quest:7:60
+86	17129590	Orcish Hexspinner	-13.483	0.470	24.834	73	75	637	quest:7:61
+155	17412643	Gargouille Warden	-384.256	-52.500	-95.782	75	75	2225	quest:7:59
+# Seekers of Adoulin 4-3 (ENGINE-AUTHORED: LandSandBoat has no foe for it; an owned row and name, the look of
+# LandSandBoat's pool Balamor, at the spot of 3-6-3's Primogenial Marolith).
+271	17887630	Balamor's Adumbration	-116.000	29.325	220.000	75	75	2630	soa:82

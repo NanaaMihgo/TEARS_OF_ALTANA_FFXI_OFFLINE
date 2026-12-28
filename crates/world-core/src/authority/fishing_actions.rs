@@ -763,7 +763,10 @@ fn land(s: &mut State, hook: fish::Hook) {
                         hook.level,
                         zone.is_some_and(|z| z.city),
                         s.fishing.rod,
-                        s.session_rules.skill_up_percent(),
+                        // ENGINE: a meal's points as a percent of the chance.
+                        s.session_rules.skill_up_percent()
+                            * (100 + u16::from(s.meal.craft().fishing))
+                            / 100,
                         &mut rng,
                     );
                     s.fishing.rng = rng;

@@ -19,7 +19,7 @@ FFXI_FIELD_SPAWNS 4
 #   revision the table revision that added the row (1 re749/re752, 2 re756,
 #            3 re764, 4 re767, 5 re772, 6 re778, 7 re797, 8 re800, 9 re802,
 #            10 re803, 11 re806, 12 re810, 13 re814, 14 re816, 15 re839,
-#            16 re860, 17 re904, re905, re911, then 18 to 31;
+#            16 re860, 17 re904, re905, re911, then 18 to 32;
 #            a zone grows in revision order; released rows never change).
 #   condition (re764) - always; nm a notorious monster (its own respawn);
 #            nm:<placeholder>[+<count>]:<chance> a lottery NM (respawn = the slot's
@@ -34932,3 +34932,6 @@ FFXI_FIELD_SPAWNS 4
 107	0x0106b08a	138	Carnero	12	159.616	39.97867	-461.112	0.6	1.8	lsb	0	300	-	0x0106b08a	31	nm:0x0106b07c:8
 107	0x0106b190	400	Leaping Lizzy	11	-339.499	-30.00125	-439.975	0.5	1.3	lsb	0	300	-	0x0106b190	31	nm:0x0106b17b:8
 7	0x01007169	361	Ambusher Antlion	75	-490.195	4	145.451	0.4	1.5	lsb	0	3600	-	0x01007169	31	nm
+# Revision 32: Khimaira (Caedarva Mire), whose own look converts with no export: it is drawn on Tyger's rig, another
+# khimaira (asset_cache::monster_models). Its wait is the other two land kings' of Aht Urhgan.
+79	0x0104f191	401	Khimaira	75	603.887	15.577187	414.765	0.4	1.5	lsb	0	86400	-	0x0104f18d	32	nm

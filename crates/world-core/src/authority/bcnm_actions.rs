@@ -44,7 +44,10 @@ pub(super) fn settle_level_cap(state: &mut State) {
     let cap = state
         .orb_battle
         .filter(|b| b.open_fight() || fighting(state))
-        .map_or(0, |b| b.definition().level_cap);
+        .map_or_else(
+            || super::side_actions::level_cap(state),
+            |b| b.definition().level_cap,
+        );
     if state.career.level_cap().unwrap_or(0) == cap {
         return;
     }
@@ -130,6 +133,32 @@ pub(super) fn arena_pose_at(state: &State, spots: &[Vec3], ids: &[u32]) -> Optio
     })
 }
 
+/// The character's race kind and main job, as the fights count them
+/// (`bcnm::When::NotRace`, `bcnm::For`).
+fn who(state: &State) -> (u8, u8) {
+    let race = state
+        .party_battle
+        .race_attributes
+        .race()
+        .map_or(u8::MAX, |r| r as u8 - 1);
+    (race, state.career.main().map_or(0, |j| j as u8))
+}
+
+/// The share of monster `id`'s HP left while it is fought, percent.
+fn fought(state: &State, id: u32) -> bcnm::Fighting {
+    let r = state.round_for_actor(id).filter(|r| r.active())?;
+    let max = u32::from(r.max_hp()).max(1);
+    Some((u32::from(r.enemy_hp) * 100).div_ceil(max).min(100) as u8)
+}
+
+/// Whether the character holds what fight `f` costs.
+fn pays(state: &State, f: &bcnm::Fight) -> bool {
+    match f.pass {
+        Some(p) => state.side.enm.holds(p),
+        None => state.fish_held(f.orb) > 0,
+    }
+}
+
 /// Examine `actor`: with an orb held for a fight it opens here, enter that
 /// fight. `true` when it answered (entered, or refused with the orb kept);
 /// `false` without such an orb (nothing happens).
@@ -137,6 +166,15 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return false;
     };
+    // The story's gate to an arena carries the holder of its pass in.
+    if let Some(gate) = crate::enm::gate(zone, actor).filter(|g| state.side.enm.holds(g.pass)) {
+        if busy(state) {
+            log(state, Event::Busy);
+        } else {
+            state.side_run.arena = Some(gate.arena);
+        }
+        return true;
+    }
     let held: Vec<usize> = bcnm::at_circle(zone, actor)
         .filter(|i| {
             let f = &bcnm::table()[*i];
@@ -144,7 +182,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 super::nation_event_actions::mission_fight(state)
                     .is_some_and(|(key, entrance)| key == f.key && entrance == actor)
             } else {
-                state.fish_held(f.orb) > 0
+                pays(state, f)
             }
         })
         .collect();
@@ -170,10 +208,20 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         log(state, Event::NoFloor);
         return true;
     };
-    if !fight.mission() && !state.fish_take(fight.orb, 1) {
+    let paid = match fight.pass {
+        Some(p) => state.side.enm.spend(p),
+        None => fight.mission() || state.fish_take(fight.orb, 1),
+    };
+    if !paid {
         return false;
     }
-    state.orb_battle = Some(Battle::open(index));
+    let seed = state
+        .clock
+        .ticks()
+        .wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        .rotate_left(17)
+        ^ u64::from(state.progression.wins);
+    state.orb_battle = Some(Battle::open_for(index, who(state).0, seed));
     state.orb_last = Some(index as u8);
     settle_level_cap(state);
     state.move_battlefield_player(pose, centre);
@@ -192,6 +240,22 @@ pub(super) fn up(state: &State, id: u32) -> Option<bool> {
     )
 }
 
+/// Whether fight monster `id` joins the area unseen as the fight opens: it
+/// comes later.
+pub(super) fn reserve(state: &State, id: u32) -> bool {
+    state.orb_battle.is_some_and(|b| b.reserve(id))
+}
+
+/// The monsters of the fight that still fight the character stop: it is
+/// over, or another choice sent them away.
+fn send_away(state: &mut State, ids: impl IntoIterator<Item = u32>) {
+    for id in ids {
+        if fought(state, id).is_some() {
+            super::aggro_actions::stop(state, id);
+        }
+    }
+}
+
 /// A won fight against `npc`, one of the open fight's monsters: it counts
 /// once; the last one wins the fight and brings its crate. `true` when it
 /// counted.
@@ -205,6 +269,18 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
     if battle.winning() {
         battle.credit();
         log(state, Event::Won(battle.fight));
+        // What is left of its cast goes with it.
+        send_away(state, battle.definition().mobs.iter().map(|m| m.id));
+        let experience = battle.definition().experience;
+        if experience > 0 {
+            let gained = super::regime_actions::award_exp(state, u32::from(experience));
+            if gained > 0 {
+                log(
+                    state,
+                    Event::Experience(u16::try_from(gained).unwrap_or(u16::MAX)),
+                );
+            }
+        }
         if battle.definition().mission() {
             super::nation_event_actions::fight_won(state, &battle.definition().key);
             state.orb_battle = Some(battle);
@@ -240,6 +316,20 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                 pages: vec![crate::limbus::text::EMPTY.into()],
             })
         })
+        .chain(
+            bcnm::ENTRANCES
+                .iter()
+                .filter(|(z, ..)| *z == zone)
+                .filter_map(|(_, id, name, [x, y, z])| {
+                    let g = collision.ground(Vec2::new(*x, *z), *y + 2.)?;
+                    Some(Npc {
+                        id: *id,
+                        name: (*name).into(),
+                        position: Vec3::new(*x, g.height, *z),
+                        pages: vec!["A battlefield lies beyond.".into()],
+                    })
+                }),
+        )
         .collect()
 }
 
@@ -272,7 +362,8 @@ fn pay(state: &mut State, fight: &bcnm::Fight) {
         ^ u64::from(state.progression.wins).rotate_left(29)
         ^ u64::from(fight.circle);
     let mut left_out = 0u8;
-    for prize in fight.roll(seed) {
+    let (race, job) = who(state);
+    for prize in fight.roll_for(seed, race, job) {
         match prize {
             Prize::Gil(amount) => {
                 let received = state.wallet.credit(amount);
@@ -313,6 +404,11 @@ fn pay(state: &mut State, fight: &bcnm::Fight) {
 /// The open fight's clock (60 Hz): at the time limit, or when the
 /// character falls, it is lost.
 pub(super) fn tick(state: &mut State) {
+    if state.side_run.arena.is_some()
+        && state.side_run.arena == state.area.as_ref().map(|a| a.binding().area_ordinal)
+    {
+        state.side_run.arena = None;
+    }
     let Some(mut battle) = state.orb_battle else {
         return;
     };
@@ -328,18 +424,37 @@ pub(super) fn tick(state: &mut State) {
         return;
     }
     let fell = state.health.hp == 0;
-    if fell || battle.tick() {
+    let late = battle.tick();
+    if fell || late || battle.blown() {
         battle.lose();
         log(
             state,
             if fell {
                 Event::Fell(battle.fight)
-            } else {
+            } else if late {
                 Event::TimedOut(battle.fight)
+            } else {
+                Event::BlewUp(battle.fight)
             },
         );
+        if !fell && !late {
+            send_away(state, battle.definition().mobs.iter().map(|m| m.id));
+        }
+        state.orb_battle = Some(battle);
+        return;
     }
+    let joined = battle.advance(|id| fought(state, id));
     state.orb_battle = Some(battle);
+    send_away(state, battle.away().collect::<Vec<_>>());
+    if !joined.is_empty() {
+        log(state, Event::MoreCome(battle.fight));
+        // They come at the character (their place is the fight's own).
+        for id in joined {
+            if state.quest_spawn_present(id) {
+                super::aggro_actions::admit(state, id, 0);
+            }
+        }
+    }
 }
 
 /// Talk to Shami in Port Jeuno while holding a seal or crest: his seal
@@ -387,27 +502,29 @@ pub(super) fn shami(state: &mut State, actor: u32) -> bool {
     true
 }
 
-/// Shami's answer `option`: an orb of the five, bought with Beastmen's
-/// Seals when enough are held and the orb fits (else nothing changes).
+/// Shami's answer `option`: an orb of the nine, bought with its seals when enough are held and the orb fits (else nothing changes).
 /// `true` when an orb was bought.
 pub(super) fn buy_orb(state: &mut State, option: i32) -> bool {
     use crate::inventory::Item;
-    let Some((orb, cost)) = crate::seals::orb(option) else {
+    let Some((orb, seal, cost)) = crate::seals::orb(option) else {
         return false;
     };
     let now = state.clock.ticks();
     let Ok(item) = Item::decode(u32::from(orb)) else {
         return false;
     };
-    if state.inventory.count(Item::BeastmensSeal) < cost {
+    if state.inventory.count(seal.item()) < cost {
         state.battle.push(
             now,
-            crate::battle::Kind::LimitBreakEvent("You do not hold enough Beastmen's Seals."),
+            crate::battle::Kind::LimitBreakEvent(match seal {
+                crate::seals::Seal::Beastmen => "You do not hold enough Beastmen's Seals.",
+                crate::seals::Seal::Kindred => "You do not hold enough Kindred's Seals.",
+            }),
         );
         return false;
     }
     let mut bag = state.inventory;
-    if !bag.remove(Item::BeastmensSeal, cost) || !bag.add(item, 1) {
+    if !bag.remove(seal.item(), cost) || !bag.add(item, 1) {
         state.battle.push(
             now,
             crate::battle::Kind::LimitBreakEvent("Make room in your bag for the orb."),
@@ -419,6 +536,25 @@ pub(super) fn buy_orb(state: &mut State, option: i32) -> bool {
         .battle
         .push(now, crate::battle::Kind::RewardObtained { item, count: 1 });
     true
+}
+
+impl State {
+    /// The passage the holder of a battlefield's key item asked for at the
+    /// story's gate (`crate::enm::GATES`): its scene and row, for the host.
+    pub fn arena_way_in(&self) -> Option<(u64, String)> {
+        let zone = self.area.as_ref()?.binding().area_ordinal;
+        crate::enm::passage(zone, self.side_run.arena?)
+    }
+    /// Whether the character stands in a story arena for one of its orb-less
+    /// battlefields: the story's way out does not carry it off.
+    pub fn arena_keeps(&self) -> bool {
+        let Some(zone) = self.area.as_ref().map(|a| a.binding().area_ordinal) else {
+            return false;
+        };
+        crate::enm::GATES
+            .iter()
+            .any(|g| g.arena == zone && (self.orb_battle.is_some() || self.side.enm.holds(g.pass)))
+    }
 }
 
 impl Authority {
@@ -498,7 +634,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let (x0, x1) = (-600., 600.);
+        let (x0, x1) = (-1200., 1200.);
         let mut h = Authority::new_area(
             CollisionWorld::new([
                 [[x0, y, x0], [x1, y, x1], [x1, y, x0]],
@@ -643,6 +779,169 @@ mod tests {
         assert_eq!(h.state.inventory.count(Item::SkyOrb), 0);
     }
 
+    /// The first fight of `key`, entered with its orb in a host standing in
+    /// its arena.
+    fn entered(key: &str) -> Authority {
+        let fight = &bcnm::table()[index(key)];
+        let mut h = host_in(fight.zone, fight.centre().y);
+        assert!(h
+            .state
+            .inventory
+            .add(Item::decode(u32::from(fight.orb)).unwrap(), 1));
+        // The rotation of the fights the orb opens reaches it.
+        h.state.orb_last = index(key).checked_sub(1).map(|i| i as u8);
+        assert!(talk(&mut h.state, fight.circle));
+        assert_eq!(usize::from(h.state.orb_battle.unwrap().fight), index(key));
+        h.summon_quest_spawns().unwrap();
+        h
+    }
+
+    /// A KSNM: its orb, bought for Kindred's Seals, opens it without a level
+    /// cap; its fall gives the item that calls a land king.
+    #[test]
+    fn a_kindred_seal_orb_opens_a_fight_that_gives_a_pop_item() {
+        for (key, item) in [
+            ("hills-are-alive", 3343),
+            ("horns-of-war", 3341),
+            ("early-bird-catches-the-wyrm", 3339),
+        ] {
+            let mut h = entered(key);
+            let fight = &bcnm::table()[index(key)];
+            assert_eq!(fight.orb, 1553);
+            assert_eq!(h.state.career.level_cap(), None);
+            assert!(defeated(&mut h.state, fight.mobs[0].id));
+            assert!(h.state.orb_battle.unwrap().crate_waits());
+            let before = h.state.wallet.gil();
+            assert!(open_crate(
+                &mut h.state,
+                bcnm::CRATES.iter().find(|c| c.0 == fight.zone).unwrap().1
+            ));
+            assert!(h.state.wallet.gil() > before);
+            assert!(fight.roll(7).contains(&Prize::Item(item)), "{key}");
+        }
+    }
+
+    /// Later monsters join unseen as the fight opens and stand as their time
+    /// comes; the fight is won when the last has fallen.
+    #[test]
+    fn every_key_item_fight_can_be_entered_and_won() {
+        let fights: Vec<_> = bcnm::table().iter().filter(|f| f.pass.is_some()).collect();
+        assert_eq!(fights.len(), 20);
+        for fight in fights {
+            let key = &fight.key;
+            let mut h = host_in(fight.zone, fight.centre().y);
+            let pass = fight.pass.unwrap();
+            assert!(!talk(&mut h.state, fight.circle), "{key}: no key item");
+            assert!(h.state.side.enm.give(pass));
+            // The fights of one key item take turns at its entrance.
+            h.state.orb_last = index(key).checked_sub(1).map(|i| i as u8);
+            assert!(talk(&mut h.state, fight.circle), "{key}");
+            let b = h.state.orb_battle.unwrap_or_else(|| panic!("{key}: open"));
+            assert_eq!(usize::from(b.fight), index(key));
+            assert!(!h.state.side.enm.holds(pass));
+            for _ in 0..30 * 60 {
+                tick(&mut h.state);
+                for m in &fight.mobs {
+                    if up(&h.state, m.id) == Some(true) {
+                        defeated(&mut h.state, m.id);
+                    }
+                }
+                if h.state.orb_battle.unwrap().won() {
+                    break;
+                }
+            }
+            let b = h.state.orb_battle.unwrap();
+            assert!(b.won(), "{key}");
+            let crate_id = bcnm::CRATES.iter().find(|c| c.0 == fight.zone).unwrap().1;
+            // The flat test floor does not reach every sloping arena's crate:
+            // the loot is then given at once.
+            let placed = h.state.npcs.iter().any(|n| n.id == crate_id);
+            assert_eq!(b.crate_waits(), placed, "{key}");
+            if placed {
+                assert!(h.state.npc_visible(crate_id), "{key}");
+                assert!(open_crate(&mut h.state, crate_id));
+            } else {
+                assert_eq!(fight.zone, 8, "{key}");
+            }
+            h.settle_orb_battle();
+            assert!(h.state.orb_battle.is_none(), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_storys_gate_leads_the_holder_of_its_pass_into_the_arena() {
+        for gate in crate::enm::GATES {
+            let mut h = host_in(gate.zone, 0.);
+            assert!(!talk(&mut h.state, gate.id));
+            assert!(h.state.side.enm.give(gate.pass));
+            assert!(h.state.arena_way_in().is_none());
+            assert!(talk(&mut h.state, gate.id), "{gate:?}");
+            assert_eq!(
+                h.state.arena_way_in(),
+                crate::enm::passage(gate.zone, gate.arena)
+            );
+            assert!(!h.state.arena_keeps());
+            // Inside, its entrance stands and the story's way out waits.
+            let (_, id, _, [_, y, _]) =
+                *bcnm::ENTRANCES.iter().find(|e| e.0 == gate.arena).unwrap();
+            let mut inside = host_in(gate.arena, y);
+            inside.state.side = h.state.side.clone();
+            inside.state.side_run.arena = Some(gate.arena);
+            tick(&mut inside.state);
+            assert!(inside.state.side_run.arena.is_none());
+            assert!(inside.state.npcs.iter().any(|n| n.id == id));
+            assert!(inside.state.arena_keeps());
+            assert!(inside.state.side.enm.spend(gate.pass));
+            assert!(!inside.state.arena_keeps());
+        }
+    }
+
+    #[test]
+    fn the_spiders_sons_come_as_it_falls() {
+        let mut h = entered("come-into-my-parlor");
+        let mobs = &bcnm::table()[index("come-into-my-parlor")].mobs;
+        for m in mobs {
+            assert!(h.state.quest_spawn_present(m.id), "{:#010x}", m.id);
+        }
+        assert_eq!(up(&h.state, mobs[0].id), Some(true));
+        assert!(!h.state.npc_visible(mobs[1].id));
+        assert!(!defeated(&mut h.state, mobs[1].id));
+        assert!(defeated(&mut h.state, mobs[0].id));
+        tick(&mut h.state);
+        assert!(h.state.orb_battle.unwrap().open_fight());
+        for m in &mobs[1..] {
+            assert_eq!(up(&h.state, m.id), Some(true));
+            assert!(h.state.npc_visible(m.id));
+        }
+        // One son more than half down does not end it; the last does.
+        for m in &mobs[1..] {
+            assert!(h.state.orb_battle.unwrap().open_fight());
+            assert!(defeated(&mut h.state, m.id));
+        }
+        assert!(h.state.orb_battle.unwrap().won());
+    }
+
+    /// Of the four kings one is fought: the others leave and both queens
+    /// come.
+    #[test]
+    fn a_king_chosen_sends_the_others_away() {
+        let mut h = entered("royale-ramble");
+        let mobs = &bcnm::table()[index("royale-ramble")].mobs;
+        assert!(mobs[..4].iter().all(|m| up(&h.state, m.id) == Some(true)));
+        assert!(mobs[4..].iter().all(|m| up(&h.state, m.id) == Some(false)));
+        assert!(defeated(&mut h.state, mobs[2].id));
+        tick(&mut h.state);
+        for i in [0, 1, 3] {
+            assert_eq!(up(&h.state, mobs[i].id), Some(false));
+            assert!(!defeated(&mut h.state, mobs[i].id));
+        }
+        for m in &mobs[4..] {
+            assert_eq!(up(&h.state, m.id), Some(true));
+            assert!(defeated(&mut h.state, m.id));
+        }
+        assert!(h.state.orb_battle.unwrap().won());
+    }
+
     /// Shami's menu opens with the seals held; an exchange answer buys its
     /// orb for LandSandBoat's price in Beastmen's Seals; without enough
     /// seals nothing changes.
@@ -691,6 +990,12 @@ mod tests {
         ));
         assert_eq!(h.state.inventory.count(Item::SkyOrb), 0);
         assert_eq!(h.state.inventory.count(Item::BeastmensSeal), 5);
+        // A KSNM's orb costs Kindred's Seals.
+        assert!(!buy_orb(&mut h.state, 9));
+        assert!(h.state.inventory.add(Item::KindredSeal, 99));
+        assert!(buy_orb(&mut h.state, 9));
+        assert_eq!(h.state.inventory.count(Item::ThemisOrb), 1);
+        assert_eq!(h.state.inventory.count(Item::KindredSeal), 0);
         // A cancelled menu (0) buys nothing either.
         assert!(!buy_orb(&mut h.state, 0));
     }

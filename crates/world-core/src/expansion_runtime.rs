@@ -619,6 +619,23 @@ impl Runtime {
             }
         }
     }
+    /// A merit's cut of a recast that has just begun.
+    pub(crate) fn rest_special(&mut self, less: u32, now: u64) {
+        for a in [Ability::Bolster, Ability::ElementalSforzo] {
+            let at = &mut self.ability_ready[a.slot()];
+            let left = u32::try_from(at.saturating_sub(now)).unwrap_or(u32::MAX);
+            let mut rest = left;
+            crate::ability_wait::rest(&mut rest, a.row().recast * SECOND as u32, less);
+            *at -= u64::from(left - rest);
+        }
+    }
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32, now: u64) {
+        let full = now + u64::from(a.row().recast) * SECOND;
+        let at = &mut self.ability_ready[a.slot()];
+        if less > 0 && *at + 2 >= full {
+            *at = at.saturating_sub(less.into()).max(now + 1);
+        }
+    }
     /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
     pub(crate) fn hasten_spells(&mut self, extra: u32, now: u64) {
         for at in &mut self.spell_ready {

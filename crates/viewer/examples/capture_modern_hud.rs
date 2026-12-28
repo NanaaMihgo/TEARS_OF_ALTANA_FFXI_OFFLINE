@@ -1499,6 +1499,7 @@ fn main() -> Result<(), String> {
                             .starts_with("/x")
                             .then(|| "Unknown command: /x. Type /help for the list.".into()),
                         draft,
+                        after: 0,
                     }
                 }),
                 ..state()

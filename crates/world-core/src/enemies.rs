@@ -128,6 +128,11 @@ struct Spawn {
     id: u32,
     revision: u32,
 }
+/// The most definitions the merged catalog holds.
+const MERGED_DEFINITIONS: usize = 1024;
+/// The most spawns the merged catalog holds: every field spawn beside the
+/// authored packets (one packet stays at most 4,096).
+const MERGED_SPAWNS: usize = 48 * 1024;
 #[derive(Clone, Debug)]
 pub struct Catalog {
     definitions: Vec<Definition>,
@@ -293,22 +298,34 @@ impl Catalog {
     }
     /// Append an independently bounded packet without revising a published row.
     pub fn extend(mut self, addition: Self) -> Result<Self, String> {
-        if addition.definitions.iter().any(|d| {
+        if let Some(d) = addition.definitions.iter().find(|d| {
             self.definitions
                 .iter()
                 .any(|old| old.reference.id == d.reference.id || old.key == d.key)
-        }) || addition
+        }) {
+            return Err(format!(
+                "Regional enemy definition {} ({}) repeats a published one",
+                d.reference.id, d.key
+            ));
+        }
+        if let Some(s) = addition
             .spawns
             .iter()
-            .any(|s| self.spawns.iter().any(|old| old.actor == s.actor))
-            || self.definitions.len() + addition.definitions.len() > 1024
-            // re756: the merged catalog holds every field spawn (5,080) beside
-            // the authored packets; one packet stays at most 4,096. Field
-            // spawn revision 24 (the Dynamis areas) takes the field spawns
-            // past 32,768, so the merged bound is 48 Ki.
-            || self.spawns.len() + addition.spawns.len() > 48 * 1024
+            .find(|s| self.spawns.iter().any(|old| old.actor == s.actor))
         {
-            return Err("Regional enemies overlap published definitions/spawns".into());
+            return Err(format!(
+                "Regional enemy spawn 0x{:08x} (area {}) repeats a published one",
+                s.actor, s.area
+            ));
+        }
+        let (definitions, spawns) = (
+            self.definitions.len() + addition.definitions.len(),
+            self.spawns.len() + addition.spawns.len(),
+        );
+        if definitions > MERGED_DEFINITIONS || spawns > MERGED_SPAWNS {
+            return Err(format!(
+                "Regional enemies outgrow the merged catalog: {definitions} of {MERGED_DEFINITIONS} definitions, {spawns} of {MERGED_SPAWNS} spawns"
+            ));
         }
         self.definitions.extend(addition.definitions);
         self.spawns.extend(addition.spawns);
@@ -437,6 +454,42 @@ pub fn builtin() -> Result<&'static Catalog, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_repeated_enemy_and_a_full_catalog_are_told_apart() {
+        let all = builtin().unwrap();
+        let (definitions, spawns) = (all.definitions.len(), all.spawns.len());
+        println!("COUNT {definitions} definitions, {spawns} spawns");
+        // Room for more, so that a bound is raised before it is met.
+        assert!(definitions <= MERGED_DEFINITIONS * 9 / 10, "{definitions}");
+        assert!(spawns <= MERGED_SPAWNS * 9 / 10, "{spawns}");
+        let packet = |id: u32, key: &str, first: u32, n: u32| {
+            let mut out = format!("FFXI_ENEMIES 1\nenemy {id} 1 {key} 1 10 1 1\n");
+            for a in first..first + n {
+                out += &format!("spawn 100 0x{a:08x} {id} 1\n");
+            }
+            Catalog::parse(&out).unwrap()
+        };
+        let base = || packet(900_001, "test.a", 0x0106_4001, 2);
+        let e = base()
+            .extend(packet(900_002, "test.b", 0x0106_4002, 1))
+            .unwrap_err();
+        assert!(
+            e.contains("spawn 0x01064002") && e.contains("repeats"),
+            "{e}"
+        );
+        let e = base()
+            .extend(packet(900_001, "test.b", 0x0106_4009, 1))
+            .unwrap_err();
+        assert!(e.contains("definition 900001"), "{e}");
+        let mut full = base();
+        let one = full.spawns[0];
+        full.spawns.resize(MERGED_SPAWNS, one);
+        let e = full
+            .extend(packet(900_002, "test.b", 0x0106_4009, 1))
+            .unwrap_err();
+        assert!(e.contains("outgrow"), "{e}");
+    }
     #[test]
     fn a_level_range_is_the_lowest_and_highest() {
         assert_eq!(level_range([]), None);

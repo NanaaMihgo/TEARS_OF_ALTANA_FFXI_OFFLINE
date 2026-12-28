@@ -17,9 +17,9 @@ original look as the default and modern options beside it.
 | [World](#world) | 🟡 | 235 areas with zone lines, interiors, doors, collision, weather and sky | The dungeons added last pass the build's checks but have not been played ([Areas](#areas)) |
 | [Population](#population) | 🟡 | Field monsters, Notorious Monsters, drops; town residents, shops, guilds, Auction House | [Monsters](#monsters), [Items](#items) |
 | [Jobs and combat](#jobs-and-combat) | 🟡 | 22 jobs to level 99, magic, weapon skills, skillchains, pets, monster TP moves | Part of the level 76-99 kit ([Jobs](#jobs), [Limit breaks](#limit-breaks)) |
-| [Party](#party) | 🟡 | Companions and 30 Trust alter egos | [Trust](#trust) |
-| [Story](#story) | 🟡 | The three nations to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan | Wings of the Goddess from 38, Seekers of Adoulin from 4-3, Rhapsodies from 2-20, the add-on scenarios ([Story gaps](#story-1)) |
-| [Quests](#quests) | 🟡 | 454 quests carried, with fame and a quest log | A play test of every carried quest; more of the town quests |
+| [Party](#party) | 🟡 | Companions and 40 Trust alter egos | [Trust](#trust) |
+| [Story](#story) | 🟡 | The three nations to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan | Seekers of Adoulin from 4-3-2, Rhapsodies from 2-26, the add-on scenarios ([Story gaps](#story-1)) |
+| [Quests](#quests) | 🟡 | 526 quests carried, with fame and a quest log | A play test of every carried quest; more of the town quests |
 | [Endgame](#endgame) | ⬜ | Parts only, Dynamis, Limbus, Assault and Nyzul Isle among them | The level-75 and level-99 endgame are mostly missing |
 | [Crafts and fishing](#crafts-and-fishing) | 🟡 | Every craft and Fishing to skill 110 | No chests on the line or contests; the synthesis show is not play-tested ([Fishing and crafting](#fishing-and-crafting)) |
 | Side systems | 🟡 | [Treasure](#treasure), [orb battlefields](#orb-battlefields), [gathering points](#gathering-points), [chocobos](#chocobos), [Fields and Grounds of Valor](#fields-and-grounds-of-valor), [conquest](#conquest-single-player-core) | Each has its own gap entry below |
@@ -69,8 +69,17 @@ Aspidochelone, Tinnin, Tyger, Sarameya, Pandemonium Warden, Sacrarium's
 Fomor and others). Examining one while holding what it asks for hands it
 over and calls the monster beside it; without it the ??? names what it
 wants. Moon, night, race and percent chances are LandSandBoat's, and a ???
-rests after its monster falls. The Auction House sells a pop item nothing
-else gives (ENGINE, as it does for quest items). Six are drawn on another
+rests after its monster falls. A test checks that each pop item has a
+source: monsters, orb battlefields, four ??? that hide one, Sanraku's zeni
+trades, crafting or shops; the Auction House sells what nothing else gives
+(ENGINE, two items now).
+Zeni (`world_core::znm`): Ryo in Aht Urhgan Whitegate sells a Soultrapper and
+blank soul plates for gil; using a plate on the monster you fight takes a
+picture, Sanraku buys up to ten a Vana'diel day, sells the pop items of the
+Aht Urhgan notorious monsters for zeni and takes their trophies for the seals
+that open the next tier. The gil prices, what a picture is worth, the menus
+and the words are ENGINE-AUTHORED (in LandSandBoat the Soultrapper costs
+Einherjar's points, which the engine does not have). Six are drawn on another
 monster's look because their own file holds no rig the engine converts.
 ENGINE simplifications are listed in the table's header. Levels are 75 at
 most and the monsters' fight scripts are not there.
@@ -150,21 +159,31 @@ Talk to the moogle for the pages below.
 
 ### Orb battlefields
 
-Thirty BCNM fights of Waughroon Shrine, Horlais
-Peak, Balga's Dais, Ghelsba Outpost and Qu'Bia Arena (the Cloudy, Sky,
-Star, Comet and Moon Orb fights whose monsters have a model and whose
-script only asks that every monster fall), from LandSandBoat's data:
-their monsters, time limits and loot. Examining the arena's Burning
+Fifty-nine orb fights of Waughroon Shrine, Horlais Peak, Balga's Dais,
+Ghelsba Outpost, Qu'Bia Arena, the Chamber of Oracles and the Throne Room
+(the Cloudy, Sky, Star, Comet and Moon Orb fights, and the 18 of the Themis,
+Clotho, Lachesis and Atropos Orbs), from LandSandBoat's data: their monsters,
+the time or the wound at which more of them come, time limits and loot. Examining the arena's Burning
 Circle (Ghelsba Outpost's Hut Door) while holding an orb of one of its
 fights spends the orb and carries you into the arena; defeating every
 monster wins and pays the loot, the time limit or falling loses. Either
 way you are carried back to the entrance once nothing is still
 fighting you. The orbs come from Shami in Port Jeuno, who trades them
 for Beastmen's Seals through his original menu (20 for a Cloudy Orb up
-to 60 for a Moon Orb); monsters that give experience drop the seals
+to 60 for a Moon Orb) and for Kindred's Seals (30, or 99 for a Themis Orb); monsters that give experience drop the seals
 (one kill in five below level 50, one in ten from level 50, where the
 engine's own Kindred's Seal drop takes the other half; at most one seal
 every five minutes).
+
+Twenty fights cost a key item instead (`world_core::enm`): fourteen ENMs of
+Bearclaw Pinnacle, Boneyard Gully, Monarch Linn, Mine Shaft #2716, the
+Shrouded Maw and the Spires of Holla and Mea, and six of the Imperial orders
+at Talacca Cove, the Jade Sepulcher and the Navukgo Execution Chamber. Venessa,
+Morangeart, Ghebi Damomohe, Zebada, Jakaka, Twinkbrix and Shajaf hand the key
+items out (what each asks for stands in their menu), every five Vana'diel days
+and Shajaf every day (ENGINE; no Imperial Standing is asked). The arenas
+the Promathia story uses are entered at the story's own gates while you
+hold the key item. Not played.
 
 ### Jobs and combat
 
@@ -289,8 +308,11 @@ Ciphers come from San d'Oria 2-3 (Halver, Semih Lafihna), Rhapsodies of
 Vana'diel (Lion II at 1-11, Zeid II at 1-17, Tenzen II at 2-2, Prishe II
 at 2-3, Nashmeira II at 2-7, Lilisette II at 2-16), Abquhbah in
 Whitegate (after Immortal Sentries, with the Rhapsodies at Ever Forward)
-and the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
-conquest points each); trading one to Gondebaud, Clarion Star or Wetata
+the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
+conquest points each), the first Records of Eminence objectives
+(Valaineral, Mihli Aliapoh, Tenzen, Adelheid, Joachim, each for calling the
+one before) and the Sparks shops (Ferreous Coffin, Cid, Gilgamesh, Qultada,
+King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata
 teaches its alter ego. Shantotto teaches hers after Curses, Foiled... a
 Golem!? once Kupipi, Nanaa Mihgo, Ajido-Marujido, Excenmille, Curilla,
 Trion, Ayame, Naji and Volker are learned; Rigobertine teaches Ingrid
@@ -301,8 +323,8 @@ after Seekers of Adoulin's The Merciless One.
 About 700 cutscenes play to their end on the original event
 scripts. The nation missions of San d'Oria, Bastok and Windurst from 1-1
 to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht
-Urhgan, Wings of the Goddess to mission 37, Seekers of Adoulin to
-4-2-4, Rhapsodies of Vana'diel to 2-19, Coalition Assignments,
+Urhgan, Wings of the Goddess to mission 54, Seekers of Adoulin to
+4-3-1, Rhapsodies of Vana'diel to 2-25, Coalition Assignments,
 Abyssea's first nine areas, the limit
 breaks, the Crystal War quests, A Crystalline Prophecy's first
 nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
@@ -358,14 +380,15 @@ later. Without the tool, a point only says which one it wants.
 
 A separate bag (`world_core::temporary_items`) of
 items that belong to one piece of content: Nyzul Isle's Vending Box and
-Armoury Crates and Orichalcum Survey's pickaxe and ore fill it. It holds
+Armoury Crates, Orichalcum Survey's pickaxe and ore and the blue Treasure
+Caskets fill it. It holds
 one of each, is never saved, stays behind when the character leaves the
 area and empties as the content ends or a game is loaded. The Dusty
 Potion (300 HP), Dusty Ether (150 MP) and Dusty Elixir (a quarter of
-both) are used with `/temp NAME` (`/temp` lists the bag; the Items
+both), the caskets' potions, ethers, wings and remedies are used with
+`/temp NAME` (`/temp` lists the bag; the Items
 window names what is held); the drinks' other effects (attributes,
-attack, Regen, Refresh, Reraise, TP, the boosts, the Vicar's Drink's
-cures) and the fireflies' way out are not carried yet, so those items
+attack, Regen, Refresh, Reraise, the boosts) and the fireflies' way out are not carried yet, so those items
 are held but refused.
 
 ### Chocobos
@@ -893,16 +916,20 @@ made before the builder recorded the install digest are not compared.
 
 ### Story
 
-Wings of the Goddess stops before mission 38, Adieu,
-Lilisette: its gate is the last Crystal War quest of a nation (Face of
-the Future, Bonds of Mythril or At Journey's End), and none of the three
-is in yet. The Bastok Crystal War route runs to What Price Loyalty; the
-Windurst route stops after Knot Quite There (LandSandBoat has no scripts
-for the quests after it). Missions 46 to 54 also need the Walk of
-Echoes, which is not built. Seekers of Adoulin stops at 4-3, The
-Gates: LandSandBoat completes it when Cirdas Caverns [U]'s instance
-is left (event 1000) but has no instance, battlefield or foes for that
-fight, so nothing opens it. In 4-1-1 LandSandBoat asks at random for
+Wings of the Goddess runs to its last mission, 54, Lest We Forget
+(`world_core::wotg::epilogue`; not played). Mission 38 waits for Face of the
+Future (San d'Oria) or Bonds of Mythril (Bastok); At Journey's End
+(Windurst) has no script, and the Windurst Crystal War route stops after
+Knot Quite There for the same reason. ENGINE-AUTHORED: missions 46 and 51's
+battles in the Walk of Echoes' first arena (LandSandBoat has the monsters
+and no battlefield; the Fourth Spitewarden has no look there and is left
+out), the ways in and out of that arena, and Face of the Future's battle in
+Everbloom Hollow; Bonds of Mythril's battle in the Throne Room is left out.
+The waits of a day between scenes are left out, and the Moonshade Earring
+carries no augments. Seekers of Adoulin stops at 4-3-2, A New
+Force Arises, which is played in Outer Ra'Kaznar, an area the engine does
+not have. LandSandBoat has no foe for 4-3, The Gates; the fight in Cirdas
+Caverns [U] with Balamor's Adumbration is ENGINE-AUTHORED. In 4-1-1 LandSandBoat asks at random for
 one of five item sets (its own placeholder); the engine always asks for
 the four Locks of Manticore Hair, the only one of the five it carries
 as an item (ENGINE). The steps from 3-6-4 to 4-2-4 pass their unit and
@@ -1070,8 +1097,7 @@ Mission 9's twenty ??? are LandSandBoat's `qm_amk` rows in id order
 (its zone file never lists them). Not played.
 A Shantotto Ascension plays missions 1 to 4 and stops at 5, Enemy of
 the Empire (I): Norg's Andrause wants soul plates of three named
-monsters, taken with a Soultrapper and its blank plates, which the
-engine does not have (LandSandBoat has no script for missions 6 to 15).
+monsters, and the engine's pictures do not name their monster (LandSandBoat has no script for missions 6 to 15).
 Walking into Windurst Walls from Windurst Waters or Woods at level 10
 plays its first two scenes; leaving Windurst for East Sarutabaruta (from
 Windurst Woods, not riding) or West Sarutabaruta (from Windurst Waters
@@ -1090,8 +1116,8 @@ scene and gives the counterseal; three or more counterseals at Trodden
 Snow play its scene and pay 3,000 to 50,000 gil. The key items are the
 retail ones, in the quest log. Every scene plays its original event in
 its own zone. Not played.
-Rhapsodies of Vana'diel plays 1-1 to 2-19 (LandSandBoat's scripts) and
-stops at 2-20, Temporary Farewells (current, not carried yet). It
+Rhapsodies of Vana'diel plays 1-1 to 2-25 (LandSandBoat's scripts) and
+stops at 2-26 (current, not carried yet). It
 begins on arriving in a nation town at level 3 and takes the Selbina or
 the Mhaura path. Every scene plays its original event in its own zone,
 Whitegate's (165 to 169) from its second event table; the Shattered
@@ -1141,12 +1167,12 @@ reference install.
 ### Quests
 
 Fame and a quest log are kept, and residents' lines follow
-them. 454 quests are carried (the count grows as the reference's scripts
+them. 526 quests are carried (the count grows as the reference's scripts
 are turned into step lists, each with its monsters standing while wanted
 and unsupplied rewards left out; ten of Abyssea's twenty carried quests
 are counted, the other ten cannot be completed yet: see Story; the
-Assault promotion tests are not counted here). Of them, 344 are full
-quests and 110 are minimal ones: only an accepting scene and an item
+Assault promotion tests are not counted here). Of them, 395 are full
+quests and 131 are minimal ones: only an accepting scene and an item
 trade at the same resident (at most two steps, both at that resident,
 the last handing over items or gil, with no fight, place, worn item or
 time window). The project counts the minimal ones as carried by its own
@@ -1261,8 +1287,11 @@ stand in for the avatar pacts (Waking the Beast is not carried).
 
 Shami keeps no seals for you: he counts and takes the Beastmen's Seals you
 carry (there is no deposit, and taking seals back does nothing); his menu
-opens while you hold a seal or crest, and his KSNM orbs are not items the
-engine has. The seal drop's split between Beastmen's and Kindred's Seals and
+opens while you hold a seal or crest, and the orbs he sells for crests
+open nothing LandSandBoat has a script for, so they are not sold.
+Missing ENMs: You Are What You Eat (Spire of Dem), Pulling the Plug and
+Pulling the Strings and Automaton Assault (their monsters' bodies do not
+convert), so their key items are not handed out. Dark Ixion is not there. The seal drop's split between Beastmen's and Kindred's Seals and
 its five-minute cooldown (kept for the area only, started by either seal) are
 the engine's reading of the original rule, and orb battlefield monsters drop
 no seals. The level cap holds every job's level, its abilities and spells
@@ -1274,12 +1303,10 @@ pets and phases of their own scripts (one leech of Charming Trio has no
 move the engine knows); only LandSandBoat's first battlefield
 area is used, the fight is not saved (a restore or leaving the area ends it,
 the orb stays spent). An Armoury Crate appears in the arena after the win:
-open it for the loot and to leave. Loot the engine does not carry (344 of
-1,599 item rows) is left out. Not carried: the Themis, Clotho, Lachesis and
-Atropos Orb fights (KSNMs), and 3, 2, 1..., The Final Bout, Royal Jelly,
-Treasure and Tribulations, An Awful Autopsy, Factory Rejects, Undying Promise,
-Let Sleeping Dogs Die and Die by the Sword (scripted fights, or monsters
-without a model). Not played.
+open it for the loot and to leave. The scroll of Absorb-STR is
+the one prize left out. Of their scripts, Royal Jelly's princesses do not
+merge and a chosen box of Treasure and Tribulations is a mimic every time.
+Not played.
 
 ### Treasure pool and equipment drops
 
@@ -1352,11 +1379,12 @@ by the engine's tests; not played.
 Still missing:
 
 - What `gear_mods::IDLE` lists has no effect, for the engine has nothing it
-  could change: Alacrity and Celerity, Sublimation, Mazurka, virtue stones, a
-  roll's bonus for a job in the party, and resistance to Charm, Slow and
-  instant death, which nothing puts on the player.
-- Conditions the engine has no state for (Allied Tags, Amnesia) never count:
-  19 of the 317 conditional rows.
+  could change: Mazurka, virtue stones, a
+  roll's bonus for a job in the party, and resistance to instant death,
+  which nothing puts on the player. Also a weapon's damage rank, the Dia
+  Wand's Dia damage, Buzzard Tuck's enspell time and Hymnus.
+- Conditions the engine has no state for (Allied Tags) never count:
+  18 conditional rows.
 - The four winds of the Sky deal their damage to their own god, but do not end
   the added effect of the god's attacks.
 
@@ -1408,6 +1436,43 @@ Leaving the area closes an empty chest again. Missing: the lid's opening
 motion, artifact armor and other quest items from chests, and the zones
 whose key the engine does not carry. A chest was seen standing in Fort
 Ghelsba; opening, traps and mimics are checked by the engine's tests only.
+
+Treasure Caskets (`world_core::side_systems::caskets`) are left by field
+monsters in 60 areas: blue ones with temporary items, brown ones with a
+number lock and items. Items the engine does not carry are never in one. The
+lid does not move. Tested by the engine's tests; not played.
+
+### Clamming, digging, guild points, Garrison and other side systems
+
+`world_core::side_systems` keeps these in a file beside the save (`.sides`).
+Each is an engine menu, not the original's event. Tested by the engine's
+tests; not played.
+
+- Clamming in Bibiki Bay, without the gear for better results.
+- Chocobo digging in 52 areas (`/dig`).
+- Guild points: the nine guilds' union representatives. The key items can
+  still be bought for gil in the Synthesis window.
+- Porter Moogles: 28 storage slips, remembered instead of carried.
+- Abjurations: Alphollon C Meriard (Northern San d'Oria). The abjurations of
+  the latest sets (Triton, Bushin, Vale, Grove and on) are sold by him too, for
+  Domain points. In the original Zurim (Norg) sells them and Domain Invasion
+  pays the points; the engine has neither, so (an engine choice) each monster
+  felled in Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima pays five.
+- Garrison at 16 outposts (`side_systems::garrison`). Engine choices: once in
+  eight Vana'diel days, no soldiers of the outpost fight along, and the
+  region need not be your nation's.
+- The Strange Apparatus in eight dungeons. Its password is not asked for as
+  text, and a wrong chip is refused, so no elemental comes.
+- Brigand's and Pirate's Chart, and Zaldon's fish (eight kinds he takes in
+  the original are not engine items).
+- Appraisal: Drahbah only. An unappraised item remembers which Assault or
+  which notorious monster it came from; Nyzul Isle's are handed over as the
+  monster falls, without the Armoury Crate.
+- Beastmen's treasure: Peddlestox in three areas. She names the map square
+  instead of marking the map.
+
+Missing: the Hunt Registry (its Evoliths are not in the engine) and Domain
+Invasion.
 
 ### Mog House
 
@@ -1505,8 +1570,8 @@ Horutoto Ruins, Gusgen Mines and the Maze of Shakhrami have their doors
 (Gusgen's six oak doors open from their levers, each lever its own door
 only; the Outer Ruins' Stone Doors open to the touch), their monsters'
 drops and their treasure chests, and most of their notorious monsters;
-the Horutoto mission gates and Cracked Walls, the Strange Apparatuses
-and their quests are not set up. The other dungeons' doors, levers and
+the Horutoto mission gates and Cracked Walls and the quests of the
+Strange Apparatuses are not set up. The other dungeons' doors, levers and
 inner gates are not set up and they have no treasure chests or quests.
 Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
 holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime
@@ -1579,8 +1644,15 @@ and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
 needs no scroll: the engine teaches every Helix by Scholar level. Still
 missing: the Bard songs past 75 (their saved records need a new revision
 first), Blue Magic, the new ninjutsu, and spells with no family yet
-(Boost/Gain, Temper, Gravity II, Break, Addle, Distract and Frazzle,
-Dispelga, Arise, Impact, Meteor, Comet, Haste II, Drain III and others).
+(Dispelga, Impact, Meteor, Comet and others). Drain III and Temper II are
+job point gifts without a scroll, and the spell catalog is kept by scroll.
+Break, Arise, Absorb-Attri and the Boost and Gain spells work; what is learned
+of them is in the `.kit` sidecar, because the older spell record is full. The
+storms, Klimaform, Distract, Frazzle, Flurry
+(I and II), Addle, Gravity II, Haste II, Temper, Enlight and Endark work.
+ENGINE: a storm turns the weather for you alone, a companion under Haste II
+has Haste's 15 percent, Addle does not slow casting and Gravity II weighs as
+Gravity does (`authority/kit_spells.rs`).
 Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
 table's value; those of families the engine lacks (critical attack and
 defence bonus, damage limit, tactical parry and guard, skillchain and
@@ -1601,8 +1673,7 @@ the main spell path only, Nether Void (the next Drain or Aspir +50 %),
 Blood Rage (+20 % critical hit rate, 30 s, for you only) and Brazen Rush
 (+100 % double attack falling 10 every 3 s, under the earned-trait melee
 rules). The rest are missing: most need a status or system the engine
-lacks (Mana Wall, Impetus, Sacrosanctity, Palisade, Saboteur's potency,
-the new blood pacts LandSandBoat gives no numbers for, Courser's,
+lacks (Sacrosanctity, Palisade, Unbridled Learning, the new blood pacts LandSandBoat gives no numbers for, Courser's,
 Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
 others). Of those whose family exists, Smiting and Restoring Breath, Steady
 Wing, Mana Cede, Tactical Switch and Cooldown need a pet past level 75,
@@ -1610,18 +1681,37 @@ and the pets have only their level-75 definitions (a master past 75 calls
 the pet at 75, an engine bound); Healing Breath IV needs breath tiers the
 wyvern does not have; Holy Mist and Blindside would change the blood pact
 table bound into the Summoner record; Marcato and Crooked Cards need a mark
-in the saved song or roll, which re-derives its power; Hagakure needs Save
-TP; and Double and Triple Shot need more than one shot outside Barrage,
-which the saved ranged channel refuses. Job point gifts apply for the
+in the saved song or roll, which re-derives its power. Restraint, Impetus,
+Mana Wall, Saboteur, Double and Triple Shot, Hagakure, Presto and Perpetuance
+work (`authority/kit_99.rs`). ENGINE: Restraint raises the weapon skill's base
+damage; Mana Wall pays the damage from MP on the tick after the hit, so a hit
+above the HP left still knocks out; Double and Triple Shot multiply a landed
+shot and use the ammunition for it; Hagakure counts for melee weapon skills
+only; Saboteur lengthens the effect but does not strengthen it. Job point gifts apply for the
 main job at 99 where the engine models the stat: attack, defence,
 accuracy, evasion, magic attack, defence and accuracy, critical hit rate,
 double and triple attack, counter, subtle blow, Store TP, zanshin,
 recycle, Fast Cast, healing cast time, Elemental Celerity, cure potency,
-magic damage, skillchain damage, Shield Mastery, guarding, enhancing,
-singing and instrument skill, and the pets' accuracy, evasion, attack and
-defence. The others (magic evasion, the two-hour recast, critical damage,
-the magic skill bonuses, magic burst, enspell damage,
-superior level and the rest) are not applied. Relic, mythic and empyrean
+magic damage, magic burst, skillchain damage, Shield Mastery, guarding, every
+magic skill, singing and instrument skill, magic evasion, critical damage and
+defence, counter damage, enspell damage, Martial Arts, Dual Wield, Snapshot,
+Fencer, song casting time, blood pact delay, the special ability's wait (taken
+off once, thirty minutes after its use) and the pets' accuracy, evasion,
+attack and defence. The others (weapon skill damage, superior level, Treasure
+Hunter, Daken and the rest) are not applied. Of the job point types
+`job_points::WIRED` lists those with a rule (107 of 220 with the ones their own
+modules read); the others say so, take points only when no working type is left
+to raise, and give back what they hold. `retail_merits::UNWIRED` lists eleven
+merits without a rule: Diffusion (Blue Magic's own effects have no record for
+a companion), Loaded Deck (Random Deal never fails here), Lunge Effect (Swipe
+and Lunge always land), Primeval Zeal (no Collimated Fervor), Con Anima and Con
+Brio (no source gives a rule) among them. Abilities and
+their effects past the older records are in the `.kit` sidecar
+(`world_core::job_kit`); a save without it loads with none running. Missing up
+to 75: Sange (no Daken). The jug pets are drawn from the `pets.creatures`
+registry (`FFXI_PETS`); a build without it draws none. ENGINE: Consume Mana
+adds a tenth of the MP as damage after defence, and Accession's longer recast
+begins when the spell lands. Relic, mythic and empyrean
 weapons are missing; the relic and empyrean weapon skills stay refused,
 and a mythic weapon skill opens through Unlocking a Myth or its unlocked
 Vigil weapon (Nyzul Isle, below).
@@ -1694,7 +1784,8 @@ from level 75. Sight aggro, crystals, seals and weapon points read the same
 rule. The experience paid scales by the same table, with the
 original's caps (twice an even match to level 50, 2.5 times to 60, three
 times above). ENGINE: an even match pays an eighth of your level, not the
-original's flat 200; experience chains and the party's share are not done.
+original's flat 200; the party's share is not done. Experience
+chains follow LandSandBoat's table and timers (`world_core::exp_chain`).
 
 ### Spell damage and healing
 
@@ -1820,11 +1911,28 @@ before this keeps the bag it had; the clothes are not handed out later.
 The race lock of the starter pieces is not enforced (no one else can get
 them).
 
-Food and potions exist only as crafted items in the
-crafting satchel: no shop sells them yet, and a meal shows no status
-icon. Of a food's effects, ranged attack and accuracy, HP and MP
-recovered while resting, resistances and killer effects are not applied,
-and every race can eat raw fish and meat.
+Food and potions are kept in the crafting satchel; they are crafted or
+bought from the Curio Vendor Moogles of the three ports (Port San d'Oria,
+Port Bastok, Port Windurst; `content/lsb/curio-stock.tsv`), who open for
+business with the Rhapsody in White and also sell quivers, bolt and bullet
+pouches, toolbags, scrolls, treasure keys and an Instant Reraise; each row
+asks for a Rhapsody of its own, and only White, Umber, Azure and Crimson are
+given so far. LandSandBoat gives no recipe for the containers.
+
+**Usable items.** Every held item LandSandBoat scripts, food aside
+(`content/lsb/item-uses.tsv`, `world_core::item_uses`), is used from the item
+list, `/item`, a macro or the hotbar: potions that raise an attribute or a
+maximum, reraisers, drinks, powders and oils, containers (which open into what
+they hold), fireworks and the like. A use takes its casting time; walking
+breaks it off and nothing is spent; a use without effect is refused. A worn
+piece with an enchantment is used the same way after its wait since it was
+put on; its charges and its reuse time are kept beside the save (`.uses`),
+and the item window shows both. ENGINE: a reuse time longer than an hour is
+one Vana'diel day of play. Not usable: costume items and pieces, the Muting
+Potion, Hallowed Water, Dawn Mulsum, the Zoolater Hat, the Melt Baselard and
+the Enlight weapons (Hallowed, Sacred); Instant Retrace is not in the game.
+
+A meal shows no status icon, and every race can eat raw fish and meat.
 
 ### Monsters
 
@@ -2044,7 +2152,11 @@ members).
 Outside thirteen families, TP moves show in the log and
 in their results but play no animation or effect yet, their strength is
 the engine's estimate from LandSandBoat's data, and a status the engine
-does not have (Slow, Terror, Curse, Doom and others) is left out. Only
+does not have (Doom, Flash, Elegy and others) is left out. Slow, Weight,
+Plague, Curse, Terror, Amnesia, Charm and Max HP Down act on the player
+(`world_core::authority::ailment_actions`): Erase, Viruna, Cursna and Holy
+Water end those LandSandBoat lets them; Charm holds its victim still for at
+most 15 seconds (ENGINE: there is no party to turn on). Only
 field and quest monsters use them; a mission battlefield's opponents
 outside the thirteen families still use none. The Promathia and Aht
 Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
@@ -2129,7 +2241,7 @@ the other. The misses are saved in the population record (its tag then reads
 APC3, which a build before this one refuses). The waits of an area left
 behind run on by the world clock. Left out: Biast (no floor), Imdugud
 (Riverne - Site #B01 is a battle arena without field monsters), and
-Satiator and Khimaira (no rig); monsters drawn as an equipped
+Satiator (no rig; Khimaira has since come on a stand-in body); monsters drawn as an equipped
 character (Eba, Lugh, Ethniu, the Lamie and others); the opponents of quests,
 missions and battlefields; and Abyssea's light-called and the item-level
 monsters, which have no level or drops in LandSandBoat's rows. The ???'s and
@@ -2271,8 +2383,8 @@ tables as data; not played):
   - The ten areas' drop lists are carried (field spawns and called
     monsters, LandSandBoat's `mob_droplist`), so the pop items,
     currency, tomes and materials drop; 128 general items were added as
-    bag items (relic equipment and the relic armour's -1 pieces are not
-    carried, so they drop nothing).
+    bag items. The relic armour and its -1 pieces drop too
+    (`world_core::drop_gear`).
   - ENGINE-AUTHORED: the Dynamis Lord's own look is an assembled look the
     converter refuses, so he is drawn with the Shadow Lord's present
     body; his ??? stands 5 m east of LandSandBoat's spot, which has no
@@ -2326,8 +2438,10 @@ holds NW, SW, SE, NE, Central and CS Apollyon.
   twenty hours after the last sector entry before selling another; as
   Dynamis's wait between entries, that wait is not carried (no trusted
   real-time clock in the rules). Her other services (Ancient Beastcoin
-  storage, the chip exchange, the artifact and relic upgrades) are not
-  served.
+  storage, the chip exchange, the accessories, the artifact and relic
+  upgrades) are rows of the same menu
+  (`world_core::side_systems::armor_trades`). The engine's own
+  artifact pieces of the first jobs stand for the original's there.
 - **NW Apollyon** (`world_core::limbus_sectors`; LandSandBoat's
   `nw_apollyon.lua` and its Limbus battlefield at the 2024-03-16 commit
   whose ids are this client's, read as a behaviour reference; its spawn
@@ -2774,8 +2888,7 @@ facts for the missions LandSandBoat does not script; not played):
   (quest monsters, level 75); the fourteenth defeat meets the objective
   (LandSandBoat's required progress 14) and unlocks the Rune of Release,
   which pays the points (1,000, +10 % as leader, +50 % the first time)
-  and the Ancient Lockbox's Remedy and Hi-Potion +3 rolls (its
-  unappraised ring or box is not carried), and carries the character to
+  and the Ancient Lockbox's rolls, and carries the character to
   the staging point. Time running out, or three minutes fallen, fails
   it: 100 points, and out. A character found in Leujaoam Sanctum
   without the mission under way (a save made inside) is sent out. The
@@ -3682,8 +3795,7 @@ names, ids and events; not played in the viewer):
   ENGINE-AUTHORED: the "preferred" answer buys nothing (no preferences
   kept); the crates' draws are the engine's.
 - **Left out.** The Sage's vending preferences; the notorious monsters'
-  Armoury Crates and their ??? appraisal items (the unappraised items are
-  not engine items); the boss floors' armour; Nyzul Isle Uncharted Area Survey
+  Armoury Crates (their unappraised items are handed over as they fall); the boss floors' armour; Nyzul Isle Uncharted Area Survey
   (mission 52). Checked with event_run on an events cache baked for
   Nyzul Isle and Whitegate (`events.zones` now lists 77): the floor menu
   answers the group (picks 1 then Yes: 1; 2 then Yes: 2), the Rune of
@@ -3892,10 +4004,13 @@ renders and tests, not seen in play); a build without that cache draws the stabl
 the Wings of the Goddess past areas it is the install's armoured
 rider's chocobo (`ui/mount-past.creature`), as the client asks for
 there; rendered off-screen with each race, not seen in play. The ride is
-not saved (a saved game continues on foot). No [S] or Al Zahbi stables,
-no field renters, no Chocopass or Chocobo Ticket, no riding-time gear,
-no chocobo race, digging (only A Moogle Kupo d'Etat's `/dig`) or riding
-music; renting does not send pets
+not saved (a saved game continues on foot). Al Zahbi's, the [S] cities' and
+the field's renters rent by an engine menu, the [S] ones for gil instead of
+allied notes. No Chocopass or Chocobo Ticket, no riding-time gear,
+no chocobo race. Digging (`world_core::side_systems::digging`) has no
+raised chocobo's Burrow or Bore;
+the riding music is the chocobo's track, where the event
+music cache holds it; renting does not send pets
 away. Not played.
 
 ### Fields and Grounds of Valor
@@ -3904,8 +4019,12 @@ The book's pages are an engine menu,
 not the original book event, and a book is drawn as the engine's book
 marker; a Field Manual that already gives an engine camp's field
 practice keeps that and offers no regimes. A regime is not saved:
-leaving the area ends it. No tabs or what they buy (field support,
-ciphers), no repeating regimes, no daily limit on the gil, no Grounds prowesses or repeat bonus, no elite training. The
+leaving the area ends it. Tabs, the support they buy, repeating and the
+Grounds' prowesses are in (`world_core::side_systems::valor`). So are the
+rations and ciphers sold for tabs. The prowesses for skill gains, crystals
+and weapon skill damage follow engine rules (LandSandBoat only names them).
+Missing: the daily limit on the gil, the way to the home nation and elite
+training, which LandSandBoat has no rule for. The
 pages whose monsters the engine does not place are left out (28, mostly
 the deeper Grounds pages), as are the regime zones the engine does not
 build. Not played.
@@ -3921,7 +4040,7 @@ which the engine does not do. Left out: the 80 stock rows whose items the
 engine lacks (Tenzen's cipher among them: his alter ego has no owned
 model the converter accepts), buying from another nation's guards, the
 titles a ranked purchase grants, the experience bands' weekly limit and recharge,
-supply runs, garrisons, expeditionary forces, guard-delivered
+supply runs, expeditionary forces, guard-delivered
 missions, the outpost vendors, Besieged and Campaign links and
 conquest-based shop prices. Not played.
 
@@ -3938,18 +4057,19 @@ experiment and charge objectives) 1-1 and 1-2 have a step completed by arriving.
 
 ### Trust
 
-30 alter egos can be learned (the nine nation quest and
+40 alter egos can be learned (the nine nation quest and
 teacher ones, Trion, Maat, Cherukiki, Shikaree Z, Nashmeira, Ingrid,
 Shantotto, and the ciphers of Halver, Semih Lafihna, Abquhbah, Rahal,
 Kukki-Chebukki, Makki-Chebukki, Ovjang and Mnejing (sold for Assault
-points) and the six of Rhapsodies of Vana'diel);
-the other 92 of LandSandBoat's 122 are not
+points), the six of Rhapsodies of Vana'diel, the five of the Records of
+Eminence and the five of the Sparks shops, which the original sells only
+while a campaign runs);
+the other 82 of LandSandBoat's 122 are not
 (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
 source and blocker). Missing sources: the Festive Moogle and login
-campaigns, Records of Eminence's ciphers, allied notes,
-bayld, cruor, Besieged and Fields of Valor tabs; Prishe and Ulmia (their
-teachers are doors the engine does not decode), Tenzen (no owned rig
-converts his model) and the 33 LandSandBoat gives no source. The hidden
+campaigns (LandSandBoat keeps them off: their people are not in the
+client), bayld and Fields of Valor tabs; Prishe and Ulmia (their
+teachers are doors the engine does not decode) and the 33 LandSandBoat gives no source. The hidden
 quests' teachers teach as their scene starts (LandSandBoat's answer 2
 is not waited for; Shantotto's 529 and Rigobertine's 5062 end on it by
 default). A save holding one of the newer ciphers, or with a fourth or
@@ -3992,7 +4112,16 @@ menu or `/macros`. A command replays the Modern hotbar's path through the
 action lists, so it has the menus' rules; names match the rows the
 player's own lists show. Checked by tests (parsing, the file, a cast
 from a macro with its wait, the editor); not yet tried in a window.
-Targets include `<lastst>` and `<p0>`..`<p5>`. `/follow` steers the
+Targets include `<lastst>` and `<p0>`..`<p5>`. More commands wear items
+and equipment sets, shoot, search the bags, take friendly targets, and open
+list windows (Currencies, Key Items, Equipment Sets, Region Info, Log
+Filters, Map Markers; [PLAYING.md](PLAYING.md) lists them). The windows'
+layout is the engine's. Equipment sets are kept in
+`character-<id>.gearsets`, the filters, markers and key items already read
+in `character-<id>.pages`, beside the macros and never in a save. Key items
+take their categories, order, names and descriptions from the install
+(`ui/key_items.ui`, `FFXI_UI_KEY_ITEMS`); a build without that cache lists
+the engine's names in one category. `/follow` steers the
 viewer's run intent at the actor (the host checks each step) and keeps an
 engine-chosen gap, because the engine has no per-body radius for every
 actor (the original adds the two bodies' radii); it is checked by tests
@@ -4052,9 +4181,10 @@ and in off-screen captures; not yet seen in a window.
 
 Each area's field and battle music is LandSandBoat's (its `zone_settings`
 table, the tracks a retail server sends at zone-in); an area whose battle
-slot names no track keeps its field music in a fight (ENGINE). No mount
-music, and the music a battlefield or an event sets itself is not
-followed outside cutscenes. A build made before this table changed keeps
+slot names no track keeps its field music in a fight (ENGINE). The
+battlefields' own areas are in that table, so their fights have their
+music. A chocobo plays its track and a fish on the line one of the two
+fishing tracks (ENGINE: from the bite, not from the cast). A build made before this table changed keeps
 its old tracks until its zone music cache is baked again
 (`build-game.py --only`, [TOOLS.md](TOOLS.md)); a track the cache lacks
 is silent.
@@ -4062,11 +4192,11 @@ is silent.
 Waterfalls, rivers, fires, bells and the other sounds of an area come from
 their places (`ui/area.sounds`, `FFXI_AREA_SOUNDS`), each with the range and
 the hours its own program gives. Your footsteps sound by the ground, your
-footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`; ENGINE: only
-your own are heard). Effects, voices and area sounds are panned between left
+footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`), and so do those
+of residents and party members within 30 yalms of the camera (ENGINE:
+monsters, and Trusts drawn with their own models, walk silently). Effects, voices and area sounds are panned between left
 and right, and those behind you less so, as in the original. Under a roof the
-weather is heard as indoors. Missing: the sounds of town doors, and other
-people's footsteps. Not listened to in play.
+weather is heard as indoors. Missing: the sounds of town doors. Not listened to in play.
 
 The lamps, candles, torches and fires a zone places show their flames, with
 the smoke, spray and sparkles placed the same way (`ui/zone.flames`,

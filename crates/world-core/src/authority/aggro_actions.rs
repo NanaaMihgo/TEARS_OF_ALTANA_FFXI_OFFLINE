@@ -401,7 +401,12 @@ fn lose_interest(s: &mut State) {
             Ok(m) if actor > 0 => s.party_battle.actor(m).position,
             _ => s.player.position,
         };
-        let held = monster_skill_actions::held(s, id);
+        // The player's pet it fights is before it, wherever the player stands.
+        let pet = super::pet_actions::defender(s, id).map(|p| p.position());
+        let held = monster_skill_actions::held(s, id)
+            || pet.is_some_and(|p| {
+                at.distance(p) <= aggro::MELEE_REACH || at.distance(p) <= 20. && clear(s, at, p)
+            });
         let deodorized = effects.has(u32::from(actor), crate::spellbook::Spell::Deodorize);
         let sees = at.distance(target) <= aggro::MELEE_REACH || clear(s, at, target);
         let detected =

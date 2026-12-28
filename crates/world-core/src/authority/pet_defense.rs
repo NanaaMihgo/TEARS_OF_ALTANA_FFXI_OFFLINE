@@ -496,6 +496,7 @@ pub(super) fn defense_profile(
         skills,
         eligible,
         shield,
+        parry_bonus: 0,
     }
 }
 

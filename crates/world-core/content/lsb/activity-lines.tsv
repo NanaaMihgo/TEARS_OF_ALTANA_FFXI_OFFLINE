@@ -154,6 +154,10 @@ line	163	ENTERING_THE_BATTLEFIELD_FOR	7679	1	7679	Entering the battlefield for [
 line	163	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
 line	163	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
 line	163	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
+line	165	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
+line	165	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
+line	165	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
+line	165	PARTY_MEMBERS_HAVE_FALLEN	7581	0	7581	All party members have fallen in battle. Now leaving the battlefield.
 line	168	ENTERING_THE_BATTLEFIELD_FOR	7608	1	7608	Entering the battlefield for [...]!
 line	168	TIME_LIMIT_FOR_THIS_BATTLE_IS	7545	1	7545	The time limit for this battle is <number> minutes.
 line	168	TIME_IN_THE_BATTLEFIELD_IS_UP	7236	0	7236	Your time in the battlefield is up! Now exiting...
@@ -204,6 +208,55 @@ field	orb	brothers-d-aurphe	206	11
 field	orb	celery	206	16
 field	orb	demolition-squad	206	8
 field	orb	idol-thoughts	206	14
+field	orb	hills-are-alive	144	12
+field	orb	horns-of-war	139	11
+field	orb	early-bird-catches-the-wyrm	146	11
+field	orb	copycat	144	16
+field	orb	double-dragonian	139	15
+field	orb	seasons-greetings	146	15
+field	orb	cactuar-suave	168	5
+field	orb	come-into-my-parlor	206	1
+field	orb	operation-desert-swarm	144	17
+field	orb	todays-horoscope	139	16
+field	orb	royale-ramble	146	16
+field	orb	eye-of-the-storm	168	6
+field	orb	e-vase-ive-action	206	2
+field	orb	prehistoric-pigeons	144	18
+field	orb	contaminated-colosseum	139	17
+field	orb	moa-constrictors	146	17
+field	orb	the-scarlet-king	168	7
+field	orb	infernal-swarm	206	3
+field	orb	3-2-1	144	5
+field	orb	the-final-bout	144	14
+field	orb	royal-jelly	144	13
+field	orb	treasure-and-tribulations	146	4
+field	orb	an-awful-autopsy	206	15
+field	orb	factory-rejects	206	13
+field	orb	undying-promise	206	12
+field	orb	let-sleeping-dogs-die	206	10
+field	orb	die-by-the-sword	206	9
+field	orb	legion-xi-comitatensis	168	1
+field	orb	kindred-spirits	165	2
+field	orb	making-a-mockery	67	0
+field	orb	tough-nut-to-crack	64	0
+field	orb	compliments-to-the-chef	57	1
+field	orb	happy-caster	64	1
+field	orb	shadows-of-the-mind	67	1
+field	orb	simulant	17	1
+field	orb	playing-host	21	1
+field	orb	follow-the-white-rabbit	6	1
+field	orb	when-hell-freezes-over	6	2
+field	orb	brothers	6	3
+field	orb	holy-cow	6	4
+field	orb	like-the-wind	8	1
+field	orb	sheep-in-antlions-clothing	8	2
+field	orb	shell-we-dance	8	3
+field	orb	call-to-arms	57	0
+field	orb	bionic-bug	13	2
+field	orb	fire-in-the-sky	31	2
+field	orb	bugard-in-the-clouds	31	4
+field	orb	beloved-of-the-atlantes	31	5
+field	orb	test-your-mite	10	1
 field	zilart	0	163	0
 field	zilart	1	168	0
 field	zilart	2	179	0

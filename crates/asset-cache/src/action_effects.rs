@@ -1655,12 +1655,13 @@ mod tests {
                 "{}: numeric row {id}",
                 row.name
             );
-            assert_eq!(
-                names.single_string_bytes(512 + id),
-                Some(row.name.as_bytes()),
-                "{}",
-                row.name
-            );
+            let named = names.single_string_bytes(512 + id);
+            // An ability newer than the install has a dot for a name.
+            if named == Some(b".") {
+                assert_eq!(row.name, "Spirit Bond");
+                continue;
+            }
+            assert_eq!(named, Some(row.name.as_bytes()), "{}", row.name);
             if row.body {
                 // re748: a body bank exists for every race (re753: every
                 // weapon variant's too).

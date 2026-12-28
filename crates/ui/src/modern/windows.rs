@@ -471,8 +471,12 @@ impl Painter<'_> {
             self.text(&hint, bx + 12., base, size * 0.86, TEXT_DIM, false);
             bx + 8.
         } else {
-            // The end of a long line stays in sight.
-            let mut shown = chat.draft.as_str();
+            // The caret stays in sight: the start of a long line goes, and
+            // what follows the caret is cut at the box's edge.
+            let (mut shown, after) = chat
+                .draft
+                .split_at_checked(chat.draft.len().saturating_sub(chat.after))
+                .unwrap_or((&chat.draft, ""));
             while self.width(shown, size, false) > room {
                 let Some((at, _)) = shown.char_indices().nth(1) else {
                     break;
@@ -481,7 +485,16 @@ impl Painter<'_> {
             }
             let shown = shown.to_owned();
             self.text(&shown, bx + 8., base, size, TEXT, false);
-            bx + 9. + self.width(&shown, size, false)
+            let at = self.width(&shown, size, false);
+            let mut after = after;
+            while at + self.width(after, size, false) > room {
+                let Some((end, _)) = after.char_indices().next_back() else {
+                    break;
+                };
+                after = &after[..end];
+            }
+            self.text(after, bx + 11. + at, base, size, TEXT, false);
+            bx + 9. + at
         };
         let r = self.r(caret, by + 5. * k, 1.5, height - 10. * k);
         fill_round(

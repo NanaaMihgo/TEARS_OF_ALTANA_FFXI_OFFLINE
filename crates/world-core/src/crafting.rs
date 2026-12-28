@@ -84,6 +84,15 @@ pub const ITEMS_MORE_SOURCE: &str = include_str!("../content/lsb/craft-items-mor
 pub const SYNERGY_SOURCE: &str = include_str!("../content/lsb/craft-synergy.tsv");
 /// The items of the Synergy recipes that no other item table lists.
 pub const ITEMS_SYNERGY_SOURCE: &str = include_str!("../content/lsb/craft-items-synergy.tsv");
+/// Containers and Instant scrolls, only used (`crate::item_uses`).
+pub const ITEMS_USES_SOURCE: &str = include_str!("../content/lsb/craft-items-uses.tsv");
+/// What the battlefields give and their key items cost (`crate::bcnm`,
+/// `crate::enm`).
+pub const ITEMS_BATTLEFIELDS_SOURCE: &str =
+    include_str!("../content/lsb/craft-items-battlefields.tsv");
+/// What the side systems give and take that no other item table lists
+/// (`crate::side_systems`).
+pub const ITEMS_SIDE_SOURCE: &str = include_str!("../content/lsb/craft-items-side.tsv");
 /// re919: the guild key items (`guild_points.lua`'s `guildKeyItemTable`).
 pub const KEY_ITEMS_SOURCE: &str = include_str!("../content/lsb/craft-key-items.tsv");
 
@@ -356,6 +365,11 @@ pub fn items() -> &'static [ItemInfo] {
         let mut v = parse_items(ITEMS_SOURCE, true).expect("LandSandBoat craft-items.tsv");
         v.extend(parse_items(ITEMS_MORE_SOURCE, false).expect("LandSandBoat craft-items-more.tsv"));
         v.extend(parse_items(ITEMS_SYNERGY_SOURCE, false).expect("craft-items-synergy.tsv"));
+        v.extend(parse_items(ITEMS_USES_SOURCE, false).expect("craft-items-uses.tsv"));
+        v.extend(
+            parse_items(ITEMS_BATTLEFIELDS_SOURCE, false).expect("craft-items-battlefields.tsv"),
+        );
+        v.extend(parse_items(ITEMS_SIDE_SOURCE, false).expect("craft-items-side.tsv"));
         v
     })
 }
@@ -1159,10 +1173,16 @@ impl Record {
 
     /// LandSandBoat `calculateSynthResult` without gear modifiers.
     pub fn outcome(&mut self, recipe: &Recipe) -> Outcome {
-        self.outcome_with(recipe, [0; CRAFTS])
+        self.outcome_with(recipe, [0; CRAFTS], Default::default())
     }
-    /// [`Self::outcome`] with the levels worn gear adds to Cooking.
-    pub fn outcome_with(&mut self, recipe: &Recipe, worn: [u8; CRAFTS]) -> Outcome {
+    /// [`Self::outcome`] with the levels worn gear adds and what the meal
+    /// does.
+    pub fn outcome_with(
+        &mut self,
+        recipe: &Recipe,
+        worn: [u8; CRAFTS],
+        meal: crate::meals::Craft,
+    ) -> Outcome {
         let mut final_tier = 4u8;
         let mut can_hq = true;
         for (craft, level) in recipe.involved() {
@@ -1187,7 +1207,7 @@ impl Record {
                 4
             };
             final_tier = final_tier.min(tier);
-            let success: f64 = f64::min(success, 99.0);
+            let success: f64 = f64::min(success + f64::from(meal.success), 99.0);
             if self.random() * 100.0 > success {
                 return Outcome::Break(craft);
             }
@@ -1202,6 +1222,7 @@ impl Record {
             1 => 1.5625,
             _ => 0.0,
         };
+        let chance = chance + 100.0 * f64::from(meal.quality) / 512.0;
         if self.random() * 100.0 > chance.min(80.0) || chance == 0.0 {
             return Outcome::Normal;
         }
@@ -1254,11 +1275,15 @@ impl Record {
 
     /// Whether a broken synthesis loses this ingredient.
     pub fn loses(&mut self, item: u16) -> bool {
+        self.loses_with(item, 0)
+    }
+    /// [`Self::loses`] with `less` percent points off the chance.
+    pub fn loses_with(&mut self, item: u16, less: u8) -> bool {
         let base = loss_rate(item);
         if base == 0 {
             return false;
         }
-        let chance = u32::from(base.clamp(20, 100));
+        let chance = u32::from(base.saturating_sub(less).clamp(20, 100));
         // LandSandBoat rolls 1..=100 and loses at or under the chance.
         self.below(100) < chance
     }
@@ -1272,6 +1297,17 @@ impl Record {
         broke: bool,
         percent: u16,
         limit: CraftLimit,
+    ) -> Vec<Change> {
+        self.skill_up_with(recipe, broke, percent, limit, 0)
+    }
+    /// [`Self::skill_up`] with `more` percent points on the chance.
+    pub fn skill_up_with(
+        &mut self,
+        recipe: &Recipe,
+        broke: bool,
+        percent: u16,
+        limit: CraftLimit,
+        more: u8,
     ) -> Vec<Change> {
         let mut out = Vec::new();
         for (craft, level) in recipe.involved() {
@@ -1294,6 +1330,7 @@ impl Record {
             } else {
                 base / f64::from(6 - diff)
             };
+            chance += f64::from(more) / 100.0;
             chance *= f64::from(percent) / 100.0;
             if broke && !recipe.desynth {
                 chance /= 2.0;

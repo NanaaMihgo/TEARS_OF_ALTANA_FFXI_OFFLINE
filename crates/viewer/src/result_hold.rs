@@ -19,12 +19,15 @@
 //! - gives each new feed entry a presentation tick: a player melee result
 //!   its hand's landing on the player's body ([`player_hit_tick`]), a
 //!   monster melee result its attacker's swing contact
-//!   ([`monster_hit_tick`]); an entry of the same host tick ahead of a melee
+//!   ([`monster_hit_tick`]); the result of a spell, a weapon skill or a
+//!   monster's move the first result step of its own routine, at most
+//!   [`ACTION_CAP`] later (a ranged hit's own routine starts at the host's
+//!   tick, so it needs no hold); an entry of the same host tick ahead of a held
 //!   result (its critical, added effect, counter line) takes that result's
 //!   tick; any other entry its own host tick;
 //! - keeps the feed's order: an entry is never shown before the one ahead
 //!   of it, so a defeat line waits for its killing blow;
-//! - bounds every hold at [`CAP`] ticks after the host's tick
+//! - bounds every melee hold at [`CAP`] ticks after the host's tick
 //!   (ENGINE-AUTHORED, about a second);
 //! - shows everything at once on a scene change, a knockout, or when the
 //!   other party of a held melee result is no longer present.
@@ -39,6 +42,10 @@ use world_core::battle::{Entry, Kind, Source};
 /// ENGINE-AUTHORED: the longest a result is held after its host tick
 /// (60 ticks, one second).
 pub(crate) const CAP: u64 = 60;
+/// ENGINE-AUTHORED: the longest the result of a spell or weapon skill is
+/// held (two and a half seconds): the longest routines strike later than
+/// that, and the log and the HP of a fight that goes on must not wait.
+pub(crate) const ACTION_CAP: u64 = 150;
 /// The world's tick of a monster's first impact in its swing
 /// (`world_core::practice`).
 pub(crate) const MONSTER_IMPACT: f32 = 15.;
@@ -132,6 +139,9 @@ pub(crate) struct Inputs<'a> {
     pub player: Option<PlayerRound>,
     /// A monster's swing contact (routine ticks), when known.
     pub monster_contact: &'a mut dyn FnMut(u32) -> Option<f32>,
+    /// How long after its host tick the result of an action other than a
+    /// melee blow shows (`crate::effects::Effects::result_delay`).
+    pub action_delay: &'a mut dyn FnMut(&Entry) -> Option<u16>,
     /// Whether an entity is still present (a held result whose other party
     /// is gone is shown at once).
     pub present: &'a dyn Fn(u32) -> bool,
@@ -160,6 +170,10 @@ impl Hold {
     /// Whether the hold has been updated (it then stands for the feed).
     pub fn primed(&self) -> bool {
         self.primed
+    }
+    /// The newest entry taken in.
+    pub fn seen(&self) -> Option<u64> {
+        self.seen
     }
     /// The feed as shown: every entry up to the first held one.
     pub fn shown(&self) -> &VecDeque<Entry> {
@@ -196,7 +210,10 @@ impl Hold {
             .map(|e| match melee(&e.kind) {
                 Some(Melee::Player) => player_hit_tick(self.round, e.tick),
                 Some(Melee::Monster(id)) => monster_hit_tick((inputs.monster_contact)(id), e.tick),
-                None => e.tick,
+                None => {
+                    let delay = (inputs.action_delay)(e).map_or(0, u64::from);
+                    e.tick + delay.min(ACTION_CAP)
+                }
             })
             .collect();
         for i in (0..fresh.len()).rev() {
@@ -204,12 +221,12 @@ impl Hold {
                 && i + 1 < fresh.len()
                 && fresh[i + 1].tick == fresh[i].tick
             {
-                due[i] = due[i + 1];
+                due[i] = due[i].max(due[i + 1]);
             }
         }
         for (entry, due) in fresh.into_iter().zip(due) {
             // In order, and never past the cap.
-            let due = due.max(self.last_due).min(entry.tick + CAP);
+            let due = due.max(self.last_due.min(entry.tick + ACTION_CAP));
             self.last_due = due;
             self.held.push_back((due, *entry));
         }
@@ -219,7 +236,7 @@ impl Hold {
                     || matches!(melee(&e.kind), Some(Melee::Monster(id)) if !(inputs.present)(id))
                     || matches!(
                         e.kind,
-                        Kind::Hit { opponent, outgoing: true, source: Source::Strike, .. }
+                        Kind::Hit { opponent, outgoing: true, .. }
                             if !(inputs.present)(opponent.npc_id())
                     )
             });
@@ -242,7 +259,7 @@ impl Hold {
                     self.deaths.pop_front();
                 }
                 self.deaths
-                    .push_back((id, now.saturating_sub(entry.tick).min(CAP)));
+                    .push_back((id, now.saturating_sub(entry.tick).min(ACTION_CAP)));
             }
             self.shown.push_back(entry);
         }
@@ -339,6 +356,7 @@ mod tests {
                 opponent: Opponent::Area(MONSTER),
                 xp: 10,
                 job: None,
+                chain: 0,
             },
         )
     }
@@ -351,6 +369,7 @@ mod tests {
         present: bool,
         knocked_out: bool,
         scene: Option<u64>,
+        action: Option<u16>,
     }
     impl Rig {
         fn new() -> Self {
@@ -362,6 +381,7 @@ mod tests {
                 present: true,
                 knocked_out: false,
                 scene: Some(1),
+                action: None,
             };
             rig.step(0);
             rig
@@ -369,6 +389,7 @@ mod tests {
         fn step(&mut self, now: u64) {
             let contact = self.contact;
             let present = self.present;
+            let action = self.action;
             self.hold.update(
                 &self.feed,
                 Inputs {
@@ -376,6 +397,7 @@ mod tests {
                     scene: self.scene,
                     player: self.round,
                     monster_contact: &mut |_| contact,
+                    action_delay: &mut |e| action.filter(|_| !matches!(e.kind, Kind::Won { .. })),
                     present: &|_| present,
                     knocked_out: self.knocked_out,
                 },
@@ -383,6 +405,33 @@ mod tests {
         }
         fn shown(&self) -> Vec<u64> {
             self.hold.shown().iter().map(|e| e.sequence).collect()
+        }
+    }
+
+    #[test]
+    fn a_weapon_skill_shows_at_its_routines_result_step() {
+        let mut rig = Rig::new();
+        for (delay, shown_at) in [(70, 70), (400, ACTION_CAP)] {
+            let start = 1000 + u64::from(delay) * 10;
+            let first = start * 2;
+            rig.action = Some(delay);
+            rig.step(start - 1);
+            let mut skill = hit(first, start, true, 40);
+            if let Kind::Hit { source, .. } = &mut skill.kind {
+                *source = Source::FastBlade;
+            }
+            rig.feed.push_back(skill);
+            rig.feed.push_back(won(first + 1, start));
+            rig.step(start);
+            // The enemy keeps its HP and stands until the blow.
+            assert_eq!(rig.hold.held_enemy_damage(MONSTER), 40);
+            assert_eq!(rig.hold.death_lag(MONSTER), None);
+            rig.step(start + shown_at - 1);
+            assert!(!rig.shown().contains(&first));
+            rig.step(start + shown_at);
+            assert!(rig.shown().ends_with(&[first, first + 1]));
+            assert_eq!(rig.hold.held_enemy_damage(MONSTER), 0);
+            assert_eq!(rig.hold.death_lag(MONSTER), Some(shown_at));
         }
     }
 
@@ -588,6 +637,7 @@ mod tests {
                     scene: Some(1),
                     player: None,
                     monster_contact: &mut contact,
+                    action_delay: &mut |_| None,
                     present: &|_| true,
                     knocked_out: false,
                 },

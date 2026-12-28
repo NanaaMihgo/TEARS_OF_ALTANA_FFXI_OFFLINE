@@ -63,6 +63,13 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | `/treasure` | The Treasure Pool: what waits because your bag was full, and for how long (also Treasure on the action menu) |
 | `/roe` | Records of Eminence: the day's objective, those you have taken on, how far they are, and your sparks |
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
+| `/helpdesk` | The list of the windows below, with the time you have played (also Help Desk on the social menu) |
+| `/currencies` | What you own that is not an item: gil, conquest points, sparks, seals, Assault points, cruor, bayld and the rest |
+| `/equipsets` | Equipment sets: wear, keep, name or empty one of 200 |
+| `/region` | Who controls each region, and your Signet (also Region Info on the main menu) |
+| `/chatfilter` | Show or hide each kind of log line |
+| `/marker` | Put a marker with a note where you stand, or take one away; the large map shows them |
+| Print Screen or `/screenshot` | Keep a picture of the game as a PNG in the `screenshots` folder beside your saves |
 | F3 / F4 | Battle or local chat / mission and quest journal |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
 | Left click | Picks people, monsters and buttons: on a name, on the body or just beside it; a click on a door in reach opens it, on one farther off targets it |
@@ -236,10 +243,32 @@ Settings > Controls has the stick deadzone and invert Y.
     targets what that actor is fighting: you or a party member assists
     onto your fight. `/lockon` turns the camera lock on the current target
     on or off without engaging it.
+  - `/ra` a ranged attack; `/equip main "Name"` wears an item (`main`,
+    `sub`, `range`, `ammo`, `head`, `neck`, `ear1`, `ear2`, `body`,
+    `hands`, `ring1`, `ring2`, `back`, `waist`, `legs`, `feet`; no name
+    takes the piece off); `/equipset 3` wears set 3; `/lockstyle on` keeps
+    your look whatever armor you change to, until `/lockstyle off`, a job
+    change or the end of the session (`/lockstyleset 3` takes the look of
+    a set).
+  - `/recast "Name"`, `/check`, `/checkparam`, `/clock`, `/playtime`,
+    `/random` and `/itemsearch "Name"` (which of your bags hold it)
+    answer in the log or a window. `/targetnpc` and `/targetbnpc` take
+    the nearest person or enemy, and again the next one. `/focustarget`
+    keeps the target as `<ft>`. `/logout` returns to the title and
+    `/shutdown` asks before it leaves the game.
+  - `/ta <me>` and `/ta <p1>` target yourself or a party member: a
+    helpful spell or item then goes there without asking. `<stnpc>` and
+    `<stpc>` are `<st>` for enemies and people, or for the party, only;
+    `<ht>` is what your party fights.
+  - In `/echo` and in what you say, `<t>`, `<me>`, `<p1>`, `<hp>`,
+    `<hpp>`, `<mp>`, `<mpp>`, `<tp>`, `<pos>` and `<job>` become the name
+    or number they stand for.
   - `/p`, `/l` and `/t` lines are skipped (no party, linkshell or tell
     chat offline); any other line, an emote or plain chat, is typed as if
     on the chat line.
-  The same commands, except `/wait`, work on the chat line (T). Macros are
+  The same commands, except `/wait`, work on the chat line (T), where Up and
+  Down bring back the lines you entered and Left, Right, Home and End move
+  the caret. Macros are
   kept per character beside the settings, in `character-<id>.macros`, not
   in the save.
 - **Settings** on the game menu (Esc) opens every setting while you play:

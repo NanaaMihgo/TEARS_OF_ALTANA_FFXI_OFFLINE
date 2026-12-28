@@ -146,11 +146,13 @@ pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
             };
             let exp = award_exp(state, page.exp(state.warp_level()));
             state.battle.push(now, Kind::RegimeComplete { exp });
-            let received = state.wallet.credit(page.reward);
+            // Tabs, prowess and repeating (`side_systems::valor`).
+            let reward = super::side_actions::valor_actions::finished(state, page);
+            let received = state.wallet.credit(reward);
             state.battle.push(
                 now,
                 Kind::EnemyGil {
-                    amount: page.reward,
+                    amount: reward,
                     received,
                 },
             );
@@ -177,6 +179,7 @@ pub(super) fn award_exp(state: &mut State, amount: u32) -> u32 {
                 crate::battle::Kind::LimitPoints {
                     points,
                     merit_total: (gained > 0).then_some(state.merits.retail.points()),
+                    chain: 0,
                 },
             );
             return 0;

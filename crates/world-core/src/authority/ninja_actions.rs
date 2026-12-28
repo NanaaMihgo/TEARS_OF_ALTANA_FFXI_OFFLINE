@@ -169,7 +169,9 @@ impl Authority {
         if !s.ninja_runtime.begin(quote)? {
             return Ok(false);
         }
-        if s.gear_resists(crate::gear_mods::Mod::NinjaTool) {
+        let expert = s.merit("ninja_tool_expertise") as u8;
+        let expert = expert > 0 && s.tactical.skills.roll(expert);
+        if expert || s.gear_resists(crate::gear_mods::Mod::NinjaTool) {
             // The tool is not spent.
         } else if !s.inventory.remove(tool, 1) {
             return Err("Ninja tool payment changed after its check".into());
@@ -415,7 +417,7 @@ impl Authority {
             return Ok(false);
         };
         let id = round.opponent.npc_id();
-        let damage = s.health.hp;
+        let damage = s.job_scale(s.health.hp, "mijin_gakure_effect", 3);
         s.ninja_runtime.pay_mijin();
         enmity_action(s, id, 0);
         let before = round.enemy_hp;
@@ -583,9 +585,14 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         // Elemental ninjutsu merit (authored +2% potency per rank).
         let percent = 100
             + element_index(row.element).map_or(0, |e| s.ninja_runtime.merits().element_percent(e));
-        let base = (u32::from(elemental_potency(row.tier)) * u32::from(percent) / 100) as u16;
+        let base = (u32::from(elemental_potency(row.tier)) * u32::from(percent) / 100) as u16
+            + 2 * s.job_rank("elemental_ninjutsu_effect");
         // Ninjutsu takes no other magic attack bonus here.
-        let more = s.gear(crate::gear_mods::Mod::NinjutsuDamage).clamp(0, 100);
+        let mut more = s.gear(crate::gear_mods::Mod::NinjutsuDamage).clamp(0, 100)
+            + i32::from(s.merit("nin_magic_bonus"));
+        if s.ninja_runtime.stance() == Some(crate::ninja_runtime::Stance::Innin) {
+            more += i32::from(s.merit("innin_effect"));
+        }
         let base = crate::job_traits_extra::scale_up(base, more as u16);
         let base = s.magic_damage_on(row.native, id, base, false);
         let base = if s.maat_opponent(id) {

@@ -42,9 +42,17 @@
 //! - **4-2-3 A Vow of Truth**: Woh Gates' zone-in 7.
 //! - **4-2-4 Darrcuiln**: Woh Gates' Darkened Crevice plays 8 (the Tuft of
 //!   Golden Fur).
-//! - **4-3 The Gates** is then current and stops: LandSandBoat completes
-//!   it on Cirdas Caverns [U]'s event 1000 (the instance's way out) but has
-//!   no instance, battlefield or foes for it, so nothing opens the fight.
+//! - **4-3 The Gates**: LandSandBoat completes it on Cirdas Caverns [U]'s
+//!   event 1000 (the instance's way out) but has no instance, battlefield or
+//!   foes for it. ENGINE-AUTHORED: the Darkened Crevice leads into Cirdas
+//!   Caverns [U] (status 1), where one foe stands at an owned row that bears
+//!   the name Balamor's Adumbration (`quest_spawns`, caller `soa:82`); its
+//!   fall (status 2) carries the character back to Woh Gates, whose zone-in 9
+//!   completes the mission. Leaving otherwise, the crevice leads in again.
+//! - **4-3-1 Morimar**: the Alpine Trail's 46 and Mount Kamihr's zone-in 3,
+//!   which completes it (Sajjaka's Protective Ward) and leads back down.
+//! - **4-3-2 A New Force Arises** is then current and stops: it is played in
+//!   Outer Ra'Kaznar, an area the engine does not have.
 //!
 //! A character in Mount Kamihr with no step there (a save left mid-way) is
 //! carried back to Kamihr Drifts with no event (ENGINE: the summit has no
@@ -73,6 +81,21 @@ pub const STUDYING_UP: u8 = 79;
 pub const A_VOW_OF_TRUTH: u8 = 80;
 pub const DARRCUILN: u8 = 81;
 pub const THE_GATES: u8 = 82;
+pub const MORIMAR: u8 = 83;
+pub const A_NEW_FORCE_ARISES: u8 = 84;
+/// The Gates' statuses: in Cirdas Caverns [U], and its foe fallen.
+pub const GATES_INSIDE: u8 = 1;
+pub const GATES_WON: u8 = 2;
+/// Balamor's Adumbration (`quest-spawns.tsv`).
+pub const ADUMBRATION: u32 = 0x0110_f18e;
+/// The scene points of `level99-areas.tsv` in and out.
+pub const GATES_IN: &str = "gates-hollow";
+pub const GATES_OUT: &str = "gates-crevice";
+pub const WOH_GATES_WON: u16 = 9;
+pub const ALPINE_MORIMAR: u16 = 46;
+pub const SUMMIT_MORIMAR: u16 = 3;
+pub const PROTECTIVE_WARD: &str = "Sajjaka's Protective Ward";
+const GOT_WARD: &str = "Obtained key item: Sajjaka's Protective Ward.";
 
 /// The missions that keep a `Timer` day (3-6-5's, 4-1-5's).
 pub const TIMED: [u8; 2] = [GLIMMER_OF_PORTENT, A_DAY_IN_THE_LIFE_OF_A_PIONEER];
@@ -169,6 +192,9 @@ impl Record {
         if order(self.mission) > order(DARRCUILN) {
             out.push(TUFT_OF_GOLDEN_FUR);
         }
+        if order(self.mission) > order(MORIMAR) {
+            out.push(PROTECTIVE_WARD);
+        }
         out
     }
     /// Levil from 3-6-5 on (on Vana'diel day `today`).
@@ -207,9 +233,8 @@ impl Record {
                 })
             }
             A_DAY_IN_THE_LIFE_OF_A_PIONEER => Some(Step::play(LEVIL_PIONEER_WAIT)),
-            LIGHTING_THE_WAY | SAJJAKA | STUDYING_UP | A_VOW_OF_TRUTH | DARRCUILN | THE_GATES => {
-                Some(Step::play(LEVIL_LIGHTING))
-            }
+            LIGHTING_THE_WAY | SAJJAKA | STUDYING_UP | A_VOW_OF_TRUTH | DARRCUILN | THE_GATES
+            | MORIMAR => Some(Step::play(LEVIL_LIGHTING)),
             _ => None,
         }
     }
@@ -297,6 +322,7 @@ impl Record {
         let event = match self.mission {
             LIGHTING_THE_WAY => ALPINE_LIGHTING,
             STUDYING_UP => ALPINE_STUDYING,
+            MORIMAR => ALPINE_MORIMAR,
             _ => return None,
         };
         let before = *self;
@@ -311,6 +337,13 @@ impl Record {
     /// Woh Gates' Darkened Crevice on 4-2-4: 8 completes it (the Tuft of
     /// Golden Fur).
     pub fn darkened_crevice(&mut self, log: &mut Vec<Event>) -> Option<Step> {
+        if self.mission == THE_GATES && self.status <= GATES_INSIDE {
+            self.status = GATES_INSIDE;
+            return Some(Step {
+                scene: Some(GATES_IN),
+                ..Step::play(0)
+            });
+        }
         if self.mission != DARRCUILN {
             return None;
         }
@@ -337,6 +370,18 @@ impl Record {
                     carry: Some(back),
                     ..Step::play(event)
                 })
+            }
+            (MORIMAR, AWAY, MOUNT_KAMIHR) => {
+                self.complete(A_NEW_FORCE_ARISES, log);
+                log.push(Event::Note(GOT_WARD));
+                Some(Step {
+                    carry: Some(back),
+                    ..Step::play(SUMMIT_MORIMAR)
+                })
+            }
+            (THE_GATES, GATES_WON, WOH_GATES) => {
+                self.complete(MORIMAR, log);
+                Some(Step::play(WOH_GATES_WON))
             }
             // ENGINE: nothing to do on the summit: back down, no event.
             (_, _, MOUNT_KAMIHR) => Some(Step {
@@ -366,12 +411,26 @@ impl Record {
             _ => None,
         }
     }
+    /// 4-3's fight in Cirdas Caverns [U] is wanted.
+    pub fn gates_battle_wanted(self) -> bool {
+        (self.mission, self.status) == (THE_GATES, GATES_INSIDE)
+    }
+    /// Its foe has fallen; `false` when it was not wanted.
+    pub fn gates_battle_won(&mut self) -> bool {
+        let wanted = self.gates_battle_wanted();
+        if wanted {
+            self.status = GATES_WON;
+        }
+        wanted
+    }
     /// The statuses of these missions (LandSandBoat's `Status` and
     /// must-zone).
     pub(super) fn four_status_ok(self) -> bool {
         match self.mission {
             A_DAY_IN_THE_LIFE_OF_A_PIONEER => self.status <= MUST_ZONE,
             LIGHTING_THE_WAY | STUDYING_UP => self.status <= BACK,
+            THE_GATES => self.status <= GATES_WON,
+            MORIMAR => self.status <= AWAY,
             _ => false,
         }
     }
@@ -407,9 +466,11 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         out.push((KAMIHR_DRIFTS, SALVATION_EVENT, [0; 8]));
         out.push((KAMIHR_DRIFTS, ALPINE_LIGHTING, [0; 8]));
         out.push((KAMIHR_DRIFTS, ALPINE_STUDYING, [0; 8]));
+        out.push((KAMIHR_DRIFTS, ALPINE_MORIMAR, [0; 8]));
         if carried(MOUNT_KAMIHR) {
             out.push((MOUNT_KAMIHR, SUMMIT_LIGHTING, [0; 8]));
             out.push((MOUNT_KAMIHR, SUMMIT_STUDYING, [0; 8]));
+            out.push((MOUNT_KAMIHR, SUMMIT_MORIMAR, [0; 8]));
         }
     }
     if carried(CELENNIA_MEMORIAL_LIBRARY) {
@@ -418,6 +479,7 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
     if carried(WOH_GATES) {
         out.push((WOH_GATES, WOH_VOW, [0; 8]));
         out.push((WOH_GATES, CREVICE_DARRCUILN, [0; 8]));
+        out.push((WOH_GATES, WOH_GATES_WON, [0; 8]));
     }
     out
 }
@@ -752,7 +814,32 @@ pub(super) mod tests {
         assert!(r.mission_key_items().contains(&TUFT_OF_GOLDEN_FUR));
         assert_eq!(r.levil_four(0, &mut log).unwrap().event, LEVIL_LIGHTING);
         assert!(r.arrive_four(WOH_GATES, &mut log).is_none());
+        // 4-3: in, out without a win and in again, then the win.
+        assert!(!r.gates_battle_won());
+        for _ in 0..2 {
+            let step = r.darkened_crevice(&mut log).unwrap();
+            assert_eq!((step.event, step.scene), (0, Some(GATES_IN)));
+            assert!(r.arrive_four(WOH_GATES, &mut log).is_none());
+            r.validate().unwrap();
+        }
+        assert!(r.gates_battle_won() && !r.gates_battle_wanted());
+        r.validate().unwrap();
         assert!(r.darkened_crevice(&mut log).is_none());
+        assert_eq!(
+            r.arrive_four(WOH_GATES, &mut log).unwrap().event,
+            WOH_GATES_WON
+        );
+        // 4-3-1.
+        assert_eq!(r.mission(), MORIMAR);
+        assert_eq!(r.alpine_trail().unwrap().event, ALPINE_MORIMAR);
+        r.validate().unwrap();
+        assert_eq!(
+            r.arrive_four(MOUNT_KAMIHR, &mut log).unwrap().event,
+            SUMMIT_MORIMAR
+        );
+        assert_eq!(r.mission(), A_NEW_FORCE_ARISES);
+        assert_eq!(r.four_key_items(), [TUFT_OF_GOLDEN_FUR, PROTECTIVE_WARD]);
+        assert!(r.alpine_trail().is_none());
         r.validate().unwrap();
         assert_eq!(crate::soa::mission_name(THE_GATES), Some("The Gates"));
         assert_eq!(
@@ -762,7 +849,9 @@ pub(super) mod tests {
                 SAJJAKA,
                 STUDYING_UP,
                 A_VOW_OF_TRUTH,
-                DARRCUILN
+                DARRCUILN,
+                THE_GATES,
+                MORIMAR
             ]
         );
     }
@@ -777,6 +866,8 @@ pub(super) mod tests {
             [A_DAY_IN_THE_LIFE_OF_A_PIONEER, MUST_ZONE, 0, 2, 0],
             [LIGHTING_THE_WAY, BACK, 0, 0, 0],
             [THE_GATES, 0, 0, 0, 0],
+            [THE_GATES, GATES_WON, 0, 0, 0],
+            [MORIMAR, AWAY, 0, 0, 0],
             [COURIER_CATASTROPHE, 0, 0, 0, 0],
         ] {
             let r = capped.with_dusk_story(b);
@@ -785,11 +876,11 @@ pub(super) mod tests {
         }
         for bad in [
             [INTO_THE_FIRE, 0, 0, 1, 0],
-            [THE_GATES, 1, 0, 0, 0],
+            [THE_GATES, 3, 0, 0, 0],
             [A_DAY_IN_THE_LIFE_OF_A_PIONEER, 2, 0, 0, 0],
             [LIGHTING_THE_WAY, 3, 0, 0, 0],
             [GLIMMER_OF_PORTENT, 0, 64, 0, 0],
-            [83, 0, 0, 0, 0],
+            [A_NEW_FORCE_ARISES + 1, 0, 0, 0, 0],
         ] {
             assert_eq!(capped.with_dusk_story(bad), capped, "{bad:?}");
         }
@@ -800,7 +891,7 @@ pub(super) mod tests {
     #[test]
     fn the_scenes_and_actors() {
         let s = scenes();
-        assert_eq!(s.len(), 20);
+        assert_eq!(s.len(), 23);
         assert!(s.contains(&(MOUNT_KAMIHR, SUMMIT_LIGHTING, [0; 8])));
         assert!(s.contains(&(KAMIHR_DRIFTS, SALVATION_EVENT, [0; 8])));
         assert_eq!(PORT_STORAGE + 1, 17_825_965);

@@ -181,7 +181,8 @@ impl Authority {
                 {
                     return Ok(false);
                 }
-                next.health.hp = next.health.hp.saturating_sub(out.hp_cost);
+                let kept = out.hp_cost * next.job_rank("spirit_link_effect") / 100;
+                next.health.hp = next.health.hp.saturating_sub(out.hp_cost - kept);
                 amount = next.pets.player_mut().heal(out.pet_heal);
                 // This bounded old-era cleanse policy is authored; it adds no
                 // post2012 Amnesia/Curse/Doom removal or TP transfer.
@@ -463,7 +464,13 @@ fn strike(
         reduce_hate(state, payment.target, Recipient::Player, 100)?;
         return Ok(0);
     }
-    let source = crate::physical::player(state);
+    let mut source = crate::physical::player(state);
+    let more = if payment.ability == Ability::HighJump {
+        "high_jump_effect"
+    } else {
+        "jump_effect"
+    };
+    source.attack = source.attack.saturating_add(3 * state.job_rank(more));
     let defender = match payment.target {
         Target::Enemy(enemy) => crate::physical::enemy(
             state,

@@ -28,7 +28,7 @@
 //! or off without engaging it.
 use super::sub_target::Candidate;
 use super::*;
-use crate::macros::{self, Aim, Token};
+use crate::macros::{self, Aim};
 use world_core::party::Member;
 
 /// ENGINE-AUTHORED: the body radius used for the player, the party members
@@ -64,6 +64,21 @@ pub struct Targets {
     started: bool,
     /// `<lastst>`: the last candidate chosen with the sub-target cursor.
     last_sub: Option<Candidate>,
+    /// Yourself or a party member as the target (`play::text_commands`).
+    pub(super) friend: Option<Candidate>,
+    /// `<ft>`: the focus target.
+    pub(super) focus: Option<Candidate>,
+    /// The kinds `<stnpc>` and `<stpc>` leave the sub-target cursor.
+    pub(super) sub_kind: Option<SubKind>,
+}
+
+/// Which candidates the sub-target cursor offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubKind {
+    /// `<stnpc>`: the area's actors.
+    Npcs,
+    /// `<stpc>`, `<stpt>`, `<stal>`: yourself and the party.
+    Party,
 }
 
 /// The camera-relative run toward `target` (x: the view's +X side, y:
@@ -127,7 +142,7 @@ pub fn party_row(n: u8, members: &[Member]) -> Option<Candidate> {
 
 impl PlayState {
     /// The party list's members in order (none without the party).
-    fn party_list(&self) -> Vec<Member> {
+    pub(super) fn party_list(&self) -> Vec<Member> {
         if !self.party_battle.used() {
             return Vec::new();
         }
@@ -148,22 +163,7 @@ impl PlayState {
     /// The actor a `/follow` or `/assist` names.
     fn aim_candidate(&self, aim: &Aim) -> Result<Candidate, String> {
         match aim {
-            Aim::Token(token) => match *token {
-                Token::Default | Token::Target => self
-                    .selected_target
-                    .map(Candidate::Npc)
-                    .ok_or_else(|| "You have no target (<t>).".into()),
-                Token::Me => Ok(Candidate::Own),
-                Token::Party(n) => self.party_token(n),
-                Token::Battle => self
-                    .battle_target()
-                    .map(Candidate::Npc)
-                    .ok_or_else(|| "You are not fighting anything (<bt>).".into()),
-                Token::LastSub => self
-                    .last_sub_target()
-                    .ok_or_else(|| "No sub-target has been chosen yet (<lastst>).".into()),
-                Token::Sub => Err("Use <t>, <bt>, <lastst>, <p1> or a name here.".into()),
-            },
+            Aim::Token(token) => self.stands_for(*token),
             Aim::Name(name) => {
                 let wanted = macros::name_key(name);
                 if let Some(m) = self
@@ -191,7 +191,7 @@ impl PlayState {
             }
         }
     }
-    fn candidate_name(&self, who: Candidate) -> String {
+    pub(super) fn candidate_name(&self, who: Candidate) -> String {
         match who {
             Candidate::Own => "yourself".into(),
             Candidate::Member(m) => world_core::party_battle::label(m).into(),
@@ -389,6 +389,7 @@ impl PlayState {
 mod tests {
     use super::*;
     use crate::macros::Act;
+    use crate::macros::Token;
     use world_core::journey::{GUIDE, SCOUT};
 
     /// A play state on the flat test floor with the player `away` units
@@ -569,12 +570,10 @@ mod tests {
         assert_eq!(play.selected_target, Some(GUIDE));
         play.remember_sub_target(Candidate::Own);
         play.run_macro_act(Act::Target(Token::LastSub));
-        assert_eq!(play.selected_target, Some(GUIDE));
-        assert!(play
-            .notice
-            .as_deref()
-            .unwrap()
-            .contains("/ta cannot take it"));
+        // Yourself: the actor is let go of.
+        assert_eq!(play.selected_target, None);
+        assert_eq!(play.friendly_target(), Some(Candidate::Own));
+        play.run_macro_act(Act::Target(Token::Default));
         assert_eq!(play.party_token(0), Ok(Candidate::Own));
         assert!(play.party_token(1).is_err());
         play.run_macro_act(Act::Target(Token::Party(2)));

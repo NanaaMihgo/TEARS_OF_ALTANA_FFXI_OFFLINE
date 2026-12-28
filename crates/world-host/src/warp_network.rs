@@ -220,8 +220,11 @@ impl Host {
         // instance's entry): In a Haze of Glory's 33 back in Garlaige
         // Citadel [S], Light in the Darkness's 902, mission 14's Batallia
         // Downs [S] arrivals, and the instance battles on the way in.
-        if key.network == wn::Network::Waypoint
-            && world_core::gate_passages::by_index(key.index).is_some()
+        // So is the end of a scene that carries the character on, and the way
+        // into the Walk of Echoes (`level99_areas`).
+        if (key.network == wn::Network::Waypoint
+            && world_core::gate_passages::by_index(key.index).is_some())
+            || key.network == wn::Network::Level99
         {
             destination.wings_arrival(left);
             destination.crystal_war_arrival(left);

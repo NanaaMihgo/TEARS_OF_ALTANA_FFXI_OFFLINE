@@ -1322,6 +1322,15 @@ impl State {
     pub fn expansion_book(self) -> crate::expansion_magic::Book {
         self.expansion
     }
+    /// The spells the sidecar beside the save keeps
+    /// (`expansion_magic::Book::more`).
+    pub fn restore_more_spells(&mut self, more: &[(Spell, u16)]) -> Result<(), String> {
+        let mut next = *self;
+        next.expansion.restore_more(more)?;
+        next.validate()?;
+        *self = next;
+        Ok(())
+    }
     /// re801: installs a trusted expansion book (fixtures and tools); the
     /// shared catalog's additional magic must be adopted.
     pub fn restore_expansion_book(
@@ -1338,7 +1347,9 @@ impl State {
     pub fn expansion_used(self) -> bool {
         self.expansion.used()
             || self.effects.overlay_used()
-            || self.spell.is_some_and(Spell::expansion)
+            || self
+                .spell
+                .is_some_and(|s| crate::expansion_magic::SPELLS.contains(&s))
     }
     /// re801: the expansion spell record (`expansion_magic::RECORD_SIZE`):
     /// knowledge, recasts, an expansion spell's cast fields (the additional
@@ -1353,7 +1364,10 @@ impl State {
         let rows = self.effects.overlay_rows();
         let revision = crate::expansion_magic::revision_for(self.expansion, &rows);
         self.expansion.encode_into(&mut b, revision);
-        if self.spell.is_some_and(Spell::expansion) {
+        if self
+            .spell
+            .is_some_and(|s| crate::expansion_magic::SPELLS.contains(&s))
+        {
             b[CAST_AT] = self.event as u8;
             b[CAST_AT + 1] = u8::from(self.free);
             b[CAST_AT + 2..CAST_AT + 4]
@@ -1430,7 +1444,7 @@ impl State {
             }
             id => {
                 let spell = Spell::decode(id)?;
-                if !spell.expansion()
+                if !crate::expansion_magic::SPELLS.contains(&spell)
                     || prefix.spell.is_some()
                     || prefix.elapsed.is_some()
                     || prefix.target.is_some()
@@ -1667,7 +1681,7 @@ impl State {
         let healing = cast_friendly(spell, self.target);
         if !self.spells().contains(&spell)
             || self.friend.is_some() && !healing
-            || (matches!(spell, Spell::Raise | Spell::RaiseII)
+            || (matches!(spell, Spell::Raise | Spell::RaiseII | Spell::Arise)
                 || crate::complete_magic::fallen_target(spell))
                 && self.friend.is_none()
         {
@@ -1799,7 +1813,7 @@ impl State {
             || self.remaining(spell) != 0
             || spell.friendly() != target.is_none()
             || friend.is_some() && (!self.party || !spell.friendly())
-            || (matches!(spell, Spell::Raise | Spell::RaiseII)
+            || (matches!(spell, Spell::Raise | Spell::RaiseII | Spell::Arise)
                 || crate::complete_magic::fallen_target(spell))
                 && friend.is_none()
         {
@@ -1926,6 +1940,15 @@ impl State {
     /// An interrupted cast's spell is ready again (`crate::mp_refund`).
     pub(crate) fn return_recast(&mut self, spell: Spell) {
         self.set_recast(spell, 0);
+    }
+    /// A finished cast's recast starts again.
+    pub(crate) fn restart_recast(&mut self, spell: Spell) {
+        self.set_recast(spell, self.definition(spell).recast_ticks);
+    }
+    /// Keep `percent` of a finished cast's recast.
+    pub(crate) fn cut_recast(&mut self, spell: Spell, percent: u16) {
+        let left = u32::from(self.remaining(spell)) * u32::from(percent) / 100;
+        self.set_recast(spell, left as u16);
     }
     /// Records resolution only; host separately applies validated effect amounts.
     pub fn resolve(&mut self, hit: bool) -> Result<bool, String> {

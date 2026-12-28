@@ -325,7 +325,12 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
                 .flatten()
                 .find(|r| r.opponent.npc_id() == effect.actor)
                 .unwrap_or(round);
-            let Some(amount) = round.poison(effect.strength) else {
+            let more = if effect.spell == 232 {
+                0
+            } else {
+                state.merit("elemental_debuff_effect")
+            };
+            let Some(amount) = round.poison(effect.strength + more) else {
                 continue;
             };
             store_control_round(state, round)?;

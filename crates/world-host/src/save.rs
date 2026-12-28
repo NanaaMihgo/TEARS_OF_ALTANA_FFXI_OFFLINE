@@ -658,6 +658,8 @@ pub struct SnapshotData {
     pub roe: world_core::roe::Record,
     /// The Mog House room (kept beside the save, `crate::mog_room`).
     pub mog_room: world_core::mog_room::Record,
+    /// The side systems (kept beside the save, `crate::side_systems`).
+    pub side: world_core::side_systems::Record,
     /// A Crystalline Prophecy's mission and key items (kept beside the
     /// save, `crate::acp`).
     pub acp: world_core::acp::Record,
@@ -665,6 +667,10 @@ pub struct SnapshotData {
     /// (`world_core::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     pub post75_abilities: world_core::post75_abilities::Record,
+    /// Abilities, effects and chains of `world_core::job_kit` (kept beside
+    /// the save, `world_host::job_kit`).
+    pub job_kit: world_core::job_kit::Record,
+    pub item_uses: world_core::item_uses::Record,
     /// Dynamis progress (`world_core::dynamis`; kept beside the save,
     /// `world_host::dynamis`).
     pub dynamis: world_core::dynamis::Record,
@@ -5156,8 +5162,11 @@ impl Snapshot {
             conquest: Default::default(),
             roe: Default::default(),
             mog_room: Default::default(),
+            side: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            job_kit: Default::default(),
+            item_uses: Default::default(),
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),
@@ -8849,8 +8858,11 @@ pub(crate) mod tests {
             conquest: Default::default(),
             roe: Default::default(),
             mog_room: Default::default(),
+            side: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            job_kit: Default::default(),
+            item_uses: Default::default(),
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),

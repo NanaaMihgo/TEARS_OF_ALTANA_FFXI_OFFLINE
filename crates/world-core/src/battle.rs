@@ -640,6 +640,15 @@ pub enum Kind {
         ability: crate::post75_abilities::Ability,
         amount: Option<u16>,
     },
+    /// An ability of `crate::job_kit` used; `amount` is its figure (TP, a
+    /// daze's level) when its message has one.
+    JobKit {
+        ability: crate::job_kit::Ability,
+        target: Option<crate::practice::Opponent>,
+        amount: u16,
+    },
+    /// One of its effects wore off the player.
+    JobKitOff(crate::job_kit::Effect),
     /// A level 76-99 ability's effect wore off.
     Post75AbilityOff(crate::post75_abilities::Ability),
     DragoonAbility {
@@ -669,6 +678,10 @@ pub enum Kind {
     BeastmasterScan {
         actor: u32,
         distance: u16,
+    },
+    /// The player's called pet (its profile) was defeated.
+    PetFell {
+        profile: u16,
     },
     PetReleased {
         kind: crate::pets::Kind,
@@ -787,18 +800,24 @@ pub enum Kind {
         opponent: Opponent,
         xp: u32,
         job: Option<Job>,
+        /// The experience chain's number (0: none, `crate::exp_chain`).
+        chain: u16,
     },
     /// re794: a victory's EXP became limit points; `merit_total` is the
     /// merit-point stock when a point was earned (owned messages 371, 50).
     LimitPoints {
         points: u32,
         merit_total: Option<u8>,
+        /// The chain's number (0: none).
+        chain: u16,
     },
     /// re799: a victory's capacity points; `job_point_total` is the main
     /// job's job points when one was earned (LandSandBoat messages 718, 719).
     CapacityPoints {
         points: u32,
         job_point_total: Option<u16>,
+        /// The capacity chain's number (0: none).
+        chain: u16,
     },
     /// re799: a job point type raised (LandSandBoat message 720).
     JobPointRaised {
@@ -865,6 +884,10 @@ pub enum Kind {
     Fishing(crate::fishing::Event),
     /// A harvesting, excavation, logging or mining line (`crate::helm::Event`).
     Helm(crate::helm::Event),
+    /// A line of the side systems (`crate::side_systems`).
+    Side(crate::side_systems::Event),
+    /// A line of a used item (`crate::item_uses`).
+    Item(crate::item_uses::Event),
     /// A satchel item eaten or drunk (`crate::meals`): a food (`ate`), or
     /// a medicine with what it restored and how many effects it removed.
     SatchelUsed {
@@ -1269,12 +1292,16 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::DragoonAbility{ability,amount,..}=>format!("{}: {amount} HP.",ability.label()),
             Self::Post75Ability { ability, amount: Some(amount) } => format!("{}: {amount}.", ability.label()),
             Self::Post75Ability { ability, amount: None } => format!("You use {}.", ability.label()),
+            Self::JobKit { ability, amount: 0, .. } => format!("You use {}.", ability.label()),
+            Self::JobKit { ability, amount, .. } => format!("{}: {amount}.", ability.label()),
+            Self::JobKitOff(effect) => format!("{} wears off.", effect.label()),
             Self::Post75AbilityOff(ability) => format!("{} wears off.", ability.label()),
             Self::WyvernBreath{action,amount,..}=>format!("{}: {amount} HP.",u8::try_from(action.saturating_sub(200)).ok().and_then(|id|crate::dragoon::BreathKind::decode(id).ok()).map_or("Wyvern breath",|b|b.label())),
             Self::BeastmasterGauge{actor,chance}=>format!("Gauge: Charm chance {chance}% (target {actor:#010x})."),
             Self::BeastmasterMove{id,target,amount}=>format!("Pet {} toward {}: {amount} HP.",id.label(),target.label()),
             Self::BeastmasterScan{actor,distance}=>format!("Wide Scan: {actor:#010x}, {distance}m."),
             Self::PetOrder(order) => format!("Pet order: {}.", order.label()),
+            Self::PetFell { profile } => format!("{} falls to the ground.", crate::pets::profile(profile).map_or("Your pet", |d| d.label)),
             Self::PetReleased { kind, source } => format!("{} released{}.", kind.label(), source.map_or_else(String::new, |id| format!(" (source {id:#010x})"))),
             Self::BardSongResolved { song,target,divisor,applied } => {
                 let result=if applied && crate::bard_catalog::definition(song).family==crate::bard_catalog::Family::Finale {"removed one effect"}
@@ -1495,7 +1522,9 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Healed { amount, source } => format!("{} restores {amount} HP.", source.label()),
             Self::Casting(source) => format!("Casting {}.", source.label()),
             Self::Interrupted(source) => format!("{} interrupted.", source.label()),
-            Self::Won { opponent, xp, job } => format!(
+            Self::Won {
+                opponent, xp, job, ..
+            } => format!(
                 "{} defeated. +{xp} {} EXP.",
                 opponent.label(),
                 job.map_or("training", Job::label)
@@ -1503,6 +1532,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::LimitPoints {
                 points,
                 merit_total,
+                ..
             } => match merit_total {
                 Some(total) => format!(
                     "You gain {points} limit points. You earn a merit point! (Total: {total})"
@@ -1512,6 +1542,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::CapacityPoints {
                 points,
                 job_point_total,
+                ..
             } => match job_point_total {
                 Some(total) => format!(
                     "You gain {points} capacity points. You earn a job point! (Total: {total})"
@@ -1542,6 +1573,12 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 "Desynthesis: you obtain {count} {}.",
                 crate::crafting::item_name(item)
             ),
+            Self::CraftKeyItem { id, gil: 0 } => {
+                format!(
+                    "Obtained key item: {}.",
+                    crate::crafting::key_item_name(id)
+                )
+            }
             Self::CraftKeyItem { id, gil } => format!(
                 "Obtained key item: {} ({gil} gil).",
                 crate::crafting::key_item_name(id)
@@ -1568,6 +1605,8 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             ),
             Self::Fishing(event) => event.line(),
             Self::Helm(event) => event.line(),
+            Self::Side(event) => event.line(),
+            Self::Item(event) => event.line(),
             Self::SatchelUsed { item, ate, hp, mp, removed } => {
                 let name = crate::crafting::item_name(item);
                 if ate {

@@ -7183,6 +7183,7 @@ mod tests {
             skills: [200; 3],
             eligible: [false, false, true],
             shield: None,
+            parry_bonus: 0,
         };
         let physics = crate::physical::CompanionResolution {
             attackers: [f; 6],

@@ -1505,6 +1505,13 @@ impl Playback {
             Self::AuthoredBook | Self::AuthoredCrystal | Self::Creature { .. } => None,
         }
     }
+    /// The character body drawn for this actor, whose feet sound as it walks.
+    pub fn walking_body(&mut self) -> Option<&mut avatar::Playback> {
+        match self {
+            Self::Companion { rig: Some(_), .. } => None,
+            other => other.face_body(),
+        }
+    }
     pub fn defeat_alpha(&self, state: &PlayState, id: u32) -> Option<f32> {
         match self {
             Self::Creature {

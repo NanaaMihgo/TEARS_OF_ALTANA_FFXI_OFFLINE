@@ -470,7 +470,8 @@ fn quest_supplies() -> &'static [Offer] {
 
 /// Whether the engine has some other source for `item` besides the auction's
 /// quest-supply rule: a town shop, a synthesis recipe, a field or fishing
-/// monster's drop, or a fishing catch.
+/// monster's drop, a fishing catch, an orb battlefield's loot, a ??? that
+/// hides it, or Sanraku.
 fn supplied_elsewhere(item: Item, id: u16) -> bool {
     shops()
         .iter()
@@ -479,6 +480,12 @@ fn supplied_elsewhere(item: Item, id: u16) -> bool {
         || crate::field_drops::yields(id)
         || crate::fishing::item(id).is_some()
         || crate::crafting::item(id).is_some_and(|i| i.made)
+        || crate::field_pops::finds().iter().any(|f| f.item == id)
+        || crate::znm::LURES.iter().any(|l| l.item == id)
+        || crate::bcnm::table()
+            .iter()
+            .flat_map(|f| &f.loot)
+            .any(|g| g.rows.iter().any(|r| r.item == id))
 }
 
 /// Whether a player can come by item `id` at all: some shop, monster,
@@ -510,7 +517,8 @@ pub fn quest_supply(item: Item) -> bool {
 pub const EZURA_ROMAZURA: u32 = 0x0105_e27c;
 
 /// The scroll items of the spells some job learns only past level 75 (a
-/// learning level of 76 to 99 for at least one job), in item order.
+/// learning level of 76 to 99 for at least one job) and of the shared
+/// table's newest ones (the storms to Flurry II), in item order.
 pub fn late_scrolls() -> &'static [Item] {
     static ITEMS: OnceLock<Vec<Item>> = OnceLock::new();
     ITEMS.get_or_init(|| {
@@ -521,6 +529,7 @@ pub fn late_scrolls() -> &'static [Item] {
                 crate::jobs::Job::ROSTER
                     .iter()
                     .any(|j| d.required_level(*j).is_some_and(|l| l > 75))
+                    || crate::expansion_magic::newest().contains(&d.spell)
             })
             .filter_map(|d| Item::decode(d.scroll as u32).ok())
             .collect();
@@ -554,6 +563,7 @@ fn late_scroll_supplies() -> &'static [Offer] {
             .iter()
             .copied()
             .filter(|item| !quest_supply(*item))
+            .filter(|item| !crate::quest_log::given_items().contains(&(*item as u16)))
             .filter(|item| !sold_in_play(*item))
             .filter(|item| {
                 let id = id_of(*item);
@@ -564,14 +574,21 @@ fn late_scroll_supplies() -> &'static [Offer] {
             .filter(|item| !catalog.iter().any(|o| o.item == *item && o.buy > 0))
             .filter_map(|item| {
                 let row = auction_row(item)?;
-                if row.value.auctionable() {
+                let listed = crate::expansion_magic::newest()
+                    .iter()
+                    .find(|s| crate::expansion_magic::row(**s).scroll == item as u32)
+                    .map(|s| crate::expansion_magic::price(*s))
+                    .filter(|price| *price > 0);
+                // A scroll no NPC buys is on no auction row of its own.
+                if row.value.auctionable() && row.value.sell > 0 {
                     return None;
                 }
-                let buy = row
-                    .value
-                    .sell
-                    .saturating_mul(AUCTION_BUY_FACTOR)
-                    .max(AUCTION_MIN_PRICE);
+                let buy = listed.unwrap_or_else(|| {
+                    row.value
+                        .sell
+                        .saturating_mul(AUCTION_BUY_FACTOR)
+                        .max(AUCTION_MIN_PRICE)
+                });
                 let sell = row.value.sell.saturating_mul(AUCTION_SELL_FACTOR).min(buy);
                 Some(Offer { item, buy, sell })
             })
@@ -1070,13 +1087,17 @@ mod tests {
             let v = &auction_row(o.item).unwrap().value;
             if engine_supply(o.item) {
                 // ENGINE POLICY: an EX or RARE quest item the engine has no
-                // other source for, sold at the same formula.
-                assert_eq!(
-                    o.buy,
-                    v.sell
-                        .saturating_mul(AUCTION_BUY_FACTOR)
-                        .max(AUCTION_MIN_PRICE)
-                );
+                // other source for, sold at the same formula; a scroll an
+                // unplaced shop lists keeps that shop's price.
+                let listed = crate::expansion_magic::newest()
+                    .iter()
+                    .find(|s| crate::expansion_magic::row(**s).scroll == o.item as u32)
+                    .map_or(0, |s| crate::expansion_magic::price(*s));
+                let formula = v
+                    .sell
+                    .saturating_mul(AUCTION_BUY_FACTOR)
+                    .max(AUCTION_MIN_PRICE);
+                assert_eq!(o.buy, if listed > 0 { listed } else { formula });
                 assert!(o.sell <= o.buy);
                 continue;
             }
@@ -1210,7 +1231,11 @@ mod tests {
             let drop = crate::field_drops::yields(item as u16);
             let listed = catalog.iter().any(|o| o.item == item && o.buy > 0);
             let rule = late_scroll_supply(item);
-            if !(shop || drop || listed || rule) {
+            // Flurry's shop is in Selbina, whose keeper is not placed: its
+            // scroll is an ordinary auction row.
+            let auctioned = auction().iter().any(|o| o.item == item && o.buy > 0);
+            let given = crate::quest_log::given_items().contains(&(item as u16));
+            if !(shop || drop || listed || rule || auctioned || given) {
                 missing.push(item);
             }
             if rule {
@@ -1224,15 +1249,35 @@ mod tests {
             [
                 Item::CuragaVScroll,
                 Item::HolyIIScroll,
+                Item::HasteIIScroll,
+                Item::TemperScroll,
+                Item::EnlightScroll,
+                Item::EndarkScroll,
                 Item::ThunderVScroll,
+                Item::GravityIIScroll,
+                Item::AbsorbAttriScroll,
                 Item::BlizzajaScroll,
                 Item::ThundajaScroll,
+                Item::DistractScroll,
+                Item::DistractIIScroll,
+                Item::FrazzleScroll,
+                Item::FrazzleIIScroll,
                 Item::FiraIIScroll,
                 Item::BlizzaraIIScroll,
                 Item::AeraIIScroll,
                 Item::ThundaraIIScroll,
                 Item::CuraIIIScroll,
                 Item::RegenVScroll,
+                Item::AriseScroll,
+                Item::FlurryIIScroll,
+                Item::FirestormSchema,
+                Item::RainstormSchema,
+                Item::ThunderstormSchema,
+                Item::HailstormSchema,
+                Item::SandstormSchema,
+                Item::WindstormSchema,
+                Item::AurorastormSchema,
+                Item::VoidstormSchema,
             ]
         );
         // The rule keeps the scroll level rule and the price formula: Curaga

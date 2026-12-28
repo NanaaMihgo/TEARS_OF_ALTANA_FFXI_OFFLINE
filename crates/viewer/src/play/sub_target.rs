@@ -102,7 +102,8 @@ fn friendly_spell_side(spell: Spell) -> Side {
     } else {
         match spell {
             Spell::Stoneskin | Spell::Cura | Spell::Esuna => (true, false, false),
-            Spell::Raise | Spell::RaiseII => (false, true, true),
+            Spell::Raise | Spell::RaiseII | Spell::Arise => (false, true, true),
+            _ if world_core::expansion_magic::centred(spell) => (true, false, false),
             Spell::Sacrifice => (false, true, false),
             _ => (true, true, false),
         }
@@ -227,6 +228,14 @@ impl PlayState {
 
     /// The candidates valid for `action`, in the Auto-target order.
     pub(super) fn sub_candidates(&self, action: SubAction) -> Vec<Candidate> {
+        use super::follow::SubKind;
+        let mut list = self.all_sub_candidates(action);
+        if let Some(kind) = self.targets.sub_kind {
+            list.retain(|c| matches!(c, Candidate::Npc(_)) == (kind == SubKind::Npcs));
+        }
+        list
+    }
+    fn all_sub_candidates(&self, action: SubAction) -> Vec<Candidate> {
         let mut list: Vec<(Candidate, Vec3)> = Vec::new();
         match self.sub_side(action) {
             None => {}
@@ -321,10 +330,11 @@ impl PlayState {
             .map(|i| placed[i as usize].0)
         };
         match self.sub_side(action)? {
-            // Yourself first when offered, otherwise the nearest member.
-            Side::Friendly { .. } => list
-                .contains(&Candidate::Own)
-                .then_some(Candidate::Own)
+            // The friendly target, yourself when offered, otherwise the nearest member.
+            Side::Friendly { .. } => self
+                .friendly_target()
+                .or(Some(Candidate::Own))
+                .filter(|c| list.contains(c))
                 .or_else(|| pick(None)),
             // The current target, else the nearest (in front, for the
             // original rule).
@@ -377,6 +387,7 @@ impl PlayState {
             )));
             return KeyAction::Handled;
         }
+        self.targets.sub_kind = None;
         self.close_sub_target_menus();
         if self.hud_context() != HudContext::World || self.editing() {
             return KeyAction::Handled;
@@ -403,8 +414,11 @@ impl PlayState {
             return;
         };
         let list = self.sub_candidates(sub.action);
+        let friend = self.friendly_target().filter(|c| list.contains(c));
         let candidate = if list == [Candidate::Own] {
             Some(Candidate::Own)
+        } else if friend.is_some() {
+            friend
         } else {
             self.attack_target()
                 .map(Candidate::Npc)

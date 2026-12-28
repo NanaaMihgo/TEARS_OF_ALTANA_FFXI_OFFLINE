@@ -701,6 +701,34 @@ impl Field {
         }
         self.compact();
     }
+    /// `more` ticks on top of the enfeebling effects' own durations
+    /// (`crate::ability_wait::held`).
+    pub(crate) fn lengthen(&mut self, more: u32, now: u64) {
+        for b in self.enemies.iter_mut().flat_map(|e| &mut e.buffs) {
+            if let Some(s) = b.spell.filter(|s| {
+                crate::magic_skills::Skill::of(*s as u16)
+                    == Some(crate::magic_skills::Skill::Enfeebling)
+            }) {
+                crate::ability_wait::hold(&mut b.remaining, duration(s).into(), more, now);
+            }
+        }
+    }
+    /// What is left of `spell` on enemy `id`.
+    pub(crate) fn left(&self, id: u32, spell: Spell) -> Option<u32> {
+        let e = self.enemies.iter().find(|e| e.id == id && id != 0)?;
+        e.buffs
+            .iter()
+            .find(|b| b.spell == Some(spell) && b.remaining > 0)
+            .map(|b| b.remaining.into())
+    }
+    /// Give `spell` on enemy `id` one tick back, never above its full time.
+    pub(crate) fn give_back(&mut self, id: u32, spell: Spell) {
+        for e in self.enemies.iter_mut().filter(|e| e.id == id && id != 0) {
+            for b in e.buffs.iter_mut().filter(|b| b.spell == Some(spell)) {
+                b.remaining = (b.remaining + 1).min(duration(spell).max(b.remaining));
+            }
+        }
+    }
     pub fn pulses(self, tick: u64) -> Vec<(u32, Spell, u16)> {
         let mut pulses = Vec::new();
         if tick.is_multiple_of(180) {

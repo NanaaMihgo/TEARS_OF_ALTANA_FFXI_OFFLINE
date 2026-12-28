@@ -94,8 +94,18 @@ pub enum JournalKind {
     Eminence,
     /// A page of the Tutorial window.
     Tutorial,
+    /// A key item and what it is.
+    KeyItem,
 }
 impl JournalKind {
+    /// The window's own title, where it is not the journal.
+    pub fn heading(self) -> Option<&'static str> {
+        match self {
+            Self::Tutorial => Some("Tutorial"),
+            Self::KeyItem => Some("Key Items"),
+            _ => None,
+        }
+    }
     /// The track button's label, on a page that has one.
     pub fn track_label(self) -> Option<&'static str> {
         match self {

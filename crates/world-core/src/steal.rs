@@ -112,6 +112,10 @@ impl Book {
     pub fn hasten(&mut self, extra: u32) {
         crate::ability_wait::cut(&mut self.recasts[0], extra);
     }
+    /// A shorter wait, taken once as it begins (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, less: u32) {
+        crate::ability_wait::begin(&mut self.recasts[0], RECAST, less);
+    }
     pub fn validate(self, c: Career, royal: bool) -> Result<(), String> {
         if !self.enabled {
             return if self == Self::default() {

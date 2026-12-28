@@ -151,6 +151,12 @@ pub enum Caller {
     /// A monster of Nyzul Isle's floors (`crate::nyzul`): up while the
     /// floor under way holds it and it has not fallen.
     Nyzul,
+    /// An attacker of a Garrison (`crate::side_systems::garrison`): up while
+    /// its group has come and it has not fallen.
+    Garrison,
+    /// One of the three the Pirate's Chart calls
+    /// (`crate::side_systems::charts`): up until it has fallen.
+    Chart,
 }
 impl Caller {
     fn parse(s: &str) -> Option<Self> {
@@ -335,6 +341,8 @@ pub fn table() -> Result<&'static [Spawn], String> {
             .chain(crate::limbus_sectors::spawns())
             .chain(crate::dynamis_spawns::spawns())
             .chain(crate::nyzul::spawns())
+            .chain(crate::side_systems::garrison::spawns())
+            .chain(crate::side_systems::charts::spawns())
         {
             if s.name.is_empty()
                 || s.id >> 12 != 0x01000 | u32::from(s.zone)

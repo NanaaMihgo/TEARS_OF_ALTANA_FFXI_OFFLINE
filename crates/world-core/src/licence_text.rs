@@ -134,7 +134,9 @@ mod tests {
             (
                 crate::expansion_magic::SOURCE,
                 crate::expansion_magic::identity(),
-                0x5eca1a9af381b873,
+                // Moved once on purpose: the storms and their company joined;
+                // the old table is in `predecessors`.
+                0x7139317a8b91724f,
             ),
         ];
         for (source, identity, stored) in pinned {

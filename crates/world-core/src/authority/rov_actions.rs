@@ -80,9 +80,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         return false;
     }
     let cx = context(state);
-    let held = [rov::BEE_POLLEN, rov::MANDRAGORA_DEWDROP]
-        .get(usize::from(state.rov.path().saturating_sub(1)))
-        .is_some_and(|item| state.craft_held(*item) >= rov::SET_FREE_COUNT);
+    let held = state
+        .rov
+        .asks()
+        .is_some_and(|(item, count)| state.craft_held(item) >= count);
     let before = (state.rov, state.quest_log);
     let mut record = state.rov;
     let mut keys = state.quest_log;
@@ -154,11 +155,15 @@ fn apply(
         } else {
             let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
             state.maw_event = Some((beat.zone, beat.event, serial, beat.params));
-            if let Some(option) = beat.keeps {
+            let keeps = beat
+                .keeps
+                .map(crate::event_answer::Keeps::Is)
+                .or(beat.refuses.map(crate::event_answer::Keeps::IsNot));
+            if let Some(keeps) = keeps {
                 super::event_answer_actions::expect(
                     state,
                     actor,
-                    crate::event_answer::Keeps::Is(option),
+                    keeps,
                     crate::event_answer::Otherwise::Rhapsodies {
                         record: Box::new(before.0),
                         ledger: Box::new(before.1),

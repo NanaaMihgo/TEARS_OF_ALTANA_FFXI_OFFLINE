@@ -31,7 +31,11 @@ impl Authority {
         {
             return false;
         }
-        s.scholar_state.enter(arts)
+        let entered = s.scholar_state.enter(arts);
+        if entered {
+            scholar_kit_actions::arts_changed(s);
+        }
+        entered
     }
 }
 
@@ -130,6 +134,9 @@ pub(super) fn cost_percent(s: &State, native: u16, base: u16) -> u16 {
     if !s.scholar_available || s.career.main() != Some(crate::jobs::Job::Scholar) {
         return base;
     }
+    if let Some(spread) = scholar_kit_actions::cost_percent(s, native) {
+        return (u32::from(base) * u32::from(spread) / 100) as u16;
+    }
     (u32::from(base) * u32::from(s.scholar_state.cost_percent(native)) / 100) as u16
 }
 
@@ -199,6 +206,7 @@ impl Authority {
             return false;
         }
         s.scholar_state.open_tabula();
+        s.job_point_mana("tabula_rasa_effect", 2);
         true
     }
     /// Embrava (authored): under Tabula Rasa, Regen, Refresh and Haste on

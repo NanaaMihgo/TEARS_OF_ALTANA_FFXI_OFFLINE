@@ -287,10 +287,12 @@ pub(crate) fn constructed() -> Vec<Kind> {
         Kind::LimitPoints {
             points: 120,
             merit_total: Some(3),
+            chain: 0,
         },
         Kind::CapacityPoints {
             points: 80,
             job_point_total: Some(2),
+            chain: 0,
         },
         Kind::CompanionJoined(ally),
         Kind::CompanionLeft(ally),
@@ -345,6 +347,9 @@ pub(crate) fn constructed() -> Vec<Kind> {
             mp: 0,
             removed: 0,
         },
+        Kind::Item(world_core::item_uses::Event::Used(4199)),
+        Kind::Item(world_core::item_uses::Event::Gained(80)),
+        Kind::Item(world_core::item_uses::Event::WoreOff(80)),
         // Added with the pets and alter egos pass (each fell back before
         // it): an alter ego called, fallen and released, and a pet hit.
         Kind::Trust(world_core::trust::Event::Called("Shantotto")),

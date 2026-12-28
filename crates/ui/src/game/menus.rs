@@ -1028,11 +1028,7 @@ impl GameHud {
                 self.bounds.push(window);
                 self.frame(window, d);
                 self.text(
-                    if *kind == JournalKind::Tutorial {
-                        "Tutorial"
-                    } else {
-                        "Missions & Quests"
-                    },
+                    kind.heading().unwrap_or("Missions & Quests"),
                     rect(x + 16., y + 12., 584., 27., d, screen),
                     20. * d,
                     gold,

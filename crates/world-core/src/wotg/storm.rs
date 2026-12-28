@@ -489,6 +489,7 @@ pub fn storm_scenes() -> Vec<(u16, u16, [i32; 8])> {
     .into_iter()
     // Mission 37.
     .chain(dusk_scenes())
+    .chain(epilogue_scenes())
     .collect()
 }
 

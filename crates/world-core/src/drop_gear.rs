@@ -296,12 +296,74 @@ mod tests {
             .filter(|i| i.made)
             .map(|i| i.id)
             .collect();
+        // An orb or key item battlefield's crate, a vision given to Venessa and
+        // the side systems' trades.
+        let fought: std::collections::HashSet<u16> = crate::bcnm::table()
+            .iter()
+            .flat_map(|f| &f.loot)
+            .flat_map(|g| &g.rows)
+            .map(|r| r.item)
+            .collect();
+        let armor = crate::side_systems::armor_trades::table();
+        let charts = crate::side_systems::charts::table();
+        let traded: std::collections::HashSet<u16> = armor
+            .abjurations
+            .iter()
+            .chain(&armor.upgrades)
+            .map(|t| t.gives)
+            .chain(crate::enm::VISIONS.iter().map(|v| v.1))
+            .chain(armor.shop.iter().map(|s| s.0))
+            .chain(
+                crate::side_systems::guild_points::table()
+                    .rewards
+                    .iter()
+                    .map(|r| r.item),
+            )
+            .chain(
+                crate::side_systems::beastman_treasure::table()
+                    .hunts
+                    .iter()
+                    .map(|h| h.prize),
+            )
+            // Garrison, the charts and Zaldon's fish, the Strange Apparatus
+            // and Drahbah.
+            .chain(
+                crate::side_systems::garrison::table()
+                    .loot
+                    .iter()
+                    .map(|l| l.2),
+            )
+            .chain(charts.etui.iter().map(|e| e.1))
+            .chain(charts.boxed.iter().map(|b| b.2))
+            .chain(
+                charts
+                    .fish
+                    .iter()
+                    .flat_map(|f| f.inside.iter().map(|i| i.1)),
+            )
+            .chain([crate::side_systems::charts::PENGUIN_RING])
+            .chain(
+                crate::side_systems::strange_apparatus::table()
+                    .prizes
+                    .iter()
+                    .map(|p| p.1),
+            )
+            .chain(crate::side_systems::appraisal::results())
+            .collect();
         for item in items() {
             let id = *item as u16;
             assert!(
                 crate::field_drops::yields(id)
                     || made.contains(&id)
-                    || crate::roe::offers().iter().any(|o| o.item == *item),
+                    || crate::roe::offers().iter().any(|o| o.item == *item)
+                    || crate::quest_log::given_items().contains(&id)
+                    || crate::lsb_shops::sold_in_play(*item)
+                    // Wings of the Goddess mission 54's reward.
+                    || *item == Item::MoonshadeEarring
+                    // What a Rotten Quiver holds (item-uses.tsv).
+                    || *item == Item::OldArrow
+                    || fought.contains(&id)
+                    || traded.contains(&id),
                 "{item:?}"
             );
             assert_eq!(Item::decode(*item as u32), Ok(*item));

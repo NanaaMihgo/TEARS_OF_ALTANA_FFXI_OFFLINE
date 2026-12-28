@@ -1,0 +1,37 @@
+# Tears of Altana Offline: the Strange Apparatus
+#   (world_core::side_systems::strange_apparatus).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/globals/strangeapparatus.lua (each one's chip, cluster,
+#     the prizes and their shares), scripts/enum/item.lua, sql/npc_list.sql,
+#   scripts/zones/*/npcs/*.lua (where one stands before it).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by script; entity ids in hex; the shares per
+#   mille; all eight have the same prizes, so they are listed once.
+#   An apparatus's id is the client's own row of that name, one below
+#   LandSandBoat's.
+# Rows (tab-separated):
+#   site  zone  id  x  y  z  chip  cluster
+#   prize  share  item  count
+site	191	010bf16c	-494	-4	-100	474	4104
+site	193	010c11ae	-294	28	-100	477	4106
+site	194	010c2196	-574	0	739	479	4108
+site	195	010c316f	104	0	-179	478	4105
+site	196	010c4160	219	-39	255	476	4107
+site	197	010c514f	214	0	-339	475	4109
+site	198	010c61ff	375	20	-259	481	4111
+site	200	010c8182	255	0	19	480	4110
+prize	40	17093	1
+prize	40	17461	1
+prize	40	18084	1
+prize	40	17158	1
+prize	40	16563	1
+prize	40	12742	1
+prize	40	16647	1
+prize	40	18206	1
+prize	40	16408	1
+prize	40	221	1
+prize	120	17333	6
+prize	180	1229	2
+prize	300	931	8

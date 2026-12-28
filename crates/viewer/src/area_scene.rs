@@ -1355,7 +1355,15 @@ mod tests {
             .unwrap();
         assert_eq!(serviced.state().wallet, authority.state().wallet);
         assert_eq!(serviced.state().loot, authority.state().loot);
-        assert_eq!(authority.state().npcs.len(), 1);
+        assert_eq!(
+            authority
+                .state()
+                .npcs
+                .iter()
+                .filter(|n| authority.state().npc_visible(n.id))
+                .count(),
+            1
+        );
         assert!(authority.state().rival.is_none());
         let mut checkpoint = authority.checkpoint();
         checkpoint.position = Vec3::new(2., 0., 3.);

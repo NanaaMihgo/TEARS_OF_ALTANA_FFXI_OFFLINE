@@ -555,6 +555,34 @@ impl State {
             crate::ability_wait::cut(&mut player.recasts[a.index()], extra);
         }
     }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(
+            &mut self.actors[0].recasts[a.index()],
+            a.definition().recast.into(),
+            less,
+        );
+    }
+    /// Divine Seal's recast proves its window, so its merit runs the rest down
+    /// faster once the window is over.
+    pub(crate) fn shorten_divine_seal(&mut self, less: u32, now: u64) {
+        const REST: u32 = 32_400;
+        let i = Ability::DivineSeal.index();
+        let player = &mut self.actors[0];
+        if less > 0
+            && less < REST
+            && player.remaining[i] == 0
+            && player.sealed_cast.is_none()
+            && u32::from(player.recasts[i]) <= REST
+        {
+            let kept = (100 * (REST - less) / REST) as u8;
+            crate::ability_wait::cut(
+                &mut player.recasts[i],
+                crate::ability_wait::extra(kept, now),
+            );
+        }
+    }
     pub fn momentum_adopted(self) -> bool {
         self.momentum_adopted
     }

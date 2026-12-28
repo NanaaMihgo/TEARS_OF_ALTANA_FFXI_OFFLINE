@@ -67,6 +67,8 @@ enum MarkKind {
     Goal,
     /// A way out, with where it leads.
     Exit(String),
+    /// A marker the player placed, with its note.
+    Note(String),
 }
 
 /// What one drawn picture shows; it is drawn again only when this changes.
@@ -322,6 +324,15 @@ impl AreaMap {
                 }
             }
         }
+        for marker in state.markers_here() {
+            if let Some(at) = place(marker.at) {
+                marks.push(Mark {
+                    at,
+                    colour: NOTE,
+                    kind: MarkKind::Note(marker.note.clone()),
+                });
+            }
+        }
         for npc in &state.npcs {
             if !state.npc_visible(npc.id) {
                 continue;
@@ -411,6 +422,8 @@ fn inside(rect: Option<(f32, f32, f32, f32)>, point: (f32, f32)) -> bool {
 }
 
 const GOAL: [u8; 3] = [255, 211, 65];
+/// A marker the player placed.
+const NOTE: [u8; 3] = [120, 226, 236];
 
 /// A sample's centre, -1..1 across the map.
 fn cell_centre(i: usize) -> f32 {
@@ -649,7 +662,7 @@ fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canva
                     colour,
                 );
             }
-            MarkKind::Exit(to) => {
+            MarkKind::Exit(to) | MarkKind::Note(to) => {
                 let d = 4. * s;
                 let b = R::new(x - d, y - d, 2. * d, 2. * d);
                 fill_round(c, b, s, colour, colour);

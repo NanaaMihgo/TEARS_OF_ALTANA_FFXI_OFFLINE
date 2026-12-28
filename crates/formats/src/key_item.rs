@@ -38,6 +38,70 @@ impl KeyItem {
     }
 }
 
+/// One key item with what the Key Items window shows of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub id: u32,
+    /// Index into [`Book::categories`].
+    pub category: usize,
+    /// Singular in-text name, client encoding.
+    pub name: Vec<u8>,
+    /// The description (lines end in 0x0A), client encoding.
+    pub text: Vec<u8>,
+}
+
+/// The table by category, in its own order (the window's order).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Book {
+    pub categories: Vec<Vec<u8>>,
+    pub entries: Vec<Entry>,
+}
+
+/// The whole table with its categories. A row of id 0 whose name starts with
+/// `-` ends a category and names it: the rows since the last such row are
+/// its members ("-Magical Maps" follows the maps). CONFIRMED by the owned
+/// table: every map, mount and claim slip precedes its category's row.
+/// Rows after the last category row are refused.
+pub fn book(bytes: &[u8]) -> FormatResult<Book> {
+    let table = MessageTable::decode(bytes)?;
+    let mut book = Book {
+        categories: Vec::new(),
+        entries: Vec::new(),
+    };
+    let mut named = 0;
+    for row in 1..table.len() {
+        let Some(fields) = table.fields(row) else {
+            continue;
+        };
+        let [Field::Number(id), Field::Number(_), _, _, Field::Text(name), rest @ ..] =
+            fields.as_slice()
+        else {
+            continue;
+        };
+        if *id == 0 {
+            if let Some(category) = name.strip_prefix(b"-") {
+                book.categories.push(category.to_vec());
+                named = book.entries.len();
+            }
+        } else if !name.is_empty() {
+            let text = match rest {
+                [_, Field::Text(text), ..] => text.to_vec(),
+                _ => Vec::new(),
+            };
+            book.entries.push(Entry {
+                id: *id,
+                category: book.categories.len(),
+                name: name.to_vec(),
+                text,
+            });
+        }
+    }
+    if book.categories.is_empty() || named != book.entries.len() {
+        return Err(FormatError::InvalidMessage("key items: categories"));
+    }
+    Ok(book)
+}
+
 /// Every key item of the table (the header row and malformed rows are
 /// skipped; a table with no key item is refused).
 pub fn decode(bytes: &[u8]) -> FormatResult<Vec<KeyItem>> {
@@ -109,6 +173,23 @@ mod tests {
         }
         b.extend(body.iter().map(|v| v ^ 255));
         b
+    }
+
+    #[test]
+    fn a_category_row_names_the_rows_before_it() {
+        let b = table(&[
+            (0, 3, "in-text name"),
+            (7, 1, "one"),
+            (3, 1, "two"),
+            (0, 2, "-First"),
+            (9, 1, "three"),
+            (0, 2, "-Second"),
+        ]);
+        let book = book(&b).unwrap();
+        assert_eq!(book.categories, [b"First".to_vec(), b"Second".to_vec()]);
+        let rows: Vec<_> = book.entries.iter().map(|e| (e.id, e.category)).collect();
+        assert_eq!(rows, [(7, 0), (3, 0), (9, 1)]);
+        assert!(super::book(&table(&[(0, 3, "in-text name"), (7, 1, "one")])).is_err());
     }
 
     #[test]

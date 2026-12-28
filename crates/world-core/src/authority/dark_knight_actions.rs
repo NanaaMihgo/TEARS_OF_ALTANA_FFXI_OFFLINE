@@ -244,7 +244,7 @@ mod tests {
     fn ordinary_dark_knight_command_pays_once_and_continues_from_checkpoint() {
         let mut authority = fixture(crate::jobs::Job::DarkKnight);
         assert!(send(&mut authority, Ability::LastResort));
-        assert_eq!(authority.state.dark_knight.attack(100), 115);
+        assert_eq!(authority.state.dark_knight.attack(100, 0), 115);
         let paid = authority.checkpoint();
         assert!(!send(&mut authority, Ability::LastResort));
         assert_eq!(authority.checkpoint(), paid);

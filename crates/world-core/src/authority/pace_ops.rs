@@ -29,6 +29,8 @@ impl State {
         if self.thf.fleeing() {
             stride *= crate::thf_toolkit::FLEE_STRIDE;
         }
+        stride *= self.item_uses.stride();
+        stride *= self.ailment_stride();
         // Gated Dancer Chocobo Jig.
         if self.dancer_state.jig_active() {
             stride *= crate::dancer::JIG_STRIDE;

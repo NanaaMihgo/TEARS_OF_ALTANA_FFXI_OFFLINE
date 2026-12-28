@@ -22,15 +22,27 @@ pub struct SaveTicket {
     pub tick: u64,
     pub gameplay_digest: u64,
 }
-pub(super) struct SaveBarrier {
+pub(crate) struct SaveBarrier {
     pub ticket: SaveTicket,
     pub store: SaveStore,
     pub frozen: crate::save::Snapshot,
     pub expires: Instant,
 }
 impl SaveBarrier {
-    pub fn new(host: &Host, store: SaveStore, camera: Camera, nonce: u64) -> Result<Self, String> {
-        let frozen = host.prepare_presentation_snapshot(&store, camera)?;
+    /// As `Host::save`: the quest monsters and the field monsters' pets leave
+    /// first (no save holds one); `Host::recall_after_save` brings back those
+    /// still called up.
+    pub fn new(
+        host: &mut Host,
+        store: SaveStore,
+        camera: Camera,
+        nonce: u64,
+    ) -> Result<Self, String> {
+        host.authority.dismiss_quest_spawns()?;
+        host.settle_departed_companions();
+        let frozen = host
+            .prepare_presentation_snapshot(&store, camera)
+            .inspect_err(|_| host.recall_after_save())?;
         let ticket = SaveTicket {
             nonce,
             selection: frozen.world_selection()?,

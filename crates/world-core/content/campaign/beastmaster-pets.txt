@@ -7,6 +7,29 @@ jug 3 17864 Herbal_Broth Sheep_Familiar 8 23 35 3600 beast
 jug 4 17865 Singing_Herbal_Broth Lullaby_Melodia 9 43 75 3600 beast
 jug 5 17876 Fish_Broth Crab_Familiar 10 23 55 1800 aquan
 jug 6 17877 Fish_Oil_Broth Courier_Carrie 11 23 75 1800 aquan
+jug 7 17862 Bug_Broth Mayfly_Familiar 62 33 45 3600 vermin
+jug 8 17863 Quadav_Bug_Broth Shellbuster_Orob 63 53 65 3600 vermin
+jug 9 17866 Carrion_Broth Lizard_Familiar 64 33 45 3600 lizard
+jug 10 17867 Cold_Carrion_Broth Coldblood_Como 65 53 65 3600 lizard
+jug 11 17868 Humus Flowerpot_Bill 66 28 40 3600 plantoid
+jug 12 17869 Rich_Humus Flowerpot_Ben 67 51 63 3600 plantoid
+jug 13 17870 Meat_Broth Tiger_Familiar 68 28 40 3600 beast
+jug 14 17871 Warm_Meat_Broth Saber_Siravarde 69 51 63 3600 beast
+jug 15 17872 Tree_Sap Beetle_Familiar 70 38 45 3600 vermin
+jug 16 17873 Scarlet_Sap Panzer_Galahad 71 63 75 3600 vermin
+jug 17 17880 Seedbed_Soil Funguar_Familiar 72 33 65 3600 plantoid
+jug 18 17882 Alchemist_Water Homunculus 73 23 75 3600 plantoid
+jug 19 17884 Sun_Water Amigo_Sabotender 74 75 75 1800 plantoid
+jug 20 17885 Grasshopper_Broth Flytrap_Familiar 75 28 40 3600 plantoid
+jug 21 17886 Noisy_Grasshopper_Broth Voracious_Audrey 76 53 75 3600 plantoid
+jug 22 17887 Mole_Broth Eft_Familiar 77 33 45 3600 lizard
+jug 23 17888 Lively_Mole_Broth Ambusher_Allie 78 58 75 3600 lizard
+jug 24 17889 Blood_Broth Mite_Familiar 79 43 55 3600 vermin
+jug 25 17890 Clear_Blood_Broth Lifedrinker_Lars 80 63 75 3600 vermin
+jug 26 17891 Antica_Broth Antlion_Familiar 81 38 50 3600 vermin
+jug 27 17892 Fragrant_Antica_Broth Chopsuey_Chucky 82 63 75 3600 vermin
+jug 28 17905 Wormy_Broth Slippery_Silas 83 23 75 1800 amorph
+jug 29 17906 Auroral_Broth Turbid_Toloi 84 75 75 7200 bird
 food 1 17016 Pet_Food_Alpha 12 50 1 0
 food 2 17017 Pet_Food_Beta 24 100 1 0
 food 3 17018 Pet_Food_Gamma 36 200 2 0
@@ -33,6 +56,43 @@ move 114 Tail_Blow 1 lizard Stun 0 0 150 2 30 120
 move 115 Cursed_Sphere 1 vermin MagicDamage 0 1 150 0 30 120
 move 116 Jet_Stream 1 bird Damage 0 0 225 0 30 120
 move 117 Claw_Cyclone 1 beast Damage 0 1 200 0 30 120
+move 118 Venom 1 vermin Poison 0 1 20 60 30 120
+move 119 Fireball 1 lizard MagicDamage 0 1 150 0 30 120
+move 120 Blockhead 1 lizard Damage 0 0 175 0 30 120
+move 121 Brain_Crush 1 lizard Silence 0 0 20 60 30 120
+move 122 Head_Butt 1 plantoid Damage 0 0 175 0 30 120
+move 123 Dream_Flower 2 plantoid Sleep 0 1 0 30 30 120
+move 124 Wild_Oats 1 plantoid Damage 0 0 150 0 30 120
+move 125 Leaf_Dagger 1 plantoid Poison 0 0 20 60 30 120
+move 126 Roar 2 beast Paralyze 0 1 20 60 30 120
+move 127 Razor_Fang 1 beast Damage 0 0 200 0 30 120
+move 128 Power_Attack 1 vermin Damage 0 0 175 0 30 120
+move 129 Rhino_Attack 1 vermin Damage 0 0 200 0 30 120
+move 130 Frogkick 1 plantoid Damage 0 0 150 0 30 120
+move 131 Queasyshroom 2 plantoid Poison 0 0 20 60 30 120
+move 132 Numbshroom 2 plantoid Paralyze 0 0 20 60 30 120
+move 133 Silence_Gas 3 plantoid Silence 0 1 20 60 30 120
+move 134 Dark_Spore 3 plantoid Blind 0 1 20 60 30 120
+move 135 Needleshot 1 plantoid Damage 0 0 175 0 30 120
+move 136 ???_Needles 3 plantoid MagicDamage 0 1 300 0 30 120
+move 137 Soporific 1 plantoid Sleep 0 1 0 30 30 120
+move 138 Gloeosuccus 2 plantoid Slow 0 1 20 60 30 120
+move 139 Palsy_Pollen 1 plantoid Paralyze 0 0 20 60 30 120
+move 140 Numbing_Noise 1 lizard Stun 0 1 100 2 30 120
+move 141 Nimble_Snap 1 lizard Damage 0 0 175 0 30 120
+move 142 Cyclotail 1 lizard Damage 0 1 175 0 30 120
+move 143 Toxic_Spit 2 lizard Poison 0 0 20 60 30 120
+move 144 Double_Claw 1 vermin Damage 0 0 200 0 30 120
+move 145 Grapple 1 vermin Damage 0 1 175 0 30 120
+move 146 Spinning_Top 1 vermin Damage 0 1 200 0 30 120
+move 147 Filamented_Hold 2 vermin Slow 0 1 20 60 30 120
+move 148 Sandblast 2 vermin Blind 0 1 20 60 30 120
+move 149 Sandpit 1 vermin Bind 0 0 20 30 30 120
+move 150 Venom_Spray 2 vermin Poison 0 1 20 60 30 120
+move 151 Mandibular_Bite 1 vermin Damage 0 0 200 0 30 120
+move 152 Intimidate 2 bird Slow 0 1 20 60 30 120
+move 153 Recoil_Dive 1 bird Damage 0 0 175 0 30 120
+move 154 Water_Wall 3 bird Defense 1 0 50 60 30 120
 charm 1 revisions1-2 beast
 charm 2 revisions1-2 beast
 charm 3 revisions1-2 bird

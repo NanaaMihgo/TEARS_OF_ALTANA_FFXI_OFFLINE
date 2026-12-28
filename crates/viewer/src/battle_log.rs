@@ -977,7 +977,13 @@ pub fn lines_with(
             spell(source)?;
             single(one(16, player, player, [none; 4]))
         }
-        Kind::Won { opponent, xp, .. } => {
+        // Chained, the experience is 253's line with the chain's number.
+        Kind::Won {
+            opponent,
+            xp,
+            chain,
+            ..
+        } => {
             let (name, article) = foe(opponent);
             let target = Entity {
                 name: &name,
@@ -987,7 +993,13 @@ pub fn lines_with(
             };
             let mut l = one(6, player, target, [none; 4])?;
             if xp > 0 {
-                l.extend(one(8, player, player, [n(xp), none, none, none])?);
+                let id = if chain > 0 { 253 } else { 8 };
+                l.extend(one(
+                    id,
+                    player,
+                    player,
+                    [n(xp), n(chain.into()), none, none],
+                )?);
             }
             Some((l, false))
         }
@@ -1177,6 +1189,35 @@ pub fn lines_with(
             player,
             [s(ability.definition().label), none, none, none],
         )),
+        Kind::JobKit {
+            ability,
+            target,
+            amount,
+        } => {
+            let words = [s(ability.label()), n(amount.into()), none, none];
+            let id = ability.message_for(amount);
+            match target.map(foe) {
+                Some((name, article)) => {
+                    let target = Entity {
+                        name: &name,
+                        article,
+                        plural: false,
+                        female: false,
+                    };
+                    single(one(id, player, target, words))
+                }
+                None => single(one(id, player, player, words)),
+            }
+        }
+        Kind::JobKitOff(effect) => {
+            // "<player>'s <effect> effect wears off.", with the client's own
+            // status name when the interface cache holds it.
+            let (name, id) = effect.status();
+            let what = table
+                .status(id)
+                .map_or_else(|| s(name), |(noun, form)| Param::Status(noun, form));
+            single(one(206, player, player, [what, none, none, none]))
+        }
         // re830: a monster readies its TP move (LandSandBoat's category 7
         // start, message 43 "readies"), its target the party.
         Kind::MonsterReadies { opponent, skill } => {
@@ -1427,8 +1468,10 @@ pub fn lines_with(
         Kind::LimitPoints {
             points,
             merit_total,
+            chain,
         } => {
-            let mut l = one(371, player, player, [n(points), none, none, none])?;
+            let id = if chain > 0 { 372 } else { 371 };
+            let mut l = one(id, player, player, [n(points), n(chain.into()), none, none])?;
             if let Some(t) = merit_total {
                 l.extend(one(50, player, player, [n(t.into()), none, none, none])?);
             }
@@ -1509,8 +1552,10 @@ pub fn lines_with(
         Kind::CapacityPoints {
             points,
             job_point_total,
+            chain,
         } => {
-            let mut l = one(718, player, player, [n(points), none, none, none])?;
+            let id = if chain > 0 { 735 } else { 718 };
+            let mut l = one(id, player, player, [n(points), n(chain.into()), none, none])?;
             if let Some(t) = job_point_total {
                 l.extend(one(719, player, player, [n(t.into()), none, none, none])?);
             }
@@ -1644,6 +1689,43 @@ pub fn lines_with(
             }
             Some((l, false))
         }
+        // A used item: 28 and what it did (24, 25; 205 and 206 for a status
+        // it gave; 204 for one it ended); the rest keeps the engine's text.
+        Kind::Item(event) => {
+            use world_core::item_uses::{self, Event};
+            let status = |message, id| {
+                let (noun, predicate) = table.status(id)?;
+                let status = Param::Status(noun, predicate);
+                one(message, player, player, [status, none, none, none])
+            };
+            let lines = match event {
+                Event::Used(item) => {
+                    let name = item_uses::label(item);
+                    let (plural, an) = item_param(&name);
+                    let it = Param::Item {
+                        singular: &name,
+                        plural: &plural,
+                        an,
+                    };
+                    one(28, player, player, [none, it, none, none])?
+                }
+                Event::Recovered { hp, mp } => {
+                    let mut l = Vec::new();
+                    if hp > 0 {
+                        l.extend(one(24, player, player, [none, n(hp.into()), none, none])?);
+                    }
+                    if mp > 0 {
+                        l.extend(one(25, player, player, [none, n(mp.into()), none, none])?);
+                    }
+                    l
+                }
+                Event::Gained(id) => status(205, id)?,
+                Event::WoreOff(id) => status(206, id)?,
+                Event::Cured(id) => status(204, id)?,
+                _ => return None,
+            };
+            Some((lines, false))
+        }
         Kind::CompanionAbility { member, ability } => single(one(
             100,
             companion(member),
@@ -1684,6 +1766,24 @@ pub fn lines_with(
             } else {
                 one(1, actor, target, [none, n(amount.into()), none, none])
             })
+        }
+        // A pet falls: 20 ("falls to the ground"), as the client words it.
+        Kind::PetFell { profile } => {
+            let d = world_core::pets::profile(profile).ok()?;
+            let (name, article) = match d.kind {
+                world_core::pets::Kind::Charmed => return None,
+                world_core::pets::Kind::Wyvern | world_core::pets::Kind::Automaton => {
+                    (d.kind.label(), true)
+                }
+                _ => (d.label, false),
+            };
+            let pet = Entity {
+                name,
+                article,
+                plural: false,
+                female: false,
+            };
+            single(one(20, pet, pet, [none; 4]))
         }
         // An alter ego called, fallen or released: 711 ("(<alter ego>)
         // <line>") with the Trust's own line from the Trust message table
@@ -1849,7 +1949,8 @@ fn companion_lines<'a>(
 /// The status an enhancing spell gives (LandSandBoat's `xi.effect` ids;
 /// the spell's id is LandSandBoat's spell id): Protect 40, Shell 41, Regen
 /// 42, Refresh 43, Haste 33, Blink 36, Stoneskin 37, Aquaveil 39, the
-/// enspells 94-99 / 277-282 and the bar-spells 100-112 / 286; `None` for
+/// enspells 94-99 / 277-282, the bar-spells 100-112 / 286 and the effects of
+/// `world_core::job_kit`; `None` for
 /// a spell whose status the log does not name.
 pub fn support_status_id(spell: world_core::spellbook::Spell) -> Option<u16> {
     let id = spell as u16;
@@ -1869,7 +1970,7 @@ pub fn support_status_id(spell: world_core::spellbook::Spell) -> Option<u16> {
         72..=78 => 106 + (id - 72),
         86..=92 => 106 + (id - 86),
         84 | 85 => 286,
-        _ => return None,
+        _ => world_core::job_kit::Effect::of_spell(spell)?.status().1,
     })
 }
 
@@ -2469,6 +2570,7 @@ mod tests {
             opponent: o,
             xp: 30,
             job: None,
+            chain: 0,
         };
         assert_eq!(
             lines(&t, &won, None, &names).unwrap().0,
@@ -3133,15 +3235,33 @@ mod tests {
                 Kind::LimitPoints {
                     points: 50,
                     merit_total: Some(2),
+                    chain: 0,
                 },
                 &["m371", "m50"],
+            ),
+            (
+                Kind::LimitPoints {
+                    points: 50,
+                    merit_total: None,
+                    chain: 2,
+                },
+                &["m372"],
             ),
             (
                 Kind::CapacityPoints {
                     points: 50,
                     job_point_total: None,
+                    chain: 0,
                 },
                 &["m718"],
+            ),
+            (
+                Kind::CapacityPoints {
+                    points: 50,
+                    job_point_total: None,
+                    chain: 1,
+                },
+                &["m735"],
             ),
         ];
         for (kind, expected) in cases {

@@ -644,3 +644,60 @@ fn a_big_monster_is_in_melee_reach_from_farther_than_a_small_one() {
     near_small.player.position.z = gap - crate::monster_size::melee_reach(small.0) + 0.01;
     assert!(npc_reachable(&near_small, small.0));
 }
+
+/// A monster that fights the player's pet does not walk home because the
+/// player stands out of its sight, and its swings at the pet are the pet's
+/// own lines, never a miss on the player.
+#[test]
+fn a_monster_fighting_the_pet_stays_when_the_player_is_out_of_sight() {
+    let mut h = field_in(
+        101,
+        5,
+        &[(GOBLIN, "Goblin Thug", Vec3::new(0., 0., -8.))],
+        on(),
+    );
+    step(&mut h, crate::aggro::GRACE_TICKS + 60 * 2);
+    assert_eq!(focus(&h), Some(GOBLIN));
+    // (A Beastmaster's career, so the pet has an owner who may keep it.)
+    h.state.career = beastmaster_tests::at_level(20).state.career;
+    let (scene, population) = pet_actions::scene(&h.state);
+    let jug = crate::beastmaster::JugId::CarrotBroth.definition().profile;
+    let mut pet =
+        crate::pets::Admission::called(crate::pets::Owner::Player, jug, 20, scene, population)
+            .unwrap();
+    pet.position = h.state.area_actor_position(GOBLIN) + Vec3::X;
+    pet.placed = true;
+    let hide = Vec3::new(0., 0., 6.);
+    h.state.collision = boxed(hide);
+    h.state.player.position = hide;
+    h.state.auto_attack = None;
+    let p = h.state.pets.player_mut();
+    p.admit(pet).unwrap();
+    let _ = p.enmity_claim(GOBLIN, 9000, 9000);
+    let from = h.state.clock.ticks();
+    for _ in 0..30 * 60 {
+        let p = h.state.pets.player_mut();
+        p.heal(u16::MAX);
+        let _ = p.enmity_claim(GOBLIN, 9000, 9000);
+        step(&mut h, 1);
+    }
+    assert!(h.state.pets.player().alive());
+    assert_eq!(focus(&h), Some(GOBLIN), "walked away from the pet");
+    let entries = h.state.battle.entries();
+    let since = || entries.iter().filter(|e| e.tick > from + 60);
+    use crate::battle::Kind;
+    assert!(since().any(|e| matches!(
+        e.kind,
+        Kind::PetHit {
+            outgoing: false,
+            ..
+        }
+    )));
+    assert!(!since().any(|e| matches!(
+        e.kind,
+        Kind::Hit {
+            outgoing: false,
+            ..
+        }
+    )));
+}

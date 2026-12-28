@@ -1,4 +1,4 @@
-//! Seekers of Adoulin 3-6-4 to 4-2-4 through the authority: the Crawling
+//! Seekers of Adoulin 3-6-4 to 4-3-1 through the authority: the Crawling
 //! Cave's 33 read back, Port Storage's trade of the Manticore Hair, the
 //! Alpine Trail up to Mount Kamihr and back (Knower of Untruths), and Woh
 //! Gates' Darkened Crevice.
@@ -276,4 +276,71 @@ fn woh_gates_carries_a_vow_of_truth_and_darrcuiln() {
         .soa
         .mission_key_items()
         .contains(&four::TUFT_OF_GOLDEN_FUR));
+}
+
+/// 4-3 and 4-3-1: the Darkened Crevice leads into Cirdas Caverns [U], where
+/// Balamor's Adumbration stands and nobody is carried back out before its
+/// fall; the fall leads to Woh Gates, whose zone-in 9 completes 4-3, and the
+/// Alpine Trail leads on to Mount Kamihr.
+#[test]
+fn the_gates_is_fought_in_cirdas_caverns_u_and_morimar_follows() {
+    let [x, y, z] = four::CREVICE_SPOT;
+    let point = |name| crate::level99_areas::scene_point(name).unwrap();
+    let mut host = adoulin_host(four::WOH_GATES, Vec3::new(x, -y, z), 10.);
+    let state = host.state.as_mut();
+    state.soa = seeded(four::THE_GATES);
+    state.player.position = Vec3::new(x, -y, z);
+    assert!(soa_actions::talk(state, four::DARKENED_CREVICE));
+    assert!(state.maw_event.is_none());
+    assert_eq!(
+        state.warp_request.map(|r| r.key.index),
+        Some(point(four::GATES_IN))
+    );
+    let inside = state.soa;
+    assert!(inside.gates_battle_wanted());
+
+    let spot = crate::level99_areas::scene_spot(point(four::GATES_IN)).unwrap();
+    assert_eq!(spot.zone, gp::CIRDAS_CAVERNS_U);
+    let foe = crate::quest_spawns::spawn(four::ADUMBRATION).unwrap();
+    // The character arrives at the way in, away from the foe.
+    let way_in = Vec3::new(spot.position.x, foe.at.y, spot.position.z);
+    let mut cave = adoulin_host(gp::CIRDAS_CAVERNS_U, way_in, 40.);
+    cave.state.as_mut().soa = inside;
+    cave.crystal_war_arrival(Some(four::WOH_GATES));
+    cave.resume_instance_battle();
+    assert!(cave.state.warp_request.is_none(), "not carried back out");
+    assert!(cave.state.instance_battle.is_none());
+    while !cave.state.clock.ticks().is_multiple_of(60) {
+        cave.state.as_mut().clock.tick();
+    }
+    cave.settle_hunts();
+    assert!(cave.state.quest_spawn_present(four::ADUMBRATION));
+    let state = cave.state.as_mut();
+    soa_actions::gates_defeated(state, four::ADUMBRATION + 1);
+    assert!(state.warp_request.is_none());
+    soa_actions::gates_defeated(state, four::ADUMBRATION);
+    assert_eq!(state.soa.status(), four::GATES_WON);
+    assert_eq!(
+        state.warp_request.map(|r| r.key.index),
+        Some(point(four::GATES_OUT))
+    );
+    let won = state.soa;
+
+    let mut woh = adoulin_host(four::WOH_GATES, Vec3::new(x, -y, z), 10.);
+    woh.state.as_mut().soa = won;
+    assert!(woh.soa_arrival(Some(gp::CIRDAS_CAVERNS_U)));
+    assert_eq!(woh.state.maw_event.map(|m| m.1), Some(four::WOH_GATES_WON));
+    assert_eq!(woh.state.soa.mission(), four::MORIMAR);
+
+    let [x, y, z] = four::ALPINE_SPOT;
+    let mut drifts = adoulin_host(late::KAMIHR_DRIFTS, Vec3::new(x, -y, z), 10.);
+    let state = drifts.state.as_mut();
+    state.soa = woh.state.soa;
+    state.player.position = Vec3::new(x, -y, z);
+    assert!(soa_actions::talk(state, four::ALPINE_TRAIL));
+    assert_eq!(state.maw_event.map(|m| m.1), Some(four::ALPINE_MORIMAR));
+    assert_eq!(
+        state.warp_request.map(|r| r.key.index),
+        Some(gp::SUMMIT_PASSAGE_INDEX)
+    );
 }

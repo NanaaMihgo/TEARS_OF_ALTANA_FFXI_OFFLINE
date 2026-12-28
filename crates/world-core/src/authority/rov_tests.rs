@@ -493,3 +493,57 @@ fn the_door_the_telepoint_and_the_confluence_answer_interact() {
     }
     assert!(keys.has_key(r::REISENJIMA_SANCTORIUM_ORB) && keys.has_key(r::RHAPSODY_IN_WHITE));
 }
+
+/// Temporary Farewells to Wisdom of Our Forefathers: Misareaux Coast's ???
+/// names the dish by its answer and takes it; the Oaken Door; the Temple of
+/// Uggalepih's Granite Door ends the carried line.
+#[test]
+fn iroha_is_fed_and_the_granite_door_ends_the_line() {
+    let mut h = at(
+        r::MISAREAUX_COAST,
+        r::COAST_QM_AT,
+        r::TEMPORARY_FAREWELLS,
+        1,
+    );
+    assert!(h.state.npcs.iter().any(|n| n.id == r::COAST_QM));
+    assert_eq!(talk_event(&mut h, r::COAST_QM), Some((25, 15)));
+    // "Not yet" (0) leaves Brushing Up; the second dish keeps it.
+    for (option, mission) in [(0, r::BRUSHING_UP), (2, r::KEEP_ON_GIVING)] {
+        assert_eq!(talk_event(&mut h, r::COAST_QM), Some((25, 16)));
+        assert!(event_answer_actions::answer(
+            h.state.as_mut(),
+            25,
+            16,
+            true,
+            option,
+            300
+        ));
+        assert_eq!(h.state.rov.mission(), mission);
+    }
+    assert_eq!(h.state.rov.asks(), Some(r::DISHES[1]));
+    // Another dish does not do.
+    assert!(h.state.as_mut().craft_give(r::DISHES[0].0, 1));
+    assert_eq!(talk_event(&mut h, r::COAST_QM), Some((25, 19)));
+    assert!(h.state.as_mut().craft_give(r::DISHES[1].0, 1));
+    assert_eq!(talk_event(&mut h, r::COAST_QM), Some((25, 17)));
+    assert_eq!(h.state.craft_held(r::DISHES[1].0), 0);
+    assert_eq!(h.state.craft_held(r::DISHES[0].0), 1);
+    assert_eq!(h.state.rov.mission(), r::PAST_IMPERFECT);
+    let checkpoint = h.checkpoint();
+    assert_eq!(checkpoint.rov, h.state.rov);
+
+    // The temple's door stands at its spot; without the Zilart mission it
+    // only says so.
+    let mut t = at(
+        r::TEMPLE_OF_UGGALEPIH,
+        r::GRANITE_DOOR_AT,
+        r::THE_CURSED_TEMPLE,
+        1,
+    );
+    assert!(t.state.npcs.iter().any(|n| n.id == r::GRANITE_DOOR));
+    assert_eq!(talk_event(&mut t, r::GRANITE_DOOR), None);
+    t.state.as_mut().rov = r::Record::at(r::WISDOM_OF_OUR_FOREFATHERS, 1);
+    assert_eq!(talk_event(&mut t, r::GRANITE_DOOR), Some((159, 94)));
+    assert_eq!(t.state.rov.mission(), r::STOP);
+    assert!(!rov_actions::talk(t.state.as_mut(), r::GRANITE_DOOR));
+}

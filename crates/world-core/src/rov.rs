@@ -1,6 +1,6 @@
 //! Rhapsodies of Vana'diel: the add-on storyline's missions as far as the
-//! engine carries them (1-1 to 2-19; the line stops at 2-20, Temporary
-//! Farewells).
+//! engine carries them (1-1 to 2-25; the line stops at 2-26, Where
+//! Divinities Collide: LandSandBoat scripts nothing after it).
 //!
 //! Behaviour reference: LandSandBoat's `scripts/missions/rov/*.lua` and
 //! `scripts/globals/rhapsodies.lua` (GPL-3.0-or-later; read as a reference,
@@ -84,8 +84,19 @@
 //!   whose answer 99 carries the character into the Walk of Echoes, whose
 //!   arrival from Grauberg [S] plays 28 (answer 1).
 //! - **34 Of Light and Darkness [92]:** the Oaken Door, 285.
-//! - **35 Temporary Farewells [94]:** the stop ([`STOP`]); the missions
-//!   after it are past the stop.
+//! - **35 Temporary Farewells [94]:** Misareaux Coast's ???, 15.
+//! - **36 Brushing Up [96]:** the same ???, 16; its answer (1 to 3) names
+//!   the dish Iroha asks for, 0 leaves the mission.
+//! - **37 Keep On Giving [98]:** the dish (a Beef Stewpot, a Serving of Zaru
+//!   Soba or thirty Spicy Crackers) handed over at the same ???, 17;
+//!   without it, 19.
+//! - **38 Past Imperfect [100]:** the Oaken Door, 286.
+//! - **39 The Cursed Temple [102]:** with Rise of the Zilart's The Temple of
+//!   Uggalepih done before it began, the arrival in the temple plays 93 once
+//!   and its Granite Door 94, which completes the next mission too; done
+//!   while it is current, it moves the line on to the next mission.
+//! - **40 Wisdom of Our Forefathers [103]:** the Granite Door, 94.
+//! - **41 Where Divinities Collide [104]:** the stop ([`STOP`]).
 //!
 //! The Whitegate events 165 to 169 are in Whitegate's second event table
 //! (`crate::aht_urhgan_events::SECOND_TABLE`), which LandSandBoat names with
@@ -126,6 +137,10 @@
 //! - Ophiotaurus and Siren are quest monsters at LandSandBoat's spots
 //!   (`crate::quest_spawns`, caller `rov`), called by the ??? while wanted;
 //!   Siren is bound to level 75, the engine's enemy bound.
+//! - The Temple of Uggalepih's Granite Door stands at LandSandBoat's spot
+//!   under another free door row of the zone's name table: the door's own
+//!   row is the engine's guardian door of the San d'Oria finale
+//!   (`crate::nation_mission::finale`).
 //! - The trigger areas are checked on the ground plane each tick.
 //! - The engine's battle-log and page lines are engine text.
 use crate::quest_log::Ledger;
@@ -133,6 +148,7 @@ use glam::Vec3;
 
 /// The zones of the line.
 pub const SHROUDED_MAW: u16 = 10;
+pub const MISAREAUX_COAST: u16 = crate::landscapes::MISAREAUX_COAST;
 pub const AHT_URHGAN_WHITEGATE: u16 = 50;
 pub const ALZADAAL_UNDERSEA_RUINS: u16 = 72;
 pub const SOUTHERN_SAN_DORIA_S: u16 = 80;
@@ -147,6 +163,7 @@ pub const TAHRONGI_CANYON: u16 = 117;
 pub const SAUROMUGUE_CHAMPAIGN: u16 = 120;
 pub const YUHTUNGA_JUNGLE: u16 = 123;
 pub const QUFIM_ISLAND: u16 = 126;
+pub const TEMPLE_OF_UGGALEPIH: u16 = 159;
 pub const SEA_SERPENT_GROTTO: u16 = 176;
 pub const GRAUBERG_S: u16 = 89;
 pub const WALK_OF_ECHOES: u16 = crate::landscapes::WALK_OF_ECHOES;
@@ -197,6 +214,14 @@ pub const JUNGLE_QM_AT: Vec3 = Vec3::new(-409.553, -17.356, -380.626);
 /// (-700, -20.25, -303.398) and 1.6 m before it, as a marker needs.
 pub const ORNATE_DOOR: u32 = 0x010b_620d;
 pub const ORNATE_DOOR_AT: Vec3 = Vec3::new(-700.0, 18.0, -305.0);
+/// Misareaux Coast's ??? (LandSandBoat's `qm_rov2_20`, one row before its
+/// 0x01019185).
+pub const COAST_QM: u32 = 0x0101_9184;
+pub const COAST_QM_AT: Vec3 = Vec3::new(-44.741, 23.753, 568.504);
+/// The Temple of Uggalepih's Granite Door (LandSandBoat's `_4fx`; see the
+/// module's notes on its row).
+pub const GRANITE_DOOR: u32 = 0x0109_f1f9;
+pub const GRANITE_DOOR_AT: Vec3 = Vec3::new(340.0, 1.899, 331.656);
 /// Grauberg [S]'s two ??? by its Veridical Conflux (LandSandBoat's
 /// `qm_cetus` and `qm_conflux`, one row before its 0x0105936e and
 /// 0x01059370, as its Veridical Conflux).
@@ -337,6 +362,8 @@ pub const KEY_ITEMS: [u16; 7] = [
 pub const BEE_POLLEN: u16 = 9082;
 pub const MANDRAGORA_DEWDROP: u16 = 9083;
 pub const SET_FREE_COUNT: u16 = 3;
+/// The dishes Brushing Up's answers 1 to 3 choose (item, count).
+pub const DISHES: [(u16, u16); 3] = [(5547, 1), (5727, 1), (4466, 30)];
 
 /// Norg's first Home Point (`warp_network`'s Home Point menu index): where
 /// The Beginning's answer sends the character (LandSandBoat's
@@ -345,7 +372,7 @@ pub const SET_FREE_COUNT: u16 = 3;
 pub const NORG_HOME_POINT: u8 = 41;
 
 /// The steps' names, by index.
-pub const MISSIONS: [&str; 36] = [
+pub const MISSIONS: [&str; 42] = [
     "Rhapsodies of Vana'diel",
     "Resonance",
     "Emissary from the Seas",
@@ -382,6 +409,12 @@ pub const MISSIONS: [&str; 36] = [
     "Somber Dreams",
     "Of Light and Darkness",
     "Temporary Farewells",
+    "Brushing Up",
+    "Keep On Giving",
+    "Past Imperfect",
+    "The Cursed Temple",
+    "Wisdom of Our Forefathers",
+    "Where Divinities Collide",
 ];
 pub const LINE: &str = "Rhapsodies of Vana'diel";
 
@@ -422,8 +455,14 @@ pub const SACRIFICE: u8 = 32;
 pub const SOMBER_DREAMS: u8 = 33;
 pub const OF_LIGHT_AND_DARKNESS: u8 = 34;
 pub const TEMPORARY_FAREWELLS: u8 = 35;
+pub const BRUSHING_UP: u8 = 36;
+pub const KEEP_ON_GIVING: u8 = 37;
+pub const PAST_IMPERFECT: u8 = 38;
+pub const THE_CURSED_TEMPLE: u8 = 39;
+pub const WISDOM_OF_OUR_FOREFATHERS: u8 = 40;
+pub const WHERE_DIVINITIES_COLLIDE: u8 = 41;
 /// Where the line stops: Temporary Farewells is current and waits.
-pub const STOP: u8 = TEMPORARY_FAREWELLS;
+pub const STOP: u8 = WHERE_DIVINITIES_COLLIDE;
 
 /// The main job level the first scene needs.
 pub const LEVEL: u8 = 3;
@@ -433,6 +472,8 @@ pub const FATES_CALL_RANK: u8 = 6;
 /// `crate::mission_line::ZILART` index of The Celestial Nexus (its
 /// completion lets Lion's ghost appear in the scenes).
 const CELESTIAL_NEXUS: u8 = 15;
+/// `crate::mission_line::ZILART` index of The Temple of Uggalepih.
+const ZILART_TEMPLE: u8 = 3;
 /// `crate::mission_line::PROMATHIA` indices the line asks about.
 mod cop {
     pub const DISTANT_BELIEFS: u8 = 5;
@@ -547,6 +588,9 @@ impl Context {
             CAUTERIZE | UNCERTAIN_DESTINATIONS => &[CaitSith],
             GANGED_UP_ON => &[Lilisette],
             SACRIFICE | SOMBER_DREAMS | OF_LIGHT_AND_DARKNESS => &[Lilisette, CaitSith],
+            // LandSandBoat lists The Cursed Temple and Wisdom of Our
+            // Forefathers too, but its scripts of them do not ask.
+            PAST_IMPERFECT => &[Tenzen],
             _ => &[],
         };
         needs.iter().all(|c| !self.away(*c))
@@ -600,6 +644,7 @@ pub mod text {
         "Show the letter to Isacio in Selbina or Vera in Mhaura, with a main job of level 18 or higher, to unlock support jobs.";
     pub const CETUS_FIRST: &str = "A sense of foreboding fills the air.";
     pub const SIREN_FIRST: &str = "Something stirs in the depths of the jungle.";
+    pub const COAST: &str = "Iroha waits for the dish she asked for.";
     pub const NOT_YET: &str = "You cannot progress in this mission now.";
 }
 
@@ -616,6 +661,8 @@ pub struct Beat {
     /// The answer that keeps the outcome (another brings back the record
     /// and key items before it).
     pub keeps: Option<i32>,
+    /// The one answer that does not keep the outcome (any other does).
+    pub refuses: Option<i32>,
     /// The kept answer sends the character to Norg's Home Point.
     pub to_norg: bool,
     /// The event's end carries the character to this
@@ -702,6 +749,15 @@ const MAGIC: &[u8; 4] = b"ROV1";
 /// The rules a saved record was written under.
 pub fn identity() -> u64 {
     crate::area::fingerprint(
+        b"rov-v3:steps-0-41:stop-41:path-1-2:flags-blocked,siren,shown,maw,sent,cetus,conflux,early:dish-0-3:keys-in-quest-log",
+    )
+}
+
+/// The rules of the records of the builds that stopped at Temporary
+/// Farewells; such a record is a valid record of these rules (it holds no
+/// dish and an earlier step) and is read as one.
+fn identity_v2() -> u64 {
+    crate::area::fingerprint(
         b"rov-v2:steps-0-35:stop-35:path-1-2:flags-blocked,siren,shown,maw,sent,cetus,conflux:keys-in-quest-log",
     )
 }
@@ -721,7 +777,8 @@ fn identity_v1() -> u64 {
 const BLOCKED: u8 = 1 << 0;
 /// The Lost Avatar's Siren has fallen.
 const SIREN_DOWN: u8 = 1 << 1;
-/// The current mission's "not yet" scene has played (10245, 402, 185).
+/// The current mission's "not yet" scene has played (10245, 402, 185), or
+/// The Cursed Temple's arrival scene (93).
 const SHOWN: u8 = 1 << 2;
 /// Prime Number's scene in The Shrouded Maw waits.
 const MAW_SCENE: u8 = 1 << 3;
@@ -732,7 +789,9 @@ const SENT: u8 = 1 << 4;
 const CETUS_DOWN: u8 = 1 << 5;
 /// Somber Dreams' first ??? has played 48 (status 2).
 const CONFLUX: u8 = 1 << 6;
-const FLAGS: u8 = BLOCKED | SIREN_DOWN | SHOWN | MAW_SCENE | SENT | CETUS_DOWN | CONFLUX;
+/// The Cursed Temple began before Rise of the Zilart's The Temple of
+/// Uggalepih was done.
+const EARLY: u8 = 1 << 7;
 
 /// The character's place on the line (kept beside the save,
 /// `world_host::rov`). A default record has not begun.
@@ -743,6 +802,9 @@ pub struct Record {
     /// The path Resonance chose: 1 Selbina, 2 Mhaura (0 before it).
     path: u8,
     flags: u8,
+    /// The dish Brushing Up's answer chose ([`DISHES`], 1 to 3; 0: none
+    /// chosen, read as the first), while Keep On Giving is current.
+    dish: u8,
 }
 
 impl Record {
@@ -760,6 +822,7 @@ impl Record {
             mission,
             path,
             flags: 0,
+            dish: 0,
         };
         r.validate().unwrap();
         r
@@ -767,6 +830,31 @@ impl Record {
     /// The path Resonance chose (1 Selbina, 2 Mhaura).
     pub fn path(self) -> u8 {
         self.path
+    }
+    /// The items the current step asks to be handed over (item, count).
+    pub fn asks(self) -> Option<(u16, u16)> {
+        match (self.mission, self.path) {
+            (SET_FREE, 1) => Some((BEE_POLLEN, SET_FREE_COUNT)),
+            (SET_FREE, 2) => Some((MANDRAGORA_DEWDROP, SET_FREE_COUNT)),
+            (KEEP_ON_GIVING, _) => Some(DISHES[usize::from(self.dish.saturating_sub(1))]),
+            _ => None,
+        }
+    }
+    /// Brushing Up's kept answer: the dish asked for. Nothing when another
+    /// step is current or the dish is chosen.
+    pub fn choose_dish(&mut self, option: i32) {
+        if self.mission == KEEP_ON_GIVING && self.dish == 0 && (1..=3).contains(&option) {
+            self.dish = option as u8;
+        }
+    }
+    /// The Temple of Uggalepih done while The Cursed Temple was current
+    /// moves the line on to Wisdom of Our Forefathers.
+    fn temple_done(&mut self, keys: &mut Ledger, cx: Context) -> Vec<Log> {
+        if self.mission == THE_CURSED_TEMPLE && self.has(EARLY) && cx.zilart > ZILART_TEMPLE {
+            self.complete(keys)
+        } else {
+            Vec::new()
+        }
     }
     fn has(self, flag: u8) -> bool {
         self.flags & flag != 0
@@ -794,7 +882,8 @@ impl Record {
                 log.push(Log::Obtained(k));
             }
         }
-        self.flags &= !(SIREN_DOWN | SHOWN | SENT | CETUS_DOWN | CONFLUX);
+        self.flags &= !(SIREN_DOWN | SHOWN | SENT | CETUS_DOWN | CONFLUX | EARLY);
+        self.dish = 0;
         if done == WHAT_LIES_BEYOND {
             self.flags &= !BLOCKED;
         }
@@ -813,14 +902,20 @@ impl Record {
             || m == UNCERTAIN_DESTINATIONS
             || self.path > 2
             || ((m > RESONANCE) != (self.path != 0))
-            || self.flags & !FLAGS != 0
             || (self.has(BLOCKED) && !(FATES_CALL..=WHAT_LIES_BEYOND).contains(&m))
             || (self.has(SIREN_DOWN) && m != LOST_AVATAR)
-            || (self.has(SHOWN) && !matches!(m, CRASHING_WAVES | CALL_TO_SERVE | GANGED_UP_ON))
+            || (self.has(SHOWN)
+                && !matches!(
+                    m,
+                    CRASHING_WAVES | CALL_TO_SERVE | GANGED_UP_ON | THE_CURSED_TEMPLE
+                ))
             || (self.has(MAW_SCENE) && m <= PRIME_NUMBER)
             || (self.has(SENT) && m != SACRIFICE)
             || ((self.has(CETUS_DOWN) || self.has(CONFLUX)) && m != SOMBER_DREAMS)
-            || (self.has(CETUS_DOWN) && self.has(CONFLUX));
+            || (self.has(CETUS_DOWN) && self.has(CONFLUX))
+            || (self.has(EARLY) && m != THE_CURSED_TEMPLE)
+            || self.dish > 3
+            || (self.dish != 0 && m != KEEP_ON_GIVING);
         if bad {
             return Err("Invalid Rhapsodies of Vana'diel record".into());
         }
@@ -833,6 +928,7 @@ impl Record {
         b[12] = self.mission;
         b[13] = self.path;
         b[14] = self.flags;
+        b[15] = self.dish;
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
@@ -840,9 +936,8 @@ impl Record {
             .try_into()
             .map_err(|_| "Invalid Rhapsodies of Vana'diel record extent")?;
         if &b[..4] != MAGIC
-            || ![identity(), identity_v1()]
+            || ![identity(), identity_v2(), identity_v1()]
                 .contains(&u64::from_le_bytes(b[4..12].try_into().unwrap()))
-            || b[15] != 0
         {
             return Err("Invalid Rhapsodies of Vana'diel record rules/header".into());
         }
@@ -850,6 +945,7 @@ impl Record {
             mission: b[12],
             path: b[13],
             flags: b[14],
+            dish: b[15],
         };
         out.validate()?;
         Ok(out)
@@ -867,6 +963,18 @@ impl Record {
         if zone == SHROUDED_MAW && self.has(MAW_SCENE) {
             self.flags &= !MAW_SCENE;
             return Some(Beat::event(zone, 12, None));
+        }
+        if zone == TEMPLE_OF_UGGALEPIH {
+            let log = self.temple_done(keys, cx);
+            if !log.is_empty() {
+                return Some(
+                    Beat {
+                        zone,
+                        ..Beat::default()
+                    }
+                    .with(log),
+                );
+            }
         }
         let town = NATION_TOWNS.contains(&zone);
         let m = self.mission;
@@ -948,6 +1056,12 @@ impl Record {
                     keeps: Some(1),
                     ..Beat::event(zone, 28, params(&[maiden])).with(log)
                 });
+            }
+            THE_CURSED_TEMPLE
+                if zone == TEMPLE_OF_UGGALEPIH && cx.zilart > ZILART_TEMPLE && !self.has(SHOWN) =>
+            {
+                self.flags |= SHOWN;
+                return Some(Beat::event(zone, 93, None));
             }
             _ => return None,
         };
@@ -1188,6 +1302,59 @@ impl Record {
             (OF_LIGHT_AND_DARKNESS, NORG, OAKEN_DOOR) => {
                 done(self, keys, Beat::event(zone, 285, None))
             }
+            (TEMPORARY_FAREWELLS, MISAREAUX_COAST, COAST_QM) => {
+                done(self, keys, Beat::event(zone, 15, params(&[25, 23, 2964])))
+            }
+            (BRUSHING_UP, MISAREAUX_COAST, COAST_QM) => {
+                let beat = Beat {
+                    refuses: Some(0),
+                    ..Beat::event(zone, 16, params(&[25]))
+                };
+                done(self, keys, beat)
+            }
+            (KEEP_ON_GIVING, MISAREAUX_COAST, COAST_QM) => {
+                let (item, count) = self.asks()?;
+                if !held {
+                    return Some(Beat {
+                        page: Some(text::COAST),
+                        ..Beat::event(zone, 19, params(&[i32::from(self.dish.saturating_sub(1))]))
+                    });
+                }
+                let zilart = if cx.zilart > CELESTIAL_NEXUS { 3 } else { 1 };
+                let beat = Beat {
+                    takes: Some((item, count)),
+                    ..Beat::event(zone, 17, params(&[zilart, 23]))
+                }
+                .with([Log::HandedItems(item, count)]);
+                done(self, keys, beat)
+            }
+            (PAST_IMPERFECT, NORG, OAKEN_DOOR) => {
+                if !cx.present(m) {
+                    return Some(Beat::page(zone, text::NOT_YET));
+                }
+                let temple =
+                    i32::from(cx.zilart >= ZILART_TEMPLE) + i32::from(cx.zilart > ZILART_TEMPLE);
+                let log = self.complete(keys);
+                if cx.zilart <= ZILART_TEMPLE {
+                    self.flags |= EARLY;
+                }
+                Some(Beat::event(zone, 286, params(&[temple])).with(log))
+            }
+            (THE_CURSED_TEMPLE | WISDOM_OF_OUR_FOREFATHERS, TEMPLE_OF_UGGALEPIH, GRANITE_DOOR) => {
+                let mut log = self.temple_done(keys, cx);
+                if self.mission == WISDOM_OF_OUR_FOREFATHERS {
+                    log.extend(self.complete(keys));
+                    let p = [0, 1, 1, neg(599), 318_489, neg(1237), 437_038];
+                    return Some(Beat::event(zone, 94, params(&p)).with(log));
+                }
+                if cx.zilart <= ZILART_TEMPLE {
+                    return Some(Beat::page(zone, text::NOT_YET));
+                }
+                log.extend(self.complete(keys));
+                log.extend(self.complete(keys));
+                let p = [1, 3, 340_159, neg(10), 323_822, neg(1813), 640_938];
+                Some(Beat::event(zone, 94, params(&p)).with(log))
+            }
             (CAUTERIZE, z, a) if maw(z, a).is_some() => {
                 if !cx.present(m) {
                     return Some(Beat::page(zone, text::NOT_YET));
@@ -1283,6 +1450,8 @@ pub fn markers(zone: u16) -> Vec<(u32, &'static str, Vec3)> {
             "Undulating Confluence",
             UNDULATING_CONFLUENCE_AT,
         )),
+        MISAREAUX_COAST => out.push((COAST_QM, "???", COAST_QM_AT)),
+        TEMPLE_OF_UGGALEPIH => out.push((GRANITE_DOOR, "Granite Door", GRANITE_DOOR_AT)),
         SEA_SERPENT_GROTTO => out.push((GROTTO_QM, "???", GROTTO_QM_AT)),
         YUHTUNGA_JUNGLE => out.push((JUNGLE_QM, "???", JUNGLE_QM_AT)),
         WALK_OF_ECHOES => out.push((ORNATE_DOOR, "Ornate Door", ORNATE_DOOR_AT)),
@@ -1386,6 +1555,17 @@ pub fn journal(r: Record) -> Option<(String, String)> {
         GANGED_UP_ON => "Travel to Southern San d'Oria [S].".to_owned(),
         SACRIFICE => "Enter the Walk of Echoes through the Veridical Conflux of Grauberg [S] and examine the Ornate Door.".to_owned(),
         SOMBER_DREAMS => "Search beside the Veridical Conflux of Grauberg [S].".to_owned(),
+        TEMPORARY_FAREWELLS | BRUSHING_UP => "Search Misareaux Coast.".to_owned(),
+        KEEP_ON_GIVING => {
+            let (item, count) = r.asks().unwrap_or(DISHES[0]);
+            format!(
+                "Bring {count} x {} to the ??? of Misareaux Coast.",
+                crate::quest_log::item_name(item)
+            )
+        }
+        PAST_IMPERFECT => "Examine the Oaken Door in Norg.".to_owned(),
+        THE_CURSED_TEMPLE => "Complete The Temple of Uggalepih (Rise of the Zilart), then examine the Granite Door in the north-east of the Temple of Uggalepih.".to_owned(),
+        WISDOM_OF_OUR_FOREFATHERS => "Examine the Granite Door in the north-east of the Temple of Uggalepih.".to_owned(),
         _ => format!(
             "{} is not carried yet: the line stops here.",
             MISSIONS[usize::from(STOP)]
@@ -1456,6 +1636,17 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (GRAUBERG_S, 49, p(&[89, 23, 2964, 0, 0, 6_881_300])),
         (WALK_OF_ECHOES, 28, [0; 8]),
         (NORG, 285, [0; 8]),
+        (MISAREAUX_COAST, 15, p(&[25, 23, 2964])),
+        (MISAREAUX_COAST, 16, p(&[25])),
+        (MISAREAUX_COAST, 17, p(&[1, 23])),
+        (MISAREAUX_COAST, 19, [0; 8]),
+        (NORG, 286, [0; 8]),
+        (TEMPLE_OF_UGGALEPIH, 93, [0; 8]),
+        (
+            TEMPLE_OF_UGGALEPIH,
+            94,
+            p(&[1, 3, 340_159, neg(10), 323_822, neg(1813), 640_938]),
+        ),
     ]);
     out.extend(TELEPOINTS.iter().flat_map(|t| {
         [
@@ -1781,6 +1972,54 @@ mod tests {
             r.talk(&mut k, NORG, OAKEN_DOOR, cx, false).unwrap().event,
             285
         );
+        // 2-20 to 2-22: Misareaux Coast's ???; the answer names the dish.
+        let c = (MISAREAUX_COAST, COAST_QM);
+        let b = r.talk(&mut k, c.0, c.1, cx, false).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[2]), (15, 2964));
+        let b = r.talk(&mut k, c.0, c.1, cx, false).unwrap();
+        assert_eq!((b.event, b.refuses, b.keeps), (16, Some(0), None));
+        assert_eq!(r.asks(), Some(DISHES[0]));
+        r.choose_dish(3);
+        r.choose_dish(2);
+        assert_eq!(r.asks(), Some((4466, 30)));
+        assert_eq!(Record::decode(&r.encode()).unwrap(), r);
+        let b = r.talk(&mut k, c.0, c.1, cx, false).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[0], b.takes), (19, 2, None));
+        let b = r.talk(&mut k, c.0, c.1, cx, true).unwrap();
+        assert_eq!(
+            (b.event, b.params.unwrap()[0], b.takes),
+            (17, 3, Some((4466, 30)))
+        );
+        // 2-23: the Oaken Door, Tenzen present.
+        let away = Context {
+            cop: cop::DAWN,
+            ..cx
+        };
+        let b = r.talk(&mut k, NORG, OAKEN_DOOR, away, false).unwrap();
+        assert_eq!((b.page, r.mission()), (Some(text::NOT_YET), PAST_IMPERFECT));
+        // The temple not done yet: its completion moves the line on.
+        let before = Context { zilart: 3, ..cx };
+        let mut early = r;
+        let b = early.talk(&mut k, NORG, OAKEN_DOOR, before, false).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[0]), (286, 1));
+        let u = (TEMPLE_OF_UGGALEPIH, GRANITE_DOOR);
+        assert!(early.arrive(&mut k, u.0, None, before).is_none());
+        let b = early.talk(&mut k, u.0, u.1, before, false).unwrap();
+        assert_eq!(b.page, Some(text::NOT_YET));
+        assert_eq!(Record::decode(&early.encode()).unwrap(), early);
+        let b = early.arrive(&mut k, u.0, None, cx).unwrap();
+        assert_eq!((b.event, early.mission()), (0, WISDOM_OF_OUR_FOREFATHERS));
+        let b = early.talk(&mut k, u.0, u.1, cx, false).unwrap();
+        assert_eq!(b.params.unwrap()[..2], [0, 1]);
+        assert_eq!(early.mission(), STOP);
+        // Done before: 93 once, and 94 completes both.
+        let b = r.talk(&mut k, NORG, OAKEN_DOOR, cx, false).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[0]), (286, 2));
+        assert_eq!(r.arrive(&mut k, u.0, None, cx).unwrap().event, 93);
+        assert!(r.arrive(&mut k, u.0, None, cx).is_none());
+        let b = r.talk(&mut k, u.0, u.1, cx, false).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[3]), (94, -11));
+        assert!(b.log.contains(&Log::Completed(WISDOM_OF_OUR_FOREFATHERS)));
         assert_eq!(r.mission(), STOP);
         r.validate().unwrap();
         assert!(journal(r).unwrap().1.contains("stops here"));
@@ -1816,6 +2055,7 @@ mod tests {
             mission: EVER_FORWARD,
             path: 1,
             flags: 0,
+            dish: 0,
         };
         let w = (AHT_URHGAN_WHITEGATE, IMPERIAL_WHITEGATE);
         let early = Context { toau: 5, ..cx };
@@ -1855,12 +2095,32 @@ mod tests {
             mission: LOST_AVATAR,
             path: 2,
             flags: SIREN_DOWN,
+            dish: 0,
         };
         assert_eq!(Record::decode(&r.encode()).unwrap(), r);
         // A record of the builds that stopped at Sacrifice is read.
         let mut old = r.encode();
         old[4..12].copy_from_slice(&identity_v1().to_le_bytes());
         assert_eq!(Record::decode(&old).unwrap(), r);
+        // A record of the builds that stopped at Temporary Farewells goes on
+        // from there.
+        let mut stopped = Record::at(TEMPORARY_FAREWELLS, 1);
+        let mut old = stopped.encode();
+        old[4..12].copy_from_slice(&identity_v2().to_le_bytes());
+        assert_eq!(Record::decode(&old).unwrap(), stopped);
+        assert_eq!(
+            stopped
+                .talk(
+                    &mut Ledger::default(),
+                    MISAREAUX_COAST,
+                    COAST_QM,
+                    ready(),
+                    false
+                )
+                .unwrap()
+                .event,
+            15
+        );
         for (at, value) in [
             (12, STOP + 1),
             (14, 0x80),
@@ -1885,6 +2145,7 @@ mod tests {
             mission: RESONANCE,
             path: 1,
             flags: 0,
+            dish: 0,
         };
         assert!(early.validate().is_err());
     }
@@ -1925,6 +2186,9 @@ mod tests {
                 !crate::quest_log::key_item_name(k).starts_with("key item"),
                 "{k}"
             );
+        }
+        for (item, _) in DISHES {
+            assert!(crate::crafting::item(item).is_some(), "{item}");
         }
         for item in [BEE_POLLEN, MANDRAGORA_DEWDROP] {
             assert!(
