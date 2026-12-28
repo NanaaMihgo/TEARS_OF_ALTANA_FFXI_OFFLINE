@@ -470,9 +470,8 @@ mod tests {
             play.notice.clone().unwrap_or_default()
         };
         assert!(said("/random").starts_with("Tester rolls "));
-        assert!(["1", "2"]
-            .iter()
-            .any(|n| said("/random 2").ends_with(&format!("{n}!"))));
+        let rolled = said("/random 2");
+        assert!(rolled.ends_with("1!") || rolled.ends_with("2!"), "{rolled}");
         assert!(said("/playtime").starts_with("Play time: "));
         assert!(!said("/clock").is_empty());
         assert!(said("/checkparam").starts_with("Tester:"));

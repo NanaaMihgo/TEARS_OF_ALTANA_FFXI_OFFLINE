@@ -198,6 +198,8 @@ activities, usable items, jobs, monster models).
   Haste II, Temper, Enlight, Endark, Break, Arise, Absorb-Attri, the seven Boost
   and the seven Gain spells. Scrolls no shop in play sells are at the Auction
   House.
+- Perih Vashai in Windurst Woods answers, so the quest that opens the Ranger job
+  can be taken. A post on her spot was in the way from every side.
 - Cure VI, Curaga V, Refresh II and Haste II can be cast on a companion.
 - The new abilities' and spells' own log lines and motions need a rebuild of the
   game; without it the log uses the engine's words.
