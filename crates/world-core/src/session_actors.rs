@@ -379,6 +379,13 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::side_systems::caskets::is_casket(b.area_ordinal, id)
                     || crate::side_systems::clamming::point(id).is_some()
                     || crate::side_systems::beastman_treasure::site(id).is_some()
+                    || crate::side_systems::charts::SPOTS
+                        .iter()
+                        .any(|s| (s.0, s.1) == (b.area_ordinal, id))
+                    || crate::side_systems::strange_apparatus::table()
+                        .sites
+                        .iter()
+                        .any(|s| (s.zone, s.id) == (b.area_ordinal, id))
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || crate::abyssea_nms::actor(b.area_ordinal, id)
                     // The field areas' ??? (`crate::field_pops`).
@@ -487,6 +494,25 @@ mod tests {
         // Dynamis's ??? (`crate::dynamis_spawns`), in the ten areas.
         for zone in [185, 186, 187, 188, 134, 135, 39, 40, 41, 42] {
             markers.extend(crate::dynamis_spawns::markers(zone).map(|(id, _)| (zone, id)));
+        }
+        // The side systems' (`crate::side_systems`).
+        {
+            use crate::side_systems::{
+                beastman_treasure, caskets, charts, clamming, strange_apparatus,
+            };
+            for zone in 0..300 {
+                if let Some(z) = caskets::zone(zone) {
+                    markers.extend((0..caskets::PLACES).map(|n| (zone, z.first + n)));
+                }
+                if let Some((_, h)) = beastman_treasure::hunt(zone) {
+                    markers.extend((h.first_site..).take(h.sites.len()).map(|id| (zone, id)));
+                }
+            }
+            let points = &clamming::table().points;
+            markers.extend(points.iter().map(|p| (clamming::ZONE, p.id)));
+            markers.extend(charts::SPOTS.iter().map(|s| (s.0, s.1)));
+            let sites = &strange_apparatus::table().sites;
+            markers.extend(sites.iter().map(|s| (s.zone, s.id)));
         }
         for (zone, id) in markers {
             let area = empty(zone);
