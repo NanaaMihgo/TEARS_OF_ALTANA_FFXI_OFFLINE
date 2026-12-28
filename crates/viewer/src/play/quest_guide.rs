@@ -818,17 +818,17 @@ mod tests {
         assert!(play.game_modal().is_none());
     }
 
-    /// The Commands menu's Quests and Key Items open their own pages of the
-    /// journal, and Enter on the first page of Quests the objectives.
+    /// The Commands menu's Quests opens its own page of the journal, whose
+    /// last pages are the key items, and Enter on the first page of Quests the objectives.
     #[test]
-    fn the_journal_opens_at_quests_and_at_key_items() {
+    fn the_journal_opens_at_quests_and_ends_with_the_key_items() {
         use super::super::field_hud::JournalAt;
         let mut play = super::super::tests::menu_play(world_core::jobs::Job::WhiteMage);
         let shown = |play: &PlayState| match play.game_modal() {
             Some(Modal::Journal { title, body, .. }) => (title, body),
             other => panic!("{other:?}"),
         };
-        play.open_journal(JournalAt::KeyItems);
+        play.journal_page = Some(play.journal_pages().len() - 1);
         assert!(shown(&play).0.starts_with("Key Items"));
         let mut saved = play.snapshot(42);
         assert!(saved
@@ -836,7 +836,7 @@ mod tests {
             .key_items
             .grant(world_core::key_items::KeyItem::BlueAcidityTester));
         play.restore(saved, 42).unwrap();
-        play.open_journal(JournalAt::KeyItems);
+        play.journal_page = Some(play.journal_pages().len() - 1);
         assert!(shown(&play).1.contains("Blue acidity tester"));
         play.open_journal(JournalAt::Quests);
         assert_eq!(shown(&play).0, EMINENCE_PAGE);

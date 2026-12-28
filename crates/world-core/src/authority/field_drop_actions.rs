@@ -185,7 +185,13 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
         }
     }
     if fd::influence(source.zone) == fd::Influence::Signet && signet(state) && gives_exp {
-        items.extend(fd::crystal(source.element, state.session_rules, seed));
+        let crystal = fd::crystal(source.element, state.session_rules, seed);
+        items.extend(crystal);
+        // The Grounds' prowess (`side_systems::valor`) brings a second.
+        let more = crate::treasure::mix(seed ^ 0x4352_5953) % 100;
+        if more < state.side_run.valor.crystals() {
+            items.extend(crystal);
+        }
     }
     // An accepted quest's own items go to the quest pouch.
     super::quest_log_actions::drops(state, rolls, seed);

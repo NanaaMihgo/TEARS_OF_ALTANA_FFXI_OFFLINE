@@ -42,6 +42,10 @@ pub mod conquest;
 /// The level 76-99 abilities' recasts kept beside a save.
 /// Dynamis progress beside the save (`world_core::dynamis`).
 pub mod dynamis;
+/// `world_core::item_uses` beside the save.
+pub mod item_uses;
+/// `world_core::job_kit` beside the save.
+pub mod job_kit;
 /// The magic skills kept beside the save (`world_core::magic_skills`).
 pub mod magic_skills;
 pub mod meals;
@@ -62,6 +66,8 @@ pub mod roster;
 /// Rhapsodies of Vana'diel's record kept beside a save.
 pub mod rov;
 pub mod save;
+/// The side systems beside the save (`world_core::side_systems`).
+pub mod side_systems;
 mod spell_travel;
 pub mod stored;
 pub mod transport;
@@ -1345,6 +1351,12 @@ impl Host {
         let state = self.state();
         let area = state.area.as_ref()?.binding().area_ordinal;
         let store = self.storage.as_ref()?;
+        // A key item battlefield's arena (`world_core::enm`): in through the
+        // story's gate, and no way out taken while it is fought there.
+        if state.arena_keeps() {
+            return None;
+        }
+        let way_in = state.cop_available.then(|| state.arena_way_in()).flatten();
         let zilart = state
             .zilart_available
             .then(|| world_core::zilart_zones::battlefield_transfer(area, &state.battlefields))
@@ -1425,7 +1437,8 @@ impl Host {
             })
             .flatten()
             .map(|p| (p.source_scene(), p.row()));
-        let (source, row) = nigh
+        let (source, row) = way_in
+            .or(nigh)
             .or(zilart)
             .or(cop)
             .or(savage)
@@ -3020,8 +3033,11 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         conquest: state.conquest,
         roe: state.roe,
         mog_room: state.mog_room.clone(),
+        side: state.side.clone(),
         acp: state.acp,
         post75_abilities: state.post75_abilities,
+        job_kit: state.job_kit.clone(),
+        item_uses: state.item_uses.clone(),
         dynamis: state.dynamis,
         amk: state.amk,
         asa: state.asa,
@@ -3198,8 +3214,11 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         conquest: state.conquest,
         roe: state.roe,
         mog_room: state.mog_room.clone(),
+        side: state.side.clone(),
         acp: state.acp,
         post75_abilities: state.post75_abilities,
+        job_kit: state.job_kit.clone(),
+        item_uses: state.item_uses.clone(),
         dynamis: state.dynamis,
         amk: state.amk,
         asa: state.asa,
@@ -3374,8 +3393,11 @@ fn checkpoint_ref(snapshot: &save::Snapshot) -> Checkpoint {
         conquest: snapshot.conquest,
         roe: snapshot.roe,
         mog_room: snapshot.mog_room.clone(),
+        side: snapshot.side.clone(),
         acp: snapshot.acp,
         post75_abilities: snapshot.post75_abilities,
+        job_kit: snapshot.job_kit.clone(),
+        item_uses: snapshot.item_uses.clone(),
         dynamis: snapshot.dynamis,
         amk: snapshot.amk,
         asa: snapshot.asa,

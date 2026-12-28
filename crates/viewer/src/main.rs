@@ -31,6 +31,7 @@ mod gamepad;
 mod geography;
 mod graphics_settings;
 mod item_show;
+mod key_item_names;
 mod layout_edit;
 mod lighting_capture;
 mod loading_screen;
@@ -51,6 +52,7 @@ mod particle_pool;
 mod pet_animation;
 #[cfg(test)]
 mod pet_animation_native_tests;
+mod pet_body;
 mod play;
 mod play_doors;
 mod play_lifts;
@@ -66,6 +68,7 @@ mod save_check;
 mod save_rebase;
 mod scene_load;
 mod scene_surfaces;
+mod screenshot;
 mod session;
 mod site_models;
 mod sound;
@@ -765,6 +768,13 @@ fn update_equipment_and_authored_weapon75(
     applied
 }
 
+/// The pets' poses, for the effects of their moves.
+fn pet_poses(pets: &[ScenePet; 2]) -> impl Iterator<Item = effects::ActorPose> + '_ {
+    pets.iter()
+        .zip(0..)
+        .filter_map(|(p, slot)| p.body.playback.action_pose(slot))
+}
+
 fn collect_action_poses(
     state: &play::PlayState,
     animation: Option<&avatar::Playback>,
@@ -1038,6 +1048,7 @@ struct ScenePet {
     format: wgpu::TextureFormat,
     appearances: asset_cache::puppetmaster_appearance::Registry,
     playback: pet_animation::Playback,
+    body: pet_body::SceneBody,
     native_profile: Option<u16>,
     pose: Option<pet_animation::Pose>,
 }
@@ -1060,6 +1071,7 @@ impl ScenePet {
                     npc_animation::PetSlot::Player => pet_animation::Slot::Player,
                     npc_animation::PetSlot::Hostile => pet_animation::Slot::Hostile,
                 }),
+                body: pet_body::SceneBody::new(slot as u32),
                 native_profile: None,
                 pose: None,
             }
@@ -4915,6 +4927,12 @@ impl App {
         if self.presentation_frozen() {
             return play::KeyAction::Handled;
         }
+        if key == Some(KeyCode::PrintScreen) {
+            if let (false, Some(Mode::Play { state, .. })) = (repeat, &mut self.mode) {
+                state.screenshot = true;
+            }
+            return play::KeyAction::Handled;
+        }
         let action = self.play_key_inner(key, repeat, text);
         // Front end S4f: a confirmed HUD menu entry replays the existing key
         // of its engine action through the ordinary path; then the menus'
@@ -5073,7 +5091,7 @@ impl App {
                     && session.playing
                     && !state.editing()
                     && !state.chat_open()
-                    && !state.macro_window_open()
+                    && !state.typing_window_open()
                     && state.hud_context() == play::HudContext::World
                     && state.hotbar_cycle_set(key == KeyCode::ArrowDown)
                 {
@@ -6607,6 +6625,7 @@ impl App {
             preview,
             animation,
             npcs,
+            pets,
             residents,
             nameplates,
             session,
@@ -6680,12 +6699,14 @@ impl App {
             if let Some(playback) = animation.as_mut() {
                 use world_core::loadout::Slot;
                 let inventory = &state.inventory;
+                // The armor worn, or the look `/lockstyle` keeps.
+                let [head, body, hands, legs, feet] = state.drawn_armor();
                 let mut items = [
-                    inventory.equipped(Slot::Head),
-                    inventory.equipped(Slot::Body),
-                    inventory.equipped(Slot::Hands),
-                    inventory.equipped(Slot::Legs),
-                    inventory.equipped(Slot::Feet),
+                    head,
+                    body,
+                    hands,
+                    legs,
+                    feet,
                     inventory.weapon,
                     inventory.equipped(Slot::Sub),
                     inventory.equipped(Slot::Range),
@@ -6931,10 +6952,27 @@ impl App {
                 }
             }
             self.last_target = target;
-            // Melee results are shown when their blow lands, not at the
-            // host's impact (result_hold): the player's by its body's
-            // contacts, a monster's by its swing routine's.
+            // Presentation holds are derived before normal stance/status
+            // updates. Event-owned control is an explicit forced path.
+            let hold_poses = if effects.has_owned_action_cache() {
+                let mut poses = collect_action_poses(state, animation.as_deref(), npcs);
+                poses.extend(pet_poses(pets));
+                poses
+            } else {
+                Vec::new()
+            };
+            // Results are shown when their blow or spell lands, not at the
+            // host's impact (result_hold): the player's blows by its body's
+            // contacts, a monster's by its swing routine's, and those of a
+            // spell or a skill by its own routine's.
             {
+                let delays: std::collections::HashMap<u64, u16> = state
+                    .new_results()
+                    .filter_map(|e| {
+                        let delay = effects.result_delay(state, e, &hold_poses)?;
+                        Some((e.sequence, delay))
+                    })
+                    .collect();
                 let now = state.clock.ticks();
                 let player =
                     state
@@ -6965,6 +7003,7 @@ impl App {
                     scene,
                     player,
                     monster_contact: &mut monster_contact,
+                    action_delay: &mut |e| delays.get(&e.sequence).copied(),
                     present: &present,
                     knocked_out,
                 });
@@ -6984,13 +7023,6 @@ impl App {
                         && !state.conversation.is_open(),
                 );
             }
-            // Presentation holds are derived before normal stance/status
-            // updates. Event-owned control is an explicit forced path.
-            let hold_poses = if effects.has_owned_action_cache() {
-                collect_action_poses(state, animation.as_deref(), npcs)
-            } else {
-                Vec::new()
-            };
             // A synthesis the host has just resolved is shown on the player:
             // the crystal's effect and the result's (`synth_show`).
             let now = state.clock.ticks();
@@ -7716,6 +7748,13 @@ impl App {
             }
             renderer::frame_profile::mark("u.residents");
             residents.settle(state, npcs);
+            // The steps of the bodies walking near: where, and in what shoes.
+            let hears_steps = self.step_sounds.is_some() && state.room().is_none();
+            let aspect = (self.ctx.as_ref()).map_or(16. / 9., |c| {
+                c.config.width as f32 / c.config.height.max(1) as f32
+            });
+            let ear = state.camera(aspect).1;
+            let mut steps: Vec<(Vec3, (u8, u16))> = Vec::new();
             for npc in npcs.iter_mut() {
                 // re750: a far town resident is neither drawn nor animated,
                 // once it has faded out.
@@ -7874,6 +7913,38 @@ impl App {
                 if let Err(error) = result {
                     self.load_failed = true;
                     log::error!("NPC animation failed: {error}");
+                }
+                let walker = match &npc.animation {
+                    npc_animation::Playback::Companion { member, .. } => {
+                        let moving = state.party_battle.actor(*member).moving;
+                        Some((state.companion_drawn_position(*member), moving))
+                    }
+                    _ => state.walker(npc.id),
+                };
+                if let (true, true, Some((at, moving))) = (hears_steps, posed.is_some(), walker) {
+                    let near = at.distance_squared(ear) <= step_sounds::RANGE.powi(2);
+                    if let Some(body) = npc.animation.walking_body() {
+                        if body.footfalls(moving && active && near) > 0 {
+                            steps.push((at, (body.look_race() as u8, body.feet_model())));
+                        }
+                    }
+                }
+            }
+            if let (false, Some(bgm), Some(sounds), Some(area)) = (
+                steps.is_empty(),
+                self.bgm.as_ref(),
+                self.step_sounds.as_mut(),
+                state.area.as_ref().map(|a| a.binding().area_ordinal),
+            ) {
+                let weather = self
+                    .weather
+                    .as_ref()
+                    .and_then(|w| w.weather_id(area, None, state.clock.ticks()));
+                for (at, body) in steps {
+                    let gain = state.sound_gain(aspect, at);
+                    if let Some(pcm) = sounds.step(area, at, body, weather).filter(|_| gain > 0.) {
+                        bgm.play_pcm(&pcm.samples, pcm.rate, gain);
+                    }
                 }
             }
             renderer::frame_profile::mark("u.npcs");
@@ -9726,6 +9797,16 @@ impl ApplicationHandler for App {
                 let travel_modal = self.travel_modal();
                 // re820: where this character's Modern hotbar is kept.
                 let hotbar_root = self.settings_enabled().then(|| self.save_root());
+                let screenshot_dir = screenshot::folder(&self.save_root());
+                if let (Some(Mode::Play { state, .. }), Some(ctx)) = (&mut self.mode, &mut self.ctx)
+                {
+                    if state.screenshot {
+                        if let Err(e) = ctx.enable_surface_readback() {
+                            state.screenshot = false;
+                            state.show_notice(format!("No screenshot: {e}."));
+                        }
+                    }
+                }
                 let modern_ui =
                     self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
                 // re837: the retail Classic field and its map.
@@ -9856,6 +9937,16 @@ impl ApplicationHandler for App {
                                 play::hotbar_store_path(root, session.name().unwrap_or("Traveler"))
                                     .with_extension("tracker")
                             }));
+                            // And the equipment sets, and what the list
+                            // windows keep (filters, markers, looked at).
+                            let beside = |kind: &str| {
+                                hotbar_root.as_deref().map(|root| {
+                                    let name = session.name().unwrap_or("Traveler");
+                                    play::hotbar_store_path(root, name).with_extension(kind)
+                                })
+                            };
+                            state.set_gear_sets_store(beside("gearsets"));
+                            state.set_books_store(beside("pages"));
                             state.set_roads(self.roads.clone());
                             state.refresh_quest_guide();
                             // re899: the live checks walk to an exit.
@@ -10649,7 +10740,12 @@ impl ApplicationHandler for App {
                                 // In the Mog House room only the player is
                                 // there to carry an effect.
                                 let present = if room_drawn { &npcs[..0] } else { &npcs[..] };
-                                collect_action_poses(state, animation.as_deref(), present)
+                                let mut poses =
+                                    collect_action_poses(state, animation.as_deref(), present);
+                                if !room_drawn {
+                                    poses.extend(pet_poses(pets));
+                                }
+                                poses
                             } else {
                                 Vec::new()
                             };
@@ -10675,6 +10771,9 @@ impl ApplicationHandler for App {
                                         let (_, g) = n.animation.creature_rig()?;
                                         Some((n.id, (*models.get(&(n.id, g))?)?))
                                     })
+                                    .chain(pets.iter().zip(0..).filter_map(|(p, slot)| {
+                                        Some((pet_body::entity(slot), p.body.playback.model()?))
+                                    }))
                                     .collect();
                                 (
                                     battle_poses(state, animation.as_deref(), npcs, &action_poses),
@@ -10828,6 +10927,11 @@ impl ApplicationHandler for App {
                             } else {
                                 local_lights
                             };
+                            // A charmed monster keeps the body it stood with.
+                            let charmed = state.pets.player().source_actor().and_then(|id| {
+                                let npc = npcs.iter().find(|n| n.id == id)?;
+                                Some(npc.animation.creature_rig()?.0.clone())
+                            });
                             let mut actors: Vec<&mut MeshRenderer> =
                                 Vec::with_capacity(npcs.len() + pets.len() + 3);
                             // re728: first person does not draw the player's
@@ -10875,6 +10979,20 @@ impl ApplicationHandler for App {
                                     }
                                 }
                                 for pet in pets.iter_mut().filter(|_| !switched && !pets_hidden) {
+                                    let bodied = pet.body.update(
+                                        (&ctx.device, &ctx.queue, ctx.config.format),
+                                        state,
+                                        charmed.as_ref(),
+                                    );
+                                    if let Ok(shown) = bodied {
+                                        if let (true, Some(r)) = (shown, &mut pet.body.renderer) {
+                                            actors.push(weather::light_actor(
+                                                r,
+                                                actor_lights.map(|l| l.actor),
+                                            ));
+                                        }
+                                        continue;
+                                    }
                                     match pet.update(
                                         &ctx.device,
                                         &ctx.queue,
@@ -11689,15 +11807,19 @@ impl ApplicationHandler for App {
                                 world.set_atmosphere(atmosphere_frame);
                                 world.set_screen_effects(screen_frame.clone());
                                 renderer::frame_profile::mark("scene");
-                                world
-                                    .render_presented_probe(
-                                        ctx,
-                                        (vp, eye),
-                                        &mut actors,
-                                        &overlays,
-                                        false,
-                                    )
-                                    .0
+                                let (presented, frame) = world.render_presented_probe(
+                                    ctx,
+                                    (vp, eye),
+                                    &mut actors,
+                                    &overlays,
+                                    state.screenshot,
+                                );
+                                if let Some(frame) = frame {
+                                    state.screenshot = false;
+                                    let said = screenshot::keep(&screenshot_dir, frame);
+                                    state.show_notice(said);
+                                }
+                                presented
                             };
                             drop(actors);
                             // A game continued inside the Mog House draws

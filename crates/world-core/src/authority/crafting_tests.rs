@@ -337,6 +337,12 @@ fn recipe_ids_past_65535_stay_distinct() {
     assert_eq!(i.encode()[5], 1);
 }
 
+/// See the use of a medicine through its casting time.
+fn finish_use(h: &mut Authority, item: u16) {
+    for _ in 0..=crate::item_uses::row(item).unwrap().cast {
+        h.advance(1. / 60.).unwrap();
+    }
+}
 /// Food and medicines of the satchel (`crate::meals`): a Strip of Meat
 /// Jerky is eaten (one consumed, STR +3, INT -1, attack +23 % up to 30,
 /// thirty minutes), a second meal is refused while it lasts, and the meal
@@ -419,6 +425,7 @@ fn food_is_eaten_and_medicines_are_used_from_the_satchel() {
     h.state.as_mut().health.hp = cap.saturating_sub(20).max(1);
     let hurt = h.state.health.hp;
     assert!(send(&mut h, CraftIntent::Use(POTION)));
+    finish_use(&mut h, POTION);
     assert_eq!(h.state.health.hp, (hurt + 50).min(cap));
     assert_eq!(h.state.crafts.satchel_for(POTION).count(POTION), 1);
     // A Remedy removes silence; with nothing to remove it is refused.
@@ -433,6 +440,7 @@ fn food_is_eaten_and_medicines_are_used_from_the_satchel() {
     }
     assert!(h.state.afflictions.remaining(0, silence) > 0);
     assert!(send(&mut h, CraftIntent::Use(REMEDY)));
+    finish_use(&mut h, REMEDY);
     assert_eq!(h.state.afflictions.remaining(0, silence), 0);
     assert_eq!(h.state.crafts.satchel_for(REMEDY).count(REMEDY), 1);
     assert!(lines(&h)

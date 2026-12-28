@@ -4,7 +4,7 @@ FFXI_PRESENTATION_PLAN 1
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
 0x01092001 creature:events/creatures/420-dragon.creature 1 0
-0x01092002 creature:ROM/4/107.DAT@owned 1 0
+0x01092002 creature:ROM/4/106.DAT@owned 1 0
 0x01092019 hume-hostile 1 0
 0x0109201c hume-hostile 1 0
 0x01092241 authored-book 1 0
@@ -12,7 +12,7 @@ FFXI_PRESENTATION_PLAN 1
 # The champions: model 587's owned Yagudo rig (Juu Zeni's look, proven in
 # asset_cache::monster_models); the other three looks (582, 583, 598) have no
 # proven rig, so the same rig stands for them (ENGINE-AUTHORED choice).
-0x01092007 creature:ROM/6/74.DAT@owned 1 0
-0x01092008 creature:ROM/6/74.DAT@owned 1 0
+0x01092007 creature:ROM/6/84.DAT@owned 1 0
+0x01092008 creature:ROM/6/72.DAT@owned 1 0
 0x01092009 creature:ROM/6/74.DAT@owned 1 0
-0x0109200a creature:ROM/6/74.DAT@owned 1 0
+0x0109200a creature:ROM/6/71.DAT@owned 1 0

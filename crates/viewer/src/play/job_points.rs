@@ -120,6 +120,15 @@ impl PlayState {
         }
         jp::raise_blocker(self.job_ledger(), self.key_items, j, i)
     }
+    /// The job points Enter takes back from a type without a rule.
+    fn job_point_return(&self, j: Job, i: usize) -> Option<u16> {
+        (self.merits.retail.active()
+            && self
+                .key_items
+                .has(world_core::key_items::KeyItem::JobBreaker))
+        .then(|| self.job_ledger().take_back_value(j, i))
+        .flatten()
+    }
     pub(in crate::play) fn job_point_summary(&self, j: Job) -> String {
         let l = self.job_ledger();
         let level = self
@@ -158,9 +167,12 @@ impl PlayState {
                 .collect(),
             JobPointPage::Job(j) => (0..jp::PER_JOB)
                 .map(|i| {
-                    let next = l
-                        .next_cost(j, i)
-                        .map_or_else(|| "max".to_string(), |c| format!("next {c}"));
+                    let back = self.job_point_return(j, i);
+                    let next = match (back, l.next_cost(j, i)) {
+                        (Some(value), _) => format!("no effect, take back {value}"),
+                        (None, Some(cost)) => format!("next {cost}"),
+                        (None, None) => "max".to_string(),
+                    };
                     ServiceChoice {
                         id: i as u8,
                         label: format!(
@@ -169,7 +181,10 @@ impl PlayState {
                             l.rank(j, i),
                             jp::catalog().ranks
                         ),
-                        blocker: self.job_point_blocker(j, i).map(str::to_owned),
+                        blocker: self
+                            .job_point_blocker(j, i)
+                            .filter(|_| back.is_none())
+                            .map(str::to_owned),
                     }
                 })
                 .chain(std::iter::once(ServiceChoice {
@@ -217,6 +232,11 @@ impl PlayState {
             JobPointPage::Job(j) => {
                 let help = if usize::from(selected) == GIFTS_ROW {
                     "Enter: the gifts the job points spent on this job unlock".to_string()
+                } else if let Some(value) = self.job_point_return(j, usize::from(selected)) {
+                    format!(
+                        "{} | No effect in this version | Enter takes one rank back ({value} JP)",
+                        type_help(j, usize::from(selected))
+                    )
                 } else {
                     format!(
                         "{} | Enter raise (ranks are never lowered)",
@@ -274,6 +294,18 @@ impl PlayState {
             JobPointPage::Job(j) => {
                 if index >= jp::PER_JOB {
                     return false;
+                }
+                if let Some(value) = self.job_point_return(j, index) {
+                    let changed = self.command(Command::JobPoint(Intent::TakeBack {
+                        job: j,
+                        index: index as u8,
+                    }));
+                    self.set_notice(Some(if changed {
+                        format!("{value} job points taken back.")
+                    } else {
+                        "Spend job points first, or stop moving.".into()
+                    }));
+                    return changed;
                 }
                 if let Some(reason) = self.job_point_blocker(j, index) {
                     self.set_notice(Some(reason.into()));

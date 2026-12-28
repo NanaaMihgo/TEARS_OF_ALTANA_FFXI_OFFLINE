@@ -246,7 +246,7 @@ fn regional_normal_interaction_three_repeat_victories_continue_and_claim_once() 
             .progress(Job::Warrior, rules)
             .unwrap()
             .total_xp,
-        400
+        445 // 100 + 120 + 125 (a chain) and the reward
     );
     assert_eq!(claimed.wallet.gil(), 270);
     assert_eq!(claimed.inventory, before.inventory);

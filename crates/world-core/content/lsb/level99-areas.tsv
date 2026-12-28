@@ -50,3 +50,22 @@ way	102	01066263	Shattered Telepoint	340.000	19.104	-60.000	0	-	-	291	-500.023	-
 way	117	01075252	Shattered Telepoint	180.000	35.150	260.000	0	-	-	291	-500.023	-19.074	-487.686	190
 way	291	01123337	Ethereal Ingress #1	-494.440	-19.000	-476.480	0	-	-	102	336.000	19.104	-60.000	0
 point	sacrifice	89	-123.494	-8.006	599.561	126
+# Where a scene's end carries the character (LandSandBoat's setPos in the scripts named in wotg-epilogue.tsv and
+# quest-chains.tsv; server frame). wings-arena is ENGINE-AUTHORED: inside the first arena of the Walk of Echoes.
+point	wings-grauberg	89	800.000	71.839	770.000	63
+point	wings-echoes	182	-700.042	0.399	-441.301	192
+point	wings-hall	182	-700.063	-17.600	-331.903	64
+point	wings-arena	182	-700.000	-18.100	-180.000	192
+point	shadows-end	105	-49.903	0.293	436.922	0
+point	future-hollow	86	2.517	1.069	16.834	0
+point	future-grotto	142	-184.678	-0.266	-112.093	101
+point	future-outpost	140	13.290	-0.104	-59.417	253
+point	future-maw	105	-47.108	0.153	437.100	65
+point	future-xarcabard	137	-105.798	-25.522	-53.499	176
+point	future-end	84	-49.368	0.268	436.691	252
+point	mythril-metalworks	237	52.272	-14.000	-0.017	127
+point	mythril-gustaberg	88	380.062	0.753	147.908	194
+# Seekers of Adoulin 4-3 (world_core::soa::chapter_four): into Cirdas Caverns [U] (ENGINE-AUTHORED) and
+# scripts/missions/soa/4_3_0_The_Gates.lua's setPos back to Woh Gates.
+point	gates-hollow	271	-100.727	29.696	216.184	0
+point	gates-crevice	273	182.053	29.962	240.197	131

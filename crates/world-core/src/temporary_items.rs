@@ -52,6 +52,14 @@ pub enum Use {
     /// Restores these percents of maximum HP and MP; refused while both are
     /// full.
     Share(u8, u8),
+    /// Gives this much TP.
+    Tp(u16),
+    /// Removes what the medicine of this item number does.
+    Medicine(u16),
+    /// Removes this one (an Antidote).
+    Cure(crate::meals::Cure),
+    /// Removes up to this many harmful effects a medicine can remove.
+    Cures(u8),
     /// A tool worked at a point (a temporary Pickaxe).
     Tool,
     /// Held and shown; its effect is not carried.
@@ -144,12 +152,31 @@ pub fn parse(text: &'static str) -> Result<Tables, String> {
                 .ok_or_else(|| format!("temporary item place: {line}"))
         };
         match f[..] {
+            ["item", id, name, "cure", what, "0"] => {
+                let id = wide(id)?;
+                if id == 0 || items.iter().any(|i| i.id == id) {
+                    return Err(format!("temporary item row: {line}"));
+                }
+                let use_ = Use::Cure(crate::meals::cure(what).ok_or(line)?);
+                items.push(Item { id, name, use_ });
+            }
             ["item", id, name, use_, a, b] => {
                 let id = wide(id)?;
                 let use_ = match (use_, n(a)?, n(b)?) {
                     ("hp", a, 0) if a > 0 => Use::Hp(u16::try_from(a).map_err(|_| line)?),
                     ("mp", a, 0) if a > 0 => Use::Mp(u16::try_from(a).map_err(|_| line)?),
-                    ("share", a @ 1..=100, b @ 1..=100) => Use::Share(a as u8, b as u8),
+                    ("share", a @ 0..=100, b @ 0..=100) if a + b > 0 => {
+                        Use::Share(a as u8, b as u8)
+                    }
+                    ("tp", a @ 1..=3000, 0) => Use::Tp(a as u16),
+                    ("cures", a @ 1..=100, 0) => Use::Cures(a as u8),
+                    ("medicine", a, 0) => {
+                        let item = u16::try_from(a).map_err(|_| line)?;
+                        crate::meals::medicine(item)
+                            .filter(|m| !m.cures.is_empty())
+                            .ok_or(line)?;
+                        Use::Medicine(item)
+                    }
                     ("tool", 0, 0) => Use::Tool,
                     ("-", 0, 0) => Use::None,
                     _ => return Err(format!("temporary item use: {line}")),

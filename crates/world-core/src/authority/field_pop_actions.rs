@@ -36,7 +36,10 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
             let g = collision.ground(Vec2::new(at.x, at.z), at.y + 2.)?;
             ((g.height - at.y).abs() <= fp::FLOOR_REACH).then(|| Npc {
                 id,
-                name: "???".into(),
+                name: fp::finds()
+                    .iter()
+                    .find(|f| f.id == id)
+                    .map_or_else(|| "???".into(), |f| f.name.clone()),
                 position: Vec3::new(at.x, g.height, at.z),
                 pages: vec![fp::hint(zone, id)],
             })
@@ -56,6 +59,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             log(state, Log::Void(vw::Log::Bought));
         }
         return false;
+    }
+    if let Some(find) = fp::finds().iter().find(|f| f.zone == zone && f.id == actor) {
+        return search(state, find);
     }
     if fp::rows(zone, actor).next().is_none() {
         return false;
@@ -92,6 +98,30 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             true
         }
     }
+}
+
+/// Look for the item ??? `find` hides: found while none is held and it is
+/// not resting.
+fn search(state: &mut State, find: &fp::Find) -> bool {
+    let now = state.clock.ticks();
+    if state.fish_held(find.item) > 0 || state.field_pops.rests(find.id, now) {
+        log(state, Log::NotNow);
+        return false;
+    }
+    if find.takes != 0 && state.fish_held(find.takes) == 0 {
+        log(state, Log::Nothing);
+        return false;
+    }
+    if !state.fish_give(find.item, 1) {
+        log(state, Log::NoRoom(find.item));
+        return false;
+    }
+    if find.takes != 0 {
+        state.fish_take(find.takes, 1);
+    }
+    state.field_pops.rest(find.id, now);
+    log(state, Log::Found(find.item));
+    true
 }
 
 /// The character sits down to rest: a held abyssite senses the nearest

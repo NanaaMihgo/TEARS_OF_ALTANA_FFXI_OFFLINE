@@ -3,10 +3,10 @@
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), scripts/globals/sparkshop.lua.
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data table only (no code); see docs/research/provenance.md.
-# Modified: only the 471 of its 516 rows whose item the engine carries in the bag, in
+# Modified: only the 476 of its 516 rows whose item the engine carries in the bag, in
 #   the shop's order; the rest are left out.
 # Columns: item id  sparks  category (the shop's: 1 items, 2 skill books, 3 to 10
-#   equipment by level)
+#   equipment by level, 11 alter ego ciphers)
 4181	10	1
 28546	5000	1
 16385	50	3
@@ -478,3 +478,8 @@
 21331	5000	10
 21355	7000	10
 22260	7000	10
+10133	500	11
+10138	500	11
+10148	500	11
+10152	500	11
+10181	500	11

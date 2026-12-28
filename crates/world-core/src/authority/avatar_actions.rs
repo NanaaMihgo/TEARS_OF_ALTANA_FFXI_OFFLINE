@@ -89,6 +89,9 @@ pub(super) fn pact_blocker(state: &State, id: Id) -> Option<&'static str> {
     {
         return Some(b);
     }
+    if apogee_cost(state, id) > state.magic.mana {
+        return Some("Not enough master MP");
+    }
     let pet = state.pets.player();
     if state.bard_sleep_available && super::bard_sleep_actions::pet_blocked(state, pet) {
         return Some("Avatar cannot act");
@@ -102,6 +105,17 @@ pub(super) fn pact_blocker(state: &State, id: Id) -> Option<&'static str> {
         return Some("Approach the original recipient within20m and sight");
     }
     None
+}
+/// The MP a pact takes with Apogee up: half as much again (0 without it;
+/// ENGINE: an Astral Flow pact takes every MP already).
+fn apogee_cost(state: &State, id: Id) -> u16 {
+    let d = id.definition();
+    if d.flow || !state.job_kit.active(crate::job_kit::Effect::Apogee) {
+        return 0;
+    }
+    let level = crate::melee_skills::career_level(state.career);
+    d.cost(level, state.magic.mana)
+        .map_or(0, |cost| cost.saturating_add(cost / 2))
 }
 pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
     if pact_blocker(state, id).is_some() {
@@ -122,10 +136,12 @@ pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
     let paid = state
         .summoner
         .begin_pact(id, ctx, state.summoner_rewards.merits(), target)?;
+    let apogee = apogee_cost(state, id).saturating_sub(paid.paid_mp);
+    let spent = paid.paid_mp + apogee;
     state.magic.mana = state
         .magic
         .mana
-        .checked_sub(paid.paid_mp)
+        .checked_sub(spent)
         .ok_or("Pact master MP changed")?;
     {
         use crate::gear_mods::Mod;
@@ -133,12 +149,21 @@ pub(super) fn begin_pact(state: &mut State, id: Id) -> Result<bool, String> {
             + state.gear(Mod::PactDelayMore).clamp(0, 15)) as u32;
         let ward = d.group == crate::summoner_pacts::Group::Ward;
         state.summoner.shorten_pact(ward, seconds * 60);
+        // Apogee: half as much MP again, and no recast.
+        if state
+            .job_kit
+            .end(0, crate::job_kit::Effect::Apogee)
+            .is_some()
+        {
+            state.summoner.shorten_pact(ward, u32::MAX);
+        }
         if !d.flow && state.gear_resists(Mod::BloodBoon) {
             // Blood Boon: 1 to 8 sixteenths of the cost come back.
             let back = 1 + state.tactical.skills.sample_below(8);
             state.magic.mana += (u32::from(paid.paid_mp) * back / 16) as u16;
         }
     }
+    state.pets.player_mut().yield_swing();
     if !state.pets.player_mut().spend_tp(paid.paid_tp)
         || !state
             .pets
@@ -882,6 +907,7 @@ fn harmful(
                 if state.tactical.skills.roll(chance) {
                     let raw =
                         crate::physical::resolve(attacker, defender, &mut state.tactical.skills);
+                    let raw = state.job_scale(raw, "blood_pact_damage", 3);
                     let amount = (u32::from(raw)
                         * u32::from(
                             d.power
@@ -1040,6 +1066,11 @@ pub(super) fn impact(
             return Ok(true);
         }
         let power = 60 + u16::from(pet.level()) * 2;
+        let power = if s == Summon::LightSpirit {
+            power
+        } else {
+            power + 5 * state.job_rank("spirit_mag_damage")
+        };
         if s == Summon::LightSpirit {
             if let Target::Friendly(r) = pending.target {
                 let actual = heal(state, r, power);

@@ -1,0 +1,61 @@
+# Tears of Altana Offline: Peddlestox's beastmen's treasure (world_core::side_systems::beastman_treasure).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29), scripts/globals/beastmentreasure.lua,
+# the three zones' IDs.lua and sql/npc_list.sql.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code); see docs/research/provenance.md.
+# Modified: laid out as rows; the entity ids are the client's own list's.
+# hunt  zone  Peddlestox  weekday (0 Firesday)  first site  the four things she wants  the zone's own prize  its junk
+# site  zone  place  x  y  z (server frame, y down)
+# loot  pool  item  weight
+hunt	123	0107b267	3	0107b26a	1480	1481	1482	1483	14626	887
+hunt	124	0107c235	5	0107c238	1484	1485	1486	1487	13400	4158
+hunt	125	0107d229	1	0107d22c	1476	1477	1478	1479	13655	645
+site	123	0	83.726	-1.212	448.329
+site	123	1	-114.254	-3.981	-125.471
+site	123	2	-300.823	6.558	9.208
+site	123	3	-539.311	-0.168	203.151
+site	123	4	-577.734	-0.706	-82.563
+site	123	5	-361.835	15.695	-399.517
+site	123	6	-294.827	-1.530	-453.237
+site	123	7	369.795	2.478	201.805
+site	124	0	-149.929	-1.148	56.761
+site	124	1	80.520	-1.312	200.147
+site	124	2	198.650	-0.783	58.046
+site	124	3	205.932	-1.097	-174.886
+site	124	4	525.239	-1.224	-394.046
+site	124	5	240.341	-0.826	-402.532
+site	124	6	16.069	-0.860	-393.843
+site	124	7	-255.358	-0.558	-405.178
+site	125	0	-197.901	-0.733	357.648
+site	125	1	-113.454	-4.459	-58.319
+site	125	2	3.302	-0.302	-250.435
+site	125	3	-476.967	0.159	17.835
+site	125	4	-454.701	-3.465	-286.864
+site	125	5	-223.055	-0.085	-672.207
+site	125	6	-631.524	0.046	-336.254
+site	125	7	-670.697	-8.438	-677.751
+loot	stone	769	1
+loot	stone	770	1
+loot	stone	771	1
+loot	stone	772	1
+loot	stone	773	1
+loot	stone	774	1
+loot	stone	775	1
+loot	stone	776	1
+loot	stone	795	2
+loot	stone	796	2
+loot	stone	799	2
+loot	stone	800	2
+loot	stone	806	2
+loot	stone	807	2
+loot	stone	809	2
+loot	stone	814	2
+loot	seed	572	1
+loot	seed	573	1
+loot	seed	574	1
+loot	seed	575	1
+loot	coin	748	1
+loot	coin	749	1
+loot	coin	750	1
+loot	seal	1126	2

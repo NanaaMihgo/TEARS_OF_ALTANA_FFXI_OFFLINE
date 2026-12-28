@@ -360,6 +360,13 @@ impl Context {
             .and_then(|i| self.recasts.get(i).copied())
             .unwrap_or(0)
     }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, t: Thf, less: u32) {
+        if let Some(i) = t.ability_index() {
+            crate::ability_wait::begin(&mut self.recasts[i], entry(t).recast.into(), less);
+        }
+    }
     pub fn start_recast(&mut self, t: Thf) -> bool {
         if let Some(i) = t.ability_index() {
             self.recasts[i] = entry(t).recast;

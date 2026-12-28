@@ -317,8 +317,12 @@ pub(super) fn meets_gaze(state: &State, id: u32, actor: u8) -> bool {
 }
 
 fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
+    inflict(state, actor, m.effect, m.ticks, potency);
+}
+/// Put `effect` on friendly `actor` for `ticks`, resisted as a monster's.
+pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, potency: u16) {
     let now = state.clock.ticks();
-    let Some(status) = m.effect.status() else {
+    let Some(status) = effect.status() else {
         return;
     };
     if actor == 0 {
@@ -329,18 +333,18 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
             ms::Status::Stun => Some(Mod::StunResist),
             ms::Status::Bind => Some(Mod::BindResist),
             // Poison, Paralysis, Blindness and Silence: `apply_affliction`.
-            _ => None,
+            s => super::ailment_actions::resisted_by(s),
         };
         if resisted.is_some_and(|m| state.gear_resists_status(m)) {
             return;
         }
     }
-    let landed = match m.effect {
+    let landed = match effect {
         Effect::Affliction(effect) => {
             let applied = if potency > 0 {
-                state.apply_affliction_potent(actor, effect, m.ticks, potency)
+                state.apply_affliction_potent(actor, effect, ticks, potency)
             } else {
-                state.apply_affliction(actor, effect, m.ticks)
+                state.apply_affliction(actor, effect, ticks)
             };
             if applied {
                 state.monster_statuses.watch(actor, status);
@@ -354,11 +358,11 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
         Effect::Status(ms::Status::Disease) if state.party_battle.traits.enabled() => {
             let ticks = if actor == 0 {
                 crate::job_traits::reduce(
-                    m.ticks,
+                    ticks,
                     crate::job_traits::virus_resist_percent(state.career),
                 )
             } else {
-                m.ticks
+                ticks
             };
             let applied = ticks > 0 && state.party_battle.traits.apply_virus(actor, ticks) > 0;
             if applied {
@@ -374,17 +378,17 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
         Effect::Status(ms::Status::Petrification) => {
             let ticks = if actor == 0 {
                 crate::job_traits::reduce(
-                    m.ticks,
+                    ticks,
                     crate::job_traits_extra::resist_petrify_percent(state.career),
                 )
             } else {
-                m.ticks
+                ticks
             };
             if ticks > 0 {
                 state.party_battle.traits_extra.apply_petrify(actor, ticks);
                 state
                     .monster_statuses
-                    .afflict(actor, m.effect, now, ticks, potency);
+                    .afflict(actor, effect, now, ticks, potency);
             }
             ticks > 0
         }
@@ -393,16 +397,17 @@ fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
         // `traits`) shortens the player's Bind.
         Effect::Status(status) => {
             let ticks = if actor == 0 && status == ms::Status::Bind {
-                crate::job_traits::reduce(m.ticks, crate::retail_traits::resist_bind(state.career))
+                crate::job_traits::reduce(ticks, crate::retail_traits::resist_bind(state.career))
             } else {
-                m.ticks
+                super::ailment_actions::length(actor, status, ticks)
             };
             if ticks == 0 {
                 return;
             }
             state
                 .monster_statuses
-                .afflict(actor, m.effect, now, ticks, potency);
+                .afflict(actor, effect, now, ticks, potency);
+            state.settle_ailment(actor, status);
             true
         }
         _ => false,

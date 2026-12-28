@@ -27,10 +27,11 @@
 //! - The gil is paid at every completion (LandSandBoat's `REGIME_WAIT = 0`;
 //!   retail pays it once a Vana'diel day).
 //!
-//! **Left out** (the table's header lists it too): tabs and the field
-//! support they buy, repeating regimes, the daily gil limit, the Grounds'
-//! prowesses and repeat bonus, elite training, and the regime zones the
-//! engine does not build.
+//! Tabs, the support they buy, repeating and the Grounds' prowesses are
+//! `crate::side_systems::valor`.
+//!
+//! **Left out** (the table's header lists it too): the daily gil limit,
+//! elite training, and the regime zones the engine does not build.
 use std::sync::OnceLock;
 
 /// The LandSandBoat-derived table (data only).

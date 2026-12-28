@@ -109,9 +109,9 @@ fn phantom_roll_needs_the_policy_job_and_level() {
     }
     .encode()
     .unwrap();
-    // re788: twenty rows; levels 76-99 add five, so index 25 is the first
-    // unknown one.
-    bad[20] = 25;
+    // re788: twenty rows; levels 76-99 add five, Naturalist's and Runeist's
+    // two, so index 27 is the first unknown one.
+    bad[20] = 27;
     assert!(Request::decode(&bad).is_err());
 }
 

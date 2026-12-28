@@ -64,6 +64,24 @@ the engine resolves in your install.
   its tests before editing. A comment-only change to an identified table
   must keep its identity (see `world_core::licence_text`).
 
+## Quests of several steps
+
+`content/lsb/quest-chains.tsv` holds a quest as one `quest` row and its steps
+in order; `world_core::quest_log` reads it. The first step begins the quest,
+the last completes it. The table's header explains every row. The kinds of
+step: `step` (speak, examine or trade), `arrive`, `hunt`, `fell`, `kills`,
+`rainbow` and `visit` (several people in any order). Rows after a step add to
+it: `gift`, `needs`, `worn`, `pay`, `dusk`, `stone`, `tally`, `table`, `myth`,
+`carry` (the scene's end takes the character elsewhere), `party`, `either`
+(trade one of several things, with its own reward) and `amass` (a great many
+items over many trades). Rows after the quest row add to the quest: `job`,
+`unlocks`, `artifact`, `begun`, `promotion`, `mythic`, `reward` (experience,
+cruor or bayld), `wings` (a Wings of the Goddess mission) and `instead`.
+
+Add quests at the end or anywhere: a save keeps a quest by its log and id, not
+by its place. Do not change the order or the number of steps of a quest that
+has been released: a save keeps how many steps are done.
+
 ## Data copied from LandSandBoat
 
 Tables from LandSandBoat (https://github.com/LandSandBoat/server) are

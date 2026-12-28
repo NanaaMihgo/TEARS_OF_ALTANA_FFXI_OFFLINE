@@ -681,6 +681,7 @@ pub(super) fn defeated(state: &mut State, id: u32) -> bool {
         ^ u64::from(state.progression.wins);
     let any = |r: u64| nz::weapon((r % 20) as u8 + 1).unwrap_or(0);
     leave_crate(state, id, nz::mob(id).map(|m| m.kind), roll.rotate_left(13));
+    super::side_actions::appraisal_actions::nyzul(state, id);
     match nz::mob(id).map(|m| m.kind) {
         Some(nz::Kind::Boss(_)) if floor.number == nz::FLOORS => {
             if u16::from(state.nyzul.progress()) + 1 >= u16::from(start)

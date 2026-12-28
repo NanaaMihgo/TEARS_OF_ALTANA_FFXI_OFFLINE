@@ -204,6 +204,9 @@ pub use storm::*;
 /// gate quests).
 mod dusk;
 pub use dusk::*;
+/// Missions 38 to 54, from their table.
+mod epilogue;
+pub use epilogue::*;
 /// re861: the last mission (at status 0) v122/v123's `.extras` later-story
 /// reader knows: a later one, or mission 18 past status 0, is kept there
 /// as mission 18 at status 0, and in full in the entry's deeper bytes
@@ -272,8 +275,8 @@ pub const SANDSWEPT_EVENT: u16 = 146;
 /// missions 8 to 13 are served behind mission 8's gate, mission 14 can be
 /// current; re855: mission 17 is served, mission 18 can be current).
 /// re906: missions 31-36 are served, mission 37 can be current. Mission 37
-/// is served ([`dusk`]), mission 38 can be current.
-pub const LAST_KNOWN: u8 = ADIEU_LILISETTE;
+/// is served ([`dusk`]); missions 38 to 54, the last, are ([`epilogue`]).
+pub const LAST_KNOWN: u8 = LEST_WE_FORGET;
 /// re842: the last mission (at status 0) the re835 extension holds (v118
 /// refuses a later one or a later status); the rest rides in `.coalition`
 /// ([`Progress::story`]).
@@ -621,6 +624,11 @@ pub struct Step {
     /// re906: the crafting-satchel items a trade takes (LandSandBoat id,
     /// count: mission 21's Crossbow Bolts and Gysahl Greens).
     pub take_satchel: Option<(u16, u16)>,
+    /// Where the step's end carries the character (missions 38-54).
+    pub carry: Option<(crate::warp_network::Network, u8)>,
+    /// The scene's answer settles the step ([`Progress::settle_epilogue`]):
+    /// its row and the answer that keeps it.
+    pub epilogue: Option<(u8, i32)>,
 }
 
 /// re861: a Regal Pawprints minigame waiting for its answer: the status bit
@@ -690,7 +698,11 @@ pub fn mission_name(id: u8) -> Option<&'static str> {
         FALL_OF_THE_HAWK => "Fall of the Hawk",
         DARKNESS_DESCENDS => "Darkness Descends",
         ADIEU_LILISETTE => "Adieu, Lilisette",
-        _ => return None,
+        m => {
+            return epilogue::TITLES
+                .get(usize::from(m).checked_sub(usize::from(BY_THE_FADING_LIGHT))?)
+                .copied()
+        }
     })
 }
 
@@ -1210,6 +1222,7 @@ impl Progress {
         self.bug_key_items(m, &mut out);
         // re906: missions 31 and 32's flares.
         self.storm_key_items(m, &mut out);
+        self.epilogue_key_items(m, &mut out);
         out
     }
     /// re835: Raustigne (Southern San d'Oria [S]): mission 9's 86 (status
@@ -1600,6 +1613,7 @@ impl Progress {
     /// once-per-zone marks (LandSandBoat's `mustZone` and local variables).
     pub fn zoned(&mut self) {
         self.flags &= !(MUST_ZONE | ONCE);
+        self.epilogue_zoned();
     }
     /// re835: the extension beside the save (`world_host::mission_progress`):
     /// the true mission past [`LAST_RECORDED`], its status and variables;

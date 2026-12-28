@@ -18,6 +18,8 @@
 //!   time. Unfinished progress is lost at midnight, as it is there when a
 //!   slot ends. An objective pays once in its day.
 //! - The "Gain Experience" objective counts the experience of defeats.
+//! - The five alter ego ciphers are always for sale; the original sells them
+//!   while an Alter Ego Extravaganza runs.
 //! - The messages are engine text.
 //!
 //! The objectives a character takes on are `objectives`'. Left out: the three
@@ -202,6 +204,7 @@ pub fn category_name(category: u8) -> Option<&'static str> {
         8 => "Equipment (Lv. 51-70)",
         9 => "Equipment (Lv. 71-98)",
         10 => "Equipment (Lv. 99)",
+        11 => "Alter ego ciphers",
         _ => return None,
     })
 }
@@ -217,7 +220,7 @@ pub const BACK: u8 = 255;
 pub fn is_row(row: u8) -> bool {
     row == BACK
         || row >= OPEN && category_name(row - OPEN).is_some()
-        || (1..=10).any(|c| usize::from(row) < category(c).count())
+        || (1..=11).any(|c| usize::from(row) < category(c).count())
 }
 /// The Sparks shop's rows, in its order.
 pub fn offers() -> &'static [Offer] {
@@ -589,8 +592,8 @@ mod tests {
     fn the_tables_parse_and_refuse_what_they_do_not_know() {
         let t = tables();
         assert_eq!((t.objectives.len(), t.order.len()), (11, 33));
-        assert_eq!(offers().len(), 471);
-        for c in 1..=10 {
+        assert_eq!(offers().len(), 476);
+        for c in 1..=11 {
             assert!(category(c).count() < usize::from(OPEN), "{c}");
         }
         let kinds: Vec<_> = crate::lsb_mobs::tables()

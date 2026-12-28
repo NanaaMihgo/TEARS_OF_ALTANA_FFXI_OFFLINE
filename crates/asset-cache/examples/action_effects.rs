@@ -253,6 +253,23 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
+        // `petskills` binds the jug pets' Ready moves
+        // (world_core::pet_looks) that `monsterskills` does not hold.
+        if arg == "petskills" {
+            let table = world_core::monster_skills::table();
+            let mut animations: Vec<u16> = world_core::pet_looks::models()
+                .into_values()
+                .flatten()
+                .filter(|a| !table.moves.iter().any(|m| m.animation == *a))
+                .collect();
+            animations.sort_unstable();
+            animations.dedup();
+            for a in animations {
+                bindings.push((world_core::monster_skills::CATEGORY, a, a));
+                unowned_ok.insert((world_core::monster_skills::CATEGORY, a));
+            }
+            continue;
+        }
         // re796: `geomancy` binds the sixty Indi-/Geo- spells and Foil:
         // key action = the client spell id (768-827, 840), animation = the
         // spell's own magic effect file 2800 + n (LandSandBoat's

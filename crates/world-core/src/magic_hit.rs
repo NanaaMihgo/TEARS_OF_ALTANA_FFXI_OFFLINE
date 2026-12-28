@@ -277,6 +277,10 @@ fn weather(id: u8) -> Option<(u8, i32)> {
     );
     crate::zone_weather::element(id).map(|e| (e, 1 + i32::from(double)))
 }
+/// The id of an element's single weather.
+pub fn single_weather(element: u8) -> Option<u8> {
+    (0..crate::zone_weather::TAGS.len() as u8).find(|id| weather(*id) == Some((element, 1)))
+}
 /// What the day (0 Firesday .. 7 Darksday) and the weather do to a spell of
 /// `element` once they count: its damage in 100, and its magic accuracy.
 pub fn day_weather(element: u8, day: u8, weather_id: Option<u8>) -> (u16, i32) {

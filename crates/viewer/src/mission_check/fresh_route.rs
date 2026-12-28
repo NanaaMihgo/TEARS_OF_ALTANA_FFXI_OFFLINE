@@ -504,7 +504,7 @@ fn earn_west(
             .career
             .progress(job, world_core::job_content::rules_for(state.career)?)?;
         let won = state.battle.entries().iter().any(|e| e.sequence >= sequence
-            && matches!(e.kind, world_core::battle::Kind::Won { opponent, xp, job: Some(won_job) }
+            && matches!(e.kind, world_core::battle::Kind::Won { opponent, xp, job: Some(won_job), .. }
                 if opponent.npc_id() == target && xp == expected_xp && won_job == job));
         let level_receipt = state.battle.entries().iter().any(|e| e.sequence >= sequence
             && matches!(e.kind, world_core::battle::Kind::Level { job: Some(level_job), level: 2, up: true }

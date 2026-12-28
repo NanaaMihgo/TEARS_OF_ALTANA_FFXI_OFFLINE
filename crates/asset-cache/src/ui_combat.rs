@@ -53,11 +53,12 @@ pub const MESSAGES_SLOT: usize = 7027;
 pub const COLOURS_SLOT: usize = 39542;
 /// Message ids the engine's chat log and notices use; each must expand
 /// with the handled codes.
-pub const USED_MESSAGES: [u16; 76] = [
+pub const USED_MESSAGES: [u16; 88] = [
     1, 2, 3, 4, 6, 7, 8, 9, 15, 16, 24, 25, 28, 29, 30, 31, 32, 33, 34, 38, 42, 44, 49, 50, 53, 67,
-    69, 70, 75, 78, 83, 85, 94, 97, 100, 101, 102, 123, 125, 155, 160, 163, 185, 188, 192, 196,
-    203, 204, 230, 252, 264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301,
-    327, 352, 354, 356, 371, 536, 700, 711, 717, 718, 719,
+    69, 70, 75, 78, 83, 85, 94, 97, 100, 101, 102, 119, 123, 125, 126, 155, 160, 163, 185, 188,
+    192, 196, 203, 204, 230, 252, 253, 264, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298,
+    299, 300, 301, 324, 327, 352, 354, 356, 371, 372, 451, 452, 521, 529, 532, 536, 560, 700, 711,
+    717, 718, 719, 735,
 ];
 /// re768: the status lines of monster TP moves: 242 (`<user> uses <skill>.
 /// <target> is <status>.`), 186 (`… gains the effect of <status>.`), 277
@@ -73,13 +74,19 @@ pub const STATUS_SLOT: usize = 55725;
 /// when one is cancelled) and the retail weapon skills' added effects
 /// (277). A cache baked before them lacks their names; their lines keep
 /// the engine's text.
-pub const LOG_STATUSES: [u16; 50] = [
+pub const LOG_STATUSES: [u16; 110] = [
     12, 31, 33, 36, 37, 39, 40, 41, 42, 43, 45, 56, 57, 58, 59, 60, 61, 78, 94, 95, 96, 97, 98, 99,
     100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 131, 146, 167, 168, 277, 278,
-    279, 280, 281, 282, 286, 298, 404,
+    279, 280, 281, 282, 286, 298, 404, //
+    // What used items and enchantments give (`world_core::item_uses`).
+    32, 34, 35, 38, 69, 70, 71, 80, 81, 82, 83, 84, 85, 86, 88, 89, 90, 91, 113, 116, 162, 169, 170,
+    176, 249, //
+    // The effects of `world_core::job_kit`.
+    187, 188, 362, 363, 366, 367, 370, 375, 401, 402, 410, 411, 412, 413, 414, 415, 416, 582, 583,
+    599, 619, 621, 178, 179, 180, 181, 182, 183, 184, 185, 274, 288, 407, 432, 581,
 ];
 const MAX_STATUS_NAME: usize = 64;
-const MAX_STATUSES: usize = 128;
+const MAX_STATUSES: usize = 256;
 pub const NAME_COLOURS: usize = 25;
 pub const HP_COLOURS: usize = 4;
 const MAX_ENTRY: usize = 1024;
@@ -534,11 +541,13 @@ fn monster_status_ids() -> Vec<u16> {
 /// re778: the statuses re778 added (a version 2 cache has no names for
 /// them).
 pub const STATUS_IDS_V3: [u16; 3] = [7, 37, 41];
+/// The monster moves' later ailments (no cache version held them alone).
+const STATUS_IDS_LATER: [u16; 8] = [9, 12, 13, 14, 16, 28, 31, 144];
 /// re768: the status ids a version 2 cache holds (re768's 21, frozen).
 pub fn status_ids_v2() -> Vec<u16> {
     monster_status_ids()
         .into_iter()
-        .filter(|id| !STATUS_IDS_V3.contains(id))
+        .filter(|id| !STATUS_IDS_V3.contains(id) && !STATUS_IDS_LATER.contains(id))
         .collect()
 }
 
@@ -1402,9 +1411,11 @@ mod tests {
         }
         assert_eq!(back.system(16), Some(&b"x16"[..]));
         assert_eq!(back.system(208), Some(&b"x208"[..]));
-        // The log's statuses are LandSandBoat `xi.effect` ids, none a
-        // monster TP move's twice over, in id order.
-        assert!(LOG_STATUSES.windows(2).all(|p| p[0] < p[1]));
+        // The log's statuses are LandSandBoat `xi.effect` ids, none twice.
+        let mut once = LOG_STATUSES.to_vec();
+        once.sort_unstable();
+        once.dedup();
+        assert_eq!(once.len(), LOG_STATUSES.len());
         assert_eq!(status_ids().len(), {
             let mut all = monster_status_ids();
             all.extend(LOG_STATUSES);

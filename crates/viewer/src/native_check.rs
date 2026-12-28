@@ -7800,6 +7800,7 @@ impl Check {
                             world_core::battle::Kind::Won {
                                 xp: 50,
                                 job: Some(world_core::jobs::Job::Warrior),
+                                chain: 0,
                                 ..
                             }
                         )

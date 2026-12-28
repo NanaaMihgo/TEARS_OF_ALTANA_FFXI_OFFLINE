@@ -366,7 +366,7 @@ impl State {
             }
         };
         let entries = if self.sparks_category == 0 {
-            (1..=10)
+            (1..=11)
                 .filter(|c| roe::category(*c).next().is_some())
                 .map(|c| {
                     let name = roe::category_name(c).unwrap_or_default();

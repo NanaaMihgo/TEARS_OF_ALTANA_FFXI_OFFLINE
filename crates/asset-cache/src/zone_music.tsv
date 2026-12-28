@@ -7,8 +7,8 @@
 # Modified: the rows of the areas the engine has were selected and joined
 # to the area's name as the .areas catalog spells it (LandSandBoat's zone
 # name with its punctuation restored); the mount column, the confidence and
-# the reason are the engine's own. The mount slot is 0 everywhere (ENGINE:
-# no mount track is assigned yet).
+# the reason are the engine's own. The mount slot is 0 everywhere: the
+# viewer then plays the chocobo's track there (CHOCOBO_TRACK).
 #
 # The engine is its own server, so it sends each area's five zone music
 # slots (the ids a retail server sends at zone-in). The tracks are the

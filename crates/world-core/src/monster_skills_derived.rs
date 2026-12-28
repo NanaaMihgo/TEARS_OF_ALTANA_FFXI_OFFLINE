@@ -188,6 +188,8 @@ fn derive(
         ticks = (row.min * 60).min(u32::from(u16::MAX)) as u16;
         potency = match fx {
             Effect::Status(Status::Shell) => (row.power / 100).clamp(1, 100) as u16,
+            // Slow's power is in ten-thousandths.
+            Effect::Status(Status::Slow) => (row.power / 100).clamp(1, 100) as u16,
             Effect::Status(st) if st.potent() => row.power.clamp(1, 100) as u16,
             Effect::Affliction(crate::friendly_afflictions::Effect::Poison) => {
                 row.power.clamp(1, u32::from(POISON_MAX)) as u16
@@ -319,7 +321,8 @@ mod tests {
         assert!(listed > 1000, "{listed}");
         assert_eq!(title("head_butt"), "Head Butt");
         assert_eq!(effect("sleep_i"), Some(Effect::Status(Status::Sleep)));
-        assert_eq!(effect("terror"), None);
+        assert_eq!(effect("terror"), Some(Effect::Status(Status::Terror)));
+        assert_eq!(effect("doom"), None);
         validate_definition().unwrap();
     }
 

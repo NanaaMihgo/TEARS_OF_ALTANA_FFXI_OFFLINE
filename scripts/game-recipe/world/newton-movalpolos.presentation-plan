@@ -3,7 +3,7 @@ FFXI_PRESENTATION_PLAN 1
 # creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
-0x0100c001 creature:events/creatures/484-goblin.creature 1 0
+0x0100c001 creature:ROM3/7/60.DAT@owned 1 0
 0x0100c003 creature:ROM3/7/88.DAT@owned 1 0
 0x0100c004 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c005 creature:ROM3/7/88.DAT@owned 1 0
@@ -14,9 +14,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c00a creature:ROM3/7/60.DAT@owned 1 0
 0x0100c00b creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c00c creature:events/creatures/1355-bugbear.creature 1 0
-0x0100c00d creature:ROM/6/8.DAT@owned 1 0
+0x0100c00d creature:ROM3/7/60.DAT@owned 1 0
 0x0100c00f creature:events/creatures/1355-bugbear.creature 1 0
-0x0100c010 creature:ROM/146/109.DAT@owned-attack-variant 1 0
+0x0100c010 creature:ROM3/7/68.DAT@owned 1 0
 0x0100c011 creature:ROM3/7/88.DAT@owned 1 0
 0x0100c012 creature:ROM3/7/60.DAT@owned 1 0
 0x0100c013 creature:ROM/165/114.DAT@owned 1 0
@@ -25,10 +25,10 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c016 creature:ROM/165/114.DAT@owned 1 0
 0x0100c017 creature:ROM3/7/68.DAT@owned 1 0
 0x0100c018 creature:events/creatures/1355-bugbear.creature 1 0
-0x0100c019 creature:ROM/4/103.DAT@owned 1 0
-0x0100c01a creature:ROM/4/103.DAT@owned 1 0
+0x0100c019 creature:ROM/172/68.DAT@owned 1 0
+0x0100c01a creature:ROM/172/68.DAT@owned 1 0
 0x0100c01b creature:events/creatures/1355-bugbear.creature 1 0
-0x0100c01c creature:ROM/6/8.DAT@owned 1 0
+0x0100c01c creature:ROM3/7/60.DAT@owned 1 0
 0x0100c01e creature:ROM3/7/60.DAT@owned 1 0
 0x0100c01f creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c020 creature:ROM3/7/68.DAT@owned 1 0
@@ -46,7 +46,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c02c creature:ROM/165/114.DAT@owned 1 0
 0x0100c02d creature:ROM/165/114.DAT@owned 1 0
 0x0100c02e creature:ROM3/7/68.DAT@owned 1 0
-0x0100c02f creature:ROM/6/8.DAT@owned 1 0
+0x0100c02f creature:ROM3/7/60.DAT@owned 1 0
 0x0100c031 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c032 creature:ROM3/7/88.DAT@owned 1 0
 0x0100c033 creature:events/creatures/1355-bugbear.creature 1 0
@@ -57,7 +57,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c038 creature:ROM/165/114.DAT@owned 1 0
 0x0100c039 creature:ROM/165/114.DAT@owned 1 0
 0x0100c03a creature:ROM/165/114.DAT@owned 1 0
-0x0100c03b creature:ROM/4/103.DAT@owned 1 0
+0x0100c03b creature:ROM/172/68.DAT@owned 1 0
 0x0100c03c creature:ROM3/7/68.DAT@owned 1 0
 0x0100c03d creature:ROM/165/114.DAT@owned 1 0
 0x0100c03e creature:ROM/4/104.DAT@owned 1 0
@@ -68,12 +68,12 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c043 creature:ROM/5/74.DAT@owned-battle-stance 1 0
 0x0100c044 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c045 creature:ROM3/7/60.DAT@owned 1 0
-0x0100c046 creature:ROM/6/8.DAT@owned 1 0
+0x0100c046 creature:ROM3/7/60.DAT@owned 1 0
 0x0100c048 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c049 creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c04a creature:ROM3/7/88.DAT@owned 1 0
 0x0100c04b creature:ROM3/7/60.DAT@owned 1 0
-0x0100c04c creature:ROM/6/8.DAT@owned 1 0
+0x0100c04c creature:ROM3/7/60.DAT@owned 1 0
 0x0100c04e creature:ROM3/7/68.DAT@owned 1 0
 0x0100c04f creature:ROM3/7/88.DAT@owned 1 0
 0x0100c050 creature:ROM3/7/68.DAT@owned 1 0
@@ -87,7 +87,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c058 creature:ROM3/7/68.DAT@owned 1 0
 0x0100c059 creature:ROM/4/104.DAT@owned 1 0
 0x0100c05a creature:ROM/165/114.DAT@owned 1 0
-0x0100c05b creature:ROM/6/8.DAT@owned 1 0
+0x0100c05b creature:ROM3/7/60.DAT@owned 1 0
 0x0100c05d creature:ROM/4/104.DAT@owned 1 0
 0x0100c05e creature:ROM/5/76.DAT@owned-battle-stance 1 0
 0x0100c05f creature:ROM/5/74.DAT@owned-battle-stance 1 0
@@ -102,7 +102,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0100c068 creature:ROM3/7/60.DAT@owned 1 0
 0x0100c069 creature:ROM/165/114.DAT@owned 1 0
 0x0100c06a creature:ROM/287/125.DAT@owned 1 0
-0x0100c06b creature:ROM/6/8.DAT@owned 1 0
+0x0100c06b creature:ROM3/7/60.DAT@owned 1 0
 0x0100c06d creature:ROM3/7/60.DAT@owned 1 0
 0x0100c06e creature:events/creatures/1355-bugbear.creature 1 0
 0x0100c06f creature:events/creatures/1355-bugbear.creature 1 0

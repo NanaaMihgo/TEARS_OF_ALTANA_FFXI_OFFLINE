@@ -95,6 +95,7 @@ pub mod reentry;
 /// The Sea's Jailers: their ??? and called monsters.
 pub mod sea;
 /// The Sky gods' ??? and called monsters.
+pub mod side_systems;
 pub mod sky;
 pub mod status_icons;
 pub mod stoneskin;
@@ -210,6 +211,7 @@ pub mod rival;
 pub mod battlefield;
 pub mod blue_artifacts;
 pub mod blue_catalog;
+pub mod blue_ecosystems;
 pub mod blue_gear;
 pub mod blue_set;
 pub mod blue_sources;
@@ -280,6 +282,10 @@ pub mod soa;
 pub mod treasure;
 // Orb battlefields (BCNMs) at the arenas' Burning Circles.
 pub mod bcnm;
+// The key items that open a battlefield (ENMs, Imperial orders).
+pub mod enm;
+// Zeni, Sanraku and the soul plates.
+pub mod znm;
 // Beastmen's Seals and Shami's orbs.
 pub mod seals;
 // re839: Coalition Assignments (engine-authored).
@@ -361,6 +367,13 @@ pub mod landscapes;
 
 pub mod support_job;
 
+/// Experience, limit and capacity chains.
+pub mod exp_chain;
+/// What the pieces of a gear set give together.
+pub mod gear_sets;
+pub mod item_uses;
+/// Abilities and effects up to 75 kept beside the save.
+pub mod job_kit;
 pub mod party_battle;
 pub mod post75;
 /// The level 76-99 abilities whose family the engine has, and their
@@ -484,6 +497,8 @@ pub mod dragoon;
 pub mod dragoon_gear;
 pub mod dragoon_rewards;
 pub mod pet_effects;
+/// What a pet looks like and how it moves.
+pub mod pet_looks;
 /// Separate player/hostile pet actors; frozen companion records stay unchanged.
 pub mod pets;
 

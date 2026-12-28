@@ -144,6 +144,11 @@ pub struct Book {
     buffs: [Buff; ACTORS],
 }
 impl Book {
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(&mut self.clocks[a.clock()], a.recast().into(), less);
+    }
     pub fn enabled(self) -> bool {
         self.enabled
     }

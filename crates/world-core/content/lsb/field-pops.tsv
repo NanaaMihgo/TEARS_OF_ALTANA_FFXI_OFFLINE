@@ -18,6 +18,12 @@
 #   chance   percent the monster comes; else = the monster that comes instead, or - (nothing).
 #   when     - | moon:full | moon:new | night | race:<race>.
 #   rest     seconds the ??? answers nothing after its monster is gone.
+# Columns: find  zone  id  x  y  z  item  rest
+#   a ??? that hides an item a ??? above asks for (Temple of Uggalepih's qm1 to qm3, Quicksand
+#   Caves' qm25, at its first spot); rest: seconds before it can be found again (qm2's is the
+#   middle of LandSandBoat's 15 minutes to 2 hours).
+#   ENGINE-AUTHORED spots: the Cradle of Rebirth on the rim beside its basin, where the character can
+#   stand; qm2 at the height of the floor below its LandSandBoat spot.
 qm	2	16785731	145.500	-9.000	-699.000	16785722	item:4373,4374,4375	100	-	-	300
 qm	5	16798097	575.768	-35.719	124.751	16798078	item:1824	100	-	-	300
 qm	11	16822469	-17.522	11.791	-118.417	16822459	item:4541	100	-	-	900
@@ -106,3 +112,9 @@ qm	196	17580347	-99.574	-28.163	386.702	17580341	none	100	-	-	1200
 qm	198	17588711	188.893	-0.568	102.911	17588705	none	100	-	-	1200
 qm	153	17404383	34.651	-20.183	-61.647	17404337	none	100	-	night	1800
 qm	72	17072287	542.000	0.000	-129.000	17072171	item:2592	100	-	-	300
+find	159	17428864	300.188	1.495	258.202	1266	7200
+find	159	17428865	50.273	1.450	-71.042	1183	4050
+find	159	17428866	-57.434	-8.484	55.317	1184	7200
+find	208	17629761	590.000	-6.602	-663.000	1190	7200
+find	5	16798123	-305.240	3.605	17.977	1780	0	1779	Chamnaet Spring
+find	7	16806357	320.155	-25.560	-13.000	1778	0	1777	Cradle of Rebirth

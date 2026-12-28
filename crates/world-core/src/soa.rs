@@ -440,7 +440,7 @@ pub const CIRDAS_CAVERNS: u16 = 270;
 /// EXP and title are not served).
 pub const FLAVORS_BAYLD: u32 = 300;
 /// The missions in order (a mission never goes back).
-pub const MISSIONS: [u8; 68] = [
+pub const MISSIONS: [u8; 70] = [
     RUMORS_FROM_THE_WEST,
     THE_GEOMAGNETRON,
     ONWARD_TO_ADOULIN,
@@ -501,7 +501,7 @@ pub const MISSIONS: [u8; 68] = [
     chapter_three_late::SOUL_SIPHON,
     chapter_three_late::STONEWALLED,
     chapter_three_late::SALVATION,
-    // 3-6-5 to 4-3 (4-3 current after 4-2-4; not served).
+    // 3-6-5 to 4-3-2 (4-3-2 current after 4-3-1; not served).
     chapter_four::GLIMMER_OF_PORTENT,
     chapter_four::INTO_THE_FIRE,
     chapter_four::MELVIEN_DE_MALECROIX,
@@ -515,6 +515,8 @@ pub const MISSIONS: [u8; 68] = [
     chapter_four::A_VOW_OF_TRUTH,
     chapter_four::DARRCUILN,
     chapter_four::THE_GATES,
+    chapter_four::MORIMAR,
+    chapter_four::A_NEW_FORCE_ARISES,
 ];
 /// re835: the missions the SOA1 record itself holds (v116 and earlier
 /// refuse a later one): a later mission is recorded as Life on the
@@ -592,6 +594,8 @@ pub fn mission_name(id: u8) -> Option<&'static str> {
         chapter_four::A_VOW_OF_TRUTH => "A Vow of Truth",
         chapter_four::DARRCUILN => "Darrcuiln",
         chapter_four::THE_GATES => "The Gates",
+        chapter_four::MORIMAR => "Morimar",
+        chapter_four::A_NEW_FORCE_ARISES => "A New Force Arises",
         _ => return None,
     })
 }
@@ -1352,6 +1356,9 @@ pub struct Step {
     /// re911: with [`Step::carry`], the record before the step, which an
     /// answer other than [`Step::keeps`] restores (the passage withdrawn).
     pub carry_unless: Option<Record>,
+    /// The scene point of `level99-areas.tsv` the step's end carries the
+    /// character to (4-3).
+    pub scene: Option<&'static str>,
     /// 4-1-2: the items the step takes (the trade, as Dances with Luopans'
     /// log).
     pub take: Option<(crate::inventory::Item, u16)>,
@@ -1878,6 +1885,10 @@ impl Record {
     }
     pub fn bayld(self) -> u32 {
         self.bayld
+    }
+    /// A quest of the log pays `n` bayld (`crate::quest_log::Chain::bayld`).
+    pub fn add_bayld(&mut self, n: u32) {
+        self.bayld = self.bayld.saturating_add(n);
     }
     pub fn kinetic(self) -> u16 {
         self.kinetic
@@ -3343,9 +3354,9 @@ mod tests {
             // re871: 26 more (5511, Rala Waterways [U]'s 1000, 3-1-2 to 3-3-5);
             // re907: 13 more (3-4-0 to 3-5-3); re911: 8 more (3-6-0 to 3-6-2);
             // 3-6-3's 2 (Cirdas Caverns [U]'s 1000, Cirdas Caverns' 30);
-            // 3-6-4 to 4-2-4's 20 (`chapter_four::scenes`).
+            // 3-6-4 to 4-3-1's 23 (`chapter_four::scenes`).
             if AREAS.iter().all(|z| crate::warp_network::carried(*z)) {
-                134
+                137
             } else {
                 0
             }

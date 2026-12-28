@@ -36,6 +36,9 @@ pub fn set_in_wall(id: u32) -> bool {
         // walks found no clear line to him from any side within his reach;
         // the retail server checks none.
         || id == crate::soa::MASAD
+        // Perih Vashai (Windurst Woods, the Ranger quests): a post of the
+        // area's collision stands on her very spot.
+        || id == PERIH_VASHAI
         || crate::gate_passages::is_marker(id)
         // re906: the WotG and Crystal War examine spots set in their own
         // object (a monument, a gate, a rally banner, a portal, a block,
@@ -43,6 +46,8 @@ pub fn set_in_wall(id: u32) -> bool {
         // no clear line to them from the approach floor.
         || IN_THEIR_OBJECT.contains(&id)
 }
+
+const PERIH_VASHAI: u32 = 0x010f_1076;
 
 /// re906: the spots [`set_in_wall`] adds (owned rows).
 const IN_THEIR_OBJECT: [u32; 15] = [

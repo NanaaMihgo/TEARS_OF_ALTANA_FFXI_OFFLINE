@@ -28,6 +28,10 @@ pub(super) fn arrive(state: &mut State, zone: u16) -> Option<Kind> {
     // Cirdas Caverns [U] (no [S] access needed): 3-6-3's battle while it is
     // wanted; else the character is carried back to Kamihr Drifts.
     if zone == crate::gate_passages::CIRDAS_CAVERNS_U {
+        // 4-3's foe stands there on its own (`quest_spawns`).
+        if state.soa.gates_battle_wanted() {
+            return None;
+        }
         if !state.soa.stonewall_battle_wanted() {
             leave_sluices(state, crate::gate_passages::STONEWALL_LOST_INDEX);
             return None;
@@ -487,6 +491,7 @@ impl Authority {
         let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
             return;
         };
+        let gates = state.soa.gates_battle_wanted();
         let Some(kind) = entered(state, zone) else {
             // re871: a character in Rala Waterways [U] without the battle
             // (a Continue there after it) is carried back.
@@ -494,7 +499,7 @@ impl Authority {
                 leave_sluices(self.state.as_mut(), crate::gate_passages::SLUICE_LOST_INDEX);
             }
             // And one in Cirdas Caverns [U] without 3-6-3's battle.
-            if zone == crate::gate_passages::CIRDAS_CAVERNS_U {
+            if zone == crate::gate_passages::CIRDAS_CAVERNS_U && !gates {
                 leave_sluices(
                     self.state.as_mut(),
                     crate::gate_passages::STONEWALL_LOST_INDEX,

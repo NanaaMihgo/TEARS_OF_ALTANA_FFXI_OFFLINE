@@ -131,7 +131,14 @@ impl Authority {
             return Ok(true);
         }
         if let Some((item, count)) = outcome.ammunition {
-            if !staged.inventory.add(item, count) {
+            // Scavenge Effect: a chance of one more for each piece found.
+            let chance = staged.merit("scavenge_effect").min(100) as u8;
+            let mut more = 0;
+            for _ in 0..count {
+                more += u16::from(chance > 0 && staged.tactical.skills.roll(chance));
+            }
+            let whole = staged.inventory.add(item, count + more);
+            if !whole && !staged.inventory.add(item, count) {
                 return Err("Validated Scavenge recovery no longer fits".into());
             }
             staged.ranger.commit_scavenge();

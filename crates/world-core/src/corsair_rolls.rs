@@ -53,6 +53,10 @@ pub enum Effect {
     SkillchainBonus,
     /// Avenger's Roll: percentage points of Counter chance.
     Counter,
+    /// Naturalist's Roll: percent longer enhancing magic.
+    EnhancingDuration,
+    /// Runeist's Roll: magic evasion.
+    MagicEvasion,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,7 +99,7 @@ const fn retail(
 /// The rolls in saved-index order (not level order: see the module note).
 /// Names are the owned client's ability names; `ability` is the client's
 /// ability id (LandSandBoat's `abilities` id).
-pub const ROLLS: [Roll; 25] = [
+pub const ROLLS: [Roll; 27] = [
     roll("Ninja Roll", 8, 4, 8, Effect::Evasion),
     roll("Hunter's Roll", 11, 4, 8, Effect::Accuracy),
     roll("Chaos Roll", 14, 4, 8, Effect::Attack),
@@ -151,15 +155,29 @@ pub const ROLLS: [Roll; 25] = [
         Effect::Counter,
         [2, 2, 3, 12, 4, 5, 6, 1, 7, 9, 18],
     ),
+    retail(
+        "Naturalist's Roll",
+        67,
+        (3, 7),
+        Effect::EnhancingDuration,
+        [6, 7, 15, 8, 9, 10, 5, 11, 12, 13, 20],
+    ),
+    retail(
+        "Runeist's Roll",
+        70,
+        (4, 8),
+        Effect::MagicEvasion,
+        [4, 6, 8, 25, 10, 12, 14, 2, 17, 20, 30],
+    ),
 ];
 /// The client ability id of each `ROLLS` row (LandSandBoat's `abilities`).
-pub const ABILITY_IDS: [u16; 25] = [
+pub const ABILITY_IDS: [u16; 27] = [
     110, 108, 105, 113, 100, 115, 107, 99, 106, 109, 104, 112, 103, 102, 98, 111, 101, 114, 116,
-    117, 118, 119, 122, 302, 305,
+    117, 118, 119, 122, 302, 305, 390, 391,
 ];
 /// re788: the `ROLLS` indices in level order (the menus list them so).
-pub fn by_level() -> [usize; 25] {
-    let mut out: [usize; 25] = std::array::from_fn(|i| i);
+pub fn by_level() -> [usize; 27] {
+    let mut out: [usize; 27] = std::array::from_fn(|i| i);
     out.sort_by_key(|i| ROLLS[*i].level);
     out
 }
@@ -168,7 +186,7 @@ pub fn validate_definition() -> Result<(), String> {
     for (i, r) in ROLLS.iter().enumerate() {
         if r.level == 0
             || r.level > crate::post75::MAX_LEVEL
-            || (r.level > 75) != r.powers.is_some()
+            || r.level > 75 && r.powers.is_none()
             || !(1..=11).contains(&r.lucky)
             || !(1..=11).contains(&r.unlucky)
             || r.lucky == r.unlucky
@@ -388,6 +406,17 @@ impl Runtime {
             RANDOM_DEAL_RECAST - 40 * 60 * u16::from(self.merit(Merit::RandomDealRecast));
         true
     }
+    /// The Snake Eye merit: the use just made is not spent, while the roll
+    /// can still go up.
+    pub fn keep_snake(&mut self) {
+        if self.window > 0 && self.active.is_some_and(|(_, t, _)| t < 11) {
+            self.snake = true;
+        }
+    }
+    /// The Fold merit: the Phantom Roll recast is over.
+    pub fn roll_again(&mut self) {
+        self.recast = 0;
+    }
     /// Random Deal's second ability (worn gear): the longest running of the
     /// Quick Draw, Snake Eye and Fold recasts is over too.
     pub fn random_deal_again(&mut self) {
@@ -501,6 +530,10 @@ impl Runtime {
         self.active = None;
         self.window = 0;
         self.snake = false;
+    }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.wild_recast, WILD_CARD_RECAST, less);
     }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
@@ -680,8 +713,8 @@ mod tests {
         assert_eq!(
             order,
             [
-                5, 8, 11, 14, 17, 20, 23, 26, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64, 76,
-                79, 86, 89, 97
+                5, 8, 11, 14, 17, 20, 23, 26, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64, 67,
+                70, 76, 79, 86, 89, 97
             ]
         );
     }

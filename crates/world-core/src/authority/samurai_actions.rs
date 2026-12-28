@@ -228,7 +228,10 @@ impl Authority {
 pub(super) fn tick_samurai(state: &mut State) {
     let plague_pulse = state.samurai.plague_pulse();
     let plague_source = state.samurai.bound_target();
-    let grant = state.samurai.tick(state.career, state.health.hp > 0);
+    let mut grant = state.samurai.tick(state.career, state.health.hp > 0);
+    if grant > 0 {
+        grant += 5 * state.job_rank("meditate_effect");
+    }
     state.tactical.weapon_skill_return(grant);
     if plague_pulse {
         if let Some((scene, target)) = plague_source {

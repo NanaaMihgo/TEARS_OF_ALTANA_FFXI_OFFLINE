@@ -17,10 +17,10 @@
 //!   time limit or the character's fall loses it; the door leads in again.
 //! - The arrival at status 2 plays 10 and completes the mission.
 //!
-//! **Mission 38, Adieu, Lilisette**, is then current and stops: its gate
-//! (`meetsMission38Reqs`) is one of Face of the Future, Bonds of Mythril
-//! and At Journey's End, none of which the engine has yet. The Lion Springs
-//! door says so.
+//! **Mission 38, Adieu, Lilisette**, is then current ([`super::epilogue`]):
+//! it waits (`meetsMission38Reqs`) for Face of the Future or Bonds of
+//! Mythril (At Journey's End has no script and is not carried). Until then
+//! the Lion Springs door says so.
 //!
 //! Progress past Darkness Descends at status 0 rides in `.extras`' dusk
 //! entry ([`Progress::dusk_story`]); the nation entry then holds Darkness
@@ -69,9 +69,9 @@ pub mod dusk_text {
     /// Xarcabard [S]'s Rally Point: Red on mission 37.
     pub const THRONE_ROOM_AHEAD: &str =
         "The Allied strike force has broken into Castle Zvahl. The throne room lies beyond the keep.";
-    /// The stop: mission 38's gate quests are not in the engine.
+    /// Mission 38's gate quests are not done.
     pub const ADIEU_WAITS: &str =
-        "(Adieu, Lilisette waits for Face of the Future, Bonds of Mythril or At Journey's End, which are not yet in this world.)";
+        "(Adieu, Lilisette waits for Face of the Future or Bonds of Mythril.)";
 }
 
 impl Progress {
@@ -82,7 +82,8 @@ impl Progress {
             DARKNESS_DESCENDS => {
                 plain && self.flags & !BUG_SPENT == 0 && (self.flags == 0 || self.status == 1)
             }
-            _ => plain && self.flags == 0,
+            ADIEU_LILISETTE => plain && self.flags == 0,
+            m => self.epilogue_vars_fit(m),
         }
     }
     /// The progress `.extras`' dusk entry holds: a mission past Darkness
@@ -297,12 +298,12 @@ mod tests {
             [DARKNESS_DESCENDS, 3, 0, 0],
             [DARKNESS_DESCENDS, 2, 0, BUG_SPENT],
             [ADIEU_LILISETTE, 1, 0, 0],
-            [ADIEU_LILISETTE + 1, 0, 0, 0],
+            [LAST_KNOWN + 1, 0, 0, 0],
             [FALL_OF_THE_HAWK, 0, 0, 0],
         ] {
             assert_eq!(older.with_dusk_story(bad, &k), older, "{bad:?}");
         }
-        assert!(at(ADIEU_LILISETTE + 1, 0).validate(&k).is_err());
+        assert!(at(LAST_KNOWN + 1, 0).validate(&k).is_err());
         assert!(dusk_scenes()
             .iter()
             .all(|(z, _, _)| crate::warp_network::carried(*z)));

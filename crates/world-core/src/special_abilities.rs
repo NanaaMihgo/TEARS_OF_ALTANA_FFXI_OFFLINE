@@ -136,6 +136,10 @@ impl Actor {
             self.legacy = false;
         }
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.recast, RECAST, less);
+    }
     pub fn clear_effect(&mut self) {
         self.remaining = 0;
     }
@@ -231,6 +235,10 @@ pub struct State {
 impl State {
     pub fn enabled(self) -> bool {
         self.enabled
+    }
+    /// The player's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        self.actors[0].rest_special(less);
     }
     pub fn actor(self, id: u8) -> Actor {
         self.actors.get(id as usize).copied().unwrap_or_default()

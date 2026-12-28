@@ -326,6 +326,11 @@ impl Context {
     pub fn recast(self, a: Ability) -> u16 {
         self.recasts.get(a.index()).copied().unwrap_or(0)
     }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(&mut self.recasts[a.index()], entry(a).recast.into(), less);
+    }
     pub fn start_recast(&mut self, a: Ability) -> bool {
         match self.recasts.get_mut(a.index()) {
             Some(slot) => {
@@ -357,9 +362,9 @@ impl Context {
     }
     /// Healing that resolves on the player while Solace holds is raised by the
     /// authored percent. Outside the stance the amount is unchanged.
-    pub fn solace_heal(self, base: u16) -> u16 {
+    pub fn solace_heal(self, base: u16, more: u16) -> u16 {
         if self.enabled && self.stance == Some(Stance::Solace) {
-            scale_up(base, SOLACE_HEAL_PERCENT)
+            scale_up(base, SOLACE_HEAL_PERCENT + more)
         } else {
             base
         }
@@ -672,7 +677,7 @@ mod tests {
         assert!(ctx.adopt(white_mage, true).unwrap());
         assert!(ctx.toggle_stance(Stance::Solace));
         assert_eq!(ctx.stance_ticks(), entry(Ability::AfflatusSolace).duration);
-        assert_eq!(ctx.solace_heal(40), scale_up(40, SOLACE_HEAL_PERCENT));
+        assert_eq!(ctx.solace_heal(40, 0), scale_up(40, SOLACE_HEAL_PERCENT));
         for _ in 0..SOLACE_CHARGE_MAX {
             assert!(ctx.store_heal_charge());
         }
@@ -683,7 +688,7 @@ mod tests {
         assert!(ctx.toggle_stance(Stance::Solace));
         assert_eq!(ctx.stance(), None);
         assert!(ctx.toggle_stance(Stance::Misery));
-        assert_eq!(ctx.solace_heal(40), 40);
+        assert_eq!(ctx.solace_heal(40, 0), 40);
         ctx.record_misery_damage(90, 500);
         assert_eq!(ctx.misery_damage(), 90);
         let saved_damage = Context::decode(&ctx.encode()).unwrap();

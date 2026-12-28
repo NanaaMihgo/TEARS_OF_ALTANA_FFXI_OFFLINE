@@ -386,8 +386,8 @@ mod tests {
         // re870: and Blood of Heroes' House Aurchiat Retainer; re871: Sunshine Cadet;
         // re907: Boomy and Busty; re906: Burden of Suspicion's Assistant
         // Detective, Fire in the Hole's Mythril Musketeer No. 6; Seekers of
-        // Adoulin 4-2's Knower of Untruths.
-        assert_eq!(a.len(), 58);
+        // Adoulin 4-2's Knower of Untruths and 4-3's Ulbukan Understudy.
+        assert_eq!(a.len(), 59);
         assert!(a.contains(&Award {
             title: 610,
             source: Source::Wotg(crate::wotg::A_NATION_ON_THE_BRINK),

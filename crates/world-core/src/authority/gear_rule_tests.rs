@@ -1479,3 +1479,18 @@ fn every_killer_has_its_kind() {
         assert_eq!(row(id).modifier(m), n, "{id}");
     }
 }
+
+#[test]
+fn a_martial_weapon_adds_its_tp_and_a_strap_quickens_the_swing() {
+    use crate::{inventory::Item, loadout::Slot};
+    let mut h = weapon_point_tests::warrior(weapon_point_tests::COMMANDER);
+    let career = h.state.career;
+    assert_eq!(h.state.weapon_tp(1500, Slot::Main), 1500);
+    assert!(h.state.inventory.add(Item::MartialAxe, 1));
+    assert!(h.state.inventory.equip(Some(Item::MartialAxe), career));
+    assert_eq!(h.state.weapon_tp(1500, Slot::Main), 2500);
+    assert_eq!(h.state.weapon_tp(2500, Slot::Main), 3000);
+    let strap = crate::kept_gear::row(Item::SwordStrap).unwrap();
+    assert_eq!(strap.modifier(Mod::DelayPercent), -3);
+    assert!(crate::gear_mods::SWING.contains(&Mod::DelayPercent));
+}

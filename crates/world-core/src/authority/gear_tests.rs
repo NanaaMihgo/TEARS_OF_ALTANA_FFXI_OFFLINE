@@ -802,14 +802,14 @@ fn extra_attacks_and_killers_read_the_worn_gear() {
             .find(|id| crate::roe::ecosystem(*id) == Some(family))
             .unwrap()
     };
-    for (m, own, other) in [
-        (Mod::BeastKiller, "beast", "bird"),
-        (Mod::BirdKiller, "bird", "beast"),
-        (Mod::DragonKiller, "dragon", "beast"),
+    for (m, own, other, not) in [
+        (Mod::BeastKiller, "beast", "bird", Mod::BirdKiller),
+        (Mod::BirdKiller, "bird", "beast", Mod::BeastKiller),
+        (Mod::DragonKiller, "dragon", "beast", Mod::BeastKiller),
     ] {
         let r = crate::kept_gear::rows()
             .iter()
-            .find(|r| r.modifier(m) > 0)
+            .find(|r| r.modifier(m) > 0 && r.modifier(not) == 0)
             .unwrap();
         let job = Job::ROSTER
             .into_iter()

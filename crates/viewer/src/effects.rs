@@ -371,6 +371,16 @@ impl Effects {
             restore_reset_pending: false,
         }
     }
+    /// When the result of `e`'s action shows, in ticks after the host's
+    /// (`crate::result_hold`); `None` without the action's own routine.
+    pub fn result_delay(
+        &self,
+        state: &State,
+        e: &world_core::battle::Entry,
+        poses: &[ActorPose],
+    ) -> Option<u16> {
+        self.owned_actions.as_ref()?.result_delay(state, e, poses)
+    }
     pub fn has_owned_action_cache(&self) -> bool {
         self.owned_actions.is_some()
     }

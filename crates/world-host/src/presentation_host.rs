@@ -46,6 +46,12 @@ impl Host {
             })
         }
     }
+    /// After a prepared save was written or given up.
+    pub(crate) fn recall_after_save(&mut self) {
+        if let Err(error) = self.authority.recall_quest_spawns() {
+            log::warn!("after the save: {error}");
+        }
+    }
     pub(crate) fn publish_presentation(&mut self, capsule: Option<presentation::Capsule>) {
         self.presentation_epoch = EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.restored_presentation=capsule.filter(|capsule| {

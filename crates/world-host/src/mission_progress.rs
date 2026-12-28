@@ -180,6 +180,8 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::acp::write(main, bytes, records.iter().copied());
     // The level 76-99 abilities' recasts.
     crate::post75_abilities::write(main, bytes, records.iter().copied());
+    crate::job_kit::write(main, bytes, records.iter().copied());
+    crate::item_uses::write(main, bytes, records.iter().copied());
     // Dynamis progress.
     crate::dynamis::write(main, bytes, records.iter().copied());
     // A Moogle Kupo d'Etat.
@@ -192,6 +194,8 @@ pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Sn
     crate::assault::write(main, bytes, records.iter().copied());
     // Nyzul Isle progress.
     crate::nyzul::write(main, bytes, records.iter().copied());
+    // The side systems.
+    crate::side_systems::write(main, bytes, records.iter().copied());
     // The Vigil weapons' weapon skill points.
     crate::weapon_points::write(main, bytes, records.iter().copied());
     crate::magic_skills::write(main, bytes, records.iter().copied());
@@ -253,6 +257,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::acp::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The level 76-99 abilities' recasts.
     crate::post75_abilities::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    crate::job_kit::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    crate::item_uses::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // Dynamis progress.
     crate::dynamis::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // A Moogle Kupo d'Etat.
@@ -265,6 +271,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::assault::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // Nyzul Isle progress.
     crate::nyzul::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // The side systems.
+    crate::side_systems::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The Vigil weapons' weapon skill points.
     crate::weapon_points::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     crate::magic_skills::apply(main, bytes, records.iter_mut().map(|r| &mut **r));

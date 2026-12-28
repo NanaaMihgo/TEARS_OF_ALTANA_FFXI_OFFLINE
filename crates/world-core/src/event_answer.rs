@@ -46,6 +46,9 @@ pub enum Otherwise {
     /// another answer withdraws the warp and restores the WotG progress
     /// before it (a past maw registers its pair as the passage is taken).
     MawPassage { before: Box<crate::wotg::Progress> },
+    /// A scene of WotG missions 38-54 whose answer settles its row
+    /// (`crate::wotg::Progress::settle_epilogue`).
+    Epilogue(u8),
     /// re835: a Seekers of Adoulin offer (Flavors of Our Lives at Berghent,
     /// Arciela Appears Again at Levil): the record another answer leaves
     /// (the quest refused, the mission at status 1).

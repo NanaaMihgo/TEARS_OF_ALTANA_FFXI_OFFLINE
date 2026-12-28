@@ -81,9 +81,7 @@ impl PlayState {
             .or_else(|| self.entry_use_blocker(item))
             .or_else(|| {
                 (!self.entry_starts_synthesis(item)
-                    && item
-                        .bag()
-                        .is_some_and(|i| world_core::authority::item_use_command(i).is_none()))
+                    && item.bag().is_some_and(|i| self.item_command(i).is_none()))
                 .then_some("No use action for this item")
             });
         if let Some(reason) = blocker {

@@ -370,6 +370,11 @@ impl State {
         }
         Some(out)
     }
+    /// A job point type's longer effect (`ability_wait::hold`).
+    pub(crate) fn hold(&mut self, a: Ability, more: u32, now: u64) {
+        let full = a.definition().duration;
+        crate::ability_wait::hold(&mut self.remaining[a.index()], full.into(), more, now);
+    }
     pub fn retain_shared_special_recast(&mut self, remaining: u32) {
         self.recasts[Ability::BloodWeapon.index()] = self
             .recast(Ability::BloodWeapon)
@@ -470,21 +475,21 @@ impl State {
             0
         }
     }
-    pub fn attack(self, base: u16) -> u16 {
+    pub fn attack(self, base: u16, more: u16) -> u16 {
         scale(
             base,
             if self.active(Ability::LastResort) {
-                115
+                115 + more
             } else {
                 100
             },
         )
     }
-    pub fn defense(self, base: u16) -> u16 {
+    pub fn defense(self, base: u16, more: u16) -> u16 {
         scale(
             base,
             if self.active(Ability::LastResort) {
-                85
+                85 - more.min(85)
             } else {
                 100
             },
@@ -607,6 +612,14 @@ impl State {
         }
         Ok(())
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(
+            &mut self.recasts[Ability::BloodWeapon.index()],
+            SPECIAL_RECAST,
+            less,
+        );
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {
@@ -625,6 +638,11 @@ impl State {
         if self.validate_record().is_err() {
             *self = before;
         }
+    }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
     }
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {
@@ -1014,9 +1032,9 @@ mod tests {
         ] {
             state.begin(career, ability, ready(), merits).unwrap();
         }
-        assert_eq!(state.attack(100), 115);
-        assert_eq!(state.attack(u16::MAX), u16::MAX);
-        assert_eq!(state.defense(100), 85);
+        assert_eq!(state.attack(100, 0), 115);
+        assert_eq!(state.attack(u16::MAX, 0), u16::MAX);
+        assert_eq!(state.defense(100, 0), 85);
         assert_eq!(state.melee_delay(career, 240, true, merits), 180);
         assert_eq!(state.melee_delay(career, 240, false, merits), 240);
         assert_eq!(state.enmity(career, 100, merits), 50);

@@ -61,18 +61,15 @@ the player's own install, with no checkout and no Rust needed.
 
 Goal: every storyline plays to its end.
 
-- [ ] Wings of the Goddess from mission 38: the last Crystal War quests of
-  each nation (Chasing Shadows and Face of the Future for San d'Oria, The
-  Truth Lies Hid and Bonds of Mythril for Bastok), then the Walk of Echoes
-  for missions 46 to 54.
+- [ ] A play test of Wings of the Goddess 38 to 54.
 - [ ] The Windurst Crystal War route past Knot Quite There.
-- [ ] Seekers of Adoulin from 4-3 (The Gates, whose fight LandSandBoat
-  does not script) and the later frontier areas.
+- [ ] Seekers of Adoulin from 4-3-2 (A New Force Arises, which needs Outer
+  Ra'Kaznar) and the later frontier areas.
 - [ ] A Moogle Kupo d'Etat from mission 10 (Roar!, which LandSandBoat has
   no script for).
 - [ ] A Shantotto Ascension from mission 5 (Enemy of the Empire (I) needs
-  the Soultrapper and soul plates).
-- [ ] Rhapsodies of Vana'diel from 2-20 (Temporary Farewells).
+  soul plates that name their monster).
+- [ ] Rhapsodies of Vana'diel from 2-26.
 - [ ] The Eschan Portals and Geas Fete of Escha and Reisenjima.
 - [ ] Looks for the scene actors that still lack one.
 
@@ -143,7 +140,8 @@ Windows machine.
 - [ ] A first real build and play test of the engine, the builder and the
   launcher.
 - [x] Audio ambience and spatial sound.
-- [ ] The sounds of town doors, and other people's footsteps.
+- [x] Other people's footsteps.
+- [ ] The sounds of town doors.
 
 ### 8. macOS
 
@@ -189,11 +187,11 @@ early phases are done:
 | ✅ | 2 | Merits | Done |
 | ✅ | 3 | Geomancer and Rune Fencer | Done |
 | ✅ | 4 | Job points and gifts | Done |
-| 🟡 | 5 | Wings of the Goddess and the [S] world | Missions 1-37 and most [S] areas; the rest in progress |
+| 🟡 | 5 | Wings of the Goddess and the [S] world | Missions 1-54 and most [S] areas; a play test |
 | 🟡 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
-| 🟡 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 4-2-4 |
-| 🟡 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Rhapsodies 1-1 to 2-19 (Escha - Zi'Tah and the Walk of Echoes are built); 2-20 is next; TVR needs a newer reference install |
-| 🟡 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs the Soultrapper and soul plates) |
+| 🟡 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 4-3-1 |
+| 🟡 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Rhapsodies 1-1 to 2-25 (Escha - Zi'Tah and the Walk of Echoes are built); 2-26 is next; TVR needs a newer reference install |
+| 🟡 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs soul plates that name their monster) |
 | ⬜ | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 
 ✅ done · 🟡 partly done · ⬜ not started

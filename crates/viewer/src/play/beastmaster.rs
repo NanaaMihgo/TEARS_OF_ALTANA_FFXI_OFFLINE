@@ -14,6 +14,14 @@ fn location_name(area: u16) -> &'static str {
         _ => "the marked location",
     }
 }
+/// The menu id of a Ready command: the first jugs' keep 460-471, the later
+/// ones are 9400 and on.
+fn ready_menu(m: bst::MoveId) -> u16 {
+    match m as u16 {
+        n @ 100..=111 => 360 + n,
+        n => 9300 + n,
+    }
+}
 pub(super) fn menu_command(id: u16) -> Option<Command> {
     if let Some(a) = bst::Ability::EVERY
         .into_iter()
@@ -42,7 +50,7 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
     }
     if let Some(m) = bst::MoveId::READY
         .into_iter()
-        .find(|m| 360 + *m as u16 == id)
+        .find(|m| ready_menu(*m) == id)
     {
         return Some(Command::UseBeastmasterReady(m));
     }
@@ -101,7 +109,7 @@ impl PlayState {
             rows.extend(bst::jug_moves(jug).iter().map(|m| {
                 let d = m.definition();
                 ui::game::AbilityChoice {
-                    id: 360 + *m as u16,
+                    id: ready_menu(*m),
                     label: format!("Ready: {}", m.label()),
                     blocker: online(self.beastmaster_ready_blocker(*m)),
                     cancel_blocker: Some("Interruption retains paid TP and charges".into()),
@@ -232,7 +240,7 @@ mod tests {
             assert_eq!(menu_command(id + 256), None);
         }
         for m in bst::MoveId::READY {
-            let id = 360 + m as u16;
+            let id = ready_menu(m);
             assert!(ids.insert(id));
             assert_eq!(menu_command(id), Some(Command::UseBeastmasterReady(m)));
         }

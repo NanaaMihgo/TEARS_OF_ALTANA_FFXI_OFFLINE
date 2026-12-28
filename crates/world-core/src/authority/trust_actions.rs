@@ -1125,11 +1125,15 @@ fn held(state: &State, item: crate::inventory::Item) -> bool {
 /// (or before the first Trust quest) waits; speaking to a Trust giver
 /// (Gondebaud, Clarion Star, Wetata) hands it over (LandSandBoat's own
 /// stopgap is Norg's door for Zeid II's).
+///
+/// The ciphers of the Records of Eminence objectives come the same way to who
+/// completed one before the engine had its cipher.
 pub(super) fn rov_ciphers(state: &mut State) {
     if !state.trust.used() {
         return;
     }
-    for item in crate::rov::owed_ciphers(state.rov) {
+    let objectives = owed_by_objectives(state);
+    for item in crate::rov::owed_ciphers(state.rov).chain(objectives) {
         let Some(c) = trust::cipher(item) else {
             continue;
         };
@@ -1140,6 +1144,17 @@ pub(super) fn rov_ciphers(state: &mut State) {
             log(state, [Event::Obtained(item)]);
         }
     }
+}
+
+/// The ciphers among the bonus items of the objectives completed.
+fn owed_by_objectives(state: &State) -> Vec<crate::inventory::Item> {
+    crate::objectives::all()
+        .iter()
+        .filter(|o| state.roe.ledger.completed(o.id))
+        .flat_map(|o| o.gifts())
+        .filter_map(|(id, _)| crate::inventory::Item::decode(u32::from(id)).ok())
+        .filter(|i| trust::cipher(*i).is_some())
+        .collect()
 }
 
 /// re828: the giver's offer menu option that takes the Trust quest
@@ -2424,6 +2439,38 @@ mod tests {
         assert!(send(&mut h, Command::CloseDialogue));
         assert!(send(&mut h, Command::Interact));
         assert_eq!(h.state.inventory.count(Item::CipherLionII), 0);
+    }
+
+    /// Records of Eminence: calling an alter ego gives the first cipher; who
+    /// completed that before the engine had it gets it from a Trust giver,
+    /// and every cipher of the chain and of the Sparks shops can be traded.
+    #[test]
+    fn objectives_and_sparks_shops_give_ciphers() {
+        use crate::inventory::Item;
+        let o = crate::objectives::get(932).unwrap();
+        assert_eq!(o.gifts().next(), Some((Item::CipherValaineral as u16, 1)));
+        for item in [
+            Item::CipherValaineral,
+            Item::CipherMihli,
+            Item::CipherTenzen,
+            Item::CipherAdelheid,
+            Item::CipherJoachim,
+        ] {
+            assert!(trust::cipher(item).is_some());
+            let of = |o: &crate::objectives::Objective| o.gifts().any(|(i, _)| i == item as u16);
+            assert!(crate::objectives::all().iter().any(of), "{item:?}");
+        }
+        assert_eq!(crate::roe::category(11).count(), 5);
+        for offer in crate::roe::category(11) {
+            assert!(trust::cipher(offer.item).is_some(), "{:?}", offer.item);
+        }
+        let (mut h, _) = beside(241, "Wetata");
+        h.state.as_mut().roe.ledger.complete(o, 1);
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.inventory.count(Item::CipherValaineral), 1);
+        assert!(send(&mut h, Command::Trust(Intent::TradeCipher)));
+        assert!(h.state.trust.learned(910));
+        assert_eq!(h.state.inventory.count(Item::CipherValaineral), 0);
     }
 
     #[test]

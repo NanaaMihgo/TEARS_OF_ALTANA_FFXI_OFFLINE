@@ -75,6 +75,9 @@ impl PlayState {
                 Choice::Dynamis(_) => label,
                 // Sagheera's Cosmo-Cleanse and the sectors' entries (Limbus).
                 Choice::Limbus(_) => label,
+                // A side system's row: its dialogue and the log say what it
+                // did.
+                Choice::Side(_) => String::new(),
             }
         } else {
             self.warp_blocker(choice)

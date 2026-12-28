@@ -129,13 +129,18 @@ pub const MAW_LOOKS: [u16; 3] = [2323, 2324, 2325];
 /// The treasure chests' and coffers' looks (`crate::treasure`).
 pub const CHEST_LOOK: u16 = 960;
 pub const COFFER_LOOK: u16 = 961;
+/// The blue and the brown Treasure Casket (`side_systems::caskets`).
+pub const BLUE_CASKET_LOOK: u16 = 965;
+pub const BROWN_CASKET_LOOK: u16 = 966;
 /// re819: the models of the NPC model table drawn only for the engine's
 /// own site actors ([`site_model`]); never a town row's look. re828: also
 /// the Survival Guides', the Confluxes', the maws', Rholont's and the
 /// runes'.
-pub const SITE_MODELS: [u16; 11] = [
+pub const SITE_MODELS: [u16; 13] = [
     CHEST_LOOK,
     COFFER_LOOK,
+    BLUE_CASKET_LOOK,
+    BROWN_CASKET_LOOK,
     WAYPOINT_LOOK,
     SURVIVAL_GUIDE_LOOK,
     CONFLUX_LOOK,
@@ -172,6 +177,8 @@ pub fn bodiless_object(id: u32) -> bool {
     crate::lsb_shops::auction_counters(zone).any(|r| r.id == id)
         || crate::nation_events::object(id)
         || crate::helm::is_point(id)
+        || crate::side_systems::clamming::point(id).is_some()
+        || crate::side_systems::beastman_treasure::site(id).is_some()
         || matches!(
             (zone, id),
             (crate::wotg::SOUTHERN_SAN_DORIA_S, crate::wotg::LION_SPRINGS)
@@ -209,6 +216,13 @@ pub fn site_model(id: u32) -> Option<u16> {
     // An Armoury Crate of the orb battlefields looks as a coffer does.
     if crate::bcnm::crate_zone(id).is_some() {
         return Some(COFFER_LOOK);
+    }
+    if crate::side_systems::caskets::is_casket(zone, id) {
+        return Some(if crate::side_systems::caskets::is_brown(zone, id) {
+            BROWN_CASKET_LOOK
+        } else {
+            BLUE_CASKET_LOOK
+        });
     }
     if let Some(site) = crate::warp_network::site_for(zone, id) {
         return match site.role {
@@ -511,6 +525,10 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
                 // Pacomart (Selbina), Rhapsodies of Vana'diel's The
                 // Beginning (LandSandBoat files him as `tvr`).
                 || r.id == crate::rov::PACOMART
+                // The Porter Moogles (filed as `abyssea`), who keep gear on
+                // storage slips (`side_systems::porter`).
+                || (r.content == Some("abyssea")
+                    && r.name == crate::side_systems::porter::NAME)
                 // re823: the nation Trust quest givers (Gondebaud, Clarion
                 // Star, Wetata; LandSandBoat files them as trust_quests).
                 || r.content == Some("trust_quests")
@@ -521,7 +539,9 @@ pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
                         || r.id == crate::soa::DARCIA
                         // re847: The Celennia Memorial Library's residents.
                         || r.zone == crate::soa::CELENNIA_MEMORIAL_LIBRARY
-                        || EMINENCE.contains(&r.name))))
+                        || EMINENCE.contains(&r.name)
+                        // The three ports' Curio Vendor Moogles.
+                        || r.name == crate::side_systems::curio::NAME)))
             && row(r.id).is_some_and(|first| std::ptr::eq(first, *r))
             && drawable(r)
             // The engine's session actors (CoP/ToAU speakers, devices) are
@@ -1083,10 +1103,15 @@ mod tests {
             .filter(|l| !l.starts_with('#'))
             .map(|l| u32::from_str_radix(l.split('\t').next().unwrap(), 16).unwrap())
             .collect();
-        assert_eq!(ids.len(), 30);
+        // (Seven of them are quest monsters of `quest-spawns.tsv`.)
+        assert_eq!(ids.len(), 37);
         for id in ids {
             assert!(row(id).is_none(), "{id:08x}");
-            assert!(field_name(id).is_some(), "{id:08x}");
+            // A quest monster is named by `quest-spawns.tsv`.
+            assert!(
+                field_name(id).is_some() || crate::quest_spawns::spawn(id).is_some(),
+                "{id:08x}"
+            );
             assert!(is_person(id), "{id:08x}");
             assert!(
                 appearance(id).is_some() != drawn_model(id).is_some(),

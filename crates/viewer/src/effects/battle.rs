@@ -224,6 +224,17 @@ fn melee(entry: &Entry, annotation: world_core::battle::Annotation) -> Option<Me
             };
             Some((attacker, target, reaction, amount, detail.critical))
         }
+        // The player's pet and the monster it fights.
+        Kind::PetHit {
+            pet: world_core::pets::Recipient::PlayerPet { .. },
+            target: world_core::pets::Target::Enemy(npc),
+            amount,
+            outgoing,
+        } => {
+            let pet = crate::pet_body::entity(0);
+            let (attacker, target) = if outgoing { (pet, npc) } else { (npc, pet) };
+            Some((attacker, target, u32::from(amount == 0), amount, false))
+        }
         _ => None,
     }
 }
@@ -1508,6 +1519,7 @@ mod tests {
                 opponent: Opponent::Rival,
                 xp: 1,
                 job: None,
+                chain: 0,
             },
         ));
         fx.observe(&feed, Some(1), &bodies, None);

@@ -325,3 +325,53 @@
 205	010cd136	Flame_Spout_3	Flame Spout	-171.395	38.228	60.805	LandSandBoat 010cd137
 30	0101e12a	Trunk	Trunk	162.989	96.257	-876.048	LandSandBoat 0101e12b
 4	01004152	Weathered_Boat	Weathered Boat	-618.845	-2.203	-697.396	LandSandBoat 01004199
+# The points of the quests of 0.142.0-rc21 (quest-chains.tsv's last rows). A ??? whose LandSandBoat
+# point has no name in the client takes the id of a free ??? row of its area.
+195	010c3195	Hume_Bones	Hume Bones	300.055	-0.249	19.988	LandSandBoat 010c3196
+104	0106826f	qm1	???	-310.882	-0.139	407.377	LandSandBoat 01068270
+27	0101b10d	_0r9	Ornate Gate	139.000	-25.500	60.000	LandSandBoat 0101b10e
+30	0101e116	Stone_Monument	Stone Monument	-731.000	-45.900	-302.000	LandSandBoat 0101e117, moved 2.5 m to where a floor is
+149	010951ff	qm2	???	189.201	1.255	-383.921	LandSandBoat 01095200
+13	0100d07d	_0d0	Shaft Entrance	-54.500	-121.716	-579.972	LandSandBoat 0100d08a
+28	0101c117	Treasure_Chest	Treasure Chest	31.021	-2.000	99.013	LandSandBoat 0101c118; the spot is the quest script's first
+27	0101b121	Wooden_Ladder	Wooden Ladder	-218.109	-1.499	18.081	LandSandBoat 0101b121
+25	0101916f	qm_mire_incense	???	342.218	-13.940	363.766	LandSandBoat 01019170
+25	0101916a	qm_alsha	???	-155.805	-15.704	644.617	LandSandBoat 0101916b
+123	0107b258	Cermet_Headstone	Cermet Headstone	493.915	19.658	303.495	LandSandBoat 0107b259
+113	010711b1	Cermet_Headstone	Cermet Headstone	-109.584	-8.841	453.989	LandSandBoat 010711b2
+121	0107922d	Cermet_Headstone	Cermet Headstone	232.307	-1.098	279.952	LandSandBoat 0107922e
+51	0103321b	qm_give_peace	???	416.742	-23.999	220.807	LandSandBoat 01033218 (qm8)
+65	01041219	qm4	???	347.137	-12.096	-256.360	LandSandBoat 0104121a
+61	0103d1de	qm_rock_bottom	???	838.243	-14.475	231.871	LandSandBoat 0103d1e6 (blank11)
+48	0103017a	Munahdas_Package	???	53.000	0.000	60.000	the first spot of scripts/quests/ahtUrhgan/Striking_a_Balance.lua
+245	010f5060	_6tc	Door:"Neptune's Spire"	38.066	-1.647	-16.593	LandSandBoat 010f5060
+# Wings of the Goddess missions 46 to 51 (wotg-epilogue.tsv): the nameless spots take free ??? rows.
+81	010512db	blank_cait	???	221.857	-49.213	176.240	LandSandBoat 0105135a
+82	010522e7	blank_fork	???	46.333	0.109	309.025	LandSandBoat 010523b8
+85	010552a7	blank_fork	???	294.982	3.497	-217.001	LandSandBoat 01055334
+80	0105023e	blank_fork	???	89.343	0.999	99.789	LandSandBoat 01050258
+136	0108828b	blank_fork	???	-69.917	-39.928	-192.761	LandSandBoat 010882cf
+137	01089258	blank_fork	???	-108.315	-25.605	-52.978	LandSandBoat 0108929e
+156	0109c079	blank_fork	???	19.003	0.000	-4.487	LandSandBoat 0109c07d
+182	010b6273	blank_fork	???	-702.325	0.399	-481.664	LandSandBoat 010b6278
+182	010b6210	_524	Towering Portcullis	-700.000	-20.000	-182.500	LandSandBoat 010b6211
+# The points of the Crystal War quests of 0.142.0-rc21.
+137	010892c7	Backfilled_Pit	Backfilled Pit	-172.000	-2.818	-85.000	LandSandBoat 010892c8
+137	010892c8	Compact_Footprint	Compact Footprint	242.145	-15.420	-147.417	LandSandBoat 010892c9
+137	010892c9	Sunken_Footprint	Sunken Footprint	188.429	-27.623	163.764	LandSandBoat 010892ca
+84	010543eb	Fresh_Snowmelt	Fresh Snowmelt	-71.660	-2.580	450.114	LandSandBoat 010543ec
+104	010682d2	Metallic_Hodgepodge	Metallic Hodgepodge	-285.493	-7.819	-163.707	LandSandBoat 010682d3
+140	0108c16a	Clandestine_Marking	Clandestine Marking	55.474	-2.046	36.147	LandSandBoat 0108c16b
+142	0108e0f1	Scrape_Mark	Scrape Mark	-7.817	0.132	-62.194	LandSandBoat 0108e0f2
+155	0109b2a4	qm	???	-384.257	-51.999	-95.783	LandSandBoat 0109b2a5; the spot is the quest scripts'
+155	0109b2aa	Displaced_Block	Displaced Block	-264.139	-52.999	82.333	LandSandBoat 0109b2ab
+156	0109c053	_4c1	Throne Room	-115.849	-6.100	0.000	LandSandBoat 0109c054, at the floor
+98	010622c0	Bulwark_Gate	Bulwark Gate	-447.174	-1.831	342.417	LandSandBoat 010622c1
+88	01058326	Barricade	Barricade	-514.960	37.979	583.287	LandSandBoat 01058327
+81	0105131f	qm3	???	312.821	-30.495	-67.150	LandSandBoat 0105131f
+81	01051320	qm4	???	541.425	-49.830	178.563	LandSandBoat 01051320
+81	01051321	qm5	New-turned Earth	380.015	-26.500	-22.525	LandSandBoat 01051321
+# The points of the last quests of 0.142.0-rc21.
+262	01106235	Castoff_Point_4	Castoff Point	220.000	0.800	146.000	LandSandBoat 01106236
+262	01106236	Castoff_Point_5	Castoff Point	380.000	0.800	-145.000	LandSandBoat 01106237
+174	010ae175	qm5	???	-29.195	-22.159	-183.716	LandSandBoat 010ae175

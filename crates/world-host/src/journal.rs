@@ -4603,8 +4603,11 @@ impl Journal {
         world.conquest = outgoing.conquest;
         world.roe = outgoing.roe;
         world.mog_room = outgoing.mog_room.clone();
+        world.side = outgoing.side.clone();
         world.acp = outgoing.acp;
         world.post75_abilities = outgoing.post75_abilities;
+        world.job_kit = outgoing.job_kit.clone();
+        world.item_uses = outgoing.item_uses.clone();
         world.dynamis = outgoing.dynamis;
         world.amk = outgoing.amk;
         world.asa = outgoing.asa;
@@ -6598,11 +6601,16 @@ struct Character {
     conquest: world_core::conquest::Record,
     roe: world_core::roe::Record,
     mog_room: world_core::mog_room::Record,
+    /// The side systems (kept beside the save, `world_host::side_systems`).
+    side: world_core::side_systems::Record,
     acp: world_core::acp::Record,
     /// The level 76-99 abilities' recasts and effects
     /// (`world_core::post75_abilities`; kept beside the save,
     /// `world_host::post75_abilities`).
     post75_abilities: world_core::post75_abilities::Record,
+    /// (`world_core::job_kit`; kept beside the save, `world_host::job_kit`).
+    job_kit: world_core::job_kit::Record,
+    item_uses: world_core::item_uses::Record,
     /// Dynamis progress (`world_core::dynamis`; kept beside the save,
     /// `world_host::dynamis`).
     dynamis: world_core::dynamis::Record,
@@ -6747,8 +6755,11 @@ fn character(s: &Snapshot) -> Character {
         conquest: s.conquest,
         roe: s.roe,
         mog_room: s.mog_room.clone(),
+        side: s.side.clone(),
         acp: s.acp,
         post75_abilities: s.post75_abilities,
+        job_kit: s.job_kit.clone(),
+        item_uses: s.item_uses.clone(),
         dynamis: s.dynamis,
         amk: s.amk,
         asa: s.asa,
@@ -15225,8 +15236,11 @@ mod tests {
             conquest: Default::default(),
             roe: Default::default(),
             mog_room: Default::default(),
+            side: Default::default(),
             acp: Default::default(),
             post75_abilities: Default::default(),
+            job_kit: Default::default(),
+            item_uses: Default::default(),
             dynamis: Default::default(),
             amk: Default::default(),
             asa: Default::default(),

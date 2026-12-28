@@ -230,7 +230,10 @@ pub(super) fn settle_meal(s: &mut State) {
 
 impl State {
     /// The effects a medicine would remove now.
-    fn medicine_cures(&self, medicine: &crate::meals::Medicine) -> Vec<crate::meals::Cure> {
+    pub(super) fn medicine_cures(
+        &self,
+        medicine: &crate::meals::Medicine,
+    ) -> Vec<crate::meals::Cure> {
         let now = self.clock.ticks();
         medicine
             .cures
@@ -244,29 +247,22 @@ impl State {
     }
     /// Why satchel item `item` cannot be eaten or used now.
     pub fn satchel_use_blocker(&self, item: u16) -> Option<&'static str> {
-        if self.crafts.satchel_for(item).count(item) == 0 {
-            return Some("You have none");
-        }
-        if self.health.hp == 0 {
-            return Some("You are down");
-        }
-        if self.player_action_blocked() {
-            return Some("You cannot act");
-        }
-        if let Some(food) = crate::meals::food(item) {
-            let _ = food;
+        if crate::meals::food(item).is_some() {
+            if self.crafts.satchel_for(item).count(item) == 0 {
+                return Some("You have none");
+            }
+            if self.health.hp == 0 {
+                return Some("You are down");
+            }
+            if self.player_action_blocked() {
+                return Some("You cannot act");
+            }
             return self
                 .meal
                 .active()
                 .then_some("You are full: your last meal has not worn off");
         }
-        let Some(medicine) = crate::meals::medicine(item) else {
-            return Some("It cannot be used");
-        };
-        let caps = self.resource_caps();
-        let heals = (medicine.hp > 0 && self.health.hp < caps.hp)
-            || (medicine.mp > 0 && self.magic.mana < caps.mp);
-        (!heals && self.medicine_cures(medicine).is_empty()).then_some("It would have no effect")
+        self.use_blocker(item)
     }
 }
 
@@ -299,59 +295,44 @@ pub(super) fn settle_dropped_gear(s: &mut State) {
     }
 }
 
+/// End what a medicine removes.
+pub(super) fn remove_cures(s: &mut State, cures: &[crate::meals::Cure]) {
+    for c in cures {
+        match *c {
+            crate::meals::Cure::Affliction(a) => {
+                s.afflictions.remove(0, a);
+            }
+            crate::meals::Cure::Status(st) => s
+                .monster_statuses
+                .end(crate::monster_skills::Holder::Friendly(0), st),
+        }
+    }
+}
+
 pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
     let tick = s.clock.ticks();
     match intent {
+        // Food is eaten at once; the rest takes its time (`item_use_actions`).
+        Intent::Use(item) if crate::meals::food(item).is_none() => {
+            Ok(super::item_use_actions::begin(s, item))
+        }
         Intent::Use(item) => {
             if s.satchel_use_blocker(item).is_some()
                 || !s.crafts.satchel_for_mut(item).remove(item, 1)
             {
                 return Ok(false);
             }
-            if let Some(food) = crate::meals::food(item) {
-                s.meal = crate::meals::Meal::eat(food);
-                settle_meal(s);
-                s.battle.push(
-                    tick,
-                    crate::battle::Kind::SatchelUsed {
-                        item,
-                        ate: true,
-                        hp: 0,
-                        mp: 0,
-                        removed: 0,
-                    },
-                );
-                return Ok(true);
-            }
-            let medicine = crate::meals::medicine(item).ok_or("satchel medicine")?;
-            let caps = s.resource_caps();
-            let before = (s.health.hp, s.magic.mana);
-            if medicine.hp > 0 {
-                s.health.heal_for_cap(medicine.hp, caps.hp);
-            }
-            s.magic.mana = s.magic.mana.saturating_add(medicine.mp).min(caps.mp);
-            if let Some(round) = &mut s.practice {
-                round.player_hp = s.health.hp;
-            }
-            let cures = s.medicine_cures(medicine);
-            for c in &cures {
-                match *c {
-                    crate::meals::Cure::Affliction(a) => {
-                        s.afflictions.remove(0, a);
-                    }
-                    crate::meals::Cure::Status(st) => s
-                        .monster_statuses
-                        .end(crate::monster_skills::Holder::Friendly(0), st),
-                }
-            }
+            let food = crate::meals::food(item).ok_or("satchel food")?;
+            s.meal = crate::meals::Meal::eat(food);
+            settle_meal(s);
             s.battle.push(
                 tick,
                 crate::battle::Kind::SatchelUsed {
                     item,
-                    ate: false,
-                    hp: s.health.hp.saturating_sub(before.0),
-                    mp: s.magic.mana.saturating_sub(before.1),
-                    removed: cures.len() as u8,
+                    ate: true,
+                    hp: 0,
+                    mp: 0,
+                    removed: 0,
                 },
             );
             Ok(true)
@@ -472,11 +453,12 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
     if !s.craft_take(crystal, 1) {
         return Err("synthesis crystal".into());
     }
+    let meal = s.meal.craft();
     let outcome = if recipe.desynth {
         s.crafts.desynth_outcome(recipe)
     } else {
         let worn = craft::Craft::ALL.map(|c| s.gear_craft(c));
-        s.crafts.outcome_with(recipe, worn)
+        s.crafts.outcome_with(recipe, worn, meal)
     };
     let materials = recipe.materials();
     let broke = matches!(outcome, Outcome::Break(_));
@@ -486,7 +468,7 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
         s.battle.push(tick, crate::battle::Kind::SynthesisFailed);
         // Each ingredient slot is checked on its own.
         for id in recipe.ingredients.iter().copied().filter(|i| *i != 0) {
-            if s.crafts.loses(id) {
+            if s.crafts.loses_with(id, meal.loss) {
                 if !s.craft_take(id, 1) {
                     return Err("synthesis material".into());
                 }
@@ -527,7 +509,10 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
     }
     let percent = s.session_rules.skill_up_percent();
     let limit = s.session_rules.craft_limit();
-    for change in s.crafts.skill_up(recipe, broke, percent, limit) {
+    // The meal's, and the worn gear's (the Shaper's Shawl).
+    let worn = s.gear(crate::gear_mods::Mod::SynthGain);
+    let gain = (i32::from(meal.gain) + worn).clamp(0, 99) as u8;
+    for change in s.crafts.skill_up_with(recipe, broke, percent, limit, gain) {
         s.battle.push(tick, crate::battle::Kind::CraftSkill(change));
     }
     if let Some(kind) = made {

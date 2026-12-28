@@ -4,15 +4,18 @@
 //! school -10%, opposing school +20%), the 60 s recast and the levels (both
 //! Arts at 10) are authored offline policy. Scholar stays gated.
 
-/// Retained SCH white-magic natives modeled by this engine.
-pub const WHITE: [u16; 33] = [
-    1, 2, 3, 4, 12, 13, 14, 15, 16, 17, 18, 19, 20, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55,
-    108, 110, 111, 135, 136, 137, 138, 141, 143,
+/// SCH white-magic natives modeled by this engine: the retained sixty-five's,
+/// and the shared table's (`expansion_magic`).
+pub const WHITE: [u16; 45] = [
+    47, 52, 99, 113, 114, 115, 116, 117, 118, 119, 477, 504, 1, 2, 3, 4, 12, 13, 14, 15, 16, 17,
+    18, 19, 20, 43, 44, 45, 46, 48, 49, 50, 51, 53, 54, 55, 108, 110, 111, 135, 136, 137, 138, 141,
+    143,
 ];
 /// Retained SCH black-magic natives modeled by this engine.
-pub const BLACK: [u16; 32] = [
-    144, 145, 146, 147, 149, 150, 151, 152, 154, 155, 156, 157, 159, 160, 161, 162, 164, 165, 166,
-    167, 169, 170, 171, 172, 245, 247, 249, 250, 251, 253, 259, 260,
+pub const BLACK: [u16; 40] = [
+    148, 153, 158, 163, 168, 173, 248, 287, 144, 145, 146, 147, 149, 150, 151, 152, 154, 155, 156,
+    157, 159, 160, 161, 162, 164, 165, 166, 167, 169, 170, 171, 172, 245, 247, 249, 250, 251, 253,
+    259, 260,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -481,6 +484,18 @@ impl State {
         self.armed = Some(s);
         true
     }
+    /// Take one charge for a stratagem kept elsewhere (`crate::job_kit`);
+    /// `false` in the other Arts or with none left.
+    pub fn spend_charge(&mut self, arts: Arts, level: u8) -> bool {
+        if self.arts != Some(arts) || self.charges(level) == 0 {
+            return false;
+        }
+        if self.spent == 0 {
+            self.charge = CHARGE_PERIOD;
+        }
+        self.spent += 1;
+        true
+    }
     /// The next accepted cast of the matching school consumes the armed
     /// Stratagem; returns whether it did.
     pub fn consume(&mut self, native: u16) -> bool {
@@ -591,6 +606,10 @@ impl State {
         } else {
             stance
         }
+    }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.tabula_recast, TABULA_RECAST, less);
     }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
@@ -749,7 +768,7 @@ mod tests {
     }
     #[test]
     fn arts_discount_their_school_tax_the_other_and_round_trip() {
-        assert_eq!(WHITE.len() + BLACK.len(), 65);
+        assert_eq!(WHITE.len() + BLACK.len(), 65 + 12 + 8);
         let cure = 1;
         let stone = 159;
         assert!(WHITE.contains(&cure) && BLACK.contains(&stone));

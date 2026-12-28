@@ -83,7 +83,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0106708a creature:ROM/5/13.DAT@owned 0.9 0
 0x0106708b creature:ROM/5/13.DAT@owned 0.9 0
 0x0106708c creature:ROM/5/13.DAT@owned 1 0
-0x0106708d creature:events/creatures/484-goblin.creature 1 0
+0x0106708d creature:ROM/5/119.DAT@owned 1 0
 0x0106708e creature:ROM/5/121.DAT@owned 1 0
 0x0106708f creature:ROM/5/124.DAT@owned 1 0
 0x01067090 creature:ROM/6/0.DAT@owned 1 0
@@ -103,8 +103,8 @@ FFXI_PRESENTATION_PLAN 1
 0x0106709e creature:ROM/5/13.DAT@owned 1 0
 0x0106709f creature:ROM/5/13.DAT@owned 1 0
 0x010670a0 creature:ROM/5/13.DAT@owned 1 0
-0x010670a1 creature:events/creatures/484-goblin.creature 1 0
-0x010670ac creature:events/creatures/484-goblin.creature 1 0
+0x010670a1 creature:ROM/5/119.DAT@owned 1 0
+0x010670ac creature:ROM/5/119.DAT@owned 1 0
 0x010670af creature:ROM/5/71.DAT@owned-battle-stance 1 0
 0x010670b0 creature:ROM/5/71.DAT@owned-battle-stance 1 0
 0x010670b1 creature:ROM/5/27.DAT@owned 1 0
@@ -231,9 +231,9 @@ FFXI_PRESENTATION_PLAN 1
 0x0106716e creature:ROM/5/118.DAT@owned 1 0
 0x0106716f creature:ROM/5/121.DAT@owned 1 0
 0x01067170 creature:ROM/5/127.DAT@owned 1 0
-0x01067171 creature:events/creatures/569-skeleton.creature 1 0
-0x01067172 creature:events/creatures/569-skeleton.creature 1 0
-0x01067173 creature:events/creatures/569-skeleton.creature 1 0
+0x01067171 creature:ROM/6/62.DAT@owned 1 0
+0x01067172 creature:ROM/6/54.DAT@owned 1 0
+0x01067173 creature:ROM/6/54.DAT@owned 1 0
 0x01067174 creature:ROM/5/118.DAT@owned 1 0
 0x01067175 creature:ROM/5/121.DAT@owned 1 0
 0x01067176 creature:ROM/5/127.DAT@owned 1 0

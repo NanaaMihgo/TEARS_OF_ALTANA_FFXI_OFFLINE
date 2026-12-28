@@ -7,7 +7,8 @@ use crate::{
 };
 
 impl State {
-    /// The worn kept gear's sum of a modifier, latent bonuses included.
+    /// The worn kept gear's sum of a modifier, set and latent bonuses
+    /// included, and what else gives it (`State::other_bonus`).
     pub fn gear(&self, m: Mod) -> i32 {
         #[cfg(test)]
         if let Some(n) = given::of(m) {
@@ -18,6 +19,7 @@ impl State {
                 .filter(|l| self.latent_holds(l))
                 .map(|l| l.value)
                 .sum::<i32>()
+            + self.other_bonus(m)
     }
     /// A chance in percent the worn gear gives.
     pub(super) fn gear_chance(&self, m: Mod) -> u8 {
@@ -30,7 +32,11 @@ impl State {
             .filter(|l| self.latent_holds(l))
             .map(|l| l.value)
             .sum();
-        crate::equipment_mods::scale_enmity_with(amount, self.inventory, latent)
+        // The sets' too, which `equipment_mods` knows nothing of.
+        let more = latent
+            + crate::gear_sets::bonus(self.career, self.inventory, Mod::Enmity)
+            + self.other_bonus(Mod::Enmity);
+        crate::equipment_mods::scale_enmity_with(amount, self.inventory, more)
     }
     /// What the worn gear takes off (or adds to) a hit on the player.
     pub fn gear_taken(&self, damage: u16, kind: Mod) -> u16 {
@@ -46,7 +52,12 @@ impl State {
         if self.paladin.active(crate::paladin::Ability::Sentinel) {
             self.gear(Mod::SentinelEffect)
         } else {
-            0
+            // Fan Dance takes its power in percent off the same way.
+            i32::from(
+                self.job_kit
+                    .power(crate::job_kit::Effect::FanDance)
+                    .unwrap_or(0),
+            ) / 2
         }
     }
     /// Whether the worn gear makes nothing of a hit (`NullPhysical`,
@@ -63,6 +74,10 @@ impl State {
     /// The MP the worn gear makes of damage the player took, `covered` for a
     /// companion under Cover.
     pub(super) fn gear_damage_to_mp(&mut self, damage: u16, covered: bool) {
+        if damage > 0 && !covered {
+            job_kit_actions::struck(self);
+            kit_99::struck(self, damage);
+        }
         let mut percent = self.gear(Mod::AbsorbToMp);
         if covered {
             percent += self.gear(Mod::CoverToMp);
@@ -214,7 +229,9 @@ impl State {
             } else {
                 0
             };
-        100 + more as u32 * 100_000 / 256 / ftp.max(1)
+        let whole = 100 + more as u32 * 100_000 / 256 / ftp.max(1);
+        // The Grounds' prowess (`side_systems::valor`).
+        whole * (100 + self.side_run.valor.weapon_skills()) / 100
     }
     /// The song skill the worn gear's family bonus is worth. ENGINE: a level
     /// of a song counts as 100 points of singing, what one step of the
@@ -276,10 +293,25 @@ impl State {
             .sum::<i32>()
             .clamp(0, 20) as u8
     }
+    /// The TP a weapon skill made with the weapon in `slot` counts more by
+    /// that weapon's own bonus (the Martial weapons' 1,000).
+    pub(super) fn weapon_tp(&self, tp: u16, slot: crate::loadout::Slot) -> u16 {
+        let more = self
+            .inventory
+            .equipped(slot)
+            .and_then(crate::kept_gear::row)
+            .map_or(0, |r| r.modifier(Mod::WeaponTp));
+        if more == 0 {
+            tp
+        } else {
+            gear_mods::add(tp, more).min(3000)
+        }
+    }
     /// A swing's interval under the worn gear's Dual Wield, Martial Arts and
     /// Haste, before every other change of it.
     pub(super) fn gear_cycle(&self, cycle: u16) -> u16 {
-        if !crate::campaign_timing::enabled(self.career) || !gear_mods::wears_haste(self.inventory)
+        if !crate::campaign_timing::enabled(self.career)
+            || !gear_mods::wears_haste(self.inventory) && self.other_bonus(Mod::Haste) == 0
         {
             return cycle;
         }
@@ -292,6 +324,7 @@ impl State {
         } else if self.weapon_hands() == 2 {
             n = gear_mods::add(n, -self.gear(Mod::MartialArts));
         }
+        n = (i32::from(n) * (100 + self.gear(Mod::DelayPercent)).clamp(50, 150) / 100) as u16;
         gear_mods::hasted(n, self.gear(Mod::Haste))
     }
     /// The chance in percent that the worn gear's killer effect holds a monster
@@ -346,7 +379,13 @@ impl State {
     }
     /// The Cure Potency percent, at most LandSandBoat's 50.
     pub(super) fn gear_cure_potency(&self) -> u16 {
+        let majesty = self
+            .job_kit
+            .power(crate::job_kit::Effect::Majesty)
+            .unwrap_or(0);
         self.gear(Mod::CurePotency).clamp(0, 50) as u16
+            + self.gear(Mod::CurePotencyMore).clamp(0, 30) as u16
+            + majesty
     }
     /// The Magic Burst damage percent: LandSandBoat's kinds, one capped at 40.
     pub(super) fn gear_burst_bonus(&self) -> i32 {
@@ -403,6 +442,7 @@ impl State {
         }
         let regain = self.gear(Mod::RegainDown).clamp(0, 3000) as u16;
         self.tactical.spend(regain.min(self.tactical.amount()));
+        self.plague_pulse();
         let least = |n: i32| n.clamp(0, 9999) as u16;
         (
             least(self.gear(Mod::Regen)),
@@ -449,7 +489,10 @@ impl State {
             gear_mods::worn_latents(self.career, self.inventory, m)
                 .filter(|l| self.latent_holds(l))
                 .map(|l| l.value)
-                .sum()
+                .sum::<i32>()
+                + self.item_uses.modifier(m)
+                + self.merit_bonus(m)
+                - self.ailment_caps(m)
         };
         let most = i32::from(crate::resources::MAX_RESOURCE);
         let mut hp = (i32::from(caps.hp) + sum(Mod::Hp)).clamp(1, most);
@@ -471,9 +514,11 @@ impl State {
     /// Whether a worn piece's most HP or MP hangs on the world.
     pub(super) fn wears_conditional_caps(&self) -> bool {
         gear_mods::MAXIMUM.into_iter().any(|m| {
-            gear_mods::worn_latents(self.career, self.inventory, m)
-                .next()
-                .is_some()
+            self.item_uses.modifier(m) != 0
+                || self.ailment_caps(m) != 0
+                || gear_mods::worn_latents(self.career, self.inventory, m)
+                    .next()
+                    .is_some()
         })
     }
     /// HP and MP come down when the condition ends.
@@ -562,6 +607,10 @@ impl State {
             .into_iter()
             .filter(|m| self.career.party().is_active(*m) && self.party_battle.actor(*m).placed)
     }
+    /// The weather the player stands in: a storm's, or the area's.
+    pub(super) fn weather_now(&self) -> Option<u8> {
+        kit_spells::weather(self, self.weather_here())
+    }
     /// The weather over the area, by its id.
     fn weather_here(&self) -> Option<u8> {
         self.area.as_ref().and_then(|a| {
@@ -575,6 +624,10 @@ impl State {
         let day = || self.clock.ticks() / (crate::clock::TICKS_PER_MINUTE * 1440) % 8;
         match l.condition {
             Condition::HpUnderPercent => percent(self.health.hp, self.resource_caps().hp) <= n,
+            Condition::HpUnderWithoutTp => {
+                percent(self.health.hp, self.resource_caps().hp) <= n
+                    && self.tactical.amount() < 1000
+            }
             Condition::HpOverPercent => percent(self.health.hp, self.resource_caps().hp) >= n,
             Condition::MpUnderPercent => {
                 let most = self.resource_caps().mp;
@@ -585,6 +638,14 @@ impl State {
             Condition::TpOver => i32::from(self.tactical.amount()) > n,
             Condition::WeaponDrawn => self.auto_attack.is_some(),
             Condition::WeaponSheathed => self.auto_attack.is_none(),
+            Condition::WeaponDrawnMpOver => {
+                self.auto_attack.is_some() && i32::from(self.magic.mana) > n
+            }
+            Condition::InGarrison => {
+                self.side_run.garrison.is_some()
+                    && i32::from(crate::melee_skills::career_level(self.career)) >= n
+            }
+            Condition::InAssault => self.assault_run.is_some(),
             Condition::Status => self.has_latent_status(n),
             // A party of one is no party.
             Condition::PartyMembers | Condition::PartyMembersInZone => {
@@ -662,7 +723,7 @@ impl State {
         use crate::special_abilities::Ability as Special;
         let special = |a: Special| self.special.actor(0).active() == Some(a);
         match id {
-            2..=4 => self.friendly_status_ids(0).contains(&(id as u16)),
+            2..=4 | 16 => self.friendly_status_ids(0).contains(&(id as u16)),
             44 => special(Special::MightyStrikes),
             48 => special(Special::Chainspell),
             49 => special(Special::PerfectDodge),

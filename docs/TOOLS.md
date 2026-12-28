@@ -20,10 +20,10 @@ The main groups:
 
 | Group | Examples (some) |
 |---|---|
-| Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_music`, `ui_sounds`, `ui_titles` |
+| Interface | `ui_skin`, `ui_art`, `ui_font`, `ui_hud`, `ui_lobby`, `ui_title`, `ui_items`, `ui_key_items`, `ui_music`, `ui_sounds`, `ui_titles` |
 | Events | `events` (`events bake <install> <output> [zone...]`, `events check <cache>`; a zone may also be a zone's second event table, such as `1000` for Aht Urhgan Whitegate), `event_run` (one event to its end), `event_motion_bake`, `bake_event_doors`, `bake_event_subareas` |
 | World | `bake_zone_lines`, `bake_field_doors`, `bake_lifts` (`bake_lifts <NEW out> <zone>...`: each lift's shaft, stops, ride, landing gates and platform), `bake_zone_water`, `bake_zone_lights`, `weather`, `zone_music`, `bake_mog_houses`, `bake_furniture` (`<NEW out>`: the models of the Mog House furniture), `footsteps` and `area_sounds` (`bake <NEW out>`: the ground of every area with its step sounds, and the sounds areas make of their own), `zone_flames` (`bake <NEW file>`, `check <file>`, `cost <file> [zone]`: the flames of the zones' own lamps and fires, and what they cost), `area_npc_spots` (which original places of people in deeper areas can be reached on foot; writes nothing) |
-| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_original_avatars`, `preview_wardrobe` (`--gear INSTALL REGISTRY OUT` dresses every body in every dropped or kept piece, fails if one does not dress, and draws contact sheets; `--dual INSTALL REGISTRY OUT` draws a one-handed weapon in each hand on every body and fails if one leaves its hand), `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows`, `bake_show_effects`, `bake_mount` |
+| Actors | `monster_models`, `npc_models`, `trust_models`, `npc_looks`, `bake_avatar`, `bake_original_avatars`, `preview_wardrobe` (`--gear INSTALL REGISTRY OUT` dresses every body in every dropped or kept piece, fails if one does not dress, and draws contact sheets; `--dual INSTALL REGISTRY OUT` draws a one-handed weapon in each hand on every body and fails if one leaves its hand), `bake_battle_effects`, `bake_field_spawns`, `bake_fishing_motions`, `bake_body_shows`, `bake_show_effects`, `bake_mount`, `bake_pets` (`<NEW out>`: the bodies of the jug pets, wyvern, avatars and spirits with their Ready moves' clips) |
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
 | Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `town_npc_placements <build> <catalog>` (every town person: how far from its retail spot it stands, whether its feet meet the drawn floor, whether it stands in a wall and whether the entry's floor leads to it on foot; writes nothing), `audit_particle_ops` (the particle ops and per-path refusals an install's generators meet, and each op's parity with the client's handler, gaps ranked by generators), `owned_text_overlap` (word runs of the tree, string escapes read as spaces, that repeat the install's event, item, `d_msg`, battle-message and system text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree), `weapon_skill_audit <actions.effects> <action.motions>` (for every weapon skill and race of two built caches: particles, sounds, trails and body clips found, and what is passed over; writes nothing) |
 
@@ -419,7 +419,7 @@ ground sit, a hidden rider and no synthesis show, and
   changes. Only the tool's own refusal leaves the file out: a tool that
   was stopped (interrupted, or killed for memory) or a full disk fails the
   step, which runs again on the next run. The soft rows are the action, battle and
-  model effect caches, the action and monster skill motions, the luopans,
+  model effect caches, the action and monster skill motions, the luopans, the pets,
   the zone lights, the zone flames, the two fishing caches, the ground sit, riding and
 crafting motions, the synthesis and Trust cast effects and the two
 rider's mounts (`effects.bakes`), and the

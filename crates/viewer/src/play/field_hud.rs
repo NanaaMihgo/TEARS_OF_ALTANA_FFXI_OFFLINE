@@ -87,6 +87,8 @@ enum Entry {
     Fish,
     Config,
     ReturnTitle,
+    /// Asks, then leaves the game.
+    Shutdown,
     /// Report the Vana'diel time (the engine's clock label).
     Clock,
     /// The macro window (`play::macro_play`).
@@ -95,6 +97,10 @@ enum Entry {
     Map,
     /// The journal, at a part of it.
     Journal(JournalAt),
+    /// A list window (`play::books`).
+    Book(crate::macros::Book),
+    /// The chat line, ready for `/itemsearch`.
+    ItemSearch,
     /// No engine action: drawn dimmed, confirm plays the error sound.
     None,
 }
@@ -104,7 +110,6 @@ enum Entry {
 pub(super) enum JournalAt {
     Missions,
     Quests,
-    KeyItems,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +126,7 @@ pub(super) enum ListKind {
     JobAbilities,
     WeaponSkills,
     Pet,
+    Geomancy,
 }
 
 const STATUS: &[KeyCode] = &[KeyCode::KeyK];
@@ -147,7 +153,10 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Main, 6) => Keys(PARTY),
         (MenuKind::Main, 7) => Trade,
         (MenuKind::Main, 10) => Synthesis,
+        (MenuKind::Main, 11) => Book(crate::macros::Book::Region),
         (MenuKind::Main, 12) => Map,
+        // Search finds what you carry; there is no one else to find.
+        (MenuKind::Main, 8) => ItemSearch,
         // normalmo: Chat, Abilities, Magic, Items, Treasure, Fish.
         (MenuKind::Normal, 1) => Keys(CHAT),
         (MenuKind::Normal | MenuKind::Battle, 5) | (MenuKind::Attack, 6) => Treasure,
@@ -166,13 +175,18 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Normal | MenuKind::Battle | MenuKind::Attack, 4) => Keys(ITEMS),
         // socialme: 1 Missions, 2 Quests, 3 Key Items (the engine journal),
         // 4 storage, 5 bazaar, 6 macros, 7 Config,
-        // 8 help desk, 9 friends/emotes, 10 Clock, 11 log out, 12 title.
+        // 8 help desk, 9 friends/emotes, 10 Clock, 11 shut down, 12 log out.
         (MenuKind::Social, 1) => Journal(JournalAt::Missions),
         (MenuKind::Social, 2) => Journal(JournalAt::Quests),
-        (MenuKind::Social, 3) => Journal(JournalAt::KeyItems),
+        (MenuKind::Social, 3) => Book(crate::macros::Book::KeyItems),
         (MenuKind::Social, 4) => Storage,
         (MenuKind::Social, 6) => Macros,
         (MenuKind::Social, 7) => Config,
+        // ENGINE: with no help desk to call, its row lists the windows the
+        // client's menus have no row for.
+        (MenuKind::Social, 8) => Book(crate::macros::Book::Index),
+        // Logging out goes to the title.
+        (MenuKind::Social, 11) => Shutdown,
         (MenuKind::Social, 12) => ReturnTitle,
         (MenuKind::Social, 9) => List(ListKind::Emotes),
         (MenuKind::Social, 10) => Clock,
@@ -183,12 +197,22 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Magic, 5) => List(ListKind::Summoning),
         (MenuKind::Magic, 6) => List(ListKind::Blue),
         // re823: the owned record's eighth entry (after Geomancy) is Trust.
+        (MenuKind::Magic, 7) => List(ListKind::Geomancy),
         (MenuKind::Magic, 8) => List(ListKind::Trust),
         (MenuKind::Abilities, 1) => Traits,
         (MenuKind::Abilities, 2) => List(ListKind::JobAbilities),
         (MenuKind::Abilities, 3) => List(ListKind::WeaponSkills),
         (MenuKind::Abilities, 4) => Ranged,
         (MenuKind::Abilities, 6) => List(ListKind::Pet),
+        _ => None,
+    }
+}
+
+/// Why a row of the client's own menus leads nowhere here.
+fn absent(kind: MenuKind, element: usize) -> Option<&'static str> {
+    match (kind, element) {
+        (MenuKind::Main, 9) => Some("There are no linkshells: you are the only player here."),
+        (MenuKind::Social, 5) => Some("There is no bazaar: no one else is here to buy."),
         _ => None,
     }
 }
@@ -381,7 +405,10 @@ impl PlayState {
             Entry::None => false,
             Entry::Check => self.selected_target.is_some(),
             Entry::Clock | Entry::Traits | Entry::Ranged | Entry::Config | Entry::Macros => true,
-            Entry::ReturnTitle => self.career.campaign().is_some() && self.online(),
+            Entry::Book(_) | Entry::ItemSearch => true,
+            Entry::ReturnTitle | Entry::Shutdown => {
+                self.career.campaign().is_some() && self.online()
+            }
             Entry::Storage => self.career.campaign().is_some() && self.online(),
             Entry::Synthesis => self.career.campaign().is_some(),
             Entry::Trade => self.career.campaign().is_some() && self.online(),
@@ -524,6 +551,9 @@ impl PlayState {
                 KeyCode::Enter | KeyCode::NumpadEnter => {
                     let e = entry(kind, focus);
                     if !self.entry_available(e) {
+                        if let Some(why) = absent(kind, focus) {
+                            self.set_notice(Some(why.into()));
+                        }
                         self.hud_nav.sounds.push(UiSound::Error);
                         return Some(KeyAction::Handled);
                     }
@@ -561,16 +591,18 @@ impl PlayState {
                         Entry::Config => self.open_preferences(),
                         Entry::Macros => self.open_macros(),
                         Entry::ReturnTitle => self.open_return_title(),
+                        Entry::Shutdown => self.open_shutdown(),
                         Entry::Traits => {
                             self.hud_nav.parents.push((kind, focus));
                             self.skills_open = true;
                             self.skills_page = 4;
                         }
                         Entry::Ranged => {
-                            self.hud_nav.parents.push((kind, focus));
-                            self.skills_open = true;
-                            self.skills_page = 3;
+                            self.hud_nav.parents.clear();
+                            self.fire_ranged_request();
                         }
+                        Entry::Book(book) => self.open_book(book),
+                        Entry::ItemSearch => self.open_search_line(),
                         Entry::None => {}
                     }
                     return Some(KeyAction::Handled);
@@ -654,7 +686,7 @@ impl PlayState {
         let kind = self.command_menu_kind();
         self.open_hud_menu(kind)
     }
-    fn check_target(&mut self) {
+    pub(super) fn check_target(&mut self) {
         let Some(id) = self.selected_target else {
             return;
         };
@@ -922,6 +954,7 @@ impl PlayState {
                         ListKind::Songs => super::bard::song_row(r.id).is_some(),
                     ListKind::Ninjutsu => super::admitted_jobs::magic_category(r.id) == Some(4) && super::admitted_jobs::menu_command(r.id).is_some_and(|c| matches!(c,Command::CastNinjutsu(n) if self.ninja_runtime.knows(n))),
                     ListKind::Blue => super::admitted_jobs::magic_category(r.id) == Some(6) && super::admitted_jobs::menu_command(r.id).is_some_and(|c| matches!(c,Command::CastBlueMagic(n) if self.blue_book.is_set(n))),
+                        ListKind::Geomancy => super::admitted_jobs::magic_category(r.id) == Some(7),
                         ListKind::Summoning => matches!(
                             super::summoner::menu_command(r.id),
                             Some(Command::SummonAvatar(_))
@@ -956,6 +989,7 @@ impl PlayState {
                         ListKind::Blue => "Blue Magic",
                         ListKind::Summoning => "Summoning Magic",
                         ListKind::Pet => "Pet Commands",
+                        ListKind::Geomancy => "Geomancy",
                         _ => "Job Abilities",
                     },
                     "ability",
@@ -1159,6 +1193,12 @@ impl PlayState {
                 ),
             ));
         }
+        if let Some(using) = self.item_run.using {
+            return Some((
+                world_core::item_uses::label(using.item),
+                progress(using.total.saturating_sub(using.left), using.total),
+            ));
+        }
         if self.item_use.busy() {
             let total = u32::from(world_core::item_use::WARP_TICKS);
             return Some((
@@ -1261,6 +1301,7 @@ impl PlayState {
     pub fn chat_box(&self) -> Option<ui::modern::ChatBox> {
         self.chat.entry().map(|(draft, error)| ui::modern::ChatBox {
             draft: draft.into(),
+            after: self.chat.after_caret(),
             error: error.map(Into::into),
         })
     }
@@ -1389,8 +1430,7 @@ mod tests {
 
     #[test]
     fn every_focusable_entry_is_wired_or_dimmed() {
-        // Main menu: the engine has Status, Equipment, Magic, Items,
-        // Abilities, Party, Trade and Map; the rest have no engine action.
+        // Main menu: everything but Linkshell has an engine action.
         for (i, wired) in [
             (1, true),
             (2, true),
@@ -1400,11 +1440,13 @@ mod tests {
             (6, true),
             // Trade.
             (7, true),
-            (8, false),
+            // Search, among what you carry.
+            (8, true),
             (9, false),
             // re876: Synthesis.
             (10, true),
-            (11, false),
+            // Region Info.
+            (11, true),
             (12, true),
         ] {
             assert_eq!(
@@ -1421,18 +1463,21 @@ mod tests {
         // re878: Fish opens the Fishing menu.
         assert_eq!(entry(MenuKind::Normal, 6), Entry::Fish, "fish");
         assert_eq!(
-            [1, 2, 3].map(|i| entry(MenuKind::Social, i)),
-            [JournalAt::Missions, JournalAt::Quests, JournalAt::KeyItems].map(Entry::Journal)
+            [1, 2].map(|i| entry(MenuKind::Social, i)),
+            [JournalAt::Missions, JournalAt::Quests].map(Entry::Journal)
+        );
+        assert_eq!(
+            [3, 8].map(|i| entry(MenuKind::Social, i)),
+            [crate::macros::Book::KeyItems, crate::macros::Book::Index].map(Entry::Book)
         );
         assert_eq!(entry(MenuKind::Social, 7), Entry::Config);
         assert_eq!(entry(MenuKind::Social, 10), Entry::Clock);
         assert_eq!(entry(MenuKind::Social, 4), Entry::Storage);
         assert_eq!(entry(MenuKind::Social, 9), Entry::List(ListKind::Emotes));
+        assert_eq!(entry(MenuKind::Social, 11), Entry::Shutdown);
         assert_eq!(entry(MenuKind::Social, 12), Entry::ReturnTitle);
         assert_eq!(entry(MenuKind::Social, 6), Entry::Macros);
-        for i in [5, 8, 11] {
-            assert_eq!(entry(MenuKind::Social, i), Entry::None, "socialme {i}");
-        }
+        assert_eq!(entry(MenuKind::Social, 5), Entry::None, "bazaar");
         assert_eq!(
             hotkey_group(MenuKind::Normal, 3),
             hotkey_group(MenuKind::Main, 3)

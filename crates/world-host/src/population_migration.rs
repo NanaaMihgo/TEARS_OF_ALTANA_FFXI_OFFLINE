@@ -359,6 +359,12 @@ impl Change<'_> {
         let mut next = record.clone();
         next.fire_witness = next.fire_witness.without_admission();
         next.area_identity = self.after.identity();
+        let old = record.area_identity;
+        let data = next.data_mut();
+        data.pets
+            .rebind_population(record.zone, old, self.after.identity());
+        data.beastmaster
+            .rebind_population(record.zone, old, self.after.identity());
         // re770: a field spawn growth runs in place, also mid-fight. Every
         // saved actor keeps its id, row, home, timer and pose (checked by
         // `validate` and the `extend`s below), so the fight's own

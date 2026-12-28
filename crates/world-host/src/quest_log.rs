@@ -5,8 +5,9 @@
 //! No save or journal field holds it, so it rides in its own sidecar
 //! `<file>.questlog`, which no older build opens:
 //!
-//! - magic `FFXIQLG1`, version u32 (3; 1 and 2 had shorter records, without the
-//!   progress of quests of several steps and without their counts, and still read), the main file's length (u64) and
+//! - magic `FFXIQLG1`, version u32 (4; 1 and 2 had shorter records, without the
+//!   progress of quests of several steps and without their counts, 3 counts of
+//!   16 bits; all still read), the main file's length (u64) and
 //!   fingerprint (u64);
 //! - the record count (u16), then per record its index in file order (u16)
 //!   and its `Ledger::encode` bytes (`quest_log::RECORD_SIZE`);
@@ -25,12 +26,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use world_core::quest_log::{Ledger, RECORD_SIZE, RECORD_SIZE_V1, RECORD_SIZE_V2};
+use world_core::quest_log::{Ledger, RECORD_SIZE, RECORD_SIZE_V1, RECORD_SIZE_V2, RECORD_SIZE_V3};
 
 use crate::save::{fingerprint, SaveStore, Snapshot};
 
 const MAGIC: &[u8; 8] = b"FFXIQLG1";
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 const HEADER: usize = 8 + 4 + 8 + 8 + 2;
 const MAX_BYTES: usize = 1 << 24;
 
@@ -84,6 +85,7 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<(bool, Vec<(usize, Ledger)>),
     let size = match u32::from_le_bytes(data[8..12].try_into().unwrap()) {
         1 => RECORD_SIZE_V1,
         2 => RECORD_SIZE_V2,
+        3 => RECORD_SIZE_V3,
         VERSION => RECORD_SIZE,
         _ => return Err("unknown quest ledger sidecar version".into()),
     };
@@ -209,6 +211,45 @@ mod tests {
         bad[HEADER + 5] ^= 1;
         assert!(decode(&bad, b"main").is_err());
         assert!(decode(&bytes[..bytes.len() - 1], b"main").is_err());
+    }
+
+    /// A sidecar of version `n` holding `record` as record 0.
+    fn older(n: u32, record: &[u8]) -> Vec<u8> {
+        let mut old = Vec::new();
+        old.extend_from_slice(MAGIC);
+        old.extend_from_slice(&n.to_le_bytes());
+        old.extend_from_slice(&4u64.to_le_bytes());
+        old.extend_from_slice(&fingerprint(b"main").to_le_bytes());
+        old.extend_from_slice(&1u16.to_le_bytes());
+        old.extend_from_slice(&0u16.to_le_bytes());
+        old.extend_from_slice(record);
+        let check = fingerprint(&old);
+        old.extend_from_slice(&check.to_le_bytes());
+        old
+    }
+
+    /// 0.142.0-rc20's sidecar (version 3: counts of 16 bits) keeps every
+    /// quest, its place and its count.
+    #[test]
+    fn an_rc20_sidecar_keeps_its_quests() {
+        let mut ledger = famed(false).quest_log;
+        let blade = world_core::quest_log::chain(1, 28).unwrap();
+        ledger.advance(blade);
+        ledger.advance(blade);
+        ledger.count_defeat();
+        let now = ledger.encode();
+        let mut v3 = now[..RECORD_SIZE_V2].to_vec();
+        v3[0] = 3;
+        for count in now[RECORD_SIZE_V2..].chunks(4) {
+            v3.extend_from_slice(&count[..2]);
+        }
+        let (exact, kept) = decode(&older(3, &v3), b"main").unwrap();
+        assert!(exact);
+        assert_eq!(kept, vec![(0, ledger)]);
+        assert_eq!(
+            (kept[0].1.steps_done(blade), kept[0].1.count(blade)),
+            (2, 1)
+        );
     }
 
     /// A version 1 sidecar (shorter records) still reads.

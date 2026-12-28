@@ -617,10 +617,11 @@ pub struct Cipher {
 /// The ciphers an in-engine retail path hands over: Halver's (San d'Oria
 /// 2-3, Halver's 233/505 at the mission's start), Semih Lafihna's (its
 /// Windurst leg, Kupipi's 242/238), the six of Rhapsodies of Vana'diel
-/// (`crate::rov::CIPHERS`), Abquhbah's ([`HIDDEN`]) and the three the
-/// conquest guards sell (`crate::conquest::stock`). LandSandBoat's
-/// `item_basic` subids: every one's flags are 0.
-pub const CIPHERS: [Cipher; 14] = [
+/// (`crate::rov::CIPHERS`), Abquhbah's ([`HIDDEN`]), the three the
+/// conquest guards sell (`crate::conquest::stock`), the Assault commanders'
+/// two, the five of the first Records of Eminence objectives, the five of
+/// the Sparks shops and the two of the books of Valor. LandSandBoat's `item_basic` subids.
+pub const CIPHERS: [Cipher; 26] = [
     Cipher {
         item: crate::inventory::Item::CipherHalver,
         spell: 972,
@@ -689,6 +690,66 @@ pub const CIPHERS: [Cipher; 14] = [
     Cipher {
         item: crate::inventory::Item::CipherMnejing,
         spell: 926,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherValaineral,
+        spell: 910,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherMihli,
+        spell: 909,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherTenzen,
+        spell: 908,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherAdelheid,
+        spell: 968,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherJoachim,
+        spell: 911,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherFerreousCoffin,
+        spell: 944,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherCid,
+        spell: 937,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherGilgamesh,
+        spell: 938,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherQultada,
+        spell: 967,
+        flags: 0,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherKingOfHearts,
+        spell: 989,
+        flags: 2,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherSakura,
+        spell: 927,
+        flags: 2,
+    },
+    Cipher {
+        item: crate::inventory::Item::CipherKoruMoru,
+        spell: 952,
         flags: 0,
     },
 ];

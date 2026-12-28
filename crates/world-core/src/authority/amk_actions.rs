@@ -283,14 +283,18 @@ pub(super) fn dig(state: &mut State) -> bool {
     let Some(zone) = zone(state) else {
         return false;
     };
+    let waits = if super::side_actions::digging_actions::here(state) {
+        super::side_actions::digging_actions::waits(state)
+    } else {
+        state
+            .amk_dig_at
+            .is_some_and(|t| state.clock.ticks() < t + amk::DIG_WAIT)
+    };
     let refused = if state.ride.is_none() {
         Some(amk::text::DIG_NO_RIDE)
     } else if state.craft_held(amk::GYSAHL_GREENS) == 0 {
         Some(amk::text::DIG_NO_GREENS)
-    } else if state
-        .amk_dig_at
-        .is_some_and(|t| state.clock.ticks() < t + amk::DIG_WAIT)
-    {
+    } else if waits {
         Some(amk::text::DIG_WAIT)
     } else {
         None
@@ -311,6 +315,16 @@ pub(super) fn dig(state: &mut State) -> bool {
     };
     let mut keys = state.quest_log;
     let lines = state.amk.dig(&mut keys, zone, state.player.position, spot);
+    // Without the moogle's chest it is an ordinary dig
+    // (`crate::side_systems::digging`).
+    if matches!(lines[..], [Log::Text(amk::text::DIG_NOTHING)])
+        && super::side_actions::digging_actions::here(state)
+    {
+        super::side_actions::digging_actions::dig(state);
+        return true;
+    }
+    // The next dig waits after the moogle's chest too.
+    state.side_run.digging.last = Some((state.clock.ticks(), state.player.position));
     state.quest_log = keys;
     for line in lines {
         log(state, line);

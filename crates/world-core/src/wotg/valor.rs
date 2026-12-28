@@ -295,6 +295,7 @@ pub(super) fn last_status(m: u8) -> u8 {
         INTO_THE_BEASTS_MAW => 5,
         // Mission 37 (0-2).
         DARKNESS_DESCENDS => 2,
+        m if m > ADIEU_LILISETTE => epilogue::last_status(m),
         DUNGEONS_AND_DANCERS | FATE_IN_HAZE => 2,
         DISTORTER_OF_TIME | ANOTHER_WORLD | A_HAWK_IN_REPOSE | THE_BATTLE_OF_XARCABARD => 1,
         _ => 0,

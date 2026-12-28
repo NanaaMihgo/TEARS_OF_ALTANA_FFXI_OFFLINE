@@ -448,7 +448,9 @@ pub fn validate_with_dark_knight(
     merits.validate()?;
     let last_resort = crate::dark_knight::Ability::LastResort;
     let paid_window = dark_knight.recast(last_resort)
-        >= last_resort.definition().recast - u32::from(last_resort.definition().duration) - 30;
+        >= last_resort.definition().recast - u32::from(last_resort.definition().duration) - 30
+            // Its recast merits, five of ten seconds.
+            - 3000;
     if round.player_swing.is_none()
         || !paid_window
         || merits.desperate_blows == 0
@@ -710,6 +712,12 @@ fn puppetmaster_pair_intervals(
         interval.saturating_mul(if i.is_multiple_of(2) { 1 } else { 2 })
     })
 }
+/// Whether a swing is under way at an interval the engine registers.
+pub(crate) fn registered_swing(round: &crate::practice::Round) -> bool {
+    round.player_swing.is_some()
+        && valid_cycle(round.cycle_ticks)
+        && (round.hands() != 2 || crate::hand_to_hand::pair_cycle(round.cycle_ticks))
+}
 
 /// Additive PTK hand-pair validation. The predecessor remains authoritative for
 /// every structurally legal old interval it already accepts. Newly registered
@@ -739,11 +747,7 @@ pub fn validate_with_puppetmaster(
     // A swing under worn haste gear: its percent may have moved with a latent
     // condition since it began, so any registered interval stands. The main
     // save file never holds such a bag (`inventory::Bag::split_beside`).
-    if round.player_swing.is_some()
-        && crate::gear_mods::wears_haste(bag)
-        && valid_cycle(round.cycle_ticks)
-        && (round.hands() != 2 || crate::hand_to_hand::pair_cycle(round.cycle_ticks))
-    {
+    if crate::gear_mods::wears_haste(bag) && registered_swing(round) {
         return Ok(());
     }
     if (round.hands() != 2 || crate::hand_to_hand::legacy_pair_cycle(round.cycle_ticks))

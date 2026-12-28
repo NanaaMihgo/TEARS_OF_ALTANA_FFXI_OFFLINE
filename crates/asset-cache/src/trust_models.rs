@@ -23,8 +23,17 @@ pub fn table() -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+/// ENGINE-AUTHORED: Tenzen's own file (3012) holds no rig the converter
+/// accepts; he is drawn as Tenzen II, his later look.
+const DRAWN_AS: (u16, u16) = (3012, 3097);
+
 /// The row of a model id.
 pub fn lookup(rows: &[Row], model: u16) -> Option<&Row> {
+    let model = if model == DRAWN_AS.0 {
+        DRAWN_AS.1
+    } else {
+        model
+    };
     rows.iter().find(|r| r.model == Some(model))
 }
 
@@ -37,6 +46,11 @@ mod tests {
     fn table_covers_the_obtainable_trusts() {
         let rows = table().unwrap();
         assert!(rows.len() >= 100);
+        // Every alter ego a cipher teaches has a body.
+        for c in world_core::trust::CIPHERS {
+            let t = world_core::trust::get(c.spell).unwrap();
+            assert!(lookup(&rows, t.model).is_some(), "{}", t.name);
+        }
         for spell in [896, 897, 898, 899, 900, 901, 902, 903, 904, 905, 917] {
             let model = world_core::trust::get(spell).unwrap().model;
             assert!(lookup(&rows, model).is_some(), "{spell}");

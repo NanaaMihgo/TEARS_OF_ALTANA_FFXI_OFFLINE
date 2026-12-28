@@ -349,6 +349,22 @@ pub fn in_category(c: usize) -> impl Iterator<Item = usize> {
 fn main_level(c: Career) -> u8 {
     crate::melee_skills::career_level(c)
 }
+/// The merits no rule of the engine reads: the menu says so and takes no
+/// points for them. Ranks bought before stay as they are.
+pub const UNWIRED: [&str; 11] = [
+    // Adds TP to Chain Affinity's spell, whose bonus here is not by TP.
+    "enchainment",
+    "immunobreak_chance",
+    "con_anima",
+    "con_brio",
+    "bust_duration",
+    "loaded_deck",
+    "modus_veritas_duration",
+    "primeval_zeal",
+    "lunge_effect",
+    "sange",
+    "diffusion",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ledger {
@@ -464,6 +480,9 @@ impl Ledger {
     }
     pub fn raise_blocker(self, i: usize) -> Option<&'static str> {
         let m = merit(i);
+        if UNWIRED.contains(&m.key.as_str()) {
+            return Some("No effect in this version");
+        }
         let Some(cost) = self.next_cost(i) else {
             return Some("This merit cannot be raised further");
         };

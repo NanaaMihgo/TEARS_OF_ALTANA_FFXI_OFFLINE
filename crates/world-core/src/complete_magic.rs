@@ -315,6 +315,40 @@ impl Effects {
             }
         }
     }
+    /// An effect given for less than its spell's time.
+    pub(crate) fn cap(&mut self, actor: u32, s: Spell, ticks: u32) {
+        for r in &mut self.rows {
+            if r.actor == actor && r.spell == s as u16 {
+                r.remaining = r.remaining.min(ticks);
+            }
+        }
+    }
+    /// `more` ticks on top of the duration of the effects `which` picks
+    /// (`crate::ability_wait::held`).
+    pub(crate) fn lengthen(&mut self, which: impl Fn(&TimedEffect) -> bool, more: u32, now: u64) {
+        for r in self.rows.iter_mut().filter(|r| r.spell != 0 && which(r)) {
+            if let Ok(s) = Spell::decode(r.spell) {
+                crate::ability_wait::hold(&mut r.remaining, duration(s), more, now);
+            }
+        }
+    }
+    /// What is left of `spell` on `actor`.
+    pub(crate) fn left(&self, actor: u32, spell: u16) -> Option<u32> {
+        self.rows
+            .iter()
+            .find(|r| r.actor == actor && r.spell == spell && spell != 0)
+            .map(|r| r.remaining)
+    }
+    /// Give `spell` on `actor` one tick back, never above its full time.
+    pub(crate) fn give_back(&mut self, actor: u32, spell: u16) {
+        for r in &mut self.rows {
+            if spell != 0 && r.actor == actor && r.spell == spell {
+                if let Ok(s) = Spell::decode(spell) {
+                    r.remaining = (r.remaining + 1).min(duration(s).max(r.remaining));
+                }
+            }
+        }
+    }
     pub fn tick(&mut self) {
         for r in &mut self.rows {
             if r.spell != 0 {

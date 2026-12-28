@@ -601,3 +601,40 @@ fn a_save_with_parked_linked_monsters_grows_and_keeps_them() {
         assert_eq!(grown.state().ambient.has_rounds(), !emptied);
     }
 }
+
+/// The save a player makes (a prepared one, written with the weather) works
+/// while field monsters' pets have joined the area.
+#[test]
+fn a_prepared_save_sends_the_called_monsters_away_first() {
+    let mut zone = Zone::new();
+    // Floor for a pet beside each master.
+    for s in world_core::quest_spawns::zone_spawns(ZONE) {
+        let master = world_core::monster_pets::master_of(s.id);
+        if let Some(m) = master.and_then(|m| zone.field3.actor(m)) {
+            zone.triangles.extend(pad(m.home, 6.));
+        }
+    }
+    let (_root, mut host, store, _entry) = created(&zone, &zone.field3, Race::Hume);
+    let base = zone.field3.identity();
+    for _ in 0..60 {
+        host.authority.advance(1. / 60.).unwrap();
+    }
+    let joined = |h: &Host| h.state().area.as_ref().unwrap().identity() != base;
+    assert!(joined(&host), "the masters' pets join");
+    let barrier =
+        crate::transport::presentation::SaveBarrier::new(&mut host, store.clone(), camera(), 1)
+            .unwrap();
+    assert_eq!(barrier.ticket.area_identity, base);
+    let ticket = barrier.ticket.clone();
+    barrier.commit(&mut host, ticket, None).unwrap();
+    host.recall_after_save();
+    // And once more, over the record just written.
+    for _ in 0..60 {
+        host.authority.advance(1. / 60.).unwrap();
+    }
+    assert!(joined(&host), "and join again");
+    let again =
+        crate::transport::presentation::SaveBarrier::new(&mut host, store, camera(), 2).unwrap();
+    let ticket = again.ticket.clone();
+    again.commit(&mut host, ticket, None).unwrap();
+}

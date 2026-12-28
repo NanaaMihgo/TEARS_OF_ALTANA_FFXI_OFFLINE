@@ -24,6 +24,8 @@
 #     walks them in and which legs are drawn, its escape leg, the Rune of
 #     Release's place and its map square F-11, message RUNE_UNLOCKED_POS 5,
 #     11, and the numbers of Excaliace's owned messages),
+#   scripts/zones/{Periqia,Mamool_Ja_Training_Grounds,Lebros_Cavern}/npcs/
+#     Ancient_Lockbox.lua (the loot of their eight missions),
 #   scripts/assaults/Leujaoam_Sanctum/leujaoam_cleansing.lua (level, base
 #     points, required progress, the Rune of Release's place and the loot),
 #   scripts/zones/Lebros_Cavern/instances/{troll_fugitives,
@@ -2140,3 +2142,80 @@ mob	19	010420fb	Qiqirn Huckster	-	-	-	75	75	1735	guard
 mob	19	010420fc	Qiqirn Huckster	-	-	-	75	75	1735	guard
 mob	19	010420fd	Qiqirn Huckster	-	-	-	75	75	1735	guard
 find	19	01042121	Garjham	-177.307	0.033	195.331	physician
+loot	11	1	2286	300
+loot	11	1	2278	700
+loot	11	2	4118	900
+loot	11	2	0	100
+loot	11	3	13688	100
+loot	11	3	0	900
+loot	11	4	4172	530
+loot	11	4	0	470
+loot	12	1	2286	300
+loot	12	1	2282	700
+loot	12	2	13688	100
+loot	12	2	0	900
+loot	12	3	4172	300
+loot	12	3	0	700
+loot	12	4	4173	500
+loot	12	4	0	500
+loot	21	1	2286	300
+loot	21	1	2277	700
+loot	21	2	4155	900
+loot	21	2	0	100
+loot	21	3	4155	200
+loot	21	3	0	800
+loot	21	4	4119	400
+loot	21	4	0	600
+loot	21	5	4119	200
+loot	21	5	0	800
+loot	22	1	2286	300
+loot	22	1	2279	700
+loot	22	2	4155	800
+loot	22	2	0	200
+loot	22	3	4172	200
+loot	22	3	0	800
+loot	22	4	13688	100
+loot	22	4	0	900
+loot	23	1	2193	300
+loot	23	1	2192	200
+loot	23	1	2276	100
+loot	23	1	2286	400
+loot	23	2	4119	800
+loot	23	2	0	200
+loot	23	3	4172	200
+loot	23	3	0	800
+loot	23	4	13688	100
+loot	23	4	0	900
+loot	23	5	13689	100
+loot	23	5	0	900
+loot	31	1	2286	400
+loot	31	1	2190	200
+loot	31	1	2192	200
+loot	31	1	2195	200
+loot	31	2	4173	700
+loot	31	2	0	300
+loot	31	3	13688	100
+loot	31	3	13689	100
+loot	31	3	0	800
+loot	31	4	4119	530
+loot	31	4	0	470
+loot	32	1	2286	400
+loot	32	1	2195	200
+loot	32	1	2192	200
+loot	32	1	2193	200
+loot	32	2	4119	500
+loot	32	2	0	500
+loot	32	3	13689	100
+loot	32	3	0	900
+loot	32	4	4173	500
+loot	32	4	0	500
+loot	34	1	2194	600
+loot	34	1	2286	400
+loot	34	2	4118	850
+loot	34	2	0	150
+loot	34	3	4119	50
+loot	34	3	0	950
+loot	34	4	13688	400
+loot	34	4	0	600
+loot	34	5	4173	200
+loot	34	5	0	800

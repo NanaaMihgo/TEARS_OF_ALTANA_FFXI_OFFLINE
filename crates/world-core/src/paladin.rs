@@ -573,6 +573,14 @@ impl State {
         }
         Ok(())
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(
+            &mut self.recasts[Ability::Invincible.index()],
+            SPECIAL_RECAST,
+            less,
+        );
+    }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {
@@ -590,6 +598,11 @@ impl State {
         if self.validate_record().is_err() {
             *self = before;
         }
+    }
+    /// A merit's cut of a recast that has just begun
+    /// (`crate::ability_wait::begin`).
+    pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
+        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
     }
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {

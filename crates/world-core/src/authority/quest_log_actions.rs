@@ -292,6 +292,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
     let now = state.clock.ticks();
     let level = crate::melee_skills::career_level(state.career);
     let minute = (now / crate::clock::TICKS_PER_MINUTE % 1440) as u32;
+    if visit(state, zone, name, actor) {
+        return true;
+    }
     let mut order: Vec<&ql::Chain> = ql::chains().iter().collect();
     order.sort_by_key(|c| state.quest_log.status(c.log, c.id) != ql::Status::Accepted);
     for chain in order {
@@ -306,10 +309,20 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             || step.kills > 0
             || step.fell
             || !step.rainbow.is_empty()
+            || !step.visits.is_empty()
             || step.zone != zone
             || step.target != name
             || (step.night && !ql::night(minute))
             || step.trade.iter().any(|(i, c)| held(state, *i) < *c)
+            || step.party.is_some_and(|(least, most)| {
+                // The character and the companions.
+                state.career.party().members().count() + 1 < usize::from(least)
+                    || most.is_some_and(|l| level > l)
+            })
+            || (!step.either.is_empty() && either(state, step).is_none())
+            || step.amass.as_ref().is_some_and(|a| {
+                state.trade_offer.is_none() || a.items.iter().all(|(i, _)| held(state, *i) == 0)
+            })
             || !worn(state, &step.worn)
             || state.wallet.gil() < step.pay
             || step.needs_key.is_some_and(|k| !state.quest_log.has_key(k))
@@ -329,6 +342,9 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         {
             continue;
         }
+        if begins && !wings_open(state, chain) {
+            continue;
+        }
         // An Assault promotion test begins only for the rank below its
         // badge with the promotion count asked.
         if begins && chain.promotion && !promotion_open(state, chain) {
@@ -340,6 +356,15 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             play(state, zone, actor, event);
             return true;
         }
+        // Items handed over in any number: until the last of them the quest
+        // waits.
+        if let Some(a) = &step.amass {
+            if !amass(state, chain, a) {
+                play(state, zone, actor, a.event);
+                return true;
+            }
+        }
+        let one = either(state, step).cloned();
         // An artifact quest's last step hands out the engine's own piece:
         // it waits until the artifact module's gates let it be earned.
         let artifact = match artifact_gate(state, chain, last) {
@@ -369,14 +394,25 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 return true;
             }
         }
-        for (item, count) in &step.trade {
+        if let Some(item) = one.as_ref().and_then(|e| e.gift) {
+            if !state.fish_give(item, 1) {
+                state.battle.push(
+                    now,
+                    Kind::LimitBreakEvent("Make room for the quest's reward first."),
+                );
+                return true;
+            }
+        }
+        let taken = one.as_ref().map_or(&step.trade, |e| &e.trade);
+        for (item, count) in taken {
             if ql::pouch_item(*item) {
                 state.quest_log.spend_pouch(*item, *count);
             } else {
                 state.fish_take(*item, *count);
             }
         }
-        if step.pay > 0 && !state.wallet.debit(step.pay) {
+        let fee = step.pay + one.as_ref().map_or(0, |e| e.pay);
+        if fee > 0 && !state.wallet.debit(fee) {
             return true;
         }
         give(state, &step.gifts);
@@ -385,14 +421,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             state.battle.push(now, Kind::QuestAccepted(chain.code()));
         }
         if completed {
-            let gil = if state.wallet.credit(chain.gil) {
-                chain.gil
-            } else {
-                0
-            };
-            if let Some(title) = chain.title {
-                state.titles.earn(title);
-            }
+            let gil = pay(state, chain);
             state.battle.push(
                 now,
                 Kind::QuestCompleted {
@@ -410,7 +439,10 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
                 );
             }
         }
-        match step.event {
+        match one.and_then(|e| e.event).or(step.event) {
+            // A scene that ends elsewhere plays on the maw channel, which
+            // the way it leads to waits for.
+            Some(event) if step.carry.is_some() => scene(state, zone, event, step.params),
             Some(event) => match step.table {
                 Some(table) => {
                     let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
@@ -434,9 +466,150 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             ),
             None => {}
         }
+        carry(state, actor, step.carry);
+        return true;
+    }
+    // A way already taken, whose far side still waits (the character fell
+    // there, or came back): it leads there again.
+    let again = ql::chains().iter().find_map(|c| {
+        let next = state.quest_log.next_step(c, level)?;
+        let done = c.steps.get(state.quest_log.steps_done(c).checked_sub(1)?)?;
+        let to = done.carry?;
+        let there = crate::level99_areas::scene_spot(to)?.zone;
+        (done.zone == zone && done.target == name && next.zone == there && there != zone)
+            .then_some(to)
+    });
+    if again.is_some() {
+        carry(state, actor, again);
         return true;
     }
     false
+}
+
+/// The hand-over of an `either` step the trade window offers in full.
+/// Talking alone hands nothing over: which one is the player's choice.
+fn either<'a>(state: &State, step: &'a ql::Step) -> Option<&'a ql::Either> {
+    state.trade_offer?;
+    step.either
+        .iter()
+        .find(|e| e.trade.iter().all(|(i, c)| held(state, *i) >= *c) && state.wallet.gil() >= e.pay)
+}
+
+/// Take every item offered that `a` asks for, paying for each. Returns whether
+/// enough are now handed over.
+fn amass(state: &mut State, chain: &ql::Chain, a: &ql::Amass) -> bool {
+    let mut handed = 0;
+    for (item, gil) in &a.items {
+        let count = held(state, *item);
+        if count > 0 {
+            state.fish_take(*item, count);
+            state.wallet.credit(gil.saturating_mul(u32::from(count)));
+            handed += u32::from(count);
+        }
+    }
+    let total = state.quest_log.count_more(chain, handed);
+    state.battle.push(
+        state.clock.ticks(),
+        Kind::LimitBreakEvent("You hand your catch over (F4 shows the count)."),
+    );
+    total >= a.wanted
+}
+
+/// Examining a Cavernous Maw of the [S] passages: a quest's step there.
+pub(super) fn maw_talk(state: &mut State, actor: u32) -> bool {
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return false;
+    };
+    crate::shadowreign::maw_for(zone, actor).is_some()
+        && chain_talk(state, zone, "Cavernous Maw", actor)
+}
+
+/// Whether the Wings of the Goddess story lets `chain` begin (its `wings`
+/// row): the mission reached, and the Crystal War's own quest completed.
+fn wings_open(state: &State, chain: &ql::Chain) -> bool {
+    chain.wings.is_none_or(|(mission, quest)| {
+        state
+            .key_items
+            .has(crate::key_items::KeyItem::PureWhiteFeather)
+            && state.wotg.mission(&state.key_items) + 1 >= mission
+            && quest.is_none_or(|q| state.wotg.quests().completed(q))
+    })
+}
+
+/// A scene on the maw channel.
+fn scene(state: &mut State, zone: u16, event: u16, params: [i32; 8]) {
+    let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+    let params = (params != [0; 8]).then_some(params);
+    state.maw_event = Some((zone, event, serial, params));
+}
+
+/// A step's end carries the character to scene point `to`: a same-area
+/// re-entry within the zone, else a warp request; both go once the scene
+/// has played.
+pub(super) fn carry(state: &mut State, actor: u32, to: Option<u8>) {
+    let Some((index, spot)) = to.and_then(|i| Some((i, crate::level99_areas::scene_spot(i)?)))
+    else {
+        return;
+    };
+    let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+    if zone == Some(spot.zone) {
+        state.reentry = Some(crate::reentry::Request {
+            at: spot,
+            serial: state.reentry.map_or(1, |r| r.serial + 1),
+        });
+        state.moving = false;
+    } else {
+        super::level99_actions::request(state, actor, index);
+    }
+}
+
+/// One of the residents a round of visits (`ql::Step::visits`) still wants:
+/// their event plays, and the last one moves the quest on.
+fn visit(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
+    let Some((chain, n, event)) = state.quest_log.visit(zone, name) else {
+        return false;
+    };
+    if state.quest_log.visited(chain, n) {
+        move_on(state, chain, "You have spoken with everyone (F4).");
+    } else {
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::LimitBreakEvent("One more is spoken with (F4 lists who is left)."),
+        );
+    }
+    play(state, zone, actor, event);
+    true
+}
+
+/// What completing `chain` pays: its gil (returned), title, experience,
+/// cruor and bayld.
+fn pay(state: &mut State, chain: &ql::Chain) -> u32 {
+    if let Some(title) = chain.title {
+        state.titles.earn(title);
+    }
+    super::regime_actions::award_exp(state, chain.exp);
+    if chain.cruor > 0 {
+        let total = state.abyssea.add_cruor(chain.cruor);
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::Abyssea(crate::abyssea::Event::Cruor {
+                gained: chain.cruor,
+                total,
+            }),
+        );
+    }
+    if chain.bayld > 0 {
+        state.soa.add_bayld(chain.bayld);
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::Adoulin(crate::soa::Event::Bayld(chain.bayld)),
+        );
+    }
+    if state.wallet.credit(chain.gil) {
+        chain.gil
+    } else {
+        0
+    }
 }
 
 /// A `myth` step's answer while it waits (`ql::Myth`): its `waiting`
@@ -664,14 +837,7 @@ fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> 
     let completed = state.quest_log.advance(chain);
     state.battle.push(now, Kind::LimitBreakEvent(line));
     if completed {
-        let gil = if state.wallet.credit(chain.gil) {
-            chain.gil
-        } else {
-            0
-        };
-        if let Some(title) = chain.title {
-            state.titles.earn(title);
-        }
+        let gil = pay(state, chain);
         state.battle.push(
             now,
             Kind::QuestCompleted {
@@ -742,6 +908,7 @@ pub(super) fn arrive(state: &mut State) {
                 && state.quest_log.step_open(&c.steps[0], minute)
                 && c.job
                     .is_none_or(|job| state.career.main().map(|j| j as u8) == Some(job))
+                && wings_open(state, c)
                 && state.quest_log.next_step(c, level).is_some()
         })
     };
@@ -785,12 +952,15 @@ pub(super) fn arrive(state: &mut State) {
         let params = (params != [0; 8]).then_some(params);
         state.maw_event = Some((zone, event, serial, params));
     }
+    carry(state, 0, step.carry);
 }
 
 /// A defeated monster: a weapon-skill quest's monster yields the Annals of
 /// Truth.
 pub(super) fn defeated(state: &mut State, id: u32) {
     if let Some(chain) = state.quest_log.chain_hunts(id) {
+        let to = chain.steps[state.quest_log.steps_done(chain)].carry;
+        carry(state, 0, to);
         move_on(state, chain, "A quest moves on with this victory (F4).");
     }
     // A step that is the defeat of a monster of a kind (by its name).
@@ -818,6 +988,34 @@ pub(super) fn defeated(state: &mut State, id: u32) {
                 "Key item obtained: Annals of Truth. Return to the quest's giver.",
             ),
         );
+    }
+}
+
+impl super::Authority {
+    /// A quest's or mission's monster that is wanted here and not standing
+    /// comes up (after an arrival, a restore, or the one before it fell):
+    /// looked at once a second.
+    pub(super) fn settle_hunts(&mut self) {
+        let state = self.state.as_mut();
+        if state.clock.ticks() % 60 != 0 || state.conversation.is_open() {
+            return;
+        }
+        super::wotg_actions::gather_memories(state);
+        let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+            return;
+        };
+        let missing = crate::quest_spawns::zone_spawns(zone).any(|s| {
+            (state.quest_log.chain_hunts(s.id).is_some()
+                || state.wotg.epilogue_foe_up(s.id)
+                || (s.id == crate::soa::chapter_four::ADUMBRATION
+                    && state.soa.gates_battle_wanted()))
+                && !state.quest_spawn_present(s.id)
+        });
+        if missing {
+            // A spot without an owned floor brings nobody up; a later look
+            // tries again.
+            let _ = self.summon_quest_spawns();
+        }
     }
 }
 
@@ -1063,7 +1261,12 @@ mod tests {
         // Every step names a resident or a point of its zone.
         for c in ql::chains() {
             for s in c.steps.iter().filter(|s| {
-                s.monster.is_none() && !s.fell && !s.arrive && s.kills == 0 && s.rainbow.is_empty()
+                s.monster.is_none()
+                    && !s.fell
+                    && !s.arrive
+                    && s.kills == 0
+                    && s.rainbow.is_empty()
+                    && s.visits.is_empty()
             }) {
                 assert!(
                     crate::lsb_npcs::rows()
@@ -1188,6 +1391,524 @@ mod tests {
         assert_eq!(h.state.quest_log.status(2, 31), ql::Status::Completed);
         assert!(h.state.quest_log.has_key(1748) && h.state.titles.has(211));
         assert_eq!(h.state.quest_log.fame_points(2), 20);
+    }
+
+    /// The quests of 0.142.0-rc21 (log, id): each is walked from its first
+    /// step to its reward, every resident and point found by its own name,
+    /// every trade in the bag, creel or pouch.
+    const RC21: [(u8, u16); 43] = [
+        (6, 3),
+        (6, 31),
+        (6, 65),
+        (2, 17),
+        (2, 38),
+        (0, 105),
+        (4, 65),
+        (4, 79),
+        (0, 113),
+        (1, 84),
+        (2, 94),
+        (3, 90),
+        (0, 109),
+        (1, 2),
+        (1, 3),
+        (1, 82),
+        (1, 78),
+        (3, 69),
+        (3, 71),
+        (3, 93),
+        (3, 94),
+        (3, 123),
+        (3, 124),
+        (3, 31),
+        (3, 32),
+        (4, 68),
+        (4, 78),
+        (5, 135),
+        (5, 160),
+        (5, 161),
+        (5, 162),
+        (6, 9),
+        (6, 20),
+        (6, 63),
+        (8, 2),
+        (8, 9),
+        (8, 3),
+        (3, 10),
+        (3, 13),
+        (3, 67),
+        (4, 71),
+        (5, 10),
+        (5, 201),
+    ];
+
+    /// A host in `zone` of a level 75 character with every fame, carrying
+    /// `from`'s ledger, bag and purse on.
+    fn moved(zone: u16, from: Option<&State>) -> Authority {
+        let mut h = host(zone);
+        match from {
+            None => {
+                h.state.career = career(crate::jobs::Job::RedMage, 75);
+                for area in 0..ql::AREAS as u8 {
+                    for _ in 0..3 {
+                        h.state.quest_log.add_fame(area, 1000);
+                    }
+                }
+                assert!(h.state.wallet.credit(50_000));
+            }
+            Some(old) => {
+                h.state.career = old.career;
+                h.state.quest_log = old.quest_log;
+                h.state.inventory = old.inventory;
+                h.state.crafts = old.crafts;
+                h.state.fishing = old.fishing;
+                h.state.wallet = old.wallet;
+                h.state.titles = old.titles;
+                h.state.abyssea = old.abyssea;
+                h.state.soa = old.soa;
+                h.state.key_items = old.key_items;
+                h.state.wotg = old.wotg;
+            }
+        }
+        h
+    }
+
+    /// The quests of Wings of the Goddess, of Adoulin and those that ask
+    /// for a party, a choice or a great many items.
+    const RC21_LATE: [(u8, u16); 26] = [
+        (7, 60),
+        (7, 61),
+        (7, 58),
+        (7, 59),
+        (7, 64),
+        (7, 68),
+        (7, 70),
+        (7, 69),
+        (9, 54),
+        (9, 55),
+        (9, 76),
+        (9, 84),
+        (9, 78),
+        (9, 91),
+        (9, 79),
+        (9, 93),
+        (9, 96),
+        (0, 63),
+        (0, 64),
+        (0, 65),
+        (1, 45),
+        (5, 195),
+        (3, 70),
+        (3, 91),
+        (0, 75),
+        (0, 76),
+    ];
+
+    fn target(zone: u16, name: &str) -> u32 {
+        if name == "Cavernous Maw" {
+            return crate::shadowreign::maw(zone).unwrap().id;
+        }
+        ql::points()
+            .iter()
+            .find(|p| p.zone == zone && p.name == name)
+            .map_or_else(|| resident(zone, name), |p| p.id)
+    }
+
+    #[test]
+    fn the_rc21_quests_run_from_the_first_step_to_the_reward() {
+        let walk = |(log, id): (u8, u16)| {
+            let chain = ql::chain(log, id).unwrap_or_else(|| panic!("{log}:{id}"));
+            let mut h = moved(230, None);
+            let tallied = chain.steps.iter().filter_map(|s| s.tally.as_ref());
+            for (l, q) in chain
+                .after
+                .iter()
+                .chain(&chain.begun)
+                .chain(tallied.flat_map(|t| &t.1))
+            {
+                h.state.quest_log.mark(*l, *q, ql::Status::Completed);
+            }
+            // A resident offers one quest at a time: the others of this one's
+            // residents are done.
+            let mine = |zone: u16, name: &str| {
+                chain
+                    .steps
+                    .iter()
+                    .any(|s| (s.zone, s.target.as_str()) == (zone, name))
+            };
+            for c in ql::chains() {
+                let other = (c.log, c.id) != (log, id) && chain.instead != Some((c.log, c.id));
+                if other && c.steps.iter().any(|s| mine(s.zone, &s.target)) {
+                    h.state.quest_log.mark(c.log, c.id, ql::Status::Completed);
+                }
+            }
+            for q in ql::weapon_skill_quests() {
+                if mine(q.zone, &q.npc) {
+                    h.state.quest_log.mark(q.log, q.id, ql::Status::Completed);
+                }
+            }
+            if let Some((mission, quest)) = chain.wings {
+                h.state
+                    .key_items
+                    .grant(crate::key_items::KeyItem::PureWhiteFeather);
+                let m = mission.max(crate::wotg::ADIEU_LILISETTE + 1) - 1;
+                let seed = |q| crate::wotg::Progress::epilogue_seed(m, 0, q);
+                h.state.wotg = seed(None);
+                assert!(!wings_open(&h.state, chain) || quest.is_none());
+                h.state.wotg = seed(quest);
+                assert!(wings_open(&h.state, chain), "{}", chain.name);
+            }
+            if chain.steps.iter().any(|s| s.party.is_some()) {
+                h.state.career = career(crate::jobs::Job::RedMage, 15);
+            }
+            let fame = h.state.quest_log;
+            for (n, step) in chain.steps.iter().enumerate() {
+                let here = format!("{} step {n}", chain.name);
+                assert_eq!(h.state.quest_log.steps_done(chain), n, "{here}");
+                for (item, count) in &step.trade {
+                    let have = held(&h.state, *item);
+                    for _ in have..*count {
+                        if ql::pouch_item(*item) {
+                            assert!(h.state.quest_log.collect(*item), "{here} {item}");
+                        } else {
+                            assert!(h.state.fish_give(*item, 1), "{here} {item}");
+                        }
+                    }
+                }
+                if step.party.is_some() {
+                    // Alone, nothing happens.
+                    h = moved(step.zone, Some(&h.state));
+                    talk(&mut h.state, target(step.zone, &step.target));
+                    assert_eq!(h.state.quest_log.steps_done(chain), n, "{here}");
+                    let friend = crate::party::Member::SanDoriaHealer;
+                    let mut c = career(crate::jobs::Job::RedMage, 15);
+                    c.recruit_companion(friend).unwrap();
+                    assert!(c.invite_companion(friend).unwrap());
+                    h.state.career = c;
+                    assert!(
+                        talk(&mut h.state, target(step.zone, &step.target)),
+                        "{here}"
+                    );
+                } else if !step.either.is_empty() || step.amass.is_some() {
+                    h = moved(step.zone, Some(&h.state));
+                    let actor = target(step.zone, &step.target);
+                    let first = step.either.first();
+                    let asked: Vec<(u16, u16)> = match (&step.amass, first) {
+                        (Some(a), _) => vec![(a.items[0].0, 3)],
+                        (_, Some(e)) => e.trade.iter().take(4).copied().collect(),
+                        _ => unreachable!(),
+                    };
+                    // The Road to Aht Urhgan's first set is six items: its
+                    // third fits the trade window's four slots.
+                    let asked = match first {
+                        Some(e) if e.trade.len() > 4 => step.either[2].trade.clone(),
+                        _ => asked,
+                    };
+                    let mut offer = [(0u16, 0u8); 4];
+                    for (slot, (i, c)) in offer.iter_mut().zip(&asked) {
+                        assert!(h.state.fish_give(*i, *c), "{here} {i}");
+                        *slot = (*i, *c as u8);
+                    }
+                    // Talking hands nothing over.
+                    talk(&mut h.state, actor);
+                    assert_eq!(h.state.quest_log.steps_done(chain), n, "{here}");
+                    let gil = h.state.wallet.gil();
+                    h.state.trade_offer = Some(offer);
+                    if let Some(a) = &step.amass {
+                        assert!(talk(&mut h.state, actor));
+                        assert_eq!(h.state.quest_log.count(chain), 3);
+                        assert_eq!(h.state.wallet.gil(), gil + 3 * a.items[0].1);
+                        assert_eq!(h.state.quest_log.steps_done(chain), n, "{here}");
+                        h.state.quest_log.count_more(chain, a.wanted - 4);
+                        assert!(h.state.fish_give(asked[0].0, 1));
+                        // The other brother's quest cannot begin now.
+                        let (l, q) = chain.instead.unwrap();
+                        let other = ql::chain(l, q).unwrap();
+                        assert!(h.state.quest_log.next_step(other, 75).is_none());
+                    }
+                    assert!(talk(&mut h.state, actor), "{here}");
+                    h.state.trade_offer = None;
+                    for (i, _) in &asked {
+                        assert_eq!(held(&h.state, *i), 0, "{here} {i}");
+                    }
+                    if let Some(gift) = first.and_then(|e| e.gift) {
+                        assert_eq!(held(&h.state, gift), 1, "{here}");
+                    }
+                } else if !step.visits.is_empty() {
+                    // In the reverse of the written order: any will do.
+                    for (zone, name, event) in step.visits.iter().rev() {
+                        h = moved(*zone, Some(&h.state));
+                        assert!(talk(&mut h.state, target(*zone, name)), "{here} {name}");
+                        assert!(matches!(
+                            h.state.resident_talk.unwrap().show,
+                            Show::Event { event: e, .. } if e == *event
+                        ));
+                    }
+                } else if let Some(monster) = step.monster {
+                    defeated(&mut h.state, monster);
+                } else if step.fell || !step.worn.is_empty() {
+                    // Another table's monster, and the gear of two quests.
+                    h.state.quest_log.advance(chain);
+                } else if step.arrive {
+                    h = moved(step.zone, Some(&h.state));
+                    arrive(&mut h.state);
+                } else {
+                    h = moved(step.zone, Some(&h.state));
+                    if step.night {
+                        while !ql::night(
+                            (h.state.clock.ticks() / crate::clock::TICKS_PER_MINUTE % 1440) as u32,
+                        ) {
+                            h.state.clock.tick();
+                        }
+                    }
+                    let actor = target(step.zone, &step.target);
+                    if step.target == "Cavernous Maw" {
+                        assert!(maw_talk(&mut h.state, actor), "{here}");
+                    } else {
+                        assert!(talk(&mut h.state, actor), "{here}");
+                    }
+                }
+                if let Some(to) = step.carry {
+                    let spot = crate::level99_areas::scene_spot(to).unwrap();
+                    let same = h.state.area.as_ref().unwrap().binding().area_ordinal == spot.zone;
+                    assert_eq!(
+                        h.state.reentry.is_some_and(|r| r.at == spot),
+                        same,
+                        "{here}"
+                    );
+                    assert_eq!(
+                        h.state.warp_request.is_some_and(|r| r.key.index == to),
+                        !same,
+                        "{here}"
+                    );
+                }
+            }
+            let l = &h.state.quest_log;
+            assert_eq!(l.status(log, id), ql::Status::Completed, "{}", chain.name);
+            assert!(
+                chain.key_item.is_none_or(|k| l.has_key(k)),
+                "{}",
+                chain.name
+            );
+            assert!(
+                chain.item.is_none_or(|i| held(&h.state, i) > 0),
+                "{}",
+                chain.name
+            );
+            assert!(
+                chain.title.is_none_or(|t| h.state.titles.has(t)),
+                "{}",
+                chain.name
+            );
+            assert_eq!(h.state.abyssea.cruor(), chain.cruor, "{}", chain.name);
+            assert_eq!(h.state.soa.bayld(), chain.bayld, "{}", chain.name);
+            if let Some((area, _)) = chain.fame_gain {
+                assert!(
+                    l.fame_points(area) > fame.fame_points(area),
+                    "{}",
+                    chain.name
+                );
+            }
+        };
+        std::thread::Builder::new()
+            .stack_size(16 << 20)
+            .spawn(move || {
+                // The Opo-opo and I and the two Adoulin quests.
+                let more = [(5, 11), (9, 88), (9, 75)];
+                let failed: Vec<_> = RC21
+                    .into_iter()
+                    .chain(RC21_LATE)
+                    .chain(more)
+                    .filter(|q| {
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| walk(*q))).is_err()
+                    })
+                    .collect();
+                assert!(failed.is_empty(), "{failed:?}");
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
+    /// Wings of the Goddess missions 38 to 54 at the spots a player uses:
+    /// the door, the maws, the arena and the earring.
+    #[test]
+    fn the_wings_epilogue_is_reached_at_its_own_spots() {
+        use super::super::wotg_actions::{epilogue_talk, gather_memories};
+        use crate::warp_network::Network;
+        use crate::wotg::{self as w, Progress};
+        let at = |zone: u16, mission: u8, status: u8| {
+            let mut h = host(zone);
+            h.state
+                .key_items
+                .grant(crate::key_items::KeyItem::PureWhiteFeather);
+            h.state.wotg = Progress::epilogue_seed(mission - 1, status, None);
+            h
+        };
+        let now = |h: &Authority| h.state.wotg.mission(&h.state.key_items) + 1;
+        let hall = crate::level99_areas::scene_spot(
+            crate::level99_areas::scene_point("wings-hall").unwrap(),
+        );
+        // 38: the Lion Springs door, once a nation's last quest is done.
+        let mut h = at(80, 38, 0);
+        assert!(!epilogue_talk(&mut h.state, w::LION_SPRINGS));
+        h.state.quest_log.mark(7, 61, ql::Status::Completed);
+        assert!(epilogue_talk(&mut h.state, w::LION_SPRINGS));
+        assert_eq!(now(&h), 39);
+        assert_eq!(h.state.maw_event.map(|e| (e.0, e.1)), Some((80, 166)));
+        // 40: a Cavernous Maw's scene, then through it.
+        let mut h = at(105, 40, 0);
+        let maw = crate::shadowreign::maw(105).unwrap().id;
+        super::super::warp_actions::examine_maw(&mut h.state, maw);
+        assert_eq!(now(&h), 41);
+        assert_eq!(h.state.warp_request.unwrap().key.network, Network::Maw);
+        // 41: its four quests.
+        for q in [64, 72, 68] {
+            h.state.quest_log.mark(7, q, ql::Status::Completed);
+        }
+        gather_memories(&mut h.state);
+        assert_eq!(now(&h), 41);
+        h.state.quest_log.mark(7, 70, ql::Status::Completed);
+        gather_memories(&mut h.state);
+        assert_eq!(now(&h), 42);
+        // 42: to Grauberg, and back through the same maw.
+        h.state.warp_request = None;
+        super::super::warp_actions::examine_maw(&mut h.state, maw);
+        assert_eq!(h.state.warp_request.unwrap().key.network, Network::Level99);
+        let mut there = at(89, 42, 1);
+        there.state.wotg = h.state.wotg;
+        assert!(there.wings_arrival(None));
+        assert_eq!(now(&there), 43);
+        let back = there.state.warp_request.unwrap().key;
+        assert_eq!(back.network, Network::Maw);
+        assert_eq!(
+            crate::shadowreign::maws()[usize::from(back.index)].zone,
+            105
+        );
+        // 46: the Ornate Door, the arena, the three, the hall.
+        let mut h = at(182, 46, 0);
+        let door = crate::rov::ORNATE_DOOR;
+        assert!(epilogue_talk(&mut h.state, door));
+        assert!(h.state.reentry.is_none());
+        assert!(epilogue_talk(&mut h.state, door));
+        assert!(h.state.reentry.is_some());
+        for id in w::SPITEWARDENS {
+            assert!(super::super::crystal_war_actions::quest_spawn_up(
+                &h.state, id
+            ));
+            super::super::wotg_actions::epilogue_defeated(&mut h.state, id);
+        }
+        assert_eq!(h.state.reentry.map(|r| r.at), hall);
+        assert!(h.wings_arrival(None));
+        assert_eq!(now(&h), 47);
+        // 45: the bug is taken.
+        assert!(crate::lsb_shops::obtainable(2977));
+        let mut h = at(89, 45, 0);
+        let conflux = crate::level99_areas::ways()
+            .iter()
+            .find(|w| w.zone == 89)
+            .unwrap()
+            .id;
+        assert!(epilogue_talk(&mut h.state, conflux));
+        assert_eq!(now(&h), 45);
+        assert!(h.state.inventory.add(crate::inventory::Item::PunchBug, 1));
+        assert!(epilogue_talk(&mut h.state, conflux));
+        assert_eq!(now(&h), 46);
+        assert_eq!(h.state.inventory.count(crate::inventory::Item::PunchBug), 0);
+        // 54: the earring, once.
+        let mut h = at(89, 54, 0);
+        assert!(epilogue_talk(&mut h.state, conflux));
+        assert!(!epilogue_talk(&mut h.state, conflux));
+        let earring = crate::inventory::Item::MoonshadeEarring;
+        assert_eq!(h.state.inventory.count(earring), 1);
+    }
+
+    /// Everything the quests of rc21 ask for can be come by.
+    #[test]
+    fn the_rc21_quests_ask_for_nothing_out_of_reach() {
+        for (log, id) in RC21.into_iter().chain(RC21_LATE) {
+            let chain = ql::chain(log, id).unwrap();
+            for step in &chain.steps {
+                let sets = step.either.iter().map(|e| &e.trade);
+                let given =
+                    |i: u16| ql::given_items().contains(&i) || crate::lsb_shops::obtainable(i);
+                let ok = |t: &Vec<(u16, u16)>| t.iter().all(|(i, _)| given(*i));
+                assert!(ok(&step.trade), "{}: {:?}", chain.name, step.trade);
+                if !step.either.is_empty() {
+                    let bad: Vec<_> = sets.clone().filter(|t| !ok(t)).collect();
+                    assert!(bad.is_empty(), "{}: {bad:?}", chain.name);
+                }
+                for (i, _) in step.amass.iter().flat_map(|a| &a.items) {
+                    assert!(given(*i), "{}: {i}", chain.name);
+                }
+            }
+        }
+    }
+
+    /// Lure of the Wildcat (Bastok 84): twenty people in any order, each
+    /// once; who is left is listed and kept with the record.
+    #[test]
+    fn a_round_of_visits_counts_each_person_once() {
+        let lure = ql::chain(1, 84).unwrap();
+        let mut h = host(236);
+        let (kaede, hilda) = (resident(236, "Kaede"), resident(236, "Hilda"));
+        assert!(h.state.quest_log.visit(236, "Kaede").is_none(), "not begun");
+        assert!(talk(&mut h.state, resident(236, "Alib-Mufalib")));
+        assert!(talk(&mut h.state, hilda));
+        assert!(talk(&mut h.state, kaede));
+        assert_eq!(h.state.quest_log.count(lure).count_ones(), 2);
+        // Kaede has said her piece: she speaks as she always does.
+        assert!(h.state.quest_log.visit(236, "Kaede").is_none());
+        assert!(h.state.quest_log.visit(236, "Tilian").is_some());
+        let pages = ql::pages(&h.state.quest_log, |_| 0);
+        let page = pages.iter().find(|p| p.key == Some((1, 84))).unwrap();
+        assert!(page.body.contains("2 / 20 done"), "{}", page.body);
+        assert!(!page.body.contains("Kaede") && page.body.contains("Tilian"));
+        // All twenty bits ride in the record.
+        for n in 0..19 {
+            h.state.quest_log.visited(lure, n);
+        }
+        let kept = ql::Ledger::decode(&h.state.quest_log.encode()).unwrap();
+        assert_eq!(kept.count(lure), (1 << 19) - 1);
+        assert_eq!(kept.steps_done(lure), 1);
+        let mut metalworks = kept;
+        assert!(metalworks.visited(lure, 19), "the last one moves it on");
+    }
+
+    /// A save of 0.142.0-rc20 (record version 3: counts of 16 bits) keeps
+    /// its quests, its place in each and its counts.
+    #[test]
+    fn an_rc20_record_loads_with_its_quests_intact() {
+        let blade = ql::chain(1, 28).unwrap();
+        let wounds = ql::chains()
+            .iter()
+            .find(|c| c.steps.len() > 4 && c.steps[1].kills == 0)
+            .unwrap();
+        let mut l = ql::Ledger::default();
+        l.add_fame(1, 120);
+        l.mark(1, 4, ql::Status::Completed);
+        for _ in 0..2 {
+            l.advance(blade);
+        }
+        for _ in 0..300 {
+            l.count_defeat();
+        }
+        l.advance(wounds);
+        // The version 3 bytes: the same fields, with 16-bit counts.
+        let now = l.encode();
+        let mut old = now[..ql::RECORD_SIZE_V2].to_vec();
+        old[0] = 3;
+        for c in now[ql::RECORD_SIZE_V2..].chunks(4) {
+            old.extend_from_slice(&c[..2]);
+        }
+        assert_eq!(old.len(), ql::RECORD_SIZE_V3);
+        let loaded = ql::Ledger::decode(&old).unwrap();
+        assert_eq!(loaded, l);
+        assert_eq!((loaded.steps_done(blade), loaded.count(blade)), (2, 300));
+        assert_eq!(loaded.steps_done(wounds), 1);
+        // Only its own length is taken for each version.
+        old[0] = 4;
+        assert!(ql::Ledger::decode(&old).is_err());
     }
 
     /// Blade of Darkness (Bastok 28): Gumbah, the Zeruhn Mines, a hundred
@@ -1773,7 +2494,7 @@ mod tests {
         let bard = ql::chain(3, 20).unwrap();
         let step = h.state.quest_log.next_step(bard, 1).unwrap();
         assert_eq!((step.zone, step.target.as_str()), (103, "Song Runes"));
-        assert_eq!(ql::chains().len(), 437);
+        assert_eq!(ql::chains().len(), 509);
     }
 
     /// The Antique Collector (Jeuno 25): its sword has no engine item and is

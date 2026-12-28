@@ -20,7 +20,7 @@ type Result<T> = std::result::Result<T, String>;
 
 const MAGIC: &[u8; 8] = b"FFXIMSMO";
 const VERSION: u32 = 1;
-pub const MAX_BYTES: usize = 64 * 1024 * 1024;
+pub const MAX_BYTES: usize = 128 * 1024 * 1024;
 fn rules() -> u64 {
     fingerprint(b"engine-monster-skill-motions-v1:op05:effect-file-then-model:skeleton-bounded")
 }

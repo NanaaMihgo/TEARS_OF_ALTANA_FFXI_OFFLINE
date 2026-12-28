@@ -17,8 +17,8 @@
 # race 1 (`races:1 monsterskills`). The extra cache holds the Geomancer's and Rune
 # Fencer's abilities (`expansion`), the Indi-/Geo- spells and Foil (`geomancy`) and
 # the alter egos' TP moves for race 1 (`races:1 trustskills`; animation 3460 has no
-# file in the install's file table and is reported UNOWNED). `races:` applies to the
-# groups after it.
+# file in the install's file table and is reported UNOWNED), and the jug pets' Ready
+# moves (`petskills`). `races:` applies to the groups after it.
 # The battle caches are merged by key, first wins, in the launcher's order: combat,
 # defense, battle, ranged, species, readies.
 # A row whose output starts with ? is soft: if its bake fails on a player's
@@ -30,7 +30,7 @@
 # world.weather takes the area ids of crates/world-core/content/weather/zone-weather.tsv
 # (column 1, in file order): {zone-weather-areas}.
 ?ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
-?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills
+?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills petskills
 ?ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {out}
 ?ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
 ?ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
@@ -42,6 +42,7 @@
 ?ui/monster.skill.motions	FFXI_DATA_DIR	monster_skill_motions	{out} --reactions {pkg}/ui/monster.skill.motions.tp
 ?ui/effect.models	-	effect_models	bake {install} {out}
 ?ui/luopans.creatures	FFXI_DATA_DIR	bake_luopans	{out}
+?ui/pets.creatures	FFXI_DATA_DIR	bake_pets	{out}
 ui/cast.motions	-	cast_motions	bake {install} {out}
 ?ui/zone.lights	FFXI_DATA_DIR	bake_zone_lights	{out}
 ?ui/zone.flames	FFXI_DATA_DIR	zone_flames	bake {out}

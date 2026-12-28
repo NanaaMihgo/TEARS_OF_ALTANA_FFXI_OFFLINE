@@ -79,8 +79,49 @@ pub mod modifier {
     pub const ELEMENTAL_CELERITY: u16 = 901;
     pub const PET_ATTACK_DEFENSE: u16 = 990;
     pub const PET_ACCURACY_EVASION: u16 = 991;
+    pub const MAGIC_EVASION: u16 = 31;
+    pub const CRITICAL_DAMAGE: u16 = 421;
+    pub const CRITICAL_DEFENSE: u16 = 908;
+    pub const COUNTER_DAMAGE: u16 = 1047;
+    pub const ENSPELL_DAMAGE: u16 = 432;
+    pub const MARTIAL_ARTS: u16 = 173;
+    pub const DUAL_WIELD: u16 = 259;
+    pub const SONG_CAST: u16 = 455;
+    pub const PACT_DELAY: u16 = 357;
+    pub const SNAPSHOT: u16 = 365;
+    pub const FENCER_TP: u16 = 903;
+    pub const HEALING: u16 = 112;
+    pub const DIVINE: u16 = 111;
+    pub const ENFEEBLING: u16 = 114;
+    pub const ELEMENTAL: u16 = 115;
+    pub const DARK: u16 = 116;
+    pub const SUMMONING: u16 = 117;
+    pub const NINJUTSU: u16 = 118;
+    pub const BLUE: u16 = 122;
+    /// Minutes off the special ability's wait.
+    pub const SPECIAL_RECAST: u16 = 996;
     /// Every gift modifier with an engine consumer.
-    pub const APPLIED: [u16; 33] = [
+    pub const APPLIED: [u16; 53] = [
+        MAGIC_EVASION,
+        CRITICAL_DAMAGE,
+        CRITICAL_DEFENSE,
+        COUNTER_DAMAGE,
+        ENSPELL_DAMAGE,
+        MARTIAL_ARTS,
+        DUAL_WIELD,
+        SONG_CAST,
+        PACT_DELAY,
+        SNAPSHOT,
+        FENCER_TP,
+        HEALING,
+        DIVINE,
+        ENFEEBLING,
+        ELEMENTAL,
+        DARK,
+        SUMMONING,
+        NINJUTSU,
+        BLUE,
+        SPECIAL_RECAST,
         DEFENSE,
         ATTACK,
         RANGED_ATTACK,
@@ -116,6 +157,117 @@ pub mod modifier {
         PET_ACCURACY_EVASION,
     ];
 }
+
+/// The types a rule reads. ENGINE: the rest are idle. They take no points
+/// while a type of the job with a rule can still take some (`raise_blocker`);
+/// after that they do, so every gift stays within reach. Points an older save
+/// put into one keep counting for the gifts, and the menu hands them back a
+/// rank at a time (`Intent::TakeBack`).
+pub const WIRED: [&str; 102] = [
+    // `authority::kit_99`.
+    "restraint_effect",
+    "impetus_effect",
+    "mana_wall_effect",
+    "saboteur_effect",
+    "double_shot_effect",
+    "hagakure_effect",
+    "triple_shot_effect",
+    "mighty_strikes_effect",
+    "berserk_effect",
+    "brazen_rush_effect",
+    "defender_effect",
+    "warcry_effect",
+    "aggressor_effect",
+    "blood_rage_effect",
+    "hundred_fists_effect",
+    "dodge_effect",
+    "focus_effect",
+    "chakra_effect",
+    "benediction_effect",
+    "magic_accuracy_bonus",
+    "bar_spell_effect",
+    "manafont_effect",
+    "magic_burst_damage_bonus",
+    "magic_damage_bonus",
+    "chainspell_effect",
+    "convert_effect",
+    "composure_effect",
+    "magic_atk_bonus",
+    "enfeebling_magic_duration",
+    "enhancing_magic_duration",
+    "perfect_dodge_effect",
+    "sneak_attack_effect",
+    "trick_attack_effect",
+    "steal_recast",
+    "mug_effect",
+    "invincible_effect",
+    "sentinel_effect",
+    "shield_bash_effect",
+    "cover_duration",
+    "enlight_effect",
+    "last_resort_effect",
+    "souleater_duration",
+    "weapon_bash_effect",
+    "pet_accuracy_bonus",
+    "charm_success_rate",
+    "reward_effect",
+    "ready_effect",
+    "song_accuracy_bonus",
+    "sharpshot_effect",
+    "camouflage_effect",
+    "barrage_effect",
+    "shadowbind_duration",
+    "velocity_shot_effect",
+    "unlimited_shot_effect",
+    "meikyo_shisui_effect",
+    "hasso_effect",
+    "meditate_effect",
+    "seigan_effect",
+    "mijin_gakure_effect",
+    "yonin_effect",
+    "innin_effect",
+    "ninjutsu_accuracy_bonus",
+    "elemental_ninjutsu_effect",
+    "spirit_surge_effect",
+    "jump_effect",
+    "spirit_link_effect",
+    "wyvern_breath_effect",
+    "high_jump_effect",
+    "spirit_accuracy_bonus",
+    "elemental_siphon_effect",
+    "spirit_physical_attack",
+    "spirit_mag_damage",
+    "blood_pact_damage",
+    "bust_evasion",
+    "quick_draw_effect",
+    "ammo_consumption",
+    "random_deal_effect",
+    "ranged_accuracy_bonus",
+    "repair_effect",
+    "deus_ex_automata_recast",
+    "martial_arts_effect",
+    "trance_effect",
+    "samba_duration",
+    "waltz_potency",
+    "flourish_i_effect",
+    "jig_duration",
+    "flourish_ii_effect",
+    "tabula_rasa_effect",
+    "sublimation_effect",
+    "life_cycle_effect",
+    "blaze_of_glory_effect",
+    "dematerialize_duration",
+    "concentric_pulse_effect",
+    "indicolure_spell_effect_dur",
+    "rune_enchantment_effect",
+    "odyllic_subterfuge_effect",
+    "vallation_duration",
+    "swordplay_effect",
+    "swipe_effect",
+    "vivacious_pulse",
+    "one_for_all_effect_duration",
+    "gambit_effect_duration",
+];
 
 /// One job point type.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -406,6 +558,29 @@ impl Ledger {
         r.ranks[index] += 1;
         Ok(cost)
     }
+    /// Whether every type of a job that has a rule is at its highest rank.
+    fn wired_full(self, job: Job) -> bool {
+        (0..PER_JOB).all(|i| idle(job, i) || self.next_cost(job, i).is_none())
+    }
+    /// The job points one rank of an idle type hands back, or `None` where
+    /// the menu raises instead or there is nothing to hand back.
+    pub fn take_back_value(self, job: Job, index: usize) -> Option<u16> {
+        let rank = self.rank(job, index);
+        (idle(job, index) && rank > 0 && !self.wired_full(job)).then(|| u16::from(rank))
+    }
+    /// Take one rank of an idle type back; returns the job points handed back.
+    pub fn take_back(&mut self, job: Job, index: usize) -> Result<u16, String> {
+        let value = self
+            .take_back_value(job, index)
+            .ok_or("Nothing to take back")?;
+        let r = &mut self.jobs[slot(job)];
+        if r.points + value > catalog().stock {
+            return Err("Spend job points first".into());
+        }
+        r.points += value;
+        r.ranks[index] -= 1;
+        Ok(value)
+    }
     /// The job that counts for effects: the main job at level 99.
     fn counting(career: Career) -> Option<Job> {
         career.main().filter(|_| main_level(career) >= LEVEL)
@@ -422,6 +597,17 @@ impl Ledger {
     pub fn value_of(self, key: &str, career: Career) -> u16 {
         Self::counting(career)
             .and_then(|job| index_of(job, key).map(|i| self.value(job, i, career)))
+            .unwrap_or(0)
+    }
+    /// Whether this career's types and gifts count: a main job at 99.
+    pub fn counts(self, career: Career) -> bool {
+        Self::counting(career).is_some()
+    }
+    /// The main job's rank of the type with this key, at 99
+    /// (LandSandBoat's getJobPointLevel).
+    pub fn rank_of(self, key: &str, career: Career) -> u16 {
+        Self::counting(career)
+            .and_then(|job| index_of(job, key).map(|i| self.rank(job, i).into()))
             .unwrap_or(0)
     }
     /// The gifts a job has unlocked (spent at or above their threshold).
@@ -506,24 +692,39 @@ impl Ledger {
 pub enum Intent {
     /// Raise one type of one job by a rank.
     Raise { job: Job, index: u8 },
+    /// ENGINE: take one rank of an idle type back.
+    TakeBack { job: Job, index: u8 },
 }
 impl Intent {
     pub fn encode(self) -> [u8; 3] {
         match self {
             Self::Raise { job, index } => [0, job as u8, index],
+            Self::TakeBack { job, index } => [1, job as u8, index],
         }
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         match b {
-            [0, job, index, ..] if usize::from(*index) < PER_JOB => Ok(Self::Raise {
-                job: Job::decode(*job).map_err(|_| "Unknown job point intent".to_string())?,
-                index: *index,
-            }),
+            [op @ 0..=1, job, index, ..] if usize::from(*index) < PER_JOB => {
+                let job = Job::decode(*job).map_err(|_| "Unknown job point intent".to_string())?;
+                let index = *index;
+                Ok(if *op == 0 {
+                    Self::Raise { job, index }
+                } else {
+                    Self::TakeBack { job, index }
+                })
+            }
             _ => Err("Unknown job point intent".into()),
         }
     }
 }
 
+/// Whether no rule reads this type (see [`WIRED`]).
+pub fn idle(job: Job, index: usize) -> bool {
+    !category(job, index)
+        .key
+        .as_deref()
+        .is_some_and(|k| WIRED.contains(&k))
+}
 /// Why the job point menu cannot raise this type now.
 pub fn raise_blocker(
     ledger: Ledger,
@@ -533,6 +734,9 @@ pub fn raise_blocker(
 ) -> Option<&'static str> {
     if !keys.has(crate::key_items::KeyItem::JobBreaker) {
         return Some("Job points need the Job Breaker (the Nomad Moogle, Ru'Lude Gardens)");
+    }
+    if idle(job, index) && !ledger.wired_full(job) {
+        return Some("No effect in this version");
     }
     ledger.raise_blocker(job, index)
 }
@@ -646,6 +850,6 @@ mod tests {
         assert_eq!(Intent::decode(&i.encode()).unwrap(), i);
         assert!(Intent::decode(&[0, 22, 10]).is_err());
         assert!(Intent::decode(&[0, 23, 0]).is_err());
-        assert!(Intent::decode(&[1, 1, 0]).is_err());
+        assert!(Intent::decode(&[2, 1, 0]).is_err());
     }
 }

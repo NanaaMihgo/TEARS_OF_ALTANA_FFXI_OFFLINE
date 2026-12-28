@@ -498,12 +498,28 @@ fn quests(state: &State) -> Vec<Hint> {
             } else if let Some(c) = quest_log::chain(log, id) {
                 let step = c.steps.get(ledger.steps_done(c))?;
                 let anywhere = step.kills > 0 || !step.rainbow.is_empty();
-                hint.zones = if anywhere {
+                let seen = ledger.count(c);
+                let round: Vec<&(u16, String, u16)> = step
+                    .visits
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| seen >> i & 1 == 0)
+                    .map(|(_, v)| v)
+                    .collect();
+                hint.zones = if !round.is_empty() {
+                    round.iter().map(|v| v.0).collect()
+                } else if anywhere {
                     Vec::new()
                 } else {
                     vec![step.zone]
                 };
-                hint.who = if step.arrive || anywhere {
+                hint.who = if let Some(v) = round
+                    .iter()
+                    .find(|v| Some(v.0) == here(state))
+                    .or(round.first())
+                {
+                    Who::Named(v.1.clone())
+                } else if step.arrive || anywhere {
                     Who::Holding(String::new())
                 } else if step.fell {
                     Who::Holding(step.target.clone())

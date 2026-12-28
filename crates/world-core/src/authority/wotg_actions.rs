@@ -226,6 +226,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return false;
     };
+    if epilogue_talk(state, actor) {
+        return true;
+    }
     if !self::actor(zone, actor) {
         return false;
     }
@@ -358,6 +361,140 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     true
 }
 
+/// What missions 38 to 54 ask of the character.
+fn asks(state: &State) -> crate::wotg::Asks {
+    use crate::loadout::Slot;
+    let done = |id| state.quest_log.status(7, id) == crate::quest_log::Status::Completed;
+    crate::wotg::Asks {
+        armed: [Slot::Main, Slot::Sub]
+            .into_iter()
+            .any(|s| state.inventory.equipped(s).is_some()),
+        gate: done(FACE_OF_THE_FUTURE) || done(BONDS_OF_MYTHRIL),
+    }
+}
+/// Quests of the Crystal War log (LandSandBoat's ids).
+const BONDS_OF_MYTHRIL: u16 = 59;
+const FACE_OF_THE_FUTURE: u16 = 61;
+const MALIGN_MALADIES: u16 = 72;
+/// Her Memories' other three quests; the two Footfalls are one.
+const MEMORIES: [&[u16]; 4] = [&[64], &[68], &[69, 70], &[MALIGN_MALADIES]];
+
+/// Speaking to (or examining) `actor` on missions 38 to 54
+/// (`crate::wotg::Progress::epilogue`): `true` when a step answered.
+pub(super) fn epilogue_talk(state: &mut State, actor: u32) -> bool {
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return false;
+    };
+    let point = crate::quest_log::point(zone, actor);
+    let target = match (zone, actor) {
+        (crate::wotg::SOUTHERN_SAN_DORIA_S, crate::wotg::LION_SPRINGS) => "Lion_Springs",
+        (crate::wotg::XARCABARD_S, crate::wotg::RALLY_POINT_RED) => "Rally_Point_Red",
+        (crate::wotg::SAUROMUGUE_CHAMPAIGN_S, crate::wotg::BULWARK_GATE) => "Bulwark_Gate",
+        (crate::landscapes::WALK_OF_ECHOES, crate::rov::ORNATE_DOOR) => "_521",
+        _ if crate::shadowreign::maw_for(zone, actor).is_some() => "Cavernous_Maw",
+        _ if crate::level99_areas::way(zone, actor).is_some() => "Veridical_Conflux",
+        _ => match point {
+            Some(p) => p.name.as_str(),
+            None => return false,
+        },
+    };
+    let (keys, asks, bag) = (state.key_items, asks(state), state.inventory);
+    let mut progress = state.wotg;
+    let Some(step) = progress.epilogue(&keys, zone, Some(target), asks, |i| bag.count(i) > 0)
+    else {
+        return false;
+    };
+    if !take_epilogue(state, progress, step, actor) {
+        return true;
+    }
+    // The scene is the spot's whole answer.
+    if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
+        npc.pages.clear();
+    }
+    true
+}
+
+/// Apply an epilogue step (its trade, reward, scene and way). `false`: its
+/// reward does not fit in the bag, and nothing is taken.
+fn take_epilogue(
+    state: &mut State,
+    progress: crate::wotg::Progress,
+    step: crate::wotg::Step,
+    actor: u32,
+) -> bool {
+    let mut bag = state.inventory;
+    if let Some(item) = step.take {
+        bag.remove(item, 1);
+    }
+    if step.give.is_some_and(|item| !bag.add(item, 1)) {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::LimitBreakEvent("You cannot carry any more items."),
+        );
+        return false;
+    }
+    state.inventory = bag;
+    state.wotg = progress;
+    if let Some(item) = step.give {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::RewardObtained { item, count: 1 },
+        );
+    }
+    let answer = step.epilogue;
+    apply(state, step);
+    if let Some((row, keeps)) = answer {
+        super::event_answer_actions::expect(
+            state,
+            actor,
+            crate::event_answer::Keeps::Is(keeps),
+            crate::event_answer::Otherwise::Epilogue(row),
+        );
+    }
+    true
+}
+
+/// The answer to an epilogue scene (`Otherwise::Epilogue`).
+pub(super) fn settle_epilogue(state: &mut State, row: u8, keep: bool) {
+    let mut progress = state.wotg;
+    if let Some(step) = progress.settle_epilogue(row, keep) {
+        take_epilogue(state, progress, step, 0);
+    }
+}
+
+/// Mission 41, Her Memories: over once its four quests are done.
+pub(super) fn gather_memories(state: &mut State) {
+    let done = MEMORIES.iter().all(|any| {
+        any.iter()
+            .any(|id| state.quest_log.status(7, *id) == crate::quest_log::Status::Completed)
+    });
+    let keys = state.key_items;
+    let mut progress = state.wotg;
+    if let Some(id) = done.then(|| progress.memories_gathered(&keys)).flatten() {
+        state.wotg = progress;
+        state
+            .battle
+            .push(state.clock.ticks(), crate::battle::Kind::WingsMission(id));
+    }
+}
+
+/// A monster of missions 46 and 51's battles defeated; the last carries the
+/// character back to the hall.
+pub(super) fn epilogue_defeated(state: &mut State, id: u32) {
+    let mut progress = state.wotg;
+    let Some(won) = progress.epilogue_foe_fell(id) else {
+        return;
+    };
+    state.wotg = progress;
+    if won {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::LimitBreakEvent(crate::wotg::epilogue_text::BATTLE_WON),
+        );
+        super::quest_log_actions::carry(state, 0, crate::level99_areas::scene_point("wings-hall"));
+    }
+}
+
 /// re861: Count Halphas's defeat (mission 19 at status 1): status 2.
 pub(super) fn halphas_defeated(state: &mut State) -> bool {
     let keys = state.key_items;
@@ -423,6 +560,22 @@ fn apply(state: &mut State, step: crate::wotg::Step) {
             fee: 0,
         });
         state.moving = false;
+    }
+    match step.carry {
+        Some((crate::warp_network::Network::Level99, index)) => {
+            super::quest_log_actions::carry(state, 0, Some(index));
+        }
+        Some((network, index)) => {
+            state.warp_request = Some(crate::warp_network::Request {
+                key: crate::warp_network::Key { network, index },
+                scene: state.area.as_ref().map_or(0, |a| a.binding().scene),
+                site: 0,
+                home: state.player.position,
+                fee: 0,
+            });
+            state.moving = false;
+        }
+        None => {}
     }
     if let Some(to) = step.reenter {
         state.reentry = Some(crate::reentry::Request::new(
@@ -542,7 +695,9 @@ impl Authority {
         // re861: and mission 19's Count Halphas (despawned on leaving).
         state.halphas = None;
         let mut progress = state.wotg;
-        let step = progress.arrive(&keys, from, zone);
+        let step = progress.arrive(&keys, from, zone).or_else(|| {
+            progress.epilogue(&keys, zone, None, crate::wotg::Asks::default(), |_| false)
+        });
         let mut played = step.is_some();
         if let Some(step) = step {
             // re846: a step that gives an item waits while the bag is full.

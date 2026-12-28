@@ -23,6 +23,7 @@
   "FFXI_CAST_MOTIONS": "{build}/ui/cast.motions",
   "FFXI_EFFECT_MODELS": "{build}/ui/effect.models",
   "FFXI_LUOPANS": "{build}/ui/luopans.creatures",
+  "FFXI_PETS": "{build}/ui/pets.creatures",
   "FFXI_FISHING_MOTIONS": "{build}/ui/fishing.motions",
   "FFXI_FISHING_SOUNDS": "{build}/ui/fishing.sfx",
   "FFXI_FOOTSTEPS": "{build}/ui/foot.steps",

@@ -182,6 +182,8 @@ impl Authority {
                 let amount = next
                     .summoner
                     .siphon_amount(next.career, next.pets.player())
+                    .saturating_add(3 * next.job_rank("elemental_siphon_effect"))
+                    .min(next.pets.player().mp())
                     .min(next.resource_caps().mp.saturating_sub(next.magic.mana));
                 if amount == 0 || !next.pets.player_mut().spend_mp(amount) {
                     return Ok(false);

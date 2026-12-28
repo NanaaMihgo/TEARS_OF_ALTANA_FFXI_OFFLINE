@@ -3,14 +3,14 @@
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
 # scripts/globals/chocobo.lua (xi.chocobo.chocoboInfo: the level needed, the
 # premium price flag and the position a renter sends the rider to),
-# scripts/zones/*/npcs/*.lua of the renters (eventSucceed, eventFail),
+# scripts/zones/*/npcs/*.lua of the renters (eventSucceed, eventFail; 0: an engine menu),
 # sql/zone_settings.sql (the zones whose misc flags hold MISC_MOUNT, 0x0004)
 # and settings/default/map.lua (BASE_SPEED 50, MOUNT_SPEED 80).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that
 # data (no code); see NOTICE and docs/research/provenance.md.
-# Modified: only the stables of the present-day cities whose renters stand
-# in npc-list.tsv under their own entity ids; the [S] stables (allied
-# notes), Al Zahbi's and the field renters are left out. Positions are LandSandBoat's (server frame: y down, rotation
+# Modified: a renter whose events are 0 is offered by an engine menu (Al
+# Zahbi's, the [S] ones and the field's, whose entity ids differ between
+# clients); the [S] stables' price in allied notes is not kept. Positions are LandSandBoat's (server frame: y down, rotation
 # 0-255). world_core::chocobo reads it.
 # Rows:
 #   stable  zone level premium exit-zone x y z rot   (exit "-": none)
@@ -26,6 +26,19 @@ stable	246	20	1	120	-574	2	400	0
 stable	247	20	0	125	420	8	360	64
 stable	250	20	0	123	-240	0	528	64
 stable	252	20	0	123	-456	17	-348	0
+stable	48	20	0	51	610	-24	356	128
+stable	80	15	0	81	94	-62	266	40
+stable	87	15	0	88	380	0	147	192
+stable	94	15	0	95	320	-4	-46	192
+stable	51	20	1	-	0	0	0	0
+stable	82	20	1	-	0	0	0	0
+stable	90	20	1	-	0	0	0	0
+stable	97	20	1	-	0	0	0	0
+stable	102	20	1	-	0	0	0	0
+stable	108	20	1	-	0	0	0	0
+stable	114	20	1	-	0	0	0	0
+stable	117	20	1	-	0	0	0	0
+stable	124	20	1	-	0	0	0	0
 renter	010e602f	230	Camereine	599	602
 renter	010e6030	230	Emoussine	600	603
 renter	010e6031	230	Meuneille	601	604
@@ -44,5 +57,18 @@ renter	010f6038	246	Narsha	10003	10006
 renter	010f7035	247	Guinavie	79	80
 renter	010fa078	250	Tielleque	10016	10017
 renter	010fc05f	252	Marilleune	131	132
+renter	010301e2	48	Dahaaba	0	0
+renter	01050249	80	Chauxnatte	0	0
+renter	0105721c	87	Melina	0	0
+renter	0105e261	94	Yasmina	0	0
+renter	01033278	51	Watisa	0	0
+renter	0105239a	82	Helmyre	0	0
+renter	0105a305	90	Milloure	0	0
+renter	0106133b	97	Lidaise	0	0
+renter	0106627a	102	Coumaine	0	0
+renter	0106c237	108	Plaiaude	0	0
+renter	010721ed	114	Eulaclaire	0	0
+renter	01075264	117	Pucotte	0	0
+renter	0107c243	124	Paurelde	0	0
 ride	2,4,5,7,24,25,51,52,61,70,79,81,82,83,84,88,89,90,91,95,96,97,98,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,136,137,210,260,261,262,263,265,266,267
 speed	50	80

@@ -26,7 +26,7 @@ fn own(state: &State) -> bool {
         && pet.owner() == Some(Owner::Player)
         && pup::assembly_from_profile(pet.profile_reference().map_or(0, |p| p.id)).is_some()
 }
-fn animator(state: &State) -> bool {
+pub(super) fn animator(state: &State) -> bool {
     state
         .inventory
         .equipped(Slot::Range)
@@ -201,6 +201,58 @@ impl State {
         None
     }
 }
+/// The automaton comes to its master with full HP and MP.
+pub(super) fn admit(n: &mut State) -> Result<bool, String> {
+    let (scene, pop) = pet_actions::scene(n);
+    let level = pup::effective_level(n.career);
+    let caps = crate::puppetmaster_gear_effects::pet_caps(
+        n.puppetmaster_gear_effects,
+        n.career,
+        n.inventory,
+        n.puppetmaster,
+        level,
+        n.puppetmaster_effects.adopted(),
+    );
+    let mut admission = crate::pets::Admission::called(
+        Owner::Player,
+        pup::profile(n.puppetmaster.head(), n.puppetmaster.frame()),
+        level,
+        scene,
+        pop,
+    )?;
+    admission.hp = caps.hp;
+    admission.mp = caps.mp;
+    if !n.pets.player_mut().admit(admission)? {
+        return Ok(false);
+    }
+    let g = n.pets.player().generation();
+    n.puppetmaster.player.bind(g);
+    Ok(true)
+}
+/// Every automaton book agrees after a command.
+pub(super) fn settle(n: &mut State) -> Result<(), String> {
+    puppetmaster_effects_actions::reconcile(n);
+    puppetmaster_triggers_actions::reconcile(n);
+    puppetmaster_feedback_actions::reconcile(n)?;
+    puppetmaster_circuits_actions::reconcile(n)?;
+    puppetmaster_damage_actions::reconcile(n);
+    puppetmaster_toolkit_actions::reconcile(n)?;
+    n.puppetmaster.validate()?;
+    n.puppetmaster_effects.validate()?;
+    n.puppetmaster_triggers.validate()?;
+    n.puppetmaster_feedback
+        .expanded(&n.mixed.feedback)
+        .validate()?;
+    n.puppetmaster_circuits
+        .expanded(&n.mixed.circuits)
+        .validate(&n.puppetmaster_feedback.expanded(&n.mixed.feedback))?;
+    n.puppetmaster_damage.validate()?;
+    n.puppetmaster_toolkit
+        .expanded(&n.mixed.toolkit)
+        .validate(&n.puppetmaster_feedback.expanded(&n.mixed.feedback))?;
+    puppetmaster_gear_effects_actions::reconcile(n);
+    Ok(())
+}
 impl Authority {
     pub(super) fn use_puppetmaster_ability(&mut self, a: Ability) -> Result<bool, String> {
         if self.state.puppetmaster_ability_blocker(a).is_some() {
@@ -213,30 +265,9 @@ impl Authority {
         }
         match a {
             Ability::Activate => {
-                let (scene, pop) = pet_actions::scene(&n);
-                let level = pup::effective_level(n.career);
-                let caps = crate::puppetmaster_gear_effects::pet_caps(
-                    n.puppetmaster_gear_effects,
-                    n.career,
-                    n.inventory,
-                    n.puppetmaster,
-                    level,
-                    n.puppetmaster_effects.adopted(),
-                );
-                let mut admission = crate::pets::Admission::called(
-                    Owner::Player,
-                    pup::profile(n.puppetmaster.head(), n.puppetmaster.frame()),
-                    level,
-                    scene,
-                    pop,
-                )?;
-                admission.hp = caps.hp;
-                admission.mp = caps.mp;
-                if !n.pets.player_mut().admit(admission)? {
+                if !admit(&mut n)? {
                     return Ok(false);
                 }
-                let g = n.pets.player().generation();
-                n.puppetmaster.player.bind(g);
             }
             Ability::Deactivate => {
                 // Authored ordinary full-HP reset; automatic level restriction
@@ -276,7 +307,8 @@ impl Authority {
                     phase: 180,
                     power: crate::job_traits_extra::scale_up(
                         o.regen,
-                        n.gear(crate::gear_mods::Mod::RepairPotency).clamp(0, 50) as u16,
+                        n.gear(crate::gear_mods::Mod::RepairPotency).clamp(0, 50) as u16
+                            + n.merit("repair_effect"),
                     ),
                     oil: item as u16,
                 };
@@ -334,26 +366,7 @@ impl Authority {
                 }
             }
         }
-        puppetmaster_effects_actions::reconcile(&mut n);
-        puppetmaster_triggers_actions::reconcile(&mut n);
-        puppetmaster_feedback_actions::reconcile(&mut n)?;
-        puppetmaster_circuits_actions::reconcile(&mut n)?;
-        puppetmaster_damage_actions::reconcile(&mut n);
-        puppetmaster_toolkit_actions::reconcile(&mut n)?;
-        n.puppetmaster.validate()?;
-        n.puppetmaster_effects.validate()?;
-        n.puppetmaster_triggers.validate()?;
-        n.puppetmaster_feedback
-            .expanded(&n.mixed.feedback)
-            .validate()?;
-        n.puppetmaster_circuits
-            .expanded(&n.mixed.circuits)
-            .validate(&n.puppetmaster_feedback.expanded(&n.mixed.feedback))?;
-        n.puppetmaster_damage.validate()?;
-        n.puppetmaster_toolkit
-            .expanded(&n.mixed.toolkit)
-            .validate(&n.puppetmaster_feedback.expanded(&n.mixed.feedback))?;
-        puppetmaster_gear_effects_actions::reconcile(&mut n);
+        settle(&mut n)?;
         self.state = n;
         Ok(true)
     }

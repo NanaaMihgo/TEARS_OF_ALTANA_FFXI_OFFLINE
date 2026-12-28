@@ -139,11 +139,13 @@ fn the_nation_entry_holds_what_the_wings_entry_cannot() {
 
 #[test]
 fn the_storm_scenes_are_xarcabards() {
-    let s = storm_scenes();
+    let all = storm_scenes();
+    // Missions 38 to 54's follow (`epilogue`).
+    let s = &all[..19];
+    assert_eq!(all[19..], epilogue_scenes());
     // re906: and missions 33-36's nine (Castle Zvahl Baileys [S], Xarcabard
     // [S], Sauromugue Champaign [S]).
     // And mission 37's two (the Throne Room [S]).
-    assert_eq!(s.len(), 19);
     assert!(s[..8].iter().all(|(z, _, _)| *z == XARCABARD_S));
     assert!(s[17..].iter().all(|(z, _, _)| *z == THRONE_ROOM_S));
     assert!(s[8..17].iter().all(|(z, _, _)| [

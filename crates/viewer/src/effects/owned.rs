@@ -356,6 +356,19 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
                 world_core::monster_skills::Recipient::Itself => ActorId::Npc(opponent.npc_id()),
             },
         ),
+        // A jug pet's Ready move presents its effect file from the pet.
+        Kind::BeastmasterMove { id, target, .. } => {
+            let pet = ActorId::Npc(crate::pet_body::entity(0));
+            (
+                world_core::monster_skills::CATEGORY,
+                world_core::pet_looks::animation(id)?,
+                pet,
+                match target {
+                    world_core::pets::Target::Enemy(npc) => ActorId::Npc(npc),
+                    world_core::pets::Target::Friendly(_) => pet,
+                },
+            )
+        }
         // re711: job abilities present from the accepted command by their
         // owned client id (`present_ability`), not from this log entry.
         Kind::FieldMagic(world_core::field_magic::Event::Resolve(source, spell, target)) => {
@@ -444,6 +457,10 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
         tick: e.tick,
     })
 }
+/// The system routines that apply an action's result: a blow's and a
+/// spell's (`crate::result_hold`).
+const RESULT_ROUTINES: [[u8; 4]; 2] = [*b"dada", *b"mdam"];
+
 fn coalesce(actions: impl IntoIterator<Item = Accepted>) -> Vec<Accepted> {
     let mut out: Vec<Accepted> = Vec::new();
     for action in actions {
@@ -1597,6 +1614,35 @@ impl Owned {
             total.empty,
             total.unsupported
         );
+    }
+    /// How long after the host's tick the routine of `e`'s action (a spell, a
+    /// weapon skill, a monster's move) reaches its first result step.
+    pub(super) fn result_delay(
+        &self,
+        state: &State,
+        e: &Entry,
+        poses: &[ActorPose],
+    ) -> Option<u16> {
+        let accepted = result(state, e)?;
+        let race = poses.iter().find(|p| p.id == accepted.source)?.race.max(1);
+        let key = Key {
+            category: accepted.category,
+            action: accepted.action,
+            race,
+        };
+        let entry = self.cache.entries.binary_search_by_key(&key, |e| e.key);
+        let asset = &self.cache.entries[entry.ok()?];
+        let context = self.scheduler_context(&accepted, asset, poses);
+        let calls = asset
+            .program
+            .as_ref()?
+            .evaluate(&context, asset.window)
+            .calls;
+        calls
+            .iter()
+            .filter(|c| RESULT_ROUTINES.contains(&c.name))
+            .map(|c| c.at)
+            .min()
     }
     fn add(&mut self, accepted: Accepted, poses: &[ActorPose]) {
         self.add_mode(accepted, poses, false)

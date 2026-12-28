@@ -69,11 +69,68 @@ pub struct Pop {
     pub rest: u32,
 }
 
+/// A ??? that hides an item: examined without one in hand, it gives it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Find {
+    pub zone: u16,
+    pub id: u32,
+    pub at: Vec3,
+    pub item: u16,
+    /// Seconds before it can be found again.
+    pub rest: u32,
+    /// The item it takes for it; 0: none.
+    pub takes: u16,
+    /// The spot's name.
+    pub name: String,
+}
+
+fn parse_finds(text: &str) -> Result<Vec<Find>, String> {
+    let mut out: Vec<Find> = Vec::new();
+    for line in text.lines().filter(|l| l.starts_with("find\t")) {
+        let bad = || format!("field pop row: {line}");
+        let f: Vec<&str> = line.split('\t').collect();
+        let (zone, id, x, y, z, item, rest, takes, name) = match f[..] {
+            [_, zone, id, x, y, z, item, rest] => (zone, id, x, y, z, item, rest, "0", "???"),
+            [_, zone, id, x, y, z, item, rest, takes, name] if !name.is_empty() => {
+                (zone, id, x, y, z, item, rest, takes, name)
+            }
+            _ => return Err(bad()),
+        };
+        let num = |s: &str| s.parse::<f32>().ok().filter(|v| v.is_finite());
+        let (Some(x), Some(y), Some(z)) = (num(x), num(y), num(z)) else {
+            return Err(bad());
+        };
+        let row = Find {
+            zone: zone.parse().map_err(|_| bad())?,
+            id: id.parse().map_err(|_| bad())?,
+            at: Vec3::new(x, -y, z),
+            item: item.parse().map_err(|_| bad())?,
+            rest: rest.parse().map_err(|_| bad())?,
+            takes: takes.parse().map_err(|_| bad())?,
+            name: name.to_owned(),
+        };
+        if row.id >> 12 != 0x01000 | u32::from(row.zone)
+            || out.iter().any(|o| o.id == row.id)
+            || pops().iter().any(|p| p.id == row.id)
+        {
+            return Err(bad());
+        }
+        out.push(row);
+    }
+    Ok(out)
+}
+
+/// The ??? that hide an item.
+pub fn finds() -> &'static [Find] {
+    static T: OnceLock<Vec<Find>> = OnceLock::new();
+    T.get_or_init(|| parse_finds(SOURCE).expect("field-pops.tsv finds"))
+}
+
 fn parse(text: &str) -> Result<Vec<Pop>, String> {
     let mut out: Vec<Pop> = Vec::new();
     for line in text
         .lines()
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("find\t"))
     {
         let bad = || format!("field pop row: {line}");
         let f: Vec<&str> = line.split('\t').collect();
@@ -159,12 +216,15 @@ pub fn markers(zone: u16) -> Vec<(u32, Vec3)> {
             out.push((p.id, p.at));
         }
     }
+    let hidden = finds().iter().filter(|f| f.zone == zone);
+    out.extend(hidden.map(|f| (f.id, f.at)));
     out
 }
 
 /// Whether `id` of `zone` is a placed ??? (an undrawn session object).
 pub fn actor(zone: u16, id: u32) -> bool {
-    id != SHOWMAN && rows(zone, id).next().is_some()
+    id != SHOWMAN
+        && (rows(zone, id).next().is_some() || finds().iter().any(|f| f.zone == zone && f.id == id))
 }
 
 /// Every item a ??? takes.
@@ -193,6 +253,17 @@ fn label(item: u16) -> String {
 /// What the ??? `id` says when examined.
 pub fn hint(zone: u16, id: u32) -> String {
     let mut lines = Vec::new();
+    if let Some(f) = finds().iter().find(|f| f.id == id) {
+        lines.push(if f.takes == 0 {
+            "Something may lie hidden here.".to_string()
+        } else {
+            format!(
+                "You could fill a {} here with: {}.",
+                label(f.takes),
+                label(f.item)
+            )
+        });
+    }
     for p in rows(zone, id) {
         let what = match &p.needs {
             Needs::Nothing => "something may happen here".to_string(),
@@ -238,6 +309,10 @@ pub fn hint(zone: u16, id: u32) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Log {
     Handed(u16),
+    /// A hidden item found.
+    Found(u16),
+    /// No room for it.
+    NoRoom(u16),
     Called(u32),
     /// The offering is gone and nobody came.
     Nothing,
@@ -255,6 +330,8 @@ impl Log {
     pub fn text(self) -> String {
         match self {
             Self::Handed(item) => format!("You hand over the {}.", label(item)),
+            Self::Found(item) => format!("You find: {}.", label(item)),
+            Self::NoRoom(item) => format!("You have no room for: {}.", label(item)),
             Self::Called(m) => format!("{} appears!", name(m)),
             Self::Nothing => "Nothing seems to happen.".into(),
             Self::NotNow => "There is nothing out of the ordinary here at the moment.".into(),
@@ -378,8 +455,15 @@ impl Session {
         }
         Examined::Takes(takes, comes)
     }
-    fn rest(&mut self, id: u32, tick: u64) {
-        let seconds = pops().iter().find(|p| p.id == id).map_or(0, |p| p.rest);
+    /// Whether ??? `id` rests at `tick`.
+    pub fn rests(&self, id: u32, tick: u64) -> bool {
+        self.resting.iter().any(|(i, t)| *i == id && tick < *t)
+    }
+    pub fn rest(&mut self, id: u32, tick: u64) {
+        let hidden = finds().iter().find(|f| f.id == id).map(|f| f.rest);
+        let seconds = hidden
+            .or_else(|| pops().iter().find(|p| p.id == id).map(|p| p.rest))
+            .unwrap_or(0);
         self.resting.retain(|(i, t)| *i != id && tick < *t);
         self.resting
             .push((id, tick + u64::from(seconds) * TICKS_PER_SECOND));
@@ -541,5 +625,32 @@ mod tests {
         );
         assert!(hint(white.zone, white.id).contains("full moon"));
         assert!(hint(p.zone, p.id).contains("x12"));
+    }
+
+    /// Every item a ??? takes can be come by, and nearly all in the world
+    /// itself: the auction house's supply rule fills in only for two shards
+    /// whose monsters the engine does not carry and the Relic Shield.
+    #[test]
+    fn every_item_a_qm_takes_has_a_source() {
+        use crate::inventory::Item;
+        let mut bought = Vec::new();
+        for id in items() {
+            assert!(crate::lsb_shops::obtainable(id), "{} ({id})", label(id));
+            if Item::decode(u32::from(id)).is_ok_and(crate::lsb_shops::quest_supply) {
+                bought.push(id);
+            }
+        }
+        bought.sort_unstable();
+        bought.dedup();
+        assert_eq!(bought, [6013, 6015]);
+        for f in finds() {
+            // Asked for by a ??? or by a battlefield's key item.
+            assert!(
+                items().any(|i| i == f.item)
+                    || crate::enm::GIVERS.iter().any(|g| g.takes == f.item),
+                "{}",
+                f.id
+            );
+        }
     }
 }

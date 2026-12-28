@@ -26,6 +26,14 @@
 //!   (there is no party, linkshell or tell chat offline);
 //! - `/s text`, `/say text` (`/sh`, `/shout`, `/y`, `/yell`): said in the
 //!   local chat;
+//! - `/ra` (`/range`, `/shoot`, `/throw`): one ranged attack;
+//! - `/equip SLOT ["Item"] [bag]` ([`equip_slot`]'s names; no item empties
+//!   the slot; the bag number is read and not needed, every worn-from bag is
+//!   looked through) and `/equipset N` (`play::gear_sets`);
+//! - `/recast "Name"`, `/check`, `/checkparam`, `/clock`, `/playtime`,
+//!   `/random [N]`, `/itemsearch NAME`, `/targetnpc`, `/targetbnpc`,
+//!   `/focustarget`, `/mount`, `/logout`, `/shutdown`, `/screenshot` and the window
+//!   commands (`play::text_commands`, `play::books`);
 //! - `/macro` or `/macros`: open the macro window.
 //!
 //! Names may be quoted (`"Name II"`) or bare (`Name II <t>`) and match the
@@ -33,9 +41,13 @@
 //! punctuation. Targets: `<t>` (the current target), `<me>`, `<bt>` (the
 //! enemy being fought), `<st>` / `<stnpc>` / `<stpc>` / `<stal>` / `<stpt>`
 //! (choose with the sub-target cursor), `<lastst>` (the last target chosen
-//! with the sub-target cursor), `<p0>` (yourself) and `<p1>`..`<p5>` (the
-//! party members in the party list's order); no target keeps the menus' own
-//! choice. Every other macro line goes through the chat line unchanged
+//! with the sub-target cursor), `<ft>` (the target `/focustarget` keeps),
+//! `<ht>` (whoever the party fights), `<p0>` (yourself) and `<p1>`..`<p5>`
+//! (the party members in the party list's order); no target keeps the menus'
+//! own choice. `<stnpc>` offers only enemies and other actors, `<stpc>`,
+//! `<stpt>` and `<stal>` only you and your party. `/echo` and said text also
+//! replace `<t>`, `<me>`, `<hp>`, `<pos>`, ... with what they stand for
+//! (`play::text_commands`). Every other macro line goes through the chat line unchanged
 //! (emotes, `/fish`, plain chat).
 //!
 //! **Storage (viewer-side, per character).** Macros are presentation
@@ -48,6 +60,10 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use winit::keyboard::KeyCode;
+use world_core::loadout::Slot;
+
+/// Equipment sets (`play::gear_sets`): as many as the original keeps.
+pub const GEAR_SETS: usize = 200;
 
 /// Books of macros.
 pub const BOOKS: usize = 20;
@@ -79,8 +95,17 @@ pub enum Token {
     Me,
     /// `<bt>`: the enemy being fought.
     Battle,
-    /// `<st>` and its kin: the sub-target cursor.
+    /// `<st>`: the sub-target cursor.
     Sub,
+    /// `<stnpc>`: that cursor over enemies and other actors only.
+    SubNpc,
+    /// `<stpc>`, `<stpt>`, `<stal>`: over the player and the party only
+    /// (offline there is no other player and no alliance).
+    SubParty,
+    /// `<ft>`: the target `/focustarget` keeps.
+    Focus,
+    /// `<ht>`: the party's fight (offline nobody else calls for help).
+    Help,
     /// `<lastst>`: the last target chosen with the sub-target cursor.
     LastSub,
     /// `<p0>`..`<p5>`: a party row (0 is the player, then the party list's
@@ -164,8 +189,127 @@ pub enum Act {
     Eminence,
     /// `/widescan`: the large map with its Wide Scan list.
     OpenWideScan,
+    /// `/ra`: a ranged attack.
+    Ranged(Token),
+    /// `/equip`: an item (or nothing) in a slot.
+    Equip {
+        slot: Slot,
+        item: Option<String>,
+    },
+    /// `/equipset N` (counted from 0).
+    EquipSet(u8),
+    /// `/lockstyleset N` (counted from 0).
+    LockStyleSet(u8),
+    /// `/lockstyle on|off` (`None`: turns it over).
+    LockStyle(Option<bool>),
+    /// `/recast`: how long an ability or spell still takes.
+    Recast(String),
+    Check(Token),
+    CheckParam,
+    /// `/clock`: the time in Vana'diel.
+    Clock,
+    PlayTime,
+    /// `/random [N]`: a roll from 0 to 999, or from 1 to N.
+    Random(Option<u32>),
+    ItemSearch(String),
+    /// `/targetnpc` and (`true`) `/targetbnpc`: the nearest of them.
+    TargetNear(bool),
+    /// `/focustarget`: keeps the target as `<ft>`, or lets go of it.
+    FocusTarget,
+    Mount,
+    /// `/logout`: back to the title.
+    Logout,
+    /// `/shutdown`: leave the game.
+    Shutdown,
+    /// `/screenshot`, as the Print Screen key.
+    Screenshot,
+    /// A window of `play::books`.
+    OpenBook(Book),
     /// A line that did not parse: its message, shown when it runs.
     Invalid(String),
+}
+
+/// The list windows a command opens (`play::books`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Book {
+    /// The list of the others.
+    Index,
+    Currencies,
+    KeyItems,
+    EquipmentSets,
+    Region,
+    LogFilters,
+    MapMarkers,
+}
+
+/// The slot `/equip` names: the original's short names, and the engine's.
+pub fn equip_slot(word: &str) -> Option<Slot> {
+    Some(match word.to_ascii_lowercase().as_str() {
+        "main" => Slot::Main,
+        "sub" => Slot::Sub,
+        "range" | "ranged" => Slot::Range,
+        "ammo" => Slot::Ammo,
+        "head" => Slot::Head,
+        "body" => Slot::Body,
+        "hands" => Slot::Hands,
+        "legs" => Slot::Legs,
+        "feet" => Slot::Feet,
+        "neck" => Slot::Neck,
+        "waist" => Slot::Waist,
+        "ear1" | "l.ear" | "lear" | "left_ear" => Slot::EarLeft,
+        "ear2" | "r.ear" | "rear" | "right_ear" => Slot::EarRight,
+        "ring1" | "l.ring" | "lring" | "left_ring" => Slot::RingLeft,
+        "ring2" | "r.ring" | "rring" | "right_ring" => Slot::RingRight,
+        "back" => Slot::Back,
+        _ => return None,
+    })
+}
+
+/// What follows `/equip`: a slot, then a quoted or bare item name and
+/// perhaps a bag number.
+fn equip(rest: &str) -> Result<Act, String> {
+    const USE: &str = "/equip needs a slot (main, sub, range, ammo, head, body, hands, legs, feet, neck, waist, ear1, ear2, ring1, ring2, back) and an item.";
+    let rest = rest.trim();
+    let (word, tail) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+    let slot = equip_slot(word).ok_or(USE)?;
+    let tail = tail.trim();
+    let bag = |text: &str| match text.trim() {
+        "" => Ok(()),
+        n => match n.parse::<u8>() {
+            Ok(0..=16) => Ok(()),
+            _ => Err(format!("/equip: \"{n}\" is no bag number (0 to 16).")),
+        },
+    };
+    let name = if let Some(quoted) = tail.strip_prefix('"') {
+        let (name, after) = quoted
+            .split_once('"')
+            .ok_or("/equip: the item's closing quote is missing.")?;
+        bag(after)?;
+        name.trim()
+    } else {
+        match tail.rsplit_once(char::is_whitespace) {
+            Some((name, n)) if n.parse::<u8>().is_ok() => {
+                bag(n)?;
+                name.trim()
+            }
+            _ => tail,
+        }
+    };
+    Ok(Act::Equip {
+        slot,
+        item: (!name.is_empty()).then(|| name.to_string()),
+    })
+}
+
+/// `N` of `/equipset N` and `/lockstyleset N`, counted from 0; words after
+/// it (`echo`) say nothing here.
+fn set_number(command: &str, rest: &str) -> Result<u8, String> {
+    rest.split_whitespace()
+        .next()
+        .and_then(|n| n.parse::<usize>().ok())
+        .filter(|n| (1..=GEAR_SETS).contains(n))
+        .map(|n| (n - 1) as u8)
+        .ok_or_else(|| format!("/{command} needs a set's number, 1 to {GEAR_SETS}."))
 }
 
 /// A step of a running macro.
@@ -185,7 +329,11 @@ fn parse_token(word: &str) -> Result<Token, String> {
         "t" => Token::Target,
         "me" => Token::Me,
         "bt" => Token::Battle,
-        "st" | "stnpc" | "stpc" | "stal" | "stpt" => Token::Sub,
+        "st" => Token::Sub,
+        "stnpc" => Token::SubNpc,
+        "stpc" | "stal" | "stpt" => Token::SubParty,
+        "ft" => Token::Focus,
+        "ht" => Token::Help,
         "lastst" => Token::LastSub,
         "p0" => Token::Party(0),
         "p1" => Token::Party(1),
@@ -194,11 +342,19 @@ fn parse_token(word: &str) -> Result<Token, String> {
         "p4" => Token::Party(4),
         "p5" => Token::Party(5),
         _ => {
+            if inner.eq_ignore_ascii_case("r") {
+                return Err("Nobody has sent you a tell (<r>).".into());
+            }
             return Err(format!(
                 "Unknown target {word}: use <t>, <me>, <bt>, <st>, <lastst> or <p0> to <p5>."
-            ))
+            ));
         }
     })
+}
+
+/// The target a `<word>` names (`word` without its brackets).
+pub fn token(word: &str) -> Option<Token> {
+    parse_token(word).ok()
 }
 
 /// A name (quoted or bare) and an optional target after a command.
@@ -295,6 +451,51 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
             other => other.map(|t| Step::Act(Act::Target(t))),
         },
         "heal" => Ok(Step::Act(Act::Heal)),
+        "ra" | "range" | "shoot" | "throw" => {
+            lone_target(&head, rest).map(|t| Step::Act(Act::Ranged(t)))
+        }
+        "equip" => equip(rest).map(Step::Act),
+        "equipset" => set_number(&head, rest).map(|n| Step::Act(Act::EquipSet(n))),
+        "lockstyleset" => set_number(&head, rest).map(|n| Step::Act(Act::LockStyleSet(n))),
+        "lockstyle" => match rest.trim().to_ascii_lowercase().as_str() {
+            "" => Ok(Step::Act(Act::LockStyle(None))),
+            "on" => Ok(Step::Act(Act::LockStyle(Some(true)))),
+            "off" => Ok(Step::Act(Act::LockStyle(Some(false)))),
+            _ => Err("Use /lockstyle on or /lockstyle off.".into()),
+        },
+        "recast" => match rest.trim().trim_matches('"').trim() {
+            "" => Err("/recast needs an ability or spell: /recast \"Name\"".into()),
+            name => Ok(Step::Act(Act::Recast(name.into()))),
+        },
+        "check" | "c" => lone_target(&head, rest).map(|t| Step::Act(Act::Check(t))),
+        "checkparam" => Ok(Step::Act(Act::CheckParam)),
+        "clock" => Ok(Step::Act(Act::Clock)),
+        "playtime" => Ok(Step::Act(Act::PlayTime)),
+        "random" | "dice" => match rest.trim() {
+            "" => Ok(Step::Act(Act::Random(None))),
+            n => match n.parse::<u32>() {
+                Ok(n @ 2..=999_999) => Ok(Step::Act(Act::Random(Some(n)))),
+                _ => Err("/random takes a number from 2 to 999999, or none.".into()),
+            },
+        },
+        "itemsearch" | "isearch" => match rest.trim().trim_matches('"').trim() {
+            "" => Err("/itemsearch needs a part of an item's name.".into()),
+            name => Ok(Step::Act(Act::ItemSearch(name.into()))),
+        },
+        "targetnpc" => Ok(Step::Act(Act::TargetNear(false))),
+        "targetbnpc" => Ok(Step::Act(Act::TargetNear(true))),
+        "focustarget" | "focus" => Ok(Step::Act(Act::FocusTarget)),
+        "mount" => Ok(Step::Act(Act::Mount)),
+        "logout" => Ok(Step::Act(Act::Logout)),
+        "shutdown" => Ok(Step::Act(Act::Shutdown)),
+        "screenshot" => Ok(Step::Act(Act::Screenshot)),
+        "currencies" | "currency" => Ok(Step::Act(Act::OpenBook(Book::Currencies))),
+        "keyitems" => Ok(Step::Act(Act::OpenBook(Book::KeyItems))),
+        "equipsets" => Ok(Step::Act(Act::OpenBook(Book::EquipmentSets))),
+        "helpdesk" | "books" => Ok(Step::Act(Act::OpenBook(Book::Index))),
+        "region" | "regioninfo" => Ok(Step::Act(Act::OpenBook(Book::Region))),
+        "chatfilter" | "filters" => Ok(Step::Act(Act::OpenBook(Book::LogFilters))),
+        "marker" | "markers" => Ok(Step::Act(Act::OpenBook(Book::MapMarkers))),
         "lastsynth" => Ok(Step::Act(Act::LastSynth)),
         "follow" => aim(&head, rest).map(|a| Step::Act(Act::Follow(a))),
         "assist" | "as" => aim(&head, rest).map(|a| Step::Act(Act::Assist(a))),
@@ -653,11 +854,16 @@ pub fn name_key(text: &str) -> String {
 }
 
 /// Whether a list row's label names `wanted` (a [`name_key`]): the whole
-/// label, or the label before a parenthesis, bar or bracket note.
+/// label, or the label before a parenthesis, bar or bracket note. A pet
+/// row's heading ("Pet: ", "Ready: ") is no part of its name.
 pub fn label_matches(label: &str, wanted: &str) -> bool {
     if wanted.is_empty() {
         return false;
     }
+    let label = ["Pet: ", "Ready: "]
+        .iter()
+        .find_map(|h| label.strip_prefix(h))
+        .unwrap_or(label);
     if name_key(label) == wanted {
         return true;
     }
@@ -723,12 +929,64 @@ mod tests {
             act("/pet \"Fight\" <t>"),
             list(Kind::Pet, "Fight", Token::Target)
         );
-        for st in ["<st>", "<stnpc>", "<stpc>", "<stal>", "<stpt>"] {
+        for (st, token) in [
+            ("<st>", Token::Sub),
+            ("<stnpc>", Token::SubNpc),
+            ("<stpc>", Token::SubParty),
+            ("<stal>", Token::SubParty),
+            ("<stpt>", Token::SubParty),
+            ("<ft>", Token::Focus),
+            ("<ht>", Token::Help),
+        ] {
             assert_eq!(
                 act(&format!("/ma \"X\" {st}")),
-                list(Kind::Magic, "X", Token::Sub)
+                list(Kind::Magic, "X", token)
             );
         }
+        assert!(matches!(parse_command("/ma X <r>"), Some(Err(_))));
+    }
+
+    #[test]
+    fn equipment_and_information_commands_parse() {
+        for head in ["/ra", "/range", "/shoot", "/throw"] {
+            assert_eq!(act(&format!("{head} <t>")), Act::Ranged(Token::Target));
+        }
+        let worn = |slot, item: Option<&str>| Act::Equip {
+            slot,
+            item: item.map(Into::into),
+        };
+        assert_eq!(
+            act("/equip head \"Some Cap\""),
+            worn(Slot::Head, Some("Some Cap"))
+        );
+        assert_eq!(
+            act("/equip Ring2 \"Some Ring\" 10"),
+            worn(Slot::RingRight, Some("Some Ring"))
+        );
+        assert_eq!(
+            act("/equip L.ear Some Earring +1 8"),
+            worn(Slot::EarLeft, Some("Some Earring +1"))
+        );
+        assert_eq!(act("/equip ammo"), worn(Slot::Ammo, None));
+        for bad in [
+            "/equip",
+            "/equip hat X",
+            "/equip head \"X",
+            "/equip head \"X\" 40",
+            "/equipset",
+            "/equipset 0",
+            "/equipset 201",
+            "/recast",
+            "/random one",
+        ] {
+            assert!(matches!(parse_command(bad), Some(Err(_))), "{bad}");
+        }
+        assert_eq!(act("/equipset 200 echo"), Act::EquipSet(199));
+        assert_eq!(act("/recast \"Some Art\""), Act::Recast("Some Art".into()));
+        assert_eq!(act("/random"), Act::Random(None));
+        assert_eq!(act("/random 6"), Act::Random(Some(6)));
+        assert_eq!(act("/targetbnpc"), Act::TargetNear(true));
+        assert_eq!(act("/currency"), Act::OpenBook(Book::Currencies));
     }
 
     #[test]
@@ -1050,6 +1308,8 @@ mod tests {
         assert!(label_matches("Helper (in party)", &name_key("Helper")));
         assert!(!label_matches("Spell II", &name_key("Spell")));
         assert!(!label_matches("Spell", ""));
+        assert!(label_matches("Pet: Fight", &name_key("Fight")));
+        assert!(label_matches("Ready: Foot Kick", &name_key("foot kick")));
         assert_eq!(digit_index(KeyCode::Digit1), Some(0));
         assert_eq!(digit_index(KeyCode::Digit0), Some(9));
         assert_eq!(digit_index(KeyCode::KeyA), None);

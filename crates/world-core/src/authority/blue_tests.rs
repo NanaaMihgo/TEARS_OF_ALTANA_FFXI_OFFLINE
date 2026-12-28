@@ -1041,7 +1041,8 @@ fn physical_potency_raises_a_real_physical_blue_spell_on_identical_draws() {
             hits(&plain).last().copied().unwrap_or(0),
             hits(&merited).last().copied().unwrap_or(0),
         );
-        if a >= 20 {
+        // The spell is weak against this monster's kind (`kit_99`).
+        if a >= 15 {
             assert!(b > a, "Physical Potency: plain {a}, merited {b}");
             return;
         }

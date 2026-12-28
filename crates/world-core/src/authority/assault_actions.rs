@@ -621,7 +621,13 @@ fn pay(state: &mut State, mission: &asl::Mission) {
     let seed = now.wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ u64::from(state.progression.wins).rotate_left(29)
         ^ u64::from(mission.rune);
-    for item in mission.roll(seed) {
+    let mut loot = mission.roll(seed);
+    if mission.loot.is_empty() {
+        loot.extend(super::side_actions::appraisal_actions::lockbox(
+            mission.id, seed,
+        ));
+    }
+    for item in loot {
         if !crate::treasure::carried(item) {
             continue;
         }
@@ -637,6 +643,7 @@ fn pay(state: &mut State, mission: &asl::Mission) {
             }
             _ => {
                 if state.fish_give(item, 1) {
+                    super::side_actions::appraisal_actions::found(state, item, mission.id);
                     state
                         .battle
                         .push(now, crate::battle::Kind::TreasureFound(item));

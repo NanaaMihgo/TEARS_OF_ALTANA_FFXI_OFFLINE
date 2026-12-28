@@ -37,18 +37,60 @@
 # Sprinter's Drink twice, at 8456 and 8461). The wiki gives 50, 100 and 150
 # tokens for the three grades; LandSandBoat's 100, 200 and 300 are kept (the
 # menu shows the costs it is given).
-# ENGINE-AUTHORED: an item use the engine carries is `hp`, `mp` (flat) or
-# `share` (percent of the maxima); the other items are held and shown but
-# their effects (attribute and attack drinks, Regen, Refresh, Reraise, TP,
-# the boosts, the Vicar's Drink's cures, the fireflies' way out) are not
-# carried, so using them is refused and they are not spent.
+# Added later from the same commit: the medicines a Treasure Casket holds
+# (`caskets.tsv`; scripts/items/*.lua, one file an item: the HP, MP and TP
+# each gives and what it removes), rows 4112 to 5322 and 5824 to 5834, and
+# the TP and the cures of 5395, 5439 and 5440.
+# ENGINE-AUTHORED: an item use the engine carries is `hp`, `mp`, `tp` (flat),
+# `share` (percent of the maxima), `medicine` (removes what that satchel
+# medicine of `medicines.tsv` does) or `cures` (up to so many effects any of
+# those removes); the other items are held and shown but their effects
+# (attribute and attack drinks, Regen, Refresh, Reraise, the boosts, the
+# fireflies' way out) are not carried, so using them is refused and they are
+# not spent.
 # Rows (tab-separated):
 #   item  id  name  use  a  b      use: hp <n> 0 | mp <n> 0 | share <hp%> <mp%>
-#                                   | tool 0 0 (worked at a point) | - 0 0
+#                                   | tp <n> 0 | medicine <item> 0
+#                                   | cures <n> 0 | tool 0 0 (worked at a point) | - 0 0
 #   vend  option  item  cost  bit
 #   crate  item  most
 #   rule  name  values...
 #   npc  role  zone  id(owned)  name  [x  y  z]
+item	4112	Potion	hp	50	0
+item	4113	Potion +1	hp	60	0
+item	4114	Potion +2	hp	75	0
+item	4115	Potion +3	hp	100	0
+item	4116	Hi-Potion	hp	100	0
+item	4117	Hi-Potion +1	hp	110	0
+item	4118	Hi-Potion +2	hp	120	0
+item	4119	Hi-Potion +3	hp	130	0
+item	4120	X-Potion	hp	150	0
+item	4121	X-Potion +1	hp	160	0
+item	4128	Ether	mp	20	0
+item	4129	Ether +1	mp	25	0
+item	4130	Ether +2	mp	30	0
+item	4131	Ether +3	mp	40	0
+item	4133	Hi-Ether +1	mp	55	0
+item	4134	Hi-Ether +2	mp	60	0
+item	4136	Super Ether	mp	100	0
+item	4137	Super Ether +1	mp	105	0
+item	4144	Hi-Elixir	share	50	50
+item	4145	Elixir	share	25	25
+item	4148	Antidote	cure	poison	0
+item	4149	Panacea	medicine	4149	0
+item	4150	Eye Drops	cure	blindness	0
+item	4151	Echo Drops	cure	silence	0
+item	4155	Remedy	medicine	4155	0
+item	4202	Daedalus Wing	tp	1000	0
+item	4206	Catholicon	cures	3	0
+item	4255	Mana Powder	share	0	25
+item	5322	Healing Powder	share	25	0
+item	5824	Lucid Potion I	hp	500	0
+item	5825	Lucid Potion II	hp	1000	0
+item	5826	Lucid Potion III	hp	2000	0
+item	5832	Healing Mist	hp	600	0
+item	5833	Mana Mist	mp	300	0
+item	5834	Lucid Wings I	tp	500	0
 item	5348	Undersea Ruins Fireflies	-	0	0
 item	5385	Barbarian's Drink	-	0	0
 item	5386	Fighter's Drink	-	0	0
@@ -60,7 +102,7 @@ item	5391	Soldier's Drink	-	0	0
 item	5392	Champion's Drink	-	0	0
 item	5393	Monarch's Drink	-	0	0
 item	5394	Gnostic's Drink	-	0	0
-item	5395	Cleric's Drink	-	0	0
+item	5395	Cleric's Drink	cures	33	0
 item	5396	Shepherd's Drink	-	0	0
 item	5397	Sprinter's Drink	-	0	0
 item	5431	Dusty Potion	hp	300	0
@@ -71,8 +113,8 @@ item	5435	Fool's Drink	-	0	0
 item	5436	Dusty Reraise	-	0	0
 item	5437	Strange Milk	-	0	0
 item	5438	Strange Juice	-	0	0
-item	5439	Vicar's Drink	-	0	0
-item	5440	Dusty Wing	-	0	0
+item	5439	Vicar's Drink	cures	33	0
+item	5440	Dusty Wing	tp	3000	0
 item	4147	Body Boost	-	0	0
 item	4200	Mana Boost	-	0	0
 item	605	Pickaxe	tool	0	0

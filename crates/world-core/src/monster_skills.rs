@@ -137,9 +137,18 @@ pub enum Status {
     Shell,
     /// re778: Metallic Body's Stoneskin (absorbs potency points of damage).
     Stoneskin,
+    /// What these do: `authority::ailment_actions`.
+    Slow,
+    Weight,
+    Plague,
+    Curse,
+    Terror,
+    Amnesia,
+    Charm,
+    MaxHpDown,
 }
 impl Status {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 32] = [
         Self::Sleep,
         Self::Poison,
         Self::Paralysis,
@@ -164,6 +173,14 @@ impl Status {
         Self::DefenseBoost,
         Self::Shell,
         Self::Stoneskin,
+        Self::Slow,
+        Self::Weight,
+        Self::Plague,
+        Self::Curse,
+        Self::Terror,
+        Self::Amnesia,
+        Self::Charm,
+        Self::MaxHpDown,
     ];
     /// The owned status id (icon record, status name row).
     pub fn id(self) -> u16 {
@@ -190,6 +207,14 @@ impl Status {
             Self::Warcry => 68,
             Self::EvasionBoost => 92,
             Self::DefenseBoost => 93,
+            Self::Slow => 13,
+            Self::Weight => 12,
+            Self::Plague => 31,
+            Self::Curse => 9,
+            Self::Terror => 28,
+            Self::Amnesia => 16,
+            Self::Charm => 14,
+            Self::MaxHpDown => 144,
             Self::Stoneskin => 37,
             Self::Shell => 41,
         }
@@ -251,6 +276,14 @@ impl Status {
             Self::DefenseBoost => "Defense Boost",
             Self::Shell => "Shell",
             Self::Stoneskin => "Stoneskin",
+            Self::Slow => "Slow",
+            Self::Weight => "Weight",
+            Self::Plague => "Plague",
+            Self::Curse => "Curse",
+            Self::Terror => "Terror",
+            Self::Amnesia => "Amnesia",
+            Self::Charm => "Charm",
+            Self::MaxHpDown => "Max HP Down",
         }
     }
     /// The table token and LandSandBoat's `xi.effect` name.
@@ -280,6 +313,14 @@ impl Status {
             Self::DefenseBoost => ("defense", "defense_boost"),
             Self::Shell => ("shell", "shell"),
             Self::Stoneskin => ("stoneskin", "stoneskin"),
+            Self::Slow => ("slow", "slow"),
+            Self::Weight => ("weight", "weight"),
+            Self::Plague => ("plague", "plague"),
+            Self::Curse => ("curse", "curse_i"),
+            Self::Terror => ("terror", "terror"),
+            Self::Amnesia => ("amnesia", "amnesia"),
+            Self::Charm => ("charm", "charm_i"),
+            Self::MaxHpDown => ("maxhpdown", "max_hp_down"),
         }
     }
     /// LandSandBoat's `xi.effect` name (lower case), as
@@ -300,6 +341,11 @@ impl Status {
                     | Self::DefenseBoost
                     | Self::Shell
                     | Self::Stoneskin
+                    | Self::Slow
+                    | Self::Weight
+                    | Self::Plague
+                    | Self::Curse
+                    | Self::MaxHpDown
             )
     }
 }
@@ -1004,6 +1050,28 @@ impl Statuses {
             Holder::Monster(id) => keep(*id),
             Holder::Friendly(_) => true,
         });
+    }
+    /// Take one ailment a Healing Waltz can remove off friendly `actor`.
+    pub fn remove_waltzable(&mut self, actor: u8, now: u64) -> bool {
+        const WALTZABLE: [Status; 12] = [
+            Status::Paralysis,
+            Status::Silence,
+            Status::Blindness,
+            Status::Poison,
+            Status::Disease,
+            Status::Bind,
+            Status::AttackDown,
+            Status::DefenseDown,
+            Status::EvasionDown,
+            Status::StrDown,
+            Status::DexDown,
+            Status::VitDown,
+        ];
+        let holder = Holder::Friendly(actor);
+        WALTZABLE.into_iter().any(|s| {
+            self.timed.get(&(holder, s)).is_some_and(|t| t.until > now)
+                && self.timed.remove(&(holder, s)).is_some()
+        })
     }
     /// re768: forget friendly `actor`'s statuses (it was knocked out).
     pub fn clear_friendly(&mut self, actor: u8) {

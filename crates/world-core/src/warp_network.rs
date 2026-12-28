@@ -187,6 +187,9 @@ pub enum Network {
     /// the Rune of Release go at once, and the clock sends a failed mission
     /// out.
     Assault,
+    /// Where a worn ring or a scroll carries its user (`crate::item_uses`;
+    /// index: the item's place in `item_uses::places`). No site.
+    Item,
 }
 
 /// re816: Onward to Adoulin's passage key index (Lower Jeuno's Waypoint to
@@ -1034,6 +1037,22 @@ fn build() -> Result<Tables, String> {
             level: 0,
         });
     }
+    // Where the teleport rings and scrolls go (`crate::item_uses`).
+    for (index, _, arrival) in crate::item_uses::places() {
+        if carried(arrival.zone) {
+            destinations.push(Destination {
+                key: Key {
+                    network: Network::Item,
+                    index,
+                },
+                label: zone_label(arrival.zone),
+                arrival,
+                group: 0,
+                fee: 0,
+                level: 0,
+            });
+        }
+    }
     destinations.push(Destination {
         key: Key {
             network: Network::Waypoint,
@@ -1051,8 +1070,11 @@ fn build() -> Result<Tables, String> {
         }
     }
     for (i, d) in destinations.iter().enumerate() {
-        if destinations[..i].iter().any(|e| e.key == d.key) {
-            return Err(format!("duplicate warp destination {}", d.label));
+        if let Some(e) = destinations[..i].iter().find(|e| e.key == d.key) {
+            return Err(format!(
+                "duplicate warp destination {:?}: {} and {}",
+                d.key, e.label, d.label
+            ));
         }
     }
     Ok(Tables {
@@ -1281,7 +1303,8 @@ impl Book {
             | Network::Dynamis
             | Network::Limbus
             | Network::Level99
-            | Network::Assault => false,
+            | Network::Assault
+            | Network::Item => false,
         }
     }
     /// Register a destination; `true` when it was new. Only a destination of
@@ -1300,7 +1323,8 @@ impl Book {
             | Network::Dynamis
             | Network::Limbus
             | Network::Level99
-            | Network::Assault => return false,
+            | Network::Assault
+            | Network::Item => return false,
         }
         true
     }
@@ -1331,7 +1355,8 @@ impl Book {
             | Network::Dynamis
             | Network::Limbus
             | Network::Level99
-            | Network::Assault => 0,
+            | Network::Assault
+            | Network::Item => 0,
         }
     }
     /// Registrations only grow: a later record holds every earlier one.
@@ -1438,6 +1463,9 @@ pub enum Choice {
     /// A Limbus row (`limbus_actions`): `limbus::BUY_COSMO_CLEANSE` buys the
     /// Cosmo-Cleanse from Sagheera.
     Limbus(u8),
+    /// A side system's row by its place in the open dialogue's list
+    /// (`side_systems`, `authority::side_actions`).
+    Side(u8),
 }
 
 /// One menu row.
@@ -1582,6 +1610,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
         Choice::Eminence(_) => Some("Speak with a Records of Eminence person".into()),
         Choice::Dynamis(_) => Some("Speak with a goblin of the hourglass".into()),
         Choice::Limbus(_) => Some("Speak with Sagheera".into()),
+        Choice::Side(_) => Some("That is not offered here".into()),
         Choice::Go(key) => {
             if network_of(site.role) != Some(key.network) {
                 return Some("This site does not offer that warp".into());
@@ -1687,7 +1716,7 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
             .find(|p| p.id == site.id)
             .map_or("", |p| p.page())
             .replace('\n', " "),
-        (Network::Level99, _) | (Network::Assault, _) => String::new(),
+        (Network::Level99, _) | (Network::Assault, _) | (Network::Item, _) => String::new(),
     });
     if !matches!(
         network,

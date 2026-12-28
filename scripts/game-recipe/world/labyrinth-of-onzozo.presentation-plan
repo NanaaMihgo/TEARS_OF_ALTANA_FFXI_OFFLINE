@@ -3,9 +3,9 @@ FFXI_PRESENTATION_PLAN 1
 # creature:<rig> / npc-creature:<rig> name a rig of world-rigs.tsv (<source>@<rule>)
 # or event-creatures.tsv (events/creatures/<file>); the bake reads its identity
 # from the baked rig, and the bat and Hume identities from the bundle.
-0x010d5001 creature:ROM/5/119.DAT@owned 1 0
-0x010d5002 creature:ROM/5/122.DAT@owned 1 0
-0x010d5003 creature:ROM/6/3.DAT@owned 1 0
+0x010d5001 creature:ROM/6/1.DAT@owned 1 0
+0x010d5002 creature:ROM/6/5.DAT@owned 1 0
+0x010d5003 creature:ROM/6/6.DAT@owned 1 0
 0x010d5004 creature:ROM/4/113.DAT@owned 1 0
 0x010d5005 creature:ROM/4/113.DAT@owned 1 0
 0x010d5006 creature:ROM/4/113.DAT@owned 1 0
@@ -14,10 +14,10 @@ FFXI_PRESENTATION_PLAN 1
 0x010d5009 creature:ROM/4/113.DAT@owned 1 0
 0x010d500a creature:ROM/4/121.DAT@owned 1 0
 0x010d500b creature:ROM/4/121.DAT@owned 1 0
-0x010d500c creature:ROM/5/119.DAT@owned 1 0
-0x010d500d creature:ROM/6/5.DAT@owned 1 0
-0x010d500f creature:ROM/5/122.DAT@owned 1 0
-0x010d5010 creature:ROM/6/3.DAT@owned 1 0
+0x010d500c creature:ROM/6/1.DAT@owned 1 0
+0x010d500d creature:ROM/6/3.DAT@owned 1 0
+0x010d500f creature:ROM/6/5.DAT@owned 1 0
+0x010d5010 creature:ROM/6/6.DAT@owned 1 0
 0x010d5011 creature:ROM/4/121.DAT@owned 1 0
 0x010d5012 creature:ROM/4/121.DAT@owned 1 0
 0x010d5013 creature:ROM/4/117.DAT@owned 1 0
@@ -168,16 +168,16 @@ FFXI_PRESENTATION_PLAN 1
 0x010d50a4 creature:ROM/5/75.DAT@owned-battle-stance 1 0
 0x010d50a5 creature:ROM/5/126.DAT@owned 1 0
 0x010d50a6 creature:ROM/5/75.DAT@owned-battle-stance 1 0
-0x010d50a7 creature:ROM/6/5.DAT@owned 1 0
+0x010d50a7 creature:ROM/6/10.DAT@owned 1 0
 0x010d50a8 creature:ROM/6/11.DAT@owned 1 0
 0x010d50aa creature:ROM/6/13.DAT@owned 1 0
 0x010d50ab creature:ROM/5/75.DAT@owned-battle-stance 1 0
 0x010d50ac creature:ROM/5/126.DAT@owned 1 0
-0x010d50ad creature:ROM/6/5.DAT@owned 1 0
+0x010d50ad creature:ROM/6/10.DAT@owned 1 0
 0x010d50ae creature:ROM/6/11.DAT@owned 1 0
 0x010d50b0 creature:ROM/6/13.DAT@owned 1 0
 0x010d50b1 creature:ROM/5/75.DAT@owned-battle-stance 1 0
-0x010d50b2 creature:ROM/6/5.DAT@owned 1 0
+0x010d50b2 creature:ROM/6/10.DAT@owned 1 0
 0x010d50b3 creature:ROM/6/11.DAT@owned 1 0
 0x010d50b5 creature:ROM/6/13.DAT@owned 1 0
 0x010d50b6 creature:ROM/5/75.DAT@owned-battle-stance 1 0

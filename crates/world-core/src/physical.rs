@@ -334,6 +334,7 @@ pub fn player(s: &State) -> Fighter {
         use crate::gear_mods::{add, Mod};
         f.accuracy = add(f.accuracy, s.gear(Mod::Accuracy));
         f.attack = add(f.attack, s.gear(Mod::Attack));
+        f.attack = crate::job_traits::scale_up(f.attack, s.side_run.valor.attack());
         f.evasion = add(f.evasion, s.gear(Mod::Evasion));
         f.damage = add(f.damage, s.gear(Mod::Damage) + s.gear(Mod::MainDamage));
         f.defense = add(f.defense, s.gear(Mod::Defense));
@@ -502,14 +503,18 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
         // Rampart is a separate timed effect; the ordinary Defense Bonus family
         // was combined across main/support jobs once in trait_modifiers.
         f.defense = s.paladin.defense(f.defense);
-        f.attack = s.dark_knight.attack(f.attack);
+        f.attack = s
+            .dark_knight
+            .attack(f.attack, s.merit("last_resort_effect"));
         f.attack = s.ranger.melee_attack(f.attack);
         f.accuracy = s.samurai.accuracy(
             s.career,
             f.accuracy,
             crate::loadout::two_handed_weapon(s.inventory.weapon),
         );
-        f.defense = s.dark_knight.defense(f.defense);
+        f.defense = s
+            .dark_knight
+            .defense(f.defense, s.merit("last_resort_effect"));
         f.accuracy = s
             .dark_knight
             .accuracy(s.career, f.accuracy, s.dark_knight_rewards.merits());
@@ -572,6 +577,9 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             f.evasion = f.evasion.saturating_add_signed(evasion);
             f.critical_bonus = f.critical_bonus.saturating_add(critical).min(100);
         }
+        let closed = crate::authority::closed_position(s);
+        f.accuracy = f.accuracy.saturating_add(closed);
+        f.evasion = f.evasion.saturating_add(closed);
     } else if let Ok(member) = Member::decode(id) {
         f.defense = crate::job_traits::scale_up(
             f.defense,
@@ -915,6 +923,8 @@ pub struct DefenseProfile {
     pub skills: [u16; 3],
     pub eligible: [bool; 3],
     pub shield: Option<(u8, u16)>,
+    /// Percent added to the parry rate after its own bounds (Battuta).
+    pub parry_bonus: u8,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DefenseOutcome {
@@ -964,11 +974,11 @@ pub fn resolve_defended_reported(
     let skill_index = |s| Skill::DEFENSIVE.iter().position(|v| *v == s).unwrap();
     let parry = skill_index(Skill::Parry);
     if p.eligible[parry]
-        && rng.roll(crate::defensive_skills::chance(
-            p.skills[parry],
-            a.accuracy,
-            None,
-        ))
+        && rng.roll(
+            crate::defensive_skills::chance(p.skills[parry], a.accuracy, None)
+                .saturating_add(p.parry_bonus)
+                .min(95),
+        )
     {
         return (
             DefenseOutcome {
@@ -1077,11 +1087,11 @@ pub fn resolve_weapon_skill(
     let index = |skill| Skill::DEFENSIVE.iter().position(|s| *s == skill).unwrap();
     let parry = index(Skill::Parry);
     if p.eligible[parry]
-        && rng.roll(crate::defensive_skills::chance(
-            p.skills[parry],
-            a.accuracy,
-            None,
-        ))
+        && rng.roll(
+            crate::defensive_skills::chance(p.skills[parry], a.accuracy, None)
+                .saturating_add(p.parry_bonus)
+                .min(95),
+        )
     {
         return DefenseOutcome {
             damage: 0,
@@ -1210,6 +1220,7 @@ fn profile(
         skills,
         eligible,
         shield,
+        parry_bonus: if player { s.battuta_parry() } else { 0 },
     }
 }
 fn opponent_pose(s: &State, id: u32) -> Option<(glam::Vec3, f32)> {

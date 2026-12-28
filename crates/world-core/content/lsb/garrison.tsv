@@ -1,0 +1,223 @@
+# Tears of Altana Offline: Garrison (world_core::side_systems::garrison).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29):
+#   scripts/globals/garrison_data.lua (each area's item and level cap, the
+#     rewards and their weights), scripts/enum/item.lua,
+#   scripts/zones/*/IDs.lua (the area's first Garrison message),
+#   sql/mob_spawn_points.sql, mob_groups.sql, mob_pools.sql (the attackers).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: re-expressed as rows by script; entity ids in hex.
+#   Two spots without a floor in the client (010681da, 0106f10b) are the next
+#   attacker's; they stand beside one another.
+# Rows (tab-separated):
+#   site  zone  cap  item  message  conquest   (its first Garrison and its first conquest message)
+#   mob  id  name  x  y  z  lowest  highest  model   (the last of a zone: its leader)
+#   loot  cap  weight  item
+site	100	20	1528	7936	7094
+mob	010641ca	Orcish Cursemaker	-429.382	-18.441	-204.904	20	25	621
+mob	010641cb	Orcish Cursemaker	-434.745	-20.208	-215.535	20	25	621
+mob	010641cc	Orcish Serjeant	-435.826	-20.212	-213.961	20	25	629
+mob	010641cd	Orcish Serjeant	-439.416	-20.337	-221.395	20	25	629
+mob	010641ce	Orcish Fighter	-438.286	-20.329	-221.266	20	25	614
+mob	010641cf	Orcish Fighter	-438.063	-20.457	-223.317	20	25	614
+mob	010641d0	Orcish Chasseur	-433.447	-20.013	-216.229	20	25	613
+mob	010641d1	Orcish Chasseur	-436.908	-20.423	-217.221	20	25	613
+mob	010641d2	Orcish Fighterchief	-438.622	-20.418	-222.698	25	25	624
+site	106	20	1529	7873	0
+mob	0106a1c9	Old Quadav	-560.733	39.555	71.004	20	25	646
+mob	0106a1ca	Old Quadav	-560.238	39.539	81.429	20	25	646
+mob	0106a1cb	Heliodor Quadav	-572.000	40.000	61.000	20	25	661
+mob	0106a1cc	Heliodor Quadav	-582.000	38.750	66.000	20	25	661
+mob	0106a1cd	Brass Quadav	-562.505	40.109	60.710	20	25	652
+mob	0106a1ce	Brass Quadav	-576.423	39.857	77.335	20	25	652
+mob	0106a1cf	Sapphirine Quadav	-566.559	39.566	72.583	20	25	671
+mob	0106a1d0	Sapphirine Quadav	-575.116	39.765	76.453	20	25	671
+mob	0106a1d1	Lead Quadav	-563.458	39.861	87.275	25	25	657
+site	115	20	1530	7832	7173
+mob	01073156	Yagudo Votary	-37.541	-12.485	318.528	20	25	580
+mob	01073157	Yagudo Votary	-37.660	-13.101	307.611	20	25	580
+mob	01073158	Yagudo Theologist	-20.000	-13.250	322.000	20	25	584
+mob	01073159	Yagudo Theologist	-20.001	-13.411	312.699	20	25	584
+mob	0107315a	Yagudo Follower	-28.717	-12.861	336.837	20	25	598
+mob	0107315b	Yagudo Follower	-16.538	-13.111	335.575	20	25	598
+mob	0107315c	Yagudo Priest	-28.192	-12.096	319.598	20	25	583
+mob	0107315d	Yagudo Priest	-37.298	-13.323	294.588	20	25	583
+mob	0107315e	Yagudo Condottiere	-38.000	-12.500	318.000	25	25	587
+site	103	30	1531	7774	7094
+mob	010671e9	Goblin Swordmaker	153.000	-7.870	99.000	30	35	492
+mob	010671ea	Goblin Swordmaker	150.000	-7.953	93.000	30	35	492
+mob	010671eb	Goblin Leecher	139.212	-7.499	84.984	30	35	488
+mob	010671ec	Goblin Leecher	137.000	-7.613	86.000	30	35	488
+mob	010671ed	Goblin Gaoler	154.000	-8.250	106.000	30	35	491
+mob	010671ee	Goblin Gaoler	175.000	-7.990	104.000	30	35	491
+mob	010671ef	Goblin Gambler	151.000	-8.121	102.000	30	35	494
+mob	010671f0	Goblin Gambler	143.000	-7.352	92.000	30	35	494
+mob	010671f1	Goblin Swindler	146.000	-7.864	99.000	35	35	484
+site	104	30	1532	8440	7094
+mob	010681d4	Orcish Fighter	67.926	0.422	8.893	30	35	616
+mob	010681d5	Orcish Fighter	49.375	0.267	3.777	30	35	616
+mob	010681d6	Orcish Chasseur	59.426	0.361	7.184	30	35	2051
+mob	010681d7	Orcish Chasseur	65.343	0.847	9.220	30	35	2051
+mob	010681d8	Orcish Serjeant	76.898	0.967	26.193	30	35	629
+mob	010681d9	Orcish Serjeant	45.089	0.261	5.450	30	35	629
+mob	010681da	Orcish Cursemaker	57.264	0.409	6.678	30	35	628
+mob	010681db	Orcish Cursemaker	57.264	0.409	6.678	30	35	628
+mob	010681dc	Orcish Colonel	68.668	0.691	35.729	35	35	624
+site	109	30	1533	8311	7094
+mob	0106d1d8	Old Quadav	456.860	24.503	422.368	30	35	645
+mob	0106d1d9	Old Quadav	466.152	25.001	437.123	30	35	645
+mob	0106d1da	Heliodor Quadav	468.410	24.991	431.814	30	35	666
+mob	0106d1db	Heliodor Quadav	459.516	24.593	439.988	30	35	666
+mob	0106d1dc	Brass Quadav	451.336	24.565	426.265	30	35	652
+mob	0106d1dd	Brass Quadav	453.575	25.005	443.281	30	35	652
+mob	0106d1de	Sapphirine Quadav	475.540	25.000	442.846	30	35	671
+mob	0106d1df	Sapphirine Quadav	440.435	24.984	425.450	30	35	671
+mob	0106d1e0	Cobalt Quadav	431.660	25.000	446.277	35	35	657
+site	118	30	1534	7806	7107
+mob	010761e2	Goblin Swordmaker	-494.333	-29.776	58.614	30	35	492
+mob	010761e3	Goblin Swordmaker	-494.540	-31.075	62.578	30	35	492
+mob	010761e4	Goblin Thespian	-488.025	-31.559	68.327	30	35	489
+mob	010761e5	Goblin Thespian	-483.184	-31.641	69.080	30	35	489
+mob	010761e6	Goblin Furrier	-476.634	-31.665	69.264	30	35	490
+mob	010761e7	Goblin Furrier	-471.909	-30.738	67.128	30	35	490
+mob	010761e8	Goblin Shaman	-467.780	-31.120	64.365	30	35	507
+mob	010761e9	Goblin Shaman	-463.815	-31.213	59.398	30	35	507
+mob	010761ea	Goblin Guide	-451.610	-32.269	84.223	35	35	491
+site	119	30	1535	8314	7094
+mob	010771cf	Yagudo Votary	-317.548	20.423	420.714	30	35	581
+mob	010771d0	Yagudo Votary	-296.029	19.033	403.780	30	35	581
+mob	010771d1	Yagudo Theologist	-308.384	17.590	406.712	30	35	589
+mob	010771d2	Yagudo Theologist	-312.227	16.989	407.905	30	35	589
+mob	010771d3	Yagudo Follower	-316.227	17.113	410.682	30	35	598
+mob	010771d4	Yagudo Follower	-304.097	19.024	404.515	30	35	598
+mob	010771d5	Yagudo Priest	-317.369	18.191	414.626	30	35	597
+mob	010771d6	Yagudo Priest	-321.568	18.574	424.613	30	35	597
+mob	010771d7	Yagudo Missionary	-335.720	12.787	402.576	35	35	2080
+site	126	30	1538	7765	7072
+mob	0107e13f	Giant Ranger	-232.893	-19.857	307.388	30	35	708
+mob	0107e140	Giant Ranger	-238.704	-19.150	302.990	30	35	708
+mob	0107e141	Giant Hunter	-254.556	-20.000	282.447	30	35	711
+mob	0107e142	Giant Hunter	-245.696	-20.005	281.911	30	35	711
+mob	0107e143	Giant Ranger	-234.981	-19.267	311.927	30	35	708
+mob	0107e144	Giant Ranger	-246.880	-19.955	312.185	30	35	708
+mob	0107e145	Giant Hunter	-244.831	-19.840	311.927	30	35	711
+mob	0107e146	Giant Hunter	-247.139	-19.865	310.121	30	35	711
+mob	0107e147	Hunting Chief	-204.310	-20.014	324.066	35	35	709
+site	111	40	1536	8249	0
+mob	0106f10a	Gigas Hillrazer	-39.623	-60.002	-121.633	40	45	709
+mob	0106f10b	Gigas Hillrazer	-12.359	-60.228	-130.689	40	45	709
+mob	0106f10c	Gigas Clearcutter	-12.359	-60.228	-130.689	40	45	711
+mob	0106f10d	Gigas Clearcutter	-8.184	-59.837	-123.527	40	45	711
+mob	0106f10e	Gigas Hillrazer	-4.377	-59.982	-118.493	40	45	709
+mob	0106f10f	Gigas Hillrazer	-2.931	-59.725	-110.482	40	45	709
+mob	0106f110	Gigas Clearcutter	-8.106	-59.382	-101.632	40	45	711
+mob	0106f111	Gigas Clearcutter	-37.466	-59.727	-129.476	40	45	711
+mob	0106f112	Gigas Overseer	-5.173	-59.889	-72.582	45	45	708
+site	121	40	1539	8054	7072
+mob	010791d0	Goblin Enchanter	-25.227	0.142	-137.358	40	45	504
+mob	010791d1	Goblin Enchanter	-37.005	0.204	-128.116	40	45	504
+mob	010791d2	Goblin Poacher	-29.320	-0.096	-133.107	40	45	496
+mob	010791d3	Goblin Poacher	-41.741	0.270	-129.432	40	45	496
+mob	010791d4	Goblin Bouncer	-33.353	0.031	-129.794	40	45	503
+mob	010791d5	Goblin Bouncer	-43.949	0.306	-130.314	40	45	503
+mob	010791d6	Goblin Reaper	-45.581	0.799	-137.188	40	45	501
+mob	010791d7	Goblin Reaper	-33.619	0.109	-123.840	40	45	501
+mob	010791d8	Goblin Doyen	-27.367	1.433	-106.923	45	45	675
+site	123	40	1542	7798	7072
+mob	0107b1ca	Brook Sahagin	-224.851	0.483	-392.204	40	45	1303
+mob	0107b1cb	Brook Sahagin	-241.024	0.605	-380.115	40	45	1303
+mob	0107b1cc	Rivulet Sahagin	-234.046	0.600	-382.865	40	45	1323
+mob	0107b1cd	Rivulet Sahagin	-245.131	0.595	-379.950	40	45	1323
+mob	0107b1ce	Lake Sahagin	-237.112	0.600	-380.605	40	45	1330
+mob	0107b1cf	Lake Sahagin	-249.035	0.520	-382.087	40	45	1330
+mob	0107b1d0	Brook Sahagin	-251.299	0.244	-385.378	40	45	1303
+mob	0107b1d1	Brook Sahagin	-227.041	-0.229	-386.997	40	45	1303
+mob	0107b1d2	Sahagin Patriarch	-227.735	0.506	-359.595	45	45	1326
+site	112	50	1537	8061	7085
+mob	010700fc	Demon Wizard	219.774	-20.312	-194.792	50	55	741
+mob	010700fd	Demon Wizard	224.706	-19.215	-198.858	50	55	741
+mob	010700fe	Demon Knight	223.537	-19.732	-204.459	50	55	743
+mob	010700ff	Demon Knight	217.510	-18.440	-217.884	50	55	743
+mob	01070100	Demon Wizard	212.448	-19.253	-220.718	50	55	741
+mob	01070101	Demon Wizard	206.226	-19.887	-219.857	50	55	741
+mob	01070102	Demon Knight	207.030	-21.532	-212.956	50	55	743
+mob	01070103	Demon Knight	210.307	-19.586	-219.722	50	55	743
+mob	01070104	Demon Aristocrat	247.114	-15.394	-200.155	55	55	747
+site	114	50	1540	7710	7072
+mob	0107217c	Hastatus XIII-LXXV	-251.792	8.111	-256.624	50	55	1263
+mob	0107217d	Hastatus XIII-XCVI	-252.320	8.101	-256.123	50	55	1263
+mob	0107217e	Sagittarius XIII-XXVI	-250.295	8.901	-257.493	50	55	1267
+mob	0107217f	Princeps XIII-LXXXIX	-256.141	8.146	-266.030	50	55	1267
+mob	01072180	Hastatus XIII-XXV	-245.455	8.005	-247.022	50	55	1263
+mob	01072181	Hastatus XIII-CXXVIII	-237.656	8.123	-239.454	50	55	1263
+mob	01072182	Triarius XIII-LIX	-243.545	8.000	-240.102	50	55	1284
+mob	01072183	Decurio XIII-LV	-234.979	8.771	-271.316	50	55	1282
+mob	01072184	Centurio XIII-V	-219.272	8.962	-242.247	55	55	1298
+site	124	50	1543	7756	7072
+mob	0107c1ba	Tonberry Creeper	216.516	1.360	-88.167	50	55	1183
+mob	0107c1bb	Tonberry Creeper	196.287	0.600	-98.315	50	55	1183
+mob	0107c1bc	Tonberry Hexer	204.159	0.566	-102.480	50	55	1217
+mob	0107c1bd	Tonberry Hexer	211.165	0.055	-100.819	50	55	1217
+mob	0107c1be	Tonberry Creeper	207.867	0.106	-94.150	50	55	1183
+mob	0107c1bf	Tonberry Creeper	209.323	0.455	-90.628	50	55	1183
+mob	0107c1c0	Tonberry Hexer	217.202	0.600	-83.085	50	55	1217
+mob	0107c1c1	Tonberry Hexer	220.634	0.627	-81.104	50	55	1217
+mob	0107c1c2	Tonberry Decimator	228.785	0.056	-104.925	55	55	1205
+site	113	99	1541	7897	7072
+mob	01071169	Goblin Pirate	-181.930	8.902	-81.113	75	80	484
+mob	0107116a	Goblin Pirate	-173.886	7.802	-55.598	75	80	484
+mob	0107116b	Goblin Duelist	-173.117	8.507	-82.060	75	80	489
+mob	0107116c	Goblin Duelist	-169.039	7.808	-59.505	75	80	489
+mob	0107116d	Goblin Doctor	-172.107	8.404	-77.371	75	80	488
+mob	0107116e	Goblin Doctor	-167.227	7.740	-64.635	75	80	488
+mob	0107116f	Goblin Professor	-167.709	8.088	-73.085	75	80	494
+mob	01071170	Goblin Professor	-166.489	7.922	-66.968	75	80	494
+mob	01071171	Goblin Boss	-145.696	8.626	-82.030	80	80	492
+loot	20	1000	4198
+loot	20	350	13818
+loot	20	350	14206
+loot	20	350	14314
+loot	20	350	14841
+loot	20	350	15147
+loot	30	1000	4198
+loot	30	350	17272
+loot	30	350	17580
+loot	30	350	17839
+loot	30	350	17940
+loot	30	350	18090
+loot	30	350	18212
+loot	40	1000	4198
+loot	40	350	13680
+loot	40	350	13681
+loot	40	350	14652
+loot	40	350	14653
+loot	40	350	14757
+loot	50	1000	4198
+loot	50	350	14744
+loot	50	350	14745
+loot	50	350	14746
+loot	50	350	14747
+loot	50	350	14748
+loot	50	350	14749
+loot	50	350	14750
+loot	50	350	14751
+loot	50	350	14752
+loot	50	350	14753
+loot	50	350	14754
+loot	50	350	14755
+loot	50	350	14756
+loot	99	1000	4247
+loot	99	350	17204
+loot	99	350	17465
+loot	99	350	17581
+loot	99	350	17697
+loot	99	350	17791
+loot	99	350	17824
+loot	99	350	17941
+loot	99	350	18000
+loot	99	350	18049
+loot	99	350	18091
+loot	99	350	18213
+loot	99	350	18352
+loot	99	350	18374

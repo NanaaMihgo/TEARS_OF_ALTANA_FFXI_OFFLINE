@@ -169,7 +169,7 @@ fn enemy_damage_rate_scales_damage_the_player_side_takes() {
     assert_eq!(hurt_player(&mut default.state, 37), 37);
 }
 
-mod camp {
+pub(super) mod camp {
     use super::*;
     use crate::area::{Actor, Binding, Definition, Role};
     use crate::campaign::Campaign;

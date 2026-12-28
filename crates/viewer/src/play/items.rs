@@ -14,7 +14,7 @@ pub(super) enum Entry {
 const SATCHEL_CHOICE: u32 = 1 << 16;
 impl Entry {
     /// The owned item id.
-    fn item_id(self) -> u32 {
+    pub(super) fn item_id(self) -> u32 {
         match self {
             Self::Bag(item) => item as u32,
             Self::Satchel(id) => u32::from(id),
@@ -26,7 +26,7 @@ impl Entry {
             Self::Satchel(id) => SATCHEL_CHOICE | u32::from(id),
         }
     }
-    fn label(self) -> String {
+    pub(super) fn label(self) -> String {
         match self {
             Self::Bag(item) => item_label(item).into(),
             Self::Satchel(id) => world_core::crafting::item_name(id),
@@ -99,7 +99,7 @@ impl PlayState {
             "Stack limit: 99".into(),
         ]
     }
-    fn item_choices(&self) -> Vec<Entry> {
+    pub(super) fn item_choices(&self) -> Vec<Entry> {
         let mut items: Vec<Entry> = self
             .inventory
             .stacks
@@ -122,6 +122,21 @@ impl PlayState {
             });
         }
         items
+    }
+    /// The held row of item `id`: the bag's first, then the satchel's.
+    pub(super) fn held_entry(&self, id: u32) -> Option<Entry> {
+        let satchel = u16::try_from(id).ok().map(Entry::Satchel);
+        let bag = Item::decode(id).ok().map(Entry::Bag);
+        [bag, satchel]
+            .into_iter()
+            .flatten()
+            .find(|e| self.entry_count(*e) > 0)
+    }
+    /// The row a choice of the item window names.
+    pub(super) fn chosen_entry(&self, choice: u32) -> Option<Entry> {
+        self.item_choices()
+            .into_iter()
+            .find(|e| e.choice() == choice)
     }
     /// How many of a row's item are held.
     fn entry_count(&self, entry: Entry) -> u16 {
@@ -192,7 +207,7 @@ impl PlayState {
         let mut lines: Vec<String> = owned.into_iter().collect();
         let entry = Entry::Satchel(id);
         if let Some(food) = world_core::meals::food(id) {
-            let gives = food.effects.labels();
+            let gives = food.labels();
             if !gives.is_empty() {
                 lines.push(gives.join("  "));
             }
@@ -203,8 +218,8 @@ impl PlayState {
                 "Crystal | Use opens Synthesis"
             } else if world_core::meals::food(id).is_some() {
                 "Food | Use eats it"
-            } else if world_core::meals::medicine(id).is_some() {
-                "Medicine | Use takes it"
+            } else if world_core::item_uses::row(id).is_some() {
+                "Use takes a moment; moving breaks it off"
             } else {
                 "Kept in the crafting satchel | Y Synthesis uses or sells it"
             }
@@ -367,6 +382,9 @@ impl PlayState {
                 details = pge;
             }
         }
+        if let Some(note) = selected.and_then(|i| self.enchantment_note(i as u16)) {
+            details.push(note);
+        }
         // The temporary items (`world_core::temporary_items`): listed, used
         // with the chat's `/temp NAME`.
         if !self.temporary.is_empty() {
@@ -400,7 +418,7 @@ impl PlayState {
             details,
             quantity,
             owned,
-            use_label: match selected.and_then(world_core::authority::item_use_command) {
+            use_label: match selected.and_then(|i| self.item_command(i)) {
                 Some(Command::EquipWeapon(_) | Command::EquipSlot { .. }) => "Equip",
                 Some(Command::LearnRealScroll(_) | Command::LearnScroll(_)) => "Learn",
                 _ => "Use",
@@ -450,12 +468,17 @@ impl PlayState {
             self.open_synthesis_with(item as u16);
             return;
         }
-        let Some(command) = world_core::authority::item_use_command(item) else {
+        let Some(command) = self.item_command(item) else {
             self.set_notice(Some("No use action for this item".into()));
             return;
         };
         if let Some(reason) = self.item_use_blocker(item) {
             self.set_notice(Some(reason.into()));
+            return;
+        }
+        // Its log lines tell what a timed use does.
+        if let Command::Craft(world_core::authority::CraftIntent::Use(id)) = command {
+            self.use_satchel_item(id);
             return;
         }
         let changed = self.command(command);
@@ -488,7 +511,11 @@ impl PlayState {
             self.open_synthesis_with(id);
             return;
         }
-        match self.satchel_use_blocker(id) {
+        let blocker = match world_core::meals::food(id) {
+            Some(_) => self.satchel_use_blocker(id),
+            None => self.use_blocker(id),
+        };
+        match blocker {
             Some(why) => self.set_notice(Some(why.into())),
             None => {
                 self.synth_command(world_core::authority::CraftIntent::Use(id));

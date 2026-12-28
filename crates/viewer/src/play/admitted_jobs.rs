@@ -432,6 +432,36 @@ fn catalogue(job: Job) -> Vec<Row> {
     }
     rows
 }
+/// The abilities of `job` in `world_core::job_kit`, menu ids 9300 + the
+/// ability's code.
+fn kit_rows(job: Job) -> Vec<Row> {
+    use world_core::job_kit::Ability;
+    Ability::of(job)
+        .into_iter()
+        .map(|a| {
+            let d = a.definition();
+            let mut line = format!("{} {} | recast {}s", job.label(), d.level, d.recast);
+            if d.tp > 0 {
+                line += &format!(" | {} TP", d.tp);
+            }
+            if a.moves() > 0 {
+                line += " | uses Finishing Moves";
+            }
+            if let Some((_, seconds)) = a.effect() {
+                line += &format!(" | lasts {seconds}s");
+            }
+            if d.merit.is_some() {
+                line += " | learned by a merit";
+            }
+            Row {
+                id: 9300 + u16::from(a.code()),
+                label: d.label.into(),
+                command: Command::JobKit(a),
+                details: vec![line],
+            }
+        })
+        .collect()
+}
 /// The level 76-99 abilities of `job` (`world_core::post75_abilities`), menu
 /// ids 9200 + the ability's record slot (9200-9231).
 fn post75_rows(job: Job) -> Vec<Row> {
@@ -639,6 +669,7 @@ pub(super) fn menu_command(id: u16) -> Option<Command> {
             world_core::expansion_runtime::Ability::decode((id - 9120) as u8)?,
         )),
         // The level 76-99 abilities (`post75_rows`).
+        9300..=9399 => Command::JobKit(world_core::job_kit::Ability::decode((id - 9300) as u8)?),
         9200..=9231 => Command::Post75Ability(world_core::post75_abilities::Ability::decode(
             (id - 9200) as u8,
         )?),
@@ -671,8 +702,9 @@ pub(super) fn magic_category(id: u16) -> Option<usize> {
         4000..=4106 => Some(6),
         7020..=7028 | 7040..=7047 => Some(2),
         7031 => Some(1),
-        // re796: Geomancy and Foil in the White Magic list.
-        9000..=9059 | 9100 => Some(1),
+        9000..=9059 => Some(7),
+        // re796: Foil in the White Magic list.
+        9100 => Some(1),
         _ => None,
     }
 }
@@ -738,6 +770,11 @@ impl PlayState {
                 .post75_ability_blocker(a)
                 .or(self.moving.then_some("Stop moving first"));
         }
+        if let Command::JobKit(a) = command {
+            return self
+                .job_kit_blocker(a)
+                .or(self.moving.then_some("Stop moving first"));
+        }
         match self.career.main()? {
             Job::Ninja => self.ninja_menu_blocker(command, self.moving),
             Job::BlueMage => self.blue_menu_blocker(command, self.moving),
@@ -755,6 +792,7 @@ impl PlayState {
     fn admitted_recast(&self, command: Command) -> Option<u32> {
         use world_core::blue_set::Ability as Blue;
         Some(match command {
+            Command::JobKit(a) => self.job_kit_recast(a),
             Command::UseWaltz(_) => self.dancer_state.waltz_recast().into(),
             Command::UseSamba(_) => self.dancer_state.samba_recast().into(),
             Command::UseStep(_) => self.dancer_state.step_recast().into(),
@@ -780,6 +818,7 @@ impl PlayState {
             return vec![];
         };
         let mut rows = catalogue(job);
+        rows.extend(kit_rows(job));
         // Past 75 only: the 1-75 menus stay as they were.
         if world_core::melee_skills::career_level(self.career) > world_core::post75::FROZEN_LEVEL {
             rows.extend(post75_rows(job));
@@ -819,6 +858,16 @@ impl PlayState {
                     )
                 } else {
                     match job {
+                        _ if matches!(r.command, Command::JobKit(a) if a.effect().is_some()) => {
+                            let Command::JobKit(a) = r.command else {
+                                unreachable!()
+                            };
+                            let left = a
+                                .effect()
+                                .and_then(|(e, _)| self.job_kit.held(0, e))
+                                .map_or(0, |h| h.left);
+                            format!("Effect {}s", left.div_ceil(60))
+                        }
                         Job::Dancer => format!(
                             "TP {} | Waltz ready {}s | Step ready {}s | Finishing Moves {}",
                             self.tactical.amount(),

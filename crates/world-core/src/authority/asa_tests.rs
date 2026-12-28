@@ -195,8 +195,25 @@ fn the_line_walks_from_windurst_to_the_stop() {
         assert_eq!(h.state.asa_called, Some(c.prime));
         // Called once: touching it again while it stands does nothing.
         assert!(!asa_actions::talk(h.state.as_mut(), c.protocrystal));
+        // A pet that stands here goes on standing here, so a save still fits.
+        let (scene, before) = {
+            let a = h.state.area.as_ref().unwrap();
+            (a.binding().scene, a.identity())
+        };
+        let jug = crate::beastmaster::JugId::CarrotBroth.definition().profile;
+        let pet =
+            crate::pets::Admission::called(crate::pets::Owner::Player, jug, 20, scene, before)
+                .unwrap();
+        h.state.pets.player_mut().admit(pet).unwrap();
         h.summon_quest_spawns().unwrap();
         assert!(h.state.quest_spawn_present(c.prime));
+        let with = h.state.area.as_ref().unwrap().identity();
+        assert_ne!(with, before);
+        assert_eq!(h.state.pets.player().population(), with);
+        h.dismiss_quest_spawns().unwrap();
+        assert_eq!(h.state.pets.player().population(), before);
+        h.state.pets.player_mut().retire();
+        h.summon_quest_spawns().unwrap();
         asa_actions::defeated(h.state.as_mut(), c.prime);
         assert_eq!(h.state.asa_called, None);
         assert!(h.state.asa.won(asa_index(c)));

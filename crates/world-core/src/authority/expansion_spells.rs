@@ -19,6 +19,10 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
         }
         Kind::Aspir => aspir(state, cast),
         Kind::Poison => poison(state, cast),
+        Kind::Kit => Ok(kit_spells::friendly(state, cast)),
+        Kind::Mark => mark(state, cast),
+        Kind::Raise => Ok(kit_spells::arise(state, cast)),
+        Kind::Steal => steal(state, cast),
         // The shared healing and damage paths resolve these.
         Kind::Ra | Kind::Heal | Kind::Nuke | Kind::Ja => Ok(false),
     }
@@ -200,4 +204,63 @@ fn poison(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Stri
         landed |= applied;
     }
     Ok(landed || primary.active())
+}
+
+fn mark(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String> {
+    let Some((round, _)) = engaged(state, cast) else {
+        return Ok(false);
+    };
+    let id = round.opponent.npc_id();
+    let divisor = divisor(state, round, cast.spell);
+    let (applied, duration) = kit_spells::enfeeble(state, cast.spell, round, divisor);
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::ControlMagic {
+            spell: cast.spell,
+            opponent: round.opponent,
+            applied,
+            amount: 0,
+            duration: if applied { duration } else { 0 },
+            hp: 0,
+            mp: 0,
+        },
+    );
+    enmity_action(state, id, 0);
+    Ok(true)
+}
+
+/// Absorb-Attri takes one enhancement off the target, as Dispel does, and a
+/// second under Nether Void. ENGINE: what it takes is lost, since a monster's
+/// enhancements have no counterpart on the player.
+fn steal(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String> {
+    let Some((round, _)) = engaged(state, cast) else {
+        return Ok(false);
+    };
+    let id = round.opponent.npc_id();
+    let mut taken = 0;
+    if divisor(state, round, cast.spell) != 0 {
+        let double = state
+            .post75_abilities
+            .consume(crate::post75_abilities::Ability::NetherVoid);
+        let most = if double { 2 } else { 1 };
+        while taken < most
+            && bard_enfeebling_actions::dispel_target(state, crate::pets::Target::Enemy(id), 0)
+        {
+            taken += 1;
+        }
+    }
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::ControlMagic {
+            spell: cast.spell,
+            opponent: round.opponent,
+            applied: taken > 0,
+            amount: taken,
+            duration: 0,
+            hp: 0,
+            mp: 0,
+        },
+    );
+    enmity_action(state, id, 0);
+    Ok(true)
 }

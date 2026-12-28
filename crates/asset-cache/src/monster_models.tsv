@@ -123,15 +123,15 @@ Tunnel Worm	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	high	br
 Rock Eater	worm	426	ROM/152/21.DAT	owned-stationary	1.00	33e11e18a60ed1db	medium	grey worm palette, stationary (was the cockatrice rig)
 Snipper	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	blue crab rig
 River Crab	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	blue crab rig
-Robber Crab	crab	355	ROM/304/109.DAT	owned	1.00	4cfb46bb92e13d14	medium	brown crab palette
-Clipper	crab	355	ROM/304/109.DAT	owned	1.00	4cfb46bb92e13d14	medium	brown crab palette
+Robber Crab	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	LandSandBoat pool look model 356
+Clipper	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	high	LandSandBoat pool look model 356
 Goobbue	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	high	owned goobbue rig (was the gigas rig)
 Goobbue Farmer	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	high	owned goobbue rig (was the gigas rig)
 Poison Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was the goobbue rig)
 Jugner Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig (was model 320, not a funguar)
 Marsh Funguar	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	owned funguar rig
 Poltergeist	evil_weapon	451	ROM/5/84.DAT	owned	1.00	aff9fc1db94f4214	high	LandSandBoat pool look model 451, an Evil Weapon (was the ghost rig)
-Lost Soul	ghost	369	ROM/249/51.DAT	owned	1.00	c7f92f1bc02d3dc1	medium	ghost rig, purple palette (was a skeleton); F1: the name is a ghost-family name in general knowledge, the palette choice stays authored
+Lost Soul	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	high	LandSandBoat pool look model 572
 Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
 Tiny Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
 Yuhtunga Mandragora	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	high	white mandragora rig
@@ -146,7 +146,7 @@ Flamingo	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	pink wading-bi
 Bomb	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
 Grenade	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
 Explosure	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	high	red bomb rig
-Exoray	morbol	-	models/morbol.creature	cache	1.00	b26df6a9d6ac2095	medium	morbol family (was the funguar rig)
+Exoray	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	high	LandSandBoat pool look model 376
 Orcish Fodder	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	high	tier-0 orc, axe (warrior); was the Hume stand-in
 Fodderchief Vokdek	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	tier-0 orc, war axe; was the Hume stand-in
 Sureshot Snatgat	orc	619	ROM/6/101.DAT	owned	1.00	015be50be9550adb	medium	tier-0 orc, bow; was the Hume stand-in
@@ -1031,6 +1031,178 @@ entity:010ce082	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Fire G
 entity:010ce083	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Water Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
 entity:010ce084	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Wind Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
 entity:010ce085	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Earth Golem, a monster of the orb battlefield Idol Thoughts (world_core::bcnm); LandSandBoat pool look model 432
+entity:010900be	adamantoise	401	ROM/136/14.DAT	owned	1.00	12ada74960eba9a4	medium	Tartaruga Gigante, a monster of the battlefield The Hills are Alive (world_core::bcnm); LandSandBoat pool look model 401
+entity:0108b09d	behemoth	404	ROM/5/52.DAT	owned	1.00	70a6c5ee17fd4f29	medium	Chlevnik, a monster of the battlefield Horns of War (world_core::bcnm); LandSandBoat pool look model 404
+entity:0109209a	wyrm	783	ROM/172/74.DAT	owned	1.00	d94ac9f200cdc407	medium	Wyrm, a monster of the battlefield Early Bird Catches the Wyrm (world_core::bcnm); LandSandBoat pool look model 783
+entity:010900d0	ahriman	264	ROM/4/106.DAT	owned	1.00	8a1d8b704bb6fabc	medium	Osschaart, a monster of the battlefield Copycat (world_core::bcnm); LandSandBoat pool look model 264
+entity:0108b0af	dragon	420	ROM/5/62.DAT	owned	1.00	14b118bcf74157f0	medium	Dragonian Berzerker, a monster of the battlefield Double Dragonian (world_core::bcnm); LandSandBoat pool look model 420
+entity:0108b0b0	dragon	420	ROM/5/62.DAT	owned	1.00	14b118bcf74157f0	medium	Dragonian Minstrel, a monster of the battlefield Double Dragonian (world_core::bcnm); LandSandBoat pool look model 420
+entity:010920af	treant	394	ROM/150/13.DAT	owned	1.00	75b28111d35f25e0	medium	Gilagoge Tlugvi, a monster of the battlefield Season's Greetings (world_core::bcnm); LandSandBoat pool look model 394
+entity:010920b0	treant	388	ROM/5/46.DAT	owned	1.00	2c1b7add215d7a80	medium	Goga Tlugvi, a monster of the battlefield Season's Greetings (world_core::bcnm); LandSandBoat pool look model 388
+entity:010920b1	treant	391	ROM/148/68.DAT	owned	1.00	3da39419d8ba4962	medium	Ulagohvsdi Tlugvi, a monster of the battlefield Season's Greetings (world_core::bcnm); LandSandBoat pool look model 391
+entity:010920b2	treant	395	ROM/148/69.DAT	owned	1.00	16a39594ded680ed	medium	Gola Tlugvi, a monster of the battlefield Season's Greetings (world_core::bcnm); LandSandBoat pool look model 395
+entity:010a8025	sabotender	373	ROM/5/39.DAT	owned	1.00	a9bde338dbfc1943	medium	Sabotender Campeon, a monster of the battlefield Cactuar Suave (world_core::bcnm); LandSandBoat pool look model 373
+entity:010a8026	cactaur	372	ROM/5/38.DAT	owned	1.00	b5a2909192ff2322	medium	Sabotender Amante, a monster of the battlefield Cactuar Suave (world_core::bcnm); LandSandBoat pool look model 372
+entity:010a8027	cactaur	372	ROM/5/38.DAT	owned	1.00	b5a2909192ff2322	medium	Sabotender Amante, a monster of the battlefield Cactuar Suave (world_core::bcnm); LandSandBoat pool look model 372
+entity:010ce0cd	spider	313	ROM/119/75.DAT	owned	1.00	27b8ebc2b7d70968	medium	Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 313
+entity:010ce0cf	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d0	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d1	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d2	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d3	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d4	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d5	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010ce0d6	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	Son of Anansi, a monster of the battlefield Come Into My Parlor (world_core::bcnm); LandSandBoat pool look model 311
+entity:010900e2	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:010900e3	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:010900e4	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:010900e5	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:010900e6	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:010900e7	scorpion	284	ROM/4/117.DAT	owned	1.00	0fab718a708d7522	medium	Platoon Scorpion, a monster of the battlefield Operation Desert Swarm (world_core::bcnm); LandSandBoat pool look model 284
+entity:0108b0b8	ram	344	ROM/5/21.DAT	owned	1.00	e21ae84593875013	medium	Aries, a monster of the battlefield Today's Horoscope (world_core::bcnm); LandSandBoat pool look model 344
+entity:010920be	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	King of Cups, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010920bf	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	King of Batons, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010920c0	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	King of Swords, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010920c1	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	King of Coins, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010920c2	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Queen of Cups, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010920c3	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Queen of Batons, a monster of the battlefield Royale Ramble (world_core::bcnm); LandSandBoat pool look model 431
+entity:010a8031	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Radiant Wyvern, a monster of the battlefield Eye of the Storm (world_core::bcnm); LandSandBoat pool look model 398
+entity:010a8032	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Blizzard Wyvern, a monster of the battlefield Eye of the Storm (world_core::bcnm); LandSandBoat pool look model 398
+entity:010a8033	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Lightning Wyvern, a monster of the battlefield Eye of the Storm (world_core::bcnm); LandSandBoat pool look model 398
+entity:010a8034	wyvern	398	ROM/97/81.DAT	owned	1.00	70818793258dfbd8	medium	Chaos Wyvern, a monster of the battlefield Eye of the Storm (world_core::bcnm); LandSandBoat pool look model 398
+entity:010ce0eb	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Fire Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010ce0ec	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Ice Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010ce0ed	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Air Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010ce0ee	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Earth Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010ce0ef	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Thunder Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010ce0f0	magic_pot	412	ROM/5/56.DAT	owned	1.00	e8723431bf35a77d	medium	Water Pot, a monster of the battlefield E-vase-ive Action (world_core::bcnm); LandSandBoat pool look model 412
+entity:010900f7	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Titanis Max, a monster of the battlefield Prehistoric Pigeons (world_core::bcnm); LandSandBoat pool look model 336
+entity:010900f8	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Titanis Jax, a monster of the battlefield Prehistoric Pigeons (world_core::bcnm); LandSandBoat pool look model 336
+entity:010900f9	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Titanis Xax, a monster of the battlefield Prehistoric Pigeons (world_core::bcnm); LandSandBoat pool look model 336
+entity:010900fa	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	Titanis Dax, a monster of the battlefield Prehistoric Pigeons (world_core::bcnm); LandSandBoat pool look model 336
+entity:0108b0be	morbol	380	ROM/5/42.DAT	owned	1.00	b26df6a9d6ac2095	medium	Evil Oscar, a monster of the battlefield Contaminated Colosseum (world_core::bcnm); LandSandBoat pool look model 380
+entity:010920d3	cockatrice	288	ROM/4/121.DAT	owned	1.00	d9053ab8485f8fc8	medium	Giant Moa, a monster of the battlefield Moa Constrictors (world_core::bcnm); LandSandBoat pool look model 288
+entity:010920d4	cockatrice	288	ROM/4/121.DAT	owned	1.00	d9053ab8485f8fc8	medium	Giant Moa, a monster of the battlefield Moa Constrictors (world_core::bcnm); LandSandBoat pool look model 288
+entity:010a8040	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Purson, a monster of the battlefield The Scarlet King (world_core::bcnm); LandSandBoat pool look model 402
+entity:010ce101	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce102	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce103	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce104	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce105	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce106	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce107	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce108	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Hell Fly, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010ce100	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	Beelzebub, a monster of the battlefield Infernal Swarm (world_core::bcnm); LandSandBoat pool look model 272
+entity:010900a3	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	medium	Time Bomb, a monster of the battlefield 3, 2, 1... (world_core::bcnm); LandSandBoat pool look model 281
+entity:010900c4	goobbue	296	ROM/4/125.DAT	owned	1.00	9ec3e368885f82ab	medium	The Waughroon Kid, a monster of the battlefield The Final Bout (world_core::bcnm); LandSandBoat pool look model 296
+entity:01090086	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:01090087	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:01090088	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:01090089	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:0109008a	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:0109008b	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:0109008c	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:0109008d	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Princess Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:01090085	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Queen Jelly, a monster of the battlefield Royal Jelly (world_core::bcnm); LandSandBoat pool look model 292
+entity:01092079	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Small Box, a monster of the battlefield Treasure and Tribulations (world_core::bcnm); LandSandBoat pool look model 259
+entity:0109207a	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Medium Box, a monster of the battlefield Treasure and Tribulations (world_core::bcnm); LandSandBoat pool look model 259
+entity:0109207b	mimic	259	ROM/97/10.DAT	owned	1.00	5965d08ceec9fdac	medium	Large Box, a monster of the battlefield Treasure and Tribulations (world_core::bcnm); LandSandBoat pool look model 259
+entity:010ce0af	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Chahnameed's Stomach, a monster of the battlefield An Awful Autopsy (world_core::bcnm); LandSandBoat pool look model 320
+entity:010ce0b0	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Chahnameed's Intestines, a monster of the battlefield An Awful Autopsy (world_core::bcnm); LandSandBoat pool look model 320
+entity:010ce0b1	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Chahnameed's Liver, a monster of the battlefield An Awful Autopsy (world_core::bcnm); LandSandBoat pool look model 320
+entity:010ce0b2	doomed	320	ROM/5/9.DAT	owned	1.00	23ced24a76e37e29	medium	Chahnameed, a monster of the battlefield An Awful Autopsy (world_core::bcnm); LandSandBoat pool look model 320
+entity:010ce064	sphere	315	ROM/97/80.DAT	owned+strike-atb0	1.00	340bfc60fe829efd	medium	Doll Factory, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 315
+entity:010ce065	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Generic Doll, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 304
+entity:010ce066	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Generic Doll, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 304
+entity:010ce067	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Generic Doll, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 304
+entity:010ce068	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Generic Doll, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 304
+entity:010ce069	doll	304	ROM/5/1.DAT	owned	1.00	d94c35162dd6363e	medium	Generic Doll, a monster of the battlefield Factory Rejects (world_core::bcnm); LandSandBoat pool look model 304
+entity:010ce079	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Ghul-I-Beaban, a monster of the battlefield Undying Promise (world_core::bcnm); LandSandBoat pool look model 564
+entity:010ce07c	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Ghul-I-Beaban, a monster of the battlefield Undying Promise (world_core::bcnm); LandSandBoat pool look model 564
+entity:010ce07f	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Ghul-I-Beaban, a monster of the battlefield Undying Promise (world_core::bcnm); LandSandBoat pool look model 564
+entity:010ce07a	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Ghul-I-Beaban, a monster of the battlefield Undying Promise (world_core::bcnm); LandSandBoat pool look model 564
+entity:010ce07d	skeleton	564	ROM/6/54.DAT	owned	1.00	ec6e4b1e3baaff4c	medium	Ghul-I-Beaban, a monster of the battlefield Undying Promise (world_core::bcnm); LandSandBoat pool look model 564
+entity:010ce055	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Capelthwaite, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce056	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Freybug, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce057	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Rongeur D'os, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce058	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Guytrash, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce05a	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Capelthwaite, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce05b	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Freybug, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce05c	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Rongeur D'os, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce05d	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Guytrash, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce05f	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Capelthwaite, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce060	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Freybug, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce061	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Rongeur D'os, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce062	hound	364	ROM/5/33.DAT	owned	1.00	d683a5f7499b698a	medium	Guytrash, a monster of the battlefield Let Sleeping Dogs Die (world_core::bcnm); LandSandBoat pool look model 364
+entity:010ce049	evil_weapon	479	ROM/142/96.DAT	owned	1.00	d71b175173c2f043	medium	Gladiatorial Weapon, a monster of the battlefield Die by the Sword (world_core::bcnm); LandSandBoat pool look model 479
+entity:010ce04a	evil_weapon	479	ROM/142/96.DAT	owned	1.00	d71b175173c2f043	medium	Gladiatorial Weapon, a monster of the battlefield Die by the Sword (world_core::bcnm); LandSandBoat pool look model 479
+entity:010ce04b	evil_weapon	479	ROM/142/96.DAT	owned	1.00	d71b175173c2f043	medium	Gladiatorial Weapon, a monster of the battlefield Die by the Sword (world_core::bcnm); LandSandBoat pool look model 479
+entity:010a8016	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Secutor XI-XXXII, a monster of the battlefield Legion XI Comitatensis (world_core::bcnm); LandSandBoat pool look model 1263
+entity:010a8017	antica	1281	ROM/159/28.DAT	owned	1.00	3a80c92bcc67e664	medium	Retiarius XI-XIX, a monster of the battlefield Legion XI Comitatensis (world_core::bcnm); LandSandBoat pool look model 1281
+entity:010a8018	antica	1297	ROM/159/29.DAT	owned	1.00	9460475bcfe1ab7b	medium	Hoplomachus XI-XXVI, a monster of the battlefield Legion XI Comitatensis (world_core::bcnm); LandSandBoat pool look model 1297
+entity:010a8019	antica	1276	ROM/159/27.DAT	owned	1.00	5b1a5a1d99d0e293	medium	Centurio XI-I, a monster of the battlefield Legion XI Comitatensis (world_core::bcnm); LandSandBoat pool look model 1276
+entity:010a5013	demon	746	ROM/7/70.DAT	owned	1.00	e78aca7c4b0fe0a6	medium	Grand Marquis Chomiel, a monster of the battlefield Kindred Spirits (world_core::bcnm); LandSandBoat pool look model 746
+entity:010a5014	demon	753	ROM/7/77.DAT	owned	1.00	dc008d224b4ece30	medium	Duke Amduscias, a monster of the battlefield Kindred Spirits (world_core::bcnm); LandSandBoat pool look model 753
+entity:010a5015	demon	751	ROM/7/75.DAT	owned	1.00	c55cc856e730bb23	medium	Count Andromalius, a monster of the battlefield Kindred Spirits (world_core::bcnm); LandSandBoat pool look model 751
+entity:010a5016	demon	754	ROM/7/78.DAT	owned	1.00	f1b28b46179a3d14	medium	Duke Dantalian, a monster of the battlefield Kindred Spirits (world_core::bcnm); LandSandBoat pool look model 754
+entity:01043001	colibri	1720	ROM/301/113.DAT	owned-hidden-defeat	1.00	02551814af6c2757	medium	Mocking Colibri, a monster of the battlefield Making a Mockery (world_core::bcnm); LandSandBoat pool look model 1720
+entity:01040001	wamouracampa	1802	ROM/258/96.DAT	owned-hidden-defeat	1.00	f1f93623e2ffa802	medium	Watch Wamoura, a monster of the battlefield Tough Nut to Crack (world_core::bcnm); LandSandBoat pool look model 1802
+entity:01039019	orobon	1729	ROM/258/88.DAT	owned	1.00	3a076e65cf721bc8	medium	Angler Orobon, a monster of the battlefield Compliments to the Chef (world_core::bcnm); LandSandBoat pool look model 1729
+entity:01040007	flan	1799	ROM/310/37.DAT	owned-hidden-defeat	1.00	95e8f71095414759	medium	Two-faced Flan, a monster of the battlefield Happy Caster (world_core::bcnm); LandSandBoat pool look model 1799
+entity:01043007	puk	1744	ROM/249/64.DAT	owned	1.00	3c59339cece10e7e	medium	Phantom Puk, a monster of the battlefield Shadows of the Mind (world_core::bcnm); LandSandBoat pool look model 1744
+entity:01011004	thinker	1128	ROM/249/58.DAT	owned	1.00	2c31edd62c61f530	medium	Cogitator, a monster of the battlefield Simulant (world_core::bcnm); LandSandBoat pool look model 1128
+entity:01011005	weeper	1112	ROM3/5/39.DAT	owned	1.00	73e6c49bbd7892ef	medium	Weeper, a monster of the battlefield Simulant (world_core::bcnm); LandSandBoat pool look model 1112
+entity:01011006	weeper	1112	ROM3/5/39.DAT	owned	1.00	73e6c49bbd7892ef	medium	Weeper, a monster of the battlefield Simulant (world_core::bcnm); LandSandBoat pool look model 1112
+entity:01011007	weeper	1112	ROM3/5/39.DAT	owned	1.00	73e6c49bbd7892ef	medium	Weeper, a monster of the battlefield Simulant (world_core::bcnm); LandSandBoat pool look model 1112
+entity:01015004	craver	1139	ROM/249/60.DAT	owned	1.00	88ca05062c1e0c66	medium	Envier, a monster of the battlefield Playing Host (world_core::bcnm); LandSandBoat pool look model 1139
+entity:01015005	seether	1121	ROM3/9/41.DAT	owned	1.00	1c4a7a240632f7ff	medium	Seether, a monster of the battlefield Playing Host (world_core::bcnm); LandSandBoat pool look model 1121
+entity:01015006	seether	1121	ROM3/9/41.DAT	owned	1.00	1c4a7a240632f7ff	medium	Seether, a monster of the battlefield Playing Host (world_core::bcnm); LandSandBoat pool look model 1121
+entity:01015007	seether	1121	ROM3/9/41.DAT	owned	1.00	1c4a7a240632f7ff	medium	Seether, a monster of the battlefield Playing Host (world_core::bcnm); LandSandBoat pool look model 1121
+entity:01006004	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Rabbit, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:01006005	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Leveret, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:01006006	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Leveret, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:01006007	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Leveret, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:01006008	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Leveret, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:01006009	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	Bearclaw Leveret, a monster of the battlefield Follow the White Rabbit (world_core::bcnm); LandSandBoat pool look model 270
+entity:0100601a	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:0100601b	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:0100601c	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:0100601d	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:0100601e	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:0100601f	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006022	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006023	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006024	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006025	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006026	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006027	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	Snow Devil, a monster of the battlefield When Hell Freezes Over (world_core::bcnm); LandSandBoat pool look model 278
+entity:01006031	taurus	1359	ROM/185/4.DAT	owned	1.00	36f998cfb22eb66e	medium	Eldertaur, a monster of the battlefield Brothers (world_core::bcnm); LandSandBoat pool look model 1359
+entity:01006032	taurus	1359	ROM/185/4.DAT	owned	1.00	36f998cfb22eb66e	medium	Mindertaur, a monster of the battlefield Brothers (world_core::bcnm); LandSandBoat pool look model 1359
+entity:0100603a	buffalo	1357	ROM/156/41.DAT	owned	1.00	7b7c050924247e61	medium	Apis, a monster of the battlefield Holy Cow (world_core::bcnm); LandSandBoat pool look model 1357
+entity:01008022	eft	1349	ROM/152/125.DAT	owned	1.00	46a7be68d7acbcb7	medium	Race Runner, a monster of the battlefield Like the Wind (world_core::bcnm); LandSandBoat pool look model 1349
+entity:01008011	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	Tuchulcha, a monster of the battlefield Sheep in Antlion's Clothing (world_core::bcnm); ENGINE-AUTHORED stand-in: its own look 1348 converts with no export
+entity:01008012	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	Swift Hunter, a monster of the battlefield Sheep in Antlion's Clothing (world_core::bcnm); ENGINE-AUTHORED stand-in: its own look 1348 converts with no export
+entity:01008013	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	Shrewd Hunter, a monster of the battlefield Sheep in Antlion's Clothing (world_core::bcnm); ENGINE-AUTHORED stand-in: its own look 1348 converts with no export
+entity:01008014	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	Armored Hunter, a monster of the battlefield Sheep in Antlion's Clothing (world_core::bcnm); ENGINE-AUTHORED stand-in: its own look 1348 converts with no export
+entity:01008028	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Parata, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:01008029	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Bladmall, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802a	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Parata, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802b	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Parata, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802c	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Parata, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802d	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Bladmall, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802e	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Bladmall, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0100802f	uragnite	1361	ROM/259/15.DAT	owned	1.00	00a0b59afe349d68	medium	Nepionic Bladmall, a monster of the battlefield Shell We Dance (world_core::bcnm); LandSandBoat pool look model 1361
+entity:0103900d	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Imp Bandsman, a monster of the battlefield Call to Arms (world_core::bcnm); LandSandBoat pool look model 1726
+entity:0103900e	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Imp Bandsman, a monster of the battlefield Call to Arms (world_core::bcnm); LandSandBoat pool look model 1726
+entity:0103900f	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Imp Bandsman, a monster of the battlefield Call to Arms (world_core::bcnm); LandSandBoat pool look model 1726
+entity:01039010	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Imp Bandsman, a monster of the battlefield Call to Arms (world_core::bcnm); LandSandBoat pool look model 1726
+entity:01039011	imp	1726	ROM4/12/60.DAT	owned	1.00	735159ae350522d4	medium	Imp Bandsman, a monster of the battlefield Call to Arms (world_core::bcnm); LandSandBoat pool look model 1726
+entity:0100d025	bugbear	1355	ROM3/5/97.DAT	owned	1.00	aa7b44958d559c12	medium	Bugboy, a monster of the battlefield Bionic Bug (world_core::bcnm); LandSandBoat pool look model 1355
+entity:0101f013	cluster	290	ROM/160/106.DAT	owned+strike-btl0	1.00	b4c3be671a67dcbb	medium	Razon, a monster of the battlefield Fire in the Sky (world_core::bcnm); LandSandBoat pool look model 290
+entity:0101f022	bugard	1351	ROM/165/117.DAT	owned	1.00	860ac696ba6464a4	medium	Hotupuku, a monster of the battlefield Bugard in the Clouds (world_core::bcnm); LandSandBoat pool look model 1351
+entity:0101f019	hippogryph	1365	ROM/272/86.DAT	owned	1.00	ac4cdde44c592388	medium	Watch Hippogryph, a monster of the battlefield Beloved of the Atlantes (world_core::bcnm); LandSandBoat pool look model 1365
+entity:0101f01a	hippogryph	1365	ROM/272/86.DAT	owned	1.00	ac4cdde44c592388	medium	Guard Hippogryph, a monster of the battlefield Beloved of the Atlantes (world_core::bcnm); LandSandBoat pool look model 1365
+entity:0100a016	diremite	1353	ROM/156/17.DAT	owned	1.00	d9279aa4d6c94b45	medium	Pasuk, a monster of the battlefield Test Your Mite (world_core::bcnm); LandSandBoat pool look model 1353
 entity:0106919e	goblin	508	ROM/6/13.DAT	owned	1.00	93beb84c347ca30e	medium	Vegnix Greenthumb, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 508
 entity:0106e1d9	goblin	505	ROM/6/10.DAT	owned	1.00	dae86ca66aafc98f	medium	Chuglix Berrypaws, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 505
 entity:0107817a	goblin	499	ROM/6/4.DAT	owned	1.00	48eaf45f6c16a73a	medium	Dribblix Greasemaw, a monster of A Crystalline Prophecy (acp:2; world_core::acp); LandSandBoat pool look model 499
@@ -3931,6 +4103,7 @@ entity:01048033	acrolith	1778	ROM/258/95.DAT	owned	1.00	e19a9db665bf66c3	medium	
 entity:0104f192	imp	1727	ROM4/12/61.DAT	owned	1.00	8be22d805f8e2b39	medium	Verdelet, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1727
 lsb-model:1806	khimaira	1806	ROM4/12/107.DAT	owned	1.00	7fc318b84abe5d61	medium	LandSandBoat pool look model 1806 (khimaira; Tyger); owned rig, as monster_models probe finds it
 entity:0104f193	khimaira	1806	ROM4/12/107.DAT	owned	1.00	7fc318b84abe5d61	medium	Tyger, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1806
+entity:0104f191	khimaira	1806	ROM4/12/107.DAT	owned	1.00	7fc318b84abe5d61	medium	Khimaira, the notorious monster of Caedarva Mire (world_core::field_spawns revision 32); ENGINE-AUTHORED stand-in: its own look 1805 converts with no export, this is Tyger's, another khimaira
 entity:0104f194	soulflayer	1776	ROM4/12/92.DAT	owned	1.00	b3da8b1781ab3a38	medium	Mahjlaef the Paintorn, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1776
 lsb-model:1664	lamiae	1664	ROM4/12/1.DAT	owned-hidden-defeat	1.00	df09a2d64cb757f6	medium	LandSandBoat pool look model 1664 (lamiae; Experimental Lamia); owned rig, as monster_models probe finds it
 entity:0104f195	lamiae	1664	ROM4/12/1.DAT	owned-hidden-defeat	1.00	df09a2d64cb757f6	medium	Experimental Lamia, zone 79, called at its ??? (world_core::field_pops); LandSandBoat pool look model 1664
@@ -4184,6 +4357,230 @@ lsb-model:2231	chigoe	2231	ROM5/9/37.DAT	owned-hidden-defeat	1.00	0ea31bd0724732
 lsb-model:2052	orc	2052	ROM5/6/25.DAT	owned	1.00	74af33bf1fc244fe	medium	LandSandBoat pool look model 2052 (orc; Orcish Guard); owned rig, as monster_models probe finds it
 lsb-model:1146	skeleton	1146	ROM/9/106.DAT	owned	1.00	66d955a78b53ec72	medium	LandSandBoat pool look model 1146 (skeleton); owned rig, as monster_models probe finds it
 lsb-model:2241	hippogryph	2241	ROM5/9/47.DAT	owned	1.00	ac4cdde44c592388	medium	LandSandBoat pool look model 2241 (hippogryph); owned rig, as monster_models probe finds it
+lsb-model:260	bats	260	ROM/4/104.DAT	owned	1.00	43cbae7c26edaf50	medium	LandSandBoat pool look model 260 (bats; Ding Bats, Seeker Bats, Dark Bats); owned 91-bone rig converted with its own idle, move, strike and death clips
+lsb-model:268	rabbit	268	ROM/172/69.DAT	owned	1.00	ece9905b1b42a547	medium	LandSandBoat pool look model 268 (rabbit; Bog Bunny); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:269	rabbit	269	ROM/4/109.DAT	owned	1.00	f6d7eb5b8cc521d8	medium	LandSandBoat pool look model 269 (rabbit; Savanna Rarab, Canyon Rarab, Shikaree X's Rabbit); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:270	rabbit	270	ROM/4/110.DAT	owned	1.00	3177607a0ea7887d	medium	LandSandBoat pool look model 270 (rabbit; Variable Hare); owned 52-bone rig converted with its own idle, move, strike and death clips
+lsb-model:272	bee	272	ROM/172/70.DAT	owned	1.00	472fd6731b05e6d5	medium	LandSandBoat pool look model 272 (bee; Death Wasp); owned 30-bone rig converted with its own idle, move, strike and death clips
+lsb-model:273	bee	273	ROM/4/112.DAT	owned	1.00	719465497034c60a	medium	LandSandBoat pool look model 273 (bee; Bumblebee, Killer Bee); owned 30-bone rig converted with its own idle, move, strike and death clips
+lsb-model:278	bomb	278	ROM/224/22.DAT	owned	1.00	0ca7ffef8f85a427	medium	LandSandBoat pool look model 278 (bomb; Snoll); owned 21-bone rig converted with its own idle, move, strike and death clips
+lsb-model:283	bomb	283	ROM/239/68.DAT	owned-hidden-defeat	1.00	314d0dd791397094	medium	LandSandBoat pool look model 283 (bomb; Snoll Tzar); owned 26-bone rig converted with its own idle, move, strike and death clips
+lsb-model:300	mandragora	300	ROM/4/127.DAT	owned	1.00	b23fb6a4b4afd9ca	medium	LandSandBoat pool look model 300 (mandragora; Pygmaioi); owned 33-bone rig converted with its own idle, move, strike and death clips
+lsb-model:328	lizard	328	ROM/5/13.DAT	owned	1.00	db5b4938277e034e	medium	LandSandBoat pool look model 328 (lizard; Rock Lizard, Mist Lizard, Labyrinth Lizard); owned 49-bone rig converted with its own idle, move, strike and death clips
+lsb-model:336	bird	336	ROM/5/17.DAT	owned	1.00	664c640cc2403ab5	medium	LandSandBoat pool look model 336 (bird; Suparna, Suparna Fledgling); owned 84-bone rig converted with its own idle, move, strike and death clips
+lsb-model:356	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	LandSandBoat pool look model 356 (crab; Robber Crab, Clipper); owned 48-bone rig converted with its own idle, move, strike and death clips
+lsb-model:376	funguar	376	ROM/5/40.DAT	owned	1.00	3ba02367cfcb1da0	medium	LandSandBoat pool look model 376 (funguar; Exoray); owned 31-bone rig converted with its own idle, move, strike and death clips
+lsb-model:424	worm	424	ROM/5/64.DAT	owned-stationary	1.00	83e1505aeb3670ab	medium	LandSandBoat pool look model 424 (worm; Rock Eater); owned 24-bone rig converted with its own idle, move, strike and death clips
+lsb-model:444	bird	444	ROM/5/79.DAT	owned	1.00	e943103e766d67a0	medium	LandSandBoat pool look model 444 (bird; Ba, Akbaba, Flamingo); owned 70-bone rig converted with its own idle, move, strike and death clips
+lsb-model:484	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	medium	LandSandBoat pool look model 484 (goblin; Goblin Thug, Goblin Robber); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:486	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	LandSandBoat pool look model 486 (goblin; Goblin Ambusher); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:493	goblin	493	ROM/5/126.DAT	owned	1.00	c4c17245529afccb	medium	LandSandBoat pool look model 493 (goblin; Goblin Field Doctor); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:496	goblin	496	ROM/6/1.DAT	owned	1.00	1b9591fec1626b44	medium	LandSandBoat pool look model 496 (goblin; Goblin Poacher); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:498	goblin	498	ROM/6/3.DAT	owned	1.00	a1fbfab2e7835a4c	medium	LandSandBoat pool look model 498 (goblin; Goblin Trader); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:500	goblin	500	ROM/6/5.DAT	owned	1.00	0e43e9ee46aa4e7a	medium	LandSandBoat pool look model 500 (goblin; Goblin Robber); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:503	goblin	503	ROM/6/8.DAT	owned	1.00	e46e8a74c1e30875	medium	LandSandBoat pool look model 503 (goblin; Goblin Paratrooper); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:510	goblin	510	ROM/6/15.DAT	owned	1.00	e1bf9d8bc7af7b9e	medium	LandSandBoat pool look model 510 (goblin; Goblin Bombardier); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:581	yagudo	581	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	LandSandBoat pool look model 581 (yagudo; Yagudo Votary); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:582	yagudo	582	ROM/6/71.DAT	owned	1.00	a201d79f374ee3db	medium	LandSandBoat pool look model 582 (yagudo; Yagudo Mendicant, Chaa Paqa the Profound); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:583	yagudo	583	ROM/6/72.DAT	owned	1.00	04a4ff76245d1c20	medium	LandSandBoat pool look model 583 (yagudo; Yagudo Acolyte, Yagudo Priest, Nuu Kofu the Gentle); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:584	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	LandSandBoat pool look model 584 (yagudo; Yagudo Scribe); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:586	yagudo	586	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	LandSandBoat pool look model 586 (yagudo; Yagudo Sentinel); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:589	yagudo	589	ROM/6/76.DAT	owned	1.00	d6e908dffefed579	medium	LandSandBoat pool look model 589 (yagudo; Yagudo Theologist, Yagudo Scribe); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:592	yagudo	592	ROM/6/78.DAT	owned	1.00	958265e08b19f809	medium	LandSandBoat pool look model 592 (yagudo; Yagudo Drummer); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:598	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	LandSandBoat pool look model 598 (yagudo; Buu Xolo the Bloodfaced, Yagudo Persecutor); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:605	yagudo	605	ROM/6/91.DAT	owned	1.00	c7719580b901f1fc	medium	LandSandBoat pool look model 605 (yagudo; Yagudo Prelate); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:606	yagudo	606	ROM/6/92.DAT	owned	1.00	7e44aa442893f642	medium	LandSandBoat pool look model 606 (yagudo; Yagudo High Priest, Yagudo Abbot); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:614	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	LandSandBoat pool look model 614 (orc; Orcish Fodder); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:616	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	medium	LandSandBoat pool look model 616 (orc; Orcish Fighter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:617	orc	617	ROM/6/99.DAT	owned	1.00	db4073ba893b3108	medium	LandSandBoat pool look model 617 (orc; Orcish Bowshooter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:619	orc	619	ROM/6/101.DAT	owned	1.00	015be50be9550adb	medium	LandSandBoat pool look model 619 (orc; Orcish Bowshooter); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:628	orc	628	ROM/6/110.DAT	owned	1.00	343b894076f58651	medium	LandSandBoat pool look model 628 (orc; Rojgnoj's Left Hand); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:646	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	LandSandBoat pool look model 646 (quadav; Young Quadav, Go'Bhu Gascon, De'Vyu Headhunter); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:648	quadav	648	ROM/6/123.DAT	owned	1.00	6f1a8fe393bf8890	medium	LandSandBoat pool look model 648 (quadav; Elder Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:650	quadav	650	ROM/6/125.DAT	owned	1.00	e1674c93aa669093	medium	LandSandBoat pool look model 650 (quadav; Copper Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:653	quadav	653	ROM/7/0.DAT	owned	1.00	68ee71b6f4effacd	medium	LandSandBoat pool look model 653 (quadav; Iron Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:658	quadav	658	ROM/7/5.DAT	owned	1.00	04124cf50a4f109d	medium	LandSandBoat pool look model 658 (quadav; Silver Quadav, Copper Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:661	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	LandSandBoat pool look model 661 (quadav; Zircon Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:662	quadav	662	ROM/7/9.DAT	owned	1.00	f75739202b03fd65	medium	LandSandBoat pool look model 662 (quadav; Spinel Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:663	quadav	663	ROM/7/10.DAT	owned	1.00	7778a8d9d15bba0a	medium	LandSandBoat pool look model 663 (quadav; Garnet Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:671	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	LandSandBoat pool look model 671 (quadav; Garnet Quadav, Sapphire Quadav); owned 63-bone rig converted with its own idle, move, strike and death clips
+lsb-model:712	goblin	712	ROM3/7/85.DAT	owned	1.00	a0f0b74970cdf269	medium	LandSandBoat pool look model 712 (goblin; Goblin Craftsman); owned 56-bone rig converted with its own idle, move, strike and death clips
+lsb-model:778	spheroid	778	ROM/123/9.DAT	owned+strike-atb0	1.00	9a2b385cb106e925	medium	LandSandBoat pool look model 778 (spheroid; Warder Aglaia, Warder Euphrosyne, Warder Thalia); owned 5-bone rig converted with its own idle, move, strike and death clips
+lsb-model:1781	caturae	1781	ROM4/12/96.DAT	owned	1.00	96df961371893d1a	medium	LandSandBoat pool look model 1781 (caturae; Lancelord Gaheel Ja); owned 109-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2036	orc	2036	ROM5/6/9.DAT	owned	1.00	4f324bb03c036b2b	medium	LandSandBoat pool look model 2036 (orc; Orcish Fodder); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2038	orc	2038	ROM5/6/11.DAT	owned	1.00	07413915f963e9c0	medium	LandSandBoat pool look model 2038 (orc; Orcish Dreadnought); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2042	orc	2042	ROM5/6/15.DAT	owned	1.00	44ba1d5037c76e59	medium	LandSandBoat pool look model 2042 (orc; Orcish Trooper); owned 95-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2076	yagudo	2076	ROM5/6/49.DAT	owned	1.00	de89ba492e13f38e	medium	LandSandBoat pool look model 2076 (yagudo; Yagudo Persecutor); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2077	yagudo	2077	ROM5/6/50.DAT	owned	1.00	f8ff2682b05a6bb9	medium	LandSandBoat pool look model 2077 (yagudo; Yagudo Knight Templar); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2079	yagudo	2079	ROM5/6/52.DAT	owned	1.00	fc64b6d9891a107f	medium	LandSandBoat pool look model 2079 (yagudo; Yagudo Herald); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2082	yagudo	2082	ROM5/6/55.DAT	owned	1.00	bb83a36953fbb7f2	medium	LandSandBoat pool look model 2082 (yagudo; Yagudo Votary, Yagudo Initiate); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2083	yagudo	2083	ROM5/6/56.DAT	owned	1.00	1cc105453c2ad11f	medium	LandSandBoat pool look model 2083 (yagudo; Yagudo Sentinel); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2084	yagudo	2084	ROM5/6/57.DAT	owned	1.00	7026a4cf6878bd1f	medium	LandSandBoat pool look model 2084 (yagudo; Yagudo Flagellant); owned 75-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2116	quadav	2116	ROM5/6/89.DAT	owned	1.00	2f44cd4bb5460b94	medium	LandSandBoat pool look model 2116 (quadav; Young Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2117	quadav	2117	ROM5/6/90.DAT	owned	1.00	5f8793c6057a5ff1	medium	LandSandBoat pool look model 2117 (quadav; Ancient Quadav, Elder Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
+lsb-model:2126	quadav	2126	ROM5/6/99.DAT	owned	1.00	f4f5d38dbaee9d1f	medium	LandSandBoat pool look model 2126 (quadav; Veteran Quadav); owned 55-bone rig converted with its own idle, move, strike and death clips
+lsb-model:311	spider	311	ROM/119/73.DAT	owned	1.00	a0c7b1dda2c0af7c	medium	LandSandBoat pool look model 311 (spider; Son of Anansi); owned rig, as monster_models probe finds it
+lsb-model:313	spider	313	ROM/119/75.DAT	owned	1.00	27b8ebc2b7d70968	medium	LandSandBoat pool look model 313 (spider; Anansi); owned rig, as monster_models probe finds it
+lsb-model:394	treant	394	ROM/150/13.DAT	owned	1.00	75b28111d35f25e0	medium	LandSandBoat pool look model 394 (treant; Gilagoge Tlugvi); owned rig, as monster_models probe finds it
+lsb-model:479	evil_weapon	479	ROM/142/96.DAT	owned	1.00	d71b175173c2f043	medium	LandSandBoat pool look model 479 (evil weapon; Gladiatorial Weapon); owned rig, as monster_models probe finds it
+lsb-model:675	goblin	675	ROM/7/22.DAT	owned	1.00	be5aee71e7a40ec1	medium	LandSandBoat pool look model 675 (goblin; Goblin Doyen); owned rig, as monster_models probe finds it
+lsb-model:1326	sahagin	1326	ROM2/23/44.DAT	owned	1.00	8b84c377b13b3f23	medium	LandSandBoat pool look model 1326 (sahagin; Sahagin Patriarch); owned rig, as monster_models probe finds it
+lsb-model:1282	antica	1282	ROM2/23/0.DAT	owned	1.00	271f9d7f836dab79	medium	LandSandBoat pool look model 1282 (antica; Decurio); owned rig, as monster_models probe finds it
+lsb-model:1298	antica	1298	ROM2/23/16.DAT	owned	1.00	1eb9093f53106d77	medium	LandSandBoat pool look model 1298 (antica; Centurio); owned rig, as monster_models probe finds it
+lsb-model:2051	orc	2051	ROM5/6/24.DAT	owned	1.00	2e2c170659924545	medium	LandSandBoat pool look model 2051 (orc; Orcish Chasseur); owned rig, as monster_models probe finds it
 Tzee Xicu the Manifest	yagudo	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	ENGINE-AUTHORED stand-in: drawn on the Yagudo Avatar's look 607; her own (781) is converted as Windurst's Avatar, who does not fight
 # Looks of field spawn revision 31.
 Ambusher Antlion	antlion	1347	ROM/156/15.DAT	owned	1.00	f10a2a98351275b9	medium	ENGINE-AUTHORED stand-in: drawn on the look 1347 of the other antlions; its own (1348) lies below the ground in its idle pose, which the engine cannot draw yet
+entity:010951c4	slime	294	ROM/150/3.DAT	owned	1.00	5fd2d2380e774836	medium	Hematic Cyst, the monster of a quest of several steps (quest:0:109; world_core::quest_log); LandSandBoat pool look model 294
+entity:01056076	orc	637	ROM/6/116.DAT	owned	1.00	b198b337062baec9	medium	Orcish Hexspinner, Face of the Future's Everbloom Hollow battle (ENGINE-AUTHORED at this owned row; quest:7:61); LandSandBoat pool look model 637
+entity:0109b223	gargouille	2225	ROM/212/44.DAT	owned-hidden-defeat	1.00	f9d6224bd0bbc337	medium	Gargouille Warden, the monster of a quest of several steps (quest:7:59; world_core::quest_log); LandSandBoat pool look model 2225
+entity:010b61f1	lilith	2189	ROM5/7/34.DAT	owned	1.00	5143743835795fc0	medium	Lady Lilith, Wings of the Goddess mission 51 (wotg:50; world_core::wotg::epilogue); LandSandBoat pool look model 2189
+entity:010b61f2	lilith	2190	ROM5/7/35.DAT	owned	1.00	de615f85b15295ca	medium	Lilith Ascendant, Wings of the Goddess mission 51 (wotg:50; world_core::wotg::epilogue); LandSandBoat pool look model 2190
+entity:0110f18e	balamor	2630	ROM/335/62.DAT	owned	1.00	9ef93d63fa6d42b6	medium	Balamor's Adumbration, Seekers of Adoulin 4-3's fight in Cirdas Caverns [U] (ENGINE-AUTHORED at this owned row; soa:82); LandSandBoat pool look model 2630
+entity:010641ca	orc	621	ROM/6/103.DAT	owned	1.00	43d90f2ac892d4cf	medium	Orcish Cursemaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 621
+entity:010641cb	orc	621	ROM/6/103.DAT	owned	1.00	43d90f2ac892d4cf	medium	Orcish Cursemaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 621
+entity:010641cc	orc	629	ROM/6/111.DAT	owned	1.00	c99b37d2776947f0	medium	Orcish Serjeant, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 629
+entity:010641cd	orc	629	ROM/6/111.DAT	owned	1.00	c99b37d2776947f0	medium	Orcish Serjeant, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 629
+entity:010641ce	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Orcish Fighter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 614
+entity:010641cf	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Orcish Fighter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 614
+entity:010641d0	orc	613	ROM/6/95.DAT	owned	1.00	072529797d58346d	medium	Orcish Chasseur, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 613
+entity:010641d1	orc	613	ROM/6/95.DAT	owned	1.00	072529797d58346d	medium	Orcish Chasseur, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 613
+entity:010641d2	orc	624	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Orcish Fighterchief, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 624
+entity:0106a1c9	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	Old Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 646
+entity:0106a1ca	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	Old Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 646
+entity:0106a1cb	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	Heliodor Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 661
+entity:0106a1cc	quadav	661	ROM/7/8.DAT	owned	1.00	02b773b48ac1ee99	medium	Heliodor Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 661
+entity:0106a1cd	quadav	652	ROM/6/127.DAT	owned	1.00	4b39968b2fa70d8c	medium	Brass Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 652
+entity:0106a1ce	quadav	652	ROM/6/127.DAT	owned	1.00	4b39968b2fa70d8c	medium	Brass Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 652
+entity:0106a1cf	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	Sapphirine Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 671
+entity:0106a1d0	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	Sapphirine Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 671
+entity:0106a1d1	quadav	657	ROM/7/4.DAT	owned	1.00	934996517eb54d31	medium	Lead Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 657
+entity:01073156	yagudo	580	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Votary, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 580
+entity:01073157	yagudo	580	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Votary, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 580
+entity:01073158	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	Yagudo Theologist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 584
+entity:01073159	yagudo	584	ROM/6/73.DAT	owned	1.00	380c45aa0b20fa1b	medium	Yagudo Theologist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 584
+entity:0107315a	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	Yagudo Follower, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 598
+entity:0107315b	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	Yagudo Follower, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 598
+entity:0107315c	yagudo	583	ROM/6/72.DAT	owned	1.00	04a4ff76245d1c20	medium	Yagudo Priest, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 583
+entity:0107315d	yagudo	583	ROM/6/72.DAT	owned	1.00	04a4ff76245d1c20	medium	Yagudo Priest, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 583
+entity:0107315e	yagudo	587	ROM/6/74.DAT	owned	1.00	df2c5b03b6a43f78	medium	Yagudo Condottiere, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 587
+entity:010671e9	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Goblin Swordmaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 492
+entity:010671ea	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Goblin Swordmaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 492
+entity:010671eb	goblin	488	ROM/5/121.DAT	owned	1.00	75a462a74ed53c45	medium	Goblin Leecher, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 488
+entity:010671ec	goblin	488	ROM/5/121.DAT	owned	1.00	75a462a74ed53c45	medium	Goblin Leecher, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 488
+entity:010671ed	goblin	491	ROM/5/124.DAT	owned	1.00	165f979891e7b554	medium	Goblin Gaoler, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 491
+entity:010671ee	goblin	491	ROM/5/124.DAT	owned	1.00	165f979891e7b554	medium	Goblin Gaoler, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 491
+entity:010671ef	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Gambler, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 494
+entity:010671f0	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Gambler, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 494
+entity:010671f1	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	medium	Goblin Swindler, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 484
+entity:010681d4	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	medium	Orcish Fighter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 616
+entity:010681d5	orc	616	ROM/6/98.DAT	owned	1.00	f141c1f919f2c55f	medium	Orcish Fighter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 616
+entity:010681d6	orc	2051	ROM5/6/24.DAT	owned	1.00	2e2c170659924545	medium	Orcish Chasseur, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 2051
+entity:010681d7	orc	2051	ROM5/6/24.DAT	owned	1.00	2e2c170659924545	medium	Orcish Chasseur, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 2051
+entity:010681d8	orc	629	ROM/6/111.DAT	owned	1.00	c99b37d2776947f0	medium	Orcish Serjeant, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 629
+entity:010681d9	orc	629	ROM/6/111.DAT	owned	1.00	c99b37d2776947f0	medium	Orcish Serjeant, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 629
+entity:010681da	orc	628	ROM/6/110.DAT	owned	1.00	343b894076f58651	medium	Orcish Cursemaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 628
+entity:010681db	orc	628	ROM/6/110.DAT	owned	1.00	343b894076f58651	medium	Orcish Cursemaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 628
+entity:010681dc	orc	624	ROM/6/106.DAT	owned	1.00	4e8e238be2f7fc2f	medium	Orcish Colonel, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 624
+entity:0106d1d8	quadav	645	ROM/6/120.DAT	owned	1.00	24bf36739318b860	medium	Old Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 645
+entity:0106d1d9	quadav	645	ROM/6/120.DAT	owned	1.00	24bf36739318b860	medium	Old Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 645
+entity:0106d1da	quadav	666	ROM/7/13.DAT	owned	1.00	be524a9757145f5c	medium	Heliodor Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 666
+entity:0106d1db	quadav	666	ROM/7/13.DAT	owned	1.00	be524a9757145f5c	medium	Heliodor Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 666
+entity:0106d1dc	quadav	652	ROM/6/127.DAT	owned	1.00	4b39968b2fa70d8c	medium	Brass Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 652
+entity:0106d1dd	quadav	652	ROM/6/127.DAT	owned	1.00	4b39968b2fa70d8c	medium	Brass Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 652
+entity:0106d1de	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	Sapphirine Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 671
+entity:0106d1df	quadav	671	ROM/7/18.DAT	owned	1.00	cb4c1234a58e6c12	medium	Sapphirine Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 671
+entity:0106d1e0	quadav	657	ROM/7/4.DAT	owned	1.00	934996517eb54d31	medium	Cobalt Quadav, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 657
+entity:010761e2	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Goblin Swordmaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 492
+entity:010761e3	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Goblin Swordmaker, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 492
+entity:010761e4	goblin	489	ROM/5/122.DAT	owned	1.00	309c280b7533ab3f	medium	Goblin Thespian, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 489
+entity:010761e5	goblin	489	ROM/5/122.DAT	owned	1.00	309c280b7533ab3f	medium	Goblin Thespian, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 489
+entity:010761e6	goblin	490	ROM/5/123.DAT	owned	1.00	fa533029fec5da31	medium	Goblin Furrier, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 490
+entity:010761e7	goblin	490	ROM/5/123.DAT	owned	1.00	fa533029fec5da31	medium	Goblin Furrier, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 490
+entity:010761e8	goblin	507	ROM/6/12.DAT	owned	1.00	684642dd8d962efd	medium	Goblin Shaman, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 507
+entity:010761e9	goblin	507	ROM/6/12.DAT	owned	1.00	684642dd8d962efd	medium	Goblin Shaman, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 507
+entity:010761ea	goblin	491	ROM/5/124.DAT	owned	1.00	165f979891e7b554	medium	Goblin Guide, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 491
+entity:010771cf	yagudo	581	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Votary, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 581
+entity:010771d0	yagudo	581	ROM/6/70.DAT	owned	1.00	1b8b340ce198c55e	medium	Yagudo Votary, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 581
+entity:010771d1	yagudo	589	ROM/6/76.DAT	owned	1.00	d6e908dffefed579	medium	Yagudo Theologist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 589
+entity:010771d2	yagudo	589	ROM/6/76.DAT	owned	1.00	d6e908dffefed579	medium	Yagudo Theologist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 589
+entity:010771d3	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	Yagudo Follower, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 598
+entity:010771d4	yagudo	598	ROM/6/84.DAT	owned	1.00	ab6a34274aa6f370	medium	Yagudo Follower, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 598
+entity:010771d5	yagudo	597	ROM/6/83.DAT	owned	1.00	9eb169e7c1699f18	medium	Yagudo Priest, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 597
+entity:010771d6	yagudo	597	ROM/6/83.DAT	owned	1.00	9eb169e7c1699f18	medium	Yagudo Priest, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 597
+entity:010771d7	yagudo	2080	ROM5/6/53.DAT	owned	1.00	1d06c3ff42e977a5	medium	Yagudo Missionary, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 2080
+entity:0107e13f	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Giant Ranger, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 708
+entity:0107e140	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Giant Ranger, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 708
+entity:0107e141	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Giant Hunter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0107e142	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Giant Hunter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0107e143	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Giant Ranger, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 708
+entity:0107e144	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Giant Ranger, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 708
+entity:0107e145	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Giant Hunter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0107e146	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Giant Hunter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0107e147	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Hunting Chief, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 709
+entity:0106f10a	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Hillrazer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 709
+entity:0106f10b	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Hillrazer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 709
+entity:0106f10c	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Clearcutter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0106f10d	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Clearcutter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0106f10e	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Hillrazer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 709
+entity:0106f10f	gigas	709	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Hillrazer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 709
+entity:0106f110	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Clearcutter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0106f111	gigas	711	ROM/7/56.DAT	owned	1.00	e0a3b7ccdbd55b91	medium	Gigas Clearcutter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 711
+entity:0106f112	gigas	708	ROM/7/55.DAT	owned	1.00	0dd3436070f13b67	medium	Gigas Overseer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 708
+entity:010791d0	goblin	504	ROM/6/9.DAT	owned	1.00	d64b1c02d73a52e1	medium	Goblin Enchanter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 504
+entity:010791d1	goblin	504	ROM/6/9.DAT	owned	1.00	d64b1c02d73a52e1	medium	Goblin Enchanter, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 504
+entity:010791d2	goblin	496	ROM/6/1.DAT	owned	1.00	1b9591fec1626b44	medium	Goblin Poacher, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 496
+entity:010791d3	goblin	496	ROM/6/1.DAT	owned	1.00	1b9591fec1626b44	medium	Goblin Poacher, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 496
+entity:010791d4	goblin	503	ROM/6/8.DAT	owned	1.00	e46e8a74c1e30875	medium	Goblin Bouncer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 503
+entity:010791d5	goblin	503	ROM/6/8.DAT	owned	1.00	e46e8a74c1e30875	medium	Goblin Bouncer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 503
+entity:010791d6	goblin	501	ROM/6/6.DAT	owned	1.00	6b687767d16a2aba	medium	Goblin Reaper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 501
+entity:010791d7	goblin	501	ROM/6/6.DAT	owned	1.00	6b687767d16a2aba	medium	Goblin Reaper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 501
+entity:010791d8	goblin	675	ROM/7/22.DAT	owned	1.00	be5aee71e7a40ec1	medium	Goblin Doyen, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 675
+entity:0107b1ca	sahagin	1303	ROM2/23/21.DAT	owned	1.00	0351b0f7ce8d3db9	medium	Brook Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1303
+entity:0107b1cb	sahagin	1303	ROM2/23/21.DAT	owned	1.00	0351b0f7ce8d3db9	medium	Brook Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1303
+entity:0107b1cc	sahagin	1323	ROM2/23/41.DAT	owned	1.00	46c92f6d6f01ddab	medium	Rivulet Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1323
+entity:0107b1cd	sahagin	1323	ROM2/23/41.DAT	owned	1.00	46c92f6d6f01ddab	medium	Rivulet Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1323
+entity:0107b1ce	sahagin	1330	ROM2/23/48.DAT	owned	1.00	601327ad26fe5ba9	medium	Lake Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1330
+entity:0107b1cf	sahagin	1330	ROM2/23/48.DAT	owned	1.00	601327ad26fe5ba9	medium	Lake Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1330
+entity:0107b1d0	sahagin	1303	ROM2/23/21.DAT	owned	1.00	0351b0f7ce8d3db9	medium	Brook Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1303
+entity:0107b1d1	sahagin	1303	ROM2/23/21.DAT	owned	1.00	0351b0f7ce8d3db9	medium	Brook Sahagin, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1303
+entity:0107b1d2	sahagin	1326	ROM2/23/44.DAT	owned	1.00	8b84c377b13b3f23	medium	Sahagin Patriarch, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1326
+entity:010700fc	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Demon Wizard, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 741
+entity:010700fd	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Demon Wizard, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 741
+entity:010700fe	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Demon Knight, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 743
+entity:010700ff	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Demon Knight, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 743
+entity:01070100	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Demon Wizard, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 741
+entity:01070101	demon	741	ROM/7/65.DAT	owned	1.00	81cb5b3a21976c83	medium	Demon Wizard, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 741
+entity:01070102	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Demon Knight, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 743
+entity:01070103	demon	743	ROM/7/67.DAT	owned	1.00	d935dd652b6e317d	medium	Demon Knight, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 743
+entity:01070104	demon	747	ROM/7/71.DAT	owned	1.00	f0acbb442a486367	medium	Demon Aristocrat, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 747
+entity:0107217c	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Hastatus XIII-LXXV, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1263
+entity:0107217d	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Hastatus XIII-XCVI, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1263
+entity:0107217e	antica	1267	ROM2/22/113.DAT	owned	1.00	abc79f1761279339	medium	Sagittarius XIII-XXVI, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1267
+entity:0107217f	antica	1267	ROM2/22/113.DAT	owned	1.00	abc79f1761279339	medium	Princeps XIII-LXXXIX, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1267
+entity:01072180	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Hastatus XIII-XXV, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1263
+entity:01072181	antica	1263	ROM/159/26.DAT	owned	1.00	443fbf7447d96b43	medium	Hastatus XIII-CXXVIII, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1263
+entity:01072182	antica	1284	ROM2/23/2.DAT	owned	1.00	c3c27a0973977f25	medium	Triarius XIII-LIX, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1284
+entity:01072183	antica	1282	ROM2/23/0.DAT	owned	1.00	271f9d7f836dab79	medium	Decurio XIII-LV, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1282
+entity:01072184	antica	1298	ROM2/23/16.DAT	owned	1.00	1eb9093f53106d77	medium	Centurio XIII-V, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1298
+entity:0107c1ba	tonberry	1183	ROM2/22/29.DAT	owned	1.00	ed68ed8da04c4630	medium	Tonberry Creeper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1183
+entity:0107c1bb	tonberry	1183	ROM2/22/29.DAT	owned	1.00	ed68ed8da04c4630	medium	Tonberry Creeper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1183
+entity:0107c1bc	tonberry	1217	ROM2/22/63.DAT	owned	1.00	aa36c0a4eb2e40b5	medium	Tonberry Hexer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1217
+entity:0107c1bd	tonberry	1217	ROM2/22/63.DAT	owned	1.00	aa36c0a4eb2e40b5	medium	Tonberry Hexer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1217
+entity:0107c1be	tonberry	1183	ROM2/22/29.DAT	owned	1.00	ed68ed8da04c4630	medium	Tonberry Creeper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1183
+entity:0107c1bf	tonberry	1183	ROM2/22/29.DAT	owned	1.00	ed68ed8da04c4630	medium	Tonberry Creeper, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1183
+entity:0107c1c0	tonberry	1217	ROM2/22/63.DAT	owned	1.00	aa36c0a4eb2e40b5	medium	Tonberry Hexer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1217
+entity:0107c1c1	tonberry	1217	ROM2/22/63.DAT	owned	1.00	aa36c0a4eb2e40b5	medium	Tonberry Hexer, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1217
+entity:0107c1c2	tonberry	1205	ROM2/22/51.DAT	owned	1.00	3f1b7c752607bd99	medium	Tonberry Decimator, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 1205
+entity:01071169	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	medium	Goblin Pirate, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 484
+entity:0107116a	goblin	484	ROM/5/117.DAT	owned	1.00	1cc7cdbc5996a550	medium	Goblin Pirate, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 484
+entity:0107116b	goblin	489	ROM/5/122.DAT	owned	1.00	309c280b7533ab3f	medium	Goblin Duelist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 489
+entity:0107116c	goblin	489	ROM/5/122.DAT	owned	1.00	309c280b7533ab3f	medium	Goblin Duelist, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 489
+entity:0107116d	goblin	488	ROM/5/121.DAT	owned	1.00	75a462a74ed53c45	medium	Goblin Doctor, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 488
+entity:0107116e	goblin	488	ROM/5/121.DAT	owned	1.00	75a462a74ed53c45	medium	Goblin Doctor, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 488
+entity:0107116f	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Professor, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 494
+entity:01071170	goblin	494	ROM/5/127.DAT	owned	1.00	65eb54f3f1d50faa	medium	Goblin Professor, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 494
+entity:01071171	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Goblin Boss, an attacker of Garrison (world_core::side_systems::garrison); LandSandBoat pool look model 492
+entity:010671f2	sahagin	1299	ROM/157/123.DAT	owned	1.00	11de7315b05a42b8	medium	Houu the Shoalwader, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 1299
+entity:010671f3	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Beach Monk, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 352
+entity:010671f4	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Heike Crab, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 356

@@ -1019,6 +1019,19 @@ impl Career {
     pub fn benediction_cooldown(self) -> u32 {
         self.benediction
     }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(
+            &mut self.benediction,
+            crate::job_content::BENEDICTION_RECAST,
+            less,
+        );
+        crate::ability_wait::rest(
+            &mut self.manafont_recast,
+            crate::job_content::MANAFONT_RECAST,
+            less,
+        );
+    }
     pub fn begin_benediction(&mut self) -> bool {
         if !self.abilities_enabled() || self.main != Some(Job::WhiteMage) || self.benediction != 0 {
             return false;

@@ -177,6 +177,8 @@ Caster's Roll	119	119	self	lsb	Levels 76-99: LandSandBoat sends 119 (action type
 Tactician's Roll	122	122	self	lsb	Levels 76-99: LandSandBoat sends 122 (action type 6), the roll's own effect file 4412 + 122
 Allies' Roll	302	138	self	lsb	Levels 76-99: LandSandBoat sends 138 (action type 6), the roll's own effect file 4412 + 138
 Avenger's Roll	305	266	self	lsb	Levels 76-99: LandSandBoat sends 266 (action type 6), the roll's own effect file 4412 + 266
+Naturalist's Roll	390	328	self	lsb	LandSandBoat sends 328 (action type 6), the roll's own effect file 4412 + 328
+Runeist's Roll	391	329	self	lsb	LandSandBoat sends 329 (action type 6), the roll's own effect file 4412 + 329
 Spirit Jump	260	body:204	enemy	lsb	Levels 76-99: LandSandBoat sends 204, Jump's first body bank (action type 3)
 Soul Jump	293	body:209	enemy	lsb	Levels 76-99: LandSandBoat sends 209, High Jump's first body bank (action type 3)
 Enmity Douse	272	238	enemy	lsb	Levels 76-99: LandSandBoat sends 238 (action type 6)
@@ -215,3 +217,38 @@ Embolden	370	300	self	lsb	re796: LandSandBoat sends 300 (action type 6), the eff
 One for All	374	301	self	lsb	re796: LandSandBoat sends 301 (action type 6), the effect file 4412 + 301
 Odyllic Subterfuge	378	277	enemy	lsb	re796: LandSandBoat sends 277 (action type 6), the effect file 4412 + 277
 Vivacious Pulse	383	327	self	lsb	re796: LandSandBoat sends 327 (action type 6), the effect file 4412 + 327
+Animated Flourish	204	181	enemy	lsb	Abilities up to 75: LandSandBoat sends 181 (action type 6), the effect file 4412 + 181
+Reverse Flourish	206	182	self	lsb	Abilities up to 75: LandSandBoat sends 182 (action type 6), the effect file 4412 + 182
+Building Flourish	208	183	self	lsb	Abilities up to 75: LandSandBoat sends 183 (action type 6), the effect file 4412 + 183
+Celerity	216	173	self	lsb	Abilities up to 75: LandSandBoat sends 173 (action type 6), the effect file 4412 + 173
+Accession	218	175	self	lsb	Abilities up to 75: LandSandBoat sends 175 (action type 6), the effect file 4412 + 175
+Alacrity	220	178	self	lsb	Abilities up to 75: LandSandBoat sends 178 (action type 6), the effect file 4412 + 178
+Manifestation	222	180	self	lsb	Abilities up to 75: LandSandBoat sends 180 (action type 6), the effect file 4412 + 180
+Sublimation	233	189	self	lsb	Abilities up to 75: LandSandBoat sends 189 (action type 6), the effect file 4412 + 189
+Addendum: White	234	191	self	lsb	Abilities up to 75: LandSandBoat sends 191 (action type 6), the effect file 4412 + 191
+Addendum: Black	235	192	self	lsb	Abilities up to 75: LandSandBoat sends 192 (action type 6), the effect file 4412 + 192
+Saber Dance	237	207	self	lsb	Abilities up to 75: LandSandBoat sends 207 (action type 6), the effect file 4412 + 207
+Fan Dance	238	208	self	lsb	Abilities up to 75: LandSandBoat sends 208 (action type 6), the effect file 4412 + 208
+No Foot Rise	239	209	self	lsb	Abilities up to 75: LandSandBoat sends 209 (action type 6), the effect file 4412 + 209
+Altruism	240	210	self	lsb	Abilities up to 75: LandSandBoat sends 210 (action type 6), the effect file 4412 + 210
+Focalization	241	212	self	lsb	Abilities up to 75: LandSandBoat sends 212 (action type 6), the effect file 4412 + 212
+Tranquility	242	211	self	lsb	Abilities up to 75: LandSandBoat sends 211 (action type 6), the effect file 4412 + 211
+Equanimity	243	213	self	lsb	Abilities up to 75: LandSandBoat sends 213 (action type 6), the effect file 4412 + 213
+Enlightenment	244	214	self	lsb	Abilities up to 75: LandSandBoat sends 214 (action type 6), the effect file 4412 + 214
+Deus Ex Automata	310	94	self	lsb	Abilities up to 75: LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Maintenance	322	270	self	lsb	Abilities up to 75: LandSandBoat sends 270 (action type 6), the effect file 4412 + 270
+Contradance	384	81	self	lsb	Abilities up to 75: LandSandBoat sends 81 (action type 6), the effect file 4412 + 81
+Apogee	385	94	self	lsb	Abilities up to 75: LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Bestial Loyalty	387	83	self	lsb	Abilities up to 75: LandSandBoat sends 83 (action type 6), the effect file 4412 + 83
+Consume Mana	389	337	self	lsb	Abilities up to 75: LandSandBoat sends 337 (action type 6), the effect file 4412 + 337
+Spirit Bond	393	86	self	lsb	Abilities up to 75: LandSandBoat sends 86 (action type 6), the effect file 4412 + 86
+Convergence	175	165	self	lsb	Abilities past 75: LandSandBoat sends 165 (action type 6), the effect file 4412 + 165
+Restraint	252	220	self	lsb	Abilities past 75: LandSandBoat sends 220 (action type 6), the effect file 4412 + 220
+Mana Wall	254	222	self	lsb	Abilities past 75: LandSandBoat sends 222 (action type 6), the effect file 4412 + 222
+Double Shot	257	225	self	lsb	Abilities past 75: LandSandBoat sends 225 (action type 6), the effect file 4412 + 225
+Presto	261	229	self	lsb	Abilities past 75: LandSandBoat sends 229 (action type 6), the effect file 4412 + 229
+Impetus	269	240	self	lsb	Abilities past 75: LandSandBoat sends 240 (action type 6), the effect file 4412 + 240
+Saboteur	274	258	self	lsb	Abilities past 75: LandSandBoat sends 258 (action type 6), the effect file 4412 + 258
+Hagakure	288	249	self	lsb	Abilities past 75: LandSandBoat sends 249 (action type 6), the effect file 4412 + 249
+Triple Shot	301	242	self	lsb	Abilities past 75: LandSandBoat sends 242 (action type 6), the effect file 4412 + 242
+Perpetuance	316	244	self	lsb	Abilities past 75: LandSandBoat sends 244 (action type 6), the effect file 4412 + 244

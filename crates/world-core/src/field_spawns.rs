@@ -197,7 +197,7 @@ pub struct Spawn {
     /// The table revision that added the row (1: re749/re752, 2: re756,
     /// 3: re764, 4: re767, 5: re772, 6: re778, 7: re797, 8: re800, 9: re802,
     /// 10: re803, 11: re806, 12: re810, 13: re814, 14: re816, 15: re839,
-    /// 16: re860, 17: re904 and re905, 18 to 31: see [`REVISION`]).
+    /// 16: re860, 17: re904 and re905, 18 to 32: see [`REVISION`]).
     pub revision: u8,
     /// re764: the spawn condition (`Always` for revisions 1 and 2).
     pub condition: Condition,
@@ -273,7 +273,8 @@ pub struct Spawn {
 /// does not serve, on a timer (ENGINE).
 /// 31: Ambusher Antlion, and the second Carnero and Leaping Lizzy,
 /// each sharing her twin's placeholder.
-pub const REVISION: u8 = 31;
+/// 32: Caedarva Mire's Khimaira.
+pub const REVISION: u8 = 32;
 
 impl Spawn {
     /// Respawn after a defeat, in 60 Hz ticks.
@@ -1738,6 +1739,30 @@ mod quest_spawn_tests {
         assert!(parse(&source("Carnero", 9, 31)).is_err());
         assert!(parse(&source("Another", 8, 31)).is_err());
         assert!(parse(&source("Carnero", 8, 30)).is_err());
+    }
+
+    /// Revision 32: Khimaira of Caedarva Mire.
+    #[test]
+    fn revision_thirty_two_places_khimaira() {
+        let rows: Vec<_> = table()
+            .unwrap()
+            .iter()
+            .filter(|s| s.revision == 32)
+            .collect();
+        assert_eq!(rows.len(), 1);
+        let k = rows[0];
+        assert_eq!(
+            (k.zone, k.id, k.name.as_str()),
+            (79, 0x0104_f191, "Khimaira")
+        );
+        assert_eq!(k.condition, Condition::Notorious);
+        assert_eq!(
+            k.respawn,
+            spawn(0x0103_d182).unwrap().respawn,
+            "as Cerberus"
+        );
+        assert!(crate::enemies::builtin().unwrap().actor(k.id).is_ok());
+        assert!(!crate::field_drops::rolls(79, "Khimaira").is_empty());
     }
 
     /// Revision 26 grows six Abyssea areas by the species whose looks

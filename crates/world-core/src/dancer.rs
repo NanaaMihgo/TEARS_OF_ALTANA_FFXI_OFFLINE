@@ -415,6 +415,14 @@ impl State {
         self.finishing_moves = (self.finishing_moves + 1).min(MAX_FINISHING_MOVES);
         true
     }
+    /// Presto on the step just landed: four more levels of its daze and five
+    /// Finishing Moves in all.
+    pub(crate) fn presto(&mut self) {
+        if let Some(m) = &mut self.step {
+            m.level = (m.level + 4).min(STEP_MAX_LEVEL);
+        }
+        self.finishing_moves = (self.finishing_moves + 4).min(MAX_FINISHING_MOVES);
+    }
     /// Evasion reduction and defense-down percent this Dancer's Step puts on
     /// `target`.
     pub fn step_penalty(&self, target: u32) -> (u16, u16) {
@@ -454,6 +462,13 @@ impl State {
         self.jig_recast = JIG_RECAST;
         true
     }
+    /// Job point types' longer sambas and jigs (`ability_wait::hold`).
+    pub(crate) fn hold(&mut self, samba: u32, jig: u32, now: u64) {
+        if let Some((_, left)) = &mut self.samba {
+            crate::ability_wait::hold(left, SAMBA_DURATION.into(), samba, now);
+        }
+        crate::ability_wait::hold(&mut self.jig, JIG_DURATION.into(), jig, now);
+    }
     pub fn trance_active(&self) -> bool {
         self.trance > 0
     }
@@ -476,6 +491,33 @@ impl State {
         } else {
             tp
         }
+    }
+    /// The later dances (`crate::job_kit`) share the recasts kept here.
+    pub(crate) fn dance_haste_samba(&mut self) {
+        self.samba = None;
+        self.samba_recast = SAMBA_RECAST;
+    }
+    pub(crate) fn end_samba(&mut self) {
+        self.samba = None;
+    }
+    pub(crate) fn dance_waltz(&mut self, ticks: u16) {
+        self.waltz_recast = ticks.min(WALTZ_RECAST);
+    }
+    pub(crate) fn dance_jig(&mut self, ticks: u16) {
+        self.jig = 0;
+        self.jig_recast = ticks.min(JIG_RECAST);
+    }
+    pub(crate) fn dance_step(&mut self, landed: bool) {
+        self.step_recast = STEP_RECAST;
+        self.add_finishing_moves(u8::from(landed));
+    }
+    pub(crate) fn add_finishing_moves(&mut self, n: u8) {
+        self.finishing_moves = (self.finishing_moves + n).min(MAX_FINISHING_MOVES);
+    }
+    pub(crate) fn take_finishing_moves(&mut self, n: u8) -> u8 {
+        let n = n.min(self.finishing_moves);
+        self.finishing_moves -= n;
+        n
     }
     /// Spend one Finishing Move; `false` when none remain.
     pub fn spend_finishing_move(&mut self) -> bool {
@@ -539,6 +581,10 @@ impl State {
                 self.samba = None;
             }
         }
+    }
+    /// The special ability's shorter wait (`crate::ability_wait::rest`).
+    pub(crate) fn rest_special(&mut self, less: u32) {
+        crate::ability_wait::rest(&mut self.trance_recast, TRANCE_RECAST, less);
     }
     /// The session's ability wait: take `extra` more off the recasts of
     /// abilities whose effect is over. The last tick is the clock's own.
