@@ -3166,7 +3166,9 @@ fn snapshot(state: &State, zone: u64, camera: save::Camera) -> save::Snapshot {
         dagger_study: state.dagger_study,
         hand_study: state.hand_study,
         poison: state.poison,
-        loot: state.loot,
+        loot: state
+            .loot
+            .for_holdings(&state.inventory, &state.storage, state.progression.wins),
         role: state.role,
         health: state.health,
         brace: state.brace,
@@ -3347,7 +3349,9 @@ fn snapshot_checkpoint(state: &Checkpoint, zone: u64, camera: save::Camera) -> s
         dagger_study: state.dagger_study,
         hand_study: state.hand_study,
         poison: state.poison,
-        loot: state.loot,
+        loot: state
+            .loot
+            .for_holdings(&state.inventory, &state.storage, state.progression.wins),
         role: state.role,
         health: state.health,
         brace: state.brace,

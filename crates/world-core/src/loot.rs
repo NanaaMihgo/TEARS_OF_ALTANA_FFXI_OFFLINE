@@ -175,6 +175,34 @@ impl Pool {
     pub fn northern_enabled(self) -> bool {
         self.rules == northern_identity()
     }
+    /// The pool with the policy its character's items ask for. Any source may
+    /// hand these items over (a casket, a quest, a shop, a kill in an area
+    /// whose own table never names them), so the policy follows what is
+    /// carried or stored; a save refuses the items without it. Pending drops
+    /// stay, and a policy never goes back.
+    pub fn for_holdings(self, bag: &Bag, stored: &crate::storage::Storage, wins: u32) -> Self {
+        let held = |items: &[Item]| {
+            items
+                .iter()
+                .any(|i| bag.count(*i) > 0 || stored.count(*i) > 0)
+        };
+        let next = if !self.northern_enabled() && held(&[Item::BlackTigerFang, Item::TigerHide]) {
+            self.prepare_northern(wins)
+        } else if !self.midgame_enabled() && held(&[Item::YagudoFeather, Item::RockSalt]) {
+            self.prepare_midgame(wins)
+        } else if !self.sleepshroom_enabled() && stored.count(Item::Sleepshroom) > 0 {
+            self.prepare_sleepshroom(wins)
+        } else if !self.rabbit_enabled() && held(&[Item::RabbitHide, Item::BombAsh]) {
+            self.prepare_rabbit(wins)
+        } else if !self.materials_enabled()
+            && (bag.requires_material_format() || held(&[Item::BatFang, Item::BatWing]))
+        {
+            self.prepare_materials(wins)
+        } else {
+            return self;
+        };
+        next.unwrap_or(self)
+    }
     pub fn prepare_northern(self, wins: u32) -> Result<Self, String> {
         self.validate(wins)?;
         let next = Self {
@@ -569,6 +597,36 @@ impl Pool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_policy_follows_the_items_a_character_holds() {
+        let stored = crate::storage::Storage::default();
+        let bare = Bag::default();
+        let start = Pool::start();
+        assert_eq!(start.for_holdings(&bare, &stored, 0), start);
+        for (item, enabled) in [
+            (
+                Item::BlackTigerFang,
+                Pool::northern_enabled as fn(Pool) -> bool,
+            ),
+            (Item::TigerHide, Pool::northern_enabled),
+            (Item::YagudoFeather, Pool::midgame_enabled),
+            (Item::RockSalt, Pool::midgame_enabled),
+            (Item::RabbitHide, Pool::rabbit_enabled),
+            (Item::BombAsh, Pool::rabbit_enabled),
+            (Item::BatFang, Pool::materials_enabled),
+            (Item::LizardSkin, Pool::materials_enabled),
+        ] {
+            let mut bag = Bag::default();
+            assert!(bag.add(item, 1), "{item:?}");
+            let next = start.for_holdings(&bag, &stored, 0);
+            assert!(enabled(next), "{item:?}");
+            next.validate(0).unwrap();
+            // Never back down, and nothing more once it is there.
+            assert_eq!(next.for_holdings(&bag, &stored, 0), next);
+            let northern = start.prepare_northern(0).unwrap();
+            assert_eq!(northern.for_holdings(&bag, &stored, 0), northern);
+        }
+    }
     #[test]
     fn northern_materials_keep_old_rewards_overflow_and_stack_limits_across_policy_revisits() {
         let mut pool = Pool::default().prepare_magicite(0).unwrap();
