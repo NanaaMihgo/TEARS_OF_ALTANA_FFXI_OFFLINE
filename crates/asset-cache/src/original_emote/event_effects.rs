@@ -555,7 +555,7 @@ pub(crate) fn bake(root: &Path) -> Result<fx::Cache, String> {
             // Keep exact scene source-loop metadata instead; playback remains
             // explicitly gated until the voice consumer supports source wrap.
             let decoded = formats::sewave::decode(&bytes).map_err(|e| e.to_string())?;
-            std::sync::Arc::make_mut(&mut sound.pcm).loop_start = decoded.loop_start;
+            sound.pcm.make_mut().loop_start = decoded.loop_start;
             baker.cache.diagnostics.push(format!("Scene wave{wave} retains source loop {:?}; scene voice loop backend is not yet integrated",sound.pcm.loop_start));
         }
         baker.cache.sounds.push(sound);

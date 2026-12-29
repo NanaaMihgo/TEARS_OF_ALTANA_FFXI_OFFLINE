@@ -1310,7 +1310,12 @@ fn read_emote_particles(
         let frames = (0..count).map(|_| r.u32()).collect::<Result<Vec<_>>>()?;
         let start = r.at;
         let layer = read_world_effect(r, 14)?;
-        let layer = px::intern_layer(&r.bytes[start..r.at], layer);
+        let bytes = &r.bytes[start..r.at];
+        let layer = crate::held::Held::from_bytes(bytes, px::intern_layer(bytes, layer), |b| {
+            let mut r = Reader { bytes: b, at: 0 };
+            let layer = read_world_effect(&mut r, 14).map_err(|e| e.to_string())?;
+            Ok(px::intern_layer(b, layer))
+        });
         let mut targets = Vec::new();
         if morphed {
             let n = r.count(px::MAX_MORPH_TARGETS, 4)?;

@@ -487,7 +487,7 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Cache, String> {
             wave,
             source,
             external_decode,
-            pcm: std::sync::Arc::new(formats::bgw::Music {
+            pcm: crate::held::Held::new(formats::bgw::Music {
                 rate,
                 channels,
                 samples,

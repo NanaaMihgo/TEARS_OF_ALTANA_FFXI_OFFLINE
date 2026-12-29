@@ -27,7 +27,29 @@ aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
 Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
-rc21: area changes and clerks behind counters).
+rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
+reports on rc21 and rc22).
+
+**New in rc24.** rc23 was not released; its fixes are here.
+
+- Returning to the home point after a defeat, Warp, teleports, Home Points and
+  the other warps, and airships work again from an area where a called monster
+  stands ("Saved world population identity has changed"). That is many areas:
+  the pets that monsters call wait there unseen.
+- No item stops area changes and saves any more. A song scroll or an instrument
+  did ("Bard knowledge, runtime and effects require atomic adoption"), and so
+  could an Antidote, Eye Drops, Holy Water, the Stoneskin scroll, an Ash Staff
+  and Inferno Claws, depending on where they came from.
+- A Bard can learn and sing songs: the rules for them had no way to start.
+- The game no longer stops for good with "host reply unavailable (timed out
+  waiting on channel); connection disabled" after one slow moment: it waits up
+  to 30 seconds, and a world that fell behind catches up in short steps.
+- Much higher frame rates in areas with many monsters (Gusgen Mines, Konschtat
+  Highlands, Valkurm Dunes and others): every monster's name was tested against
+  the walls of the whole map in each frame. Monsters more than 20 yalms away
+  also move at 30 and then 15 poses a second.
+- About 1 GB less memory in use: the sounds and pictures of effects are read
+  when first shown instead of all being held from the start.
 
 **New in rc22** (the baked game data is the same as in rc21).
 

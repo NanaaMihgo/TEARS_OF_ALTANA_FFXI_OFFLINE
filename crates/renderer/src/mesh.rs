@@ -565,9 +565,21 @@ fn total_order_bits(value: f32) -> u32 {
 /// stable order of ties. The layered objects' triangles all share one depth
 /// (the farthest of theirs), so they end in one run, which is then put in
 /// their stack order by the general comparison.
-fn sort_transparent(transparent: &mut Vec<Transparent>, group: impl Fn(usize) -> Option<u32>) {
-    if transparent.len() >= 1 << 29 || transparent.iter().any(|t| group(t.1).is_some()) {
+fn sort_transparent(transparent: &mut Vec<Transparent>, group: &dyn Fn(usize) -> Option<u32>) {
+    if transparent.len() >= 1 << 29 {
         transparent.sort_by(|a, b| transparent_order((group(a.1), group(b.1)), a, b));
+        return;
+    }
+    // The particle groups (a storm's few hundred quads) come before
+    // everything else in their own order; the landscape's many thousands
+    // behind them still sort by the integer key.
+    if transparent.iter().any(|t| group(t.1).is_some()) {
+        let (mut first, mut rest): (Vec<_>, Vec<_>) =
+            transparent.drain(..).partition(|t| group(t.1).is_some());
+        first.sort_by_key(|t| group(t.1));
+        sort_transparent(&mut rest, &|_| None);
+        first.append(&mut rest);
+        *transparent = first;
         return;
     }
     let key = |index: usize, t: &Transparent| -> u64 {
@@ -2985,7 +2997,7 @@ impl MeshRenderer {
                 t.3 = farthest;
             }
         }
-        sort_transparent(&mut transparent, |owner| {
+        sort_transparent(&mut transparent, &|owner| {
             renderers[owner].particle_group_order
         });
         let mut indices = vec![Vec::<u32>::new(); renderers.len()];
@@ -3939,7 +3951,7 @@ mod tests {
             }
             let mut expected = transparent.clone();
             expected.sort_by(|a, b| transparent_order((groups[a.1], groups[b.1]), a, b));
-            sort_transparent(&mut transparent, |owner| groups[owner]);
+            sort_transparent(&mut transparent, &|owner| groups[owner]);
             let order = |v: &[Transparent]| v.iter().map(|t| (t.1, t.2)).collect::<Vec<_>>();
             assert_eq!(order(&transparent), order(&expected), "round {round}");
         }

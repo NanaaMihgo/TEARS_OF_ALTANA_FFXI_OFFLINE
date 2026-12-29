@@ -273,3 +273,136 @@ fn materials_from_any_source_save_and_change_area() {
         fs::remove_dir_all(&root).unwrap();
     }
 }
+
+/// An area with the rules the whole game's build loads (the order of the
+/// viewer's `area_scene::Content::authority`).
+fn full(area: Authority) -> Authority {
+    type Rule = fn(Authority, bool) -> Result<Authority, String>;
+    let rules: [Rule; 27] = [
+        Authority::with_control_content,
+        Authority::with_royal_content,
+        Authority::with_special_content,
+        Authority::with_steal_content,
+        Authority::with_stars_content,
+        Authority::with_bard_content,
+        Authority::with_bard_tempo_content,
+        Authority::with_item_use_content,
+        Authority::with_rank_seven_content,
+        Authority::with_additional_content,
+        Authority::with_absorption_content,
+        Authority::with_attribute_content,
+        Authority::with_physical_content,
+        Authority::with_progression_gear_content,
+        Authority::with_combat_family_content,
+        Authority::with_weapon_skill_content,
+        Authority::with_party_ability_content,
+        Authority::with_ambient_content,
+        Authority::with_defense_content,
+        Authority::with_ranged_content,
+        Authority::with_field_magic_content,
+        Authority::with_medicine_content,
+        Authority::with_remedy_content,
+        Authority::with_kazham_content,
+        Authority::with_fountain_content,
+        Authority::with_lightbringer_content,
+        Authority::with_rank_ten_content,
+    ];
+    rules
+        .into_iter()
+        .fold(area.with_character_storage().unwrap(), |a, rule| {
+            rule(a, true).unwrap()
+        })
+}
+
+/// rc22 testers' report ("Bard knowledge, runtime and effects require atomic
+/// adoption"): every item a character can be handed saves and changes area,
+/// a Bard's among them, and the areas visited before stay open.
+#[test]
+fn every_item_saves_and_changes_area() {
+    use world_core::inventory::Item;
+    world_core::debug_grants::enable();
+    let root = temp_root("items");
+    let store = save::SaveStore::new(&root, wn::scene(231).unwrap());
+    let next = save::SaveStore::new(&root, wn::scene(230).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(full(northern_sandoria()), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    // Both areas visited before any Bard item.
+    host.travel(full(southern_sandoria()), next.clone(), camera())
+        .unwrap();
+    host.travel(full(northern_sandoria()), store.clone(), camera())
+        .unwrap();
+    assert!(!host.state().bard_knowledge.adopted());
+    let clean = host.checkpoint();
+    let (mut held, mut refused) = (0, Vec::new());
+    for id in 1..=u16::MAX {
+        let request = world_core::authority::Request {
+            sequence: host.next_sequence(),
+            command: world_core::authority::Command::DebugGrant(
+                world_core::debug_grants::Grant::Item { id, count: 1 },
+            ),
+        };
+        if !host.receive(&request.encode().unwrap()).unwrap() {
+            continue;
+        }
+        held += 1;
+        let saved = super::snapshot(host.state(), store.zone, camera());
+        if let Err(e) = saved.validate() {
+            refused.push(format!("{id}: {e}"));
+        }
+        host.restore(clean.clone()).unwrap();
+    }
+    assert!(held > 1000, "{held}");
+    assert!(
+        refused.is_empty(),
+        "{} of {held}: {refused:#?}",
+        refused.len()
+    );
+    // One of each family through the whole way: a save, both areas, Continue.
+    let items = [
+        Item::Flute,
+        Item::Antidote,
+        Item::StoneskinScroll,
+        Item::AshStaff,
+        Item::InitiateKatana,
+        Item::InfernoClaws,
+    ];
+    host.restore(clean).unwrap();
+    for item in items {
+        let request = world_core::authority::Request {
+            sequence: host.next_sequence(),
+            command: world_core::authority::Command::DebugGrant(
+                world_core::debug_grants::Grant::Item {
+                    id: item as u32 as u16,
+                    count: 1,
+                },
+            ),
+        };
+        assert!(
+            host.receive(&request.encode().unwrap()).unwrap(),
+            "{item:?}"
+        );
+        host.save(&store, camera())
+            .unwrap_or_else(|e| panic!("{item:?}: {e}"));
+        host.travel(full(southern_sandoria()), next.clone(), camera())
+            .unwrap_or_else(|e| panic!("{item:?}: {e}"));
+        host.travel(full(northern_sandoria()), store.clone(), camera())
+            .unwrap_or_else(|e| panic!("{item:?}: {e}"));
+    }
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(full(northern_sandoria()), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    for item in items {
+        assert_eq!(host.state().inventory.count(item), 1, "{item:?}");
+    }
+    assert!(host.state().bard_knowledge.adopted());
+    drop(host);
+    fs::remove_dir_all(&root).unwrap();
+}

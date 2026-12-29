@@ -2064,7 +2064,7 @@ impl ParticleBake {
             name,
             kind,
             frames,
-            layer: std::sync::Arc::new(layer),
+            layer: crate::held::Held::new(layer),
             targets,
             mmb_sections,
         });

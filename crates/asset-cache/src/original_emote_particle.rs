@@ -236,8 +236,8 @@ pub struct Visual {
     pub(crate) kind: VisualKind,
     pub(crate) frames: Vec<u32>,
     /// re804: shared by every visual of the process with the same layer
-    /// ([`intern_layer`]).
-    pub(crate) layer: std::sync::Arc<WorldEffectLayer>,
+    /// ([`intern_layer`]), and read from its cache file when first used.
+    pub(crate) layer: crate::held::Held<WorldEffectLayer>,
     /// Stage S3w: a morph mesh's targets, each the position of every layer
     /// vertex (empty for every other kind).
     pub(crate) targets: Vec<Vec<[f32; 3]>>,
@@ -289,7 +289,7 @@ impl Visual {
             name,
             kind: VisualKind::MmbUnbaked,
             frames: vec![0],
-            layer: std::sync::Arc::new(WorldEffectLayer {
+            layer: crate::held::Held::new(WorldEffectLayer {
                 mesh: engine::mesh::MeshData::new(),
                 surface: engine::surface::MeshSurface {
                     repeat: true,
@@ -315,6 +315,10 @@ impl Visual {
             } else {
                 Err("Invalid unbaked MMB index reservation".into())
             };
+        }
+        // Checked as its file was read, with everything below.
+        if self.layer.in_file() {
+            return Ok(());
         }
         let l = &self.layer;
         l.validate()?;
@@ -5565,7 +5569,7 @@ pub(crate) fn sample_particles() -> Particles {
             name: *b"tb01",
             kind: VisualKind::Sprite,
             frames,
-            layer: std::sync::Arc::new(layer),
+            layer: crate::held::Held::new(layer),
             targets: Vec::new(),
             mmb_sections: Vec::new(),
         }],
@@ -5659,7 +5663,7 @@ pub(crate) fn sample_morph_visual() -> Visual {
         name: *b"win ",
         kind: VisualKind::Morph,
         frames,
-        layer: std::sync::Arc::new(layer),
+        layer: crate::held::Held::new(layer),
         targets,
         mmb_sections: Vec::new(),
     }
@@ -5746,7 +5750,7 @@ mod tests {
             name: *b"test",
             kind,
             frames,
-            layer: std::sync::Arc::new(layer),
+            layer: crate::held::Held::new(layer),
             targets: Vec::new(),
             mmb_sections: Vec::new(),
         }
@@ -6675,7 +6679,7 @@ mod tests {
             name: *b"win ",
             kind: VisualKind::Morph,
             frames,
-            layer: std::sync::Arc::new(layer),
+            layer: crate::held::Held::new(layer),
             targets: all,
             mmb_sections: Vec::new(),
         };

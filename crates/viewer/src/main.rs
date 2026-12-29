@@ -59,6 +59,7 @@ mod play_lifts;
 mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
+mod ramps;
 mod resident_stream;
 mod resident_talk;
 mod result_hold;

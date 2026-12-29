@@ -337,7 +337,8 @@ fn prior_level(host: &mut Host, job: Job, level: u8) {
 }
 
 fn first_bard(h: &mut Host) {
-    assert!(send(h, Command::AdoptBard));
+    // Starts with the job: no command of its own is needed.
+    h.advance(1. / 60.).unwrap();
     assert!(h.state().bard_knowledge.adopted());
 }
 fn first_ninja(h: &mut Host) {

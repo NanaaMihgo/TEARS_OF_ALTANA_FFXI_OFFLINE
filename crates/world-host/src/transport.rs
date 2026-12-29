@@ -247,9 +247,11 @@ impl Connection {
     }
 }
 /// How long a gameplay call waits for the host's reply before it disables
-/// the connection (outcome unknown). Storage replies use
+/// the connection (outcome unknown). A disabled connection is the end of the
+/// session, so this is long: a slow machine's busy moment is a pause, and
+/// only a host that has really stopped ends the game. Storage replies use
 /// `STORAGE_REPLY_TIMEOUT` instead and survive this deadline.
-const GAMEPLAY_REPLY_TIMEOUT: Duration = Duration::from_secs(2);
+const GAMEPLAY_REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// The deadline a new connection starts with. re881: unit tests start at the
 /// harness wait, because their ordinary calls prove nothing about deadlines
 /// and a loaded machine can take over 2 s to schedule the worker; tests that
@@ -1780,11 +1782,48 @@ impl Client {
 }
 
 const TICK: Duration = Duration::from_nanos(16_666_667);
+/// The longest one request waits while the world catches up with the clock.
+const CATCH_UP: Duration = Duration::from_millis(100);
 /// Monotonic wall time is owned here. Catch-up is bounded to 15 ticks per wake.
 struct Scheduler {
     last: Instant,
     pending: Duration,
     active: bool,
+    pace: Pace,
+}
+/// What the world's ticks cost, for the log: the mean and the longest of
+/// each ten seconds of play, a warning where the longest is over
+/// [`SLOW_TICK`].
+#[derive(Default)]
+struct Pace {
+    ticks: u32,
+    total: Duration,
+    longest: Duration,
+}
+const SLOW_TICK: Duration = Duration::from_millis(50);
+impl Pace {
+    fn note(&mut self, took: Duration) {
+        self.ticks += 1;
+        self.total += took;
+        self.longest = self.longest.max(took);
+        if self.ticks < 600 {
+            return;
+        }
+        let (mean, longest) = (
+            self.total.as_secs_f64() * 1e3 / f64::from(self.ticks),
+            self.longest.as_secs_f64() * 1e3,
+        );
+        let level = if self.longest > SLOW_TICK {
+            log::Level::Warn
+        } else {
+            log::Level::Debug
+        };
+        log::log!(
+            level,
+            "world ticks: {mean:.2} ms each, the longest {longest:.1} ms"
+        );
+        *self = Self::default();
+    }
 }
 impl Scheduler {
     fn new() -> Self {
@@ -1792,6 +1831,7 @@ impl Scheduler {
             last: Instant::now(),
             pending: Duration::ZERO,
             active: false,
+            pace: Pace::default(),
         }
     }
     fn reset(&mut self, now: Instant) {
@@ -1813,13 +1853,22 @@ impl Scheduler {
             return;
         }
         self.pending += elapsed.min(TICK * 15);
+        let from = Instant::now();
         for _ in 0..15 {
             if self.pending < TICK {
                 break;
             }
+            // Ticks this machine cannot keep up with are let go: the world
+            // runs slower instead of every request waiting for all of them.
+            if from.elapsed() > CATCH_UP {
+                self.pending = Duration::ZERO;
+                break;
+            }
             // Exactly one authority tick, irrespective of renderer/request cadence.
+            let began = Instant::now();
             host.advance(1. / 60.)
                 .expect("constant finite scheduler tick");
+            self.pace.note(began.elapsed());
             self.pending -= TICK;
         }
     }
@@ -4939,11 +4988,11 @@ mod tests {
         client.connection.set_reply_timeout(HARNESS_REPLY_TIMEOUT);
     }
     #[test]
-    fn product_deadlines_are_two_seconds_and_tests_start_at_the_harness_wait() {
+    fn product_deadlines_outlast_a_slow_moment_and_tests_start_at_the_harness_wait() {
         // The product values, asserted logically rather than waited on.
-        assert_eq!(GAMEPLAY_REPLY_TIMEOUT, Duration::from_secs(2));
+        assert_eq!(GAMEPLAY_REPLY_TIMEOUT, Duration::from_secs(30));
         assert_eq!(STARTUP_TIMEOUT, Duration::from_secs(2));
-        assert!(GAMEPLAY_REPLY_TIMEOUT < STORAGE_REPLY_TIMEOUT);
+        assert!(GAMEPLAY_REPLY_TIMEOUT <= STORAGE_REPLY_TIMEOUT);
         let client = Client::diagnostic(authority()).unwrap();
         assert_eq!(client.connection.reply_timeout(), HARNESS_REPLY_TIMEOUT);
         assert!(HARNESS_REPLY_TIMEOUT > STORAGE_REPLY_TIMEOUT);

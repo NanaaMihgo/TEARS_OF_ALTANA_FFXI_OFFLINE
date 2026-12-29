@@ -92,6 +92,8 @@ fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) ->
     .unwrap()
     .with_bard_content(true)
     .unwrap()
+    .with_bard_tempo_content(true)
+    .unwrap()
     .with_ambient_content(true)
     .unwrap()
     .with_session_rules(rules);

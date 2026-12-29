@@ -679,10 +679,12 @@ creature cache baked by this version (cache version 2, rebuilt by the
 build steps `world:rigs` and `events:events/creatures/`); an older cache
 still holds the death clip's last frame. Checked by unit and owned
 tests, not in a window.
-NPC bodies on screen within 40 yalms are posed every frame; farther
-ones at most 30 times a second and ones off screen about four times a
-second, their clips keeping their timing (`viewer::pose_rate`), which
-cuts the CPU time of a busy town frame.
+NPC bodies on screen within 20 yalms are posed every frame; farther
+ones at most 30 times a second, beyond 45 yalms 15 times, and ones off
+screen twice a second, their clips keeping their timing
+(`viewer::pose_rate`), which cuts the CPU time of a busy frame.
+The sounds and meshes of the effect caches are checked when the game
+starts and read from their files when first used (`asset_cache::held`).
 Effect particles (spells, abilities, emotes, area effects and weather)
 run the client's particle programs. The bake admits every particle op
 in the install's generators except one (an actor anchor point the engine

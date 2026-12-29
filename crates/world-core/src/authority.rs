@@ -203,6 +203,7 @@ mod treasure_actions;
 // re839: Coalition Assignments (engine-authored).
 mod coalition_actions;
 // re842: the story instances' battles.
+mod holdings_actions;
 mod instance_actions;
 /// re823: Trust quests, calls and gambit decisions.
 mod trust_actions;
@@ -3659,11 +3660,9 @@ impl State {
         count: u16,
         sell: bool,
     ) -> Option<&'static str> {
-        if !sell
-            && crate::bard_items::is_bard(item)
-            && (!self.bard_available || !self.bard_knowledge.adopted())
-        {
-            return Some("Adopt the available Bard policy before buying Bard items");
+        // Buying one starts the Bard rules (`bard_actions::settle_policy`).
+        if !sell && crate::bard_items::is_bard(item) && !self.bard_available {
+            return Some("This build lacks the Bard rules");
         }
         if let Some(reason) = self.wave_b_gear_blocker(item) {
             return Some(reason);
@@ -12855,6 +12854,7 @@ impl Authority {
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
         }
+        holdings_actions::settle(candidate.state.as_mut())?;
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
         // re757: encounters the request began adopt the session's HP scale.
@@ -16370,6 +16370,7 @@ impl Authority {
         award_titles(self.state.as_mut(), &titles_before);
         // re847: item rewards owed.
         award_items(self.state.as_mut());
+        holdings_actions::settle(self.state.as_mut())?;
         // re842: an instance's battle its quest has entered (the key spent)
         // stands again after a restore or a Continue inside the instance.
         self.resume_instance_battle();

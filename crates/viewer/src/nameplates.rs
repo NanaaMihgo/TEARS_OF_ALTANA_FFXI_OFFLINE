@@ -379,12 +379,9 @@ impl Nameplates {
             } else {
                 self.anchor(state, npc.id, position)
             };
-            // The leaf the name stands in is no wall before it.
-            let hidden = match leaf {
-                Some(d) => !d.in_sight(&state.collision, view.camera.1),
-                None => state.collision.segment_hit(view.camera.1, head).is_some(),
-            };
-            if distance > 80. || hidden {
+            // The wall test is the dear one: only a name near enough and on
+            // the screen comes to it (an area holds hundreds of monsters).
+            if distance > 80. {
                 continue;
             }
             // The original skips anchors closer than about one unit (clip w < 1),
@@ -392,6 +389,14 @@ impl Nameplates {
             if project(view.camera.0, head, (1, 1), view.screen).is_none()
                 || (game && (view.camera.0 * head.extend(1.)).w < 1.)
             {
+                continue;
+            }
+            // The leaf the name stands in is no wall before it.
+            let hidden = match leaf {
+                Some(d) => !d.in_sight(&state.collision, view.camera.1),
+                None => state.collision.segment_hit(view.camera.1, head).is_some(),
+            };
+            if hidden {
                 continue;
             }
             let index = if let Some(index) = self.plates.iter().position(|p| p.id == npc.id) {

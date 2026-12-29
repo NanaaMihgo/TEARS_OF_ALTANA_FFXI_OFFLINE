@@ -180,6 +180,8 @@ const AUTOSAVE_CLOCK_JUMP: u64 = 60 * 60;
 
 pub struct PlayState {
     authority: Client,
+    /// The drawn heights of spots bodies stand at.
+    ramps: crate::ramps::Ramps,
     debug_tools: bool,
     /// The large map is open (`/map`, Shift+F2; `crate::area_map`).
     pub(crate) area_map_open: bool,
@@ -884,6 +886,7 @@ impl PlayState {
             area_map_open: false,
             wide_scan_open: false,
             scanned: None,
+            ramps: Default::default(),
             debug_tools: {
                 // The host's developer-only grants (`/debug` in chat) have
                 // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the
@@ -7833,7 +7836,7 @@ impl PlayState {
     /// `at` with its height drawn over stairs as over a ramp
     /// ([`world_core::collision::CollisionWorld::ramp`]).
     fn on_ramp(&self, at: Vec3) -> Vec3 {
-        Vec3::new(at.x, self.collision.ramp(at), at.z)
+        Vec3::new(at.x, self.ramps.height(&self.collision, at), at.z)
     }
     /// re880: feed the drawn player this frame's host tick and position,
     /// seen at `now` seconds on the drawn clock.

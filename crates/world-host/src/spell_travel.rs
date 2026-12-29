@@ -69,6 +69,9 @@ impl Host {
         {
             return Err("Warp destination must belong to this character".into());
         }
+        // Monsters an event, a ??? or a master called up stay behind: the
+        // saved visit holds the area without them.
+        self.authority.abandon_quest_spawns()?;
         let mut outgoing = snapshot_checkpoint(
             &(self.authority.spell_travel_checkpoint(spell)?),
             current.zone,

@@ -689,6 +689,30 @@ fn merit_budget(s: &State, book: knowledge::Book, pool: crate::merits::Book) -> 
         + u64::from(book.spent_group(2));
     used <= u64::from(pool.earned())
 }
+/// The Bard rules start by themselves: with the first Bard item a character
+/// holds (a scroll or an instrument from any source; a save refuses one
+/// without them) and with Bard as its main or support job. The master tempo
+/// that Marches need starts with the job. Nothing is granted.
+pub(super) fn settle_policy(s: &mut State) {
+    if !s.bard_available
+        || s.bard_knowledge.adopted() && (s.bard_tempo.adopted() || !s.bard_tempo_available)
+        || !crate::campaign::nation_play(s.career.campaign())
+        || !s.career.encounters_enabled()
+        || s.puppetmaster_instance.active()
+    {
+        return;
+    }
+    let bard =
+        s.career.main() == Some(Job::Bard) || s.career.support().selected() == Some(Job::Bard);
+    if !s.bard_knowledge.adopted() && (bard || crate::bard_items::owned(s.inventory, s.storage)) {
+        s.bard_knowledge.adopt();
+        s.bard_runtime.adopt();
+        s.bard_effects.adopt();
+    }
+    if bard && s.bard_tempo_available && s.bard_knowledge.adopted() {
+        s.bard_tempo.adopt();
+    }
+}
 fn validate_records(s: &State) -> Result<(), String> {
     let (scene, population) = scene(s);
     crate::bard_context::validate(crate::bard_context::Records {
@@ -1426,7 +1450,7 @@ pub(super) mod tests {
     fn bard_tempo_actual_advancing_and_victory_march_stack_with_owned_instrument_capacity() {
         use crate::{bard_tempo::Channel, inventory::Item, loadout::Slot};
         let mut home = fixture(75, true);
-        assert!(send(&mut home, Command::AdoptBardTempo));
+        assert!(home.state.bard_tempo.adopted());
         // Explicit analytical prior item ownership; actual equip and both paid
         // song casts below do not prove the instrument's earned source route.
         assert!(home.state.inventory.add(Item::Cornette, 1));
@@ -1490,6 +1514,8 @@ pub(super) mod tests {
     ) {
         let mut h = fixture(40, true);
         learn(&mut h, 419);
+        // A save from before the policy followed the job.
+        h.state.bard_tempo = Default::default();
         assert_eq!(
             h.state.bard_song_blocker(song(419), BardTarget::Party),
             Some("Complete master tempo training first")
@@ -1500,7 +1526,8 @@ pub(super) mod tests {
             h.state.magic,
             h.state.health,
         );
-        assert!(send(&mut h, Command::AdoptBardTempo));
+        step(&mut h, 1);
+        assert!(h.state.bard_tempo.adopted());
         assert_eq!(
             before,
             (
@@ -1566,7 +1593,7 @@ pub(super) mod tests {
         for automatic in [false, true] {
             for expire in [false, true] {
                 let mut home = fixture(40, true);
-                assert!(send(&mut home, Command::AdoptBardTempo));
+                assert!(home.state.bard_tempo.adopted());
                 learn(&mut home, 419);
                 cast(&mut home, 419, BardTarget::Party);
                 let duration = home
@@ -1674,7 +1701,7 @@ pub(super) mod tests {
         };
         for interrupt in [false, true] {
             let mut h = fixture(40, true);
-            assert!(send(&mut h, Command::AdoptBardTempo));
+            assert!(h.state.bard_tempo.adopted());
             // Typed analytical prior RDM40/Cure history. This is not an earned
             // leveling/acquisition route or permission to select gated Bard.
             let mut cp = h.checkpoint();
@@ -1820,7 +1847,7 @@ pub(super) mod tests {
     fn bard_tempo_paid_warp_candidate_discards_player_recovery_with_its_round() {
         use crate::{bard_tempo::Channel, inventory::Item};
         let mut home = fixture(75, true);
-        assert!(send(&mut home, Command::AdoptBardTempo));
+        assert!(home.state.bard_tempo.adopted());
         home.state
             .item_use
             .adopt(home.state.career, home.state.stars.enabled())
@@ -1865,7 +1892,7 @@ pub(super) mod tests {
     fn bard_tempo_defeat_and_home_recovery_retire_only_the_discarded_player_payment() {
         use crate::bard_tempo::Channel;
         let mut home = fixture(40, true);
-        assert!(send(&mut home, Command::AdoptBardTempo));
+        assert!(home.state.bard_tempo.adopted());
         learn(&mut home, 419);
         cast(&mut home, 419, BardTarget::Party);
         finish(&mut home);
@@ -2011,6 +2038,7 @@ pub(super) mod tests {
             serial: 50,
         };
         cp = baseline.clone();
+        cp.bard_tempo = Default::default();
         let march = music::quote(song(419), capture(&h.state, song(419)).unwrap()).unwrap();
         cp.bard_effects
             .apply_beneficial(BuffTarget::Friendly(Recipient::Player), origin, march)
@@ -2104,7 +2132,7 @@ pub(super) mod tests {
             .contains("shared attribute and physical skill"));
     }
     #[test]
-    fn bard_authority_binary_shop_cannot_create_unadopted_or_duplicate_bard_holdings() {
+    fn bard_authority_binary_shop_needs_its_content_and_refuses_duplicate_bard_holdings() {
         use crate::inventory::Item;
         let mut h = fixture_config(40, false, true, false);
         assert!(h.state.wallet.credit(100));
@@ -2124,13 +2152,8 @@ pub(super) mod tests {
         assert_eq!(h.state.inventory.count(Item::PaperKnife), 1);
         assert!(send(&mut h, Command::Interact));
         assert!(send(&mut h, Command::OpenShop(actor)));
-        let before = h.checkpoint();
-        assert!(!send(&mut h, buy));
-        assert_eq!(h.checkpoint(), before);
-        assert!(send(&mut h, Command::CloseShop));
-        assert!(send(&mut h, Command::AdoptBard));
-        assert!(send(&mut h, Command::Interact));
-        assert!(send(&mut h, Command::OpenShop(actor)));
+        // The policy follows the job; no command of its own is needed.
+        assert!(h.state.bard_knowledge.adopted());
         h.state.bard_available = false;
         assert!(!send(&mut h, buy));
         assert_eq!(h.state.wallet.gil(), 100);

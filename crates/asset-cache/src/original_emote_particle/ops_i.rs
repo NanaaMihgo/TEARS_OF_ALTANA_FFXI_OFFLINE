@@ -210,7 +210,7 @@ pub(crate) fn environment_visual(
         name: base.name,
         kind: VisualKind::Mesh,
         frames: base.frames.clone(),
-        layer: std::sync::Arc::new(layer),
+        layer: crate::held::Held::new(layer),
         targets: Vec::new(),
         mmb_sections: Vec::new(),
     };
@@ -298,7 +298,7 @@ mod tests {
             name: *b"mesh",
             kind: VisualKind::Mesh,
             frames,
-            layer: std::sync::Arc::new(layer),
+            layer: crate::held::Held::new(layer),
             targets: Vec::new(),
             mmb_sections: Vec::new(),
         }

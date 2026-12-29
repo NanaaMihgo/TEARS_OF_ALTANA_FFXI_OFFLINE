@@ -98,6 +98,9 @@ impl Host {
             return Err("Airship destination must belong to this character and route".into());
         }
         let (position, heading, yaw) = checked_dock(destination.state(), route)?;
+        // Monsters an event, a ??? or a master called up stay behind: the
+        // saved visit holds the area without them.
+        self.authority.abandon_quest_spawns()?;
         let mut outgoing = snapshot_checkpoint(
             &(self.authority.paid_kazham_checkpoint(route, nonce)?),
             current.zone,

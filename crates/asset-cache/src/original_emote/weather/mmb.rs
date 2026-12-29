@@ -576,7 +576,7 @@ mod tests {
             name: *b"test",
             kind,
             frames,
-            layer: std::sync::Arc::new(native_layer),
+            layer: crate::held::Held::new(native_layer),
             targets: vec![],
             mmb_sections: sections,
         };

@@ -44,6 +44,7 @@ pub mod fishing_motions;
 pub mod fishing_sounds;
 pub mod footsteps;
 pub mod furniture;
+pub mod held;
 pub mod lifts;
 pub mod local_path;
 pub mod luopan;

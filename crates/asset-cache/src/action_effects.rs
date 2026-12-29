@@ -199,7 +199,25 @@ pub struct Sound {
     pub wave: u32,
     pub source: u64,
     pub external_decode: bool,
-    pub pcm: Arc<formats::bgw::Music>,
+    /// Read from its cache file when first played.
+    pub pcm: crate::held::Held<formats::bgw::Music>,
+}
+impl Sound {
+    fn validate(&self) -> Result<(), String> {
+        // Checked as its file was read.
+        if self.pcm.in_file() {
+            return Ok(());
+        }
+        self.pcm.validate().map_err(|e| e.to_string())?;
+        if self.pcm.loop_start.is_some()
+            || self.source == 0
+            || !(1..=2).contains(&self.pcm.channels)
+            || self.pcm.samples.len() > 8 * 1024 * 1024
+        {
+            return Err("Invalid action PCM".into());
+        }
+        Ok(())
+    }
 }
 /// re804: one decoded PCM per owned wave in the process. Each effect cache
 /// (actions, its extra cache, the five battle caches, the event actors')
@@ -263,7 +281,7 @@ pub(crate) fn bake_sound(root: &Path, wave: u32) -> Result<Sound, String> {
         wave,
         source,
         external_decode,
-        pcm: Arc::new(pcm),
+        pcm: crate::held::Held::new(pcm),
     })
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -917,14 +935,7 @@ impl Entry {
             return Err("Duplicate/excessive action PCM bank".into());
         }
         for sound in &self.sounds {
-            sound.pcm.validate().map_err(|e| e.to_string())?;
-            if sound.pcm.loop_start.is_some()
-                || sound.source == 0
-                || !(1..=2).contains(&sound.pcm.channels)
-                || sound.pcm.samples.len() > 8 * 1024 * 1024
-            {
-                return Err("Invalid action PCM".into());
-            }
+            sound.validate()?;
         }
         if let Some(actor) = &self.actor_resources {
             if self.key.category != CAST_CATEGORY
@@ -1188,7 +1199,23 @@ impl Cache {
                 Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
             }
         }
+        fn pcm(rate: u32, channels: u16, bytes: &[u8]) -> Result<formats::bgw::Music, String> {
+            let pcm = formats::bgw::Music {
+                rate,
+                channels,
+                loop_start: None,
+                samples: bytes
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|b| i16::from_le_bytes(*b))
+                    .collect(),
+            };
+            pcm.validate().map_err(|e| e.to_string())?;
+            Ok(pcm)
+        }
         fn sound(r: &mut Read<'_>) -> Result<Sound, String> {
+            let start = r.at;
             let wave = r.u32()?;
             let source = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
             let external_decode = match r.u8()? {
@@ -1203,25 +1230,25 @@ impl Cache {
                 return Err("Action PCM length exceeded".into());
             }
             let bytes = r.take(count * 2)?;
-            let samples = bytes
-                .iter()
-                .step_by(2)
-                .zip(bytes.iter().skip(1).step_by(2))
-                .map(|(&lo, &hi)| i16::from_le_bytes([lo, hi]))
-                .collect();
-            let pcm = formats::bgw::Music {
-                rate,
-                channels,
-                loop_start: None,
-                samples,
-            };
-            pcm.validate().map_err(|e| e.to_string())?;
-            Ok(Sound {
+            let mut sound = Sound {
                 wave,
                 source,
                 external_decode,
-                pcm: intern_pcm(wave, source, pcm),
-            })
+                pcm: crate::held::Held::from_bytes(
+                    &r.b[start..r.at],
+                    intern_pcm(wave, source, pcm(rate, channels, bytes)?),
+                    |b| {
+                        let wave = u32::from_le_bytes(b[..4].try_into().unwrap());
+                        let source = u64::from_le_bytes(b[4..12].try_into().unwrap());
+                        let rate = u32::from_le_bytes(b[13..17].try_into().unwrap());
+                        let channels = u16::from_le_bytes(b[17..19].try_into().unwrap());
+                        Ok(intern_pcm(wave, source, pcm(rate, channels, &b[23..])?))
+                    },
+                ),
+            };
+            sound.validate()?;
+            sound.pcm.let_go();
+            Ok(sound)
         }
         let mut r = Read {
             b: &bytes[..bytes.len() - 8],
@@ -1397,7 +1424,7 @@ impl Cache {
                     trails.push(trail::Trail::decode(name, r.take(length)?)?);
                 }
             }
-            entries.push(Entry {
+            let mut entry = Entry {
                 fire_provenance,
                 trails,
                 actor_resources,
@@ -1412,7 +1439,13 @@ impl Cache {
                 tracks: roles.into_iter().zip(schedules).collect(),
                 points,
                 program,
-            });
+            };
+            entry.validate()?;
+            // Checked: what a file holds goes back to it until it is used.
+            for visual in &mut entry.particles.visuals {
+                visual.layer.let_go();
+            }
+            entries.push(entry);
         }
         if version == 8 && !entries.iter().any(|e| battle::wide(e.key)) {
             return Err("Noncanonical action cache version 8 without a wide key".into());
@@ -1440,10 +1473,11 @@ impl Cache {
             .map_or(0, |m| m.len())
             .min(MAX_BYTES as u64 + 1);
         let mut bytes = Vec::with_capacity(size as usize + 1);
-        file.take(MAX_BYTES as u64 + 1)
+        (&file)
+            .take(MAX_BYTES as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
-        Self::decode(&bytes)
+        crate::held::reading(file, &bytes, || Self::decode(&bytes))
     }
     fn program_bytes(&self, entry: &Entry) -> Result<Vec<u8>, String> {
         entry
@@ -2044,7 +2078,7 @@ mod tests {
                     wave: 5032,
                     source: 42,
                     external_decode: true,
-                    pcm: Arc::new(formats::bgw::Music {
+                    pcm: crate::held::Held::new(formats::bgw::Music {
                         rate: 48000,
                         channels: 1,
                         loop_start: None,
@@ -2058,7 +2092,7 @@ mod tests {
         cache.entries[0].sounds.push(sound);
         assert!(cache.encode().is_err());
         cache.entries[0].sounds.pop();
-        Arc::make_mut(&mut cache.entries[0].sounds[0].pcm).rate = 0;
+        cache.entries[0].sounds[0].pcm.make_mut().rate = 0;
         assert!(cache.encode().is_err());
     }
     /// re778: a cache holding a wide battle key (a creature model from
@@ -2492,7 +2526,7 @@ mod tests {
             wave: 5032,
             source: 42,
             external_decode: false,
-            pcm: Arc::new(formats::bgw::Music {
+            pcm: crate::held::Held::new(formats::bgw::Music {
                 rate: 48000,
                 channels: 1,
                 loop_start: None,
@@ -2531,10 +2565,10 @@ mod tests {
         let decoded = Cache::decode(&encoded).unwrap();
         assert_eq!(decoded, cache);
         assert!(Arc::ptr_eq(
-            &decoded.entries[0].sounds[0].pcm,
-            &decoded.entries[1].sounds[0].pcm
+            decoded.entries[0].sounds[0].pcm.shared(),
+            decoded.entries[1].sounds[0].pcm.shared()
         ));
-        Arc::make_mut(&mut cache.entries[1].sounds[0].pcm).samples[0] = 9;
+        cache.entries[1].sounds[0].pcm.make_mut().samples[0] = 9;
         assert!(
             cache.encode().is_err(),
             "same wave/source cannot alias conflicting PCM content"
@@ -2592,7 +2626,7 @@ mod tests {
             wave: 5032,
             source: 42,
             external_decode: false,
-            pcm: Arc::new(formats::bgw::Music {
+            pcm: crate::held::Held::new(formats::bgw::Music {
                 rate: 48000,
                 channels: 1,
                 loop_start: None,

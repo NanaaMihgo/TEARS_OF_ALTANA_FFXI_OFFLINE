@@ -1089,15 +1089,9 @@ impl CollisionWorld {
         };
         let dx = CELL / dir.x.abs();
         let dz = CELL / dir.z.abs();
-        let mut nearest = None;
-        loop {
-            for &i in self
-                .cells
-                .get(&current)
-                .into_iter()
-                .flatten()
-                .chain(self.large.iter())
-            {
+        let mut nearest: Option<f32> = None;
+        let mut meet = |indices: &[usize]| {
+            for &i in indices {
                 let [a, b, c] = self.triangles[i].vertices;
                 let ab = b - a;
                 let ac = c - a;
@@ -1122,7 +1116,18 @@ impl CollisionWorld {
                     nearest = Some(t);
                 }
             }
-            if current == end_cell {
+            nearest
+        };
+        // The faces kept out of the grid, once for the whole segment.
+        let mut found = meet(&self.large);
+        loop {
+            if let Some(list) = self.cells.get(&current) {
+                found = meet(list);
+            }
+            // A later cell holds no nearer contact: every face is listed in
+            // each cell it reaches, so a contact before this cell's far side
+            // (a margin well past rounding kept) is the segment's first.
+            if current == end_cell || found.is_some_and(|t| t < tx.min(tz) - 1e-3) {
                 break;
             }
             // An endpoint on a boundary belongs to its floored end cell. Never
@@ -1146,7 +1151,7 @@ impl CollisionWorld {
                 tz += dz;
             }
         }
-        nearest
+        found
     }
 
     /// First contact of a moving sphere with two-sided terrain, including edges

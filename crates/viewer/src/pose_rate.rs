@@ -3,8 +3,9 @@
 //! untouched.
 //!
 //! Posing every nearby resident every frame cost about half of a town
-//! frame. A body on screen within [`NEAR`] is posed every frame, as before;
-//! one on screen farther away at most [`FAR_RATE`] times a second; one off
+//! frame. A body on screen within [`NEAR`] is posed every frame; one on
+//! screen farther away at most [`MIDDLE_RATE`] times a second, and beyond
+//! [`MIDDLE`] at most [`FAR_RATE`] times; one off
 //! screen (the camera culled it the frame before) at most [`HIDDEN_RATE`]
 //! times a second, so its clips and blinks keep going for when it comes
 //! into view. A pose that waited is given every second it waited, so its
@@ -14,11 +15,15 @@
 
 /// Within this many yalms of the character, a body on screen is posed
 /// every frame.
-pub const NEAR: f32 = 40.;
+pub const NEAR: f32 = 20.;
 /// Poses a second for a body on screen beyond [`NEAR`].
-pub const FAR_RATE: f32 = 30.;
+pub const MIDDLE_RATE: f32 = 30.;
+/// Where a body on screen counts as far.
+pub const MIDDLE: f32 = 45.;
+/// Poses a second for a body on screen beyond [`MIDDLE`].
+pub const FAR_RATE: f32 = 15.;
 /// Poses a second for a body off screen.
-pub const HIDDEN_RATE: f32 = 4.;
+pub const HIDDEN_RATE: f32 = 2.;
 
 /// How a body is seen this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,6 +42,7 @@ impl Seen {
         match self {
             Self::Always => 0.,
             Self::OnScreen(d) if d <= NEAR => 0.,
+            Self::OnScreen(d) if d <= MIDDLE => 1. / MIDDLE_RATE,
             Self::OnScreen(_) => 1. / FAR_RATE,
             Self::Hidden => 1. / HIDDEN_RATE,
         }
@@ -99,17 +105,19 @@ mod tests {
         (n, given)
     }
 
-    /// Near bodies on screen and companions pose every frame; far ones at
-    /// most 30 times a second; hidden ones about four times a second.
+    /// Near bodies on screen and companions pose every frame; farther ones
+    /// 30 and 15 times a second; hidden ones about twice a second.
     #[test]
     fn a_body_is_posed_by_how_it_is_seen() {
         assert_eq!(poses(1, Seen::Always, 120).0, 120);
         assert_eq!(poses(1, Seen::OnScreen(10.), 120).0, 120);
         assert_eq!(poses(1, Seen::OnScreen(NEAR), 120).0, 120);
+        let middle = poses(1, Seen::OnScreen(30.), 120).0;
+        assert!((55..=61).contains(&middle), "{middle}");
         let far = poses(1, Seen::OnScreen(60.), 120).0;
-        assert!((55..=61).contains(&far), "{far}");
+        assert!((29..=32).contains(&far), "{far}");
         let hidden = poses(0, Seen::Hidden, 120).0;
-        assert!((8..=10).contains(&hidden), "{hidden}");
+        assert!((4..=6).contains(&hidden), "{hidden}");
     }
 
     /// The seconds given add up to the time that passed (less the wait

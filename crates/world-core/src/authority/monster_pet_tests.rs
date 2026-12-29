@@ -59,6 +59,8 @@ fn host(zone: u16, scene: u64, home: Vec3, actors: Vec<Actor>) -> Authority {
         .with_bard_content(true)
         .unwrap()
         .with_ambient_content(true)
+        .unwrap()
+        .with_bard_tempo_content(true)
         .unwrap();
     let fresh = h.checkpoint();
     let mut cp = source.checkpoint();
@@ -185,6 +187,14 @@ fn a_detector_calls_its_caretaker_and_it_goes_with_it() {
     );
     assert!(at.xz().distance(by.xz()) <= 5., "{at} {by}");
     assert_eq!(logged(&h, "A foe calls its pet!"), 1);
+    // Carried off in the middle of the fight (a defeat, a Warp): the
+    // Caretaker stays behind, where an ordinary departure refuses.
+    let mut away = h.clone();
+    assert!(away.dismiss_quest_spawns().is_err());
+    away.abandon_quest_spawns().unwrap();
+    assert!(!away.state.quest_spawn_present(caretaker));
+    assert!(away.state.quest_base.is_none());
+    assert!(!fighting(&away, caretaker));
     // It falls: called again once 15 seconds pass and its body is back.
     win(&mut h, caretaker);
     tick(&mut h);
