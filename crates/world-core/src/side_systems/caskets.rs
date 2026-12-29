@@ -2,8 +2,9 @@
 //!
 //! **Behaviour** (LandSandBoat's casket script read as a behaviour
 //! reference; data `content/lsb/caskets.tsv`):
-//! - One defeat in ten ([`ONE_IN`], LandSandBoat's `CASKET_DROP_RATE`) of a
-//!   casket zone's monsters leaves one where the monster fell; it goes
+//! - ENGINE: one defeat in five ([`PERCENT`]; LandSandBoat's
+//!   `CASKET_DROP_RATE` is one in ten) of a casket zone's monsters leaves one
+//!   where the monster fell, whatever the session's drop rate; it goes
 //!   after three minutes, and its place in the zone's row of caskets is free again five minutes after it came.
 //! - 15 in 100 are brown: locked, with ordinary items (one to four). The
 //!   others are blue: open, with temporary items (one to three).
@@ -29,8 +30,8 @@ pub const SOURCE: &str = include_str!("../../content/lsb/caskets.tsv");
 pub const PLACES: u32 = 6;
 /// The first of them that are blue.
 const BLUE: u32 = 4;
-/// LandSandBoat's `CASKET_DROP_RATE` (0.1).
-pub const ONE_IN: u64 = 10;
+/// ENGINE: how many defeats in a hundred leave a casket.
+pub const PERCENT: u64 = 20;
 pub const BROWN_PERCENT: u64 = 15;
 /// Three minutes until it goes, five until its row serves again.
 pub const STAY: u64 = 180 * 60;
