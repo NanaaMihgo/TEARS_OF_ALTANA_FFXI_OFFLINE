@@ -51,7 +51,8 @@ are here.
   also move at 30 and then 15 poses a second.
 - About 1 GB less memory in use: the sounds and pictures of effects are read
   when first shown instead of all being held from the start.
-  Fewer monster and character models stay in memory after you leave an area.
+  Memory no longer grows by about 45 MB with every new area: townspeople of
+  one race share their animations and emotes instead of each keeping a copy.
 - Your support job works at its own level, up to your main job's level (99/99).
   One hour abilities stay with the main job.
 - Experience: 100 for a monster of your level, 30 more for each level above you,

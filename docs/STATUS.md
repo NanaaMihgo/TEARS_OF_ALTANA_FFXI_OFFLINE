@@ -4310,7 +4310,7 @@ frame. Neither has been looked at on real hardware. Peak memory is about
 3 to 5 GB in the densest areas under a software renderer. The event
 creature rigs (`FFXI_EVENT_CREATURES`, 344 rigs and about 230 MB in the
 current recipe) are decoded when an actor that draws one is shown, not
-all at the start of a session; up to 24 MiB of them stay decoded past the
+all at the start of a session; up to 96 MiB of them stay decoded past the
 ones on screen, the least recently used forgotten first.
 
 ### Later client versions

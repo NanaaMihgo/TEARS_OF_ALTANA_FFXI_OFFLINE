@@ -396,5 +396,5 @@ The creature model registries `FFXI_EVENT_CREATURES`, `FFXI_NPC_MODELS` and
 `FFXI_TRUST_MODELS` are shelves (`asset_cache::creature_registry::Shelf`):
 opening one reads only its manifest, a rig is read and checked the first
 time an actor needs it, and a shelf keeps a byte budget of rigs decoded
-(24 MiB of encoded rigs each, `EVENT_KEPT`), forgetting the
+(96 MiB of encoded rigs each, `EVENT_KEPT`), forgetting the
 least recently used first; a forgotten rig still drawn stays shared.

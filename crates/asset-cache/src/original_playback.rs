@@ -560,7 +560,7 @@ mod tests {
                 header_word: 0,
                 frame_count: count + 1,
                 timing: rate,
-                bones: vec![],
+                bones: vec![].into(),
             },
             Playback {
                 frame,
@@ -647,7 +647,7 @@ mod tests {
             header_word: 0,
             frame_count: 10,
             timing: 2.,
-            bones: vec![],
+            bones: vec![].into(),
         };
         let p = Playback {
             frame: 3.,

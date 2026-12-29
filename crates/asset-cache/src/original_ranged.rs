@@ -707,7 +707,8 @@ pub(crate) mod tests {
                 rotation: [track(0.), track(0.), track(0.), track(1.)],
                 translation: [track(0.), track(0.), track(0.)],
                 scale: [track(1.), track(1.), track(1.)],
-            }],
+            }]
+            .into(),
         }
     }
     /// A bow-shaped routine (class 6) as the owned HumeM data holds it.

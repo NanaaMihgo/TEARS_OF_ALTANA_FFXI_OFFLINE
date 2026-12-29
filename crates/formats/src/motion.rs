@@ -2,6 +2,8 @@
 //! Tracks expose stored values; timing units, bind-pose composition, and
 //! the distinction between zero and 0x80000000 markers remain unproven.
 
+use std::sync::Arc;
+
 use crate::{
     error::{FormatError, FormatResult},
     rom,
@@ -32,7 +34,55 @@ pub struct Motion {
     pub frame_count: u16,
     /// Stored positive float; not yet interpreted as FPS or frame duration.
     pub timing: f32,
-    pub bones: Vec<BoneTracks>,
+    pub bones: SharedBones,
+}
+
+/// A motion's bone tracks, shared between the copies of the motion: the
+/// dressed bodies of one race all hold the same battle clips, so a copy
+/// only counts a reference. Changing a copy's tracks gives it its own.
+#[derive(Clone, Default, PartialEq)]
+pub struct SharedBones(Arc<Vec<BoneTracks>>);
+
+impl std::fmt::Debug for SharedBones {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl From<Vec<BoneTracks>> for SharedBones {
+    fn from(bones: Vec<BoneTracks>) -> Self {
+        Self(Arc::new(bones))
+    }
+}
+impl FromIterator<BoneTracks> for SharedBones {
+    fn from_iter<I: IntoIterator<Item = BoneTracks>>(bones: I) -> Self {
+        Vec::from_iter(bones).into()
+    }
+}
+impl std::ops::Deref for SharedBones {
+    type Target = Vec<BoneTracks>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl std::ops::DerefMut for SharedBones {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(&mut self.0)
+    }
+}
+impl<'a> IntoIterator for &'a SharedBones {
+    type Item = &'a BoneTracks;
+    type IntoIter = std::slice::Iter<'a, BoneTracks>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+impl<'a> IntoIterator for &'a mut SharedBones {
+    type Item = &'a mut BoneTracks;
+    type IntoIter = std::slice::IterMut<'a, BoneTracks>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
 }
 
 fn float(raw: &[u8]) -> FormatResult<f32> {
@@ -123,7 +173,7 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
         header_word: u16::from_le_bytes([p[0], p[1]]),
         frame_count: frames,
         timing,
-        bones,
+        bones: bones.into(),
     })
 }
 
@@ -158,6 +208,26 @@ mod tests {
             },
         )
     }
+    #[test]
+    fn a_copied_motion_shares_its_tracks_until_it_changes() {
+        let track = || Track {
+            reference: 0,
+            constant: 1.,
+            samples: Vec::new(),
+        };
+        let bones: SharedBones = vec![BoneTracks {
+            bone_index: 3,
+            rotation: std::array::from_fn(|_| track()),
+            translation: std::array::from_fn(|_| track()),
+            scale: std::array::from_fn(|_| track()),
+        }]
+        .into();
+        let mut copy = bones.clone();
+        assert!(std::ptr::eq(bones.as_ptr(), copy.as_ptr()));
+        copy[0].bone_index = 4;
+        assert_eq!((bones[0].bone_index, copy[0].bone_index), (3, 4));
+    }
+
     #[test]
     fn reads_samples_constants_and_preserves_markers() {
         let (b, r) = fixture();

@@ -1916,16 +1916,16 @@ mod tests {
             header_word: 0,
             frame_count: 27,
             timing: 0.5,
-            bones: vec![bone(0), bone(2)],
+            bones: vec![bone(0), bone(2)].into(),
         };
         let extra = Motion {
             tag: *b"ded1",
-            bones: vec![bone(1)],
+            bones: vec![bone(1)].into(),
             ..main.clone()
         };
         let mut copy = main.clone();
         merge_complementary(&mut copy, &extra, 3).unwrap();
-        assert_eq!(copy.bones, vec![bone(0), bone(1), bone(2)]);
+        assert_eq!(copy.bones, vec![bone(0), bone(1), bone(2)].into());
         let combined = merge_npc_layers(&[&main, &extra], 3).unwrap();
         assert_eq!(combined.bones, copy.bones);
         assert!(merge_npc_layers(&[&main, &main], 3).is_err());
@@ -1940,7 +1940,7 @@ mod tests {
                 ..extra.clone()
             },
             Motion {
-                bones: vec![bone(2)],
+                bones: vec![bone(2)].into(),
                 ..extra.clone()
             },
         ] {

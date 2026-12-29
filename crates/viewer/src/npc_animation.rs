@@ -2128,7 +2128,8 @@ mod tests {
                 rotation: [track(0.), track(0.), track(0.), track(1.)],
                 translation: [track(0.), track(0.), track(0.)],
                 scale: [track(1.), track(1.), track(1.)],
-            }],
+            }]
+            .into(),
         });
         // A 20-tick clip, 4 ticks in and out. `Step`'s fields are the
         // cache's; a monster TP move's request builds one the same way.

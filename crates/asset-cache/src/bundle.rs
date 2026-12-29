@@ -659,7 +659,7 @@ fn read_clip(r: &mut Reader<'_>, nb: usize, previous: &[Motion]) -> Result<Motio
         header_word: 0,
         frame_count,
         timing,
-        bones,
+        bones: bones.into(),
     })
 }
 
@@ -2165,7 +2165,7 @@ fn read_armory(r: &mut Reader<'_>, nb: usize) -> Result<crate::original_armory::
         if particled {
             read_emote_particles(r, &mut emotes, morphed)?;
         }
-        Some(emotes)
+        Some(std::sync::Arc::new(emotes))
     } else {
         None
     };
@@ -3737,7 +3737,7 @@ mod tests {
             if sounded {
                 emotes = crate::original_emote::tests::sample_sounded();
             }
-            armory.emotes = Some(emotes);
+            armory.emotes = Some(emotes.into());
             let mut w = Writer(Vec::new());
             write_armory(&mut w, &armory);
             let mut bytes = w.0;
@@ -3825,7 +3825,7 @@ mod tests {
         };
         let encode = |emotes: crate::original_emote::Emotes| {
             let mut armory = crate::original_armory::tests::staged_sample();
-            armory.emotes = Some(emotes);
+            armory.emotes = Some(emotes.into());
             let mut w = Writer(Vec::new());
             write_armory(&mut w, &armory);
             (armory, w.0)
@@ -3969,7 +3969,7 @@ mod tests {
         };
         let encode = |emotes: crate::original_emote::Emotes| {
             let mut armory = crate::original_armory::tests::staged_sample();
-            armory.emotes = Some(emotes);
+            armory.emotes = Some(emotes.into());
             let mut w = Writer(Vec::new());
             write_armory(&mut w, &armory);
             (armory, w.0)
@@ -4058,7 +4058,7 @@ mod tests {
         };
         let encode = |emotes: crate::original_emote::Emotes| {
             let mut armory = crate::original_armory::tests::staged_sample();
-            armory.emotes = Some(emotes);
+            armory.emotes = Some(emotes.into());
             let mut w = Writer(Vec::new());
             write_armory(&mut w, &armory);
             (armory, w.0)
@@ -4148,7 +4148,7 @@ mod tests {
         };
         let encode = |emotes: crate::original_emote::Emotes| {
             let mut armory = crate::original_armory::tests::staged_sample();
-            armory.emotes = Some(emotes);
+            armory.emotes = Some(emotes.into());
             let mut w = Writer(Vec::new());
             write_armory(&mut w, &armory);
             (armory, w.0)
@@ -5718,7 +5718,8 @@ mod tests {
                             samples: Vec::new(),
                         },
                     ],
-                }],
+                }]
+                .into(),
             })
             .collect();
         let vertices = [[0., 0., 0.], [1., 0., 0.], [0., -1., 0.]]

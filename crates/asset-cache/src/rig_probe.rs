@@ -1588,7 +1588,8 @@ mod tests {
                     rotation: [track(0.), track(0.), track(0.), track(1.)],
                     translation: std::array::from_fn(|_| track(0.)),
                     scale: std::array::from_fn(|_| track(1.)),
-                }],
+                }]
+                .into(),
             })
             .collect()
     }

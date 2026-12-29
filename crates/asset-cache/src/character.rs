@@ -3645,7 +3645,8 @@ mod tests {
                     constant(0.),
                 ],
                 scale: [constant(1.), constant(1.), constant(1.)],
-            }],
+            }]
+            .into(),
         };
         let pose = sample_pose(&skeleton, &[&clip], 0.5).unwrap();
         assert!(
@@ -4364,7 +4365,8 @@ mod attachment_frame_tests {
                     constant(0.),
                     constant(0.),
                 ],
-            }],
+            }]
+            .into(),
         };
         let a = clip(1, 1., vec![0., 10., 20.]);
         let b = clip(2, 0.5, vec![0., 10., 20., 30.]);
@@ -4416,7 +4418,8 @@ mod attachment_frame_tests {
                 rotation: Quat::from_rotation_x(quarter).to_array().map(constant),
                 translation: [0.; 3].map(constant),
                 scale: [1.; 3].map(constant),
-            }],
+            }]
+            .into(),
         };
         let original = sample_original_pose_clamped(&skeleton, &[&clip], 0.).unwrap();
         let legacy = sample_pose_clamped(&skeleton, &[&clip], 0.).unwrap();
@@ -4643,7 +4646,7 @@ mod face_tests {
                 header_word: 0,
                 frame_count: 3,
                 timing: 1.,
-                bones: vec![lid],
+                bones: vec![lid].into(),
             }],
             images: vec![],
             alternate_surface: None,

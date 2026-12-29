@@ -391,8 +391,9 @@ pub struct Armory {
     /// cache format); `None` in caches baked before S3o.
     pub(crate) states: Option<crate::original_states::States>,
     /// Stage S3p: the standing emotes beyond Wave and Bow (sixth cache
-    /// format); `None` in caches baked before S3p.
-    pub(crate) emotes: Option<crate::original_emote::Emotes>,
+    /// format); `None` in caches baked before S3p. Shared: every dressed
+    /// body of a race holds the same emotes, sounds and particles.
+    pub(crate) emotes: Option<std::sync::Arc<crate::original_emote::Emotes>>,
     /// The back step's clips ([`BACK_TAGS`], in order) or none: caches
     /// baked before the back step have none.
     pub(crate) back_moves: Vec<Motion>,
@@ -625,7 +626,7 @@ impl Armory {
         self.emotes.is_some()
     }
     pub fn emotes(&self) -> Option<&crate::original_emote::Emotes> {
-        self.emotes.as_ref()
+        self.emotes.as_deref()
     }
     /// Contents of the seventh cache format (Stage S3q): the emote sounds.
     pub fn voiced(&self) -> bool {
@@ -999,7 +1000,7 @@ pub fn load_models(
 ) -> Result<Armory> {
     let mut armory = load_weapons(root, race, bones, models)?;
     armory.states = Some(crate::original_states::load(root, race, bones)?);
-    armory.emotes = Some(crate::original_emote::load_extra(root, race, bones)?);
+    armory.emotes = Some(crate::original_emote::load_extra(root, race, bones)?.into());
     armory.back_moves = back_moves(root, race, bones)?;
     armory.side_moves = side_moves(root, race, bones)?;
     armory.validate(bones)?;
@@ -1433,7 +1434,8 @@ pub(crate) mod tests {
                 rotation: [track(0.), track(0.), track(0.), track(1.)],
                 translation: [track(0.), track(0.), track(0.)],
                 scale: [track(1.), track(1.), track(1.)],
-            }],
+            }]
+            .into(),
         }
     }
     fn bank(class: u8, draws: bool) -> Bank {

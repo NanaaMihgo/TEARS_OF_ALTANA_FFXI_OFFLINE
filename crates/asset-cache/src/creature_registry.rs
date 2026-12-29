@@ -206,7 +206,7 @@ pub struct Shelf {
     loaded: std::sync::Mutex<Lru<Creature>>,
 }
 impl Shelf {
-    /// The NPC and Trust model shelves (at most 512 rigs, [`EVENT_KEPT`] bytes kept).
+    /// The NPC and Trust model shelves (at most 512 rigs, 96 MiB kept).
     pub fn open(path: &Path) -> Result<Self, String> {
         Self::open_bounded(path, SHELF_MANIFEST, SHELF_MODELS, SHELF_TOTAL)
     }
@@ -275,11 +275,9 @@ impl Shelf {
 }
 
 /// The rigs of the event creature registry kept decoded beyond those
-/// actors draw (ENGINE-AUTHORED: 24 MiB of encoded rigs, room for an area's
-/// event cast; the registry itself holds about 230 MB). A decoded rig takes
-/// several times its encoded size, and with 96 MiB here the game grew by
-/// more than a gigabyte over the first forty areas visited.
-pub const EVENT_KEPT: usize = 24 * 1024 * 1024;
+/// actors draw (ENGINE-AUTHORED: 96 MiB of encoded rigs, room for a few
+/// areas' event casts; the registry itself holds about 230 MB).
+pub const EVENT_KEPT: usize = 96 * 1024 * 1024;
 
 /// A bounded least-recently-used set of shared values by identity, budgeted
 /// by a size per value. A value it forgets is remembered weakly, so while
