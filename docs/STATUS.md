@@ -334,6 +334,16 @@ Ascension's first four. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
 
+An event's cast is drawn from the first of: the look its own script sets,
+the area's own binding, the engine's NPC look tables,
+`content/lsb/cast-looks.tsv`, and its model among the built rigs
+(`asset_cache::cast_models`). A member with none of these is not drawn; no
+one is drawn as a stand-in Hume. `event_cast_audit` lists the members left
+without a body (some 25 models have no body the readers can build). The seven elementals whose model file holds no mesh
+(all but Earth's) are drawn by the file's own particle routine, from the
+builder's `effects:ui/effect.models` step; Fire's and Dark's misses one
+kind of launch, and an elemental in a cutscene or a summoned spirit is not
+drawn this way. Not looked at in a window.
 A staged cutscene hides whom the original client hides: while its
 presentation mode asks for it, every actor that does not join the event
 is not drawn, NPCs, monsters, pets, Trusts and the party seats among

@@ -847,7 +847,7 @@ fn collect_action_poses(
             npc_animation::Playback::Companion {
                 member,
                 playback,
-                rig: Some(_),
+                rig: Some(rig),
             } => {
                 if let Some(Ok(bones)) = npc.animation.seat_rig_bone_frames() {
                     let p = state.party_battle.actor(*member);
@@ -1020,6 +1020,59 @@ fn battle_front(state: &play::PlayState, recipient: u32, other: u32) -> Option<f
     let toward = flat(b.w_axis.truncate() - a.w_axis.truncate())?;
     Some(forward.dot(toward))
 }
+/// The drawn creatures whose look is made of effects
+/// (`asset_cache::effect_models`: the elementals and the summoned spirits),
+/// near enough to show it, on the pose they are drawn in. `model` gives a
+/// creature rig's owned model.
+fn effect_bodies(
+    state: &play::PlayState,
+    npcs: &[SceneNpc],
+    pets: &[ScenePet; 2],
+    mut model: impl FnMut(u32, u64, &asset_cache::creature::Creature) -> Option<u16>,
+) -> Vec<site_models::Body> {
+    use asset_cache::effect_models::Site;
+    let mut out = Vec::new();
+    for npc in npcs {
+        let Some((rig, generation)) = npc.animation.creature_rig() else {
+            continue;
+        };
+        let Some(site) = model(npc.id, generation, rig).and_then(Site::elemental) else {
+            continue;
+        };
+        let Some(source) = state.npcs.iter().find(|n| n.id == npc.id) else {
+            continue;
+        };
+        if source.position.distance_squared(state.player.position)
+            > site_models::RANGE * site_models::RANGE
+            || !npc.animation.visible(state, npc.id)
+            || !state.npc_visible(npc.id)
+        {
+            continue;
+        }
+        if let Some(Ok(bones)) = npc.animation.creature_bone_frames() {
+            out.push(site_models::Body {
+                id: npc.id,
+                site,
+                world: play::npc_model(state, source) * npc.local,
+                bones,
+            });
+        }
+    }
+    for (pet, slot) in pets.iter().zip(0..) {
+        let playback = &pet.body.playback;
+        let site = playback.model().and_then(Site::elemental);
+        if let (Some(site), Some(pose)) = (site, playback.action_pose(slot)) {
+            out.push(site_models::Body {
+                id: pet_body::entity(slot),
+                site,
+                world: pose.world,
+                bones: pose.bones,
+            });
+        }
+    }
+    out
+}
+
 /// re704: the owned monster model of a drawn creature rig, by its converted
 /// identity (`action_effects::battle::creature_model`).
 fn battle_creature_model(rig: &asset_cache::creature::Creature) -> Option<u16> {
@@ -4096,10 +4149,27 @@ impl App {
                 }
                 // re756: a town NPC whose retail look is an owned model of
                 // the NPC model table is drawn with that model.
+                let bound = binding.is_some_and(|b| b.model != 0);
                 let recovered = npc_looks_enabled()
                     .then(|| {
-                        npc_body::creature(npc.id, &npc.name)
+                        // A person no plan gives a rig: the same look an
+                        // event would draw it with.
+                        let person = match binding {
+                            Some(b) => matches!(
+                                b.kind,
+                                asset_cache::area_presentation::Kind::BundledHume
+                                    | asset_cache::area_presentation::Kind::BundledHumeAlternate
+                                    | asset_cache::area_presentation::Kind::BundledHumeHostile
+                            ),
+                            None => visual != area_scene::NpcVisual::SessionObject,
+                        };
+                        npc_body::area_creature(npc.id, &npc.name, bound)
                             .or_else(|| npc_body::npc_model(npc.id))
+                            .or_else(|| {
+                                person
+                                    .then(|| npc_body::cast_creature(npc.id, &npc.name))
+                                    .flatten()
+                            })
                     })
                     .flatten();
                 let recovered_scale = recovered.as_ref().map(|(_, scale)| *scale);
@@ -6459,7 +6529,7 @@ impl App {
         let mut looks = body
             .filter(|_| npc_looks_enabled())
             .map(npc_body::Bodies::new);
-        let mut spawn = |id: u32| -> Result<SceneNpc, String> {
+        let mut spawn = |id: u32| -> Result<(SceneNpc, bool), String> {
             let ctx = ctx.ok_or("GPU context unavailable")?;
             let body = body.ok_or("no character body for event actors")?;
             let name = events
@@ -6468,7 +6538,7 @@ impl App {
                 .map(String::as_str)
                 .unwrap_or("");
             if npc_looks_enabled() {
-                if let Some((rig, scale)) = npc_body::creature(id, name) {
+                if let Some((rig, scale)) = npc_body::cast_creature(id, name) {
                     return npc_body::upload(
                         &ctx.device,
                         &ctx.queue,
@@ -6476,18 +6546,22 @@ impl App {
                         id,
                         npc_animation::Playback::creature(rig),
                         scale,
-                    );
+                    )
+                    .map(|npc| (npc, true));
                 }
             }
-            let mut playback = match looks.as_mut().map(|l| l.body(id)) {
-                Some(Ok(p)) => p,
-                _ => {
+            let (mut playback, own) = match looks.as_mut().map(|l| l.body(id)) {
+                Some(Ok(p)) => (p, true),
+                other => {
                     // re924: named so a scene's unresolved cast can be listed.
-                    log::info!(
-                        "event actor {id:#010x} {name:?}: no look or rig; the default Hume body"
-                    );
-                    body.npc(asset_cache::character::HumeHead::Default)
-                        .map_err(|e| e.to_string())?
+                    if other.is_some() {
+                        log::info!("event actor {id:#010x} {name:?}: no look or rig; not drawn");
+                    }
+                    let stand_in = body
+                        .npc(asset_cache::character::HumeHead::Default)
+                        .map_err(|e| e.to_string())?;
+                    // With the looks off (FFXI_NPC_LOOKS=0) it is drawn.
+                    (stand_in, other.is_none())
                 }
             };
             playback.observe_position(Vec3::ZERO, false, 0.);
@@ -6496,7 +6570,7 @@ impl App {
             let mut renderer = MeshRenderer::new(&ctx.device, ctx.config.format);
             renderer.upload_dynamic(&ctx.device, &ctx.queue, &mesh);
             renderer.attach_surface(&ctx.device, &ctx.queue, &mesh, &surface)?;
-            Ok(SceneNpc {
+            let npc = SceneNpc {
                 pose: Default::default(),
                 id,
                 renderer,
@@ -6504,7 +6578,8 @@ impl App {
                 local: glam::Mat4::IDENTITY,
                 weapon: None,
                 arms: Vec::new(),
-            })
+            };
+            Ok((npc, own))
         };
         match cutscene::Cutscene::start_with_player(
             &events,
@@ -6572,7 +6647,11 @@ impl App {
                 // a staged scene hides them by its mode word (op 0x38).
                 // One the event only marks (no body of its own) keeps the
                 // field body.
-                play::set_aside_event_cast(state, |id| c.spawned.iter().any(|n| n.id == id));
+                play::set_aside_event_cast(
+                    state,
+                    |id| c.spawned.iter().any(|n| n.id == id),
+                    |id| c.drives(id),
+                );
                 let (parked, kept): (Vec<_>, Vec<_>) = std::mem::take(npcs)
                     .into_iter()
                     .partition(|n| state.event_set_aside.contains(&n.id));
@@ -10780,6 +10859,27 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            // The creatures whose look is made of effects.
+                            let effect_bodies = if scene_visible && !switched {
+                                let models = &mut self.battle_models;
+                                let mut bodies =
+                                    effect_bodies(state, npcs, pets, |id, generation, rig| {
+                                        *models
+                                            .entry((id, generation))
+                                            .or_insert_with(|| battle_creature_model(rig))
+                                    });
+                                // An event's mode word hides them as it does
+                                // every other body.
+                                if let Some(c) = &self.cutscene {
+                                    bodies.retain(|b| {
+                                        !c.player
+                                            .hides_as(b.id, play::presentation_class(state, b.id))
+                                    });
+                                }
+                                bodies
+                            } else {
+                                Vec::new()
+                            };
                             // re704: the battle routines' bodies, before the
                             // NPC renderers are borrowed for drawing.
                             let battle_input = self.battle_fx.is_some().then(|| {
@@ -11525,6 +11625,7 @@ impl ApplicationHandler for App {
                                     &ctx.queue,
                                     ctx.config.format,
                                     state,
+                                    &effect_bodies,
                                     eye,
                                     state.clock.ticks(),
                                 ) {
@@ -12271,14 +12372,14 @@ fn verify_event(
             captures.push(name);
         }
     }
-    let mut spawn = |id: u32| -> Result<SceneNpc, String> {
+    let mut spawn = |id: u32| -> Result<(SceneNpc, bool), String> {
         let name = events
             .zone(zone)
             .and_then(|z| z.names.get(&id))
             .map(String::as_str)
             .unwrap_or("");
         if npc_looks_enabled() {
-            if let Some((rig, scale)) = npc_body::creature(id, name) {
+            if let Some((rig, scale)) = npc_body::cast_creature(id, name) {
                 return npc_body::upload(
                     &gpu.device,
                     &gpu.queue,
@@ -12286,11 +12387,13 @@ fn verify_event(
                     id,
                     npc_animation::Playback::creature(rig),
                     scale,
-                );
+                )
+                .map(|npc| (npc, true));
             }
         }
-        let (p, _) = body_for(id, &mut looks)?;
-        upload(p, id)
+        let own = looks.is_none();
+        let (p, generic) = body_for(id, &mut looks)?;
+        Ok((upload(p, id)?, own || generic.is_none()))
     };
     let mut world_lit = cutscene::WorldLit::default();
     let mut cut = cutscene::Cutscene::start_with_player(

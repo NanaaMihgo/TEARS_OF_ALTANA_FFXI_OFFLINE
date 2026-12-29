@@ -52,13 +52,21 @@ pub struct Resolved {
 /// Resolve routines `routines` of effect model file `bytes` into one set:
 /// their launches merged in time order (each from tick 0), the longest
 /// routine's length.
+///
+/// `skeleton`: the file is a creature's, so its generators stand on the
+/// points of its own skeleton (an elemental's orbs circle on its bones).
 pub fn resolve(
     bytes: &[u8],
     system: Option<Vec<u8>>,
     routines: &[[u8; 4]],
+    skeleton: bool,
 ) -> Result<Resolved, String> {
     let scoped = Scoped::new(bytes)?;
-    let points = root_points();
+    let points = if skeleton {
+        super::semantic_points(bytes)?
+    } else {
+        root_points()
+    };
     let mut bake = ParticleBake {
         system: system.map(std::rc::Rc::new),
         ..ParticleBake::default()

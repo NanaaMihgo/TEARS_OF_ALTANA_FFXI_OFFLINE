@@ -66,16 +66,12 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
     if count == 0 || count > 256 || frames == 0 || timing <= 0. || end > p.len() {
         return Err(FormatError::InvalidMotion("invalid track table header"));
     }
-    let mut seen = [false; 256];
-    let mut bones = Vec::with_capacity(count);
+    let mut bones: Vec<BoneTracks> = Vec::with_capacity(count);
     for e in p[10..end].as_chunks::<84>().0 {
         let index = u32::from_le_bytes(e[..4].try_into().unwrap());
-        if index > 255 || seen[index as usize] {
-            return Err(FormatError::InvalidMotion(
-                "invalid or duplicate bone index",
-            ));
+        if index > 255 {
+            return Err(FormatError::InvalidMotion("invalid bone index"));
         }
-        seen[index as usize] = true;
         let tracks = |refs: usize, constants: usize, n: usize| -> FormatResult<Vec<Track>> {
             (0..n)
                 .map(|j| {
@@ -107,12 +103,19 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
                 })
                 .collect()
         };
-        bones.push(BoneTracks {
+        let entry = BoneTracks {
             bone_index: index,
             rotation: tracks(4, 20, 4)?.try_into().unwrap(),
             translation: tracks(36, 48, 3)?.try_into().unwrap(),
             scale: tracks(60, 72, 3)?.try_into().unwrap(),
-        });
+        };
+        // Two town models (174, a Galka, and 122, an Elvaan) list a bone
+        // more than once in their idle: the first entry holds no tracks and
+        // the last one the pose, so the last stands.
+        match bones.iter_mut().find(|b| b.bone_index == index) {
+            Some(earlier) => *earlier = entry,
+            None => bones.push(entry),
+        }
     }
     Ok(Motion {
         tag: record.tag,
@@ -165,6 +168,32 @@ mod tests {
         assert_eq!(m.bones[0].rotation[0].constant, 3.);
         assert_eq!(m.bones[0].rotation[1].reference, 0x80000000);
         assert!(m.bones[0].rotation[1].samples.is_empty());
+    }
+    /// A bone listed twice keeps its last entry (the Galka of Bastok, model
+    /// 174: the first entry holds no tracks).
+    #[test]
+    fn the_last_entry_of_a_bone_stands() {
+        let (b, r) = fixture();
+        let (p, tail) = (&b[16..], 16 + 10 + 84);
+        let mut twice = b[..tail].to_vec();
+        twice[18..20].copy_from_slice(&2u16.to_le_bytes());
+        // The second entry: the same bone, no samples, another constant.
+        let mut second = p[10..94].to_vec();
+        second[4..8].copy_from_slice(&0u32.to_le_bytes());
+        second[20..24].copy_from_slice(&7f32.to_le_bytes());
+        // The first entry's sample array moved past the second entry.
+        twice[30..34].copy_from_slice(&42u32.to_le_bytes());
+        twice.extend(second);
+        twice.extend([0; 16]);
+        let r = rom::ChunkHead {
+            declared: ((twice.len() as u32).next_multiple_of(16) << 3) | 0x2b,
+            ..r
+        };
+        twice.resize(twice.len().next_multiple_of(16), 0);
+        let m = parse_record(&twice, &r).unwrap();
+        assert_eq!(m.bones.len(), 1);
+        assert_eq!(m.bones[0].rotation[0].constant, 7.);
+        assert!(m.bones[0].rotation[0].samples.is_empty());
     }
     #[test]
     fn bounds_reject_bad_references_and_truncation() {

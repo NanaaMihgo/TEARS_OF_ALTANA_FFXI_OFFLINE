@@ -23,6 +23,7 @@ pub mod body_vanish;
 pub mod bundle;
 #[cfg(feature = "camera-collision-probe")]
 pub mod camera_collision;
+pub mod cast_models;
 pub mod character;
 pub mod creation_preview;
 pub mod creation_sounds;

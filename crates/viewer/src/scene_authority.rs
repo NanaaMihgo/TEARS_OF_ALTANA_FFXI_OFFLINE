@@ -41,12 +41,7 @@ fn stationary(id: u32, name: &str) -> bool {
     static ROWS: std::sync::OnceLock<Vec<asset_cache::monster_models::Row>> =
         std::sync::OnceLock::new();
     let rows = ROWS.get_or_init(|| asset_cache::monster_models::table().unwrap_or_default());
-    asset_cache::monster_models::lookup_field(
-        rows,
-        name,
-        asset_cache::monster_models::field_model(id),
-    )
-    .is_some_and(|r| r.export.stationary())
+    asset_cache::monster_models::lookup_actor(rows, id, name).is_some_and(|r| r.export.stationary())
 }
 
 /// re749: `FFXI_FIELD_ROAM=1` (session configuration, never save data):

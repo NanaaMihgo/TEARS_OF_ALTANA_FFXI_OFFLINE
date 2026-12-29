@@ -273,10 +273,9 @@ pub const HALVER: Npc = npc(233, 0x007, "Halver");
 pub const MELEK: Npc = npc(240, 0x029, "Melek");
 pub const GOLD_SKULL: Npc = npc(240, 0x02a, "Gold Skull");
 /// Heavens Tower's Kupipi: the area's own Kupipi (`journey::KUPIPI`,
-/// 0x010f2012) and the entity whose block holds her events (0x010f2013),
-/// placed where the area's Kupipi stands (both play the same events).
+/// 0x010f2012). The entity whose block holds her events (0x010f2013) is the
+/// same woman at the same spot (`lsb_npcs::DOUBLES`).
 pub const KUPIPI: Npc = npc(242, 0x012, "Kupipi");
-pub const KUPIPI_EVENTS: Npc = npc(242, 0x013, "Kupipi").at([-2.0, -0.8, -11.0]);
 /// The Musketeers at the Beadeaux rendezvous and in Pashhow (3-1).
 pub const AYAME_BEADEAUX: Npc = npc(147, 0x1d4, "Ayame");
 pub const AYAME_PASHHOW: Npc = npc(109, 0x26a, "Ayame");
@@ -707,7 +706,7 @@ const BASTOK_2: [Step; 20] = [
     Step {
         mission: "2-3",
         title: "The Emissary",
-        trigger: Trigger::Talk(&[talk(KUPIPI_EVENTS, 242), talk(KUPIPI, 242)]),
+        trigger: Trigger::Talk(&[talk(KUPIPI, 242)]),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Get the Giddeus key from Kupipi in Heavens Tower.",
@@ -731,7 +730,6 @@ const BASTOK_2: [Step; 20] = [
         journal: "Go through Giddeus to Balga's Dais and defeat the Black Dragon at the Burning Circle.",
         log: "The Black Dragon of Balga's Dais is defeated.",
         reminders: &[
-            talk(KUPIPI_EVENTS, 243),
             talk(KUPIPI, 243),
             talk(GOLD_SKULL, 62),
         ],
@@ -742,7 +740,7 @@ const BASTOK_2: [Step; 20] = [
     Step {
         mission: "2-3",
         title: "The Emissary",
-        trigger: Trigger::Talk(&[talk(KUPIPI_EVENTS, 244), talk(KUPIPI, 244)]),
+        trigger: Trigger::Talk(&[talk(KUPIPI, 244)]),
         params: NONE,
         outcome: Outcome::Always,
         journal: "Return to Kupipi in Heavens Tower.",
@@ -760,7 +758,7 @@ const BASTOK_2: [Step; 20] = [
         outcome: Outcome::Always,
         journal: "Report your success to Consul Melek in Port Windurst.",
         log: "Obtained key item: Kindred Report.",
-        reminders: &[talk(KUPIPI_EVENTS, 245), talk(KUPIPI, 245)],
+        reminders: &[talk(KUPIPI, 245)],
         evidence: "240/66 msgs 3285-3288",
         grant: &[KeyItem::KindredReport],
         take: K,
@@ -832,7 +830,6 @@ const BASTOK_2_WINDURST_FIRST: [Step; 11] = [
         mission: "2-3",
         title: "The Emissary",
         trigger: Trigger::Talk(&[
-            talk_with(KUPIPI_EVENTS, 239, BASTOK_NATION),
             talk_with(KUPIPI, 239, BASTOK_NATION),
         ]),
         params: NONE,
@@ -882,7 +879,7 @@ const BASTOK_2_WINDURST_FIRST: [Step; 11] = [
         outcome: Outcome::Always,
         journal: "Get an Aspir Knife: Eyy Mon the Ironbreaker of Giddeus carries one.",
         log: "You hold an Aspir Knife.",
-        reminders: &[talk(UU_ZHOUMO, 43), talk(KUPIPI_EVENTS, 240), talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
+        reminders: &[talk(UU_ZHOUMO, 43), talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
         evidence: "145/40 and 145/43; item 16509 (LandSandBoat's drop list gives it to Eyy Mon the Ironbreaker)",
         grant: K,
         take: K,
@@ -895,7 +892,7 @@ const BASTOK_2_WINDURST_FIRST: [Step; 11] = [
         outcome: Outcome::Always,
         journal: "Trade the Aspir Knife to Uu Zhoumo in Giddeus.",
         log: "Uu Zhoumo takes the knife and the Dull Sword.",
-        reminders: &[talk(KUPIPI_EVENTS, 240), talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
+        reminders: &[talk(KUPIPI, 240), talk(GOLD_SKULL, 54), talk(MELEK, 49)],
         evidence: "145/41; LandSandBoat's 2_3_2",
         grant: K,
         take: K,
@@ -908,7 +905,7 @@ const BASTOK_2_WINDURST_FIRST: [Step; 11] = [
         outcome: Outcome::Always,
         journal: "Report to Consul Melek in Port Windurst.",
         log: "Windurst will vouch for you; San d'Oria is next.",
-        reminders: &[talk(UU_ZHOUMO, 44), talk(KUPIPI_EVENTS, 241), talk(KUPIPI, 241), talk(GOLD_SKULL, 54)],
+        reminders: &[talk(UU_ZHOUMO, 44), talk(KUPIPI, 241), talk(GOLD_SKULL, 54)],
         evidence: "240/55; LandSandBoat's 2_3_2",
         grant: K,
         take: K,
@@ -1771,7 +1768,7 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-3",
             title: "The Three Kingdoms",
-            trigger: Trigger::Talk(&[talk(KUPIPI_EVENTS, 95), talk(KUPIPI, 95)]),
+            trigger: Trigger::Talk(&[talk(KUPIPI, 95)]),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Hear your orders from Kupipi in Heavens Tower.",
@@ -1789,7 +1786,7 @@ const WINDURST_2: [Step; 27] = {
             outcome: Outcome::Always,
             journal: "Choose which nation to visit first: present the letter at the Consulate of Windurst to Consul Kasaroro in Northern San d'Oria, or to Consul Patt-Pott in the Metalworks.",
             log: "Kasaroro sends you to Monarlais Halver for official orders.",
-            reminders: &[talk(KUPIPI_EVENTS, 97), talk(KUPIPI, 97)],
+            reminders: &[talk(KUPIPI, 97)],
             evidence: "231/546 msgs 11424-11432",
             grant: K,
             take: K,
@@ -1909,7 +1906,7 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-3",
             title: "The Three Kingdoms",
-            trigger: Trigger::Talk(&[talk(KUPIPI_EVENTS, 235), talk(KUPIPI, 235)]),
+            trigger: Trigger::Talk(&[talk(KUPIPI, 235)]),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Return to Kupipi in Heavens Tower.",
@@ -4072,7 +4069,7 @@ const WINDURST_8: [Step; 17] = [
     st(
         "8-2",
         "The Jester Who'd Be King",
-        Trigger::Talk(&[talk(KUPIPI_EVENTS, 326), talk(KUPIPI, 326)]),
+        Trigger::Talk(&[talk(KUPIPI, 326)]),
         NONE,
         Outcome::Always,
         "Ask Kupipi in Heavens Tower about the Orastery's confiscated ring.",
@@ -4090,7 +4087,7 @@ const WINDURST_8: [Step; 17] = [
         Outcome::Always,
         "Find Semih Lafihna at the Horutoto Ruins' northwest tower.",
         "The Cardians' Joker makes Semih Lafihna hand you the Orastery's ring. Obtained key item: Orastery Ring.",
-        &[talk(KUPIPI_EVENTS, 327), talk(KUPIPI, 327)],
+        &[talk(KUPIPI, 327)],
         "194/71 (Cracked Wall; Semih Lafihna, Joker, the Cardians) (Outer Horutoto Ruins 194, baked from the owned landscape, N6 overlay; no fight is ordered); 242/327 reminder",
         ORASTERY_RING,
         K,
@@ -4458,7 +4455,7 @@ const WINDURST_10: [Step; 16] = [
     st(
         "9-2",
         "Moon Reading",
-        Trigger::Talk(&[talk(KUPIPI_EVENTS, 408), talk(KUPIPI, 408)]),
+        Trigger::Talk(&[talk(KUPIPI, 408)]),
         NONE,
         Outcome::Always,
         "Speak with Kupipi in Heavens Tower.",
@@ -5214,6 +5211,10 @@ mod tests {
         assert_eq!(RAKOH_BUUMA.id, 0x010f_1010);
         assert_eq!(LAA_MOZI.id, 0x0109_11c5);
         assert_eq!(npc_name(0x010e_d02b), Some("Cid"));
+        // One Kupipi (testers saw two plates and a body inside the other).
+        let kupipi = area_npcs(242);
+        let kupipi = kupipi.iter().filter(|n| n.name == "Kupipi");
+        assert_eq!(kupipi.map(|n| n.id).collect::<Vec<_>>(), [KUPIPI.id]);
         // Shared with San d'Oria's Journey Abroad.
         assert_eq!(HALVER.id, crate::nation_mission::journey::HALVER);
         assert_eq!(KUPIPI.id, crate::nation_mission::journey::KUPIPI);
@@ -5366,10 +5367,6 @@ mod tests {
         assert!(defeat(n, 2, true, 11, 141, "Orcish Grunt").is_none());
         assert_eq!(talk_cue(n, 2, true, 13, MELEK.id).unwrap().event, 61);
         assert_eq!(talk_cue(n, 2, true, 14, KUPIPI.id).unwrap().event, 242);
-        assert_eq!(
-            talk_cue(n, 2, true, 14, KUPIPI_EVENTS.id).unwrap().event,
-            242
-        );
         assert!(battlefield(n, 2, true, 15, 146).is_some());
         let done = talk_cue(n, 2, true, 18, NAJI.id).unwrap();
         assert_eq!((done.event, done.advances), (714, true));
@@ -5932,7 +5929,7 @@ mod tests {
         for (stage, name) in (6u8..).zip(MOON_READING) {
             assert!(defeat(n, 10, true, stage, 170, name).is_some(), "{name}");
         }
-        let end = talk_cue(n, 10, true, 14, KUPIPI_EVENTS.id).unwrap();
+        let end = talk_cue(n, 10, true, 14, KUPIPI.id).unwrap();
         assert_eq!((end.event, end.advances), (408, true));
         assert_eq!(next_step(line(n, 10).unwrap(), true, 15), None);
         // The new opponents are bound owned hostiles.

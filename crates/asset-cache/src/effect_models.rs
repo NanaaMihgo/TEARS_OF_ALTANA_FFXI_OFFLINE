@@ -22,6 +22,7 @@ const HOME_POINT_ROUTINES: [[u8; 4]; 2] = [*b"aper", *b"bind"];
 const GUIDE_ROUTINES: [[u8; 4]; 1] = [*b"main"];
 const GEYSER_ROUTINES: [[[u8; 4]; 1]; 3] = [[*b"kkj2"], [*b"kkj1"], [*b"kkj3"]];
 const POINT_ROUTINES: [[u8; 4]; 1] = [*b"str0"];
+const ELEMENTAL_ROUTINES: [[u8; 4]; 1] = [*b"aper"];
 
 /// What a model stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -39,10 +40,33 @@ pub enum Site {
     Geyser1,
     Geyser2,
     Geyser3,
+    /// The eight elementals, by element. Their skinned mesh is a handful of
+    /// blank triangles (the earth elemental's alone is a body): the orbs and
+    /// lights are the generators its own `aper` (appear) routine starts and
+    /// leaves running, on the bones of its skeleton.
+    FireElemental,
+    IceElemental,
+    AirElemental,
+    EarthElemental,
+    WaterElemental,
+    ThunderElemental,
+    LightElemental,
+    DarkElemental,
 }
 impl Site {
     pub const GEYSERS: [Self; 3] = [Self::Geyser1, Self::Geyser2, Self::Geyser3];
-    pub const ALL: [Self; 8] = [
+    /// The elementals, in the order of their models.
+    pub const ELEMENTALS: [Self; 8] = [
+        Self::FireElemental,
+        Self::IceElemental,
+        Self::AirElemental,
+        Self::EarthElemental,
+        Self::WaterElemental,
+        Self::ThunderElemental,
+        Self::LightElemental,
+        Self::DarkElemental,
+    ];
+    pub const ALL: [Self; 16] = [
         Self::HomePoint,
         Self::SurvivalGuide,
         Self::HarvestingPoint,
@@ -51,7 +75,30 @@ impl Site {
         Self::Geyser1,
         Self::Geyser2,
         Self::Geyser3,
+        Self::FireElemental,
+        Self::IceElemental,
+        Self::AirElemental,
+        Self::EarthElemental,
+        Self::WaterElemental,
+        Self::ThunderElemental,
+        Self::LightElemental,
+        Self::DarkElemental,
     ];
+    /// The elemental a creature of owned model `model` is: 436-443, and the
+    /// summoned spirits' 8-15, whose files hold the same model.
+    pub fn elemental(model: u16) -> Option<Self> {
+        let at = match model {
+            8..=15 => model - 8,
+            436..=443 => model - 436,
+            _ => return None,
+        };
+        Some(Self::ELEMENTALS[usize::from(at)])
+    }
+    /// Whether the look is a creature's: posed on its bones, and started
+    /// once instead of looped.
+    pub fn creature(self) -> bool {
+        Self::ELEMENTALS.contains(&self)
+    }
     fn code(self) -> u8 {
         self as u8
     }
@@ -68,11 +115,20 @@ impl Site {
             Self::LoggingPoint => 2423,
             Self::MiningPoint => 2424,
             Self::Geyser1 | Self::Geyser2 | Self::Geyser3 => 0,
+            Self::FireElemental => 436,
+            Self::IceElemental => 437,
+            Self::AirElemental => 438,
+            Self::EarthElemental => 439,
+            Self::WaterElemental => 440,
+            Self::ThunderElemental => 441,
+            Self::LightElemental => 442,
+            Self::DarkElemental => 443,
         }
     }
-    /// The owned model file of the look.
-    pub fn source(self) -> SourceFile {
-        match self {
+    /// The owned model file of the look; `None` for a creature's, which is
+    /// the file the install's own tables give its model.
+    pub fn source(self) -> Option<SourceFile> {
+        Some(match self {
             Self::HomePoint => SourceFile {
                 path: "ROM/3/25.DAT",
                 bytes: 77120,
@@ -103,7 +159,19 @@ impl Site {
                 bytes: 10082848,
                 sha256: "01980b398442673af7ee11a683b131ee3941e9afd48f01fa49590aca3c4e79c3",
             },
+            _ => return None,
+        })
+    }
+    fn read(self, root: &Path) -> Result<Vec<u8>, String> {
+        if let Some(source) = self.source() {
+            return crate::rig_probe::read_source(root, source);
         }
+        let tables = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
+        let slot = formats::ftable::model_slot(self.look());
+        let file = tables
+            .resolve(slot as usize)
+            .ok_or_else(|| format!("the install has no model {}", self.look()))?;
+        crate::rig_probe::read_installed(root, &file.relative_path())
     }
     /// Whether the engine's marker still stands in for part of the look:
     /// the guide's book generators (`nul1`, `lin1`, `rg01`) use ops the
@@ -123,6 +191,7 @@ impl Site {
             Self::Geyser1 => &GEYSER_ROUTINES[0],
             Self::Geyser2 => &GEYSER_ROUTINES[1],
             Self::Geyser3 => &GEYSER_ROUTINES[2],
+            _ => &ELEMENTAL_ROUTINES,
         }
     }
 }
@@ -149,8 +218,13 @@ impl Cache {
     }
 }
 
-fn rules() -> u64 {
+/// The rules of a cache without the elementals, still read: such a build
+/// keeps its crystals and guides, and its elementals stay unseen.
+fn rules_before_elementals() -> u64 {
     fingerprint(b"effect-models-v1:look51-rom3-25-aper-bind:look2433-rom318-32-main:looks2422-2424-rom317-117-119-str0:zone191-rom0-52-kkj2-kkj1-kkj3:own-type7-routines:root-points:system-bank-0-0:action-particle-codec")
+}
+fn rules() -> u64 {
+    fingerprint(b"effect-models-v2:v1-sites:looks436-443-aper-own-skeleton-points")
 }
 
 /// Bake both models from an owned install. Returns the cache and, per
@@ -163,11 +237,12 @@ pub fn bake(root: &Path) -> Result<(Cache, LeftOut), String> {
     let mut cache = Cache::default();
     let mut skipped = Vec::new();
     for site in Site::ALL {
-        let bytes = crate::rig_probe::read_source(root, site.source())?;
+        let bytes = site.read(root)?;
         let r = crate::original_emote::effect_model::resolve(
             &bytes,
             Some(system.clone()),
             site.routines(),
+            site.creature(),
         )?;
         skipped.push((site, r.skipped));
         cache.models.push(Model {
@@ -188,8 +263,13 @@ pub fn survey(
     routine: [u8; 4],
 ) -> Result<(usize, usize, usize, Vec<String>), String> {
     let system = crate::original_emote::effect_model::system(root)?;
-    let bytes = crate::rig_probe::read_source(root, site.source())?;
-    let r = crate::original_emote::effect_model::resolve(&bytes, Some(system), &[routine])?;
+    let bytes = site.read(root)?;
+    let r = crate::original_emote::effect_model::resolve(
+        &bytes,
+        Some(system),
+        &[routine],
+        site.creature(),
+    )?;
     Ok((
         r.particles.generators().len(),
         r.particles.visuals().len(),
@@ -208,7 +288,7 @@ pub fn survey_file(
 ) -> Result<(Model, Vec<String>), String> {
     let system = crate::original_emote::effect_model::system(root)?;
     let bytes = std::fs::read(root.join(path)).map_err(|e| format!("{path}: {e}"))?;
-    let r = crate::original_emote::effect_model::resolve(&bytes, Some(system), routines)?;
+    let r = crate::original_emote::effect_model::resolve(&bytes, Some(system), routines, false)?;
     Ok((
         Model {
             site: Site::SurvivalGuide,
@@ -259,7 +339,8 @@ pub fn decode(b: &[u8]) -> Result<Cache, String> {
             body.get(at..at + 4).ok_or_else(bad)?.try_into().unwrap(),
         ))
     };
-    if u32_at(8)? != VERSION || body.get(12..20) != Some(&rules().to_le_bytes()[..]) {
+    let known = [rules(), rules_before_elementals()].map(u64::to_le_bytes);
+    if u32_at(8)? != VERSION || !known.iter().any(|r| body.get(12..20) == Some(&r[..])) {
         return Err("Effect model cache version or rules differ.".into());
     }
     let n = u32_at(20)? as usize;
@@ -332,6 +413,8 @@ pub struct Presenter {
     window: u32,
     /// Run the routine a single time.
     once: bool,
+    /// What it started goes on for good (a creature's look).
+    stands: bool,
     eye: Option<glam::Vec3>,
 }
 
@@ -348,6 +431,7 @@ impl Presenter {
             seed,
             model,
             once: false,
+            stands: false,
             eye: None,
         }
     }
@@ -355,6 +439,14 @@ impl Presenter {
     pub fn once(model: Model, seed: u64) -> Self {
         Self {
             once: true,
+            ..Self::new(model, seed)
+        }
+    }
+    /// A creature's look: its appear routine runs a single time, and the
+    /// generators it leaves running go on.
+    pub fn standing(model: Model, seed: u64) -> Self {
+        Self {
+            stands: true,
             ..Self::new(model, seed)
         }
     }
@@ -372,6 +464,11 @@ impl Presenter {
     }
     /// Run to `tick` ticks since the site appeared, anchored at `world`.
     pub fn advance_to(&mut self, tick: u32, world: glam::Mat4) {
+        self.advance_posed(tick, world, &[glam::Mat4::IDENTITY]);
+    }
+    /// [`Self::advance_to`] on a body whose bone frames are `bones` (source
+    /// frame, actor space).
+    pub fn advance_posed(&mut self, tick: u32, world: glam::Mat4, bones: &[glam::Mat4]) {
         let period = period(&self.model);
         let span = (WINDOW / period).max(1) * period;
         let window = tick / span;
@@ -385,7 +482,7 @@ impl Presenter {
         // The repeated launches, one period ahead of the tick. A generator
         // that keeps one particle alive (the crystal's standing body) is
         // launched in the first period only: it never runs out.
-        let wanted = if self.once {
+        let wanted = if self.once || self.stands {
             1
         } else {
             (local / period + 1).min(span / period)
@@ -393,26 +490,36 @@ impl Presenter {
         let generators = self.model.particles.generators();
         while self.periods < wanted {
             let base = (self.periods * period) as u16;
-            for l in
-                self.model.schedule.launches.iter().filter(|l| {
-                    self.periods == 0 || !generators[usize::from(l.generator)].keeps_one()
-                })
-            {
+            // A standing look's later windows go on without its arrival.
+            let arrived = self.stands && self.window > 0;
+            for l in self.model.schedule.launches.iter().filter(|l| {
+                let keeps = generators[usize::from(l.generator)].keeps_one();
+                let stopped = self
+                    .model
+                    .schedule
+                    .stops
+                    .iter()
+                    .any(|(_, g)| *g == l.generator);
+                (self.periods == 0 || !keeps) && (!arrived || (keeps && !stopped))
+            }) {
                 self.looped.launches.push(px::Launch {
-                    at: base.saturating_add(l.at),
+                    at: if arrived {
+                        0
+                    } else {
+                        base.saturating_add(l.at)
+                    },
                     duration: l.duration,
                     generator: l.generator,
                 });
             }
-            for (at, g) in &self.model.schedule.stops {
+            for (at, g) in self.model.schedule.stops.iter().filter(|_| !arrived) {
                 self.looped.stops.push((base.saturating_add(*at), *g));
             }
             self.periods += 1;
         }
-        let bones = [glam::Mat4::IDENTITY];
         let pose = px::Pose {
             world,
-            bones: &bones,
+            bones,
             size: 1.,
             light: None,
             ground: None,
@@ -459,6 +566,69 @@ mod tests {
         assert!(!Site::HomePoint.keeps_marker() && Site::SurvivalGuide.keeps_marker());
     }
 
+    /// Owned data: every elemental shows itself around its own bones, for as
+    /// long as it stands (testers met a Water Elemental with a name plate and
+    /// no body).
+    #[test]
+    fn owned_elementals_have_a_lasting_body() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        let system = crate::original_emote::effect_model::system(root).unwrap();
+        let rows = crate::monster_models::table().unwrap();
+        for site in Site::ELEMENTALS {
+            let bytes = site.read(root).unwrap();
+            let r = crate::original_emote::effect_model::resolve(
+                &bytes,
+                Some(system.clone()),
+                site.routines(),
+                true,
+            )
+            .unwrap();
+            let model = Model {
+                site,
+                particles: Arc::new(r.particles),
+                schedule: Arc::new(r.schedule),
+                length: r.length,
+            };
+            let rig = crate::monster_models::lookup_field(&rows, "", Some(site.look()))
+                .unwrap()
+                .load(root, Path::new("."))
+                .unwrap();
+            let bones = rig.bone_frames(crate::creature::Motion::Idle, 0.).unwrap();
+            let mut p = Presenter::standing(model, 7);
+            for tick in [600, 1200, 6000, WINDOW - 10, WINDOW + 600, 3 * WINDOW + 600] {
+                p.advance_posed(tick, glam::Mat4::IDENTITY, &bones);
+                let draws = p.draws();
+                assert!(!draws.is_empty() && draws.len() < 200, "{site:?} {tick}");
+                // Source space is y down: the body floats above its feet.
+                let highest = draws
+                    .iter()
+                    .map(|d| -d.matrix.w_axis.y)
+                    .fold(f32::MIN, f32::max);
+                assert!((0.3..4.).contains(&highest), "{site:?} {tick} {highest}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_elementals_are_known_by_their_models() {
+        assert_eq!(Site::elemental(440), Some(Site::WaterElemental));
+        assert_eq!(Site::elemental(12), Some(Site::WaterElemental));
+        assert_eq!((Site::elemental(435), Site::elemental(444)), (None, None));
+        for site in Site::ELEMENTALS {
+            assert_eq!(Site::elemental(site.look()), Some(site));
+        }
+        // A cache of an earlier build is still read.
+        let mut old = encode(&Cache::default()).unwrap();
+        old[12..20].copy_from_slice(&rules_before_elementals().to_le_bytes());
+        let at = old.len() - 8;
+        let sum = fingerprint(&old[..at]);
+        old[at..].copy_from_slice(&sum.to_le_bytes());
+        assert!(decode(&old).is_ok());
+    }
+
     /// Owned data: both models bake, round-trip through the cache and
     /// present a steady look (the crystal's standing body is launched once).
     #[test]
@@ -477,7 +647,7 @@ mod tests {
             assert_eq!(*a.schedule, *b.schedule);
             let mut p = Presenter::new(b.clone(), 1);
             // A geyser's generators stand at their places in the zone.
-            if matches!(site, Site::Geyser1 | Site::Geyser2 | Site::Geyser3) {
+            if matches!(site, Site::Geyser1 | Site::Geyser2 | Site::Geyser3) || site.creature() {
                 assert!(!b.particles.generators().is_empty(), "{site:?}");
                 continue;
             }

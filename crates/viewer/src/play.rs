@@ -8374,6 +8374,9 @@ pub fn pause_title_row(retreat: bool) -> usize {
     ui::game::pause_title_row(retreat)
 }
 pub fn resident_far(state: &PlayState, id: u32) -> bool {
+    if state.event_set_aside.contains(&id) {
+        return true;
+    }
     // re772: a streamed field spawn without a body, or beyond the draw
     // distance unless it is the target or fighting.
     if state.field_streaming.contains(&id) {
@@ -8381,9 +8384,7 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
             || (!field_kept(state, id) && beyond(state, id, state.draw_range));
     }
     state.town_residents.contains(&id)
-        && (!state.streamed_residents.contains(&id)
-            || state.event_set_aside.contains(&id)
-            || beyond(state, id, state.draw_range))
+        && (!state.streamed_residents.contains(&id) || beyond(state, id, state.draw_range))
 }
 
 /// An event starts: the town residents stop streaming, and the field
@@ -8395,10 +8396,23 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
 /// `engine::event::mode`), every frame, until it ends. Before, every town
 /// resident stood aside for any event, so talking to a resident whose talk
 /// is an owned event made all the others vanish.
-pub fn set_aside_event_cast(state: &mut PlayState, in_cast: impl Fn(u32) -> bool) {
+///
+/// `played` says whether the event plays an actor with the area's own body.
+pub fn set_aside_event_cast(
+    state: &mut PlayState,
+    in_cast: impl Fn(u32) -> bool,
+    played: impl Fn(u32) -> bool,
+) {
     state.residents_parked = true;
+    let shown: Vec<u32> = world_core::lsb_npcs::DOUBLES
+        .into_iter()
+        .filter(|(double, shown)| in_cast(*double) && !played(*shown))
+        .map(|(_, shown)| shown)
+        .collect();
     state.event_set_aside =
         event_cast_set_aside(&state.town_residents, state.talking_resident, in_cast);
+    // The one shown makes room for the double the event draws in its place.
+    state.event_set_aside.extend(shown);
 }
 
 /// The residents among `residents` an event sets aside: those in its cast,
@@ -8490,6 +8504,9 @@ pub fn is_streamed(state: &PlayState, id: u32) -> bool {
 /// How far actor `id` has faded in (0..=1); 1 for an actor that does not
 /// stream.
 pub fn presence(state: &PlayState, id: u32) -> f32 {
+    if state.event_set_aside.contains(&id) {
+        return 0.;
+    }
     if is_streamed(state, id) {
         state.presence.get(&id).copied().unwrap_or(0.)
     } else {
@@ -8508,7 +8525,7 @@ pub fn actor_drawn(state: &PlayState, id: u32) -> bool {
 /// (target `stream`, with its distance), to find where actors pop in.
 pub fn step_presence(state: &mut PlayState, id: u32, dt: f32) -> f32 {
     if !is_streamed(state, id) {
-        return 1.;
+        return presence(state, id);
     }
     let near = !resident_far(state, id);
     let parked = state.event_set_aside.contains(&id);
@@ -16014,7 +16031,17 @@ mod tests {
 
         // The end (finished, skipped or dropped) returns everyone.
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
-        set_aside_event_cast(&mut play, |_| true);
+        // Kupipi's double (the entity that holds her events) plays them in
+        // her place, so she makes room, unless the event plays her too.
+        let (double, kupipi) = world_core::lsb_npcs::DOUBLES[0];
+        set_aside_event_cast(&mut play, |id| id == double, |id| id == kupipi);
+        assert!(play.event_set_aside.is_empty());
+        set_aside_event_cast(&mut play, |id| id == double, |_| false);
+        assert!(play.event_set_aside.contains(&kupipi));
+        assert!(resident_far(&play, kupipi) && !actor_drawn(&play, kupipi));
+        return_event_cast(&mut play);
+        assert!(actor_drawn(&play, kupipi));
+        set_aside_event_cast(&mut play, |_| true, |_| false);
         assert!(play.residents_parked, "residents stop streaming");
         play.talking_resident = Some(TALKER);
         play.event_set_aside.insert(CAST);

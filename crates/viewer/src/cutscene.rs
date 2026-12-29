@@ -14,10 +14,11 @@
 //! - an event actor the area's population already has is drawn from that
 //!   NPC (its model), posed by the event;
 //! - any other actor the event involves (joining blocks and the zone
-//!   entities its code names) is spawned for the event only with the
-//!   engine's generic Hume NPC body, named from the zone's owned entity
-//!   names, placed at the player until a script places it, and hidden
-//!   until a script shows it.
+//!   entities its code names) is spawned for the event only with its own
+//!   look (`crate::npc_body::cast_creature`, `Bodies::body`), named from the
+//!   zone's owned entity names, placed at the player until a script places
+//!   it, and hidden until a script shows it. One whose look is not known is
+//!   not drawn.
 //!
 //! These placements and bodies are engine policy, not retail data.
 //!
@@ -147,9 +148,9 @@ pub struct Cutscene {
     page: Option<(usize, String)>,
     /// The event changed the zone music.
     pub music_set: bool,
-    /// Spawned actors the engine has no rig for (generic rows of the NPC
-    /// look table: non-humanoids and stage entities such as 152/44's
-    /// DIRECTOR): not drawn rather than drawn as a person. Their body still
+    /// Spawned actors with no body of their own: doors and markers, stage
+    /// entities such as 152/44's DIRECTOR, and those whose look or rig this
+    /// build lacks. Not drawn, never as a stand-in person. Their body still
     /// places them, so an action visual they perform is still presented.
     pub unrigged: std::collections::HashSet<u32>,
     /// The cache's event motion files.
@@ -377,10 +378,13 @@ fn original_post(
 /// entity has in the world: it starts hidden only when the server hid it,
 /// and a script that finds its cast standing there never shows it. So the
 /// town residents take part from their posts, visible, and only an actor
-/// the area does not have waits for a show op.
+/// the area does not have waits for a show op. A double
+/// (`world_core::lsb_npcs::DOUBLES`) stands where the one shown does.
 fn standing(state: &crate::play::PlayState, id: u32) -> Option<(Vec3, f32)> {
-    let npc = state.npcs.iter().find(|n| n.id == id)?;
-    if !state.npc_visible(id) {
+    let shown = world_core::lsb_npcs::double_of(id);
+    let npc = (state.npcs.iter().find(|n| n.id == id))
+        .or_else(|| state.npcs.iter().find(|n| Some(n.id) == shown))?;
+    if !state.npc_visible(npc.id) {
         return None;
     }
     Some(drawn_post(state, npc))
@@ -413,7 +417,8 @@ fn gesture<T>(strict: bool, moving: bool, routine: Option<T>) -> Option<T> {
 impl Cutscene {
     /// Start `request` for the player in `state` (named `name`, female
     /// or not, with the event parameters the engine sends as the server).
-    /// `spawn` builds the drawn body of an event-only actor.
+    /// `spawn` builds the drawn body of an event-only actor and says whether
+    /// it is the actor's own; a stand-in's only marks its place, undrawn.
     #[allow(clippy::too_many_arguments)] // Actual player endpoint joins the existing scene setup.
     pub fn start_with_player(
         events: &asset_cache::events::Events,
@@ -422,7 +427,7 @@ impl Cutscene {
         npcs: &[crate::SceneNpc],
         (name, female, params): (&str, bool, [i32; 8]),
         aspect: f32,
-        spawn: &mut dyn FnMut(u32) -> Result<crate::SceneNpc, String>,
+        spawn: &mut dyn FnMut(u32) -> Result<(crate::SceneNpc, bool), String>,
         own_body: Option<&crate::avatar::Playback>,
     ) -> Result<Self, String> {
         let zone = events.zone(request.file()).ok_or(format!(
@@ -486,7 +491,10 @@ impl Cutscene {
                 && !drawn
                 && (unnamed_marker(&name, world_core::npc_look::look(id).is_some(), || {
                     world_core::lsb_npcs::appearance(id).is_some()
-                }) || bodiless_cast(id, &name, || crate::npc_body::has_creature(id, &name)));
+                        || world_core::lsb_npcs::cast_model(id).is_some()
+                }) || bodiless_cast(id, &name, || {
+                    crate::npc_body::cast_creature(id, &name).is_some()
+                }));
             if (inert || marker) && !drawn {
                 // Exact source-bound joining00 endpoint, not a fabricated body.
                 // An already populated actor keeps its ordinary presentation.
@@ -514,17 +522,11 @@ impl Cutscene {
                     })
                 }
                 _ => {
-                    if known.is_none() {
+                    if known.is_none() && standing.is_none() {
                         missing_initial_state.insert(id);
                     }
-                    let npc = spawn(id)?;
-                    if !matches!(
-                        npc.animation,
-                        crate::npc_animation::Playback::Creature { .. }
-                    ) && matches!(
-                        world_core::npc_look::look(id).map(|e| e.appearance),
-                        Some(world_core::npc_look::Appearance::Generic(_))
-                    ) {
+                    let (npc, own) = spawn(id)?;
+                    if !own {
                         unrigged.insert(id);
                     }
                     spawned.push(npc);

@@ -4584,3 +4584,28 @@ entity:01071171	goblin	492	ROM/5/125.DAT	owned	1.00	4d405b771d0d578a	medium	Gobl
 entity:010671f2	sahagin	1299	ROM/157/123.DAT	owned	1.00	11de7315b05a42b8	medium	Houu the Shoalwader, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 1299
 entity:010671f3	sea_monk	352	ROM/5/25.DAT	owned	1.00	a0dbd5fff97f65bb	medium	Beach Monk, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 352
 entity:010671f4	crab	356	ROM/5/27.DAT	owned	1.00	136e8d1ef658187d	medium	Heike Crab, called by the Pirate's Chart (world_core::side_systems::charts); LandSandBoat pool look model 356
+# Mission monsters the area plans bind to no rig and whose name row is another member of the family.
+entity:01021001	aern	1369	ROM3/10/68.DAT	owned+strike-at40	1.00	114d5872e796da0b	medium	Ul'aern in Al'Taieu; LandSandBoat pool look model 1369 (its lsb-model row's rig)
+entity:01021002	aern	1369	ROM3/10/68.DAT	owned+strike-at40	1.00	114d5872e796da0b	medium	Ul'aern in Al'Taieu; LandSandBoat pool look model 1369 (its lsb-model row's rig)
+entity:010211bd	aern	1369	ROM3/10/68.DAT	owned+strike-at40	1.00	114d5872e796da0b	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1369 (its lsb-model row's rig)
+entity:010211be	aern	1372	ROM3/10/71.DAT	owned+strike-at70	1.00	a727778afe7e81e1	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1372 (its lsb-model row's rig)
+entity:010211bf	aern	1371	ROM3/10/70.DAT	owned+strike-at70	1.00	04ae6b69b9a7680d	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1371 (its lsb-model row's rig)
+entity:010211c0	aern	1370	ROM3/10/69.DAT	owned+strike-at30	1.00	d9a9be549d668616	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1370 (its lsb-model row's rig)
+entity:010211c1	aern	1370	ROM3/10/69.DAT	owned+strike-at30	1.00	d9a9be549d668616	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1370 (its lsb-model row's rig)
+entity:010211c2	aern	1369	ROM3/10/68.DAT	owned+strike-at40	1.00	114d5872e796da0b	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1369 (its lsb-model row's rig)
+entity:010211c3	aern	1370	ROM3/10/69.DAT	owned+strike-at30	1.00	d9a9be549d668616	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1370 (its lsb-model row's rig)
+entity:010211c4	aern	1368	ROM3/10/67.DAT	owned+strike-at30	1.00	07f9aaf894873c29	medium	Ru'aern in Al'Taieu; LandSandBoat pool look model 1368 (its lsb-model row's rig)
+entity:01067022	skeleton	572	ROM/6/62.DAT	owned	1.00	db4ba08935e78505	medium	Ghoul in Valkurm Dunes; LandSandBoat pool look model 572 (its lsb-model row's rig)
+entity:01064046	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Orcish Fodder in West Ronfaure; LandSandBoat pool look model 614 (its lsb-model row's rig)
+entity:01064057	orc	614	ROM/6/96.DAT	owned	1.00	139ee92ff5e07806	medium	Orcish Fodder in West Ronfaure; LandSandBoat pool look model 614 (its lsb-model row's rig)
+entity:0101c042	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Mariselle or a pupil in the Sacrarium; LandSandBoat pool look model 368 (its lsb-model row's rig)
+entity:0101c043	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Mariselle or a pupil in the Sacrarium; LandSandBoat pool look model 368 (its lsb-model row's rig)
+entity:0101c044	ghost	368	ROM/5/36.DAT	owned	1.00	2a8558cdb4ef5e4e	medium	Mariselle or a pupil in the Sacrarium; LandSandBoat pool look model 368 (its lsb-model row's rig)
+entity:01039025	yagudo	1083	ROM/131/1.DAT	owned	1.00	e663394fb03f900e	medium	Gessho in Talacca Cove; LandSandBoat pool look model 1083 (its lsb-model row's rig)
+entity:01039026	yagudo	1083	ROM/131/1.DAT	owned	1.00	e663394fb03f900e	medium	Gessho in Talacca Cove; LandSandBoat pool look model 1083 (its lsb-model row's rig)
+entity:01039027	yagudo	1083	ROM/131/1.DAT	owned	1.00	e663394fb03f900e	medium	Gessho in Talacca Cove; LandSandBoat pool look model 1083 (its lsb-model row's rig)
+entity:01039028	yagudo	1083	ROM/131/1.DAT	owned	1.00	e663394fb03f900e	medium	Gessho in Talacca Cove; LandSandBoat pool look model 1083 (its lsb-model row's rig)
+entity:01022053	aern	1374	ROM3/10/73.DAT	owned+strike-at40	1.00	e1cd8fa42e6262aa	medium	Eo'aern in the Grand Palace of Hu'Xzoi; LandSandBoat pool look model 1374 (its lsb-model row's rig)
+entity:0102300d	aern	1373	ROM3/10/72.DAT	owned+strike-at30	1.00	eea06c2343c45238	medium	Aw'aern in the Garden of Ru'Hmet; LandSandBoat pool look model 1373 (its lsb-model row's rig)
+entity:0106700a	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	Goblin Ambusher in Valkurm Dunes; LandSandBoat pool look model 486 (its lsb-model row's rig)
+entity:0106700b	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	Goblin Ambusher in Valkurm Dunes; LandSandBoat pool look model 486 (its lsb-model row's rig)

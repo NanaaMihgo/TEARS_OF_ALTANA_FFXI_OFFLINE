@@ -3,8 +3,9 @@
 //! A LandSandBoat `npc_list` row with a `standard` look names the client's
 //! model id; this table (the monster model table's columns, keyed
 //! `npc-model:<model>`) records which owned DAT it converts from, with
-//! which explicit export rule (`owned-interactable`, `owned-npc`, or
-//! `owned` for a monster body standing in town) and the converted
+//! which explicit export rule (`owned-interactable`, `owned-npc`, or a
+//! hostile rule for a monster body standing in town or cast in an event)
+//! and the converted
 //! fingerprint. The bake (`npc_models` example) writes one converted rig
 //! per fingerprint and a manifest (`npc.models`, the creature registry
 //! format, read lazily by [`crate::creature_registry::Shelf`]); the viewer
@@ -17,10 +18,7 @@ pub fn table() -> Result<Vec<Row>, String> {
     if rows.iter().any(|r| {
         r.model.is_none()
             || r.name != format!("npc-model:{}", r.model.unwrap_or(0))
-            || !matches!(
-                r.export,
-                Export::Owned | Export::OwnedInteractable | Export::OwnedNpc
-            )
+            || r.export == Export::Cache
     }) {
         return Err("NPC model rows need npc-model:<model> names and an owned export".into());
     }

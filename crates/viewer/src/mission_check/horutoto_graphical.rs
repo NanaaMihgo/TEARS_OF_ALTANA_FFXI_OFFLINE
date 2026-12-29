@@ -192,7 +192,8 @@ impl Picture {
             } else {
                 None
             };
-            let recovered = npc_body::creature(npc.id, &npc.name);
+            let bound = binding.is_some_and(|b| b.model != 0);
+            let recovered = npc_body::area_creature(npc.id, &npc.name, bound);
             let scale = recovered.as_ref().map(|(_, s)| *s);
             let mut animation = if let Some((rig, _)) = recovered {
                 npc_animation::Playback::creature(rig)
@@ -500,13 +501,13 @@ fn event_case(
         .as_ref()
         .clone();
     let mut looks = npc_body::Bodies::new(&body);
-    let mut spawn = |id| -> Result<SceneNpc, String> {
+    let mut spawn = |id| -> Result<(SceneNpc, bool), String> {
         let name = events
             .zone(u32::from(cue.zone))
             .and_then(|z| z.names.get(&id))
             .map(String::as_str)
             .unwrap_or("");
-        if let Some((rig, scale)) = npc_body::creature(id, name) {
+        if let Some((rig, scale)) = npc_body::cast_creature(id, name) {
             return npc_body::upload(
                 &g.device,
                 &g.queue,
@@ -514,7 +515,8 @@ fn event_case(
                 id,
                 npc_animation::Playback::creature(rig),
                 scale,
-            );
+            )
+            .map(|npc| (npc, true));
         }
         let body = looks
             .body(id)
@@ -527,6 +529,7 @@ fn event_case(
             npc_animation::Playback::Hume(body),
             1.,
         )
+        .map(|npc| (npc, true))
     };
     let female = matches!(
         p.session.appearance().body(),

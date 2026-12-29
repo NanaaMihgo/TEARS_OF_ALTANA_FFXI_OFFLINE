@@ -31,7 +31,7 @@ const MAX_TOTAL: usize = 384 * 1024 * 1024;
 const SHELF_MODELS: usize = 512;
 const SHELF_MANIFEST: usize = 64 * 1024;
 /// The most rig bytes a shelf keeps decoded beyond those actors draw.
-const SHELF_TOTAL: usize = 256 * 1024 * 1024;
+const SHELF_TOTAL: usize = EVENT_KEPT;
 /// A registry's rigs by fingerprint, and the recorded fingerprints of the
 /// rigs a patched install gave another one (recorded -> actual).
 #[derive(Default)]
@@ -206,7 +206,7 @@ pub struct Shelf {
     loaded: std::sync::Mutex<Lru<Creature>>,
 }
 impl Shelf {
-    /// The NPC and Trust model shelves (at most 512 rigs, 256 MiB kept).
+    /// The NPC and Trust model shelves (at most 512 rigs, 96 MiB kept).
     pub fn open(path: &Path) -> Result<Self, String> {
         Self::open_bounded(path, SHELF_MANIFEST, SHELF_MODELS, SHELF_TOTAL)
     }
