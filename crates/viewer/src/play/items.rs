@@ -331,6 +331,11 @@ impl PlayState {
                         "Consumes one eligible scroll".into(),
                     ]
                 }
+                _ if world_core::trust::cipher(item).is_some() => vec![
+                    "Trade it to Gondebaud (Southern San d'Oria),".into(),
+                    "Clarion Star (Port Bastok) or Wetata (Windurst Woods)".into(),
+                    "to learn the alter ego. Needs a Trust permit.".into(),
+                ],
                 Item::TrailToken => vec![
                     "Authored quest item".into(),
                     "Protected from discard".into(),

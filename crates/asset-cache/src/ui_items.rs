@@ -2,8 +2,10 @@
 //! items that has an owned item record, that record's English name and
 //! description, its Rare/Ex flags, stack size, the equipment words (level,
 //! slot, race and job bits; for weapons damage, delay and skill) and its
-//! decoded 32x32 icon. Converted from the four owned English item tables
-//! (general, usable, armor, weapon; [`formats::item_record`]).
+//! decoded 32x32 icon. Converted from the owned English item tables
+//! (general, usable, armor, weapon, and since version 3 the later armor,
+//! attachment and second general tables, which hold the Trust ciphers;
+//! [`formats::item_record`]).
 //!
 //! Engine-authored mapping (the engine is its own item database): an engine
 //! item maps to the owned record of the same id when that record's English
@@ -29,19 +31,32 @@ use world_core::area::fingerprint;
 /// Largest accepted cache file.
 pub const MAX_BYTES: usize = 48 * 1024 * 1024;
 /// Most entries a cache holds.
-pub const MAX_ENTRIES: usize = 8192;
+pub const MAX_ENTRIES: usize = 16384;
 /// Longest kept name and description, in bytes.
 pub const MAX_NAME: usize = 64;
 pub const MAX_TEXT: usize = 512;
 /// Icon side in pixels.
 pub const ICON: u32 = 32;
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
+/// The tables a cache of `version` was baked from: the four base tables, and
+/// from version 3 on the later ones too (the ciphers, the attachments, the
+/// newer armor), of which an older install may lack some.
+fn kinds(version: u32) -> &'static [Kind] {
+    if version < 3 {
+        &Kind::ALL
+    } else {
+        &Kind::EVERY
+    }
+}
 
 fn rules(version: u32) -> u64 {
     if version == 1 {
         return fingerprint(b"owned-items-v1:tables-73-74-76-75:same-id-then-first-name-match-nocase:ascii-lf-element-names:icon-0x280-32px-rgba");
     }
-    fingerprint(b"owned-items-v2:tables-73-74-76-75:same-id-then-first-name-match-nocase:ascii-lf-gaiji-colour-codes:icon-0x280-32px-rgba")
+    if version == 2 {
+        return fingerprint(b"owned-items-v2:tables-73-74-76-75:same-id-then-first-name-match-nocase:ascii-lf-gaiji-colour-codes:icon-0x280-32px-rgba");
+    }
+    fingerprint(b"owned-items-v3:tables-73-74-76-75-55668-55667-77-55671:same-id-then-first-name-match-nocase:ascii-lf-gaiji-colour-codes:icon-0x280-32px-rgba")
 }
 
 /// One engine item's owned record.
@@ -69,8 +84,9 @@ pub struct Entry {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Items {
-    /// Fingerprints of the four owned tables, in [`Kind::ALL`] order.
-    pub sources: [u64; 4],
+    /// Fingerprints of the owned tables, in [`Kind::EVERY`] order (0: a later
+    /// table the install, or a cache before version 3, does not hold).
+    pub sources: [u64; 8],
     /// Sorted by engine id, unique.
     pub entries: Vec<Entry>,
 }
@@ -125,7 +141,7 @@ fn plain(s: &str) -> String {
 }
 
 fn kind_code(k: Kind) -> u8 {
-    Kind::ALL.iter().position(|x| *x == k).unwrap() as u8
+    Kind::EVERY.iter().position(|x| *x == k).unwrap() as u8
 }
 
 impl Items {
@@ -137,7 +153,7 @@ impl Items {
     }
 
     fn validate(&self) -> Result<(), String> {
-        if self.sources.contains(&0) {
+        if self.sources[..4].contains(&0) {
             return Err("Invalid item source fingerprints.".into());
         }
         if self.entries.len() > MAX_ENTRIES
@@ -146,7 +162,7 @@ impl Items {
             return Err("Item entries are not unique and sorted.".into());
         }
         for e in &self.entries {
-            if Kind::of(e.owned) != Some(e.kind)
+            if Kind::of_any(e.owned) != Some(e.kind)
                 || e.name.is_empty()
                 || e.name.len() > MAX_NAME
                 || e.description.len() > MAX_TEXT
@@ -216,8 +232,8 @@ impl Items {
         if !(1..=VERSION).contains(&version) {
             return Err(bad());
         }
-        let mut sources = [0u64; 4];
-        for s in &mut sources {
+        let mut sources = [0u64; 8];
+        for s in &mut sources[..kinds(version).len()] {
             *s = r.u64()?;
         }
         if r.u64()? != rules(version) {
@@ -227,7 +243,7 @@ impl Items {
         for _ in 0..r.count(MAX_ENTRIES)? {
             let item = r.u32()?;
             let owned = r.u32()?;
-            let kind = *Kind::ALL.get(usize::from(r.u8()?)).ok_or_else(bad)?;
+            let kind = *kinds(version).get(usize::from(r.u8()?)).ok_or_else(bad)?;
             let (flags, stack, level, slots, races) =
                 (r.u16()?, r.u16()?, r.u16()?, r.u16()?, r.u16()?);
             let jobs = r.u32()?;
@@ -289,23 +305,56 @@ fn entry(item: u32, r: &ItemRecord) -> Result<Entry, String> {
     })
 }
 
-/// Convert the four owned English tables (in [`Kind::ALL`] order) for the
-/// engine items `(id, label)`. Returns the cache and the labels left
-/// without an owned record.
-pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<String>), String> {
+/// The owned English item tables of the install at `root`, in
+/// [`Kind::EVERY`] order; a later table it does not hold is empty.
+pub fn tables(root: &Path) -> Result<Vec<Vec<u8>>, String> {
+    let ft = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
+    Kind::EVERY
+        .iter()
+        .map(|k| {
+            let base = Kind::ALL.contains(k);
+            let Some(r) = ft.resolve(k.table().2 as usize) else {
+                return if base {
+                    Err(format!("No owned {k:?} item table."))
+                } else {
+                    Ok(Vec::new())
+                };
+            };
+            match std::fs::read(formats::ftable::FileTables::path_for(root, &r)) {
+                Ok(b) => Ok(b),
+                Err(e) if base => Err(e.to_string()),
+                Err(_) => Ok(Vec::new()),
+            }
+        })
+        .collect()
+}
+
+/// Convert the owned English tables ([`tables`]: [`Kind::EVERY`] order, an
+/// absent later one empty) for the engine items `(id, label)`. Returns the
+/// cache and the labels left without an owned record.
+pub fn convert(tables: &[Vec<u8>], items: &[(u32, &str)]) -> Result<(Items, Vec<String>), String> {
+    if tables.len() != Kind::EVERY.len() {
+        return Err("The owned item tables are incomplete.".into());
+    }
     // A later client stores wider records whose first RECORD_SIZE bytes keep
     // the layout (`item_record::stride`).
-    let mut strides = [0usize; 4];
-    for ((k, t), s) in Kind::ALL.iter().zip(tables).zip(&mut strides) {
+    let mut strides = [0usize; Kind::EVERY.len()];
+    for ((k, t), s) in Kind::EVERY.iter().zip(tables).zip(&mut strides) {
         let (_, rows, _) = k.table();
+        if t.is_empty() && !Kind::ALL.contains(k) {
+            continue;
+        }
         *s = formats::item_record::stride(t.len() as u64, rows)
             .ok_or_else(|| format!("The owned {k:?} item table has an unexpected size."))?;
     }
     let record = |id: u32| -> Option<ItemRecord> {
-        let k = Kind::of(id)?;
-        let t = tables[kind_code(k) as usize];
+        let k = Kind::of_any(id)?;
+        let t = &tables[kind_code(k) as usize];
         let (base, _, _) = k.table();
         let s = strides[kind_code(k) as usize];
+        if s == 0 {
+            return None;
+        }
         let at = (id - base) as usize * s;
         let record = formats::item_record::original(&t[at..at + s], k)?;
         ItemRecord::decode(&record, id).ok()
@@ -323,9 +372,12 @@ pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<
     };
     // Every owned name and singular, first record (in table order) wins.
     let mut by_name: HashMap<String, u32> = HashMap::new();
-    for k in Kind::ALL {
+    for k in Kind::EVERY {
         let (base, rows, _) = k.table();
-        let t = tables[kind_code(k) as usize];
+        let t = &tables[kind_code(k) as usize];
+        if t.is_empty() {
+            continue;
+        }
         for row in 0..rows {
             let id = base + row;
             let s = strides[kind_code(k) as usize];
@@ -354,21 +406,34 @@ pub fn convert(tables: [&[u8]; 4], items: &[(u32, &str)]) -> Result<(Items, Vec<
         // A dropped piece's id is its own record, whatever the fallback name.
         let dropped =
             world_core::inventory::Item::decode(item).is_ok_and(world_core::drop_gear::contains);
-        let same = record(item).filter(|r| dropped || named(r, label));
+        // So is a Trust cipher's, which the install may name shorter.
+        let cipher = world_core::trust::CIPHERS
+            .iter()
+            .any(|c| c.item as u32 == item);
+        let same = record(item).filter(|r| {
+            dropped || named(r, label) || (cipher && text(&r.name).starts_with("Cipher"))
+        });
         let found = same.or_else(|| by_name.get(&plain(label)).and_then(|id| record(*id)));
-        // An older install holds a blank record (no jobs) in the place
-        // of a newer piece: the engine's table describes that one.
+        // An older install holds a blank record (no jobs, or a stand-in of
+        // level 127) in the place of a newer piece: the engine's table
+        // describes that one.
         let found = found
             .map(|r| entry(item, &r))
             .transpose()?
-            .filter(|e| !(dropped && e.jobs == 0));
+            .filter(|e| !(dropped && (e.jobs == 0 || e.level == 127)));
         match found {
             Some(e) => entries.push(e),
             None => missing.push(format!("{item} {label}")),
         }
     }
     let items = Items {
-        sources: tables.map(fingerprint),
+        sources: std::array::from_fn(|i| {
+            if tables[i].is_empty() {
+                0
+            } else {
+                fingerprint(&tables[i])
+            }
+        }),
         entries,
     };
     items.validate()?;
@@ -424,7 +489,7 @@ mod tests {
     #[test]
     fn cache_round_trips_and_rejects_damage() {
         let items = Items {
-            sources: [1, 2, 3, 4],
+            sources: [1, 2, 3, 4, 5, 0, 7, 8],
             entries: vec![
                 entry(922, 922, Kind::General),
                 entry(12448, 12448, Kind::Armor),
@@ -437,11 +502,18 @@ mod tests {
         // re841: a version 1 cache (element names, no codes) still reads.
         let mut v1 = b[..b.len() - 8].to_vec();
         v1[8..12].copy_from_slice(&1u32.to_le_bytes());
+        // Versions 1 and 2 named the four base tables only.
+        v1.drain(12 + 4 * 8..12 + 8 * 8);
         v1[44..52].copy_from_slice(&rules(1).to_le_bytes());
         let sum = fingerprint(&v1);
         v1.extend(sum.to_le_bytes());
-        assert_eq!(Items::decode(&v1).unwrap(), items);
-        v1[8..12].copy_from_slice(&3u32.to_le_bytes());
+        let mut base = items.clone();
+        base.sources[4..].fill(0);
+        assert_eq!(Items::decode(&v1).unwrap(), base);
+        v1[8..12].copy_from_slice(&(VERSION + 1).to_le_bytes());
+        let body = v1.len() - 8;
+        let sum = fingerprint(&v1[..body]).to_le_bytes();
+        v1[body..].copy_from_slice(&sum);
         assert!(Items::decode(&v1).is_err());
         assert_eq!(items.get(40001).unwrap().owned, 12511);
         assert!(items.get(2).is_none());
@@ -490,20 +562,17 @@ mod tests {
             return;
         };
         let root = Path::new(&root);
-        let ft = formats::ftable::FileTables::open(root).unwrap();
-        let tables: Vec<Vec<u8>> = Kind::ALL
-            .iter()
-            .map(|k| {
-                std::fs::read(formats::ftable::FileTables::path_for(
-                    root,
-                    &ft.resolve(k.table().2 as usize).unwrap(),
-                ))
-                .unwrap()
-            })
-            .collect();
+        let tables = tables(root).unwrap();
         let engine = engine_items();
-        let (items, missing) =
-            convert([&tables[0], &tables[1], &tables[2], &tables[3]], &engine).unwrap();
+        let (items, missing) = convert(&tables, &engine).unwrap();
+        // Every Trust cipher has its own record, icon and description.
+        for c in world_core::trust::CIPHERS {
+            let e = items
+                .get(c.item as u32)
+                .unwrap_or_else(|| panic!("{:?} has no record", c.item));
+            assert_eq!(e.owned, c.item as u32, "{:?}", c.item);
+            assert!(e.name.starts_with("Cipher: ") && e.description.len() > 20);
+        }
         // Same id: Bat Wing; the chest key by its singular; Fighter's Mask by
         // name from the engine's own id range.
         assert_eq!(items.get(922).unwrap().name, "Bat Wing");
@@ -561,12 +630,14 @@ mod tests {
         }
         assert_eq!(assault, 55);
         // The conquest guards' kept gear: each its own owned record, under
-        // the engine's label, with LandSandBoat's level and jobs.
+        // the engine's label, with LandSandBoat's level and jobs (those of
+        // the dropped equipment's table are below).
         let mut conquest = 0;
         for r in world_core::kept_gear::rows().iter().filter(|r| {
-            world_core::conquest::stock()
-                .iter()
-                .any(|o| o.item == r.item as u16)
+            !world_core::drop_gear::contains(r.item)
+                && world_core::conquest::stock()
+                    .iter()
+                    .any(|o| o.item == r.item as u16)
         }) {
             let e = items
                 .get(r.item as u32)
@@ -579,7 +650,7 @@ mod tests {
             );
             conquest += 1;
         }
-        assert_eq!(conquest, 94);
+        assert_eq!(conquest, 97);
         // The kept weapons (the Assault shops' 15, 19 Vigil weapons, the
         // conquest guards' 40): each
         // its own owned record with LandSandBoat's level, jobs, skill,
