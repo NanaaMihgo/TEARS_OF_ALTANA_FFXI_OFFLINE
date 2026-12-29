@@ -30,6 +30,8 @@ pub const MOST_TABS: u32 = 50_000;
 pub enum Does {
     /// To the home point.
     Home,
+    /// To the character's nation (ENGINE: its city's first Home Point).
+    Nation,
     /// The spell of the level: from each level on, that one.
     Spell(&'static [(u8, Spell)]),
     /// Unseen and unheard.
@@ -47,36 +49,51 @@ pub struct Support {
     /// Its price in a Field Manual and in a Grounds Tome.
     pub fields: Option<u32>,
     pub grounds: Option<u32>,
+    /// Its price in either with the Rhapsody in White.
+    pub white: u32,
     pub does: Does,
 }
+impl Support {
+    /// Its price in a book of `kind`; `None` when that book lacks it.
+    pub fn price(&self, kind: crate::regimes::Kind, white: bool) -> Option<u32> {
+        let whole = match kind {
+            crate::regimes::Kind::Fields => self.fields,
+            crate::regimes::Kind::Grounds => self.grounds,
+        }?;
+        Some(if white { self.white } else { whole })
+    }
+}
 
-const fn both(name: &'static str, tabs: u32, does: Does) -> Support {
+const fn both(name: &'static str, tabs: u32, white: u32, does: Does) -> Support {
     Support {
         name,
         fields: Some(tabs),
         grounds: Some(tabs),
+        white,
         does,
     }
 }
-const fn grounds(name: &'static str, tabs: u32, does: Does) -> Support {
+const fn grounds(name: &'static str, tabs: u32, white: u32, does: Does) -> Support {
     Support {
         name,
         fields: None,
         grounds: Some(tabs),
+        white,
         does,
     }
 }
 
-pub static SUPPORT: [Support; 18] = [
-    grounds("Return to the home point", 50, Does::Home),
-    both("Reraise", 10, Does::Reraise(Spell::Reraise)),
-    grounds("Reraise II", 20, Does::Reraise(Spell::ReraiseII)),
-    grounds("Reraise III", 30, Does::Reraise(Spell::ReraiseIII)),
-    both("Regen", 20, Does::Spell(&[(1, Spell::Regen)])),
-    both("Refresh", 20, Does::Spell(&[(1, Spell::Refresh)])),
+pub static SUPPORT: [Support; 19] = [
+    grounds("Return to the home point", 50, 25, Does::Home),
+    both("Reraise", 10, 5, Does::Reraise(Spell::Reraise)),
+    grounds("Reraise II", 20, 10, Does::Reraise(Spell::ReraiseII)),
+    grounds("Reraise III", 30, 15, Does::Reraise(Spell::ReraiseIII)),
+    both("Regen", 20, 10, Does::Spell(&[(1, Spell::Regen)])),
+    both("Refresh", 20, 10, Does::Spell(&[(1, Spell::Refresh)])),
     both(
         "Protect",
         15,
+        5,
         Does::Spell(&[
             (1, Spell::Protect),
             (27, Spell::ProtectII),
@@ -88,6 +105,7 @@ pub static SUPPORT: [Support; 18] = [
     both(
         "Shell",
         15,
+        5,
         Does::Spell(&[
             (1, Spell::Shell),
             (37, Spell::ShellII),
@@ -96,17 +114,24 @@ pub static SUPPORT: [Support; 18] = [
             (76, Spell::ShellV),
         ]),
     ),
-    grounds("Haste", 20, Does::Spell(&[(1, Spell::Haste)])),
-    grounds("Sneak and Invisible", 5, Does::Hide),
-    both("Dried Meat", 50, Does::Ration(0)),
-    both("Salted Fish", 50, Does::Ration(1)),
-    both("Hard Cookie", 50, Does::Ration(2)),
-    both("Instant Noodles", 50, Does::Ration(3)),
-    grounds("Dried Agaricus", 50, Does::Ration(4)),
-    grounds("Instant Rice", 50, Does::Ration(5)),
-    both("Cipher: Sakura", 300, Does::Cipher(10123)),
-    both("Cipher: Koru-Moru", 300, Does::Cipher(10140)),
+    grounds("Haste", 20, 10, Does::Spell(&[(1, Spell::Haste)])),
+    grounds("Sneak and Invisible", 5, 5, Does::Hide),
+    both("Dried Meat", 50, 25, Does::Ration(0)),
+    both("Salted Fish", 50, 25, Does::Ration(1)),
+    both("Hard Cookie", 50, 25, Does::Ration(2)),
+    both("Instant Noodles", 50, 25, Does::Ration(3)),
+    grounds("Dried Agaricus", 50, 25, Does::Ration(4)),
+    grounds("Instant Rice", 50, 25, Does::Ration(5)),
+    both("Cipher: Sakura", 300, 300, Does::Cipher(10123)),
+    both("Cipher: Koru-Moru", 300, 300, Does::Cipher(10140)),
+    both("Repatriation", 50, 10, Does::Nation),
 ];
+
+/// The Home Point Repatriation goes to: Southern San d'Oria's, Bastok
+/// Mines' or Windurst Waters' first.
+pub fn nation_home(nation: u8) -> u8 {
+    [0, 9, 17][usize::from(nation.min(2))]
+}
 
 /// The spell of `list` for a character of `level`.
 pub fn tier(list: &[(u8, Spell)], level: u8) -> Option<Spell> {

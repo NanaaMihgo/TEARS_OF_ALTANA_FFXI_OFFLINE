@@ -375,6 +375,20 @@ impl PlayState {
     /// the arrow keys do, so every row can be reached with the mouse. True
     /// when a list took the wheel (the camera does not zoom then).
     pub fn list_wheel(&mut self, amount: f32) -> bool {
+        // The storage window's list may be hundreds of rows long.
+        if self.inventory_open && self.storage_menu.is_some() && amount.is_finite() {
+            self.hud_nav.list_wheel += amount;
+            while self.hud_nav.list_wheel.abs() >= 1. {
+                let up = self.hud_nav.list_wheel > 0.;
+                self.hud_nav.list_wheel -= self.hud_nav.list_wheel.signum();
+                self.storage_key(if up {
+                    KeyCode::ArrowUp
+                } else {
+                    KeyCode::ArrowDown
+                });
+            }
+            return true;
+        }
         if self.hud_nav.list.is_none() || !amount.is_finite() {
             self.hud_nav.list_wheel = 0.;
             return false;
@@ -809,6 +823,16 @@ impl PlayState {
             if let Some(song) = super::bard::song_row(row.id)
                 .filter(|_| matches!(self.hud_nav.list, Some(ListKind::Songs)))
             {
+                if super::bard::for_the_party(song) {
+                    self.close_field_list();
+                    let accepted = self.sing_to_the_party(song);
+                    self.hud_nav.sounds.push(if accepted {
+                        UiSound::Confirm
+                    } else {
+                        UiSound::Error
+                    });
+                    return KeyAction::Handled;
+                }
                 self.hud_nav.sub_target_return = self.hud_nav.list.map(|kind| (kind, row.id));
                 self.close_field_list();
                 self.begin_sub_target(super::sub_target::SubAction::Song(song));
@@ -1214,8 +1238,26 @@ impl PlayState {
                 cast.spell.definition().label.to_string(),
                 progress(
                     u32::from(cast.elapsed),
-                    u32::from(self.real_magic.definition(cast.spell).casting_ticks),
+                    u32::from(self.real_cast_ticks().unwrap_or(1)),
                 ),
+            ));
+        }
+        // Aiming a ranged attack.
+        if self.projectile.aiming() {
+            let left = u32::from(self.projectile.remaining());
+            let total = self
+                .ranger
+                .channel()
+                .map(|c| u32::from(c.aim))
+                .or_else(|| {
+                    let shot = self.projectile.pending()?.shot;
+                    Some(u32::from(world_core::ranged_combat::aim_ticks(shot)))
+                })
+                .unwrap_or(left)
+                .max(left);
+            return Some((
+                "Ranged Attack".into(),
+                progress(total.saturating_sub(left), total),
             ));
         }
         // re824: a Trust spell being cast.

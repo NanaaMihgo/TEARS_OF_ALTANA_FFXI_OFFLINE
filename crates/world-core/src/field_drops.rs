@@ -656,7 +656,7 @@ mod tests {
 
     #[test]
     fn guards_resolve_to_their_owned_residents() {
-        assert_eq!(guards().len(), 15);
+        assert_eq!(guards().len(), 19);
         for g in guards() {
             let row = crate::lsb_npcs::rows()
                 .iter()

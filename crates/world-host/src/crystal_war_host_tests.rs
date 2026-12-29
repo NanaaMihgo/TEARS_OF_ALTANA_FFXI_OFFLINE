@@ -772,3 +772,57 @@ fn a_declined_steamed_rams_offer_is_kept_beside_the_save() {
     drop(entry);
     let _ = fs::remove_dir_all(&root);
 }
+
+/// rc22 testers' report ("Saved world population identity has changed"): a
+/// monster an event called up stays behind when the character is carried off
+/// (here a defeat's return home), and the area it stands in stays open.
+#[test]
+fn a_defeat_beside_a_called_monster_returns_home() {
+    let root = temp_root("called");
+    let jugner = [Actor::JugnerMarker, Actor::WrathMarker];
+    let (mut host, entry) = feathered(&root, area(82, &jugner), 82);
+    let store = save::SaveStore::new(&root, wn::scene(82).unwrap());
+    let mut cp = host.checkpoint();
+    *cp.wotg.quests_mut() = cw::Log::verification_seed(cw::CLAWS_OF_THE_GRIFFON, 2).unwrap();
+    host.restore(cp).unwrap();
+    host.save(&store, camera()).unwrap();
+    while !host.state().quest_spawn_present(cw::FINGERFILCHER_DRADZAD) {
+        speak(&mut host, Actor::JugnerMarker);
+    }
+    let released = host.state().quest_base.clone().unwrap().identity();
+    let mut cp = host.checkpoint();
+    cp.health.hp = 0;
+    host.restore(cp).unwrap();
+    assert!(host.state().quest_base.is_some());
+    assert!(send(&mut host, Command::Respawn));
+    let home = Vec3::from(world_core::campaign::INITIAL_HOME);
+    let south = Authority::new_area(
+        floor(&[home]),
+        Vec2::ZERO,
+        wn::scene(230).unwrap(),
+        Arc::new(
+            Definition::new_with_spawn(
+                Binding {
+                    scene: wn::scene(230).unwrap(),
+                    area_ordinal: 230,
+                    entity_slot: 6950,
+                    entity_source: 91,
+                    area_source: 97,
+                },
+                vec![],
+                home,
+            )
+            .unwrap(),
+        ),
+    )
+    .unwrap();
+    let south_store = save::SaveStore::new(&root, wn::scene(230).unwrap());
+    host.return_home(south, south_store, camera()).unwrap();
+    assert!(host.state().health.hp > 0);
+    // Back where it stood: the area's own population, without it.
+    host.travel(area(82, &jugner), store, camera()).unwrap();
+    assert_eq!(host.state().area.as_ref().unwrap().identity(), released);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}

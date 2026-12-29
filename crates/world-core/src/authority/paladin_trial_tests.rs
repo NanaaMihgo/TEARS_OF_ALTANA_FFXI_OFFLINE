@@ -445,9 +445,8 @@ fn paladin_maat_invincible_blocks_paid_ranged_and_melee_weapon_skills_without_rn
     assert_eq!(host.state.tactical.amount(), 0);
     assert_eq!(host.state.inventory.count(Item::StoneArrow), 0);
     let paid_rng = host.state.tactical.skills;
-    let hp = host.state.health.hp;
     for _ in 0..crate::ranged_combat::aim_ticks(shot) {
-        tick_projectile(&mut host.state, hp).unwrap();
+        tick_projectile(&mut host.state).unwrap();
     }
     assert_eq!(host.state.practice.unwrap().enemy_hp, round.enemy_hp);
     assert_eq!(

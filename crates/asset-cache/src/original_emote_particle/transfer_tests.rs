@@ -33,7 +33,7 @@ fn visual() -> Visual {
         name: *b"test",
         kind: VisualKind::Mesh,
         frames,
-        layer: std::sync::Arc::new(layer),
+        layer: crate::held::Held::new(layer),
         targets: Vec::new(),
         mmb_sections: Vec::new(),
     }

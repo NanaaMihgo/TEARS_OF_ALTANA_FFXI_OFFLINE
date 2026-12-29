@@ -111,6 +111,41 @@ fn casket(h: &mut Authority, brown: bool) -> u32 {
     found
 }
 
+/// A tester with the drop rate raised saw a casket after every defeat: one
+/// in five leaves one, whatever the rate. Wide Scan never lists them.
+#[test]
+fn one_defeat_in_five_leaves_a_casket_whatever_the_drop_rate() {
+    for drops in [100, 1000] {
+        let mut h = host(100, Vec3::ZERO);
+        h.state.session_rules =
+            crate::session_rules::Rules::new(100, drops, 100, 100, 100, 100, 100);
+        let id = crate::field_spawns::zone_spawns(100).next().unwrap().id;
+        h.state.npcs.push(super::super::Npc {
+            id,
+            name: "Fallen".into(),
+            position: h.state.player.position + Vec3::X,
+            pages: Vec::new(),
+        });
+        let first = caskets::zone(100).unwrap().first;
+        let mut left = 0;
+        for n in 0..2_000u64 {
+            h.state.clock =
+                crate::clock::WorldClock::decode(1_000_000 + n * caskets::REUSE).unwrap();
+            side_actions::tick(&mut h.state);
+            side_actions::defeated(&mut h.state, id);
+            let up: Vec<u32> = (first..first + caskets::PLACES)
+                .filter(|c| h.state.side_run.caskets.get(*c).is_some())
+                .collect();
+            left += up.len();
+            for c in up {
+                assert!(h.state.npc_visible(c));
+                assert!(h.state.wide_scan().iter().all(|f| f.id != c));
+            }
+        }
+        assert!((340..460).contains(&left), "{left} at drop rate {drops}");
+    }
+}
+
 #[test]
 fn a_fallen_monsters_blue_casket_shows_opens_and_gives_temporary_items() {
     let mut h = host(100, Vec3::ZERO);
@@ -397,7 +432,9 @@ fn a_book_sells_its_support_for_tabs_and_a_page_repeats() {
     h.state.side.tabs.held = 2000;
     assert!(send(&mut h, Command::Interact));
     assert_eq!(h.state.conversation.npc_id(), Some(book.id));
-    for s in crate::side_systems::valor::SUPPORT.iter().skip(1) {
+    // The first and the last (to the home point, to the nation) end the talk.
+    let rows = &crate::side_systems::valor::SUPPORT;
+    for s in &rows[1..rows.len() - 1] {
         h.state.meal = Default::default();
         let before = h.state.side.tabs.held;
         assert!(pick(&mut h, &format!("{} |", s.name)), "{}", s.name);
@@ -408,6 +445,29 @@ fn a_book_sells_its_support_for_tabs_and_a_page_repeats() {
             s.name
         );
     }
+    // The Rhapsody in White: fewer tabs (BG-Wiki's prices).
+    let mut plain = h;
+    let mut h = host(book.zone, site.at.position);
+    h.state.side.tabs.held = 2000;
+    assert!(send(&mut h, Command::Interact));
+    assert!(h.state.quest_log.give_key(crate::rov::RHAPSODY_IN_WHITE));
+    for (name, tabs) in [
+        ("Reraise", 5),
+        ("Reraise II", 10),
+        ("Reraise III", 15),
+        ("Regen", 10),
+        ("Protect", 5),
+        ("Haste", 10),
+        ("Dried Meat", 25),
+    ] {
+        h.state.meal = Default::default();
+        let before = h.state.side.tabs.held;
+        assert!(pick(&mut h, &format!("{name} |")), "{name}");
+        assert_eq!(h.state.side.tabs.held + tabs, before, "{name}");
+    }
+    row(&h, "Return to the home point | 25 tabs");
+    row(&h, "Repatriation | 10 tabs");
+    std::mem::swap(&mut h, &mut plain);
     assert!(pick(&mut h, "Repeat"));
     assert!(h.state.side.tabs.repeat);
     let more = valor_actions::finished(&mut h.state, first);

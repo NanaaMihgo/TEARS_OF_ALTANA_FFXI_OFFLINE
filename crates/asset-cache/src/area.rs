@@ -3026,8 +3026,13 @@ mod town_vendor_owned_tests {
                 if filled.iter().any(|f| f.walks_back(&world, *l, &[])) {
                     continue;
                 }
-                let f = fills.by_player_toward(*l, *rune, &[], 1., (4000., 1_500_000));
-                if f.distance_to(*rune).is_some() {
+                // Half the cell where 1 m steps over the only way, such as
+                // the narrow top of a rubble heap.
+                let way = [1., 0.5].into_iter().find_map(|cell| {
+                    let f = fills.by_player_toward(*l, *rune, &[], cell, (4000., 1_500_000));
+                    f.distance_to(*rune).is_some().then_some(f)
+                });
+                if let Some(f) = way {
                     filled.push(f);
                     continue;
                 }

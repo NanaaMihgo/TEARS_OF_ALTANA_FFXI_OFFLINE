@@ -1325,6 +1325,12 @@ pub struct ItemView {
     /// Equipment: the wearer's HP, MP and attributes: the label, the own
     /// value and what gear, food and effects add to it. Empty: not shown.
     pub sheet: Vec<(&'static str, u16, i32)>,
+    /// Equipment: Attack, Defense and the others: the label, the value and,
+    /// with a piece being tried on, how far it moves from what is worn.
+    pub combat: Vec<(&'static str, i32, i32)>,
+    /// Equipment: the eight elemental resistances ([`ELEMENTS`]), as
+    /// `combat`. Empty: not shown.
+    pub resists: Vec<(i32, i32)>,
     /// The help window's line: the focused window's owned help string, then
     /// the engine's notice or blocker.
     pub help: Option<String>,
@@ -1335,8 +1341,29 @@ pub struct ItemView {
     pub focus_ticks: u32,
 }
 
+/// The elements in the client's order: the letters shown where the font has no
+/// icon of them, and their colour.
+pub const ELEMENTS: [(&str, [u8; 3]); 8] = [
+    ("Fi", [232, 104, 84]),
+    ("Ic", [150, 214, 240]),
+    ("Wi", [126, 214, 120]),
+    ("Ea", [214, 176, 96]),
+    ("Th", [206, 146, 236]),
+    ("Wa", [110, 150, 240]),
+    ("Li", [240, 236, 214]),
+    ("Da", [150, 130, 170]),
+];
+/// The client's own icon of element `i` (a glyph of its text font).
+pub fn element_glyph(i: usize) -> char {
+    char::from_u32(0xE01F + i as u32).unwrap_or(' ')
+}
+
 /// Rows an owned item list shows at once.
 pub const ITEM_ROWS: usize = 10;
+/// Rows the Modern item windows show at once, and how high one is. Never
+/// fewer than [`ITEM_ROWS`], which the host's scrolling keeps on screen.
+pub const MODERN_ITEM_ROWS: usize = 15;
+pub(crate) const MODERN_ITEM_PITCH: f32 = 20.;
 
 /// The event message window: the page's lines, then the choice options
 /// (the selected one marked).

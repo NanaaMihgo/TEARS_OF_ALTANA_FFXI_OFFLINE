@@ -335,13 +335,14 @@ pub fn validate_context(
     Ok(())
 }
 
-/// Both persistence boundaries additionally authenticate storage. No native
-/// Nyzul loot receipt exists yet; every owned18754 currently needs this issue.
+/// Both persistence boundaries additionally authenticate storage. Nyzul Isle
+/// drops the claws too (`crate::nyzul`), so they need no issue receipt; one
+/// pair at most, as every rare item.
 pub fn validate_holdings(field: Field, bag: Bag, storage: Storage) -> Result<(), String> {
     field.validate()?;
     let owned = u32::from(bag.count(WEAPON.item)) + u32::from(storage.count(WEAPON.item));
-    if owned > 1 || owned > 0 && !field.issued() {
-        return Err("Inferno Claws ownership disagrees with its independent issue receipt".into());
+    if owned > 1 {
+        return Err("Only one pair of Inferno Claws may be held".into());
     }
     Ok(())
 }
@@ -662,19 +663,19 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn puppetmaster_stringing_holdings_reject_unreceipted_and_cross_container_duplicates() {
+    fn puppetmaster_stringing_holdings_take_a_nyzul_drop_and_reject_cross_container_duplicates() {
         let field = studying();
         let mut bag = Bag::default();
         let mut storage = Storage::default();
         assert!(bag.add(WEAPON.item, 1));
-        assert!(validate_holdings(Field::default(), bag, storage).is_err());
+        validate_holdings(Field::default(), bag, storage).unwrap();
         let mut adopted = Field::default();
         adopted.adopt();
-        assert!(validate_holdings(adopted, bag, storage).is_err());
+        validate_holdings(adopted, bag, storage).unwrap();
         validate_holdings(field, bag, storage).unwrap();
         assert!(storage.transfer(&mut bag, WEAPON.item, 1, 1, true));
         validate_holdings(field, bag, storage).unwrap();
-        assert!(validate_holdings(Field::default(), bag, storage).is_err());
+        validate_holdings(Field::default(), bag, storage).unwrap();
         assert!(bag.add(WEAPON.item, 1));
         assert!(validate_holdings(field, bag, storage).is_err());
         assert!(bag.remove(WEAPON.item, 1));

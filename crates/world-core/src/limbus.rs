@@ -351,6 +351,7 @@ mod tests {
         let ctx = wn::Context {
             book: wn::Book::default(),
             gil: 0,
+            white: false,
             level: 1,
             gate: &gate,
             maw_open: &maw,

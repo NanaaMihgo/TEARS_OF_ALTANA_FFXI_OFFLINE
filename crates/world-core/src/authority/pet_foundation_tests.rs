@@ -1266,3 +1266,46 @@ fn paid_pet_lethal_victory_continues_once_and_never_repeats_rewards_or_refunds()
     let rewards=a.state.battle.entries().iter().filter(|e| matches!(e.kind,crate::battle::Kind::Won { opponent,.. } if opponent.npc_id()==enemy)).count();
     assert_eq!(rewards, 1);
 }
+/// A monster turns to the pet that tops its enmity, and its TP moves hit
+/// that pet and not the player.
+#[test]
+fn a_monster_faces_and_strikes_the_pet_that_tops_its_enmity() {
+    let (mut h, enemy) = ambient_fixture();
+    player_pet(&mut h, Vec3::new(1.7, 0., 1.7));
+    h.state
+        .pets
+        .player_mut()
+        .set_order(crate::pets::Order::Stay);
+    let turned = |h: &Authority, to: Vec3| {
+        let pose = h.state.area_motion.pose(enemy).unwrap();
+        let d = to - pose.position;
+        let off = (d.x.atan2(d.z) - pose.heading).rem_euclid(std::f32::consts::TAU);
+        off < 0.1 || off > std::f32::consts::TAU - 0.1
+    };
+    step(&mut h, 60);
+    assert!(turned(&h, h.state.player.position), "the player first");
+    h.state
+        .pets
+        .player_mut()
+        .enmity_claim(enemy, 10_000, 10_000)
+        .unwrap();
+    step(&mut h, 60);
+    assert!(pet_actions::defender(&h.state, enemy).is_some());
+    assert!(turned(&h, h.state.pets.player().position()));
+    // A move of a rabbit's at once.
+    let round = h.state.practice.unwrap();
+    let kick = crate::monster_skills::table()
+        .skills("rabbit")
+        .into_iter()
+        .find(|s| s.name() == "Foot Kick")
+        .unwrap();
+    let (owner, pet) = (h.state.health.hp, h.state.pets.player().hp());
+    for _ in 0..40 {
+        super::monster_skill_actions::resolve(&mut h.state, round, kick).unwrap();
+        if h.state.pets.player().hp() < pet {
+            break;
+        }
+    }
+    assert!(h.state.pets.player().hp() < pet);
+    assert_eq!(h.state.health.hp, owner);
+}

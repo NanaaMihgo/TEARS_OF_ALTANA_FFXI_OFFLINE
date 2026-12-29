@@ -170,7 +170,13 @@ pub enum Source {
     /// re847: a Bastok (1) or Windurst (2) line of `other_nations` /
     /// `nation_events` completed through this rank.
     OtherNation(u8, u8),
+    /// A job quest of the quest log ([`JOB_QUESTS`]' index).
+    JobQuest(u8),
 }
+
+/// The job quests that reward a piece of equipment (LandSandBoat's quest
+/// log and id): A Knight's Test, The Fanged One, Forge Your Destiny.
+pub const JOB_QUESTS: [(u8, u16); 3] = [(0, 29), (2, 31), (5, 129)];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Award {
@@ -231,6 +237,15 @@ pub(crate) fn parse_source(kind: &str, key: &str, content: &str) -> Result<Sourc
         }
         return Ok(Source::OtherNation(nation, rank));
     }
+    if kind == "quest" {
+        let (log, id) = key.split_once(':').ok_or("log:id")?;
+        let quest = (
+            log.parse().map_err(|_| "log")?,
+            id.parse().map_err(|_| "id")?,
+        );
+        let at = JOB_QUESTS.iter().position(|q| *q == quest);
+        return Ok(Source::JobQuest(at.ok_or("no such job quest")? as u8));
+    }
     let key: u8 = key.parse().map_err(|_| "key")?;
     let source = match kind {
         "crystal_war" => Source::CrystalWar(key),
@@ -268,6 +283,8 @@ pub struct Done {
     pub limit_break: [bool; 5],
     /// re847: the Bastok and Windurst lines (`other_nations`).
     pub other_nations: crate::other_nations::State,
+    /// Which of [`JOB_QUESTS`] are completed.
+    pub job_quests: [bool; JOB_QUESTS.len()],
 }
 
 impl Done {
@@ -283,6 +300,7 @@ impl Done {
             Source::AhtUrhgan(i) => self.aht_urhgan > i,
             Source::Nation(id) => nation_id(id).is_some_and(|id| self.nation.completed(id)),
             Source::LimitBreak(n) => self.limit_break[usize::from(n - 1)],
+            Source::JobQuest(n) => self.job_quests[usize::from(n)],
             Source::OtherNation(n, rank) => {
                 let nation = match n {
                     1 => crate::other_nations::Nation::Bastok,

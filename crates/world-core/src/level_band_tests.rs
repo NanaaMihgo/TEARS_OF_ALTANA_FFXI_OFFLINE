@@ -125,12 +125,9 @@ fn kill_experience_and_the_gameplay_rate_scale_through_seventy_five() {
         let base = crate::regional_content::base_exp(level).unwrap();
         assert!(base >= crate::regional_content::base_exp(level - 1).unwrap());
         let even = enemy(level, base);
-        assert_eq!(even.reward(level), base, "even match at {level}");
-        for (monster, player) in [(level, level - 5), (level - 4, level)] {
-            let rate = u32::from(crate::check::rate(monster, player));
-            assert!(rate > 0 && rate != 200);
-            assert_eq!(enemy(monster, base).reward(player), base * rate / 200);
-        }
+        assert_eq!(even.reward(level), 100, "even match at {level}");
+        assert_eq!(enemy(level, base).reward(level - 5), 250);
+        assert_eq!(enemy(level - 4, base).reward(level), 80);
         assert_eq!(
             enemy(level - 30, base).reward(level),
             0,
@@ -139,8 +136,8 @@ fn kill_experience_and_the_gameplay_rate_scale_through_seventy_five() {
         // Settings > Gameplay: the experience rate applies above fifty too.
         let double = crate::session_rules::Rules::new(200, 100, 100, 100, 100, 100, 100);
         let half = crate::session_rules::Rules::new(50, 100, 100, 100, 100, 100, 100);
-        assert_eq!(double.experience(even.reward(level)), base * 2);
-        assert_eq!(half.experience(even.reward(level)), base / 2);
+        assert_eq!(double.experience(even.reward(level)), 200);
+        assert_eq!(half.experience(even.reward(level)), 50);
     }
     // At a doubled rate a level-74 character still reaches exactly 75.
     let mut c = career_at(Job::Monk, Campaign::Bastok, 74);
@@ -478,7 +475,8 @@ fn re788_changes_below_fifty_are_exactly_these() {
 const RE788_PINNED_ADDITIONS: u64 = 5_959_850_860_227_726_286;
 /// re788: re782's fingerprint after the WAR Resist Virus move (with that
 /// line reverted the fingerprint computes to re782's pin again: checked).
-const RE788_PINNED_ONE_TO_FIFTY: u64 = 4_233_179_182_427_788_980;
+/// Moved once more with the user's own experience rule (100 at an even level).
+const RE788_PINNED_ONE_TO_FIFTY: u64 = 10_409_032_788_454_329_956;
 
 // ---------------------------------------------------------------------------
 // re791: levels 76-99, and levels 1-75 pinned.
@@ -582,19 +580,18 @@ fn kill_experience_pays_through_ninety_nine_against_restaged_creatures() {
         let base = crate::regional_content::base_exp(level).unwrap();
         assert!(base >= crate::regional_content::base_exp(level - 1).unwrap());
         // A level-75 catalog creature tracks the player above 75: an even
-        // match paying exactly the player's level's base EXP.
+        // match paying 100.
         let tracked = enemy(75, crate::regional_content::base_exp(75).unwrap());
         assert_eq!(tracked.difficulty(level), "Even match");
-        assert_eq!(tracked.reward(level), base, "{level}");
-        assert!(tracked.reward(level) > tracked.reward(75));
+        assert_eq!(tracked.reward(level), 100, "{level}");
         // A level-72 one stays three below.
         let lower = enemy(72, crate::regional_content::base_exp(72).unwrap());
         assert_eq!(lower.difficulty(level), "Decent challenge");
-        assert!(lower.reward(level) > 0);
+        assert_eq!(lower.reward(level), 85);
         // Below the scaling floor a creature keeps its level and pays nothing.
         assert_eq!(enemy(40, 1000).reward(level), 0);
         let double = crate::session_rules::Rules::new(200, 100, 100, 100, 100, 100, 100);
-        assert_eq!(double.experience(tracked.reward(level)), base * 2);
+        assert_eq!(double.experience(tracked.reward(level)), 200);
     }
     assert!(crate::regional_content::base_exp(100).is_err());
     // A level-98 character lands exactly on the level-99 total.
@@ -633,8 +630,8 @@ fn stats_skills_traits_and_support_keep_growing_to_ninety_nine() {
                 high.0.iter().zip(low.0).all(|(h, l)| *h == l + 18),
                 "{job:?}"
             );
-            // A support job of 49 (main 99 / 2) is allowed and adds to it.
-            let support = crate::attributes::base(race, job, 99, Some((Job::Warrior, 49)));
+            // A support job of the main's own level is allowed and adds to it.
+            let support = crate::attributes::base(race, job, 99, Some((Job::Warrior, 99)));
             assert!(support.0.iter().zip(high.0).all(|(s, h)| *s >= h));
         }
         for skill in Skill::LEGACY {
@@ -656,7 +653,7 @@ fn stats_skills_traits_and_support_keep_growing_to_ninety_nine() {
     assert_eq!(crate::melee_skills::grade_cap("B", 99), 398);
     assert_eq!(crate::melee_skills::grade_cap("E", 99), 300);
     assert_eq!(crate::defensive_skills::grade_cap("C-", 99), 368);
-    assert_eq!(crate::support_job::effective_level(99, 99), 49);
+    assert_eq!(crate::support_job::effective_level(99, 99), 99);
     // Trait tiers above 75 arrive at their own level and outrank 75's.
     let above: Vec<_> = crate::job_traits::tables()
         .iter()
@@ -712,8 +709,11 @@ fn levels_one_to_seventy_five_are_unchanged() {
 /// `re788_changes_below_fifty_are_exactly_these`). The same function on
 /// master `4833f649` + re788 alone gives the value below (and its 1-50 value
 /// equals re788's pin), so re791 changes nothing at or below 75.
-/// `crate::check` moved it with the 1-50 pin, for the same reason.
-const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 3_976_571_090_150_776_822;
+/// `crate::check` moved it with the 1-50 pin, for the same reason, and again
+/// when the experience a kill pays became 100 at the player's own level, 30
+/// more per level above and 5 less per level below (`reward` is the only value
+/// here that this changes).
+const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 18_058_440_136_975_386_492;
 
 // ---------------------------------------------------------------------------
 // re795: Geomancer and Rune Fencer, levels 1-99.
@@ -833,13 +833,29 @@ fn the_recorded_post75_abilities_add_nothing_from_one_to_seventy_five() {
         let d = a.definition();
         for job in Job::ROSTER {
             for level in 1..=75 {
-                assert!(!learned(Some(job), level, a), "{job:?} {level} {a:?}");
+                assert!(!learned(Some(job), level, None, a), "{job:?} {level} {a:?}");
             }
-            assert_eq!(learned(Some(job), 99, a), job == d.job, "{job:?} {a:?}");
+            assert_eq!(
+                learned(Some(job), 99, None, a),
+                job == d.job,
+                "{job:?} {a:?}"
+            );
         }
-        assert!(!learned(Some(d.job), d.level - 1, a));
-        assert!(learned(Some(d.job), d.level, a));
-        assert!(!learned(None, 99, a));
+        assert!(!learned(Some(d.job), d.level - 1, None, a));
+        assert!(learned(Some(d.job), d.level, None, a));
+        assert!(!learned(None, 99, None, a));
+        // A support job at that level gives it too, but never its SP ability.
+        let other = if d.job == Job::Warrior {
+            Job::Monk
+        } else {
+            Job::Warrior
+        };
+        assert_eq!(
+            learned(Some(other), 99, Some((d.job, 99)), a),
+            a != Ability::BrazenRush,
+            "{a:?}"
+        );
+        assert!(!learned(Some(other), 99, Some((d.job, d.level - 1)), a));
     }
     assert_eq!(levels_fingerprint(75), PINNED_ONE_TO_SEVENTY_FIVE);
 }

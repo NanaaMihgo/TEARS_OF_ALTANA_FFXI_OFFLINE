@@ -108,7 +108,8 @@ fn residents_without_a_talk_row_stay_silent() {
         if host.state.town_residents.contains(&npc.id) {
             assert_eq!(
                 npc.pages.is_empty(),
-                crate::lsb_talk::talk(npc.id).is_none(),
+                crate::lsb_talk::talk(npc.id).is_none()
+                    && !super::quest_log_actions::person(230, &npc.name),
                 "{}",
                 npc.name
             );
@@ -301,4 +302,74 @@ fn a_title_changer_makes_a_held_title_current_for_its_price() {
     assert_eq!(answer(&mut host, 2), (Some(206), 150));
     // The choice rides the checkpoint (kept beside the save with the titles).
     assert_eq!(host.checkpoint().titles.current(), Some(206));
+}
+
+/// Faurie of the Chateau d'Oraguille leads out into Northern San d'Oria on
+/// "yes" (506's answer 0, `crate::event_exits`); "no" and an event that
+/// cannot play leave the character inside.
+#[test]
+fn faurie_leads_out_of_the_chateau_on_yes() {
+    const FAURIE: u32 = 0x010e_9011;
+    for (played, option, leaves) in [(true, 0, true), (true, 1, false), (false, 0, false)] {
+        let scene = crate::warp_network::scene(233).unwrap();
+        let area = std::sync::Arc::new(
+            crate::area::Definition::new(
+                crate::area::Binding {
+                    scene,
+                    area_ordinal: 233,
+                    entity_slot: 6953,
+                    entity_source: 1,
+                    area_source: 2,
+                },
+                vec![crate::area::Actor {
+                    id: 0x010e_9fff,
+                    source_row: 1,
+                    name: "Far row".into(),
+                    home: Vec3::new(250., 0., 250.),
+                    radius: 0.3,
+                    height: 1.8,
+                    role: crate::area::Role::Interactable,
+                }],
+            )
+            .unwrap(),
+        );
+        let floor = CollisionWorld::new([
+            [[-300., 0., -300.], [300., 0., 300.], [300., 0., -300.]],
+            [[-300., 0., -300.], [-300., 0., 300.], [300., 0., 300.]],
+        ]);
+        let mut host = Authority::new_area(floor, Vec2::ZERO, scene, area).unwrap();
+        let at = host.state.npcs.iter().find(|n| n.id == FAURIE).unwrap();
+        let mut checkpoint = host.checkpoint();
+        checkpoint.position = at.position + Vec3::X * 1.5;
+        host.restore(checkpoint).unwrap();
+        assert!(send(&mut host, Command::SelectTarget(Some(FAURIE))));
+        assert!(send(&mut host, Command::Interact));
+        assert_eq!(
+            host.state.resident_talk.unwrap().show,
+            Show::Event {
+                event: 506,
+                params: [0; 8]
+            }
+        );
+        assert!(host.state.warp_request.is_none(), "not before the answer");
+        assert!(send(
+            &mut host,
+            Command::EventAnswer {
+                zone: 233,
+                event: 506,
+                played,
+                option,
+                frames: 100,
+            }
+        ));
+        let to = host
+            .state
+            .warp_request
+            .and_then(|r| crate::warp_network::destination(r.key))
+            .map(|d| d.arrival.zone);
+        assert_eq!(to, leaves.then_some(231), "{played} {option}");
+        if leaves {
+            assert!(!host.state.conversation.is_open());
+        }
+    }
 }

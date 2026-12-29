@@ -686,13 +686,7 @@ impl Group {
         if let Ok(c) = builtin() {
             let active = self.formation.and_then(|r| c.resolve(r).ok());
             for f in c.formations.iter().filter(|f| {
-                (matches!(f.reference.id, 6 | 7)
-                    || f.optional_rank_seven
-                    || f.optional_fountain
-                    || f.optional_lightbringer
-                    || f.optional_rank_ten
-                    || f.optional_nations)
-                    && f.scene == scene
+                f.scene == scene
                     && c.current(f.reference.id)
                         .is_ok_and(|latest| latest.reference == f.reference)
                     && self.formation != Some(f.reference)

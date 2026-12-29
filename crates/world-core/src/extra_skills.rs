@@ -367,7 +367,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(50)
+                .threshold(25)
                 .unwrap(),
             crate::job_content::rules_for(c).unwrap(),
         )
@@ -376,8 +376,8 @@ mod tests {
         assert_eq!(s.effective(c, Skill::Axe), 78, "earned WAR25 support cap");
         assert_eq!(
             s.effective(c, Skill::Scythe),
-            126,
-            "main BLM50 exceeds WAR25 Scythe cap"
+            74,
+            "the higher of BLM25's and WAR25's Scythe caps"
         );
         assert_eq!(s.raw(Skill::Axe), 1000);
         assert_eq!(s.raw(Skill::Scythe), 1400);

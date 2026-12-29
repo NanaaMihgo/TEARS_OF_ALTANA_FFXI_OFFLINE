@@ -226,14 +226,14 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
-        // `classic-abilities`: `abilities` without the rows `expansion`
-        // binds (the Geomancer's and Rune Fencer's, which live in the extra
+        // `classic-abilities`: `abilities` without the `extra` rows and the
+        // rows `expansion` binds (the Geomancer's and Rune Fencer's, which live in the extra
         // cache `FFXI_ACTION_EFFECTS_EXTRA`), for a one-shot main cache.
         if arg == "classic-abilities" {
             let clients = expansion_clients();
             for row in world_core::ability_effects::rows()
                 .iter()
-                .filter(|r| !clients.contains(&r.client))
+                .filter(|r| !clients.contains(&r.client) && !r.extra())
             {
                 bindings.extend(row.bindings());
             }
@@ -283,7 +283,21 @@ fn main() -> Result<(), String> {
             let clients = expansion_clients();
             for row in world_core::ability_effects::rows()
                 .iter()
-                .filter(|r| clients.contains(&r.client))
+                .filter(|r| clients.contains(&r.client) && !r.extra())
+            {
+                bindings.extend(row.bindings());
+            }
+            continue;
+        }
+        // `body-abilities` and `extra-abilities` bind the table's `extra`
+        // rows, for the extra cache: the weapon-skill-category banks (for
+        // every body), and the effects every race shares (bake with
+        // `races:1`; the viewer takes race 1's entry for a race without).
+        if arg == "body-abilities" || arg == "extra-abilities" {
+            let shared = arg == "extra-abilities";
+            for row in world_core::ability_effects::rows()
+                .iter()
+                .filter(|r| r.extra() && shared == action_effects::shared_by_races(r.category))
             {
                 bindings.extend(row.bindings());
             }

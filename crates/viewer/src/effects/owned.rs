@@ -78,6 +78,16 @@ fn points_for_pose<'a>(
             race: pose.race,
             ..key
         })
+        // An effect kept once: the race's points are those of its own body
+        // in any entry (Provoke's stands for every race in every cache).
+        .or_else(|| {
+            let (category, action) = world_core::ability_effects::by_name("Provoke")?.key();
+            cache.entry(Key {
+                category,
+                action,
+                race: pose.race,
+            })
+        })
         .map_or(root, |entry| entry.points.as_slice())
 }
 
@@ -210,7 +220,8 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
             let on = |t: SpellTarget| match t {
                 SpellTarget::Player => ActorId::Player,
                 SpellTarget::Companion(m) => ActorId::Companion(m),
-                SpellTarget::Itself => caster,
+                // A pet has no body of its own here yet.
+                SpellTarget::Itself | SpellTarget::Pet(_) => caster,
             };
             let target = match event {
                 Ev::Casting(_) | Ev::Interrupted => return None,
@@ -412,33 +423,14 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
             ActorId::Companion(source),
             ActorId::Npc(state.practice?.opponent.npc_id()),
         ),
-        // re824: an alter ego's own ability presents its owned client row
-        // (Despoil on the enemy, the others on the user).
-        Kind::CompanionAction(world_core::party_battle::Event::TrustAbility(source, action)) => {
-            let (category, id) = world_core::ability_effects::key_of_client(action.lsb_id())?;
-            let target = if action == world_core::trust_combat::Action::Despoil {
+        Kind::CompanionAction(event) => {
+            let (category, action, source, on_enemy) = companion_key(event)?;
+            let target = if on_enemy {
                 ActorId::Npc(state.practice?.opponent.npc_id())
             } else {
                 ActorId::Companion(source)
             };
-            (category, id, ActorId::Companion(source), target)
-        }
-        // re824: an alter ego's TP move presents the move's own effect file
-        // (category 11, LandSandBoat's mob-skill animation), as the server
-        // sends a Trust's TP move.
-        Kind::CompanionAction(world_core::party_battle::Event::WeaponSkill(source, skill, _))
-            if skill > 0 =>
-        {
-            let animation = world_core::lsb_battle::tables()
-                .mob_skills
-                .get(&skill)?
-                .animation;
-            (
-                world_core::monster_skills::CATEGORY,
-                animation,
-                ActorId::Companion(source),
-                ActorId::Npc(state.practice?.opponent.npc_id()),
-            )
+            (category, action, ActorId::Companion(source), target)
         }
         _ => return None,
     };
@@ -456,6 +448,47 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
         presentations: vec![e.presentation],
         tick: e.tick,
     })
+}
+/// The effect key of a companion's own action (a TP move, Provoke, a job
+/// ability), its user, and whether it is used on the enemy.
+fn companion_key(
+    event: world_core::party_battle::Event,
+) -> Option<(u8, u16, world_core::party::Member, bool)> {
+    use world_core::{ability_effects as rows, party_battle::Event};
+    let by_name = |source, name| {
+        let row = rows::by_name(name)?;
+        let (category, action) = row.key();
+        Some((category, action, source, row.target == rows::Target::Enemy))
+    };
+    match event {
+        // A companion's own weapon skill (0) names no client skill.
+        Event::WeaponSkill(source, skill, _) if skill > 0 => {
+            let (category, action) = tp_move_key(skill)?;
+            Some((category, action, source, true))
+        }
+        Event::Provoke(source) => by_name(source, "Provoke"),
+        Event::Ability(source, ability) => by_name(source, ability.definition().label),
+        // re824: an alter ego's own ability presents its owned client row
+        // (Despoil on the enemy, the others on the user).
+        Event::TrustAbility(source, action) => {
+            let (category, id) = rows::key_of_client(action.lsb_id())?;
+            let enemy = action == world_core::trust_combat::Action::Despoil;
+            Some((category, id, source, enemy))
+        }
+        _ => None,
+    }
+}
+/// The effect key of an alter ego's TP move by its LandSandBoat mob skill id.
+/// A move numbered below 256 is a player weapon skill, sent as one: it
+/// presents the weapon skill's bank of the user's race (category 3). Any
+/// other presents the move's own effect file (category 11).
+fn tp_move_key(skill: u16) -> Option<(u8, u16)> {
+    const PLAYER_SKILLS: u16 = 256;
+    if skill < PLAYER_SKILLS {
+        return Some((3, skill));
+    }
+    let row = world_core::lsb_battle::tables().mob_skills.get(&skill)?;
+    Some((world_core::monster_skills::CATEGORY, row.animation))
 }
 /// The system routines that apply an action's result: a blow's and a
 /// spell's (`crate::result_hold`).
@@ -592,6 +625,8 @@ struct CastOwner {
     ended: bool,
 }
 struct Track {
+    /// Its simulation failed: it draws nothing more.
+    failed: bool,
     audio_id: usize,
     flags: u8,
     target: ActorId,
@@ -828,6 +863,7 @@ struct Life {
     authored_stone_ordinary: bool,
     reaction_state: Option<vm::ReactionActor>,
     id: ActorId,
+    race: u8,
     base: u64,
     external_control_holds: Option<u32>,
     handle: holds::ActorHandle,
@@ -1207,7 +1243,7 @@ impl Owned {
                         actor: life.id,
                         generation: life.base,
                         started: running.accepted.tick.saturating_add(u64::from(request.at)),
-                        file: self.cache.entries[running.entry].slot,
+                        file: self.cache.entries[running.entry].motion_file(life.race),
                         request: *request,
                     });
                 }
@@ -1350,11 +1386,13 @@ impl Owned {
                 life.external_control_holds = pose.reaction_control_holds;
                 life.authored_stone_ordinary = pose.authored_stone_ordinary;
                 life.reaction_state = pose.reaction_state;
+                life.race = pose.race;
             } else {
                 self.lives.push(Life {
                     authored_stone_ordinary: pose.authored_stone_ordinary,
                     reaction_state: pose.reaction_state,
                     id: pose.id,
+                    race: pose.race,
                     base: pose.generation,
                     external_control_holds: pose.reaction_control_holds,
                     handle: holds::ActorHandle {
@@ -1624,14 +1662,8 @@ impl Owned {
         poses: &[ActorPose],
     ) -> Option<u16> {
         let accepted = result(state, e)?;
-        let race = poses.iter().find(|p| p.id == accepted.source)?.race.max(1);
-        let key = Key {
-            category: accepted.category,
-            action: accepted.action,
-            race,
-        };
-        let entry = self.cache.entries.binary_search_by_key(&key, |e| e.key);
-        let asset = &self.cache.entries[entry.ok()?];
+        let race = poses.iter().find(|p| p.id == accepted.source)?.race;
+        let asset = &self.cache.entries[self.entry_of(&accepted, race)?];
         let context = self.scheduler_context(&accepted, asset, poses);
         let calls = asset
             .program
@@ -1644,6 +1676,26 @@ impl Owned {
             .map(|c| c.at)
             .min()
     }
+    /// The baked entry of an action for a user of `race` (0: not a player
+    /// race). An effect every race shares may be kept once, for race 1.
+    fn entry_of(&self, accepted: &Accepted, race: u8) -> Option<usize> {
+        let of = |race| {
+            let key = Key {
+                category: accepted.category,
+                action: accepted.action,
+                race,
+            };
+            self.cache
+                .entries
+                .binary_search_by_key(&key, |e| e.key)
+                .ok()
+        };
+        of(race.max(1)).or_else(|| {
+            asset_cache::action_effects::shared_by_races(accepted.category)
+                .then(|| of(1))
+                .flatten()
+        })
+    }
     fn add(&mut self, accepted: Accepted, poses: &[ActorPose]) {
         self.add_mode(accepted, poses, false)
     }
@@ -1654,13 +1706,7 @@ impl Owned {
         let Some(source) = poses.iter().find(|p| p.id == accepted.source) else {
             return;
         };
-        let race = if source.race == 0 { 1 } else { source.race };
-        let key = Key {
-            category: accepted.category,
-            action: accepted.action,
-            race,
-        };
-        let Ok(entry) = self.cache.entries.binary_search_by_key(&key, |e| e.key) else {
+        let Some(entry) = self.entry_of(&accepted, source.race) else {
             return;
         };
         let asset = &self.cache.entries[entry];
@@ -1726,7 +1772,16 @@ impl Owned {
             knockbacks.sort_by_key(|k| k.at);
             hold_events = evaluated.holds;
             sounds = evaluated.sounds;
-            trails = super::trail::Trail::all(asset, &evaluated.trails);
+            // ENGINE: the weapon trail of a dance or an effusion kept once is
+            // drawn over race 1's body; another race goes without it.
+            let own = !matches!(
+                accepted.category,
+                world_core::ability_effects::DANCE_CATEGORY
+                    | world_core::ability_effects::WARD_CATEGORY
+            ) || source.race.max(1) == asset.key.race;
+            if own {
+                trails = super::trail::Trail::all(asset, &evaluated.trails);
+            }
             for diagnostic in evaluated.diagnostics {
                 log::warn!(
                     "owned action {}:{}: {diagnostic}",
@@ -1788,6 +1843,7 @@ impl Owned {
                         mute_initial_audio: reconstruct,
                         last_source: None,
                         cancelled_roots: None,
+                        failed: false,
                     });
                 }
             }
@@ -1816,6 +1872,7 @@ impl Owned {
                         mute_initial_audio: reconstruct,
                         last_source: None,
                         cancelled_roots: None,
+                        failed: false,
                     });
                 }
             }
@@ -2191,6 +2248,7 @@ impl Owned {
                     mute_initial_audio: r.mute_initial_audio,
                     last_source: None,
                     cancelled_roots: None,
+                    failed: false,
                 });
             }
         }
@@ -2785,6 +2843,9 @@ impl Owned {
             }
             for track in &mut running.tracks {
                 track.draws.clear();
+                if track.failed {
+                    continue;
+                }
                 let Some(target) = poses.iter().find(|p| p.id == track.target) else {
                     continue;
                 };
@@ -2822,22 +2883,25 @@ impl Owned {
                     }));
                 // The frame's camera and day (ops_j): 0x60 flashes, 0x0A
                 // and 2E distances, the day curves.
-                track.simulation.set_path_view(view)?;
+                let mut step = track.simulation.set_path_view(view);
                 let age = (now - running.accepted.tick).min(u64::from(entry.window)) as u32 + 1;
                 let before_tick = track.simulation.tick();
                 if let Some(commands) = &track.commands {
-                    track
-                        .simulation
-                        .advance_actions_with_transfers_between_points(
-                            &entry.particles,
-                            commands,
-                            &track.transfers,
-                            age,
-                            &source_pose,
-                            &target_pose,
-                            points_for_pose(&self.cache, entry.key, &self.root_points, source),
-                            points_for_pose(&self.cache, entry.key, &self.root_points, target),
-                        )?;
+                    step = step.and_then(|()| {
+                        track
+                            .simulation
+                            .advance_actions_with_transfers_between_points(
+                                &entry.particles,
+                                commands,
+                                &track.transfers,
+                                age,
+                                &source_pose,
+                                &target_pose,
+                                points_for_pose(&self.cache, entry.key, &self.root_points, source),
+                                points_for_pose(&self.cache, entry.key, &self.root_points, target),
+                            )
+                            .map(|_| ())
+                    });
                 } else {
                     track.simulation.advance_to_between_points(
                         &entry.particles,
@@ -2848,6 +2912,16 @@ impl Owned {
                         points_for_pose(&self.cache, entry.key, &self.root_points, source),
                         points_for_pose(&self.cache, entry.key, &self.root_points, target),
                     );
+                }
+                if let Err(error) = step {
+                    // Only this effect ends: the others of the frame stay.
+                    log::warn!(
+                        "owned action {}:{} stopped: {error}",
+                        entry.key.category,
+                        entry.key.action
+                    );
+                    track.failed = true;
+                    continue;
                 }
                 if track.simulation.tick() > before_tick {
                     track.last_source = Some(px::cast_checkpoint::SourcePose {
@@ -4026,9 +4100,208 @@ mod tests {
             .iter()
             .any(|c| c.at == 6));
     }
+    /// An effect every race shares is kept once: any body finds race 1's
+    /// entry and plays its own race's clips; a weapon skill's never is.
+    #[test]
+    fn an_effect_kept_once_serves_every_race() {
+        let (mut owned, _, _) = hold_fixture();
+        let entries = &mut std::sync::Arc::make_mut(&mut owned.cache).entries;
+        let model = entries.remove(0);
+        *entries = [(3, 33227), (6, 4412), (14, 58041)]
+            .map(|(category, base)| {
+                let mut e = model.clone();
+                (e.animation, e.slot) = (7, base + 7);
+                e.key = Key {
+                    category,
+                    action: 7,
+                    race: 1,
+                };
+                e
+            })
+            .to_vec();
+        let find = |owned: &Owned, category, race| {
+            let accepted = Accepted {
+                category,
+                action: 7,
+                source: ActorId::Player,
+                targets: Vec::new(),
+                variables: Vec::new(),
+                presentations: Vec::new(),
+                tick: 0,
+            };
+            owned.entry_of(&accepted, race)
+        };
+        assert_eq!(find(&owned, 3, 1), Some(0));
+        assert_eq!(find(&owned, 3, 8), None);
+        assert_eq!(find(&owned, 6, 8), Some(1));
+        assert_eq!(find(&owned, 14, 0), Some(2));
+        assert_eq!(find(&owned, 14, 8), Some(2));
+        assert_eq!(owned.cache.entries[2].motion_file(8), 60345 + 7);
+        assert_eq!(owned.cache.entries[1].motion_file(8), 4412 + 7);
+    }
+    /// An alter ego's weapon skill is the player's: Ayame's Tachi: Enpi is
+    /// the great katana bank, never the monster file of that number; its
+    /// Provoke and its abilities show too.
+    #[test]
+    fn a_companions_weapon_skill_and_provoke_are_a_players() {
+        use world_core::{party::Member, party_battle::Event};
+        let who = Member::SanDoriaGuardian;
+        assert_eq!(
+            companion_key(Event::WeaponSkill(who, 144, 30)),
+            Some((3, 144, who, true))
+        );
+        assert_eq!(companion_key(Event::Provoke(who)), Some((6, 35, who, true)));
+        assert_eq!(
+            companion_key(Event::Ability(
+                who,
+                world_core::job_abilities::Ability::Berserk
+            )),
+            Some((6, 31, who, false))
+        );
+        assert_eq!(companion_key(Event::WeaponSkill(who, 0, 30)), None);
+        let skills = &world_core::lsb_battle::tables().mob_skills;
+        let mut players = 0;
+        for id in world_core::trust::trusts().iter().flat_map(|t| &t.skills) {
+            let Some(row) = skills.get(id) else {
+                continue;
+            };
+            let (category, action) = tp_move_key(*id).unwrap();
+            if *id >= 256 {
+                assert_eq!((category, action), (11, row.animation));
+                continue;
+            }
+            assert_eq!((category, action), (3, *id));
+            // The bank baked under the id is the one the server names.
+            if let Some(ws) = world_core::retail_weapon_skills::rows()
+                .iter()
+                .find(|r| r.id.id() == *id)
+            {
+                assert_eq!(ws.animation, row.animation, "{id}");
+                players += 1;
+            }
+        }
+        assert!(players > 40, "{players}");
+    }
+    /// Every weapon skill and job ability of the built caches runs its whole
+    /// length on live-like bodies without an error, and draws something:
+    /// `FFXI_ACTION_EFFECTS` and `FFXI_ARMORY_TEST_REGISTRY` the built caches.
+    #[test]
+    fn owned_player_actions_all_draw() {
+        if std::env::var_os("FFXI_ACTION_EFFECTS").is_none() {
+            return;
+        }
+        let Some(registry) = std::env::var_os("FFXI_ARMORY_TEST_REGISTRY") else {
+            return;
+        };
+        let registry =
+            asset_cache::avatar::Registry::read(std::path::Path::new(&registry)).unwrap();
+        let character = registry
+            .presentation(world_core::appearance::BodyKey::HumeMale)
+            .unwrap();
+        let idle = character
+            .sample_locomotion(asset_cache::character::Locomotion::Idle, 0.)
+            .unwrap();
+        let bones = character.original_bone_frames(&idle, None, None).unwrap();
+        let ground = engine::mesh::MeshData {
+            vertices: [[-30., -30.], [30., -30.], [30., 30.], [-30., 30.]]
+                .into_iter()
+                .map(|[x, z]| engine::mesh::MeshVertex::new([x, 0., z], [0., 1., 0.], [0.12; 3]))
+                .collect(),
+            indices: vec![0, 2, 1, 0, 3, 2],
+        };
+        let mut host = crate::play::PlayState::build_authority(&ground).unwrap();
+        let Some(gpu) = renderer::Headless::new() else {
+            return;
+        };
+        let at = host.state().player.position;
+        let eye = at + Vec3::new(4.2, 2.6, 3.4);
+        let vp = renderer::perspective(50f32.to_radians(), 16. / 9., 0.05, 100.)
+            * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
+        let mut owned = Owned::load().unwrap();
+        let pose = |id, race, world| ActorPose {
+            semantics: None,
+            authored_stone_ordinary: false,
+            reaction_state: None,
+            reaction_control_holds: None,
+            head_model: Some(1),
+            ranged: asset_cache::action_effects::RangedEquipment::Empty,
+            id,
+            race,
+            world,
+            bones: bones.clone(),
+            size: 1.,
+            generation: 1,
+        };
+        let foe = ActorId::Npc(7);
+        let poses = [
+            pose(ActorId::Player, 1, Mat4::from_translation(at)),
+            pose(foe, 0, Mat4::from_translation(at + Vec3::Z * 2.5)),
+        ];
+        let keys: Vec<(Key, u16)> = owned
+            .cache
+            .entries
+            .iter()
+            .filter(|e| matches!(e.key.category, 3 | 6 | 14 | 15) && e.key.race == 1)
+            .map(|e| (e.key, e.window))
+            .collect();
+        let mut wrong = Vec::new();
+        for (key, window) in keys {
+            owned.running.clear();
+            let mut shown = 0;
+            for age in 0..window.min(600) {
+                if age == 1 {
+                    let accepted = Accepted {
+                        category: key.category,
+                        action: key.action,
+                        source: ActorId::Player,
+                        targets: vec![foe],
+                        variables: vec![Default::default()],
+                        presentations: vec![None],
+                        tick: host.state().clock.ticks(),
+                    };
+                    owned.add(accepted, &poses);
+                }
+                let view = super::super::particle_view(vp, eye, 0.5, host.state().clock.ticks());
+                match owned.update_with_view(
+                    &gpu.device,
+                    &gpu.queue,
+                    wgpu::TextureFormat::Rgba8UnormSrgb,
+                    host.state(),
+                    true,
+                    eye,
+                    view,
+                    &mut Vec::new(),
+                    &poses,
+                    None,
+                ) {
+                    Ok(drawn) => shown = shown.max(drawn.len()),
+                    Err(error) => {
+                        wrong.push(format!("{key:?} at {age}: {error}"));
+                        break;
+                    }
+                }
+                host.advance(1. / 60.).unwrap();
+            }
+            // A failed Steal or Mug has a motion and no effect; a Swipe or
+            // Lunge with bare hands has no weapon trail, and its burst waits
+            // for the rune's element, which the engine does not hand over.
+            let fail = |name| {
+                let row = world_core::ability_effects::by_name(name).unwrap();
+                row.bindings()[1].1
+            };
+            let silent = match key.category {
+                3 => [fail("Steal"), fail("Mug")].contains(&key.action),
+                category => (category, key.action) == (15, 6),
+            };
+            if shown == 0 && !silent {
+                wrong.push(format!("{key:?}: nothing drawn"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
     /// Pictures of weapon skills on an owned body, for a person to look at:
     /// `FFXI_SKILL_CAPTURE` a new folder, `FFXI_SKILL_CAPTURE_IDS` the skill
-    /// ids (comma-separated), `FFXI_ACTION_EFFECTS`, `FFXI_ACTION_MOTIONS`
+    /// ids (comma-separated; `6:35` for a job ability), `FFXI_ACTION_EFFECTS`, `FFXI_ACTION_MOTIONS`
     /// and `FFXI_ARMORY_TEST_REGISTRY` the built caches.
     #[test]
     fn owned_weapon_skill_pictures() {
@@ -4096,7 +4369,10 @@ mod tests {
         let foe = ActorId::Npc(7);
         let still = character.original_bone_frames(&idle, None, None).unwrap();
         for id in std::env::var("FFXI_SKILL_CAPTURE_IDS").unwrap().split(',') {
-            let action: u16 = id.parse().unwrap();
+            // `6:35` is Provoke's own category and client id.
+            let (category, action) = id.split_once(':').unwrap_or(("3", id));
+            let category: u8 = category.parse().unwrap();
+            let action: u16 = action.parse().unwrap();
             let start = host.state().clock.ticks();
             let mut shown = 0;
             owned.running.clear();
@@ -4106,7 +4382,7 @@ mod tests {
                     owned
                         .cache
                         .entry(Key {
-                            category: 3,
+                            category,
                             action,
                             race: 1,
                         })
@@ -4153,13 +4429,15 @@ mod tests {
                 let mesh = character.mesh_from_local(&local, None).unwrap();
                 body.update_dynamic(&gpu.queue, &mesh).unwrap();
                 let mut effects = owned
-                    .update(
+                    .update_with_view(
                         &gpu.device,
                         &gpu.queue,
                         format,
                         host.state(),
                         true,
                         eye,
+                        super::super::particle_view(vp, eye, 0.5, host.state().clock.ticks()),
+                        &mut Vec::new(),
                         &poses,
                         None,
                     )
@@ -4183,7 +4461,7 @@ mod tests {
                 if age == 0 {
                     owned.running.clear();
                     let accepted = Accepted {
-                        category: 3,
+                        category,
                         action,
                         source: ActorId::Player,
                         targets: vec![foe],

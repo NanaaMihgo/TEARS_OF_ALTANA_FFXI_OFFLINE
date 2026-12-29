@@ -887,6 +887,12 @@ pub(super) mod tests {
             .claim(actor, member as u8, 100, 100, scene, population)
             .unwrap();
         assert_eq!(party_defender_for(&h.state, actor), Some(member));
+        // The line drawn in the world follows the same enmity.
+        assert_eq!(
+            h.state.monster_target(actor),
+            Some(crate::pets::Recipient::Companion(member))
+        );
+        assert_eq!(h.state.monster_target(actor + 1), None);
         assert_eq!(physical_party_defender_for(&h.state, actor), Some(member));
         assert!(
             send(&mut h, Command::UsePaladinAbility(Ability::Cover)),

@@ -1906,7 +1906,38 @@ impl Journal {
                 || (r.area_objective.enabled()
                     && r.area_objective.identity() != snapshot.area_objective.identity())
         }) {
-            return Err("Saved world population identity has changed.".into());
+            let r = self.record(snapshot.zone).expect("the refused record");
+            let what = if r.area_identity != snapshot.area_identity {
+                "the area's inhabitants"
+            } else if !snapshot.fire_witness.retains_history(&r.fire_witness) {
+                "the action history"
+            } else if ambient_history_regressed(r, &snapshot) {
+                "the fights nearby"
+            } else if bard_regressed(r, &snapshot) {
+                "the Bard's songs"
+            } else if r.area_shop != snapshot.area_shop
+                || r.area_loot != snapshot.area_loot
+                || r.area_objective.identity() != snapshot.area_objective.identity()
+            {
+                "the area's shop, drops or objective"
+            } else {
+                "the character's rules"
+            };
+            return Err(format!(
+                "Saved world population identity has changed ({what})."
+            ));
+        }
+        // The Bard rules are the character's: once they start, every visited
+        // area's record holds them (its own songs stay empty).
+        for record in &mut self.records {
+            if snapshot.bard_knowledge.adopted() && !record.bard_knowledge.adopted() {
+                record.bard_knowledge.adopt();
+                record.bard_runtime.adopt();
+                record.bard_effects.adopt();
+            }
+            if snapshot.bard_tempo.adopted() && !record.bard_tempo.adopted() {
+                record.bard_tempo.adopt();
+            }
         }
         match self
             .records
@@ -9244,6 +9275,11 @@ impl Drop for Lock {
 }
 /// The commit lock: an exclusive, nonblocking whole-file lock on `path`
 /// (`flock` on Linux, `LockFileEx` on Windows), created when absent.
+/// The revision a journal's bytes say, unchecked.
+pub(crate) fn revision_of(bytes: &[u8]) -> Option<u64> {
+    let rev = bytes.get(24..32)?.try_into().ok()?;
+    (&bytes[..8] == MAGIC).then_some(u64::from_le_bytes(rev))
+}
 pub(crate) fn lock(path: &Path) -> Result<Lock, String> {
     use std::fs::OpenOptions;
     let file = OpenOptions::new()

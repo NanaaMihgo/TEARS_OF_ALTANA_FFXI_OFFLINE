@@ -355,6 +355,8 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
             slot: 3,
             stats: (None, Some(19)),
             sheet: Vec::new(),
+            combat: Vec::new(),
+            resists: Vec::new(),
             help: None,
             notice: None,
             hotkeys: "O Items  Z Storage  H Details".into(),
@@ -416,6 +418,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
             clear_support_blocker: Some("No support job".into()),
             selected: Some(4),
             blocker: Some("Already selected; progress retained".into()),
+            locked: vec![],
         }),
     };
     let storage = Modal::Storage {
@@ -1007,6 +1010,8 @@ fn items() -> (Modal, ItemView) {
         slot: 0,
         stats: (None, None),
         sheet: Vec::new(),
+        combat: Vec::new(),
+        resists: Vec::new(),
         help: None,
         notice: None,
         hotkeys: String::new(),

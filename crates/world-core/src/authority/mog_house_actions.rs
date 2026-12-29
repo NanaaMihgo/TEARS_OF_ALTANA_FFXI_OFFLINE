@@ -466,6 +466,12 @@ impl Authority {
                 }
                 Ok(worn)
             }
+            MogHouseCommand::Bank {
+                key,
+                count,
+                deposit,
+                ..
+            } => Ok(self.bank_command(key, count, deposit)),
             other => Ok(mog_room_actions::command(self.state.as_mut(), other)),
         }
     }

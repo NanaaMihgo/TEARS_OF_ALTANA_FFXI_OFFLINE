@@ -129,7 +129,9 @@ pub fn base(race: Race, job: Job, level: u8, support: Option<(Job, u8)>) -> Valu
         value(t.races[race as usize - 1][i], level)
             + job_grades(job).map_or(0, |grades| value(grades[i], level))
             + support.filter(|(_, l)| *l > 0).map_or(0, |(j, l)| {
-                assert!(l <= crate::post75::MAX_LEVEL / 2);
+                assert!(l <= crate::post75::MAX_LEVEL);
+                // The rise above 75 is the character's, once.
+                let l = l.min(crate::post75::FROZEN_LEVEL);
                 job_grades(j).map_or(0, |grades| value(grades[i], l) / 2)
             })
             + rise

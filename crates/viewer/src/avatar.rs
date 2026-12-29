@@ -284,6 +284,56 @@ pub enum CastPhase {
     Interrupted,
 }
 
+/// The songs, ninjutsu, Blue Magic and Geomancy, which the world casts apart
+/// from the other spells: the last one seen, so that the body plays its release when it
+/// completes (ENGINE: a cast seen within [`Self::DONE`] ticks of its end
+/// completed, another was interrupted).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OtherCast {
+    /// Its retail id, the ticks it had left and when that was seen.
+    last: Option<(u16, u16, u64)>,
+}
+impl OtherCast {
+    const DONE: u16 = 20;
+    /// How long its outcome is told, in ticks.
+    const TOLD: u64 = 120;
+    /// The phase and retail id to show at tick `now`, with `cast` the
+    /// (id, ticks left) of the cast under way; `None`: none of its own.
+    pub fn show(&mut self, cast: Option<(u16, u16)>, now: u64) -> Option<(CastPhase, u16)> {
+        if let Some((id, left)) = cast {
+            self.last = Some((id, left, now));
+            return Some((CastPhase::Casting, id));
+        }
+        let (id, left, seen) = self.last?;
+        if now.saturating_sub(seen) > Self::TOLD {
+            self.last = None;
+            return None;
+        }
+        let phase = if left <= Self::DONE {
+            CastPhase::Released
+        } else {
+            CastPhase::Interrupted
+        };
+        Some((phase, id))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_song_is_cast_and_released() {
+    let mut song = OtherCast::default();
+    assert_eq!(song.show(None, 5), None);
+    assert_eq!(
+        song.show(Some((394, 240)), 10),
+        Some((CastPhase::Casting, 394))
+    );
+    // Stopped halfway, or sung to its end.
+    assert_eq!(song.show(None, 11), Some((CastPhase::Interrupted, 394)));
+    song.show(Some((394, 2)), 20);
+    assert_eq!(song.show(None, 23), Some((CastPhase::Released, 394)));
+    assert_eq!(song.show(None, 141), None);
+}
+
 /// A body-state routine's clock: routine time in ticks and the step this
 /// layer plays (a retiring layer keeps its own step).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -979,6 +1029,45 @@ impl Playback {
         } else {
             (self.registry.character(appearance)?, HumeHead::Default)
         })
+    }
+    /// The player race whose bone tree a creature stands on, if any (an
+    /// alter ego's own model is built on its race's skeleton).
+    pub fn race_of(
+        &self,
+        rig: &asset_cache::creature::Creature,
+    ) -> Option<formats::pc_tables::LookRace> {
+        world_core::appearance::BodyKey::ALL
+            .into_iter()
+            .find(|body| {
+                let pair = world_core::appearance::AppearancePair {
+                    body: *body,
+                    head: world_core::appearance::HeadKey::Default,
+                };
+                let body = self
+                    .registry
+                    .presentation(*body)
+                    .or_else(|| self.registry.character(pair.appearance().ok()?).ok());
+                body.is_some_and(|b| rig.stands_on(&b))
+            })
+            .map(look_race)
+    }
+    /// The legs and upper-body clips `race` plays for an action's op 0x05
+    /// request (the action's own file, then the race's movement files).
+    pub fn race_action_clips(
+        &self,
+        race: formats::pc_tables::LookRace,
+        file: u32,
+        request: &asset_cache::action_effects::scheduler::MotionRequest,
+    ) -> Option<[formats::motion::Motion; 2]> {
+        let lookup = asset_cache::action_motions::Lookup {
+            file,
+            ..Default::default()
+        };
+        self.action_motions
+            .as_ref()?
+            .race(race)?
+            .parts(lookup, request.family())
+            .map(|parts| parts.map(Clone::clone))
     }
     /// Gate N1: an NPC body (presentation only, no player receipts) on its
     /// body's own head draws the registry's original-clip presentation of
@@ -5531,7 +5620,7 @@ mod tests {
             header_word: 0,
             frame_count: 2,
             timing: 1.,
-            bones: Vec::new(),
+            bones: Vec::new().into(),
         };
         let a = Reaction {
             family: *b"dfi?",

@@ -175,6 +175,10 @@ enum Row {
     ClassicHotbar,
     /// Modern's Ctrl and Alt hotbar rows.
     HotbarRows,
+    /// The lines from monsters to the ones they are after.
+    TargetLines,
+    /// The dotted lines across an area's exits.
+    ExitLines,
     /// re868: the text font (game or engine).
     TextFont,
     /// re912: the outline font's HUD figures (Modern gauges, experience,
@@ -367,6 +371,8 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::ClassicHotbar,
             Row::HotbarRows,
             Row::EnemyLevels,
+            Row::TargetLines,
+            Row::ExitLines,
         ]
         .into_iter()
         .chain(crate::log_colours::Tone::ALL.map(Row::LogColour))
@@ -830,6 +836,10 @@ impl Menu {
             Row::FieldPanels => s.gameplay.field_panels = s.gameplay.field_panels.toggled(),
             Row::ClassicWindows => s.gameplay.engine_windows = !s.gameplay.engine_windows,
             Row::HotbarRows => s.gameplay.hotbar_rows = !s.gameplay.hotbar_rows,
+            Row::TargetLines => {
+                s.gameplay.target_lines = cycle(&TargetLines::ALL, s.gameplay.target_lines, forward)
+            }
+            Row::ExitLines => s.gameplay.exit_lines = !s.gameplay.exit_lines,
             Row::ClassicHotbar => {
                 s.gameplay.classic_hotbar =
                     cycle(&HotbarShown::ALL, s.gameplay.classic_hotbar, forward)
@@ -1119,6 +1129,8 @@ impl Menu {
             Row::ClassicWindows => "Classic windows".into(),
             Row::ClassicHotbar => "Classic hotbar".into(),
             Row::HotbarRows => "Modern Ctrl/Alt hotbars".into(),
+            Row::TargetLines => "Target lines".into(),
+            Row::ExitLines => "Lines across exits".into(),
             Row::TextFont => "Text font".into(),
             Row::FigureStyle => "Figure style".into(),
             Row::HudScale => "HUD scale".into(),
@@ -1258,6 +1270,8 @@ impl Menu {
             }
             .into(),
             Row::ClassicHotbar => s.gameplay.classic_hotbar.label().into(),
+            Row::TargetLines => s.gameplay.target_lines.label().into(),
+            Row::ExitLines => on(s.gameplay.exit_lines),
             Row::HotbarRows => if s.gameplay.hotbar_rows {
                 "Shown"
             } else {
@@ -1509,6 +1523,14 @@ impl Menu {
             }
             Row::ClassicWindows => {
                 "Applies now. Retail draws menus, shops, storage, talk and the rest on the client's own windows where it has them, and the engine's other windows with its parts; Engine keeps the engine's own layouts."
+                    .into()
+            }
+            Row::TargetLines => {
+                "Applies now. A thin red arc runs from each monster in a fight to the one it is after; with you, a blue one runs from you to your target."
+                    .into()
+            }
+            Row::ExitLines => {
+                "Applies now. A dotted line lies across every way out of the area near you, with the name of the place beyond."
                     .into()
             }
             Row::HotbarRows => {
@@ -2241,8 +2263,18 @@ mod tests {
         assert!(shown(&m).2.iter().any(|r| r == "Enemy levels=Shown"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(!m.settings().gameplay.enemy_levels);
+        // The lines in the world: monsters' and exits' are on by default.
+        m.select(21);
+        assert_eq!(m.current(), Row::TargetLines);
+        assert!(shown(&m).2.iter().any(|r| r == "Target lines=Monsters"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(m.settings().gameplay.target_lines, TargetLines::Both);
+        m.select(22);
+        assert_eq!(m.current(), Row::ExitLines);
+        assert_eq!(m.input(Input::Confirm), Outcome::Changed);
+        assert!(!m.settings().gameplay.exit_lines);
         // The log's colours, one row per kind of line, round the list.
-        m.select(24);
+        m.select(26);
         assert_eq!(m.current(), Row::LogColour(Tone::Taken));
         assert!(shown(&m)
             .2
@@ -2253,7 +2285,7 @@ mod tests {
             m.settings().gameplay.log_colours.get(Tone::Taken),
             Colour::Orange
         );
-        m.select(21 + Tone::ALL.len());
+        m.select(23 + Tone::ALL.len());
         assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().gameplay.enemy_levels);

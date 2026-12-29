@@ -243,6 +243,7 @@ fn the_past_gate_refuses_every_warp_into_an_s_area() {
     let gate = |zone| world_core::zone_access::entry_blocker(zone, south().state());
     let closed = |_: u8| false;
     let ctx = wn::Context {
+        white: false,
         book,
         gil: 10_000,
         level: 75,

@@ -259,7 +259,7 @@ impl PlayState {
                     format!(
                         "Spends all TP + 1 ammo | Aim {}t | Aftershot {}t | Recovery {}t",
                         world_core::ranged_combat::aim_ticks(shot),
-                        world_core::ranged_combat::aftershot_ticks(shot),
+                        world_core::ranged_combat::RETURN_TICKS,
                         world_core::ranged_combat::RECOVERY
                     )
                 },
@@ -357,7 +357,7 @@ impl PlayState {
                             format!("{} | authored ranged WS; 1 hit",family.label()),
                             format!("Skill {} / {} required | Earned {}",effective,id.required_skill(),skill_value(self.tactical.skills.raw(family))),
                             format!("TP {} / 3000 | Min 1000; spends all TP + 1 ammo",self.tactical.amount()),
-                            shot.map_or_else(||"Equip compatible Range and Ammo".into(),|shot|format!("Aim {}t | Aftershot {}t | Recovery {}t",world_core::ranged_combat::aim_ticks(shot),world_core::ranged_combat::aftershot_ticks(shot),world_core::ranged_combat::RECOVERY)),
+                            shot.map_or_else(||"Equip compatible Range and Ammo".into(),|shot|format!("Aim {}t | Aftershot {}t | Recovery {}t",world_core::ranged_combat::aim_ticks(shot),world_core::ranged_combat::RETURN_TICKS,world_core::ranged_combat::RECOVERY)),
                             "Native main or earned support; no station step or learned bit".into(),
                             "Move/Esc cancels aiming; spent TP and ammo stay spent".into(),
                         ],
@@ -1073,6 +1073,26 @@ pub(super) mod tests {
     pub(in crate::play) fn engage(play: &mut PlayState) {
         assert!(play.command(Command::SelectTarget(Some(TARGET))));
         assert!(play.command(Command::Engage));
+    }
+    /// A monster in a fight is drawn as the host turns it (to whoever tops
+    /// its enmity), not always toward the player.
+    #[test]
+    fn a_fighting_monster_is_drawn_facing_where_the_host_turned_it() {
+        let (mut play, scene) = fixture(Job::Monk, None, Skill::HandToHand, 1250, true, false);
+        engage(&mut play);
+        play.update(Vec2::ZERO, 1. / 60.);
+        let mut cp = play.snapshot(scene);
+        let pose = cp.area_motion.pose(TARGET).unwrap();
+        assert_eq!(pose.phase, world_core::area_motion::Phase::Engaged);
+        // The player at its side; it has not turned.
+        cp.position = (pose.position + Vec3::X * 1.5).into();
+        play.restore(cp, scene).unwrap();
+        let pose = play.area_motion.pose(TARGET).unwrap();
+        let npc = play.npcs.iter().find(|n| n.id == TARGET).unwrap().clone();
+        let faces = crate::play::npc_model(&play, &npc).transform_vector3(Vec3::Z);
+        let host = Vec3::new(pose.heading.sin(), 0., pose.heading.cos());
+        assert!(host.dot(Vec3::X) < 0.5, "the fixture turned it already");
+        assert!(faces.dot(host) > 0.99, "{faces} {host}");
     }
     /// Opt-in rendering of the ordinary menu, using synthetic source fixtures.
     /// This is UI evidence only: no terrain, owned DATs, profiles or retail claim.

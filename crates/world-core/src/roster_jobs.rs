@@ -299,7 +299,7 @@ mod tests {
     }
 
     #[test]
-    fn dark_knight_support_uses_only_earned_half_level_resources_and_native_caps() {
+    fn dark_knight_support_uses_only_earned_level_resources_and_native_caps() {
         use crate::melee_skills::{active_cap, cap, Skill};
         let mut c = career(Job::WhiteMage, 75);
         let context = crate::jobs::ChangeContext {
@@ -383,11 +383,11 @@ mod tests {
         assert_eq!(
             c.support_level_for_selected(crate::job_content::rules_for(c).unwrap())
                 .unwrap(),
-            Some((Job::DarkKnight, 37))
+            Some((Job::DarkKnight, 75))
         );
         assert_eq!(
             crate::resources::caps(c).mp - main_caps.mp,
-            (25 + 2 * 36) / 2
+            (25 + 2 * 74) / 2
         );
         for skill in [
             Skill::Scythe,
@@ -396,8 +396,7 @@ mod tests {
             Skill::GreatAxe,
             Skill::Marksmanship,
         ] {
-            assert_eq!(active_cap(c, skill), cap(Job::DarkKnight, 37, skill));
-            assert!(active_cap(c, skill) < cap(Job::DarkKnight, 75, skill));
+            assert_eq!(active_cap(c, skill), cap(Job::DarkKnight, 75, skill));
         }
     }
 
@@ -492,7 +491,7 @@ mod tests {
         assert_eq!(
             c.support_level_for_selected(crate::job_content::rules_for(c).unwrap())
                 .unwrap(),
-            Some((Job::Ranger, 37))
+            Some((Job::Ranger, 75))
         );
         for skill in [
             crate::melee_skills::Skill::Archery,
@@ -500,11 +499,7 @@ mod tests {
         ] {
             assert_eq!(
                 crate::melee_skills::active_cap(c, skill),
-                crate::melee_skills::cap(Job::Ranger, 37, skill)
-            );
-            assert!(
-                crate::melee_skills::active_cap(c, skill)
-                    < crate::melee_skills::cap(Job::Ranger, 75, skill)
+                crate::melee_skills::cap(Job::Ranger, 75, skill)
             );
         }
     }

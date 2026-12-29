@@ -77,7 +77,8 @@ pub(super) fn award_at(s: &mut State, level: u8) -> u32 {
     let base = s.merits.job_points.fight_capacity(level, s.career);
     let base = s.item_uses.earn(crate::item_uses::Points::Capacity, base);
     let amount = s.session_rules.experience(base);
-    let more = s.gear(crate::gear_mods::Mod::Capacity).clamp(0, 200) as u32;
+    let more = s.gear(crate::gear_mods::Mod::Capacity).clamp(0, 200) as u32
+        + crate::rhapsodies::capacity_percent(&s.quest_log);
     let amount = amount + amount * more / 100;
     if amount == 0 {
         return 0;

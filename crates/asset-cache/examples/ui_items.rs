@@ -1,24 +1,13 @@
 //! re732: the owned item names, descriptions, flags, equipment words and
 //! icons for the engine's items (`FFXI_UI_ITEMS`); private outputs only.
 use asset_cache::ui_items;
-use formats::item_record::Kind;
 use std::path::Path;
 fn main() -> Result<(), String> {
     let a: Vec<_> = std::env::args().skip(1).collect();
     let (items, missing) = match a.first().map(String::as_str) {
         Some("bake") if a.len() == 3 => {
             let root = Path::new(&a[1]);
-            let ft = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
-            let tables: Vec<Vec<u8>> = Kind::ALL
-                .iter()
-                .map(|k| {
-                    let r = ft
-                        .resolve(k.table().2 as usize)
-                        .ok_or_else(|| format!("No owned {k:?} item table."))?;
-                    std::fs::read(formats::ftable::FileTables::path_for(root, &r))
-                        .map_err(|e| e.to_string())
-                })
-                .collect::<Result<_, String>>()?;
+            let tables = ui_items::tables(root)?;
             let path = Path::new(&a[2]);
             let parent = path
                 .parent()
@@ -37,10 +26,7 @@ fn main() -> Result<(), String> {
                         .into(),
                 );
             }
-            let (items, missing) = ui_items::convert(
-                [&tables[0], &tables[1], &tables[2], &tables[3]],
-                &ui_items::engine_items(),
-            )?;
+            let (items, missing) = ui_items::convert(&tables, &ui_items::engine_items())?;
             ui_items::write(path, &items)?;
             (items, missing)
         }

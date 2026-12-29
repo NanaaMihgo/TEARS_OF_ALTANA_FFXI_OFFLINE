@@ -167,6 +167,9 @@ pub struct SeatRig {
     pub rig: std::sync::Arc<Creature>,
     pub motion: Motion,
     pub frame: f32,
+    /// The player race whose bone tree the rig stands on: its weapon skills
+    /// and abilities are that race's (`avatar::Playback::race_of`).
+    pub race: Option<formats::pc_tables::LookRace>,
     /// re830: a TP move's op 0x05 body clip (the alter ego's own owned
     /// clip, `npc_body::trust_skill_motions`), and the host tick.
     action: Option<CreatureAction>,
@@ -176,9 +179,10 @@ pub struct SeatRig {
     swinging: bool,
 }
 impl SeatRig {
-    pub fn new(rig: std::sync::Arc<Creature>) -> Self {
+    pub fn new(rig: std::sync::Arc<Creature>, race: Option<formats::pc_tables::LookRace>) -> Self {
         Self {
             rig,
+            race,
             motion: Motion::Idle,
             frame: 0.,
             action: None,
@@ -196,7 +200,7 @@ impl SeatRig {
         match self.action_sample() {
             Some((a, (clip_frame, weight))) => {
                 self.rig
-                    .action_mesh(self.motion, self.frame, &a.clip, clip_frame, weight)
+                    .action_mesh(self.motion, self.frame, &a.layers(clip_frame), weight)
             }
             None => self.rig.mesh(self.motion, self.frame),
         }
@@ -217,6 +221,8 @@ pub enum Playback {
     AuthoredBook,
     /// re751: the engine's Home Point crystal marker.
     AuthoredCrystal,
+    /// The engine's Burning Circle at a battlefield's entrance.
+    AuthoredFire,
     Creature {
         rig: std::sync::Arc<Creature>,
         event_body: EventBody,
@@ -387,6 +393,9 @@ impl Pace {
 #[derive(Clone)]
 pub struct CreatureAction {
     clip: std::sync::Arc<formats::motion::Motion>,
+    /// The clip's lower-body part, when the family is kept in a player
+    /// race's parts (an alter ego playing its race's own clip).
+    legs: Option<std::sync::Arc<formats::motion::Motion>>,
     step: asset_cache::original_states::Step,
     started: u64,
     /// The body's own routine clip (the Mog House moogle's job-change
@@ -402,6 +411,17 @@ pub struct CreatureAction {
 }
 impl CreatureAction {
     const CUT: u64 = 8;
+    /// The clips drawn at frame `frame` of the main clip; the legs keep the
+    /// same share of their own length.
+    fn layers(&self, frame: f32) -> Vec<(&formats::motion::Motion, f32)> {
+        let last = |c: &formats::motion::Motion| f32::from(c.frame_count.saturating_sub(1).max(1));
+        let mut out = Vec::with_capacity(2);
+        if let Some(legs) = &self.legs {
+            out.push((&**legs, frame / last(&self.clip) * last(legs)));
+        }
+        out.push((&*self.clip, frame));
+        out
+    }
     /// (clip frame, weight) at host tick `now`; None once it has ended.
     fn sample(&self, now: u64) -> Option<(f32, f32)> {
         let cut = match self.cut.map(|c| now.saturating_sub(c)) {
@@ -653,6 +673,7 @@ impl Playback {
             Self::Hume(_) | Self::BoundHume(_) | Self::Companion { .. } => "pc body",
             Self::AuthoredBook => "authored book",
             Self::AuthoredCrystal => "authored crystal",
+            Self::AuthoredFire => "authored fire",
         }
     }
     pub(crate) fn event_body_ready(&self) -> bool {
@@ -670,7 +691,7 @@ impl Playback {
                     && fenrir.as_ref().is_none_or(|f| f.age.is_none())
             }
             Self::Hume(_) | Self::BoundHume(_) | Self::Companion { .. } => true,
-            Self::AuthoredBook | Self::AuthoredCrystal => false,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => false,
         }
     }
     pub fn creature(rig: std::sync::Arc<Creature>) -> Self {
@@ -824,9 +845,10 @@ impl Playback {
     pub fn seat_rig_bone_frames(&self) -> Option<Result<Vec<glam::Mat4>, CharacterError>> {
         match self {
             Self::Companion { rig: Some(r), .. } => Some(match r.action_sample() {
-                Some((a, (clip_frame, weight))) => r
-                    .rig
-                    .action_bone_frames(r.motion, r.frame, &a.clip, clip_frame, weight),
+                Some((a, (clip_frame, weight))) => {
+                    r.rig
+                        .action_bone_frames(r.motion, r.frame, &a.layers(clip_frame), weight)
+                }
                 None => r.rig.bone_frames(r.motion, r.frame),
             }),
             _ => None,
@@ -851,7 +873,7 @@ impl Playback {
                 ..
             } if a.sample(*action_tick).is_some() => {
                 let (clip_frame, weight) = a.sample(*action_tick).unwrap();
-                Some(rig.action_bone_frames(*motion, *frame, &a.clip, clip_frame, weight))
+                Some(rig.action_bone_frames(*motion, *frame, &a.layers(clip_frame), weight))
             }
             Self::Creature {
                 reaction: Some(r),
@@ -945,7 +967,7 @@ impl Playback {
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => {
                 p.event_controls()
             }
-            Self::AuthoredBook | Self::AuthoredCrystal => None,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => None,
         }
     }
     /// re899: a creature body's clip, frame and period (the clip trace);
@@ -976,7 +998,7 @@ impl Playback {
                 Some(p.action_generation())
             }
             Self::Creature { generation, .. } => Some(*generation),
-            Self::AuthoredBook | Self::AuthoredCrystal => None,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => None,
         }
     }
     pub fn set_action_scene(&mut self, scene: Option<u64>) {
@@ -1201,26 +1223,40 @@ impl Playback {
         match self {
             // re830: a seated alter ego plays its TP move's clip from its own
             // rig's clips (the trust skill motion cache, by rig identity).
-            Self::Companion { rig: Some(r), .. } => {
+            Self::Companion {
+                rig: Some(r),
+                playback,
+                ..
+            } => {
                 if started > r.action_tick {
                     return Ok(false);
                 }
-                let motions =
-                    crate::npc_body::trust_skill_motions().ok_or("no trust skill motion cache")?;
-                let model = motions
-                    .model(r.rig.identity()?)
-                    .ok_or("no TP-move clips for this alter ego")?;
-                let clip = model.clip(file, request.tag).ok_or_else(|| {
-                    format!(
-                        "alter-ego clip {} absent from file {file}",
-                        String::from_utf8_lossy(&request.tag)
-                    )
-                })?;
+                let identity = r.rig.identity()?;
+                let own = crate::npc_body::trust_skill_motions()
+                    .and_then(|m| m.model(identity)?.clip(file, request.tag).cloned());
+                // A weapon skill or a job ability is the race's: its bank or
+                // its movement files hold the clip, in two parts.
+                let (legs, clip) = match own {
+                    Some(clip) => (None, clip),
+                    None => {
+                        let [legs, upper] = r
+                            .race
+                            .and_then(|race| playback.race_action_clips(race, file, request))
+                            .ok_or_else(|| {
+                                format!(
+                                    "alter-ego clip {} absent from file {file} and its race's files",
+                                    String::from_utf8_lossy(&request.tag)
+                                )
+                            })?;
+                        (Some(legs), upper)
+                    }
+                };
                 let step = asset_cache::action_motions::step(request)
                     .filter(|s| s.loops() != 0)
                     .ok_or("unsupported op05 clip mode (forever loop or half clip)")?;
                 r.action = Some(CreatureAction {
-                    clip: std::sync::Arc::new(clip.clone()),
+                    clip: std::sync::Arc::new(clip),
+                    legs: legs.map(std::sync::Arc::new),
                     step,
                     started,
                     own: false,
@@ -1265,6 +1301,7 @@ impl Playback {
                     .ok_or("unsupported op05 clip mode (forever loop or half clip)")?;
                 *action = Some(CreatureAction {
                     clip: std::sync::Arc::new(clip.clone()),
+                    legs: None,
                     step,
                     started,
                     own: false,
@@ -1295,6 +1332,7 @@ impl Playback {
         }
         *action = Some(CreatureAction {
             clip: std::sync::Arc::new(clip.clone()),
+            legs: None,
             step,
             started,
             own: true,
@@ -1352,7 +1390,7 @@ impl Playback {
                 p.set_action_holds(count, forced)
             }
             Self::Creature { holds, .. } => *holds = if forced { 0 } else { count },
-            Self::AuthoredBook | Self::AuthoredCrystal => {}
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => {}
         }
     }
     pub fn uses_alternate_hume_head(&self) -> bool {
@@ -1393,6 +1431,7 @@ impl Playback {
             }
             Self::AuthoredBook => Ok(crate::area_scene::book()),
             Self::AuthoredCrystal => Ok(crate::area_scene::crystal()),
+            Self::AuthoredFire => Ok(crate::area_scene::burning_circle()),
             Self::Companion { rig: Some(r), .. } => r.posed(),
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => p.mesh(),
             Self::Creature {
@@ -1411,7 +1450,7 @@ impl Playback {
                     .filter(|_| mammet.is_none())
                     .and_then(|a| a.sample(*action_tick).map(|s| (a, s)))
                 {
-                    rig.action_mesh(*motion, *frame, &a.clip, clip_frame, weight)
+                    rig.action_mesh(*motion, *frame, &a.layers(clip_frame), weight)
                 } else if let Some(r) = reaction.as_ref().filter(|r| !r.idle_battle()) {
                     let (layers, amplitude) = r.layers();
                     match (&r.binding, mammet) {
@@ -1439,6 +1478,7 @@ impl Playback {
         match self {
             Self::AuthoredBook => Ok(crate::area_scene::book_surface()),
             Self::AuthoredCrystal => Ok(crate::area_scene::crystal_surface()),
+            Self::AuthoredFire => Ok(crate::area_scene::burning_circle_surface()),
             Self::Companion { rig: Some(r), .. } => r.rig.surface(),
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => p.surface(),
             Self::Creature { rig, mammet, .. } => match mammet {
@@ -1502,7 +1542,10 @@ impl Playback {
         match self {
             Self::Hume(p) | Self::BoundHume(p) => Some(p),
             Self::Companion { playback, .. } => Some(playback),
-            Self::AuthoredBook | Self::AuthoredCrystal | Self::Creature { .. } => None,
+            Self::AuthoredBook
+            | Self::AuthoredCrystal
+            | Self::AuthoredFire
+            | Self::Creature { .. } => None,
         }
     }
     /// The character body drawn for this actor, whose feet sound as it walks.
@@ -1589,7 +1632,7 @@ impl Playback {
             .and_then(|r| r.enemy_swing);
         let swing = gesture.or(attack);
         match self {
-            Self::AuthoredBook | Self::AuthoredCrystal => Ok(None),
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => Ok(None),
             Self::Companion {
                 member,
                 rig: Some(r),
@@ -2085,7 +2128,8 @@ mod tests {
                 rotation: [track(0.), track(0.), track(0.), track(1.)],
                 translation: [track(0.), track(0.), track(0.)],
                 scale: [track(1.), track(1.), track(1.)],
-            }],
+            }]
+            .into(),
         });
         // A 20-tick clip, 4 ticks in and out. `Step`'s fields are the
         // cache's; a monster TP move's request builds one the same way.
@@ -2110,6 +2154,7 @@ mod tests {
         };
         let mut talk = CreatureAction {
             clip: clip.clone(),
+            legs: None,
             step: step(0),
             started: 100,
             own: true,
@@ -2131,6 +2176,7 @@ mod tests {
         // A one-shot own clip ends by itself.
         let job = CreatureAction {
             clip,
+            legs: None,
             step: step(1),
             started: 100,
             own: true,
@@ -2146,6 +2192,87 @@ mod tests {
         assert!((ready.sample(110).unwrap().1 - 0.5).abs() < 1e-6);
         assert!(ready.sample(114).is_none());
         assert!(job.sample(124).is_none());
+    }
+    /// An alter ego's own model stands on its race's bones, so it plays that
+    /// race's clip of a weapon skill (Ayame: the Hume female bank of Tachi:
+    /// Enpi) and of a job ability. `FFXI_ARMORY_TEST_REGISTRY`,
+    /// `FFXI_TRUST_MODELS` and `FFXI_ACTION_MOTIONS` name the built caches.
+    #[test]
+    fn an_alter_ego_plays_its_races_weapon_skill_clip() {
+        use asset_cache::action_effects::{resource_slot, scheduler::MotionRequest};
+        use formats::pc_tables::LookRace;
+        let (Some(registry), Some(motions), Some(_)) = (
+            std::env::var_os("FFXI_ARMORY_TEST_REGISTRY"),
+            std::env::var_os("FFXI_ACTION_MOTIONS"),
+            std::env::var_os("FFXI_TRUST_MODELS"),
+        ) else {
+            return;
+        };
+        let registry = std::sync::Arc::new(
+            asset_cache::avatar::Registry::read(std::path::Path::new(&registry)).unwrap(),
+        );
+        let motions = std::sync::Arc::new(
+            asset_cache::action_motions::read(std::path::Path::new(&motions)).unwrap(),
+        );
+        let base = avatar::Playback::owned_fixture(
+            registry
+                .presentation(world_core::appearance::BodyKey::HumeMale)
+                .unwrap(),
+            registry.clone(),
+            world_core::appearance::Appearance::Default,
+        );
+        // Shantotto, Naji, Ayame, Curilla, Nanaa Mihgo, Iron Eater; a moogle
+        // stands on no race's bones.
+        for (model, race) in [
+            (3000, Some(LookRace::TarutaruMale)),
+            (3001, Some(LookRace::HumeMale)),
+            (3004, Some(LookRace::HumeFemale)),
+            (3006, Some(LookRace::ElvaanFemale)),
+            (3005, Some(LookRace::Mithra)),
+            (3021, Some(LookRace::Galka)),
+            (3035, None),
+        ] {
+            let rig = crate::npc_body::trust_model(model).unwrap();
+            assert_eq!(base.race_of(&rig), race, "{model}");
+        }
+        let rig = crate::npc_body::trust_model(3004).unwrap();
+        let race = base.race_of(&rig);
+        let mut body = Playback::Companion {
+            member: world_core::party::Member::SanDoriaGuardian,
+            playback: base,
+            rig: Some(SeatRig::new(rig, race)),
+        };
+        body.install_action_motions(Some(&motions));
+        let still = body.seat_rig_bone_frames().unwrap().unwrap();
+        for (file, tag) in [
+            (
+                resource_slot(3, 166, LookRace::HumeFemale, true).unwrap(),
+                *b"c30?",
+            ),
+            (4412 + 3, *b"cm0?"),
+        ] {
+            body.set_action_tick(100);
+            let request = MotionRequest {
+                at: 0,
+                actor: 0,
+                life: None,
+                swapped: false,
+                program: *b"main",
+                resource: 0,
+                tag,
+                duration: 60,
+                blend_in: 1,
+                blend_out: 10,
+                loops: 1,
+                half: 0,
+            };
+            assert_eq!(body.play_action_motion(&request, file, 0, 100), Ok(true));
+            body.set_action_tick(140);
+            let moved = body.seat_rig_bone_frames().unwrap().unwrap();
+            assert!(moved.iter().all(|m| m.is_finite()));
+            assert_ne!(moved, still, "{file}");
+            assert!(body.mesh().is_ok());
+        }
     }
     #[test]
     fn a_change_of_motion_fades_in_smoothly_and_ends() {

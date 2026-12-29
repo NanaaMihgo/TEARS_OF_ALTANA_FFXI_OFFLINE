@@ -131,11 +131,8 @@ impl PlayState {
         self.shop_menu.quantity = 1;
     }
     fn shop_selected(&self) -> Option<Item> {
-        let rows = self.shop_choices();
-        self.shop_menu
-            .selected
-            .filter(|i| rows.iter().any(|o| o.item == *i))
-            .or_else(|| rows.first().map(|o| o.item))
+        let rows: Vec<Item> = self.shop_choices().iter().map(|o| o.item).collect();
+        self.list_row(&rows, self.shop_menu.selected)
     }
     /// "Field Supplies" for the area's published supplier; a re705 town
     /// shopkeeper's own shop otherwise.

@@ -3,7 +3,7 @@
 //! The ranges are LandSandBoat's defaults (every job scans; a Ranger or
 //! Beastmaster, as main or support job, farther by level). The original
 //! lists only people and monsters on the player's own floor and hides a few;
-//! ENGINE: this lists everyone the area shows. The Ranger's and
+//! ENGINE: this lists everyone the area shows but its Treasure Caskets. The Ranger's and
 //! Beastmaster's own trait panels keep their earlier, shorter ranges.
 use crate::authority::State;
 use crate::interaction::Npc;
@@ -47,8 +47,10 @@ impl State {
     /// Everyone within the player's scan, the nearest first.
     pub fn wide_scan(&self) -> Vec<Found> {
         let range = f32::from(range(self.career));
+        let zone = self.area.as_ref().map(|a| a.binding().area_ordinal);
         within(&self.npcs, self.player.position, range, |id| {
             self.npc_visible(id)
+                && !zone.is_some_and(|z| crate::side_systems::caskets::is_casket(z, id))
         })
     }
 

@@ -858,7 +858,8 @@ mod tests {
                 rotation: std::array::from_fn(|_| t.clone()),
                 translation: std::array::from_fn(|_| t.clone()),
                 scale: std::array::from_fn(|_| t.clone()),
-            }],
+            }]
+            .into(),
         };
         let mut b = a.clone();
         b.tag = *b"idl2";

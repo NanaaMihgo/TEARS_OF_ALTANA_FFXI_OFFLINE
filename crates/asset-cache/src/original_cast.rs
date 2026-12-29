@@ -582,7 +582,7 @@ impl R<'_> {
             header_word: 0,
             frame_count,
             timing,
-            bones,
+            bones: bones.into(),
         })
     }
 }

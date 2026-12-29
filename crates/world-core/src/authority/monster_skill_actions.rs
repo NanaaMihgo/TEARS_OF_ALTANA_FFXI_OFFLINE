@@ -215,6 +215,78 @@ fn damage(
     m: &ms::Move,
 ) -> (bool, u16) {
     let duel = crate::physical::duel(state, round, target);
+    damage_in(state, round, duel, m)
+}
+/// What `m` does to the player's pet, for a monster whose enmity it tops.
+fn damage_pet(
+    state: &mut State,
+    round: crate::practice::Round,
+    pet: crate::pets::State,
+    m: &ms::Move,
+) -> Result<u16, String> {
+    let id = round.opponent.npc_id();
+    let mut duel = crate::physical::duel(state, round, None);
+    if let Some(duel) = duel.as_mut() {
+        duel.recipient = pet_actions::fighter_with_effects(state, pet)?;
+    }
+    let (_, amount) = damage_in(state, round, duel, m);
+    let magical = matches!(m.kind, Kind::Magical | Kind::SelfDestruct);
+    strike_pet(state, id, pet, amount, magical, m.area > 0)
+}
+/// Deal monster `id`'s move or spell to the pet: its own mitigation, the
+/// monster's enmity, the log line and its fall.
+pub(super) fn strike_pet(
+    state: &mut State,
+    id: u32,
+    pet: crate::pets::State,
+    amount: u16,
+    magical: bool,
+    area: bool,
+) -> Result<u16, String> {
+    let Some(recipient) = pet.recipient() else {
+        return Ok(0);
+    };
+    let amount = if magical {
+        amount
+    } else {
+        scale(amount, pet.incoming_physical_percent())
+    };
+    let actual = if amount > 0 {
+        beastmaster_actions::hurt_player_pet_from(
+            state,
+            amount,
+            magical,
+            Some(crate::pets::Target::Enemy(id)),
+            0,
+            if magical {
+                crate::puppetmaster_effects::AttackKind::Spell
+            } else {
+                crate::puppetmaster_effects::AttackKind::Special
+            },
+            area,
+        )?
+    } else {
+        0
+    };
+    pet_hate!(state).enmity_hurt(id, actual);
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::PetHit {
+            pet: recipient,
+            target: crate::pets::Target::Enemy(id),
+            amount: actual,
+            outgoing: false,
+        },
+    );
+    pet_actions::settle_lifecycle(state)?;
+    Ok(actual)
+}
+fn damage_in(
+    state: &mut State,
+    round: crate::practice::Round,
+    duel: Option<crate::physical::Duel>,
+    m: &ms::Move,
+) -> (bool, u16) {
     match m.kind {
         Kind::Physical => match duel {
             Some(d) => {
@@ -699,8 +771,15 @@ pub(super) fn resolve(
     let potency = m
         .potency_rule
         .of(m.potency, crate::melee_skills::foe_level(round));
-    let primary = physical_party_defender_for(state, id);
-    let mut targets = vec![primary];
+    // The player's pet, when it tops the monster's enmity, takes the move
+    // (its damage: a pet holds none of these statuses).
+    let pet = pet_actions::defender(state, id);
+    let primary = physical_party_defender_for(state, id).filter(|_| pet.is_none());
+    let mut targets = if pet.is_some() {
+        Vec::new()
+    } else {
+        vec![primary]
+    };
     if m.area > 0 {
         if let Some(pose) = state.area_motion.pose(id) {
             // re778: a conal move reaches only the monster's front cone.
@@ -714,7 +793,10 @@ pub(super) fn resolve(
                             crate::aggro::SIGHT_HALF_ANGLE,
                         ))
             };
-            if primary.is_some() && state.health.hp > 0 && near(state.player.position) {
+            if (primary.is_some() || pet.is_some())
+                && state.health.hp > 0
+                && near(state.player.position)
+            {
                 targets.push(None);
             }
             for member in state.career.party().members() {
@@ -725,7 +807,10 @@ pub(super) fn resolve(
             }
         }
     }
-    let mut dealt = 0u16;
+    let mut dealt = match pet {
+        Some(pet) => damage_pet(state, round, pet, m)?,
+        None => 0,
+    };
     for target in targets {
         let (landed, amount) = damage(state, round, target, m);
         match target {

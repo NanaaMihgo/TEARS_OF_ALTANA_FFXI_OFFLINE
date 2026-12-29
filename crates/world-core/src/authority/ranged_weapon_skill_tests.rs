@@ -364,10 +364,9 @@ fn ranged_ws_earned_warrior_merits_apply_once_at_release_and_cancel_retains_char
     fn release(host: &mut Authority, id: Id) {
         let shot = shot(host);
         assert!(send(host, Command::UseWeaponSkill(id)));
-        let hp = host.state.health.hp;
         // Isolate the actual paid release from unrelated incoming-attack RNG.
         for _ in 0..ranged_combat::aim_ticks(shot) {
-            tick_projectile(&mut host.state, hp).unwrap();
+            tick_projectile(&mut host.state).unwrap();
         }
     }
     fn raw_damage(host: &Authority, id: Id) -> u16 {
@@ -412,12 +411,11 @@ fn ranged_ws_earned_warrior_merits_apply_once_at_release_and_cancel_retains_char
     assert_eq!(plain.state.tactical.skills, savage.state.tactical.skills);
     assert_eq!(plain.state.tactical.skills, charged.state.tactical.skills);
     assert!(!charged.state.merits.armed(Group2::WarriorsCharge));
-    let hp = charged.state.health.hp;
     for _ in 0..4000 {
         if charged.state.projectile.idle() {
             break;
         }
-        tick_projectile(&mut charged.state, hp).unwrap();
+        tick_projectile(&mut charged.state).unwrap();
     }
     assert!(charged.state.projectile.idle());
     assert_eq!(
@@ -443,4 +441,45 @@ fn ranged_ws_earned_warrior_merits_apply_once_at_release_and_cancel_retains_char
     assert_eq!(cancel.state.tactical.amount(), 0);
     assert_eq!(cancel.state.inventory.count(Item::StoneArrow), 1);
     assert!(impacts(&cancel, id).is_empty());
+}
+/// A shot takes its aim, one second to put the weapon away and the short
+/// wait after it, whatever the ammunition's delay; monsters' hits do not end
+/// the aim.
+#[test]
+fn a_shot_waits_only_shortly_after_its_aim_and_hits_do_not_cancel_it() {
+    let mut host = fixture(Id::BowInitiate, 9);
+    let shot = shot(&host);
+    assert!(send(&mut host, Command::FireRanged));
+    let aim = ranged_combat::aim_ticks(shot);
+    step(&mut host, aim / 2);
+    assert!(host.state.projectile.aiming());
+    // Hurt in the middle of it.
+    assert!(hurt_player(&mut host.state, 5) > 0);
+    step(&mut host, 1);
+    assert!(host.state.projectile.aiming(), "the hit cancelled the shot");
+    let mut left = 0;
+    while host.state.projectile.aiming() {
+        step(&mut host, 1);
+        left += 1;
+        assert!(left < aim);
+    }
+    assert_eq!(host.state.projectile.phase(), Phase::Aftershot);
+    let mut wait = 0;
+    while host.state.projectile.busy() {
+        step(&mut host, 1);
+        wait += 1;
+        assert!(wait <= ranged_combat::RETURN_TICKS + ranged_combat::RECOVERY);
+    }
+    assert_eq!(wait, ranged_combat::RETURN_TICKS + ranged_combat::RECOVERY);
+    // Moving does end one.
+    assert!(send(&mut host, Command::FireRanged));
+    step(&mut host, 5);
+    assert!(send(
+        &mut host,
+        Command::Input {
+            movement: Vec2::Y,
+            yaw: 0.
+        }
+    ));
+    assert!(!host.state.projectile.aiming());
 }

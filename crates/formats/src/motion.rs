@@ -2,6 +2,8 @@
 //! Tracks expose stored values; timing units, bind-pose composition, and
 //! the distinction between zero and 0x80000000 markers remain unproven.
 
+use std::sync::Arc;
+
 use crate::{
     error::{FormatError, FormatResult},
     rom,
@@ -32,7 +34,55 @@ pub struct Motion {
     pub frame_count: u16,
     /// Stored positive float; not yet interpreted as FPS or frame duration.
     pub timing: f32,
-    pub bones: Vec<BoneTracks>,
+    pub bones: SharedBones,
+}
+
+/// A motion's bone tracks, shared between the copies of the motion: the
+/// dressed bodies of one race all hold the same battle clips, so a copy
+/// only counts a reference. Changing a copy's tracks gives it its own.
+#[derive(Clone, Default, PartialEq)]
+pub struct SharedBones(Arc<Vec<BoneTracks>>);
+
+impl std::fmt::Debug for SharedBones {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl From<Vec<BoneTracks>> for SharedBones {
+    fn from(bones: Vec<BoneTracks>) -> Self {
+        Self(Arc::new(bones))
+    }
+}
+impl FromIterator<BoneTracks> for SharedBones {
+    fn from_iter<I: IntoIterator<Item = BoneTracks>>(bones: I) -> Self {
+        Vec::from_iter(bones).into()
+    }
+}
+impl std::ops::Deref for SharedBones {
+    type Target = Vec<BoneTracks>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl std::ops::DerefMut for SharedBones {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(&mut self.0)
+    }
+}
+impl<'a> IntoIterator for &'a SharedBones {
+    type Item = &'a BoneTracks;
+    type IntoIter = std::slice::Iter<'a, BoneTracks>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+impl<'a> IntoIterator for &'a mut SharedBones {
+    type Item = &'a mut BoneTracks;
+    type IntoIter = std::slice::IterMut<'a, BoneTracks>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
 }
 
 fn float(raw: &[u8]) -> FormatResult<f32> {
@@ -66,16 +116,12 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
     if count == 0 || count > 256 || frames == 0 || timing <= 0. || end > p.len() {
         return Err(FormatError::InvalidMotion("invalid track table header"));
     }
-    let mut seen = [false; 256];
-    let mut bones = Vec::with_capacity(count);
+    let mut bones: Vec<BoneTracks> = Vec::with_capacity(count);
     for e in p[10..end].as_chunks::<84>().0 {
         let index = u32::from_le_bytes(e[..4].try_into().unwrap());
-        if index > 255 || seen[index as usize] {
-            return Err(FormatError::InvalidMotion(
-                "invalid or duplicate bone index",
-            ));
+        if index > 255 {
+            return Err(FormatError::InvalidMotion("invalid bone index"));
         }
-        seen[index as usize] = true;
         let tracks = |refs: usize, constants: usize, n: usize| -> FormatResult<Vec<Track>> {
             (0..n)
                 .map(|j| {
@@ -107,12 +153,19 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
                 })
                 .collect()
         };
-        bones.push(BoneTracks {
+        let entry = BoneTracks {
             bone_index: index,
             rotation: tracks(4, 20, 4)?.try_into().unwrap(),
             translation: tracks(36, 48, 3)?.try_into().unwrap(),
             scale: tracks(60, 72, 3)?.try_into().unwrap(),
-        });
+        };
+        // Two town models (174, a Galka, and 122, an Elvaan) list a bone
+        // more than once in their idle: the first entry holds no tracks and
+        // the last one the pose, so the last stands.
+        match bones.iter_mut().find(|b| b.bone_index == index) {
+            Some(earlier) => *earlier = entry,
+            None => bones.push(entry),
+        }
     }
     Ok(Motion {
         tag: record.tag,
@@ -120,7 +173,7 @@ pub fn parse_record(bytes: &[u8], record: &rom::ChunkHead) -> FormatResult<Motio
         header_word: u16::from_le_bytes([p[0], p[1]]),
         frame_count: frames,
         timing,
-        bones,
+        bones: bones.into(),
     })
 }
 
@@ -156,6 +209,26 @@ mod tests {
         )
     }
     #[test]
+    fn a_copied_motion_shares_its_tracks_until_it_changes() {
+        let track = || Track {
+            reference: 0,
+            constant: 1.,
+            samples: Vec::new(),
+        };
+        let bones: SharedBones = vec![BoneTracks {
+            bone_index: 3,
+            rotation: std::array::from_fn(|_| track()),
+            translation: std::array::from_fn(|_| track()),
+            scale: std::array::from_fn(|_| track()),
+        }]
+        .into();
+        let mut copy = bones.clone();
+        assert!(std::ptr::eq(bones.as_ptr(), copy.as_ptr()));
+        copy[0].bone_index = 4;
+        assert_eq!((bones[0].bone_index, copy[0].bone_index), (3, 4));
+    }
+
+    #[test]
     fn reads_samples_constants_and_preserves_markers() {
         let (b, r) = fixture();
         let m = parse_record(&b, &r).unwrap();
@@ -165,6 +238,32 @@ mod tests {
         assert_eq!(m.bones[0].rotation[0].constant, 3.);
         assert_eq!(m.bones[0].rotation[1].reference, 0x80000000);
         assert!(m.bones[0].rotation[1].samples.is_empty());
+    }
+    /// A bone listed twice keeps its last entry (the Galka of Bastok, model
+    /// 174: the first entry holds no tracks).
+    #[test]
+    fn the_last_entry_of_a_bone_stands() {
+        let (b, r) = fixture();
+        let (p, tail) = (&b[16..], 16 + 10 + 84);
+        let mut twice = b[..tail].to_vec();
+        twice[18..20].copy_from_slice(&2u16.to_le_bytes());
+        // The second entry: the same bone, no samples, another constant.
+        let mut second = p[10..94].to_vec();
+        second[4..8].copy_from_slice(&0u32.to_le_bytes());
+        second[20..24].copy_from_slice(&7f32.to_le_bytes());
+        // The first entry's sample array moved past the second entry.
+        twice[30..34].copy_from_slice(&42u32.to_le_bytes());
+        twice.extend(second);
+        twice.extend([0; 16]);
+        let r = rom::ChunkHead {
+            declared: ((twice.len() as u32).next_multiple_of(16) << 3) | 0x2b,
+            ..r
+        };
+        twice.resize(twice.len().next_multiple_of(16), 0);
+        let m = parse_record(&twice, &r).unwrap();
+        assert_eq!(m.bones.len(), 1);
+        assert_eq!(m.bones[0].rotation[0].constant, 7.);
+        assert!(m.bones[0].rotation[0].samples.is_empty());
     }
     #[test]
     fn bounds_reject_bad_references_and_truncation() {

@@ -262,7 +262,7 @@ impl State {
         // Four with Rhapsody in White, five with Rhapsody in Crimson too
         // (Rhapsodies of Vana'diel's key items, kept in the quest log).
         let limit = trust::call_limit(
-            self.quest_log.has_key(crate::rov::RHAPSODY_IN_WHITE),
+            crate::rhapsodies::white(&self.quest_log),
             self.quest_log.has_key(crate::rov::RHAPSODY_IN_CRIMSON),
         );
         if self.trust.called() >= limit {
@@ -299,8 +299,13 @@ impl State {
     /// (LandSandBoat's onTradeCipher: a permit, the cipher's alter ego not
     /// yet learned): the cipher and the giver's event.
     pub fn cipher_trade(&self) -> Option<(trust::Cipher, u16)> {
+        self.cipher_for(self.conversation.npc_id()?)
+    }
+    /// The cipher the Trust giver `npc` would take now, and their event: with
+    /// something offered in the trade window only that, else the first in
+    /// the bag.
+    fn cipher_for(&self, npc: u32) -> Option<(trust::Cipher, u16)> {
         let zone = zone(self)?;
-        let npc = self.conversation.npc_id()?;
         let name = &self.npcs.iter().find(|n| n.id == npc)?.name;
         let event = trust::cipher_event(zone, name)?;
         if !self.trust.permit() || self.career.campaign().is_none() {
@@ -308,7 +313,10 @@ impl State {
         }
         trust::CIPHERS
             .into_iter()
-            .find(|c| self.inventory.count(c.item) > 0 && !self.trust.learned(c.spell))
+            .find(|c| {
+                super::quest_log_actions::held(self, c.item as u16) > 0
+                    && !self.trust.learned(c.spell)
+            })
             .map(|c| (c, event))
     }
     /// re830: the Trust record as a checkpoint keeps it: the record with
@@ -449,7 +457,14 @@ impl State {
 /// event finish): the cipher is taken, the giver's event plays with the
 /// cipher's flags and item, and the alter ego is learned.
 fn trade_cipher(state: &mut State) -> bool {
-    let Some((c, event)) = state.cipher_trade() else {
+    state
+        .conversation
+        .npc_id()
+        .is_some_and(|npc| take_cipher(state, npc))
+}
+
+fn take_cipher(state: &mut State, npc: u32) -> bool {
+    let Some((c, event)) = state.cipher_for(npc) else {
         return false;
     };
     let Some(zone) = zone(state) else {
@@ -903,7 +918,20 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     // A Trust giver also hands over the Rhapsodies of Vana'diel ciphers
     // still owed (`rov_ciphers`), before its own step.
     if trust::cipher_event(zone, &name).is_some() {
+        // A cipher in the bag (or the one offered in the trade window) is
+        // taken and its alter ego learned, as quest people take what they
+        // ask for.
+        if take_cipher(state, actor) {
+            return true;
+        }
         rov_ciphers(state);
+        let owned = |c: &trust::Cipher| {
+            super::quest_log_actions::held(state, c.item as u16) > 0
+                && !state.trust.learned(c.spell)
+        };
+        if !state.trust.permit() && trust::CIPHERS.iter().any(owned) {
+            log(state, [Event::Refused(CIPHER_NEEDS_PERMIT)]);
+        }
     }
     let rank3 = i32::from(state.nation_rank() >= 3);
     let params = [0, 0, 0, 0, 0, 0, 0, rank3];
@@ -1111,6 +1139,10 @@ pub(super) const CURSES_FOILED_A_GOLEM: (u8, u16) = (2, 63);
 /// ENGINE-AUTHORED: the line when the bag has no room for a cipher.
 pub(super) const CIPHER_NO_ROOM: &str =
     "You cannot carry the cipher. Make room in your bag and come back.";
+
+/// ENGINE-AUTHORED: the line when a cipher is held without a Trust permit.
+pub(super) const CIPHER_NEEDS_PERMIT: &str =
+    "The cipher waits: finish your first Trust quest here, then bring it again.";
 
 /// Whether `item` is in the bag or the Mog House storage.
 fn held(state: &State, item: crate::inventory::Item) -> bool {
@@ -2441,6 +2473,40 @@ mod tests {
         assert_eq!(h.state.inventory.count(Item::CipherLionII), 0);
     }
 
+    /// Every cipher is taken from the bag by speaking to any of the three
+    /// Trust givers and in the trade window, which takes the one offered;
+    /// without a permit it stays and the giver says why.
+    #[test]
+    fn trust_givers_take_ciphers_by_talk_and_by_trade() {
+        use crate::inventory::Item;
+        for (zone, name) in [(230, "Gondebaud"), (236, "Clarion Star"), (241, "Wetata")] {
+            for c in trust::CIPHERS {
+                let (mut h, _) = beside(zone, name);
+                assert!(h.state.inventory.add(c.item, 1));
+                assert!(send(&mut h, Command::Interact), "{name}");
+                assert!(h.state.trust.learned(c.spell), "{name} {:?}", c.item);
+                assert_eq!(h.state.inventory.count(c.item), 0);
+            }
+        }
+        let (mut h, _) = beside(236, "Clarion Star");
+        assert!(h.state.inventory.add(Item::CipherRahal, 1));
+        assert!(h.state.inventory.add(Item::CipherValaineral, 1));
+        let mut offer = TradeOffer::default();
+        offer[0] = (Item::CipherValaineral as u16, 1);
+        assert!(send(&mut h, Command::Trade { offer }));
+        let c = trust::cipher(Item::CipherValaineral).unwrap();
+        assert!(h.state.trust.learned(c.spell));
+        assert_eq!(h.state.inventory.count(Item::CipherRahal), 1);
+
+        let (mut h, _) = beside(236, "Clarion Star");
+        h.state.trust.quests = Default::default();
+        assert!(!h.state.trust.permit());
+        assert!(h.state.inventory.add(Item::CipherRahal, 1));
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.inventory.count(Item::CipherRahal), 1);
+        assert!(lines(&h).iter().any(|l| l.contains("first Trust quest")));
+    }
+
     /// Records of Eminence: calling an alter ego gives the first cipher; who
     /// completed that before the engine had it gets it from a Trust giver,
     /// and every cipher of the chain and of the Sparks shops can be traded.
@@ -2772,11 +2838,12 @@ mod tests {
         );
     }
 
-    /// re836: a Thief who engages the Quadav from 9 m and stays there (out
-    /// of reach, so no swing of his own): Excenmille and Ayame close in and
-    /// swing (LandSandBoat's `TrustEngageType` 1: engaged, no swing needed).
+    /// A Thief who engages the Quadav from out of reach and stays there does
+    /// not wake it, and Excenmille and Ayame wait with him; once he walks
+    /// into reach the fight begins and both close in and swing
+    /// (LandSandBoat's default: they follow the master's first swing).
     #[test]
-    fn a_master_engaging_from_range_brings_the_alter_egos_in() {
+    fn the_alter_egos_wait_for_the_master_to_reach_an_engaged_monster() {
         let (mut h, enemy) = called_beside_quadav(crate::jobs::Job::Thief, &[899, 900]);
         // Inside the engine's 10 m engage range, well out of reach.
         h.relocate_within_area(Vec3::new(-6., 0., 0.), 0.).unwrap();
@@ -2787,33 +2854,26 @@ mod tests {
             h.state().engage_blocker(),
             lines(&h)
         );
-        assert!(h.state().practice.unwrap().player_swing.is_none());
+        for _ in 0..5 * 60 {
+            hold(&mut h, enemy);
+            assert!(h.state().practice.filter(|r| r.active()).is_none());
+            assert_eq!(h.trust_engaged, None);
+        }
+        // Walked there (a relocation would end the engagement).
+        h.state.player.position = quadav_at(&h, enemy) - Vec3::X * 1.5;
         let mut swung = std::collections::BTreeSet::new();
-        let mut player_swung = false;
         for _ in 0..15 * 60 {
             hold(&mut h, enemy);
-            let Some(r) = h.state().practice.filter(|r| r.active()) else {
-                break;
-            };
-            player_swung |= r.player_swing.is_some();
-            for t in alter_ego_swings(&h) {
-                if !player_swung {
-                    swung.insert(t);
-                }
-            }
+            swung.extend(alter_ego_swings(&h));
             if swung.len() == 2 {
                 break;
             }
         }
         let e = quadav_at(&h, enemy);
-        eprintln!(
-            "re836: master {} m off, player swung {player_swung}",
-            e.distance(h.state().player.position)
-        );
         assert_eq!(
             swung.into_iter().collect::<Vec<_>>(),
             vec![899, 900],
-            "alter egos swung before the master: {:?}",
+            "{:?}",
             lines(&h)
         );
         for m in crate::party::Member::ALL {

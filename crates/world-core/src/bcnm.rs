@@ -115,6 +115,22 @@ pub const ENTRANCES: [(u16, u32, &str, [f32; 3]); 5] = [
     (31, 0x0101_f092, "Spatial Displacement", [-12.0, -2.0, 0.5]),
 ];
 
+/// Whether `id` is a Burning Circle at the way into `zone`, whatever fight
+/// it opens.
+pub fn is_circle(zone: u16, id: u32) -> bool {
+    BURNING_CIRCLES.contains(&(zone, id))
+}
+
+/// The Burning Circles at the ways into Horlais Peak, Waughroon Shrine,
+/// Balga's Dais and Qu'Bia Arena (`content/lsb/area-npcs.tsv` has their
+/// places).
+pub const BURNING_CIRCLES: [(u16, u32); 4] = [
+    (139, 0x0108_b223),
+    (144, 0x0109_02db),
+    (146, 0x0109_2241),
+    (206, 0x010c_e252),
+];
+
 /// Whether `id` is one of [`ENTRANCES`] in `zone`.
 pub fn is_entrance(zone: u16, id: u32) -> bool {
     ENTRANCES.iter().any(|e| (e.0, e.1) == (zone, id))

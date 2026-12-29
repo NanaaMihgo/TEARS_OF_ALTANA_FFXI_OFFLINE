@@ -152,14 +152,14 @@ pub const ROWS: [Row; 28] = [
     row(A::Swipe, "Swipe", 344, R, 25, 90, true),
     row(A::Lunge, "Lunge", 368, R, 25, 180, false),
     row(A::Pflug, "Pflug", 369, R, 40, 180, true),
-    row(A::Valiance, "Valiance", 371, R, 50, 300, false),
-    row(A::Embolden, "Embolden", 370, R, 60, 600, false),
-    row(A::VivaciousPulse, "Vivacious Pulse", 383, R, 65, 60, false),
-    row(A::Gambit, "Gambit", 372, R, 70, 300, false),
+    row(A::Valiance, "Valiance", 371, R, 50, 300, true),
+    row(A::Embolden, "Embolden", 370, R, 60, 600, true),
+    row(A::VivaciousPulse, "Vivacious Pulse", 383, R, 65, 60, true),
+    row(A::Gambit, "Gambit", 372, R, 70, 300, true),
     row(A::Battuta, "Battuta", 376, R, 75, 300, false),
     row(A::Rayke, "Rayke", 375, R, 75, 300, false),
-    row(A::Liement, "Liement", 373, R, 85, 180, false),
-    row(A::OneForAll, "One for All", 374, R, 95, 300, false),
+    row(A::Liement, "Liement", 373, R, 85, 180, true),
+    row(A::OneForAll, "One for All", 374, R, 95, 300, true),
     row(
         A::OdyllicSubterfuge,
         "Odyllic Subterfuge",
@@ -221,7 +221,7 @@ impl Ability {
         )
     }
     /// The wards and effusions: LandSandBoat's action type 15 (a per-race
-    /// body bank the presentation pipeline does not carry).
+    /// body bank).
     pub fn ward_or_effusion(self) -> bool {
         matches!(
             self,

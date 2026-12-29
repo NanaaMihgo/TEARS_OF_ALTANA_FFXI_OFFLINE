@@ -140,19 +140,19 @@ fn the_letter_unlocks_support_jobs_with_either_person() {
     }
 }
 
-/// The items' way at Isacio: speaking takes nothing, G and a trade do, and
-/// the quest log follows.
+/// The items' way at Isacio: he takes the one he asks for out of the bag,
+/// spoken to, by G and by a trade, and the quest log follows.
 #[test]
 fn elder_memories_takes_its_items_in_order() {
     let mut h = beside(248, ISACIO, 18);
     // The apron held first is not taken: the builds up to rc19 took it here
     // and called the quest complete without unlocking anything.
-    for item in ITEMS {
-        assert!(h.state.inventory.add(item, 1));
-    }
+    assert!(h.state.inventory.add(ITEMS[2], 1));
     assert_eq!(speak(&mut h, ISACIO), Some(111));
     assert_eq!(speak(&mut h, ISACIO), Some(114));
-    assert!(ITEMS.iter().all(|i| h.state.inventory.count(*i) == 1));
+    assert_eq!(h.state.inventory.count(ITEMS[2]), 1);
+    assert!(h.state.inventory.add(ITEMS[0], 1));
+    assert!(h.state.inventory.add(ITEMS[1], 1));
     let serial = h.state.resident_talk.unwrap().serial;
     assert!(send(&mut h, Command::HandInElderMemories));
     let cue = h.state.resident_talk.unwrap();
@@ -171,7 +171,14 @@ fn elder_memories_takes_its_items_in_order() {
     // Out of order: refused.
     assert_eq!(act(&mut h, ISACIO, offer(ITEMS[2])), Some(114));
     assert_eq!(act(&mut h, ISACIO, offer(ITEMS[1])), Some(116));
-    assert_eq!(act(&mut h, ISACIO, offer(ITEMS[2])), Some(117));
+    // Speaking alone hands the last over, and the log says so.
+    assert_eq!(speak(&mut h, ISACIO), Some(117));
+    assert!(h
+        .state
+        .battle
+        .entries()
+        .iter()
+        .any(|e| matches!(e.kind, crate::battle::Kind::HandedOver(539, 1))));
     assert!(h.state.career.support().unlocked());
     assert_eq!(status(&h, ELDER_MEMORIES), Status::Completed);
     assert!(ITEMS.iter().all(|i| h.state.inventory.count(*i) == 0));

@@ -345,7 +345,7 @@ impl Presenter {
             return Some(match &act.clip {
                 Some(clip) => {
                     let frame = at * f32::from(clip.frame_count.saturating_sub(1).max(1));
-                    rig.action_mesh(pose.motion, pose.frame, clip, frame, weight)
+                    rig.action_mesh(pose.motion, pose.frame, &[(clip, frame)], weight)
                 }
                 None => rig.period(Motion::Strike).and_then(|period| {
                     rig.blended_mesh(

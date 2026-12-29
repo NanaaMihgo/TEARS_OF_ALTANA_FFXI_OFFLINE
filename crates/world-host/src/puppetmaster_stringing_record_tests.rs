@@ -166,7 +166,8 @@ fn puppetmaster_stringing_save138_prefix_empty_absence_downgrade_and_canonical_r
     assert!(future.validate().is_err());
     let mut no_receipt = issued.clone();
     no_receipt.puppetmaster_stringing = Default::default();
-    assert!(no_receipt.validate().is_err());
+    // Nyzul Isle drops the same claws, with no receipt of the workshop.
+    no_receipt.validate().unwrap();
     let mut no_toolkit = issued.clone();
     no_toolkit.puppetmaster_toolkit = Default::default();
     assert!(no_toolkit.validate().is_err());

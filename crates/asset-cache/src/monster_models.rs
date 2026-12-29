@@ -274,19 +274,30 @@ pub fn species_models() -> Result<Vec<u16>, String> {
     Ok(out)
 }
 
-/// re752: the rig of a field monster: its name's row, else (a LandSandBoat
-/// spawn whose name the table does not list) the species row of its pool's
-/// look model, the client model id LandSandBoat records (the first such row
-/// by name among the ordinary owned rigs).
+/// re752: the rig of a field monster: the species row of its LandSandBoat
+/// pool's look model, the client model id LandSandBoat records (the first
+/// such row by name among the ordinary owned rigs), else its name's row. The
+/// model comes first: one name covers several models (Akbaba is 444 on La
+/// Theine Plateau and 445 in Tahrongi Canyon), and its name's row holds one.
 pub fn lookup_field<'a>(rows: &'a [Row], name: &str, model: Option<u16>) -> Option<&'a Row> {
-    lookup(rows, name).or_else(|| {
-        let model = model?;
-        rows.iter()
-            .filter(|r| {
-                !r.name.starts_with("entity:") && r.model == Some(model) && r.export.hostile()
-            })
-            .min_by(|a, b| a.name.cmp(&b.name))
-    })
+    let named = lookup(rows, name);
+    named
+        .filter(|r| model.is_some() && r.model == model)
+        .or_else(|| {
+            let model = model?;
+            rows.iter()
+                .filter(|r| {
+                    !r.name.starts_with("entity:") && r.model == Some(model) && r.export.hostile()
+                })
+                .min_by(|a, b| a.name.cmp(&b.name))
+        })
+        .or(named)
+}
+
+/// The row area monster `id` is drawn by: its own `entity:` row, else
+/// [`lookup_field`]'s.
+pub fn lookup_actor<'a>(rows: &'a [Row], id: u32, name: &str) -> Option<&'a Row> {
+    lookup(rows, &format!("entity:{id:08x}")).or_else(|| lookup_field(rows, name, field_model(id)))
 }
 
 /// re752: the LandSandBoat pool look model of field spawn `id`, if it is a
@@ -583,6 +594,34 @@ mod tests {
                 crate::creature::Motion::Downed,
             ] {
                 assert!(rig.period(motion).unwrap() > 0.);
+            }
+        }
+    }
+
+    /// A field monster's look model decides before its name: Akbaba is model
+    /// 444 on La Theine Plateau and the name's row holds the roc-like 336.
+    #[test]
+    fn the_look_model_decides_before_the_name() {
+        let rows = table().unwrap();
+        for (name, model) in [("Akbaba", 444), ("Akbaba", 445), ("Zu", 445), ("Zu", 336)] {
+            let row = lookup_field(&rows, name, Some(model)).unwrap();
+            assert_eq!(row.model, Some(model), "{name}");
+        }
+        assert_eq!(
+            lookup_field(&rows, "Akbaba", None).unwrap().model,
+            Some(336)
+        );
+        // Every field spawn whose look model has a rig is given that model.
+        for spawn in world_core::field_spawns::table().unwrap() {
+            let Some(model) = field_model(spawn.id) else {
+                continue;
+            };
+            let held = rows.iter().any(|r| {
+                !r.name.starts_with("entity:") && r.model == Some(model) && r.export.hostile()
+            });
+            if held && lookup(&rows, &format!("entity:{:08x}", spawn.id)).is_none() {
+                let row = lookup_actor(&rows, spawn.id, &spawn.name).unwrap();
+                assert_eq!(row.model, Some(model), "{:#x} {}", spawn.id, spawn.name);
             }
         }
     }

@@ -60,6 +60,8 @@ pub mod collision;
 /// Dynamis: entry, the hour, the ejection, the hourglass and the currency.
 pub mod dynamis;
 pub mod dynamis_spawns;
+/// Residents whose event leads to another area.
+pub mod event_exits;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;
@@ -193,6 +195,8 @@ pub mod magic_hit;
 pub mod magic_skills;
 pub mod mp_refund;
 
+/// What the Rhapsodies' key items do for a character.
+pub mod rhapsodies;
 pub mod roles;
 /// Rhapsodies of Vana'diel (missions 1-1 to 2-16).
 pub mod rov;
@@ -401,6 +405,7 @@ pub mod melee_skills;
 pub mod support_magic;
 
 pub mod ability_effects;
+pub mod account_bank;
 pub mod job_abilities;
 pub mod job_traits;
 pub mod job_traits_extra;

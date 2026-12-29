@@ -1810,7 +1810,7 @@ mod tests {
         let mut round = Round::for_career(Opponent::Area(0x01064007), 100, career).unwrap();
         assert_eq!(
             (round.enemy_hp, round.max_hp(), round.reward()),
-            (60, 60, 110)
+            (60, 60, 130)
         );
         for _ in 0..225 {
             round.tick_events_with_enemy_recovery(

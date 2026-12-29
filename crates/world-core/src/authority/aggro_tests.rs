@@ -92,6 +92,8 @@ fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) ->
     .unwrap()
     .with_bard_content(true)
     .unwrap()
+    .with_bard_tempo_content(true)
+    .unwrap()
     .with_ambient_content(true)
     .unwrap()
     .with_session_rules(rules);
@@ -700,4 +702,26 @@ fn a_monster_fighting_the_pet_stays_when_the_player_is_out_of_sight() {
             ..
         }
     )));
+}
+/// Alter egos out with the player do not wake a distant monster when it is
+/// engaged: only the first swing does.
+#[test]
+fn engaging_from_afar_with_alter_egos_out_does_not_wake_the_target() {
+    let home = Vec3::new(0., 0., -20.);
+    let mut h = field(50, &[(RABBIT, "Wild Rabbit", home)], on());
+    h.state.trust.quests[0] = crate::trust::Status::Completed;
+    assert!(h.state.trust.learn(899));
+    assert!(
+        send(&mut h, Command::Trust(trust_actions::Intent::Call(899))),
+        "{:?}",
+        h.state
+            .trust_call_blocker(&trust_actions::Calling::Trust(899))
+    );
+    step(&mut h, 200);
+    assert_eq!(h.state.trust.called(), 1);
+    assert!(send(&mut h, Command::SelectTarget(Some(RABBIT))));
+    assert!(send(&mut h, Command::Engage));
+    step(&mut h, 60 * 10);
+    assert!(!fighting(&h, RABBIT), "Engage woke the distant rabbit");
+    assert_eq!(engage_actions::pending(&h.state), h.state.auto_attack);
 }

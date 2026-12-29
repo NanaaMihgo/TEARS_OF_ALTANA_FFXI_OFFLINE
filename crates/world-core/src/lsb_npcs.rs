@@ -75,6 +75,10 @@ pub const EVENT_MODELS: &str = include_str!("../content/lsb/event-models.tsv");
 /// keyed by owned id.
 pub const FIELD_LOOKS: &str = include_str!("../content/lsb/field-looks.tsv");
 
+/// The looks of everyone and everything else the zone events name
+/// (LandSandBoat's `npc_list` and `mob_pools`, data only), keyed by owned id.
+pub const CAST_LOOKS: &str = include_str!("../content/lsb/cast-looks.tsv");
+
 /// re756: the engine's NPC model table (the monster model table's columns,
 /// `asset_cache::npc_models`): the `standard` look models it draws with
 /// their own owned rig.
@@ -510,10 +514,34 @@ pub const EMINENCE: [&str; 7] = [
     "Yonolala",
 ];
 
-/// The rows the authority adds to an area of `zone` (each owned id once).
+/// People the client's lists hold twice at one spot, `(double, shown)`: the
+/// original shows one of the two and keeps the other for its events (Kupipi
+/// of Heavens Tower, Kaede of Port Bastok, Klaas and Rokor-Makor, travelling
+/// Moogles). Only `shown` stands in the area; an event that names the double
+/// plays it at `shown`'s place, who stands aside meanwhile. ENGINE: which of
+/// two rows with one look is the shown one is the first of the list.
+pub const DOUBLES: [(u32, u32); 8] = [
+    (0x010f_2013, 0x010f_2012),
+    (0x010e_c027, 0x010e_c026),
+    (0x010e_e169, 0x010e_e138),
+    (0x010e_b0e8, 0x010e_b08f),
+    (0x010e_b12a, 0x010e_b0c6),
+    (0x010e_c11a, 0x010e_c0ed),
+    (0x010f_1159, 0x010f_1110),
+    (0x010f_119e, 0x010f_1174),
+];
+
+/// Whom entity `id` is a double of ([`DOUBLES`]).
+pub fn double_of(id: u32) -> Option<u32> {
+    DOUBLES.iter().find(|(d, _)| *d == id).map(|(_, s)| *s)
+}
+
+/// The rows the authority adds to an area of `zone` (each owned id once, and
+/// no [`DOUBLES`]).
 pub fn area_npcs(zone: u16) -> impl Iterator<Item = &'static Row> {
     rows().iter().filter(move |r| {
         r.zone == zone
+            && double_of(r.id).is_none()
             // re803: Joachim (Port Jeuno), Abyssea's quest giver, though
             // the rest of LandSandBoat's Abyssea content is not served.
             && (served(r.content)
@@ -863,6 +891,92 @@ pub fn field_look(id: u32) -> Option<LookKind> {
         .map(|(_, look)| *look)
 }
 
+/// What an entity a zone event names looks like ([`CAST_LOOKS`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CastLook {
+    Body(LookKind),
+    /// A door, gate or lift of the zone itself: the entity has no body.
+    Door,
+}
+
+/// The look of an entity a zone event names, from [`CAST_LOOKS`] (the ids
+/// no other look table gives).
+pub fn cast_look(id: u32) -> Option<CastLook> {
+    cast_looks().get(&id).copied()
+}
+
+/// The ids [`CAST_LOOKS`] lists.
+pub fn cast_ids() -> impl Iterator<Item = u32> {
+    cast_looks().keys().copied()
+}
+
+/// The Home Point crystal's model, which an area draws as an object of its own.
+const HOME_POINT_LOOK: u16 = 51;
+
+/// Whether event actor `id` needs no body: a door, gate or lift of the zone,
+/// an invisible marker, or a Home Point.
+pub fn cast_bodiless(id: u32) -> bool {
+    cast_look(id) == Some(CastLook::Door)
+        || event_model(id) == Some(EVENT_DOOR_LOOK)
+        || matches!(
+            look(id),
+            Some(LookKind::Standard(
+                MARKER_LOOK | WILDFLOWER_LOOK | HOME_POINT_LOOK
+            ))
+        )
+}
+
+fn cast_looks() -> &'static std::collections::HashMap<u32, CastLook> {
+    static LOOKS: OnceLock<std::collections::HashMap<u32, CastLook>> = OnceLock::new();
+    LOOKS.get_or_init(|| {
+        CAST_LOOKS
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(|l| {
+                let f: Vec<&str> = l.split('\t').collect();
+                assert!(f.len() == 3, "cast-looks: {l}");
+                let id = u32::from_str_radix(f[0], 16).expect("cast-looks id");
+                let look = if f[2] == "door" {
+                    CastLook::Door
+                } else if let Some(m) = f[2].strip_prefix('m') {
+                    CastLook::Body(LookKind::Standard(m.parse().expect("cast-looks model")))
+                } else {
+                    let n: Vec<u16> = f[2]
+                        .strip_prefix('e')
+                        .expect("cast-looks look")
+                        .split(',')
+                        .map(|n| n.parse().expect("cast-looks number"))
+                        .collect();
+                    assert!(n.len() == 10, "cast-looks: {l}");
+                    CastLook::Body(LookKind::Equipped {
+                        race: n[0] as u8,
+                        face: n[1] as u8,
+                        gear: std::array::from_fn(|k| n[2 + k]),
+                    })
+                };
+                (id, look)
+            })
+            .collect()
+    })
+}
+
+/// The client's own model id an entity a zone event names is drawn with:
+/// that of its town row, its event or field look or its cast look. `None`
+/// for a dressed body, an invisible marker, a door and an unknown entity.
+pub fn cast_model(id: u32) -> Option<u16> {
+    let model = match row(id).map(|r| r.look).or_else(|| field_look(id)) {
+        Some(LookKind::Standard(m)) => Some(m),
+        Some(_) => None,
+        None => event_model(id)
+            .filter(|m| *m != EVENT_DOOR_LOOK)
+            .or(match cast_look(id) {
+                Some(CastLook::Body(LookKind::Standard(m))) => Some(m),
+                _ => None,
+            }),
+    }?;
+    (!matches!(model, MARKER_LOOK | WILDFLOWER_LOOK | HOME_POINT_LOOK)).then_some(model)
+}
+
 /// re924: [`EVENT_MODELS`]' model for a LandSandBoat `door` look (the
 /// zone's own gate or door mesh moves; the entity has no body).
 pub const EVENT_DOOR_LOOK: u16 = 0;
@@ -925,7 +1039,7 @@ pub fn event_cast(zone: u16) -> impl Iterator<Item = (u32, &'static str, u16)> {
 
 /// The look of `id`: its row's, else (re757) a warp site figure's, else
 /// (re803) an Abyssea service NPC's (`abyssea`'s table), else (re915) an
-/// event-only cast member's.
+/// event-only cast member's, else its cast look ([`cast_look`]).
 fn look(id: u32) -> Option<LookKind> {
     match row(id) {
         Some(r) => Some(r.look),
@@ -947,7 +1061,11 @@ fn look(id: u32) -> Option<LookKind> {
                 })
             })
             .or_else(|| event_look(id))
-            .or_else(|| field_look(id)),
+            .or_else(|| field_look(id))
+            .or_else(|| match cast_look(id) {
+                Some(CastLook::Body(look)) => Some(look),
+                _ => None,
+            }),
     }
 }
 
@@ -1040,7 +1158,7 @@ mod tests {
     #[test]
     fn area_posts_are_read_and_found_by_id() {
         let posts = super::area_posts();
-        assert_eq!(posts.len(), 125);
+        assert_eq!(posts.len(), 127);
         for p in posts {
             assert_eq!(super::area_post(p.id), Some(p));
         }
@@ -1399,5 +1517,59 @@ mod tests {
         assert_eq!(talk_reach(r.id, r.position), TALK_REACH);
         assert_eq!(talk_reach(r.id, r.position + Vec3::X), 2.5);
         assert_eq!(talk_reach(0x7f00_0001, Vec3::ZERO), 2.5);
+    }
+
+    /// Nobody of a town stands twice at one spot, but the two Kupipis, Kaedes
+    /// and Moogles are known doubles.
+    #[test]
+    fn nobody_stands_inside_their_own_double() {
+        let near = |a: &Row, b: &Row| {
+            a.name == b.name
+                && a.zone == b.zone
+                && a.position.distance(b.position) < 0.3
+                && a.id != b.id
+        };
+        let mut wrong = Vec::new();
+        for row in rows().iter().filter(|r| double_of(r.id).is_none()) {
+            if row.name == "???"
+                || invisible_marker(row.id)
+                || row.look == LookKind::Standard(MARKER_LOOK)
+            {
+                continue;
+            }
+            for other in area_npcs(row.zone).filter(|o| near(row, o)) {
+                if other.look != LookKind::Standard(MARKER_LOOK) {
+                    wrong.push(format!("{} {:#x} {:#x}", row.name, row.id, other.id));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        for (double, shown) in DOUBLES {
+            assert!(row(double).is_some(), "{double:#x}");
+            assert!(area_npcs(((double >> 12) & 0xfff) as u16).all(|r| r.id != double));
+            assert_ne!(double, shown);
+        }
+    }
+
+    /// An entity only an event names has its own look: the model, the
+    /// dressed body or the door LandSandBoat gives it.
+    #[test]
+    fn the_event_cast_has_its_own_looks() {
+        // Iroha of the Rhapsodies opening and the Cardians of Port Windurst.
+        assert_eq!(cast_model(0x0112_0236), Some(2449));
+        assert_eq!(cast_model(0x010f_000f), Some(252));
+        assert_eq!(cast_look(0x010f_c032), Some(CastLook::Door));
+        assert!(cast_bodiless(0x010f_c032));
+        assert_eq!(cast_model(0x010f_c032), None);
+        // No row repeats what another table already says of the id.
+        assert!(cast_ids().count() > 11_000);
+        for id in cast_ids().filter(|id| row(*id).is_none()) {
+            if let Some(CastLook::Body(look @ LookKind::Equipped { .. })) = cast_look(id) {
+                assert!(
+                    super::look(id).is_some_and(|l| l == look || event_look(id).is_some()),
+                    "{id:#x}"
+                );
+            }
+        }
     }
 }

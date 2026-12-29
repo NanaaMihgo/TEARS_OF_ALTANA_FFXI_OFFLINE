@@ -635,16 +635,20 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12296	Genbus Shield	74	1622556	2	31	24	0	0	0	0	0	0	0	0	0	1	1	-	FIRE_MEVA -10, EARTH_MEVA 10, EVA 10, DMGPHYS -1000, DMGRANGE -1000
 12302	Darksteel Buckler	59	2385	2	45	14	0	0	0	0	0	0	0	0	0	1	0	-	ATT 3
 12303	Gold Buckler	65	2385	2	42	15	0	0	0	0	0	0	0	0	0	1	0	-	DARK_MEVA 3
+12304	Musketeer Commanders Shield	55	2385	2	42	12	0	0	0	0	0	3	0	0	0	1	0	-	-
 12305	Ice Shield	72	337	2	29	23	0	0	0	0	2	0	0	0	0	3	0	-	ICE_MEVA 20, THUNDER_MEVA 10, ITEM_SUBEFFECT 2, ITEM_ADDEFFECT_DMG 20, ITEM_ADDEFFECT_CHANCE 25
 12306	Kite Shield	28	193	2	25	8	0	0	0	0	0	0	0	0	0	3	0	-	-
 12307	Heater Shield	43	193	2	26	12	0	0	0	0	0	0	0	0	0	3	0	-	-
 12308	Darksteel Shield	60	193	2	30	16	0	0	0	0	0	0	0	0	0	3	0	-	LIGHT_MEVA 5, DARK_MEVA 5
 12309	Ritter Shield	71	193	2	24	21	10	10	0	0	0	0	0	0	0	3	0	-	LIGHT_MEVA 8, DARK_MEVA 8
 12310	Diamond Shield	66	64	2	29	18	0	0	0	0	2	0	0	0	0	3	0	-	THUNDER_MEVA 10
+12312	Royal Knight Army Shield	50	193	2	27	14	0	0	2	0	0	0	0	1	0	3	0	-	-
+12313	Temple Knight Army Shield	50	193	2	28	14	0	0	1	0	0	0	0	2	0	3	0	-	-
 12317	Flame Shield	58	3719388	2	41	12	0	0	0	0	0	0	0	0	0	1	1	-	FIRE_MEVA 30, ITEM_SUBEFFECT 1, ITEM_ADDEFFECT_DMG 20, ITEM_ADDEFFECT_CHANCE 20
 12318	Argos Shield	90	193	2	50	25	0	0	0	0	0	0	0	0	0	3	1	-	FIRE_MEVA 25, ICE_MEVA 25, WIND_MEVA 25, EARTH_MEVA 25, THUNDER_MEVA 25, WATER_MEVA 25, LIGHT_MEVA 25, DARK_MEVA 25
 12319	Elm Shield +1	13	2421	2	39	4	0	0	0	0	0	0	0	0	0	2	0	-	-
 12320	Seigneur Shield	77	65	2	58	25	20	0	0	0	0	0	0	0	0	3	1	-	LIGHT_MEVA 20, MDEF 5
+12321	Royal Guards Shield	55	193	2	29	15	0	0	0	0	0	0	0	3	3	3	0	-	DARK_MEVA 12
 12323	Scutum	54	193	2	33	14	0	0	0	0	0	0	0	0	0	4	0	-	-
 12324	Tower Shield	65	193	2	34	18	0	0	0	0	0	0	0	0	0	4	0	-	-
 12325	Aspis +1	9	2385	2	41	4	0	0	0	0	0	0	0	0	0	1	0	-	-
@@ -657,6 +661,8 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12333	Lauan Shield +1	1	2421	2	37	2	0	0	0	0	0	0	0	0	0	2	0	-	-
 12334	Strong Shield	20	2421	2	40	5	0	0	0	0	0	0	0	0	0	2	0	-	-
 12335	Targe +1	31	2385	2	43	8	0	0	0	0	0	0	0	0	0	1	0	-	-
+12336	Royal Squires Shield	40	2421	2	37	7	0	0	0	0	0	0	0	0	0	2	0	-	EVA 3
+12337	Decurions Shield	20	2385	2	43	6	0	0	0	0	0	0	0	0	0	1	0	-	-
 12339	Scutum +1	54	193	2	33	15	0	0	0	0	0	0	0	0	0	4	0	-	-
 12340	Marine Shield	1	2385	2	31	1	0	0	0	0	1	1	0	0	0	1	0	-	WATER_MEVA 1
 12342	Lantern Shield	19	2385	2	44	4	0	0	0	0	0	0	0	0	0	1	0	-	ATT 5
@@ -679,6 +685,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12359	Hickory Shield	70	2529	2	40	9	0	0	3	-6	0	-6	0	0	0	2	0	-	-
 12361	Sipar	70	2385	2	45	20	0	0	0	0	0	0	0	0	0	1	1	-	ICE_MEVA -20
 12362	Highlanders Targe	70	64	2	43	23	0	0	0	0	0	0	0	0	0	1	0	-	SHIELD_BASH 15
+12363	Patriarch Protectors Shield	60	1720332	2	36	5	0	0	0	0	0	0	0	0	0	2	0	-	CONVMPTOHP 30
 12364	Nymph Shield	39	3719388	2	35	2	0	0	0	0	0	0	0	0	0	2	0	-	FIRE_MEVA 3, ICE_MEVA 3, WIND_MEVA 3, EARTH_MEVA 3, THUNDER_MEVA 3, WATER_MEVA 3, LIGHT_MEVA 3, DARK_MEVA 3
 12365	Nymph Shield +1	39	3719388	2	35	3	0	0	0	0	0	0	0	0	0	2	0	-	FIRE_MEVA 4, ICE_MEVA 4, WIND_MEVA 4, EARTH_MEVA 4, THUNDER_MEVA 4, WATER_MEVA 4, LIGHT_MEVA 4, DARK_MEVA 4
 12366	Royal Squires Shield +1	43	2421	2	37	8	0	0	0	0	0	0	0	0	0	2	0	-	EVA 3, LATENTS 2
@@ -739,6 +746,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12425	Silver Mask	36	6593	16	5	14	0	0	0	0	0	0	0	0	0	0	0	-	-
 12426	Banded Helm	46	6593	16	12	18	0	0	0	0	0	0	0	0	0	0	0	-	-
 12428	Celata	68	385	16	58	22	0	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 3, EVA -2
+12430	Royal Knights Bascinet	55	6593	16	13	22	0	0	1	1	0	0	0	0	0	0	0	-	-
 12432	Faceguard	10	2141649	16	28	5	0	0	0	0	0	0	0	0	0	0	0	-	-
 12433	Brass Mask	27	2141649	16	28	11	0	0	0	0	0	0	0	0	0	0	0	-	-
 12434	Genbus Kabuto	75	7939	16	99	35	50	0	0	0	15	0	0	0	0	0	1	-	WATER_MEVA 50
@@ -821,6 +829,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12554	Banded Mail	46	6593	32	12	36	0	0	0	0	0	0	0	0	0	0	0	-	-
 12555	Haubergeon	59	6593	32	40	45	0	0	5	5	0	-5	0	0	0	0	0	-	ATT 10, ACC 10, EVA -20
 12556	Hauberk	69	385	32	58	47	0	0	5	5	0	0	0	0	0	0	0	-	ATT 10, ACC 10, EVA -10
+12558	Royal Knights Chainmail	55	6593	32	13	43	0	0	2	2	0	0	0	0	0	0	0	-	ATT 3
 12560	Scale Mail	10	2141649	32	28	11	0	0	0	0	0	0	0	0	0	0	0	-	-
 12561	Brass Scale Mail	27	2141649	32	28	21	0	0	0	0	0	0	0	0	0	0	0	-	-
 12562	Kirins Osode	75	7939	32	99	52	0	30	10	10	10	10	10	10	10	0	1	-	LIGHT_MEVA 50
@@ -974,6 +983,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 12810	Breeches	46	6593	128	12	25	0	0	0	0	0	0	0	0	0	0	0	-	-
 12811	Darksteel Breeches	59	6593	128	21	33	0	0	0	0	0	0	0	0	0	0	0	-	LIGHT_MEVA 2
 12812	Thick Breeches	69	385	128	58	31	0	0	0	0	0	0	0	0	0	0	0	-	ATT 5, ACC 2, EVA -2
+12814	Royal Knights Breeches	55	6593	128	13	30	0	0	2	2	0	0	0	0	0	0	0	-	ATT 3
 12816	Scale Cuisses	10	2141649	128	28	7	0	0	0	0	0	0	0	0	0	0	0	-	-
 12817	Brass Cuisses	27	2141649	128	28	15	0	0	0	0	0	0	0	0	0	0	0	-	-
 12818	Byakkos Haidate	75	7939	128	99	42	0	0	0	15	0	0	0	0	0	0	1	-	THUNDER_MEVA 50, HASTE_GEAR 500
@@ -1139,6 +1149,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13061	Spike Necklace	21	4194303	512	0	0	0	0	3	3	0	0	0	-6	0	0	0	-	-
 13062	Green Gorget	21	2472947	512	0	3	0	0	0	0	0	0	0	0	0	0	0	-	ICE_MEVA -3, EVA 1
 13063	Blue Gorget	45	2472947	512	0	5	0	0	0	0	0	0	0	0	0	0	0	-	THUNDER_MEVA -3, EVA 1
+13064	Iron Musketeers Gorget	55	193	512	0	7	15	0	0	0	1	0	0	0	0	0	0	-	-
 13065	Gorget +1	40	193	512	0	5	0	0	0	0	0	0	0	0	0	0	0	-	-
 13066	Red Choker	24	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	THUNDER_MEVA 5, WATER_MEVA 5
 13067	Nobles Gorget	49	193	512	0	6	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -1164,6 +1175,16 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13092	Coeurl Gorget	61	2473969	512	0	5	0	0	0	0	0	0	0	0	0	0	0	-	-
 13096	Dog Collar	9	4194303	512	0	1	0	0	0	0	0	0	0	0	-1	0	1	-	-
 13097	Brisingamen	71	4194303	512	0	3	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 9
+13098	Republican Bronze Medal	10	4194303	512	0	0	0	2	0	0	0	0	0	0	0	0	0	-	-
+13099	Republican Iron Medal	30	4194303	512	0	0	0	6	0	0	0	0	0	0	0	0	0	-	-
+13100	Republican Mythril Medal	55	4194303	512	0	0	0	12	0	0	0	0	0	0	0	0	0	-	-
+13101	Green Scarf	10	4179646	512	0	1	2	0	0	0	0	0	0	0	0	0	0	-	-
+13102	Paisley Scarf	30	4179646	512	0	2	6	0	0	0	0	0	0	0	0	0	0	-	-
+13103	Checkered Scarf	55	4179646	512	0	4	12	0	0	0	0	0	0	0	0	0	0	-	-
+13104	Royal Squires Collar	30	6593	512	0	3	0	0	0	0	0	0	0	0	0	0	0	-	EVA 1
+13105	Temple Knight Army Collar	50	6593	512	0	5	0	0	0	0	0	0	0	1	0	0	0	-	EVA 2
+13106	Royal Guards Collar	55	6593	512	0	6	0	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 4
+13107	Royal Knight Army Collar	50	6593	512	0	5	0	0	1	0	0	0	0	0	0	0	0	-	EVA 2
 13108	Coral Gorget	56	2141649	512	0	5	0	0	0	0	0	0	0	0	0	0	0	-	ACC 3, RACC 3
 13109	Harmonias Torque	72	4194303	512	0	7	0	0	2	0	-5	0	0	0	0	0	0	-	ENMITY 3
 13111	Nodowa	49	6146	512	0	4	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -1171,6 +1192,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13114	Moon Amulet	50	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	LIGHT_MEVA 11, DARK_MEVA 11
 13115	Elemental Charm	50	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA 6, ICE_MEVA 6, WIND_MEVA 6, EARTH_MEVA 6, THUNDER_MEVA 6, WATER_MEVA 6
 13116	Silver Name Tag	7	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	1	-	WATER_MEVA 5
+13117	Ranger's Necklace	14	1024	512	0	0	0	0	0	0	0	0	0	0	0	0	1	-	RATT 5, RACC 5
 13118	Shield Pendant	35	4194303	512	0	0	20	-20	0	0	0	0	0	0	0	0	0	-	-
 13120	Clay Amulet	42	4194303	512	0	4	0	0	0	0	0	0	0	0	0	0	0	-	EARTH_MEVA 11
 13123	Mermans Gorget	56	2141649	512	0	7	0	0	0	0	0	0	0	0	0	0	0	-	ACC 5, RACC 5
@@ -1185,6 +1207,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13132	Torama Gorget	61	2473969	512	0	6	0	0	0	0	0	0	0	0	0	0	0	-	-
 13133	Darksteel Nodowa +1	63	2048	512	0	7	0	0	0	0	0	0	0	0	0	0	0	-	-
 13137	Spider Torque	64	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ENFEEBLE 5
+13140	Grand Temple Knights Collar	65	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 3
+13141	Republican Gold Medal	65	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
+13142	Windurstian Scarf	65	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 3
 13143	Opo-opo Necklace	61	4194303	512	0	0	0	0	0	1	0	0	0	0	0	0	0	-	THUNDER_MEVA 3, LATENTS 3
 13144	Wing Gorget	49	193	512	0	5	0	0	0	0	0	0	0	0	0	0	0	91x/30s	-
 13147	Uggalepih Necklace	61	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
@@ -1237,6 +1262,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13213	Chain Belt +1	24	6593	1024	0	4	0	0	0	0	0	0	0	0	0	0	0	-	-
 13214	Waistbelt +1	40	193	1024	0	5	0	0	0	0	0	0	0	0	0	0	0	-	-
 13219	Magic Belt +1	18	4179646	1024	0	3	0	5	0	0	0	0	0	0	0	0	0	-	-
+13221	Mercenary Captains Belt	30	4179646	1024	0	3	0	0	0	1	1	1	1	1	1	0	0	-	-
 13223	Silver Belt +1	32	2473969	1024	0	4	0	0	0	0	0	0	0	0	0	0	0	-	-
 13224	Silver Obi +1	20	3851870	1024	0	3	0	0	0	0	0	0	0	0	0	0	0	-	SPELLINTERRUPT 8
 13225	Brave Belt	18	2141649	1024	0	3	0	0	2	-1	2	-1	0	0	0	0	0	-	-
@@ -1546,6 +1572,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13554	Aegis Ring	38	2465590	24576	0	5	0	0	0	0	0	0	0	0	0	0	1	-	-
 13555	Peace Ring	59	1758748	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	CONVHPTOMP 10, ENMITY -1
 13556	Behemoth Ring +1	70	4194303	24576	0	3	12	0	0	0	0	0	0	0	0	0	0	-	ACC -10, RACC 12
+13557	Grand Knights Ring	60	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 3
+13558	Gold Musketeers Ring	60	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 3
+13559	Patriarch Protectors Ring	60	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 3
 13566	Defending Ring	70	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	DMG -1000
 13567	Bomb Queen Ring	57	4194303	24576	0	0	75	0	0	0	0	0	0	0	0	0	1	-	FIRE_MEVA -75
 13568	Scarlet Ribbon	14	4194303	16	36	0	0	0	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA 2, ICE_MEVA 2, WIND_MEVA 2, EARTH_MEVA 2, THUNDER_MEVA 2, WATER_MEVA 2, LIGHT_MEVA 2, DARK_MEVA 2
@@ -1559,6 +1588,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13577	Black Cape	32	1753628	32768	0	3	0	0	0	0	0	0	2	0	0	0	0	-	-
 13578	Blue Cape	68	1721868	32768	0	6	0	15	0	0	0	0	0	0	0	0	0	-	CONVHPTOMP 15, FIRE_MEVA -10, ICE_MEVA 5, WIND_MEVA 5, EARTH_MEVA 5, THUNDER_MEVA -10, WATER_MEVA 5, LIGHT_MEVA 5, DARK_MEVA 5
 13579	Jesters Cape	54	1753628	32768	0	5	0	0	0	0	0	0	0	0	7	0	0	-	-
+13580	Royal Army Mantle	55	4194303	32768	0	9	0	0	2	0	0	0	0	2	0	0	0	-	-
+13581	Federal Army Mantle	55	4194303	32768	0	6	0	6	0	0	0	2	2	0	0	0	0	-	-
+13582	Republican Army Mantle	55	4194303	32768	0	6	6	0	0	2	2	0	0	0	0	0	0	-	-
 13584	Cotton Cape	18	1753628	32768	0	2	0	0	0	0	0	0	0	0	0	0	0	-	-
 13585	White Cape	32	1753628	32768	0	3	0	0	0	0	0	0	0	2	0	0	0	-	-
 13586	Red Cape	43	1753628	32768	0	4	0	0	0	0	0	0	2	2	0	0	0	-	-
@@ -1681,6 +1713,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13715	Carapace Leggings	45	2472947	256	14	9	0	0	0	0	0	0	0	0	0	0	0	-	-
 13716	Bone Harness +1	16	2472947	32	16	15	0	0	0	0	0	0	0	0	0	0	0	-	FIRE_MEVA -3, EVA 1
 13717	Beetle Harness +1	21	2472947	32	16	18	0	0	0	0	0	0	0	0	0	0	0	-	ICE_MEVA -3, EVA 1
+13722	Royal Knights Aketon	55	3662710	32	38	36	0	0	0	0	0	0	0	0	0	0	0	-	DARK_MEVA 12, EVA 5
 13724	Breastplate +1	40	193	32	2	33	0	0	0	0	0	0	0	0	0	0	0	-	-
 13725	Mages Tunic	20	3851870	32	3	19	0	0	0	0	0	0	2	0	0	0	0	-	DARK_MEVA 3
 13726	Mages Robe	38	4179646	32	18	25	0	3	0	0	0	0	1	0	0	0	0	-	-
@@ -1813,6 +1846,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 13875	Monsoon Jinpachi	53	6146	16	17	18	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 13878	Carapace Helm	61	2371507	16	108	23	0	0	0	0	0	0	0	0	0	0	0	-	WATER_MEVA 7, LATENTS 2
 13879	Carapace Helm +1	61	2371507	16	108	24	0	0	0	0	0	0	0	0	0	0	0	-	WATER_MEVA 8, LATENTS 2
+13880	Presidential Hairpin	65	275254	16	0	18	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 13881	Arhats Jinpachi	63	6146	16	59	19	0	0	0	0	0	0	0	0	0	0	0	-	ENMITY 1, DMGPHYS -400, DMGRANGE -400
 13882	Corsairs Hat	44	4179646	16	18	14	0	0	0	1	0	0	0	0	0	0	0	-	FIRE_MEVA 8, THUNDER_MEVA -6, WATER_MEVA 8
 13883	Corsairs Hat +1	44	4179646	16	18	15	0	0	0	2	0	0	0	0	0	0	0	-	FIRE_MEVA 9, THUNDER_MEVA -6, WATER_MEVA 9
@@ -1915,6 +1949,11 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 14010	Black Gadlings	71	128	64	151	15	0	0	4	0	0	0	0	0	0	0	0	-	ATT 8, DMG 600, ENHANCES_ABSORB_EFFECTS 10
 14011	Onyx Gadlings	71	128	64	151	16	0	0	5	0	0	0	0	0	0	0	0	-	ATT 10, DMG 700, ENHANCES_ABSORB_EFFECTS 10
 14012	Thick Mufflers +1	68	385	64	58	16	0	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 3, EVA -2
+14013	Grand Temple Knights Gauntlets	65	193	64	29	15	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 2
+14014	Grand Temple Knights Bangles	65	4179646	64	0	11	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 2
+14015	Praefectuss Gloves	65	4194303	64	23	11	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 3
+14016	Master Casters Mitts	65	3662710	64	10	15	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 2
+14017	Master Casters Bracelets	65	4179646	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 4
 14018	Gigas Bracelets	30	2472947	64	0	9	15	0	3	-2	0	-2	0	0	0	0	0	-	-
 14019	Ogygoss Bracelets	40	2472947	64	0	11	20	0	5	-3	0	-3	0	0	0	0	0	-	-
 14020	Enkeladoss Bracelets	50	2472947	64	0	14	25	0	7	-4	0	-4	0	0	0	0	0	-	-
@@ -2223,6 +2262,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 14425	Garish Tunic	30	2131538	32	130	19	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 14426	Shade Harness	25	2472947	32	129	19	0	0	0	0	0	0	0	0	0	0	0	-	EMPTY_KILLER 2
 14427	Seers Tunic +1	29	1720332	32	131	19	0	9	0	0	0	0	0	0	0	0	0	-	MPHEAL 1
+14428	Kingdom Aketon	1	4194303	32	111	1	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
+14429	Republic Aketon	1	4194303	32	113	1	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
+14430	Federation Aketon	1	4194303	32	112	1	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 14431	Eisenbrust	29	65	32	138	24	0	0	0	0	0	2	0	0	0	0	0	-	-
 14432	Rubious Tunic	30	2131538	32	130	20	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 2
 14433	Shade Harness +1	25	2472947	32	129	20	0	0	0	0	0	0	0	0	0	0	0	-	EVA 1, EMPTY_KILLER 2
@@ -3227,6 +3269,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 15953	Marching Belt	75	512	1024	0	3	0	0	0	0	0	0	0	0	0	0	1	-	CONVHPTOMP 15, WIND 3
 15954	Fierce Belt	75	2473971	1024	0	0	0	0	0	0	0	0	0	0	0	0	1	-	ATT 15
 15955	Fatality Belt	75	2473969	1024	0	7	0	0	0	4	0	0	0	0	0	0	1	-	ACC 4, LATENTS 11
+15956	Temple Knights Quiver	60	4194303	1024	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
+15957	Iron Musketeers Quiver	60	4194303	1024	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
+15958	Combat Casters Quiver	60	4194303	1024	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 15961	Musical Earring	70	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	0	1	-	EVA 5, STRING 5, WIND 5
 15968	Storm Loop	50	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	0	1	-	ATT 5, LATENTS 1
 15969	Storm Earring	50	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 2
@@ -3555,6 +3600,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 16554	Hanger	57	34977	3	258	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16555	Ridill	70	3489	3	259	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 16556	Bloody Blade	58	36257	3	262	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 5, ITEM_SUBEFFECT 21, ITEM_ADDEFFECT_DMG 10, ITEM_ADDEFFECT_CHANCE 5, ITEM_ADDEFFECT_ELEMENT 8
+16557	Musketeer Commanders Falchion	55	36257	3	262	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 6, ACC 3
 16558	Falchion	44	36257	3	262	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16559	Darksteel Falchion	53	36257	3	260	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16560	Cutlass	62	36257	3	263	0	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -3578,6 +3624,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 16596	Flamberge	69	2097216	1	74	0	0	0	0	0	0	0	0	2	0	0	0	-	ATT 5
 16597	Nagan	71	2097344	1	73	0	10	0	0	2	2	0	0	0	0	0	0	-	-
 16598	Gold Algol +1	73	128	1	386	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 4
+16599	Royal Guards Sword	55	2097216	1	73	0	0	0	2	0	0	0	0	3	1	0	0	-	-
 16600	Wax Sword	1	2143985	3	268	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16603	Halo Claymore	36	2097345	1	66	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16604	Save The Queen	65	64	3	252	0	0	0	0	0	0	0	0	0	0	0	0	-	COVER_DURATION 5, LATENTS 1
@@ -3723,11 +3770,15 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 16794	Bone Scythe	53	128	1	322	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16795	Bone Scythe +1	53	128	1	322	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16797	Mythril Zaghnal +1	42	385	1	200	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+16799	Senior Gold Musketeers Scythe	71	385	1	345	0	0	0	0	0	0	0	0	0	0	0	1	-	PARALYZERES 2
 16800	Knights Sword +1	47	2097361	3	252	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16801	Sapara +1	7	34977	3	255	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16802	Brass Xiphos +1	13	2209777	3	265	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16803	Fleuret +1	30	8208	3	191	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16804	Flame Blade +1	47	36257	3	262	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 1, ITEM_ADDEFFECT_DMG 10, ITEM_ADDEFFECT_CHANCE 5, ITEM_ADDEFFECT_ELEMENT 1
+16805	Royal Guards Fleuret	55	8208	3	193	0	0	0	0	0	0	0	0	0	0	0	0	-	ACC 6, PARRY 5
+16808	Wise Wizards Bilbo	55	2439161	3	182	3	0	0	0	0	0	0	0	0	0	0	0	-	EVA 3
+16809	Wise Wizards Anelace	55	2195665	3	274	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 14
 16811	Darksteel Sword +1	51	2143985	3	267	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16812	War Sword	34	2097345	3	280	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 16813	Schlaeger +1	55	336465	3	186	0	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -3788,10 +3839,12 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 16883	Monsoon Spear	53	10305	1	214	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 16884	Narval	67	8192	1	213	0	15	0	0	0	0	0	0	0	0	0	1	-	HEALING 10, EAT_RAW_FISH 1
 16885	Gae Bolg	68	8192	1	210	0	10	10	0	0	0	0	0	0	0	0	1	-	WATER_MEVA 7
+16886	Grand Knights Lance	60	8192	1	211	0	0	0	0	0	0	0	0	0	0	0	0	-	ACC 7
 16888	Battle Fork	55	10305	1	216	0	0	0	0	2	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 5, ITEM_ADDEFFECT_DMG 25, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_ELEMENT 5
 16889	Battle Fork +1	55	10305	1	216	0	0	0	0	3	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 5, ITEM_ADDEFFECT_DMG 25, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_ELEMENT 5
 16890	Obelisk Lance	38	8256	1	370	0	0	0	2	0	0	0	-1	-1	0	0	0	-	-
 16891	Obelisk Lance +1	38	8256	1	370	0	0	0	3	0	0	0	-1	-1	0	0	0	-	-
+16893	Reserve Captains Lance	71	10305	1	212	0	0	0	0	0	0	0	0	0	0	0	1	-	SILENCERES 2, LATENTS 1
 16894	Ox Tongue +1	71	10305	1	203	0	11	0	0	3	3	0	0	0	0	0	0	-	-
 16895	Ice Lance +1	74	8192	1	213	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 2, ITEM_ADDEFFECT_DMG 25, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_ELEMENT 2
 16896	Kunai	1	4096	3	315	0	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -3846,6 +3899,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 16949	Royal Swordsmans Blade +2	43	2097345	1	72	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 16950	Mythril Heart	66	2097345	1	67	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 10, ITEM_ADDEFFECT_CHANCE 10
 16951	Mythril Heart +1	66	2097345	1	67	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 10, ITEM_ADDEFFECT_CHANCE 10
+16953	Reserve Captains Greatsword	71	2097345	1	64	0	0	0	0	0	0	0	0	0	0	0	1	-	BLINDRES 2, LATENTS 1
 16954	Pealing Nagan	71	2097344	1	73	0	10	0	0	2	2	0	0	0	0	0	0	-	-
 16955	Nagan +1	71	2097344	1	73	0	11	0	0	3	3	0	0	0	0	0	0	-	-
 16956	Skofnung	74	2097345	1	69	0	0	0	0	0	0	0	0	0	0	0	1	-	ACC 3
@@ -3912,6 +3966,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17063	Darksteel Rod	61	1589260	3	219	0	15	0	0	0	0	0	0	0	0	0	0	-	-
 17064	Scepter	72	1589260	3	218	0	24	0	0	2	2	0	0	0	0	0	0	-	-
 17065	Platinum Rod	70	1589260	3	221	0	18	0	0	0	0	0	0	0	0	0	0	-	-
+17067	Royal Guards Rod	55	1589260	3	221	0	18	0	0	0	0	0	0	1	1	0	0	-	-
 17069	Moepapa Mace	94	1048645	3	107	0	0	0	0	0	0	0	0	0	0	0	1	-	ITEM_ADDEFFECT_TYPE 2, ITEM_SUBEFFECT 12, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_STATUS 155, ITEM_ADDEFFECT_DURATION 12
 17070	Living Rod	67	1589260	3	221	0	21	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
 17073	Mistilteinn	70	1622044	3	229	0	0	0	0	0	0	0	10	10	0	0	0	-	LATENTS 2
@@ -3926,6 +3981,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17091	Oak Staff	39	1590047	1	291	0	8	8	0	0	0	0	0	0	0	0	0	-	-
 17092	Mahogany Staff	59	1590047	1	293	0	10	10	0	0	0	0	0	0	0	0	0	-	-
 17093	Rune Staff	70	1590047	1	305	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 5
+17094	Wise Wizards Staff	55	1590047	1	295	0	10	10	0	0	0	0	0	0	0	0	0	-	-
 17095	Ash Pole	5	1589262	1	302	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17097	Elm Pole	30	1589262	1	299	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17101	Mythic Pole	70	1589262	1	303	0	0	0	0	0	0	0	0	0	0	0	0	-	DARK_MEVA 15
@@ -3962,6 +4018,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17147	Mythril Mace +1	35	1048645	3	107	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17148	Brass Rod +1	12	1589260	3	221	0	4	0	0	0	0	0	1	0	0	0	0	-	-
 17149	Brass Hammer +1	12	1048580	3	114	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+17151	Musketeer Commanders Rod	55	1589260	3	219	0	19	0	0	0	0	0	0	0	0	0	0	-	-
 17153	Self Bow	7	7665	4	40	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17155	Composite Bow	36	7665	4	48	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17156	Kaman	50	7665	4	41	0	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -4149,6 +4206,8 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17453	Republic Hammer	23	1048580	3	115	0	0	0	0	0	0	0	0	0	0	0	0	-	ACC 3
 17454	Asklepios	62	1589260	3	241	0	0	0	0	0	0	0	0	0	0	0	1	-	CONVHPTOMP 30, CURE_POTENCY 5
 17455	Skirnirs Wand	68	1622044	3	243	0	0	0	0	0	0	0	7	7	7	0	1	-	LIGHT_MEVA 15, DIVINE 3
+17457	Senior Gold Musketeers Rod	71	1590047	3	218	0	30	0	0	0	0	0	0	0	0	0	1	-	ATT 6
+17458	Reserve Captains Mace	71	1590047	3	105	0	30	0	0	0	0	0	0	0	0	0	1	-	ACC 6, LATENTS 1
 17459	Scepter +1	72	1589260	3	218	0	25	0	0	3	3	0	0	0	0	0	0	-	-
 17460	Buzdygan +1	71	1048645	3	102	0	0	11	0	3	3	0	0	0	0	0	0	-	-
 17461	Rune Rod	70	1589260	3	336	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 3
@@ -4192,6 +4251,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17504	Pagures	60	262643	1	133	0	0	0	0	0	3	0	0	0	0	0	1	-	WATER_MEVA 11, ACC 2, EAT_RAW_FISH 1
 17505	Narasimhas Cesti	67	2	1	126	0	0	0	1	1	0	-1	0	0	0	0	0	-	ACC 3
 17506	Vishnus Cesti	67	2	1	126	0	0	0	2	2	0	-1	0	0	0	0	0	-	ACC 4
+17508	Master Casters Baghnakhs	71	135555	1	142	0	0	0	0	0	0	0	0	0	0	0	1	-	POISONRES 2
 17509	Destroyers	73	263667	1	127	0	0	0	0	0	0	0	0	0	0	0	1	-	MAIN_DMG_RANK 13, LATENTS 2
 17510	Vampiric Claws	39	397747	1	122	0	0	0	0	0	0	0	0	0	0	0	1	-	ITEM_ADDEFFECT_TYPE 5, ITEM_SUBEFFECT 21, ITEM_ADDEFFECT_DMG 15, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_ELEMENT 8
 17511	Indra Katars	73	131219	1	120	0	0	0	0	0	0	0	0	0	0	0	1	-	TRIPLE_ATTACK 1
@@ -4212,6 +4272,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17526	Mythic Pole +1	70	1589262	1	303	0	0	0	0	0	0	0	0	0	0	0	0	-	DARK_MEVA 20
 17528	Astral Signa	70	16384	1	306	0	18	18	0	0	0	0	0	0	0	0	0	-	PERPETUATION_REDUCTION 2
 17529	Sunlight Pole	52	1589262	1	299	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 1
+17530	Master Casters Pole	71	1590047	1	301	0	20	10	0	0	0	0	0	0	0	0	1	-	-
 17533	Whale Staff	32	1590047	1	292	0	14	7	0	0	0	0	0	0	0	0	0	-	WATER_MEVA 7, ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 6, ITEM_ADDEFFECT_DMG 10, ITEM_ADDEFFECT_CHANCE 5, ITEM_ADDEFFECT_ELEMENT 6
 17534	Whale Staff +1	32	1590047	1	292	0	15	7	0	0	0	0	0	0	0	0	0	-	WATER_MEVA 8, ITEM_ADDEFFECT_TYPE 1, ITEM_SUBEFFECT 6, ITEM_ADDEFFECT_DMG 10, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_ELEMENT 6
 17535	Windurstian Pole	23	1589262	1	302	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 3
@@ -4260,6 +4321,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17580	Military Pole	33	3851870	1	299	0	0	0	0	0	0	0	1	0	0	0	0	-	-
 17581	Mighty Pole	72	1598031	1	300	0	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 3
 17582	Prelatic Pole	71	4194303	1	303	0	0	0	0	0	0	0	-4	4	0	0	1	-	FIRE_MEVA 6, ICE_MEVA 6, WIND_MEVA 6, EARTH_MEVA 6, THUNDER_MEVA 6, WATER_MEVA 6, LIGHT_MEVA 6, DARK_MEVA 6, HEALING 10
+17583	Kingdom Signet Staff	1	4194303	1	355	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+17584	Republic Signet Staff	1	4194303	1	357	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+17585	Federation Signet Staff	1	4194303	1	356	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17586	Mercurial Pole	70	1598030	1	303	0	0	30	0	0	0	0	0	0	0	0	1	-	-
 17589	Thyrsusstab	73	1598031	1	289	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 2
 17590	Primate Staff	73	8262	1	361	0	0	0	0	0	0	0	0	0	0	0	0	-	CRITHITRATE 5, LATENTS 4
@@ -4285,6 +4349,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17613	Beetle Knife +1	56	474849	3	180	0	0	0	0	0	0	2	0	0	0	0	0	-	-
 17614	Stun Kukri +1	69	464033	3	174	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_TYPE 2, ITEM_SUBEFFECT 16, ITEM_ADDEFFECT_CHANCE 10, ITEM_ADDEFFECT_STATUS 10, ITEM_ADDEFFECT_POWER 10, ITEM_ADDEFFECT_DURATION 5
 17615	Chicken Knife	58	32	3	159	0	0	0	0	0	0	0	0	0	0	0	1	-	-
+17617	Master Casters Knife	71	474849	3	180	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 17618	Kidney Dagger	56	1605625	3	169	0	0	0	0	0	0	0	0	0	0	0	0	-	CRITHITRATE 5
 17619	Daylight Dagger	70	1605625	3	170	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 1
 17620	Misericorde +1	71	1605625	3	163	0	0	11	0	3	3	0	0	3	0	0	0	-	-
@@ -4316,6 +4381,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17651	Dainslaif	67	2097345	3	272	0	0	0	0	0	0	0	0	0	0	0	1	-	ITEM_ADDEFFECT_SCRIPTED 1
 17652	Joyeuse	70	336465	3	185	0	0	0	0	0	0	0	0	0	0	0	1	-	DARK_MEVA 14
 17653	Hrotti	70	2097345	3	278	0	0	0	0	0	0	0	0	0	0	0	1	-	FIRE_MEVA 15, WATER_MEVA -15, DMGBREATH -1000, DRAGON_KILLER 2
+17655	Senior Gold Musketeers Scimitar	71	36257	3	261	0	0	0	0	0	0	0	0	0	0	0	1	-	POISONRES 2
 17656	Verdun +1	73	336465	3	185	0	0	20	0	0	0	0	0	0	0	0	0	-	PARRY 8
 17657	Anelace +1	72	2195665	3	274	0	11	0	0	3	3	0	0	0	0	0	0	-	-
 17659	Seiryus Sword	74	3489	3	259	0	0	0	0	0	0	0	0	0	0	0	1	-	WATER_MEVA 10, EVA 5, PLANTOID_KILLER 4
@@ -4434,6 +4500,8 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17803	Zanbato +1	61	2048	1	151	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 17804	Ushikirimaru	73	2048	1	151	0	15	0	2	0	0	0	0	0	0	0	1	-	ENMITY 2, LATENTS 1
 17805	Kazaridachi +1	67	2048	1	323	0	0	0	0	0	0	0	0	0	3	0	0	-	-
+17807	Gold Musketeers Uchigatana	60	6144	1	155	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 4, ACC 4
+17809	Mumeito	1	2048	1	154	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 17811	Katayama Ichimonji	10	2048	1	146	0	0	0	1	1	0	0	0	0	0	0	1	-	-
 17814	Raikiri	56	2048	1	144	0	0	0	0	0	0	0	0	0	0	0	1	-	ACC 3, MOVE_SPEED_STACKABLE -10, LATENTS 1
 17816	Kotetsu +1	72	2048	1	145	0	0	0	0	0	0	0	0	0	0	0	0	-	-
@@ -4534,6 +4602,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 17930	Republic Axe	15	2098561	3	78	0	0	0	0	0	0	0	0	0	0	0	0	-	ACC 2
 17931	Combat Casters Axe +1	43	2098561	3	83	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 5, LATENTS 1
 17932	Combat Casters Axe +2	43	2098561	3	83	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 5, LATENTS 1
+17934	Reserve Captains Pick	71	2098561	3	86	0	0	0	0	0	0	0	0	0	0	0	1	-	CURSERES 2, LATENTS 1
 17935	Tabarzin +1	71	2097537	3	81	0	11	0	0	3	3	0	0	0	0	0	0	-	-
 17936	De Saintres Axe	39	256	3	76	0	0	0	0	0	0	0	0	0	0	0	1	-	CHARM_TIME 1
 17937	Leopard Axe	72	256	3	77	0	0	0	3	0	0	0	0	-1	3	0	1	-	-
@@ -4711,6 +4780,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 18141	Ungur Boomerang	70	4128	4	25	0	8	8	0	0	0	0	0	0	0	0	1	-	WIND_MEVA 8, EVA 8
 18142	Shigeto Bow	71	3072	4	82	0	0	0	0	0	0	0	0	0	0	0	0	-	RATT 15, LATENTS 1
 18143	Shigeto Bow +1	71	3072	4	82	0	0	0	0	0	0	0	0	0	0	0	0	-	RATT 16, LATENTS 1
+18145	Master Casters Bow	71	3265	4	40	0	0	0	0	0	0	0	0	0	0	0	1	-	BLINDRES 2
 18147	Culverin +1	73	1056	4	63	0	0	0	0	0	0	0	0	0	0	0	0	-	RATT 20, RACC -12
 18148	Acid Bolt	15	1185	8	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_LVADJUST 5, ITEM_ADDEFFECT_DSTAT 12, ITEM_ADDEFFECT_TYPE 2, ITEM_SUBEFFECT 18, ITEM_ADDEFFECT_CHANCE 100, ITEM_ADDEFFECT_STATUS 149, ITEM_ADDEFFECT_POWER 12, ITEM_ADDEFFECT_DURATION 60, ITEM_ADDEFFECT_ELEMENT 3
 18149	Sleep Bolt	20	1185	8	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ITEM_ADDEFFECT_LVADJUST 5, ITEM_ADDEFFECT_DSTAT 12, ITEM_ADDEFFECT_TYPE 2, ITEM_SUBEFFECT 9, ITEM_ADDEFFECT_CHANCE 100, ITEM_ADDEFFECT_STATUS 2, ITEM_ADDEFFECT_DURATION 25, ITEM_ADDEFFECT_ELEMENT 8
@@ -4740,6 +4810,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 18176	Nazar Bonjuk	50	1720844	8	0	0	0	0	0	0	0	0	1	1	2	0	1	-	-
 18177	Kakanpu	50	8192	8	0	0	0	0	0	0	0	0	0	0	0	0	1	-	ATT 2, DMGBREATH -200
 18178	Bodkin Arrow	50	7665	8	0	0	0	0	0	0	0	0	0	0	0	0	0	-	RACC 5
+18196	Senior Gold Musketeers Axe	71	2097281	1	92	0	0	0	0	0	0	0	0	0	0	0	1	-	BLINDRES 2
 18197	Bhuj +1	71	2097281	1	96	0	11	0	0	3	3	0	0	0	0	0	0	-	-
 18198	Byakkos Axe	74	129	1	98	0	0	0	0	0	0	0	0	0	0	0	1	-	WIND_MEVA 10, ATT 5, BEAST_KILLER 2
 18199	Ulfhedinn Axe	72	2097281	1	95	0	0	0	0	0	0	0	0	0	0	0	1	-	STORETP 1

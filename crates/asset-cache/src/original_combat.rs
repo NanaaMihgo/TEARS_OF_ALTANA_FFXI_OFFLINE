@@ -489,7 +489,7 @@ mod tests {
                 header_word: 0,
                 frame_count: 2,
                 timing: 1.,
-                bones: Vec::new(),
+                bones: Vec::new().into(),
             }
         }
         let mut stage = Stage {

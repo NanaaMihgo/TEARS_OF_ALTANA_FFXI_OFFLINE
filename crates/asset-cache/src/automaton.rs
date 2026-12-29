@@ -484,7 +484,7 @@ mod tests {
                 header_word: 0,
                 frame_count: 2,
                 timing: 0.5,
-                bones,
+                bones: bones.into(),
             });
         }
         let name = *b"fixture-image000";

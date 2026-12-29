@@ -67,7 +67,9 @@ fn assert_clean(npcs: &[crate::SceneNpc], old_generations: &[Option<u64>]) {
                 assert!(playback.gesture().is_none());
                 assert!(!playback.has_event_bodies());
             }
-            npc_animation::Playback::AuthoredBook | npc_animation::Playback::AuthoredCrystal => {}
+            npc_animation::Playback::AuthoredBook
+            | npc_animation::Playback::AuthoredCrystal
+            | npc_animation::Playback::AuthoredFire => {}
             _ => panic!("unexpected fixture actor"),
         }
     }

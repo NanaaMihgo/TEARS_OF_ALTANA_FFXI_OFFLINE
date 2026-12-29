@@ -5,9 +5,9 @@
 # scripts/zones/Gusgen_Mines/npcs/_5ga.lua to _5gf.lua (which door a lever opens).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
-# Modified: only the Zeruhn Mines (172, its two passages), Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
+# Modified: only Bostaunieux Oubliette (167, with its Sewer Lid), the Zeruhn Mines (172, its two passages), Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
 # 194), Gusgen Mines (196) and the Maze of Shakhrami (198), and only the rows
-# whose name holds "Door" or is "Lever" and that name a tag (the mission
+# whose name holds "Door" or is "Lever" or "Sewer Lid" and that name a tag (the mission
 # gates of the Horutoto Ruins, "Gate: Magical Gizmo", are left to the missions).
 # LandSandBoat's entity ids are not kept (they differ between client versions):
 # a row is the ordinal of its entity among the zone's entities of the same
@@ -17,6 +17,27 @@
 # LandSandBoat it also closes the other two doors of its floor.
 # Columns (tab-separated): zone  name  ordinal  count  tag  opens
 #   opens  for a lever, the tag of the door it opens ("-": the row is a door).
+167	Wooden Door	0	1	_4n0	-
+167	Cell Door	0	19	_4n1	-
+167	Sewer Lid	0	1	_4n2	-
+167	Cell Door	1	19	_4n3	-
+167	Cell Door	2	19	_4n4	-
+167	Cell Door	3	19	_4n5	-
+167	Cell Door	4	19	_4n6	-
+167	Cell Door	5	19	_4n7	-
+167	Cell Door	6	19	_4n8	-
+167	Cell Door	7	19	_4n9	-
+167	Cell Door	8	19	_4na	-
+167	Cell Door	9	19	_4nb	-
+167	Cell Door	10	19	_4nc	-
+167	Cell Door	11	19	_4nd	-
+167	Cell Door	12	19	_4ne	-
+167	Cell Door	13	19	_4nf	-
+167	Cell Door	14	19	_4ng	-
+167	Cell Door	15	19	_4nh	-
+167	Cell Door	16	19	_4ni	-
+167	Cell Door	17	19	_4nj	-
+167	Cell Door	18	19	_4nk	-
 172	Korroloka Tunnel	0	1	_4s0	-
 172	ship	0	1	_4s1	-
 191	Cermet Door	0	1	_5b0	-

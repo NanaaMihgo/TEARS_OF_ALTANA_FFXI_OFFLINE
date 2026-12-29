@@ -8,14 +8,15 @@
 # guardEvent constants.
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data only (no code); see docs/research/provenance.md (re817).
-# Modified: the event column added (world_core::conquest).
+# Modified: the event column added (world_core::conquest); Jeuno's four
+# overseers of the first commit added.
 # The guards whose type is CITY (a nation's gate guards) or FOREIGN (its
 # guards in another nation's city) and whose nation is one of the three
-# (Jeuno's four overseers, nation OTHER, do not bestow Signet). The
+# or OTHER (Jeuno's four overseers, who serve every nation). The
 # outposts' Conquest Overseers are content/lsb/outpost-overseers.tsv's.
 # world_core::field_drops reads it (Signet), world_core::conquest its stock.
 # Columns: id  zone  name  nation  type  event
-#   nation  0 San d'Oria, 1 Bastok, 2 Windurst (xi.nation).
+#   nation  0 San d'Oria, 1 Bastok, 2 Windurst (xi.nation), 3 every nation (xi.nation.OTHER).
 #   type    city | foreign (xi.conquest.guard).
 #   event   the guard's conquest event in its zone (guardEvent).
 010e6065	230	Aravoge, T.K.	0	city	32762
@@ -33,3 +34,7 @@
 010f00a5	240	Sachetan, I.M.	1	foreign	32761
 010f10bf	241	Harara, W.W.	2	city	32759
 010f10d1	241	Panoquieur, T.K.	0	foreign	32763
+010f3015	243	Morlepiche	3	city	32763
+010f4062	244	Emitt	3	city	32763
+010f508e	245	Alrauverat	3	city	32763
+010f6050	246	Kochahy-Muwachahy	3	city	32763

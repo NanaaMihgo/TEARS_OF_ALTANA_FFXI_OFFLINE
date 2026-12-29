@@ -68,6 +68,9 @@ impl Host {
         {
             return Err("Warp destination must belong to this character".into());
         }
+        // Monsters an event, a ??? or a master called up stay behind: the
+        // saved visit holds the area without them.
+        self.authority.abandon_quest_spawns()?;
         let mut outgoing = snapshot_checkpoint(
             &(self.authority.paid_warp_checkpoint(nonce)?),
             current.zone,
@@ -157,6 +160,9 @@ impl Host {
         {
             return Err("Home destination must belong to the same character directory.".into());
         }
+        // Monsters an event, a ??? or a master called up stay behind: the
+        // saved visit holds the area without them.
+        self.authority.abandon_quest_spawns()?;
         let recovered = self.authority.recovered_checkpoint()?;
         let mut outgoing = snapshot_checkpoint(&(recovered), current.zone, camera);
         if let Some(def) = destination.state().area_shop_def.as_ref() {

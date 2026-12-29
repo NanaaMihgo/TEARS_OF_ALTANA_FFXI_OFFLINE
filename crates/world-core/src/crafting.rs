@@ -380,9 +380,14 @@ pub fn item(id: u16) -> Option<&'static ItemInfo> {
     index.get(&id).map(|i| &items()[*i])
 }
 
-/// An item's name (its LandSandBoat name; the id when it has none).
+/// An item's name (its LandSandBoat name, else the engine's own; the id
+/// when it has neither).
 pub fn item_name(id: u16) -> String {
-    item(id).map_or_else(|| format!("item {id}"), |i| i.name.clone())
+    match (item(id), crate::inventory::Item::decode(u32::from(id))) {
+        (Some(i), _) => i.name.clone(),
+        (None, Ok(i)) => i.label().to_string(),
+        (None, Err(_)) => format!("item {id}"),
+    }
 }
 
 /// Whether `id` is a satchel item (a crafting item outside the catalog).

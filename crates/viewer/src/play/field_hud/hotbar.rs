@@ -60,9 +60,16 @@ const HINT_TICKS: u64 = 300;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
-    List { list: ListKind, id: u16 },
+    List {
+        list: ListKind,
+        id: u16,
+    },
     Item(u32),
+    /// One shot, as Abilities > Ranged Attack and `/ra`.
+    Ranged,
 }
+/// What the ranged attack's slot is called.
+const RANGED: &str = "Ranged Attack";
 
 /// One set of ten slots.
 pub type Set = [Option<(Slot, String)>; SLOTS];
@@ -243,6 +250,7 @@ fn entry_text(slot: &Slot, label: &str) -> String {
     match slot {
         Slot::List { list, id } => format!("{} {id} {label}", list_id(*list)),
         Slot::Item(id) => format!("item {id} {label}"),
+        Slot::Ranged => format!("ranged 0 {label}"),
     }
 }
 
@@ -296,6 +304,8 @@ fn entry(value: &str) -> Option<(Slot, String)> {
     let label = parts.next().unwrap_or("").to_string();
     let slot = if kind == "item" {
         Slot::Item(id.parse().ok()?)
+    } else if kind == "ranged" {
+        Slot::Ranged
     } else {
         let id = id.parse().ok()?;
         let list = LISTS.into_iter().find(|l| list_id(*l) == kind)?;
@@ -820,6 +830,11 @@ impl PlayState {
             }
             return Some(KeyAction::Handled);
         }
+        // The command menu's Ranged Attack row is placed as a list's row is.
+        if self.on_ranged_row() {
+            self.assign_hotbar(index, Slot::Ranged, RANGED.into());
+            return Some(KeyAction::Handled);
+        }
         if self.sub_target.is_some()
             || self.hud_context() != HudContext::World
             || self.game_modal().is_some()
@@ -837,8 +852,38 @@ impl PlayState {
                 self.use_on_target();
             }
             Slot::Item(id) => self.run_hotbar_item(id, &label),
+            Slot::Ranged => {
+                self.hud_nav.parents.clear();
+                if !self.fire_ranged_request() {
+                    self.hud_nav.sounds.push(UiSound::Error);
+                }
+            }
         }
         Some(KeyAction::Handled)
+    }
+    /// Whether the command menu's cursor is on Ranged Attack.
+    fn on_ranged_row(&self) -> bool {
+        self.hud_nav
+            .menu
+            .is_some_and(|(kind, focus)| super::entry(kind, focus) == super::Entry::Ranged)
+    }
+    /// A right click on a row of the command menu: Ranged Attack goes on the
+    /// first empty slot. False for the other rows.
+    pub fn hotbar_add_menu(&mut self, kind: MenuKind, element: usize) -> bool {
+        if !self.hotbar.enabled || super::entry(kind, element) != super::Entry::Ranged {
+            return false;
+        }
+        self.hotbar_place(Slot::Ranged, RANGED.into());
+        true
+    }
+    /// How long until the next shot (ticks), and whether one is refused now.
+    fn ranged_ready(&self) -> (u32, bool) {
+        let left = if self.projectile.idle() {
+            0
+        } else {
+            u32::from(self.projectile.remaining())
+        };
+        (left, self.fire_ranged_blocker().is_some())
     }
 
     /// Also the macros' list commands (`play::macro_play`).
@@ -1112,6 +1157,27 @@ impl PlayState {
                         blocked,
                     }
                 }
+                Some((Slot::Ranged, label)) => {
+                    let (remaining, blocked) = self.ranged_ready();
+                    peak[i] = if remaining == 0 {
+                        0
+                    } else {
+                        peak[i].max(remaining)
+                    };
+                    HotbarSlot {
+                        label: label.clone(),
+                        icon: SlotIcon::Glyph {
+                            text: ui::modern::initials_of(label),
+                            hue: ui::modern::list_hue(list_title(ListKind::WeaponSkills)),
+                        },
+                        count: self
+                            .inventory
+                            .equipped(world_core::loadout::Slot::Ammo)
+                            .map(|ammo| self.inventory.count(ammo)),
+                        recast: (remaining > 0).then_some((remaining, peak[i])),
+                        blocked,
+                    }
+                }
                 None if self.hotbar_fixed(i) && !self.hotbar_blank(i) => {
                     // An empty slot of set 1 keeps the Classic digit: show
                     // its action.
@@ -1149,32 +1215,34 @@ impl PlayState {
             .collect();
         self.hotbar.peak.set(peak);
         let now = self.clock.ticks();
-        let hint =
-            self.hotbar
-                .hint
-                .as_ref()
-                .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
-                .map(|(h, _)| h.clone())
-                .or_else(|| {
-                    (self.hud_nav.list.is_some() || (self.inventory_open && self.items.is_some()))
-                        .then(|| {
-                            "1\u{2013}0 or right click: place the highlighted entry on the hotbar"
-                                .to_string()
-                        })
+        let hint = self
+            .hotbar
+            .hint
+            .as_ref()
+            .filter(|(_, at)| now.saturating_sub(*at) < HINT_TICKS)
+            .map(|(h, _)| h.clone())
+            .or_else(|| {
+                (self.hud_nav.list.is_some()
+                    || self.on_ranged_row()
+                    || (self.inventory_open && self.items.is_some()))
+                .then(|| {
+                    "1\u{2013}0 or right click: place the highlighted entry on the hotbar"
+                        .to_string()
                 })
-                .or_else(|| {
-                    self.hotbar
-                        .bar
-                        .sets
-                        .iter()
-                        .chain(&self.hotbar.bar.rows)
-                        .flatten()
-                        .all(Option::is_none)
-                        .then(|| {
-                            "Hotbar empty: open a spell, ability or item list and press 1\u{2013}0"
-                                .to_string()
-                        })
-                });
+            })
+            .or_else(|| {
+                self.hotbar
+                    .bar
+                    .sets
+                    .iter()
+                    .chain(&self.hotbar.bar.rows)
+                    .flatten()
+                    .all(Option::is_none)
+                    .then(|| {
+                        "Hotbar empty: open a spell, ability or item list and press 1\u{2013}0"
+                            .to_string()
+                    })
+            });
         (slots, hint)
     }
 
@@ -1220,6 +1288,7 @@ impl PlayState {
     pub fn classic_hotbar_wanted(&self) -> bool {
         let now = self.clock.ticks();
         self.hud_nav.list.is_some()
+            || self.on_ranged_row()
             || (self.inventory_open && self.items.is_some())
             || self
                 .hotbar
@@ -1603,6 +1672,35 @@ mod tests {
         // The other sets have no fixed actions.
         play.hotbar_select_set(1);
         assert!(!play.hotbar_clear_slot(i));
+    }
+    /// Tester report 0.142.0-rc22: Ranged Attack goes on the bar from its row
+    /// in the Abilities menu, by a digit or a right click, and shoots.
+    #[test]
+    fn the_ranged_attack_goes_on_the_bar_and_shoots() {
+        use world_core::jobs::Job;
+        let mut play = super::super::super::tests::menu_play(Job::Ranger);
+        play.set_field_art(Some(super::super::super::tests::field_art()));
+        play.set_modern_ui(true, None);
+        assert!(!play.hotbar_add_menu(MenuKind::Abilities, 2));
+        assert!(play.hotbar_add_menu(MenuKind::Abilities, 4));
+        play.hud_nav.menu = Some((MenuKind::Abilities, 4));
+        assert_eq!(play.hotbar_key(KeyCode::Digit7), Some(KeyAction::Handled));
+        play.hud_nav.menu = None;
+        let slots = play.modern_hotbar().0;
+        assert_eq!((&*slots[0].label, &*slots[6].label), (RANGED, RANGED));
+        assert_eq!(
+            parse(&serialize(&play.hotbar.bar)).unwrap(),
+            play.hotbar.bar
+        );
+        // Without a bow the slot says why, as the menu's row does.
+        let why = play.fire_ranged_blocker().map(str::to_owned);
+        play.set_notice(None);
+        assert_eq!(play.hotbar_key(KeyCode::Digit7), Some(KeyAction::Handled));
+        assert!(play.notice.is_some());
+        if why.is_some() {
+            assert_eq!(play.notice, why);
+            assert!(slots[0].blocked);
+        }
     }
     /// A hotbar slot's spell goes to the target, or to yourself, at once.
     #[test]

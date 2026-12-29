@@ -1232,18 +1232,23 @@ impl GameHud {
                     let slot = row - shown.start;
                     let (bx, by, bw, bh) = clip_to(career_job_slot(slot), career_job_content());
                     let bounds = rect(x + bx, y + by, bw, bh, d, screen);
+                    let locked = service
+                        .as_ref()
+                        .is_some_and(|s| s.locked.contains(&(row as u8)));
                     if let Some(service) = service {
                         if service.selected == Some(row as u8) {
                             self.selection_fill(bounds);
                         }
-                        self.hits.push((bounds, Hit::ChooseJob(row as u8)));
+                        if !locked {
+                            self.hits.push((bounds, Hit::ChooseJob(row as u8)));
+                        }
                     }
                     let (tx, ty, tw, th) = clip_to(career_job_text(slot), career_job_content());
                     self.text(
                         &progress[row],
                         rect(x + tx, y + ty, tw, th, d, screen),
                         12. * d,
-                        white,
+                        if locked { [132, 132, 132] } else { white },
                         1,
                     );
                 }
@@ -1687,6 +1692,7 @@ mod career_tests {
                     clear_support_blocker: None,
                     selected: Some(21),
                     blocker: None,
+                    locked: vec![],
                 }),
             }),
             name: "Tester".into(),

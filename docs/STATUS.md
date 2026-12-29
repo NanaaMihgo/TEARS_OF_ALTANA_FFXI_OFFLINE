@@ -49,7 +49,9 @@ creation), interface sounds and loading screens.
 
 235 areas from the original data with their zone lines,
 interiors, doors and levers, collision, water and seas, Classic weather
-(rain, snow, lightning, night lighting) and the sky. Home Points,
+(rain, snow, lightning, night lighting) and the sky. Only models the client
+draws with its alpha test (foliage and field overlays) have clear parts; all
+other ground and walls are solid. Home Points,
 Survival Guides, outpost warps and, in Adoulin, Waypoints; their
 menus' lines (and the Cavernous Maws') are the install's own, read by
 number from the events cache (`FFXI_EVENTS`), and left out when that
@@ -219,8 +221,7 @@ you walk into melee reach (your swing first) or something of yours reaches
 it. A spell, song or shot reaches it when it lands, resisted or not; while
 it is under way the monster does not know, and an interrupted one leaves it
 at peace (a save made during the cast forgets this, and the monster fights).
-It fights at once when alter egos are out
-(they engage with you). Monsters that aggro attack as before. A fight
+Alter egos wait for your fight to begin. Monsters that aggro attack as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
@@ -265,8 +266,8 @@ the original client does: a song sings with no instrument (or with a
 ranged item of another kind) and has a pose for each of the two
 instrument classes; geomancy has one for the handbell and one without
 it. A cast motion cache baked before songs and geomancy keeps the generic
-cast for them until it is baked again. Checked by tests; not yet looked
-at in a window.
+cast for them until it is baked again. The song without an instrument was
+looked at in a window; the others are checked by tests.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
 those routines' own effects from `ui/show.effects`: the motes and the
@@ -312,8 +313,9 @@ the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
 conquest points each), the first Records of Eminence objectives
 (Valaineral, Mihli Aliapoh, Tenzen, Adelheid, Joachim, each for calling the
 one before) and the Sparks shops (Ferreous Coffin, Cid, Gilgamesh, Qultada,
-King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata
-teaches its alter ego. Shantotto teaches hers after Curses, Foiled... a
+King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata,
+or talking to one of them with the cipher in the bag (ENGINE), teaches its alter
+ego to a holder of a Trust permit; without the permit the cipher stays. Shantotto teaches hers after Curses, Foiled... a
 Golem!? once Kupipi, Nanaa Mihgo, Ajido-Marujido, Excenmille, Curilla,
 Trion, Ayame, Naji and Volker are learned; Rigobertine teaches Ingrid
 after Seekers of Adoulin's The Merciless One.
@@ -332,6 +334,16 @@ Ascension's first four. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
 
+An event's cast is drawn from the first of: the look its own script sets,
+the area's own binding, the engine's NPC look tables,
+`content/lsb/cast-looks.tsv`, and its model among the built rigs
+(`asset_cache::cast_models`). A member with none of these is not drawn; no
+one is drawn as a stand-in Hume. `event_cast_audit` lists the members left
+without a body (some 25 models have no body the readers can build). The seven elementals whose model file holds no mesh
+(all but Earth's) are drawn by the file's own particle routine, from the
+builder's `effects:ui/effect.models` step; Fire's and Dark's misses one
+kind of launch, and an elemental in a cutscene or a summoned spirit is not
+drawn this way. Not looked at in a window.
 A staged cutscene hides whom the original client hides: while its
 presentation mode asks for it, every actor that does not join the event
 is not drawn, NPCs, monsters, pets, Trusts and the party seats among
@@ -429,15 +441,14 @@ controls a region is fixed: LandSandBoat's starting owners (San d'Oria
 holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
 Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
 rest), never changed by a tally. Your nation's guards and outpost
-Conquest Overseers sell LandSandBoat's conquest stock for points (99 of
-its 183 rows: the items the engine has, three Trust ciphers among them).
-The nations' armour and weapons (54 pieces of armour, 40 weapons) go
+Conquest Overseers sell LandSandBoat's conquest stock for points (173 of
+its 183 rows), in the guard's own event and in the engine's menu; Jeuno's four
+overseers (Morlepiche, Emitt, Alrauverat and Kochahy-Muwachahy) serve a
+character of any nation. The nations' armour and weapons go
 into the bag as kept gear and are worn with LandSandBoat's level, jobs,
-defence, attributes, accuracy, attack, evasion and weapon numbers; the
-armour is not drawn (the body's own piece shows, engine-authored). Its
-other modifiers work, the Royal Spearman's Horn's March effect aside. The four shields of the
-stock (Ryl.Sqr. Shield, R.K. Army Shield, T.K. Army Shield, Decurion's
-Shield) are no longer sold: the engine's kept gear holds no shield. A
+defence, attributes, accuracy, attack, evasion and weapon numbers; a piece
+the build has no model for shows the body's own. Its
+other modifiers work, the Royal Spearman's Horn's March effect aside. A
 piece an older build put into the crafting satchel stays there, as it
 was (it still cannot be worn; the guards' new ones can). The outpost
 teleporters also warp to a registered outpost for a tenth of its gil
@@ -653,7 +664,19 @@ move, tint or hide an actor (scheduler ops 15-18, 22, 23, 28, 2A, 40-47,
 55 and 88) are passed over, so an effect the client leaves on a fixed
 spot follows its actor here, and the screen heat shimmer (particle init
 32) of about 70 skills is not drawn. Seen on a Hume body off screen; the
-other races are checked by `weapon_skill_audit`. Checked by tests (a host fight, both
+other races are checked by `weapon_skill_audit`. An alter
+ego's weapon skill is the player's of its race (LandSandBoat sends a move
+numbered below 256 as a weapon skill), with that race's body clip, and its
+Provoke and job abilities show their effects; a character companion's own
+weapon skill still shows none. Bard, Blue Mage, Corsair, Puppetmaster,
+Scholar and merit abilities and pet orders show theirs, and the dances and
+the Rune Fencer's wards and effusions play the user's own per-race banks,
+a Step, a Flourish or an effusion the one of the weapon in hand; these need
+the builder's `effects:ui/actions-expansion.effects` and
+`effects:ui/action.motions` steps, and their weapon trails show on a Hume
+male only (one set of effects serves every race), and an
+effusion's burst of the rune's element is not drawn. None of this was looked
+at in a window. Checked by tests (a host fight, both
 fists of a round, order, the cap, the flushes); not yet seen in a
 window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
@@ -679,10 +702,12 @@ creature cache baked by this version (cache version 2, rebuilt by the
 build steps `world:rigs` and `events:events/creatures/`); an older cache
 still holds the death clip's last frame. Checked by unit and owned
 tests, not in a window.
-NPC bodies on screen within 40 yalms are posed every frame; farther
-ones at most 30 times a second and ones off screen about four times a
-second, their clips keeping their timing (`viewer::pose_rate`), which
-cuts the CPU time of a busy town frame.
+NPC bodies on screen within 20 yalms are posed every frame; farther
+ones at most 30 times a second, beyond 45 yalms 15 times, and ones off
+screen twice a second, their clips keeping their timing
+(`viewer::pose_rate`), which cuts the CPU time of a busy frame.
+The sounds and meshes of the effect caches are checked when the game
+starts and read from their files when first used (`asset_cache::held`).
 Effect particles (spells, abilities, emotes, area effects and weather)
 run the client's particle programs. The bake admits every particle op
 in the install's generators except one (an actor anchor point the engine
@@ -1241,8 +1266,7 @@ battlefield's dragon stands in Ghelsba Outpost while wanted) and
 Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
 own weather, and each colour's scene plays without its count). They are simplified: a quest's monster stands at its
 spot while it is wanted instead of being called there, the Ninja quest
-has one leech where the original has three, the Ranger's Necklace is
-left out, there are no waits (the
+has one leech where the original has three, there are no waits (the
 chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
 Die (the engine has no such items), the key items passed along inside a
 quest are not kept, the automaton's chosen name is not applied, and one
@@ -1325,15 +1349,41 @@ Auction House counter buys those with a BaseSell (it never stocks them;
 ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
 
+**The inventory** holds 30 stacks. Each of the ten Gobbiebag quests of Lower
+Jeuno's Bluffnix (his materials and Jeuno fame) makes it five larger, up to 80
+(`Bag::sew`, kept beside the save); a character who completed some before that
+gets the room on loading. The original's other payment, a Goblin Stew, is not taken.
+
 **The carried bags.** The Mog Satchel, Sack and Case each hold as many stacks
 as the inventory, and the eight Mog Wardrobes 80 pieces of equipment each
 (`world_core::mog_bags`). ENGINE: every character has all of them and opens
 them anywhere, where the original gives them out one by one. The equipment
-window lists what the wardrobes hold; a piece worn from one takes a place in
-the inventory while it is worn and goes back when it is taken off, so a full
-inventory cannot dress from a wardrobe. A RARE item in a bag counts as held.
+window lists what the wardrobes hold; a piece worn from one takes no place in
+the inventory and keeps its own in the wardrobe, so a full inventory dresses
+from one too. Character companions wear from their own wardrobes the same way.
+A RARE item in a bag counts as held.
 They are kept beside the save with the Mog House room (`<file>.room`), which a
 build older than this feature leaves out.
+
+**The account bank** (`world_core::account_bank`, ENGINE-AUTHORED) is one store
+of 500 places for every character of a saves folder, in `account.bank` with a
+second copy `account.bank.bak`. It takes anything in the inventory or the
+crafting satchel, Rare and Ex items too, but not what the fishing creel holds.
+A transfer is the renaming of that file; the
+character's save remembers in `<file>.bank` which transfers it knows. A
+character that comes from a save that knows fewer (a crash, a failed save, an
+older save) is settled when it enters the world: what the bank has leaves the
+character, what left the bank and is not on the character goes back. With both
+copies damaged the bank stays closed and is not written over. Limits: what was
+got after an older save and then put into the bank stays there when that save
+is continued, and can be got again; materials the older save still has are not
+taken for what was made of them since; and a build older than this feature
+does not show the bank. Tested on files and on the host, not played.
+
+**Lines in the world** (`crates/viewer/src/world_lines.rs`, ENGINE-AUTHORED): an arc from
+each monster in a fight to the top of its enmity, as the host has it, and dots
+across the exits within 45 m, on the ground where one can stand. Not seen in a
+running game yet.
 
 **The pieces show on the character**, on all eight bodies: armour, weapons,
 shields, bows, guns and instruments (accessories, grips and a few bracelets
@@ -1438,7 +1488,8 @@ whose key the engine does not carry. A chest was seen standing in Fort
 Ghelsba; opening, traps and mimics are checked by the engine's tests only.
 
 Treasure Caskets (`world_core::side_systems::caskets`) are left by field
-monsters in 60 areas: blue ones with temporary items, brown ones with a
+monsters in 60 areas, one defeat in five (ENGINE; the drop rate setting does
+not change it): blue ones with temporary items, brown ones with a
 number lock and items. Items the engine does not carry are never in one. The
 lid does not move. Tested by the engine's tests; not played.
 
@@ -1505,8 +1556,9 @@ a Steam-client starter build (`--verify-areas` with
 off at the bottom, back on, up and off at the top, without a fall, with
 the drawn platforms moving. Not yet played by hand in a window.
 
-Steps and stairs. The character steps up anything up to 0.5 m, as the
-original does. A riser is a step when it stands on a landing at both
+Steps and stairs. The character steps up anything up to 0.55 m (ENGINE; the
+original's half metre and a little, for stairs of 0.51 m in Northern San
+d'Oria). A riser is a step when it stands on a landing at both
 edges (in four areas also on sloped landings,
 `collision::SLOPED_LANDING_SCENES`). ENGINE: a face that lies within
 0.5 m above the feet, under walkable ground at its top, and floats over
@@ -1525,7 +1577,12 @@ are shallower than the body. Walls, ledges taller than a step and the
 foot of a steep hillside still stop it. ENGINE: a step that ends in a
 crack under a centimetre wide between two floors (the treads of a flight
 in Windurst Waters) stands on the floor beside it instead of stopping
-the character. Curbs and steps beside walls or objects may still stop
+the character. ENGINE: over a gap narrower than the body (0.6 m) between
+two planks, treads or stones the character is carried at their height, and
+where a plank's or tread's edge lies under its sides it stands on that edge
+instead of catching on it: the rope bridges of Ghelsba Outpost are crossed
+from end to end. ENGINE: a step that is blocked slides along the wall, post
+or rope before it. Curbs and steps beside walls or objects may still stop
 the character where the original steps up, and none of this has been
 checked against the original client.
 
@@ -1631,16 +1688,16 @@ Protect V and Cura II; Ezura-Romazura in Windurst Waters [S], placed for
 this, the tier V nukes but Thunder V and the -ja spells but Blizzaja
 and Thundaja; the town magic shopkeepers sell their LandSandBoat rows of
 these scrolls beside their usual stock, such as Susu's Fire IV and
-Blizzard IV and Mazween's Aspir II), the monsters that drop them, or the
-engine's magic catalog. The eleven whose retail sources the engine lacks
-(Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop,
-Macchi Gazlitah's third stock tier, and Ledericus of Western
-Adoulin, whose model the engine cannot draw yet) are sold by the Auction
+Blizzard IV and Mazween's Aspir II; Ledericus in Western Adoulin sells
+Geomancer's -ra scrolls), the monsters that drop them, or the
+engine's magic catalog. The seven whose retail sources the engine lacks
+(Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop
+and Macchi Gazlitah's third stock tier) are sold by the Auction
 House at its quest-supply price (four times the item's base sell price,
 at least 10 gil, so Holy II and Regen V cost 10 gil) to a main job at
 the level it learns the spell (engine policy, not retail): Curaga V,
-Holy II, Thunder V, Blizzaja, Thundaja, Cura III, Regen V
-and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
+Holy II, Thunder V, Blizzaja, Thundaja, Cura III
+and Regen V. Helix II
 needs no scroll: the engine teaches every Helix by Scholar level. Still
 missing: the Bard songs past 75 (their saved records need a new revision
 first), Blue Magic, the new ninjutsu, and spells with no family yet
@@ -1722,8 +1779,11 @@ Rules: `world_core::limit_break`. Maat's five quests (In
 Defiant Challenge to Shattering Stars, 50 to 75) and the Nomad Moogle's
 five (New Worlds Await to Beyond Infinity, 75 to 99) are carried, with
 LandSandBoat's requirements and merit point costs, but as the engine's
-own steps: talking and trading go through the engine's dialogue (G), no
-Maat or Nomad Moogle cutscene plays, and they are not quest-log rows. The
+own steps, not quest-log rows. Maat speaks in his own scenes from the install (the
+quests' offers, reminders and ends, and his fight's), with the engine's page
+under them; answering No leaves a quest unaccepted, and talking to him with the
+three items gives them to him (ENGINE; the original waits for a trade). The Nomad
+Moogle still talks through the engine's dialogue (G), with no cutscene. The
 earned level limit is the career's saved rules identity. EXP from 76 to
 99 follows LandSandBoat's table; monsters of level 70 or more gain a
 level for each level the player stands above 75 (an engine rule), and
@@ -1781,11 +1841,47 @@ The words from "Too weak" to "Incredibly tough" come from one rule
 (`world_core::check`): the base experience by level difference
 (`content/lsb/exp-table.tsv`, LandSandBoat's data), with BG-Wiki's ranges
 from level 75. Sight aggro, crystals, seals and weapon points read the same
-rule. The experience paid scales by the same table, with the
-original's caps (twice an even match to level 50, 2.5 times to 60, three
-times above). ENGINE: an even match pays an eighth of your level, not the
-original's flat 200; the party's share is not done. Experience
-chains follow LandSandBoat's table and timers (`world_core::exp_chain`).
+rule.
+
+The experience of a defeat is the engine's own rule (ENGINE, not the
+original's): 100 for an even match, 30 more for each level the monster is
+above you and 5 less for each it is below, until it is too weak or the sum
+reaches nothing. A notorious monster pays by the same rule, and alter egos
+take no share. On top of it, in this order: Corsair's Roll and an experience
+ring's Dedication, the Rhapsodies' key items, the experience setting, and
+the experience chain (LandSandBoat's table and timers,
+`world_core::exp_chain`; even matches and better only).
+
+### Support jobs
+
+ENGINE: a support job works at its own level up to the main job's, not at
+half of it, so 99/99 is reached. Its HP and MP still count by half, as the
+original's do, and its attributes by the original's support share. Its
+abilities are open at that level, except the one hour (SP) abilities, those
+bought with merits, and the abilities of Ninja, Blue Mage, Corsair, Dancer,
+Scholar and Bard (songs, dances, rolls, ninjutsu, set spells and
+stratagems), which work for the main job only so far. Alter egos keep a
+support job of half their level.
+
+### Resting
+
+HP comes back every two seconds. MP comes back after twenty seconds and
+then every ten: 12, and one more each time. Clear Mind (main or support job,
+or set blue magic up to rank IV) adds 3 a rank, and makes the step 2 from
+rank III, 3 from V and 4 from VI. Worn "MP recovered while healing" and
+Healer's Roll add to every recovery.
+
+### The Rhapsodies' key items
+
+What Rhapsody in White, Umber, Azure and Crimson do is in
+`world_core::rhapsodies` (BG-Wiki's facts): 30 % more experience and limit
+points each for won fights, twice the combat and magic skill (White, Crimson
+again), Home Point and Survival Guide warps for a fifth, cheaper support in
+the Field Manuals and Grounds Tomes, a fourth and fifth alter ego and more of
+the Curio Vendor Moogles' stock. Emerald to Ochre have their share there too,
+but the story does not reach them yet. Not there: the shorter waits and lower
+prices of Dynamis, Assault, Salvage, Einherjar and the Zeni monsters (Azure),
+and alter egos in the limit break fights (Umber).
 
 ### Spell damage and healing
 
@@ -4034,11 +4130,9 @@ build. Not played.
 Region control is a fixed table (no weekly tally, no
 rankings or tally messages, no other players' influence, no beastmen
 sieges); crystal drops and outpost warp fees still treat every region as
-allied. The guards' stock and the warps are an engine menu, not the
-original event's shop; Signet's event offers "set my home point here",
-which the engine does not do. Left out: the 80 stock rows whose items the
-engine lacks (Tenzen's cipher among them: his alter ego has no owned
-model the converter accepts), buying from another nation's guards, the
+allied. The warps are an engine menu; Signet's event offers "set my home point here",
+which the engine does not do. Left out: ten stock rows (the common Return, Homing and
+Warp Rings, the three experience bands and the four chair sets), buying from another nation's guards, the
 titles a ranked purchase grants, the experience bands' weekly limit and recharge,
 supply runs, expeditionary forces, guard-delivered
 missions, the outpost vendors, Besieged and Campaign links and

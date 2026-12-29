@@ -90,7 +90,7 @@ fn flare_visual() -> Visual {
         name: *b"lf01",
         kind: VisualKind::Flare,
         frames,
-        layer: std::sync::Arc::new(layer),
+        layer: crate::held::Held::new(layer),
         targets: Vec::new(),
         mmb_sections: Vec::new(),
     }

@@ -289,22 +289,77 @@ fn creature_row(entity: u32, name: &str) -> Option<&'static asset_cache::monster
         .or_else(|| asset_cache::monster_models::lookup(model_rows(), name))
 }
 
+type Rig = (std::sync::Arc<asset_cache::creature::Creature>, f32);
+
 /// Exact engine-authored name mapping into a bounded private rig registry.
-/// This also supplies non-PC actors spawned only for a cutscene. The rig is
-/// decoded the first time it is asked for this session.
-pub fn creature(
-    entity: u32,
-    name: &str,
-) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
-    let registry = creatures()?;
-    let row = creature_row(entity, name)?;
-    match registry.get(row.identity) {
+/// The rig is decoded the first time it is asked for this session.
+pub fn creature(entity: u32, name: &str) -> Option<Rig> {
+    event_rig(creature_row(entity, name)?)
+}
+
+fn event_rig(row: &asset_cache::monster_models::Row) -> Option<Rig> {
+    match creatures()?.get(row.identity) {
         Ok(rig) => Some((rig?, row.scale)),
         Err(error) => {
-            log::warn!("event creature {name}: {error}");
+            log::warn!("event creature {}: {error}", row.name);
             None
         }
     }
+}
+
+/// The row that replaces what the area's plan draws `entity` with: its own
+/// `entity:` row, or its name's when the plan binds no rig (`bound`). One
+/// species name covers several models (LandSandBoat's Zu is 445 in Buburimu
+/// and 336 elsewhere), so a name never replaces the rig the plan names for
+/// this very monster: 2,584 field monsters wore a relative's body.
+fn area_row(
+    entity: u32,
+    name: &str,
+    bound: bool,
+) -> Option<&'static asset_cache::monster_models::Row> {
+    let own = format!("entity:{entity:08x}");
+    creature_row(entity, name).filter(|row| !bound || row.name == own)
+}
+
+/// The rig an area actor is drawn with instead of what the plan binds
+/// (`bound`: the plan names a registered rig for it).
+pub fn area_creature(entity: u32, name: &str, bound: bool) -> Option<Rig> {
+    event_rig(area_row(entity, name, bound)?).or_else(|| {
+        // A build older than the actor's own row still holds its name's rig.
+        let named = asset_cache::monster_models::lookup(model_rows(), name);
+        named.filter(|_| !bound).and_then(event_rig)
+    })
+}
+
+/// The rig an actor of an event is drawn with (`asset_cache::cast_models`):
+/// its own model's (Iroha, the Cardians, a town's Moogle), from whichever
+/// shelf of this build holds it. `None` for a dressed body
+/// ([`Bodies::body`]) and for one nothing is known of.
+pub fn cast_creature(entity: u32, name: &str) -> Option<Rig> {
+    use asset_cache::cast_models::{Cast, Shelf, Tables};
+    static TABLES: std::sync::OnceLock<Option<Tables>> = std::sync::OnceLock::new();
+    let tables = TABLES
+        .get_or_init(|| {
+            Tables::load()
+                .map_err(|e| log::warn!("cast models: {e}"))
+                .ok()
+        })
+        .as_ref()?;
+    let Cast::Rig(rows) = tables.cast(entity, name) else {
+        return None;
+    };
+    let rig = rows.iter().find_map(|(shelf, row)| match shelf {
+        Shelf::Event => event_rig(row),
+        Shelf::Npc => npc_look(row.model?),
+        Shelf::Trust => Some((trust_model(row.model?)?, row.scale)),
+    });
+    if rig.is_none() {
+        log::info!(
+            "event actor {entity:#010x} {name:?}: this build does not hold its rig (model {:?})",
+            rows.first().and_then(|(_, r)| r.model)
+        );
+    }
+    rig
 }
 
 /// Whether the event creature registry holds a rig for `entity` (`name`),
@@ -321,14 +376,14 @@ pub fn has_creature(entity: u32, name: &str) -> bool {
 /// `FFXI_NPC_MODELS` (`asset_cache::npc_models`; read on first use, one rig
 /// shared by every NPC of that model). Field play only: an event spawns its
 /// own actors.
-pub fn npc_model(entity: u32) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
+pub fn npc_model(entity: u32) -> Option<Rig> {
     let model = world_core::lsb_npcs::drawn_model(entity)?;
     npc_look(model)
 }
 
 /// The rig and scale of NPC model `model` of the shelf `FFXI_NPC_MODELS`
 /// (`asset_cache::npc_models`), when the shelf holds it.
-pub fn npc_look(model: u16) -> Option<(std::sync::Arc<asset_cache::creature::Creature>, f32)> {
+pub fn npc_look(model: u16) -> Option<Rig> {
     type Shelf = (
         asset_cache::creature_registry::Shelf,
         Vec<asset_cache::monster_models::Row>,
@@ -392,12 +447,8 @@ pub fn trust_model(model: u16) -> Option<std::sync::Arc<asset_cache::creature::C
 }
 
 pub fn hide_defeated(id: u32, name: &str) -> bool {
-    asset_cache::monster_models::lookup_field(
-        model_rows(),
-        name,
-        asset_cache::monster_models::field_model(id),
-    )
-    .is_some_and(|r| r.export.hidden_defeat())
+    asset_cache::monster_models::lookup_actor(model_rows(), id, name)
+        .is_some_and(|r| r.export.hidden_defeat())
 }
 
 /// Optional bounded motion/primary-alpha sidecar. Missing or invalid data
@@ -609,4 +660,26 @@ pub fn check_world(base: &Playback) -> (usize, Vec<String>) {
         }
     }
     (bodies.by_look.len(), failed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Testers saw Akbaba and Zu as big black roc-like birds: the row of the
+    /// species name replaced the rig the area's plan names for each of them.
+    #[test]
+    fn a_species_name_never_replaces_the_rig_a_plan_binds() {
+        let named = area_row(0x0106_6001, "Akbaba", false).expect("a species row");
+        assert_eq!(named.model, Some(336));
+        assert!(area_row(0x0106_6001, "Akbaba", true).is_none());
+        assert!(area_row(0x0106_6001, "Zu", true).is_none());
+        // An actor's own row still does.
+        let own = model_rows()
+            .iter()
+            .find_map(|r| r.name.strip_prefix("entity:"))
+            .and_then(|id| u32::from_str_radix(id, 16).ok())
+            .unwrap();
+        assert!(area_row(own, "Akbaba", true).is_some());
+    }
 }

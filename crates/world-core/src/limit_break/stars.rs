@@ -1856,10 +1856,9 @@ mod tests {
             assert!(won.stars.leave(&mut won.career).unwrap());
         }
         h.restore(won.clone()).unwrap();
-        assert!(send(&mut h, Command::Interact));
-        assert!(h.state().quest_hand_in_blocker().is_none());
+        // Talking to him reports the fight; his own scene answers.
         let before_report = h.checkpoint();
-        assert!(send(&mut h, Command::HandInQuest));
+        assert!(send(&mut h, Command::Interact));
         assert!(h.state().stars.completed());
         assert_eq!(
             h.state().maat_transport_blocker(),

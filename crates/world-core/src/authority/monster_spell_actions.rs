@@ -48,6 +48,11 @@ fn excluded(state: &State, id: u32) -> bool {
     monster_skill_actions::scripted(state, id) || crate::field_magic::ACTORS.contains(&id)
 }
 
+/// The live pet a cast was begun on (`None`: it is gone or down).
+fn pet_target(state: &State, pet: crate::pets::Recipient) -> Option<crate::pets::State> {
+    let p = state.pets.player();
+    (p.alive() && p.placed() && p.admits(pet)).then_some(p)
+}
 fn target_alive(state: &State, target: Option<crate::party::Member>) -> bool {
     match target {
         None => state.health.hp > 0,
@@ -57,21 +62,28 @@ fn target_alive(state: &State, target: Option<crate::party::Member>) -> bool {
         }
     }
 }
-fn in_range(state: &State, id: u32, target: Option<crate::party::Member>) -> bool {
+fn in_range(
+    state: &State,
+    id: u32,
+    target: Option<crate::party::Member>,
+    pet: Option<crate::pets::State>,
+) -> bool {
     let Some(pose) = state.area_motion.pose(id) else {
         return true;
     };
-    let at = match target {
-        None => state.player.position,
-        Some(m) => state.party_battle.actor(m).position,
+    let at = match (pet, target) {
+        (Some(pet), _) => pet.position(),
+        (None, None) => state.player.position,
+        (None, Some(m)) => state.party_battle.actor(m).position,
     };
     pose.position.distance(at) <= msp::RANGE
 }
-fn spell_target(target: Option<crate::party::Member>, itself: bool) -> SpellTarget {
-    match (itself, target) {
-        (true, _) => SpellTarget::Itself,
-        (false, None) => SpellTarget::Player,
-        (false, Some(m)) => SpellTarget::Companion(m),
+fn spell_target(cast: msp::Cast) -> SpellTarget {
+    match (cast.itself, cast.pet, cast.target) {
+        (true, ..) => SpellTarget::Itself,
+        (false, Some(pet), _) => SpellTarget::Pet(pet),
+        (false, None, None) => SpellTarget::Player,
+        (false, None, Some(m)) => SpellTarget::Companion(m),
     }
 }
 fn push(
@@ -105,7 +117,7 @@ pub(super) fn resolve(
 ) -> Result<(), String> {
     let id = round.opponent.npc_id();
     let spell = row.spell;
-    let target = spell_target(cast.target, cast.itself);
+    let target = spell_target(cast);
     if row.use_ == Use::Heal {
         let mut r = state.round_for_actor(id).unwrap_or(round);
         let before = r.enemy_hp;
@@ -114,6 +126,29 @@ pub(super) fn resolve(
         let healed = r.enemy_hp - before;
         store_control_round(state, r)?;
         push(state, round, spell, Ev::Healed(healed));
+        return Ok(());
+    }
+    if let Some(recipient) = cast.pet {
+        let Some(pet) = pet_target(state, recipient).filter(|_| row.use_ == Use::Damage) else {
+            return Ok(());
+        };
+        let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
+            state.clock.ticks(),
+            spell,
+            id,
+            level,
+            pet.level(),
+            0,
+        );
+        if divisor == 0 {
+            push(state, round, spell, Ev::Resisted(target));
+            return Ok(());
+        }
+        let base = (u32::from(crate::campaign_magic::entry(spell).potency) * u32::from(row.percent)
+            / 100)
+            .clamp(1, u32::from(u16::MAX)) as u16;
+        let n = crate::battle_magic::level_corrected(base, level, pet.level()) / u16::from(divisor);
+        monster_skill_actions::strike_pet(state, id, pet, n.max(1), true, false)?;
         return Ok(());
     }
     if !target_alive(state, cast.target) {
@@ -259,8 +294,12 @@ pub(super) fn act(state: &mut State) -> Result<(), String> {
         state.monster_casts.enter(id, role, level);
         let held = monster_skill_actions::held(state, id);
         if let Some(cast) = state.monster_casts.casting(id) {
-            if held || round.enemy_hp < cast.hp || !target_alive(state, cast.target) && !cast.itself
-            {
+            let lost = !cast.itself
+                && cast.pet.map_or_else(
+                    || !target_alive(state, cast.target),
+                    |pet| pet_target(state, pet).is_none(),
+                );
+            if held || round.enemy_hp < cast.hp || lost {
                 state.monster_casts.finish(id, role);
                 push(state, round, cast.spell, Ev::Interrupted);
                 continue;
@@ -284,8 +323,9 @@ pub(super) fn act(state: &mut State) -> Result<(), String> {
         if caster.wait > 0 || held || round.enemy_swing.is_some() || state.health.hp == 0 {
             continue;
         }
-        let target = physical_party_defender_for(state, id);
-        if !target_alive(state, target) || !in_range(state, id, target) {
+        let pet = pet_actions::defender(state, id);
+        let target = physical_party_defender_for(state, id).filter(|_| pet.is_none());
+        if !target_alive(state, target) || !in_range(state, id, target, pet) {
             continue;
         }
         let actor = target.map_or(0, |m| m as u8);
@@ -299,6 +339,8 @@ pub(super) fn act(state: &mut State) -> Result<(), String> {
                     && caster.recast(r.spell) == 0
                     && match r.use_ {
                         Use::Heal => hurt,
+                        // A pet holds none of these.
+                        Use::Enfeeble(_) if pet.is_some() => false,
                         Use::Enfeeble(effect) => state.afflictions.remaining(actor, effect) == 0,
                         Use::Damage => true,
                     }
@@ -313,15 +355,11 @@ pub(super) fn act(state: &mut State) -> Result<(), String> {
             elapsed: 0,
             target,
             itself,
+            pet: pet.and_then(|p| p.recipient()),
             hp: round.enemy_hp,
         };
         if state.monster_casts.start(id, cast) {
-            push(
-                state,
-                round,
-                row.spell,
-                Ev::Casting(spell_target(target, itself)),
-            );
+            push(state, round, row.spell, Ev::Casting(spell_target(cast)));
         }
     }
     state.monster_casts.advance();

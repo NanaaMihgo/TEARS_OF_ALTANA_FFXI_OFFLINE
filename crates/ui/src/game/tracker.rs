@@ -48,6 +48,14 @@ impl GameHud {
             oy: AT.1 as f32,
         };
         let t = self.placed_at(Element::ClassicTracker, home, frame, screen);
+        self.engine_box(t, frame);
+        for (i, (line, tint)) in rows.iter().enumerate() {
+            self.owned_text(art, t, line, (INSET, INSET + i as i32 * ROW), *tint, room);
+        }
+    }
+    /// The ground of an engine window: the client's window theme, or a dark
+    /// one without it.
+    pub(super) fn engine_box(&mut self, t: Transform, frame: (i32, i32, i32, i32)) {
         let px = self.rect_px(t, frame);
         if self.skin.is_some() {
             self.theme_under(t, frame);
@@ -61,9 +69,6 @@ impl GameHud {
             }
         }
         self.bounds.push(px);
-        for (i, (line, tint)) in rows.iter().enumerate() {
-            self.owned_text(art, t, line, (INSET, INSET + i as i32 * ROW), *tint, room);
-        }
     }
 }
 

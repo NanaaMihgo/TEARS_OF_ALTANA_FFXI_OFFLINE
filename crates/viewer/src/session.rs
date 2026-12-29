@@ -435,6 +435,7 @@ impl Session {
         self.continued_camera.take()
     }
     pub fn report_load_error(&mut self, error: String) {
+        log::error!("the area did not load: {error}");
         self.load_error = Some(format!("Continue failed: {error}"));
     }
     /// Menu input is consumed before held movement, save or dialogue keys.

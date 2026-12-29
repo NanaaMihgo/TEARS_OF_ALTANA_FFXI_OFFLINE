@@ -12,8 +12,9 @@
 //! - walking into melee reach, where the player's first swing comes before
 //!   the monster's (a new round's monster waits its full recovery);
 //! - an action that needs a fight with the target, such as a spell, job
-//!   ability, weapon skill or ranged attack on it ([`retry_provoked`]);
-//! - alter egos out with the player, who engage with their master;
+//!   ability, weapon skill or ranged attack on it ([`retry_provoked`]).
+//!   Alter egos follow their master in then, as LandSandBoat's do after the
+//!   master's first swing: having some out never wakes a distant target;
 //! - any rule that begins its round on its own: its aggression or linking,
 //!   an action that opens a fight itself.
 //!
@@ -62,13 +63,17 @@ pub(super) fn applies(s: &State, target: u32) -> bool {
             .is_some_and(|a| s.battle_group.field_actor(target, a.binding().scene))
 }
 
-/// Whether engaging `target` begins its fight now: it is in melee reach,
-/// it already fights the player, or alter egos are out (they engage with
-/// their master and act on the target at once, LandSandBoat's trust
-/// engage behaviour).
+/// Whether the player's first swing at `id` can start: it faces it, or its
+/// facing lock turns it there ([`State::may_swing_at`]).
+fn faced(s: &State, id: u32) -> bool {
+    s.facing_lock != Some(false)
+        || s.may_swing_at(s.npcs.iter().find(|n| n.id == id).map(|n| n.position))
+}
+
+/// Whether engaging `target` begins its fight now: it is in melee reach
+/// with the player facing it, or it already fights the player.
 fn begins_now(s: &State, target: u32) -> bool {
-    npc_reachable(s, target)
-        || s.trust.called() > 0
+    npc_reachable(s, target) && faced(s, target)
         || s.round_for_actor(target).is_some_and(|r| r.active())
 }
 
@@ -167,7 +172,9 @@ pub(super) fn tick(s: &mut State) {
         s.engage_pending = None;
         return;
     }
-    if free(s) && (npc_reachable(s, id) || s.trust.called() > 0) {
+    // It learns of the player by the swing, and one that faces away does
+    // not swing yet.
+    if free(s) && npc_reachable(s, id) && faced(s, id) {
         provoke(s, opponent);
     }
 }

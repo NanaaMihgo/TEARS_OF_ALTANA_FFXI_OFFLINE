@@ -250,7 +250,9 @@ pub(super) fn prepare_spell(
     base: u32,
     subject: u16,
 ) -> Result<Option<Book>, String> {
-    if !s.bard_tempo.adopted() {
+    // A spell added after the saved record's slots were fixed has none there:
+    // it is paid like any spell without the record, at its own recast.
+    if !s.bard_tempo.adopted() || channel.index().is_none() {
         return Ok(None);
     }
     let mut next = s.bard_tempo;

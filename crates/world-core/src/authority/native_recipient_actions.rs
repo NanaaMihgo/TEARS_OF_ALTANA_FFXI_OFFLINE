@@ -41,6 +41,15 @@ fn fresh_defender(s: &State, source: u32) -> Option<Recipient> {
         super::party_defender_for(s, source).map_or(Recipient::Player, Recipient::Companion);
     position(s, recipient).map(|_| recipient)
 }
+impl State {
+    /// Whom monster `id` is after in the fight it is in: the top of its
+    /// enmity as the host has it. `None` for one that does not fight.
+    pub fn monster_target(&self, id: u32) -> Option<Recipient> {
+        self.round_for_actor(id)
+            .filter(|r| r.active() && r.enemy_hp > 0)?;
+        fresh_defender(self, id)
+    }
+}
 fn friendly_snapshot(s: &State) -> Vec<Recipient> {
     pet_actions::friendly_recipients(s)
         .into_iter()

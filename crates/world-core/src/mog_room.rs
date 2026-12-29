@@ -165,6 +165,10 @@ pub struct Record {
     pub last: u32,
     /// The Mog Satchel, Sack, Case and Wardrobes, carried everywhere.
     pub bags: crate::mog_bags::Record,
+    /// The last transfer of the account bank this character knows
+    /// (`crate::account_bank`). Kept in a file of its own beside the save
+    /// (`world_host::account_bank`), not in [`Self::encode`].
+    pub bank: crate::account_bank::Known,
 }
 
 /// Another character of the save folder.

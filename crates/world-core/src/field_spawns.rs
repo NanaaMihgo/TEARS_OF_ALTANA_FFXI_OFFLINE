@@ -747,8 +747,9 @@ pub fn enemy_sources() -> Result<&'static [String], String> {
         for (notorious, level) in levels {
             let (id, chunk_head) = if notorious {
                 // re764: a notorious monster has twice its level's hit
-                // points, a quarter more damage and twice the experience
-                // (engine balance; at most the enemy bound of 10,000).
+                // points and a quarter more damage (engine balance; at most
+                // the enemy bound of 10,000). Its experience is a common
+                // monster's (`check::experience`).
                 let (hp, damage) = nm_profile(level);
                 let id = ENEMY_BASE + NM_ENEMY_OFFSET + u32::from(level);
                 (

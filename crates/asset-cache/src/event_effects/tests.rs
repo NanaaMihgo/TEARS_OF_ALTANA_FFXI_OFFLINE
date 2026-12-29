@@ -280,7 +280,7 @@ fn scene_effects_retirement_drops_only_unpublished_matching_output_and_unload_dr
         wave: 8,
         source: 4,
         external_decode: false,
-        pcm: Arc::new(formats::bgw::Music {
+        pcm: crate::held::Held::new(formats::bgw::Music {
             rate: 48000,
             channels: 1,
             samples: vec![1, 2, 3, 4],
@@ -391,7 +391,7 @@ fn scene_effects_codec_preserves_source_loop_frames_without_finite_coercion() {
         wave: 2092,
         source: 4,
         external_decode: false,
-        pcm: Arc::new(formats::bgw::Music {
+        pcm: crate::held::Held::new(formats::bgw::Music {
             rate: 48000,
             channels: 1,
             samples: vec![1, 2, 3, 4],
@@ -400,7 +400,7 @@ fn scene_effects_codec_preserves_source_loop_frames_without_finite_coercion() {
     });
     let restored = Cache::decode(&c.encode().unwrap()).unwrap();
     assert_eq!(restored, c);
-    Arc::make_mut(&mut c.sounds[0].pcm).loop_start = Some(4);
+    c.sounds[0].pcm.make_mut().loop_start = Some(4);
     assert!(c.encode().is_err());
 }
 

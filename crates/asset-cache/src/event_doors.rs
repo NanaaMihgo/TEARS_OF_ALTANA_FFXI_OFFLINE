@@ -501,7 +501,7 @@ pub fn bake_waves(zone: &mut ZoneDoors, root: &Path, log: &mut Vec<String>) {
         match crate::action_effects::bake_sound(root, wave) {
             Ok(sound) if sound.pcm.samples.len() <= MAX_SAMPLES => zone.waves.push(Wave {
                 wave,
-                pcm: sound.pcm,
+                pcm: sound.pcm.shared().clone(),
             }),
             Ok(_) => log.push(format!(
                 "zone {} wave {wave}: too long, left out",

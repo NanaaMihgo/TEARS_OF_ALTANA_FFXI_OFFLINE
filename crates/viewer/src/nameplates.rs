@@ -17,6 +17,9 @@ mod marks;
 
 /// The label id of the player's own name.
 const OWN: u32 = 0xffff_fffe;
+/// The label ids of the area's exits, and how many are named at once.
+const FIRST_EXIT: u32 = 0xffff_fe00;
+const EXITS: usize = 8;
 /// The original anchor: body height multiples above the feet.
 pub const ANCHOR: f32 = 1.3;
 pub const ANCHOR_RESTING: f32 = 0.5;
@@ -30,6 +33,15 @@ const LABEL_BOUND: usize = world_core::area::MAX_ACTORS + world_core::party::Mem
 /// id already labelled or room under [`LABEL_BOUND`].
 fn label_admits(labelled: usize, known: bool, height: f32) -> bool {
     height.is_finite() && (0.2..=32.).contains(&height) && (known || labelled < LABEL_BOUND)
+}
+
+fn note_height(heights: &mut std::collections::BTreeMap<u32, f32>, id: u32, height: f32) {
+    if label_admits(heights.len(), heights.contains_key(&id), height) {
+        heights.insert(id, height);
+    } else {
+        heights.remove(&id);
+        log::debug!("actor {id:#010x} (height {height}): the ordinary label height");
+    }
 }
 
 /// Name colour classes and their `menu ncol` indices.
@@ -176,6 +188,7 @@ pub struct Nameplates {
     dpi: u32,
     rival_height: f32,
     actor_heights: std::collections::BTreeMap<u32, f32>,
+    exits: Vec<world_core::interaction::Npc>,
     own_name: Option<String>,
     marks: marks::Marks,
     /// Actors whose overhead name the running event hid (op 0x92).
@@ -203,6 +216,7 @@ impl Nameplates {
             dpi: 0,
             rival_height: 1.75,
             actor_heights: Default::default(),
+            exits: Vec::new(),
             own_name: None,
             marks: marks::Marks::new(format),
             event_hidden: Default::default(),
@@ -231,19 +245,11 @@ impl Nameplates {
     pub fn set_creature_rival(&mut self) {
         self.rival_height = 2.95;
     }
-    pub fn set_actor_height(&mut self, id: u32, height: f32) -> Result<(), String> {
-        if !label_admits(
-            self.actor_heights.len(),
-            self.actor_heights.contains_key(&id),
-            height,
-        ) {
-            return Err(format!(
-                "Invalid area label height/count (actor {id:#010x}, height {height}, {} labelled).",
-                self.actor_heights.len()
-            ));
-        }
-        self.actor_heights.insert(id, height);
-        Ok(())
+    /// The label height of a drawn body. A body too flat, too tall or too
+    /// many to measure (the Symphonic Curator's is a marker a few millimetres
+    /// high) keeps the ordinary height: a name never stops an area loading.
+    pub fn set_actor_height(&mut self, id: u32, height: f32) {
+        note_height(&mut self.actor_heights, id, height);
     }
     /// re763: forget a body presentation let go (a streamed town
     /// resident): its height and its label.
@@ -251,8 +257,22 @@ impl Nameplates {
         self.actor_heights.remove(&id);
         self.plates.retain(|p| p.id != id);
     }
+    /// The places beyond the area's exits, named over the lines across them.
+    pub fn set_exits(&mut self, exits: &[(Vec3, String)]) {
+        self.exits = exits
+            .iter()
+            .take(EXITS)
+            .enumerate()
+            .map(|(i, (position, name))| world_core::interaction::Npc {
+                id: FIRST_EXIT + i as u32,
+                name: name.clone(),
+                position: *position,
+                pages: vec![],
+            })
+            .collect();
+    }
     /// Body height (feet to top of the model).
-    fn height(&self, id: u32) -> f32 {
+    pub fn height(&self, id: u32) -> f32 {
         body_height(&self.actor_heights, self.rival_height, id)
     }
     /// Where a label sits: the original anchor in gameplay presentation,
@@ -346,6 +366,7 @@ impl Nameplates {
             .chain(companions.iter())
             .chain(own.iter())
             .chain(door.iter())
+            .chain(self.exits.iter())
         {
             let is_door = door.as_ref().is_some_and(|d| d.id == npc.id);
             if npc.id < 0xfff00000 && !is_door && !state.npc_visible(npc.id)
@@ -379,12 +400,9 @@ impl Nameplates {
             } else {
                 self.anchor(state, npc.id, position)
             };
-            // The leaf the name stands in is no wall before it.
-            let hidden = match leaf {
-                Some(d) => !d.in_sight(&state.collision, view.camera.1),
-                None => state.collision.segment_hit(view.camera.1, head).is_some(),
-            };
-            if distance > 80. || hidden {
+            // The wall test is the dear one: only a name near enough and on
+            // the screen comes to it (an area holds hundreds of monsters).
+            if distance > 80. {
                 continue;
             }
             // The original skips anchors closer than about one unit (clip w < 1),
@@ -394,11 +412,19 @@ impl Nameplates {
             {
                 continue;
             }
+            // The leaf the name stands in is no wall before it.
+            let hidden = match leaf {
+                Some(d) => !d.in_sight(&state.collision, view.camera.1),
+                None => state.collision.segment_hit(view.camera.1, head).is_some(),
+            };
+            if hidden {
+                continue;
+            }
             let index = if let Some(index) = self.plates.iter().position(|p| p.id == npc.id) {
                 index
             } else {
                 if self.plates.len()
-                    == world_core::area::MAX_ACTORS + world_core::party::MAX_MEMBERS + 1
+                    == world_core::area::MAX_ACTORS + world_core::party::MAX_MEMBERS + 1 + EXITS
                 {
                     continue;
                 }
@@ -846,6 +872,9 @@ pub fn kind(state: &PlayState, id: u32) -> Kind {
             Kind::Pc
         };
     }
+    if (FIRST_EXIT..FIRST_EXIT + EXITS as u32).contains(&id) {
+        return Kind::Npc;
+    }
     if id >= 0xfff00000 {
         return Kind::Party;
     }
@@ -991,6 +1020,17 @@ mod tests {
         assert!(label_admits(area + 6, true, 1.7));
         for bad in [0.1, 33., f32::NAN, f32::INFINITY] {
             assert!(!label_admits(0, false, bad));
+        }
+    }
+    #[test]
+    fn a_marker_body_keeps_the_ordinary_label_height() {
+        let mut heights = Default::default();
+        note_height(&mut heights, 1, 1.2);
+        assert_eq!(body_height(&heights, 1.75, 1), 1.2);
+        let ordinary = body_height(&heights, 1.75, 2);
+        for odd in [0.003, 40., f32::NAN] {
+            note_height(&mut heights, 2, odd);
+            assert_eq!(body_height(&heights, 1.75, 2), ordinary);
         }
     }
     #[test]

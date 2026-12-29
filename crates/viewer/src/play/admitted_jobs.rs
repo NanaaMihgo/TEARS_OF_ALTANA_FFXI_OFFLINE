@@ -826,8 +826,22 @@ impl PlayState {
         // re796: a Geomancer or Rune Fencer support job's rows.
         let support = world_core::job_content::rules_for(self.career)
             .ok()
-            .and_then(|rules| self.career.support_level_for_selected(rules).ok().flatten())
-            .map(|(j, _)| j);
+            .and_then(|rules| self.career.support_level_for_selected(rules).ok().flatten());
+        // A support job's level 76-99 abilities, but its SP ability.
+        if let Some((sub, level)) = support.filter(|(_, l)| *l > world_core::post75::FROZEN_LEVEL) {
+            rows.extend(post75_rows(sub).into_iter().filter(|r| {
+                matches!(r.command, Command::Post75Ability(a)
+                    if world_core::post75_abilities::learned(None, 0, Some((sub, level)), a))
+            }));
+        }
+        if let Some((sub, level)) = support {
+            rows.extend(kit_rows(sub).into_iter().filter(|r| {
+                matches!(r.command, Command::JobKit(a)
+                    if world_core::authority::kit_level(self.career, a)
+                        .is_some_and(|_| level >= a.definition().level))
+            }));
+        }
+        let support = support.map(|(j, _)| j);
         if let Some(sub) = support.filter(|j| j.expansion().is_some() && *j != job) {
             rows.extend(catalogue(sub));
         }
@@ -1123,7 +1137,7 @@ mod tests {
             .award(
                 world_core::campaign::progression()
                     .unwrap()
-                    .threshold(50)
+                    .threshold(44)
                     .unwrap(),
                 world_core::job_content::rules_for(career).unwrap(),
             )
@@ -1139,7 +1153,7 @@ mod tests {
         assert!(play.field_battle_ability_visible(Ability::DivineSeal as u16));
         assert!(
             !play.field_battle_ability_visible(Ability::Aggressor as u16),
-            "WAR support is capped at25"
+            "a support Warrior is held to the main job's 44"
         );
         assert!(!play.field_battle_ability_visible(Ability::Focus as u16));
         assert!(play

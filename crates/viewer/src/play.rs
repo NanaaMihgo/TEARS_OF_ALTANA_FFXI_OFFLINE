@@ -180,6 +180,8 @@ const AUTOSAVE_CLOCK_JUMP: u64 = 60 * 60;
 
 pub struct PlayState {
     authority: Client,
+    /// The drawn heights of spots bodies stand at.
+    ramps: crate::ramps::Ramps,
     debug_tools: bool,
     /// The large map is open (`/map`, Shift+F2; `crate::area_map`).
     pub(crate) area_map_open: bool,
@@ -235,6 +237,13 @@ pub struct PlayState {
     room_page: mog_room::Page,
     /// The routine the room moogle plays next (`asset_cache::mog_moogle`).
     pub moogle_cue: std::cell::Cell<Option<[u8; 4]>>,
+    /// The row of the open item list (items, storage, shop) that was selected
+    /// last ([`Self::list_row`]).
+    list_spot: std::cell::Cell<usize>,
+    /// The last word of the account bank shown (`account_bank::View::note`).
+    bank_note: u32,
+    /// The equipment screen's numbers ([`gear::numbers`]).
+    gear_numbers: std::cell::RefCell<Option<(gear::numbers::Key, gear::numbers::Numbers)>>,
     /// re794: the open merit menu (Abilities panel, N).
     merit_menu: Option<merits::MeritMenu>,
     /// re799: the open job point menu (Abilities panel or merit menu, O).
@@ -461,6 +470,33 @@ pub struct AbilityUse {
     pub target: Option<u32>,
 }
 // Presentation can inspect authority state but cannot mutate it through deref.
+/// A Geomancy spell or Foil being cast at tick `now`: its retail id and the
+/// ticks left.
+fn geomancy_cast(cast: world_core::expansion_runtime::Casting, now: u64) -> Option<(u16, u16)> {
+    use world_core::expansion_runtime::Intent;
+    let id = match cast.intent {
+        Intent::Cast(index) => world_core::geomancy::spell(index)?.id,
+        Intent::Foil => world_core::rune_fencer::FOIL_SPELL,
+        Intent::Ability(_) | Intent::Rune(_) => return None,
+    };
+    let left = cast.ready_at.saturating_sub(now);
+    Some((id, left.min(u64::from(u16::MAX)) as u16))
+}
+#[cfg(test)]
+#[test]
+fn a_geomancy_cast_tells_its_spell_and_time_left() {
+    use world_core::expansion_runtime::{Casting, Intent};
+    let cast = |intent| Casting {
+        intent,
+        ready_at: 100,
+        target: None,
+        mp: 0,
+    };
+    let id = world_core::geomancy::spell(0).unwrap().id;
+    assert_eq!(geomancy_cast(cast(Intent::Cast(0)), 40), Some((id, 60)));
+    assert_eq!(geomancy_cast(cast(Intent::Foil), 120), Some((840, 0)));
+}
+
 impl std::ops::Deref for PlayState {
     type Target = State;
     fn deref(&self) -> &State {
@@ -884,6 +920,7 @@ impl PlayState {
             area_map_open: false,
             wide_scan_open: false,
             scanned: None,
+            ramps: Default::default(),
             debug_tools: {
                 // The host's developer-only grants (`/debug` in chat) have
                 // a switch of their own: `FFXI_DEBUG_GAMEPLAY` swaps the
@@ -1005,6 +1042,9 @@ impl PlayState {
             room_menu: None,
             room_page: Default::default(),
             moogle_cue: Default::default(),
+            list_spot: Default::default(),
+            gear_numbers: Default::default(),
+            bank_note: 0,
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
@@ -1128,6 +1168,24 @@ impl PlayState {
             _ => None,
         };
         real.or(legacy).unwrap_or(CastPhase::Idle)
+    }
+    /// The song, ninjutsu, Blue Magic or Geomancy under way: its retail id
+    /// and the ticks left.
+    pub fn other_cast(&self) -> Option<(u16, u16)> {
+        if !self.online() {
+            return None;
+        }
+        let song = self
+            .bard_runtime
+            .pending(world_core::bard_music::Source::Player)
+            .map(|p| (p.quote.song.native(), p.remaining));
+        let ninjutsu = || {
+            let cast = self.ninja_runtime.pending()?;
+            Some((cast.quote.native, cast.remaining))
+        };
+        song.or_else(ninjutsu)
+            .or_else(|| self.blue_book.pending())
+            .or_else(|| geomancy_cast(self.expansion.casting?, self.clock.ticks()))
     }
     /// Stage S4b: the engine-authored cast family of the spell being cast
     /// (or last cast): by the spell's retail id range
@@ -1880,12 +1938,18 @@ impl PlayState {
             ));
         }
         self.watch_mog_house_entrance(before);
+        // What settling the account bank moved, or why it refused.
+        let news = self.bank.note.clone();
+        if let Some((n, text)) = news.filter(|(n, _)| *n != self.bank_note) {
+            self.bank_note = n;
+            self.set_notice(Some(text));
+        }
         // re878: the line and the fight.
         self.fishing_tick(dt);
         // The running macro's next line.
         self.macro_tick();
         let moogle_menu =
-            self.room_menu.is_some() || self.storage_menu.is_some_and(|m| m.is_safe());
+            self.room_menu.is_some() || self.storage_menu.is_some_and(|m| m.is_moogles());
         if !self.in_mog_house() && (self.room.is_some() || moogle_menu && !self.with_moogle()) {
             self.clear_room();
         }
@@ -3509,7 +3573,7 @@ impl PlayState {
             let jobs = self.career.campaign().map(|_| ui::game::JobService {
                 support_mode: self.support_menu,
                 support_status: if self.career.support().ready() {
-                    "Support level uses earned EXP, capped at half your main level. No support EXP."
+                    "Support level uses earned EXP, up to your main level. No support EXP."
                         .into()
                 } else if self.career.support().pending_zone() {
                     "Leave Selbina before choosing support.".into()
@@ -3538,6 +3602,10 @@ impl PlayState {
                 } else {
                     self.job_selection_blocker().map(str::to_owned)
                 },
+                locked: (0..world_core::jobs::Job::ROSTER.len())
+                    .filter(|row| self.job_row_locked(*row))
+                    .map(|row| row as u8)
+                    .collect(),
             });
             let mut spells = self
                 .real_magic
@@ -3755,6 +3823,10 @@ impl PlayState {
                             },
                             job.label()
                         ));
+                    }
+                    // A job whose quest is still to do.
+                    if self.job_quest_blocker(job).is_some() {
+                        return Some(format!("{} | locked: do its quest", job.label()));
                     }
                     // re795: a locked expansion job says how it is unlocked.
                     if !self.career.job_unlocked(job) {
@@ -4336,6 +4408,7 @@ impl PlayState {
                 Hit::ChooseJob(index),
             ) if usize::from(index) < progress.len()
                 && usize::from(index) < world_core::jobs::Job::ROSTER.len()
+                && !self.job_row_locked(index.into())
                 && self.career.campaign().is_some() =>
             {
                 self.career_choice = Some(usize::from(index) + 2);
@@ -4660,6 +4733,47 @@ impl PlayState {
         .id;
         self.notice = None;
     }
+    /// The selected row of an item list: `wanted`, or, once that is gone (the
+    /// last one stored, sold, used or dropped), the row that took its place.
+    fn list_row<T: Copy + PartialEq>(&self, rows: &[T], wanted: Option<T>) -> Option<T> {
+        let Some(wanted) = wanted else {
+            self.list_spot.set(0);
+            return rows.first().copied();
+        };
+        if let Some(at) = rows.iter().position(|r| *r == wanted) {
+            self.list_spot.set(at);
+            return Some(wanted);
+        }
+        let last = rows.len().checked_sub(1)?;
+        Some(rows[self.list_spot.get().min(last)])
+    }
+    /// Whether row `row` of the job list is a job the character does not have
+    /// yet: grey, and not chosen.
+    fn job_row_locked(&self, row: usize) -> bool {
+        world_core::jobs::Job::ROSTER
+            .get(row)
+            .is_some_and(|job| self.job_locked(*job))
+    }
+    /// The same for a row of the whole panel ([`Self::JOB_BASE`]).
+    fn choice_locked(&self, index: usize) -> bool {
+        self.career.campaign().is_some()
+            && (Self::JOB_BASE..Self::MAGIC_BASE).contains(&index)
+            && self.job_row_locked(index - Self::JOB_BASE)
+    }
+    /// `index`, or the first row after it that is no such job.
+    fn past_locked(&self, mut index: usize) -> usize {
+        while self.choice_locked(index) {
+            index += 1;
+        }
+        // No spell row after the jobs: back up to one that can be chosen.
+        if index >= Self::MAGIC_BASE + self.magic_row_count() {
+            index = Self::MAGIC_BASE - 1;
+            while self.choice_locked(index) {
+                index -= 1;
+            }
+        }
+        index
+    }
     /// Menu entries 0 and 1 sit above the job rows; the job rows occupy
     /// `JOB_BASE..MAGIC_BASE` and the spell rows start at `MAGIC_BASE`. Deriving the
     /// base from the roster keeps the two bands apart as the roster grows.
@@ -4759,14 +4873,24 @@ impl PlayState {
                     self.command(Command::SelectSupportJob(None));
                 }
                 KeyCode::Escape | KeyCode::KeyK => self.career_choice = None,
-                KeyCode::ArrowUp => self.career_choice = Some(selected.saturating_sub(1)),
+                KeyCode::ArrowUp => {
+                    let mut to = selected.saturating_sub(1);
+                    // The jobs not had yet are passed over.
+                    while to > Self::JOB_BASE && self.choice_locked(to) {
+                        to -= 1;
+                    }
+                    if self.choice_locked(to) {
+                        to = Self::JOB_BASE - 1;
+                    }
+                    self.career_choice = Some(to);
+                }
                 KeyCode::ArrowDown => {
-                    self.career_choice =
-                        Some((selected + 1).min(if self.career.campaign().is_some() {
-                            (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
-                        } else {
-                            1
-                        }))
+                    let to = (selected + 1).min(if self.career.campaign().is_some() {
+                        (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
+                    } else {
+                        1
+                    });
+                    self.career_choice = Some(self.past_locked(to));
                 }
                 KeyCode::Enter
                     if (Self::JOB_BASE..Self::MAGIC_BASE).contains(&selected)
@@ -4805,14 +4929,16 @@ impl PlayState {
                 KeyCode::KeyC => {
                     self.cast_selected_magic();
                 }
-                KeyCode::PageUp => self.career_choice = Some(selected.saturating_sub(5)),
+                KeyCode::PageUp => {
+                    self.career_choice = Some(self.past_locked(selected.saturating_sub(5)))
+                }
                 KeyCode::PageDown => {
                     let last = if self.career.campaign().is_some() {
                         (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
                     } else {
                         self.real_magic.spells().len().saturating_sub(1)
                     };
-                    self.career_choice = Some((selected + 5).min(last));
+                    self.career_choice = Some(self.past_locked((selected + 5).min(last)));
                 }
                 KeyCode::Enter => {
                     if let Some(spell) = self.selected_dark_magic(selected) {
@@ -7271,7 +7397,7 @@ impl PlayState {
                     "{} casting {:.2}/{:.2}s{}",
                     cast.spell.definition().label,
                     f32::from(cast.elapsed) / 60.,
-                    f32::from(self.real_magic.definition(cast.spell).casting_ticks) / 60.,
+                    f32::from(self.real_cast_ticks().unwrap_or(1)) / 60.,
                     if cast.free { " (Manafont)" } else { "" }
                 )
             } else {
@@ -7833,7 +7959,7 @@ impl PlayState {
     /// `at` with its height drawn over stairs as over a ramp
     /// ([`world_core::collision::CollisionWorld::ramp`]).
     fn on_ramp(&self, at: Vec3) -> Vec3 {
-        Vec3::new(at.x, self.collision.ramp(at), at.z)
+        Vec3::new(at.x, self.ramps.height(&self.collision, at), at.z)
     }
     /// re880: feed the drawn player this frame's host tick and position,
     /// seen at `now` seconds on the drawn clock.
@@ -8293,6 +8419,9 @@ pub fn pause_title_row(retreat: bool) -> usize {
     ui::game::pause_title_row(retreat)
 }
 pub fn resident_far(state: &PlayState, id: u32) -> bool {
+    if state.event_set_aside.contains(&id) {
+        return true;
+    }
     // re772: a streamed field spawn without a body, or beyond the draw
     // distance unless it is the target or fighting.
     if state.field_streaming.contains(&id) {
@@ -8300,9 +8429,7 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
             || (!field_kept(state, id) && beyond(state, id, state.draw_range));
     }
     state.town_residents.contains(&id)
-        && (!state.streamed_residents.contains(&id)
-            || state.event_set_aside.contains(&id)
-            || beyond(state, id, state.draw_range))
+        && (!state.streamed_residents.contains(&id) || beyond(state, id, state.draw_range))
 }
 
 /// An event starts: the town residents stop streaming, and the field
@@ -8314,10 +8441,23 @@ pub fn resident_far(state: &PlayState, id: u32) -> bool {
 /// `engine::event::mode`), every frame, until it ends. Before, every town
 /// resident stood aside for any event, so talking to a resident whose talk
 /// is an owned event made all the others vanish.
-pub fn set_aside_event_cast(state: &mut PlayState, in_cast: impl Fn(u32) -> bool) {
+///
+/// `played` says whether the event plays an actor with the area's own body.
+pub fn set_aside_event_cast(
+    state: &mut PlayState,
+    in_cast: impl Fn(u32) -> bool,
+    played: impl Fn(u32) -> bool,
+) {
     state.residents_parked = true;
+    let shown: Vec<u32> = world_core::lsb_npcs::DOUBLES
+        .into_iter()
+        .filter(|(double, shown)| in_cast(*double) && !played(*shown))
+        .map(|(_, shown)| shown)
+        .collect();
     state.event_set_aside =
         event_cast_set_aside(&state.town_residents, state.talking_resident, in_cast);
+    // The one shown makes room for the double the event draws in its place.
+    state.event_set_aside.extend(shown);
 }
 
 /// The residents among `residents` an event sets aside: those in its cast,
@@ -8409,6 +8549,9 @@ pub fn is_streamed(state: &PlayState, id: u32) -> bool {
 /// How far actor `id` has faded in (0..=1); 1 for an actor that does not
 /// stream.
 pub fn presence(state: &PlayState, id: u32) -> f32 {
+    if state.event_set_aside.contains(&id) {
+        return 0.;
+    }
     if is_streamed(state, id) {
         state.presence.get(&id).copied().unwrap_or(0.)
     } else {
@@ -8427,7 +8570,7 @@ pub fn actor_drawn(state: &PlayState, id: u32) -> bool {
 /// (target `stream`, with its distance), to find where actors pop in.
 pub fn step_presence(state: &mut PlayState, id: u32, dt: f32) -> f32 {
     if !is_streamed(state, id) {
-        return 1.;
+        return presence(state, id);
     }
     let near = !resident_far(state, id);
     let parked = state.event_set_aside.contains(&id);
@@ -8497,13 +8640,9 @@ pub fn npc_model(state: &PlayState, npc: &Npc) -> Mat4 {
         return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
     }
     if let Some(pose) = state.area_motion.pose(npc.id) {
-        let heading = if pose.phase == world_core::area_motion::Phase::Engaged {
-            let d = state.player.position - pose.position;
-            d.x.atan2(d.z)
-        } else {
-            pose.heading
-        };
-        return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
+        // In a fight too: the host turns a monster to whoever tops its
+        // enmity (the player, an alter ego or a pet).
+        return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(pose.heading), drawn);
     }
     // re750: a town NPC at its retail spot keeps its retail facing
     // (`lsb_npcs`); re707: a town shopkeeper at its authored shop spot faces
@@ -11626,6 +11765,30 @@ mod tests {
         );
         assert!(!play.modal_input(&blocked, Hit::ChangeJob(3)));
         play.toggle_pause();
+        // With the job quests on, a job still to earn is grey and neither the
+        // pointer nor the keys choose it, as main job or support job.
+        play.set_session_rules(world_core::session_rules::Rules::default().with_job_quests(true));
+        let shown = play.game_modal().unwrap();
+        let bard = Job::ROSTER.iter().position(|j| *j == Job::Bard).unwrap() as u8;
+        let Modal::Career { jobs: Some(j), .. } = &shown else {
+            panic!("no job list");
+        };
+        assert!(j.locked.contains(&bard) && !j.locked.contains(&2));
+        assert!(!play.modal_input(&shown, Hit::ChooseJob(bard)));
+        assert!(play.support_selection_blocker(Some(Job::Bard)).is_some());
+        for key in [
+            KeyCode::ArrowDown,
+            KeyCode::PageDown,
+            KeyCode::PageUp,
+            KeyCode::ArrowUp,
+        ] {
+            for _ in 0..30 {
+                play.key(key, false);
+                let at = play.career_choice.unwrap();
+                assert!(!play.choice_locked(at), "{key:?} chose row {at}");
+            }
+        }
+        play.set_session_rules(Default::default());
         play.key(KeyCode::Escape, false);
         play.key(KeyCode::KeyI, false);
         let inventory = play.game_modal().unwrap();
@@ -15913,7 +16076,17 @@ mod tests {
 
         // The end (finished, skipped or dropped) returns everyone.
         let mut play = PlayState::new(&lock_test_floor(false)).unwrap();
-        set_aside_event_cast(&mut play, |_| true);
+        // Kupipi's double (the entity that holds her events) plays them in
+        // her place, so she makes room, unless the event plays her too.
+        let (double, kupipi) = world_core::lsb_npcs::DOUBLES[0];
+        set_aside_event_cast(&mut play, |id| id == double, |id| id == kupipi);
+        assert!(play.event_set_aside.is_empty());
+        set_aside_event_cast(&mut play, |id| id == double, |_| false);
+        assert!(play.event_set_aside.contains(&kupipi));
+        assert!(resident_far(&play, kupipi) && !actor_drawn(&play, kupipi));
+        return_event_cast(&mut play);
+        assert!(actor_drawn(&play, kupipi));
+        set_aside_event_cast(&mut play, |_| true, |_| false);
         assert!(play.residents_parked, "residents stop streaming");
         play.talking_resident = Some(TALKER);
         play.event_set_aside.insert(CAST);
@@ -17444,7 +17617,7 @@ mod tests {
         (play, scene, enemy)
     }
 
-    fn martial_ui_fixture(job: world_core::jobs::Job) -> (PlayState, u64, u32) {
+    pub(super) fn martial_ui_fixture(job: world_core::jobs::Job) -> (PlayState, u64, u32) {
         use world_core::{
             area::{Actor, Binding, Definition, Role},
             campaign::Campaign,
@@ -19356,6 +19529,111 @@ mod tests {
         play.open_mog_bag(3);
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none(), "{:?}", play.game_modal());
+    }
+    /// The cursor stays where it was in a list once its item is gone: on the
+    /// next one, not back at the top.
+    #[test]
+    fn the_cursor_goes_to_the_next_item_when_one_is_stored() {
+        use world_core::inventory::Item;
+        let mut play = campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            let cp = cp.data_mut();
+            cp.inventory.enable_loadout(cp.career, cp.journey).unwrap();
+            for item in [
+                Item::BronzeHarness,
+                Item::LeatherVest,
+                Item::Robe,
+                Item::BronzeCap,
+                Item::BronzeMittens,
+            ] {
+                assert!(cp.inventory.add(item, 1));
+            }
+        });
+        let selected = |play: &PlayState| match play.game_modal() {
+            Some(ui::game::Modal::Storage {
+                choices, selected, ..
+            }) => (
+                choices.iter().position(|c| Some(c.id) == selected).unwrap(),
+                choices.iter().map(|c| c.id).collect::<Vec<_>>(),
+            ),
+            other => panic!("{other:?}"),
+        };
+        play.open_mog_bag(0);
+        let (at, ids) = selected(&play);
+        assert!(ids.len() >= 4, "{ids:?}");
+        let second = 1;
+        for _ in at..second {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::End, false);
+        play.key(KeyCode::Enter, false);
+        let (now, left) = selected(&play);
+        assert_eq!(left.len(), ids.len() - 1);
+        assert_eq!((now, left[now]), (second, ids[second + 1]));
+        // The wheel steps the list.
+        assert!(play.list_wheel(1.));
+        assert_eq!(selected(&play).0, second - 1);
+        assert!(play.list_wheel(-1.));
+        // The last one stored leaves the cursor on the new last one.
+        for _ in 0..left.len() {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::End, false);
+        play.key(KeyCode::Enter, false);
+        let (now, left) = selected(&play);
+        assert_eq!(now, left.len() - 1);
+        // The item list, when one is dropped, sold or used up.
+        play.key(KeyCode::Escape, false);
+        play.key(KeyCode::Escape, false);
+        if play.paused {
+            play.toggle_pause();
+        }
+        play.open_items();
+        let rows = play.item_choices();
+        play.items.as_mut().unwrap().selected = Some(rows[1]);
+        assert_eq!(play.selected_entry(), Some(rows[1]));
+        let Some(item) = Item::decode(rows[1].item_id()).ok() else {
+            panic!("a bag item");
+        };
+        let count = play.inventory.count(item);
+        assert_eq!(play.item_discard_blocker(item, count, count), None);
+        assert!(play.command(Command::DiscardItem {
+            item,
+            count,
+            expected: count,
+        }));
+        assert_eq!(play.selected_entry(), Some(rows[2]));
+    }
+
+    /// What has no place in the bag is found in the crafting satchel, which
+    /// opens like the other bags and says what it is.
+    #[test]
+    fn the_crafting_satchel_opens_from_the_field() {
+        use ui::game::Modal;
+        const SHANK: u16 = 2832;
+        let mut play = campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            let satchel = cp.data_mut().crafts.satchel_for_mut(SHANK);
+            assert!(satchel.add(SHANK, 2));
+        });
+        play.open_crafting_satchel();
+        let Some(Modal::Storage {
+            title,
+            choices,
+            blocker,
+            others,
+            ..
+        }) = play.game_modal()
+        else {
+            panic!("no satchel");
+        };
+        assert_eq!(title, "Crafting Satchel");
+        assert!(others, "Tab goes on to the other bags");
+        assert_eq!((choices.len(), choices[0].count), (1, 2));
+        assert_eq!(choices[0].label, world_core::crafting::item_name(SHANK));
+        assert_eq!(blocker.as_deref(), Some(storage::SATCHEL_HELP));
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.crafts.satchel_for(SHANK).count(SHANK), 2);
+        play.key(KeyCode::Escape, false);
+        assert!(play.game_modal().is_none());
     }
     #[test]
     fn mp_merit_selection_never_aliases_thief_adoption_when_keyboard_confirms_a_blocked_row() {

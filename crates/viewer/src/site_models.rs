@@ -25,6 +25,16 @@ pub const RANGE: f32 = crate::play::RESIDENT_RANGE;
 /// a little over the throw).
 const STEAM: u64 = 150;
 
+/// A drawn creature whose look is made of effects (an elemental, a summoned
+/// spirit): its model, where it stands and its bones (source frame, actor
+/// space).
+pub struct Body {
+    pub id: u32,
+    pub site: Site,
+    pub world: Mat4,
+    pub bones: Vec<Mat4>,
+}
+
 struct Running {
     id: u32,
     presenter: Presenter,
@@ -36,6 +46,8 @@ struct Running {
 pub struct SiteModels {
     cache: Option<Option<Arc<Cache>>>,
     running: Vec<Running>,
+    /// The creatures' looks.
+    bodies: Vec<Running>,
     /// The steam of the geysers that have gone off (`world_core::geysers`).
     steam: Vec<Running>,
 }
@@ -60,6 +72,16 @@ pub fn site_of(state: &PlayState, id: u32) -> Option<Site> {
         _ => None,
     }
 }
+
+impl Running {
+    fn site(&self) -> Site {
+        self.presenter.model().site
+    }
+}
+
+/// ENGINE-AUTHORED: how many ticks a creature's look has already run when it
+/// is first drawn, past its appear routine's arrival flare.
+const ARRIVED: u64 = 300;
 
 impl SiteModels {
     fn cache(&mut self) -> Option<&Arc<Cache>> {
@@ -90,12 +112,14 @@ impl SiteModels {
 
     /// Advance every site near the player to host tick `ticks` and pose its
     /// particles' renderers, seen from `eye`.
+    #[allow(clippy::too_many_arguments)]
     pub fn renderers(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         format: wgpu::TextureFormat,
         state: &PlayState,
+        creatures: &[Body],
         eye: Vec3,
         ticks: u64,
     ) -> Result<Vec<&mut MeshRenderer>, String> {
@@ -144,6 +168,44 @@ impl SiteModels {
             r.presenter.look_from(presentation().transform_point3(eye));
             r.presenter.advance_to(tick, world);
             let back = *actor * presentation() * world.inverse();
+            let draws: Vec<_> = r
+                .presenter
+                .draws()
+                .into_iter()
+                .filter_map(|mut d| {
+                    d.matrix = back * d.matrix;
+                    d.matrix.is_finite().then_some(d)
+                })
+                .collect();
+            let visuals = r.presenter.model().particles.visuals();
+            out.extend(r.pool.update(device, queue, format, visuals, &draws, eye)?);
+        }
+        self.bodies
+            .retain(|r| creatures.iter().any(|b| b.id == r.id && b.site == r.site()));
+        for body in creatures {
+            if self.bodies.iter().any(|r| r.id == body.id) {
+                continue;
+            }
+            let Some(model) = cache.model(body.site) else {
+                continue;
+            };
+            self.bodies.push(Running {
+                id: body.id,
+                presenter: Presenter::standing(model.clone(), u64::from(body.id)),
+                pool: ParticlePool::with_light(renderer::lighting::LightKind::Local),
+                // Already here when the player meets it: past its arrival.
+                start: ticks.saturating_sub(ARRIVED),
+            });
+        }
+        for r in &mut self.bodies {
+            let Some(body) = creatures.iter().find(|b| b.id == r.id) else {
+                continue;
+            };
+            let world = presentation().inverse() * body.world * presentation();
+            let tick = ticks.saturating_sub(r.start).min(u64::from(u32::MAX)) as u32;
+            r.presenter.look_from(presentation().transform_point3(eye));
+            r.presenter.advance_posed(tick, world, &body.bones);
+            let back = body.world * presentation() * world.inverse();
             let draws: Vec<_> = r
                 .presenter
                 .draws()
@@ -210,6 +272,7 @@ impl SiteModels {
     /// Forget every running site (a new scene).
     pub fn clear(&mut self) {
         self.running.clear();
+        self.bodies.clear();
         self.steam.clear();
     }
 }

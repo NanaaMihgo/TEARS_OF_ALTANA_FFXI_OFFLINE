@@ -392,26 +392,28 @@ impl State {
         (self.gear(Mod::BurstBonus) + self.gear(Mod::KeptBurstBonus)).min(40)
             + self.gear(Mod::BurstBonusUncapped)
     }
-    /// How the worn gear's magic evasion moves the chance to land (in
-    /// percent) of an enemy's spell of an element on the player.
-    pub(super) fn gear_evasion_shift(&self, native: u16, caster: u8) -> i16 {
-        let element = crate::magic_hit::spell(native).map(|row| row.element);
+    /// The worn gear's (and the meal's) magic evasion against an element.
+    pub(super) fn gear_element_evasion(&self, element: u8) -> i32 {
         // LandSandBoat's bar spells are evasion of their element; the gear's
         // part of one counts here.
         let bar = self
             .real_magic
             .complete_effects()
             .at(0, 1)
-            .is_some_and(|b| element == Some(((b.spell - 60) % 6) as u8));
-        let evasion = self.gear(Mod::MagicEvasion)
-            + if bar {
-                self.gear(Mod::BarspellEvasion)
-            } else {
-                0
-            }
-            + element
-                .and_then(Mod::element_evasion)
-                .map_or(0, |m| self.gear(m));
+            .is_some_and(|b| element == ((b.spell - 60) % 6) as u8);
+        let gear = Mod::element_evasion(element).map_or(0, |m| self.gear(m));
+        gear + if bar {
+            self.gear(Mod::BarspellEvasion)
+        } else {
+            0
+        }
+    }
+    /// How the worn gear's magic evasion moves the chance to land (in
+    /// percent) of an enemy's spell of an element on the player.
+    pub(super) fn gear_evasion_shift(&self, native: u16, caster: u8) -> i16 {
+        let element = crate::magic_hit::spell(native).map(|row| row.element);
+        let evasion =
+            self.gear(Mod::MagicEvasion) + element.map_or(0, |e| self.gear_element_evasion(e));
         let threshold = crate::control_magic::resist_threshold(
             caster,
             crate::melee_skills::career_level(self.career),
@@ -463,6 +465,51 @@ impl State {
                 self.corsair_roll
                     .strength(crate::corsair_rolls::Effect::FastCast),
             ))
+    }
+    /// The percent of its casting time the spell being cast takes, under Fast
+    /// Cast, Elemental Celerity, gear and the Scholar's arts.
+    pub(crate) fn real_cast_percent(&self) -> u16 {
+        let cast = self.real_magic.cast();
+        let gear = cast.map_or(0, |cast| {
+            super::scholar_actions::gear_grimoire(self, cast.spell)
+                + self.gear_cure_cast(cast.spell)
+        }) + self.gear(Mod::FastCast);
+        let percent = if self.party_battle.traits_extra.enabled() {
+            cast.map_or(100, |cast| {
+                // The Fast Cast (RDM), Healing Magic Cast Time (WHM) and
+                // Elemental Celerity (BLM) gifts add their percent to the
+                // traits' (main job at 99).
+                let gift = |m| self.merits.job_points.gift_bonus(m, self.career);
+                let fast = self
+                    .fast_cast_traits()
+                    .saturating_add(if cast.spell.healing() {
+                        gift(crate::job_points::modifier::CURE_CAST_TIME)
+                    } else {
+                        0
+                    });
+                let celerity = if !cast.friendly() && !cast.spell.healing() {
+                    crate::job_traits_extra::elemental_celerity_percent(self.career)
+                        .saturating_add(gift(crate::job_points::modifier::ELEMENTAL_CELERITY))
+                } else {
+                    0
+                };
+                let fast = gear_mods::add(fast.max(celerity), gear);
+                100u16.saturating_sub(fast).max(1)
+            })
+        } else {
+            100u16.saturating_sub(gear.clamp(0, 99) as u16)
+        };
+        let percent = crate::equipment_mods::apply_cast_percent(percent, self.inventory);
+        super::scholar_kit_actions::cast_percent(self, percent)
+    }
+    /// The ticks the spell being cast takes in all, as the host counts them:
+    /// what a cast bar runs to.
+    pub fn real_cast_ticks(&self) -> Option<u16> {
+        let cast = self.real_magic.cast()?;
+        Some(crate::real_magic::shortened(
+            self.real_magic.definition(cast.spell).casting_ticks,
+            self.real_cast_percent(),
+        ))
     }
     /// The percent of a spell's recast left under worn haste and Fast Cast:
     /// half the Fast Cast, at most 40 %, then gear haste, at most 25 %

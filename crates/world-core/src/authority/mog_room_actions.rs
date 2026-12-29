@@ -236,7 +236,8 @@ pub(super) fn command(state: &mut State, intent: MogHouseCommand) -> bool {
         | MogHouseCommand::Moogle
         | MogHouseCommand::Safe { .. }
         | MogHouseCommand::Bag { .. }
-        | MogHouseCommand::Wear { .. } => false,
+        | MogHouseCommand::Wear { .. }
+        | MogHouseCommand::Bank { .. } => false,
     }
 }
 

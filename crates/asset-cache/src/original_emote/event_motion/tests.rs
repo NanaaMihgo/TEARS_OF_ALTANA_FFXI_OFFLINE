@@ -12,7 +12,7 @@ fn program(name: [u8; 4], loops: u8) -> Arc<Program> {
         header_word: 0,
         frame_count: 101,
         timing: 1.,
-        bones: vec![],
+        bones: vec![].into(),
     };
     let step = super::super::Step {
         family: *b"po1",

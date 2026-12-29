@@ -255,3 +255,270 @@ npc-model:1534	npc	1534	ROM4/2/6.DAT	owned-npc	1.00	abd63907175732cc	medium	Land
 npc-model:1736	npc	1736	ROM/189/39.DAT	owned-interactable	1.00	08880f6372362459	medium	LandSandBoat npc_list standard look 1736 (the Qiqirn of Nashmau, Al Zahbi and Whitegate); owned rig owned-interactable, 108 bones
 npc-model:994	npc	994	ROM/155/103.DAT	owned	1.00	11771ba7598136cb	medium	LandSandBoat npc_list standard look 994 (Twinkbrix); owned rig, 56 bones
 npc-model:503	npc	503	ROM/6/8.DAT	owned	1.00	e46e8a74c1e30875	medium	LandSandBoat npc_list standard look 503 (Peddlestox); owned rig, 56 bones
+# The models of the event cast (content/lsb/cast-looks.tsv, LandSandBoat commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4) no other baked shelf holds: `monster_models probe` gave the
+# export rule and the fingerprint. Small rigs (a chest, a rift, a gathering point) are drawn too.
+npc-model:18	npc	18	ROM/97/68.DAT	owned-hidden-defeat	1.00	22d270d7b0958e7e	medium	event cast (cast-looks.tsv): Ifrit; owned 72-bone rig
+npc-model:19	npc	19	ROM/97/69.DAT	owned-hidden-defeat	1.00	8377f620c21dd369	medium	event cast (cast-looks.tsv): Titan; owned 84-bone rig
+npc-model:20	npc	20	ROM/97/70.DAT	owned-hidden-defeat	1.00	d5fa94847accf0e3	medium	event cast (cast-looks.tsv): Leviathan; owned 106-bone rig
+npc-model:21	npc	21	ROM/97/71.DAT	owned-hidden-defeat	1.00	0e09de6cdbce0b6e	medium	event cast (cast-looks.tsv): Garuda; owned 91-bone rig
+npc-model:22	npc	22	ROM/97/72.DAT	owned-hidden-defeat	1.00	95c87e9361811f76	medium	event cast (cast-looks.tsv): Shiva; owned 97-bone rig
+npc-model:23	npc	23	ROM/97/73.DAT	owned-hidden-defeat	1.00	ab89e1d342ecc18f	medium	event cast (cast-looks.tsv): Ramuh; owned 107-bone rig
+npc-model:32	npc	32	ROM/3/6.DAT	owned-interactable	1.00	c59362ade59ede8d	medium	event cast (cast-looks.tsv): Chocobo; owned 94-bone rig
+npc-model:42	npc	42	ROM/3/16.DAT	owned-interactable	1.00	99d53606c750dc31	medium	event cast (cast-looks.tsv): Vaseradoul; owned 99-bone rig
+npc-model:55	npc	55	ROM/3/29.DAT	owned-npc	1.00	404c0a15d262b60d	medium	event cast (cast-looks.tsv): Telepoint; owned 2-bone rig
+npc-model:56	npc	56	ROM/3/30.DAT	owned-npc	1.00	8c41106436293663	medium	event cast (cast-looks.tsv): ???; owned 2-bone rig
+npc-model:65	npc	65	ROM/3/39.DAT	owned-npc	1.00	5a498b9988818ff6	medium	event cast (cast-looks.tsv): Pieuje; owned 99-bone rig
+npc-model:70	npc	70	ROM/3/44.DAT	owned-interactable	1.00	e4f534c1206b2d26	medium	event cast (cast-looks.tsv): Cornelia; owned 84-bone rig
+npc-model:71	npc	71	ROM/3/45.DAT	owned-interactable	1.00	eae5be0d1098b25b	medium	event cast (cast-looks.tsv): Karst; owned 60-bone rig
+npc-model:74	npc	74	ROM/3/48.DAT	owned-interactable	1.00	a897b4b767925480	medium	event cast (cast-looks.tsv): Ajido-Marujido; owned 93-bone rig
+npc-model:81	npc	81	ROM/3/55.DAT	owned-interactable	1.00	4079480ae50fc5dc	medium	event cast (cast-looks.tsv): Volker; owned 94-bone rig
+npc-model:112	npc	112	ROM/3/86.DAT	owned-npc	1.00	0e03ee218ad2e90d	medium	event cast (cast-looks.tsv): Blamor, Alaric; owned 94-bone rig
+npc-model:132	npc	132	ROM/3/106.DAT	owned-interactable	1.00	ef0ee561f9e10c07	medium	event cast (cast-looks.tsv): Arnau; owned 71-bone rig
+npc-model:149	npc	149	ROM/3/123.DAT	owned-interactable	1.00	b5200cc29fce939a	medium	event cast (cast-looks.tsv): Ajido-Marujido; owned 93-bone rig
+npc-model:163	npc	163	ROM/4/9.DAT	owned-interactable	1.00	a31595e9093604c2	medium	event cast (cast-looks.tsv): Zonpa-Zippa; owned 93-bone rig
+npc-model:165	npc	165	ROM/4/11.DAT	owned-interactable	1.00	ccb87a166357eda0	medium	event cast (cast-looks.tsv): Rukususu; owned 93-bone rig
+npc-model:169	npc	169	ROM/4/15.DAT	owned-npc	1.00	b7df4b26e9c55d66	medium	event cast (cast-looks.tsv): Kohlo-Lakolo; owned 64-bone rig
+npc-model:249	npc	249	ROM/4/95.DAT	owned-interactable	1.00	679ccb37da624541	medium	event cast (cast-looks.tsv): Semih Lafihna; owned 108-bone rig
+npc-model:271	npc	271	ROM/203/121.DAT	owned	1.00	bfae87e51bfd821d	medium	event cast (cast-looks.tsv): gian01, gian02; owned 69-bone rig
+npc-model:282	npc	282	ROM/173/91.DAT	owned-hidden-defeat	1.00	6e9da4b043dd971b	medium	event cast (cast-looks.tsv): BomePC, BomeNPC; owned 26-bone rig
+npc-model:493	npc	493	ROM/5/126.DAT	owned	1.00	c4c17245529afccb	medium	event cast (cast-looks.tsv): Dawdlix; owned 56-bone rig
+npc-model:500	npc	500	ROM/6/5.DAT	owned	1.00	0e43e9ee46aa4e7a	medium	event cast (cast-looks.tsv): Grasswix; owned 56-bone rig
+npc-model:592	npc	592	ROM/6/78.DAT	owned	1.00	958265e08b19f809	medium	event cast (cast-looks.tsv): Yagudo Templar, yagu4; owned 75-bone rig
+npc-model:607	npc	607	ROM/6/93.DAT	owned	1.00	c6f8c4c93a5f6ec2	medium	event cast (cast-looks.tsv): Yagudo Avatar; owned 75-bone rig
+npc-model:609	npc	609	ROM/259/12.DAT	owned	1.00	fd06288e30568974	medium	event cast (cast-looks.tsv); owned 106-bone rig
+npc-model:639	npc	639	ROM/6/118.DAT	owned	1.00	ac0b2a30ad2a07c7	medium	event cast (cast-looks.tsv); owned 95-bone rig
+npc-model:660	npc	660	ROM/7/7.DAT	owned	1.00	d0be1572a9e3d28f	medium	event cast (cast-looks.tsv): Gu'Zho Thunderblade; owned 63-bone rig
+npc-model:682	npc	682	ROM/287/125.DAT	owned	1.00	5e9ac85b750d59ae	medium	event cast (cast-looks.tsv); owned 56-bone rig
+npc-model:685	npc	685	ROM3/7/69.DAT	owned	1.00	a0a07a07f8810a97	medium	event cast (cast-looks.tsv); owned 56-bone rig
+npc-model:691	npc	691	ROM/165/114.DAT	owned	1.00	3653293526ca883d	medium	event cast (cast-looks.tsv): Megomak; owned 56-bone rig
+npc-model:694	npc	694	ROM3/7/77.DAT	owned	1.00	a48fe14d82e94446	medium	event cast (cast-looks.tsv): Mighty Minded Generajiq; owned 56-bone rig
+npc-model:695	npc	695	ROM3/7/78.DAT	owned	1.00	046a4c0fd5373697	medium	event cast (cast-looks.tsv); owned 56-bone rig
+npc-model:745	npc	745	ROM/7/69.DAT	owned	1.00	6ab50ba3d12c1936	medium	event cast (cast-looks.tsv): Marquis Amon, Demon Kama 2; owned 78-bone rig
+npc-model:762	npc	762	ROM/128/80.DAT	owned	1.00	059de359c54b91f7	medium	event cast (cast-looks.tsv): Maat; owned 80-bone rig
+npc-model:774	npc	774	ROM/125/75.DAT	owned	1.00	70d6ced1f84518b4	medium	event cast (cast-looks.tsv): Trion; owned 99-bone rig
+npc-model:782	npc	782	ROM/119/78.DAT	owned	1.00	fa032dd45651980f	medium	event cast (cast-looks.tsv): Za'Dha Adamantking; owned 63-bone rig
+npc-model:827	npc	827	ROM/7/108.DAT	owned-interactable	1.00	18578ffb4b6ace93	medium	event cast (cast-looks.tsv): Horand; owned 94-bone rig
+npc-model:834	npc	834	ROM/7/115.DAT	owned-interactable	1.00	4bb68202875ae32a	medium	event cast (cast-looks.tsv): Zeid; owned 107-bone rig
+npc-model:922	npc	922	ROM/8/75.DAT	owned-interactable	1.00	24ea1851cdb5892e	medium	event cast (cast-looks.tsv): Karaha-Baruha; owned 93-bone rig
+npc-model:957	npc	957	ROM/8/110.DAT	owned-interactable	1.00	1a407190108ade8f	medium	event cast (cast-looks.tsv): Raogrimm, Povall; owned 56-bone rig
+npc-model:962	npc	962	ROM/92/102.DAT	owned-npc	1.00	c3164a109ee69348	medium	event cast (cast-looks.tsv): Treasure Coffer, Trunk; owned 3-bone rig
+npc-model:968	npc	968	ROM/220/41.DAT	owned-npc	1.00	4e89ce98dbcf8f89	medium	event cast (cast-looks.tsv): Sturdy Pyxis, Treasure Coffer; owned 3-bone rig
+npc-model:969	npc	969	ROM/241/93.DAT	owned-npc	1.00	cb9d6405b76c849d	medium	event cast (cast-looks.tsv): Riftworn Pyxis, Sturdy Pyxis; owned 3-bone rig
+npc-model:970	npc	970	ROM/92/103.DAT	owned-npc	1.00	a6f1161b9e024643	medium	event cast (cast-looks.tsv): Talking Doll; owned 3-bone rig
+npc-model:976	npc	976	ROM/123/12.DAT	owned-npc	1.00	70a5f6a69c46a1aa	medium	event cast (cast-looks.tsv): Eald'narche; owned 81-bone rig
+npc-model:978	npc	978	ROM/142/99.DAT	owned-interactable	1.00	510f6864eff4aafe	medium	event cast (cast-looks.tsv): Carbuncle; owned 65-bone rig
+npc-model:984	npc	984	ROM/146/111.DAT	owned-interactable	1.00	c403189c146044fe	medium	event cast (cast-looks.tsv): Brakobrik, Rakorok; owned 56-bone rig
+npc-model:985	npc	985	ROM/151/28.DAT	owned-interactable	1.00	02da7c5dbd77dae6	medium	event cast (cast-looks.tsv): Nag'molada; owned 80-bone rig
+npc-model:995	npc	995	ROM/156/50.DAT	owned-interactable	1.00	79bebd5d9648bfdb	medium	event cast (cast-looks.tsv): Selh'teus; owned 116-bone rig
+npc-model:1001	npc	1001	ROM/9/6.DAT	owned	1.00	f864041cefa3face	medium	event cast (cast-looks.tsv): Ropchop; owned 95-bone rig
+npc-model:1011	npc	1011	ROM/9/14.DAT	owned	1.00	8683ac96e202f956	medium	event cast (cast-looks.tsv): Orcish Overlord, Overlord Bakgodek; owned 95-bone rig
+npc-model:1071	npc	1071	ROM3/10/30.DAT	owned-npc	1.00	ef500685fd174f47	medium	event cast (cast-looks.tsv): Promathia; owned 119-bone rig
+npc-model:1072	npc	1072	ROM3/10/31.DAT	owned-hidden-defeat	1.00	b5da257619258380	medium	event cast (cast-looks.tsv): Promathia; owned 96-bone rig
+npc-model:1073	npc	1073	ROM3/10/32.DAT	owned-hidden-defeat	1.00	73f79c428e30225f	medium	event cast (cast-looks.tsv): Promathia; owned 119-bone rig
+npc-model:1089	npc	1089	ROM/131/7.DAT	owned-interactable	1.00	549d7b01458fe014	medium	event cast (cast-looks.tsv): Choplix Limblopper; owned 56-bone rig
+npc-model:1193	npc	1193	ROM2/22/39.DAT	owned	1.00	ef3a4c899c7ba3fb	medium	event cast (cast-looks.tsv): Chef Nonberry, Tonberry Priest; owned 64-bone rig
+npc-model:1206	npc	1206	ROM/152/61.DAT	owned-interactable	1.00	45ea1963fa1727dc	medium	event cast (cast-looks.tsv): Selh'teus, Selhteus; owned 116-bone rig
+npc-model:1301	npc	1301	ROM2/23/19.DAT	owned	1.00	726e068b251ca6ec	medium	event cast (cast-looks.tsv): Bou the Righteous; owned 104-bone rig
+npc-model:1308	npc	1308	ROM/159/82.DAT	owned	1.00	943895af7f5a8657	medium	event cast (cast-looks.tsv): Eald'narche; owned 60-bone rig
+npc-model:1339	npc	1339	ROM/157/56.DAT	owned-npc	1.00	990173f1732c3280	medium	event cast (cast-looks.tsv): Dimensional Portal, Transcendental Radiance; owned 2-bone rig
+npc-model:1400	npc	1400	ROM2/16/27.DAT	owned-interactable	1.00	4d7e2e0408c55c88	medium	event cast (cast-looks.tsv): Kuluu01, KODAI01; owned 94-bone rig
+npc-model:1401	npc	1401	ROM2/16/28.DAT	owned-interactable	1.00	344d39e4289b4eef	medium	event cast (cast-looks.tsv): KODAI06, Zilart11; owned 94-bone rig
+npc-model:1402	npc	1402	ROM2/16/29.DAT	owned-interactable	1.00	ab0b2037176caee4	medium	event cast (cast-looks.tsv): KODAI04, KODAI08; owned 94-bone rig
+npc-model:1403	npc	1403	ROM2/16/30.DAT	owned-npc	1.00	2029d844be9c4225	medium	event cast (cast-looks.tsv): KODAI02, KODAI10; owned 97-bone rig
+npc-model:1404	npc	1404	ROM2/16/31.DAT	owned-npc	1.00	47b725c111b5ccfd	medium	event cast (cast-looks.tsv): Kuluu05; owned 97-bone rig
+npc-model:1405	npc	1405	ROM2/16/32.DAT	owned-npc	1.00	8dc3f8ca594e0b7c	medium	event cast (cast-looks.tsv): KODAI05, KODAI07; owned 97-bone rig
+npc-model:1415	npc	1415	ROM2/23/68.DAT	owned-interactable	1.00	4ad16b3781a6faf8	medium	event cast (cast-looks.tsv): Zilart03, Zilart09; owned 66-bone rig
+npc-model:1416	npc	1416	ROM2/23/69.DAT	owned-interactable	1.00	eddba2f04a345c0c	medium	event cast (cast-looks.tsv): Zilart02, Zilart08; owned 66-bone rig
+npc-model:1417	npc	1417	ROM2/23/70.DAT	owned-interactable	1.00	1ab2fe5ea8778a5b	medium	event cast (cast-looks.tsv): Zilart05, Zilart15; owned 66-bone rig
+npc-model:1422	npc	1422	ROM2/0/53.DAT	owned-interactable	1.00	b6409d1a971c5af0	medium	event cast (cast-looks.tsv): Zilart07, Zilart17; owned 66-bone rig
+npc-model:1427	npc	1427	ROM2/16/14.DAT	owned-interactable	1.00	7518839fb5c656ef	medium	event cast (cast-looks.tsv): ShadowLord; owned 16-bone rig
+npc-model:1428	npc	1428	ROM2/16/15.DAT	owned-interactable	1.00	6e53d6faab418f37	medium	event cast (cast-looks.tsv): Semih Lafihna; owned 108-bone rig
+npc-model:1442	npc	1442	ROM/286/96.DAT	owned-interactable	1.00	d59423a755e2cf31	medium	event cast (cast-looks.tsv): Tenzen; owned 94-bone rig
+npc-model:1447	npc	1447	ROM3/3/95.DAT	owned-interactable	1.00	7399b9cfe8d278f5	medium	event cast (cast-looks.tsv): Selh'teus; owned 85-bone rig
+npc-model:1451	npc	1451	ROM3/5/106.DAT	owned-interactable	1.00	6ff21de92aa8ec09	medium	event cast (cast-looks.tsv): Esha'ntarl; owned 74-bone rig
+npc-model:1452	npc	1452	ROM3/5/107.DAT	owned-interactable	1.00	03cd8b15bf7e7ede	medium	event cast (cast-looks.tsv): Nag'molada; owned 80-bone rig
+npc-model:1456	npc	1456	ROM3/5/111.DAT	owned-npc	1.00	edac533fab1d8b86	medium	event cast (cast-looks.tsv): BOX2; owned 8-bone rig
+npc-model:1457	npc	1457	ROM3/5/112.DAT	owned-interactable	1.00	7c2788bc64bcf23f	medium	event cast (cast-looks.tsv): Prishe; owned 97-bone rig
+npc-model:1462	npc	1462	ROM3/5/117.DAT	owned-interactable	1.00	1544076d4b6983b1	medium	event cast (cast-looks.tsv): Prishe; owned 97-bone rig
+npc-model:1463	npc	1463	ROM/261/57.DAT	owned-interactable	1.00	e46c5532ed50d781	medium	event cast (cast-looks.tsv): Prishe; owned 97-bone rig
+npc-model:1464	npc	1464	ROM3/8/19.DAT	owned-interactable	1.00	b536b3a0efb09a53	medium	event cast (cast-looks.tsv): Yve'noile; owned 105-bone rig
+npc-model:1465	npc	1465	ROM3/8/20.DAT	owned-interactable	1.00	e055bff83f2df044	medium	event cast (cast-looks.tsv): Miko_A, Miko_B; owned 105-bone rig
+npc-model:1467	npc	1467	ROM3/8/22.DAT	owned-npc	1.00	b277ba4c00857aec	medium	event cast (cast-looks.tsv): garu; owned 107-bone rig
+npc-model:1468	npc	1468	ROM3/8/23.DAT	owned-npc	1.00	f358059c1f7d247e	medium	event cast (cast-looks.tsv); owned 99-bone rig
+npc-model:1469	npc	1469	ROM3/8/24.DAT	owned-interactable	1.00	e8a92d269e54be63	medium	event cast (cast-looks.tsv): hume; owned 94-bone rig
+npc-model:1470	npc	1470	ROM3/8/25.DAT	owned-npc	1.00	fafc54777e326171	medium	event cast (cast-looks.tsv): taru; owned 93-bone rig
+npc-model:1471	npc	1471	ROM3/8/26.DAT	owned-npc	1.00	098b6a8b4f8a94aa	medium	event cast (cast-looks.tsv): mithra; owned 108-bone rig
+npc-model:1473	npc	1473	ROM3/8/27.DAT	owned-npc	1.00	67a67aa513880689	medium	event cast (cast-looks.tsv): Bahamut; owned 119-bone rig
+npc-model:1474	npc	1474	ROM3/8/28.DAT	owned-interactable	1.00	dcbb494a7ba6ec15	medium	event cast (cast-looks.tsv): Prishe; owned 97-bone rig
+npc-model:1477	npc	1477	ROM3/8/29.DAT	owned-npc	1.00	f276217940194040	medium	event cast (cast-looks.tsv): Bahamut; owned 119-bone rig
+npc-model:1507	npc	1507	ROM4/1/107.DAT	owned-npc	1.00	7167c674093f8a1a	medium	event cast (cast-looks.tsv): START, Rune of Transfer; owned 4-bone rig
+npc-model:1535	npc	1535	ROM4/2/7.DAT	owned-interactable	1.00	d7b2f7ec112afa1b	medium	event cast (cast-looks.tsv): Razfahd; owned 94-bone rig
+npc-model:1536	npc	1536	ROM4/2/8.DAT	owned-interactable	1.00	a120497d176221b3	medium	event cast (cast-looks.tsv): Gessho; owned 75-bone rig
+npc-model:1537	npc	1537	ROM4/2/9.DAT	owned-interactable	1.00	ecd48748e6a45b57	medium	event cast (cast-looks.tsv): Wasuhd; owned 68-bone rig
+npc-model:1538	npc	1538	ROM4/2/10.DAT	owned	1.00	3612b47c9f1941d5	medium	event cast (cast-looks.tsv): Truffle, Automaton; owned 67-bone rig
+npc-model:1540	npc	1540	ROM4/2/12.DAT	owned-interactable	1.00	2758a71fcefb22b4	medium	event cast (cast-looks.tsv): Ghatsad; owned 107-bone rig
+npc-model:1541	npc	1541	ROM4/2/13.DAT	owned-interactable	1.00	6fbf7fe12d9ea510	medium	event cast (cast-looks.tsv): Qultada; owned 99-bone rig
+npc-model:1542	npc	1542	ROM4/2/14.DAT	owned-interactable	1.00	da6bf83909dc7a38	medium	event cast (cast-looks.tsv): Aphmau, ???; owned 97-bone rig
+npc-model:1543	npc	1543	ROM4/2/15.DAT	owned-interactable	1.00	914e0d16d956eb49	medium	event cast (cast-looks.tsv): Ovjang; owned 67-bone rig
+npc-model:1544	npc	1544	ROM4/2/16.DAT	owned-interactable	1.00	7f21321c08ab8dd8	medium	event cast (cast-looks.tsv): Aphmau, Nashmeira; owned 97-bone rig
+npc-model:1545	npc	1545	ROM4/2/17.DAT	owned-npc	1.00	7e2965e6f353db15	medium	event cast (cast-looks.tsv): Ohsi Shomahl, Tsih Kolgimih; owned 108-bone rig
+npc-model:1546	npc	1546	ROM4/2/18.DAT	owned-interactable	1.00	7dd286fd66706465	medium	event cast (cast-looks.tsv): Zweeha; owned 99-bone rig
+npc-model:1548	npc	1548	ROM4/2/20.DAT	owned-interactable	1.00	7aeb2f0addfa229d	medium	event cast (cast-looks.tsv): Luzaf; owned 92-bone rig
+npc-model:1549	npc	1549	ROM4/2/21.DAT	owned-interactable	1.00	03613c68089bdad0	medium	event cast (cast-looks.tsv): Mnejing; owned 67-bone rig
+npc-model:1550	npc	1550	ROM4/2/22.DAT	owned-npc	1.00	78ebf4a1915272c5	medium	event cast (cast-looks.tsv): Basweema; owned 97-bone rig
+npc-model:1552	npc	1552	ROM4/2/24.DAT	owned-npc	1.00	1acb641876147db9	medium	event cast (cast-looks.tsv): Naja Salaheem; owned 108-bone rig
+npc-model:1580	npc	1580	ROM/202/44.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Olero-Velero; owned 2-bone rig
+npc-model:1581	npc	1581	ROM4/2/53.DAT	owned-interactable	1.00	4873ca32f176029d	medium	event cast (cast-looks.tsv): Liliroon, Paparoon; owned 108-bone rig
+npc-model:1586	npc	1586	ROM4/2/58.DAT	owned-npc	1.00	6e7fd77de9a0df78	medium	event cast (cast-looks.tsv): Koja Salaheem; owned 108-bone rig
+npc-model:1588	npc	1588	ROM4/2/60.DAT	owned-npc	1.00	ee5e34fc7a05d581	medium	event cast (cast-looks.tsv): Ovjang; owned 63-bone rig
+npc-model:1589	npc	1589	ROM4/2/61.DAT	owned-interactable	1.00	f5e1a5b88a4a53c2	medium	event cast (cast-looks.tsv): Razfahd; owned 94-bone rig
+npc-model:1591	npc	1591	ROM4/2/63.DAT	owned-npc	1.00	29996bd2835f4039	medium	event cast (cast-looks.tsv): Mnejing; owned 69-bone rig
+npc-model:1592	npc	1592	ROM4/2/64.DAT	owned-interactable	1.00	89d16425d973b1ec	medium	event cast (cast-looks.tsv): Nashmeira; owned 97-bone rig
+npc-model:1604	npc	1604	ROM4/8/0.DAT	assembled-hidden-defeat	1.00	c02c4af82015c92f	medium	event cast (cast-looks.tsv): Golaal Ja; owned assembled look on base model 1600
+npc-model:1607	npc	1607	ROM4/8/3.DAT	assembled-hidden-defeat	1.00	02de861a5489e5b4	medium	event cast (cast-looks.tsv): Golaal Ja; owned assembled look on base model 1600
+npc-model:1615	npc	1615	ROM4/8/11.DAT	assembled-hidden-defeat	1.00	4f1567378e34432b	medium	event cast (cast-looks.tsv): Bakool Ja; owned assembled look on base model 1601
+npc-model:1626	npc	1626	ROM4/8/22.DAT	assembled-hidden-defeat	1.00	8471474440c84ba2	medium	event cast (cast-looks.tsv): Molaal Ja; owned assembled look on base model 1625
+npc-model:1652	npc	1652	ROM4/8/48.DAT	assembled-hidden-defeat	1.00	e6a11417a6c78c65	medium	event cast (cast-looks.tsv): Lamia No.27; owned assembled look on base model 1641
+npc-model:1734	npc	1734	ROM4/12/63.DAT	assembled-owned	1.00	74e5466d3503f96e	medium	event cast (cast-looks.tsv): lamia2; owned assembled look on base model 1732
+npc-model:1759	npc	1759	ROM4/12/77.DAT	owned	1.00	c9c126144b8dbbe4	medium	event cast (cast-looks.tsv); owned 48-bone rig
+npc-model:1792	npc	1792	ROM/172/67.DAT	owned-npc	1.00	03427c82a363d9e2	medium	event cast (cast-looks.tsv): thubu01, thubu02; owned 2-bone rig
+npc-model:1812	npc	1812	ROM/262/29.DAT	owned	1.00	e685d79090807c8f	medium	event cast (cast-looks.tsv): Poroggo Servant; owned 98-bone rig
+npc-model:1829	npc	1829	ROM/239/127.DAT	owned	1.00	9e4e28c810bd0355	medium	event cast (cast-looks.tsv): Odin; owned 119-bone rig
+npc-model:1830	npc	1830	ROM/240/0.DAT	owned-hidden-defeat+strike-btl0	1.00	616e27cac5ebab64	medium	event cast (cast-looks.tsv): Odin; owned 119-bone rig
+npc-model:1831	npc	1831	ROM4/12/119.DAT	owned	1.00	cd2a75bd4ab4e623	medium	event cast (cast-looks.tsv): Odin; owned 4-bone rig
+npc-model:1834	npc	1834	ROM4/12/122.DAT	owned-hidden-defeat	1.00	9e0771d74960db9e	medium	event cast (cast-looks.tsv): Alexander; owned 81-bone rig
+npc-model:1835	npc	1835	ROM4/12/123.DAT	owned	1.00	37da727bfed51d3d	medium	event cast (cast-looks.tsv): Alexander; owned 3-bone rig
+npc-model:1847	npc	1847	ROM/3/24.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Symphonic Curator; owned 2-bone rig
+npc-model:1863	npc	1863	ROM4/13/2.DAT	owned	1.00	f0011d3f38a1d2fe	medium	event cast (cast-looks.tsv): Gulool Ja Ja; owned 105-bone rig
+npc-model:1867	npc	1867	ROM4/13/6.DAT	owned	1.00	f5de2acbc81b8d69	medium	event cast (cast-looks.tsv): Gurfurlur; owned 96-bone rig
+npc-model:1972	npc	1972	ROM/280/7.DAT	owned	1.00	d9ab7cffa164949a	medium	event cast (cast-looks.tsv): Wotark, Sokrov; owned 85-bone rig
+npc-model:1997	npc	1997	ROM/168/22.DAT	owned-interactable	1.00	ceece21486d58557	medium	event cast (cast-looks.tsv): TABULA-MAKER; owned 55-bone rig
+npc-model:2002	npc	2002	ROM/169/45.DAT	owned-interactable	1.00	44b6709ad5f62d62	medium	event cast (cast-looks.tsv): test guest; owned 48-bone rig
+npc-model:2039	npc	2039	ROM5/6/12.DAT	owned	1.00	9e744c3c7f400307	medium	event cast (cast-looks.tsv): test_orc01; owned 95-bone rig
+npc-model:2042	npc	2042	ROM5/6/15.DAT	owned	1.00	44ba1d5037c76e59	medium	event cast (cast-looks.tsv): Gutrender Trooper, test_orc03; owned 95-bone rig
+npc-model:2044	npc	2044	ROM5/6/17.DAT	owned	1.00	8bb0b38e7b8ee377	medium	event cast (cast-looks.tsv); owned 95-bone rig
+npc-model:2048	npc	2048	ROM5/6/21.DAT	owned	1.00	1f61c1ec6f9f6b43	medium	event cast (cast-looks.tsv): Orcish Captive; owned 95-bone rig
+npc-model:2050	npc	2050	ROM5/6/23.DAT	owned	1.00	1d3659e1f2fe65aa	medium	event cast (cast-looks.tsv): Nanto2; owned 95-bone rig
+npc-model:2071	npc	2071	ROM/268/10.DAT	owned	1.00	ea5fe13f2aec30e8	medium	event cast (cast-looks.tsv): Poko; owned 50-bone rig
+npc-model:2076	npc	2076	ROM5/6/49.DAT	owned	1.00	de89ba492e13f38e	medium	event cast (cast-looks.tsv); owned 75-bone rig
+npc-model:2079	npc	2079	ROM5/6/52.DAT	owned	1.00	fc64b6d9891a107f	medium	event cast (cast-looks.tsv); owned 75-bone rig
+npc-model:2082	npc	2082	ROM5/6/55.DAT	owned	1.00	bb83a36953fbb7f2	medium	event cast (cast-looks.tsv); owned 75-bone rig
+npc-model:2116	npc	2116	ROM5/6/89.DAT	owned	1.00	2f44cd4bb5460b94	medium	event cast (cast-looks.tsv); owned 55-bone rig
+npc-model:2121	npc	2121	ROM5/6/94.DAT	owned	1.00	06cbe0c3d22a2f34	medium	event cast (cast-looks.tsv); owned 55-bone rig
+npc-model:2126	npc	2126	ROM5/6/99.DAT	owned	1.00	f4f5d38dbaee9d1f	medium	event cast (cast-looks.tsv): kame01, kame02; owned 55-bone rig
+npc-model:2162	npc	2162	ROM5/7/7.DAT	owned-stationary	1.00	6b4eb98f5520a72a	medium	event cast (cast-looks.tsv): sensya; owned 61-bone rig
+npc-model:2177	npc	2177	ROM/259/81.DAT	owned	1.00	aa9a63b8152cf3bf	medium	event cast (cast-looks.tsv): Degenhard; owned 80-bone rig
+npc-model:2221	npc	2221	ROM/223/9.DAT	owned	1.00	c3526115760f10f1	medium	event cast (cast-looks.tsv): Marquis Amon; owned 78-bone rig
+npc-model:2224	npc	2224	ROM/214/5.DAT	owned-npc	1.00	03427c82a363d9e2	medium	event cast (cast-looks.tsv): Fore Trap, Rear Trap; owned 2-bone rig
+npc-model:2239	npc	2239	ROM/262/30.DAT	owned	1.00	e685d79090807c8f	medium	event cast (cast-looks.tsv): Squib; owned 98-bone rig
+npc-model:2247	npc	2247	ROM/250/2.DAT	owned	1.00	8079fb307ca7a3cd	medium	event cast (cast-looks.tsv): Babban Ny Mheillea, Lycopodium; owned 33-bone rig
+npc-model:2251	npc	2251	ROM5/8/22.DAT	owned-npc	1.00	2b8820e4df2ad8b9	medium	event cast (cast-looks.tsv): Ajido-Marujido; owned 64-bone rig
+npc-model:2252	npc	2252	ROM5/8/23.DAT	owned-interactable	1.00	6b977ca44f127e73	medium	event cast (cast-looks.tsv): Volker; owned 94-bone rig
+npc-model:2253	npc	2253	ROM5/8/24.DAT	owned-interactable	1.00	f58176437b065ab3	medium	event cast (cast-looks.tsv): Gumbah; owned 107-bone rig
+npc-model:2254	npc	2254	ROM/286/98.DAT	owned-interactable	1.00	82ded3e4147e70e2	medium	event cast (cast-looks.tsv): Excenmille; owned 94-bone rig
+npc-model:2255	npc	2255	ROM5/8/26.DAT	owned-interactable	1.00	c15526a0ff566d8e	medium	event cast (cast-looks.tsv): Cait Sith, Regal Feline; owned 96-bone rig
+npc-model:2256	npc	2256	ROM/191/1.DAT	owned-interactable	1.00	6b43c790ba030c5f	medium	event cast (cast-looks.tsv): Olgald; owned 107-bone rig
+npc-model:2257	npc	2257	ROM/191/2.DAT	owned-interactable	1.00	d2b284290ccbbaa8	medium	event cast (cast-looks.tsv): Rhea Myuliah; owned 108-bone rig
+npc-model:2258	npc	2258	ROM/191/3.DAT	owned-interactable	1.00	0d857556075dab4f	medium	event cast (cast-looks.tsv): Laila; owned 97-bone rig
+npc-model:2259	npc	2259	ROM5/8/30.DAT	owned-interactable	1.00	1c36cdab46d86dca	medium	event cast (cast-looks.tsv): Rahal; owned 94-bone rig
+npc-model:2261	npc	2261	ROM/286/99.DAT	owned-interactable	1.00	aa0e47cf46cafc89	medium	event cast (cast-looks.tsv): Klara; owned 97-bone rig
+npc-model:2262	npc	2262	ROM5/8/33.DAT	owned-interactable	1.00	46136c2d5144b293	medium	event cast (cast-looks.tsv): Altennia; owned 99-bone rig
+npc-model:2264	npc	2264	ROM5/8/35.DAT	owned-interactable	1.00	516706f1d43d0cc8	medium	event cast (cast-looks.tsv): Romaa Mihgo; owned 108-bone rig
+npc-model:2265	npc	2265	ROM5/8/36.DAT	owned-interactable	1.00	5a23d91222b3a3fc	medium	event cast (cast-looks.tsv); owned 108-bone rig
+npc-model:2266	npc	2266	ROM/221/127.DAT	owned-npc	1.00	cb8f5833c8cba2bf	medium	event cast (cast-looks.tsv): Leadavox; owned 9-bone rig
+npc-model:2267	npc	2267	ROM5/8/38.DAT	owned-interactable	1.00	2fea445e78c237a1	medium	event cast (cast-looks.tsv); owned 108-bone rig
+npc-model:2268	npc	2268	ROM5/8/39.DAT	owned-interactable	1.00	d3a0148c0baf4740	medium	event cast (cast-looks.tsv); owned 108-bone rig
+npc-model:2270	npc	2270	ROM/202/46.DAT	owned-npc	1.00	732bec743ecbc0df	medium	event cast (cast-looks.tsv); owned 36-bone rig
+npc-model:2271	npc	2271	ROM/314/83.DAT	owned-npc	1.00	3620aface117d25c	medium	event cast (cast-looks.tsv): Kiokudama; owned 3-bone rig
+npc-model:2276	npc	2276	ROM/286/100.DAT	owned-interactable	1.00	18c78af19421e7f1	medium	event cast (cast-looks.tsv): Lehko Habhoka, DummyLehko; owned 117-bone rig
+npc-model:2277	npc	2277	ROM5/8/48.DAT	owned-interactable	1.00	3b29dd0174491e5f	medium	event cast (cast-looks.tsv): Haudrale; owned 99-bone rig
+npc-model:2278	npc	2278	ROM5/8/49.DAT	owned-interactable	1.00	775e41ae5b8687c0	medium	event cast (cast-looks.tsv): Aquila; owned 94-bone rig
+npc-model:2280	npc	2280	ROM5/8/51.DAT	owned-interactable	1.00	9e7fc32cedb4b589	medium	event cast (cast-looks.tsv): Hauramus; owned 99-bone rig
+npc-model:2281	npc	2281	ROM5/8/52.DAT	owned-interactable	1.00	02da8b11a1a7ff16	medium	event cast (cast-looks.tsv): Eusmard; owned 99-bone rig
+npc-model:2287	npc	2287	ROM5/8/58.DAT	owned-interactable	1.00	c5e489927a99995b	medium	event cast (cast-looks.tsv): Cyranuce; owned 94-bone rig
+npc-model:2288	npc	2288	ROM5/8/59.DAT	owned-interactable	1.00	7f2085a8a4275432	medium	event cast (cast-looks.tsv): Naho Gwanboh; owned 108-bone rig
+npc-model:2289	npc	2289	ROM5/8/60.DAT	owned-interactable	1.00	b3d328f866439e06	medium	event cast (cast-looks.tsv): Lady Lilith, Portentous Woman; owned 119-bone rig
+npc-model:2290	npc	2290	ROM/217/32.DAT	owned-npc	1.00	c9fd5d49d17ee797	medium	event cast (cast-looks.tsv): Grounds Tome, Field Manual; owned 36-bone rig
+npc-model:2291	npc	2291	ROM5/8/62.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Federation Dispenser; owned 2-bone rig
+npc-model:2292	npc	2292	ROM5/8/63.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Royal Provisioner; owned 2-bone rig
+npc-model:2293	npc	2293	ROM5/8/64.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Republic Supplier; owned 2-bone rig
+npc-model:2296	npc	2296	ROM5/8/67.DAT	owned-interactable	1.00	b6011042721915ce	medium	event cast (cast-looks.tsv): Noillurie; owned 99-bone rig
+npc-model:2299	npc	2299	ROM5/8/70.DAT	owned-interactable	1.00	55934cb0a511f294	medium	event cast (cast-looks.tsv): Larzos; owned 107-bone rig
+npc-model:2300	npc	2300	ROM5/8/71.DAT	owned-npc	1.00	54a3d81e932b1196	medium	event cast (cast-looks.tsv): baku01, baku02; owned 2-bone rig
+npc-model:2302	npc	2302	ROM5/8/73.DAT	owned-interactable	1.00	7f0a9e9f53e39671	medium	event cast (cast-looks.tsv): Gyari1, Gyari2; owned 99-bone rig
+npc-model:2303	npc	2303	ROM5/8/74.DAT	owned-interactable	1.00	da3e1c1a60ab6c56	medium	event cast (cast-looks.tsv): Gken1, Gken2; owned 99-bone rig
+npc-model:2306	npc	2306	ROM5/8/77.DAT	owned-interactable	1.00	5e256503fd3693bb	medium	event cast (cast-looks.tsv): Karaha-Baruha; owned 93-bone rig
+npc-model:2307	npc	2307	ROM5/8/78.DAT	owned-interactable	1.00	4220a94954b1e469	medium	event cast (cast-looks.tsv): Zeid; owned 107-bone rig
+npc-model:2311	npc	2311	ROM5/8/82.DAT	owned-npc	1.00	8f6b9968ac7972ee	medium	event cast (cast-looks.tsv): Republic Ensign I; owned 9-bone rig
+npc-model:2314	npc	2314	ROM5/8/85.DAT	owned-npc	1.00	e0c5e7d6d2dbc97d	medium	event cast (cast-looks.tsv): Allied Ensign; owned 6-bone rig
+npc-model:2316	npc	2316	ROM5/8/87.DAT	owned-npc	1.00	c0d6a4bd6b3c3eb6	medium	event cast (cast-looks.tsv): Beastman Ensign; owned 7-bone rig
+npc-model:2321	npc	2321	ROM5/8/92.DAT	owned-npc	1.00	c715f5074259da5e	medium	event cast (cast-looks.tsv): Veridical Conflux, Echo Disseminator; owned 13-bone rig
+npc-model:2326	npc	2326	ROM/197/87.DAT	owned-npc	1.00	7977defe9934bc7a	medium	event cast (cast-looks.tsv): Geomantic Reservoir, Resume Point; owned 2-bone rig
+npc-model:2327	npc	2327	ROM5/8/98.DAT	owned-npc	1.00	3bd4158cd3ab6bab	medium	event cast (cast-looks.tsv): KS-01 Martello, KS-02 Martello; owned 43-bone rig
+npc-model:2331	npc	2331	ROM/218/92.DAT	owned-npc	1.00	bb1d3a11455380bb	medium	event cast (cast-looks.tsv): Repair Trunk, Lined Casket; owned 2-bone rig
+npc-model:2334	npc	2334	ROM/218/108.DAT	owned-npc	1.00	d1e5476e1f82df1f	medium	event cast (cast-looks.tsv): Maze Mongers Shopfront; owned 8-bone rig
+npc-model:2335	npc	2335	ROM5/8/106.DAT	owned-npc	1.00	0b948612c7072608	medium	event cast (cast-looks.tsv): Switch, Synthesis Focuser II; owned 4-bone rig
+npc-model:2344	npc	2344	ROM/230/105.DAT	owned-npc	1.00	4f909514ebaa4cff	medium	event cast (cast-looks.tsv): Hunt Registry; owned 36-bone rig
+npc-model:2345	npc	2345	ROM/225/5.DAT	owned-npc	1.00	35361a258b5c082f	medium	event cast (cast-looks.tsv); owned 15-bone rig
+npc-model:2348	npc	2348	ROM/188/70.DAT	owned-npc	1.00	c02587bc79115c69	medium	event cast (cast-looks.tsv): Synergy Furnace; owned 12-bone rig
+npc-model:2350	npc	2350	ROM6/0/11.DAT	owned-interactable	1.00	5a94fdbb94167a04	medium	event cast (cast-looks.tsv): Young Aldo; owned 94-bone rig
+npc-model:2357	npc	2357	ROM6/0/18.DAT	owned-npc	1.00	395caf34476bdd87	medium	event cast (cast-looks.tsv): Seed Fragment; owned 2-bone rig
+npc-model:2361	npc	2361	ROM7/0/9.DAT	owned-npc	1.00	d92702e6655376df	medium	event cast (cast-looks.tsv): Skipper Moogle; owned 47-bone rig
+npc-model:2364	npc	2364	ROM7/0/12.DAT	owned-npc	1.00	b3b49214d751cab5	medium	event cast (cast-looks.tsv): Stooge Moogle, Dealer Moogle; owned 47-bone rig
+npc-model:2400	npc	2400	ROM/238/59.DAT	owned-interactable	1.00	3fbb200604306db6	medium	event cast (cast-looks.tsv): Lady Lilith; owned 119-bone rig
+npc-model:2401	npc	2401	ROM/239/65.DAT	owned-npc	1.00	f1bef4b28e0676f5	medium	event cast (cast-looks.tsv): Magian Moogle, Kupofried; owned 47-bone rig
+npc-model:2403	npc	2403	ROM/241/94.DAT	owned-interactable	1.00	752190fb89bacab7	medium	event cast (cast-looks.tsv): Volker; owned 94-bone rig
+npc-model:2405	npc	2405	ROM/257/71.DAT	owned-npc	1.00	86462f40fdbe8c0a	medium	event cast (cast-looks.tsv): Magian Moogle; owned 47-bone rig
+npc-model:2406	npc	2406	ROM/259/0.DAT	owned-npc	1.00	08e72f2dc10017a8	medium	event cast (cast-looks.tsv): Magian Moogle; owned 47-bone rig
+npc-model:2407	npc	2407	ROM/259/36.DAT	owned-interactable	1.00	6d60c089961a42ac	medium	event cast (cast-looks.tsv): Portia; owned 97-bone rig
+npc-model:2415	npc	2415	ROM/263/55.DAT	owned-npc	1.00	8fe18342a670fbae	medium	event cast (cast-looks.tsv): Planar Rift; owned 2-bone rig
+npc-model:2419	npc	2419	ROM/302/65.DAT	owned-npc	1.00	0cad6f550fa35a42	medium	event cast (cast-looks.tsv): Greeter Moogle; owned 47-bone rig
+npc-model:2421	npc	2421	ROM/306/52.DAT	owned-npc	1.00	8e17b0a1a41ba9ac	medium	event cast (cast-looks.tsv): Odyssean Passage; owned 2-bone rig
+npc-model:2422	npc	2422	ROM/317/117.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Harvesting Point; owned 2-bone rig
+npc-model:2423	npc	2423	ROM/317/118.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Logging Point; owned 2-bone rig
+npc-model:2424	npc	2424	ROM/317/119.DAT	owned-npc	1.00	811013fee1e4252d	medium	event cast (cast-looks.tsv): Mining Point, Excavation Point; owned 2-bone rig
+npc-model:2430	npc	2430	ROM/309/3.DAT	owned-interactable	1.00	f742a1418a79fee1	medium	event cast (cast-looks.tsv): Horro; owned 94-bone rig
+npc-model:2431	npc	2431	ROM/309/4.DAT	owned-interactable	1.00	c810b27b96ed7b77	medium	event cast (cast-looks.tsv): Slabble, Slime Tarou; owned 30-bone rig
+npc-model:2432	npc	2432	ROM/309/5.DAT	owned-npc	1.00	2a8bc3bd1bd64a8b	medium	event cast (cast-looks.tsv): Spriggan Sifter; owned 44-bone rig
+npc-model:2440	npc	2440	ROM/313/67.DAT	owned-npc	1.00	f16e5cf9a737c204	medium	event cast (cast-looks.tsv): Spriggan Crier; owned 44-bone rig
+npc-model:2441	npc	2441	ROM/313/68.DAT	owned-npc	1.00	2de1c473ee1db23b	medium	event cast (cast-looks.tsv): Spriggan Graverobber; owned 44-bone rig
+npc-model:2444	npc	2444	ROM/320/79.DAT	owned-interactable	1.00	2564ebfc0ae3dad2	medium	event cast (cast-looks.tsv): Lilisette; owned 116-bone rig
+npc-model:2447	npc	2447	ROM/326/27.DAT	owned-npc	1.00	54b6eee885adf66a	medium	event cast (cast-looks.tsv): Ethereal Junction; owned 2-bone rig
+npc-model:2449	npc	2449	ROM/328/77.DAT	owned-interactable	1.00	49a962950d97629d	medium	event cast (cast-looks.tsv): Iroha; owned 119-bone rig
+npc-model:2474	npc	2474	ROM/355/11.DAT	owned-interactable	1.00	566a2eaa60ec4c97	medium	event cast (cast-looks.tsv): Raminel; owned 68-bone rig
+npc-model:2490	npc	2490	ROM/333/35.DAT	owned-npc	1.00	4aa40e200d7ef7ad	medium	event cast (cast-looks.tsv): Undulating Confluence; owned 2-bone rig
+npc-model:2742	npc	2742	ROM/335/66.DAT	owned-interactable	1.00	dc49a9187daad34c	medium	event cast (cast-looks.tsv): Balamor; owned 116-bone rig
+npc-model:2784	npc	2784	ROM/311/33.DAT	owned-npc	1.00	4b9d4aec8043436f	medium	event cast (cast-looks.tsv): Mog Dinghy; owned 6-bone rig
+npc-model:2917	npc	2917	ROM/320/34.DAT	owned	1.00	dfa6b6e3aa5e6f0d	medium	event cast (cast-looks.tsv): Cassie, Vivian; owned 85-bone rig
+npc-model:1198	npc	1198	ROM/147/5.DAT	owned	1.00	1b7caa89d365004c	medium	event cast (cast-looks.tsv): Lourdaude; owned 64-bone rig
+npc-model:1382	npc	1382	ROM/222/24.DAT	owned-npc	1.00	0f3881f3f1b568fa	medium	event cast (cast-looks.tsv): Lost Article, Grimslight; owned 2-bone rig
+npc-model:1730	npc	1730	ROM/258/89.DAT	owned	1.00	dbef774c1b520b1a	medium	event cast (cast-looks.tsv): Insidio; owned 87-bone rig
+npc-model:2703	npc	2703	ROM9/1/103.DAT	owned-interactable	1.00	3b2fbc818221bd93	medium	event cast (cast-looks.tsv): Melvien; owned 105-bone rig
+npc-model:2705	npc	2705	ROM9/1/105.DAT	owned-interactable	1.00	4dcfc4f6b84dbf81	medium	event cast (cast-looks.tsv): Vortimere; owned 106-bone rig
+npc-model:2706	npc	2706	ROM9/1/106.DAT	owned-interactable	1.00	11223f6f29947b19	medium	event cast (cast-looks.tsv): Geosuke, Leafkin; owned 80-bone rig
+npc-model:2709	npc	2709	ROM9/1/109.DAT	owned-interactable	1.00	9dd3e55cdbe88253	medium	event cast (cast-looks.tsv): Svenja; owned 99-bone rig
+npc-model:2711	npc	2711	ROM9/1/111.DAT	owned-npc	1.00	87d5eba53676e838	medium	event cast (cast-looks.tsv): Nikkhail; owned 94-bone rig
+npc-model:2712	npc	2712	ROM9/1/112.DAT	owned-interactable	1.00	4099adebb80225c7	medium	event cast (cast-looks.tsv): Berghent; owned 79-bone rig
+npc-model:2713	npc	2713	ROM9/1/113.DAT	owned-interactable	1.00	8506ed5769cb851f	medium	event cast (cast-looks.tsv): Nargoht; owned 107-bone rig
+npc-model:2714	npc	2714	ROM9/1/114.DAT	owned-interactable	1.00	6e281eeab500323c	medium	event cast (cast-looks.tsv): Lhe Lhangavo; owned 104-bone rig
+npc-model:2719	npc	2719	ROM9/1/119.DAT	owned-interactable	1.00	58430c906ee9841c	medium	event cast (cast-looks.tsv): Ledericus, Preterig; owned 65-bone rig
+npc-model:2720	npc	2720	ROM9/1/120.DAT	owned-interactable	1.00	1400d16603b96a36	medium	event cast (cast-looks.tsv): Craggy Bluff; owned 107-bone rig
+npc-model:2721	npc	2721	ROM9/1/121.DAT	owned-interactable	1.00	460587d705cddb1b	medium	event cast (cast-looks.tsv): Sebohl Reccohta, Ukhu Sichahha; owned 108-bone rig
+npc-model:2730	npc	2730	ROM9/2/2.DAT	owned-interactable	1.00	f2cfcbfee3b73b91	medium	event cast (cast-looks.tsv): Ikhi Askamot; owned 114-bone rig
+npc-model:2737	npc	2737	ROM9/2/9.DAT	owned-interactable	1.00	7e142642bce7e444	medium	event cast (cast-looks.tsv): Brezit-Kyorgul; owned 112-bone rig
+npc-model:2789	npc	2789	ROM9/2/61.DAT	owned-npc	1.00	8db9f04a8f119e55	medium	event cast (cast-looks.tsv): Augural Conveyor; owned 5-bone rig
+npc-model:2700	npc	2700	ROM9/1/100.DAT	owned-interactable	1.00	5ec25c07c3ce475f	medium	event cast (cast-looks.tsv): Arciela; owned 119-bone rig
+npc-model:2732	npc	2732	ROM9/2/4.DAT	owned-interactable	1.00	1f2352cb68dccab8	medium	event cast (cast-looks.tsv): Ingrid; owned 104-bone rig
+npc-model:2738	npc	2738	ROM9/2/10.DAT	owned-interactable	1.00	812e80fc5c0fbf56	medium	event cast (cast-looks.tsv); owned 112-bone rig
+npc-model:174	npc	174	ROM/4/20.DAT	owned-npc	1.00	ddec040239775d11	medium	town residents (npc-list.tsv): Pavvke, Gudav; owned 81-bone rig
+npc-model:122	npc	122	ROM/3/96.DAT	owned-npc	1.00	de2d9e1998c0bc53	medium	town residents (npc-list.tsv): Arenuel, Falreze; owned 61-bone rig
+npc-model:2418	npc	2418	ROM/288/111.DAT	owned-interactable	1.00	770bc5b61b9df3f2	medium	town residents (npc-list.tsv): Aengus, Maccus; owned 7-bone rig
+npc-model:2911	npc	2911	ROM/318/22.DAT	owned	1.00	5786f9d6cac17685	medium	town residents (npc-list.tsv): Chacharoon; owned 81-bone rig
+npc-model:2872	npc	2872	ROM/302/100.DAT	owned	1.00	136e8d1ef658187d	medium	town residents (npc-list.tsv): Crabauble; owned 48-bone rig
+npc-model:2874	npc	2874	ROM/304/109.DAT	owned	1.00	4cfb46bb92e13d14	medium	town residents (npc-list.tsv): Crabauble; owned 48-bone rig
+npc-model:2792	npc	2792	ROM/311/39.DAT	owned-npc	1.00	c9c759cc71a91c15	medium	town residents (npc-list.tsv): Garden Furrow; owned 10-bone rig
+npc-model:2725	npc	2725	ROM/311/36.DAT	owned-npc	1.00	6c9e5097a5d99b15	medium	town residents (npc-list.tsv): Kuyin Hathdenna; owned 78-bone rig
+npc-model:2727	npc	2727	ROM/311/38.DAT	owned-npc	1.00	0e64ffa313a5b7c6	medium	town residents (npc-list.tsv): Kuyin Hathdenna; owned 78-bone rig
+npc-model:2722	npc	2722	ROM/311/34.DAT	owned-npc	1.00	f8f4d607df3f27c4	medium	town residents (npc-list.tsv): Susuroon; owned 109-bone rig
+npc-model:2723	npc	2723	ROM/311/35.DAT	owned-npc	1.00	184e1a7a33bf7777	medium	town residents (npc-list.tsv): Susuroon; owned 109-bone rig

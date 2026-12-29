@@ -69,6 +69,13 @@ pub struct State {
 pub fn aim_ticks(shot: Shot) -> u16 {
     (u32::from(shot.launcher_delay) * 60).div_ceil(110).max(1) as u16
 }
+/// Putting the weapon back after a shot, one second whatever the weapon (as
+/// LandSandBoat); [`RECOVERY`], 1.1 seconds more, follows until the next
+/// shot may start. The weapon's delay is the aim's alone ([`aim_ticks`]).
+pub const RETURN_TICKS: u16 = 60;
+/// The longest a saved shot's aftershot may be. A shot no longer takes it
+/// ([`RETURN_TICKS`]); it stands in every saved shot, and an older save may
+/// be in the middle of one.
 pub fn aftershot_ticks(shot: Shot) -> u16 {
     105 + (u32::from(shot.ammo_delay) * 60).div_ceil(110) as u16
 }
@@ -178,7 +185,7 @@ impl State {
             Phase::Windup => {
                 let p = self.pending.expect("validated windup");
                 self.phase = Phase::Aftershot;
-                self.remaining = aftershot_ticks(p.shot);
+                self.remaining = RETURN_TICKS;
                 Some(p)
             }
             Phase::Aftershot => {
@@ -734,7 +741,7 @@ mod tests {
         assert_eq!(s.tick(), paid.pending());
         assert_eq!(s.phase(), Phase::Aftershot);
         let aftershot = s;
-        for _ in 0..171 {
+        for _ in 0..RETURN_TICKS {
             assert_eq!(s.tick(), None);
         }
         assert_eq!(s.phase(), Phase::Recovery);
@@ -754,7 +761,7 @@ mod tests {
         assert_eq!(cancelled.encode(), encoded);
         let mut cancelled = aftershot;
         assert!(cancelled.cancel());
-        assert_eq!(cancelled.remaining(), 171);
+        assert_eq!(cancelled.remaining(), 66);
         let mut invalid = cancelled.encode();
         invalid[60..62].copy_from_slice(&(aftershot_max() + 1).to_le_bytes());
         assert!(State::decode(&invalid).is_err());

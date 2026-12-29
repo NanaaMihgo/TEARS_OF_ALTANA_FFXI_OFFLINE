@@ -84,11 +84,14 @@ impl Conversation {
     /// Whether `npc` answers a talk from `player` now (it has pages, stands
     /// within its reach and in sight).
     fn answers(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
-        !npc.pages.is_empty()
-            // re750: a town NPC at its retail spot answers at the server's
-            // reach (`lsb_npcs::talk_reach`), every other NPC at 2.5 m.
-            && npc.position.distance_squared(player)
-                <= crate::lsb_npcs::talk_reach(npc.id, npc.position).powi(2)
+        !npc.pages.is_empty() && Self::near(world, player, npc)
+    }
+    /// Whether `player` stands within `npc`'s reach and sees it.
+    fn near(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
+        // re750: a town NPC at its retail spot answers at the server's
+        // reach (`lsb_npcs::talk_reach`), every other NPC at 2.5 m.
+        npc.position.distance_squared(player)
+            <= crate::lsb_npcs::talk_reach(npc.id, npc.position).powi(2)
             && in_sight(world, player, npc)
     }
 
@@ -102,8 +105,13 @@ impl Conversation {
         npcs: &'a [Npc],
         target: Option<u32>,
     ) -> Option<&'a Npc> {
+        let target = target.and_then(|id| npcs.iter().find(|npc| npc.id == id));
+        // The target in reach has nothing to say: a neighbour does not
+        // answer in its place.
+        if target.is_some_and(|npc| npc.pages.is_empty() && Self::near(world, player, npc)) {
+            return None;
+        }
         target
-            .and_then(|id| npcs.iter().find(|npc| npc.id == id))
             .filter(|npc| Self::answers(world, player, npc))
             .or_else(|| Self::nearest(world, player, npcs))
     }

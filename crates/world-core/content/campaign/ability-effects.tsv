@@ -27,6 +27,9 @@
 #           weapon skill the server sends bank n (LandSandBoat's scripts).
 #           re765: `;fail=<n>`: a failed use sends bank n instead (Steal 182,
 #           Mug 184: LandSandBoat's thief scripts).
+#           `dance:<n>` and `ward:<n>` are the actor's own per-race banks of
+#           LandSandBoat's action types 14 (dances) and 15 (the Rune Fencer's
+#           wards and effusions), with the same weapon variants.
 #   target  self: the user is source and target. enemy: the user's engaged
 #           opponent is the target (the bank's target-side routines run on it).
 #   basis   lsb: LandSandBoat's server sends this animation (re753);
@@ -35,6 +38,8 @@
 #           ability order puts the ability in a run of tag-identified banks;
 #           structure: the bank's program shape (named routines, motion
 #           clips) singles out the ability. LIKELY marks a weaker reading.
+#           extra: baked into the extra cache (FFXI_ACTION_EFFECTS_EXTRA), the
+#           main one being near the size its reader takes.
 #   evidence  the bank's texture group, its routines and its neighbours.
 name	client	bank	target	basis	evidence
 Berserk	31	0	self	lsb tag	texture group "bers"
@@ -252,3 +257,82 @@ Saboteur	274	258	self	lsb	Abilities past 75: LandSandBoat sends 258 (action type
 Hagakure	288	249	self	lsb	Abilities past 75: LandSandBoat sends 249 (action type 6), the effect file 4412 + 249
 Triple Shot	301	242	self	lsb	Abilities past 75: LandSandBoat sends 242 (action type 6), the effect file 4412 + 242
 Perpetuance	316	244	self	lsb	Abilities past 75: LandSandBoat sends 244 (action type 6), the effect file 4412 + 244
+Soul Voice	25	40	self	lsb extra	LandSandBoat sends 40 (action type 6), the effect file 4412 + 40
+Nightingale	163	161	self	lsb extra	LandSandBoat sends 161 (action type 6), the effect file 4412 + 161
+Troubadour	164	162	self	lsb extra	LandSandBoat sends 162 (action type 6), the effect file 4412 + 162
+Pianissimo	229	194	self	lsb extra	LandSandBoat sends 194 (action type 6), the effect file 4412 + 194
+Azure Lore	93	142	self	lsb extra	LandSandBoat sends 142 (action type 6), the effect file 4412 + 142
+Chain Affinity	94	140	self	lsb extra	LandSandBoat sends 140 (action type 6), the effect file 4412 + 140
+Burst Affinity	95	141	self	lsb extra	LandSandBoat sends 141 (action type 6), the effect file 4412 + 141
+Double-Up	123	116	self	lsb extra	LandSandBoat sends 116 (action type 6), the effect file 4412 + 116
+Fire Shot	125	125	enemy	lsb extra	LandSandBoat sends 125 (action type 6), the effect file 4412 + 125
+Ice Shot	126	126	enemy	lsb extra	LandSandBoat sends 126 (action type 6), the effect file 4412 + 126
+Wind Shot	127	127	enemy	lsb extra	LandSandBoat sends 127 (action type 6), the effect file 4412 + 127
+Earth Shot	128	128	enemy	lsb extra	LandSandBoat sends 128 (action type 6), the effect file 4412 + 128
+Thunder Shot	129	129	enemy	lsb extra	LandSandBoat sends 129 (action type 6), the effect file 4412 + 129
+Water Shot	130	130	enemy	lsb extra	LandSandBoat sends 130 (action type 6), the effect file 4412 + 130
+Light Shot	131	123	enemy	lsb extra	LandSandBoat sends 123 (action type 6), the effect file 4412 + 123
+Dark Shot	132	124	enemy	lsb extra	LandSandBoat sends 124 (action type 6), the effect file 4412 + 124
+Overdrive	135	143	self	lsb extra	LandSandBoat sends 143 (action type 6), the effect file 4412 + 143
+Activate	136	94	self	lsb extra	LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Repair	137	83	self	lsb extra	LandSandBoat sends 83 (action type 6), the effect file 4412 + 83
+Deploy	138	94	enemy	lsb extra	LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Deactivate	139	94	self	lsb extra	LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Retrieve	140	94	self	lsb extra	LandSandBoat sends 94 (action type 6), the effect file 4412 + 94
+Fire Maneuver	141	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Ice Maneuver	142	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Wind Maneuver	143	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Earth Maneuver	144	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Thunder Maneuver	145	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Water Maneuver	146	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Light Maneuver	147	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Dark Maneuver	148	333	self	lsb extra	LandSandBoat sends 333 (action type 6), the effect file 4412 + 333
+Role Reversal	179	169	self	lsb extra	LandSandBoat sends 169 (action type 6), the effect file 4412 + 169
+Ventriloquy	180	170	enemy	lsb extra	LandSandBoat sends 170 (action type 6), the effect file 4412 + 170
+Warrior's Charge	149	154	self	lsb extra	LandSandBoat sends 154 (action type 6), the effect file 4412 + 154
+Mantra	151	155	self	lsb extra	LandSandBoat sends 155 (action type 6), the effect file 4412 + 155
+Formless Strikes	152	156	self	lsb extra	LandSandBoat sends 156 (action type 6), the effect file 4412 + 156
+Martyr	153	157	self	lsb extra	LandSandBoat sends 157 (action type 6), the effect file 4412 + 157
+Devotion	154	158	self	lsb extra	LandSandBoat sends 158 (action type 6), the effect file 4412 + 158
+Assassin's Charge	155	160	self	lsb extra	LandSandBoat sends 160 (action type 6), the effect file 4412 + 160
+Feint	156	159	self	lsb extra	LandSandBoat sends 159 (action type 6), the effect file 4412 + 159
+Fight	69	83	enemy	lsb extra	LandSandBoat sends 83 (action type 6), the effect file 4412 + 83
+Heel	70	83	self	lsb extra	LandSandBoat sends 83 (action type 6), the effect file 4412 + 83
+Stay	73	83	self	lsb extra	LandSandBoat sends 83 (action type 6), the effect file 4412 + 83
+Light Arts	211	171	self	lsb extra	LandSandBoat sends 171 (action type 6), the effect file 4412 + 171
+Dark Arts	212	176	self	lsb extra	LandSandBoat sends 176 (action type 6), the effect file 4412 + 176
+Penury	215	172	self	lsb extra	LandSandBoat sends 172 (action type 6), the effect file 4412 + 172
+Parsimony	219	177	self	lsb extra	LandSandBoat sends 177 (action type 6), the effect file 4412 + 177
+Tomahawk	150	body:244	enemy	lsb extra	LandSandBoat sends 244 (action type 3), the user's own body bank
+Drain Samba	184	dance:0	self	lsb extra	LandSandBoat sends 0 (action type 14), the user's own dance bank
+Drain Samba II	185	dance:1	self	lsb extra	LandSandBoat sends 1 (action type 14), the user's own dance bank
+Drain Samba III	186	dance:2	self	lsb extra	LandSandBoat sends 2 (action type 14), the user's own dance bank
+Aspir Samba II	188	dance:4	self	lsb extra	LandSandBoat sends 4 (action type 14), the user's own dance bank
+Haste Samba	189	dance:5	self	lsb extra	LandSandBoat sends 5 (action type 14), the user's own dance bank
+Curing Waltz	190	dance:6	self	lsb extra	LandSandBoat sends 6 (action type 14), the user's own dance bank
+Curing Waltz II	191	dance:7	self	lsb extra	LandSandBoat sends 7 (action type 14), the user's own dance bank
+Curing Waltz III	192	dance:8	self	lsb extra	LandSandBoat sends 8 (action type 14), the user's own dance bank
+Curing Waltz IV	193	dance:9	self	lsb extra	LandSandBoat sends 9 (action type 14), the user's own dance bank
+Healing Waltz	194	dance:10	self	lsb extra	LandSandBoat sends 10 (action type 14), the user's own dance bank
+Divine Waltz	195	dance:11	self	lsb extra	LandSandBoat sends 11 (action type 14), the user's own dance bank
+Divine Waltz II	262	dance:34	self	lsb extra	LandSandBoat sends 34 (action type 14), the user's own dance bank
+Curing Waltz V	311	dance:35	self	lsb extra	LandSandBoat sends 35 (action type 14), the user's own dance bank
+Spectral Jig	196	dance:12	self	lsb extra	LandSandBoat sends 12 (action type 14), the user's own dance bank
+Chocobo Jig	197	dance:13	self	lsb extra	LandSandBoat sends 13 (action type 14), the user's own dance bank
+Chocobo Jig II	381	dance:13	self	lsb extra	LandSandBoat sends 13 (action type 14), the user's own dance bank
+Konzen-ittai	320	dance:39	enemy	lsb extra	LandSandBoat sends 39 (action type 14), the user's own dance bank
+Quickstep	201	dance:17;handtohand=15;dagger=16;sword=14;greatsword=19;axe=16;greataxe=18;scythe=18;polearm=20;katana=21;greatkatana=22;club=17;staff=23	enemy	lsb extra	LandSandBoat sends 17 (action type 14) and its dancer script the bank of the weapon in hand
+Box Step	202	dance:16;handtohand=15;dagger=16;sword=14;greatsword=19;axe=16;greataxe=18;scythe=18;polearm=20;katana=21;greatkatana=22;club=17;staff=23	enemy	lsb extra	LandSandBoat sends 16 (action type 14) and its dancer script the bank of the weapon in hand
+Stutter Step	203	dance:16;handtohand=15;dagger=16;sword=14;greatsword=19;axe=16;greataxe=18;scythe=18;polearm=20;katana=21;greatkatana=22;club=17;staff=23	enemy	lsb extra	LandSandBoat sends 16 (action type 14) and its dancer script the bank of the weapon in hand
+Desperate Flourish	205	dance:26;handtohand=25;dagger=26;sword=24;greatsword=29;axe=26;greataxe=28;scythe=28;polearm=30;katana=31;greatkatana=32;club=27;staff=33	enemy	lsb extra	LandSandBoat sends 26 (action type 14) and its dancer script the bank of the weapon in hand
+Violent Flourish	207	dance:26;handtohand=25;dagger=26;sword=24;greatsword=29;axe=26;greataxe=28;scythe=28;polearm=30;katana=31;greatkatana=32;club=27;staff=33	enemy	lsb extra	LandSandBoat sends 26 (action type 14) and its dancer script the bank of the weapon in hand
+Wild Flourish	209	dance:26;handtohand=25;dagger=26;sword=24;greatsword=29;axe=26;greataxe=28;scythe=28;polearm=30;katana=31;greatkatana=32;club=27;staff=33	enemy	lsb extra	LandSandBoat sends 26 (action type 14) and its dancer script the bank of the weapon in hand
+Vallation	366	ward:0	self	lsb extra	LandSandBoat sends 0 (action type 15), the user's own ward bank
+Pflug	369	ward:1	self	lsb extra	LandSandBoat sends 1 (action type 15), the user's own ward bank
+Valiance	371	ward:2	self	lsb extra	LandSandBoat sends 2 (action type 15), the user's own ward bank
+Liement	373	ward:3	self	lsb extra	LandSandBoat sends 3 (action type 15), the user's own ward bank
+Battuta	376	ward:4	self	lsb extra	LandSandBoat sends 4 (action type 15), the user's own ward bank
+Swipe	344	ward:0;handtohand=6;dagger=7;sword=5;greatsword=10;axe=8;greataxe=9;scythe=9;polearm=11;katana=12;greatkatana=13;club=8;staff=14	enemy	lsb extra	LandSandBoat sends 0 (action type 15) and its effusion script the bank of the weapon in hand
+Lunge	368	ward:8;handtohand=6;dagger=7;sword=5;greatsword=10;axe=8;greataxe=9;scythe=9;polearm=11;katana=12;greatkatana=13;club=8;staff=14	enemy	lsb extra	LandSandBoat sends 8 (action type 15) and its effusion script the bank of the weapon in hand
+Gambit	372	ward:4;handtohand=16;dagger=17;sword=15;greatsword=20;axe=18;greataxe=19;scythe=19;polearm=21;katana=22;greatkatana=23;club=18;staff=24	enemy	lsb extra	LandSandBoat sends 4 (action type 15) and its effusion script the bank of the weapon in hand
+Rayke	375	ward:4;handtohand=26;dagger=27;sword=25;greatsword=30;axe=28;greataxe=29;scythe=29;polearm=31;katana=32;greatkatana=33;club=28;staff=34	enemy	lsb extra	LandSandBoat sends 4 (action type 15) and its effusion script the bank of the weapon in hand

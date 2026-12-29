@@ -45,6 +45,9 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+mod bank_actions;
+#[cfg(test)]
+mod battlefield_spawn_tests;
 mod cast_actions;
 #[cfg(test)]
 mod engaged_action_tests;
@@ -132,6 +135,8 @@ mod limbus_actions;
 #[cfg(test)]
 #[path = "authority/limbus_sector_tests.rs"]
 mod limbus_sector_tests;
+/// Maat's own events for the limit breaks (`crate::limit_break`).
+mod maat_actions;
 /// Monsters' pets that fall or are left behind with their master
 /// (`crate::monster_pets`).
 mod monster_pet_actions;
@@ -203,6 +208,7 @@ mod treasure_actions;
 // re839: Coalition Assignments (engine-authored).
 mod coalition_actions;
 // re842: the story instances' battles.
+mod holdings_actions;
 mod instance_actions;
 /// re823: Trust quests, calls and gambit decisions.
 mod trust_actions;
@@ -245,6 +251,8 @@ mod gear_tests;
 mod item_use_actions;
 /// Abilities up to 75 without room in a job's record (`crate::job_kit`).
 mod job_kit_actions;
+mod key_item_actions;
+pub use job_kit_actions::kit_level;
 mod merit_actions;
 #[cfg(test)]
 mod merit_tests;
@@ -715,6 +723,9 @@ pub struct State {
     /// The other characters' parcels (`crate::mog_room::Post`; session
     /// configuration, never saved).
     pub post: std::sync::Arc<crate::mog_room::Post>,
+    /// The account bank as the host last read it (`crate::account_bank`;
+    /// session configuration, never saved).
+    pub bank: std::sync::Arc<crate::account_bank::View>,
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
@@ -885,6 +896,8 @@ pub struct State {
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
+    /// The Fanged One's old tiger (not saved).
+    pub old_tiger: quest_log_actions::OldTiger,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -2137,16 +2150,31 @@ impl State {
         .then_some(position)
     }
     fn battlefield_return_pose(&self) -> Option<Vec3> {
-        let spawn = self.area.as_ref()?.spawn()?;
-        [
-            Vec3::ZERO,
-            Vec3::X * 2.,
-            Vec3::NEG_X * 2.,
-            Vec3::Z * 2.,
-            Vec3::NEG_Z * 2.,
-        ]
-        .into_iter()
-        .find_map(|offset| self.supported_battlefield_pose(spawn + offset))
+        let area = self.area.as_ref()?;
+        let spawn = area.spawn()?;
+        // Balga's Dais and Qu'Bia Arena: the way in and out is by the Burning
+        // Circle's retail place, in another part of the area than the plan's
+        // entry; the character comes back to the circle.
+        let circle = area
+            .actors()
+            .iter()
+            .find(|a| {
+                area.moved(a.id)
+                    && crate::bcnm::is_circle(area.binding().area_ordinal, a.id)
+                    && a.home.distance(area.standing(a)) > 100.
+            })
+            .map(|a| area.standing(a));
+        circle.into_iter().chain([spawn]).find_map(|at| {
+            [
+                Vec3::ZERO,
+                Vec3::X * 2.,
+                Vec3::NEG_X * 2.,
+                Vec3::Z * 2.,
+                Vec3::NEG_Z * 2.,
+            ]
+            .into_iter()
+            .find_map(|offset| self.supported_battlefield_pose(at + offset))
+        })
     }
     fn battlefield_destination(&self, formation: &crate::battle_group::Formation) -> Option<Vec3> {
         if !formation.room_transport {
@@ -2805,7 +2833,7 @@ impl State {
         if self.inventory.count(item) > 0 {
             return Some("Reward weapon already owned");
         }
-        if self.inventory.stacks.iter().all(|s| s.item.is_some()) {
+        if self.inventory.full() {
             return Some("Make one space in your bag");
         }
         None
@@ -2832,12 +2860,7 @@ impl State {
         if self.inventory.count(item) > 0 {
             return Some("Reward weapon already owned");
         }
-        if self
-            .inventory
-            .stacks
-            .iter()
-            .all(|stack| stack.item.is_some())
-        {
+        if self.inventory.full() {
             return Some("Make one space in your bag");
         }
         None
@@ -2926,6 +2949,13 @@ impl State {
         if job.is_some_and(|job| !self.career.job_unlocked(job)) {
             return Some("Unlock this job at the home job station first");
         }
+        // A job its quest has not given yet is no support job either.
+        if let Some(reason) = job
+            .filter(|job| self.career.support().selected() != Some(*job))
+            .and_then(|job| self.job_quest_blocker(job))
+        {
+            return Some(reason);
+        }
         if let Some(job) = job.filter(|job| self.career.support().selected() != Some(*job)) {
             if let Some(reason) = self.job_catalog_blocker(job) {
                 return Some(reason);
@@ -2968,6 +2998,14 @@ impl State {
             })
             .or_else(|| self.job_quest_blocker(job))
             .or_else(|| self.job_selection_blocker())
+    }
+    /// Whether the character does not have `job` yet (its quest or its unlock
+    /// is still to do), so that a list of jobs shows it grey.
+    pub fn job_locked(&self, job: crate::jobs::Job) -> bool {
+        !crate::job_access::enabled(job)
+            || !self.career.job_unlocked(job)
+                && crate::expansion_jobs::unlock_blocker(self.career, job).is_some()
+            || self.job_quest_blocker(job).is_some()
     }
     /// With the session's job quests on (`session_rules::Rules::job_quests`;
     /// off by default), an advanced job is chosen only once its original
@@ -3659,11 +3697,9 @@ impl State {
         count: u16,
         sell: bool,
     ) -> Option<&'static str> {
-        if !sell
-            && crate::bard_items::is_bard(item)
-            && (!self.bard_available || !self.bard_knowledge.adopted())
-        {
-            return Some("Adopt the available Bard policy before buying Bard items");
+        // Buying one starts the Bard rules (`bard_actions::settle_policy`).
+        if !sell && crate::bard_items::is_bard(item) && !self.bard_available {
+            return Some("This build lacks the Bard rules");
         }
         if let Some(reason) = self.wave_b_gear_blocker(item) {
             return Some(reason);
@@ -7557,7 +7593,9 @@ impl State {
             })
     }
     pub fn npc_visible(&self, id: u32) -> bool {
-        if pet_actions::suppressed(self, id) {
+        if pet_actions::suppressed(self, id)
+            || crate::toau_chapter_five::BATTLEFIELD_ONLY.contains(&id)
+        {
             return false;
         }
         if treasure_actions::hidden(self, id)
@@ -8434,6 +8472,14 @@ pub enum MogHouseCommand {
     Wear {
         slot: crate::loadout::Slot,
         item: crate::inventory::Item,
+    },
+    /// Move items between the character and the account bank
+    /// (`crate::account_bank`); the host writes the bank first.
+    Bank {
+        key: crate::account_bank::Key,
+        count: u16,
+        expected: u16,
+        deposit: bool,
     },
 }
 
@@ -9737,6 +9783,18 @@ impl Request {
                     bytes[24..28].copy_from_slice(&(item as u32).to_le_bytes());
                     bytes[28..30].copy_from_slice(&expected.to_le_bytes());
                 }
+                MogHouseCommand::Bank {
+                    key,
+                    count,
+                    expected,
+                    deposit,
+                } => {
+                    bytes[20] = 14;
+                    bytes[21] = u8::from(deposit);
+                    bytes[22..24].copy_from_slice(&count.to_le_bytes());
+                    bytes[24..28].copy_from_slice(&key.code().to_le_bytes());
+                    bytes[28..30].copy_from_slice(&expected.to_le_bytes());
+                }
                 MogHouseCommand::Wear { slot, item } => {
                     bytes[20] = 13;
                     bytes[21] = slot as u8;
@@ -9928,6 +9986,14 @@ impl Request {
                         bytes[24..28].try_into().unwrap(),
                     ))?,
                     expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                },
+                14 if bytes[21] <= 1 => MogHouseCommand::Bank {
+                    key: crate::account_bank::Key::decode(u32::from_le_bytes(
+                        bytes[24..28].try_into().unwrap(),
+                    ))?,
+                    count: u16::from_le_bytes(bytes[22..24].try_into().unwrap()),
+                    expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                    deposit: bytes[21] != 0,
                 },
                 13 => MogHouseCommand::Wear {
                     slot: crate::loadout::Slot::decode(bytes[21])?,
@@ -11262,6 +11328,8 @@ pub struct Authority {
     /// Trusted session event runner for event-end placement; never a
     /// command or save field.
     event_service: Option<std::sync::Arc<dyn crate::event_placement::Service>>,
+    /// The key items the log has told of ([`key_item_actions`]).
+    keys_seen: Option<key_item_actions::Seen>,
 }
 impl Authority {
     /// Trusted session configuration: the host's event runner, with which
@@ -11274,9 +11342,6 @@ impl Authority {
         self.event_service = Some(service);
         self
     }
-    /// re735: trusted session configuration, the zones' field doors (owned
-    /// entities, tags and collision boxes). Never a command or save field;
-    /// reopening a session adopts it again.
     /// Trusted session configuration: the zones' lifts
     /// (`crate::lifts`). Never a command or save field.
     pub fn with_lifts(mut self, catalog: std::sync::Arc<crate::lifts::Catalog>) -> Self {
@@ -11285,6 +11350,18 @@ impl Authority {
         self.state.lifts.enter(zone);
         self
     }
+    /// The floor the zone's lids are while closed (`field_doors`).
+    fn settle_lids(&mut self) {
+        let state = self.state.as_mut();
+        if let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) {
+            if let Some(world) = state.field_doors.collision(&state.collision, scene) {
+                state.collision = world;
+            }
+        }
+    }
+    /// re735: trusted session configuration, the zones' field doors (owned
+    /// entities, tags and collision boxes). Never a command or save field;
+    /// reopening a session adopts it again.
     pub fn with_field_doors(
         mut self,
         catalog: std::sync::Arc<crate::field_doors::Catalog>,
@@ -11307,6 +11384,7 @@ impl Authority {
             self.state.collision =
                 std::sync::Arc::new(self.state.collision.with_triangles(floors, scene));
         }
+        self.settle_lids();
         self
     }
     /// re749: trusted session configuration, ready field monsters roam
@@ -12278,6 +12356,8 @@ impl Authority {
                 || soa_actions::actor(zone, r.id)
                 // re823: a Trust quest giver or teacher answers.
                 || crate::trust::npc(zone, r.name)
+                // And whoever a carried quest needs.
+                || quest_log_actions::person(zone, r.name)
             {
                 vec![crate::lsb_talk::page(r.name)]
             } else if r.id == crate::abyssea::JOACHIM {
@@ -12305,6 +12385,7 @@ impl Authority {
                     // re823: a Trust quest giver or teacher placed by another
                     // table (Nanaa Mihgo, Apururu) answers too.
                     || crate::trust::npc(zone, &npc.name)
+                    || quest_log_actions::person(zone, &npc.name)
                     // One of the side systems' people.
                     || side_actions::person(zone, npc.id))
             {
@@ -12495,6 +12576,7 @@ impl Authority {
                 side: Default::default(),
                 side_run: Default::default(),
                 post: Default::default(),
+                bank: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 job_kit: Default::default(),
@@ -12567,6 +12649,7 @@ impl Authority {
                 angling: Default::default(),
                 meal: Default::default(),
                 quest_log: Default::default(),
+                old_tiger: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -12751,6 +12834,7 @@ impl Authority {
             bodies,
             next_sequence: 0,
             event_service: None,
+            keys_seen: None,
         })
     }
     /// Presentation can inspect gameplay but cannot write it.
@@ -12855,6 +12939,7 @@ impl Authority {
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
         }
+        holdings_actions::settle(candidate.state.as_mut())?;
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
         // re757: encounters the request began adopt the session's HP scale.
@@ -16370,10 +16455,12 @@ impl Authority {
         award_titles(self.state.as_mut(), &titles_before);
         // re847: item rewards owed.
         award_items(self.state.as_mut());
+        holdings_actions::settle(self.state.as_mut())?;
         // re842: an instance's battle its quest has entered (the key spent)
         // stands again after a restore or a Continue inside the instance.
         self.resume_instance_battle();
         // A quest's or late WotG mission's monster wanted here stands.
+        quest_log_actions::tick_tiger(&mut self.state);
         self.settle_hunts();
         // An ended orb battlefield closes and carries the character out.
         self.settle_orb_battle();
@@ -16404,6 +16491,7 @@ impl Authority {
         self.settle_nyzul();
         // The called monsters' pets join beside their masters.
         self.settle_pets();
+        key_item_actions::tell(self.state.as_mut(), &mut self.keys_seen);
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -16527,7 +16615,6 @@ impl Authority {
             let paladin_before_impacts = state.paladin;
             let dark_knight_before_impacts = state.dark_knight;
             let dark_magic_before_impacts = state.dark_magic;
-            let hp_before_projectile = state.health.hp;
             let bar_status_before = std::array::from_fn(|i| {
                 (
                     state.party_battle.traits.virus(i as u8),
@@ -16704,7 +16791,7 @@ impl Authority {
                     .field_doors
                     .doors()
                     .iter()
-                    .filter(|d| !state.field_doors.is_open(d.id) && !d.is_lever())
+                    .filter(|d| !state.field_doors.is_open(d.id) && !d.is_lever() && !d.is_lid())
                     .cloned()
                     .chain(assault_actions::gate_doorways(state))
                     .collect();
@@ -16969,36 +17056,22 @@ impl Authority {
             let pulse_amount = state.health.rest_tick_for_cap(caps.hp);
             let recovery_pulse = pulse_amount.is_some();
             if recovery_pulse {
-                let gear = rest_gear(state, crate::gear_mods::Mod::RestHp);
+                let gear = rest_gear(state);
                 state.health.hp = state.health.hp.saturating_add(gear).min(caps.hp);
             }
             if recovery_pulse {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if let (Some(amount), true) = (pulse_amount, mana_rest) {
-                state.magic.recover_rest_amount(amount, caps.mp);
-                let summoner_clear = crate::summoner::clear_mind_percent(
-                    crate::summoner::native_level(state.career),
-                );
-                if state.party_battle.traits_extra.enabled() || summoner_clear > 0 {
-                    // The strongest Clear Mind family raises this existing rest pulse once.
-                    let base = amount;
-                    let extra = crate::job_traits_extra::scale_up(
-                        base,
-                        (if state.party_battle.traits_extra.enabled() {
-                            crate::job_traits_extra::clear_mind_percent(state.career)
-                        } else {
-                            0
-                        })
-                        .max(summoner_clear),
-                    ) - base;
-                    state.magic.mana = state.magic.mana.saturating_add(extra).min(caps.mp);
+            if mana_rest {
+                if let Some(tick) = state.health.rest_mp_tick() {
+                    let amount = crate::health::rest_mp(tick, state.clear_mind_rank())
+                        .saturating_add(rest_mp_bonus(state));
+                    state.magic.recover_rest_amount(amount, caps.mp);
                 }
-                let healer = rest_mp_bonus(state);
-                if healer > 0 {
-                    state.magic.mana = state.magic.mana.saturating_add(healer).min(caps.mp);
-                }
+            }
+            if recovery_pulse && mana_rest {
+                state.magic.recover_rest_amount(0, caps.mp);
                 if state.party_battle.used() {
                     state.party_battle.recover_without(
                         state.career.party(),
@@ -17092,46 +17165,7 @@ impl Authority {
             {
                 // Fast Cast and Elemental Celerity shorten the completion
                 // threshold; the stored cast phase and recast stay valid.
-                let cast_percent = if state.party_battle.traits_extra.enabled() {
-                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
-                    state.real_magic.cast().map_or(100, |cast| {
-                        // The Fast Cast (RDM), Healing Magic Cast Time (WHM)
-                        // and Elemental Celerity (BLM) gifts add their
-                        // percent to the traits' (main job at 99).
-                        let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
-                        let fast =
-                            state
-                                .fast_cast_traits()
-                                .saturating_add(if cast.spell.healing() {
-                                    gift(crate::job_points::modifier::CURE_CAST_TIME)
-                                } else {
-                                    0
-                                });
-                        let celerity = if !cast.friendly() && !cast.spell.healing() {
-                            crate::job_traits_extra::elemental_celerity_percent(state.career)
-                                .saturating_add(gift(
-                                    crate::job_points::modifier::ELEMENTAL_CELERITY,
-                                ))
-                        } else {
-                            0
-                        };
-                        let gear = gear
-                            + scholar_actions::gear_grimoire(state, cast.spell)
-                            + state.gear_cure_cast(cast.spell);
-                        let fast = crate::gear_mods::add(fast.max(celerity), gear);
-                        100u16.saturating_sub(fast).max(1)
-                    })
-                } else {
-                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
-                    let gear = state.real_magic.cast().map_or(gear, |cast| {
-                        gear + scholar_actions::gear_grimoire(state, cast.spell)
-                            + state.gear_cure_cast(cast.spell)
-                    });
-                    100u16.saturating_sub(gear.clamp(0, 99) as u16)
-                };
-                let cast_percent =
-                    crate::equipment_mods::apply_cast_percent(cast_percent, state.inventory);
-                let cast_percent = scholar_kit_actions::cast_percent(state, cast_percent);
+                let cast_percent = state.real_cast_percent();
                 state.real_magic.advance_tick_hasted(cast_percent)?;
             }
             let casting_before_tick = state.magic.casting.is_some();
@@ -17256,6 +17290,21 @@ impl Authority {
             // stand, their floors (`crate::lifts`).
             state.lifts.enter(zone);
             if let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) {
+                // A lid's floor, there while it is closed.
+                if let Some(world) = state.field_doors.collision(&state.collision, scene) {
+                    state.collision = world;
+                    // Whoever stood on the lid that opened falls.
+                    let feet = state.player.position;
+                    if state.player.motion == crate::falling::Motion::Grounded
+                        && !state.collision.carries(feet)
+                    {
+                        state.player.motion = crate::falling::Motion::Falling {
+                            origin: feet,
+                            velocity: 0.,
+                            ticks: 0,
+                        };
+                    }
+                }
                 let tick = state.clock.ticks();
                 if let Some(world) = state.lifts.collision(&state.collision, scene, tick) {
                     state.collision = world;
@@ -20411,7 +20460,7 @@ impl Authority {
                 state.health.hp > 0,
                 state.party_battle,
             );
-            tick_projectile_with_damage(state, hp_before_projectile, dark_actual_incoming_damage)?;
+            tick_projectile(state)?;
             wake_control_damage_since(state, &control_before, Some(&control_sleep_before));
             pet_offense::reconcile(state);
             let pet_spell_handled = if let Some(cast) = state
@@ -22822,7 +22871,8 @@ impl Authority {
         // re737: also a lever or event door (the bake's owned-data policy).
         let locked = crate::field_doors::gated(id)
             || state.field_doors.door(id).is_some_and(|d| d.locked)
-            || state.npcs.iter().any(|n| n.id == id);
+            || (state.npcs.iter().any(|n| n.id == id)
+                && !state.field_doors.door(id).is_some_and(|d| d.is_lid()));
         let tick = state.clock.ticks();
         match state.field_doors.talk(id, tick, locked) {
             Some(crate::field_doors::Answer::Locked(message)) => {
@@ -23390,6 +23440,21 @@ impl Authority {
                                     actor,
                                     keeps: crate::event_answer::Keeps::IsNot(i32::MIN),
                                     otherwise: crate::event_answer::Otherwise::TitleChanger,
+                                });
+                            } else if let Some((answer, to)) =
+                                crate::lsb_npcs::row(actor).and_then(|r| {
+                                    crate::event_exits::exit(zone, r.name, event, facts.roll)
+                                })
+                            {
+                                // The resident leads out of the area
+                                // (`crate::event_exits`) on its answer.
+                                state.event_answer = Some(crate::event_answer::Pending {
+                                    zone,
+                                    event,
+                                    serial,
+                                    actor,
+                                    keeps: crate::event_answer::Keeps::Is(answer),
+                                    otherwise: crate::event_answer::Otherwise::Exit { to },
                                 });
                             }
                         }
@@ -24169,6 +24234,7 @@ impl Authority {
                     .is_some_and(|a| a.binding().scene == crate::limit_break::RULUDE)
                     && nearest == Some(crate::limit_break::MAAT)
                 {
+                    let limit_before = state.limit_break;
                     let event = if state.clouds_available || !state.limit_break.crests.completed() {
                         state
                             .limit_break
@@ -24187,19 +24253,20 @@ impl Authority {
                             },
                         );
                     }
-                    if state.stars_available
+                    let stars_accepted = state.stars_available
                         && state.stars.enabled()
                         && state.limit_break.clouds.completed()
                         && state
                             .stars
                             .accept(state.career, true)
-                            .expect("validated Stars acceptance")
-                    {
+                            .expect("validated Stars acceptance");
+                    if stars_accepted {
                         state.battle.push(
                             state.clock.ticks(),
                             crate::battle::Kind::QuestAccepted(crate::limit_break::stars::QUEST_ID),
                         );
                     }
+                    maat_actions::talk(state, limit_before, event, stars_accepted);
                     if let Some(npc) = state
                         .npcs
                         .iter_mut()
@@ -25524,6 +25591,7 @@ impl Authority {
         self.state.trust_session.rejobbed = Some(outcome);
     }
     pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
+        self.keys_seen = None;
         self.free_wedged_fall(&mut checkpoint);
         lower_mana(&mut checkpoint);
         self.restore_checked(&checkpoint, true)?;
@@ -27190,11 +27258,7 @@ impl Authority {
         }
         let state = &self.state;
         if let crate::falling::Motion::Falling { origin, .. } = checkpoint.motion {
-            let support = state
-                .collision
-                .ground(origin.xz(), origin.y + 0.05)
-                .ok_or("saved takeoff has no ground support")?;
-            if (support.height - origin.y).abs() > 0.02
+            if !state.collision.carries(origin)
                 || !state.collision.can_stand(origin, 0.3)
                 || checkpoint.health.resting.is_some()
                 || checkpoint.magic.casting.is_some()
@@ -27210,11 +27274,8 @@ impl Authority {
                 return Err("Falling feet are below their support".into());
             }
         } else {
-            let support = state
-                .collision
-                .ground(feet.xz(), feet.y + 0.05)
-                .ok_or("saved position has no ground support")?;
-            if (support.height - feet.y).abs() > 0.02 {
+            // The ground under the feet, or the planks beside them.
+            if !state.collision.carries(feet) {
                 return Err("saved position is above/below the ground".into());
             }
         }
@@ -27310,6 +27371,7 @@ impl Authority {
         self.state.abyssea_nms.arrive();
         self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
+        self.state.old_tiger = Default::default();
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry
@@ -27449,6 +27511,8 @@ impl Authority {
         self.party_navigation.clear();
         self.pet_navigation.clear();
         self.state.inventory = checkpoint.inventory;
+        // Gobbiebag quests an older build completed without a larger bag.
+        quest_log_actions::sew_bag(&mut self.state);
         self.state.progression = checkpoint.progression;
         self.state.career = checkpoint.career;
         self.state.magic = checkpoint.magic;
@@ -28792,30 +28856,30 @@ pub(crate) fn challenge_curse(
     }
     party.apply_combat_curse(actor)
 }
-/// Gated Healer's Roll: extra MP on each MP rest pulse (authored: the roll's
-/// strength); zero without the roll.
+impl State {
+    /// The Clear Mind rank a rest recovers MP with: the main or support
+    /// job's, or set blue magic's.
+    pub fn clear_mind_rank(&self) -> u8 {
+        crate::health::clear_mind_rank(crate::magic_skills::jobs(self.career))
+            .max(self.blue_trait_tiers().clear_mind())
+    }
+}
+/// Gated Healer's Roll: extra MP on each MP recovery of a rest (authored: the
+/// roll's strength), and the worn gear's MP recovered while healing.
 pub(super) fn rest_mp_bonus(state: &State) -> u16 {
     u16::from(
         state
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::HealingMp),
     )
-    // Gated Blue Mage spell-set Clear Mind.
-    .saturating_add(state.blue_trait_tiers().clear_mind())
-    // Gated Scholar Clear Mind trait.
-    .saturating_add(if state.scholar_available {
-        u16::from(crate::scholar::clear_mind(state.career))
-    } else {
-        0
-    })
-    .saturating_add(rest_gear(state, crate::gear_mods::Mod::RestMp))
+    .saturating_add(state.gear(crate::gear_mods::Mod::RestMp).max(0) as u16)
 }
-/// The worn gear's HP or MP while healing. LandSandBoat gives it every ten
+/// The worn gear's HP while healing. LandSandBoat gives it every ten
 /// seconds of rest, the engine a fifth of it at each of its two-second
 /// pulses, the remainders carried from pulse to pulse.
-pub(super) fn rest_gear(state: &State, m: crate::gear_mods::Mod) -> u16 {
+pub(super) fn rest_gear(state: &State) -> u16 {
     let pulse = state.clock.ticks() / 120 % 5;
-    let gear = state.gear(m).max(0) as u64;
+    let gear = state.gear(crate::gear_mods::Mod::RestHp).max(0) as u64;
     (gear * (pulse + 1) / 5 - gear * pulse / 5) as u16
 }
 /// Gated Choral Roll: the percent chance a damaging hit fails to interrupt
@@ -29684,17 +29748,6 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         state.gear_damage_to_mp(amount, false);
         state.summoner.cancel_summon();
         state.ranger.break_camouflage();
-        if (state.ranger.channel().is_some() || crate::samurai::native_level(state.career) > 0)
-            && state.projectile.busy()
-        {
-            state.projectile.cancel();
-            state.ranged_weapon_skill.clear();
-            state.ranger.clear_channel();
-            state.samurai.clear_payment();
-            state
-                .battle
-                .push(state.clock.ticks(), crate::battle::Kind::RangedCancelled);
-        }
         state.health.resting = None;
         // Gated Choral Roll: a draw (only while the roll is active) may keep
         // the cast going.
@@ -30730,6 +30783,7 @@ fn award_owned_round(
         let reward = state
             .item_uses
             .earn(crate::item_uses::Points::Experience, reward);
+        let reward = crate::rhapsodies::experience(&state.quest_log, reward);
         let amount = state.session_rules.experience(reward) * link.percent / 100;
         // re794: retail merits turn it into limit points at 75+ in limit
         // mode or at the banked level limit.
@@ -31553,26 +31607,15 @@ fn projectile_reachable(state: &State, target: u32, class: crate::ranged_gear::C
                 .is_none()
     })
 }
-#[cfg(test)]
-fn tick_projectile(state: &mut State, hp_before: u16) -> Result<(), String> {
-    tick_projectile_with_damage(state, hp_before, false)
-}
-fn tick_projectile_with_damage(
-    state: &mut State,
-    hp_before: u16,
-    actual_melee_damage: bool,
-) -> Result<(), String> {
-    if pet_offense::tick_pet_projectile(state, hp_before, actual_melee_damage)? {
+/// One tick of the player's shot. Nothing a monster does to the player's HP
+/// interrupts it, as in LandSandBoat (`range_state.cpp`): only moving, a fall,
+/// losing the target and being put out of action do.
+fn tick_projectile(state: &mut State) -> Result<(), String> {
+    if pet_offense::tick_pet_projectile(state)? {
         return Ok(());
     }
-    // A native paid channel must observe actual HP damage even when Dread
-    // immediately restores it. Frozen non-Ranger channels retain their policy.
-    let native_damage_interrupt = actual_melee_damage
-        && (state.ranger.channel().is_some() || crate::samurai::native_level(state.career) > 0);
     if state.projectile_equipment_blocker().is_some()
-        && (native_damage_interrupt
-            || state.health.hp == 0
-            || state.health.hp < hp_before
+        && (state.health.hp == 0
             || state.player_action_blocked()
             || state.moving
             || state.player.motion.airborne())
@@ -31589,7 +31632,6 @@ fn tick_projectile_with_damage(
     if state.projectile.aiming() {
         let p = state.projectile.pending().unwrap();
         if state.health.hp == 0
-            || state.health.hp < hp_before
             || state.player_action_blocked()
             || state.moving
             || state.player.motion.airborne()
@@ -31641,7 +31683,7 @@ fn tick_projectile_with_damage(
         attacker.accuracy = ch.accuracy(attacker.accuracy);
         state
             .projectile
-            .set_aftershot(ch.aftershot(crate::ranged_combat::aftershot_ticks(p.shot)))?;
+            .set_aftershot(ch.aftershot(crate::ranged_combat::RETURN_TICKS))?;
     }
     if ws.is_some() {
         attacker.accuracy = crate::gear_mods::add(
@@ -33453,6 +33495,9 @@ fn apply_shadow_move(
 /// casts or uses abilities gets help: an active round is opened only by a
 /// claim (the attack command, an offensive spell or ability paid on the
 /// monster, a monster's aggression on the party; `start_encounter_state`).
+/// Engaging a field monster from out of reach opens no round yet
+/// (`engage_actions`), so the alter egos wait for the master's first act on
+/// it too, which is LandSandBoat's default.
 /// Deviation: a claimed round keeps the alter egos engaged after the master
 /// disengages, until the round ends (LandSandBoat would disengage them).
 /// The master's engagement opens the round itself (`Authority::engage`), so
@@ -35586,18 +35631,43 @@ mod tests {
         host.state.health.hp = 17;
         host.state.magic.mana = 5;
         assert!(!send(&mut host, Command::HandInQuest));
+        // His own scene offers the quest; "No, thanks." leaves it, and he
+        // offers it again.
+        let shown = |h: &Authority| match h.state.resident_talk.unwrap().show {
+            crate::lsb_talk::Show::Event { event, .. } => event,
+            other => panic!("{other:?}"),
+        };
+        for answer in [0, 1] {
+            assert!(send(&mut host, Command::Interact));
+            assert!(host.state.limit_break.accepted());
+            assert_eq!(shown(&host), 79);
+            assert!(event_answer_actions::answer(
+                host.state.as_mut(),
+                243,
+                79,
+                true,
+                answer,
+                60
+            ));
+            assert_eq!(host.state.limit_break.accepted(), answer == 1);
+            assert!(!send(&mut host, Command::HandInQuest));
+            assert!(send(&mut host, Command::CloseDialogue));
+        }
         assert!(send(&mut host, Command::Interact));
-        assert!(host.state.limit_break.accepted());
-        assert!(!send(&mut host, Command::HandInQuest));
+        assert_eq!(shown(&host), 80);
         for item in lb::ITEMS {
             assert!(host.state.inventory.add(item, 1));
         }
         let saved = host.checkpoint();
         host.restore((saved).clone()).unwrap();
-        assert!(send(&mut host, Command::Interact));
         let old = host.state.career.encode(rules).unwrap();
-        assert!(send(&mut host, Command::HandInQuest));
+        // He takes the three materials as he is spoken to.
+        assert!(send(&mut host, Command::Interact));
         assert!(host.state.limit_break.completed());
+        assert_eq!(shown(&host), 81);
+        assert!(lb::ITEMS
+            .iter()
+            .all(|i| host.state.inventory.count(*i) == 0));
         let rules = crate::job_content::rules_for(host.state.career).unwrap();
         assert_eq!(rules.level_cap(), 55);
         let new = host.state.career.encode(rules).unwrap();
@@ -35733,6 +35803,10 @@ mod tests {
         host.state.inventory.add(Item::CrabApron, 1);
         assert!(!send(&mut host, Command::HandInElderMemories));
         for item in support_job::ITEMS {
+            // Speaking to him handed the apron over already.
+            if host.state.career.support().pending_zone() {
+                break;
+            }
             if host.state.inventory.count(item) == 0 {
                 host.state.inventory.add(item, 1);
             }
@@ -41046,7 +41120,8 @@ mod tests {
         assert_eq!(fresh.checkpoint(), saved);
         assert!(send(&mut host, Command::TogglePause));
         assert!(send(&mut fresh, Command::TogglePause));
-        for ticks in [1, 120, 120] {
+        // 12 MP after twenty seconds, 13 ten seconds later.
+        for ticks in [1, 1080, 600] {
             for _ in 0..ticks {
                 host.advance(1. / 60.).unwrap();
                 fresh.advance(1. / 60.).unwrap();
@@ -41066,7 +41141,7 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 100);
-        assert_eq!(host.state.magic.mana, 25);
+        assert_eq!(host.state.magic.mana, 20, "no MP before twenty seconds");
         // The rest counts on into its next, larger pulse.
         assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
@@ -41231,7 +41306,8 @@ mod tests {
         assert!(send(&mut host, Command::UseSalve));
         assert_eq!(host.state().health.hp, 70);
         assert!(send(&mut host, Command::Rest));
-        for _ in 0..720 {
+        // The MP that Restore cost comes back at twenty seconds.
+        for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state().health.hp, 100);
@@ -43481,7 +43557,7 @@ mod tests {
         }
         assert_eq!(host.checkpoint(), frozen);
         assert!(send(&mut host, Command::TogglePause));
-        for _ in 0..120 {
+        for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.magic.mana, 43);
@@ -43548,7 +43624,8 @@ mod tests {
         assert_eq!(host.state.magic.mana, 0);
         assert_eq!(host.state.health.hp, 90);
         assert!(send(&mut host, Command::Rest));
-        for _ in 0..1200 {
+        // 12, 13, 14 and 15 MP: full after fifty seconds.
+        for _ in 0..3000 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 108);
@@ -58124,16 +58201,41 @@ mod physical_authority_tests {
             }
             // White Mage 25 AutoRegen is an authored 2 HP per second.
             assert_eq!(h.state.health.hp, cap - 8);
-            h.state.magic.mana = 0;
-            h.state.health.rest_mode = crate::health::RestMode::HpMp;
-            h.state.health.resting = Some(0);
-            for _ in 0..120 {
-                h.advance(1. / 60.).unwrap();
-            }
-            assert!(
-                h.state.magic.mana > 5,
-                "Clear Mind did not raise rest MP: {}",
-                h.state.magic.mana
+        }
+
+        /// MP while resting: 12 after twenty seconds and one more each
+        /// further ten; Clear Mind raises the first and the steps; gear adds
+        /// to each.
+        #[test]
+        fn resting_recovers_mp_every_ten_seconds_by_clear_mind() {
+            let gains = |job, level: u8| {
+                let mut h = with_extra(job, level);
+                h.state.magic.mana = 0;
+                h.state.health.rest_mode = crate::health::RestMode::HpMp;
+                h.state.health.resting = Some(0);
+                let mut out = Vec::new();
+                for tick in 1..=3600u32 {
+                    let before = h.state.magic.mana;
+                    h.advance(1. / 60.).unwrap();
+                    let gained = h.state.magic.mana - before;
+                    if gained > 0 {
+                        out.push((tick, gained));
+                    }
+                }
+                (h.state.clear_mind_rank(), out)
+            };
+            let (rank, plain) = gains(Job::DarkKnight, 70);
+            assert_eq!(rank, 0);
+            assert_eq!(
+                plain,
+                [(1200, 12), (1800, 13), (2400, 14), (3000, 15), (3600, 16)]
+            );
+            // White Mage 65: rank IV, 24 and two more each time.
+            let (rank, trained) = gains(Job::WhiteMage, 65);
+            assert_eq!(rank, 4);
+            assert_eq!(
+                trained,
+                [(1200, 24), (1800, 26), (2400, 28), (3000, 30), (3600, 32)]
             );
         }
 
@@ -60301,6 +60403,7 @@ mod puppetmaster_trial_travel_guard_tests;
 mod puppetmaster_triggers_actions;
 mod puppetmaster_triggers_rewards_actions;
 mod retail_weapon_skill_actions;
+pub mod sheet_actions;
 
 impl Authority {
     pub fn puppetmaster_mechanics_adoption_blocker(&self) -> Option<&'static str> {
@@ -60601,7 +60704,10 @@ fn adopt_skill_ups(state: &mut State) {
     let more = state.gear(Mod::CombatSkillUp) + state.gear(Mod::MagicSkillUp);
     let percent = state.session_rules.skill_up_percent();
     let percent = crate::job_traits::scale_up(percent, more.clamp(0, 100) as u16);
-    state.tactical.skills.adopt_skill_up_percent(percent);
+    state
+        .tactical
+        .skills
+        .adopt_skill_up_percent(crate::rhapsodies::skill_rate(&state.quest_log, percent));
 }
 
 /// Whether falling feet are below a floor they should have landed on.
@@ -60646,6 +60752,9 @@ pub fn titles_done(state: &State) -> crate::titles::Done {
         aht_urhgan: state.aht.completed(),
         nation: state.nation_mission,
         other_nations: state.other_nations,
+        job_quests: crate::titles::JOB_QUESTS.map(|(log, id)| {
+            state.quest_log.status(log, id) == crate::quest_log::Status::Completed
+        }),
         limit_break: [
             lb.completed(),
             lb.mountains.completed(),

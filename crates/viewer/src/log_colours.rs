@@ -124,6 +124,7 @@ impl Tone {
             | Kind::LootCollected { .. }
             | Kind::RewardObtained { .. }
             | Kind::RewardWaiting(_)
+            | Kind::HandedOver(..)
             | Kind::FieldDrop(_)
             | Kind::AhtUrhganItem(_)
             | Kind::ItemRecovered { .. }

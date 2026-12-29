@@ -48,7 +48,8 @@ impl GameHud {
         let rows: Vec<RetailRow> = choices
             .iter()
             .map(|o| RetailRow {
-                item: Some(o.id),
+                // A row of the crafting satchel is marked above its item id.
+                item: Some(o.id & 0xffff),
                 label: o.label.clone(),
                 value: (o.count > 1).then(|| o.count.to_string()),
                 tint: if o.equipped { GREY } else { WHITE },

@@ -59,6 +59,7 @@ mod play_lifts;
 mod pose_rate;
 mod presentation_checkpoint;
 mod presentation_runtime;
+mod ramps;
 mod resident_stream;
 mod resident_talk;
 mod result_hold;
@@ -79,6 +80,7 @@ mod ui_sfx;
 mod weapon;
 mod weather_audio;
 mod world_effect;
+mod world_lines;
 mod world_menu;
 
 use std::sync::Arc;
@@ -548,10 +550,11 @@ fn seat_body(
             let model = world_core::trust::get(spell).map_or(0, |t| t.model);
             let rig = npc_body::trust_model(model)
                 .ok_or_else(|| format!("Trust model {model} unavailable (FFXI_TRUST_MODELS)"))?;
+            let race = base.race_of(&rig);
             (
                 base.npc(asset_cache::character::HumeHead::Default)
                     .map_err(|e| e.to_string())?,
-                Some(npc_animation::SeatRig::new(rig)),
+                Some(npc_animation::SeatRig::new(rig, race)),
             )
         }
         Kind::AlterEgo => {
@@ -845,7 +848,7 @@ fn collect_action_poses(
             npc_animation::Playback::Companion {
                 member,
                 playback,
-                rig: Some(_),
+                rig: Some(rig),
             } => {
                 if let Some(Ok(bones)) = npc.animation.seat_rig_bone_frames() {
                     let p = state.party_battle.actor(*member);
@@ -858,7 +861,7 @@ fn collect_action_poses(
                         ranged: Default::default(),
                         id: effects::ActorId::Companion(*member),
                         generation: playback.action_generation(),
-                        race: 0,
+                        race: rig.race.map_or(0, |r| r as u8),
                         world: glam::Mat4::from_rotation_translation(
                             glam::Quat::from_rotation_y(p.heading),
                             state.companion_drawn_position(*member),
@@ -928,7 +931,9 @@ fn collect_action_poses(
                     });
                 }
             }
-            npc_animation::Playback::AuthoredBook | npc_animation::Playback::AuthoredCrystal => {}
+            npc_animation::Playback::AuthoredBook
+            | npc_animation::Playback::AuthoredCrystal
+            | npc_animation::Playback::AuthoredFire => {}
         }
     }
     action_poses
@@ -1016,6 +1021,59 @@ fn battle_front(state: &play::PlayState, recipient: u32, other: u32) -> Option<f
     let toward = flat(b.w_axis.truncate() - a.w_axis.truncate())?;
     Some(forward.dot(toward))
 }
+/// The drawn creatures whose look is made of effects
+/// (`asset_cache::effect_models`: the elementals and the summoned spirits),
+/// near enough to show it, on the pose they are drawn in. `model` gives a
+/// creature rig's owned model.
+fn effect_bodies(
+    state: &play::PlayState,
+    npcs: &[SceneNpc],
+    pets: &[ScenePet; 2],
+    mut model: impl FnMut(u32, u64, &asset_cache::creature::Creature) -> Option<u16>,
+) -> Vec<site_models::Body> {
+    use asset_cache::effect_models::Site;
+    let mut out = Vec::new();
+    for npc in npcs {
+        let Some((rig, generation)) = npc.animation.creature_rig() else {
+            continue;
+        };
+        let Some(site) = model(npc.id, generation, rig).and_then(Site::elemental) else {
+            continue;
+        };
+        let Some(source) = state.npcs.iter().find(|n| n.id == npc.id) else {
+            continue;
+        };
+        if source.position.distance_squared(state.player.position)
+            > site_models::RANGE * site_models::RANGE
+            || !npc.animation.visible(state, npc.id)
+            || !state.npc_visible(npc.id)
+        {
+            continue;
+        }
+        if let Some(Ok(bones)) = npc.animation.creature_bone_frames() {
+            out.push(site_models::Body {
+                id: npc.id,
+                site,
+                world: play::npc_model(state, source) * npc.local,
+                bones,
+            });
+        }
+    }
+    for (pet, slot) in pets.iter().zip(0..) {
+        let playback = &pet.body.playback;
+        let site = playback.model().and_then(Site::elemental);
+        if let (Some(site), Some(pose)) = (site, playback.action_pose(slot)) {
+            out.push(site_models::Body {
+                id: pet_body::entity(slot),
+                site,
+                world: pose.world,
+                bones: pose.bones,
+            });
+        }
+    }
+    out
+}
+
 /// re704: the owned monster model of a drawn creature rig, by its converted
 /// identity (`action_effects::battle::creature_model`).
 fn battle_creature_model(rig: &asset_cache::creature::Creature) -> Option<u16> {
@@ -1907,6 +1965,9 @@ struct App {
     /// re796: the placed luopan's owned model (`FFXI_LUOPANS`), loaded on
     /// first draw.
     luopan: Option<luopan::SceneLuopan>,
+    world_lines: world_lines::WorldLines,
+    /// The exits of every area as the lines across them are drawn.
+    exit_lines: std::collections::HashMap<u64, Vec<world_lines::Exit>>,
     /// The rented chocobo under the player (`chocobo_ride`).
     chocobo_ride: chocobo_ride::SceneChocobo,
     /// re714: the owned action programs' op 0x05 body clips
@@ -1943,6 +2004,8 @@ struct App {
     /// The item use shown on the player (`item_show`).
     item_show: Option<item_show::ItemShow>,
     was_riding: bool,
+    /// The song, ninjutsu, Blue Magic or Geomancy being cast, for the body.
+    other_cast: avatar::OtherCast,
     getting_off: Option<f32>,
     weather: Option<weather::Weather>,
     presentation: presentation_runtime::Runtime,
@@ -2119,6 +2182,7 @@ fn sub_area_scene(
 impl App {
     fn configure_connections(&mut self, graph: Arc<world_host::connections::Graph>) {
         self.map_exits.clear();
+        self.exit_lines.clear();
         self.roads = Arc::new(play::quest_guide::Roads::new(&graph));
         if let Some(menu) = &self.worlds {
             let names: std::collections::HashMap<_, _> = menu
@@ -2141,6 +2205,10 @@ impl App {
                             position: edge.map_hint().0,
                             destination: destination.clone(),
                         });
+                    let (ends, heights) = edge.plane_ends();
+                    self.exit_lines.entry(edge.source()).or_default().push(
+                        world_lines::Exit::of_plane(ends, heights, destination.clone()),
+                    );
                 }
             }
             for (edge, line) in graph.zone_lines() {
@@ -2152,6 +2220,14 @@ impl App {
                             position: line.centre,
                             destination: destination.clone(),
                         });
+                    self.exit_lines.entry(edge.source()).or_default().push(
+                        world_lines::Exit::of_box(
+                            line.centre,
+                            line.yaw,
+                            line.scale,
+                            destination.clone(),
+                        ),
+                    );
                 }
             }
         }
@@ -2205,15 +2281,16 @@ impl App {
         {
             return state.hotbar_add_row(id);
         }
-        let Some(ui::modern::Pick::ListRow(id)) = hud
+        let pick = hud
             .modal_hit(point, screen, hud_dpi)
             .is_none()
             .then(|| hud.modern_pick(point))
-            .flatten()
-        else {
-            return false;
-        };
-        state.hotbar_add_row(id)
+            .flatten();
+        match pick {
+            Some(ui::modern::Pick::ListRow(id)) => state.hotbar_add_row(id),
+            Some(ui::modern::Pick::Menu(kind, element)) => state.hotbar_add_menu(kind, element),
+            _ => false,
+        }
     }
     fn camera_button(&mut self, pressed: bool) {
         if pressed {
@@ -2953,6 +3030,7 @@ impl App {
             let message = travel_refusal(intent, recovery, pending, &error);
             if let Some(menu) = &mut self.worlds {
                 menu.open = true;
+                log::error!("travel ended without an arrival: {message}");
                 menu.error = Some(message);
                 self.reset_hud_page();
             } else if let Some(Mode::Play { state, .. }) = &mut self.mode {
@@ -3253,6 +3331,7 @@ impl App {
                         receipt.validate(caps, profile.identity(), profile.appearance)
                     })();
                     if let Err(error) = validated {
+                        log::error!("travel ended without an arrival: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                         return;
@@ -3276,6 +3355,7 @@ impl App {
                     self.cancel_exit();
                 }
                 self.worlds.as_mut().unwrap().open = true;
+                log::error!("travel ended without an arrival: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -3388,6 +3468,7 @@ impl App {
                 if !matches!(pending.intent, WorldIntent::PuppetmasterTrial) {
                     self.cancel_exit();
                 }
+                log::error!("travel ended without an arrival: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -4075,10 +4156,27 @@ impl App {
                 }
                 // re756: a town NPC whose retail look is an owned model of
                 // the NPC model table is drawn with that model.
+                let bound = binding.is_some_and(|b| b.model != 0);
                 let recovered = npc_looks_enabled()
                     .then(|| {
-                        npc_body::creature(npc.id, &npc.name)
+                        // A person no plan gives a rig: the same look an
+                        // event would draw it with.
+                        let person = match binding {
+                            Some(b) => matches!(
+                                b.kind,
+                                asset_cache::area_presentation::Kind::BundledHume
+                                    | asset_cache::area_presentation::Kind::BundledHumeAlternate
+                                    | asset_cache::area_presentation::Kind::BundledHumeHostile
+                            ),
+                            None => visual != area_scene::NpcVisual::SessionObject,
+                        };
+                        npc_body::area_creature(npc.id, &npc.name, bound)
                             .or_else(|| npc_body::npc_model(npc.id))
+                            .or_else(|| {
+                                person
+                                    .then(|| npc_body::cast_creature(npc.id, &npc.name))
+                                    .flatten()
+                            })
                     })
                     .flatten();
                 let recovered_scale = recovered.as_ref().map(|(_, scale)| *scale);
@@ -4159,6 +4257,14 @@ impl App {
                             }
                         }
                         asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
+                        asset_cache::area_presentation::Kind::AuthoredBook
+                            if world_core::bcnm::is_circle(
+                                (npc.id >> 12 & 0xfff) as u16,
+                                npc.id,
+                            ) =>
+                        {
+                            npc_animation::Playback::AuthoredFire
+                        }
                         asset_cache::area_presentation::Kind::AuthoredBook => {
                             npc_animation::Playback::AuthoredBook
                         }
@@ -4364,7 +4470,7 @@ impl App {
                 let mesh = npc.animation.mesh().map_err(|e| e.to_string())?;
                 let bound = mesh.bounds().ok_or("Area presentation mesh is empty.")?;
                 let height = npc.local.transform_point3(Vec3::from(bound.max)).y;
-                nameplates.set_actor_height(npc.id, height)?;
+                nameplates.set_actor_height(npc.id, height);
             }
         }
         if let Some(p) = presentation.as_ref() {
@@ -4378,7 +4484,7 @@ impl App {
                     .as_ref()
                     .and_then(|a| a.actor(b.id))
                     .ok_or("Landscape anchor has no actor")?;
-                nameplates.set_actor_height(b.id, a.height)?;
+                nameplates.set_actor_height(b.id, a.height);
             }
         }
         let mut effects = effects::Effects::new(&ctx.device, &ctx.queue, ctx.config.format);
@@ -4507,6 +4613,8 @@ impl App {
             debug_world_travel,
             connections: Arc::new(world_host::connections::Graph::default()),
             map_exits: std::collections::HashMap::new(),
+            world_lines: Default::default(),
+            exit_lines: Default::default(),
             roads: Default::default(),
             loading: None,
             saved_world: None,
@@ -4537,6 +4645,7 @@ impl App {
             synth_show: None,
             item_show: None,
             was_riding: false,
+            other_cast: Default::default(),
             getting_off: None,
             fishing_sounds: None,
             step_sounds: None,
@@ -5189,6 +5298,7 @@ impl App {
             match input {
                 world_menu::Input::Select(index) => {
                     if let Err(error) = self.choose_world(index) {
+                        log::error!("travel ended without an arrival: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                     }
@@ -6428,7 +6538,7 @@ impl App {
         let mut looks = body
             .filter(|_| npc_looks_enabled())
             .map(npc_body::Bodies::new);
-        let mut spawn = |id: u32| -> Result<SceneNpc, String> {
+        let mut spawn = |id: u32| -> Result<(SceneNpc, bool), String> {
             let ctx = ctx.ok_or("GPU context unavailable")?;
             let body = body.ok_or("no character body for event actors")?;
             let name = events
@@ -6437,7 +6547,7 @@ impl App {
                 .map(String::as_str)
                 .unwrap_or("");
             if npc_looks_enabled() {
-                if let Some((rig, scale)) = npc_body::creature(id, name) {
+                if let Some((rig, scale)) = npc_body::cast_creature(id, name) {
                     return npc_body::upload(
                         &ctx.device,
                         &ctx.queue,
@@ -6445,18 +6555,22 @@ impl App {
                         id,
                         npc_animation::Playback::creature(rig),
                         scale,
-                    );
+                    )
+                    .map(|npc| (npc, true));
                 }
             }
-            let mut playback = match looks.as_mut().map(|l| l.body(id)) {
-                Some(Ok(p)) => p,
-                _ => {
+            let (mut playback, own) = match looks.as_mut().map(|l| l.body(id)) {
+                Some(Ok(p)) => (p, true),
+                other => {
                     // re924: named so a scene's unresolved cast can be listed.
-                    log::info!(
-                        "event actor {id:#010x} {name:?}: no look or rig; the default Hume body"
-                    );
-                    body.npc(asset_cache::character::HumeHead::Default)
-                        .map_err(|e| e.to_string())?
+                    if other.is_some() {
+                        log::info!("event actor {id:#010x} {name:?}: no look or rig; not drawn");
+                    }
+                    let stand_in = body
+                        .npc(asset_cache::character::HumeHead::Default)
+                        .map_err(|e| e.to_string())?;
+                    // With the looks off (FFXI_NPC_LOOKS=0) it is drawn.
+                    (stand_in, other.is_none())
                 }
             };
             playback.observe_position(Vec3::ZERO, false, 0.);
@@ -6465,7 +6579,7 @@ impl App {
             let mut renderer = MeshRenderer::new(&ctx.device, ctx.config.format);
             renderer.upload_dynamic(&ctx.device, &ctx.queue, &mesh);
             renderer.attach_surface(&ctx.device, &ctx.queue, &mesh, &surface)?;
-            Ok(SceneNpc {
+            let npc = SceneNpc {
                 pose: Default::default(),
                 id,
                 renderer,
@@ -6473,7 +6587,8 @@ impl App {
                 local: glam::Mat4::IDENTITY,
                 weapon: None,
                 arms: Vec::new(),
-            })
+            };
+            Ok((npc, own))
         };
         match cutscene::Cutscene::start_with_player(
             &events,
@@ -6541,7 +6656,11 @@ impl App {
                 // a staged scene hides them by its mode word (op 0x38).
                 // One the event only marks (no body of its own) keeps the
                 // field body.
-                play::set_aside_event_cast(state, |id| c.spawned.iter().any(|n| n.id == id));
+                play::set_aside_event_cast(
+                    state,
+                    |id| c.spawned.iter().any(|n| n.id == id),
+                    |id| c.drives(id),
+                );
                 let (parked, kept): (Vec<_>, Vec<_>) = std::mem::take(npcs)
                     .into_iter()
                     .partition(|n| state.event_set_aside.contains(&n.id));
@@ -7487,11 +7606,22 @@ impl App {
                 // Stage S3l: the original ranged routine of the shot.
                 animation.set_ranged(state.projectile.phase());
                 // Stage S3o: the original cast routine and hit reactions.
-                animation.set_cast(state.cast_phase());
+                let phase = state.cast_phase();
+                let other = self
+                    .other_cast
+                    .show(state.other_cast(), state.clock.ticks())
+                    .filter(|_| phase != avatar::CastPhase::Casting);
+                animation.set_cast(other.map_or(phase, |(own, _)| own));
                 // Stage S4b: the engine-authored cast family of the spell.
                 animation.install_cast_motions(self.cast_motions.as_ref());
-                animation.set_cast_kind(state.cast_kind());
-                animation.set_cast_host_age(effects::cast_host_age(state.real_magic));
+                animation.set_cast_kind(match other {
+                    Some((_, id)) => Some(asset_cache::original_cast::kind(id)),
+                    None => state.cast_kind(),
+                });
+                animation.set_cast_host_age(match other {
+                    Some(_) => None,
+                    None => effects::cast_host_age(state.real_magic),
+                });
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
                 animation.set_fishing(state.fishing_pose());
@@ -8128,7 +8258,10 @@ impl App {
                         menu.current = saved.index;
                         menu.selected = saved.index;
                     }
-                    Err(error) => menu.error = Some(error),
+                    Err(error) => {
+                        log::error!("travel ended without an arrival: {error}");
+                        menu.error = Some(error);
+                    }
                     Ok(None) => {
                         // Gate C1: a character without a journey starts in its
                         // nation's engine-authored start zone when the catalog
@@ -10749,6 +10882,27 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            // The creatures whose look is made of effects.
+                            let effect_bodies = if scene_visible && !switched {
+                                let models = &mut self.battle_models;
+                                let mut bodies =
+                                    effect_bodies(state, npcs, pets, |id, generation, rig| {
+                                        *models
+                                            .entry((id, generation))
+                                            .or_insert_with(|| battle_creature_model(rig))
+                                    });
+                                // An event's mode word hides them as it does
+                                // every other body.
+                                if let Some(c) = &self.cutscene {
+                                    bodies.retain(|b| {
+                                        !c.player
+                                            .hides_as(b.id, play::presentation_class(state, b.id))
+                                    });
+                                }
+                                bodies
+                            } else {
+                                Vec::new()
+                            };
                             // re704: the battle routines' bodies, before the
                             // NPC renderers are borrowed for drawing.
                             let battle_input = self.battle_fx.is_some().then(|| {
@@ -11029,6 +11183,35 @@ impl ApplicationHandler for App {
                                             log::error!("Luopan presentation failed: {error}")
                                         }
                                     }
+                                }
+                                // The lines in the world: who is after whom,
+                                // and the area's exits.
+                                if switched || self.cutscene.is_some() || state.in_mog_house() {
+                                    self.world_lines.hide();
+                                } else {
+                                    let g = &self.settings.gameplay;
+                                    let view = world_lines::View {
+                                        eye,
+                                        lines: g.target_lines,
+                                        exits: self
+                                            .exit_lines
+                                            .get(&save.zone)
+                                            .filter(|_| g.exit_lines)
+                                            .map(Vec::as_slice),
+                                        zone: save.zone,
+                                        body: &|id| nameplates.height(id),
+                                    };
+                                    self.world_lines.prepare(state, &view);
+                                }
+                                nameplates.set_exits(self.world_lines.labels());
+                                match self.world_lines.draw(
+                                    &ctx.device,
+                                    &ctx.queue,
+                                    ctx.config.format,
+                                ) {
+                                    Ok(Some(r)) => actors.push(r),
+                                    Ok(None) => {}
+                                    Err(error) => log::error!("World lines: {error}"),
                                 }
                                 // The rented chocobo under the player, and
                                 // getting off when the ride ends.
@@ -11465,6 +11648,7 @@ impl ApplicationHandler for App {
                                     &ctx.queue,
                                     ctx.config.format,
                                     state,
+                                    &effect_bodies,
                                     eye,
                                     state.clock.ticks(),
                                 ) {
@@ -12211,14 +12395,14 @@ fn verify_event(
             captures.push(name);
         }
     }
-    let mut spawn = |id: u32| -> Result<SceneNpc, String> {
+    let mut spawn = |id: u32| -> Result<(SceneNpc, bool), String> {
         let name = events
             .zone(zone)
             .and_then(|z| z.names.get(&id))
             .map(String::as_str)
             .unwrap_or("");
         if npc_looks_enabled() {
-            if let Some((rig, scale)) = npc_body::creature(id, name) {
+            if let Some((rig, scale)) = npc_body::cast_creature(id, name) {
                 return npc_body::upload(
                     &gpu.device,
                     &gpu.queue,
@@ -12226,11 +12410,13 @@ fn verify_event(
                     id,
                     npc_animation::Playback::creature(rig),
                     scale,
-                );
+                )
+                .map(|npc| (npc, true));
             }
         }
-        let (p, _) = body_for(id, &mut looks)?;
-        upload(p, id)
+        let own = looks.is_none();
+        let (p, generic) = body_for(id, &mut looks)?;
+        Ok((upload(p, id)?, own || generic.is_none()))
     };
     let mut world_lit = cutscene::WorldLit::default();
     let mut cut = cutscene::Cutscene::start_with_player(
@@ -18630,6 +18816,7 @@ mod tests {
                 clear_support_blocker: Some("Locked".into()),
                 selected: Some(2),
                 blocker: None,
+                locked: vec![],
             });
             *progress = world_core::jobs::Job::ALL
                 .iter()

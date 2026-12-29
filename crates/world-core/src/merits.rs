@@ -1070,6 +1070,20 @@ impl Group2 {
             Self::ParalyzeII => "Paralyze II",
         }
     }
+    /// Whether the merit is an ability the player uses, not a trait or spell.
+    pub fn used(self) -> bool {
+        matches!(
+            self,
+            Self::WarriorsCharge
+                | Self::Tomahawk
+                | Self::Mantra
+                | Self::FormlessStrikes
+                | Self::Martyr
+                | Self::Devotion
+                | Self::AssassinsCharge
+                | Self::Feint
+        )
+    }
     /// Every row belongs to exactly one job; a support job never earns it.
     pub fn job(self) -> Job {
         match self {

@@ -32,11 +32,19 @@ pub const BODY_CATEGORY: u8 = 3;
 /// re748: cache key action of a body-bank row: this base plus the owned
 /// client ability id (outside every weapon-skill id the engine binds).
 pub const BODY_ACTION_BASE: u16 = 0x6000;
+/// The action-effects category of a dance (LandSandBoat's action type 14):
+/// the actor's own per-race dance bank, keyed by the bank.
+pub const DANCE_CATEGORY: u8 = 14;
+/// The action-effects category of a rune ward or effusion (action type 15):
+/// the actor's own per-race bank, keyed by the bank.
+pub const WARD_CATEGORY: u8 = 15;
 /// re753: a body row's n-th distinct variant bank keys at this stride above
 /// its first key (client ids are below 512).
 pub const VARIANT_STRIDE: u16 = 0x200;
 /// re753: at most this many distinct banks per row.
 pub const MAX_BANKS: usize = 4;
+/// The most a dance, ward or effusion row takes: one per weapon skill.
+pub const MAX_WEAPON_BANKS: usize = 13;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
@@ -55,6 +63,9 @@ pub struct Row {
     pub bank: u16,
     /// re748: the bank is the actor's per-race body bank (category 3).
     pub body: bool,
+    /// The bank's action-effects category: [`CATEGORY`], [`BODY_CATEGORY`],
+    /// [`DANCE_CATEGORY`] or [`WARD_CATEGORY`].
+    pub category: u8,
     /// re753: weapon variants: with this main or ranged weapon skill the
     /// server sends this bank instead of `bank`.
     pub variants: &'static [(Skill, u16)],
@@ -79,10 +90,15 @@ fn parse(source: &'static str) -> Result<Vec<Row>, String> {
         let [name, client, bank, target, basis, evidence] = f.as_slice() else {
             return Err(format!("ability effects row: {line}"));
         };
-        let (body, bank) = match bank.strip_prefix("body:") {
-            Some(n) => (true, n),
-            None => (false, *bank),
+        let (category, bank) = match bank.split_once(':') {
+            Some(("body", n)) => (BODY_CATEGORY, n),
+            Some(("dance", n)) => (DANCE_CATEGORY, n),
+            Some(("ward", n)) => (WARD_CATEGORY, n),
+            Some(_) => return Err(format!("ability bank kind: {line}")),
+            None => (CATEGORY, *bank),
         };
+        let body = category == BODY_CATEGORY;
+        let by_bank = matches!(category, DANCE_CATEGORY | WARD_CATEGORY);
         let mut parts = bank.split(';');
         let bank = parts.next().unwrap_or_default();
         let mut variants = Vec::new();
@@ -109,6 +125,7 @@ fn parse(source: &'static str) -> Result<Vec<Row>, String> {
             client: client.parse().map_err(|_| "ability client id")?,
             bank: bank.parse().map_err(|_| "ability bank")?,
             body,
+            category,
             variants: Box::leak(variants.into_boxed_slice()),
             fail,
             target: match *target {
@@ -119,10 +136,12 @@ fn parse(source: &'static str) -> Result<Vec<Row>, String> {
             basis,
             evidence,
         };
+        let most = if by_bank { MAX_WEAPON_BANKS } else { MAX_BANKS };
         if row.bank > 4095
-            || (row.body && row.banks().iter().any(|b| *b > 255))
-            || row.banks().len() > MAX_BANKS
-            || (!row.body && (!row.variants.is_empty() || row.fail.is_some()))
+            || (category != CATEGORY && row.banks().iter().any(|b| *b > 255))
+            || row.banks().len() > most
+            || (category == CATEGORY && !row.variants.is_empty())
+            || (!body && row.fail.is_some())
             || row.client >= 512
             || evidence.is_empty()
             || basis.is_empty()
@@ -153,6 +172,12 @@ fn variant_skill(name: &str) -> Option<Skill> {
         "polearm" => Skill::Polearm,
         "greatkatana" => Skill::GreatKatana,
         "staff" => Skill::Staff,
+        "handtohand" => Skill::HandToHand,
+        "dagger" => Skill::Dagger,
+        "sword" => Skill::Sword,
+        "axe" => Skill::Axe,
+        "club" => Skill::Club,
+        "katana" => Skill::Katana,
         _ => return None,
     })
 }
@@ -189,10 +214,19 @@ impl Row {
         }
         out
     }
+    /// Whether the row is baked in the extra cache
+    /// (`FFXI_ACTION_EFFECTS_EXTRA`) instead of the main one, which is near
+    /// the size its reader takes.
+    pub fn extra(&self) -> bool {
+        self.basis.split(' ').any(|b| b == "extra")
+    }
     /// The cache key (category, action) of the row's n-th distinct bank (0:
-    /// the default bank; only body rows have variants).
+    /// the default bank). Dances and wards key by the bank itself: several
+    /// abilities send one bank.
     fn key_at(&self, n: usize) -> (u8, u16) {
-        if self.body {
+        if matches!(self.category, DANCE_CATEGORY | WARD_CATEGORY) {
+            (self.category, self.banks()[n])
+        } else if self.body {
             (
                 BODY_CATEGORY,
                 BODY_ACTION_BASE + VARIANT_STRIDE * n as u16 + self.client,
@@ -251,9 +285,10 @@ impl Row {
 }
 
 /// re748: whether an action-effects key is a job ability's (a category 6
-/// key, or a body-bank row's category 3 key).
+/// key, a body-bank row's category 3 key, or a dance's or ward's).
 pub fn is_ability_key(category: u8, action: u16) -> bool {
-    category == CATEGORY || (category == BODY_CATEGORY && action >= BODY_ACTION_BASE)
+    matches!(category, CATEGORY | DANCE_CATEGORY | WARD_CATEGORY)
+        || (category == BODY_CATEGORY && action >= BODY_ACTION_BASE)
 }
 
 /// re748: the cache key (category, action) of the row of an owned client
@@ -291,13 +326,23 @@ pub fn used_ability(command: &Command) -> Option<&'static str> {
         Command::UseMijinGakure => "Mijin Gakure",
         // re788: the rolls and the Scholar abilities re788 presents.
         Command::PhantomRoll(i) => crate::corsair_rolls::ROLLS.get(usize::from(i))?.name,
-        Command::UseStratagem(
-            s @ (crate::scholar::Stratagem::Rapture | crate::scholar::Stratagem::Ebullience),
-        ) => s.label(),
+        Command::UseStratagem(s) => s.label(),
+        Command::UseArts(crate::scholar::Arts::Light) => "Light Arts",
+        Command::UseArts(crate::scholar::Arts::Dark) => "Dark Arts",
+        Command::DoubleUp => "Double-Up",
+        Command::QuickDraw(card) => SHOTS.get(usize::from(card))?,
+        Command::UseBardAbility(a) => a.label(),
+        Command::UseBlueAbility(a) => blue_label(a),
+        Command::UsePuppetmasterAbility(a) => a.label(),
+        Command::UseMeritAbility(a) => a.label(),
+        Command::PetOrder(a) => a.label(),
+        Command::UseWaltz(a) => a.label(),
+        Command::UseSamba(a) => a.label(),
+        Command::UseStep(a) => step_label(a),
+        Command::UseFlourish(a) => flourish_label(a),
+        Command::UseChocoboJig => "Chocobo Jig",
         Command::UseScholarAbility(a) => a.label(),
-        // re796: the Geomancer's and Rune Fencer's action-type-6 abilities
-        // and the runes (wards and effusions are LandSandBoat's action type
-        // 15, which the presentation pipeline does not carry).
+        // re796: the Geomancer's and Rune Fencer's abilities and the runes.
         Command::ExpansionJob(crate::expansion_runtime::Intent::Rune(r)) => r.label(),
         Command::ExpansionJob(crate::expansion_runtime::Intent::Ability(a)) => a.label(),
         Command::Steal => "Steal",
@@ -308,6 +353,38 @@ pub fn used_ability(command: &Command) -> Option<&'static str> {
         Command::JobKit(a) => a.label(),
         _ => return None,
     })
+}
+
+/// The Quick Draw shots in the order of the cards (`corsair_cards::CARDS`).
+const SHOTS: [&str; 8] = [
+    "Fire Shot",
+    "Ice Shot",
+    "Wind Shot",
+    "Earth Shot",
+    "Thunder Shot",
+    "Water Shot",
+    "Light Shot",
+    "Dark Shot",
+];
+fn blue_label(a: crate::blue_set::Ability) -> &'static str {
+    match a {
+        crate::blue_set::Ability::ChainAffinity => "Chain Affinity",
+        crate::blue_set::Ability::BurstAffinity => "Burst Affinity",
+        crate::blue_set::Ability::AzureLore => "Azure Lore",
+    }
+}
+fn step_label(a: crate::dancer::Step) -> &'static str {
+    match a {
+        crate::dancer::Step::Quickstep => "Quickstep",
+        crate::dancer::Step::BoxStep => "Box Step",
+    }
+}
+fn flourish_label(a: crate::dancer::Flourish) -> &'static str {
+    match a {
+        crate::dancer::Flourish::DesperateFlourish => "Desperate Flourish",
+        crate::dancer::Flourish::ViolentFlourish => "Violent Flourish",
+        crate::dancer::Flourish::WildFlourish => "Wild Flourish",
+    }
 }
 
 /// The presented row of an accepted player command.
@@ -356,15 +433,41 @@ pub fn engine_names() -> Vec<&'static str> {
     out.extend(["Mijin Gakure", "Steal"]);
     // re788: the Phantom Rolls, Rapture, Ebullience and Modus Veritas.
     out.extend(crate::corsair_rolls::ROLLS.iter().map(|r| r.name));
-    out.extend(["Rapture", "Ebullience"]);
+    out.extend(crate::scholar::Stratagem::ALL.iter().map(|s| s.label()));
+    out.extend(["Light Arts", "Dark Arts", "Double-Up", "Chocobo Jig"]);
+    out.extend(SHOTS);
+    out.extend(crate::bard_music::Ability::ALL.iter().map(|a| a.label()));
+    out.extend(
+        [
+            crate::blue_set::Ability::ChainAffinity,
+            crate::blue_set::Ability::BurstAffinity,
+            crate::blue_set::Ability::AzureLore,
+        ]
+        .map(blue_label),
+    );
+    out.extend(crate::puppetmaster::Ability::ALL.iter().map(|a| a.label()));
+    // The group 2 merits that are used (the others are traits or spells).
+    out.extend(
+        crate::merits::Group2::EVERY
+            .iter()
+            .filter(|m| m.used())
+            .map(|m| m.label()),
+    );
+    out.extend(
+        [
+            crate::pets::Command::Attack,
+            crate::pets::Command::Follow,
+            crate::pets::Command::Stay,
+        ]
+        .map(|c| c.label()),
+    );
+    out.extend(crate::dancer::Waltz::ALL.iter().map(|a| a.label()));
+    out.extend(crate::dancer::Samba::ALL.iter().map(|a| a.label()));
+    out.extend(crate::dancer::Step::ALL.map(step_label));
+    out.extend(crate::dancer::Flourish::ALL.map(flourish_label));
     out.extend(crate::scholar::Ability::ALL.iter().map(|a| a.label()));
     // re796: the two expansion jobs' abilities and runes.
-    out.extend(
-        crate::expansion_runtime::ROWS
-            .iter()
-            .filter(|r| !r.ability.ward_or_effusion())
-            .map(|r| r.name),
-    );
+    out.extend(crate::expansion_runtime::ROWS.iter().map(|r| r.name));
     out.extend(crate::rune_fencer::Rune::ALL.iter().map(|r| r.label()));
     out.extend(
         crate::post75_abilities::Ability::ALL
@@ -480,9 +583,12 @@ mod tests {
             if !row.basis.split(' ').any(|b| b == "lsb") {
                 continue;
             }
-            let body = a.action_type == crate::lsb_battle::BODY;
-            assert!(body || a.action_type == crate::lsb_battle::JOB_ABILITY);
-            assert_eq!((row.body, row.bank), (body, a.animation), "{}", row.name);
+            assert_eq!(
+                (row.category, row.bank),
+                (a.action_type, a.animation),
+                "{}",
+                row.name
+            );
             checked += 1;
         }
         assert!(checked >= 90, "{checked}");
@@ -546,13 +652,33 @@ mod tests {
         let blade = by_name("Blade Bash").unwrap();
         assert_eq!(blade.bank_for(main(Skill::GreatKatana)), 201);
         assert_eq!(blade.bindings().len(), 3);
-        // Every key of every row is distinct and is an ability key.
-        let mut keys = std::collections::BTreeSet::new();
+        // Every key names one bank and is an ability key; only the dances
+        // and wards share keys, as they share banks.
+        let mut keys = std::collections::BTreeMap::new();
         for row in rows() {
-            for (c, a, _) in row.bindings() {
+            for (c, a, bank) in row.bindings() {
                 assert!(is_ability_key(c, a), "{}", row.name);
-                assert!(keys.insert((c, a)), "{}", row.name);
+                let held = keys.insert((c, a), bank);
+                assert!(
+                    held.is_none() || (c >= DANCE_CATEGORY && held == Some(bank)),
+                    "{}",
+                    row.name
+                );
             }
+        }
+        // A Step is danced with the weapon in hand (LandSandBoat's dancer
+        // scripts), a Flourish ten banks on; an effusion likewise.
+        let main = |main| Weapons { main, ranged: None };
+        for (name, dagger, gkatana) in [
+            ("Quickstep", (14, 16), (14, 22)),
+            ("Violent Flourish", (14, 26), (14, 32)),
+            ("Lunge", (15, 7), (15, 13)),
+            ("Gambit", (15, 17), (15, 23)),
+            ("Rayke", (15, 27), (15, 33)),
+        ] {
+            let row = by_name(name).unwrap();
+            assert_eq!(row.key_for(main(Skill::Dagger)), dagger, "{name}");
+            assert_eq!(row.key_for(main(Skill::GreatKatana)), gkatana, "{name}");
         }
         // Jumps: LandSandBoat sends the first bank of each group of five.
         for (name, bank) in [("Jump", 204), ("High Jump", 209), ("Super Jump", 214)] {

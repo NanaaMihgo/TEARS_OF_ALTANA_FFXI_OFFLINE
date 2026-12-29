@@ -43,7 +43,7 @@ fn standing(state: &State, id: u32) -> bool {
 }
 
 /// Whether monster `id` fights the character (its round active).
-fn fighting(state: &State, id: u32) -> bool {
+pub(super) fn fighting(state: &State, id: u32) -> bool {
     state.round_for_actor(id).is_some_and(|r| r.active())
 }
 

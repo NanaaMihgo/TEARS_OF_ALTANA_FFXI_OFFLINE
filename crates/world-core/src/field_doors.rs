@@ -50,6 +50,14 @@
 //! up to 1.8 m and would stop at it ([`Floor::hangs_over`]). Standing
 //! unjoined boxes stay passable, as before.
 //!
+//! Lids. A flat box a door entity owns (the Sewer Lid of Bostaunieux
+//! Oubliette, the one way down into the lower level) is the floor while it
+//! is closed and no floor at all while it is open ([`Door::is_lid`]): it
+//! stands in nobody's way, and [`Runtime::collision`] swaps the area's
+//! collision between the two as the lifts do. A door cache baked before the
+//! lids joined holds them as slabs; [`Catalog::with_lids`] turns those into
+//! doors by the name and place of their entity (`content/lsb/area-npcs.tsv`).
+//!
 //! Other bodies (re744). The client never opens a door for anyone: an NPC
 //! or monster position is the server's, and the client only draws it. The
 //! engine's policy: closed doors block area NPCs, monsters and party
@@ -77,6 +85,10 @@ const BODY_RADIUS: f32 = 0.3;
 pub const CLEARANCE: f32 = 0.5;
 /// The body height the movement rules use.
 const BODY_HEIGHT: f32 = 1.8;
+/// A door box at most this thick and at least this wide on both sides is a
+/// lid (the bake's floor slab sizes).
+const LID_THICKNESS: f32 = 0.5;
+const LID_SIDE: f32 = 1.;
 /// Doors held per zone (the owned census peak is 65 tags).
 pub const MAX_DOORS: usize = 128;
 /// Status writes kept for the viewer.
@@ -154,6 +166,24 @@ impl Door {
         world
             .segment_hit(eye, eye + way * (far - 0.5).max(0.))
             .is_none()
+    }
+
+    /// Whether this is a lid: a flat box whose top is walked on.
+    pub fn is_lid(&self) -> bool {
+        !self.is_lever()
+            && self.extent.y <= LID_THICKNESS
+            && self.extent.x.min(self.extent.z) >= LID_SIDE
+    }
+
+    /// The box's top face, the floor a closed lid is.
+    fn top_face(&self) -> [[[f32; 3]; 3]; 2] {
+        Floor {
+            tag: self.tag,
+            centre: self.centre,
+            extent: self.extent,
+            yaw: self.yaw,
+        }
+        .top()
     }
 
     fn bottom(&self) -> f32 {
@@ -303,6 +333,44 @@ impl Catalog {
         self.zones.iter().find(|z| z.zone == zone)
     }
 
+    /// The catalog with every slab a lid entity owns as that entity's door.
+    pub fn with_lids(mut self) -> Self {
+        for z in &mut self.floors {
+            let zone = z.zone;
+            let mut lids = Vec::new();
+            z.floors.retain(|f| {
+                let lid = crate::lsb_npcs::area_posts().iter().find(|p| {
+                    p.zone == zone && p.name.ends_with("Lid") && p.position.distance(f.centre) < 1.
+                });
+                if let Some(p) = lid {
+                    lids.push(Door {
+                        id: p.id,
+                        name: p.name.into(),
+                        tag: f.tag,
+                        centre: f.centre,
+                        extent: f.extent,
+                        yaw: f.yaw,
+                        locked: false,
+                        opens: Vec::new(),
+                    });
+                }
+                lid.is_none()
+            });
+            if lids.is_empty() {
+                continue;
+            }
+            match self.zones.iter_mut().find(|d| d.zone == zone) {
+                Some(d) => d.doors.extend(lids),
+                None => self.zones.push(ZoneDoors {
+                    zone,
+                    doors: lids,
+                    locked: None,
+                }),
+            }
+        }
+        self
+    }
+
     /// The zone's closed floor slabs (re747).
     pub fn floors(&self, zone: u16) -> &[Floor] {
         self.floors
@@ -361,6 +429,22 @@ pub struct Runtime {
     open: Vec<(u32, u64)>,
     writes: Vec<Write>,
     serial: u64,
+    /// The area's collision with its lids open (no floor there) and closed.
+    worlds: Option<LidWorlds>,
+}
+
+/// The area's own collision, and it with the lids' tops.
+#[derive(Clone)]
+struct LidWorlds {
+    zone: u16,
+    open: Arc<crate::collision::CollisionWorld>,
+    closed: Arc<crate::collision::CollisionWorld>,
+}
+
+impl std::fmt::Debug for LidWorlds {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "LidWorlds({})", self.zone)
+    }
 }
 
 impl Runtime {
@@ -497,6 +581,42 @@ impl Runtime {
         closing.len()
     }
 
+    /// The collision the area should use now, when it is not `current`: its
+    /// own world with the lids' tops while they are closed, without them
+    /// while one is open. A `current` this runtime did not make is the
+    /// area's own (as `lifts::Runtime::collision`).
+    pub fn collision(
+        &mut self,
+        current: &Arc<crate::collision::CollisionWorld>,
+        scene: u64,
+    ) -> Option<Arc<crate::collision::CollisionWorld>> {
+        let zone = self.zone?;
+        let lids: Vec<Door> = self
+            .doors()
+            .iter()
+            .filter(|d| d.is_lid())
+            .cloned()
+            .collect();
+        if lids.is_empty() {
+            self.worlds = None;
+            return None;
+        }
+        if !self.worlds.as_ref().is_some_and(|w| {
+            w.zone == zone && (Arc::ptr_eq(current, &w.open) || Arc::ptr_eq(current, &w.closed))
+        }) {
+            let tops = lids.iter().flat_map(Door::top_face);
+            self.worlds = Some(LidWorlds {
+                zone,
+                open: current.clone(),
+                closed: Arc::new(current.with_triangles(tops, scene)),
+            });
+        }
+        let any_open = lids.iter().any(|d| self.is_open(d.id));
+        let w = self.worlds.as_ref()?;
+        let want = if any_open { &w.open } else { &w.closed };
+        (!Arc::ptr_eq(current, want)).then(|| want.clone())
+    }
+
     /// The top faces of the floor slabs of the zone in play (re747), to
     /// join its collision `world`: empty without a catalog, a zone or
     /// slabs; a slab that hangs over `world`'s floor is left out.
@@ -521,7 +641,7 @@ impl Runtime {
     pub fn obstacles(&self, feet: Vec3) -> Vec<BodyObstacle> {
         self.doors()
             .iter()
-            .filter(|d| !self.is_open(d.id) && !d.is_lever())
+            .filter(|d| !self.is_open(d.id) && !d.is_lever() && !d.is_lid())
             .filter(|d| d.centre.xz().distance(feet.xz()) < 12.)
             .filter(|d| !d.touches_body(feet, 0.))
             .flat_map(Door::obstacles)

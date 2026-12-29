@@ -25,11 +25,9 @@ pub(super) fn page(state: &State, book: &rg::Book) -> Page {
         act(Act::Repeat),
     ));
     for (i, s) in valor::SUPPORT.iter().enumerate() {
-        let price = match book.kind {
-            rg::Kind::Fields => s.fields,
-            rg::Kind::Grounds => s.grounds,
+        let Some(price) = s.price(book.kind, crate::rhapsodies::white(&state.quest_log)) else {
+            continue;
         };
-        let Some(price) = price else { continue };
         let short = (tabs.held < price).then(|| "Not enough tabs".into());
         out.rows.push(
             Row::new(
@@ -51,16 +49,34 @@ pub(super) fn take(state: &mut State, id: u32, act: Act) -> Result<bool, String>
         return Ok(false);
     };
     let support = &valor::SUPPORT[usize::from(i)];
-    let Some(price) = (match book.kind {
-        rg::Kind::Fields => support.fields,
-        rg::Kind::Grounds => support.grounds,
-    }) else {
+    let Some(price) = support.price(book.kind, crate::rhapsodies::white(&state.quest_log)) else {
         return Ok(false);
     };
+    if state.side.tabs.held < price {
+        return Ok(false);
+    }
     let level = crate::melee_skills::career_level(state.career);
     let done = match support.does {
         Does::Home => {
             state.real_magic.additional.travel = Some(crate::spellbook::Spell::Warp);
+            state.conversation.close();
+            true
+        }
+        Does::Nation => {
+            let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) else {
+                return Ok(false);
+            };
+            let (nation, _) = super::super::field_drop_actions::nation_rank(state);
+            state.warp_request = Some(crate::warp_network::Request {
+                key: crate::warp_network::Key {
+                    network: crate::warp_network::Network::HomePoint,
+                    index: valor::nation_home(nation),
+                },
+                scene,
+                site: 0,
+                home: state.player.position,
+                fee: 0,
+            });
             state.conversation.close();
             true
         }

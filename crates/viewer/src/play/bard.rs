@@ -47,6 +47,11 @@ fn song_definition(song: SongId) -> &'static catalog::Definition {
     catalog::definition(song)
 }
 
+/// Whether `song` is sung to the whole party: it has no target to choose.
+pub(super) fn for_the_party(song: SongId) -> bool {
+    song_definition(song).target == TargetKind::PartyArea
+}
+
 pub(super) fn menu_command(id: u16) -> Option<Command> {
     if let Some((_, d)) = scroll_songs().find(|(i, _)| SCROLLS + i == id) {
         return Some(Command::BuyBardScroll(d.id));
@@ -95,6 +100,19 @@ impl PlayState {
                 .attack_target()
                 .map(|id| BardTarget::Hostile(Target::Enemy(id))),
         }
+    }
+    /// Sings a party song at once and says so, or why not.
+    pub(super) fn sing_to_the_party(&mut self, song: SongId) -> bool {
+        let target = BardTarget::Party;
+        let blocker = self.bard_song_blocker(song, target);
+        let accepted = self.command(Command::CastBardSong { song, target });
+        let name = song_definition(song).name;
+        self.set_notice(Some(match blocker {
+            _ if accepted => format!("Singing {name}"),
+            Some(reason) => format!("{name}: {reason}"),
+            None => format!("{name} cannot be sung now"),
+        }));
+        accepted
     }
     /// Every Bard row's command, including state-aware song casting.
     pub(super) fn bard_command(&self, id: u16) -> Option<Command> {
@@ -260,6 +278,17 @@ impl PlayState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Minuet, Paeon and the like go to the party; a cursor would find no
+    /// target for them. An Elegy or a Lullaby asks for one.
+    #[test]
+    fn party_songs_ask_for_no_target() {
+        let party = |name: &str| {
+            let d = catalog::SONGS.iter().find(|d| d.name == name).unwrap();
+            for_the_party(d.id)
+        };
+        assert!(party("Valor Minuet") && party("Army's Paeon"));
+        assert!(!party("Foe Lullaby"));
+    }
     #[test]
     fn song_rows_name_their_songs_only() {
         for (i, d) in catalog::SONGS.iter().enumerate() {

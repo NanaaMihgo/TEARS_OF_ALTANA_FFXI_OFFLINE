@@ -1181,6 +1181,12 @@ impl Creature {
             .ok_or(CharacterError::Invalid("missing creature clip"))?;
         self.posed(clip, frame, looping)
     }
+    /// Whether the creature is built on the bone tree of `body` (the same
+    /// bones under the same parents): an alter ego's own model stands on its
+    /// race's skeleton, so that race's owned clips play on it.
+    pub fn stands_on(&self, body: &AnimatedCharacter) -> bool {
+        body.same_bone_tree(&self.character.skeleton)
+    }
     pub fn bone_count(&self) -> usize {
         self.character.skeleton.bones.len()
     }
@@ -1207,17 +1213,19 @@ impl Creature {
         &self,
         motion: Motion,
         frame: f32,
-        action: &formats::motion::Motion,
-        action_frame: f32,
+        action: &[(&formats::motion::Motion, f32)],
         weight: f32,
     ) -> Result<Vec<glam::Mat4>, CharacterError> {
-        if !action_frame.is_finite() || action_frame < 0. || !weight.is_finite() {
+        if action.is_empty()
+            || action.iter().any(|(_, at)| !at.is_finite() || *at < 0.)
+            || !weight.is_finite()
+        {
             return Err(CharacterError::Invalid("invalid creature action layer"));
         }
         let skeleton = &self.character.skeleton;
         if action
-            .bones
             .iter()
+            .flat_map(|(clip, _)| &clip.bones)
             .any(|b| b.bone_index as usize >= skeleton.bones.len())
         {
             return Err(CharacterError::Invalid(
@@ -1230,8 +1238,7 @@ impl Creature {
             frame,
             motion.looping(),
         )?;
-        let clip =
-            crate::character::sample_creature_locals(skeleton, &[action], action_frame, false)?;
+        let clip = crate::character::sample_creature_layers(skeleton, action)?;
         let mixed = base.mix_original(&clip, weight)?;
         crate::character::original_global_pose(skeleton, &mixed, &[])
     }
@@ -1265,11 +1272,10 @@ impl Creature {
         &self,
         motion: Motion,
         frame: f32,
-        action: &formats::motion::Motion,
-        action_frame: f32,
+        action: &[(&formats::motion::Motion, f32)],
         weight: f32,
     ) -> Result<MeshData, CharacterError> {
-        let pose = self.action_bone_frames(motion, frame, action, action_frame, weight)?;
+        let pose = self.action_bone_frames(motion, frame, action, weight)?;
         let mut mesh = crate::character::pose_mesh(&self.character.parts, &pose)?;
         for vertex in &mut mesh.vertices {
             vertex.color = [1.; 3];
@@ -1910,16 +1916,16 @@ mod tests {
             header_word: 0,
             frame_count: 27,
             timing: 0.5,
-            bones: vec![bone(0), bone(2)],
+            bones: vec![bone(0), bone(2)].into(),
         };
         let extra = Motion {
             tag: *b"ded1",
-            bones: vec![bone(1)],
+            bones: vec![bone(1)].into(),
             ..main.clone()
         };
         let mut copy = main.clone();
         merge_complementary(&mut copy, &extra, 3).unwrap();
-        assert_eq!(copy.bones, vec![bone(0), bone(1), bone(2)]);
+        assert_eq!(copy.bones, vec![bone(0), bone(1), bone(2)].into());
         let combined = merge_npc_layers(&[&main, &extra], 3).unwrap();
         assert_eq!(combined.bones, copy.bones);
         assert!(merge_npc_layers(&[&main, &main], 3).is_err());
@@ -1934,7 +1940,7 @@ mod tests {
                 ..extra.clone()
             },
             Motion {
-                bones: vec![bone(2)],
+                bones: vec![bone(2)].into(),
                 ..extra.clone()
             },
         ] {

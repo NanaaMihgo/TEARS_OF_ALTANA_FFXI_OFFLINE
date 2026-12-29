@@ -446,7 +446,7 @@ fn puppetmaster_stringing_wire195_source_and_earned_commission_gates_are_atomic(
                         h.state.inventory.add(row.item, 1);
                     }
                 }
-                assert!(h.state.inventory.stacks.iter().all(|s| s.item.is_some()));
+                assert!(h.state.inventory.full());
             }
             _ => unreachable!(),
         }

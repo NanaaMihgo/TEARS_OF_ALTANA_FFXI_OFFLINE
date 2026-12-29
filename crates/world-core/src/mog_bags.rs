@@ -4,8 +4,9 @@
 //!
 //! ENGINE: every character has all of them, opened anywhere; the original
 //! gives them out one by one (services, quests, purchases). A piece worn
-//! from a wardrobe takes a place in the inventory while it is worn and goes
-//! back to its wardrobe when it is taken off.
+//! from a wardrobe takes no place in the inventory (`inventory::Bag::worn`);
+//! its place in the wardrobe is kept, and it goes back there when it is taken
+//! off.
 use crate::{
     inventory::{stack_limit, Bag, Item, Stack},
     loadout::Slot,
@@ -92,12 +93,28 @@ impl Record {
         self.home[slot as usize].map(|(b, _)| usize::from(b))
     }
     fn put_blocker(&self, bag: usize, inventory: &Bag, item: Item, n: u16) -> Option<&'static str> {
-        let held = self.count(bag, item);
+        // What is worn from here keeps its place.
+        let away: Vec<(Item, u16)> = Slot::ALL
+            .into_iter()
+            .filter(|s| self.home[*s as usize].is_some_and(|(b, _)| usize::from(b) == bag))
+            .filter_map(|s| Some((inventory.worn(s).item?, inventory.worn(s).count)))
+            .collect();
+        let held = away
+            .iter()
+            .filter(|(i, _)| *i == item)
+            .fold(self.count(bag, item), |n, (_, c)| n.saturating_add(*c));
         if held.saturating_add(n) > stack_limit(item) {
             return Some("Its stack there is full");
         }
-        (held == 0 && self.bags[bag].len() >= capacity(bag, inventory))
-            .then_some("That bag is full")
+        let places = self.bags[bag].len()
+            + away
+                .iter()
+                .enumerate()
+                .filter(|(at, (i, _))| {
+                    self.count(bag, *i) == 0 && !away[..*at].iter().any(|(o, _)| o == i)
+                })
+                .count();
+        (held == 0 && places >= capacity(bag, inventory)).then_some("That bag is full")
     }
     fn put(&mut self, bag: usize, item: Item, n: u16) {
         match self.bags[bag].iter_mut().find(|s| s.item == Some(item)) {
@@ -108,7 +125,7 @@ impl Record {
             }),
         }
     }
-    fn take(&mut self, bag: usize, item: Item, n: u16) {
+    pub(crate) fn take(&mut self, bag: usize, item: Item, n: u16) {
         if let Some(s) = self.bags[bag].iter_mut().find(|s| s.item == Some(item)) {
             s.count = s.count.saturating_sub(n);
         }
@@ -176,62 +193,148 @@ impl Record {
         }
         true
     }
-    /// Bring `item` from its wardrobe into the inventory to be worn in
-    /// `slot`, first taking off (and home) a wardrobe's piece worn there.
-    /// Ammunition comes as its whole stack.
-    pub(crate) fn fetch(
+    /// Take `item` out of its wardrobe to be worn in `slot`, first taking off
+    /// (and home) a wardrobe's piece worn there. It takes no place in the
+    /// inventory; ammunition comes as its whole stack. The caller equips it.
+    pub fn fetch(
         &mut self,
         inventory: &mut Bag,
         slot: Slot,
         item: Item,
     ) -> Result<(), &'static str> {
-        let from = (WARDROBES..BAGS)
-            .find(|b| self.count(*b, item) > 0)
-            .ok_or("No Mog Wardrobe holds that")?;
-        if self.home[slot as usize].is_some_and(|(_, i)| inventory.equipped(slot) == Some(i)) {
+        if self.wardrobe_count(item) == 0 {
+            return Err("No Mog Wardrobe holds that");
+        }
+        let worn = inventory.worn(slot);
+        if worn.count > 0 && inventory.equipped(slot) == worn.item {
             if slot == Slot::Main {
                 inventory.weapon = None;
             } else {
                 inventory.loadout.set(slot, None);
             }
-            self.send_home(slot, inventory);
         }
-        let n = if slot == Slot::Ammo {
+        self.send_home(slot, inventory);
+        self.lift(inventory, slot, item);
+        Ok(())
+    }
+    /// Move `item` from the first wardrobe that holds it to `slot`.
+    fn lift(&mut self, inventory: &mut Bag, slot: Slot, item: Item) {
+        let own = self.home[slot as usize].map(|(b, _)| usize::from(b));
+        let Some(from) = own
+            .into_iter()
+            .chain(WARDROBES..BAGS)
+            .find(|b| self.count(*b, item) > 0)
+        else {
+            return;
+        };
+        let count = if slot == Slot::Ammo {
             self.count(from, item)
         } else {
             1
         };
-        if !inventory.add(item, n) {
-            return Err("Make room in your bag");
-        }
-        self.take(from, item, n);
+        self.take(from, item, count);
+        inventory.set_worn(
+            slot,
+            Stack {
+                item: Some(item),
+                count,
+            },
+        );
         self.home[slot as usize] = Some((from as u8, item));
-        Ok(())
     }
+    /// The piece worn in `slot` goes back to its wardrobe, where its place was
+    /// kept ([`Self::put_blocker`]).
     fn send_home(&mut self, slot: Slot, inventory: &mut Bag) {
-        let Some((bag, item)) = self.home[slot as usize].take() else {
-            return;
-        };
-        let bag = usize::from(bag);
-        let spare = inventory
-            .count(item)
-            .saturating_sub(inventory.equipped_count(item));
-        let n = if slot == Slot::Ammo {
-            spare
-        } else {
-            spare.min(1)
-        };
-        // With no room left there it stays in the inventory.
-        if n > 0 && self.put_blocker(bag, inventory, item, n).is_none() && inventory.remove(item, n)
-        {
-            self.put(bag, item, n);
+        let worn = inventory.worn(slot);
+        inventory.set_worn(slot, Stack::default());
+        if let (Some((bag, _)), Some(item)) = (self.home[slot as usize].take(), worn.item) {
+            self.put(bag.into(), item, worn.count);
         }
     }
     /// Put back what was worn from a wardrobe and is worn no more.
-    pub(crate) fn settle(&mut self, inventory: &mut Bag) {
+    pub fn settle(&mut self, inventory: &mut Bag) {
         for slot in Slot::ALL {
-            if self.home[slot as usize].is_some_and(|(_, i)| inventory.equipped(slot) != Some(i)) {
+            let worn = inventory.worn(slot);
+            let Some(item) = worn.item else {
+                // Nothing of it is left (the last arrow is shot).
+                self.home[slot as usize] = None;
+                continue;
+            };
+            if inventory.equipped(slot) == Some(item) {
+                continue;
+            }
+            // Moved to another slot meanwhile: it is worn there.
+            let other = (inventory.count(item) - worn.count < inventory.equipped_count(item))
+                .then(|| {
+                    Slot::ALL.into_iter().find(|s| {
+                        inventory.equipped(*s) == Some(item) && inventory.worn(*s).count == 0
+                    })
+                })
+                .flatten();
+            if let Some(other) = other {
+                inventory.set_worn(slot, Stack::default());
+                inventory.set_worn(other, worn);
+                self.home[other as usize] = self.home[slot as usize].take();
+            } else {
                 self.send_home(slot, inventory);
+            }
+        }
+    }
+    /// The bags as a save keeps them: every piece worn from a wardrobe lies
+    /// in it, and `home` says which slot it is worn in.
+    pub fn stowed(&self, inventory: &Bag) -> Self {
+        let mut out = self.clone();
+        for slot in Slot::ALL {
+            let worn = inventory.worn(slot);
+            if let (Some((bag, _)), Some(item)) = (out.home[slot as usize], worn.item) {
+                out.put(bag.into(), item, worn.count);
+            } else {
+                out.home[slot as usize] = None;
+            }
+        }
+        out
+    }
+    /// After a load: put on again what [`Self::stowed`] put away, in `slots`.
+    /// What cannot be worn stays in its wardrobe. A save from before pieces
+    /// were worn straight from a wardrobe has them in the inventory: they
+    /// leave it, or stay the inventory's own where the wardrobe is full.
+    pub fn wear(
+        &mut self,
+        inventory: &mut Bag,
+        slots: &[Slot],
+        career: crate::jobs::Career,
+        journey: crate::journey::Journey,
+    ) {
+        for &slot in slots {
+            let Some((bag, item)) = self.home[slot as usize] else {
+                continue;
+            };
+            if inventory.worn(slot).count > 0 {
+                continue;
+            }
+            let before = (*inventory, self.clone());
+            let done = match inventory.equipped(slot) {
+                Some(i) if i == item => {
+                    let count = if slot == Slot::Ammo {
+                        inventory.stacked(item)
+                    } else {
+                        1
+                    };
+                    self.put_blocker(bag.into(), inventory, item, count)
+                        .is_none()
+                        && inventory.lift_worn(slot, item, count)
+                }
+                None if self.count(bag.into(), item) > 0 => {
+                    self.lift(inventory, slot, item);
+                    inventory.equip_slot(slot, Some(item), career)
+                        && inventory.validate(journey).is_ok()
+                        && inventory.loadout.validate(*inventory, career).is_ok()
+                }
+                _ => false,
+            };
+            if !done {
+                (*inventory, *self) = before;
+                self.home[slot as usize] = None;
             }
         }
     }
@@ -286,7 +389,7 @@ impl Record {
         let stacks = self.bags.iter().enumerate().all(|(b, bag)| {
             bag.len()
                 <= if b < WARDROBES {
-                    crate::inventory::CAPACITY
+                    crate::inventory::MAX_CAPACITY
                 } else {
                     WARDROBE_CAPACITY
                 }
@@ -364,12 +467,35 @@ mod tests {
         r.fetch(&mut bag, Slot::Body, Item::BronzeHarness).unwrap();
         assert!(bag.equip_slot(Slot::Body, Some(Item::BronzeHarness), career));
         assert_eq!(r.home(Slot::Body), Some(5));
-        // Worn, it stays; the record survives a save.
+        // Worn, it takes no place in the bag, and no other piece may take its
+        // place in the wardrobe.
         r.settle(&mut bag);
+        assert_eq!((bag.stacked(Item::BronzeHarness), bag.used()), (0, 1));
+        assert!(!bag.remove(Item::BronzeHarness, 1), "it is worn");
+        // A save has it in its wardrobe, and wears it again.
+        let kept = r.stowed(&bag);
+        let (plain, beside) = bag.split_beside();
+        assert_eq!(plain.equipped(Slot::Body), None);
+        assert!(beside.is_empty() && plain.validate(Default::default()).is_ok());
+        assert_eq!(kept.count(5, Item::BronzeHarness), 1);
         let mut bytes = Vec::new();
-        r.encode(&mut bytes);
-        assert_eq!(Record::decode(&bytes).unwrap(), (r.clone(), bytes.len()));
+        kept.encode(&mut bytes);
+        assert_eq!(Record::decode(&bytes).unwrap(), (kept.clone(), bytes.len()));
         assert!(Record::decode(&bytes[..bytes.len() - 1]).is_err());
+        let (mut loaded, mut again) = (plain, kept);
+        again.wear(&mut loaded, &Slot::ALL, career, Default::default());
+        assert_eq!((loaded, again.clone()), (bag, r.clone()));
+        // Another job on load: it stays in the wardrobe, once.
+        let mage = Career::start_campaign_encounters(Job::WhiteMage, Campaign::SanDoria).unwrap();
+        let (mut loaded, mut again) = (plain, r.stowed(&bag));
+        again.wear(&mut loaded, &Slot::ALL, mage, Default::default());
+        if loaded.equipped(Slot::Body).is_none() {
+            assert_eq!(again.count(5, Item::BronzeHarness), 1);
+        }
+        assert_eq!(
+            loaded.count(Item::BronzeHarness) + again.wardrobe_count(Item::BronzeHarness),
+            1
+        );
         assert!(bag.equip_slot(Slot::Body, None, career));
         r.settle(&mut bag);
         assert_eq!(
@@ -380,7 +506,7 @@ mod tests {
             (0, 1)
         );
         assert_eq!(r.home(Slot::Body), None);
-        // A full inventory has no place for it.
+        // A full inventory changes nothing.
         while bag.used() < bag.capacity() {
             let next = (1..)
                 .filter_map(|i| Item::decode(i).ok())
@@ -388,8 +514,75 @@ mod tests {
                 .unwrap();
             assert!(bag.add(next, 1));
         }
-        let before = (bag, r.clone());
-        assert!(r.fetch(&mut bag, Slot::Body, Item::BronzeHarness).is_err());
-        assert_eq!(before, (bag, r));
+        let stacks = bag.stacks;
+        r.fetch(&mut bag, Slot::Body, Item::BronzeHarness).unwrap();
+        assert!(bag.equip_slot(Slot::Body, Some(Item::BronzeHarness), career));
+        assert_eq!(bag.stacks, stacks);
+        assert!(bag.equip_slot(Slot::Body, None, career));
+        r.settle(&mut bag);
+        assert_eq!(bag.stacks, stacks);
+        assert_eq!(r.count(5, Item::BronzeHarness), 1);
+    }
+
+    /// A worn piece's place in a full wardrobe is kept for it.
+    #[test]
+    fn a_worn_piece_keeps_its_place_in_the_wardrobe() {
+        let (mut bag, career) = dressed();
+        let mut r = Record::default();
+        let mut pieces = (1..)
+            .filter_map(|i| Item::decode(i).ok())
+            .filter(|i| *i != Item::BronzeHarness && refuses(3, *i).is_none());
+        r.put(3, Item::BronzeHarness, 1);
+        for item in pieces.by_ref().take(WARDROBE_CAPACITY - 1) {
+            r.put(3, item, 1);
+        }
+        r.fetch(&mut bag, Slot::Body, Item::BronzeHarness).unwrap();
+        assert!(bag.equip_slot(Slot::Body, Some(Item::BronzeHarness), career));
+        let extra = pieces.next().unwrap();
+        assert!(bag.add(extra, 1));
+        assert_eq!(
+            r.blocker(3, &bag, extra, 1, 1, true),
+            Some("That bag is full")
+        );
+        r.stowed(&bag).validate().unwrap();
+        assert!(bag.equip_slot(Slot::Body, None, career));
+        r.settle(&mut bag);
+        assert_eq!(r.slots(3).len(), WARDROBE_CAPACITY);
+        r.validate().unwrap();
+    }
+
+    /// The satchel grows with the inventory (Bluffnix's Gobbiebags), and so
+    /// does what its save may hold.
+    #[test]
+    fn a_satchel_as_large_as_the_largest_bag_is_read_back() {
+        let mut r = Record::default();
+        let items = (1..)
+            .filter_map(|i| Item::decode(i).ok())
+            .filter(|i| refuses(0, *i).is_none());
+        for item in items.take(crate::inventory::MAX_CAPACITY) {
+            r.put(0, item, 1);
+        }
+        assert_eq!(r.slots(0).len(), crate::inventory::MAX_CAPACITY);
+        let mut b = Vec::new();
+        r.encode(&mut b);
+        assert_eq!(Record::decode(&b).unwrap(), (r, b.len()));
+    }
+
+    /// An older save has the worn piece in the inventory; it gives the place
+    /// free.
+    #[test]
+    fn an_older_save_frees_the_place_of_a_worn_piece() {
+        let (mut bag, career) = dressed();
+        let used = bag.used();
+        let mut r = Record::default();
+        r.home[Slot::Body as usize] = Some((4, Item::BronzeHarness));
+        assert!(bag.add(Item::BronzeHarness, 1));
+        assert!(bag.equip_slot(Slot::Body, Some(Item::BronzeHarness), career));
+        r.wear(&mut bag, &Slot::ALL, career, Default::default());
+        assert_eq!((bag.used(), bag.count(Item::BronzeHarness)), (used, 1));
+        assert!(bag.equip_slot(Slot::Body, None, career));
+        r.settle(&mut bag);
+        assert_eq!(r.count(4, Item::BronzeHarness), 1);
+        assert_eq!(bag.count(Item::BronzeHarness), 0);
     }
 }

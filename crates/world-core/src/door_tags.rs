@@ -142,8 +142,10 @@ mod tests {
         let zones: std::collections::BTreeSet<u16> = rows.iter().map(|r| r.zone).collect();
         assert_eq!(
             zones.into_iter().collect::<Vec<_>>(),
-            [172, 191, 192, 194, 196, 198]
+            [167, 172, 191, 192, 194, 196, 198]
         );
+        // Bostaunieux Oubliette's one way down.
+        assert!(names(167, "Sewer Lid"));
         // Gusgen Mines: six oak doors, each with its own lever.
         let levers: Vec<_> = zone(196).filter(|r| r.opens.is_some()).collect();
         assert_eq!(levers.len(), 6);

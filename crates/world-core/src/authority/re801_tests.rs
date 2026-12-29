@@ -240,3 +240,35 @@ fn valiance_and_liement_reach_the_party_within_ten_metres() {
     assert_eq!(h.state.expansion_elemental(1, element, 1000), 0);
     assert_eq!(h.state.expansion.member_absorbed[0].get(), 1000);
 }
+
+/// A character who has been a Bard carries the master tempo record into every
+/// other job: with Haste on, every spell is paid without an error, whether or
+/// not the record has a slot for it.
+#[test]
+fn a_former_bard_with_haste_pays_every_spell() {
+    use crate::bard_tempo::Channel;
+    let mut h = expansion_99(Job::RuneFencer, 99);
+    with_additional(&mut h);
+    assert!(h.state.bard_tempo.adopted());
+    assert!(h.state.real_magic.effects.apply(0, Spell::Haste));
+    let (mut with_slot, mut without) = (0, 0);
+    for id in 1..=u16::MAX {
+        let Ok(spell) = Spell::decode(id) else {
+            continue;
+        };
+        let channel = Channel::PlayerSpell(spell);
+        let base = u32::from(h.state.real_magic.definition(spell).recast_ticks);
+        let mut hasted = h.state.clone();
+        hasted.bard_tempo.retire(channel);
+        let paid = bard_tempo_actions::prepare_spell(&hasted, channel, base, id)
+            .unwrap_or_else(|e| panic!("{spell:?}: {e}"));
+        assert_eq!(paid.is_some(), channel.index().is_some(), "{spell:?}");
+        if let Some(paid) = paid {
+            assert!(base < 2 || paid.receipt(channel).is_some(), "{spell:?}");
+            with_slot += 1;
+        } else {
+            without += 1;
+        }
+    }
+    assert!(with_slot > 200 && without > 20, "{with_slot} {without}");
+}

@@ -253,6 +253,24 @@ pub(super) fn log_rows(field: &FieldState, state: &ModernState) -> (usize, usize
     }
 }
 
+/// The rows the log opens for its last `open` messages, each taking
+/// `taken` rows when wrapped: never fewer than `open`, at most `most`.
+fn open_rows(taken: &[usize], open: usize, most: usize) -> usize {
+    let last: usize = taken.iter().rev().take(open).sum();
+    last.max(open).min(most.max(open))
+}
+
+#[cfg(test)]
+#[test]
+fn a_wrapped_message_opens_all_its_rows() {
+    // "Learned Army's Paeon. ... F5 saves." wraps to two rows.
+    assert_eq!(open_rows(&[1, 1, 2], 1, 7), 2);
+    assert_eq!(open_rows(&[1, 1, 2], 2, 7), 3);
+    assert_eq!(open_rows(&[3, 3, 3], 3, 7), 7);
+    assert_eq!(open_rows(&[2, 2], 7, 7), 7);
+    assert_eq!(open_rows(&[], 1, 7), 1);
+}
+
 /// The Modern log's width in design units: 330, or the width the HUD
 /// layout editor set (its right edge dragged, or `,` and `.`).
 pub(super) fn log_width(state: &ModernState) -> f32 {
@@ -273,7 +291,7 @@ pub(super) const BUFFS_PER_ROW_MIN: usize = 8;
 pub(super) const BUFFS_SHOWN: usize = 2 * BUFFS_PER_ROW_MAX;
 
 /// A party row: name, HP and MP (value, maximum), status icons.
-type PartyLine = (String, (u32, u32), (u32, u32), Vec<u16>);
+type PartyLine = (String, (u32, u32), (u32, u32), u32, Vec<u16>);
 
 /// From one hotbar row to the next.
 const ROW_PITCH: f32 = 58.;
@@ -281,6 +299,10 @@ const ROW_PITCH: f32 = 58.;
 fn hotbar_rise(state: &ModernState) -> f32 {
     (state.hotbar.len().div_ceil(10).clamp(1, 3) - 1) as f32 * ROW_PITCH
 }
+
+/// Where a party row's HP, MP and TP bars stand in its 300 units, and how
+/// long they are.
+const PARTY_BARS: [(f32, f32); 3] = [(0., 122.), (128., 90.), (224., 76.)];
 
 impl Painter<'_> {
     // re843: each movable element's own place in design units (what its
@@ -406,23 +428,28 @@ impl Painter<'_> {
         // re844: the log settings' rows: the window's most, and how many
         // are open now (it shrinks from the top after the hold; none
         // open: hidden).
-        let (_, rows, row) = self.log_lines(field, state);
+        let (most, rows, row) = self.log_lines(field, state);
         if rows == 0 {
             return;
         }
         let bottom = self.h - 12.;
         let k = state.layout.log_text();
         let size = 13. * k;
+        let wrapped: Vec<Vec<String>> = lines
+            .iter()
+            .map(|l| self.wrap(l, size, log_width(state) - 20.))
+            .collect();
+        // The rows open are the last messages': a long one opens as many
+        // as it wraps to.
+        let taken: Vec<usize> = wrapped.iter().map(Vec::len).collect();
+        let rows = open_rows(&taken, rows, most);
         let height = 16. + rows as f32 * row;
         let (x, y, w) = (12., bottom - height, log_width(state));
         let r = self.r(x, y, w, height);
         let s = self.s;
         fill_round(self.canvas(), r, 5. * s, [10, 9, 8, 120], [10, 9, 8, 150]);
         stroke_round(self.canvas(), r, 5. * s, s.max(1.), [196, 160, 92, 110]);
-        let wrapped: Vec<String> = lines
-            .iter()
-            .flat_map(|l| self.wrap(l, size, w - 20.))
-            .collect();
+        let wrapped: Vec<String> = wrapped.into_iter().flatten().collect();
         let rows = rows - self.chat_box(state, (x, y, w, height), row, rows);
         let start = wrapped.len().saturating_sub(rows);
         for (i, line) in wrapped[start..].iter().enumerate() {
@@ -538,6 +565,7 @@ impl Painter<'_> {
                     m.name.clone(),
                     m.hp,
                     m.mp,
+                    m.tp,
                     m.statuses.clone(),
                 )
             })
@@ -547,6 +575,7 @@ impl Painter<'_> {
                 model.name.clone(),
                 (model.hp.0.into(), model.hp.1.into()),
                 (model.mp.0.into(), model.mp.1.into()),
+                model.tp.into(),
                 Vec::new(),
             ));
         }
@@ -563,28 +592,40 @@ impl Painter<'_> {
         } else {
             self.text("Party", right - 50., top - 8., 15., [170, 206, 236], true);
         }
-        for (i, (name, hp, mp, statuses)) in rows.iter().enumerate() {
+        for (i, (name, hp, mp, tp, statuses)) in rows.iter().enumerate() {
             let y = top + i as f32 * row_h;
             // re910: on the figures' baseline (it stood 2 units above),
             // up to the HP figure's column.
-            let room = 146. - 8. - self.numeral_width(&hp.0.to_string(), 15.);
-            let name = self.fit(name, 16., true, room);
-            self.text(&name, x, y + 16., 16., [150, 196, 240], true);
+            let room = PARTY_BARS[0].1 - 8. - self.numeral_width(&hp.0.to_string(), 15.);
+            let size = [16., 14.]
+                .into_iter()
+                .find(|size| self.width(name, *size, true) <= room)
+                .unwrap_or(13.);
+            let name = self.fit(name, size, true, room);
+            self.text(&name, x, y + 16., size, [150, 196, 240], true);
             // re826: a companion's statuses, small, left of its row (the
             // player's own are the strip above the list).
             for (k, id) in statuses.iter().take(8).enumerate() {
                 let ix = x - 20. - k as f32 * 15.;
                 self.status_icon(*id, ix, y + 8., 14., 1.);
             }
-            for (j, (v, rgb)) in [(hp, HP), (mp, MP)].into_iter().enumerate() {
-                let bx = x + j as f32 * 154.;
-                let bw = 146.;
+            // TP is unknown where HP is (`field::Member`).
+            let tp = (*tp, if hp.1 == 0 { 0 } else { 3000 });
+            for ((at, bw), (v, rgb)) in PARTY_BARS.into_iter().zip([(*hp, HP), (*mp, MP), (tp, TP)])
+            {
+                let bx = x + at;
                 if v.1 == 0 {
                     self.text_right("—", bx + bw, y + 16., 13., TEXT_DIM, false);
                     continue;
                 }
                 // re912: a plain figure (italic with Figure style = Italic).
-                self.numeral_right(&v.0.to_string(), bx + bw, y + 16., 15., TEXT);
+                // Gold once a weapon skill can be used.
+                let ink = if rgb == TP && v.0 >= 1000 {
+                    TEXT_GOLD
+                } else {
+                    TEXT
+                };
+                self.numeral_right(&v.0.to_string(), bx + bw, y + 16., 15., ink);
                 let r = self.r(bx, y + 21., bw, 5.);
                 let s = self.s;
                 gauge(self.canvas(), r, v.0, v.1, rgb, s);
@@ -1393,8 +1434,8 @@ impl Painter<'_> {
         let Some(view) = view else {
             return;
         };
-        let rows_n = crate::field::ITEM_ROWS;
-        let row_h = 30.;
+        let rows_n = crate::field::MODERN_ITEM_ROWS;
+        let row_h = crate::field::MODERN_ITEM_PITCH;
         let (x, y, w) = (24., 34., 450.);
         let pane_h = 96.;
         let h = 40. + rows_n as f32 * row_h + pane_h + 34.;
@@ -1408,17 +1449,17 @@ impl Painter<'_> {
             false,
         );
         let item_art = self.art.items;
-        let top = view.top.min(view.rows.len().saturating_sub(1));
+        let top = view.top.min(view.rows.len().saturating_sub(rows_n));
         for (i, row) in view.rows.iter().enumerate().skip(top).take(rows_n) {
             let ry = y + 37. + (i - top) as f32 * row_h;
             if i == view.selected {
-                self.selected_row(x + 24., ry, w - 38., row_h - 3.);
+                self.selected_row(x + 24., ry, w - 38., row_h - 1.);
             }
-            self.hit(x + 24., ry, w - 38., row_h - 3., row.choose);
+            self.hit(x + 24., ry, w - 38., row_h - 1., row.choose);
             let entry = row.item.and_then(|id| item_art.and_then(|a| a.get(id)));
             if let Some(e) = entry {
-                let side = self.u(24.);
-                let r = R::new(self.u(x + 32.), self.u(ry + 1.5), side, side);
+                let side = self.u(17.);
+                let r = R::new(self.u(x + 32.), self.u(ry + 1.), side, side);
                 image(
                     self.canvas(),
                     &e.icon.rgba,
@@ -1445,18 +1486,18 @@ impl Painter<'_> {
             } else {
                 TEXT
             };
-            let name = self.fit(&name, 16., false, 300.);
-            self.text(&name, x + 64., ry + 20., 16., rgb, false);
+            let name = self.fit(&name, 13., false, 320.);
+            self.text(&name, x + 55., ry + 14., 13., rgb, false);
             if row.equipped {
-                self.text("E", x + 26., ry + 20., 11., TEXT_GOLD, false);
+                self.text("E", x + 25., ry + 14., 10., TEXT_GOLD, false);
             }
             let stackable = entry.is_none_or(|e| e.stack > 1) || row.count > 1;
             if stackable && row.count > 0 {
                 self.text_right(
                     &row.count.to_string(),
                     x + w - 24.,
-                    ry + 20.,
-                    15.,
+                    ry + 14.,
+                    13.,
                     TEXT,
                     false,
                 );
@@ -1751,6 +1792,8 @@ fn items_view_from(model: &Model) -> Option<ItemView> {
         slot: 0,
         stats: (None, None),
         sheet: Vec::new(),
+        combat: Vec::new(),
+        resists: Vec::new(),
         help: None,
         notice: None,
         hotkeys: String::new(),

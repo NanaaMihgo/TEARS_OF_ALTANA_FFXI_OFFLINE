@@ -44,6 +44,13 @@ pub(super) fn play_with(state: &mut State, zone: u16, actor: u32, event: u16, pa
     });
 }
 
+/// Say what a quest's person has taken.
+pub(super) fn handed_over(state: &mut State, item: u16, count: u16) {
+    state
+        .battle
+        .push(state.clock.ticks(), Kind::HandedOver(item, count));
+}
+
 fn complete(state: &mut State, quest: &Quest) -> bool {
     if quest.trade.iter().any(|(i, c)| held(state, *i) < *c) {
         return false;
@@ -64,6 +71,7 @@ fn complete(state: &mut State, quest: &Quest) -> bool {
         if !ql::pouch_item(*item) {
             state.fish_take(*item, *count);
         }
+        handed_over(state, *item, *count);
     }
     state.quest_log.complete(quest);
     let gil = if state.wallet.credit(quest.gil) {
@@ -91,6 +99,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     };
     // A point of a quest of several steps (a door, flowers).
     if let Some(point) = ql::point(zone, actor) {
+        if (zone, point.name.as_str()) == TIGER_BONES {
+            return tiger_bones(state, actor);
+        }
         return chain_talk(state, zone, &point.name, actor);
     }
     // An Abyssea entrance maw (the maws are not resident rows; Jugner
@@ -133,6 +144,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             return true;
         }
     }
+    if (row.zone, row.name) == BLUFFNIX {
+        return bluffnix(state, row.zone, row.name, actor);
+    }
     if weapon_skill_talk(state, row.zone, row.name, actor)
         || chain_talk(state, row.zone, row.name, actor)
     {
@@ -150,6 +164,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         play(state, row.zone, actor, quest.begin.2);
         return true;
     }
+    if fanged_one_hint(state, row.zone, row.name, actor) {
+        return true;
+    }
     // Waiting for the items: the resident speaks as usual.
     if ql::table()
         .iter()
@@ -161,6 +178,172 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         );
     }
     false
+}
+
+/// The Fanged One's old tiger (Windurst 31; LandSandBoat's
+/// `The_Fanged_One.lua` and `Old_Sabertooth.lua` read as a reference): the
+/// Tiger Bones of Sauromugue Champaign call it up, it dies of age while
+/// nobody harms it, and then the bones hold its fang. One that was fought
+/// leaves none: another comes five minutes later.
+///
+/// ENGINE-AUTHORED: the fang waits as long as it takes (LandSandBoat's is
+/// gone after three minutes); the fang is the quest's step, not a key item
+/// kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OldTiger {
+    /// The tick it was called at, while it stands.
+    called: Option<u64>,
+    /// No other comes before this tick.
+    wait: u64,
+}
+const FANGED_ONE: (u8, u16) = (2, 31);
+const TIGER_BONES: (u16, &str) = (120, "Tiger Bones");
+/// LandSandBoat's poison: a twenty-fourth of its life every ten seconds.
+const TIGER_LIFE: u64 = 24 * 10 * 60;
+const TIGER_WAIT: u64 = 300 * 60;
+
+fn fanged_one(state: &State) -> Option<(&'static ql::Chain, usize)> {
+    let chain = ql::chain(FANGED_ONE.0, FANGED_ONE.1)?;
+    (state.quest_log.status(chain.log, chain.id) == ql::Status::Accepted)
+        .then(|| (chain, state.quest_log.steps_done(chain)))
+}
+
+/// Whether the old tiger stands.
+pub(super) fn tiger_up(state: &State) -> bool {
+    state.old_tiger.called.is_some()
+}
+
+fn tiger_bones(state: &mut State, actor: u32) -> bool {
+    let now = state.clock.ticks();
+    let line = match fanged_one(state) {
+        Some((_, 1)) if state.old_tiger.called.is_some() => {
+            "The old tiger is still about. Let it be."
+        }
+        Some((_, 1)) if now >= state.old_tiger.wait => {
+            state.old_tiger.called = Some(now);
+            "You hear the distant roar of a tiger."
+        }
+        Some((_, 2)) => {
+            chain_talk(state, TIGER_BONES.0, TIGER_BONES.1, actor);
+            "You find the old tiger's fang. Take it to Perih Vashai."
+        }
+        _ => "There are many tiger bones here.",
+    };
+    state.battle.push(now, Kind::LimitBreakEvent(line));
+    true
+}
+
+/// Once a tick: the old tiger's age.
+pub(super) fn tick_tiger(state: &mut State) {
+    let Some(called) = state.old_tiger.called else {
+        return;
+    };
+    let Some((chain, 1)) = fanged_one(state) else {
+        state.old_tiger = OldTiger::default();
+        return;
+    };
+    if state.clock.ticks() < called + TIGER_LIFE
+        || super::monster_pet_actions::fighting(state, TIGER)
+    {
+        return;
+    }
+    state.old_tiger = OldTiger::default();
+    move_on(
+        state,
+        chain,
+        "The old tiger has died of age. Look among the tiger bones.",
+    );
+}
+
+const TIGER: u32 = 0x0107_8048;
+
+/// Perih Vashai's, Muhk Johldy's and Kapeh Myohrye's words while the
+/// quest is under way.
+fn fanged_one_hint(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
+    let event = match (zone, name) {
+        (241, "Perih Vashai") => 352,
+        (241, "Muhk Johldy") => 353,
+        (241, "Kapeh Myohrye") => 354,
+        _ => return false,
+    };
+    if !matches!(fanged_one(state), Some((_, 1 | 2))) {
+        return false;
+    }
+    play(state, zone, actor, event);
+    true
+}
+
+/// Bluffnix of Lower Jeuno, who sews the Gobbiebag quests' larger bags.
+const BLUFFNIX: (u16, &str) = (245, "Bluffnix");
+/// The ten parts, in order (LandSandBoat's Jeuno quest ids).
+const GOBBIEBAG: [u16; crate::inventory::GOBBIEBAGS as usize] =
+    [27, 28, 29, 30, 74, 75, 93, 94, 123, 124];
+/// His offer (parameters: the bag's slots and one, whether the quest is
+/// taken, whether it can be) and his thanks (the new slots and one).
+const GOBBIEBAG_OFFER: u16 = 43;
+const GOBBIEBAG_SEWN: u16 = 73;
+
+/// The bag as large as the Gobbiebag quests completed make it: after one is
+/// completed, and for a character who completed them in an older build,
+/// which kept only their fame.
+pub(super) fn sew_bag(state: &mut State) -> bool {
+    let parts = GOBBIEBAG
+        .iter()
+        .take_while(|id| state.quest_log.status(3, **id) == ql::Status::Completed)
+        .count();
+    state.inventory.sew(parts as u8)
+}
+
+/// Talk to Bluffnix: his next quest's step, else what he says of the bag.
+fn bluffnix(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
+    let serial = state.resident_talk.map_or(0, |c| c.serial);
+    // Before this talk: it may take the quest itself.
+    let taken = GOBBIEBAG
+        .iter()
+        .any(|id| state.quest_log.status(3, *id) == ql::Status::Accepted);
+    if !chain_talk(state, zone, name, actor) {
+        play(state, zone, actor, GOBBIEBAG_OFFER);
+    }
+    if sew_bag(state) {
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::LimitBreakEvent("Your inventory, satchel, sack and case hold five more stacks."),
+        );
+    }
+    let slots = state.inventory.capacity() as i32 + 1;
+    if let Some(cue) = state.resident_talk.as_mut().filter(|c| c.serial != serial) {
+        if let Show::Event { event, params } = &mut cue.show {
+            match *event {
+                GOBBIEBAG_OFFER => *params = [slots, 0, i32::from(taken), 0, 0, 0, 0, 0],
+                GOBBIEBAG_SEWN => params[0] = slots,
+                _ => {}
+            }
+        }
+    }
+    true
+}
+
+/// Whether a carried quest needs the resident `name` of `zone`: someone
+/// who must answer a talk even with no words of their own recorded.
+pub(super) fn person(zone: u16, name: &str) -> bool {
+    use std::{collections::HashSet, sync::OnceLock};
+    static PEOPLE: OnceLock<HashSet<(u16, &'static str)>> = OnceLock::new();
+    PEOPLE
+        .get_or_init(|| {
+            let simple = ql::table()
+                .iter()
+                .flat_map(|q| [&q.begin, &q.end])
+                .map(|at| (at.0, at.1.as_str()));
+            let steps = ql::chains().iter().flat_map(|c| &c.steps).flat_map(|s| {
+                std::iter::once((s.zone, s.target.as_str()))
+                    .chain(s.visits.iter().map(|v| (v.0, v.1.as_str())))
+            });
+            let skills = ql::weapon_skill_quests()
+                .iter()
+                .map(|q| (q.zone, q.npc.as_str()));
+            simple.chain(steps).chain(skills).collect()
+        })
+        .contains(&(zone, name))
 }
 
 /// Learn weapon skill `id` as its station step does, without the fee: the
@@ -410,6 +593,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             } else {
                 state.fish_take(*item, *count);
             }
+            handed_over(state, *item, *count);
         }
         let fee = step.pay + one.as_ref().map_or(0, |e| e.pay);
         if fee > 0 && !state.wallet.debit(fee) {
@@ -958,6 +1142,20 @@ pub(super) fn arrive(state: &mut State) {
 /// A defeated monster: a weapon-skill quest's monster yields the Annals of
 /// Truth.
 pub(super) fn defeated(state: &mut State, id: u32) {
+    if id == TIGER && state.old_tiger.called.is_some() {
+        // Killed, not dead of age: no fang.
+        state.old_tiger = OldTiger {
+            called: None,
+            wait: state.clock.ticks() + TIGER_WAIT,
+        };
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::LimitBreakEvent(
+                "The tiger did not die of age: its fang is worthless. Another may come in a while.",
+            ),
+        );
+        return;
+    }
     if let Some(chain) = state.quest_log.chain_hunts(id) {
         let to = chain.steps[state.quest_log.steps_done(chain)].carry;
         carry(state, 0, to);
@@ -1004,8 +1202,9 @@ impl super::Authority {
         let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
             return;
         };
+        let tiger = tiger_up(state);
         let missing = crate::quest_spawns::zone_spawns(zone).any(|s| {
-            (state.quest_log.chain_hunts(s.id).is_some()
+            (state.quest_log.chain_hunts(s.id).is_some() && (s.id != TIGER || tiger)
                 || state.wotg.epilogue_foe_up(s.id)
                 || (s.id == crate::soa::chapter_four::ADUMBRATION
                     && state.soa.gates_battle_wanted()))
@@ -1380,14 +1579,47 @@ mod tests {
         assert!(l.chain_hunts(tiger).is_none(), "not begun");
         assert!(!l.advance(fanged));
         assert_eq!(l.chain_hunts(tiger), Some(fanged));
-        // Perih Vashai has nothing to say to the step while the tiger lives.
-        assert!(!talk(&mut h.state, perih));
-        defeated(&mut h.state, 7);
-        assert_eq!(h.state.quest_log.steps_done(fanged), 1);
-        defeated(&mut h.state, tiger);
-        assert_eq!(h.state.quest_log.steps_done(fanged), 2);
-        assert!(h.state.quest_log.chain_hunts(tiger).is_none());
+        // While the tiger lives Perih Vashai only says her word again.
+        let event = |s: &State| match s.resident_talk.unwrap().show {
+            Show::Event { event, .. } => event,
+            _ => 0,
+        };
         assert!(talk(&mut h.state, perih));
+        assert_eq!(event(&h.state), 352);
+        let steps = |h: &Authority| h.state.quest_log.steps_done(fanged);
+        // The bones call the tiger; one that is fought leaves no fang, and
+        // the next waits.
+        assert_eq!(tiger, TIGER);
+        assert!(ql::point(120, 0x0107_81e7).is_some_and(|p| p.name == TIGER_BONES.1));
+        let now = h.state.clock.ticks();
+        assert!(tiger_bones(&mut h.state, 0x0107_81e7) && tiger_up(&h.state));
+        defeated(&mut h.state, 7);
+        defeated(&mut h.state, tiger);
+        assert!(!tiger_up(&h.state) && steps(&h) == 1);
+        tiger_bones(&mut h.state, 0x0107_81e7);
+        assert!(!tiger_up(&h.state));
+        // One left alone dies of age.
+        h.state.old_tiger = OldTiger {
+            called: Some(now),
+            wait: 0,
+        };
+        tick_tiger(&mut h.state);
+        assert!(tiger_up(&h.state) && steps(&h) == 1);
+        h.state.clock = crate::clock::WorldClock::decode(now + TIGER_LIFE).unwrap();
+        tick_tiger(&mut h.state);
+        assert!(!tiger_up(&h.state) && steps(&h) == 2);
+        // Its fang lies at the bones; Perih Vashai waits for it.
+        assert!(talk(&mut h.state, perih));
+        assert_eq!((event(&h.state), steps(&h)), (352, 2));
+        assert!(chain_talk(&mut h.state, 120, TIGER_BONES.1, 0x0107_81e7));
+        assert!(talk(&mut h.state, perih));
+        assert_eq!(event(&h.state), 357);
+        // The necklace is hers too, for a quest an older build ended also.
+        let done = crate::authority::titles_done(&h.state);
+        assert!(
+            crate::item_awards::owed(&done, crate::item_awards::Claimed::default())
+                .any(|a| a.items == [crate::inventory::Item::RangersNecklace])
+        );
         assert_eq!(h.state.quest_log.status(2, 31), ql::Status::Completed);
         assert!(h.state.quest_log.has_key(1748) && h.state.titles.has(211));
         assert_eq!(h.state.quest_log.fame_points(2), 20);
@@ -1964,6 +2196,26 @@ mod tests {
         );
     }
 
+    /// Isacio's lines name what he asks for, and other residents' lines
+    /// what they sell or want; the log names every item a quest takes.
+    #[test]
+    fn every_item_a_line_or_a_step_names_has_a_name() {
+        let items = ql::message_items();
+        for item in [537, 538, 539, 542, 5154] {
+            assert!(items.contains(&item), "{item}");
+        }
+        assert_eq!(ql::item_name(537), "Damselfly Worm");
+        let bare: Vec<u16> = ql::chains()
+            .iter()
+            .flat_map(|c| &c.steps)
+            .flat_map(|s| s.trade.iter().chain(&s.gifts))
+            .map(|(item, _)| *item)
+            .chain(ql::chains().iter().filter_map(|c| c.item))
+            .filter(|i| ql::item_name(*i).starts_with("item "))
+            .collect();
+        assert_eq!(bare, Vec::<u16>::new());
+    }
+
     /// Forge Your Destiny (Outlands 129): the steel and the branch are
     /// handed out, carried in the pouch and handed in.
     #[test]
@@ -2305,6 +2557,58 @@ mod tests {
         assert_eq!(h.state.quest_log.status(5, 8), ql::Status::Completed);
         assert_eq!(h.state.wallet.gil(), 1_000);
         assert!(h.state.titles.has(285), "Gullible's Travels");
+    }
+
+    /// Bluffnix answers for himself, with no quest open to him too, and
+    /// each Gobbiebag he sews makes the bag five slots larger: kept by its
+    /// record, held through a save, and given to a character who completed
+    /// the quest before the bag grew.
+    #[test]
+    fn bluffnix_sews_a_larger_bag() {
+        use crate::inventory::{Bag, Item, Stack, CAPACITY};
+        let mut h = host(245);
+        h.state.career = crate::jobs::Career::start_campaign(
+            crate::jobs::Job::Warrior,
+            crate::campaign::Campaign::SanDoria,
+        )
+        .unwrap();
+        h.state
+            .inventory
+            .expand(h.state.career, h.state.journey)
+            .unwrap();
+        let bluffnix = resident(245, "Bluffnix");
+        let npc = h.state.npcs.iter().find(|n| n.id == bluffnix);
+        assert!(npc.is_none_or(|n| !n.pages.is_empty()));
+        assert!(person(245, "Bluffnix"));
+        // His own words, offering the first.
+        assert!(talk(&mut h.state, bluffnix));
+        let shown = |s: &State| match s.resident_talk.unwrap().show {
+            Show::Event { event, params } => (event, params[0], params[1], params[2]),
+            _ => panic!(),
+        };
+        assert_eq!(shown(&h.state), (43, 31, 0, 0));
+        let part = ql::chain(3, 27).unwrap();
+        while !h.state.quest_log.advance(part) {}
+        assert_eq!(h.state.inventory.capacity(), CAPACITY);
+        assert!(sew_bag(&mut h.state), "completed in an older build");
+        assert!(!sew_bag(&mut h.state), "once");
+        assert_eq!(h.state.inventory.capacity(), 35);
+        assert_eq!(crate::mog_bags::capacity(0, &h.state.inventory), 35);
+        // The slots past the 30 of the main record.
+        let mut bag = h.state.inventory;
+        bag.stacks[33] = Stack {
+            item: Some(Item::RabbitHide),
+            count: 4,
+        };
+        bag.validate(h.state.journey).unwrap();
+        let (main, kept) = bag.split_beside();
+        assert_eq!(kept.last(), Some(&(33, Item::RabbitHide, 4)));
+        let mut back = Bag::decode(&main.encode(), h.state.journey).unwrap();
+        assert_eq!(back.capacity(), 35);
+        back.merge_beside(&kept, h.state.journey);
+        assert_eq!(back, bag);
+        bag.stacks.swap(33, 35);
+        assert!(bag.validate(h.state.journey).is_err(), "past the bag");
     }
 
     /// Elesca of Port San d'Oria sells maps through her owned menu: its

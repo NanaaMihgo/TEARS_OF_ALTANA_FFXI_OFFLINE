@@ -45,6 +45,8 @@ pub(super) fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Moogle(_) => super::amk_actions::cardian_up(state, id),
             // A weapon-skill quest's monster, while its map is held.
             // A quest of several steps: while its defeat is the next step.
+            // The Fanged One's old tiger, while the bones have called it.
+            Caller::Quest(2, 31) => super::quest_log_actions::tiger_up(state),
             Caller::Quest(log, quest) => {
                 state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
             }
@@ -409,6 +411,15 @@ impl Authority {
     /// the character, it stays and this refuses. Claws of the Griffon's ???
     /// can call a dismissed, undefeated Orc again.
     pub fn dismiss_quest_spawns(&mut self) -> Result<(), String> {
+        self.release_quest_spawns(false)
+    }
+    /// [`Self::dismiss_quest_spawns`] for a departure that ends every fight
+    /// (a defeat's return, Warp, a teleport, a Home Point, an airship): one
+    /// that still fights the character stops with it.
+    pub fn abandon_quest_spawns(&mut self) -> Result<(), String> {
+        self.release_quest_spawns(true)
+    }
+    fn release_quest_spawns(&mut self, abandon: bool) -> Result<(), String> {
         let Some(base) = self.state.quest_base.clone() else {
             return Ok(());
         };
@@ -423,6 +434,14 @@ impl Authority {
             .collect();
         let state = self.state.as_mut();
         for id in &ids {
+            if abandon {
+                if let Some(round) = state.practice.as_mut() {
+                    if round.opponent == crate::practice::Opponent::Area(*id) && round.active() {
+                        round.finish(crate::practice::Outcome::Stopped);
+                    }
+                }
+                continue;
+            }
             let name = &area.actor(*id).unwrap().name;
             if state
                 .practice

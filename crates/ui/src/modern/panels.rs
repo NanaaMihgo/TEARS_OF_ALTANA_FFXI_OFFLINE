@@ -84,6 +84,13 @@ pub fn compare(current: &str, candidate: &str) -> Vec<(String, i32, i32)> {
         .collect()
 }
 
+/// A shop's or storage's rows: how high one is and how many show at once.
+/// A choice's own item id: a row of the crafting satchel is marked above it.
+const ITEM_ID: u32 = 0xffff;
+const LIST_PITCH: f32 = 18.;
+const SHOP_ROWS: usize = 15;
+const STORAGE_ROWS: usize = 16;
+
 impl Painter<'_> {
     /// A centred window `w` x `h` units: horizontally centred, between the
     /// target bar and the hotbar where it fits. Returns (x, y, w).
@@ -308,6 +315,41 @@ impl Painter<'_> {
         }
     }
 
+    /// Attack, Defense and the others, then the elemental resistances with
+    /// the client's element icons. A piece being tried on colours what it
+    /// raises or lowers and says by how much.
+    fn combat_numbers(&mut self, view: &ItemView, x: f32, y: f32, w: f32) {
+        const LOSS: [u8; 3] = [232, 112, 96];
+        let ink = |change: i32| match change {
+            0 => TEXT,
+            1.. => TEXT_GEAR,
+            _ => LOSS,
+        };
+        for (i, (label, value, change)) in view.combat.iter().enumerate() {
+            let ry = y + i as f32 * 19.;
+            self.text(label, x, ry, 13., TEXT_GOLD, true);
+            let right = x + w - 34.;
+            self.text_right(&value.to_string(), right, ry, 15., ink(*change), false);
+            if *change != 0 {
+                let by = format!("{change:+}");
+                self.text(&by, right + 5., ry, 11., ink(*change), false);
+            }
+        }
+        let top = y + view.combat.len() as f32 * 19. + 4.;
+        let cell = w / 4.;
+        for (i, (value, change)) in view.resists.iter().enumerate().take(8) {
+            let (cx, cy) = (x + (i % 4) as f32 * cell, top + (i / 4) as f32 * 20.);
+            let glyph = crate::field::element_glyph(i);
+            if self.hud.fonts.face(false).draws(glyph) {
+                self.text(&glyph.to_string(), cx, cy, 14., TEXT, false);
+            } else {
+                let (name, rgb) = crate::field::ELEMENTS[i];
+                self.text(name, cx, cy, 11., rgb, false);
+            }
+            self.text(&value.to_string(), cx + 17., cy, 12., ink(*change), false);
+        }
+    }
+
     /// re826: the equipment screen from the owned equipment view: the 4x4
     /// slot grid (owned icons), the focused item's help, the candidate list
     /// and the stated-value comparison while choosing.
@@ -375,13 +417,17 @@ impl Painter<'_> {
         };
         let name = self.fit(&name, 16., false, pw);
         self.text(&name, px, grid_y + 36., 16., TEXT_GEAR, false);
-        let mut sy = grid_y + 72.;
-        for (label, value) in [("Attack", view.stats.0), ("Defense", view.stats.1)] {
-            if let Some(v) = value {
-                self.text(label, px, sy, 14., TEXT_GOLD, true);
-                self.text_right(&v.to_string(), px + pw, sy, 20., TEXT, false);
-                sy += 28.;
+        if view.combat.is_empty() {
+            let mut sy = grid_y + 72.;
+            for (label, value) in [("Attack", view.stats.0), ("Defense", view.stats.1)] {
+                if let Some(v) = value {
+                    self.text(label, px, sy, 14., TEXT_GOLD, true);
+                    self.text_right(&v.to_string(), px + pw, sy, 20., TEXT, false);
+                    sy += 28.;
+                }
             }
+        } else {
+            self.combat_numbers(&view, px, grid_y + 62., pw);
         }
         self.text(
             &format!("Bag {} / {}", view.used, view.capacity),
@@ -429,9 +475,9 @@ impl Painter<'_> {
         if let Some((id, candidate)) = super::gear::equipment_card_item(&view, self.hover) {
             // Below the candidate list while choosing (clear of the
             // minimap), else beside the grid.
-            let rows_n = view.rows.len().clamp(4, crate::field::ITEM_ROWS);
+            let rows_n = view.rows.len().clamp(4, crate::field::MODERN_ITEM_ROWS);
             let cy = if choosing {
-                y + 42. + rows_n as f32 * 28. + 10. + 120. + 8.
+                y + 42. + rows_n as f32 * crate::field::MODERN_ITEM_PITCH + 10. + 120. + 8.
             } else {
                 y
             };
@@ -444,31 +490,31 @@ impl Painter<'_> {
     }
 
     fn equipment_choices(&mut self, view: &ItemView, x: f32, y: f32, current: Option<u32>) {
-        let rows_n = view.rows.len().clamp(4, crate::field::ITEM_ROWS);
-        let row_h = 28.;
+        let rows_n = view.rows.len().clamp(4, crate::field::MODERN_ITEM_ROWS);
+        let row_h = crate::field::MODERN_ITEM_PITCH;
         let w = 360.;
         let cmp_h = 120.;
         let h = 42. + rows_n as f32 * row_h + 10. + cmp_h;
         self.window(x, y, w, h, "Choose");
-        let top = view.top.min(view.rows.len().saturating_sub(1));
+        let top = view.top.min(view.rows.len().saturating_sub(rows_n));
         for (i, row) in view.rows.iter().enumerate().skip(top).take(rows_n) {
             let ry = y + 38. + (i - top) as f32 * row_h;
             if i == view.selected {
-                self.selected_row(x + 24., ry, w - 36., row_h - 3.);
+                self.selected_row(x + 24., ry, w - 36., row_h - 1.);
             }
-            self.hit(x + 24., ry, w - 36., row_h - 3., row.choose);
+            self.hit(x + 24., ry, w - 36., row_h - 1., row.choose);
             let label = match row.item {
                 Some(id) => {
-                    self.item_icon(id, x + 30., ry + 1., 23., if row.dim { 0.5 } else { 1. });
+                    self.item_icon(id, x + 30., ry + 1., 17., if row.dim { 0.5 } else { 1. });
                     self.item_name(id, &row.label)
                 }
                 None => "(remove)".into(),
             };
             let rgb = if row.dim { TEXT_DIM } else { TEXT_GEAR };
-            let label = self.fit(&label, 15., false, w - 120.);
-            self.text(&label, x + 60., ry + 19., 15., rgb, false);
+            let label = self.fit(&label, 13., false, w - 120.);
+            self.text(&label, x + 53., ry + 14., 13., rgb, false);
             if row.equipped {
-                self.text_right("Equipped", x + w - 18., ry + 18., 11., TEXT_GOLD, true);
+                self.text_right("Equipped", x + w - 18., ry + 14., 10., TEXT_GOLD, true);
             }
         }
         // The comparison: what each item's owned description states.
@@ -627,11 +673,15 @@ impl Painter<'_> {
             if chosen {
                 self.selected_row(jx + 14., ry, jw - 14., 22.);
             }
-            if service.is_some() {
+            let locked = service
+                .as_ref()
+                .is_some_and(|s| s.locked.contains(&(i as u8)));
+            if service.is_some() && !locked {
                 self.hit(jx + 14., ry, jw - 14., 22., Hit::ChooseJob(i as u8));
             }
             let t = self.fit(p, 12.5, false, jw - 24.);
-            self.text(&t, jx + 20., ry + 16., 12.5, TEXT, false);
+            let ink = if locked { TEXT_DIM } else { TEXT };
+            self.text(&t, jx + 20., ry + 16., 12.5, ink, false);
         }
         if let Some(service) = service {
             let by = y + 64. + rows_shown as f32 * 24. + 6.;
@@ -857,14 +907,14 @@ impl Painter<'_> {
         selected: bool,
         hit: Option<Hit>,
     ) {
-        let h = 27.;
+        let h = LIST_PITCH;
         if selected {
-            self.selected_row(x + 20., y, w - 20., h - 2.);
+            self.selected_row(x + 20., y, w - 20., h - 1.);
         }
         if let Some(hit) = hit {
-            self.hit(x + 20., y, w - 20., h - 2., hit);
+            self.hit(x + 20., y, w - 20., h - 1., hit);
         }
-        self.item_icon(id, x + 26., y + 1., 23., 1.);
+        self.item_icon(id, x + 26., y + 0.5, 16., 1.);
         let gear = self.art.items.and_then(|a| a.get(id)).is_some_and(|e| {
             matches!(
                 e.kind,
@@ -872,17 +922,17 @@ impl Painter<'_> {
             )
         });
         let name = self.item_name(id, label);
-        let rw = self.width(right, 13., false);
-        let name = self.fit(&name, 15., false, w - 70. - rw);
+        let rw = self.width(right, 12., false);
+        let name = self.fit(&name, 13., false, w - 62. - rw);
         self.text(
             &name,
-            x + 56.,
-            y + 18.,
-            15.,
+            x + 48.,
+            y + 13.,
+            13.,
             if gear { TEXT_GEAR } else { TEXT },
             false,
         );
-        self.text_right(right, x + w - 8., y + 18., 13., TEXT, false);
+        self.text_right(right, x + w - 8., y + 13., 12., TEXT, false);
     }
 
     /// The selected item's pane: icon, name, owned help lines.
@@ -988,7 +1038,7 @@ impl Painter<'_> {
         }
         // The list.
         let (lx, ly, lw) = (x + 12., y + 96., 380.);
-        let per = 10usize;
+        let per = SHOP_ROWS;
         let current = choices
             .iter()
             .position(|o| Some(o.id) == *selected)
@@ -1001,7 +1051,7 @@ impl Painter<'_> {
                 &o.label,
                 &price,
                 lx,
-                ly + i as f32 * 27.,
+                ly + i as f32 * LIST_PITCH,
                 lw,
                 Some(o.id) == *selected,
                 active.then_some(Hit::ShopChoose(o.id)),
@@ -1018,7 +1068,7 @@ impl Painter<'_> {
             );
         }
         if choices.len() > per {
-            let py = ly + per as f32 * 27. + 2.;
+            let py = ly + per as f32 * LIST_PITCH + 2.;
             let prev = choices[start.saturating_sub(per)].id;
             let next = choices[(start + per).min(choices.len() - 1)].id;
             self.button(
@@ -1220,20 +1270,23 @@ impl Painter<'_> {
             }
         }
         let (lx, ly, lw) = (x + 12., y + 80., 370.);
-        let per = 11usize;
+        let per = STORAGE_ROWS;
         let index = choices
             .iter()
             .position(|i| Some(i.id) == *selected)
             .unwrap_or(0);
-        let start = index.saturating_sub(per - 1);
+        // The cursor's row near the middle, so that the rows after it show.
+        let start = index
+            .saturating_sub(per / 2)
+            .min(choices.len().saturating_sub(per));
         for (i, item) in choices.iter().skip(start).take(per).enumerate() {
             let right = format!("{}{}", item.count, if item.equipped { " E" } else { "" });
             self.item_row(
-                item.id,
+                item.id & ITEM_ID,
                 &item.label,
                 &right,
                 lx,
-                ly + i as f32 * 27.,
+                ly + i as f32 * LIST_PITCH,
                 lw,
                 Some(item.id) == *selected,
                 Some(Hit::StorageChoose(item.id)),
@@ -1250,7 +1303,7 @@ impl Painter<'_> {
         let (px, py, pw) = (x + 400., y + 82., w - 400. - 18.);
         let choice: Option<&ItemChoice> = choices.iter().find(|i| Some(i.id) == *selected);
         let after = self.item_pane(
-            choice.map(|i| i.id),
+            choice.map(|i| i.id & ITEM_ID),
             choice.map_or("No items", |i| i.label.as_str()),
             px,
             py,
@@ -1292,6 +1345,10 @@ impl Painter<'_> {
             "Any Mog House. Rare items stay out of the safe. Unequip weapons before storing."
         } else if title.starts_with("Mog Wardrobe") {
             "Equipment only, carried everywhere. What you wear from here goes back when you take it off."
+        } else if title == "Account Bank" {
+            "Shared by all your characters. Takes anything, Rare and Ex too. 500 places."
+        } else if title == "Crafting Satchel" {
+            "Goods without a place in the bag. They come and go by themselves."
         } else if title.starts_with("Mog ") {
             "Carried everywhere, as large as your bag. Tab shows the next bag."
         } else {

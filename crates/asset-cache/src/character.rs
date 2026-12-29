@@ -499,6 +499,15 @@ pub(crate) fn sample_creature_locals(
     sample_locals_order(skeleton, clips, frame, looping, true, false)
 }
 
+/// [`sample_creature_locals`] of clips that each stand at their own frame.
+pub(crate) fn sample_creature_layers(
+    skeleton: &Skeleton,
+    clips: &[(&Motion, f32)],
+) -> Result<LocalPose, CharacterError> {
+    let layers: Vec<_> = clips.iter().map(|(c, at)| (*c, *at, false)).collect();
+    sample_layers(skeleton, &layers, true, false)
+}
+
 /// A shared source clock, with each part retaining its own stored key rate.
 /// Owned controller 0x10019ab0 advances each clip by rate * shared delta (and
 /// shared playback speed); it does not require equal part lengths or rates.
@@ -2607,6 +2616,16 @@ impl AnimatedCharacter {
     pub fn face_ticks(&self, tag: [u8; 4]) -> Option<f32> {
         self.face_clip(tag).and_then(face_clip_ticks)
     }
+    /// Whether `skeleton` has this body's bones under the same parents.
+    pub fn same_bone_tree(&self, skeleton: &Skeleton) -> bool {
+        self.skeleton.bones.len() == skeleton.bones.len()
+            && self
+                .skeleton
+                .bones
+                .iter()
+                .zip(&skeleton.bones)
+                .all(|(a, b)| a.parent == b.parent)
+    }
     /// re688: whether `skeleton` is this body's own (a race's face clips
     /// apply only to that race's skeleton).
     pub fn has_skeleton(&self, skeleton: &Skeleton) -> bool {
@@ -3626,7 +3645,8 @@ mod tests {
                     constant(0.),
                 ],
                 scale: [constant(1.), constant(1.), constant(1.)],
-            }],
+            }]
+            .into(),
         };
         let pose = sample_pose(&skeleton, &[&clip], 0.5).unwrap();
         assert!(
@@ -4345,7 +4365,8 @@ mod attachment_frame_tests {
                     constant(0.),
                     constant(0.),
                 ],
-            }],
+            }]
+            .into(),
         };
         let a = clip(1, 1., vec![0., 10., 20.]);
         let b = clip(2, 0.5, vec![0., 10., 20., 30.]);
@@ -4397,7 +4418,8 @@ mod attachment_frame_tests {
                 rotation: Quat::from_rotation_x(quarter).to_array().map(constant),
                 translation: [0.; 3].map(constant),
                 scale: [1.; 3].map(constant),
-            }],
+            }]
+            .into(),
         };
         let original = sample_original_pose_clamped(&skeleton, &[&clip], 0.).unwrap();
         let legacy = sample_pose_clamped(&skeleton, &[&clip], 0.).unwrap();
@@ -4624,7 +4646,7 @@ mod face_tests {
                 header_word: 0,
                 frame_count: 3,
                 timing: 1.,
-                bones: vec![lid],
+                bones: vec![lid].into(),
             }],
             images: vec![],
             alternate_surface: None,

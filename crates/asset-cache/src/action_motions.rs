@@ -47,7 +47,8 @@ const MAGIC: &[u8; 8] = b"FFXIACMO";
 const VERSION: u32 = 1;
 // re784: 128 MiB (was 64): the clips of every retail weapon-skill bank.
 // re791: 192 MiB: the 28 banks of the skill 290-357 weapon skills.
-pub const MAX_BYTES: usize = 192 * 1024 * 1024;
+// The dances', wards' and effusions' own clips: 256 MiB.
+pub const MAX_BYTES: usize = 256 * 1024 * 1024;
 /// Battle-bank classes searched (the owned bank's slot count).
 const BATTLE_CLASSES: u16 = 128;
 /// Part slots kept (0 legs, 1 upper body and weapon bones).
@@ -239,6 +240,23 @@ pub fn bake(root: &Path, cache: &action_effects::Cache) -> Result<(ActionMotions
             .collect();
         let mut families = BTreeSet::new();
         let mut by_file: BTreeMap<u32, BTreeSet<[u8; 3]>> = BTreeMap::new();
+        // An ability kept once (for race 1) asks every race's body: the
+        // movement files' clips, a dance's or ward's own file of the race.
+        for e in cache.entries.iter().filter(|e| {
+            e.key.race == 1
+                && race as u8 != 1
+                && e.key.category != world_core::monster_skills::CATEGORY
+                && action_effects::shared_by_races(e.key.category)
+        }) {
+            let file = e.motion_file(race as u8);
+            for tag in requested(e) {
+                let family = [tag[0], tag[1], tag[2]];
+                families.insert(family);
+                if file != e.slot {
+                    by_file.entry(file).or_default().insert(family);
+                }
+            }
+        }
         for e in &entries {
             for tag in requested(e) {
                 let family = [tag[0], tag[1], tag[2]];

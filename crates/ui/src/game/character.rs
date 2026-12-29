@@ -241,9 +241,19 @@ impl GameHud {
         let job_row = rows.len();
         for (i, line) in progress.iter().enumerate() {
             let chosen = service.as_ref().and_then(|s| s.selected) == Some(i as u8);
+            let locked = service
+                .as_ref()
+                .is_some_and(|s| s.locked.contains(&(i as u8)));
             rows.push(BoardRow {
-                tint: if chosen { GOLD } else { WHITE },
-                hit: service.as_ref().map(|_| Hit::ChooseJob(i as u8)),
+                tint: match (locked, chosen) {
+                    (true, _) => GREY,
+                    (false, true) => GOLD,
+                    (false, false) => WHITE,
+                },
+                hit: service
+                    .as_ref()
+                    .filter(|_| !locked)
+                    .map(|_| Hit::ChooseJob(i as u8)),
                 ..BoardRow::text(line.clone())
             });
         }

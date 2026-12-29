@@ -191,7 +191,7 @@ impl Tables {
     /// LandSandBoat's row of a job ability, by the engine's (owned) name.
     pub fn ability(&self, name: &str) -> Option<&Ability> {
         let key = snake(name);
-        self.abilities.iter().find(|a| a.name == key)
+        self.abilities.iter().find(|a| snake(a.name) == key)
     }
     /// The skill lists LandSandBoat gives the mob of a (display) name.
     pub fn lists_of(&self, mob: &str) -> Option<&[u16]> {

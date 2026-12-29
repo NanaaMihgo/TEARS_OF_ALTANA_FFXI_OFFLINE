@@ -597,7 +597,12 @@ fn parse(text: &'static str) -> Result<Vec<Row>, String> {
     {
         return Err("Unknown retail weapon-skill header".into());
     }
-    let rows = lines.map(parse_row).collect::<Result<Vec<_>, _>>()?;
+    let mut rows = lines.map(parse_row).collect::<Result<Vec<_>, _>>()?;
+    // ENGINE: a Paladin may use Hexa Strike too (a White Mage's alone in the
+    // original and in the table, which stays as it is with its identity).
+    for r in rows.iter_mut().filter(|r| r.id == Id::HexaStrike) {
+        r.jobs |= 1 << (Job::Paladin as u32 - 1);
+    }
     if rows.len() != EVERY.len() || rows.iter().zip(EVERY).any(|(r, id)| r.id != id) {
         return Err("Retail weapon-skill rows differ from the engine ids".into());
     }
@@ -850,6 +855,21 @@ pub fn retired(id: Id) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_paladin_may_use_hexa_strike_but_no_other_job_beside_the_white_mage() {
+        let row = row(Id::HexaStrike).unwrap();
+        for job in Job::ROSTER {
+            assert_eq!(
+                row.permits(job),
+                matches!(job, Job::WhiteMage | Job::Paladin),
+                "{job:?}"
+            );
+        }
+        assert!(crate::weapon_skills::job_permitted(
+            Id::HexaStrike,
+            Job::Paladin
+        ));
+    }
 
     #[test]
     fn table_parses_every_engine_row_with_lsb_values() {

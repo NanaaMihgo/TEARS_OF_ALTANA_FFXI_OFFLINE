@@ -346,6 +346,13 @@ pub const RHAPSODY_IN_WHITE: u16 = 2884;
 pub const RHAPSODY_IN_UMBER: u16 = 2885;
 pub const RHAPSODY_IN_AZURE: u16 = 2886;
 pub const RHAPSODY_IN_CRIMSON: u16 = 2887;
+// The rest, from missions the engine does not carry yet
+// ([`crate::rhapsodies`] holds what they do).
+pub const RHAPSODY_IN_EMERALD: u16 = 2888;
+pub const RHAPSODY_IN_MAUVE: u16 = crate::limbus::RHAPSODY_IN_MAUVE;
+pub const RHAPSODY_IN_FUCHSIA: u16 = 2890;
+pub const RHAPSODY_IN_PUCE: u16 = 2891;
+pub const RHAPSODY_IN_OCHRE: u16 = 2892;
 /// Every key item the line gives.
 pub const KEY_ITEMS: [u16; 7] = [
     GILGAMESHS_INTRODUCTORY_LETTER,

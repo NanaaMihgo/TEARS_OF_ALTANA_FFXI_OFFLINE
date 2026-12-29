@@ -214,8 +214,10 @@ impl Tiers {
     pub fn magic_attack_percent(self) -> u16 {
         10 * u16::from(self.tier(Trait::MagicAttackBonus))
     }
-    pub fn clear_mind(self) -> u16 {
-        u16::from(self.tier(Trait::ClearMind))
+    /// The Clear Mind rank of the set spells ([`crate::health::rest_mp`]).
+    pub fn clear_mind(self) -> u8 {
+        self.tier(Trait::ClearMind)
+            .min(crate::health::BLUE_CLEAR_MIND)
     }
     pub fn rapid_shot(self) -> u8 {
         10 * self.tier(Trait::RapidShot)

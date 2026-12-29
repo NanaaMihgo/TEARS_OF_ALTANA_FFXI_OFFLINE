@@ -215,9 +215,8 @@ pub fn item_art(items: &asset_cache::ui_items::Items) -> Result<ui::items::ItemA
                             Kind::Usable => ItemKind::Usable,
                             Kind::Armor => ItemKind::Armor,
                             Kind::Weapon => ItemKind::Weapon,
-                            // re795: the later tables are not baked yet.
                             Kind::Armor2 => ItemKind::Armor,
-                            Kind::Armor3 => ItemKind::General,
+                            Kind::Armor3 | Kind::Attachment | Kind::General2 => ItemKind::General,
                         },
                         name: e.name.clone(),
                         description: e.description.clone(),

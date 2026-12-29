@@ -218,6 +218,9 @@ pub fn plan_within(
     (drop, add)
 }
 
+/// The scale of a body that is not drawn: it only marks a place.
+const UNSEEN: f32 = 1e-4;
+
 impl Stream {
     pub fn new(state: &PlayState, base: Option<&crate::avatar::Playback>) -> Self {
         Self {
@@ -319,8 +322,9 @@ impl Stream {
             .collect();
         for (id, name) in called {
             // re916: a fished monster may take the area's own rig.
-            let rig =
-                crate::npc_body::creature(id, &name).or_else(|| self.fished_rigs.get(&id).cloned());
+            let rig = crate::npc_body::area_creature(id, &name, true)
+                .or_else(|| self.fished_rigs.get(&id).cloned())
+                .or_else(|| crate::npc_body::creature(id, &name));
             match rig {
                 Some((rig, scale)) => self.admit_hostile(
                     state,
@@ -540,7 +544,8 @@ impl Stream {
 
     /// A resident's body, as the scene builds an area NPC's: its own owned
     /// model (`npc_body::npc_model`, a creature row), else its retail look
-    /// (`npc_body::Bodies`), else the generic body.
+    /// (`npc_body::Bodies`). One whose look or rig is not known keeps its
+    /// name plate and place without a drawn body, never a stand-in person's.
     fn build(
         &mut self,
         (device, queue, format): (&wgpu::Device, &wgpu::Queue, wgpu::TextureFormat),
@@ -550,16 +555,25 @@ impl Stream {
     ) -> Result<SceneNpc, String> {
         let recovered = crate::npc_looks_enabled()
             .then(|| {
-                crate::npc_body::creature(npc.id, &npc.name)
+                crate::npc_body::area_creature(npc.id, &npc.name, true)
                     .or_else(|| crate::npc_body::npc_model(npc.id))
+                    .or_else(|| crate::npc_body::cast_creature(npc.id, &npc.name))
             })
             .flatten();
-        let scale = recovered.as_ref().map(|(_, s)| *s);
+        let mut scale = recovered.as_ref().map(|(_, s)| *s);
         let mut animation = if let Some((rig, _)) = recovered {
             Playback::creature(rig)
         } else if let Some(Ok(body)) = self.looks.as_mut().map(|l| l.body(npc.id)) {
             Playback::Hume(body)
         } else {
+            if self.looks.is_some() {
+                log::info!(
+                    "resident {:#010x} {}: no look or rig; name plate only",
+                    npc.id,
+                    npc.name
+                );
+                scale = Some(UNSEEN);
+            }
             let base = base.ok_or("no character body for residents")?;
             Playback::Hume(
                 base.npc(asset_cache::character::HumeHead::Default)
@@ -645,7 +659,8 @@ pub fn label_height(
     let mesh = npc.animation.mesh().map_err(|e| e.to_string())?;
     let bound = mesh.bounds().ok_or("resident mesh is empty")?;
     let height = npc.local.transform_point3(Vec3::from(bound.max)).y;
-    plates.set_actor_height(npc.id, height)
+    plates.set_actor_height(npc.id, height);
+    Ok(())
 }
 
 #[cfg(test)]

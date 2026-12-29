@@ -135,13 +135,30 @@ pub enum Kind {
     /// re795: the "Armor 3" table (logical file 55667); Maze Monger items on
     /// the reference install, no equipment.
     Armor3,
+    /// The automaton heads, frames and attachments (logical file 77): the
+    /// General layout.
+    Attachment,
+    /// The second General table (logical file 55671): the Trust ciphers and
+    /// the materials added from Adoulin on, in the General layout.
+    General2,
 }
 
 impl Kind {
     /// The four base tables the item windows bake (unchanged by re795).
     pub const ALL: [Self; 4] = [Self::General, Self::Usable, Self::Armor, Self::Weapon];
     /// re795: the later tables, read beside the base ones.
-    pub const LATER: [Self; 2] = [Self::Armor2, Self::Armor3];
+    pub const LATER: [Self; 4] = [Self::Armor2, Self::Armor3, Self::Attachment, Self::General2];
+    /// Every table: the base ones, then the later ones.
+    pub const EVERY: [Self; 8] = [
+        Self::General,
+        Self::Usable,
+        Self::Armor,
+        Self::Weapon,
+        Self::Armor2,
+        Self::Armor3,
+        Self::Attachment,
+        Self::General2,
+    ];
     /// (first id, row count, English logical file).
     pub fn table(self) -> (u32, u32, u32) {
         match self {
@@ -151,11 +168,13 @@ impl Kind {
             Self::Weapon => (16384, 6656, 75),
             Self::Armor2 => (23040, 5632, 55668),
             Self::Armor3 => (28672, 1024, 55667),
+            Self::Attachment => (8192, 512, 77),
+            Self::General2 => (8704, 1536, 55671),
         }
     }
     fn header(self) -> usize {
         match self {
-            Self::General => 24,
+            Self::General | Self::Attachment | Self::General2 => 24,
             Self::Usable => 28,
             Self::Armor | Self::Armor2 => 44,
             Self::Weapon => 56,
@@ -399,6 +418,9 @@ mod tests {
         assert_eq!(Kind::of_any(29695), Some(Kind::Armor3));
         assert_eq!(Kind::of_any(29696), None);
         assert_eq!(Kind::of_any(922), Some(Kind::General));
+        assert_eq!(Kind::of_any(8192), Some(Kind::Attachment));
+        assert_eq!(Kind::of_any(10116), Some(Kind::General2));
+        assert_eq!(Kind::of_any(10240), Some(Kind::Armor));
     }
 
     #[test]

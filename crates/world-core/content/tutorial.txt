@@ -53,7 +53,9 @@ Shift+Up and Shift+Down turn between four sets. Macros run several lines: main m
 == craft | Crafting
 Buy or win a crystal and the materials, then open Synthesis in the main menu. It lists what your skill can make.
 
-What you make is in your item list (O). To make the same again, take the first row, Repeat last synthesis, or type /lastsynth.
+Materials, keepsakes and most of what you make have no place in the bag. They go to the crafting satchel by themselves, take no room, and Synthesis, trades and quests use them from there. The item list (O) shows them after the bag's items; /craftsatchel opens the satchel alone.
+
+To make the same again, take the first row, Repeat last synthesis, or type /lastsynth.
 
 == travel | Maps and travel
 F2 shows the map; the wheel over it zooms. [ and ] step through the area's exits.
@@ -64,7 +66,7 @@ A stable rents a chocobo once you hold the license. Ships and airships leave fro
 == jobs | Jobs and levels
 Defeating monsters near your level gives experience. Examine a Field Manual outdoors, or a Grounds Tome in a dungeon, and choose a page: its training gives extra experience and gil.
 
-Change jobs in your Mog House. From level 18 a quest opens support jobs: a second job at half your level. The advanced jobs have quests of their own, listed in the journal once begun.
+Change jobs in your Mog House. From level 18 a quest opens support jobs: a second job, at its own level up to your main job's. The advanced jobs have quests of their own, listed in the journal once begun.
 
 == missions | Missions and quests
 Your nation's missions raise your rank and tell the main story; the tracker says whom to see first. Expansions begin their own lines as you travel.

@@ -156,6 +156,8 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<Vec<Kept>, String> {
 /// failure is logged, never fatal.
 pub fn write<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a Snapshot>) {
     let records: Vec<&Snapshot> = records.collect();
+    // The account bank's first: it tells the files after it apart.
+    crate::account_bank::write(main, bytes, records.iter().copied());
     write_missions(main, bytes, records.iter().copied());
     crate::coalition_desk::write(main, bytes, records.iter().copied());
     // re876: crafting.
@@ -251,6 +253,8 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::roe::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The Mog House room.
     crate::mog_room::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // What it knows of the account bank (part of that record in play).
+    crate::account_bank::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // The equipment in the home storage and the Mog Safe.
     crate::stored::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // A Crystalline Prophecy.
@@ -278,7 +282,11 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     crate::magic_skills::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     crate::quest_log::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
     // re846: the kept items and titles.
-    crate::extras::apply(main, bytes, records.into_iter());
+    crate::extras::apply(main, bytes, records.iter_mut().map(|r| &mut **r));
+    // What was worn from the Mog Wardrobes.
+    for record in records {
+        crate::mog_room::wear(record, &world_core::loadout::Slot::ALL);
+    }
 }
 
 fn apply_missions<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mut Snapshot>) {

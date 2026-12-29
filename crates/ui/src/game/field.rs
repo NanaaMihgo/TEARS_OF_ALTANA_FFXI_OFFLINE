@@ -42,6 +42,9 @@ const HUD_BASELINE: f32 = 11.;
 /// 17), both [`ROW_GAUGE_H`] high.
 const ROW_HP_BAR: (i32, i32) = (26, 7);
 const ROW_MP_BAR: (i32, i32) = (49, 17);
+/// ENGINE: a TP bar of its own beside the MP bar, under the TP figure.
+const ROW_TP_BAR: (i32, i32) = (26, 17);
+const ROW_TP_GAUGE: i32 = 21;
 /// With the outline font a party row's name and HP figure stand on the HP
 /// bar's top, its TP and MP figures on the MP bar's top: the text sits
 /// over its bar, not through it (re910 stood them on the bars' feet, so the
@@ -102,6 +105,7 @@ pub(super) struct RowLayout {
     pub tp: Span,
     pub hp_bar: Span,
     pub mp_bar: Span,
+    pub tp_bar: Span,
 }
 
 /// The party row at `(ax, ay)` for a name `name_w` and figures
@@ -139,6 +143,7 @@ pub(super) fn row_layout((ax, ay): (i32, i32), name_w: i32, figures: [i32; 3]) -
         tp: figure(ROW_TP_RIGHT, figures[2], ROW_MP_BASELINE),
         hp_bar: bar(ROW_HP_BAR, ROW_HP_GAUGE),
         mp_bar: bar(ROW_MP_BAR, ROW_MP_GAUGE),
+        tp_bar: bar(ROW_TP_BAR, ROW_TP_GAUGE),
     }
 }
 
@@ -1547,6 +1552,15 @@ impl GameHud {
                     ROW_GAUGE_H,
                     hp_f,
                     HP_TINT,
+                );
+                self.owned_gauge(
+                    art,
+                    t,
+                    (ax + ROW_TP_BAR.0, ay + ROW_TP_BAR.1),
+                    ROW_TP_GAUGE,
+                    ROW_GAUGE_H,
+                    member.tp as f32 / 3000.,
+                    TP_TINT_2,
                 );
             }
             if member.mp.1 > 0 {
@@ -3186,7 +3200,7 @@ pub(super) mod tests {
                     (10, [2 * digit, 0, digit]),
                 ] {
                     let r = row_layout(anchor, name_w, figures);
-                    let all: Vec<Span> = [r.name, r.hp, r.tp, r.hp_bar, r.mp_bar]
+                    let all: Vec<Span> = [r.name, r.hp, r.tp, r.hp_bar, r.mp_bar, r.tp_bar]
                         .into_iter()
                         .chain(r.mp)
                         .collect();

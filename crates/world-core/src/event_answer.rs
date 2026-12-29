@@ -113,11 +113,21 @@ pub enum Otherwise {
     /// Portcullis, 29): the kept answer goes through as the event ends;
     /// another withdraws the passage.
     GatePassage,
+    /// A resident whose event leads to another area (`crate::event_exits`):
+    /// the kept answer asks for the warp to destination `to`; another, or an
+    /// event that could not play, leaves the character where it stands.
+    /// Named on the resident channel.
+    Exit { to: u8 },
     /// A gate or embassy guard's conquest event (`crate::conquest`): the
     /// kept answer (1) keeps the Signet the talk bestowed; another brings
     /// back the Signet of the record before it. Named on the resident
     /// channel.
     Signet { before: crate::conquest::Record },
+    /// Maat's offer of a limit break (`crate::limit_break`): another answer
+    /// leaves the quest not accepted. Named on the resident channel.
+    LimitBreak {
+        before: Box<crate::limit_break::Progress>,
+    },
     /// A Moogle Kupo d'Etat step settled by its event's answer
     /// (`crate::amk`): another answer brings back the record, the key items
     /// and the gil before the talk, and closes a confrontation it opened.

@@ -72,11 +72,16 @@ pub fn encode<'a>(main: &[u8], records: impl Iterator<Item = &'a Snapshot>) -> O
     let mut body = Vec::new();
     let mut count = 0u16;
     for (index, record) in records.enumerate() {
-        if record.mog_room.is_default() {
+        // What is worn from a wardrobe is saved in it.
+        let mut room = record.mog_room.clone();
+        room.bags = room.bags.stowed(&record.inventory);
+        // Kept by `crate::account_bank`.
+        room.bank = Default::default();
+        if room.is_default() {
             continue;
         }
         body.extend_from_slice(&u16::try_from(index).ok()?.to_le_bytes());
-        let room = record.mog_room.encode();
+        let room = room.encode();
         body.extend_from_slice(&u32::try_from(room.len()).ok()?.to_le_bytes());
         body.extend_from_slice(&room);
         count = count.checked_add(1)?;
@@ -187,6 +192,20 @@ pub fn apply<'a>(main: &Path, bytes: &[u8], records: impl Iterator<Item = &'a mu
     }
 }
 
+/// Put on again what `record` wore from its Mog Wardrobes, in `slots`. After
+/// the bag's own kept gear is back (`crate::extras`), but for the main hand,
+/// which a grip of the bag asks for.
+pub(crate) fn wear(record: &mut Snapshot, slots: &[world_core::loadout::Slot]) {
+    let (mut bag, mut bags) = (record.inventory, record.mog_room.bags.clone());
+    bags.wear(&mut bag, slots, record.career, record.journey);
+    if bag != record.inventory || bags != record.mog_room.bags {
+        let r = record.data_mut();
+        r.inventory = bag;
+        r.mog_room.bags = bags;
+        record.lower_mana();
+    }
+}
+
 fn apply_kept<'a>(
     exact: bool,
     kept: &[(usize, Record)],
@@ -235,6 +254,7 @@ mod tests {
             taken: vec![(9, 4)],
             last: 1,
             bags: Default::default(),
+            bank: Default::default(),
         };
         s
     }

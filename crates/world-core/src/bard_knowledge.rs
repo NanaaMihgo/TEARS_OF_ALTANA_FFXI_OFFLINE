@@ -598,8 +598,9 @@ mod tests {
         // remains closed. Test the pure recipient projection without bypassing
         // that gate or forging a Career support byte.
         let level = crate::support_job::effective_level(75, 75);
-        assert_eq!(level, 37);
-        assert_eq!(projected(2250, level, false, Skill::Singing), 1110);
+        assert_eq!(level, 75);
+        assert_eq!(projected(2250, level, false, Skill::Singing), 2250);
+        assert_eq!(projected(2250, 37, false, Skill::Singing), 1110);
         assert_eq!(projected(2250, level, false, Skill::Wind), 0);
         assert_eq!(projected(2250, level, false, Skill::String), 0);
         assert_eq!(projected(2250, 0, false, Skill::Singing), 0);

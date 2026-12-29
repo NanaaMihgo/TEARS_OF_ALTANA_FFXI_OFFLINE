@@ -47,7 +47,7 @@ pub(super) struct Confirmation {
 }
 #[derive(Clone, Copy)]
 pub(super) struct Menu {
-    selected: Option<Entry>,
+    pub(super) selected: Option<Entry>,
     quantity: u16,
     confirmation: Option<Confirmation>,
     yes: bool,
@@ -146,10 +146,7 @@ impl PlayState {
         }
     }
     pub(super) fn selected_entry(&self) -> Option<Entry> {
-        self.items
-            .and_then(|m| m.selected)
-            .filter(|i| self.entry_count(*i) > 0)
-            .or_else(|| self.item_choices().first().copied())
+        self.list_row(&self.item_choices(), self.items.and_then(|m| m.selected))
     }
     /// The selected row's bag item.
     pub(super) fn selected_item(&self) -> Option<Item> {
@@ -221,7 +218,7 @@ impl PlayState {
             } else if world_core::item_uses::row(id).is_some() {
                 "Use takes a moment; moving breaks it off"
             } else {
-                "Kept in the crafting satchel | Y Synthesis uses or sells it"
+                "Kept in the crafting satchel, outside the bag | Synthesis (Y), trades and quests use it from there"
             }
             .into(),
         );
@@ -334,6 +331,11 @@ impl PlayState {
                         "Consumes one eligible scroll".into(),
                     ]
                 }
+                _ if world_core::trust::cipher(item).is_some() => vec![
+                    "Trade it to Gondebaud (Southern San d'Oria),".into(),
+                    "Clarion Star (Port Bastok) or Wetata (Windurst Woods)".into(),
+                    "to learn the alter ego. Needs a Trust permit.".into(),
+                ],
                 Item::TrailToken => vec![
                     "Authored quest item".into(),
                     "Protected from discard".into(),

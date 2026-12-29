@@ -146,7 +146,7 @@ fn signet_from_a_gate_guard_of_ones_own_nation_brings_crystals_in_ronfaure() {
         .find(|r| r.name == "Yevgeny, I.M.")
         .unwrap()
         .id;
-    assert!(!field_drop_actions::talk(h.state.as_mut(), yevgeny));
+    assert!(field_drop_actions::talk(h.state.as_mut(), yevgeny));
     assert!(!field_drop_actions::signet(&h.state));
     assert!(field_drop_actions::talk(h.state.as_mut(), arpevion));
     assert!(field_drop_actions::signet(&h.state));

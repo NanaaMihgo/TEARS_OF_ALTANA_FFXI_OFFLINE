@@ -1,6 +1,6 @@
 //! re714: bake the body clips the owned action programs of an action cache
 //! ask their actor to play (op 0x05), per race, into a new private cache.
-//! `action_motions bake <actions.effects> <NEW.motions>` (needs
+//! `action_motions bake <actions.effects>... <NEW.motions>` (needs
 //! `FFXI_DATA_DIR`) | `check <action.motions>`.
 use asset_cache::{action_effects::Cache, action_motions};
 use std::path::Path;
@@ -32,7 +32,7 @@ fn summary(set: &action_motions::ActionMotions) {
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
-        [mode, actions, output] if mode == "bake" => {
+        [mode, actions @ .., output] if mode == "bake" && !actions.is_empty() => {
             let output = Path::new(output);
             if output.exists() {
                 return Err("Action motion output already exists".into());
@@ -50,7 +50,21 @@ fn main() -> Result<(), String> {
             if parent.starts_with(&root) {
                 return Err("Action motion cache must be outside owned install".into());
             }
-            let cache = Cache::read(Path::new(actions))?;
+            // A key two caches hold is the first one's, as the viewer joins.
+            let mut cache = Cache::default();
+            let mut held = std::collections::BTreeSet::new();
+            for (n, path) in actions.iter().enumerate() {
+                // The first cache is the game's main one; a later one is
+                // optional, as its own step may have left it out.
+                if n > 0 && !Path::new(path).exists() {
+                    println!("SKIPPED {path}: not there");
+                    continue;
+                }
+                let entries = Cache::read(Path::new(path))?.entries;
+                cache
+                    .entries
+                    .extend(entries.into_iter().filter(|e| held.insert(e.key)));
+            }
             let (set, report) = action_motions::bake(&root, &cache)?;
             for line in &report {
                 println!("UNRESOLVED {line}");
@@ -68,7 +82,8 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "action_motions bake <actions.effects> <NEW.motions> | check <action.motions>".into(),
+            "action_motions bake <actions.effects>... <NEW.motions> | check <action.motions>"
+                .into(),
         ),
     }
 }

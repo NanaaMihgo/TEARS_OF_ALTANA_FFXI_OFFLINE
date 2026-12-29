@@ -130,6 +130,17 @@ pub fn serialize_interface_file(g: &GameplaySettings) -> String {
             g.log_text
         ));
     }
+    if g.target_lines != TargetLines::Monsters {
+        text.push_str(&format!(
+            "# The lines in the world from a monster to the one it is after: monsters (the default), both (also from you to your target) or off; older builds ignore it.\ntarget_lines = \"{}\"\n",
+            g.target_lines.id()
+        ));
+    }
+    if !g.exit_lines {
+        text.push_str(
+            "# The dotted lines across an area's exits: on (the default) or off; older builds ignore it.\nexit_lines = \"off\"\n",
+        );
+    }
     // Only the log colours that are not the default ones.
     let usual = Colours::default();
     for tone in Tone::ALL {
@@ -176,6 +187,21 @@ pub fn parse_classic_hotbar(text: &str) -> Option<HotbarShown> {
 /// `None` when it names no valid choice (the default: shown).
 pub fn parse_hotbar_rows(text: &str) -> Option<bool> {
     match interface_value(text, "hotbar_rows")? {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// The target lines named by `interface.toml` text.
+pub fn parse_target_lines(text: &str) -> Option<TargetLines> {
+    let id = interface_value(text, "target_lines")?;
+    TargetLines::ALL.into_iter().find(|l| l.id() == id)
+}
+
+/// Whether `interface.toml` text shows the lines across exits.
+pub fn parse_exit_lines(text: &str) -> Option<bool> {
+    match interface_value(text, "exit_lines")? {
         "on" => Some(true),
         "off" => Some(false),
         _ => None,
@@ -1672,6 +1698,37 @@ impl MinimapRotation {
     }
 }
 
+/// The thin lines in the world that show who is after whom
+/// (ENGINE-AUTHORED). Stored in `interface.toml` only, as `target_lines`, and
+/// only when not the default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TargetLines {
+    /// From each monster in a fight to the one it is after.
+    #[default]
+    Monsters,
+    /// Those, and one from the player to the target.
+    Both,
+    Off,
+}
+impl TargetLines {
+    /// The menu's order.
+    pub const ALL: [TargetLines; 3] = [Self::Monsters, Self::Both, Self::Off];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Monsters => "Monsters",
+            Self::Both => "Monsters and you",
+            Self::Off => "Off",
+        }
+    }
+    fn id(self) -> &'static str {
+        match self {
+            Self::Monsters => "monsters",
+            Self::Both => "both",
+            Self::Off => "off",
+        }
+    }
+}
+
 /// When the Classic interface's hotbar shows (ENGINE-AUTHORED). Always is
 /// the default (the macro palette, not the bar, is what shows while Ctrl
 /// or Alt is held); Held shows it only while Ctrl or Alt is held, and
@@ -1850,6 +1907,12 @@ pub struct GameplaySettings {
     /// Modern's Ctrl and Alt hotbar rows (ENGINE-AUTHORED; shown by
     /// default; in `interface.toml` only).
     pub hotbar_rows: bool,
+    /// The lines from monsters to the ones they are after (in
+    /// `interface.toml` only).
+    pub target_lines: TargetLines,
+    /// The dotted lines across an area's exits (ENGINE-AUTHORED; shown by
+    /// default; in `interface.toml` only).
+    pub exit_lines: bool,
 }
 
 /// re843: the log hold choices in seconds (0 = always open; 15 is re837's).
@@ -1879,6 +1942,8 @@ impl Default for GameplaySettings {
             engine_windows: false,
             classic_hotbar: HotbarShown::Always,
             hotbar_rows: true,
+            target_lines: TargetLines::Monsters,
+            exit_lines: true,
         }
     }
 }
@@ -2225,6 +2290,12 @@ pub fn load(root: &Path) -> Loaded {
         }
         if let Some(on) = parse_hotbar_rows(&text) {
             loaded.settings.gameplay.hotbar_rows = on;
+        }
+        if let Some(lines) = parse_target_lines(&text) {
+            loaded.settings.gameplay.target_lines = lines;
+        }
+        if let Some(on) = parse_exit_lines(&text) {
+            loaded.settings.gameplay.exit_lines = on;
         }
     }
     loaded
@@ -3439,6 +3510,8 @@ mod tests {
             engine_windows: true,
             classic_hotbar: HotbarShown::Held,
             hotbar_rows: false,
+            target_lines: TargetLines::Both,
+            exit_lines: false,
         };
         s.rules = RulesSettings {
             experience: 250,
@@ -3500,6 +3573,10 @@ mod tests {
         // And the map rotation.
         main.gameplay.minimap_rotation =
             parse_minimap_rotation(&serialize_interface_file(&s.gameplay)).unwrap();
+        main.gameplay.target_lines =
+            parse_target_lines(&serialize_interface_file(&s.gameplay)).unwrap();
+        main.gameplay.exit_lines =
+            parse_exit_lines(&serialize_interface_file(&s.gameplay)).unwrap();
         assert_eq!(main, s);
         assert_eq!(Preset::of(&s.graphics), Preset::Custom);
         assert_eq!(

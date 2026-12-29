@@ -106,10 +106,7 @@ fn scene_mesh_distance_uses_authored_header_extent_and_real_birth_alpha() {
     let (mut set, models) = fixture();
     models[0].validate(set.visuals()).unwrap();
     assert!((models[0].radius() - f32::from_bits(0x40f03122)).abs() < 0.000001);
-    std::sync::Arc::make_mut(&mut set.visuals[0].layer)
-        .mesh
-        .vertices[0]
-        .position = [9000.; 3];
+    set.visuals[0].layer.make_mut().mesh.vertices[0].position = [9000.; 3];
     assert!(
         (models[0].radius() - 7.5059977).abs() < 0.000001,
         "Extent is not derived from visible vertices"

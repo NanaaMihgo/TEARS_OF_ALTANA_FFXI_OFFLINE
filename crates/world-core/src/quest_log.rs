@@ -65,7 +65,7 @@ pub const POUCH: usize = 16;
 pub const POUCH_STACK: u16 = 99;
 pub const MAX_FAME: u16 = 30_000;
 const STATUS_BYTES: usize = LOGS * QUESTS / 4;
-const KEY_BYTES: usize = (MAX_KEY_ITEM as usize + 1) / 8;
+pub(crate) const KEY_BYTES: usize = (MAX_KEY_ITEM as usize + 1) / 8;
 /// The quests of several steps that can be under way at once.
 pub const CHAINS: usize = 16;
 /// The record older builds wrote (version 1: no step progress).
@@ -1346,16 +1346,24 @@ pub fn colour(weather: u8) -> Option<u8> {
     }
 }
 
-/// The items the quests' events name through their parameters (the events
-/// cache keeps their owned names): a step's parameters that are item
-/// numbers (256 and up; smaller values are counts and options).
+/// The items residents' lines and the quests' events name through their
+/// parameters (the events cache keeps their owned names): the parameters
+/// that are item numbers (256 and up; smaller values are counts and
+/// options), and what the quests take, hand out and pay with.
 pub fn message_items() -> Vec<u32> {
-    let mut out: Vec<u32> = chains()
-        .iter()
-        .flat_map(|c| &c.steps)
+    let steps = || chains().iter().flat_map(|c| &c.steps);
+    let handed = steps()
+        .flat_map(|s| s.trade.iter().chain(&s.gifts))
+        .map(|(item, _)| *item)
+        .chain(chains().iter().filter_map(|c| c.item))
+        .chain(crate::support_job::ITEMS.map(|i| i as u16))
+        .map(u32::from);
+    let mut out: Vec<u32> = steps()
         .flat_map(|s| s.params)
         .filter_map(|p| u32::try_from(p).ok())
+        .chain(handed)
         .filter(|p| (256..65536).contains(p))
+        .chain(crate::lsb_talk::message_items())
         .collect();
     out.sort_unstable();
     out.dedup();
@@ -2342,6 +2350,10 @@ impl Ledger {
         if let Some((area, points)) = quest.fame_gain {
             self.add_fame(area, points);
         }
+    }
+    /// The key items held, a bit each: what two moments are compared by.
+    pub(crate) fn key_bits(&self) -> [u8; KEY_BYTES] {
+        self.keys
     }
     /// The key items held (LandSandBoat numbers).
     pub fn keys(&self) -> impl Iterator<Item = u16> + '_ {

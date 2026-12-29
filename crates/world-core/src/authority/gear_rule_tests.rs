@@ -498,6 +498,7 @@ fn regen_barspells_and_enemy_spells() {
             target: None,
             itself: false,
             hp: 1,
+            pet: None,
         };
         let round = h.state.practice.unwrap();
         for _ in 0..40 {

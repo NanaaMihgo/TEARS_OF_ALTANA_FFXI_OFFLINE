@@ -243,7 +243,7 @@ fn prerequisites(songs: &[u16]) -> Snapshot {
     }
     assert_eq!(
         s.career.support_level_for_selected(rules).unwrap(),
-        Some((Job::RedMage, 25))
+        Some((Job::RedMage, 50))
     );
     {
         let portable_data = s.data_mut();

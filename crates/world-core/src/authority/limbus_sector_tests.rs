@@ -429,6 +429,8 @@ fn sector_host_with(key: &str, ambient: bool) -> Authority {
             .unwrap()
             .with_bard_content(true)
             .unwrap()
+            .with_bard_tempo_content(true)
+            .unwrap()
             .with_ambient_content(true)
             .unwrap();
         let fresh = h.checkpoint();

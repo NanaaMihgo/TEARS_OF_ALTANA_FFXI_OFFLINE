@@ -27,7 +27,111 @@ aggression, targeting, the hotbar); 0.142.0-rc19 (wearable crafted gear,
 Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
-rc21: area changes and clerks behind counters).
+rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
+reports on rc21 and rc22).
+
+**New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
+are here.
+
+- Returning to the home point after a defeat, Warp, teleports, Home Points and
+  the other warps, and airships work again from an area where a called monster
+  stands ("Saved world population identity has changed"). That is many areas:
+  the pets that monsters call wait there unseen.
+- No item stops area changes and saves any more. A song scroll or an instrument
+  did ("Bard knowledge, runtime and effects require atomic adoption"), and so
+  could an Antidote, Eye Drops, Holy Water, the Stoneskin scroll, an Ash Staff
+  and Inferno Claws, depending on where they came from.
+- A Bard can learn and sing songs: the rules for them had no way to start.
+- The game no longer stops for good with "host reply unavailable (timed out
+  waiting on channel); connection disabled" after one slow moment: it waits up
+  to 30 seconds, and a world that fell behind catches up in short steps.
+- Much higher frame rates in areas with many monsters (Gusgen Mines, Konschtat
+  Highlands, Valkurm Dunes and others): every monster's name was tested against
+  the walls of the whole map in each frame. Monsters more than 20 yalms away
+  also move at 30 and then 15 poses a second.
+- About 1 GB less memory in use: the sounds and pictures of effects are read
+  when first shown instead of all being held from the start.
+  Memory no longer grows by about 45 MB with every new area: townspeople of
+  one race share their animations and emotes instead of each keeping a copy.
+- Songs for the party (Minuet, Paeon, March, Ballad and the others) can be
+  sung: they were refused because they have no single target. `/ma "Valor
+  Minuet"` finds the song by its name, `/ma` finds an avatar by its name.
+- Singing, ninjutsu, Blue Magic and Geomancy show their casting motion.
+- People name the items and key items they talk about: many lines had a gap
+  where the name belongs ("I next desire ."). Quest hints and hand-overs name
+  every item instead of showing its number.
+- A long message in the Modern log opens as many rows as it needs; its first
+  row was hidden.
+- Your support job works at its own level, up to your main job's level (99/99).
+  One hour abilities stay with the main job.
+- Experience: 100 for a monster of your level, 30 more for each level above you,
+  5 less for each level below. Chains, rings and the Settings rate still apply.
+- Rhapsody in White and the later Rhapsodies give their experience and skill
+  bonuses, cheaper warps and cheaper Field Manual support.
+- Field Manuals and Grounds Tomes offer Repatriation.
+- Gaining a key item is written in the chat log.
+- Engaging a monster from afar no longer wakes it, even with alter egos out; they
+  join when your fight begins.
+- Monsters face whoever they are angriest with, pets included, and their special
+  attacks and spells hit that pet.
+- Treasure Caskets appear after about one defeat in five and no longer show on
+  Wide Scan.
+- Resting restores MP after 20 seconds and then every 10, and Clear Mind and gear
+  raise it.
+- Ranged attacks are ready again soon after the shot, and being hit no longer
+  cancels them.
+- Paladins can use Hexa Strike.
+- The cast bar shows the time Fast Cast really leaves.
+- Akbaba, Zu and many other field monsters have their proper bodies again, and the
+  Fire, Ice, Air, Water, Thunder, Light and Dark Elementals can be seen.
+- Cutscenes no longer show a blond Hume in place of other characters. Iroha, the
+  cardians and many others appear as themselves; a character whose look is
+  unknown is left out.
+- Kupipi and seven other townspeople no longer stand inside a copy of themselves.
+- Trusts' weapon skills show the right motion and effect, and their Provoke and
+  job abilities can be seen. Many job abilities that showed nothing have their
+  effects, and one broken effect no longer hides the others.
+- Faurie leads you out of Chateau d'Oraguille, and more residents who offer a way
+  out do so.
+- The Sewer Lid in Bostaunieux Oubliette opens, so the lower part can be reached.
+- Rope and plank bridges can be walked across without sinking between the boards,
+  and steep stairs, such as those at Northern San d'Oria's harbour, climbed.
+- Battlefield monsters no longer stand in the open field.
+- Ground, walls and roofs in Port Windurst and many other areas no longer have
+  holes.
+- Burning Circles are shown at the battlefield entrances.
+- Bluffnix speaks for himself and enlarges your bag through the Gobbiebag quests
+  (Parts I to V).
+- Maat uses his original scenes for the limit breaks.
+- The subjob quest takes its three items from your bag.
+- The Fanged One: Tiger Bones call Old Sabertooth, and the Ranger's Necklace is
+  given. The Paladin and Samurai job quests give their missing equipment too.
+- Conquest guards sell their items for conquest points in all three nations,
+  Jeuno and the outposts.
+- Ciphers show their icon and text, and can be handed to Gondebaud, Clarion Star
+  or Wetata to learn the alter ego.
+- Ledericus in Western Adoulin is open for business and sells Geomancer's -ra
+  scrolls.
+- New: an account bank with 500 places shared by all your characters, at your
+  moogle and the Nomad Moogles. It takes Rare and Ex items too, but not the fish
+  and tackle of the fishing creel.
+- Gear in the Mog Wardrobes is worn straight from there, even with a full bag;
+  companions can use theirs too.
+- The equipment screen shows attack, defense, accuracy, evasion and elemental
+  resistances, and what a piece would change before you wear it.
+- Item lists show more rows in the Modern interface, and the cursor stays in
+  place when you store, sell or drop something.
+- The party list shows everyone's TP, alter egos too.
+- Thin red lines show whom each monster is after; you can add one from you to
+  your target (Settings > Interface).
+- Dotted lines mark the ways out of an area, with the name of the place beyond
+  (Settings > Interface).
+- Jobs you have not earned yet are grey and cannot be chosen.
+- Ranged Attack can go on the action bars and in macros, and shows its aiming
+  time.
+- The crafting satchel can be opened like any other bag (Tab, or
+  `/craftsatchel`) and explains what it is.
+- When travel to an area fails, the reason is also written to the game's log.
 
 **New in rc22** (the baked game data is the same as in rc21).
 

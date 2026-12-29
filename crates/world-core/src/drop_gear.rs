@@ -349,6 +349,13 @@ mod tests {
                     .map(|p| p.1),
             )
             .chain(crate::side_systems::appraisal::results())
+            .chain(
+                crate::item_awards::awards()
+                    .iter()
+                    .flat_map(|a| a.items.iter().map(|i| *i as u16)),
+            )
+            // The conquest guards' stock.
+            .chain((0..3).flat_map(crate::conquest::offers).map(|o| o.item))
             .collect();
         for item in items() {
             let id = *item as u16;

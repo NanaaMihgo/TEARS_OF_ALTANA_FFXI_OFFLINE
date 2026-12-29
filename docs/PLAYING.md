@@ -157,6 +157,8 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   A right click on a list row puts it on the first empty slot of the set.
+  The Abilities menu's Ranged Attack row goes on a slot the same two ways;
+  the slot shows how much ammunition is left.
   In the field, a right click on a slot empties it. A slot of the first set
   that you emptied does nothing; another right click brings its number's
   usual action back. A slot's attack spell, song or ability goes to
@@ -243,7 +245,7 @@ Settings > Controls has the stick deadzone and invert Y.
     targets what that actor is fighting: you or a party member assists
     onto your fight. `/lockon` turns the camera lock on the current target
     on or off without engaging it.
-  - `/ra` a ranged attack; `/equip main "Name"` wears an item (`main`,
+  - `/ra` a ranged attack (its aiming time shows as a cast bar); `/equip main "Name"` wears an item (`main`,
     `sub`, `range`, `ammo`, `head`, `neck`, `ear1`, `ear2`, `body`,
     `hands`, `ring1`, `ring2`, `back`, `waist`, `legs`, `feet`; no name
     takes the piece off); `/equipset 3` wears set 3; `/lockstyle on` keeps
@@ -310,10 +312,14 @@ Settings > Controls has the stick deadzone and invert Y.
   tracker"). The choice is kept per character beside the settings, in
   `character-<id>.tracker`, not in the save. The original game has no
   tracker.
+- **Party list.** Every member's row, alter egos too, shows HP (red), MP
+  (yellow) and TP (green, 0 to 3000) as a bar with its figure; the TP
+  figure lights up from 1000. A member whose HP is not known (in another
+  area) shows dashes.
 - **Pet gauge.** While your pet is out (a charmed or called pet, an
   avatar or spirit, a wyvern, an automaton, or a luopan) a small window
   just above the party list shows its name, its HP bar and its TP (blue
-  from 1000; none for a luopan), as the original's pet line does. With a
+  in Classic and green in Modern from 1000; none for a luopan), as the original's pet line does. With a
   large party it stands above the target window instead. The Modern
   window also shows HP and MP figures. It goes when the pet is released
   or leaves the area. Ctrl+L moves it ("Pet gauge").
@@ -349,8 +355,36 @@ Settings > Controls has the stick deadzone and invert Y.
   the eight Mog Wardrobes 80 pieces of equipment each. Open them anywhere:
   Storage in the menu or Z on the equipment screen (Tab goes to the next
   one), or `/satchel`, `/sack`, `/case` and `/wardrobe 1` to `8`. The
-  equipment screen offers what the wardrobes hold; it goes back there when
-  you take it off, and needs one free place in your bag while you wear it.
+  equipment screen offers what the wardrobes hold and wears it straight from
+  there, with a full bag too: it takes no place in the bag and keeps its own
+  in the wardrobe. The same goes for your companions' wardrobes.
+- **A larger bag.** Bluffnix in Lower Jeuno makes your bag five places
+  larger for each set of materials he asks for, up to 80 places.
+- **Crafting satchel.** Materials, keepsakes such as Samwell's Shank and most
+  crafted goods have no place in the bag. They go to the crafting satchel by
+  themselves ("Obtained: ... (crafting satchel)"), take no room, and
+  Synthesis, trades and quests use them from there. The item list shows them
+  after the bag's items. `/craftsatchel`, or Tab from any bag, shows the
+  satchel alone.
+- **Account bank.** One store for all your characters, 500 places, for
+  anything in the bag or the crafting satchel, Rare and Ex items too (not
+  the fish and tackle of the fishing creel). It is
+  in the moogle's menu, in your Mog House and at the Nomad Moogles, and one of
+  the bags Tab goes through where the home storage is in reach. A place holds
+  one stack (99 at most from the crafting satchel). A character still carries
+  only one of a Rare item. The bank is written at once, apart from your save:
+  if you go on from an older save, the bank is right. What you put in since
+  that save leaves your character, what you took out since goes back to the
+  bank, and a line tells you what moved.
+- **Equipment numbers.** The equipment screen shows Attack, Defense, Ranged
+  Attack, Accuracy, Ranged Accuracy, Evasion and the resistance to each
+  element, as the game itself counts them. While you look at a piece they show
+  what it would change. Accuracy and Evasion include your skill and
+  attributes; the resistances add up gear, food, bar spells and runes.
+- **Lines in the world.** A thin red arc runs from each monster in a fight to
+  the one it is after, and a dotted line lies across every way out of the area
+  near you, with the name of the place beyond. Settings > Interface turns
+  either off, or adds a blue arc from you to your target.
 - **Key items.** The journal lists them (Key Items in the menu).
 - **Records of Eminence.** Quests in the menu opens at its page; Enter, or the
   Open button, shows the objectives (also `/roe`).
@@ -378,7 +412,7 @@ Settings > Controls has the stick deadzone and invert Y.
   Bastok or Wetata in Windurst Woods; main menu > Magic > Trust calls
   it); more alter egos come from the original Trust quests and ciphers.
   Trade a cipher to a Trust giver (Gondebaud, Clarion Star or
-  Wetata) to learn its alter ego. Three alter egos can be out at once;
+  Wetata), or talk to one with it in your bag, to learn its alter ego. Three alter egos can be out at once;
   Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in
   Crimson five.
   Once you hold a Trust permit, your other characters can join as
@@ -395,8 +429,8 @@ Settings > Controls has the stick deadzone and invert Y.
   monsters in the original regions also drop crystals. Any Auction Counter
   or auctioneer sells, at set prices, what your job can use at its level.
 - **Nomad Moogles.** Those of Selbina, Mhaura, Kazham, Norg, Rabao, Nashmau
-  and Tavnazian Safehold open the Mog Safe and the delivery box and change
-  your job. The home storage, furniture and flowerpots stay at home.
+  and Tavnazian Safehold open the Mog Safe, the account bank and the delivery
+  box and change your job. The home storage, furniture and flowerpots stay at home.
   Enemies drop gil only where the original's do, unless Settings > Gameplay >
   Every monster drops gil is on.
 - **Shops.** Town shopkeepers sell their original goods beside the engine's

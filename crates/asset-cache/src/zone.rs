@@ -831,7 +831,7 @@ pub fn textured_placed_mesh(
 pub const RARE_CUTOUT_SHARE: f64 = 0.05;
 
 /// re923 (ENGINE policy, not a retail material definition): the image
-/// layers a zone draws cutout (blend bit 0x2000) on at most
+/// layers a zone draws cutout on at most
 /// [`RARE_CUTOUT_SHARE`] of their non-blended triangles. Such an image is a
 /// surface image (rock, snow) whose alpha is a blend mask, not foliage
 /// whose alpha is its outline: Kamihr Drifts (ROM9/0/14) draws its rock
@@ -959,6 +959,17 @@ fn placed_texture_names(world: &landscape::ZoneWorld) -> std::collections::BTree
         .collect()
 }
 
+/// Whether a zone model is drawn with the client's alpha test (as
+/// `scene_surfaces` draws it): its name begins with `_`. The clear texels of
+/// foliage and of a flower field's overlay are holes. Every other model is
+/// solid, whatever its image's alpha: there the alpha is a shine mask, clear
+/// over most of Port Windurst's paving, and its 0x2000 word only says that
+/// the piece is drawn from both sides. Taking that word for a cutout holed
+/// such ground through to the lower floor or the sky.
+fn alpha_tested(model: &formats::mmb::MmbGeometry) -> bool {
+    model.model_name[0] == b'_'
+}
+
 /// Convert placements using only the caller's resolved images. This lets scoped
 /// effect bakers retain record identity without decoding the global image bank.
 /// Missing nonblank images retain the ordinary diagnostic behavior; callers
@@ -997,16 +1008,23 @@ pub fn textured_placed_mesh_with_images(
         layers.insert(name, images.len() as u32);
         images.push(image);
     }
+    // ENGINE: a two-sided piece of a model without the alpha test is cut out
+    // all the same when it draws an image an alpha-tested model of the zone
+    // draws: the middle detail level of a few trees (Giddeus, Konschtat).
+    let outlines: std::collections::BTreeSet<_> = world
+        .models
+        .iter()
+        .filter(|m| alpha_tested(m))
+        .flat_map(|m| m.pieces.iter().flat_map(|p| &p.models))
+        .map(|m| m.texture_name)
+        .collect();
     let mut mesh = MeshData::new();
     let mut vertices = Vec::new();
     let mut missing = std::collections::BTreeSet::new();
     for placed in &world.placements {
         let normals = normal_matrix(&placed.object)?;
         let mirrored = placed.object.scale.into_iter().product::<f32>() < 0.;
-        // A model whose name begins with `_` is drawn with the client's alpha
-        // test (as `scene_surfaces` draws it): the clear texels of a flower
-        // field's overlay are holes, not a pale sheet over the ground.
-        let alpha_test = world.models[placed.model].model_name[0] == b'_';
+        let alpha_test = alpha_tested(&world.models[placed.model]);
         for model in world.models[placed.model]
             .pieces
             .iter()
@@ -1018,6 +1036,12 @@ pub fn textured_placed_mesh_with_images(
                 }
                 0
             });
+            let two_sided = model.blend & 0x2000 != 0;
+            let cutout = if alpha_test {
+                two_sided || model.blend & 0x8000 == 0
+            } else {
+                two_sided && outlines.contains(&model.texture_name)
+            };
             for mut tri in model.triangles() {
                 if mirrored {
                     tri.swap(1, 2);
@@ -1049,9 +1073,9 @@ pub fn textured_placed_mesh_with_images(
                         vertex_colour(v.color),
                     ));
                     mesh.indices.push(id);
-                    // Observed foliage uses 0x2000, with visible alpha 119/136.
-                    // A development threshold below both preserves coverage;
-                    // 0x8000 coplanar overlays have observed zero-alpha texels.
+                    // Foliage has visible alpha 119/136. A development
+                    // threshold below both preserves coverage; 0x8000
+                    // coplanar overlays have observed zero-alpha texels.
                     // Straight alpha is our development policy, not a retail definition.
                     // re867: a blended overlay carries its vertex alpha
                     // (D3DCOLOR bits 24-31 over 0x80: the client's
@@ -1061,11 +1085,7 @@ pub fn textured_placed_mesh_with_images(
                     vertices.push(SurfaceVertex {
                         uv: v.uv,
                         layer,
-                        alpha_cutoff: if model.blend & 0x2000 != 0 || (alpha_test && !blended) {
-                            0.25
-                        } else {
-                            0.0
-                        },
+                        alpha_cutoff: if cutout { 0.25 } else { 0.0 },
                         alpha_mode: if blended {
                             engine::surface::AlphaMode::BLEND
                         } else {
@@ -1276,6 +1296,91 @@ mod tests {
             textured_placed_mesh_with_images(&world, vec![(used, image(1)), (used, image(3))])
                 .is_err()
         );
+    }
+
+    /// Port Windurst's paving: a two-sided piece (0x2000) of a plain model
+    /// is solid however clear its image is; the same word on foliage (a `_`
+    /// name), and on a plain model that draws a foliage image, is a cutout.
+    #[test]
+    fn only_alpha_tested_models_and_their_images_are_cut_out() {
+        use engine::surface::RgbaImage;
+        use formats::{
+            landscape::{PlacedModel, ZoneWorld},
+            mmb::{MmbGeometry, MmbModel, MmbPiece, MmbPrimitive, MmbVertex},
+        };
+        let (paving, leaves) = ([b'P'; 16], [b'L'; 16]);
+        let corner = |x: f32, z: f32| MmbVertex {
+            position: [x, 0., z],
+            normal: [0., -1., 0.],
+            displacement: None,
+            color: 0x8080_8080,
+            uv: [x, z],
+        };
+        let model = |name: &[u8], texture_name, blend| {
+            let mut model_name = [b' '; 16];
+            model_name[..name.len()].copy_from_slice(name);
+            MmbGeometry {
+                subtype: 1,
+                vertex_format: 1,
+                texture_reference: [0; 8],
+                model_name,
+                declared_pieces: 1,
+                bounds: [0.; 6],
+                consumed: 0,
+                pieces: vec![MmbPiece {
+                    bounds: [0.; 6],
+                    declared_faces: 1,
+                    models: vec![MmbModel {
+                        texture_name,
+                        blend,
+                        vertices: vec![corner(0., 0.), corner(1., 0.), corner(0., 1.)],
+                        raw_index_count: 3,
+                        indices: vec![0, 1, 2],
+                        primitive: MmbPrimitive::TriangleList,
+                    }],
+                }],
+            }
+        };
+        let models = vec![
+            model(b"wi_clif", paving, 0x2000),
+            model(b"_win_w01", leaves, 0x2000),
+            model(b"_win_m01", leaves, 0),
+            model(b"gid_w01_m", leaves, 0x2000),
+            model(b"wi_clif", paving, 0xa000),
+        ];
+        let world = ZoneWorld {
+            placements: (0..models.len())
+                .map(|model| PlacedModel {
+                    model,
+                    object: mzb::MzbObject {
+                        id: [0; 16],
+                        translation: [0.; 3],
+                        rotation: [0.; 3],
+                        scale: [1.; 3],
+                        extra: [0.; 4],
+                        refs: vec![],
+                    },
+                })
+                .collect(),
+            models,
+            unmatched: 0,
+        };
+        let image = RgbaImage {
+            width: 1,
+            height: 1,
+            pixels: vec![90, 90, 90, 0],
+        };
+        let (_, surface) = textured_placed_mesh_with_images(
+            &world,
+            vec![(paving, image.clone()), (leaves, image)],
+        )
+        .unwrap();
+        let cut: Vec<bool> = surface
+            .vertices
+            .chunks(3)
+            .map(|t| t[0].alpha_cutoff > 0.)
+            .collect();
+        assert_eq!(cut, [false, true, true, true, false]);
     }
 
     #[test]

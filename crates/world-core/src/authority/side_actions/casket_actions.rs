@@ -44,8 +44,7 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     };
     let level = spawn.level;
     let mut draw = draws(state, id);
-    let found = draw() % 100 < state.side_run.valor.caskets();
-    if !found && !state.session_rules.one_in(draw(), caskets::ONE_IN) {
+    if draw() % 100 >= caskets::PERCENT + state.side_run.valor.caskets() {
         return;
     }
     let Some(at) = super::super::control_position(state, id) else {

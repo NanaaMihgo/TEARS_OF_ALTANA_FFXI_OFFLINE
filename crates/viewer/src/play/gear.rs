@@ -1,6 +1,7 @@
 //! All sixteen equipment positions, with host-owned eligibility and ownership.
 use super::*;
 use world_core::{inventory::Item, loadout::Slot};
+pub(super) mod numbers;
 mod owned;
 impl PlayState {
     fn gear_choices(&self) -> Vec<Option<Item>> {
@@ -13,7 +14,7 @@ impl PlayState {
             let mut out = vec![None];
             out.extend(
                 world_core::equipment::all_weapons()
-                    .filter(|w| bag.count(w.item) > 0)
+                    .filter(|w| self.gear_count(w.item) > 0)
                     .map(|w| Some(w.item)),
             );
             if bag.count(Item::TrainingBlade) > 0 {

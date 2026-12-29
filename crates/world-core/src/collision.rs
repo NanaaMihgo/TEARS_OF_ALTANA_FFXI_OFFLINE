@@ -34,6 +34,13 @@ const GROUND_REACH: f32 = 40.;
 const LANDING_TICKS: usize = 400;
 /// Original client: where that line starts above the feet.
 const GROUND_ABOVE: f32 = 0.5;
+/// ENGINE: the step the player's body takes, a little over the original's
+/// half metre: the stairs of Northern San d'Oria's harbour rise 0.51 m at
+/// their foot, and nobody got onto them.
+const PLAYER_STEP: f32 = 0.55;
+/// ENGINE: the widest gap between two planks the player's body, 0.6 m wide,
+/// is carried over ([`CollisionWorld::planks`]).
+const PLANK_GAP: f32 = 0.6;
 /// ENGINE: a stair tread slopes by at most about 37 degrees
 /// ([`CollisionWorld::step_contact`]).
 const STEP_TREAD: f32 = 0.8;
@@ -779,6 +786,96 @@ impl CollisionWorld {
         })
     }
 
+    /// ENGINE: the footing of the player's body where the ground right under
+    /// `xz` is missing or too deep: between two planks of a rope bridge, the
+    /// treads of an open stair or the stones of a causeway. Walkable ground
+    /// on both sides of the point, closer together than the body is wide
+    /// ([`PLANK_GAP`]) and within a step above and `glue` below `feet`,
+    /// carries the body over at the height between them. The engine probes
+    /// the ground at one point, so without this the body sinks into the gap
+    /// and hangs between the planks.
+    fn planks(&self, xz: Vec2, feet: f32, glue: f32) -> Option<GroundHit> {
+        const DIRECTIONS: usize = 8;
+        const SAMPLE: f32 = 0.05;
+        let side = |dir: Vec2| {
+            (1..)
+                .map(|k| k as f32 * SAMPLE)
+                .take_while(|d| *d < PLANK_GAP)
+                .find_map(|d| {
+                    self.ground(xz + dir * d, feet + PLAYER_STEP)
+                        .filter(|g| feet - g.height <= glue)
+                        .map(|g| (d, g))
+                })
+        };
+        (0..DIRECTIONS)
+            .filter_map(|k| {
+                let angle = k as f32 * std::f32::consts::PI / DIRECTIONS as f32;
+                let dir = Vec2::new(angle.cos(), angle.sin());
+                let ((a, ahead), (b, behind)) = (side(dir)?, side(-dir)?);
+                // One sample each side is past the plank's edge.
+                (a + b - 2. * SAMPLE < PLANK_GAP
+                    && (ahead.height - behind.height).abs() <= PLAYER_STEP)
+                    .then(|| {
+                        let t = b / (a + b);
+                        (
+                            a + b,
+                            GroundHit {
+                                height: behind.height + (ahead.height - behind.height) * t,
+                                normal: (ahead.normal * t + behind.normal * (1. - t))
+                                    .normalize_or(Vec3::Y),
+                            },
+                        )
+                    })
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, hit)| hit)
+    }
+
+    /// ENGINE: the highest walkable edge under the body's sides at `at`:
+    /// higher than the ground right under it and no more than a step above
+    /// `feet`. Between two planks, or before a tread whose riser the step
+    /// rules do not know, the body stands on that edge instead of catching
+    /// on its side.
+    fn edge(&self, at: Vec3, feet: f32) -> Option<f32> {
+        self.edge_toward(at, feet, Vec2::ZERO)
+    }
+
+    /// [`Self::edge`] with only the sides that lie toward `way` (all for no
+    /// way).
+    fn edge_toward(&self, at: Vec3, feet: f32, way: Vec2) -> Option<f32> {
+        Self::footprint(at.xz())
+            .filter(|xz| way == Vec2::ZERO || (*xz - at.xz()).dot(way) > 0.)
+            .filter_map(|xz| self.ground(xz, feet + PLAYER_STEP))
+            .map(|g| g.height)
+            .filter(|h| *h > at.y + 0.01)
+            .max_by(f32::total_cmp)
+    }
+
+    /// Spots under the body's sides around `xz`.
+    fn footprint(xz: Vec2) -> impl Iterator<Item = Vec2> {
+        const DIRECTIONS: usize = 16;
+        [0.15, 0.3].into_iter().flat_map(move |reach| {
+            (0..DIRECTIONS).map(move |k| {
+                let angle = k as f32 * std::f32::consts::TAU / DIRECTIONS as f32;
+                xz + Vec2::new(angle.cos(), angle.sin()) * reach
+            })
+        })
+    }
+
+    /// Whether the player's body stands at `feet`: on the ground there, on
+    /// an edge under its sides ([`Self::edge`]), or carried over a gap
+    /// between planks ([`Self::planks`]).
+    pub fn carries(&self, feet: Vec3) -> bool {
+        self.ground(feet.xz(), feet.y + 0.05)
+            .is_some_and(|g| (g.height - feet.y).abs() <= 0.02)
+            || Self::footprint(feet.xz())
+                .filter_map(|xz| self.ground(xz, feet.y + 0.05))
+                .any(|g| (g.height - feet.y).abs() <= 0.02)
+            || self
+                .planks(feet.xz(), feet.y, Rules::ORIGINAL.glue)
+                .is_some()
+    }
+
     /// The highest face under `xz`, no higher than `ceiling`, that faces up
     /// but is too steep to stand on (a hillside or a pit wall steeper than
     /// [`MIN_UP`]); near-vertical faces (risers, walls) are not counted.
@@ -1089,15 +1186,9 @@ impl CollisionWorld {
         };
         let dx = CELL / dir.x.abs();
         let dz = CELL / dir.z.abs();
-        let mut nearest = None;
-        loop {
-            for &i in self
-                .cells
-                .get(&current)
-                .into_iter()
-                .flatten()
-                .chain(self.large.iter())
-            {
+        let mut nearest: Option<f32> = None;
+        let mut meet = |indices: &[usize]| {
+            for &i in indices {
                 let [a, b, c] = self.triangles[i].vertices;
                 let ab = b - a;
                 let ac = c - a;
@@ -1122,7 +1213,18 @@ impl CollisionWorld {
                     nearest = Some(t);
                 }
             }
-            if current == end_cell {
+            nearest
+        };
+        // The faces kept out of the grid, once for the whole segment.
+        let mut found = meet(&self.large);
+        loop {
+            if let Some(list) = self.cells.get(&current) {
+                found = meet(list);
+            }
+            // A later cell holds no nearer contact: every face is listed in
+            // each cell it reaches, so a contact before this cell's far side
+            // (a margin well past rounding kept) is the segment's first.
+            if current == end_cell || found.is_some_and(|t| t < tx.min(tz) - 1e-3) {
                 break;
             }
             // An endpoint on a boundary belongs to its floored end cell. Never
@@ -1146,7 +1248,7 @@ impl CollisionWorld {
                 tz += dz;
             }
         }
-        nearest
+        found
     }
 
     /// First contact of a moving sphere with two-sided terrain, including edges
@@ -1472,6 +1574,7 @@ impl Player {
                 && p.motion != Motion::Recovering
                 && p.position != start
                 && !world.ground_below(p.position)
+                && (p.motion.airborne() || !world.carries(p.position))
         };
         if lost(self) && motion.airborne() && input != Vec2::ZERO {
             // ENGINE: in the original a fall steered over such a place
@@ -1627,6 +1730,9 @@ impl Player {
                     self.try_walk_or_fall(world, x, obstacles, rules);
                     let z = Vec3::new(0., 0., step.z);
                     self.try_walk_or_fall(world, z, obstacles, rules);
+                    if rules.footing && !was_airborne && self.position == before {
+                        self.slide_along(world, step, obstacles, rules);
+                    }
                 }
                 self.distance_walked += if was_airborne || self.motion.airborne() {
                     self.position.xz().distance(before.xz())
@@ -1760,6 +1866,54 @@ impl Player {
         None
     }
 
+    /// ENGINE: a grounded step that neither its own way nor one of the two
+    /// axes takes slides along what is before it: the smallest turn to
+    /// one side that is free, with the share of the step that goes that
+    /// way; one that is as free on both sides is head-on and stops. The
+    /// two axes alone hang on a wall that runs aslant and on one that bends
+    /// inward by a hair, such as the ropes of a bridge.
+    fn slide_along(
+        &mut self,
+        world: &CollisionWorld,
+        step: Vec3,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+    ) {
+        // Walls only: whoever walks into a body stops there.
+        if obstacles
+            .iter()
+            .any(|body| body.blocks(self.position + step))
+        {
+            return;
+        }
+        // Not out over a drop on the edge of the floor beside it.
+        let footed = |at: Vec3| {
+            world
+                .walk_ground(at.xz(), at.y + PLAYER_STEP)
+                .is_some_and(|g| at.y - g.height <= rules.glue)
+                || world.planks(at.xz(), at.y, rules.glue).is_some()
+        };
+        for turn in 1..=7 {
+            let [left, right] = [1., -1.].map(|side: f32| {
+                let (sin, cos) = (side * turn as f32 * 10_f32.to_radians()).sin_cos();
+                let way = Vec3::new(step.x * cos + step.z * sin, 0., step.z * cos - step.x * sin);
+                let mut there = *self;
+                (there.try_move_glued(world, way * cos, obstacles, 0.5, rules.glue, true)
+                    && footed(there.position))
+                .then_some(there)
+            });
+            match (left, right) {
+                // Head-on: only the last hair before the wall is free.
+                (Some(_), Some(_)) => return,
+                (Some(there), None) | (None, Some(there)) => {
+                    *self = there;
+                    return;
+                }
+                (None, None) => {}
+            }
+        }
+    }
+
     fn try_walk_or_fall(
         &mut self,
         world: &CollisionWorld,
@@ -1773,7 +1927,7 @@ impl Player {
             return false;
         }
         if self.motion == Motion::Grounded
-            && self.try_move_glued(world, delta, obstacles, 0.5, glue)
+            && self.try_move_glued(world, delta, obstacles, 0.5, glue, rules.footing)
         {
             return true;
         }
@@ -1784,6 +1938,23 @@ impl Player {
                 .is_some_and(|g| self.position.y - g.height <= glue)
         {
             return false; // A blocked wall/step is not a takeoff.
+        }
+        // Nor is a gap between planks the body would be carried over, or
+        // the foot of a tread whose edge carries it.
+        if self.motion == Motion::Grounded
+            && rules.footing
+            && (world
+                .planks(candidate.xz(), self.position.y, glue)
+                .is_some()
+                || world
+                    .edge_toward(
+                        candidate.with_y(self.position.y - glue),
+                        self.position.y,
+                        delta.xz(),
+                    )
+                    .is_some())
+        {
+            return false;
         }
         // Nor is a slope too steep to stand on that rises (or runs level)
         // ahead, such as a pit wall or hillside steeper than [`MIN_UP`] at
@@ -1878,7 +2049,7 @@ impl Player {
         obstacles: &[BodyObstacle],
         clearance: f32,
     ) -> bool {
-        self.try_move_glued(world, delta, obstacles, clearance, 1.)
+        self.try_move_glued(world, delta, obstacles, clearance, 1., false)
     }
     fn try_move_glued(
         &mut self,
@@ -1887,24 +2058,56 @@ impl Player {
         obstacles: &[BodyObstacle],
         clearance: f32,
         glue: f32,
+        planks: bool,
     ) -> bool {
         if delta.length_squared() < 1e-12 {
             return false;
         }
         let candidate = self.position + delta;
-        let Some(hit) = world.walk_ground(candidate.xz(), self.position.y + STEP_HEIGHT) else {
+        let feet = self.position.y;
+        let step = if planks { PLAYER_STEP } else { STEP_HEIGHT };
+        let Some(hit) = world
+            .walk_ground(candidate.xz(), feet + step)
+            .filter(|hit| feet - hit.height <= glue)
+            .or_else(|| {
+                planks
+                    .then(|| world.planks(candidate.xz(), feet, glue))
+                    .flatten()
+            })
+            .or_else(|| {
+                // On the edge of the tread ahead, the floor before it a
+                // step below: it goes on carrying the body.
+                planks
+                    .then(|| world.edge_toward(candidate.with_y(feet - glue), feet, delta.xz()))
+                    .flatten()
+                    .map(|height| GroundHit {
+                        height,
+                        normal: Vec3::Y,
+                    })
+            })
+        else {
             return false;
         };
-        if self.position.y - hit.height > glue {
-            return false;
-        }
         let candidate = Vec3::new(candidate.x, hit.height, candidate.z);
-        if !world.can_stand_with_clearance(candidate, 0.3, clearance)
-            || obstacles.iter().any(|body| body.blocks(candidate))
-        {
-            return false;
-        }
-        self.position = candidate;
+        let fits = |at: Vec3| {
+            world.can_stand_with_clearance(at, 0.3, clearance)
+                && !obstacles.iter().any(|body| body.blocks(at))
+        };
+        let at = if fits(candidate) {
+            candidate
+        } else {
+            // The edge of a plank or tread under the body's side carries it.
+            let Some(edge) = planks
+                .then(|| world.edge(candidate, feet))
+                .flatten()
+                .map(|height| candidate.with_y(height))
+                .filter(|at| fits(*at))
+            else {
+                return false;
+            };
+            edge
+        };
+        self.position = at;
         true
     }
 }
@@ -2251,6 +2454,99 @@ mod tests {
                 .step_risers(),
             CollisionWorld::new(other_scene).step_risers()
         );
+    }
+    /// A rope bridge: planks 0.3 m wide with open gaps between them, sagging
+    /// in the middle, over a gorge. The body walks from bank to bank without
+    /// falling and stands anywhere on it; a gap as wide as the body stays one.
+    #[test]
+    fn the_player_walks_over_the_gaps_of_a_plank_bridge() {
+        let quad = |x: f32, z0: f32, z1: f32, y0: f32, y1: f32| {
+            [
+                [[-x, y0, z0], [x, y1, z1], [x, y0, z0]],
+                [[-x, y0, z0], [-x, y1, z1], [x, y1, z1]],
+            ]
+        };
+        let bridge = |gap: f32| {
+            let sag = |z: f32| -1.5 * (z / 12. * std::f32::consts::PI).sin();
+            let planks = (0..)
+                .map(|k| k as f32 * (0.3 + gap))
+                .take_while(|z| *z < 12.)
+                .map(|z| quad(1., z, z + 0.3, sag(z + 0.15), sag(z + 0.15)));
+            let banks = [
+                quad(5., -5., 0., 0., 0.),
+                quad(5., 12., 20., 0., 0.),
+                quad(50., -50., 50., -12., -12.),
+            ];
+            CollisionWorld::new(planks.chain(banks).flatten())
+        };
+        for gap in [0.1, 0.25, 0.4, 0.55] {
+            let world = bridge(gap);
+            let mut p = Player::new(Vec3::new(0., 0., -1.));
+            for tick in 0..240 {
+                p.tick_with_rules(
+                    &world,
+                    Vec2::new(0., 1.),
+                    (std::f32::consts::PI, 1.),
+                    1. / 60.,
+                    &[],
+                    Rules::ORIGINAL,
+                );
+                assert!(!p.motion.airborne(), "gap {gap}, tick {tick}: {p:?}");
+                assert!(world.carries(p.position), "gap {gap}: {p:?}");
+            }
+            assert!(p.position.z > 13., "gap {gap}: {p:?}");
+        }
+        let world = bridge(0.9);
+        let mut p = Player::new(Vec3::new(0., 0., -1.));
+        for _ in 0..240 {
+            p.tick_with_rules(
+                &world,
+                Vec2::new(0., 1.),
+                (std::f32::consts::PI, 1.),
+                1. / 60.,
+                &[],
+                Rules::ORIGINAL,
+            );
+        }
+        assert!(p.position.y < -2., "{p:?}");
+    }
+    /// Stairs whose risers are a hair over half a metre are climbed; a ledge
+    /// clearly higher still stops the body.
+    #[test]
+    fn the_player_climbs_stairs_a_hair_over_a_step_high() {
+        let tread = |z: f32, y: f32, depth: f32| {
+            [
+                [[-2., y, z], [2., y, z + depth], [2., y, z]],
+                [[-2., y, z], [-2., y, z + depth], [2., y, z + depth]],
+            ]
+        };
+        let riser = |z: f32, low: f32, high: f32| {
+            [
+                [[-2., low, z], [2., high, z], [2., low, z]],
+                [[-2., low, z], [-2., high, z], [2., high, z]],
+            ]
+        };
+        for (rise, climbs) in [(0.51, true), (0.7, false)] {
+            let stairs = (1..=4).flat_map(|k| {
+                let (z, y) = (k as f32, k as f32 * rise);
+                let depth = if k == 4 { 5. } else { 1. };
+                tread(z, y, depth).into_iter().chain(riser(z, y - rise, y))
+            });
+            let world = CollisionWorld::new(tread(-5., 0., 6.).into_iter().chain(stairs));
+            let mut p = Player::new(Vec3::new(1., 0., -1.));
+            for _ in 0..120 {
+                p.tick_with_rules(
+                    &world,
+                    Vec2::new(0.3, 1.),
+                    (std::f32::consts::PI, 1.),
+                    1. / 60.,
+                    &[],
+                    Rules::ORIGINAL,
+                );
+            }
+            let top = (p.position.y - 4. * rise).abs() < 0.01;
+            assert_eq!(top, climbs, "rise {rise}: {p:?}");
+        }
     }
     #[test]
     fn four_short_stair_risers_walk_from_a_lower_floor_to_an_upper_landing() {
