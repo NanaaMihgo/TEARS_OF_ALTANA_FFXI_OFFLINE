@@ -551,6 +551,23 @@ mod tests {
         r.validate().unwrap();
     }
 
+    /// The satchel grows with the inventory (Bluffnix's Gobbiebags), and so
+    /// does what its save may hold.
+    #[test]
+    fn a_satchel_as_large_as_the_largest_bag_is_read_back() {
+        let mut r = Record::default();
+        let items = (1..)
+            .filter_map(|i| Item::decode(i).ok())
+            .filter(|i| refuses(0, *i).is_none());
+        for item in items.take(crate::inventory::MAX_CAPACITY) {
+            r.put(0, item, 1);
+        }
+        assert_eq!(r.slots(0).len(), crate::inventory::MAX_CAPACITY);
+        let mut b = Vec::new();
+        r.encode(&mut b);
+        assert_eq!(Record::decode(&b).unwrap(), (r, b.len()));
+    }
+
     /// An older save has the worn piece in the inventory; it gives the place
     /// free.
     #[test]

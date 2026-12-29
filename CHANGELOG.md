@@ -30,7 +30,8 @@ activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
 reports on rc21 and rc22).
 
-**New in rc24.** rc23 was not released; its fixes are here.
+**New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
+are here.
 
 - Returning to the home point after a defeat, Warp, teleports, Home Points and
   the other warps, and airships work again from an area where a called monster
@@ -70,6 +71,36 @@ reports on rc21 and rc22).
   cancels them.
 - Paladins can use Hexa Strike.
 - The cast bar shows the time Fast Cast really leaves.
+- Akbaba, Zu and many other field monsters have their proper bodies again, and the
+  Fire, Ice, Air, Water, Thunder, Light and Dark Elementals can be seen.
+- Cutscenes no longer show a blond Hume in place of other characters. Iroha, the
+  cardians and many others appear as themselves; a character whose look is
+  unknown is left out.
+- Kupipi and seven other townspeople no longer stand inside a copy of themselves.
+- Trusts' weapon skills show the right motion and effect, and their Provoke and
+  job abilities can be seen. Many job abilities that showed nothing have their
+  effects, and one broken effect no longer hides the others.
+- Faurie leads you out of Chateau d'Oraguille, and more residents who offer a way
+  out do so.
+- The Sewer Lid in Bostaunieux Oubliette opens, so the lower part can be reached.
+- Rope and plank bridges can be walked across without sinking between the boards,
+  and steep stairs, such as those at Northern San d'Oria's harbour, climbed.
+- Battlefield monsters no longer stand in the open field.
+- Ground, walls and roofs in Port Windurst and many other areas no longer have
+  holes.
+- Burning Circles are shown at the battlefield entrances.
+- Bluffnix speaks for himself and enlarges your bag through the Gobbiebag quests
+  (Parts I to V).
+- Maat uses his original scenes for the limit breaks.
+- The subjob quest takes its three items from your bag.
+- The Fanged One: Tiger Bones call Old Sabertooth, and the Ranger's Necklace is
+  given. The Paladin and Samurai job quests give their missing equipment too.
+- Conquest guards sell their items for conquest points in all three nations,
+  Jeuno and the outposts.
+- Ciphers show their icon and text, and can be handed to Gondebaud, Clarion Star
+  or Wetata to learn the alter ego.
+- Ledericus in Western Adoulin is open for business and sells Geomancer's -ra
+  scrolls.
 - New: an account bank with 500 places shared by all your characters, at your
   moogle and the Nomad Moogles. It takes Rare and Ex items too, but not the fish
   and tackle of the fishing creel.
