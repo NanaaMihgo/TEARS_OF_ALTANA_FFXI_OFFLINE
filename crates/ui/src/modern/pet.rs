@@ -128,6 +128,27 @@ mod tests {
         }
     }
 
+    /// Every member's TP stands in its row, the companions' too.
+    #[test]
+    fn party_rows_show_every_members_tp() {
+        let Some(font) = font() else {
+            return;
+        };
+        let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+        hud.set_modern_fonts(font, None).unwrap();
+        hud.set_modern(Some(super::super::tests::state()));
+        let mut field = party(3);
+        for (m, tp) in field.party.iter_mut().zip([851, 1000, 3000]) {
+            m.tp = tp;
+        }
+        hud.set_field(field);
+        hud.update_game(super::super::tests::model(), (1280, 720), 1.)
+            .unwrap();
+        for tp in ["851", "1000", "3000"] {
+            assert!(hud.visible_lines().iter().any(|l| l == tp), "{tp}");
+        }
+    }
+
     /// The enemy gauge shows during a fight, with and without a pet, clear
     /// of the other default elements at every party size.
     #[test]

@@ -22,7 +22,7 @@ pub const TEXT_GOLD: [u8; 3] = [232, 200, 126];
 pub const TEXT_GEAR: [u8; 3] = [150, 222, 140];
 pub const HP: [u8; 3] = [220, 92, 92];
 pub const MP: [u8; 3] = [214, 206, 96];
-pub const TP: [u8; 3] = [90, 186, 222];
+pub const TP: [u8; 3] = [104, 200, 116];
 
 /// The box (x0, y0, x1, y1 inclusive) of the pixels drawn since it was last
 /// taken: [`put`] and [`crate::placement::composite_alpha`] widen it, so a

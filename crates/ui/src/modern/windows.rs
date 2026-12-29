@@ -273,7 +273,7 @@ pub(super) const BUFFS_PER_ROW_MIN: usize = 8;
 pub(super) const BUFFS_SHOWN: usize = 2 * BUFFS_PER_ROW_MAX;
 
 /// A party row: name, HP and MP (value, maximum), status icons.
-type PartyLine = (String, (u32, u32), (u32, u32), Vec<u16>);
+type PartyLine = (String, (u32, u32), (u32, u32), u32, Vec<u16>);
 
 /// From one hotbar row to the next.
 const ROW_PITCH: f32 = 58.;
@@ -281,6 +281,10 @@ const ROW_PITCH: f32 = 58.;
 fn hotbar_rise(state: &ModernState) -> f32 {
     (state.hotbar.len().div_ceil(10).clamp(1, 3) - 1) as f32 * ROW_PITCH
 }
+
+/// Where a party row's HP, MP and TP bars stand in its 300 units, and how
+/// long they are.
+const PARTY_BARS: [(f32, f32); 3] = [(0., 122.), (128., 90.), (224., 76.)];
 
 impl Painter<'_> {
     // re843: each movable element's own place in design units (what its
@@ -538,6 +542,7 @@ impl Painter<'_> {
                     m.name.clone(),
                     m.hp,
                     m.mp,
+                    m.tp,
                     m.statuses.clone(),
                 )
             })
@@ -547,6 +552,7 @@ impl Painter<'_> {
                 model.name.clone(),
                 (model.hp.0.into(), model.hp.1.into()),
                 (model.mp.0.into(), model.mp.1.into()),
+                model.tp.into(),
                 Vec::new(),
             ));
         }
@@ -563,28 +569,40 @@ impl Painter<'_> {
         } else {
             self.text("Party", right - 50., top - 8., 15., [170, 206, 236], true);
         }
-        for (i, (name, hp, mp, statuses)) in rows.iter().enumerate() {
+        for (i, (name, hp, mp, tp, statuses)) in rows.iter().enumerate() {
             let y = top + i as f32 * row_h;
             // re910: on the figures' baseline (it stood 2 units above),
             // up to the HP figure's column.
-            let room = 146. - 8. - self.numeral_width(&hp.0.to_string(), 15.);
-            let name = self.fit(name, 16., true, room);
-            self.text(&name, x, y + 16., 16., [150, 196, 240], true);
+            let room = PARTY_BARS[0].1 - 8. - self.numeral_width(&hp.0.to_string(), 15.);
+            let size = [16., 14.]
+                .into_iter()
+                .find(|size| self.width(name, *size, true) <= room)
+                .unwrap_or(13.);
+            let name = self.fit(name, size, true, room);
+            self.text(&name, x, y + 16., size, [150, 196, 240], true);
             // re826: a companion's statuses, small, left of its row (the
             // player's own are the strip above the list).
             for (k, id) in statuses.iter().take(8).enumerate() {
                 let ix = x - 20. - k as f32 * 15.;
                 self.status_icon(*id, ix, y + 8., 14., 1.);
             }
-            for (j, (v, rgb)) in [(hp, HP), (mp, MP)].into_iter().enumerate() {
-                let bx = x + j as f32 * 154.;
-                let bw = 146.;
+            // TP is unknown where HP is (`field::Member`).
+            let tp = (*tp, if hp.1 == 0 { 0 } else { 3000 });
+            for ((at, bw), (v, rgb)) in PARTY_BARS.into_iter().zip([(*hp, HP), (*mp, MP), (tp, TP)])
+            {
+                let bx = x + at;
                 if v.1 == 0 {
                     self.text_right("—", bx + bw, y + 16., 13., TEXT_DIM, false);
                     continue;
                 }
                 // re912: a plain figure (italic with Figure style = Italic).
-                self.numeral_right(&v.0.to_string(), bx + bw, y + 16., 15., TEXT);
+                // Gold once a weapon skill can be used.
+                let ink = if rgb == TP && v.0 >= 1000 {
+                    TEXT_GOLD
+                } else {
+                    TEXT
+                };
+                self.numeral_right(&v.0.to_string(), bx + bw, y + 16., 15., ink);
                 let r = self.r(bx, y + 21., bw, 5.);
                 let s = self.s;
                 gauge(self.canvas(), r, v.0, v.1, rgb, s);
