@@ -50,6 +50,45 @@ reports on rc21 and rc22).
   also move at 30 and then 15 poses a second.
 - About 1 GB less memory in use: the sounds and pictures of effects are read
   when first shown instead of all being held from the start.
+- Your support job works at its own level, up to your main job's level (99/99).
+  One hour abilities stay with the main job.
+- Experience: 100 for a monster of your level, 30 more for each level above you,
+  5 less for each level below. Chains, rings and the Settings rate still apply.
+- Rhapsody in White and the later Rhapsodies give their experience and skill
+  bonuses, cheaper warps and cheaper Field Manual support.
+- Field Manuals and Grounds Tomes offer Repatriation.
+- Gaining a key item is written in the chat log.
+- Engaging a monster from afar no longer wakes it, even with alter egos out; they
+  join when your fight begins.
+- Monsters face whoever they are angriest with, pets included, and their special
+  attacks and spells hit that pet.
+- Treasure Caskets appear after about one defeat in five and no longer show on
+  Wide Scan.
+- Resting restores MP after 20 seconds and then every 10, and Clear Mind and gear
+  raise it.
+- Ranged attacks are ready again soon after the shot, and being hit no longer
+  cancels them.
+- Paladins can use Hexa Strike.
+- The cast bar shows the time Fast Cast really leaves.
+- New: an account bank with 500 places shared by all your characters, at your
+  moogle and the Nomad Moogles. It takes Rare and Ex items too, but not the fish
+  and tackle of the fishing creel.
+- Gear in the Mog Wardrobes is worn straight from there, even with a full bag;
+  companions can use theirs too.
+- The equipment screen shows attack, defense, accuracy, evasion and elemental
+  resistances, and what a piece would change before you wear it.
+- Item lists show more rows in the Modern interface, and the cursor stays in
+  place when you store, sell or drop something.
+- The party list shows everyone's TP, alter egos too.
+- Thin red lines show whom each monster is after; you can add one from you to
+  your target (Settings > Interface).
+- Dotted lines mark the ways out of an area, with the name of the place beyond
+  (Settings > Interface).
+- Jobs you have not earned yet are grey and cannot be chosen.
+- Ranged Attack can go on the action bars and in macros, and shows its aiming
+  time.
+- The crafting satchel can be opened like any other bag (Tab, or
+  `/craftsatchel`) and explains what it is.
 
 **New in rc22** (the baked game data is the same as in rc21).
 

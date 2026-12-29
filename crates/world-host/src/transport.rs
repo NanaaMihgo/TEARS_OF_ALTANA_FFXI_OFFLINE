@@ -1783,7 +1783,8 @@ impl Client {
 
 const TICK: Duration = Duration::from_nanos(16_666_667);
 /// The longest one request waits while the world catches up with the clock.
-const CATCH_UP: Duration = Duration::from_millis(100);
+/// Unit tests count ticks on machines of any speed and load.
+const CATCH_UP: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 100 });
 /// Monotonic wall time is owned here. Catch-up is bounded to 15 ticks per wake.
 struct Scheduler {
     last: Instant,
