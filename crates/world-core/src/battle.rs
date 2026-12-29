@@ -502,6 +502,8 @@ pub enum Kind {
     },
     /// re847: an item reward waits for room in the bag.
     RewardWaiting(crate::inventory::Item),
+    /// A quest's person took these from the bag (item, count).
+    HandedOver(u16, u16),
     /// re848: a kept Elixir used (`kept_uses`): the HP and MP it restored.
     ItemRecovered {
         item: crate::inventory::Item,
@@ -1124,6 +1126,8 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::RewardObtained { item, count } => format!("Obtained: {} x{count}.", item.label()),
             Self::ItemRecovered { item, hp, mp } => format!("You use the {}. You recover {hp} HP and {mp} MP.", item.label()),
             Self::RewardWaiting(item) => format!("{} cannot be obtained: your inventory is full. It waits for you.", item.label()),
+            Self::HandedOver(item, 1) => format!("You hand over: {}.", crate::quest_log::item_name(item)),
+            Self::HandedOver(item, n) => format!("You hand over: {} x{n}.", crate::quest_log::item_name(item)),
             Self::TitleChanged(id) => format!("Your title is now {}.", crate::titles::fallback_name(id)),
             Self::Moogle(log) => log.text(),
             Self::Ascension(log) => log.text(),

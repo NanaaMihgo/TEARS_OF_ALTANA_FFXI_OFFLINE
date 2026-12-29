@@ -25,7 +25,7 @@ fn seller(state: &State, site: &wn::Site) -> Option<u8> {
         wn::Role::Overseer(_, n) => n as u8,
         _ => return None,
     };
-    (of == nation).then_some(nation)
+    (of == nation || of == cq::EVERY_NATION).then_some(nation)
 }
 
 fn log(state: &mut State, event: cq::Event) {
@@ -240,6 +240,31 @@ pub(super) fn choose(
     let Some(offer) = cq::offer(nation, code) else {
         return Ok(false);
     };
+    buy(state, nation, offer);
+    Ok(true)
+}
+
+/// The guard's event ended with row `option` of its menu.
+pub(super) fn chosen(state: &mut State, option: i32) {
+    let (nation, rank) = super::field_drop_actions::nation_rank(state);
+    let refused = match cq::by_option(nation, option) {
+        None => cq::text::NOT_CARRIED,
+        Some(o) if o.rank.is_some_and(|r| rank < r) => cq::text::LOW_RANK,
+        Some(o) if state.conquest.points(nation) < o.cp => cq::text::NO_POINTS,
+        Some(o)
+            if crate::inventory::Item::decode(u32::from(o.item))
+                .is_ok_and(crate::kept_gear::is_gear)
+                && !state.inventory.loadout.enabled() =>
+        {
+            cq::text::NO_GEAR_RULES
+        }
+        Some(o) => return buy(state, nation, o),
+    };
+    log(state, cq::Event::Refused(refused));
+}
+
+/// Hand over `offer` for its points; a full bag refuses it.
+fn buy(state: &mut State, nation: u8, offer: &cq::Offer) {
     // The item must fit before the points are spent. A kept piece of gear
     // goes into the bag (kept beside the save), even where the crafting
     // table also lists its id as a satchel material.
@@ -252,7 +277,7 @@ pub(super) fn choose(
     };
     if !given {
         log(state, cq::Event::Refused(cq::text::BAG_FULL));
-        return Ok(true);
+        return;
     }
     if !state.conquest.debit(nation, offer.cp) {
         // Unreachable after the blocker; take the item back.
@@ -261,7 +286,7 @@ pub(super) fn choose(
             None => state.craft_take(offer.item, 1),
         };
         log(state, cq::Event::Refused(cq::text::NO_POINTS));
-        return Ok(true);
+        return;
     }
     log(
         state,
@@ -270,7 +295,6 @@ pub(super) fn choose(
             cp: offer.cp,
         },
     );
-    Ok(true)
 }
 
 /// The points a committed outpost warp spends: an outpost warp without a

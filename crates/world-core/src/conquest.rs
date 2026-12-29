@@ -29,9 +29,11 @@
 //!   `item_equipment` and `item_mods` numbers. Their ids are also crafting
 //!   materials (`crafting`): a piece an older build put into the crafting
 //!   satchel stays there, as it was, and the guards' new ones go into the
-//!   bag. A full bag refuses the purchase and keeps the points. The four
-//!   shields of LandSandBoat's stock are not sold (kept gear holds no
-//!   shield). An outpost
+//!   bag. A full bag refuses the purchase and keeps the points. A
+//!   city's guard sells through its own conquest event ([`event_params`],
+//!   [`event_reply`]) and on the engine's menu; Jeuno's four overseers serve
+//!   every nation. The ten rows the engine has no item for (the teleport and
+//!   experience rings, the chair sets) are refused. An outpost
 //!   teleporter also warps to a registered outpost for a tenth of the
 //!   outpost's gil fee in points (LandSandBoat's `cpFee`).
 //! - **Rank points** (`crate::rank_points`): a guard of the character's own
@@ -73,6 +75,9 @@ pub const OTHER_PERCENT: u32 = 15;
 pub const LAST_REGION: u8 = 22;
 /// The last region of the control table (the Tavnazian Archipelago).
 pub const LAST_CONTROLLED: u8 = 18;
+/// The nation of Jeuno's overseers, who serve every nation's citizens
+/// (`xi.nation.OTHER`).
+pub const EVERY_NATION: u8 = 3;
 /// The beastmen, as an owner.
 pub const BEASTMEN: u8 = 3;
 /// LandSandBoat's cap on a point balance (`AddPoints`: `INT32_MAX`).
@@ -95,6 +100,9 @@ pub mod text {
     pub const HOME_POINT: &str =
         "The engine sets the home point at a Home Point crystal, not at a guard.";
     pub const NO_POINTS: &str = "You do not have enough conquest points.";
+    pub const LOW_RANK: &str = "Your rank is too low to buy that.";
+    pub const NOT_CARRIED: &str = "The engine does not have that item yet. No points are taken.";
+    pub const NO_GEAR_RULES: &str = "Upgrade campaign equipment rules first.";
     pub const BAG_FULL: &str = "Your inventory is full.";
     pub const RANK_ONE: &str = "The guard takes no crystals from someone of rank 1.";
     pub const RANK_FULL: &str = "Your rank points are full; keep your crystals.";
@@ -186,7 +194,7 @@ pub fn parse_stock(source: &str) -> Result<Vec<Offer>, String> {
         if nation != "common" && offer.nation.is_none() {
             return Err(bad());
         }
-        if !(32768..32944).contains(&offer.option)
+        if !STOCK_OPTIONS.contains(&i32::from(offer.option))
             || offer.cp == 0
             || offer.cp > MAX_POINTS
             || offer.level == 0
@@ -237,6 +245,70 @@ pub fn offers(nation: u8) -> Vec<&'static Offer> {
 /// The row of code `code` of a guard of `nation`.
 pub fn offer(nation: u8, code: u8) -> Option<&'static Offer> {
     offers(nation).get(usize::from(code)).copied()
+}
+
+/// The guards' menu options that name a row of the stock.
+pub const STOCK_OPTIONS: std::ops::Range<i32> = 32768..32945;
+
+/// The parameters of a guard's conquest event (LandSandBoat's
+/// `overseerOnTrigger`): whose guard it is, the three nations' standing (all
+/// first: the engine keeps none), no supply run on offer (the engine has
+/// none), and the character's rank, nation and points, from which the event
+/// lists what it can buy. With all of them zero the event offers Signet and
+/// a home point only.
+pub fn event_params(guard: u8, nation: u8, rank: u8, points: u32) -> [i32; 8] {
+    const NO_SUPPLIES: i32 = i32::MAX;
+    let (n, own) = (i32::from(nation), guard == nation);
+    let whose = match guard {
+        EVERY_NATION => 65537 + 3 * 256 + 16 * n,
+        g => [1, 17, 33][usize::from(g.min(2))] + if own { 0 } else { 7 * 256 },
+    };
+    [
+        whose,
+        0,
+        1 + 4 + 16,
+        if guard == EVERY_NATION {
+            0
+        } else {
+            NO_SUPPLIES
+        },
+        0,
+        i32::from(rank) + 32 * n,
+        points.min(i32::MAX as u32) as i32,
+        0,
+    ]
+}
+
+/// The server's word on row `option` of the guard's menu, asked before the
+/// purchase is confirmed (LandSandBoat's `overseerOnEventUpdate`): whether
+/// it can be equipped (ENGINE: always said to be), whether the points do not
+/// reach, and the item. `params`: the event's own ([`event_params`]).
+pub fn event_reply(params: [i32; 8], option: i32) -> Option<[i32; 8]> {
+    if !STOCK_OPTIONS.contains(&option) {
+        return None;
+    }
+    let nation = u8::try_from(params[5] / 32).ok()?;
+    let (short, item) = by_option(nation, option).map_or((1, 0), |o| {
+        (
+            i32::from(params[6] < o.cp.min(i32::MAX as u32) as i32),
+            i32::from(o.item),
+        )
+    });
+    Some([2, short, item, 0, 0, 0, 0, 0])
+}
+
+/// Whether `zone`'s event `event` is a conquest guard's.
+pub fn guard_event(zone: u16, event: u16) -> bool {
+    crate::field_drops::guards()
+        .iter()
+        .any(|g| (g.zone, g.event) == (zone, event))
+}
+
+/// The row a guard of `nation` sells under menu option `option`.
+pub fn by_option(nation: u8, option: i32) -> Option<&'static Offer> {
+    stock()
+        .iter()
+        .find(|o| i32::from(o.option) == option && o.nation.is_none_or(|n| n == nation))
 }
 
 pub fn parse_control(source: &str) -> Result<[u8; LAST_CONTROLLED as usize + 1], String> {
@@ -520,7 +592,7 @@ mod tests {
     #[test]
     fn the_stock_parses_and_every_item_is_carried() {
         let s = stock();
-        assert_eq!(s.len(), 99);
+        assert_eq!(s.len(), 173);
         // The Trust ciphers of Rahal, Kukki-Chebukki and Makki-Chebukki:
         // every guard, 1000 points, into the bag; each teaches its alter
         // ego when traded (`crate::trust::CIPHERS`).
@@ -531,8 +603,8 @@ mod tests {
             assert!(crate::trust::cipher(i).is_some());
         }
         // The Scroll of Instant Warp and Royal Archer's Longbow (kept gear,
-        // though its id is also a satchel material) go into the bag; no row
-        // goes into the satchel, and no shield is sold.
+        // though its id is also a satchel material) go into the bag;
+        // only the Scroll of Instant Reraise goes into the satchel.
         assert!(s
             .iter()
             .any(|o| o.item == 4181 && o.nation.is_none() && o.bag()));
@@ -540,9 +612,9 @@ mod tests {
             .iter()
             .any(|o| o.item == 17167 && o.nation == Some(0) && o.bag()));
         assert!(crate::crafting::satchel_item(17167));
-        assert!(s.iter().all(|o| o.bag()));
+        assert!(s.iter().all(|o| o.bag() == (o.item != 4182)));
         for shield in [12336, 12312, 12313, 12337] {
-            assert!(s.iter().all(|o| o.item != shield));
+            assert!(s.iter().any(|o| o.item == shield));
         }
         // Every piece of gear is kept gear with LandSandBoat's level.
         let gear = s
@@ -550,7 +622,7 @@ mod tests {
             .filter_map(|o| crate::inventory::Item::decode(u32::from(o.item)).ok())
             .filter(|i| crate::kept_gear::is_gear(*i))
             .count();
-        assert_eq!(gear, 94);
+        assert_eq!(gear, 166);
         for n in 0..3 {
             let o = offers(n);
             assert!(o.len() < usize::from(WARP));
@@ -568,6 +640,35 @@ mod tests {
         let one = "common\t32929\t4181\t10\t1\t-\t-";
         assert!(parse_stock(one).is_ok());
         assert!(parse_stock(&format!("{one}\n{one}")).is_err());
+    }
+
+    /// The guards' event is told whose guard it is, the character's rank,
+    /// nation and points, and answers each row with its item and whether the
+    /// points reach (LandSandBoat's `overseerOnTrigger` and
+    /// `overseerOnEventUpdate` values).
+    #[test]
+    fn the_guards_event_lists_the_stock() {
+        let own = event_params(1, 1, 5, 5000);
+        assert_eq!(own, [17, 0, 21, i32::MAX, 0, 37, 5000, 0]);
+        assert_eq!(event_params(1, 0, 5, 5000)[0], 17 + 7 * 256);
+        assert_eq!(event_params(EVERY_NATION, 1, 5, 5000)[0], 66321);
+        for n in 0..3 {
+            let p = event_params(n, n, 10, i32::MAX as u32);
+            for o in offers(n) {
+                let r = event_reply(p, i32::from(o.option)).unwrap();
+                assert_eq!(r[..3], [2, 0, i32::from(o.item)]);
+            }
+        }
+        // 5000 points do not buy the 8000-point rows; a ring the engine
+        // lacks is out of reach; Signet is not a row.
+        let row = stock()
+            .iter()
+            .find(|o| o.nation == Some(1) && o.cp == 8000)
+            .unwrap();
+        assert_eq!(event_reply(own, i32::from(row.option)).unwrap()[1], 1);
+        assert_eq!(event_reply(own, 32930).unwrap()[..3], [2, 1, 0]);
+        assert_eq!(event_reply(own, 1), None);
+        assert!(guard_event(234, 32761) && !guard_event(234, 32760));
     }
 
     #[test]

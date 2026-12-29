@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn the_table_reads_and_owes_what_completed_content_earns() {
         let a = awards();
-        assert_eq!(a.len(), 18);
+        assert_eq!(a.len(), 21);
         assert!(a.iter().all(|r| r.items.iter().all(|i| i.kept_beside())));
         let bronze = a.iter().find(|r| r.content == "Easterly Winds").unwrap();
         assert_eq!(
@@ -185,7 +185,7 @@ mod tests {
         let mut claimed = Claimed::default();
         claimed.claim(bronze.index);
         assert!(owed(&done, claimed).all(|r| r.index != bronze.index));
-        assert_eq!(Claimed::from_bits(u64::MAX).bits().count_ones(), 18);
+        assert_eq!(Claimed::from_bits(u64::MAX).bits().count_ones(), 21);
         let dawn = a.iter().find(|r| r.content == "Dawn").unwrap();
         assert_eq!(choose(dawn, Some(Job::Warrior)), Item::RajasRing);
         assert_eq!(choose(dawn, Some(Job::Paladin)), Item::SattvaRing);

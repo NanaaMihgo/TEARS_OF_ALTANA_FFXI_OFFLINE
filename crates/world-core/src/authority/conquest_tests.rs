@@ -86,7 +86,7 @@ fn a_gate_guard_plays_its_signet_event_and_another_answer_withdraws_it() {
         cue.show,
         crate::lsb_talk::Show::Event {
             event: 32763,
-            params: [0; 8]
+            params: cq::event_params(0, 0, 1, 0)
         }
     );
     assert_eq!(state.conquest.signet_left(), 5 * 3600 * 60);
@@ -123,11 +123,71 @@ fn a_gate_guard_plays_its_signet_event_and_another_answer_withdraws_it() {
     assert!(state.conquest.signet());
     assert!(events(&h).contains(&cq::Event::Declined));
     assert!(events(&h).contains(&cq::Event::HomePoint));
-    // Another nation's guard bestows nothing.
+    // Another nation's guard bestows nothing and says so in its own event.
     let yevgeny = resident("Yevgeny, I.M.").id;
     let mut other = area(231, resident("Yevgeny, I.M.").position);
-    assert!(!field_drop_actions::talk(other.state.as_mut(), yevgeny));
-    assert!(!other.state.conquest.signet());
+    assert!(field_drop_actions::talk(other.state.as_mut(), yevgeny));
+    assert!(!other.state.conquest.signet() && other.state.event_answer.is_none());
+}
+
+/// The guard's event sells its rows (LandSandBoat's options from 32768):
+/// Crying Wind to a citizen of Bastok, Emitt of Upper Jeuno to anyone;
+/// Signet stays as it was, and a purchase without the points or the rank is
+/// refused.
+#[test]
+fn a_guards_event_sells_for_conquest_points() {
+    for (zone, name, nation, campaign) in [
+        (
+            234,
+            "Crying Wind, I.M.",
+            1,
+            crate::campaign::Campaign::Bastok,
+        ),
+        (244, "Emitt", 2, crate::campaign::Campaign::Windurst),
+    ] {
+        let guard = resident(name);
+        let mut h = area(zone, guard.position);
+        let state = h.state.as_mut();
+        state.career =
+            crate::jobs::Career::start_campaign_encounters(crate::jobs::Job::Warrior, campaign)
+                .unwrap();
+        let row = cq::stock().iter().find(|o| o.item == 4181).unwrap();
+        let high = cq::stock()
+            .iter()
+            .find(|o| o.nation == Some(nation) && o.rank == Some(10))
+            .unwrap();
+        state.conquest.credit(nation, 60_000);
+        let mut buy = |option: u16| {
+            assert!(field_drop_actions::talk(state, guard.id), "{name}");
+            let event = state.event_answer.as_ref().unwrap().event;
+            assert!(event_answer_actions::answer(
+                state,
+                zone,
+                event,
+                true,
+                i32::from(option),
+                60
+            ));
+            assert!(!state.conquest.signet());
+        };
+        buy(row.option);
+        buy(high.option);
+        buy(32930);
+        assert_eq!(h.state.fish_held(4181), 1);
+        assert_eq!(h.state.fish_held(high.item), 0);
+        assert_eq!(h.state.conquest.points(nation), 60_000 - row.cp);
+        let events = events(&h);
+        for e in [
+            cq::Event::Bought {
+                item: 4181,
+                cp: row.cp,
+            },
+            cq::Event::Refused(cq::text::LOW_RANK),
+            cq::Event::Refused(cq::text::NOT_CARRIED),
+        ] {
+            assert!(events.contains(&e), "{name} {e:?}");
+        }
+    }
 }
 
 #[test]
@@ -199,13 +259,14 @@ fn defeats_earn_points_only_under_signet_in_a_conquest_region() {
 fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     let (mut h, arpevion) = at_arpevion();
     let site = wn::site_for(230, arpevion).unwrap();
-    // Row 0: the common Scroll of Instant Warp (10 points, the bag); row 1:
-    // the common Cipher: Rahal (1,000, the bag); after the common rows,
-    // San d'Oria's Royal Archer's Longbow (1,000, rank 1, the bag: kept
+    // The common Scroll of Instant Warp (10 points, the bag) and Cipher:
+    // Rahal (1,000, the bag); after the common rows, San d'Oria's Royal Archer's Longbow (1,000, rank 1, the bag: kept
     // gear).
-    let warp = cq::offer(0, 0).unwrap();
+    let row = |item: u16| cq::offers(0).iter().position(|o| o.item == item).unwrap() as u8;
+    let (warp_code, cipher_code) = (row(4181), row(10139));
+    let warp = cq::offer(0, warp_code).unwrap();
     assert_eq!((warp.item, warp.cp), (4181, 10));
-    let cipher = cq::offer(0, 1).unwrap();
+    let cipher = cq::offer(0, cipher_code).unwrap();
     assert_eq!((cipher.item, cipher.cp, cipher.nation), (10139, 1000, None));
     let bow_code = cq::offers(0)
         .iter()
@@ -217,17 +278,18 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     assert_eq!(menu.entries.len(), cq::offers(0).len());
     assert_eq!(menu.entries[0].choice, wn::Choice::Conquest(0));
     assert_eq!(
-        menu.entries[0].blocker.as_deref(),
+        menu.entries[usize::from(warp_code)].blocker.as_deref(),
         Some("Requires 10 conquest points")
     );
     assert!(menu
         .entries
         .iter()
-        .all(|e| !e.label.contains("(crafting satchel)")));
+        .zip(cq::offers(0))
+        .all(|(e, o)| e.label.contains("(crafting satchel)") == !o.bag()));
     // Not enough points: refused, nothing spent or given.
     let state = h.state.as_mut();
     state.conquest.credit(0, 9);
-    assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(0)).unwrap());
+    assert!(!conquest_actions::choose(state, site, wn::Choice::Conquest(warp_code)).unwrap());
     assert_eq!(state.conquest.points(0), 9);
     assert_eq!(
         state.inventory.count(crate::inventory::Item::InstantWarp),
@@ -235,7 +297,7 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     );
     // Enough: bought.
     state.conquest.credit(0, 1001);
-    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(0)).unwrap());
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(warp_code)).unwrap());
     assert_eq!(state.conquest.points(0), 1000);
     assert_eq!(
         state.inventory.count(crate::inventory::Item::InstantWarp),
@@ -272,13 +334,13 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     assert_eq!(state.conquest.points(0), 100_000);
     // The cipher: once into the bag; a second does not fit and costs
     // nothing.
-    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(cipher_code)).unwrap());
     assert_eq!(state.conquest.points(0), 99_000);
     assert_eq!(
         state.inventory.count(crate::inventory::Item::CipherRahal),
         1
     );
-    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(1)).unwrap());
+    assert!(conquest_actions::choose(state, site, wn::Choice::Conquest(cipher_code)).unwrap());
     assert_eq!(state.conquest.points(0), 99_000);
     assert_eq!(
         state.inventory.count(crate::inventory::Item::CipherRahal),
@@ -292,7 +354,7 @@ fn a_guard_sells_its_stock_for_points_and_refuses_without_them() {
     assert_eq!(other.state.guard_menu(site), None);
     assert!(other
         .state
-        .conquest_blocker(site, wn::Choice::Conquest(0))
+        .conquest_blocker(site, wn::Choice::Conquest(warp_code))
         .is_some());
 }
 

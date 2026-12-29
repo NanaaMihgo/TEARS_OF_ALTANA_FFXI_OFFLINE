@@ -60,6 +60,8 @@ pub mod collision;
 /// Dynamis: entry, the hour, the ejection, the hourglass and the currency.
 pub mod dynamis;
 pub mod dynamis_spawns;
+/// Residents whose event leads to another area.
+pub mod event_exits;
 pub mod falling;
 pub mod field_doors;
 pub mod field_drops;

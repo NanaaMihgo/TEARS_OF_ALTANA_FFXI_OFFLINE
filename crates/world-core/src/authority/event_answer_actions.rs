@@ -48,7 +48,9 @@ pub(super) fn answer(
                     | Otherwise::Assault
                     | Otherwise::Nyzul
                     | Otherwise::Signet { .. }
+                    | Otherwise::LimitBreak { .. }
                     | Otherwise::ChocoboRental
+                    | Otherwise::Exit { .. }
             ) {
                 Some(p.serial) == resident
             } else {
@@ -138,6 +140,11 @@ pub(super) fn answer(
         Otherwise::Signet { before } => {
             if !keep {
                 super::field_drop_actions::decline(state, before, option);
+            }
+        }
+        Otherwise::LimitBreak { before } => {
+            if !keep {
+                super::maat_actions::decline(state, *before);
             }
         }
         Otherwise::ChocoboRental => {
@@ -252,6 +259,14 @@ pub(super) fn answer(
                 );
             } else {
                 state.trust = *before;
+            }
+        }
+        Otherwise::Exit { to } => {
+            if played && keep {
+                super::level99_actions::request(state, pending.actor, to);
+                // The event was the resident's whole dialogue: the way out
+                // is taken as it ends.
+                state.conversation.close();
             }
         }
         Otherwise::GatePassage => {

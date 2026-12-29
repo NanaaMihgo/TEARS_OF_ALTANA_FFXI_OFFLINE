@@ -595,6 +595,7 @@ impl Host {
                     npc.animation,
                     crate::npc_animation::Playback::AuthoredBook
                         | crate::npc_animation::Playback::AuthoredCrystal
+                        | crate::npc_animation::Playback::AuthoredFire
                 ) {
                     continue;
                 }

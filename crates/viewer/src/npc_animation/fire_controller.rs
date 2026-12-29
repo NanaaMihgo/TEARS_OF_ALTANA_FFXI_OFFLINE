@@ -12,7 +12,7 @@ impl Playback {
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => {
                 *p = p.stage_epoch_reset()?;
             }
-            Self::AuthoredBook | Self::AuthoredCrystal => {}
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => {}
             Self::Creature {
                 motion,
                 frame,

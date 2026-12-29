@@ -432,3 +432,101 @@ fn a_mission_actor_inside_or_on_its_door_is_reached_at_the_door() {
         assert!(!send(&mut host, Command::Interact));
     }
 }
+
+/// Bostaunieux Oubliette's Sewer Lid: the floor over the way down while it
+/// is closed, nobody's obstacle, and no floor once it is opened by talk, so
+/// the character drops to the lower level; it closes again behind them. The
+/// lid is a slab in a cache baked before it had a door
+/// (`Catalog::with_lids`).
+#[test]
+fn the_sewer_lid_opens_the_way_down() {
+    const LID: u32 = 0x010a_710a;
+    let scene = crate::warp_network::scene(167).unwrap();
+    let area = Arc::new(
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: 167,
+                entity_slot: 6887,
+                entity_source: 91,
+                area_source: 92,
+            },
+            vec![crate::area::Actor {
+                id: 0x010a_7fff,
+                source_row: 16,
+                name: "Far row".into(),
+                home: Vec3::new(40., 17.9, 60.),
+                radius: 0.3,
+                height: 1.8,
+                role: crate::area::Role::Interactable,
+            }],
+            Vec3::new(-19., 17.9, 15.),
+        )
+        .unwrap(),
+    );
+    // An upper floor at 17.9 with a 2 m hole at the lid, a lower floor at 4.
+    let quad = |x0: f32, x1: f32, z0: f32, z1: f32, y: f32| {
+        [
+            [[x0, y, z0], [x1, y, z1], [x1, y, z0]],
+            [[x0, y, z0], [x0, y, z1], [x1, y, z1]],
+        ]
+    };
+    let floors = [
+        quad(-100., 100., -100., 19., 17.9),
+        quad(-100., 100., 21., 100., 17.9),
+        quad(-100., -20., 19., 21., 17.9),
+        quad(-18., 100., 19., 21., 17.9),
+        quad(-100., 100., -100., 100., 4.),
+    ];
+    let slabs = Catalog {
+        zones: Vec::new(),
+        floors: vec![fd::ZoneFloors {
+            zone: 167,
+            floors: vec![fd::Floor {
+                tag: *b"_4n2",
+                centre: Vec3::new(-19., 17.9, 20.),
+                extent: Vec3::new(2., 0.2, 2.),
+                yaw: 0.,
+            }],
+        }],
+    };
+    let catalog = slabs.with_lids();
+    assert!(catalog.floors(167).is_empty());
+    assert_eq!(catalog.zone(167).unwrap().doors[0].id, LID);
+    let mut host = Authority::new_area(
+        CollisionWorld::new(floors.into_iter().flatten()),
+        Vec2::new(-19., 15.),
+        scene,
+        area,
+    )
+    .unwrap()
+    .with_field_doors(Arc::new(catalog));
+    // Closed: it is walked over.
+    host.state.player = crate::collision::Player::new(Vec3::new(-19., 17.9, 18.));
+    walk(&mut host, 0.4);
+    let on = host.state.player.position;
+    assert!(on.z > 19.2 && (on.y - 18.).abs() < 0.05, "{on:?}");
+    // Opened, the character on it drops through.
+    host.state.player = crate::collision::Player::new(Vec3::new(-19., 18., 20.));
+    assert!(send(&mut host, Command::SelectTarget(Some(LID))));
+    assert!(send(&mut host, Command::Interact));
+    assert!(host.state.field_doors.is_open(LID));
+    for _ in 0..180 {
+        host.advance(1. / 60.).unwrap();
+    }
+    let landed = host.state.player.position;
+    assert!(
+        (landed.y - 4.).abs() < 0.05,
+        "{landed:?} {:?}",
+        host.state.player.motion
+    );
+    for _ in 0..fd::HOLD_TICKS {
+        host.advance(1. / 60.).unwrap();
+    }
+    assert!(!host.state.field_doors.is_open(LID), "closed again");
+    assert!(host
+        .state
+        .collision
+        .ground(Vec2::new(-19., 20.), 18.5)
+        .is_some_and(|g| g.height > 17.));
+}

@@ -389,7 +389,7 @@ impl Record {
         let stacks = self.bags.iter().enumerate().all(|(b, bag)| {
             bag.len()
                 <= if b < WARDROBES {
-                    crate::inventory::CAPACITY
+                    crate::inventory::MAX_CAPACITY
                 } else {
                     WARDROBE_CAPACITY
                 }

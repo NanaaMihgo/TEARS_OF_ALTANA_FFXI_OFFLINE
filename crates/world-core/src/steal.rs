@@ -850,7 +850,7 @@ pub(crate) mod tests {
         for spell in crate::spellbook::Spell::PARTY_SUPPORTED {
             cp.inventory.add(spell.definition().scroll.item(), 1);
         }
-        assert!(cp.inventory.stacks.iter().all(|s| s.item.is_some()));
+        assert!(cp.inventory.full());
         h.restore(cp.clone()).unwrap();
         send(&mut h, Command::SelectTarget(Some(0x01093199)));
         let before = h.checkpoint();

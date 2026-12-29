@@ -255,6 +255,10 @@ pub const PERIQIA_HOSTILES: [Hostile; 2] = [
         ch2::LAMIA_MODEL,
     ),
 ];
+/// Talacca Cove's Imp Bandsmen belong to a battlefield (Call to Arms) this
+/// engine does not carry: they stay in the area's records but never stand in
+/// the open cave.
+pub const BATTLEFIELD_ONLY: [u32; 2] = [0x01039007, 0x01039008];
 /// Talacca Cove's field hostiles: two Imp Bandsmen (rows 7 and 8) on the
 /// owned Imp rig, on the cave ledges west and east of the fight.
 pub const TALACCA_HOSTILES: [Hostile; 2] = [

@@ -133,6 +133,10 @@
 //!   applies it last, into the hand of exactly the bag the other entries
 //!   left, when the bag holds the weapon, the hand is empty and the career
 //!   may wield it. Format and version unchanged;
+//! - the stacks in the bag slots the Gobbiebag quests add (30 to 79) ride
+//!   in the items of the record's own entry, whatever they are; an older
+//!   build finds no such record (its main file names a larger bag, which
+//!   that build refuses);
 //! - a fingerprint (u64) of everything before it.
 //!
 //! Written atomically with the other sidecars before the main file, removed
@@ -226,6 +230,12 @@ pub fn weapon(record: &Snapshot) -> Option<[u8; STORY_SIZE]> {
     let mut s = [0; STORY_SIZE];
     s[..4].copy_from_slice(&(item as u32).to_le_bytes());
     Some(s)
+}
+
+/// Whether bag slot `slot` is past the main file's 30: a stack there rides
+/// in the items, whatever it is.
+fn beyond_main(slot: u8) -> bool {
+    usize::from(slot) >= world_core::inventory::CAPACITY
 }
 
 /// The kept weapon a main weapon entry names, back in the main hand when
@@ -639,7 +649,8 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<Vec<Kept>, String> {
                 at += 7;
                 let item = Item::decode(u32::from_le_bytes(e[1..5].try_into().unwrap()))?;
                 let count = u16::from_le_bytes([e[5], e[6]]);
-                if !item.kept_beside() || count == 0 {
+                // A slot a Gobbiebag added holds any item.
+                if (!item.kept_beside() && !beyond_main(e[0])) || count == 0 {
                     return Err("invalid extras sidecar item".into());
                 }
                 items.push((e[0], item, count));
@@ -664,7 +675,11 @@ pub fn decode(bytes: &[u8], main: &[u8]) -> Result<Vec<Kept>, String> {
                 at += 5;
                 let slot = Slot::decode(e[0])?;
                 let item = Item::decode(u32::from_le_bytes(e[1..5].try_into().unwrap()))?;
-                if slot == Slot::Main || !item.kept_beside() || !items.iter().any(|k| k.1 == item) {
+                if slot == Slot::Main
+                    || !items
+                        .iter()
+                        .any(|k| k.1 == item && (item.kept_beside() || beyond_main(k.0)))
+                {
                     return Err("invalid extras sidecar equipped item".into());
                 }
                 equipped.push((slot, item));

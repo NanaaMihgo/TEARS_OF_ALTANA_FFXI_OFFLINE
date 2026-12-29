@@ -49,7 +49,9 @@ creation), interface sounds and loading screens.
 
 235 areas from the original data with their zone lines,
 interiors, doors and levers, collision, water and seas, Classic weather
-(rain, snow, lightning, night lighting) and the sky. Home Points,
+(rain, snow, lightning, night lighting) and the sky. Only models the client
+draws with its alpha test (foliage and field overlays) have clear parts; all
+other ground and walls are solid. Home Points,
 Survival Guides, outpost warps and, in Adoulin, Waypoints; their
 menus' lines (and the Cavernous Maws') are the install's own, read by
 number from the events cache (`FFXI_EVENTS`), and left out when that
@@ -311,8 +313,9 @@ the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
 conquest points each), the first Records of Eminence objectives
 (Valaineral, Mihli Aliapoh, Tenzen, Adelheid, Joachim, each for calling the
 one before) and the Sparks shops (Ferreous Coffin, Cid, Gilgamesh, Qultada,
-King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata
-teaches its alter ego. Shantotto teaches hers after Curses, Foiled... a
+King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata,
+or talking to one of them with the cipher in the bag (ENGINE), teaches its alter
+ego to a holder of a Trust permit; without the permit the cipher stays. Shantotto teaches hers after Curses, Foiled... a
 Golem!? once Kupipi, Nanaa Mihgo, Ajido-Marujido, Excenmille, Curilla,
 Trion, Ayame, Naji and Volker are learned; Rigobertine teaches Ingrid
 after Seekers of Adoulin's The Merciless One.
@@ -428,15 +431,14 @@ controls a region is fixed: LandSandBoat's starting owners (San d'Oria
 holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
 Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
 rest), never changed by a tally. Your nation's guards and outpost
-Conquest Overseers sell LandSandBoat's conquest stock for points (99 of
-its 183 rows: the items the engine has, three Trust ciphers among them).
-The nations' armour and weapons (54 pieces of armour, 40 weapons) go
+Conquest Overseers sell LandSandBoat's conquest stock for points (173 of
+its 183 rows), in the guard's own event and in the engine's menu; Jeuno's four
+overseers (Morlepiche, Emitt, Alrauverat and Kochahy-Muwachahy) serve a
+character of any nation. The nations' armour and weapons go
 into the bag as kept gear and are worn with LandSandBoat's level, jobs,
-defence, attributes, accuracy, attack, evasion and weapon numbers; the
-armour is not drawn (the body's own piece shows, engine-authored). Its
-other modifiers work, the Royal Spearman's Horn's March effect aside. The four shields of the
-stock (Ryl.Sqr. Shield, R.K. Army Shield, T.K. Army Shield, Decurion's
-Shield) are no longer sold: the engine's kept gear holds no shield. A
+defence, attributes, accuracy, attack, evasion and weapon numbers; a piece
+the build has no model for shows the body's own. Its
+other modifiers work, the Royal Spearman's Horn's March effect aside. A
 piece an older build put into the crafting satchel stays there, as it
 was (it still cannot be worn; the guards' new ones can). The outpost
 teleporters also warp to a registered outpost for a tenth of its gil
@@ -1242,8 +1244,7 @@ battlefield's dragon stands in Ghelsba Outpost while wanted) and
 Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
 own weather, and each colour's scene plays without its count). They are simplified: a quest's monster stands at its
 spot while it is wanted instead of being called there, the Ninja quest
-has one leech where the original has three, the Ranger's Necklace is
-left out, there are no waits (the
+has one leech where the original has three, there are no waits (the
 chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
 Die (the engine has no such items), the key items passed along inside a
 quest are not kept, the automaton's chosen name is not applied, and one
@@ -1325,6 +1326,11 @@ Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
 Auction House counter buys those with a BaseSell (it never stocks them;
 ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
+
+**The inventory** holds 30 stacks. Each of the ten Gobbiebag quests of Lower
+Jeuno's Bluffnix (his materials and Jeuno fame) makes it five larger, up to 80
+(`Bag::sew`, kept beside the save); a character who completed some before that
+gets the room on loading. The original's other payment, a Goblin Stew, is not taken.
 
 **The carried bags.** The Mog Satchel, Sack and Case each hold as many stacks
 as the inventory, and the eight Mog Wardrobes 80 pieces of equipment each
@@ -1528,8 +1534,9 @@ a Steam-client starter build (`--verify-areas` with
 off at the bottom, back on, up and off at the top, without a fall, with
 the drawn platforms moving. Not yet played by hand in a window.
 
-Steps and stairs. The character steps up anything up to 0.5 m, as the
-original does. A riser is a step when it stands on a landing at both
+Steps and stairs. The character steps up anything up to 0.55 m (ENGINE; the
+original's half metre and a little, for stairs of 0.51 m in Northern San
+d'Oria). A riser is a step when it stands on a landing at both
 edges (in four areas also on sloped landings,
 `collision::SLOPED_LANDING_SCENES`). ENGINE: a face that lies within
 0.5 m above the feet, under walkable ground at its top, and floats over
@@ -1548,7 +1555,12 @@ are shallower than the body. Walls, ledges taller than a step and the
 foot of a steep hillside still stop it. ENGINE: a step that ends in a
 crack under a centimetre wide between two floors (the treads of a flight
 in Windurst Waters) stands on the floor beside it instead of stopping
-the character. Curbs and steps beside walls or objects may still stop
+the character. ENGINE: over a gap narrower than the body (0.6 m) between
+two planks, treads or stones the character is carried at their height, and
+where a plank's or tread's edge lies under its sides it stands on that edge
+instead of catching on it: the rope bridges of Ghelsba Outpost are crossed
+from end to end. ENGINE: a step that is blocked slides along the wall, post
+or rope before it. Curbs and steps beside walls or objects may still stop
 the character where the original steps up, and none of this has been
 checked against the original client.
 
@@ -1745,8 +1757,11 @@ Rules: `world_core::limit_break`. Maat's five quests (In
 Defiant Challenge to Shattering Stars, 50 to 75) and the Nomad Moogle's
 five (New Worlds Await to Beyond Infinity, 75 to 99) are carried, with
 LandSandBoat's requirements and merit point costs, but as the engine's
-own steps: talking and trading go through the engine's dialogue (G), no
-Maat or Nomad Moogle cutscene plays, and they are not quest-log rows. The
+own steps, not quest-log rows. Maat speaks in his own scenes from the install (the
+quests' offers, reminders and ends, and his fight's), with the engine's page
+under them; answering No leaves a quest unaccepted, and talking to him with the
+three items gives them to him (ENGINE; the original waits for a trade). The Nomad
+Moogle still talks through the engine's dialogue (G), with no cutscene. The
 earned level limit is the career's saved rules identity. EXP from 76 to
 99 follows LandSandBoat's table; monsters of level 70 or more gain a
 level for each level the player stands above 75 (an engine rule), and
@@ -4093,11 +4108,9 @@ build. Not played.
 Region control is a fixed table (no weekly tally, no
 rankings or tally messages, no other players' influence, no beastmen
 sieges); crystal drops and outpost warp fees still treat every region as
-allied. The guards' stock and the warps are an engine menu, not the
-original event's shop; Signet's event offers "set my home point here",
-which the engine does not do. Left out: the 80 stock rows whose items the
-engine lacks (Tenzen's cipher among them: his alter ego has no owned
-model the converter accepts), buying from another nation's guards, the
+allied. The warps are an engine menu; Signet's event offers "set my home point here",
+which the engine does not do. Left out: ten stock rows (the common Return, Homing and
+Warp Rings, the three experience bands and the four chair sets), buying from another nation's guards, the
 titles a ranked purchase grants, the experience bands' weekly limit and recharge,
 supply runs, expeditionary forces, guard-delivered
 missions, the outpost vendors, Besieged and Campaign links and

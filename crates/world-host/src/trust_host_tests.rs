@@ -401,11 +401,9 @@ fn trust_cipher_trade_teaches_its_alter_ego_at_a_giver() {
     let mut cp = host.checkpoint();
     cp.data_mut().trust.quests[0] = Status::Completed;
     host.restore(cp).unwrap();
-    open(&mut host);
-    let (cipher, event) = host.state().cipher_trade().expect("a cipher to trade");
-    assert_eq!((cipher.spell, event), (972, 3503));
     let before = host.state().maw_event.map(|(_, _, s, _)| s);
-    assert!(send(&mut host, Command::Trust(TrustIntent::TradeCipher)));
+    // Speaking to him hands it over.
+    open(&mut host);
     let s = host.state();
     assert!(s.trust.learned(972), "Trust: Halver learned");
     assert_eq!(s.inventory.count(Item::CipherHalver), 0, "the cipher taken");
@@ -480,13 +478,17 @@ fn trust_rhapsodies_ciphers_save_and_trade() {
         let mut cp = host.checkpoint();
         cp.position = at + Vec3::new(0.8, 0., 0.);
         host.restore(cp).unwrap();
+        let left = |host: &Host| -> u32 {
+            ciphers
+                .iter()
+                .map(|(item, _)| u32::from(host.state().inventory.count(*item)))
+                .sum()
+        };
+        let before = left(&host);
         assert!(send(&mut host, Command::Interact));
-        let (c, event) = host.state().cipher_trade().expect("a cipher to trade");
-        assert_eq!(event, 437);
-        assert!(send(&mut host, Command::Trust(TrustIntent::TradeCipher)));
-        assert!(host.state().trust.learned(c.spell));
-        assert_eq!(host.state().inventory.count(c.item), 0);
-        assert!(send(&mut host, Command::CloseDialogue));
+        assert_eq!(host.state().maw_event.map(|(_, e, _, _)| e), Some(437));
+        assert_eq!(left(&host), before - 1);
+        send(&mut host, Command::CloseDialogue);
     }
     for (_, spell) in ciphers {
         assert!(host.state().trust.learned(spell), "{spell}");

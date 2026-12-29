@@ -642,6 +642,15 @@ impl Cutscene {
                 Some(shown)
             })));
         }
+        // A conquest guard's stock: each row asks for its item and whether
+        // the points reach (`world_core::conquest::event_reply`).
+        if u16::try_from(request.zone)
+            .is_ok_and(|z| world_core::conquest::guard_event(z, request.event))
+        {
+            player.set_update_server(engine::event::UpdateServer(Box::new(move |option| {
+                world_core::conquest::event_reply(params, option)
+            })));
+        }
         // re907: Masad's dice game (Boom or Bust): every move is dealt by
         // the engine's game, seeded per match.
         if u16::try_from(request.zone)
@@ -2400,7 +2409,8 @@ fn drawn_body(
         | crate::npc_animation::Playback::BoundHume(body)
         | crate::npc_animation::Playback::Companion { playback: body, .. } => Ok(pc(body)),
         crate::npc_animation::Playback::AuthoredBook
-        | crate::npc_animation::Playback::AuthoredCrystal => {
+        | crate::npc_animation::Playback::AuthoredCrystal
+        | crate::npc_animation::Playback::AuthoredFire => {
             Err("is drawn as an authored book, not a PC or creature body".into())
         }
         animation => match animation.creature_event_bone_frames() {

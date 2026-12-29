@@ -9,6 +9,9 @@
 #           only the spots the character can walk to from the area's entry on
 #           the engine's collision (`area_npc_spots`, an asset-cache example,
 #           compares them); the others keep their authored places.
+#           The Burning Circles of Balga's Dais and Qu'Bia Arena are here too: the
+#           area's zone line sets the character down beside them, though the
+#           plan's entry is elsewhere in the area.
 # id	zone	name	x	y (down)	z	rotation (of 256)
 0100b0de	11	Louverance	-261.714	7.999	-46.439	219
 0100c0cd	12	Moblin Showman	124.544	19.988	-60.67	0
@@ -65,6 +68,7 @@
 010911c5	145	Laa Mozi	-21.616	0.293	145.313	193
 010911c6	145	Ghoo Pakya	-138.978	0.011	144.346	183
 010911c7	145	Uu Zhoumo	-179.92	16.98	157.803	63
+01092241	146	Burning Circle	298.946	-124.124	341.304	0
 010931d4	147	Ayame	-356.000	0.999	55.000	237
 01094022	148	Magicite	9.182	22.554	-84.158	107
 0109402e	148	Door	60.022	21.746	-7.079	0
@@ -123,6 +127,7 @@
 010c81b8	200	Grounds Tome	-377.0	-6.118	363.5	0
 010cc17c	204	Zeid	-150.636	-24.008	-170.567	162
 010cc1b8	204	Rukususu	-194.133	0.014	191.077	111
+010ce252	206	Burning Circle	-213.708	-24.624	20.092	10
 010e601d	230	Raminel	-116.063	-7.0	93.453	188
 010e709c	231	Door:Papal Chambers	130.327	-13.002	122.323	0
 010e9028	233	Door:Prince Royal's Rm	-38.0	-4.951	75.444	0

@@ -1085,6 +1085,50 @@ pub fn crystal() -> MeshData {
     }
     mesh
 }
+/// A battlefield entrance's Burning Circle, ENGINE-AUTHORED (its owned look is
+/// an invisible marker, and the client's fire around it an effect the engine
+/// does not play): a ring of small flames on the ground, a step wide.
+pub fn burning_circle() -> MeshData {
+    let mut mesh = MeshData::new();
+    let ring = |turn: f32, radius: f32, y: f32| {
+        let a = std::f32::consts::TAU * turn;
+        Vec3::new(a.cos() * radius, y, a.sin() * radius)
+    };
+    const FLAMES: usize = 24;
+    let mut face = |a: Vec3, b: Vec3, c: Vec3, color: [f32; 3]| {
+        let normal = (b - a).cross(c - a).normalize_or_zero();
+        mesh.push_triangle(
+            a.to_array(),
+            b.to_array(),
+            c.to_array(),
+            normal.to_array(),
+            color,
+        );
+    };
+    for k in 0..FLAMES {
+        let at = |d: f32| (k as f32 + d) / FLAMES as f32;
+        let height = [0.55, 0.38, 0.7, 0.45][k % 4];
+        for (size, color) in [(1., [1., 0.36, 0.06]), (0.6, [1., 0.8, 0.25])] {
+            let tip = ring(at(0.5), 1.1, 0.05 + height * size);
+            let base = [
+                ring(at(0.5 - 0.5 * size), 1.1, 0.02),
+                ring(at(0.5), 1.1 + 0.14 * size, 0.02),
+                ring(at(0.5 + 0.5 * size), 1.1, 0.02),
+                ring(at(0.5), 1.1 - 0.14 * size, 0.02),
+            ];
+            for i in 0..4 {
+                face(tip, base[(i + 1) % 4], base[i], color);
+            }
+        }
+    }
+    mesh
+}
+pub fn burning_circle_surface() -> MeshSurface {
+    MeshSurface {
+        vertices: vec![crystal_surface().vertices[0]; burning_circle().vertices.len()],
+        ..crystal_surface()
+    }
+}
 pub fn crystal_surface() -> MeshSurface {
     MeshSurface {
         repeat: false,
@@ -1128,6 +1172,17 @@ pub fn book_surface() -> MeshSurface {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_burning_circle_has_a_whole_mesh() {
+        let mesh = super::burning_circle();
+        let bounds = mesh.bounds().unwrap();
+        assert!(bounds.max[0] > 1. && bounds.max[1] > 0.5 && bounds.min[1] >= 0.);
+        assert_eq!(
+            super::burning_circle_surface().vertices.len(),
+            mesh.vertices.len()
+        );
+        assert_eq!(mesh.indices.len(), 24 * 2 * 4 * 3);
+    }
     use super::*;
     #[test]
     fn every_session_actor_of_an_area_resolves_a_presentation() {

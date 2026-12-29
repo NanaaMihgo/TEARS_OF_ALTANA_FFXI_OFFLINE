@@ -755,7 +755,7 @@ mod tests {
         assert!(b.add(Item::PalboroughChestKey, 1));
         for id in 0..=40_115 {
             let Ok(row) = Item::decode(id) else { continue };
-            if b.stacks.iter().all(|stack| stack.item.is_some()) {
+            if b.full() {
                 break;
             }
             if row != head.item {

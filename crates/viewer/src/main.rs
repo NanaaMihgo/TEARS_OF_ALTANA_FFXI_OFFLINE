@@ -930,7 +930,9 @@ fn collect_action_poses(
                     });
                 }
             }
-            npc_animation::Playback::AuthoredBook | npc_animation::Playback::AuthoredCrystal => {}
+            npc_animation::Playback::AuthoredBook
+            | npc_animation::Playback::AuthoredCrystal
+            | npc_animation::Playback::AuthoredFire => {}
         }
     }
     action_poses
@@ -4178,6 +4180,14 @@ impl App {
                             }
                         }
                         asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
+                        asset_cache::area_presentation::Kind::AuthoredBook
+                            if world_core::bcnm::is_circle(
+                                (npc.id >> 12 & 0xfff) as u16,
+                                npc.id,
+                            ) =>
+                        {
+                            npc_animation::Playback::AuthoredFire
+                        }
                         asset_cache::area_presentation::Kind::AuthoredBook => {
                             npc_animation::Playback::AuthoredBook
                         }

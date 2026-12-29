@@ -14,9 +14,9 @@
 //! career ([`follow`]).
 //!
 //! ENGINE-AUTHORED:
-//! - Speaking to Vera with her item held hands it over, as with the other
-//!   quests of the log; Isacio takes his by G or Trade, in the engine's
-//!   order (`support_job::ITEMS`).
+//! - Speaking to either with the item asked for held hands it over, as
+//!   with the other quests of the log, and says so; Isacio asks in the
+//!   engine's order (`support_job::ITEMS`). G and Trade do the same.
 //! - The builds up to rc19 let the quest log complete either quest without
 //!   unlocking anything: a completed one unlocks support jobs now.
 //! - Those builds also let both be under way at once. Each goes on; the
@@ -114,6 +114,8 @@ pub(super) fn tick(state: &mut State) {
 /// Isacio has just taken an item (the career moved on).
 pub(super) fn handed(state: &mut State) {
     let support = state.career.support();
+    let taken = sj::ITEMS[support.elder_steps().clamp(2, 4) - 2];
+    super::quest_log_actions::handed_over(state, taken as u16, 1);
     follow(state);
     let elder = quest(sj::ELDER_MEMORIES);
     if support.unlocked() {
@@ -218,9 +220,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             let Some(item) = state.career.support().requested() else {
                 return false;
             };
-            // Only an offered item is taken here; G takes one from the bag.
-            if state.trade_offer.is_some()
-                && super::quest_log_actions::held(state, item as u16) > 0
+            if super::quest_log_actions::held(state, item as u16) > 0
                 && state
                     .career
                     .trade_elder_memories(&mut state.inventory)
@@ -240,6 +240,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 return true;
             }
             state.fish_take(item, count);
+            super::quest_log_actions::handed_over(state, item, count);
             let done = state.quest_log.advance(own);
             let next = own.steps.get(state.quest_log.steps_done(own));
             let next = next.filter(|_| !done).map(|s| s.trade[0].0);

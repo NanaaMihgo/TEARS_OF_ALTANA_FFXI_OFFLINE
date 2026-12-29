@@ -65,6 +65,8 @@ pub fn catalog(doors: &FieldDoors) -> world_core::field_doors::Catalog {
             })
             .collect(),
     }
+    // A cache baked before the lids joined still holds them as slabs.
+    .with_lids()
 }
 
 /// `--check-event-inputs` (re737): validate a decoded cache beyond its

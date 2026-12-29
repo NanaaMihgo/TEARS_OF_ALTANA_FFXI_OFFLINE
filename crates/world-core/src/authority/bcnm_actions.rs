@@ -587,8 +587,11 @@ impl Authority {
             let face = state
                 .area
                 .as_ref()
-                .and_then(|a| a.actor(battle.definition().circle))
-                .map_or(position + Vec3::Z, |a| a.home);
+                .and_then(|area| {
+                    area.actor(battle.definition().circle)
+                        .map(|a| area.standing(a))
+                })
+                .unwrap_or(position + Vec3::Z);
             state.move_battlefield_player(position, face);
         }
     }

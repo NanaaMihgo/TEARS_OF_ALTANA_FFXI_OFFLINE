@@ -625,16 +625,20 @@ id	label	sell	category	flags
 12296	Genbus Shield	0	0	EX,RARE,NOAUCTION,NOSALE
 12302	Darksteel Buckler	4730	16	-
 12303	Gold Buckler	4080	16	-
+12304	Musketeer Commanders Shield	4300	16	-
 12305	Ice Shield	5565	16	-
 12306	Kite Shield	1530	16	-
 12307	Heater Shield	2954	16	-
 12308	Darksteel Shield	5400	16	-
 12309	Ritter Shield	6440	16	-
 12310	Diamond Shield	5640	16	-
+12312	Royal Knight Army Shield	4080	16	-
+12313	Temple Knight Army Shield	3642	16	-
 12317	Flame Shield	0	16	RARE
 12318	Argos Shield	0	16	RARE
 12319	Elm Shield +1	457	16	-
 12320	Seigneur Shield	0	0	EX,RARE,NOAUCTION,NOSALE
+12321	Royal Guards Shield	4006	16	-
 12323	Scutum	4560	16	-
 12324	Tower Shield	3952	16	-
 12325	Aspis +1	241	16	-
@@ -647,6 +651,8 @@ id	label	sell	category	flags
 12333	Lauan Shield +1	37	16	-
 12334	Strong Shield	1043	16	-
 12335	Targe +1	1000	16	-
+12336	Royal Squires Shield	2763	16	-
+12337	Decurions Shield	1016	16	-
 12339	Scutum +1	4917	16	-
 12340	Marine Shield	43	16	-
 12342	Lantern Shield	1169	16	-
@@ -669,6 +675,7 @@ id	label	sell	category	flags
 12359	Hickory Shield	0	0	NOAUCTION,NOSALE
 12361	Sipar	0	0	EX,RARE,NOAUCTION,NOSALE
 12362	Highlanders Targe	5099	16	-
+12363	Patriarch Protectors Shield	6000	16	-
 12364	Nymph Shield	2560	16	-
 12365	Nymph Shield +1	3280	16	-
 12366	Royal Squires Shield +1	3540	16	-
@@ -729,6 +736,7 @@ id	label	sell	category	flags
 12425	Silver Mask	2892	17	-
 12426	Banded Helm	4275	17	-
 12428	Celata	3969	17	-
+12430	Royal Knights Bascinet	3210	17	-
 12432	Faceguard	290	17	-
 12433	Brass Mask	800	17	-
 12434	Genbus Kabuto	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -811,6 +819,7 @@ id	label	sell	category	flags
 12554	Banded Mail	6600	18	-
 12555	Haubergeon	9680	18	-
 12556	Hauberk	11660	18	-
+12558	Royal Knights Chainmail	9087	18	-
 12560	Scale Mail	446	18	-
 12561	Brass Scale Mail	946	18	-
 12562	Kirins Osode	0	0	RARE,NOAUCTION,NOSALE
@@ -964,6 +973,7 @@ id	label	sell	category	flags
 12810	Breeches	5250	20	-
 12811	Darksteel Breeches	5760	20	-
 12812	Thick Breeches	9639	20	-
+12814	Royal Knights Breeches	6737	20	-
 12816	Scale Cuisses	358	20	-
 12817	Brass Cuisses	783	20	-
 12818	Byakkos Haidate	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -1129,6 +1139,7 @@ id	label	sell	category	flags
 13061	Spike Necklace	235	22	-
 13062	Green Gorget	1231	22	-
 13063	Blue Gorget	2919	22	-
+13064	Iron Musketeers Gorget	3225	22	-
 13065	Gorget +1	2640	22	-
 13066	Red Choker	1407	22	-
 13067	Nobles Gorget	2873	22	-
@@ -1154,6 +1165,16 @@ id	label	sell	category	flags
 13092	Coeurl Gorget	943	22	-
 13096	Dog Collar	140	22	RARE
 13097	Brisingamen	21527	22	-
+13098	Republican Bronze Medal	140	22	-
+13099	Republican Iron Medal	1026	22	-
+13100	Republican Mythril Medal	2700	22	-
+13101	Green Scarf	586	22	-
+13102	Paisley Scarf	1759	22	-
+13103	Checkered Scarf	3225	22	-
+13104	Royal Squires Collar	1292	22	-
+13105	Temple Knight Army Collar	2932	22	-
+13106	Royal Guards Collar	3400	22	-
+13107	Royal Knight Army Collar	2932	22	-
 13108	Coral Gorget	3283	22	-
 13109	Harmonias Torque	3459	22	-
 13111	Nodowa	2783	22	-
@@ -1161,6 +1182,7 @@ id	label	sell	category	flags
 13114	Moon Amulet	2340	22	-
 13115	Elemental Charm	2295	22	-
 13116	Silver Name Tag	54	22	RARE
+13117	Ranger's Necklace	270	22	RARE
 13118	Shield Pendant	2400	22	-
 13120	Clay Amulet	3200	22	-
 13123	Mermans Gorget	3283	22	-
@@ -1175,6 +1197,9 @@ id	label	sell	category	flags
 13132	Torama Gorget	3577	22	-
 13133	Darksteel Nodowa +1	3825	22	-
 13137	Spider Torque	3459	22	-
+13140	Grand Temple Knights Collar	0	0	EX,NOAUCTION,NOSALE
+13141	Republican Gold Medal	0	0	EX,NOAUCTION,NOSALE
+13142	Windurstian Scarf	0	0	EX,NOAUCTION,NOSALE
 13143	Opo-opo Necklace	3577	22	-
 13144	Wing Gorget	5236	22	-
 13147	Uggalepih Necklace	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -1227,6 +1252,7 @@ id	label	sell	category	flags
 13213	Chain Belt +1	1275	23	-
 13214	Waistbelt +1	2141	23	-
 13219	Magic Belt +1	669	23	-
+13221	Mercenary Captains Belt	1634	23	-
 13223	Silver Belt +1	441	23	-
 13224	Silver Obi +1	844	23	-
 13225	Brave Belt	660	23	-
@@ -1536,6 +1562,9 @@ id	label	sell	category	flags
 13554	Aegis Ring	1960	25	RARE
 13555	Peace Ring	3850	25	RARE
 13556	Behemoth Ring +1	4687	25	-
+13557	Grand Knights Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+13558	Gold Musketeers Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+13559	Patriarch Protectors Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13566	Defending Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13567	Bomb Queen Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 13568	Scarlet Ribbon	250	17	-
@@ -1549,6 +1578,9 @@ id	label	sell	category	flags
 13577	Black Cape	1313	26	-
 13578	Blue Cape	4039	26	-
 13579	Jesters Cape	3217	26	-
+13580	Royal Army Mantle	3600	0	EX,NOAUCTION
+13581	Federal Army Mantle	3600	0	EX,NOAUCTION
+13582	Republican Army Mantle	3600	0	EX,NOAUCTION
 13584	Cotton Cape	490	26	-
 13585	White Cape	1292	26	-
 13586	Red Cape	2178	26	-
@@ -1671,6 +1703,7 @@ id	label	sell	category	flags
 13715	Carapace Leggings	1499	21	-
 13716	Bone Harness +1	383	18	-
 13717	Beetle Harness +1	480	18	-
+13722	Royal Knights Aketon	9087	18	-
 13724	Breastplate +1	6961	18	-
 13725	Mages Tunic	3304	18	-
 13726	Mages Robe	6278	18	-
@@ -1803,6 +1836,7 @@ id	label	sell	category	flags
 13875	Monsoon Jinpachi	3093	17	-
 13878	Carapace Helm	6495	17	-
 13879	Carapace Helm +1	8118	17	-
+13880	Presidential Hairpin	0	0	EX,NOAUCTION,NOSALE
 13881	Arhats Jinpachi	3225	17	-
 13882	Corsairs Hat	2568	17	-
 13883	Corsairs Hat +1	3210	17	-
@@ -1905,6 +1939,11 @@ id	label	sell	category	flags
 14010	Black Gadlings	4859	19	-
 14011	Onyx Gadlings	4859	19	-
 14012	Thick Mufflers +1	7931	19	-
+14013	Grand Temple Knights Gauntlets	0	0	EX,NOAUCTION,NOSALE
+14014	Grand Temple Knights Bangles	0	0	EX,NOAUCTION,NOSALE
+14015	Praefectuss Gloves	0	0	EX,NOAUCTION,NOSALE
+14016	Master Casters Mitts	0	0	EX,NOAUCTION,NOSALE
+14017	Master Casters Bracelets	0	0	EX,NOAUCTION,NOSALE
 14018	Gigas Bracelets	300	19	-
 14019	Ogygoss Bracelets	500	19	-
 14020	Enkeladoss Bracelets	700	19	-
@@ -2213,6 +2252,9 @@ id	label	sell	category	flags
 14425	Garish Tunic	2655	18	-
 14426	Shade Harness	5255	18	-
 14427	Seers Tunic +1	2593	18	-
+14428	Kingdom Aketon	1918	0	NOAUCTION
+14429	Republic Aketon	1918	0	NOAUCTION
+14430	Federation Aketon	1918	0	NOAUCTION
 14431	Eisenbrust	2500	18	-
 14432	Rubious Tunic	4956	18	-
 14433	Shade Harness +1	5583	18	-
@@ -3217,6 +3259,9 @@ id	label	sell	category	flags
 15953	Marching Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15954	Fierce Belt	0	0	EX,RARE,NOAUCTION,NOSALE
 15955	Fatality Belt	0	0	EX,RARE,NOAUCTION,NOSALE
+15956	Temple Knights Quiver	0	0	EX,RARE,NOAUCTION,NOSALE
+15957	Iron Musketeers Quiver	0	0	EX,RARE,NOAUCTION,NOSALE
+15958	Combat Casters Quiver	0	0	EX,RARE,NOAUCTION,NOSALE
 15961	Musical Earring	0	0	EX,RARE,NOAUCTION,NOSALE
 15968	Storm Loop	0	0	EX,RARE,NOAUCTION,NOSALE
 15969	Storm Earring	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3545,6 +3590,7 @@ id	label	sell	category	flags
 16554	Hanger	10185	3	-
 16555	Ridill	18000	0	EX,RARE,NOAUCTION
 16556	Bloody Blade	9675	3	-
+16557	Musketeer Commanders Falchion	10000	3	-
 16558	Falchion	6800	3	-
 16559	Darksteel Falchion	9250	3	-
 16560	Cutlass	12250	3	-
@@ -3568,6 +3614,7 @@ id	label	sell	category	flags
 16596	Flamberge	14850	4	-
 16597	Nagan	22379	4	-
 16598	Gold Algol +1	11878	4	-
+16599	Royal Guards Sword	11070	4	-
 16600	Wax Sword	67	3	-
 16603	Halo Claymore	4686	4	-
 16604	Save The Queen	9112	3	-
@@ -3713,11 +3760,15 @@ id	label	sell	category	flags
 16794	Bone Scythe	825	7	-
 16795	Bone Scythe +1	1043	7	-
 16797	Mythril Zaghnal +1	8065	7	-
+16799	Senior Gold Musketeers Scythe	7000	7	RARE
 16800	Knights Sword +1	8236	3	-
 16801	Sapara +1	247	3	-
 16802	Brass Xiphos +1	877	3	-
 16803	Fleuret +1	5256	3	-
 16804	Flame Blade +1	8236	3	-
+16805	Royal Guards Fleuret	7710	3	-
+16808	Wise Wizards Bilbo	7710	3	-
+16809	Wise Wizards Anelace	9797	3	-
 16811	Darksteel Sword +1	8937	3	-
 16812	War Sword	4766	3	-
 16813	Schlaeger +1	9637	3	-
@@ -3778,10 +3829,12 @@ id	label	sell	category	flags
 16883	Monsoon Spear	4284	8	-
 16884	Narval	0	0	EX,RARE,NOAUCTION,NOSALE
 16885	Gae Bolg	0	0	EX,RARE,NOAUCTION,NOSALE
+16886	Grand Knights Lance	6247	8	-
 16888	Battle Fork	7350	8	-
 16889	Battle Fork +1	9371	8	-
 16890	Obelisk Lance	3582	8	-
 16891	Obelisk Lance +1	4477	8	-
+16893	Reserve Captains Lance	7140	8	RARE
 16894	Ox Tongue +1	8367	8	-
 16895	Ice Lance +1	1656	8	-
 16896	Kunai	221	9	-
@@ -3836,6 +3889,7 @@ id	label	sell	category	flags
 16949	Royal Swordsmans Blade +2	8135	4	-
 16950	Mythril Heart	8592	4	-
 16951	Mythril Heart +1	10740	4	-
+16953	Reserve Captains Greatsword	7000	4	RARE
 16954	Pealing Nagan	9242	4	-
 16955	Nagan +1	27973	4	-
 16956	Skofnung	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -3902,6 +3956,7 @@ id	label	sell	category	flags
 17063	Darksteel Rod	2758	11	-
 17064	Scepter	3256	11	-
 17065	Platinum Rod	3166	11	-
+17067	Royal Guards Rod	2487	11	-
 17069	Moepapa Mace	0	11	RARE
 17070	Living Rod	2252	11	-
 17073	Mistilteinn	3166	11	-
@@ -3916,6 +3971,7 @@ id	label	sell	category	flags
 17091	Oak Staff	1218	12	-
 17092	Mahogany Staff	2356	12	-
 17093	Rune Staff	10383	12	-
+17094	Wise Wizards Staff	8158	12	-
 17095	Ash Pole	105	12	-
 17097	Elm Pole	760	12	-
 17101	Mythic Pole	4858	12	-
@@ -3952,6 +4008,7 @@ id	label	sell	category	flags
 17147	Mythril Mace +1	1978	11	-
 17148	Brass Rod +1	224	11	-
 17149	Brass Hammer +1	586	11	-
+17151	Musketeer Commanders Rod	2487	11	-
 17153	Self Bow	134	13	-
 17155	Composite Bow	1250	13	-
 17156	Kaman	2465	13	-
@@ -4139,6 +4196,8 @@ id	label	sell	category	flags
 17453	Republic Hammer	1040	11	-
 17454	Asklepios	0	0	EX,RARE,NOAUCTION,NOSALE
 17455	Skirnirs Wand	0	0	EX,RARE,NOAUCTION,NOSALE
+17457	Senior Gold Musketeers Rod	7000	11	RARE
+17458	Reserve Captains Mace	3211	11	RARE
 17459	Scepter +1	4070	11	-
 17460	Buzdygan +1	4013	11	-
 17461	Rune Rod	12000	11	-
@@ -4182,6 +4241,7 @@ id	label	sell	category	flags
 17504	Pagures	0	0	EX,RARE,NOAUCTION,NOSALE
 17505	Narasimhas Cesti	3985	1	-
 17506	Vishnus Cesti	3985	1	-
+17508	Master Casters Baghnakhs	4223	1	RARE
 17509	Destroyers	3185	0	EX,RARE,NOAUCTION
 17510	Vampiric Claws	480	0	EX,RARE,NOAUCTION
 17511	Indra Katars	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -4202,6 +4262,7 @@ id	label	sell	category	flags
 17526	Mythic Pole +1	6072	12	-
 17528	Astral Signa	14238	12	-
 17529	Sunlight Pole	7713	12	-
+17530	Master Casters Pole	10531	12	RARE
 17533	Whale Staff	1862	12	-
 17534	Whale Staff +1	2327	12	-
 17535	Windurstian Pole	3411	12	-
@@ -4250,6 +4311,9 @@ id	label	sell	category	flags
 17580	Military Pole	4894	12	-
 17581	Mighty Pole	10679	12	-
 17582	Prelatic Pole	9996	12	RARE
+17583	Kingdom Signet Staff	1918	0	NOAUCTION
+17584	Republic Signet Staff	1918	0	NOAUCTION
+17585	Federation Signet Staff	1918	0	NOAUCTION
 17586	Mercurial Pole	12000	0	EX,RARE,NOAUCTION
 17589	Thyrsusstab	10828	0	EX,RARE,NOAUCTION
 17590	Primate Staff	10828	12	-
@@ -4275,6 +4339,7 @@ id	label	sell	category	flags
 17613	Beetle Knife +1	1310	2	-
 17614	Stun Kukri +1	5756	2	-
 17615	Chicken Knife	6665	2	RARE
+17617	Master Casters Knife	4738	2	RARE
 17618	Kidney Dagger	8760	2	-
 17619	Daylight Dagger	0	0	EX,RARE,NOAUCTION,NOSALE
 17620	Misericorde +1	5926	2	-
@@ -4306,6 +4371,7 @@ id	label	sell	category	flags
 17651	Dainslaif	0	0	EX,RARE,NOAUCTION,NOSALE
 17652	Joyeuse	0	0	EX,RARE,NOAUCTION,NOSALE
 17653	Hrotti	6150	0	EX,RARE,NOAUCTION
+17655	Senior Gold Musketeers Scimitar	7140	3	RARE
 17656	Verdun +1	12792	3	-
 17657	Anelace +1	12617	3	-
 17659	Seiryus Sword	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -4424,6 +4490,8 @@ id	label	sell	category	flags
 17803	Zanbato +1	6930	10	-
 17804	Ushikirimaru	0	0	EX,RARE,NOAUCTION,NOSALE
 17805	Kazaridachi +1	9937	10	-
+17807	Gold Musketeers Uchigatana	6462	10	-
+17809	Mumeito	0	0	EX,RARE,NOAUCTION,NOSALE
 17811	Katayama Ichimonji	200	0	EX,RARE,NOAUCTION
 17814	Raikiri	5089	10	RARE
 17816	Kotetsu +1	5000	10	-
@@ -4524,6 +4592,7 @@ id	label	sell	category	flags
 17930	Republic Axe	730	5	-
 17931	Combat Casters Axe +1	7200	5	-
 17932	Combat Casters Axe +2	9000	5	-
+17934	Reserve Captains Pick	7246	5	RARE
 17935	Tabarzin +1	9580	5	-
 17936	De Saintres Axe	1440	5	RARE
 17937	Leopard Axe	7772	5	RARE
@@ -4701,6 +4770,7 @@ id	label	sell	category	flags
 18141	Ungur Boomerang	0	0	EX,RARE,NOAUCTION,NOSALE
 18142	Shigeto Bow	18550	13	-
 18143	Shigeto Bow +1	19875	13	-
+18145	Master Casters Bow	3457	13	RARE
 18147	Culverin +1	5393	13	-
 18148	Acid Bolt	5	15	-
 18149	Sleep Bolt	5	15	-
@@ -4730,6 +4800,7 @@ id	label	sell	category	flags
 18176	Nazar Bonjuk	207	15	RARE
 18177	Kakanpu	207	15	RARE
 18178	Bodkin Arrow	7	15	-
+18196	Senior Gold Musketeers Axe	9653	6	RARE
 18197	Bhuj +1	12066	6	-
 18198	Byakkos Axe	0	0	EX,RARE,NOAUCTION,NOSALE
 18199	Ulfhedinn Axe	0	0	EX,RARE,NOAUCTION,NOSALE

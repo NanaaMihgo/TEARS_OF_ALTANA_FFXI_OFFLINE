@@ -45,6 +45,8 @@ pub(super) fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Moogle(_) => super::amk_actions::cardian_up(state, id),
             // A weapon-skill quest's monster, while its map is held.
             // A quest of several steps: while its defeat is the next step.
+            // The Fanged One's old tiger, while the bones have called it.
+            Caller::Quest(2, 31) => super::quest_log_actions::tiger_up(state),
             Caller::Quest(log, quest) => {
                 state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
             }

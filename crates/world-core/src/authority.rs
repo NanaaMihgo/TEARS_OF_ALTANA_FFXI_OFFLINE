@@ -46,6 +46,8 @@ mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 mod bank_actions;
+#[cfg(test)]
+mod battlefield_spawn_tests;
 mod cast_actions;
 #[cfg(test)]
 mod engaged_action_tests;
@@ -133,6 +135,8 @@ mod limbus_actions;
 #[cfg(test)]
 #[path = "authority/limbus_sector_tests.rs"]
 mod limbus_sector_tests;
+/// Maat's own events for the limit breaks (`crate::limit_break`).
+mod maat_actions;
 /// Monsters' pets that fall or are left behind with their master
 /// (`crate::monster_pets`).
 mod monster_pet_actions;
@@ -892,6 +896,8 @@ pub struct State {
     /// Fame, quest statuses and quest key items (`crate::quest_log`; kept
     /// beside the save, `world_host::quest_log`).
     pub quest_log: crate::quest_log::Ledger,
+    /// The Fanged One's old tiger (not saved).
+    pub old_tiger: quest_log_actions::OldTiger,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -2144,16 +2150,31 @@ impl State {
         .then_some(position)
     }
     fn battlefield_return_pose(&self) -> Option<Vec3> {
-        let spawn = self.area.as_ref()?.spawn()?;
-        [
-            Vec3::ZERO,
-            Vec3::X * 2.,
-            Vec3::NEG_X * 2.,
-            Vec3::Z * 2.,
-            Vec3::NEG_Z * 2.,
-        ]
-        .into_iter()
-        .find_map(|offset| self.supported_battlefield_pose(spawn + offset))
+        let area = self.area.as_ref()?;
+        let spawn = area.spawn()?;
+        // Balga's Dais and Qu'Bia Arena: the way in and out is by the Burning
+        // Circle's retail place, in another part of the area than the plan's
+        // entry; the character comes back to the circle.
+        let circle = area
+            .actors()
+            .iter()
+            .find(|a| {
+                area.moved(a.id)
+                    && crate::bcnm::is_circle(area.binding().area_ordinal, a.id)
+                    && a.home.distance(area.standing(a)) > 100.
+            })
+            .map(|a| area.standing(a));
+        circle.into_iter().chain([spawn]).find_map(|at| {
+            [
+                Vec3::ZERO,
+                Vec3::X * 2.,
+                Vec3::NEG_X * 2.,
+                Vec3::Z * 2.,
+                Vec3::NEG_Z * 2.,
+            ]
+            .into_iter()
+            .find_map(|offset| self.supported_battlefield_pose(at + offset))
+        })
     }
     fn battlefield_destination(&self, formation: &crate::battle_group::Formation) -> Option<Vec3> {
         if !formation.room_transport {
@@ -2812,7 +2833,7 @@ impl State {
         if self.inventory.count(item) > 0 {
             return Some("Reward weapon already owned");
         }
-        if self.inventory.stacks.iter().all(|s| s.item.is_some()) {
+        if self.inventory.full() {
             return Some("Make one space in your bag");
         }
         None
@@ -2839,12 +2860,7 @@ impl State {
         if self.inventory.count(item) > 0 {
             return Some("Reward weapon already owned");
         }
-        if self
-            .inventory
-            .stacks
-            .iter()
-            .all(|stack| stack.item.is_some())
-        {
+        if self.inventory.full() {
             return Some("Make one space in your bag");
         }
         None
@@ -7577,7 +7593,9 @@ impl State {
             })
     }
     pub fn npc_visible(&self, id: u32) -> bool {
-        if pet_actions::suppressed(self, id) {
+        if pet_actions::suppressed(self, id)
+            || crate::toau_chapter_five::BATTLEFIELD_ONLY.contains(&id)
+        {
             return false;
         }
         if treasure_actions::hidden(self, id)
@@ -11324,9 +11342,6 @@ impl Authority {
         self.event_service = Some(service);
         self
     }
-    /// re735: trusted session configuration, the zones' field doors (owned
-    /// entities, tags and collision boxes). Never a command or save field;
-    /// reopening a session adopts it again.
     /// Trusted session configuration: the zones' lifts
     /// (`crate::lifts`). Never a command or save field.
     pub fn with_lifts(mut self, catalog: std::sync::Arc<crate::lifts::Catalog>) -> Self {
@@ -11335,6 +11350,18 @@ impl Authority {
         self.state.lifts.enter(zone);
         self
     }
+    /// The floor the zone's lids are while closed (`field_doors`).
+    fn settle_lids(&mut self) {
+        let state = self.state.as_mut();
+        if let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) {
+            if let Some(world) = state.field_doors.collision(&state.collision, scene) {
+                state.collision = world;
+            }
+        }
+    }
+    /// re735: trusted session configuration, the zones' field doors (owned
+    /// entities, tags and collision boxes). Never a command or save field;
+    /// reopening a session adopts it again.
     pub fn with_field_doors(
         mut self,
         catalog: std::sync::Arc<crate::field_doors::Catalog>,
@@ -11357,6 +11384,7 @@ impl Authority {
             self.state.collision =
                 std::sync::Arc::new(self.state.collision.with_triangles(floors, scene));
         }
+        self.settle_lids();
         self
     }
     /// re749: trusted session configuration, ready field monsters roam
@@ -12328,6 +12356,8 @@ impl Authority {
                 || soa_actions::actor(zone, r.id)
                 // re823: a Trust quest giver or teacher answers.
                 || crate::trust::npc(zone, r.name)
+                // And whoever a carried quest needs.
+                || quest_log_actions::person(zone, r.name)
             {
                 vec![crate::lsb_talk::page(r.name)]
             } else if r.id == crate::abyssea::JOACHIM {
@@ -12355,6 +12385,7 @@ impl Authority {
                     // re823: a Trust quest giver or teacher placed by another
                     // table (Nanaa Mihgo, Apururu) answers too.
                     || crate::trust::npc(zone, &npc.name)
+                    || quest_log_actions::person(zone, &npc.name)
                     // One of the side systems' people.
                     || side_actions::person(zone, npc.id))
             {
@@ -12618,6 +12649,7 @@ impl Authority {
                 angling: Default::default(),
                 meal: Default::default(),
                 quest_log: Default::default(),
+                old_tiger: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -16428,6 +16460,7 @@ impl Authority {
         // stands again after a restore or a Continue inside the instance.
         self.resume_instance_battle();
         // A quest's or late WotG mission's monster wanted here stands.
+        quest_log_actions::tick_tiger(&mut self.state);
         self.settle_hunts();
         // An ended orb battlefield closes and carries the character out.
         self.settle_orb_battle();
@@ -16758,7 +16791,7 @@ impl Authority {
                     .field_doors
                     .doors()
                     .iter()
-                    .filter(|d| !state.field_doors.is_open(d.id) && !d.is_lever())
+                    .filter(|d| !state.field_doors.is_open(d.id) && !d.is_lever() && !d.is_lid())
                     .cloned()
                     .chain(assault_actions::gate_doorways(state))
                     .collect();
@@ -17257,6 +17290,21 @@ impl Authority {
             // stand, their floors (`crate::lifts`).
             state.lifts.enter(zone);
             if let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) {
+                // A lid's floor, there while it is closed.
+                if let Some(world) = state.field_doors.collision(&state.collision, scene) {
+                    state.collision = world;
+                    // Whoever stood on the lid that opened falls.
+                    let feet = state.player.position;
+                    if state.player.motion == crate::falling::Motion::Grounded
+                        && !state.collision.carries(feet)
+                    {
+                        state.player.motion = crate::falling::Motion::Falling {
+                            origin: feet,
+                            velocity: 0.,
+                            ticks: 0,
+                        };
+                    }
+                }
                 let tick = state.clock.ticks();
                 if let Some(world) = state.lifts.collision(&state.collision, scene, tick) {
                     state.collision = world;
@@ -22823,7 +22871,8 @@ impl Authority {
         // re737: also a lever or event door (the bake's owned-data policy).
         let locked = crate::field_doors::gated(id)
             || state.field_doors.door(id).is_some_and(|d| d.locked)
-            || state.npcs.iter().any(|n| n.id == id);
+            || (state.npcs.iter().any(|n| n.id == id)
+                && !state.field_doors.door(id).is_some_and(|d| d.is_lid()));
         let tick = state.clock.ticks();
         match state.field_doors.talk(id, tick, locked) {
             Some(crate::field_doors::Answer::Locked(message)) => {
@@ -23391,6 +23440,21 @@ impl Authority {
                                     actor,
                                     keeps: crate::event_answer::Keeps::IsNot(i32::MIN),
                                     otherwise: crate::event_answer::Otherwise::TitleChanger,
+                                });
+                            } else if let Some((answer, to)) =
+                                crate::lsb_npcs::row(actor).and_then(|r| {
+                                    crate::event_exits::exit(zone, r.name, event, facts.roll)
+                                })
+                            {
+                                // The resident leads out of the area
+                                // (`crate::event_exits`) on its answer.
+                                state.event_answer = Some(crate::event_answer::Pending {
+                                    zone,
+                                    event,
+                                    serial,
+                                    actor,
+                                    keeps: crate::event_answer::Keeps::Is(answer),
+                                    otherwise: crate::event_answer::Otherwise::Exit { to },
                                 });
                             }
                         }
@@ -24170,6 +24234,7 @@ impl Authority {
                     .is_some_and(|a| a.binding().scene == crate::limit_break::RULUDE)
                     && nearest == Some(crate::limit_break::MAAT)
                 {
+                    let limit_before = state.limit_break;
                     let event = if state.clouds_available || !state.limit_break.crests.completed() {
                         state
                             .limit_break
@@ -24188,19 +24253,20 @@ impl Authority {
                             },
                         );
                     }
-                    if state.stars_available
+                    let stars_accepted = state.stars_available
                         && state.stars.enabled()
                         && state.limit_break.clouds.completed()
                         && state
                             .stars
                             .accept(state.career, true)
-                            .expect("validated Stars acceptance")
-                    {
+                            .expect("validated Stars acceptance");
+                    if stars_accepted {
                         state.battle.push(
                             state.clock.ticks(),
                             crate::battle::Kind::QuestAccepted(crate::limit_break::stars::QUEST_ID),
                         );
                     }
+                    maat_actions::talk(state, limit_before, event, stars_accepted);
                     if let Some(npc) = state
                         .npcs
                         .iter_mut()
@@ -27192,11 +27258,7 @@ impl Authority {
         }
         let state = &self.state;
         if let crate::falling::Motion::Falling { origin, .. } = checkpoint.motion {
-            let support = state
-                .collision
-                .ground(origin.xz(), origin.y + 0.05)
-                .ok_or("saved takeoff has no ground support")?;
-            if (support.height - origin.y).abs() > 0.02
+            if !state.collision.carries(origin)
                 || !state.collision.can_stand(origin, 0.3)
                 || checkpoint.health.resting.is_some()
                 || checkpoint.magic.casting.is_some()
@@ -27212,11 +27274,8 @@ impl Authority {
                 return Err("Falling feet are below their support".into());
             }
         } else {
-            let support = state
-                .collision
-                .ground(feet.xz(), feet.y + 0.05)
-                .ok_or("saved position has no ground support")?;
-            if (support.height - feet.y).abs() > 0.02 {
+            // The ground under the feet, or the planks beside them.
+            if !state.collision.carries(feet) {
                 return Err("saved position is above/below the ground".into());
             }
         }
@@ -27312,6 +27371,7 @@ impl Authority {
         self.state.abyssea_nms.arrive();
         self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
+        self.state.old_tiger = Default::default();
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry
@@ -27451,6 +27511,8 @@ impl Authority {
         self.party_navigation.clear();
         self.pet_navigation.clear();
         self.state.inventory = checkpoint.inventory;
+        // Gobbiebag quests an older build completed without a larger bag.
+        quest_log_actions::sew_bag(&mut self.state);
         self.state.progression = checkpoint.progression;
         self.state.career = checkpoint.career;
         self.state.magic = checkpoint.magic;
@@ -35569,18 +35631,43 @@ mod tests {
         host.state.health.hp = 17;
         host.state.magic.mana = 5;
         assert!(!send(&mut host, Command::HandInQuest));
+        // His own scene offers the quest; "No, thanks." leaves it, and he
+        // offers it again.
+        let shown = |h: &Authority| match h.state.resident_talk.unwrap().show {
+            crate::lsb_talk::Show::Event { event, .. } => event,
+            other => panic!("{other:?}"),
+        };
+        for answer in [0, 1] {
+            assert!(send(&mut host, Command::Interact));
+            assert!(host.state.limit_break.accepted());
+            assert_eq!(shown(&host), 79);
+            assert!(event_answer_actions::answer(
+                host.state.as_mut(),
+                243,
+                79,
+                true,
+                answer,
+                60
+            ));
+            assert_eq!(host.state.limit_break.accepted(), answer == 1);
+            assert!(!send(&mut host, Command::HandInQuest));
+            assert!(send(&mut host, Command::CloseDialogue));
+        }
         assert!(send(&mut host, Command::Interact));
-        assert!(host.state.limit_break.accepted());
-        assert!(!send(&mut host, Command::HandInQuest));
+        assert_eq!(shown(&host), 80);
         for item in lb::ITEMS {
             assert!(host.state.inventory.add(item, 1));
         }
         let saved = host.checkpoint();
         host.restore((saved).clone()).unwrap();
-        assert!(send(&mut host, Command::Interact));
         let old = host.state.career.encode(rules).unwrap();
-        assert!(send(&mut host, Command::HandInQuest));
+        // He takes the three materials as he is spoken to.
+        assert!(send(&mut host, Command::Interact));
         assert!(host.state.limit_break.completed());
+        assert_eq!(shown(&host), 81);
+        assert!(lb::ITEMS
+            .iter()
+            .all(|i| host.state.inventory.count(*i) == 0));
         let rules = crate::job_content::rules_for(host.state.career).unwrap();
         assert_eq!(rules.level_cap(), 55);
         let new = host.state.career.encode(rules).unwrap();
@@ -35716,6 +35803,10 @@ mod tests {
         host.state.inventory.add(Item::CrabApron, 1);
         assert!(!send(&mut host, Command::HandInElderMemories));
         for item in support_job::ITEMS {
+            // Speaking to him handed the apron over already.
+            if host.state.career.support().pending_zone() {
+                break;
+            }
             if host.state.inventory.count(item) == 0 {
                 host.state.inventory.add(item, 1);
             }
@@ -60661,6 +60752,9 @@ pub fn titles_done(state: &State) -> crate::titles::Done {
         aht_urhgan: state.aht.completed(),
         nation: state.nation_mission,
         other_nations: state.other_nations,
+        job_quests: crate::titles::JOB_QUESTS.map(|(log, id)| {
+            state.quest_log.status(log, id) == crate::quest_log::Status::Completed
+        }),
         limit_break: [
             lb.completed(),
             lb.mountains.completed(),

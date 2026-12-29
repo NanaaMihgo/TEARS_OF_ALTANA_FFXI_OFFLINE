@@ -46,8 +46,8 @@ pub const SIGNET_OPTION: i32 = 1;
 pub const HOME_POINT_OPTION: i32 = 4;
 
 /// A gate or embassy guard of the character's own nation bestows Signet:
-/// its owned conquest event plays (all parameters zero: its short menu of
-/// Signet, home point and nothing, which runs to its end in `event_run`)
+/// its owned conquest event plays (`conquest::event_params`: Signet, the
+/// nation's stock and questions, run to their ends in `event_run`)
 /// and Signet is bestowed at once; another answer than Signet withdraws it
 /// (`event_answer::Otherwise::Signet`). `true` when one answered (its
 /// resident talk then stays silent).
@@ -58,8 +58,13 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let Some(guard) = fd::guard(actor) else {
         return false;
     };
-    if guard.nation != nation_rank(state).0 {
-        return false;
+    let (nation, rank) = nation_rank(state);
+    let params =
+        crate::conquest::event_params(guard.nation, nation, rank, state.conquest.points(nation));
+    if ![nation, crate::conquest::EVERY_NATION].contains(&guard.nation) {
+        // Another nation's guard sends the character to its own.
+        super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, params);
+        return true;
     }
     // Crystals traded to the guard are a donation, not a call for Signet.
     if super::rank_point_actions::trade(state) {
@@ -76,7 +81,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         npc.pages = vec![page, crate::conquest::text::OVERSEER.into()];
         npc.pages.extend(bar);
     }
-    super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, [0; 8]);
+    super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, params);
     state.event_answer = Some(crate::event_answer::Pending {
         zone: guard.zone,
         event: guard.event,
@@ -92,6 +97,9 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
 /// held before it comes back (the points are untouched).
 pub(super) fn decline(state: &mut State, before: crate::conquest::Record, option: i32) {
     state.conquest.restore_signet(before);
+    if crate::conquest::STOCK_OPTIONS.contains(&option) {
+        return super::conquest_actions::chosen(state, option);
+    }
     let event = if option == HOME_POINT_OPTION {
         crate::conquest::Event::HomePoint
     } else {

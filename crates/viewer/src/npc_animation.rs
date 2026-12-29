@@ -217,6 +217,8 @@ pub enum Playback {
     AuthoredBook,
     /// re751: the engine's Home Point crystal marker.
     AuthoredCrystal,
+    /// The engine's Burning Circle at a battlefield's entrance.
+    AuthoredFire,
     Creature {
         rig: std::sync::Arc<Creature>,
         event_body: EventBody,
@@ -653,6 +655,7 @@ impl Playback {
             Self::Hume(_) | Self::BoundHume(_) | Self::Companion { .. } => "pc body",
             Self::AuthoredBook => "authored book",
             Self::AuthoredCrystal => "authored crystal",
+            Self::AuthoredFire => "authored fire",
         }
     }
     pub(crate) fn event_body_ready(&self) -> bool {
@@ -670,7 +673,7 @@ impl Playback {
                     && fenrir.as_ref().is_none_or(|f| f.age.is_none())
             }
             Self::Hume(_) | Self::BoundHume(_) | Self::Companion { .. } => true,
-            Self::AuthoredBook | Self::AuthoredCrystal => false,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => false,
         }
     }
     pub fn creature(rig: std::sync::Arc<Creature>) -> Self {
@@ -945,7 +948,7 @@ impl Playback {
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => {
                 p.event_controls()
             }
-            Self::AuthoredBook | Self::AuthoredCrystal => None,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => None,
         }
     }
     /// re899: a creature body's clip, frame and period (the clip trace);
@@ -976,7 +979,7 @@ impl Playback {
                 Some(p.action_generation())
             }
             Self::Creature { generation, .. } => Some(*generation),
-            Self::AuthoredBook | Self::AuthoredCrystal => None,
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => None,
         }
     }
     pub fn set_action_scene(&mut self, scene: Option<u64>) {
@@ -1352,7 +1355,7 @@ impl Playback {
                 p.set_action_holds(count, forced)
             }
             Self::Creature { holds, .. } => *holds = if forced { 0 } else { count },
-            Self::AuthoredBook | Self::AuthoredCrystal => {}
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => {}
         }
     }
     pub fn uses_alternate_hume_head(&self) -> bool {
@@ -1393,6 +1396,7 @@ impl Playback {
             }
             Self::AuthoredBook => Ok(crate::area_scene::book()),
             Self::AuthoredCrystal => Ok(crate::area_scene::crystal()),
+            Self::AuthoredFire => Ok(crate::area_scene::burning_circle()),
             Self::Companion { rig: Some(r), .. } => r.posed(),
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => p.mesh(),
             Self::Creature {
@@ -1439,6 +1443,7 @@ impl Playback {
         match self {
             Self::AuthoredBook => Ok(crate::area_scene::book_surface()),
             Self::AuthoredCrystal => Ok(crate::area_scene::crystal_surface()),
+            Self::AuthoredFire => Ok(crate::area_scene::burning_circle_surface()),
             Self::Companion { rig: Some(r), .. } => r.rig.surface(),
             Self::Hume(p) | Self::BoundHume(p) | Self::Companion { playback: p, .. } => p.surface(),
             Self::Creature { rig, mammet, .. } => match mammet {
@@ -1502,7 +1507,10 @@ impl Playback {
         match self {
             Self::Hume(p) | Self::BoundHume(p) => Some(p),
             Self::Companion { playback, .. } => Some(playback),
-            Self::AuthoredBook | Self::AuthoredCrystal | Self::Creature { .. } => None,
+            Self::AuthoredBook
+            | Self::AuthoredCrystal
+            | Self::AuthoredFire
+            | Self::Creature { .. } => None,
         }
     }
     /// The character body drawn for this actor, whose feet sound as it walks.
@@ -1589,7 +1597,7 @@ impl Playback {
             .and_then(|r| r.enemy_swing);
         let swing = gesture.or(attack);
         match self {
-            Self::AuthoredBook | Self::AuthoredCrystal => Ok(None),
+            Self::AuthoredBook | Self::AuthoredCrystal | Self::AuthoredFire => Ok(None),
             Self::Companion {
                 member,
                 rig: Some(r),

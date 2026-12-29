@@ -1040,7 +1040,7 @@ mod tests {
     #[test]
     fn area_posts_are_read_and_found_by_id() {
         let posts = super::area_posts();
-        assert_eq!(posts.len(), 125);
+        assert_eq!(posts.len(), 127);
         for p in posts {
             assert_eq!(super::area_post(p.id), Some(p));
         }

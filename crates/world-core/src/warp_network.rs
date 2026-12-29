@@ -993,7 +993,9 @@ fn build() -> Result<Tables, String> {
     let level99 = crate::level99_areas::ways()
         .iter()
         .map(|w| w.arrival)
-        .chain(crate::level99_areas::points().iter().map(|(_, p)| *p));
+        .chain(crate::level99_areas::points().iter().map(|(_, p)| *p))
+        // Then the residents' own ways out (`crate::event_exits`).
+        .chain(crate::event_exits::table().iter().map(|e| e.arrival));
     for (i, arrival) in level99.enumerate() {
         let i = u8::try_from(i).map_err(|_| "level99 table")?;
         destinations.push(Destination {

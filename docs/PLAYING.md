@@ -358,6 +358,8 @@ Settings > Controls has the stick deadzone and invert Y.
   equipment screen offers what the wardrobes hold and wears it straight from
   there, with a full bag too: it takes no place in the bag and keeps its own
   in the wardrobe. The same goes for your companions' wardrobes.
+- **A larger bag.** Bluffnix in Lower Jeuno makes your bag five places
+  larger for each set of materials he asks for, up to 80 places.
 - **Crafting satchel.** Materials, keepsakes such as Samwell's Shank and most
   crafted goods have no place in the bag. They go to the crafting satchel by
   themselves ("Obtained: ... (crafting satchel)"), take no room, and
@@ -410,7 +412,7 @@ Settings > Controls has the stick deadzone and invert Y.
   Bastok or Wetata in Windurst Woods; main menu > Magic > Trust calls
   it); more alter egos come from the original Trust quests and ciphers.
   Trade a cipher to a Trust giver (Gondebaud, Clarion Star or
-  Wetata) to learn its alter ego. Three alter egos can be out at once;
+  Wetata), or talk to one with it in your bag, to learn its alter ego. Three alter egos can be out at once;
   Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in
   Crimson five.
   Once you hold a Trust permit, your other characters can join as

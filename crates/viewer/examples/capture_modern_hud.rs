@@ -418,6 +418,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
             clear_support_blocker: Some("No support job".into()),
             selected: Some(4),
             blocker: Some("Already selected; progress retained".into()),
+            locked: vec![],
         }),
     };
     let storage = Modal::Storage {
