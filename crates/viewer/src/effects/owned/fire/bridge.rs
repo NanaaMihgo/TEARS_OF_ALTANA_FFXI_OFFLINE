@@ -964,6 +964,7 @@ impl Owned {
         ] {
             detached.lives.push(Life {
                 id,
+                race: pose.race,
                 base: pose.generation,
                 handle: holds::ActorHandle { entity, generation },
                 authored_stone_ordinary: pose.authored_stone_ordinary,

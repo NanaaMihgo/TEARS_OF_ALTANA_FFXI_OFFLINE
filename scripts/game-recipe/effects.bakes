@@ -6,7 +6,8 @@
 #   tool       a `cargo build --release -p asset-cache --example <tool>` example
 #   arguments  {install} = the game install, {out} = the output file (it must not
 #              exist), {pkg} = the package root (an input baked by an earlier row)
-# Rows are in dependency order: ui/action.motions reads ui/actions.effects and
+# Rows are in dependency order: ui/action.motions reads both action effect
+# caches and
 # ui/monster.skill.motions reads ui/monster.skill.motions.tp (the TP-move clips
 # alone, an intermediate (marked ~) that is not shipped); every other
 # row is independent of the rest.
@@ -18,7 +19,10 @@
 # Fencer's abilities (`expansion`), the Indi-/Geo- spells and Foil (`geomancy`) and
 # the alter egos' TP moves for race 1 (`races:1 trustskills`; animation 3460 has no
 # file in the install's file table and is reported UNOWNED), and the jug pets' Ready
-# moves (`petskills`). `races:` applies to the groups after it.
+# moves (`petskills`), and the ability table's `extra` rows: the per-race
+# body banks (`body-abilities`) and, once for race 1, the effects every race shares
+# (`extra-abilities`: the dances, wards and effusions among them, whose body clips
+# ui/action.motions holds for every race). `races:` applies to the groups after it.
 # The battle caches are merged by key, first wins, in the launcher's order: combat,
 # defense, battle, ranged, species, readies.
 # A row whose output starts with ? is soft: if its bake fails on a player's
@@ -30,8 +34,8 @@
 # world.weather takes the area ids of crates/world-core/content/weather/zone-weather.tsv
 # (column 1, in file order): {zone-weather-areas}.
 ?ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
-?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy races:1 trustskills petskills
-?ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {out}
+?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy body-abilities races:1 extra-abilities trustskills petskills
+?ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {pkg}/ui/actions-expansion.effects {out}
 ?ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
 ?ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
 ?ui/battle.effects	-	bake_battle_effects	{install} {out} creatures pcs

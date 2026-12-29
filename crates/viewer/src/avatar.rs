@@ -980,6 +980,45 @@ impl Playback {
             (self.registry.character(appearance)?, HumeHead::Default)
         })
     }
+    /// The player race whose bone tree a creature stands on, if any (an
+    /// alter ego's own model is built on its race's skeleton).
+    pub fn race_of(
+        &self,
+        rig: &asset_cache::creature::Creature,
+    ) -> Option<formats::pc_tables::LookRace> {
+        world_core::appearance::BodyKey::ALL
+            .into_iter()
+            .find(|body| {
+                let pair = world_core::appearance::AppearancePair {
+                    body: *body,
+                    head: world_core::appearance::HeadKey::Default,
+                };
+                let body = self
+                    .registry
+                    .presentation(*body)
+                    .or_else(|| self.registry.character(pair.appearance().ok()?).ok());
+                body.is_some_and(|b| rig.stands_on(&b))
+            })
+            .map(look_race)
+    }
+    /// The legs and upper-body clips `race` plays for an action's op 0x05
+    /// request (the action's own file, then the race's movement files).
+    pub fn race_action_clips(
+        &self,
+        race: formats::pc_tables::LookRace,
+        file: u32,
+        request: &asset_cache::action_effects::scheduler::MotionRequest,
+    ) -> Option<[formats::motion::Motion; 2]> {
+        let lookup = asset_cache::action_motions::Lookup {
+            file,
+            ..Default::default()
+        };
+        self.action_motions
+            .as_ref()?
+            .race(race)?
+            .parts(lookup, request.family())
+            .map(|parts| parts.map(Clone::clone))
+    }
     /// Gate N1: an NPC body (presentation only, no player receipts) on its
     /// body's own head draws the registry's original-clip presentation of
     /// that body when the registry carries one, even where that

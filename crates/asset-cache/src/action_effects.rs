@@ -289,6 +289,35 @@ pub struct Cache {
     pub entries: Vec<Entry>,
 }
 
+/// Whether an action's effects are the same for every race, so that a cache
+/// may keep race 1's entry for all: monster TP moves and job abilities (one
+/// file), and the dances, wards and effusions, whose per-race files differ
+/// in the body clips and weapon trails (and, for an effusion, in a few
+/// timings) and hold the same particles and sounds.
+pub fn shared_by_races(category: u8) -> bool {
+    use world_core::ability_effects as abilities;
+    matches!(
+        category,
+        world_core::monster_skills::CATEGORY
+            | abilities::CATEGORY
+            | abilities::DANCE_CATEGORY
+            | abilities::WARD_CATEGORY
+    )
+}
+impl Entry {
+    /// The file whose body clips `race` plays for this entry: its own, or for
+    /// an entry kept once for every race ([`shared_by_races`]) that race's.
+    pub fn motion_file(&self, race: u8) -> u32 {
+        use world_core::ability_effects::{DANCE_CATEGORY, WARD_CATEGORY};
+        LookRace::ALL
+            .into_iter()
+            .find(|r| *r as u8 == race && race != self.key.race)
+            .filter(|_| matches!(self.key.category, DANCE_CATEGORY | WARD_CATEGORY))
+            .and_then(|r| resource_slot(self.key.category, self.animation, r, true).ok())
+            .unwrap_or(self.slot)
+    }
+}
+
 /// The client dispatch receives a result animation independently of gameplay
 /// identity. Skeleton WS uses actor banks; it must never fall through to3400.
 pub fn resource_slot(
@@ -356,6 +385,25 @@ pub fn resource_slot(
             } else {
                 [61451, 61499, 61547, 61595, 61643, 61691, 61739][index] + id - 256
             }
+        }
+        // Dances and the Rune Fencer's wards and effusions: the client's
+        // own dispatch reads a per-race run of files for each.
+        14 | 15 if skeleton => {
+            let index = match race {
+                LookRace::HumeMale => 0,
+                LookRace::HumeFemale => 1,
+                LookRace::ElvaanMale => 2,
+                LookRace::ElvaanFemale => 3,
+                LookRace::TarutaruMale | LookRace::TarutaruFemale => 4,
+                LookRace::Mithra => 5,
+                LookRace::Galka => 6,
+            };
+            let base = if category == 14 {
+                [58041, 58425, 58809, 59193, 59577, 59961, 60345]
+            } else {
+                [88035, 89571, 91107, 92643, 94179, 95715, 97251]
+            };
+            base[index] + id
         }
         3 | 14 | 15 if !skeleton => 3400 + id,
         _ => return Err("Action category requires an actor-specific routine dispatcher".into()),
@@ -1696,12 +1744,12 @@ mod tests {
                 continue;
             }
             assert_eq!(named, Some(row.name.as_bytes()), "{}", row.name);
-            if row.body {
+            if row.category != world_core::ability_effects::CATEGORY {
                 // re748: a body bank exists for every race (re753: every
                 // weapon variant's too).
                 for bank in row.banks() {
                     for race in LookRace::ALL {
-                        let slot = resource_slot(3, bank, race, true).unwrap();
+                        let slot = resource_slot(row.category, bank, race, true).unwrap();
                         assert!(tables.resolve(slot as usize).is_some(), "{}", row.name);
                     }
                 }
@@ -1941,7 +1989,14 @@ mod tests {
             resource_slot(7, 512, LookRace::HumeMale, false).unwrap(),
             50159
         );
-        assert!(resource_slot(14, 1, LookRace::HumeMale, true).is_err());
+        for (race, dance, ward) in [
+            (LookRace::HumeMale, 58042, 88036),
+            (LookRace::TarutaruFemale, 59578, 94180),
+            (LookRace::Galka, 60346, 97252),
+        ] {
+            assert_eq!(resource_slot(14, 1, race, true).unwrap(), dance);
+            assert_eq!(resource_slot(15, 1, race, true).unwrap(), ward);
+        }
         assert!(resource_slot(4, 4096, LookRace::HumeMale, true).is_err());
     }
     #[test]

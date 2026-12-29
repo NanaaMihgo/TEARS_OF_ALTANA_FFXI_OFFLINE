@@ -664,7 +664,19 @@ move, tint or hide an actor (scheduler ops 15-18, 22, 23, 28, 2A, 40-47,
 55 and 88) are passed over, so an effect the client leaves on a fixed
 spot follows its actor here, and the screen heat shimmer (particle init
 32) of about 70 skills is not drawn. Seen on a Hume body off screen; the
-other races are checked by `weapon_skill_audit`. Checked by tests (a host fight, both
+other races are checked by `weapon_skill_audit`. An alter
+ego's weapon skill is the player's of its race (LandSandBoat sends a move
+numbered below 256 as a weapon skill), with that race's body clip, and its
+Provoke and job abilities show their effects; a character companion's own
+weapon skill still shows none. Bard, Blue Mage, Corsair, Puppetmaster,
+Scholar and merit abilities and pet orders show theirs, and the dances and
+the Rune Fencer's wards and effusions play the user's own per-race banks,
+a Step, a Flourish or an effusion the one of the weapon in hand; these need
+the builder's `effects:ui/actions-expansion.effects` and
+`effects:ui/action.motions` steps, and their weapon trails show on a Hume
+male only (one set of effects serves every race), and an
+effusion's burst of the rune's element is not drawn. None of this was looked
+at in a window. Checked by tests (a host fight, both
 fists of a round, order, the cap, the flushes); not yet seen in a
 window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter

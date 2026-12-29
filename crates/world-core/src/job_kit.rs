@@ -360,21 +360,11 @@ impl Ability {
             _ => None,
         }
     }
-    /// Whether its use has an effect file of its own (LandSandBoat's action
-    /// type 6). The dances (type 14) are the actor's own motion banks, which
-    /// the engine presents for no dance yet; Majesty has no effect file in
-    /// the reference install (its cache would refuse to bake).
+    /// Whether its use has an effect file of its own: every one but Majesty,
+    /// whose file the reference install lacks (its cache would refuse to
+    /// bake).
     pub fn presented(self) -> bool {
-        !matches!(
-            self,
-            Self::HasteSamba
-                | Self::HealingWaltz
-                | Self::SpectralJig
-                | Self::StutterStep
-                | Self::ChocoboJigII
-                | Self::KonzenIttai
-                | Self::Majesty
-        )
+        self != Self::Majesty
     }
     /// The abilities of `job` in level order.
     pub fn of(job: Job) -> Vec<Self> {

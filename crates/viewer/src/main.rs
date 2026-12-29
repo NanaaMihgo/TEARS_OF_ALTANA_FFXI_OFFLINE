@@ -550,10 +550,11 @@ fn seat_body(
             let model = world_core::trust::get(spell).map_or(0, |t| t.model);
             let rig = npc_body::trust_model(model)
                 .ok_or_else(|| format!("Trust model {model} unavailable (FFXI_TRUST_MODELS)"))?;
+            let race = base.race_of(&rig);
             (
                 base.npc(asset_cache::character::HumeHead::Default)
                     .map_err(|e| e.to_string())?,
-                Some(npc_animation::SeatRig::new(rig)),
+                Some(npc_animation::SeatRig::new(rig, race)),
             )
         }
         Kind::AlterEgo => {
@@ -860,7 +861,7 @@ fn collect_action_poses(
                         ranged: Default::default(),
                         id: effects::ActorId::Companion(*member),
                         generation: playback.action_generation(),
-                        race: 0,
+                        race: rig.race.map_or(0, |r| r as u8),
                         world: glam::Mat4::from_rotation_translation(
                             glam::Quat::from_rotation_y(p.heading),
                             state.companion_drawn_position(*member),

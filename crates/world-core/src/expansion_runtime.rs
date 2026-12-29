@@ -221,7 +221,7 @@ impl Ability {
         )
     }
     /// The wards and effusions: LandSandBoat's action type 15 (a per-race
-    /// body bank the presentation pipeline does not carry).
+    /// body bank).
     pub fn ward_or_effusion(self) -> bool {
         matches!(
             self,

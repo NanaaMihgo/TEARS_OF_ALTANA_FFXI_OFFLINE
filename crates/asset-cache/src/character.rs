@@ -499,6 +499,15 @@ pub(crate) fn sample_creature_locals(
     sample_locals_order(skeleton, clips, frame, looping, true, false)
 }
 
+/// [`sample_creature_locals`] of clips that each stand at their own frame.
+pub(crate) fn sample_creature_layers(
+    skeleton: &Skeleton,
+    clips: &[(&Motion, f32)],
+) -> Result<LocalPose, CharacterError> {
+    let layers: Vec<_> = clips.iter().map(|(c, at)| (*c, *at, false)).collect();
+    sample_layers(skeleton, &layers, true, false)
+}
+
 /// A shared source clock, with each part retaining its own stored key rate.
 /// Owned controller 0x10019ab0 advances each clip by rate * shared delta (and
 /// shared playback speed); it does not require equal part lengths or rates.
@@ -2606,6 +2615,16 @@ impl AnimatedCharacter {
     /// re688: one play of face motion `tag` at rate 1, in ticks.
     pub fn face_ticks(&self, tag: [u8; 4]) -> Option<f32> {
         self.face_clip(tag).and_then(face_clip_ticks)
+    }
+    /// Whether `skeleton` has this body's bones under the same parents.
+    pub fn same_bone_tree(&self, skeleton: &Skeleton) -> bool {
+        self.skeleton.bones.len() == skeleton.bones.len()
+            && self
+                .skeleton
+                .bones
+                .iter()
+                .zip(&skeleton.bones)
+                .all(|(a, b)| a.parent == b.parent)
     }
     /// re688: whether `skeleton` is this body's own (a race's face clips
     /// apply only to that race's skeleton).
