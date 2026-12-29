@@ -51,6 +51,7 @@ are here.
   also move at 30 and then 15 poses a second.
 - About 1 GB less memory in use: the sounds and pictures of effects are read
   when first shown instead of all being held from the start.
+  Fewer monster and character models stay in memory after you leave an area.
 - Your support job works at its own level, up to your main job's level (99/99).
   One hour abilities stay with the main job.
 - Experience: 100 for a monster of your level, 30 more for each level above you,
@@ -120,7 +121,7 @@ are here.
   time.
 - The crafting satchel can be opened like any other bag (Tab, or
   `/craftsatchel`) and explains what it is.
-- When an area does not load, the reason is also written to the game's log.
+- When travel to an area fails, the reason is also written to the game's log.
 
 **New in rc22** (the baked game data is the same as in rc21).
 

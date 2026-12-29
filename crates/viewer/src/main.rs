@@ -3028,7 +3028,7 @@ impl App {
             let message = travel_refusal(intent, recovery, pending, &error);
             if let Some(menu) = &mut self.worlds {
                 menu.open = true;
-                log::error!("the area did not load: {message}");
+                log::error!("travel ended without an arrival: {message}");
                 menu.error = Some(message);
                 self.reset_hud_page();
             } else if let Some(Mode::Play { state, .. }) = &mut self.mode {
@@ -3329,7 +3329,7 @@ impl App {
                         receipt.validate(caps, profile.identity(), profile.appearance)
                     })();
                     if let Err(error) = validated {
-                        log::error!("the area did not load: {error}");
+                        log::error!("travel ended without an arrival: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                         return;
@@ -3353,7 +3353,7 @@ impl App {
                     self.cancel_exit();
                 }
                 self.worlds.as_mut().unwrap().open = true;
-                log::error!("the area did not load: {error}");
+                log::error!("travel ended without an arrival: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -3466,7 +3466,7 @@ impl App {
                 if !matches!(pending.intent, WorldIntent::PuppetmasterTrial) {
                     self.cancel_exit();
                 }
-                log::error!("the area did not load: {error}");
+                log::error!("travel ended without an arrival: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -5295,7 +5295,7 @@ impl App {
             match input {
                 world_menu::Input::Select(index) => {
                     if let Err(error) = self.choose_world(index) {
-                        log::error!("the area did not load: {error}");
+                        log::error!("travel ended without an arrival: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                     }
@@ -8245,7 +8245,7 @@ impl App {
                         menu.selected = saved.index;
                     }
                     Err(error) => {
-                        log::error!("the area did not load: {error}");
+                        log::error!("travel ended without an arrival: {error}");
                         menu.error = Some(error);
                     }
                     Ok(None) => {
