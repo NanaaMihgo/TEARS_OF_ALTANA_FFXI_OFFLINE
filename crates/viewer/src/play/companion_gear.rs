@@ -143,14 +143,14 @@ impl PlayState {
             .unwrap_or(self.inventory)
     }
 
-    /// How many of `item` the screen's owner can wear: the inventory's and,
-    /// for the player, the Mog Wardrobes'.
+    /// How many of `item` the screen's owner can wear: the inventory's and the
+    /// Mog Wardrobes'.
     pub(super) fn gear_count(&self, item: Item) -> u16 {
-        let wardrobes = if self.companion_gear.is_none() {
-            self.mog_room.bags.wardrobe_count(item)
-        } else {
-            0
-        };
+        let wardrobes = self
+            .companion_gear
+            .as_ref()
+            .map_or(&self.mog_room.bags, |c| &c.companion.bags)
+            .wardrobe_count(item);
         self.gear_bag().count(item).saturating_add(wardrobes)
     }
     /// Whether the player would wear `item` in `slot` from a wardrobe: the
@@ -328,6 +328,7 @@ mod tests {
             }),
             outfit: [None; 8],
             gear: Some((career, bag)),
+            bags: Default::default(),
             locked: None,
         }];
         play

@@ -41,15 +41,18 @@ pub struct Room {
 pub enum Entry {
     MogSafe,
     Storage,
+    /// The account bank (`world_core::account_bank`).
+    Bank,
     Furniture,
     Flowerpots,
     Delivery,
     ChangeJob,
     Leave,
 }
-pub const ENTRIES: [Entry; 7] = [
+pub const ENTRIES: [Entry; 8] = [
     Entry::MogSafe,
     Entry::Storage,
+    Entry::Bank,
     Entry::Furniture,
     Entry::Flowerpots,
     Entry::Delivery,
@@ -57,8 +60,9 @@ pub const ENTRIES: [Entry; 7] = [
     Entry::Leave,
 ];
 /// What a Nomad Moogle does (`State::nomad_moogle`).
-pub const NOMAD_ENTRIES: [Entry; 4] = [
+pub const NOMAD_ENTRIES: [Entry; 5] = [
     Entry::MogSafe,
+    Entry::Bank,
     Entry::Delivery,
     Entry::ChangeJob,
     Entry::Leave,
@@ -68,6 +72,7 @@ impl Entry {
         match self {
             Self::MogSafe => "Mog Safe",
             Self::Storage => "Storage (home storage)",
+            Self::Bank => "Account bank (every character)",
             Self::Furniture => "Furniture",
             Self::Flowerpots => "Flowerpots",
             Self::Delivery => "Delivery box",
@@ -178,7 +183,7 @@ impl PlayState {
             self.event_pose = None;
         }
         self.room_menu = None;
-        if self.storage_menu.is_some_and(|m| m.is_safe()) {
+        if self.storage_menu.is_some_and(|m| m.is_moogles()) {
             self.storage_menu = None;
             self.inventory_open = false;
         }
@@ -326,6 +331,7 @@ impl PlayState {
                 },
                 blocker: match e {
                     Entry::Storage => self.storage_access_blocker().map(str::to_owned),
+                    Entry::Bank => self.bank_access_blocker().map(str::to_owned),
                     Entry::ChangeJob => self.job_selection_blocker().map(str::to_owned),
                     _ => None,
                 },
@@ -390,6 +396,7 @@ impl PlayState {
             Entry::Flowerpots => self.open_page(Page::Pots),
             Entry::Delivery => self.open_page(Page::Delivery),
             Entry::MogSafe => self.open_mog_safe(),
+            Entry::Bank => self.open_bank(),
             Entry::Storage => {
                 self.inventory_open = true;
                 self.open_storage();
@@ -547,11 +554,29 @@ mod tests {
         }
         let rows = play.room_rows();
         assert_eq!(rows.len(), NOMAD_ENTRIES.len());
-        assert!(rows.iter().all(|r| r.blocker.is_none()), "{rows:?}");
+        // This client keeps no saves folder, so there is no bank.
+        assert!(
+            rows.iter()
+                .all(|r| r.blocker.is_none() || r.label.starts_with("Account bank")),
+            "{rows:?}"
+        );
         assert_eq!(play.room_menu, Some(0));
         assert!(play.room_modal().is_some());
         play.room_key(KeyCode::Enter);
         assert!(play.storage_menu.is_some_and(|m| m.is_safe()));
+        play.storage_key(KeyCode::Escape);
+        assert_eq!(play.room_menu, Some(0));
+        // The account bank with the bag's things and the satchel's.
+        play.open_bank();
+        assert!(play.storage_menu.is_some_and(|m| m.is_moogles()));
+        let ui::game::Modal::Storage { title, blocker, .. } = play.storage_modal() else {
+            panic!("no storage window");
+        };
+        assert!(title.starts_with("Account Bank"));
+        assert_eq!(
+            blocker.as_deref(),
+            Some("The account bank needs a saves folder")
+        );
         play.storage_key(KeyCode::Escape);
         assert_eq!(play.room_menu, Some(0));
         // Its last row says goodbye; Escape does too.

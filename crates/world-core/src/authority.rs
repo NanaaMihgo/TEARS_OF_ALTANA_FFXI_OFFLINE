@@ -45,6 +45,7 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+mod bank_actions;
 mod cast_actions;
 #[cfg(test)]
 mod engaged_action_tests;
@@ -716,6 +717,9 @@ pub struct State {
     /// The other characters' parcels (`crate::mog_room::Post`; session
     /// configuration, never saved).
     pub post: std::sync::Arc<crate::mog_room::Post>,
+    /// The account bank as the host last read it (`crate::account_bank`;
+    /// session configuration, never saved).
+    pub bank: std::sync::Arc<crate::account_bank::View>,
     /// A Crystalline Prophecy's progress (`crate::acp`; kept beside the
     /// save, `world_host::acp`).
     pub acp: crate::acp::Record,
@@ -8449,6 +8453,14 @@ pub enum MogHouseCommand {
         slot: crate::loadout::Slot,
         item: crate::inventory::Item,
     },
+    /// Move items between the character and the account bank
+    /// (`crate::account_bank`); the host writes the bank first.
+    Bank {
+        key: crate::account_bank::Key,
+        count: u16,
+        expected: u16,
+        deposit: bool,
+    },
 }
 
 /// What is done to a flowerpot.
@@ -9751,6 +9763,18 @@ impl Request {
                     bytes[24..28].copy_from_slice(&(item as u32).to_le_bytes());
                     bytes[28..30].copy_from_slice(&expected.to_le_bytes());
                 }
+                MogHouseCommand::Bank {
+                    key,
+                    count,
+                    expected,
+                    deposit,
+                } => {
+                    bytes[20] = 14;
+                    bytes[21] = u8::from(deposit);
+                    bytes[22..24].copy_from_slice(&count.to_le_bytes());
+                    bytes[24..28].copy_from_slice(&key.code().to_le_bytes());
+                    bytes[28..30].copy_from_slice(&expected.to_le_bytes());
+                }
                 MogHouseCommand::Wear { slot, item } => {
                     bytes[20] = 13;
                     bytes[21] = slot as u8;
@@ -9942,6 +9966,14 @@ impl Request {
                         bytes[24..28].try_into().unwrap(),
                     ))?,
                     expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                },
+                14 if bytes[21] <= 1 => MogHouseCommand::Bank {
+                    key: crate::account_bank::Key::decode(u32::from_le_bytes(
+                        bytes[24..28].try_into().unwrap(),
+                    ))?,
+                    count: u16::from_le_bytes(bytes[22..24].try_into().unwrap()),
+                    expected: u16::from_le_bytes(bytes[28..30].try_into().unwrap()),
+                    deposit: bytes[21] != 0,
                 },
                 13 => MogHouseCommand::Wear {
                     slot: crate::loadout::Slot::decode(bytes[21])?,
@@ -12509,6 +12541,7 @@ impl Authority {
                 side: Default::default(),
                 side_run: Default::default(),
                 post: Default::default(),
+                bank: Default::default(),
                 acp: Default::default(),
                 post75_abilities: Default::default(),
                 job_kit: Default::default(),
@@ -60317,6 +60350,7 @@ mod puppetmaster_trial_travel_guard_tests;
 mod puppetmaster_triggers_actions;
 mod puppetmaster_triggers_rewards_actions;
 mod retail_weapon_skill_actions;
+pub mod sheet_actions;
 
 impl Authority {
     pub fn puppetmaster_mechanics_adoption_blocker(&self) -> Option<&'static str> {

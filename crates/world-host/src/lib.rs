@@ -28,6 +28,7 @@ pub mod craft_extras;
 // re878: fishing gear and the creel beside a save.
 pub mod fishing;
 // re916: fishing attire and the day's catches beside a save.
+pub mod account_bank;
 /// A Crystalline Prophecy's record kept beside a save.
 pub mod acp;
 /// A Moogle Kupo d'Etat's record kept beside a save.
@@ -49,7 +50,7 @@ pub mod job_kit;
 /// The magic skills kept beside the save (`world_core::magic_skills`).
 pub mod magic_skills;
 pub mod meals;
-/// Records of Eminence kept beside a save.
+/// The Mog House room and the carried bags beside a save.
 pub mod mog_room;
 /// Nyzul Isle progress beside the save (`world_core::nyzul`).
 pub mod nyzul;
@@ -61,6 +62,7 @@ mod presentation_host;
 mod quest_answers;
 pub mod quest_log;
 mod reentry;
+/// Records of Eminence kept beside a save.
 pub mod roe;
 pub mod roster;
 /// Rhapsodies of Vana'diel's record kept beside a save.
@@ -413,6 +415,22 @@ impl Host {
         {
             if let Some((root, current)) = self.companion_root() {
                 self.authority.set_post(mog_room::post(&root, &current));
+            }
+            self.open_bank();
+        }
+        // The account bank's file is written first; the authority then moves
+        // what was written (`crate::account_bank`).
+        if let world_core::authority::Command::MogHouse(
+            world_core::authority::MogHouseCommand::Bank {
+                key,
+                count,
+                expected,
+                deposit,
+            },
+        ) = command
+        {
+            if request.sequence == self.authority.next_sequence() {
+                self.write_bank(key, count, expected, deposit);
             }
         }
         // re875: a character companion's equipment is written into its own
@@ -1106,6 +1124,7 @@ impl Host {
             return Ok(());
         }
         self.stage_seated_gear();
+        self.tend_bank();
         self.authority.advance(elapsed)?;
         if let Some((route, nonce)) = self.state().kazham.ready().filter(|_| !self.state().paused) {
             self.pending_service = Some(ServicePermit::Airship(route, nonce));
@@ -2438,6 +2457,10 @@ impl Host {
         }
         self.publish_presentation(None);
         self.character = Some(prepared.character);
+        if self.bank_owner().is_some() {
+            self.authority.new_to_bank();
+        }
+        self.tend_bank();
         Ok(())
     }
     pub fn character_save_path(&self) -> Option<&std::path::Path> {
@@ -6702,6 +6725,8 @@ mod zone_line_passage_host_tests;
 
 #[cfg(test)]
 mod abyssea_host_tests;
+#[cfg(test)]
+mod account_bank_host_tests;
 #[cfg(test)]
 mod coalition_host_tests;
 #[cfg(test)]

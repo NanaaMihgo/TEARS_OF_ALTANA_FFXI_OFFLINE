@@ -35,6 +35,8 @@ pub struct Companion {
     /// re875: its own career and bag (equipment and the items it owns), as
     /// its save holds them; `None` when unreadable.
     pub gear: Option<(Career, Bag)>,
+    /// Its carried Mog bags, whose wardrobes it is dressed from too.
+    pub bags: world_core::mog_bags::Record,
     /// re875: why its equipment cannot be changed at all (an active
     /// instance, equipment rules not adopted), or `None`.
     pub locked: Option<&'static str>,
@@ -63,6 +65,9 @@ fn companion_of(root: &Path, row: u8, p: &Profile) -> Companion {
         profile: p.clone(),
         outfit: read.as_ref().map_or([None; 8], |r| r.outfit),
         gear: read.as_ref().ok().map(|r| (r.career, r.bag)),
+        bags: read
+            .as_ref()
+            .map_or_else(|_| Default::default(), |r| r.bags.clone()),
         locked: read.as_ref().ok().and_then(|r| r.locked),
         ego: read.map(|r| r.ego),
     }
@@ -88,6 +93,7 @@ struct Read {
     outfit: [Option<Item>; 8],
     career: Career,
     bag: Bag,
+    bags: world_core::mog_bags::Record,
     locked: Option<&'static str>,
 }
 
@@ -120,6 +126,7 @@ fn read(root: &Path, p: &Profile) -> Result<Read, String> {
         outfit: outfit(&active.inventory),
         career,
         bag: active.inventory,
+        bags: active.mog_room.bags.clone(),
         locked,
     })
 }
@@ -196,9 +203,15 @@ pub fn equip_blocker(c: &Companion, slot: Slot, item: Option<Item>) -> Option<&'
     if !world_core::loadout::supports_slot(slot, i) {
         return Some("Item does not fit this slot");
     }
+    let mut trial = bag;
+    let mut bags = c.bags.clone();
+    if from_wardrobe(&bag, &bags, i) {
+        bags.fetch(&mut trial, slot, i).ok()?;
+    }
+    let bag = trial;
     let owned = bag.count(i);
     let free = if slot == Slot::Main {
-        owned > 0 && owned <= world_core::inventory::stack_limit(i)
+        owned > 0 && bag.stacked(i) <= world_core::inventory::stack_limit(i)
     } else {
         owned > bag.equipped_count(i)
     };
@@ -211,11 +224,15 @@ pub fn equip_blocker(c: &Companion, slot: Slot, item: Option<Item>) -> Option<&'
     if slot == Slot::Sub && world_core::loadout::two_handed(bag.weapon) {
         return Some("Sub equipment conflicts with a two-handed main weapon");
     }
-    let mut trial = bag;
     if !trial.equip_slot(slot, item, career) {
         return Some("Cannot equip that");
     }
     None
+}
+/// Whether `item` would be worn from a wardrobe: the bag has no copy of it
+/// left to wear.
+fn from_wardrobe(bag: &Bag, bags: &world_core::mog_bags::Record, item: Item) -> bool {
+    bag.count(item) <= bag.equipped_count(item) && bags.wardrobe_count(item) > 0
 }
 
 /// re875: the lock a host holds for the whole time a character is played
@@ -247,10 +264,14 @@ pub fn equip(
         backed_up,
         |c| equip_blocker(c, slot, item),
         |d| {
-            d.inventory
-                .equip_slot(slot, item, d.career)
-                .then_some(())
-                .ok_or("Cannot equip that")
+            if let Some(i) = item.filter(|i| from_wardrobe(&d.inventory, &d.mog_room.bags, *i)) {
+                d.mog_room.bags.fetch(&mut d.inventory, slot, i)?;
+            }
+            if !d.inventory.equip_slot(slot, item, d.career) {
+                return Err("Cannot equip that");
+            }
+            d.mog_room.bags.settle(&mut d.inventory);
+            Ok(())
         },
     )
 }
@@ -353,6 +374,7 @@ pub fn change_job(
                 bag.weapon = None;
             }
             bag.reconcile_loadout(career);
+            d.mog_room.bags.settle(bag);
             // Without its gear's and merits' share: never above the real most.
             let caps = world_core::resources::active_caps(
                 career,

@@ -355,8 +355,30 @@ Settings > Controls has the stick deadzone and invert Y.
   the eight Mog Wardrobes 80 pieces of equipment each. Open them anywhere:
   Storage in the menu or Z on the equipment screen (Tab goes to the next
   one), or `/satchel`, `/sack`, `/case` and `/wardrobe 1` to `8`. The
-  equipment screen offers what the wardrobes hold; it goes back there when
-  you take it off, and needs one free place in your bag while you wear it.
+  equipment screen offers what the wardrobes hold and wears it straight from
+  there, with a full bag too: it takes no place in the bag and keeps its own
+  in the wardrobe. The same goes for your companions' wardrobes.
+- **Crafting satchel.** Materials, keepsakes such as Samwell's Shank and most
+  crafted goods have no place in the bag. They go to the crafting satchel by
+  themselves ("Obtained: ... (crafting satchel)"), take no room, and
+  Synthesis, trades and quests use them from there. The item list shows them
+  after the bag's items. `/craftsatchel`, or Tab from any bag, shows the
+  satchel alone.
+- **Account bank.** One store for all your characters, 500 places, for
+  anything in the bag or the crafting satchel, Rare and Ex items too (not
+  the fish and tackle of the fishing creel). It is
+  in the moogle's menu, in your Mog House and at the Nomad Moogles, and one of
+  the bags Tab goes through where the home storage is in reach. A place holds
+  one stack (99 at most from the crafting satchel). A character still carries
+  only one of a Rare item. The bank is written at once, apart from your save:
+  if you go on from an older save, the bank is right. What you put in since
+  that save leaves your character, what you took out since goes back to the
+  bank, and a line tells you what moved.
+- **Equipment numbers.** The equipment screen shows Attack, Defense, Ranged
+  Attack, Accuracy, Ranged Accuracy, Evasion and the resistance to each
+  element, as the game itself counts them. While you look at a piece they show
+  what it would change. Accuracy and Evasion include your skill and
+  attributes; the resistances add up gear, food, bar spells and runes.
 - **Lines in the world.** A thin red arc runs from each monster in a fight to
   the one it is after, and a dotted line lies across every way out of the area
   near you, with the name of the place beyond. Settings > Interface turns
@@ -405,8 +427,8 @@ Settings > Controls has the stick deadzone and invert Y.
   monsters in the original regions also drop crystals. Any Auction Counter
   or auctioneer sells, at set prices, what your job can use at its level.
 - **Nomad Moogles.** Those of Selbina, Mhaura, Kazham, Norg, Rabao, Nashmau
-  and Tavnazian Safehold open the Mog Safe and the delivery box and change
-  your job. The home storage, furniture and flowerpots stay at home.
+  and Tavnazian Safehold open the Mog Safe, the account bank and the delivery
+  box and change your job. The home storage, furniture and flowerpots stay at home.
   Enemies drop gil only where the original's do, unless Settings > Gameplay >
   Every monster drops gil is on.
 - **Shops.** Town shopkeepers sell their original goods beside the engine's

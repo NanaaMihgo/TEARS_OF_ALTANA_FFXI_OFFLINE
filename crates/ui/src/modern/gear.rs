@@ -436,6 +436,8 @@ mod tests {
             slot: 1,
             stats: (None, None),
             sheet: Vec::new(),
+            combat: Vec::new(),
+            resists: Vec::new(),
             help: None,
             notice: None,
             hotkeys: String::new(),

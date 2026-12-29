@@ -78,6 +78,7 @@ impl GameHud {
             }
             ItemScreen::Equipment => {
                 self.equip_grid(&art, &view, screen);
+                self.combat_box(&art, &view, screen);
                 if view.stage == ItemStage::Choose {
                     self.item_list(&art, &view, screen, CHOICE_OFFSET, true);
                 }
@@ -372,6 +373,67 @@ impl GameHud {
         }
     }
 
+    /// ENGINE: a box right of the equipment window (of the list while
+    /// choosing) with the numbers the client's window has no place for:
+    /// ranged attack, accuracy, evasion and the elemental resistances.
+    fn combat_box(&mut self, art: &FieldArt, view: &ItemView, screen: (u32, u32)) {
+        const W: i32 = 118;
+        const STEP: i32 = 14;
+        const INSET: i32 = 7;
+        const UP: [f32; 4] = [0.6, 1., 0.6, 1.];
+        const DOWN: [f32; 4] = [1., 0.55, 0.5, 1.];
+        let tint = |change: i32| match change {
+            0 => WHITE,
+            1.. => UP,
+            _ => DOWN,
+        };
+        let (Some(menu), false) = (art.menu("equip"), view.combat.is_empty()) else {
+            return;
+        };
+        let mut t = art.place("equip", screen);
+        let (x, y, w, _) = menu.rect(0);
+        let mut left = x + w + 4;
+        if view.stage == ItemStage::Choose {
+            if let Some((x, _, w, _)) = art.menu("inventor").map(|m| m.rect(0)) {
+                left = x + w + CHOICE_OFFSET + 4;
+            }
+        }
+        // Kept on the screen, over the list if there is no other place.
+        t.ox += left as f32 * t.sx;
+        t.ox = t.ox.min(screen.0 as f32 - W as f32 * t.sx).max(0.);
+        t.oy += y as f32 * t.sy;
+        let rows = view.combat.len() + view.resists.len().div_ceil(2);
+        let frame = (0, 0, W, 2 * INSET + rows as i32 * STEP);
+        self.engine_box(t, frame);
+        let mut at = INSET;
+        for (label, value, change) in &view.combat {
+            let value = value.to_string();
+            let vw = art.text_width(&value);
+            self.owned_text(art, t, label, (INSET, at), GREY, W);
+            self.owned_text(art, t, &value, (W - INSET - vw, at), tint(*change), W);
+            at += STEP;
+        }
+        for (i, (value, change)) in view.resists.iter().enumerate() {
+            let cx = INSET + (i as i32 % 2) * (W / 2);
+            let cy = at + (i as i32 / 2) * STEP;
+            let glyph = crate::field::element_glyph(i);
+            let name = if self.font.draws(glyph) {
+                glyph.to_string()
+            } else {
+                crate::field::ELEMENTS[i].0.to_string()
+            };
+            self.owned_text(art, t, &name, (cx, cy), WHITE, W / 2);
+            self.owned_text(
+                art,
+                t,
+                &value.to_string(),
+                (cx + 20, cy),
+                tint(*change),
+                W / 2,
+            );
+        }
+    }
+
     /// A two-entry owned menu (`iuse`, `itmsortw`, `yesno`) with its cursor.
     #[allow(clippy::too_many_arguments)]
     fn small_menu(
@@ -510,6 +572,8 @@ mod tests {
             slot: 1,
             stats: (None, None),
             sheet: Vec::new(),
+            combat: Vec::new(),
+            resists: Vec::new(),
             help: Some("Pick a made-up thing.".into()),
             notice: None,
             hotkeys: String::new(),

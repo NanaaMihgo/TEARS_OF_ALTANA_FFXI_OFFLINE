@@ -852,12 +852,15 @@ pub fn wears_haste(bag: Bag) -> bool {
         || crate::gear_sets::swings(bag)
 }
 /// Whether the round `swing` of a bag may be one its save, which keeps the
-/// worn kept gear apart, does not allow: a kept weapon in the main hand, or a
-/// swing under way with a kept weapon in Sub or worn haste gear.
+/// worn kept gear and what is worn from a wardrobe apart, does not allow: such
+/// a weapon in the main hand, or a swing under way with one in Sub or worn
+/// haste gear.
 pub fn round_of_kept_gear(bag: Bag, swinging: bool) -> bool {
     bag.beside_weapon().is_some()
+        || bag.worn(Slot::Main).count > 0
         || swinging
             && (wears_haste(bag)
+                || bag.worn(Slot::Sub).count > 0
                 || bag
                     .equipped(Slot::Sub)
                     .is_some_and(|i| crate::kept_gear::family(i).is_some()))

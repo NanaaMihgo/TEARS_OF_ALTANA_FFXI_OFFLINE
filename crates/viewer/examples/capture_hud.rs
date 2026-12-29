@@ -194,6 +194,8 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
         slot: 1,
         stats: (Some(31), Some(24)),
         sheet: Vec::new(),
+        combat: Vec::new(),
+        resists: Vec::new(),
         help: Some("Pick a made-up thing.".into()),
         notice: None,
         hotkeys: String::new(),

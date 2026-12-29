@@ -392,26 +392,28 @@ impl State {
         (self.gear(Mod::BurstBonus) + self.gear(Mod::KeptBurstBonus)).min(40)
             + self.gear(Mod::BurstBonusUncapped)
     }
-    /// How the worn gear's magic evasion moves the chance to land (in
-    /// percent) of an enemy's spell of an element on the player.
-    pub(super) fn gear_evasion_shift(&self, native: u16, caster: u8) -> i16 {
-        let element = crate::magic_hit::spell(native).map(|row| row.element);
+    /// The worn gear's (and the meal's) magic evasion against an element.
+    pub(super) fn gear_element_evasion(&self, element: u8) -> i32 {
         // LandSandBoat's bar spells are evasion of their element; the gear's
         // part of one counts here.
         let bar = self
             .real_magic
             .complete_effects()
             .at(0, 1)
-            .is_some_and(|b| element == Some(((b.spell - 60) % 6) as u8));
-        let evasion = self.gear(Mod::MagicEvasion)
-            + if bar {
-                self.gear(Mod::BarspellEvasion)
-            } else {
-                0
-            }
-            + element
-                .and_then(Mod::element_evasion)
-                .map_or(0, |m| self.gear(m));
+            .is_some_and(|b| element == ((b.spell - 60) % 6) as u8);
+        let gear = Mod::element_evasion(element).map_or(0, |m| self.gear(m));
+        gear + if bar {
+            self.gear(Mod::BarspellEvasion)
+        } else {
+            0
+        }
+    }
+    /// How the worn gear's magic evasion moves the chance to land (in
+    /// percent) of an enemy's spell of an element on the player.
+    pub(super) fn gear_evasion_shift(&self, native: u16, caster: u8) -> i16 {
+        let element = crate::magic_hit::spell(native).map(|row| row.element);
+        let evasion =
+            self.gear(Mod::MagicEvasion) + element.map_or(0, |e| self.gear_element_evasion(e));
         let threshold = crate::control_magic::resist_threshold(
             caster,
             crate::melee_skills::career_level(self.career),

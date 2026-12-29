@@ -2169,6 +2169,109 @@ pub(super) mod tests {
             }
         }
     }
+    /// The equipment screen names the combat numbers and what a tried piece
+    /// changes; item lists show fifteen rows, and the selected one always.
+    #[test]
+    fn equipment_numbers_and_long_lists_are_drawn() {
+        let Some(font) = font() else {
+            return;
+        };
+        let row = |i: u32, hit| crate::field::ItemRow {
+            item: Some(i),
+            label: format!("Piece {i}"),
+            count: 1,
+            equipped: false,
+            dim: false,
+            choose: hit,
+        };
+        let mut view = crate::field::ItemView {
+            screen: ItemScreen::Equipment,
+            bag: "Equipment".into(),
+            used: 1,
+            capacity: 30,
+            rows: vec![row(1, Hit::ChooseWeapon(Some(1)))],
+            selected: 0,
+            top: 0,
+            stage: crate::field::ItemStage::Choose,
+            info: None,
+            slots: (0..16).map(|i| (None, Hit::GearSlot(i))).collect(),
+            slot: 1,
+            stats: (Some(310), Some(205)),
+            sheet: Vec::new(),
+            combat: vec![("Attack", 310, 12), ("Evasion", 188, -7)],
+            resists: (0..8).map(|i| (40 + i, 0)).collect(),
+            help: None,
+            notice: None,
+            hotkeys: String::new(),
+            frame: 0,
+            focus_ticks: 0,
+        };
+        let equipment = Model {
+            modal: Some(Modal::Equipment {
+                slot: 0,
+                slots: vec![],
+                choices: vec![],
+                selected: None,
+                details: vec![],
+                status: String::new(),
+                defense: 0,
+                equip_enabled: false,
+                owner: None,
+            }),
+            ..model()
+        };
+        let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+        hud.set_modern_fonts(font, None).unwrap();
+        hud.set_modern(Some(state()));
+        hud.set_field(FieldState {
+            items: Some(view.clone()),
+            ..FieldState::default()
+        });
+        hud.update_game(equipment, (1920, 1080), 1.).unwrap();
+        let lines = hud.visible_lines();
+        for want in ["Attack", "310", "+12", "188", "-7", "40", "47"] {
+            assert!(lines.iter().any(|l| l == want), "{want}: {lines:?}");
+        }
+        view.screen = ItemScreen::Items;
+        view.stage = crate::field::ItemStage::Browse;
+        view.rows = (0..40).map(|i| row(i, Hit::ChooseItem(i))).collect();
+        for (selected, top) in [(0, 0), (9, 0), (39, 30)] {
+            (view.selected, view.top) = (selected, top);
+            hud.set_field(FieldState {
+                items: Some(view.clone()),
+                ..FieldState::default()
+            });
+            let modal = Modal::Items {
+                bag_capacity: 30,
+                choices: vec![],
+                selected: None,
+                label: String::new(),
+                details: vec![],
+                quantity: 1,
+                owned: 1,
+                use_label: String::new(),
+                use_blocker: None,
+                discard_blocker: None,
+                confirmation: None,
+                pending: 0,
+                pending_details: None,
+                collect_enabled: false,
+            };
+            hud.update_game(
+                Model {
+                    modal: Some(modal),
+                    ..model()
+                },
+                (1920, 1080),
+                1.,
+            );
+            let shown = (0..40)
+                .filter(|i| hud.modal_hit_center(Hit::ChooseItem(*i)).is_some())
+                .collect::<Vec<_>>();
+            assert_eq!(shown.len(), crate::field::MODERN_ITEM_ROWS);
+            assert!(shown.contains(&(selected as u32)), "{selected}: {shown:?}");
+        }
+    }
     /// re834: the career sub-pages, the equipment details and the quantity
     /// step answer the pointer with the Classic pages' hits, and a command
     /// the engine refuses has no target.
@@ -2354,6 +2457,8 @@ pub(super) mod tests {
             slot: 0,
             stats: (None, None),
             sheet: Vec::new(),
+            combat: Vec::new(),
+            resists: Vec::new(),
             help: None,
             notice: None,
             hotkeys: String::new(),

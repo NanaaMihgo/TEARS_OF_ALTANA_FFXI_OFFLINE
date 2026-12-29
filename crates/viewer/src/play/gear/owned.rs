@@ -253,6 +253,7 @@ impl PlayState {
             .flatten()
             .map(str::to_owned);
         let now = self.clock.ticks();
+        let numbers = self.gear_numbers();
         ItemView {
             screen: ItemScreen::Equipment,
             bag: self
@@ -275,13 +276,15 @@ impl PlayState {
             }),
             slots,
             slot: element,
-            stats: (None, Some(defense)),
+            stats: (numbers.attack(), Some(numbers.defense().unwrap_or(defense))),
+            combat: numbers.combat(),
+            resists: numbers.resists(),
             sheet: if self.companion_gear.is_none() && self.career.main().is_some() {
                 const LABELS: [&str; 9] =
                     ["HP", "MP", "STR", "DEX", "VIT", "AGI", "INT", "MND", "CHR"];
                 LABELS
                     .into_iter()
-                    .zip(self.player_sheet())
+                    .zip(numbers.own)
                     .map(|(label, (own, bonus))| (label, own, bonus))
                     .collect()
             } else {
@@ -320,6 +323,43 @@ mod tests {
         assert_eq!(element(Slot::Feet), 16);
     }
 
+    /// The numbers are the host's; a piece looked at but not worn yet moves
+    /// them, and worn it is what they say.
+    #[test]
+    fn the_equipment_numbers_are_the_hosts_and_follow_a_piece_tried_on() {
+        use world_core::jobs::Job;
+        let (mut play, scene, _) = super::super::super::tests::martial_ui_fixture(Job::Samurai);
+        let mut saved = play.snapshot(scene);
+        assert!(saved.data_mut().inventory.add(Item::BronzeHarness, 1));
+        play.restore(saved, scene).unwrap();
+        play.set_field_art(Some(super::super::super::items::owned::tests::item_art()));
+        if play.paused {
+            play.toggle_pause();
+        }
+        play.key(KeyCode::KeyI, false);
+        play.gear_slot = Slot::Body;
+        let v = play.field_hud("T").items;
+        let v = v.unwrap_or_else(|| panic!("{:?}", play.game_modal()));
+        let bare = play.combat_sheet().unwrap();
+        assert_eq!(v.combat[0], ("Attack", i32::from(bare.attack), 0));
+        assert_eq!(v.combat[1], ("Defense", i32::from(bare.defense), 0));
+        assert_eq!(v.combat[5], ("Evasion", i32::from(bare.evasion), 0));
+        assert_eq!((v.combat.len(), v.resists.len()), (6, 8));
+        play.key(KeyCode::Enter, false);
+        play.key(KeyCode::ArrowDown, false);
+        let v = play.field_hud("T").items.unwrap();
+        let (name, tried, gain) = v.combat[1];
+        assert_eq!(name, "Defense");
+        assert!(gain > 0 && tried == i32::from(bare.defense) + gain);
+        play.key(KeyCode::Enter, false);
+        assert_eq!(
+            play.inventory.equipped(Slot::Body),
+            Some(Item::BronzeHarness)
+        );
+        let v = play.field_hud("T").items.unwrap();
+        assert_eq!(v.combat[1], ("Defense", tried, 0));
+        assert_eq!(play.combat_sheet().unwrap().defense as i32, tried);
+    }
     #[test]
     fn owned_equipment_grid_walks_the_nav_opens_candidates_equips_and_backs_out() {
         use ui::field::ItemStage;
@@ -375,7 +415,6 @@ mod tests {
         let v = play.field_hud("T").items.unwrap();
         assert_eq!(v.stage, ItemStage::Browse, "back on the grid");
         assert_eq!(v.slots[2].0, Some(Item::BronzeHarness as u32));
-        assert_eq!(v.stats.1, Some(play.inventory.loadout.defense()));
         // Pointer: another slot selects, the focused slot opens; cancel backs out.
         let shown = play.game_modal().unwrap();
         assert!(play.modal_input(&shown, ui::game::Hit::GearSlot(Slot::Head as u8)));

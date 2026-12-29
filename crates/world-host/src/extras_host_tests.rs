@@ -15,14 +15,14 @@ use world_core::{
     warp_network as wn,
 };
 
-fn camera() -> save::Camera {
+pub(crate) fn camera() -> save::Camera {
     save::Camera {
         yaw: 0.,
         pitch: 0.35,
         distance: 6.,
     }
 }
-fn western_adoulin() -> Authority {
+pub(crate) fn western_adoulin() -> Authority {
     let c = world_core::lsb_npcs::row(world_core::soa::BRENTON)
         .unwrap()
         .position;
@@ -48,7 +48,7 @@ fn western_adoulin() -> Authority {
     );
     Authority::new_area(floor, Vec2::ZERO, scene, definition).unwrap()
 }
-fn temp_root(tag: &str) -> std::path::PathBuf {
+pub(crate) fn temp_root(tag: &str) -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!(
         "ffxi-re846-{tag}-{}-{}-{}",
         std::process::id(),
@@ -351,6 +351,74 @@ fn a_kept_main_weapon_rides_in_its_own_entry() {
     host.continue_character(&mut entry).unwrap();
     assert_eq!(host.state().inventory.count(Item::SturdyAxe), 1);
     assert_eq!(host.state().inventory.weapon, hand);
+    drop(host);
+    drop(entry);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// What is worn from a Mog Wardrobe is saved in it and worn again after a
+/// Continue, with a full inventory too: weapon and armour, once each. A lost
+/// `.room` file costs what lay in the wardrobe and no more.
+#[test]
+fn wardrobe_pieces_are_worn_again_after_a_continue() {
+    use world_core::{loadout::Slot, mog_bags};
+    let root = temp_root("wardrobe-worn");
+    let store = save::SaveStore::new(&root, wn::scene(256).unwrap());
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    entry
+        .enter_with_starting_job("Wayfarer".into(), Appearance::Default, Some(Job::Warrior))
+        .unwrap();
+    host.begin_campaign_character(&entry, Some(Campaign::SanDoria))
+        .unwrap();
+    let mut cp = host.checkpoint();
+    let weapon = cp.inventory.weapon.expect("the starter weapon");
+    let mut worn = vec![(Slot::Main, weapon)];
+    // A kept piece and a plain one.
+    let career = cp.career;
+    cp.inventory.add(Item::BronzeHarness, 1);
+    cp.inventory
+        .equip_slot(Slot::Body, Some(Item::BronzeHarness), career);
+    worn.push((Slot::Body, Item::BronzeHarness));
+    worn.extend(
+        [Slot::Hands, Slot::Legs, Slot::Feet, Slot::RingLeft]
+            .into_iter()
+            .filter_map(|s| Some((s, cp.inventory.equipped(s)?))),
+    );
+    for (slot, item) in &worn {
+        let data = &mut *cp;
+        let (bag, bags) = (&mut data.inventory, &mut data.mog_room.bags);
+        bag.equip_slot(*slot, None, career);
+        let n = bag.count(*item);
+        assert!(bags.transfer(mog_bags::WARDROBES, bag, *item, 1, n, true));
+        bags.fetch(bag, *slot, *item).unwrap();
+        assert!(bag.equip_slot(*slot, Some(*item), career), "{item:?}");
+    }
+    for id in 1.. {
+        if cp.inventory.used() == cp.inventory.capacity() {
+            break;
+        }
+        if let Ok(other) = Item::decode(id) {
+            if world_core::drop_gear::sell_price(other).is_some() && cp.inventory.count(other) == 0
+            {
+                cp.inventory.add(other, 1);
+            }
+        }
+    }
+    host.restore(cp.clone()).unwrap();
+    host.save(&store, camera()).unwrap();
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(western_adoulin(), entry.gate(), store.clone());
+    host.continue_character(&mut entry).unwrap();
+    let state = host.state();
+    assert_eq!(state.inventory, cp.inventory);
+    assert_eq!(state.mog_room, cp.mog_room);
+    for (slot, item) in &worn {
+        assert_eq!(state.inventory.equipped(*slot), Some(*item));
+        assert_eq!(state.mog_room.bags.home(*slot), Some(mog_bags::WARDROBES));
+    }
     drop(host);
     drop(entry);
     let _ = fs::remove_dir_all(&root);

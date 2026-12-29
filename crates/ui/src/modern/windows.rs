@@ -1411,8 +1411,8 @@ impl Painter<'_> {
         let Some(view) = view else {
             return;
         };
-        let rows_n = crate::field::ITEM_ROWS;
-        let row_h = 30.;
+        let rows_n = crate::field::MODERN_ITEM_ROWS;
+        let row_h = crate::field::MODERN_ITEM_PITCH;
         let (x, y, w) = (24., 34., 450.);
         let pane_h = 96.;
         let h = 40. + rows_n as f32 * row_h + pane_h + 34.;
@@ -1426,17 +1426,17 @@ impl Painter<'_> {
             false,
         );
         let item_art = self.art.items;
-        let top = view.top.min(view.rows.len().saturating_sub(1));
+        let top = view.top.min(view.rows.len().saturating_sub(rows_n));
         for (i, row) in view.rows.iter().enumerate().skip(top).take(rows_n) {
             let ry = y + 37. + (i - top) as f32 * row_h;
             if i == view.selected {
-                self.selected_row(x + 24., ry, w - 38., row_h - 3.);
+                self.selected_row(x + 24., ry, w - 38., row_h - 1.);
             }
-            self.hit(x + 24., ry, w - 38., row_h - 3., row.choose);
+            self.hit(x + 24., ry, w - 38., row_h - 1., row.choose);
             let entry = row.item.and_then(|id| item_art.and_then(|a| a.get(id)));
             if let Some(e) = entry {
-                let side = self.u(24.);
-                let r = R::new(self.u(x + 32.), self.u(ry + 1.5), side, side);
+                let side = self.u(17.);
+                let r = R::new(self.u(x + 32.), self.u(ry + 1.), side, side);
                 image(
                     self.canvas(),
                     &e.icon.rgba,
@@ -1463,18 +1463,18 @@ impl Painter<'_> {
             } else {
                 TEXT
             };
-            let name = self.fit(&name, 16., false, 300.);
-            self.text(&name, x + 64., ry + 20., 16., rgb, false);
+            let name = self.fit(&name, 13., false, 320.);
+            self.text(&name, x + 55., ry + 14., 13., rgb, false);
             if row.equipped {
-                self.text("E", x + 26., ry + 20., 11., TEXT_GOLD, false);
+                self.text("E", x + 25., ry + 14., 10., TEXT_GOLD, false);
             }
             let stackable = entry.is_none_or(|e| e.stack > 1) || row.count > 1;
             if stackable && row.count > 0 {
                 self.text_right(
                     &row.count.to_string(),
                     x + w - 24.,
-                    ry + 20.,
-                    15.,
+                    ry + 14.,
+                    13.,
                     TEXT,
                     false,
                 );
@@ -1769,6 +1769,8 @@ fn items_view_from(model: &Model) -> Option<ItemView> {
         slot: 0,
         stats: (None, None),
         sheet: Vec::new(),
+        combat: Vec::new(),
+        resists: Vec::new(),
         help: None,
         notice: None,
         hotkeys: String::new(),

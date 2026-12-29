@@ -375,6 +375,20 @@ impl PlayState {
     /// the arrow keys do, so every row can be reached with the mouse. True
     /// when a list took the wheel (the camera does not zoom then).
     pub fn list_wheel(&mut self, amount: f32) -> bool {
+        // The storage window's list may be hundreds of rows long.
+        if self.inventory_open && self.storage_menu.is_some() && amount.is_finite() {
+            self.hud_nav.list_wheel += amount;
+            while self.hud_nav.list_wheel.abs() >= 1. {
+                let up = self.hud_nav.list_wheel > 0.;
+                self.hud_nav.list_wheel -= self.hud_nav.list_wheel.signum();
+                self.storage_key(if up {
+                    KeyCode::ArrowUp
+                } else {
+                    KeyCode::ArrowDown
+                });
+            }
+            return true;
+        }
         if self.hud_nav.list.is_none() || !amount.is_finite() {
             self.hud_nav.list_wheel = 0.;
             return false;

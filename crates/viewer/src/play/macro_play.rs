@@ -707,6 +707,10 @@ impl PlayState {
                 self.open_treasure();
                 Ok(())
             }
+            Act::OpenCraftingSatchel => {
+                self.open_crafting_satchel();
+                Ok(())
+            }
             Act::OpenBag(bag) => {
                 self.open_mog_bag(bag);
                 Ok(())

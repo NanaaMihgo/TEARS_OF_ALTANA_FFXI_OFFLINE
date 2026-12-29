@@ -401,6 +401,7 @@ pub mod melee_skills;
 pub mod support_magic;
 
 pub mod ability_effects;
+pub mod account_bank;
 pub mod job_abilities;
 pub mod job_traits;
 pub mod job_traits_extra;

@@ -185,6 +185,8 @@ pub enum Act {
     OpenTreasure,
     /// `/satchel`, `/sack`, `/case`, `/wardrobe 1`-`8`: a carried Mog bag.
     OpenBag(u8),
+    /// `/craftsatchel`: the crafting satchel.
+    OpenCraftingSatchel,
     /// Records of Eminence: the objectives, and the sparks held (`/roe`).
     Eminence,
     /// `/widescan`: the large map with its Wide Scan list.
@@ -524,6 +526,7 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "map" => Ok(Step::Act(Act::OpenMap)),
         "treasure" | "lootpool" => Ok(Step::Act(Act::OpenTreasure)),
         "satchel" => Ok(Step::Act(Act::OpenBag(0))),
+        "craftsatchel" | "craftingsatchel" => Ok(Step::Act(Act::OpenCraftingSatchel)),
         "sack" => Ok(Step::Act(Act::OpenBag(1))),
         "case" => Ok(Step::Act(Act::OpenBag(2))),
         "wardrobe" => match rest.trim() {
@@ -1017,6 +1020,7 @@ mod tests {
         assert_eq!(act("/map"), Act::OpenMap);
         assert_eq!(act("/treasure"), Act::OpenTreasure);
         assert_eq!(act("/sack"), Act::OpenBag(1));
+        assert_eq!(act("/craftsatchel"), Act::OpenCraftingSatchel);
         assert_eq!(act("/wardrobe 8"), Act::OpenBag(10));
         assert_eq!(act("/roe"), Act::Eminence);
         assert_eq!(act("/widescan"), Act::OpenWideScan);

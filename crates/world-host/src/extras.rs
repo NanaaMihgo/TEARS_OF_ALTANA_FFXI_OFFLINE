@@ -855,6 +855,8 @@ fn apply_record(
             return;
         };
         if !k.items.is_empty() {
+            // A grip asks for the two-handed weapon a wardrobe gave.
+            crate::mog_room::wear(record, &[Slot::Main]);
             let journey = record.journey;
             let career = record.career;
             let mut bag = record.inventory;

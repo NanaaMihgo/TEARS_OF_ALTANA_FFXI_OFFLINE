@@ -255,6 +255,8 @@ impl PlayState {
             .iter()
             .chain(wardrobes)
             .filter_map(|s| s.item)
+            // What is worn from a wardrobe lies in no bag now.
+            .chain(Slot::ALL.iter().filter_map(|s| self.inventory.equipped(*s)))
             .filter(|i| {
                 // Whole names only: "Ring +1" is not "Ring".
                 crate::macros::name_key(self.item_name(*i)) == wanted

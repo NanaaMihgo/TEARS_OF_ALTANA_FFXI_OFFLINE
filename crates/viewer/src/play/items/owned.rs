@@ -463,6 +463,8 @@ impl PlayState {
             slot: 1,
             stats: (None, None),
             sheet: Vec::new(),
+            combat: Vec::new(),
+            resists: Vec::new(),
             help,
             notice: blocker,
             hotkeys: if menu.stage == Stage::Browse && menu.confirmation.is_none() {

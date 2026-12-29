@@ -19,7 +19,7 @@ impl Default for Storage {
         }
     }
 }
-pub(crate) fn storable(item: Item) -> bool {
+pub fn storable(item: Item) -> bool {
     // An item kept beside the save stays in the bag, but for equipment: the
     // storage record older builds read leaves it out ([`Storage::encode`])
     // and the host keeps it beside the save ([`Storage::kept`]).
@@ -78,6 +78,39 @@ impl Storage {
             }
         }
         Ok(())
+    }
+    /// Take up to `count` of `item` out; how many it took.
+    pub(crate) fn take(&mut self, item: Item, count: u16) -> u16 {
+        let Some(stack) = self.slots.iter_mut().find(|s| s.item == Some(item)) else {
+            return 0;
+        };
+        let taken = stack.count.min(count);
+        stack.count -= taken;
+        if stack.count == 0 {
+            *stack = Stack::default();
+        }
+        taken
+    }
+    /// Whether a character of `career` and `loot` rules may hold `item`, by
+    /// the same rules as its storage.
+    pub(crate) fn admits(
+        item: Item,
+        career: Career,
+        loot: crate::loot::Pool,
+    ) -> Result<(), String> {
+        if !storable(item) {
+            return Ok(());
+        }
+        let mut one = Self {
+            enabled: true,
+            ..Self::default()
+        };
+        one.slots[0] = Stack {
+            item: Some(item),
+            count: 1,
+        };
+        one.validate(career)?;
+        one.validate_loot(loot)
     }
     pub fn validate_loot(&self, loot: crate::loot::Pool) -> Result<(), String> {
         if (self.count(Item::YagudoFeather) > 0 || self.count(Item::RockSalt) > 0)

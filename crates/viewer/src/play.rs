@@ -237,6 +237,13 @@ pub struct PlayState {
     room_page: mog_room::Page,
     /// The routine the room moogle plays next (`asset_cache::mog_moogle`).
     pub moogle_cue: std::cell::Cell<Option<[u8; 4]>>,
+    /// The row of the open item list (items, storage, shop) that was selected
+    /// last ([`Self::list_row`]).
+    list_spot: std::cell::Cell<usize>,
+    /// The last word of the account bank shown (`account_bank::View::note`).
+    bank_note: u32,
+    /// The equipment screen's numbers ([`gear::numbers`]).
+    gear_numbers: std::cell::RefCell<Option<(gear::numbers::Key, gear::numbers::Numbers)>>,
     /// re794: the open merit menu (Abilities panel, N).
     merit_menu: Option<merits::MeritMenu>,
     /// re799: the open job point menu (Abilities panel or merit menu, O).
@@ -1008,6 +1015,9 @@ impl PlayState {
             room_menu: None,
             room_page: Default::default(),
             moogle_cue: Default::default(),
+            list_spot: Default::default(),
+            gear_numbers: Default::default(),
+            bank_note: 0,
             merit_menu: None,
             job_point_menu: None,
             synthesis_menu: None,
@@ -1883,12 +1893,18 @@ impl PlayState {
             ));
         }
         self.watch_mog_house_entrance(before);
+        // What settling the account bank moved, or why it refused.
+        let news = self.bank.note.clone();
+        if let Some((n, text)) = news.filter(|(n, _)| *n != self.bank_note) {
+            self.bank_note = n;
+            self.set_notice(Some(text));
+        }
         // re878: the line and the fight.
         self.fishing_tick(dt);
         // The running macro's next line.
         self.macro_tick();
         let moogle_menu =
-            self.room_menu.is_some() || self.storage_menu.is_some_and(|m| m.is_safe());
+            self.room_menu.is_some() || self.storage_menu.is_some_and(|m| m.is_moogles());
         if !self.in_mog_house() && (self.room.is_some() || moogle_menu && !self.with_moogle()) {
             self.clear_room();
         }
@@ -4671,6 +4687,20 @@ impl PlayState {
         }]
         .id;
         self.notice = None;
+    }
+    /// The selected row of an item list: `wanted`, or, once that is gone (the
+    /// last one stored, sold, used or dropped), the row that took its place.
+    fn list_row<T: Copy + PartialEq>(&self, rows: &[T], wanted: Option<T>) -> Option<T> {
+        let Some(wanted) = wanted else {
+            self.list_spot.set(0);
+            return rows.first().copied();
+        };
+        if let Some(at) = rows.iter().position(|r| *r == wanted) {
+            self.list_spot.set(at);
+            return Some(wanted);
+        }
+        let last = rows.len().checked_sub(1)?;
+        Some(rows[self.list_spot.get().min(last)])
     }
     /// Whether row `row` of the job list is a job the character does not have
     /// yet: grey, and not chosen.
@@ -17519,7 +17549,7 @@ mod tests {
         (play, scene, enemy)
     }
 
-    fn martial_ui_fixture(job: world_core::jobs::Job) -> (PlayState, u64, u32) {
+    pub(super) fn martial_ui_fixture(job: world_core::jobs::Job) -> (PlayState, u64, u32) {
         use world_core::{
             area::{Actor, Binding, Definition, Role},
             campaign::Campaign,
@@ -19431,6 +19461,111 @@ mod tests {
         play.open_mog_bag(3);
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none(), "{:?}", play.game_modal());
+    }
+    /// The cursor stays where it was in a list once its item is gone: on the
+    /// next one, not back at the top.
+    #[test]
+    fn the_cursor_goes_to_the_next_item_when_one_is_stored() {
+        use world_core::inventory::Item;
+        let mut play = campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            let cp = cp.data_mut();
+            cp.inventory.enable_loadout(cp.career, cp.journey).unwrap();
+            for item in [
+                Item::BronzeHarness,
+                Item::LeatherVest,
+                Item::Robe,
+                Item::BronzeCap,
+                Item::BronzeMittens,
+            ] {
+                assert!(cp.inventory.add(item, 1));
+            }
+        });
+        let selected = |play: &PlayState| match play.game_modal() {
+            Some(ui::game::Modal::Storage {
+                choices, selected, ..
+            }) => (
+                choices.iter().position(|c| Some(c.id) == selected).unwrap(),
+                choices.iter().map(|c| c.id).collect::<Vec<_>>(),
+            ),
+            other => panic!("{other:?}"),
+        };
+        play.open_mog_bag(0);
+        let (at, ids) = selected(&play);
+        assert!(ids.len() >= 4, "{ids:?}");
+        let second = 1;
+        for _ in at..second {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::End, false);
+        play.key(KeyCode::Enter, false);
+        let (now, left) = selected(&play);
+        assert_eq!(left.len(), ids.len() - 1);
+        assert_eq!((now, left[now]), (second, ids[second + 1]));
+        // The wheel steps the list.
+        assert!(play.list_wheel(1.));
+        assert_eq!(selected(&play).0, second - 1);
+        assert!(play.list_wheel(-1.));
+        // The last one stored leaves the cursor on the new last one.
+        for _ in 0..left.len() {
+            play.key(KeyCode::ArrowDown, false);
+        }
+        play.key(KeyCode::End, false);
+        play.key(KeyCode::Enter, false);
+        let (now, left) = selected(&play);
+        assert_eq!(now, left.len() - 1);
+        // The item list, when one is dropped, sold or used up.
+        play.key(KeyCode::Escape, false);
+        play.key(KeyCode::Escape, false);
+        if play.paused {
+            play.toggle_pause();
+        }
+        play.open_items();
+        let rows = play.item_choices();
+        play.items.as_mut().unwrap().selected = Some(rows[1]);
+        assert_eq!(play.selected_entry(), Some(rows[1]));
+        let Some(item) = Item::decode(rows[1].item_id()).ok() else {
+            panic!("a bag item");
+        };
+        let count = play.inventory.count(item);
+        assert_eq!(play.item_discard_blocker(item, count, count), None);
+        assert!(play.command(Command::DiscardItem {
+            item,
+            count,
+            expected: count,
+        }));
+        assert_eq!(play.selected_entry(), Some(rows[2]));
+    }
+
+    /// What has no place in the bag is found in the crafting satchel, which
+    /// opens like the other bags and says what it is.
+    #[test]
+    fn the_crafting_satchel_opens_from_the_field() {
+        use ui::game::Modal;
+        const SHANK: u16 = 2832;
+        let mut play = campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            let satchel = cp.data_mut().crafts.satchel_for_mut(SHANK);
+            assert!(satchel.add(SHANK, 2));
+        });
+        play.open_crafting_satchel();
+        let Some(Modal::Storage {
+            title,
+            choices,
+            blocker,
+            others,
+            ..
+        }) = play.game_modal()
+        else {
+            panic!("no satchel");
+        };
+        assert_eq!(title, "Crafting Satchel");
+        assert!(others, "Tab goes on to the other bags");
+        assert_eq!((choices.len(), choices[0].count), (1, 2));
+        assert_eq!(choices[0].label, world_core::crafting::item_name(SHANK));
+        assert_eq!(blocker.as_deref(), Some(storage::SATCHEL_HELP));
+        play.key(KeyCode::Enter, false);
+        assert_eq!(play.crafts.satchel_for(SHANK).count(SHANK), 2);
+        play.key(KeyCode::Escape, false);
+        assert!(play.game_modal().is_none());
     }
     #[test]
     fn mp_merit_selection_never_aliases_thief_adoption_when_keyboard_confirms_a_blocked_row() {

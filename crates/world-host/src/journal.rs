@@ -9275,6 +9275,11 @@ impl Drop for Lock {
 }
 /// The commit lock: an exclusive, nonblocking whole-file lock on `path`
 /// (`flock` on Linux, `LockFileEx` on Windows), created when absent.
+/// The revision a journal's bytes say, unchecked.
+pub(crate) fn revision_of(bytes: &[u8]) -> Option<u64> {
+    let rev = bytes.get(24..32)?.try_into().ok()?;
+    (&bytes[..8] == MAGIC).then_some(u64::from_le_bytes(rev))
+}
 pub(crate) fn lock(path: &Path) -> Result<Lock, String> {
     use std::fs::OpenOptions;
     let file = OpenOptions::new()

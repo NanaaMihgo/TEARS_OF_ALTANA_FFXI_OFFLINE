@@ -674,6 +674,39 @@ fn a_wardrobe_dresses_the_player_anywhere() {
     );
     assert_eq!(h.state.inventory.equipped(Slot::Body), Some(item));
     assert_eq!(h.state.mog_room.bags.wardrobe_count(item), 0);
+    // It takes no place, so a full inventory does not matter; and it goes
+    // back to its wardrobe when it comes off.
+    assert_eq!(h.state.inventory.stacked(item), had);
+    for id in 1.. {
+        if h.state.inventory.used() == h.state.inventory.capacity() {
+            break;
+        }
+        if let Ok(other) = Item::decode(id) {
+            if other != item {
+                h.state.as_mut().inventory.add(other, 1);
+            }
+        }
+    }
+    let full = h.state.inventory.stacks;
+    for on in [None, Some(item)] {
+        let next = match on {
+            None => Command::EquipSlot {
+                slot: Slot::Body,
+                item: None,
+            },
+            Some(_) => wear,
+        };
+        assert!(send(&mut h, next));
+        for _ in 0..61 {
+            h.advance(1. / 60.).unwrap();
+        }
+        assert_eq!(h.state.inventory.equipped(Slot::Body), on);
+        assert_eq!(h.state.inventory.stacks, full);
+        assert_eq!(
+            h.state.mog_room.bags.wardrobe_count(item),
+            u16::from(on.is_none())
+        );
+    }
 }
 
 /// The town of resident `id`, floored around it, the player beside it.

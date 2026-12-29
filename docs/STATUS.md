@@ -1331,11 +1331,27 @@ older than this feature does not show them.
 as the inventory, and the eight Mog Wardrobes 80 pieces of equipment each
 (`world_core::mog_bags`). ENGINE: every character has all of them and opens
 them anywhere, where the original gives them out one by one. The equipment
-window lists what the wardrobes hold; a piece worn from one takes a place in
-the inventory while it is worn and goes back when it is taken off, so a full
-inventory cannot dress from a wardrobe. A RARE item in a bag counts as held.
+window lists what the wardrobes hold; a piece worn from one takes no place in
+the inventory and keeps its own in the wardrobe, so a full inventory dresses
+from one too. Character companions wear from their own wardrobes the same way.
+A RARE item in a bag counts as held.
 They are kept beside the save with the Mog House room (`<file>.room`), which a
 build older than this feature leaves out.
+
+**The account bank** (`world_core::account_bank`, ENGINE-AUTHORED) is one store
+of 500 places for every character of a saves folder, in `account.bank` with a
+second copy `account.bank.bak`. It takes anything in the inventory or the
+crafting satchel, Rare and Ex items too, but not what the fishing creel holds.
+A transfer is the renaming of that file; the
+character's save remembers in `<file>.bank` which transfers it knows. A
+character that comes from a save that knows fewer (a crash, a failed save, an
+older save) is settled when it enters the world: what the bank has leaves the
+character, what left the bank and is not on the character goes back. With both
+copies damaged the bank stays closed and is not written over. Limits: what was
+got after an older save and then put into the bank stays there when that save
+is continued, and can be got again; materials the older save still has are not
+taken for what was made of them since; and a build older than this feature
+does not show the bank. Tested on files and on the host, not played.
 
 **Lines in the world** (`crates/viewer/src/world_lines.rs`, ENGINE-AUTHORED): an arc from
 each monster in a fight to the top of its enmity, as the host has it, and dots

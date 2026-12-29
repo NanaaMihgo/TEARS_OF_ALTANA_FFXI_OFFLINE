@@ -11735,6 +11735,11 @@ pub struct Bag {
     pub weapon: Option<Item>,
     expanded: bool,
     pub loadout: crate::loadout::Loadout,
+    /// The pieces worn straight from a Mog Wardrobe, by equipment slot. They
+    /// are owned ([`Self::count`]) and take no place in the bag; the wardrobe
+    /// each belongs to is `mog_bags::Record::home`. A save keeps them in
+    /// their wardrobes ([`Self::split_beside`]).
+    worn: [Stack; 16],
 }
 /// Legacy prototypes keep eight slots until an explicit campaign migration.
 pub const LEGACY_CAPACITY: usize = 8;
@@ -11748,6 +11753,7 @@ impl Default for Bag {
             weapon: None,
             expanded: false,
             loadout: Default::default(),
+            worn: [Stack::default(); 16],
         };
         bag.add(Item::TrainingSalve, 3);
         bag
@@ -11874,11 +11880,61 @@ impl Bag {
         }
         bag
     }
+    /// How many of `item` the character has on it: the bag's and what is worn
+    /// from a wardrobe.
     pub fn count(&self, item: Item) -> u16 {
+        self.stacks
+            .iter()
+            .chain(&self.worn)
+            .filter(|s| s.item == Some(item))
+            .fold(0u16, |total, stack| total.saturating_add(stack.count))
+    }
+    /// How many of `item` lie in the bag itself.
+    pub fn stacked(&self, item: Item) -> u16 {
         self.stacks
             .iter()
             .filter(|s| s.item == Some(item))
             .fold(0u16, |total, stack| total.saturating_add(stack.count))
+    }
+    /// What is worn from a wardrobe in `slot`.
+    pub fn worn(&self, slot: crate::loadout::Slot) -> Stack {
+        self.worn[slot as usize]
+    }
+    pub(crate) fn set_worn(&mut self, slot: crate::loadout::Slot, stack: Stack) {
+        self.worn[slot as usize] = stack;
+    }
+    /// The bag's own `item`, equipped in `slot`, becomes a piece worn from a
+    /// wardrobe and leaves its place.
+    pub(crate) fn lift_worn(&mut self, slot: crate::loadout::Slot, item: Item, count: u16) -> bool {
+        let Some(stack) = self
+            .stacks
+            .iter_mut()
+            .find(|s| s.item == Some(item) && s.count >= count && count > 0)
+        else {
+            return false;
+        };
+        stack.count -= count;
+        if stack.count == 0 {
+            *stack = Stack::default();
+        }
+        self.worn[slot as usize] = Stack {
+            item: Some(item),
+            count,
+        };
+        true
+    }
+    /// Take `count` of `item` from what is worn in `slot`.
+    fn spend_worn(&mut self, slot: crate::loadout::Slot, item: Item, count: u16) -> u16 {
+        let worn = &mut self.worn[slot as usize];
+        if worn.item != Some(item) {
+            return 0;
+        }
+        let taken = worn.count.min(count);
+        worn.count -= taken;
+        if worn.count == 0 {
+            *worn = Stack::default();
+        }
+        taken
     }
     pub fn validate(&self, journey: Journey) -> Result<(), String> {
         if !self.expanded
@@ -11892,7 +11948,7 @@ impl Bag {
             && self.weapon.is_some_and(|item| {
                 (item != Item::TrainingBlade && crate::equipment::definition(item).is_none())
                     || self.count(item) == 0
-                    || self.count(item) > stack_limit(item)
+                    || self.stacked(item) > stack_limit(item)
             })
         {
             return Err("Equipped weapon is not owned/valid.".into());
@@ -11937,10 +11993,13 @@ impl Bag {
     }
     pub fn add(&mut self, item: Item, count: u16) -> bool {
         if count == 0
-            || self
-                .count(item)
-                .checked_add(count)
-                .is_none_or(|n| n > stack_limit(item))
+            || if item.single_owned() {
+                self.count(item)
+            } else {
+                self.stacked(item)
+            }
+            .checked_add(count)
+            .is_none_or(|n| n > stack_limit(item))
         {
             return false;
         }
@@ -11979,7 +12038,7 @@ impl Bag {
         if next.count(item) == 1 {
             next.loadout.set(Slot::Ammo, None);
         }
-        if !next.remove(item, 1) {
+        if next.spend_worn(Slot::Ammo, item, 1) == 0 && !next.remove(item, 1) {
             return Err("Projectile payment refused".into());
         }
         *self = next;
@@ -12001,27 +12060,36 @@ impl Bag {
         if next.count(item) == 1 {
             next.loadout.set(Slot::Ammo, None);
         }
-        if !next.remove(item, 1) {
+        if next.spend_worn(Slot::Ammo, item, 1) == 0 && !next.remove(item, 1) {
             return false;
         }
         *self = next;
         true
     }
+    /// Take `count` of `item`, never one that is worn. The bag's own go
+    /// first, then a stack of ammunition worn from a wardrobe.
     pub fn remove(&mut self, item: Item, count: u16) -> bool {
         if self.count(item).saturating_sub(count) < self.equipped_count(item) {
             return false;
         }
-        let Some(stack) = self.stacks.iter_mut().find(|s| s.item == Some(item)) else {
-            return false;
-        };
-        if count == 0 || stack.count < count {
+        if count == 0 || self.count(item) < count {
             return false;
         }
-        stack.count -= count;
-        if stack.count == 0 {
-            *stack = Stack::default();
+        let mut left = count;
+        if let Some(stack) = self.stacks.iter_mut().find(|s| s.item == Some(item)) {
+            let taken = stack.count.min(left);
+            left -= taken;
+            stack.count -= taken;
+            if stack.count == 0 {
+                *stack = Stack::default();
+            }
         }
-        true
+        for slot in crate::loadout::Slot::ALL {
+            let kept = u16::from(self.equipped(slot) == Some(item));
+            let spare = self.worn[slot as usize].count.saturating_sub(kept);
+            left -= self.spend_worn(slot, item, left.min(spare));
+        }
+        left == 0
     }
     pub fn exchange(&mut self) -> bool {
         let mut next = *self;
@@ -12087,7 +12155,7 @@ impl Bag {
         }
         if item.is_some_and(|i| {
             self.count(i) == 0
-                || self.count(i) > stack_limit(i)
+                || self.stacked(i) > stack_limit(i)
                 || !crate::equipment::allowed(career, i)
         }) {
             return false;
@@ -12164,9 +12232,20 @@ impl Bag {
     /// re847: an equipped kept item leaves its equipment slot too (the
     /// equipment record is read by the older builds as well):
     /// [`Self::beside_equipped`] lists them; a kept main weapon leaves the
-    /// main hand ([`Self::beside_weapon`]).
+    /// main hand ([`Self::beside_weapon`]). So does what is worn from a
+    /// wardrobe: the save keeps it there (`mog_bags::Record::stowed`).
     pub fn split_beside(self) -> (Self, Vec<(u8, Item, u16)>) {
         let mut bag = self;
+        for slot in crate::loadout::Slot::ALL {
+            if std::mem::take(&mut bag.worn[slot as usize]) == Stack::default() {
+                continue;
+            }
+            if slot == crate::loadout::Slot::Main {
+                bag.weapon = None;
+            } else {
+                bag.loadout.set(slot, None);
+            }
+        }
         let mut kept = Vec::new();
         for (slot, stack) in bag.stacks.iter_mut().enumerate() {
             if let Some(item) = stack.item.filter(|i| i.kept_beside()) {
@@ -12184,9 +12263,10 @@ impl Bag {
         }
         (bag, kept)
     }
-    /// The kept weapon held in the main hand, if any.
+    /// The bag's kept weapon held in the main hand, if any.
     pub fn beside_weapon(&self) -> Option<Item> {
-        self.weapon.filter(|i| i.kept_beside())
+        self.weapon
+            .filter(|i| i.kept_beside() && self.worn[0] == Stack::default())
     }
     /// Put the kept weapon [`Self::beside_weapon`] named back in the main
     /// hand: only when the bag holds it, the hand is empty, the career may
@@ -12215,7 +12295,7 @@ impl Bag {
             .filter_map(|slot| {
                 self.loadout
                     .get(slot)
-                    .filter(|i| i.kept_beside())
+                    .filter(|i| i.kept_beside() && self.worn[slot as usize] == Stack::default())
                     .map(|i| (slot, i))
             })
             .collect()
@@ -12338,6 +12418,7 @@ impl Bag {
             weapon: None,
             expanded: false,
             loadout: Default::default(),
+            worn: [Stack::default(); 16],
         };
         Self::decode_rows(
             &mut bag.stacks[..LEGACY_CAPACITY],
