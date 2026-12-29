@@ -120,6 +120,7 @@ are here.
   time.
 - The crafting satchel can be opened like any other bag (Tab, or
   `/craftsatchel`) and explains what it is.
+- When an area does not load, the reason is also written to the game's log.
 
 **New in rc22** (the baked game data is the same as in rc21).
 

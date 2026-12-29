@@ -35,6 +35,15 @@ fn label_admits(labelled: usize, known: bool, height: f32) -> bool {
     height.is_finite() && (0.2..=32.).contains(&height) && (known || labelled < LABEL_BOUND)
 }
 
+fn note_height(heights: &mut std::collections::BTreeMap<u32, f32>, id: u32, height: f32) {
+    if label_admits(heights.len(), heights.contains_key(&id), height) {
+        heights.insert(id, height);
+    } else {
+        heights.remove(&id);
+        log::debug!("actor {id:#010x} (height {height}): the ordinary label height");
+    }
+}
+
 /// Name colour classes and their `menu ncol` indices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -236,19 +245,11 @@ impl Nameplates {
     pub fn set_creature_rival(&mut self) {
         self.rival_height = 2.95;
     }
-    pub fn set_actor_height(&mut self, id: u32, height: f32) -> Result<(), String> {
-        if !label_admits(
-            self.actor_heights.len(),
-            self.actor_heights.contains_key(&id),
-            height,
-        ) {
-            return Err(format!(
-                "Invalid area label height/count (actor {id:#010x}, height {height}, {} labelled).",
-                self.actor_heights.len()
-            ));
-        }
-        self.actor_heights.insert(id, height);
-        Ok(())
+    /// The label height of a drawn body. A body too flat, too tall or too
+    /// many to measure (the Symphonic Curator's is a marker a few millimetres
+    /// high) keeps the ordinary height: a name never stops an area loading.
+    pub fn set_actor_height(&mut self, id: u32, height: f32) {
+        note_height(&mut self.actor_heights, id, height);
     }
     /// re763: forget a body presentation let go (a streamed town
     /// resident): its height and its label.
@@ -1019,6 +1020,17 @@ mod tests {
         assert!(label_admits(area + 6, true, 1.7));
         for bad in [0.1, 33., f32::NAN, f32::INFINITY] {
             assert!(!label_admits(0, false, bad));
+        }
+    }
+    #[test]
+    fn a_marker_body_keeps_the_ordinary_label_height() {
+        let mut heights = Default::default();
+        note_height(&mut heights, 1, 1.2);
+        assert_eq!(body_height(&heights, 1.75, 1), 1.2);
+        let ordinary = body_height(&heights, 1.75, 2);
+        for odd in [0.003, 40., f32::NAN] {
+            note_height(&mut heights, 2, odd);
+            assert_eq!(body_height(&heights, 1.75, 2), ordinary);
         }
     }
     #[test]

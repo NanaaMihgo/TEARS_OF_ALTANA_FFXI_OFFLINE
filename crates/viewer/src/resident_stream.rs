@@ -659,7 +659,8 @@ pub fn label_height(
     let mesh = npc.animation.mesh().map_err(|e| e.to_string())?;
     let bound = mesh.bounds().ok_or("resident mesh is empty")?;
     let height = npc.local.transform_point3(Vec3::from(bound.max)).y;
-    plates.set_actor_height(npc.id, height)
+    plates.set_actor_height(npc.id, height);
+    Ok(())
 }
 
 #[cfg(test)]

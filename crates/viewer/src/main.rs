@@ -3028,6 +3028,7 @@ impl App {
             let message = travel_refusal(intent, recovery, pending, &error);
             if let Some(menu) = &mut self.worlds {
                 menu.open = true;
+                log::error!("the area did not load: {message}");
                 menu.error = Some(message);
                 self.reset_hud_page();
             } else if let Some(Mode::Play { state, .. }) = &mut self.mode {
@@ -3328,6 +3329,7 @@ impl App {
                         receipt.validate(caps, profile.identity(), profile.appearance)
                     })();
                     if let Err(error) = validated {
+                        log::error!("the area did not load: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                         return;
@@ -3351,6 +3353,7 @@ impl App {
                     self.cancel_exit();
                 }
                 self.worlds.as_mut().unwrap().open = true;
+                log::error!("the area did not load: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -3463,6 +3466,7 @@ impl App {
                 if !matches!(pending.intent, WorldIntent::PuppetmasterTrial) {
                     self.cancel_exit();
                 }
+                log::error!("the area did not load: {error}");
                 self.worlds.as_mut().unwrap().error = Some(error);
                 self.reset_hud_page();
             }
@@ -4464,7 +4468,7 @@ impl App {
                 let mesh = npc.animation.mesh().map_err(|e| e.to_string())?;
                 let bound = mesh.bounds().ok_or("Area presentation mesh is empty.")?;
                 let height = npc.local.transform_point3(Vec3::from(bound.max)).y;
-                nameplates.set_actor_height(npc.id, height)?;
+                nameplates.set_actor_height(npc.id, height);
             }
         }
         if let Some(p) = presentation.as_ref() {
@@ -4478,7 +4482,7 @@ impl App {
                     .as_ref()
                     .and_then(|a| a.actor(b.id))
                     .ok_or("Landscape anchor has no actor")?;
-                nameplates.set_actor_height(b.id, a.height)?;
+                nameplates.set_actor_height(b.id, a.height);
             }
         }
         let mut effects = effects::Effects::new(&ctx.device, &ctx.queue, ctx.config.format);
@@ -5291,6 +5295,7 @@ impl App {
             match input {
                 world_menu::Input::Select(index) => {
                     if let Err(error) = self.choose_world(index) {
+                        log::error!("the area did not load: {error}");
                         self.worlds.as_mut().unwrap().error = Some(error);
                         self.reset_hud_page();
                     }
@@ -8239,7 +8244,10 @@ impl App {
                         menu.current = saved.index;
                         menu.selected = saved.index;
                     }
-                    Err(error) => menu.error = Some(error),
+                    Err(error) => {
+                        log::error!("the area did not load: {error}");
+                        menu.error = Some(error);
+                    }
                     Ok(None) => {
                         // Gate C1: a character without a journey starts in its
                         // nation's engine-authored start zone when the catalog
