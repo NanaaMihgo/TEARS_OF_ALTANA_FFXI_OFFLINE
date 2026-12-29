@@ -14,6 +14,7 @@
 # The quests that exist only in the client (quest-chains.tsv): the Rusty Key,
 # Shelling Piece and Copper Key they pass along and Ken's Escort Award.
 # Columns: kind(item|key)  id  name
+item	5126	Muddy Siredon
 item	560	Zeruhn Soot
 item	1015	Sand Bat Fang
 item	4527	Marys Milk

@@ -1346,16 +1346,24 @@ pub fn colour(weather: u8) -> Option<u8> {
     }
 }
 
-/// The items the quests' events name through their parameters (the events
-/// cache keeps their owned names): a step's parameters that are item
-/// numbers (256 and up; smaller values are counts and options).
+/// The items residents' lines and the quests' events name through their
+/// parameters (the events cache keeps their owned names): the parameters
+/// that are item numbers (256 and up; smaller values are counts and
+/// options), and what the quests take, hand out and pay with.
 pub fn message_items() -> Vec<u32> {
-    let mut out: Vec<u32> = chains()
-        .iter()
-        .flat_map(|c| &c.steps)
+    let steps = || chains().iter().flat_map(|c| &c.steps);
+    let handed = steps()
+        .flat_map(|s| s.trade.iter().chain(&s.gifts))
+        .map(|(item, _)| *item)
+        .chain(chains().iter().filter_map(|c| c.item))
+        .chain(crate::support_job::ITEMS.map(|i| i as u16))
+        .map(u32::from);
+    let mut out: Vec<u32> = steps()
         .flat_map(|s| s.params)
         .filter_map(|p| u32::try_from(p).ok())
+        .chain(handed)
         .filter(|p| (256..65536).contains(p))
+        .chain(crate::lsb_talk::message_items())
         .collect();
     out.sort_unstable();
     out.dedup();

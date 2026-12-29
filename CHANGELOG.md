@@ -53,6 +53,15 @@ are here.
   when first shown instead of all being held from the start.
   Memory no longer grows by about 45 MB with every new area: townspeople of
   one race share their animations and emotes instead of each keeping a copy.
+- Songs for the party (Minuet, Paeon, March, Ballad and the others) can be
+  sung: they were refused because they have no single target. `/ma "Valor
+  Minuet"` finds the song by its name, `/ma` finds an avatar by its name.
+- Singing, ninjutsu, Blue Magic and Geomancy show their casting motion.
+- People name the items and key items they talk about: many lines had a gap
+  where the name belongs ("I next desire ."). Quest hints and hand-overs name
+  every item instead of showing its number.
+- A long message in the Modern log opens as many rows as it needs; its first
+  row was hidden.
 - Your support job works at its own level, up to your main job's level (99/99).
   One hour abilities stay with the main job.
 - Experience: 100 for a monster of your level, 30 more for each level above you,

@@ -863,7 +863,8 @@ pub fn label_matches(label: &str, wanted: &str) -> bool {
     if wanted.is_empty() {
         return false;
     }
-    let label = ["Pet: ", "Ready: "]
+    // A row's own heading or verb ("Sing Valor Minuet") is not the name.
+    let label = ["Pet: ", "Ready: ", "Sing ", "Summon "]
         .iter()
         .find_map(|h| label.strip_prefix(h))
         .unwrap_or(label);
@@ -1313,6 +1314,11 @@ mod tests {
         assert!(!label_matches("Spell II", &name_key("Spell")));
         assert!(!label_matches("Spell", ""));
         assert!(label_matches("Pet: Fight", &name_key("Fight")));
+        assert!(label_matches(
+            "Sing Valor Minuet",
+            &name_key("Valor Minuet")
+        ));
+        assert!(label_matches("Summon Ifrit", &name_key("Ifrit")));
         assert!(label_matches("Ready: Foot Kick", &name_key("foot kick")));
         assert_eq!(digit_index(KeyCode::Digit1), Some(0));
         assert_eq!(digit_index(KeyCode::Digit0), Some(9));

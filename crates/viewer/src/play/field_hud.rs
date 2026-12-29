@@ -823,6 +823,16 @@ impl PlayState {
             if let Some(song) = super::bard::song_row(row.id)
                 .filter(|_| matches!(self.hud_nav.list, Some(ListKind::Songs)))
             {
+                if super::bard::for_the_party(song) {
+                    self.close_field_list();
+                    let accepted = self.sing_to_the_party(song);
+                    self.hud_nav.sounds.push(if accepted {
+                        UiSound::Confirm
+                    } else {
+                        UiSound::Error
+                    });
+                    return KeyAction::Handled;
+                }
                 self.hud_nav.sub_target_return = self.hud_nav.list.map(|kind| (kind, row.id));
                 self.close_field_list();
                 self.begin_sub_target(super::sub_target::SubAction::Song(song));

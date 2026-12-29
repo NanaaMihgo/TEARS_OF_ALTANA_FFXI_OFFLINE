@@ -560,6 +560,28 @@ pub fn scripts() -> &'static [Script] {
     })
 }
 
+/// The item numbers (256 and up) among the parameters of the residents'
+/// events, those a condition chooses included. A few are other large
+/// numbers; the name such a one gets is never shown.
+pub fn message_items() -> Vec<u32> {
+    fn numbers(e: &Expr, out: &mut Vec<u32>) {
+        match e {
+            Expr::Num(n) if n.fract() == 0. && (256. ..65536.).contains(n) => out.push(*n as u32),
+            Expr::Fact(_, parts) | Expr::Op(_, parts) => {
+                parts.iter().for_each(|p| numbers(p, out));
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for choice in scripts().iter().flat_map(Script::choices) {
+        if let Talk::Event { params, .. } = &choice.talk {
+            params.iter().for_each(|p| numbers(p, &mut out));
+        }
+    }
+    out
+}
+
 /// The talk of LandSandBoat entity `lsb_id`.
 pub fn by_lsb_id(lsb_id: u32) -> Option<&'static Script> {
     let rows = scripts();

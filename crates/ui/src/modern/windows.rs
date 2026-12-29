@@ -253,6 +253,24 @@ pub(super) fn log_rows(field: &FieldState, state: &ModernState) -> (usize, usize
     }
 }
 
+/// The rows the log opens for its last `open` messages, each taking
+/// `taken` rows when wrapped: never fewer than `open`, at most `most`.
+fn open_rows(taken: &[usize], open: usize, most: usize) -> usize {
+    let last: usize = taken.iter().rev().take(open).sum();
+    last.max(open).min(most.max(open))
+}
+
+#[cfg(test)]
+#[test]
+fn a_wrapped_message_opens_all_its_rows() {
+    // "Learned Army's Paeon. ... F5 saves." wraps to two rows.
+    assert_eq!(open_rows(&[1, 1, 2], 1, 7), 2);
+    assert_eq!(open_rows(&[1, 1, 2], 2, 7), 3);
+    assert_eq!(open_rows(&[3, 3, 3], 3, 7), 7);
+    assert_eq!(open_rows(&[2, 2], 7, 7), 7);
+    assert_eq!(open_rows(&[], 1, 7), 1);
+}
+
 /// The Modern log's width in design units: 330, or the width the HUD
 /// layout editor set (its right edge dragged, or `,` and `.`).
 pub(super) fn log_width(state: &ModernState) -> f32 {
@@ -410,23 +428,28 @@ impl Painter<'_> {
         // re844: the log settings' rows: the window's most, and how many
         // are open now (it shrinks from the top after the hold; none
         // open: hidden).
-        let (_, rows, row) = self.log_lines(field, state);
+        let (most, rows, row) = self.log_lines(field, state);
         if rows == 0 {
             return;
         }
         let bottom = self.h - 12.;
         let k = state.layout.log_text();
         let size = 13. * k;
+        let wrapped: Vec<Vec<String>> = lines
+            .iter()
+            .map(|l| self.wrap(l, size, log_width(state) - 20.))
+            .collect();
+        // The rows open are the last messages': a long one opens as many
+        // as it wraps to.
+        let taken: Vec<usize> = wrapped.iter().map(Vec::len).collect();
+        let rows = open_rows(&taken, rows, most);
         let height = 16. + rows as f32 * row;
         let (x, y, w) = (12., bottom - height, log_width(state));
         let r = self.r(x, y, w, height);
         let s = self.s;
         fill_round(self.canvas(), r, 5. * s, [10, 9, 8, 120], [10, 9, 8, 150]);
         stroke_round(self.canvas(), r, 5. * s, s.max(1.), [196, 160, 92, 110]);
-        let wrapped: Vec<String> = lines
-            .iter()
-            .flat_map(|l| self.wrap(l, size, w - 20.))
-            .collect();
+        let wrapped: Vec<String> = wrapped.into_iter().flatten().collect();
         let rows = rows - self.chat_box(state, (x, y, w, height), row, rows);
         let start = wrapped.len().saturating_sub(rows);
         for (i, line) in wrapped[start..].iter().enumerate() {

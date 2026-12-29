@@ -2004,6 +2004,8 @@ struct App {
     /// The item use shown on the player (`item_show`).
     item_show: Option<item_show::ItemShow>,
     was_riding: bool,
+    /// The song, ninjutsu, Blue Magic or Geomancy being cast, for the body.
+    other_cast: avatar::OtherCast,
     getting_off: Option<f32>,
     weather: Option<weather::Weather>,
     presentation: presentation_runtime::Runtime,
@@ -4643,6 +4645,7 @@ impl App {
             synth_show: None,
             item_show: None,
             was_riding: false,
+            other_cast: Default::default(),
             getting_off: None,
             fishing_sounds: None,
             step_sounds: None,
@@ -7603,11 +7606,22 @@ impl App {
                 // Stage S3l: the original ranged routine of the shot.
                 animation.set_ranged(state.projectile.phase());
                 // Stage S3o: the original cast routine and hit reactions.
-                animation.set_cast(state.cast_phase());
+                let phase = state.cast_phase();
+                let other = self
+                    .other_cast
+                    .show(state.other_cast(), state.clock.ticks())
+                    .filter(|_| phase != avatar::CastPhase::Casting);
+                animation.set_cast(other.map_or(phase, |(own, _)| own));
                 // Stage S4b: the engine-authored cast family of the spell.
                 animation.install_cast_motions(self.cast_motions.as_ref());
-                animation.set_cast_kind(state.cast_kind());
-                animation.set_cast_host_age(effects::cast_host_age(state.real_magic));
+                animation.set_cast_kind(match other {
+                    Some((_, id)) => Some(asset_cache::original_cast::kind(id)),
+                    None => state.cast_kind(),
+                });
+                animation.set_cast_host_age(match other {
+                    Some(_) => None,
+                    None => effects::cast_host_age(state.real_magic),
+                });
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
                 animation.set_fishing(state.fishing_pose());

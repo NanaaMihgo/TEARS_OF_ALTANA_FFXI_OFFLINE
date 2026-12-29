@@ -667,8 +667,8 @@ impl Context {
     fn key_item_slot(&self, slot: u8, flags: &[u8], article: bool) -> u8 {
         flags
             .first()
-            // Parameters 1-7, and 8-32 of a long menu's rows.
-            .filter(|f| (0x81..=0xA0).contains(*f))
+            // Parameters 0-7, and 8-32 of a long menu's rows.
+            .filter(|f| (0x80..=0xA0).contains(*f))
             .map(|f| f - 0x80)
             .filter(|n| self.key_item(*n, article).is_some())
             .unwrap_or(slot)
@@ -677,12 +677,13 @@ impl Context {
     /// several items in one message with the same second byte and a third
     /// byte 0x80 + n that differs per item (Bastok Markets message 6518: n =
     /// 4..7, the parameters its script sets to the four doll parts), so when
-    /// that byte is 0x81..0x87 and parameter n holds a named item, n is read;
-    /// otherwise the second byte's slot (the E2 reading). LIKELY.
+    /// parameter n holds a named item, n is read (the literal [`Operand`]
+    /// form: Selbina's Isacio names parameter 0); otherwise the second byte's
+    /// slot, where some of the engine's own events put their item.
     fn item_slot(&self, slot: u8, flags: &[u8]) -> u8 {
         flags
             .first()
-            .filter(|f| (0x81..=0x87).contains(*f))
+            .filter(|f| (0x80..=0xA0).contains(*f))
             .map(|f| f - 0x80)
             .filter(|n| self.item(*n).is_some())
             .unwrap_or(slot)
@@ -1088,6 +1089,18 @@ mod tests {
         // Without the item data nothing is printed and no space doubles.
         let f = format(&t, &Context::default());
         assert_eq!(f.pages[0].0, "Take this . It's .");
+        // Parameter 0 is read where it holds the item, before the older 2.
+        let zero = tokens(b"Bring \x01\x01\x01 \x01\x05\x24\x82\x80\x80\x80.").unwrap();
+        let mut asked = Context::default();
+        asked.items.insert(538, ("magicked skull".into(), false));
+        asked.items.insert(536, ("adventurer coupon".into(), true));
+        asked.numbers[2] = 536;
+        assert_eq!(
+            format(&zero, &asked).pages[0].0,
+            "Bring an adventurer coupon."
+        );
+        asked.numbers[0] = 538;
+        assert_eq!(format(&zero, &asked).pages[0].0, "Bring a magicked skull.");
         // Gate N1: one message naming four items by the third byte.
         let raw4 = b"Bring \x01\x01\x01 \x01\x05\x24\x82\x84\x80\x80 and \x01\x01\x01 \x01\x05\x24\x82\x85\x80\x80.";
         let four = tokens(raw4).unwrap();

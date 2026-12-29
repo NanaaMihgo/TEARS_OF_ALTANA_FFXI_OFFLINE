@@ -2196,6 +2196,26 @@ mod tests {
         );
     }
 
+    /// Isacio's lines name what he asks for, and other residents' lines
+    /// what they sell or want; the log names every item a quest takes.
+    #[test]
+    fn every_item_a_line_or_a_step_names_has_a_name() {
+        let items = ql::message_items();
+        for item in [537, 538, 539, 542, 5154] {
+            assert!(items.contains(&item), "{item}");
+        }
+        assert_eq!(ql::item_name(537), "Damselfly Worm");
+        let bare: Vec<u16> = ql::chains()
+            .iter()
+            .flat_map(|c| &c.steps)
+            .flat_map(|s| s.trade.iter().chain(&s.gifts))
+            .map(|(item, _)| *item)
+            .chain(ql::chains().iter().filter_map(|c| c.item))
+            .filter(|i| ql::item_name(*i).starts_with("item "))
+            .collect();
+        assert_eq!(bare, Vec::<u16>::new());
+    }
+
     /// Forge Your Destiny (Outlands 129): the steel and the branch are
     /// handed out, carried in the pouch and handed in.
     #[test]

@@ -266,8 +266,8 @@ the original client does: a song sings with no instrument (or with a
 ranged item of another kind) and has a pose for each of the two
 instrument classes; geomancy has one for the handbell and one without
 it. A cast motion cache baked before songs and geomancy keeps the generic
-cast for them until it is baked again. Checked by tests; not yet looked
-at in a window.
+cast for them until it is baked again. The song without an instrument was
+looked at in a window; the others are checked by tests.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
 those routines' own effects from `ui/show.effects`: the motes and the

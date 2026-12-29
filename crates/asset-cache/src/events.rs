@@ -12,9 +12,8 @@
 //! parameters (`world_core::opening::MESSAGE_ITEMS`, and since Gate N1
 //! `world_core::nation_events::MESSAGE_ITEMS`).
 //!
-//! re781: the item table also holds the owned names of the key items the
-//! engine passes (`world_core::sandoria_events::MESSAGE_KEY_ITEMS`, from the
-//! owned key-item table `formats::key_item`), under the reserved ids
+//! re781: the item table also holds the owned names of every key item
+//! (the owned key-item table `formats::key_item`), under the reserved ids
 //! `formats::event::text::KEY_ITEM` + id and `KEY_ITEM_WITH_ARTICLE` + id.
 //! The layout and rules are unchanged (still version 2): an engine before
 //! re781 reads such a cache and never looks those ids up. The plural log
@@ -670,33 +669,22 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
             Err(e) => log::warn!("item {id}: no owned name ({e})"),
         }
     }
-    // re781: the key items the owned mission events name, from the owned
-    // key-item table, in the item table under `text::KEY_ITEM` + id (and
+    // re781: every key item, which the events name from the owned key-item
+    // table, in the item table under `text::KEY_ITEM` + id (and
     // `KEY_ITEM_WITH_ARTICLE` + id after the article its row names).
-    // The maps the vendors' menus name (`world_core::map_vendors`).
-    let keys: Vec<u32> = world_core::sandoria_events::MESSAGE_KEY_ITEMS
-        .iter()
-        .copied()
-        .chain(world_core::map_vendors::key_items())
-        .collect();
-    if !keys.is_empty() {
-        let bytes = read(formats::key_item::SLOT as u32)?.ok_or("no owned key-item table")?;
-        let table = formats::key_item::decode(&bytes).map_err(|e| e.to_string())?;
-        for id in keys {
-            let Some(row) = table.iter().find(|k| k.id == id) else {
-                log::warn!("key item {id}: no owned name");
-                continue;
-            };
-            let name = String::from_utf8_lossy(&row.name).into_owned();
-            let key = text::KEY_ITEM as u32 + id;
-            if let Some(article) = row.article_word() {
-                cache.items.insert(
-                    text::KEY_ITEM_WITH_ARTICLE as u32 + id,
-                    (format!("{article} {name}"), false),
-                );
-            }
-            cache.items.insert(key, (name, false));
+    let bytes = read(formats::key_item::SLOT as u32)?.ok_or("no owned key-item table")?;
+    let table = formats::key_item::decode(&bytes).map_err(|e| e.to_string())?;
+    for row in table.iter().filter(|k| !k.name.is_empty()) {
+        let name = String::from_utf8_lossy(&row.name).into_owned();
+        if let Some(article) = row.article_word() {
+            cache.items.insert(
+                text::KEY_ITEM_WITH_ARTICLE as u32 + row.id,
+                (format!("{article} {name}"), false),
+            );
         }
+        cache
+            .items
+            .insert(text::KEY_ITEM as u32 + row.id, (name, false));
     }
     Ok(cache)
 }
@@ -984,7 +972,8 @@ mod tests {
             key(text::KEY_ITEM_WITH_ARTICLE, 288),
             Some("some drops of Amnio")
         );
-        assert_eq!(key(text::KEY_ITEM, 536), None);
+        // Every key item is there, apart from the item of the same number.
+        assert!(key(text::KEY_ITEM, 536).is_some_and(|n| n != "adventurer coupon"));
         // re850: read from a file, the motions stay on disk until asked for
         // and then equal the in-memory load's bytes.
         let dir = std::env::temp_dir().join(format!("re850-events-{}", std::process::id()));
