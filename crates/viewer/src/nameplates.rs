@@ -17,6 +17,9 @@ mod marks;
 
 /// The label id of the player's own name.
 const OWN: u32 = 0xffff_fffe;
+/// The label ids of the area's exits, and how many are named at once.
+const FIRST_EXIT: u32 = 0xffff_fe00;
+const EXITS: usize = 8;
 /// The original anchor: body height multiples above the feet.
 pub const ANCHOR: f32 = 1.3;
 pub const ANCHOR_RESTING: f32 = 0.5;
@@ -176,6 +179,7 @@ pub struct Nameplates {
     dpi: u32,
     rival_height: f32,
     actor_heights: std::collections::BTreeMap<u32, f32>,
+    exits: Vec<world_core::interaction::Npc>,
     own_name: Option<String>,
     marks: marks::Marks,
     /// Actors whose overhead name the running event hid (op 0x92).
@@ -203,6 +207,7 @@ impl Nameplates {
             dpi: 0,
             rival_height: 1.75,
             actor_heights: Default::default(),
+            exits: Vec::new(),
             own_name: None,
             marks: marks::Marks::new(format),
             event_hidden: Default::default(),
@@ -251,8 +256,22 @@ impl Nameplates {
         self.actor_heights.remove(&id);
         self.plates.retain(|p| p.id != id);
     }
+    /// The places beyond the area's exits, named over the lines across them.
+    pub fn set_exits(&mut self, exits: &[(Vec3, String)]) {
+        self.exits = exits
+            .iter()
+            .take(EXITS)
+            .enumerate()
+            .map(|(i, (position, name))| world_core::interaction::Npc {
+                id: FIRST_EXIT + i as u32,
+                name: name.clone(),
+                position: *position,
+                pages: vec![],
+            })
+            .collect();
+    }
     /// Body height (feet to top of the model).
-    fn height(&self, id: u32) -> f32 {
+    pub fn height(&self, id: u32) -> f32 {
         body_height(&self.actor_heights, self.rival_height, id)
     }
     /// Where a label sits: the original anchor in gameplay presentation,
@@ -346,6 +365,7 @@ impl Nameplates {
             .chain(companions.iter())
             .chain(own.iter())
             .chain(door.iter())
+            .chain(self.exits.iter())
         {
             let is_door = door.as_ref().is_some_and(|d| d.id == npc.id);
             if npc.id < 0xfff00000 && !is_door && !state.npc_visible(npc.id)
@@ -403,7 +423,7 @@ impl Nameplates {
                 index
             } else {
                 if self.plates.len()
-                    == world_core::area::MAX_ACTORS + world_core::party::MAX_MEMBERS + 1
+                    == world_core::area::MAX_ACTORS + world_core::party::MAX_MEMBERS + 1 + EXITS
                 {
                     continue;
                 }
@@ -850,6 +870,9 @@ pub fn kind(state: &PlayState, id: u32) -> Kind {
         } else {
             Kind::Pc
         };
+    }
+    if (FIRST_EXIT..FIRST_EXIT + EXITS as u32).contains(&id) {
+        return Kind::Npc;
     }
     if id >= 0xfff00000 {
         return Kind::Party;

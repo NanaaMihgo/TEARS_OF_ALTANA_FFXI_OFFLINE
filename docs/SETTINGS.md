@@ -119,7 +119,8 @@ aggression = true               # monster aggression and linking
 absent = north up), `style_switch` (insert; absent = Ctrl+Insert),
 `log_text` (80-200, percent; absent = 100), `log_color_<kind>` (one line for
 each kind of log line whose colour was changed), `classic_windows` (engine;
-absent = retail) and `classic_hotbar` (held:
+absent = retail), `target_lines` (both | off; absent = monsters),
+`exit_lines` (off; absent = on) and `classic_hotbar` (held:
 shown while Ctrl or Alt is held | off; absent = always; "on" and
 "always" read as always; builds that knew only on and off read "held" as
 their default, on; a file without the line written by a build whose
@@ -303,7 +304,11 @@ showing the real directions. Turn with camera also draws the camera's view
 as a pale cone pointing up, and the player's arrow shows the character's
 facing inside it. The whole-area view always stays north up), the style
 switch key, Modern Ctrl/Alt hotbars (the two rows over the Modern hotbar,
-shown by default; `hotbar_rows` in `interface.toml`), and Classic hotbar (the ten-slot bar just above the Classic
+shown by default; `hotbar_rows` in `interface.toml`), Target lines (a thin
+red arc from each monster in a fight to the one it is after: Monsters, the
+default; Monsters and you adds a blue one from you to your target; Off), Lines
+across exits (dots across every way out of the area near you, with the name of
+the place beyond; on by default), and Classic hotbar (the ten-slot bar just above the Classic
 log: Always, the default, shows it all the time; Ctrl or Alt held shows
 it while either key is held and while a list is open to fill its slots or
 the layout editor is open, and its number keys run its slots while it is

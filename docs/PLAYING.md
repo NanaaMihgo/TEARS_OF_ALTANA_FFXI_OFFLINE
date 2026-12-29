@@ -357,6 +357,10 @@ Settings > Controls has the stick deadzone and invert Y.
   one), or `/satchel`, `/sack`, `/case` and `/wardrobe 1` to `8`. The
   equipment screen offers what the wardrobes hold; it goes back there when
   you take it off, and needs one free place in your bag while you wear it.
+- **Lines in the world.** A thin red arc runs from each monster in a fight to
+  the one it is after, and a dotted line lies across every way out of the area
+  near you, with the name of the place beyond. Settings > Interface turns
+  either off, or adds a blue arc from you to your target.
 - **Key items.** The journal lists them (Key Items in the menu).
 - **Records of Eminence.** Quests in the menu opens at its page; Enter, or the
   Open button, shows the objectives (also `/roe`).

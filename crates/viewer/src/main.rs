@@ -80,6 +80,7 @@ mod ui_sfx;
 mod weapon;
 mod weather_audio;
 mod world_effect;
+mod world_lines;
 mod world_menu;
 
 use std::sync::Arc;
@@ -1908,6 +1909,9 @@ struct App {
     /// re796: the placed luopan's owned model (`FFXI_LUOPANS`), loaded on
     /// first draw.
     luopan: Option<luopan::SceneLuopan>,
+    world_lines: world_lines::WorldLines,
+    /// The exits of every area as the lines across them are drawn.
+    exit_lines: std::collections::HashMap<u64, Vec<world_lines::Exit>>,
     /// The rented chocobo under the player (`chocobo_ride`).
     chocobo_ride: chocobo_ride::SceneChocobo,
     /// re714: the owned action programs' op 0x05 body clips
@@ -2120,6 +2124,7 @@ fn sub_area_scene(
 impl App {
     fn configure_connections(&mut self, graph: Arc<world_host::connections::Graph>) {
         self.map_exits.clear();
+        self.exit_lines.clear();
         self.roads = Arc::new(play::quest_guide::Roads::new(&graph));
         if let Some(menu) = &self.worlds {
             let names: std::collections::HashMap<_, _> = menu
@@ -2142,6 +2147,10 @@ impl App {
                             position: edge.map_hint().0,
                             destination: destination.clone(),
                         });
+                    let (ends, heights) = edge.plane_ends();
+                    self.exit_lines.entry(edge.source()).or_default().push(
+                        world_lines::Exit::of_plane(ends, heights, destination.clone()),
+                    );
                 }
             }
             for (edge, line) in graph.zone_lines() {
@@ -2153,6 +2162,14 @@ impl App {
                             position: line.centre,
                             destination: destination.clone(),
                         });
+                    self.exit_lines.entry(edge.source()).or_default().push(
+                        world_lines::Exit::of_box(
+                            line.centre,
+                            line.yaw,
+                            line.scale,
+                            destination.clone(),
+                        ),
+                    );
                 }
             }
         }
@@ -4509,6 +4526,8 @@ impl App {
             debug_world_travel,
             connections: Arc::new(world_host::connections::Graph::default()),
             map_exits: std::collections::HashMap::new(),
+            world_lines: Default::default(),
+            exit_lines: Default::default(),
             roads: Default::default(),
             loading: None,
             saved_world: None,
@@ -11031,6 +11050,35 @@ impl ApplicationHandler for App {
                                             log::error!("Luopan presentation failed: {error}")
                                         }
                                     }
+                                }
+                                // The lines in the world: who is after whom,
+                                // and the area's exits.
+                                if switched || self.cutscene.is_some() || state.in_mog_house() {
+                                    self.world_lines.hide();
+                                } else {
+                                    let g = &self.settings.gameplay;
+                                    let view = world_lines::View {
+                                        eye,
+                                        lines: g.target_lines,
+                                        exits: self
+                                            .exit_lines
+                                            .get(&save.zone)
+                                            .filter(|_| g.exit_lines)
+                                            .map(Vec::as_slice),
+                                        zone: save.zone,
+                                        body: &|id| nameplates.height(id),
+                                    };
+                                    self.world_lines.prepare(state, &view);
+                                }
+                                nameplates.set_exits(self.world_lines.labels());
+                                match self.world_lines.draw(
+                                    &ctx.device,
+                                    &ctx.queue,
+                                    ctx.config.format,
+                                ) {
+                                    Ok(Some(r)) => actors.push(r),
+                                    Ok(None) => {}
+                                    Err(error) => log::error!("World lines: {error}"),
                                 }
                                 // The rented chocobo under the player, and
                                 // getting off when the ride ends.

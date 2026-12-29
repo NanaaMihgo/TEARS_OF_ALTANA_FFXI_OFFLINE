@@ -1337,6 +1337,11 @@ inventory cannot dress from a wardrobe. A RARE item in a bag counts as held.
 They are kept beside the save with the Mog House room (`<file>.room`), which a
 build older than this feature leaves out.
 
+**Lines in the world** (`crates/viewer/src/world_lines.rs`, ENGINE-AUTHORED): an arc from
+each monster in a fight to the top of its enmity, as the host has it, and dots
+across the exits within 45 m, on the ground where one can stand. Not seen in a
+running game yet.
+
 **The pieces show on the character**, on all eight bodies: armour, weapons,
 shields, bows, guns and instruments (accessories, grips and a few bracelets
 and headbands have no model in the original either). The bake finds each
