@@ -627,11 +627,15 @@ impl Painter<'_> {
             if chosen {
                 self.selected_row(jx + 14., ry, jw - 14., 22.);
             }
-            if service.is_some() {
+            let locked = service
+                .as_ref()
+                .is_some_and(|s| s.locked.contains(&(i as u8)));
+            if service.is_some() && !locked {
                 self.hit(jx + 14., ry, jw - 14., 22., Hit::ChooseJob(i as u8));
             }
             let t = self.fit(p, 12.5, false, jw - 24.);
-            self.text(&t, jx + 20., ry + 16., 12.5, TEXT, false);
+            let ink = if locked { TEXT_DIM } else { TEXT };
+            self.text(&t, jx + 20., ry + 16., 12.5, ink, false);
         }
         if let Some(service) = service {
             let by = y + 64. + rows_shown as f32 * 24. + 6.;

@@ -143,6 +143,8 @@ pub struct JobService {
     /// Index into the six displayed starting jobs, never a wire command.
     pub selected: Option<u8>,
     pub blocker: Option<String>,
+    /// The rows of jobs the character does not have yet: grey, not chosen.
+    pub locked: Vec<u8>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AbilityChoice {

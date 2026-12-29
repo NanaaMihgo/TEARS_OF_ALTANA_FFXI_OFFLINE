@@ -1218,6 +1218,24 @@ impl PlayState {
                 ),
             ));
         }
+        // Aiming a ranged attack.
+        if self.projectile.aiming() {
+            let left = u32::from(self.projectile.remaining());
+            let total = self
+                .ranger
+                .channel()
+                .map(|c| u32::from(c.aim))
+                .or_else(|| {
+                    let shot = self.projectile.pending()?.shot;
+                    Some(u32::from(world_core::ranged_combat::aim_ticks(shot)))
+                })
+                .unwrap_or(left)
+                .max(left);
+            return Some((
+                "Ranged Attack".into(),
+                progress(total.saturating_sub(left), total),
+            ));
+        }
         // re824: a Trust spell being cast.
         if let Some((name, elapsed, total)) = self.trust_casting() {
             return Some((

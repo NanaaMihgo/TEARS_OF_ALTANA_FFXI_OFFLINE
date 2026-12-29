@@ -246,7 +246,8 @@ past 70).
 
 **Job quests** (on by default) makes each advanced job wait for its original
 quest; a job a character already has experience in is kept, and off opens
-every job. **Maps must be owned** (off by default) shows the F2 map of an
+every job. A job still to earn is grey in the job lists and cannot be chosen,
+as main or support job. **Maps must be owned** (off by default) shows the F2 map of an
 area only once its map is held: the map of its own name (most dungeons) or
 the regional map of its conquest region (the engine's own rule). Towns are
 never withheld.

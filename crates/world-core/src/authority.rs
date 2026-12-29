@@ -2927,6 +2927,13 @@ impl State {
         if job.is_some_and(|job| !self.career.job_unlocked(job)) {
             return Some("Unlock this job at the home job station first");
         }
+        // A job its quest has not given yet is no support job either.
+        if let Some(reason) = job
+            .filter(|job| self.career.support().selected() != Some(*job))
+            .and_then(|job| self.job_quest_blocker(job))
+        {
+            return Some(reason);
+        }
         if let Some(job) = job.filter(|job| self.career.support().selected() != Some(*job)) {
             if let Some(reason) = self.job_catalog_blocker(job) {
                 return Some(reason);
@@ -2969,6 +2976,14 @@ impl State {
             })
             .or_else(|| self.job_quest_blocker(job))
             .or_else(|| self.job_selection_blocker())
+    }
+    /// Whether the character does not have `job` yet (its quest or its unlock
+    /// is still to do), so that a list of jobs shows it grey.
+    pub fn job_locked(&self, job: crate::jobs::Job) -> bool {
+        !crate::job_access::enabled(job)
+            || !self.career.job_unlocked(job)
+                && crate::expansion_jobs::unlock_blocker(self.career, job).is_some()
+            || self.job_quest_blocker(job).is_some()
     }
     /// With the session's job quests on (`session_rules::Rules::job_quests`;
     /// off by default), an advanced job is chosen only once its original

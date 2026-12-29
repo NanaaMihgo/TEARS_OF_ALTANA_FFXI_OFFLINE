@@ -2206,15 +2206,16 @@ impl App {
         {
             return state.hotbar_add_row(id);
         }
-        let Some(ui::modern::Pick::ListRow(id)) = hud
+        let pick = hud
             .modal_hit(point, screen, hud_dpi)
             .is_none()
             .then(|| hud.modern_pick(point))
-            .flatten()
-        else {
-            return false;
-        };
-        state.hotbar_add_row(id)
+            .flatten();
+        match pick {
+            Some(ui::modern::Pick::ListRow(id)) => state.hotbar_add_row(id),
+            Some(ui::modern::Pick::Menu(kind, element)) => state.hotbar_add_menu(kind, element),
+            _ => false,
+        }
     }
     fn camera_button(&mut self, pressed: bool) {
         if pressed {
@@ -18631,6 +18632,7 @@ mod tests {
                 clear_support_blocker: Some("Locked".into()),
                 selected: Some(2),
                 blocker: None,
+                locked: vec![],
             });
             *progress = world_core::jobs::Job::ALL
                 .iter()

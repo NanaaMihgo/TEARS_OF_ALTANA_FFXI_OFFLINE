@@ -3541,6 +3541,10 @@ impl PlayState {
                 } else {
                     self.job_selection_blocker().map(str::to_owned)
                 },
+                locked: (0..world_core::jobs::Job::ROSTER.len())
+                    .filter(|row| self.job_row_locked(*row))
+                    .map(|row| row as u8)
+                    .collect(),
             });
             let mut spells = self
                 .real_magic
@@ -3758,6 +3762,10 @@ impl PlayState {
                             },
                             job.label()
                         ));
+                    }
+                    // A job whose quest is still to do.
+                    if self.job_quest_blocker(job).is_some() {
+                        return Some(format!("{} | locked: do its quest", job.label()));
                     }
                     // re795: a locked expansion job says how it is unlocked.
                     if !self.career.job_unlocked(job) {
@@ -4339,6 +4347,7 @@ impl PlayState {
                 Hit::ChooseJob(index),
             ) if usize::from(index) < progress.len()
                 && usize::from(index) < world_core::jobs::Job::ROSTER.len()
+                && !self.job_row_locked(index.into())
                 && self.career.campaign().is_some() =>
             {
                 self.career_choice = Some(usize::from(index) + 2);
@@ -4663,6 +4672,33 @@ impl PlayState {
         .id;
         self.notice = None;
     }
+    /// Whether row `row` of the job list is a job the character does not have
+    /// yet: grey, and not chosen.
+    fn job_row_locked(&self, row: usize) -> bool {
+        world_core::jobs::Job::ROSTER
+            .get(row)
+            .is_some_and(|job| self.job_locked(*job))
+    }
+    /// The same for a row of the whole panel ([`Self::JOB_BASE`]).
+    fn choice_locked(&self, index: usize) -> bool {
+        self.career.campaign().is_some()
+            && (Self::JOB_BASE..Self::MAGIC_BASE).contains(&index)
+            && self.job_row_locked(index - Self::JOB_BASE)
+    }
+    /// `index`, or the first row after it that is no such job.
+    fn past_locked(&self, mut index: usize) -> usize {
+        while self.choice_locked(index) {
+            index += 1;
+        }
+        // No spell row after the jobs: back up to one that can be chosen.
+        if index >= Self::MAGIC_BASE + self.magic_row_count() {
+            index = Self::MAGIC_BASE - 1;
+            while self.choice_locked(index) {
+                index -= 1;
+            }
+        }
+        index
+    }
     /// Menu entries 0 and 1 sit above the job rows; the job rows occupy
     /// `JOB_BASE..MAGIC_BASE` and the spell rows start at `MAGIC_BASE`. Deriving the
     /// base from the roster keeps the two bands apart as the roster grows.
@@ -4762,14 +4798,24 @@ impl PlayState {
                     self.command(Command::SelectSupportJob(None));
                 }
                 KeyCode::Escape | KeyCode::KeyK => self.career_choice = None,
-                KeyCode::ArrowUp => self.career_choice = Some(selected.saturating_sub(1)),
+                KeyCode::ArrowUp => {
+                    let mut to = selected.saturating_sub(1);
+                    // The jobs not had yet are passed over.
+                    while to > Self::JOB_BASE && self.choice_locked(to) {
+                        to -= 1;
+                    }
+                    if self.choice_locked(to) {
+                        to = Self::JOB_BASE - 1;
+                    }
+                    self.career_choice = Some(to);
+                }
                 KeyCode::ArrowDown => {
-                    self.career_choice =
-                        Some((selected + 1).min(if self.career.campaign().is_some() {
-                            (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
-                        } else {
-                            1
-                        }))
+                    let to = (selected + 1).min(if self.career.campaign().is_some() {
+                        (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
+                    } else {
+                        1
+                    });
+                    self.career_choice = Some(self.past_locked(to));
                 }
                 KeyCode::Enter
                     if (Self::JOB_BASE..Self::MAGIC_BASE).contains(&selected)
@@ -4808,14 +4854,16 @@ impl PlayState {
                 KeyCode::KeyC => {
                     self.cast_selected_magic();
                 }
-                KeyCode::PageUp => self.career_choice = Some(selected.saturating_sub(5)),
+                KeyCode::PageUp => {
+                    self.career_choice = Some(self.past_locked(selected.saturating_sub(5)))
+                }
                 KeyCode::PageDown => {
                     let last = if self.career.campaign().is_some() {
                         (Self::MAGIC_BASE + self.magic_row_count()).saturating_sub(1)
                     } else {
                         self.real_magic.spells().len().saturating_sub(1)
                     };
-                    self.career_choice = Some((selected + 5).min(last));
+                    self.career_choice = Some(self.past_locked((selected + 5).min(last)));
                 }
                 KeyCode::Enter => {
                     if let Some(spell) = self.selected_dark_magic(selected) {
@@ -11629,6 +11677,30 @@ mod tests {
         );
         assert!(!play.modal_input(&blocked, Hit::ChangeJob(3)));
         play.toggle_pause();
+        // With the job quests on, a job still to earn is grey and neither the
+        // pointer nor the keys choose it, as main job or support job.
+        play.set_session_rules(world_core::session_rules::Rules::default().with_job_quests(true));
+        let shown = play.game_modal().unwrap();
+        let bard = Job::ROSTER.iter().position(|j| *j == Job::Bard).unwrap() as u8;
+        let Modal::Career { jobs: Some(j), .. } = &shown else {
+            panic!("no job list");
+        };
+        assert!(j.locked.contains(&bard) && !j.locked.contains(&2));
+        assert!(!play.modal_input(&shown, Hit::ChooseJob(bard)));
+        assert!(play.support_selection_blocker(Some(Job::Bard)).is_some());
+        for key in [
+            KeyCode::ArrowDown,
+            KeyCode::PageDown,
+            KeyCode::PageUp,
+            KeyCode::ArrowUp,
+        ] {
+            for _ in 0..30 {
+                play.key(key, false);
+                let at = play.career_choice.unwrap();
+                assert!(!play.choice_locked(at), "{key:?} chose row {at}");
+            }
+        }
+        play.set_session_rules(Default::default());
         play.key(KeyCode::Escape, false);
         play.key(KeyCode::KeyI, false);
         let inventory = play.game_modal().unwrap();

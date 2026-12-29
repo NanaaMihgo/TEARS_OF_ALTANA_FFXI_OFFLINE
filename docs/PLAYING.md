@@ -157,6 +157,8 @@ Settings > Controls has the stick deadzone and invert Y.
   ability or item list (main menu, K, A, I, F12), highlighting an entry and
   pressing the slot's number or clicking the slot; the same again clears it.
   A right click on a list row puts it on the first empty slot of the set.
+  The Abilities menu's Ranged Attack row goes on a slot the same two ways;
+  the slot shows how much ammunition is left.
   In the field, a right click on a slot empties it. A slot of the first set
   that you emptied does nothing; another right click brings its number's
   usual action back. A slot's attack spell, song or ability goes to
@@ -243,7 +245,7 @@ Settings > Controls has the stick deadzone and invert Y.
     targets what that actor is fighting: you or a party member assists
     onto your fight. `/lockon` turns the camera lock on the current target
     on or off without engaging it.
-  - `/ra` a ranged attack; `/equip main "Name"` wears an item (`main`,
+  - `/ra` a ranged attack (its aiming time shows as a cast bar); `/equip main "Name"` wears an item (`main`,
     `sub`, `range`, `ammo`, `head`, `neck`, `ear1`, `ear2`, `body`,
     `hands`, `ring1`, `ring2`, `back`, `waist`, `legs`, `feet`; no name
     takes the piece off); `/equipset 3` wears set 3; `/lockstyle on` keeps
@@ -310,10 +312,14 @@ Settings > Controls has the stick deadzone and invert Y.
   tracker"). The choice is kept per character beside the settings, in
   `character-<id>.tracker`, not in the save. The original game has no
   tracker.
+- **Party list.** Every member's row, alter egos too, shows HP (red), MP
+  (yellow) and TP (green, 0 to 3000) as a bar with its figure; the TP
+  figure lights up from 1000. A member whose HP is not known (in another
+  area) shows dashes.
 - **Pet gauge.** While your pet is out (a charmed or called pet, an
   avatar or spirit, a wyvern, an automaton, or a luopan) a small window
   just above the party list shows its name, its HP bar and its TP (blue
-  from 1000; none for a luopan), as the original's pet line does. With a
+  in Classic and green in Modern from 1000; none for a luopan), as the original's pet line does. With a
   large party it stands above the target window instead. The Modern
   window also shows HP and MP figures. It goes when the pet is released
   or leaves the area. Ctrl+L moves it ("Pet gauge").
