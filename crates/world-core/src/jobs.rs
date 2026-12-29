@@ -579,8 +579,8 @@ impl Career {
     pub fn support_level_for(self, job: Job, rules: &Rules) -> Result<u8, String> {
         self.validate(rules)?;
         Ok(crate::support_job::effective_level(
-            // The support job's half follows the capped main job, and a
-            // support job is itself held at the cap.
+            // The support job follows the capped main job, and is itself
+            // held at the cap.
             self.capped_level(job, rules),
             self.capped_level(self.main.ok_or("No main job")?, rules),
         ))

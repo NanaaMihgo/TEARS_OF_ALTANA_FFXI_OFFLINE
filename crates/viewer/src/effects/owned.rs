@@ -210,7 +210,8 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
             let on = |t: SpellTarget| match t {
                 SpellTarget::Player => ActorId::Player,
                 SpellTarget::Companion(m) => ActorId::Companion(m),
-                SpellTarget::Itself => caster,
+                // A pet has no body of its own here yet.
+                SpellTarget::Itself | SpellTarget::Pet(_) => caster,
             };
             let target = match event {
                 Ev::Casting(_) | Ev::Interrupted => return None,

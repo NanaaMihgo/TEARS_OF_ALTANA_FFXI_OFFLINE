@@ -21,7 +21,7 @@
 //!   cities, Jeuno, Aht Urhgan...) is free; any other costs 500 gil times the
 //!   destination's fee multiplier (1 in towns, 2 in the field).
 //! - Touching a Survival Guide registers it; its menu warps to any other
-//!   registered guide for 1,000 gil (engine policy: retail also takes 50 tabs,
+//!   registered guide for 100 gil (engine policy: retail also takes 50 tabs,
 //!   which the engine does not model).
 //! - Talking to an outpost's Conquest Overseer registers the outpost. A
 //!   nation's outpost teleporter (Jeanvirgaud, Conrad, Rottata) warps to any
@@ -1508,6 +1508,8 @@ impl Request {
 pub struct Context<'a> {
     pub book: Book,
     pub gil: u32,
+    /// Whether the character holds the Rhapsody in White.
+    pub white: bool,
     /// Main level (outpost minimums).
     pub level: u8,
     /// The [S] gate and any other area gate, per destination area.
@@ -1517,8 +1519,16 @@ pub struct Context<'a> {
     pub maw_open: &'a dyn Fn(u8) -> bool,
 }
 
-/// The fee of a warp from `site` to `key`.
-pub fn fee(site: &Site, key: Key) -> Option<u32> {
+/// The fee of a warp from `site` to `key`; `white`: with the Rhapsody in
+/// White ([`crate::rhapsodies::warp_fee`]).
+pub fn fee(site: &Site, key: Key, white: bool) -> Option<u32> {
+    let whole = whole_fee(site, key)?;
+    Some(match key.network {
+        Network::HomePoint | Network::SurvivalGuide if white => crate::rhapsodies::warp_fee(whole),
+        _ => whole,
+    })
+}
+fn whole_fee(site: &Site, key: Key) -> Option<u32> {
     let d = destination(key)?;
     Some(match (site.role, key.network) {
         (Role::HomePoint(origin), Network::HomePoint) => {
@@ -1634,7 +1644,7 @@ pub fn blocker(site: &Site, choice: Choice, ctx: &Context) -> Option<String> {
             if ctx.level < d.level {
                 return Some(format!("Requires level {}", d.level));
             }
-            let fee = fee(site, key)?;
+            let fee = fee(site, key, ctx.white)?;
             if ctx.gil < fee {
                 return Some(format!("Requires {fee} gil"));
             }
@@ -1679,7 +1689,7 @@ pub fn menu(site: &Site, ctx: &Context) -> Menu {
         if !open_at(site, d.key, ctx) || !carried(d.arrival.zone) {
             continue;
         }
-        let fee = fee(site, d.key).unwrap_or(0);
+        let fee = fee(site, d.key, ctx.white).unwrap_or(0);
         let blocker = blocker(site, Choice::Go(d.key), ctx);
         if blocker.as_deref() == Some("You are already here") {
             continue;
@@ -1934,20 +1944,33 @@ mod tests {
         let sandy1 = site_for(230, 0x010e_6087).unwrap();
         let key = |network, index| Key { network, index };
         // San d'Oria to San d'Oria: one group, free.
-        assert_eq!(fee(sandy1, key(Network::HomePoint, 3)), Some(0));
+        assert_eq!(fee(sandy1, key(Network::HomePoint, 3), false), Some(0));
         // San d'Oria to Bastok Mines: 500 gil.
-        assert_eq!(fee(sandy1, key(Network::HomePoint, 9)), Some(500));
+        assert_eq!(fee(sandy1, key(Network::HomePoint, 9), false), Some(500));
         // To a field Home Point (fee 2): 1,000 gil.
-        assert_eq!(fee(sandy1, key(Network::HomePoint, 54)), Some(1000));
+        assert_eq!(fee(sandy1, key(Network::HomePoint, 54), false), Some(1000));
+        // The Rhapsody in White: a fifth, Survival Guides too.
+        assert_eq!(fee(sandy1, key(Network::HomePoint, 9), true), Some(100));
+        let guide = sites()
+            .iter()
+            .find(|s| matches!(s.role, Role::SurvivalGuide(_)))
+            .unwrap();
+        let there = destinations()
+            .iter()
+            .find(|d| d.key.network == Network::SurvivalGuide)
+            .unwrap()
+            .key;
+        assert_eq!(fee(guide, there, false), Some(GUIDE_FEE));
+        assert_eq!(fee(guide, there, true), Some(GUIDE_FEE / 5));
         // A Home Point offers no outpost warp.
-        assert_eq!(fee(sandy1, key(Network::Outpost, 0)), None);
+        assert_eq!(fee(sandy1, key(Network::Outpost, 0), false), None);
         let teleporter = sites()
             .iter()
             .find(|s| matches!(s.role, Role::Teleporter(Nation::SanDoria)))
             .unwrap();
         assert_eq!(teleporter.name, "Jeanvirgaud");
         // Allied Ronfaure: the base fee, never tripled.
-        assert_eq!(fee(teleporter, key(Network::Outpost, 0)), Some(100));
+        assert_eq!(fee(teleporter, key(Network::Outpost, 0), false), Some(100));
     }
 
     #[test]
@@ -1960,6 +1983,7 @@ mod tests {
         let ctx = |book, gil| Context {
             book,
             gil,
+            white: false,
             level: 1,
             gate: &open,
             maw_open: &closed,
@@ -1984,6 +2008,7 @@ mod tests {
         let gated = Context {
             book,
             gil: 1000,
+            white: false,
             level: 1,
             gate: &shut,
             maw_open: &closed,

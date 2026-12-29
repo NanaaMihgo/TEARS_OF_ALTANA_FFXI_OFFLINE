@@ -146,6 +146,7 @@ impl State {
             let ctx = wn::Context {
                 book: self.warp_book,
                 gil: u32::MAX,
+                white: false,
                 level: self.warp_level(),
                 gate: &gate,
                 maw_open: &maw,

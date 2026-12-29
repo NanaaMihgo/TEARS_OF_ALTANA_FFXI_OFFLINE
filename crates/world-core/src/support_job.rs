@@ -60,6 +60,9 @@ pub fn validate_area(area: &crate::area::Definition) -> Result<(), String> {
     }
     Ok(())
 }
+/// The rules identity every save stores. Its text still says half level: the
+/// support level is derived from the two jobs and never saved, so the rule
+/// changed without changing what a save means.
 pub fn identity(upgrades: bool) -> u64 {
     static IDS: std::sync::OnceLock<[u64; 2]> = std::sync::OnceLock::new();
     IDS.get_or_init(|| [false,true].map(|upgrade| {
@@ -239,7 +242,7 @@ impl Progress {
     }
     pub fn pages(self, level: u8, bag: Bag) -> Vec<String> {
         if self.ready() {
-            vec!["Support jobs are unlocked. You may now choose a support job at the San d'Oria home job service. Its level is limited to half your main job, and only your main job earns EXP.".into()]
+            vec!["Support jobs are unlocked. You may now choose a support job at the San d'Oria home job service. It works at its own level, up to your main job's, and only your main job earns EXP.".into()]
         } else if self.pending_zone() {
             vec!["You have proven your resolve. Support jobs are unlocked. Leave Selbina through the Dunes entrance before selecting one at your home job service.".into()]
         } else if let Some(item) = self.requested() {
@@ -251,8 +254,10 @@ impl Progress {
         }
     }
 }
+/// ENGINE: a support job works at its own earned level, up to the main job's
+/// (99/99 at most), not at half of it as the original's does.
 pub fn effective_level(earned: u8, main: u8) -> u8 {
-    earned.min((main / 2).max(1))
+    earned.min(main.max(1))
 }
 pub fn ghoul_night(clock: crate::clock::WorldClock) -> bool {
     let minute = clock.calendar().game_minute;
@@ -416,10 +421,11 @@ mod tests {
         assert!(Career::decode(&downgrade, rules).is_err());
         for (main, earned, want) in [
             (1, 20, 1),
-            (18, 20, 9),
-            (19, 20, 9),
+            (18, 20, 18),
+            (19, 20, 19),
             (20, 3, 3),
-            (75, 75, 37),
+            (75, 75, 75),
+            (99, 99, 99),
         ] {
             assert_eq!(effective_level(earned, main), want);
         }

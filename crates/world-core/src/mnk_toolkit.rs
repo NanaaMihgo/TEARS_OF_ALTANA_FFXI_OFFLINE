@@ -645,7 +645,7 @@ mod tests {
         assert_eq!(
             c.support_level_for_selected(crate::job_content::rules_for(c).unwrap())
                 .unwrap(),
-            Some((Job::Monk, level.min(37)))
+            Some((Job::Monk, level))
         );
         c
     }
@@ -824,14 +824,13 @@ mod tests {
         assert_eq!(rank(career(Job::Monk, 45)), Some(3));
         assert_eq!(rank(career(Job::Monk, 61)), Some(5));
         assert_eq!(rank(career(Job::Monk, 75)), Some(6));
-        // Support applies at the 37 cap, so a level-75 Warrior carrying a Monk
-        // reaches rank 3 and no further.
+        // A support Monk counts at the main job's level.
         let support = warrior_with_monk_support(75);
-        assert_eq!(rank(support), Some(3));
-        assert_eq!(martial_arts_delay(support), 120);
+        assert_eq!(rank(support), Some(6));
+        assert_eq!(martial_arts_delay(support), 180);
         assert_eq!(
             crate::campaign_timing::martial_arts_delay_reduction(support),
-            120
+            180
         );
         // A non-Monk career earns nothing.
         assert_eq!(rank(career(Job::Warrior, 75)), None);

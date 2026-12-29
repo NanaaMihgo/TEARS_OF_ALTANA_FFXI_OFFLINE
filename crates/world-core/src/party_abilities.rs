@@ -468,7 +468,7 @@ mod tests {
         assert_ne!(b.encode(), [0; 96]);
     }
     #[test]
-    fn eab1_party_support_uses_real_selected_earned_and_half_main_level() {
+    fn eab1_party_support_uses_real_selected_earned_and_main_level() {
         let mut c = career(Job::Warrior, 75);
         assert!(c.accept_elder_memories().unwrap());
         let mut bag = Bag::default();
@@ -488,7 +488,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(68)
+                .threshold(34)
                 .unwrap(),
             crate::job_content::rules_for(c).unwrap(),
         )
@@ -498,12 +498,12 @@ mod tests {
         let mut b = adopted(c);
         assert!(b.begin(Ability::Warcry, c).is_err());
         let rules = crate::job_content::rules_for(c).unwrap();
-        let to70 = crate::campaign::progression()
+        let to35 = crate::campaign::progression()
             .unwrap()
-            .threshold(70)
+            .threshold(35)
             .unwrap()
             - c.progress(Job::Monk, rules).unwrap().total_xp;
-        c.award(to70, rules).unwrap();
+        c.award(to35, rules).unwrap();
         assert_eq!(effective_warrior_level(c), 35);
         b.begin(Ability::Warcry, c).unwrap();
         b.warcry(0, effective_warrior_level(c)).unwrap();

@@ -53,6 +53,8 @@ impl Source {
 pub enum SpellTarget {
     Player,
     Companion(crate::party::Member),
+    /// The player's pet.
+    Pet(crate::pets::Recipient),
     Itself,
 }
 /// re723: one step of a field monster's spell.
@@ -461,6 +463,12 @@ pub enum Kind {
     Moogle(crate::amk::Log),
     /// A Shantotto Ascension's line (`crate::asa`).
     Ascension(crate::asa::Log),
+    /// A key item obtained in area `zone` that nothing else in the log told
+    /// (`authority::key_item_actions`).
+    KeyItemObtained {
+        zone: u16,
+        key: crate::key_items::Held,
+    },
     /// Rhapsodies of Vana'diel's line (`crate::rov`).
     Rhapsodies(crate::rov::Log),
     /// The Sky gods' ??? and called monsters (`crate::sky`).
@@ -1119,6 +1127,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::TitleChanged(id) => format!("Your title is now {}.", crate::titles::fallback_name(id)),
             Self::Moogle(log) => log.text(),
             Self::Ascension(log) => log.text(),
+            Self::KeyItemObtained { key, .. } => format!("Obtained key item: {}.", key.name()),
             Self::Rhapsodies(log) => log.text(),
             Self::Sky(log) => log.text(),
             Self::Sea(log) => log.text(),
@@ -1469,6 +1478,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 let who = |t: SpellTarget| match t {
                     SpellTarget::Player => "you".to_string(),
                     SpellTarget::Companion(m) => crate::party_battle::label(m).to_string(),
+                    SpellTarget::Pet(pet) => pet.label().to_string(),
                     SpellTarget::Itself => "itself".to_string(),
                 };
                 match event {

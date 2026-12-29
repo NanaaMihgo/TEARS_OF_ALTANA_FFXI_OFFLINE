@@ -354,7 +354,7 @@ fn an_outpost_warp_paid_in_points_spends_them_with_the_arrival() {
     h.state.as_mut().conquest.debit(0, 20);
     assert!(h.paid_warp_network_checkpoint(request).is_err());
     // A gil warp to the outpost still costs gil, not points.
-    assert_eq!(wn::fee(teleporter, ronfaure), Some(100));
+    assert_eq!(wn::fee(teleporter, ronfaure, false), Some(100));
 }
 
 #[test]

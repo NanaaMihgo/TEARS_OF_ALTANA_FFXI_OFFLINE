@@ -465,6 +465,23 @@ const _: () = assert!(KeyItem::ALL.len() <= CAPACITY);
 const MASK: u128 = (1 << KeyItem::ALL.len()) - 1;
 const LOW: u128 = u64::MAX as u128;
 
+/// A key item held, of either of the character's two records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Held {
+    /// One of [`KeyItems`].
+    Own(KeyItem),
+    /// One of the quest log's, by its retail number.
+    Quest(u16),
+}
+impl Held {
+    pub fn name(self) -> String {
+        match self {
+            Self::Own(k) => k.label().to_owned(),
+            Self::Quest(k) => crate::quest_log::key_item_name(k),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyItems {
     held: u128,

@@ -219,8 +219,7 @@ you walk into melee reach (your swing first) or something of yours reaches
 it. A spell, song or shot reaches it when it lands, resisted or not; while
 it is under way the monster does not know, and an interrupted one leaves it
 at peace (a save made during the cast forgets this, and the monster fights).
-It fights at once when alter egos are out
-(they engage with you). Monsters that aggro attack as before. A fight
+Alter egos wait for your fight to begin. Monsters that aggro attack as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
@@ -1461,7 +1460,8 @@ whose key the engine does not carry. A chest was seen standing in Fort
 Ghelsba; opening, traps and mimics are checked by the engine's tests only.
 
 Treasure Caskets (`world_core::side_systems::caskets`) are left by field
-monsters in 60 areas: blue ones with temporary items, brown ones with a
+monsters in 60 areas, one defeat in five (ENGINE; the drop rate setting does
+not change it): blue ones with temporary items, brown ones with a
 number lock and items. Items the engine does not carry are never in one. The
 lid does not move. Tested by the engine's tests; not played.
 
@@ -1804,11 +1804,47 @@ The words from "Too weak" to "Incredibly tough" come from one rule
 (`world_core::check`): the base experience by level difference
 (`content/lsb/exp-table.tsv`, LandSandBoat's data), with BG-Wiki's ranges
 from level 75. Sight aggro, crystals, seals and weapon points read the same
-rule. The experience paid scales by the same table, with the
-original's caps (twice an even match to level 50, 2.5 times to 60, three
-times above). ENGINE: an even match pays an eighth of your level, not the
-original's flat 200; the party's share is not done. Experience
-chains follow LandSandBoat's table and timers (`world_core::exp_chain`).
+rule.
+
+The experience of a defeat is the engine's own rule (ENGINE, not the
+original's): 100 for an even match, 30 more for each level the monster is
+above you and 5 less for each it is below, until it is too weak or the sum
+reaches nothing. A notorious monster pays by the same rule, and alter egos
+take no share. On top of it, in this order: Corsair's Roll and an experience
+ring's Dedication, the Rhapsodies' key items, the experience setting, and
+the experience chain (LandSandBoat's table and timers,
+`world_core::exp_chain`; even matches and better only).
+
+### Support jobs
+
+ENGINE: a support job works at its own level up to the main job's, not at
+half of it, so 99/99 is reached. Its HP and MP still count by half, as the
+original's do, and its attributes by the original's support share. Its
+abilities are open at that level, except the one hour (SP) abilities, those
+bought with merits, and the abilities of Ninja, Blue Mage, Corsair, Dancer,
+Scholar and Bard (songs, dances, rolls, ninjutsu, set spells and
+stratagems), which work for the main job only so far. Alter egos keep a
+support job of half their level.
+
+### Resting
+
+HP comes back every two seconds. MP comes back after twenty seconds and
+then every ten: 12, and one more each time. Clear Mind (main or support job,
+or set blue magic up to rank IV) adds 3 a rank, and makes the step 2 from
+rank III, 3 from V and 4 from VI. Worn "MP recovered while healing" and
+Healer's Roll add to every recovery.
+
+### The Rhapsodies' key items
+
+What Rhapsody in White, Umber, Azure and Crimson do is in
+`world_core::rhapsodies` (BG-Wiki's facts): 30 % more experience and limit
+points each for won fights, twice the combat and magic skill (White, Crimson
+again), Home Point and Survival Guide warps for a fifth, cheaper support in
+the Field Manuals and Grounds Tomes, a fourth and fifth alter ego and more of
+the Curio Vendor Moogles' stock. Emerald to Ochre have their share there too,
+but the story does not reach them yet. Not there: the shorter waits and lower
+prices of Dynamis, Assault, Salvage, Einherjar and the Zeni monsters (Azure),
+and alter egos in the limit break fights (Umber).
 
 ### Spell damage and healing
 

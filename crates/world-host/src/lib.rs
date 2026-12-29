@@ -5051,7 +5051,7 @@ mod tests {
         assert_eq!(snapshot(host.state(), store.zone, camera()), saved.clone());
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(host.state().resource_caps(), Caps { hp: 104, mp: 43 });
-        for _ in 0..103 {
+        for _ in 17..1200 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state().health.hp, 104);
@@ -6192,7 +6192,10 @@ mod tests {
         restarted.continue_character(&mut entry).unwrap();
         assert_eq!(restarted.authority.checkpoint(), saved.clone());
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
-        restarted.advance(1. / 60.).unwrap();
+        // The first MP comes back after twenty seconds.
+        for _ in 119..1200 {
+            restarted.advance(1. / 60.).unwrap();
+        }
         assert_eq!(restarted.state().health.hp, 100);
         assert_eq!(restarted.state().magic.mana, 40);
         assert_eq!(restarted.state().health.resting, None);

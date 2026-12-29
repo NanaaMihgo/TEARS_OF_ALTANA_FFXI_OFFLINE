@@ -10,7 +10,13 @@ impl State {
     /// same gate.
     pub fn post75_ability_blocker(&self, a: Ability) -> Option<&'static str> {
         let level = crate::melee_skills::career_level(self.career);
-        if let Some(reason) = self.post75_abilities.blocker(self.career.main(), level, a) {
+        let support = crate::job_content::rules_for(self.career)
+            .ok()
+            .and_then(|r| self.career.support_level_for_selected(r).ok().flatten());
+        if let Some(reason) = self
+            .post75_abilities
+            .blocker(self.career.main(), level, support, a)
+        {
             return Some(reason);
         }
         if let Some(reason) = self.special_lifecycle_blocker() {

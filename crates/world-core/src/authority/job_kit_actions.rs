@@ -15,10 +15,10 @@ impl State {
     /// Why `a` cannot be used now (`None`: it can).
     pub fn job_kit_blocker(&self, a: Ability) -> Option<&'static str> {
         let d = a.definition();
-        if self.career.main() != Some(d.job) || !self.kit_job_open(d.job) {
+        let Some(level) = kit_level(self.career, a).filter(|_| self.kit_job_open(d.job)) else {
             return Some("Not learned at this job and level");
-        }
-        if crate::melee_skills::career_level(self.career) < d.level {
+        };
+        if level < d.level {
             return Some("Your level is too low");
         }
         if d.merit.is_some_and(|m| self.merit(m) == 0) {
@@ -183,6 +183,30 @@ impl State {
             _ => scholar_kit_actions::cast_bonus(self, m) + kit_spells::bonus(self, m),
         }
     }
+}
+
+/// The level a career uses `a` at: its main job's, or its support job's for
+/// an ability no merit teaches. The dances, stratagems, blue magic and rolls
+/// stay with the main job, whose record they need.
+pub fn kit_level(c: crate::jobs::Career, a: Ability) -> Option<u8> {
+    let d = a.definition();
+    if c.main() == Some(d.job) {
+        return Some(crate::melee_skills::career_level(c));
+    }
+    if d.merit.is_some()
+        || matches!(
+            d.job,
+            Job::Dancer | Job::Scholar | Job::BlueMage | Job::Corsair
+        )
+    {
+        return None;
+    }
+    let rules = crate::job_content::rules_for(c).ok()?;
+    c.support_level_for_selected(rules)
+        .ok()
+        .flatten()
+        .filter(|(job, _)| *job == d.job)
+        .map(|(_, level)| level)
 }
 
 /// Whether a career can have a haste of these abilities.

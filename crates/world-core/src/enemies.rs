@@ -100,17 +100,18 @@ impl Definition {
     }
 }
 impl Definition {
-    /// The experience a defeat pays a player of this level. ENGINE: an even
-    /// match pays the definition's own base (an eighth of a level for an
-    /// ordinary monster), not the original's flat 200; the level difference
-    /// then scales it as the original does (`crate::check::rate`).
+    /// The experience a defeat pays a player of this level: the level
+    /// difference alone decides it (`crate::check::experience`), whatever the
+    /// definition's own base says; a definition without one (a battlefield's
+    /// or a trial's) pays nothing.
     pub fn reward(&self, player_level: u8) -> u32 {
         // re791: above 75 a high-tier creature fights and pays at its scaled
         // level (identity at or below 75).
         let level = crate::post75::scaled_level(self.level, player_level);
-        let base = crate::post75::scaled_base_exp(self.base_exp, self.level, level);
-        (u64::from(base) * u64::from(crate::check::rate(level, player_level))
-            / u64::from(crate::check::EVEN)) as u32
+        if self.base_exp == 0 {
+            return 0;
+        }
+        crate::check::experience(level, player_level)
     }
     pub fn difficulty(&self, player_level: u8) -> &'static str {
         let level = crate::post75::scaled_level(self.level, player_level);
@@ -559,12 +560,12 @@ mod tests {
         );
         assert_eq!(
             (grown.level, grown.hp, grown.damage, grown.reward(1)),
-            (2, 60, 10, 110)
+            (2, 60, 10, 130)
         );
         // Well below, but not yet "Too weak".
-        assert_eq!((young.difficulty(5), young.reward(5)), ("Easy prey", 65));
+        assert_eq!((young.difficulty(5), young.reward(5)), ("Easy prey", 80));
         assert_eq!((young.difficulty(12), young.reward(12)), ("Too weak", 0));
-        assert_eq!(grown.reward(5), 70);
+        assert_eq!(grown.reward(5), 85);
         assert_eq!(grown.difficulty(1), "Tough");
         assert_eq!(grown.difficulty(2), "Even match");
         assert_eq!(
@@ -644,16 +645,8 @@ mod tests {
                 progression.threshold(level + 1).unwrap() - progression.threshold(level).unwrap();
             let expected = 100.max(gap.div_ceil(8));
             assert_eq!(enemy.base_exp, expected, "level {level}");
-            assert_eq!(
-                enemy.reward(level),
-                expected,
-                "level {level} even-match EXP"
-            );
-            if gap > 800 {
-                assert!((gap..=gap + 7).contains(&(enemy.reward(level) * 8)));
-            } else {
-                assert_eq!(enemy.reward(level), 100);
-            }
+            // The table's base says only that it pays; an even match is 100.
+            assert_eq!(enemy.reward(level), 100, "level {level} even-match EXP");
         }
 
         let rules = crate::job_content::rules_for(
@@ -673,7 +666,8 @@ mod tests {
             .find(|d| d.reference.revision == 2 && d.level == 39 && d.base_exp > 0)
             .unwrap();
         assert_eq!(career.progress(Job::RedMage, rules).unwrap().level, 39);
-        for _ in 0..8 {
+        let gap = progression.threshold(40).unwrap() - progression.threshold(39).unwrap();
+        for _ in 0..gap.div_ceil(100) {
             career.award(level40.reward(39), rules).unwrap();
         }
         assert_eq!(career.progress(Job::RedMage, rules).unwrap().level, 40);

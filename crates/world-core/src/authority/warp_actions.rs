@@ -39,6 +39,7 @@ impl State {
         wn::Context {
             book: self.warp_book,
             gil: self.wallet.gil(),
+            white: crate::rhapsodies::white(&self.quest_log),
             level: self.warp_level(),
             gate,
             maw_open,
@@ -448,7 +449,8 @@ pub(super) fn choose(state: &mut State, choice: wn::Choice) -> Result<bool, Stri
                 scene,
                 site: site.id,
                 home,
-                fee: wn::fee(site, key).ok_or("Warp fee unavailable")?,
+                fee: wn::fee(site, key, crate::rhapsodies::white(&state.quest_log))
+                    .ok_or("Warp fee unavailable")?,
             });
             state.moving = false;
         }

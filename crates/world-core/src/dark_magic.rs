@@ -1192,10 +1192,6 @@ mod tests {
             Spell::AbsorbChr,
             Spell::AbsorbVit,
             Spell::AbsorbAgi,
-        ] {
-            assert!(eligible(c, spell));
-        }
-        for spell in [
             Spell::AbsorbInt,
             Spell::AbsorbDex,
             Spell::AbsorbStr,
@@ -1203,7 +1199,7 @@ mod tests {
             Spell::DrainII,
             Spell::DreadSpikes,
         ] {
-            assert!(!eligible(c, spell));
+            assert!(eligible(c, spell));
         }
         assert!(!s.learn(c, Spell::AbsorbChr));
         assert!(s.begin(c, Spell::AbsorbMnd, context(Spell::AbsorbMnd, 4)));

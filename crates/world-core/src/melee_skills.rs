@@ -756,9 +756,13 @@ impl State {
         self.random() % 100 < u32::from(chance)
     }
     /// re760: adopt the session's skill-up rate (`session_rules`), clamped
-    /// to 0.5x-10x. Transient: the saved record and its equality ignore it.
+    /// to 0.5x-10x, and as many times more as the Rhapsodies' key items give
+    /// (`crate::rhapsodies::skill_rate`). Transient: the saved record and its equality ignore it.
     pub fn adopt_skill_up_percent(&mut self, percent: u16) {
-        self.skill_up_percent = percent.clamp(SKILL_UP_RANGE.0, SKILL_UP_RANGE.1);
+        self.skill_up_percent = percent.clamp(
+            SKILL_UP_RANGE.0,
+            SKILL_UP_RANGE.1 * crate::rhapsodies::MOST_SKILL_RATE,
+        );
     }
     /// re760: the adopted skill-up rate, percent (100 until one is adopted).
     pub fn skill_up_percent(self) -> u16 {
@@ -1777,9 +1781,11 @@ mod tests {
                 assert_eq!(today.encode(), one.encode());
             }
         }
-        // The rate is never encoded nor compared, and clamps to 0.5x-10x.
+        // The rate is never encoded nor compared, and clamps to 0.5x-40x (the
+        // setting's 10x and the Rhapsodies' 4x).
         let mut fast = fresh(0, Some(5000));
-        assert_eq!(fast.skill_up_percent(), 1000);
+        assert_eq!(fast.skill_up_percent(), 4000);
+        fast.adopt_skill_up_percent(1000);
         assert_eq!(fast, fresh(0, None));
         assert_eq!(fast.encode(), fresh(0, None).encode());
         assert_eq!(

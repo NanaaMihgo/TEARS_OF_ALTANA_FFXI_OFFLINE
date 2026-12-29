@@ -54,7 +54,7 @@ fn parse(source: &str) -> Result<Vec<Row>, String> {
 }
 
 /// The table's base experience for a monster of `level` to a player of
-/// `player` (what the check reads; [`rate`] pays by).
+/// `player`. Only the check word reads it; a defeat pays [`experience`].
 pub fn base(level: u8, player: u8) -> u16 {
     static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
     let rows = ROWS.get_or_init(|| parse(SOURCE).expect("content/lsb/exp-table.tsv"));
@@ -63,21 +63,25 @@ pub fn base(level: u8, player: u8) -> u16 {
     rows[(HIGHEST - difference) as usize][column.min(COLUMNS - 1)]
 }
 
-/// The base experience of an even match.
-pub const EVEN: u16 = 200;
-/// The base experience a defeat is paid by (over [`EVEN`]): the table's, none
-/// from a monster that is too weak, and at most 400 a monster to level 50,
-/// 500 to 60 and 600 above (LandSandBoat's caps).
-pub fn rate(level: u8, player: u8) -> u16 {
+/// ENGINE: the experience of an even match, and what each level the monster
+/// stands above or below the player adds or takes.
+pub const EVEN: u32 = 100;
+pub const PER_LEVEL_ABOVE: u32 = 30;
+pub const PER_LEVEL_BELOW: u32 = 5;
+/// The experience a defeat pays (ENGINE, the project's own rule, not the
+/// original's table): [`EVEN`] for an even match, [`PER_LEVEL_ABOVE`] more a
+/// level above, [`PER_LEVEL_BELOW`] less a level below, and nothing from a
+/// monster that is too weak. The Settings rate, chains and worn or held
+/// bonuses multiply it afterwards.
+pub fn experience(level: u8, player: u8) -> u32 {
     if too_weak(level, player) {
         return 0;
     }
-    let most = match player {
-        ..=50 => 400,
-        51..=60 => 500,
-        _ => 600,
-    };
-    base(level, player).min(most)
+    if level >= player {
+        EVEN + PER_LEVEL_ABOVE * u32::from(level - player)
+    } else {
+        EVEN.saturating_sub(PER_LEVEL_BELOW * u32::from(player - level))
+    }
 }
 
 /// How a monster of `level` checks to a player of `player`.
@@ -156,15 +160,17 @@ mod tests {
     }
 
     #[test]
-    fn experience_follows_the_table_within_its_caps() {
-        assert_eq!(rate(8, 8), EVEN);
-        assert_eq!(rate(4, 8), 130);
-        assert_eq!(rate(1, 10), 0);
-        assert_eq!(rate(9, 8), 220);
-        assert_eq!(rate(23, 8), 400, "capped");
-        assert_eq!(rate(75, 55), 500, "capped");
-        assert_eq!(rate(90, 70), 600, "capped");
-        assert_eq!((rate(55, 75), rate(56, 80)), (0, 48));
+    fn experience_is_the_users_own_rule() {
+        for level in 1..=99 {
+            assert_eq!(experience(level, level), 100, "even match at {level}");
+        }
+        assert_eq!((experience(32, 31), experience(34, 31)), (130, 190));
+        assert_eq!((experience(30, 31), experience(28, 31)), (95, 85));
+        assert_eq!(experience(99, 1), 100 + 98 * 30);
+        // What checks "Too weak" gives none.
+        assert_eq!((experience(1, 10), experience(55, 75)), (0, 0));
+        assert_eq!(experience(56, 80), 0, "24 below: 100 - 120");
+        assert_eq!(experience(61, 80), 5);
     }
 
     #[test]

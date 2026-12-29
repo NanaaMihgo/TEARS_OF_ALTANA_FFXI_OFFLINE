@@ -66,7 +66,7 @@ A stable rents a chocobo once you hold the license. Ships and airships leave fro
 == jobs | Jobs and levels
 Defeating monsters near your level gives experience. Examine a Field Manual outdoors, or a Grounds Tome in a dungeon, and choose a page: its training gives extra experience and gil.
 
-Change jobs in your Mog House. From level 18 a quest opens support jobs: a second job at half your level. The advanced jobs have quests of their own, listed in the journal once begun.
+Change jobs in your Mog House. From level 18 a quest opens support jobs: a second job, at its own level up to your main job's. The advanced jobs have quests of their own, listed in the journal once begun.
 
 == missions | Missions and quests
 Your nation's missions raise your rank and tell the main story; the tracker says whom to see first. Expansions begin their own lines as you travel.

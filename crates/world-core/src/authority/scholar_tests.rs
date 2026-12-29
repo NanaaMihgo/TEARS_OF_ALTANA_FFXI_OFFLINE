@@ -454,11 +454,11 @@ fn scholar_artifacts_have_no_weapon_need_the_policy_and_never_duplicate() {
 }
 
 #[test]
-fn scholar_clear_mind_trait_reaches_the_shared_rest_mp_bonus() {
+fn scholar_clear_mind_trait_reaches_the_rest() {
     let low = scholar(19);
     let high = scholar(75);
-    assert_eq!(super::rest_mp_bonus(&low.state), 0);
-    assert_eq!(super::rest_mp_bonus(&high.state), 4);
+    assert_eq!(low.state.clear_mind_rank(), 0);
+    assert_eq!(high.state.clear_mind_rank(), 4);
 }
 
 /// A main Scholar above 75: the level limit opened through every Beyond

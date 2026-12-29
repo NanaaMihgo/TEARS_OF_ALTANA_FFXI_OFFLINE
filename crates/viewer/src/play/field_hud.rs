@@ -1228,7 +1228,7 @@ impl PlayState {
                 cast.spell.definition().label.to_string(),
                 progress(
                     u32::from(cast.elapsed),
-                    u32::from(self.real_magic.definition(cast.spell).casting_ticks),
+                    u32::from(self.real_cast_ticks().unwrap_or(1)),
                 ),
             ));
         }

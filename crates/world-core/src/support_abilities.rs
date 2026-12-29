@@ -219,7 +219,7 @@ pub fn entry(a: Ability) -> &'static Entry {
 }
 
 /// Level gate: the main job at or above the row's level, or a support job whose
-/// effective level reaches it (already capped at 37 for a level-75 main).
+/// effective level reaches it.
 pub fn earned(c: Career, a: Ability) -> bool {
     let level = entry(a).level;
     let job = a.job();

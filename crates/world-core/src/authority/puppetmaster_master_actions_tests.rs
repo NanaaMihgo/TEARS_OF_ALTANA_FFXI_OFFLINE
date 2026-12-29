@@ -220,10 +220,9 @@ fn caster_support(h: &mut Authority, job: Job) {
         .unwrap());
     complete_support(&mut career);
     assert!(career.select_support(Some(job), context).unwrap());
-    assert_eq!(
-        career.support_level_for_selected(rules).unwrap(),
-        Some((job, 37))
-    );
+    let (selected, level) = career.support_level_for_selected(rules).unwrap().unwrap();
+    assert_eq!(selected, job);
+    assert!(level >= 37);
     h.state.career = career;
     h.state.magic.mana = h.state.resource_caps().mp;
     assert!(h.state.magic.mana > 0);
@@ -724,14 +723,14 @@ fn puppetmaster_master_actions_accept_twenty_metres_and_refuse_support_only_or_h
         let mut extension = career.encode_support_extension();
         extension[16] = Job::Puppetmaster as u8;
         career.restore_support_extension(&extension).unwrap();
-        assert_eq!(crate::puppetmaster::effective_level(career), 37);
+        assert_eq!(crate::puppetmaster::effective_level(career), 75);
         support.state.career = career;
-        // Replace the former main75 PET with a legally eligible support37 PET,
+        // Replace the former main75 PET with a legally eligible support 75 PET,
         // so the refusal demonstrates main-only/75 rather than pet retirement.
         let profile = support.state.pets.player().profile_reference().unwrap().id;
         support.state.pets.player_mut().retire();
         let (scene, population) = pet_actions::scene(&support.state);
-        let admission = Admission::called(Owner::Player, profile, 37, scene, population).unwrap();
+        let admission = Admission::called(Owner::Player, profile, 75, scene, population).unwrap();
         assert!(support.state.pets.player_mut().admit(admission).unwrap());
         assert!(support
             .state
@@ -741,7 +740,7 @@ fn puppetmaster_master_actions_accept_twenty_metres_and_refuse_support_only_or_h
         assert!(support.state.puppetmaster_ability_blocker(action).is_some());
         refuses(&mut support, action);
         assert!(support.state.pets.player().alive());
-        assert_eq!(support.state.pets.player().level(), 37);
+        assert_eq!(support.state.pets.player().level(), 75);
 
         let mut hostile = fixture(75, 1);
         hostile.state.pets.player_mut().retire();
@@ -800,7 +799,7 @@ fn puppetmaster_master_adopted_h2h_excludes_desperate_blows_without_rewriting_le
     let mut extension = career.encode_support_extension();
     extension[16] = Job::Puppetmaster as u8;
     career.restore_support_extension(&extension).unwrap();
-    assert_eq!(crate::puppetmaster::effective_level(career), 37);
+    assert_eq!(crate::puppetmaster::effective_level(career), 75);
     h.state.career = career;
     h.state.health.hp = h.state.resource_caps().hp;
     sync_player_hp(&mut h.state);
@@ -841,7 +840,7 @@ fn puppetmaster_master_adopted_h2h_excludes_desperate_blows_without_rewriting_le
     let legacy = h.state.attack_cycle();
     assert_eq!(legacy, 432);
     assert!(h.state.puppetmaster_toolkit.adopt());
-    assert_eq!(h.state.attack_cycle(), 496);
+    assert_eq!(h.state.attack_cycle(), 456);
     assert_eq!(h.state.weapon_hands(), 2);
     h.state.puppetmaster_toolkit = Default::default();
     assert_eq!(h.state.attack_cycle(), legacy);

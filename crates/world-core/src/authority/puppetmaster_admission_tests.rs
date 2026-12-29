@@ -303,7 +303,7 @@ fn puppetmaster_admission_complete_support_still_requires_actual_elder_progress(
     let rules = crate::job_content::rules_for(h.state.career).unwrap();
     assert_eq!(
         h.state.career.support_level_for_selected(rules).unwrap(),
-        Some((Job::Puppetmaster, 20))
+        Some((Job::Puppetmaster, 30))
     );
     assert_eq!(h.state.inventory, before.inventory);
     assert_eq!(h.state.wallet, before.wallet);

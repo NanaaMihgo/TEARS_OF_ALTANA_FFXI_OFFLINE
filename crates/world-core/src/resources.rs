@@ -177,14 +177,20 @@ pub fn caps(career: Career) -> Caps {
         .expect("validated support level")
     {
         let (hp, growth, mp, mp_growth) = profile(sub);
-        let levels = u16::from(level - 1);
+        // The main job's own curve, at half: to 75, then `post75`'s rise.
+        let levels = u16::from(level.min(crate::post75::FROZEN_LEVEL) - 1);
+        let mp_rise = if mp > 0 {
+            crate::post75::mp_rise(sub, level)
+        } else {
+            0
+        };
         caps.hp = caps
             .hp
-            .saturating_add((hp + growth * levels) / 2)
+            .saturating_add((hp + growth * levels + crate::post75::hp_rise(sub, level)) / 2)
             .min(MAX_RESOURCE);
         caps.mp = caps
             .mp
-            .saturating_add((mp + mp_growth * levels) / 2)
+            .saturating_add((mp + mp_growth * levels + mp_rise) / 2)
             .min(MAX_RESOURCE);
     }
     // Ordinary Max HP Boost traits raise the cap after the base and support

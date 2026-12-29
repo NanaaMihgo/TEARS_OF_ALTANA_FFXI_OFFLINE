@@ -258,6 +258,8 @@ pub struct Cast {
     /// the caster itself for a heal (`itself`).
     pub target: Option<crate::party::Member>,
     pub itself: bool,
+    /// The player's pet, when it topped the caster's enmity at the start.
+    pub pet: Option<crate::pets::Recipient>,
     /// The caster's HP at the start: any damage taken interrupts.
     pub hp: u16,
 }
@@ -413,6 +415,7 @@ mod tests {
             elapsed: 0,
             target: None,
             itself: false,
+            pet: None,
             hp: 100,
         };
         assert!(b.start(9, cast));

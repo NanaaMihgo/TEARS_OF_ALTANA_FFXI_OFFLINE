@@ -894,8 +894,20 @@ pub fn lines_with(
                 plural: false,
                 female: false,
             };
+            let pet = match event {
+                Ev::Casting(SpellTarget::Pet(pet)) | Ev::Resisted(SpellTarget::Pet(pet)) => {
+                    (names.pet)(pet)
+                }
+                _ => Default::default(),
+            };
             let entity = |t: SpellTarget| match t {
                 SpellTarget::Player => player,
+                SpellTarget::Pet(_) => Entity {
+                    name: &pet.0,
+                    article: pet.1,
+                    plural: false,
+                    female: false,
+                },
                 SpellTarget::Itself => caster,
                 SpellTarget::Companion(m) => Entity {
                     name: world_core::party_battle::label(m),

@@ -231,7 +231,7 @@ pub fn mp_rise(job: Job, level: u8) -> u16 {
 }
 
 /// Points every attribute gains from 75 to `level`, once per character (the
-/// support job adds none: it never passes 49).
+/// support job adds none of its own).
 pub fn attribute_rise(level: u8) -> u16 {
     sum(&growth().attr, level)
 }
@@ -251,23 +251,6 @@ pub fn scaled_level(catalog: u8, player: u8) -> u8 {
     catalog
         .saturating_add(player.min(MAX_LEVEL) - FROZEN_LEVEL)
         .min(MAX_LEVEL)
-}
-
-/// A restaged creature's base EXP keeps its ratio to the regional base EXP
-/// of its catalog level (unchanged when not restaged).
-pub fn scaled_base_exp(base: u32, catalog: u8, level: u8) -> u32 {
-    if level == catalog {
-        return base;
-    }
-    match (
-        crate::regional_content::base_exp(catalog),
-        crate::regional_content::base_exp(level),
-    ) {
-        (Ok(from), Ok(to)) if from > 0 => {
-            (u64::from(base) * u64::from(to) / u64::from(from)) as u32
-        }
-        _ => base,
-    }
 }
 
 /// A restaged creature's HP: four percent more per level gained (authored).

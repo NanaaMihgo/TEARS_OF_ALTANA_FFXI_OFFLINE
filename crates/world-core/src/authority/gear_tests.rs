@@ -409,17 +409,8 @@ fn the_worn_modifiers_reach_their_rules() {
         interruption_resist_percent(&h.state)
     });
     assert!(b > a, "interruption {a} {b}");
-    let (a, b) = both(Mod::RestMp, |h| {
-        // The five pulses of ten seconds together give the whole number.
-        (0..5)
-            .map(|_| {
-                for _ in 0..120 {
-                    h.advance(1. / 60.).unwrap();
-                }
-                rest_gear(&h.state, Mod::RestMp)
-            })
-            .sum::<u16>()
-    });
+    // Whole on every MP recovery of a rest.
+    let (a, b) = both(Mod::RestMp, |h| rest_mp_bonus(&h.state));
     let (r, _) = giving(Mod::RestMp, |_| false);
     assert_eq!((a, i32::from(b)), (0, r.modifier(Mod::RestMp)));
     // Refresh and Regen over the seconds.
@@ -894,4 +885,47 @@ fn a_hasted_round_reads_back_at_every_phase() {
             h.advance(1. / 60.).unwrap();
         }
     }
+}
+/// Fast Cast, the Red Mage's trait and gear's, shortens the cast, and the
+/// time the cast bar runs to is the time it takes.
+#[test]
+fn fast_cast_shortens_the_cast_and_what_its_bar_shows() {
+    use crate::spellbook::{Scroll, Spell};
+    let (r, _) = giving(Mod::FastCast, |r| {
+        r.modifier(Mod::FastCast) < 5 || r.jobs & (1 << Job::RedMage as u8) == 0
+    });
+    let cast = |job: Job, ids: &[u32]| {
+        let mut h = with(job, ids);
+        let s = &mut h.state;
+        s.magic.mana = s.resource_caps().mp;
+        assert!(s.inventory.add(Scroll::Cure.item(), 1));
+        let mut career = s.career;
+        assert!(s
+            .real_magic
+            .learn_scroll(&mut career, &mut s.inventory, Scroll::Cure, s.journey)
+            .unwrap());
+        s.career = career;
+        s.health.hp = 50;
+        let career = s.career;
+        s.party_battle.traits_extra.adopt(career, true).unwrap();
+        let blocker = h.state.real_spell_blocker(Spell::Cure);
+        assert!(send(&mut h, Command::CastReal(Spell::Cure)), "{blocker:?}");
+        let shown = h.state.real_cast_ticks().unwrap();
+        let mut n = 0;
+        while h.state.real_magic.cast().is_some() {
+            h.advance(1. / 60.).unwrap();
+            n += 1;
+            assert!(n < 5000);
+        }
+        (shown, n)
+    };
+    let whole = Spell::Cure.definition().casting_ticks;
+    let (shown, took) = cast(Job::WhiteMage, &[]);
+    assert_eq!((shown, took), (whole, whole));
+    let (shown, took) = cast(Job::RedMage, &[]);
+    assert_eq!(shown, took);
+    assert!(took < whole, "the trait: {took} of {whole}");
+    let (geared, took_geared) = cast(Job::RedMage, &[r.item as u32]);
+    assert_eq!(geared, took_geared);
+    assert!(took_geared < took, "{}: {took_geared} {took}", r.name);
 }

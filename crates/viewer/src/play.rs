@@ -3528,7 +3528,7 @@ impl PlayState {
             let jobs = self.career.campaign().map(|_| ui::game::JobService {
                 support_mode: self.support_menu,
                 support_status: if self.career.support().ready() {
-                    "Support level uses earned EXP, capped at half your main level. No support EXP."
+                    "Support level uses earned EXP, up to your main level. No support EXP."
                         .into()
                 } else if self.career.support().pending_zone() {
                     "Leave Selbina before choosing support.".into()
@@ -7352,7 +7352,7 @@ impl PlayState {
                     "{} casting {:.2}/{:.2}s{}",
                     cast.spell.definition().label,
                     f32::from(cast.elapsed) / 60.,
-                    f32::from(self.real_magic.definition(cast.spell).casting_ticks) / 60.,
+                    f32::from(self.real_cast_ticks().unwrap_or(1)) / 60.,
                     if cast.free { " (Manafont)" } else { "" }
                 )
             } else {
@@ -8578,13 +8578,9 @@ pub fn npc_model(state: &PlayState, npc: &Npc) -> Mat4 {
         return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
     }
     if let Some(pose) = state.area_motion.pose(npc.id) {
-        let heading = if pose.phase == world_core::area_motion::Phase::Engaged {
-            let d = state.player.position - pose.position;
-            d.x.atan2(d.z)
-        } else {
-            pose.heading
-        };
-        return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(heading), drawn);
+        // In a fight too: the host turns a monster to whoever tops its
+        // enmity (the player, an alter ego or a pet).
+        return Mat4::from_rotation_translation(glam::Quat::from_rotation_y(pose.heading), drawn);
     }
     // re750: a town NPC at its retail spot keeps its retail facing
     // (`lsb_npcs`); re707: a town shopkeeper at its authored shop spot faces

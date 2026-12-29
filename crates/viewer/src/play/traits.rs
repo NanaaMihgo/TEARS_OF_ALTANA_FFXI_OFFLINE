@@ -66,8 +66,9 @@ impl PlayState {
                     world_core::summoner::max_mp_percent(level)
                 ),
                 format!(
-                    "Clear Mind  SMN15/30/45/60  +{}% resting MP pulse",
-                    world_core::summoner::clear_mind_percent(level)
+                    "Clear Mind  SMN15/30/45/60/70/91  rank {}: {} MP first, more each time resting",
+                    self.clear_mind_rank(),
+                    world_core::health::rest_mp(1, self.clear_mind_rank())
                 ),
                 format!(
                     "Auto Refresh  SMN25  {} MP per3seconds",

@@ -3,10 +3,55 @@
 //! ENGINE-AUTHORED: a rest pulses every two seconds and each pulse restores
 //! one point more than the last (5, 6, 7, ...). `resting` counts the ticks
 //! since the rest began, so a saved rest keeps its place in that climb.
+//!
+//! MP follows the original instead (LandSandBoat's `effects/healing.lua` as a
+//! behaviour reference, and BG-Wiki's Clear Mind page, facts only): the first
+//! recovery comes after 20 seconds and each further one 10 seconds later,
+//! 12 MP and one more each time; Clear Mind and worn gear add to it
+//! ([`rest_mp`]).
 /// Ticks between rest pulses (two seconds at 60 Hz).
 pub const REST_PULSE_TICKS: u16 = 120;
 /// The first pulse's recovery; each later pulse adds one.
 pub const REST_FIRST_PULSE: u16 = 5;
+/// Ticks between two MP recoveries of a rest; the first takes two of them.
+pub const REST_MP_TICKS: u16 = 600;
+/// Clear Mind's levels by job, rank I first (LandSandBoat's `traits`, trait
+/// 24; Blue Mage's comes from its set spells and stops at rank IV).
+const CLEAR_MIND: [(crate::jobs::Job, &[u8]); 6] = {
+    use crate::jobs::Job;
+    [
+        (Job::WhiteMage, &[20, 35, 50, 65, 80, 96]),
+        (Job::BlackMage, &[15, 30, 45, 60, 75, 96]),
+        (Job::RedMage, &[31, 53, 75, 91]),
+        (Job::Summoner, &[15, 30, 45, 60, 70, 91]),
+        (Job::Scholar, &[20, 35, 50, 65, 76, 96]),
+        (Job::Geomancer, &[20, 40, 60, 80, 99]),
+    ]
+};
+/// The most ranks of Clear Mind set blue magic gives.
+pub const BLUE_CLEAR_MIND: u8 = 4;
+/// The Clear Mind rank of these jobs at their levels (0: none).
+pub fn clear_mind_rank(jobs: impl IntoIterator<Item = (crate::jobs::Job, u8)>) -> u8 {
+    jobs.into_iter()
+        .filter_map(|(job, level)| {
+            let (_, ranks) = CLEAR_MIND.iter().find(|(j, _)| *j == job)?;
+            Some(ranks.iter().filter(|l| **l <= level).count() as u8)
+        })
+        .max()
+        .unwrap_or(0)
+}
+/// The MP the rest's `tick`th recovery (from 1) gives with a Clear Mind rank:
+/// 12, 3 more a rank, and per further tick 1 more (2 from rank III, 3 from V,
+/// 4 from VI).
+pub fn rest_mp(tick: u16, rank: u8) -> u16 {
+    let step = match rank {
+        ..=2 => 1,
+        3..=4 => 2,
+        5 => 3,
+        _ => 4,
+    };
+    12 + 3 * u16::from(rank) + step * tick.saturating_sub(1)
+}
 /// The rest tick count stops climbing here (the pulse amount then holds).
 const REST_TICK_LIMIT: u16 = REST_PULSE_TICKS * 480;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -78,10 +123,16 @@ impl Health {
         }
         let amount = rest_pulse_amount(*n / REST_PULSE_TICKS);
         if *n + 1 >= REST_TICK_LIMIT {
-            *n -= REST_PULSE_TICKS;
+            // A whole MP step back, so both clocks go on.
+            *n -= REST_MP_TICKS;
         }
         self.heal_for_cap(amount, cap);
         Some(amount)
+    }
+    /// Which MP recovery (from 1) the rest has just reached, if any.
+    pub fn rest_mp_tick(self) -> Option<u16> {
+        let n = self.resting?;
+        (n >= 2 * REST_MP_TICKS && n % REST_MP_TICKS == 0).then(|| n / REST_MP_TICKS - 1)
     }
     /// Seconds into the current two-second rest pulse.
     pub fn rest_phase_seconds(self) -> Option<f32> {
@@ -183,6 +234,43 @@ pub fn rest_pulse_amount(pulse: u16) -> u16 {
 mod tests {
     use super::*;
     #[test]
+    fn clear_mind_ranks_and_the_mp_they_give() {
+        use crate::jobs::Job;
+        let rank = |j, l| clear_mind_rank([(j, l)]);
+        assert_eq!(
+            [19, 20, 50, 95, 96].map(|l| rank(Job::WhiteMage, l)),
+            [0, 1, 3, 5, 6]
+        );
+        assert_eq!([30, 31, 99].map(|l| rank(Job::RedMage, l)), [0, 1, 4]);
+        assert_eq!(rank(Job::Warrior, 99), 0);
+        // The better of the main and the support job.
+        assert_eq!(
+            clear_mind_rank([(Job::RedMage, 60), (Job::BlackMage, 60)]),
+            4
+        );
+        let first = [0, 1, 2, 3, 4, 5, 6].map(|r| rest_mp(1, r));
+        assert_eq!(first, [12, 15, 18, 21, 24, 27, 30]);
+        let step = [0, 1, 2, 3, 4, 5, 6].map(|r| rest_mp(2, r) - rest_mp(1, r));
+        assert_eq!(step, [1, 1, 1, 2, 2, 3, 4]);
+    }
+    #[test]
+    fn a_very_long_rest_keeps_its_ten_second_clock() {
+        let mut h = Health {
+            resting: Some(REST_TICK_LIMIT - 5),
+            ..Health::default()
+        };
+        let mut last = None;
+        for now in 0..6000u32 {
+            h.rest_tick_for_cap(1);
+            if h.rest_mp_tick().is_some() {
+                assert!(last.is_none_or(|l| now - l == 600));
+                last = Some(now);
+            }
+        }
+        assert!(last.is_some());
+    }
+
+    #[test]
     fn rest_cannot_revive_or_overflow_and_records_are_bounded() {
         for hp in [0, 100, 101] {
             assert!(Health {
@@ -233,12 +321,13 @@ mod tests {
         }
         assert_eq!(pulses, [5, 6, 7, 8]);
         assert_eq!(h.hp, 1 + 5 + 6 + 7 + 8);
-        // A very long rest holds its last amount and stays a valid record.
+        // A very long rest holds about its last amount and stays a valid record.
         h.resting = Some(REST_TICK_LIMIT - 1);
         let top = h.rest_tick_for_cap(9999).unwrap();
         for _ in 0..REST_PULSE_TICKS * 3 {
             if let Some(amount) = h.rest_tick_for_cap(9999) {
-                assert_eq!(amount, top);
+                // It falls back by the ten seconds of one MP pulse.
+                assert!((top - 5..=top).contains(&amount));
             }
             h.validate_for_cap(9999).unwrap();
         }

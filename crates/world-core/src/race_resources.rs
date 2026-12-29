@@ -111,7 +111,11 @@ fn original(race: Race, job: Job, level: u8, sub: Option<(Job, u8)>) -> (u32, u3
     if let Some((sub, level)) = sub.filter(|(_, l)| *l > 0) {
         let (sub_hp, sub_mp) = crate::post75::grades(sub);
         let l = u32::from(level);
-        hp += (hp_part(sub_hp, l) + l.min(30).saturating_sub(10) + l.saturating_sub(30)) / 2;
+        hp += (hp_part(sub_hp, l)
+            + u32::from(crate::post75::hp_rise(sub, level))
+            + l.min(30).saturating_sub(10)
+            + l.saturating_sub(30))
+            / 2;
         if let Some(g) = sub_mp {
             // A main job without MP takes its race's part from the support
             // job's level.
@@ -120,7 +124,7 @@ fn original(race: Race, job: Job, level: u8, sub: Option<(Job, u8)>) -> (u32, u3
             } else {
                 0
             };
-            mp += (race + mp_part(g, l)) / 2;
+            mp += (race + mp_part(g, l) + 10 * u32::from(crate::post75::mp_rise(sub, level))) / 2;
         }
     }
     (hp, mp)

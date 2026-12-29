@@ -154,11 +154,14 @@ impl Ability {
 /// (LandSandBoat's `effects/brazen_rush.lua`: 100 at the start).
 pub const BRAZEN_RUSH_STEP: u16 = 10;
 
-/// Whether a character of main job `main` at main level `level` has learned
-/// `a` (the 76-99 abilities are main-job only: no support job reaches 76).
-pub fn learned(main: Option<Job>, level: u8, a: Ability) -> bool {
+/// Whether a character of main job `main` at main level `level` with the
+/// support job and level `support` has learned `a`. A job's second SP ability
+/// (Brazen Rush) never carries over from a support job.
+pub fn learned(main: Option<Job>, level: u8, support: Option<(Job, u8)>, a: Ability) -> bool {
     let d = a.definition();
     main == Some(d.job) && level >= d.level
+        || a != Ability::BrazenRush
+            && support.is_some_and(|(job, level)| job == d.job && level >= d.level)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -189,8 +192,14 @@ impl Record {
         self.effect(a) > 0
     }
     /// The gate before payment: learned at this job and level, ready.
-    pub fn blocker(self, main: Option<Job>, level: u8, a: Ability) -> Option<&'static str> {
-        if !learned(main, level, a) {
+    pub fn blocker(
+        self,
+        main: Option<Job>,
+        level: u8,
+        support: Option<(Job, u8)>,
+        a: Ability,
+    ) -> Option<&'static str> {
+        if !learned(main, level, support, a) {
             return Some("Not learned at this job and level");
         }
         if self.recast(a) > 0 {
@@ -354,14 +363,19 @@ mod tests {
         let mut r = Record::default();
         assert!(r.is_default());
         assert_eq!(
-            r.blocker(Some(Job::Warrior), 86, Ability::BloodRage),
+            r.blocker(Some(Job::Warrior), 86, None, Ability::BloodRage),
             Some("Not learned at this job and level")
         );
-        assert!(r.blocker(Some(Job::Monk), 99, Ability::BloodRage).is_some());
-        assert_eq!(r.blocker(Some(Job::Warrior), 87, Ability::BloodRage), None);
+        assert!(r
+            .blocker(Some(Job::Monk), 99, None, Ability::BloodRage)
+            .is_some());
+        assert_eq!(
+            r.blocker(Some(Job::Warrior), 87, None, Ability::BloodRage),
+            None
+        );
         r.begin(Ability::BloodRage);
         assert_eq!(
-            r.blocker(Some(Job::Warrior), 87, Ability::BloodRage),
+            r.blocker(Some(Job::Warrior), 87, None, Ability::BloodRage),
             Some("Ability recovering")
         );
         assert_eq!(r.recast(Ability::BloodRage), 300 * 60);

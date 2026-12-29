@@ -262,7 +262,7 @@ impl State {
         // Four with Rhapsody in White, five with Rhapsody in Crimson too
         // (Rhapsodies of Vana'diel's key items, kept in the quest log).
         let limit = trust::call_limit(
-            self.quest_log.has_key(crate::rov::RHAPSODY_IN_WHITE),
+            crate::rhapsodies::white(&self.quest_log),
             self.quest_log.has_key(crate::rov::RHAPSODY_IN_CRIMSON),
         );
         if self.trust.called() >= limit {
@@ -2772,11 +2772,12 @@ mod tests {
         );
     }
 
-    /// re836: a Thief who engages the Quadav from 9 m and stays there (out
-    /// of reach, so no swing of his own): Excenmille and Ayame close in and
-    /// swing (LandSandBoat's `TrustEngageType` 1: engaged, no swing needed).
+    /// A Thief who engages the Quadav from out of reach and stays there does
+    /// not wake it, and Excenmille and Ayame wait with him; once he walks
+    /// into reach the fight begins and both close in and swing
+    /// (LandSandBoat's default: they follow the master's first swing).
     #[test]
-    fn a_master_engaging_from_range_brings_the_alter_egos_in() {
+    fn the_alter_egos_wait_for_the_master_to_reach_an_engaged_monster() {
         let (mut h, enemy) = called_beside_quadav(crate::jobs::Job::Thief, &[899, 900]);
         // Inside the engine's 10 m engage range, well out of reach.
         h.relocate_within_area(Vec3::new(-6., 0., 0.), 0.).unwrap();
@@ -2787,33 +2788,26 @@ mod tests {
             h.state().engage_blocker(),
             lines(&h)
         );
-        assert!(h.state().practice.unwrap().player_swing.is_none());
+        for _ in 0..5 * 60 {
+            hold(&mut h, enemy);
+            assert!(h.state().practice.filter(|r| r.active()).is_none());
+            assert_eq!(h.trust_engaged, None);
+        }
+        // Walked there (a relocation would end the engagement).
+        h.state.player.position = quadav_at(&h, enemy) - Vec3::X * 1.5;
         let mut swung = std::collections::BTreeSet::new();
-        let mut player_swung = false;
         for _ in 0..15 * 60 {
             hold(&mut h, enemy);
-            let Some(r) = h.state().practice.filter(|r| r.active()) else {
-                break;
-            };
-            player_swung |= r.player_swing.is_some();
-            for t in alter_ego_swings(&h) {
-                if !player_swung {
-                    swung.insert(t);
-                }
-            }
+            swung.extend(alter_ego_swings(&h));
             if swung.len() == 2 {
                 break;
             }
         }
         let e = quadav_at(&h, enemy);
-        eprintln!(
-            "re836: master {} m off, player swung {player_swung}",
-            e.distance(h.state().player.position)
-        );
         assert_eq!(
             swung.into_iter().collect::<Vec<_>>(),
             vec![899, 900],
-            "alter egos swung before the master: {:?}",
+            "{:?}",
             lines(&h)
         );
         for m in crate::party::Member::ALL {

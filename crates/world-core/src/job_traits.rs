@@ -265,7 +265,7 @@ pub fn identity() -> u64 {
 }
 
 /// Highest tier of `t` earned for a main job at `main_level` with an optional
-/// support pair. The support level is already capped at 37 by
+/// support pair. The support level is already capped by
 /// `support_job::effective_level`.
 pub fn earned_for(
     t: Trait,

@@ -585,17 +585,17 @@ mod tests {
         assert_eq!(
             c.support_level_for_selected(crate::job_content::rules_for(c).unwrap())
                 .unwrap(),
-            Some((Job::Warrior, 25))
+            Some((Job::Warrior, 50))
         );
         let (mut bag, attrs) = kit(c);
         let context = adopted(c, bag, attrs, Race::Elvaan);
-        assert_eq!(player(c, bag, context).0, [54, 37, 48, 37, 35, 59, 48]);
+        assert_eq!(player(c, bag, context).0, [60, 42, 53, 42, 38, 62, 51]);
         assert!(bag.add(Item::SaintlyRing, 2));
         assert!(bag.equip_slot(Slot::RingLeft, Some(Item::SaintlyRing), c));
         assert!(bag.equip_slot(Slot::RingRight, Some(Item::SaintlyRing), c));
-        assert_eq!(player(c, bag, context).0, [54, 37, 48, 37, 35, 63, 48]);
+        assert_eq!(player(c, bag, context).0, [60, 42, 53, 42, 38, 66, 51]);
         assert!(bag.equip_slot(Slot::RingLeft, None, c));
-        assert_eq!(player(c, bag, context).0, [54, 37, 48, 37, 35, 61, 48]);
+        assert_eq!(player(c, bag, context).0, [60, 42, 53, 42, 38, 64, 51]);
         let c = career(Job::WhiteMage, 75);
         let (mut bag, attrs) = kit(c);
         let context = adopted(c, bag, attrs, Race::Elvaan);

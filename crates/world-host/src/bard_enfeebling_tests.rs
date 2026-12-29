@@ -263,7 +263,7 @@ fn prerequisites(pet: bool, songs: &[u16]) -> Snapshot {
     }
     assert_eq!(
         s.career.support_level_for_selected(rules).unwrap(),
-        Some((Job::RedMage, 25))
+        Some((Job::RedMage, 50))
     );
     {
         let portable_data = s.data_mut();
@@ -292,6 +292,15 @@ fn prerequisites(pet: bool, songs: &[u16]) -> Snapshot {
     cp.position = glam::Vec3::ZERO;
     cp.motion = Default::default();
     cp.practice = None;
+    // Magic skills of a Red Mage 25: a full one lands so surely at this level
+    // that a Threnody could add nothing.
+    let mut record = cp.magic_skills.encode();
+    record[12] = 1;
+    for (i, skill) in world_core::magic_skills::Skill::ALL.into_iter().enumerate() {
+        let low = world_core::magic_skills::cap(Job::RedMage, 25, skill) * 10;
+        record[20 + i * 2..22 + i * 2].copy_from_slice(&low.to_le_bytes());
+    }
+    cp.magic_skills = world_core::magic_skills::State::decode(&record).unwrap();
     world_core::melee_skills::project_studies(&mut cp);
     let s = crate::snapshot_checkpoint(&(cp.clone()), SCENE, camera());
     s.validate().unwrap();

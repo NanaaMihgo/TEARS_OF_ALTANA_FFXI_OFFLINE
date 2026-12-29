@@ -193,6 +193,8 @@ pub mod magic_hit;
 pub mod magic_skills;
 pub mod mp_refund;
 
+/// What the Rhapsodies' key items do for a character.
+pub mod rhapsodies;
 pub mod roles;
 /// Rhapsodies of Vana'diel (missions 1-1 to 2-16).
 pub mod rov;

@@ -247,6 +247,8 @@ mod gear_tests;
 mod item_use_actions;
 /// Abilities up to 75 without room in a job's record (`crate::job_kit`).
 mod job_kit_actions;
+mod key_item_actions;
+pub use job_kit_actions::kit_level;
 mod merit_actions;
 #[cfg(test)]
 mod merit_tests;
@@ -11308,6 +11310,8 @@ pub struct Authority {
     /// Trusted session event runner for event-end placement; never a
     /// command or save field.
     event_service: Option<std::sync::Arc<dyn crate::event_placement::Service>>,
+    /// The key items the log has told of ([`key_item_actions`]).
+    keys_seen: Option<key_item_actions::Seen>,
 }
 impl Authority {
     /// Trusted session configuration: the host's event runner, with which
@@ -12798,6 +12802,7 @@ impl Authority {
             bodies,
             next_sequence: 0,
             event_service: None,
+            keys_seen: None,
         })
     }
     /// Presentation can inspect gameplay but cannot write it.
@@ -16453,6 +16458,7 @@ impl Authority {
         self.settle_nyzul();
         // The called monsters' pets join beside their masters.
         self.settle_pets();
+        key_item_actions::tell(self.state.as_mut(), &mut self.keys_seen);
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -16576,7 +16582,6 @@ impl Authority {
             let paladin_before_impacts = state.paladin;
             let dark_knight_before_impacts = state.dark_knight;
             let dark_magic_before_impacts = state.dark_magic;
-            let hp_before_projectile = state.health.hp;
             let bar_status_before = std::array::from_fn(|i| {
                 (
                     state.party_battle.traits.virus(i as u8),
@@ -17018,36 +17023,22 @@ impl Authority {
             let pulse_amount = state.health.rest_tick_for_cap(caps.hp);
             let recovery_pulse = pulse_amount.is_some();
             if recovery_pulse {
-                let gear = rest_gear(state, crate::gear_mods::Mod::RestHp);
+                let gear = rest_gear(state);
                 state.health.hp = state.health.hp.saturating_add(gear).min(caps.hp);
             }
             if recovery_pulse {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if let (Some(amount), true) = (pulse_amount, mana_rest) {
-                state.magic.recover_rest_amount(amount, caps.mp);
-                let summoner_clear = crate::summoner::clear_mind_percent(
-                    crate::summoner::native_level(state.career),
-                );
-                if state.party_battle.traits_extra.enabled() || summoner_clear > 0 {
-                    // The strongest Clear Mind family raises this existing rest pulse once.
-                    let base = amount;
-                    let extra = crate::job_traits_extra::scale_up(
-                        base,
-                        (if state.party_battle.traits_extra.enabled() {
-                            crate::job_traits_extra::clear_mind_percent(state.career)
-                        } else {
-                            0
-                        })
-                        .max(summoner_clear),
-                    ) - base;
-                    state.magic.mana = state.magic.mana.saturating_add(extra).min(caps.mp);
+            if mana_rest {
+                if let Some(tick) = state.health.rest_mp_tick() {
+                    let amount = crate::health::rest_mp(tick, state.clear_mind_rank())
+                        .saturating_add(rest_mp_bonus(state));
+                    state.magic.recover_rest_amount(amount, caps.mp);
                 }
-                let healer = rest_mp_bonus(state);
-                if healer > 0 {
-                    state.magic.mana = state.magic.mana.saturating_add(healer).min(caps.mp);
-                }
+            }
+            if recovery_pulse && mana_rest {
+                state.magic.recover_rest_amount(0, caps.mp);
                 if state.party_battle.used() {
                     state.party_battle.recover_without(
                         state.career.party(),
@@ -17141,46 +17132,7 @@ impl Authority {
             {
                 // Fast Cast and Elemental Celerity shorten the completion
                 // threshold; the stored cast phase and recast stay valid.
-                let cast_percent = if state.party_battle.traits_extra.enabled() {
-                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
-                    state.real_magic.cast().map_or(100, |cast| {
-                        // The Fast Cast (RDM), Healing Magic Cast Time (WHM)
-                        // and Elemental Celerity (BLM) gifts add their
-                        // percent to the traits' (main job at 99).
-                        let gift = |m| state.merits.job_points.gift_bonus(m, state.career);
-                        let fast =
-                            state
-                                .fast_cast_traits()
-                                .saturating_add(if cast.spell.healing() {
-                                    gift(crate::job_points::modifier::CURE_CAST_TIME)
-                                } else {
-                                    0
-                                });
-                        let celerity = if !cast.friendly() && !cast.spell.healing() {
-                            crate::job_traits_extra::elemental_celerity_percent(state.career)
-                                .saturating_add(gift(
-                                    crate::job_points::modifier::ELEMENTAL_CELERITY,
-                                ))
-                        } else {
-                            0
-                        };
-                        let gear = gear
-                            + scholar_actions::gear_grimoire(state, cast.spell)
-                            + state.gear_cure_cast(cast.spell);
-                        let fast = crate::gear_mods::add(fast.max(celerity), gear);
-                        100u16.saturating_sub(fast).max(1)
-                    })
-                } else {
-                    let gear = state.gear(crate::gear_mods::Mod::FastCast);
-                    let gear = state.real_magic.cast().map_or(gear, |cast| {
-                        gear + scholar_actions::gear_grimoire(state, cast.spell)
-                            + state.gear_cure_cast(cast.spell)
-                    });
-                    100u16.saturating_sub(gear.clamp(0, 99) as u16)
-                };
-                let cast_percent =
-                    crate::equipment_mods::apply_cast_percent(cast_percent, state.inventory);
-                let cast_percent = scholar_kit_actions::cast_percent(state, cast_percent);
+                let cast_percent = state.real_cast_percent();
                 state.real_magic.advance_tick_hasted(cast_percent)?;
             }
             let casting_before_tick = state.magic.casting.is_some();
@@ -20460,7 +20412,7 @@ impl Authority {
                 state.health.hp > 0,
                 state.party_battle,
             );
-            tick_projectile_with_damage(state, hp_before_projectile, dark_actual_incoming_damage)?;
+            tick_projectile(state)?;
             wake_control_damage_since(state, &control_before, Some(&control_sleep_before));
             pet_offense::reconcile(state);
             let pet_spell_handled = if let Some(cast) = state
@@ -25573,6 +25525,7 @@ impl Authority {
         self.state.trust_session.rejobbed = Some(outcome);
     }
     pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
+        self.keys_seen = None;
         self.free_wedged_fall(&mut checkpoint);
         lower_mana(&mut checkpoint);
         self.restore_checked(&checkpoint, true)?;
@@ -28841,30 +28794,30 @@ pub(crate) fn challenge_curse(
     }
     party.apply_combat_curse(actor)
 }
-/// Gated Healer's Roll: extra MP on each MP rest pulse (authored: the roll's
-/// strength); zero without the roll.
+impl State {
+    /// The Clear Mind rank a rest recovers MP with: the main or support
+    /// job's, or set blue magic's.
+    pub fn clear_mind_rank(&self) -> u8 {
+        crate::health::clear_mind_rank(crate::magic_skills::jobs(self.career))
+            .max(self.blue_trait_tiers().clear_mind())
+    }
+}
+/// Gated Healer's Roll: extra MP on each MP recovery of a rest (authored: the
+/// roll's strength), and the worn gear's MP recovered while healing.
 pub(super) fn rest_mp_bonus(state: &State) -> u16 {
     u16::from(
         state
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::HealingMp),
     )
-    // Gated Blue Mage spell-set Clear Mind.
-    .saturating_add(state.blue_trait_tiers().clear_mind())
-    // Gated Scholar Clear Mind trait.
-    .saturating_add(if state.scholar_available {
-        u16::from(crate::scholar::clear_mind(state.career))
-    } else {
-        0
-    })
-    .saturating_add(rest_gear(state, crate::gear_mods::Mod::RestMp))
+    .saturating_add(state.gear(crate::gear_mods::Mod::RestMp).max(0) as u16)
 }
-/// The worn gear's HP or MP while healing. LandSandBoat gives it every ten
+/// The worn gear's HP while healing. LandSandBoat gives it every ten
 /// seconds of rest, the engine a fifth of it at each of its two-second
 /// pulses, the remainders carried from pulse to pulse.
-pub(super) fn rest_gear(state: &State, m: crate::gear_mods::Mod) -> u16 {
+pub(super) fn rest_gear(state: &State) -> u16 {
     let pulse = state.clock.ticks() / 120 % 5;
-    let gear = state.gear(m).max(0) as u64;
+    let gear = state.gear(crate::gear_mods::Mod::RestHp).max(0) as u64;
     (gear * (pulse + 1) / 5 - gear * pulse / 5) as u16
 }
 /// Gated Choral Roll: the percent chance a damaging hit fails to interrupt
@@ -29733,17 +29686,6 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         state.gear_damage_to_mp(amount, false);
         state.summoner.cancel_summon();
         state.ranger.break_camouflage();
-        if (state.ranger.channel().is_some() || crate::samurai::native_level(state.career) > 0)
-            && state.projectile.busy()
-        {
-            state.projectile.cancel();
-            state.ranged_weapon_skill.clear();
-            state.ranger.clear_channel();
-            state.samurai.clear_payment();
-            state
-                .battle
-                .push(state.clock.ticks(), crate::battle::Kind::RangedCancelled);
-        }
         state.health.resting = None;
         // Gated Choral Roll: a draw (only while the roll is active) may keep
         // the cast going.
@@ -30779,6 +30721,7 @@ fn award_owned_round(
         let reward = state
             .item_uses
             .earn(crate::item_uses::Points::Experience, reward);
+        let reward = crate::rhapsodies::experience(&state.quest_log, reward);
         let amount = state.session_rules.experience(reward) * link.percent / 100;
         // re794: retail merits turn it into limit points at 75+ in limit
         // mode or at the banked level limit.
@@ -31602,26 +31545,15 @@ fn projectile_reachable(state: &State, target: u32, class: crate::ranged_gear::C
                 .is_none()
     })
 }
-#[cfg(test)]
-fn tick_projectile(state: &mut State, hp_before: u16) -> Result<(), String> {
-    tick_projectile_with_damage(state, hp_before, false)
-}
-fn tick_projectile_with_damage(
-    state: &mut State,
-    hp_before: u16,
-    actual_melee_damage: bool,
-) -> Result<(), String> {
-    if pet_offense::tick_pet_projectile(state, hp_before, actual_melee_damage)? {
+/// One tick of the player's shot. Nothing a monster does to the player's HP
+/// interrupts it, as in LandSandBoat (`range_state.cpp`): only moving, a fall,
+/// losing the target and being put out of action do.
+fn tick_projectile(state: &mut State) -> Result<(), String> {
+    if pet_offense::tick_pet_projectile(state)? {
         return Ok(());
     }
-    // A native paid channel must observe actual HP damage even when Dread
-    // immediately restores it. Frozen non-Ranger channels retain their policy.
-    let native_damage_interrupt = actual_melee_damage
-        && (state.ranger.channel().is_some() || crate::samurai::native_level(state.career) > 0);
     if state.projectile_equipment_blocker().is_some()
-        && (native_damage_interrupt
-            || state.health.hp == 0
-            || state.health.hp < hp_before
+        && (state.health.hp == 0
             || state.player_action_blocked()
             || state.moving
             || state.player.motion.airborne())
@@ -31638,7 +31570,6 @@ fn tick_projectile_with_damage(
     if state.projectile.aiming() {
         let p = state.projectile.pending().unwrap();
         if state.health.hp == 0
-            || state.health.hp < hp_before
             || state.player_action_blocked()
             || state.moving
             || state.player.motion.airborne()
@@ -31690,7 +31621,7 @@ fn tick_projectile_with_damage(
         attacker.accuracy = ch.accuracy(attacker.accuracy);
         state
             .projectile
-            .set_aftershot(ch.aftershot(crate::ranged_combat::aftershot_ticks(p.shot)))?;
+            .set_aftershot(ch.aftershot(crate::ranged_combat::RETURN_TICKS))?;
     }
     if ws.is_some() {
         attacker.accuracy = crate::gear_mods::add(
@@ -33502,6 +33433,9 @@ fn apply_shadow_move(
 /// casts or uses abilities gets help: an active round is opened only by a
 /// claim (the attack command, an offensive spell or ability paid on the
 /// monster, a monster's aggression on the party; `start_encounter_state`).
+/// Engaging a field monster from out of reach opens no round yet
+/// (`engage_actions`), so the alter egos wait for the master's first act on
+/// it too, which is LandSandBoat's default.
 /// Deviation: a claimed round keeps the alter egos engaged after the master
 /// disengages, until the round ends (LandSandBoat would disengage them).
 /// The master's engagement opens the round itself (`Authority::engage`), so
@@ -41095,7 +41029,8 @@ mod tests {
         assert_eq!(fresh.checkpoint(), saved);
         assert!(send(&mut host, Command::TogglePause));
         assert!(send(&mut fresh, Command::TogglePause));
-        for ticks in [1, 120, 120] {
+        // 12 MP after twenty seconds, 13 ten seconds later.
+        for ticks in [1, 1080, 600] {
             for _ in 0..ticks {
                 host.advance(1. / 60.).unwrap();
                 fresh.advance(1. / 60.).unwrap();
@@ -41115,7 +41050,7 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 100);
-        assert_eq!(host.state.magic.mana, 25);
+        assert_eq!(host.state.magic.mana, 20, "no MP before twenty seconds");
         // The rest counts on into its next, larger pulse.
         assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
@@ -41280,7 +41215,8 @@ mod tests {
         assert!(send(&mut host, Command::UseSalve));
         assert_eq!(host.state().health.hp, 70);
         assert!(send(&mut host, Command::Rest));
-        for _ in 0..720 {
+        // The MP that Restore cost comes back at twenty seconds.
+        for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state().health.hp, 100);
@@ -43530,7 +43466,7 @@ mod tests {
         }
         assert_eq!(host.checkpoint(), frozen);
         assert!(send(&mut host, Command::TogglePause));
-        for _ in 0..120 {
+        for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.magic.mana, 43);
@@ -43597,7 +43533,8 @@ mod tests {
         assert_eq!(host.state.magic.mana, 0);
         assert_eq!(host.state.health.hp, 90);
         assert!(send(&mut host, Command::Rest));
-        for _ in 0..1200 {
+        // 12, 13, 14 and 15 MP: full after fifty seconds.
+        for _ in 0..3000 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 108);
@@ -58173,16 +58110,41 @@ mod physical_authority_tests {
             }
             // White Mage 25 AutoRegen is an authored 2 HP per second.
             assert_eq!(h.state.health.hp, cap - 8);
-            h.state.magic.mana = 0;
-            h.state.health.rest_mode = crate::health::RestMode::HpMp;
-            h.state.health.resting = Some(0);
-            for _ in 0..120 {
-                h.advance(1. / 60.).unwrap();
-            }
-            assert!(
-                h.state.magic.mana > 5,
-                "Clear Mind did not raise rest MP: {}",
-                h.state.magic.mana
+        }
+
+        /// MP while resting: 12 after twenty seconds and one more each
+        /// further ten; Clear Mind raises the first and the steps; gear adds
+        /// to each.
+        #[test]
+        fn resting_recovers_mp_every_ten_seconds_by_clear_mind() {
+            let gains = |job, level: u8| {
+                let mut h = with_extra(job, level);
+                h.state.magic.mana = 0;
+                h.state.health.rest_mode = crate::health::RestMode::HpMp;
+                h.state.health.resting = Some(0);
+                let mut out = Vec::new();
+                for tick in 1..=3600u32 {
+                    let before = h.state.magic.mana;
+                    h.advance(1. / 60.).unwrap();
+                    let gained = h.state.magic.mana - before;
+                    if gained > 0 {
+                        out.push((tick, gained));
+                    }
+                }
+                (h.state.clear_mind_rank(), out)
+            };
+            let (rank, plain) = gains(Job::DarkKnight, 70);
+            assert_eq!(rank, 0);
+            assert_eq!(
+                plain,
+                [(1200, 12), (1800, 13), (2400, 14), (3000, 15), (3600, 16)]
+            );
+            // White Mage 65: rank IV, 24 and two more each time.
+            let (rank, trained) = gains(Job::WhiteMage, 65);
+            assert_eq!(rank, 4);
+            assert_eq!(
+                trained,
+                [(1200, 24), (1800, 26), (2400, 28), (3000, 30), (3600, 32)]
             );
         }
 
@@ -60651,7 +60613,10 @@ fn adopt_skill_ups(state: &mut State) {
     let more = state.gear(Mod::CombatSkillUp) + state.gear(Mod::MagicSkillUp);
     let percent = state.session_rules.skill_up_percent();
     let percent = crate::job_traits::scale_up(percent, more.clamp(0, 100) as u16);
-    state.tactical.skills.adopt_skill_up_percent(percent);
+    state
+        .tactical
+        .skills
+        .adopt_skill_up_percent(crate::rhapsodies::skill_rate(&state.quest_log, percent));
 }
 
 /// Whether falling feet are below a floor they should have landed on.

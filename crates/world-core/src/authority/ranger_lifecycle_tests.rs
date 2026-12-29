@@ -215,7 +215,7 @@ fn dark_knight_with_earned_ranger_support() -> Authority {
 }
 
 #[test]
-fn ranger_paid_channel_interrupts_on_actual_melee_even_when_dread_restores_all_hp() {
+fn ranger_paid_channel_goes_on_through_an_actual_melee_hit() {
     const TARGET: u32 = 0x01093199;
     let mut h = dark_knight_with_earned_ranger_support();
     h.state.player.position = Vec3::new(0.8, 0., 0.);
@@ -296,28 +296,16 @@ fn ranger_paid_channel_interrupts_on_actual_melee_even_when_dread_restores_all_h
             h.state.practice.unwrap().active(),
             "the target survives reflection, so target death cannot cancel the arrow"
         );
-        assert!(!h.state.projectile.aiming());
-        assert!(h.state.ranger.channel().is_none());
-        assert!(!h.state.ranger.hidden());
+        // A hit does not interrupt a ranged attack (LandSandBoat).
+        assert!(h.state.projectile.aiming());
+        assert!(h.state.ranger.channel().is_some());
         assert_eq!(h.state.inventory.count(item), ammunition - 1);
-        assert!(
-            h.state.ranger.scavenge_loot().is_none(),
-            "cancelled reservations are not released ammunition"
-        );
-        assert!(h
+        assert!(!h
             .state
             .battle
             .entries()
             .iter()
             .any(|entry| entry.kind == Kind::RangedCancelled));
-        assert!(!h.state.battle.entries().iter().any(|entry| matches!(
-            entry.kind,
-            Kind::Hit {
-                outgoing: true,
-                source: Source::Ranged,
-                ..
-            }
-        )));
         return;
     }
     panic!("bounded saved stream did not produce an actual incoming melee hit");

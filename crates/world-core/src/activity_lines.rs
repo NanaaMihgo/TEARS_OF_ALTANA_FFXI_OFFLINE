@@ -6,7 +6,8 @@
 //! LandSandBoat names by number in each area's `IDs.lua`.
 //! `content/lsb/activity-lines.tsv` holds those numbers (GPL-3.0-or-later,
 //! source commit in its header) and pairs the engine's battlefields with
-//! LandSandBoat's. [`original`] names, for a battle-log entry, the owned
+//! LandSandBoat's; every area's line for a key item obtained is there too.
+//! [`original`] names, for a battle-log entry, the owned
 //! lines (`crate::owned_text::Line`) that word it and what they show; the
 //! presenter reads them from the player's install and shows them in place of
 //! the engine's line when the log shows the original wording.
@@ -170,6 +171,10 @@ const FALLEN: &str = "PARTY_MEMBERS_HAVE_FALLEN";
 pub fn original(kind: &Kind) -> Option<Vec<(Line, Fill)>> {
     match *kind {
         Kind::Nyzul(event) => nyzul(event),
+        Kind::KeyItemObtained { zone, key } => Some(vec![(
+            table().line(zone, "KEYITEM_OBTAINED")?,
+            Fill::default().with_name(&key.name()),
+        )]),
         Kind::OrbBattlefield(event) => {
             use crate::bcnm::Event as Orb;
             let (index, event) = match event {

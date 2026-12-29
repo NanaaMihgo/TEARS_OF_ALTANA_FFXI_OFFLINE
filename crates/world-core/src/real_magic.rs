@@ -36,6 +36,10 @@ impl Cast {
         cast_friendly(self.spell, self.target)
     }
 }
+/// The ticks a cast takes at `percent` of its casting time.
+pub fn shortened(casting_ticks: u16, percent: u16) -> u16 {
+    (u32::from(casting_ticks) * u32::from(percent.clamp(1, 100)) / 100).max(1) as u16
+}
 fn cast_friendly(spell: Spell, target: Option<Opponent>) -> bool {
     spell.friendly() || spell == Spell::Dispel && target.is_none()
 }
@@ -1896,11 +1900,9 @@ impl State {
             return Err("Unresolved real spell impact.".into());
         }
         self.advance_recasts();
-        let duration = self.spell.map(|s| {
-            (u32::from(self.definition(s).casting_ticks) * u32::from(cast_percent.clamp(1, 100))
-                / 100)
-                .max(1) as u16
-        });
+        let duration = self
+            .spell
+            .map(|s| shortened(self.definition(s).casting_ticks, cast_percent));
         if let Some(elapsed) = &mut self.elapsed {
             *elapsed += 1;
             // A cast saved under a longer cast time may be past it already.

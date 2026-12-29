@@ -1061,11 +1061,7 @@ pub(super) fn normal_melee_magic_bonus(
     }
     Ok(actual)
 }
-pub(super) fn tick_pet_projectile(
-    s: &mut State,
-    hp_before: u16,
-    actual_damage: bool,
-) -> Result<bool, String> {
+pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
     let master = super::master_completion::pending(s);
     let Some(binding) = caster_binding(s, PET_PROJECTILE) else {
         return Ok(false);
@@ -1079,8 +1075,6 @@ pub(super) fn tick_pet_projectile(
         .pending()
         .ok_or("Pet projectile receipt lacks paid projectile")?;
     if s.health.hp == 0
-        || s.health.hp < hp_before
-        || actual_damage
         || s.player_asleep()
         || s.moving
         || s.player.motion.airborne()
@@ -1110,7 +1104,7 @@ pub(super) fn tick_pet_projectile(
         attacker.attack = ch.ranged_attack(attacker.attack);
         attacker.accuracy = ch.accuracy(attacker.accuracy);
         s.projectile
-            .set_aftershot(ch.aftershot(crate::ranged_combat::aftershot_ticks(p.shot)))?;
+            .set_aftershot(ch.aftershot(crate::ranged_combat::RETURN_TICKS))?;
     }
     let (attacker, defender) = puppetmaster_feedback_shared::master_ranged_pair(
         s,
@@ -2273,8 +2267,7 @@ mod tests {
         assert!(!cp.projectile.aiming());
         assert!(cp.projectile.busy());
         h.state.moving = true;
-        let hp = h.state.health.hp;
-        assert!(tick_pet_projectile(&mut h.state, hp, false).unwrap());
+        assert!(tick_pet_projectile(&mut h.state).unwrap());
         assert_eq!(h.state.inventory.count(item), count - 1);
         assert_eq!(h.state.practice.unwrap().enemy_hp, owner_hp);
         assert!(caster_binding(&h.state, PET_PROJECTILE).is_none());
@@ -2616,8 +2609,7 @@ mod tests {
             let mut probe = h.state.clone();
             let before = probe.pets.hostile().hp();
             for _ in 0..1000 {
-                let hp = probe.health.hp;
-                tick_pet_projectile(&mut probe, hp, false).unwrap();
+                tick_pet_projectile(&mut probe).unwrap();
                 if !probe.projectile.aiming() {
                     break;
                 }
@@ -2793,9 +2785,12 @@ mod tests {
         assert!(caster_binding(&h.state, PET_PROJECTILE).is_none());
         let mut interrupted = ranged_last();
         assert!(interrupted.begin_pet_projectile(None, false).unwrap());
-        let hp = interrupted.state.health.hp;
+        // A monster's hit leaves the shot alone; moving ends it.
         interrupted.state.health.hp -= 1;
-        assert!(tick_pet_projectile(&mut interrupted.state, hp, true).unwrap());
+        assert!(tick_pet_projectile(&mut interrupted.state).unwrap());
+        assert!(interrupted.state.projectile.aiming());
+        interrupted.state.moving = true;
+        assert!(tick_pet_projectile(&mut interrupted.state).unwrap());
         assert_eq!(interrupted.state.inventory.count(item), 0);
         assert!(!interrupted.state.projectile.aiming());
         assert!(interrupted.state.projectile.busy());

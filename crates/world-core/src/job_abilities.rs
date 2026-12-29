@@ -1279,7 +1279,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(29)
+                .threshold(14)
                 .unwrap(),
             crate::job_content::rules_for(c).unwrap(),
         )
@@ -1291,7 +1291,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(30)
+                .threshold(15)
                 .unwrap()
                 - xp,
             rules,
@@ -1560,7 +1560,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(69)
+                .threshold(34)
                 .unwrap(),
             crate::job_content::rules_for(c).unwrap(),
         )
@@ -1572,7 +1572,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(70)
+                .threshold(35)
                 .unwrap()
                 - xp,
             rules,
@@ -1619,11 +1619,11 @@ mod tests {
         c.select_support(Some(Job::RedMage), context).unwrap();
         assert_eq!(
             c.support_level_for_selected(rules).unwrap(),
-            Some((Job::RedMage, 37))
+            Some((Job::RedMage, 40))
         );
         assert!(
-            !eligible(c, Ability::Convert),
-            "level75 support cannot reach RDM40"
+            eligible(c, Ability::Convert),
+            "a support Red Mage 40 has Convert"
         );
     }
     #[test]
@@ -1696,7 +1696,7 @@ mod tests {
         assert_eq!(s, restored);
     }
     #[test]
-    fn support_uses_earned_half_main_level_rather_than_other_jobs_unrestricted_level() {
+    fn support_is_held_to_the_main_level_whatever_the_other_job_earned() {
         let mut c = career(Job::Warrior, 50);
         assert!(c.accept_elder_memories().unwrap());
         let mut bag = crate::inventory::Bag::default();
@@ -1719,7 +1719,7 @@ mod tests {
         c.award(
             crate::campaign::progression()
                 .unwrap()
-                .threshold(50)
+                .threshold(44)
                 .unwrap(),
             crate::job_content::rules_for(c).unwrap(),
         )
