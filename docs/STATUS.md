@@ -1688,16 +1688,16 @@ Protect V and Cura II; Ezura-Romazura in Windurst Waters [S], placed for
 this, the tier V nukes but Thunder V and the -ja spells but Blizzaja
 and Thundaja; the town magic shopkeepers sell their LandSandBoat rows of
 these scrolls beside their usual stock, such as Susu's Fire IV and
-Blizzard IV and Mazween's Aspir II), the monsters that drop them, or the
-engine's magic catalog. The eleven whose retail sources the engine lacks
-(Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop,
-Macchi Gazlitah's third stock tier, and Ledericus of Western
-Adoulin, whose model the engine cannot draw yet) are sold by the Auction
+Blizzard IV and Mazween's Aspir II; Ledericus in Western Adoulin sells
+Geomancer's -ra scrolls), the monsters that drop them, or the
+engine's magic catalog. The seven whose retail sources the engine lacks
+(Legion, Meeble Burrows, Voidwatch, the Goblin Box, the Sparks shop
+and Macchi Gazlitah's third stock tier) are sold by the Auction
 House at its quest-supply price (four times the item's base sell price,
 at least 10 gil, so Holy II and Regen V cost 10 gil) to a main job at
 the level it learns the spell (engine policy, not retail): Curaga V,
-Holy II, Thunder V, Blizzaja, Thundaja, Cura III, Regen V
-and Geomancer's Fira II, Blizzara II, Aera II and Thundara II. Helix II
+Holy II, Thunder V, Blizzaja, Thundaja, Cura III
+and Regen V. Helix II
 needs no scroll: the engine teaches every Helix by Scholar level. Still
 missing: the Bard songs past 75 (their saved records need a new revision
 first), Blue Magic, the new ninjutsu, and spells with no family yet

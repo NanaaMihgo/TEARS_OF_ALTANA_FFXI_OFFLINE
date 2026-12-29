@@ -1101,10 +1101,7 @@
 # nukes but Thunder V, and the -ja spells but Blizzaja and Thundaja) and
 # scripts/zones/Western_Adoulin/npcs/Ledericus.lua (Geomancer's twelve -ra
 # scrolls); item_basic BaseSell as the sell price. The other rows of those
-# lists are not in the engine's catalog. Ledericus is not placed yet (his
-# standard model 2719 has no rig in the engine's NPC model table), so his rows
-# are kept for when he is; until then the Auction House's late-scroll rule
-# (world_core::lsb_shops) covers his four scrolls past level 75.
+# lists are not in the engine's catalog.
 010f7011	247	Brave Ox	shop	-	-	-	4614	159546	6670
 010f7011	247	Brave Ox	shop	-	-	-	4655	120042	6075
 010f7011	247	Brave Ox	shop	-	-	-	5082	99918	4575

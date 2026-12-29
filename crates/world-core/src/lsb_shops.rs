@@ -550,9 +550,8 @@ pub fn late_scrolls() -> &'static [Item] {
 /// quest supply it keeps the scroll level rule: a main job buys it at the
 /// level it learns the spell ([`auction_level`]). Their retail sources are
 /// content the engine lacks (Legion, Meeble Burrows, Voidwatch, the
-/// Goblin Box, the Sparks of Eminence shop, Ranguemont Pass's Taisaijin,
-/// Macchi Gazlitah's third stock tier, and Ledericus, whom the engine does
-/// not place yet):
+/// Goblin Box, the Sparks of Eminence shop, Ranguemont Pass's Taisaijin and
+/// Macchi Gazlitah's third stock tier):
 /// this is the engine's own answer for a single player, not retail
 /// behaviour.
 fn late_scroll_supplies() -> &'static [Offer] {
@@ -1262,10 +1261,6 @@ mod tests {
                 Item::DistractIIScroll,
                 Item::FrazzleScroll,
                 Item::FrazzleIIScroll,
-                Item::FiraIIScroll,
-                Item::BlizzaraIIScroll,
-                Item::AeraIIScroll,
-                Item::ThundaraIIScroll,
                 Item::CuraIIIScroll,
                 Item::RegenVScroll,
                 Item::AriseScroll,
@@ -1302,18 +1297,14 @@ mod tests {
             ("Susu", Item::FireIVScroll),
             ("Tya Padolih", Item::BaramnesiaScroll),
             ("Mazween", Item::AspirIIScroll),
+            ("Ledericus", Item::FiraIIScroll),
+            ("Ledericus", Item::ThundaraIIScroll),
         ] {
             let s = shops().iter().find(|s| s.name == name).unwrap();
             assert!(s.offers.iter().any(|o| o.item == item), "{name}");
             assert!(open_in_play(s) && sold_in_play(item), "{name}");
             assert!(!late_scroll_supply(item), "{name}");
         }
-        // Ledericus is not placed (no rig for his model): his rows are
-        // kept, and the rule covers his scrolls past 75.
-        let ledericus = shops().iter().find(|s| s.name == "Ledericus").unwrap();
-        assert!(!open_in_play(ledericus));
-        assert!(late_scroll_supply(Item::FiraIIScroll));
-        assert!(vendor_late_scrolls(ledericus.id).is_empty());
         let susu = shops().iter().find(|s| s.name == "Susu").unwrap();
         assert!(vendor_late_scrolls(susu.id)
             .iter()
