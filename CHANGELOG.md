@@ -76,6 +76,8 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
   and description. They list four Trust ciphers too.
 - Centurion's Scale Mail and many other pieces of armour are no longer
   invisible.
+- People and monsters that fade in during a cutscene are solid, no longer half
+  see-through.
 - Events no longer show an empty message box while nobody speaks (Modern
   interface).
 - Every conquest guard and outpost overseer casts Signet with the original

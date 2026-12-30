@@ -1633,7 +1633,10 @@ impl Player {
                 Advance(9)
             }
             (0x6C, _) => {
-                let (target, ticks) = (w!(5).clamp(0, 255) as f32 / 255., w!(7).max(1) as f32);
+                // The client writes the operand as the alpha of the actor's
+                // colour, whose neutral level is 0x80 (the owned scripts
+                // fade to 0, 127 and 128): 0x80 is solid.
+                let (target, ticks) = ((w!(5).max(0) as f32 / 128.).min(1.), w!(7).max(1) as f32);
                 let Some(a) = actor!(1) else {
                     return Advance(9);
                 };

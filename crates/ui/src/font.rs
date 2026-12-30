@@ -891,6 +891,17 @@ mod choice_store {
 /// [`Face::scaled`] without a lock.
 static DRAWN: AtomicU8 = AtomicU8::new(0);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+// Unit tests count per thread, as they choose fonts.
+#[cfg(test)]
+thread_local! {
+    static TEST_GENERATION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn next_generation() {
+    #[cfg(test)]
+    TEST_GENERATION.with(|g| g.set(g.get() + 1));
+    GENERATION.fetch_add(1, Ordering::AcqRel);
+}
 
 fn refresh_active() {
     let drawn = choice_store::with(Choice::drawn).code();
@@ -900,7 +911,7 @@ fn refresh_active() {
         DRAWN.swap(drawn, Ordering::AcqRel) != drawn
     };
     if changed {
-        GENERATION.fetch_add(1, Ordering::AcqRel);
+        next_generation();
     }
 }
 
@@ -1001,6 +1012,9 @@ pub fn engine_font_active() -> bool {
 /// re868: moves whenever the drawn font changes; painters that keep a
 /// canvas put it in their repaint keys.
 pub fn generation() -> u64 {
+    #[cfg(test)]
+    return TEST_GENERATION.with(std::cell::Cell::get);
+    #[cfg(not(test))]
     GENERATION.load(Ordering::Acquire)
 }
 
