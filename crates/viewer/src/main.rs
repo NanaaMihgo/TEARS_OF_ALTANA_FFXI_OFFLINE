@@ -10866,6 +10866,7 @@ impl ApplicationHandler for App {
                                 self.bgm.as_ref(),
                                 eye,
                             );
+                            renderer::frame_profile::mark("s.show");
                             let action_poses = if scene_visible
                                 && (!switched || room_drawn)
                                 && (effects.has_owned_action_cache() || self.battle_fx.is_some())
@@ -10882,6 +10883,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.poses");
                             // The creatures whose look is made of effects.
                             let effect_bodies = if scene_visible && !switched {
                                 let models = &mut self.battle_models;
@@ -10903,6 +10905,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.fxbody");
                             // re704: the battle routines' bodies, before the
                             // NPC renderers are borrowed for drawing.
                             let battle_input = self.battle_fx.is_some().then(|| {
@@ -10936,6 +10939,7 @@ impl ApplicationHandler for App {
                                     creatures,
                                 )
                             });
+                            renderer::frame_profile::mark("s.battle");
                             if !frozen_presentation {
                                 effects.prepare_fire(
                                     state,

@@ -1349,7 +1349,8 @@ Auction House counter buys those with a BaseSell (it never stocks them;
 ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
 
-**The inventory** holds 30 stacks. Each of the ten Gobbiebag quests of Lower
+**The inventory** holds 30 stacks or pieces of equipment (only what is worn
+as ammunition stacks: `inventory::shares_place`). Each of the ten Gobbiebag quests of Lower
 Jeuno's Bluffnix (his materials and Jeuno fame) makes it five larger, up to 80
 (`Bag::sew`, kept beside the save); a character who completed some before that
 gets the room on loading. The original's other payment, a Goblin Stew, is not taken.
@@ -1865,11 +1866,15 @@ support job of half their level.
 
 ### Resting
 
-HP comes back every two seconds. MP comes back after twenty seconds and
-then every ten: 12, and one more each time. Clear Mind (main or support job,
-or set blue magic up to rank IV) adds 3 a rank, and makes the step 2 from
-rank III, 3 from V and 4 from VI. Worn "MP recovered while healing" and
-Healer's Roll add to every recovery.
+HP and MP come back every two seconds: 5 on the first pulse and one more on
+each after (ENGINE; the original gives MP after twenty seconds and then every
+ten). Clear Mind (main or support job, or set blue magic up to rank IV) adds
+3 MP a rank, and makes the MP step 2 from rank III, 3 from V and 4 from VI.
+Healer's Roll adds to every pulse, and worn "MP recovered while healing" a
+fifth of its value.
+
+A rest can begin during a fight: the weapon is put away, and a hit that lands
+ends the rest.
 
 ### The Rhapsodies' key items
 

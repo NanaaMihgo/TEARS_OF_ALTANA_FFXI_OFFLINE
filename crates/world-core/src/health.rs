@@ -4,17 +4,14 @@
 //! one point more than the last (5, 6, 7, ...). `resting` counts the ticks
 //! since the rest began, so a saved rest keeps its place in that climb.
 //!
-//! MP follows the original instead (LandSandBoat's `effects/healing.lua` as a
-//! behaviour reference, and BG-Wiki's Clear Mind page, facts only): the first
-//! recovery comes after 20 seconds and each further one 10 seconds later,
-//! 12 MP and one more each time; Clear Mind and worn gear add to it
-//! ([`rest_mp`]).
+//! MP comes back at the same pulses, as much as the HP; Clear Mind (its
+//! levels, points and steps are BG-Wiki's facts) and worn gear add to it
+//! ([`rest_mp`]). The original gives MP after 20 seconds and then every 10,
+//! 12 and one more each time.
 /// Ticks between rest pulses (two seconds at 60 Hz).
 pub const REST_PULSE_TICKS: u16 = 120;
 /// The first pulse's recovery; each later pulse adds one.
 pub const REST_FIRST_PULSE: u16 = 5;
-/// Ticks between two MP recoveries of a rest; the first takes two of them.
-pub const REST_MP_TICKS: u16 = 600;
 /// Clear Mind's levels by job, rank I first (LandSandBoat's `traits`, trait
 /// 24; Blue Mage's comes from its set spells and stops at rank IV).
 const CLEAR_MIND: [(crate::jobs::Job, &[u8]); 6] = {
@@ -40,17 +37,19 @@ pub fn clear_mind_rank(jobs: impl IntoIterator<Item = (crate::jobs::Job, u8)>) -
         .max()
         .unwrap_or(0)
 }
-/// The MP the rest's `tick`th recovery (from 1) gives with a Clear Mind rank:
-/// 12, 3 more a rank, and per further tick 1 more (2 from rank III, 3 from V,
-/// 4 from VI).
-pub fn rest_mp(tick: u16, rank: u8) -> u16 {
-    let step = match rank {
+/// The MP the rest's `pulse`th pulse (from 1) gives with a Clear Mind rank:
+/// [`REST_FIRST_PULSE`], 3 more a rank, and per further pulse 1 more (2 from
+/// rank III, 3 from V, 4 from VI).
+pub fn rest_mp(pulse: u16, rank: u8) -> u16 {
+    let step: u16 = match rank {
         ..=2 => 1,
         3..=4 => 2,
         5 => 3,
         _ => 4,
     };
-    12 + 3 * u16::from(rank) + step * tick.saturating_sub(1)
+    // The steps stop with the climb of a very long rest.
+    let steps = step.saturating_mul(pulse.saturating_sub(1));
+    (REST_FIRST_PULSE + 3 * u16::from(rank)).saturating_add(steps)
 }
 /// The rest tick count stops climbing here (the pulse amount then holds).
 const REST_TICK_LIMIT: u16 = REST_PULSE_TICKS * 480;
@@ -123,16 +122,15 @@ impl Health {
         }
         let amount = rest_pulse_amount(*n / REST_PULSE_TICKS);
         if *n + 1 >= REST_TICK_LIMIT {
-            // A whole MP step back, so both clocks go on.
-            *n -= REST_MP_TICKS;
+            *n -= REST_PULSE_TICKS;
         }
         self.heal_for_cap(amount, cap);
         Some(amount)
     }
-    /// Which MP recovery (from 1) the rest has just reached, if any.
-    pub fn rest_mp_tick(self) -> Option<u16> {
+    /// Which pulse (from 1) the rest has just reached, if any.
+    pub fn rest_pulse(self) -> Option<u16> {
         let n = self.resting?;
-        (n >= 2 * REST_MP_TICKS && n % REST_MP_TICKS == 0).then(|| n / REST_MP_TICKS - 1)
+        (n > 0 && n % REST_PULSE_TICKS == 0).then_some(n / REST_PULSE_TICKS)
     }
     /// Seconds into the current two-second rest pulse.
     pub fn rest_phase_seconds(self) -> Option<f32> {
@@ -215,9 +213,11 @@ impl Health {
         {
             return Err("Saved rest has no missing HP or MP.".into());
         }
+        // A rest may begin during a fight, never with a swing under way.
         if round.is_some_and(|r| r.player_hp != self.hp)
             || (self.resting.is_some()
-                && (magic.casting.is_some() || round.is_some_and(|r| r.active())))
+                && (magic.casting.is_some()
+                    || round.is_some_and(|r| r.active() && r.player_swing.is_some())))
         {
             return Err("Saved health disagrees with combat/rest state.".into());
         }
@@ -249,12 +249,12 @@ mod tests {
             4
         );
         let first = [0, 1, 2, 3, 4, 5, 6].map(|r| rest_mp(1, r));
-        assert_eq!(first, [12, 15, 18, 21, 24, 27, 30]);
+        assert_eq!(first, [5, 8, 11, 14, 17, 20, 23]);
         let step = [0, 1, 2, 3, 4, 5, 6].map(|r| rest_mp(2, r) - rest_mp(1, r));
         assert_eq!(step, [1, 1, 1, 2, 2, 3, 4]);
     }
     #[test]
-    fn a_very_long_rest_keeps_its_ten_second_clock() {
+    fn a_very_long_rest_keeps_its_two_second_clock() {
         let mut h = Health {
             resting: Some(REST_TICK_LIMIT - 5),
             ..Health::default()
@@ -262,8 +262,8 @@ mod tests {
         let mut last = None;
         for now in 0..6000u32 {
             h.rest_tick_for_cap(1);
-            if h.rest_mp_tick().is_some() {
-                assert!(last.is_none_or(|l| now - l == 600));
+            if h.rest_pulse().is_some() {
+                assert!(last.is_none_or(|l| now - l == 120));
                 last = Some(now);
             }
         }

@@ -24,7 +24,7 @@ pub(super) const SATCHEL_HELP: &str =
 pub(super) struct Menu {
     container: Container,
     deposit: bool,
-    selected: Option<Key>,
+    selected: Option<Row>,
     quantity: u16,
     /// Opened from the field: closing it goes back there, not to the bag.
     direct: bool,
@@ -40,6 +40,38 @@ impl Menu {
         matches!(self.container, Container::Safe | Container::Bank)
     }
 }
+/// One row of the window: an item, or one piece of an item whose pieces take
+/// a place each (`inventory::shares_place`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Row {
+    key: Key,
+    /// Which piece, from 0.
+    piece: u8,
+}
+/// A row's id in the window: the piece's number above the key's code.
+const PIECE: u32 = 20;
+impl Row {
+    fn code(self) -> u32 {
+        u32::from(self.piece) << PIECE | self.key.code()
+    }
+    fn decode(code: u32) -> Result<Self, String> {
+        Ok(Self {
+            key: Key::decode(code & ((1 << PIECE) - 1))?,
+            piece: (code >> PIECE) as u8,
+        })
+    }
+}
+/// Whether each piece of `key` has a row of its own.
+fn single(key: Key) -> bool {
+    matches!(key, Key::Item(i) if !world_core::inventory::shares_place(i))
+}
+fn row_of(key: Key, count: u32) -> impl Iterator<Item = Row> {
+    let pieces = if single(key) { count.min(255) } else { 1 };
+    (0..pieces).map(move |piece| Row {
+        key,
+        piece: piece as u8,
+    })
+}
 fn key_label(key: Key) -> String {
     match key {
         Key::Item(Item::TrainingSalve) => "Salve".into(),
@@ -47,11 +79,11 @@ fn key_label(key: Key) -> String {
         Key::Satchel(id) => world_core::crafting::item_name(id),
     }
 }
-fn rows(stacks: &[world_core::inventory::Stack]) -> Vec<Key> {
+fn rows(stacks: &[world_core::inventory::Stack]) -> Vec<Row> {
     stacks
         .iter()
-        .filter_map(|s| s.item)
-        .map(Key::Item)
+        .filter_map(|s| Some((Key::Item(s.item?), s.count)))
+        .flat_map(|(key, count)| row_of(key, count.into()))
         .collect()
 }
 impl PlayState {
@@ -59,21 +91,24 @@ impl PlayState {
         self.storage_menu.map_or(Container::Home, |m| m.container)
     }
     /// What the open container holds.
-    fn stored(&self) -> Vec<Key> {
+    fn stored(&self) -> Vec<Row> {
         let state = self.authority.state().expect("play state");
         match self.container() {
             Container::Home => rows(state.storage.slots()),
             Container::Safe => rows(state.mog_house.safe.slots()),
             Container::Bag(b) => rows(state.mog_room.bags.slots(b.into())),
-            Container::Bank => state.bank.bank.rows().iter().map(|r| r.0).collect(),
+            Container::Bank => {
+                let rows = state.bank.bank.rows().iter();
+                rows.flat_map(|(key, n)| row_of(*key, *n)).collect()
+            }
             Container::Satchel => self.satchel_rows(),
         }
     }
-    fn satchel_rows(&self) -> Vec<Key> {
+    fn satchel_rows(&self) -> Vec<Row> {
         self.crafts
             .satchel_held()
             .into_iter()
-            .map(|(id, _)| Key::Satchel(id))
+            .flat_map(|(id, _)| row_of(Key::Satchel(id), 1))
             .collect()
     }
     fn stored_of(&self, key: Key) -> u16 {
@@ -127,7 +162,7 @@ impl PlayState {
             _ => Some(SATCHEL_HELP),
         }
     }
-    fn storage_choices(&self, deposit: bool) -> Vec<Key> {
+    fn storage_choices(&self, deposit: bool) -> Vec<Row> {
         if !deposit {
             return self.stored();
         }
@@ -149,14 +184,17 @@ impl PlayState {
             self.stored_of(key)
         }
     }
-    /// The most of it one transfer moves.
-    fn storage_most(&self, owned: u16) -> u16 {
+    /// The most of it one transfer moves: one piece of equipment.
+    fn storage_most(&self, key: Option<Key>, owned: u16) -> u16 {
+        if key.is_some_and(single) {
+            return owned.min(1);
+        }
         match self.container() {
             Container::Bank => owned.min(account_bank::MOST),
             _ => owned,
         }
     }
-    fn storage_selected(&self) -> Option<Key> {
+    fn storage_selected(&self) -> Option<Row> {
         let menu = self.storage_menu?;
         let choices = self.storage_choices(menu.deposit);
         self.list_row(&choices, menu.selected)
@@ -253,9 +291,10 @@ impl PlayState {
     }
     pub(super) fn storage_modal(&self) -> ui::game::Modal {
         let menu = self.storage_menu.unwrap();
-        let selected = self.storage_selected();
+        let row = self.storage_selected();
+        let selected = row.map(|r| r.key);
         let owned = selected.map_or(0, |key| self.storage_owned(key, menu.deposit));
-        let quantity = menu.quantity.min(self.storage_most(owned));
+        let quantity = menu.quantity.min(self.storage_most(selected, owned));
         let blocker = if !self.online() {
             Some("Connection unavailable")
         } else {
@@ -282,27 +321,26 @@ impl PlayState {
                 Container::Satchel => "Crafting Satchel".into(),
             },
             deposit: menu.deposit,
-            selected: selected.map(Key::code),
+            selected: row.map(Row::code),
             quantity,
-            owned,
+            owned: self.storage_most(selected, owned),
             choices: self
                 .storage_choices(menu.deposit)
                 .into_iter()
-                .map(|key| ui::game::ItemChoice {
-                    id: key.code(),
-                    label: key_label(key),
-                    count: self.storage_owned(key, menu.deposit),
+                .map(|row| ui::game::ItemChoice {
+                    id: row.code(),
+                    label: key_label(row.key),
+                    count: match single(row.key) {
+                        true => 1,
+                        false => self.storage_owned(row.key, menu.deposit),
+                    },
                     equipped: menu.deposit
-                        && matches!(key, Key::Item(i) if self.inventory.equipped_count(i) > 0),
+                        && matches!(row.key, Key::Item(i)
+                            if self.inventory.equipped_count(i) > row.piece.into()),
                 })
                 .collect(),
             bag_capacity: self.inventory.capacity(),
-            bag_used: self
-                .inventory
-                .stacks
-                .iter()
-                .filter(|s| s.item.is_some())
-                .count(),
+            bag_used: self.inventory.used(),
             stored_used: match menu.container {
                 Container::Bank => self.bank.bank.used(),
                 _ => self.stored().len(),
@@ -330,7 +368,7 @@ impl PlayState {
             Hit::StorageTab(true) => KeyCode::ArrowLeft,
             Hit::StorageTab(false) => KeyCode::ArrowRight,
             Hit::StorageChoose(id) if choices.iter().any(|i| i.id == id) => {
-                self.storage_menu.as_mut().unwrap().selected = Key::decode(id).ok();
+                self.storage_menu.as_mut().unwrap().selected = Row::decode(id).ok();
                 self.storage_menu.as_mut().unwrap().quantity = 1;
                 self.notice = None;
                 return true;
@@ -350,9 +388,10 @@ impl PlayState {
     }
     pub(super) fn storage_key(&mut self, key: KeyCode) -> KeyAction {
         let menu = self.storage_menu.unwrap();
-        let selected = self.storage_selected();
+        let row = self.storage_selected();
+        let selected = row.map(|r| r.key);
         let owned = selected.map_or(0, |key| self.storage_owned(key, menu.deposit));
-        let most = self.storage_most(owned);
+        let most = self.storage_most(selected, owned);
         match key {
             KeyCode::Escape | KeyCode::KeyZ => {
                 self.storage_menu = None;
@@ -383,10 +422,7 @@ impl PlayState {
             }
             KeyCode::ArrowUp | KeyCode::ArrowDown => {
                 let choices = self.storage_choices(menu.deposit);
-                let current = choices
-                    .iter()
-                    .position(|i| Some(*i) == selected)
-                    .unwrap_or(0);
+                let current = choices.iter().position(|i| Some(*i) == row).unwrap_or(0);
                 let index = if key == KeyCode::ArrowUp {
                     current.saturating_sub(1)
                 } else {

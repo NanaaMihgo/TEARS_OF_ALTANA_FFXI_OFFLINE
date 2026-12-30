@@ -28,7 +28,29 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
+
+**New in rc25** (needs a rebuild of the game).
+
+- Resting gives HP and MP together, every two seconds: 5 and one more each
+  time. MP came only after twenty seconds and then every ten. Clear Mind and
+  gear add to it as before.
+- /heal works during a fight: the weapon is put away, and a hit that lands
+  ends the rest.
+- Equipment no longer stacks. Each piece takes a place and a row of its own;
+  arrows, bolts, bullets, thrown ammunition, bait and jugs still stack. A bag
+  with stacked equipment from an older version keeps all of it.
+- Monsters' area attacks reach everyone in their range. Bomb Toss, Fireball
+  and others that burst around their target hit everyone near it, and most
+  derived area moves reached only one yalm. Ranges follow the original's data.
+- Damage by a monster's weapon skill or spell on a party member is one line in
+  the chat, not two.
+- Smoother play, above all where many monsters are about and in dungeons. The
+  world's own step spent nearly half its time on one slow search for walls; a
+  monster coming into range held the picture for a moment, and arriving in an
+  area for up to a second. All three are fast now.
+- The Grounds Tome of Garlaige Citadel offers its training regimes; its field
+  practice and supplies are on the last row.
 
 **New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
 are here.

@@ -642,6 +642,10 @@ pub(super) fn tick_statuses(state: &mut State) {
                         amount,
                         ..
                     } if amount > 0 => m as u8,
+                    crate::battle::Kind::MonsterSpell {
+                        event: crate::battle::MonsterSpellEvent::Damaged(m, amount),
+                        ..
+                    } if amount > 0 => m as u8,
                     _ => return None,
                 };
                 Some((actor, e.sequence))
@@ -780,11 +784,18 @@ pub(super) fn resolve(
     } else {
         vec![primary]
     };
+    // The centre of an area round the target, where the target stands now.
+    let aimed = match (pet, primary) {
+        (Some(p), _) => Some(p.position()),
+        (None, Some(member)) => Some(state.party_battle.actor(member).position),
+        (None, None) => Some(state.player.position),
+    }
+    .filter(|_| m.around_target);
     if m.area > 0 {
         if let Some(pose) = state.area_motion.pose(id) {
             // re778: a conal move reaches only the monster's front cone.
             let near = |p: Vec3| {
-                pose.position.distance(p) <= f32::from(m.area)
+                aimed.unwrap_or(pose.position).distance(p) <= f32::from(m.area)
                     && (!m.cone
                         || crate::aggro::facing(
                             pose.position,
@@ -877,7 +888,10 @@ pub(super) fn resolve(
             }
             Some(member) => {
                 let actual = if amount > 0 {
-                    hurt_companion(state, member, amount)
+                    match hurt_companion_untold(state, member, amount) {
+                        crate::party_battle::Event::Hurt(_, n) => n,
+                        _ => 0,
+                    }
                 } else {
                     0
                 };

@@ -241,7 +241,11 @@ pub(super) fn resolve(
                     );
                 }
                 Some(m) => {
-                    let actual = hurt_companion(state, m, n);
+                    // Its own line tells the damage.
+                    let actual = match hurt_companion_untold(state, m, n) {
+                        crate::party_battle::Event::Hurt(_, n) => n,
+                        _ => 0,
+                    };
                     enmity_hurt(state, id, m as u8, actual);
                     push(state, round, spell, Ev::Damaged(m, actual));
                 }

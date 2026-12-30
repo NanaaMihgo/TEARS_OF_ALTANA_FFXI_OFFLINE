@@ -6118,8 +6118,6 @@ impl State {
                         }
                         if self.emote.is_some() {
                             Some("Emoting")
-                        } else if self.practice.as_ref().is_some_and(|r| r.active()) {
-                            Some("In combat")
                         } else {
                             None
                         }
@@ -14709,6 +14707,13 @@ impl Authority {
                     self.movement = Vec2::ZERO;
                     self.state.moving = false;
                     if self.state.health.resting.is_some() {
+                        // In a fight the weapon is put away first; a hit
+                        // that lands ends the rest (`hurt_player`).
+                        self.state.auto_attack = None;
+                        self.state.engage_pending = None;
+                        if let Some(round) = &mut self.state.practice {
+                            round.player_swing = None;
+                        }
                         field_pop_actions::sense(self.state.as_mut());
                     }
                     true
@@ -15932,6 +15937,7 @@ impl Authority {
                     false
                 } else {
                     self.state.auto_attack = self.state.practice.map(|round| round.opponent);
+                    self.state.health.resting = None;
                     true
                 }
             }
@@ -17063,15 +17069,12 @@ impl Authority {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if mana_rest {
-                if let Some(tick) = state.health.rest_mp_tick() {
-                    let amount = crate::health::rest_mp(tick, state.clear_mind_rank())
-                        .saturating_add(rest_mp_bonus(state));
-                    state.magic.recover_rest_amount(amount, caps.mp);
-                }
-            }
+            // The rest may have ended with its last HP (an HP-only one).
             if recovery_pulse && mana_rest {
-                state.magic.recover_rest_amount(0, caps.mp);
+                let pulse = state.health.rest_pulse().unwrap_or(1);
+                let amount = crate::health::rest_mp(pulse, state.clear_mind_rank())
+                    .saturating_add(rest_mp_bonus(state));
+                state.magic.recover_rest_amount(amount, caps.mp);
                 if state.party_battle.used() {
                     state.party_battle.recover_without(
                         state.career.party(),
@@ -18658,6 +18661,7 @@ impl Authority {
                 }
                 if strike.amount > 0 {
                     wake_enemy_magic_target(state, 0);
+                    state.health.resting = None;
                 }
                 dark_actual_incoming_damage |= strike.amount > 0;
                 let covered = crate::party::Member::ALL
@@ -20249,6 +20253,7 @@ impl Authority {
             kit_99::swung(state, &kit_swings);
             if let Some(hit) = player_swing_taken.filter(|n| *n > 0) {
                 state.gear_damage_to_mp(hit, covered_companion.is_some());
+                state.health.resting = None;
             }
             for enemy in party_swings_landed {
                 monster_skill_actions::credit(state, enemy, monster_skill_actions::LANDED_SWING_TP);
@@ -21885,6 +21890,7 @@ impl Authority {
         self.start_encounter(opponent)?;
         self.state.auto_attack = Some(opponent);
         self.state.engage_pending = None;
+        self.state.health.resting = None;
         Ok(true)
     }
     fn use_thf_ability(&mut self, t: crate::thf_toolkit::Thf) -> Result<bool, String> {
@@ -28865,14 +28871,17 @@ impl State {
     }
 }
 /// Gated Healer's Roll: extra MP on each MP recovery of a rest (authored: the
-/// roll's strength), and the worn gear's MP recovered while healing.
+/// roll's strength), and the worn gear's MP recovered while healing, a fifth
+/// at each pulse as [`rest_gear`].
 pub(super) fn rest_mp_bonus(state: &State) -> u16 {
+    let pulse = state.clock.ticks() / 120 % 5;
+    let gear = state.gear(crate::gear_mods::Mod::RestMp).max(0) as u64;
     u16::from(
         state
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::HealingMp),
     )
-    .saturating_add(state.gear(crate::gear_mods::Mod::RestMp).max(0) as u16)
+    .saturating_add((gear * (pulse + 1) / 5 - gear * pulse / 5) as u16)
 }
 /// The worn gear's HP while healing. LandSandBoat gives it every ten
 /// seconds of rest, the engine a fifth of it at each of its two-second
@@ -29769,6 +29778,23 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
     amount
 }
 fn hurt_companion(state: &mut State, member: crate::party::Member, damage: u16) -> u16 {
+    let event = hurt_companion_untold(state, member, damage);
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::CompanionAction(event),
+    );
+    match event {
+        crate::party_battle::Event::Hurt(_, n) => n,
+        _ => unreachable!(),
+    }
+}
+/// [`hurt_companion`] without its log entry, for an action that writes the
+/// damage in its own line.
+fn hurt_companion_untold(
+    state: &mut State,
+    member: crate::party::Member,
+    damage: u16,
+) -> crate::party_battle::Event {
     // re754: the session enemy damage rate (unchanged by default).
     let damage = state.session_rules.enemy_damage(damage);
     summoner_shared::settle_native_families(state);
@@ -29778,14 +29804,7 @@ fn hurt_companion(state: &mut State, member: crate::party::Member, damage: u16) 
     if matches!(event, crate::party_battle::Event::Hurt(_, n) if n > 0) {
         wake_enemy_magic_target(state, member as u8);
     }
-    state.battle.push(
-        state.clock.ticks(),
-        crate::battle::Kind::CompanionAction(event),
-    );
-    match event {
-        crate::party_battle::Event::Hurt(_, n) => n,
-        _ => unreachable!(),
-    }
+    event
 }
 fn secret_hurt(
     state: &mut State,
@@ -41120,8 +41139,8 @@ mod tests {
         assert_eq!(fresh.checkpoint(), saved);
         assert!(send(&mut host, Command::TogglePause));
         assert!(send(&mut fresh, Command::TogglePause));
-        // 12 MP after twenty seconds, 13 ten seconds later.
-        for ticks in [1, 1080, 600] {
+        // 5 MP after two seconds, 6 two seconds later, then the rest of it.
+        for ticks in [1, 120, 120] {
             for _ in 0..ticks {
                 host.advance(1. / 60.).unwrap();
                 fresh.advance(1. / 60.).unwrap();
@@ -41141,7 +41160,7 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 100);
-        assert_eq!(host.state.magic.mana, 20, "no MP before twenty seconds");
+        assert_eq!(host.state.magic.mana, 25, "the MP pulses with the HP");
         // The rest counts on into its next, larger pulse.
         assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
@@ -41242,7 +41261,27 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state().health.hp, 88);
-        assert!(!send(&mut host, Command::Rest));
+        // A rest may begin in a fight, and the state is one a save takes;
+        // the next hit that lands ends it.
+        assert!(send(&mut host, Command::Rest));
+        assert!(host.state().practice.unwrap().active());
+        assert_eq!(host.state().health.resting, Some(0));
+        assert_eq!(host.state().auto_attack, None);
+        let resting = host.checkpoint();
+        host.restore(resting.clone()).unwrap();
+        let mut hit = host.checkpoint();
+        for _ in 0..600 {
+            host.advance(1. / 60.).unwrap();
+            if host.state().health.resting.is_none() {
+                break;
+            }
+            hit = host.checkpoint();
+        }
+        assert_eq!(host.state().health.resting, None);
+        assert!(host.state().health.hp < hit.health.hp);
+        host.restore(resting).unwrap();
+        assert!(send(&mut host, Command::Rest));
+        assert_eq!(host.state().health.resting, None);
         assert!(send(&mut host, Command::Practice));
         assert_eq!(host.state().health.hp, 88);
         assert!(send(&mut host, Command::Practice));
@@ -41306,9 +41345,12 @@ mod tests {
         assert!(send(&mut host, Command::UseSalve));
         assert_eq!(host.state().health.hp, 70);
         assert!(send(&mut host, Command::Rest));
-        // The MP that Restore cost comes back at twenty seconds.
+        // The HP and the MP that Restore cost come back together.
         for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
+            if host.state().health.resting.is_none() {
+                break;
+            }
         }
         assert_eq!(host.state().health.hp, 100);
         assert_eq!(host.state().health.resting, None);
@@ -41363,6 +41405,7 @@ mod tests {
         let before = host.checkpoint();
         let mut bad = (before).clone();
         bad.health.resting = Some(1);
+        bad.practice.as_mut().unwrap().player_swing = Some(1);
         assert!(host.restore((bad).clone()).is_err());
         assert_eq!(host.checkpoint(), before);
     }
@@ -58203,18 +58246,17 @@ mod physical_authority_tests {
             assert_eq!(h.state.health.hp, cap - 8);
         }
 
-        /// MP while resting: 12 after twenty seconds and one more each
-        /// further ten; Clear Mind raises the first and the steps; gear adds
-        /// to each.
+        /// MP while resting: every two seconds as the HP, 5 and one more each
+        /// time; Clear Mind raises the first and the steps.
         #[test]
-        fn resting_recovers_mp_every_ten_seconds_by_clear_mind() {
+        fn resting_recovers_mp_every_two_seconds_by_clear_mind() {
             let gains = |job, level: u8| {
                 let mut h = with_extra(job, level);
                 h.state.magic.mana = 0;
                 h.state.health.rest_mode = crate::health::RestMode::HpMp;
                 h.state.health.resting = Some(0);
                 let mut out = Vec::new();
-                for tick in 1..=3600u32 {
+                for tick in 1..=600u32 {
                     let before = h.state.magic.mana;
                     h.advance(1. / 60.).unwrap();
                     let gained = h.state.magic.mana - before;
@@ -58226,16 +58268,13 @@ mod physical_authority_tests {
             };
             let (rank, plain) = gains(Job::DarkKnight, 70);
             assert_eq!(rank, 0);
-            assert_eq!(
-                plain,
-                [(1200, 12), (1800, 13), (2400, 14), (3000, 15), (3600, 16)]
-            );
-            // White Mage 65: rank IV, 24 and two more each time.
+            assert_eq!(plain, [(120, 5), (240, 6), (360, 7), (480, 8), (600, 9)]);
+            // White Mage 65: rank IV, 17 and two more each time.
             let (rank, trained) = gains(Job::WhiteMage, 65);
             assert_eq!(rank, 4);
             assert_eq!(
                 trained,
-                [(1200, 24), (1800, 26), (2400, 28), (3000, 30), (3600, 32)]
+                [(120, 17), (240, 19), (360, 21), (480, 23), (600, 25)]
             );
         }
 

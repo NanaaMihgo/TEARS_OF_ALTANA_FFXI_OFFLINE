@@ -7,6 +7,23 @@ use ui::game::{Hit, Modal, ServiceChoice};
 use world_core::warp_network::{Choice, Menu};
 
 impl PlayState {
+    /// The open site's menu, unless its book shows its area's page.
+    pub(super) fn site_rows(&self) -> Option<Menu> {
+        self.warp_menu()
+            .filter(|m| !(self.book_services && self.serves_its_area(m)))
+    }
+    /// Whether the menu is of a book that its area's own population also
+    /// holds: Garlaige Citadel's tome gives the field practice and sells
+    /// supplies beside its regimes.
+    fn serves_its_area(&self, menu: &Menu) -> bool {
+        world_core::regimes::books()
+            .iter()
+            .any(|b| b.id == menu.site)
+            && self
+                .area
+                .as_ref()
+                .is_some_and(|a| a.actor(menu.site).is_some())
+    }
     fn warp_rows(menu: &Menu) -> Vec<ServiceChoice> {
         menu.entries
             .iter()
@@ -19,8 +36,15 @@ impl PlayState {
             .collect()
     }
     pub(super) fn warp_modal(&self) -> Option<Modal> {
-        let menu = self.warp_menu()?;
-        let rows = Self::warp_rows(&menu);
+        let menu = self.site_rows()?;
+        let mut rows = Self::warp_rows(&menu);
+        if self.serves_its_area(&menu) {
+            rows.push(ServiceChoice {
+                id: rows.len().min(255) as u8,
+                label: "Field practice and supplies".into(),
+                blocker: None,
+            });
+        }
         let mut lines = menu.lines.clone();
         if let Some(notice) = &self.notice {
             lines.insert(0, notice.clone());
@@ -33,9 +57,15 @@ impl PlayState {
         })
     }
     fn warp_action(&mut self, index: usize) -> bool {
-        let Some(menu) = self.warp_menu() else {
+        let Some(menu) = self.site_rows() else {
             return false;
         };
+        if index == menu.entries.len() && self.serves_its_area(&menu) {
+            self.book_services = true;
+            self.warp_selected = 0;
+            self.notice = None;
+            return true;
+        }
         let Some(entry) = menu.entries.get(index) else {
             return false;
         };
@@ -60,7 +90,7 @@ impl PlayState {
                 Choice::Abyssea(_) => label,
                 // re817: the crystal trade: the new stock line.
                 Choice::Kinetic => self
-                    .warp_menu()
+                    .site_rows()
                     .and_then(|m| m.lines.last().cloned())
                     .unwrap_or(label),
                 // re839: a coalition desk row: the row taken.
@@ -89,7 +119,9 @@ impl PlayState {
         changed
     }
     pub(super) fn warp_key(&mut self, key: KeyCode) -> KeyAction {
-        let count = self.warp_menu().map_or(0, |m| m.entries.len()) as u16;
+        let count = self.site_rows().map_or(0, |m| {
+            m.entries.len() + usize::from(self.serves_its_area(&m))
+        }) as u16;
         let last = count.saturating_sub(1);
         match key {
             KeyCode::Escape => {

@@ -382,7 +382,8 @@ mod tests {
             .is_err());
         assert_eq!((career, bag, wallet), bought);
         assert!(wallet.credit(5000));
-        assert!(bag.add(Item::BrassBaghnakhs, 98));
+        let room = (bag.capacity() - bag.used()) as u16;
+        assert!(bag.add(Item::BrassBaghnakhs, room));
         let funded = (career, bag, wallet);
         assert!(weapon_shop
             .trade_character(

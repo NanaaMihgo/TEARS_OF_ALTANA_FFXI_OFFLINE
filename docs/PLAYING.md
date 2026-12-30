@@ -371,7 +371,7 @@ Settings > Controls has the stick deadzone and invert Y.
   the fish and tackle of the fishing creel). It is
   in the moogle's menu, in your Mog House and at the Nomad Moogles, and one of
   the bags Tab goes through where the home storage is in reach. A place holds
-  one stack (99 at most from the crafting satchel). A character still carries
+  one stack (99 at most from the crafting satchel) or one piece of equipment. A character still carries
   only one of a Rare item. The bank is written at once, apart from your save:
   if you go on from an older save, the bank is right. What you put in since
   that save leaves your character, what you took out since goes back to the
@@ -437,7 +437,10 @@ Settings > Controls has the stick deadzone and invert Y.
   own stock of their kind. When selling, Sell all sells everything the list
   shows after asking once; what you wear is left alone. Items stack to 99
   (rare ones stay single), so a save with larger stacks does not load in a
-  build before 0.142.0-rc12.
+  build before 0.142.0-rc12. Each piece of equipment takes a place of its own;
+  arrows, bolts, bullets, thrown ammunition, bait and jugs stack. A bag an
+  older version filled with stacked equipment keeps all of it, and takes
+  nothing more that needs a place until there is room.
 - **Magic skills.** Finishing a spell can raise its skill (Elemental, Healing,
   Enfeebling...), up to the cap of your job and level; the last page of the
   Skills window (F8) lists them. Below the cap, enemies resist your spells

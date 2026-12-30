@@ -200,14 +200,22 @@ fn derive(
             _ => 0,
         };
     }
-    // LandSandBoat's aoe: 1 around the user, 2 around the target (the
-    // engine's area is round the monster), 4 a cone over its distance.
+    // LandSandBoat's aoe: 1 around the user, 2 around the target, 4 a cone
+    // over its distance. A radius of 0 stands for the move's own distance
+    // around the user, and for 8 yalms around the target.
     let reach = |text: &str| {
         text.parse::<f32>()
             .map_or(0, |r| r.round().clamp(0., 30.) as u8)
     };
     let (area, cone) = match s.aoe {
-        1 | 2 => (reach(s.radius).max(1), false),
+        1 | 2 => {
+            let r = match (reach(s.radius), s.aoe) {
+                (0, 1) => reach(s.distance),
+                (0, _) => 8,
+                (r, _) => r,
+            };
+            (r.max(1), false)
+        }
         4 => (reach(s.distance).max(1), true),
         _ => (0, false),
     };
@@ -240,6 +248,7 @@ fn derive(
         ticks,
         potency,
         area,
+        around_target: s.aoe == 2,
         cone,
         gaze,
         cap,
@@ -349,6 +358,13 @@ mod tests {
         let roar = moves.iter().find(|m| m.name == "Roar").unwrap();
         assert_eq!(roar.kind, Kind::Enfeeble);
         assert!(roar.effect.on_target() && roar.ticks > 0 && roar.area > 0);
+        // An area move without a radius of its own reaches over its distance.
+        let mut all = Vec::new();
+        for family in t.derived_families() {
+            all.extend(t.skills(family).iter().map(|s| *s.definition()));
+        }
+        assert!(all.iter().filter(|m| m.area > 1).count() > 300);
+        assert!(all.iter().any(|m| m.around_target && m.area == 8));
         assert!(moves.iter().any(|m| m.kind == Kind::Physical));
         // Every derived move obeys the authored table's own rules.
         let mut n = 0;

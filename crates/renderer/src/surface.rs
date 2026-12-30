@@ -139,12 +139,34 @@ fn image_cache() -> &'static ImageCache {
     CACHE.get_or_init(Default::default)
 }
 
+/// The image groups bound last, kept a while after their last binding goes:
+/// a monster model that leaves the drawn range and comes back (or whose next
+/// monster streams in) is not decoded into mip levels and uploaded again.
+const RECENT_IMAGES: usize = 48;
+type Recent = std::sync::Mutex<std::collections::VecDeque<Arc<SharedImages>>>;
+fn recent_images() -> &'static Recent {
+    static RECENT: std::sync::OnceLock<Recent> = std::sync::OnceLock::new();
+    RECENT.get_or_init(Default::default)
+}
+fn touch_images(images: &Arc<SharedImages>) {
+    let mut recent = recent_images().lock().unwrap_or_else(|e| e.into_inner());
+    recent.retain(|i| !Arc::ptr_eq(i, images));
+    if recent.len() >= RECENT_IMAGES {
+        recent.pop_front();
+    }
+    recent.push_back(images.clone());
+}
+
 /// re856: release every shared image group no surface binding holds any
 /// more. The cache only pruned when a new group was inserted, so after a
 /// world was dropped its textures (host memory on a software adapter) stayed
 /// alive through the title until the next world uploaded its first new
 /// group. Returns the number of groups released.
 pub fn release_unused_images() -> usize {
+    recent_images()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     let Ok(mut cache) = image_cache().lock() else {
         return 0;
     };
@@ -156,6 +178,36 @@ pub fn release_unused_images() -> usize {
 /// re856: shared image groups currently cached (held or not).
 pub fn cached_image_groups() -> usize {
     image_cache().lock().map_or(0, |cache| cache.len())
+}
+
+/// Every image's mip levels, made on several threads. Empty for the uploads
+/// that make their own (padded, terrain).
+fn mip_chains(
+    surface: &engine::surface::MeshSurface,
+    plan: &crate::image_layers::Plan,
+    cutoffs: &[Option<f32>],
+    terrain: bool,
+) -> Vec<Option<Vec<engine::surface::RgbaImage>>> {
+    let images = &surface.images;
+    let mut out = vec![None; images.len()];
+    if terrain || plan.stats.padded_fallback {
+        return out;
+    }
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().clamp(1, 8));
+    let per = images.len().div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        let work = out
+            .chunks_mut(per)
+            .zip(images.chunks(per).zip(cutoffs.chunks(per)));
+        for (out, (images, cutoffs)) in work {
+            scope.spawn(move || {
+                for ((out, image), cutoff) in out.iter_mut().zip(images).zip(cutoffs) {
+                    *out = Some(crate::image_layers::mip_chain(image, *cutoff));
+                }
+            });
+        }
+    });
+    out
 }
 
 /// The content key of a non-terrain surface's uploaded images: every input
@@ -182,9 +234,27 @@ fn image_key(
     }
     for image in &surface.images {
         (image.width, image.height).hash(&mut h);
-        image.pixels.hash(&mut h);
+        hash_pixels(&image.pixels).hash(&mut h);
     }
     h.finish()
+}
+/// A quick hash of an image's bytes, eight at a time over four lanes: every
+/// body built looks its images up by their content.
+fn hash_pixels(pixels: &[u8]) -> [u64; 5] {
+    const K: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut lanes = [1u64, 2, 3, 4];
+    let (blocks, rest) = pixels.as_chunks::<32>();
+    for block in blocks {
+        for (lane, word) in lanes.iter_mut().zip(block.as_chunks::<8>().0) {
+            *lane = (*lane ^ u64::from_le_bytes(*word))
+                .wrapping_mul(K)
+                .rotate_left(29);
+        }
+    }
+    let tail = rest.iter().fold(pixels.len() as u64, |h, b| {
+        (h ^ u64::from(*b)).wrapping_mul(K).rotate_left(29)
+    });
+    [lanes[0], lanes[1], lanes[2], lanes[3], tail]
 }
 struct AttributeStream {
     source: Vec<engine::surface::SurfaceVertex>,
@@ -613,6 +683,7 @@ impl SurfaceBinding {
         let images = match cached {
             Some(images) => images,
             None => {
+                let mut chains = mip_chains(surface, &plan, &cutoffs, terrain.is_some());
                 let mut views = Vec::new();
                 for slot in 0..crate::image_layers::GROUPS {
                     let info = plan.groups.get(slot);
@@ -668,7 +739,9 @@ impl SurfaceBinding {
                             } else if terrain.is_some() {
                                 vec![image.clone()]
                             } else {
-                                crate::image_layers::mip_chain(image, cutoffs[source])
+                                chains[source].take().unwrap_or_else(|| {
+                                    crate::image_layers::mip_chain(image, cutoffs[source])
+                                })
                             };
                             for (mip, image) in levels.iter().enumerate() {
                                 queue.write_texture(
@@ -743,6 +816,9 @@ impl SurfaceBinding {
                 images
             }
         };
+        if terrain.is_none() {
+            touch_images(&images);
+        }
         let owned;
         let pipelines = if let Some(shared) = pipelines {
             if shared.format != format

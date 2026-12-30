@@ -1753,7 +1753,10 @@ pub(super) mod tests {
                 step(&mut h, 1);
             }
             assert!(h.state.magic.mana >= definition.mp);
-            assert!(send(&mut h, Command::Rest));
+            // A rest that filled everything has ended itself.
+            if h.state.health.resting.is_some() {
+                assert!(send(&mut h, Command::Rest));
+            }
             // Qualified injury seed; MP came from actual paid rest pulses.
             let mut cp = h.checkpoint();
             {
@@ -1761,6 +1764,11 @@ pub(super) mod tests {
                 cp.health.hp = cp.health.hp.saturating_sub(70);
             }
             h.restore(cp.clone()).unwrap();
+            // The song's own pause after casting may outlast the rest.
+            while h.state.after_cast() {
+                step(&mut h, 1);
+            }
+            assert_eq!(h.state.real_spell_blocker_for(Spell::Cure, None), None);
             let hp = h.state.health.hp;
             let mp = h.state.magic.mana;
             assert!(send(

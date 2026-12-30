@@ -64,6 +64,7 @@ impl Key {
     /// How many of it one place holds.
     fn place(self) -> u32 {
         match self {
+            Self::Item(item) if !crate::inventory::shares_place(item) => 1,
             Self::Item(item) => stack_limit(item).into(),
             Self::Satchel(_) => 99,
         }

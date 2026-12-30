@@ -8,7 +8,7 @@
 //! its place in the wardrobe is kept, and it goes back there when it is taken
 //! off.
 use crate::{
-    inventory::{stack_limit, Bag, Item, Stack},
+    inventory::{places, places_of, shares_place, stack_limit, Bag, Item, Stack},
     loadout::Slot,
 };
 
@@ -84,6 +84,10 @@ impl Record {
             .map(|b| self.count(b, item))
             .fold(0, u16::saturating_add)
     }
+    /// The places taken in `bag` (`inventory::places`).
+    pub fn used(&self, bag: usize) -> usize {
+        places_of(&self.bags[bag])
+    }
     /// Whether any bag holds `item`.
     pub fn holds(&self, item: Item) -> bool {
         (0..BAGS).any(|b| self.count(b, item) > 0)
@@ -106,15 +110,18 @@ impl Record {
         if held.saturating_add(n) > stack_limit(item) {
             return Some("Its stack there is full");
         }
-        let places = self.bags[bag].len()
+        let used = self.used(bag)
             + away
                 .iter()
                 .enumerate()
                 .filter(|(at, (i, _))| {
-                    self.count(bag, *i) == 0 && !away[..*at].iter().any(|(o, _)| o == i)
+                    !shares_place(*i)
+                        || self.count(bag, *i) == 0 && !away[..*at].iter().any(|(o, _)| o == i)
                 })
-                .count();
-        (held == 0 && places >= capacity(bag, inventory)).then_some("That bag is full")
+                .map(|(_, (i, n))| places(*i, *n))
+                .sum::<usize>();
+        let more = places(item, held + n) - places(item, held);
+        (more > 0 && used + more > capacity(bag, inventory)).then_some("That bag is full")
     }
     fn put(&mut self, bag: usize, item: Item, n: u16) {
         match self.bags[bag].iter_mut().find(|s| s.item == Some(item)) {

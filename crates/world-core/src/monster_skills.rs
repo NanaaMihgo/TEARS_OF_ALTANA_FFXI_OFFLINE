@@ -417,6 +417,9 @@ pub struct Move {
     pub potency: u16,
     /// Party members within this many yalms of the monster are hit too.
     pub area: u8,
+    /// The area is round the target instead of the monster (LandSandBoat's
+    /// aoe 2: Bomb Toss, Fireball).
+    pub around_target: bool,
     /// re778: the area is a cone in front of the monster (90 degrees, as
     /// LandSandBoat's conal skills: aoe 4), not a circle.
     pub cone: bool,
@@ -680,10 +683,12 @@ fn parse(source: &'static str) -> Result<Table, String> {
                         _ => return Err(bad()),
                     },
                 };
-                let (cone, area) = match area.strip_prefix('c') {
-                    Some(n) => (true, n),
-                    None => (false, *area),
-                };
+                let (cone, around_target, area) =
+                    match (area.strip_prefix('c'), area.strip_prefix('t')) {
+                        (Some(n), _) => (true, false, n),
+                        (_, Some(n)) => (false, true, n),
+                        _ => (false, false, *area),
+                    };
                 let (potency_rule, potency) = match *potency {
                     "lvl10" => (Potency::LevelTenth, 0),
                     p => (Potency::Fixed, p.parse().map_err(|_| bad())?),
@@ -699,6 +704,7 @@ fn parse(source: &'static str) -> Result<Table, String> {
                     ticks: seconds.checked_mul(60).ok_or_else(bad)?,
                     potency,
                     area: area.parse().map_err(|_| bad())?,
+                    around_target,
                     cone,
                     gaze,
                     cap,
@@ -720,7 +726,7 @@ fn parse(source: &'static str) -> Result<Table, String> {
                     // re778: a breath's percent is basis points.
                     || row.percent > if row.kind == Kind::Breath { 10_000 } else { 400 }
                     || (row.kind == Kind::Breath) != (row.cap > 0)
-                    || row.cone && row.area == 0
+                    || (row.cone || row.around_target) && row.area == 0
                     || row.potency_rule != Potency::Fixed
                         && !matches!(row.effect, Effect::Affliction(_))
                     || timed != (row.ticks > 0)
