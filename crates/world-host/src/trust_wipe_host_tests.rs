@@ -279,7 +279,10 @@ fn every_way_an_alter_ego_leaves_keeps_the_save_open() {
         // Wounded, so the healers answer (after a finished round the
         // record refuses a hand-set HP; that fight then wounds the player).
         let mut cp = host.checkpoint();
-        cp.health.hp = cp.health.hp * 2 / 3;
+        // Joachim heals before he sings: his group finds nobody wounded.
+        if n != 1 {
+            cp.health.hp = cp.health.hp * 2 / 3;
+        }
         let _ = host.restore(cp);
         assert!(send(&mut host, Command::SelectTarget(Some(RABBITS[n]))));
         send(&mut host, Command::Engage);

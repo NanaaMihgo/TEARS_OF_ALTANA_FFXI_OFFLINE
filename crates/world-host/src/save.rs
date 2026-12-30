@@ -10184,7 +10184,10 @@ pub(crate) mod tests {
         saved.health.hp = 43;
         assert!(saved.validate().is_err());
         saved.health.hp = 42;
+        // A rest may be under way in a fight, never with a swing.
         saved.health.resting = Some(0);
+        saved.validate().unwrap();
+        saved.practice.as_mut().unwrap().player_swing = Some(1);
         assert!(saved.validate().is_err());
         saved.practice = None;
         saved.health.resting = None;
