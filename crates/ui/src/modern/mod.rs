@@ -1076,7 +1076,10 @@ impl Painter<'_> {
             // shows only its message window); re844: where the player
             // moved it.
             let element = crate::placement::Element::ModernWindow(crate::placement::Window::Event);
-            self.window_element(element, state, |p| p.event_box(event));
+            // A silent moment of an event has no box (nor has it in Classic).
+            if !(event.lines.is_empty() && event.options.is_empty()) {
+                self.window_element(element, state, |p| p.event_box(event));
+            }
             return;
         }
         // re843: each movable element where the player's layout puts it.
@@ -2888,6 +2891,13 @@ pub(super) mod tests {
         hud.set_modern_fonts(font, None).unwrap();
         hud.set_modern(Some(state()));
         hud.set_item_art(Some(std::sync::Arc::new(art)));
+        // An event that says nothing shows nothing.
+        hud.set_field(FieldState {
+            event: Some(Default::default()),
+            ..Default::default()
+        });
+        let silent = hud.update_game(model(), (1280, 720), 1.);
+        assert!(silent.is_none_or(|c| c.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0)));
         let mut shown = |selected| {
             hud.set_field(FieldState {
                 event: Some(crate::field::EventWindow {
