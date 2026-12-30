@@ -7,9 +7,9 @@
 # data only (no code); see NOTICE and docs/research/provenance.md.
 # Modified: converted to rows; only the items the engine has are kept (an item
 # of its catalog, world_core::inventory::Item, goes into the bag; the Scroll of
-# Instant Reraise into the crafting satchel). 173 of LandSandBoat's 183 rows are
-# kept; the ten left out are the common Return, Homing and Warp Rings, the three
-# experience bands and the four chair sets, whose uses the engine does not have.
+# Instant Reraise into the crafting satchel). 179 of LandSandBoat's 183 rows are
+# kept; the four left out are the chair sets (the nations' and the Refined
+# Chair), whose use, a new way to sit, the engine does not have.
 # Columns: nation  option  item  cp  level  rank  place
 #   nation  common (every nation's guards) or 0 San d'Oria, 1 Bastok,
 #           2 Windurst.
@@ -21,6 +21,12 @@
 #           second ("-" none).
 common	32928	4182	7	1	-	-
 common	32929	4181	10	1	-	-
+common	32930	15542	2500	1	-	-
+common	32931	15541	9000	1	-	-
+common	32933	15761	500	1	-	-
+common	32934	15762	1000	1	-	-
+common	32935	15763	2000	1	-	-
+common	32936	28540	5000	1	-	-
 common	32937	10114	1000	1	-	-
 common	32938	10139	1000	1	-	-
 common	32939	10146	1000	1	-	-

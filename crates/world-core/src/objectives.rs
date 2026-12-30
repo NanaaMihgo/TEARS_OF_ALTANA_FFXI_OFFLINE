@@ -479,7 +479,7 @@ impl Default for Ledger {
 }
 
 /// The Vana'diel week of a day.
-fn week(day: u32) -> u32 {
+pub fn week(day: u32) -> u32 {
     day / 8
 }
 

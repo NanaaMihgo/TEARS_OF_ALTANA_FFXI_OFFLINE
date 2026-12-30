@@ -122,6 +122,20 @@ impl State {
         let minutes = left.div_ceil(60 * 60);
         format!("Signet: {}:{:02} left.", minutes / 60, minutes % 60)
     }
+    fn band_week(&self) -> u32 {
+        crate::objectives::week(crate::crystal_war::vanadiel_day(self.clock))
+    }
+    /// Why a guard sells no `item` now, when it is an experience band: the
+    /// character has one, or has had this week's.
+    fn band_blocker(&self, item: u16) -> Option<&'static str> {
+        cq::band(item)?;
+        if cq::BANDS.iter().any(|(band, _)| self.keeps(*band)) {
+            return Some(cq::text::BAND_HELD);
+        }
+        self.conquest
+            .band_taken(self.band_week())
+            .then_some(cq::text::BAND_WEEK)
+    }
     /// Why a conquest row cannot be taken now.
     pub fn conquest_blocker(&self, site: &wn::Site, choice: wn::Choice) -> Option<String> {
         if let Some(reason) = self.lifecycle_blocker(true) {
@@ -181,6 +195,9 @@ impl State {
             && !self.inventory.loadout.enabled()
         {
             return Some("Upgrade campaign equipment rules first".into());
+        }
+        if let Some(why) = self.band_blocker(offer.item) {
+            return Some(why.into());
         }
         let (_, rank) = super::field_drop_actions::nation_rank(self);
         cq::purchase_blocker(self.conquest, nation, rank, offer)
@@ -258,7 +275,10 @@ pub(super) fn chosen(state: &mut State, option: i32) {
         {
             cq::text::NO_GEAR_RULES
         }
-        Some(o) => return buy(state, nation, o),
+        Some(o) => match state.band_blocker(o.item) {
+            Some(why) => why,
+            None => return buy(state, nation, o),
+        },
     };
     log(state, cq::Event::Refused(refused));
 }
@@ -288,6 +308,10 @@ fn buy(state: &mut State, nation: u8, offer: &cq::Offer) {
         log(state, cq::Event::Refused(cq::text::NO_POINTS));
         return;
     }
+    if cq::band(offer.item).is_some() {
+        let week = state.band_week();
+        state.conquest.take_band(week);
+    }
     log(
         state,
         cq::Event::Bought {
@@ -297,11 +321,46 @@ fn buy(state: &mut State, nation: u8, offer: &cq::Offer) {
     );
 }
 
+/// A trade to a guard or overseer of the character's own nation that offers
+/// an experience band: its spent charges come back for points. `true` when
+/// it did (a refusal too).
+pub(super) fn recharge(state: &mut State) -> bool {
+    let Some((item, each)) = state.trade_offer.and_then(|offer| {
+        offer
+            .into_iter()
+            .filter(|(_, n)| *n > 0)
+            .find_map(|(i, _)| Some((i, cq::band(i)?)))
+    }) else {
+        return false;
+    };
+    let Some(row) = crate::item_uses::enchantment(item) else {
+        return false;
+    };
+    let (nation, _) = super::field_drop_actions::nation_rank(state);
+    let charges = row.charges - state.item_uses.charges_left(row);
+    let cp = each * u32::from(charges);
+    let week = state.band_week();
+    let event = if state.conquest.band_taken(week) {
+        cq::Event::Refused(cq::text::BAND_WEEK)
+    } else if charges == 0 {
+        cq::Event::Refused(cq::text::BAND_FULL)
+    } else if !state.conquest.debit(nation, cp) {
+        cq::Event::Refused(cq::text::NO_POINTS)
+    } else {
+        state.item_uses.recharge(item);
+        state.conquest.take_band(week);
+        cq::Event::Recharged { item, charges, cp }
+    };
+    log(state, event);
+    true
+}
+
 /// The points a committed outpost warp spends: an outpost warp without a
 /// gil fee is the teleporter's warp paid in points (a gil warp to an
 /// outpost always has its fee).
 pub(super) fn warp_points(request: wn::Request) -> Option<u32> {
-    (request.key.network == wn::Network::Outpost && request.fee == 0)
+    // A Return or Homing Ring's request comes from no site and costs none.
+    (request.key.network == wn::Network::Outpost && request.fee == 0 && request.site != 0)
         .then(|| wn::destination(request.key).map(|d| cq::warp_points(d.fee)))
         .flatten()
 }

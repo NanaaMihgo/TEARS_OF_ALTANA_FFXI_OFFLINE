@@ -3,7 +3,7 @@
 //! the Ducal Guard's and Tavnazian Rings, the three Dawn rings and Apocalypse
 //! Nigh's four earrings; the Assault point shops' 40 pieces of armour and
 //! accessories (`crate::assault`) and the conquest guards' 54 pieces of
-//! armour (`crate::conquest`), not drawn (model 0); and weapons (below).
+//! armour (`crate::conquest`); and weapons (below).
 //!
 //! `content/lsb/kept-gear.tsv` holds LandSandBoat's `item_equipment`,
 //! `item_mods` and `item_usable` rows of them. They join the shared loadout
@@ -503,11 +503,11 @@ mod tests {
         let knife = weapon(Item::OnionKnife).unwrap();
         assert_eq!((knife.damage, knife.delay), (4, 205));
         assert_eq!(row(Item::OnionKnife).unwrap().level, 1);
-        // The conquest gear: LandSandBoat's numbers; the armour not drawn.
+        // The conquest gear: LandSandBoat's numbers.
         let bandana = row(Item::RoyalFootmansBandana).unwrap();
         assert_eq!(
             (bandana.level, bandana.slots, bandana.defense, bandana.model),
-            (10, 1 << Slot::Head as u8, 5, 0)
+            (10, 1 << Slot::Head as u8, 5, 1)
         );
         assert_eq!(bandana.jobs, 2473969 << 1);
         let longbow = weapon(Item::RoyalArchersLongbow).unwrap();
@@ -523,6 +523,10 @@ mod tests {
         );
         assert!(two_handed(Item::RoyalSpearmansSpear));
         assert!(!two_handed(Item::RoyalArchersSword));
+        // Centurion's Scale Mail and the pieces of its set.
+        for id in [12438, 12566, 12694, 12822, 12950] {
+            assert_eq!(row(Item::decode(id).unwrap()).unwrap().model, 26);
+        }
         let shoes = row(Item::SprintersShoes).unwrap();
         assert_eq!(
             (shoes.level, shoes.slots, shoes.model, shoes.defense),
@@ -557,11 +561,11 @@ mod tests {
         assert_eq!(gives(Item::SattvaRing, Mod::Enmity), 3);
         assert_eq!(gives(Item::TamasRing, Mod::Enmity), -3);
         assert_eq!(gives(Item::RajasRing, Mod::StoreTp), 5);
-        // The Assault gear: LandSandBoat's job masks and stats; not drawn.
+        // The Assault gear: LandSandBoat's job masks and stats.
         let kolluks = row(Item::AmirKolluks).unwrap();
         assert_eq!(
             (kolluks.level, kolluks.slots, kolluks.defense, kolluks.model),
-            (72, 1 << Slot::Hands as u8, 21, 0)
+            (72, 1 << Slot::Hands as u8, 21, 174)
         );
         assert_eq!(kolluks.jobs, 10433 << 1);
         assert_eq!(kolluks.modifier(Mod::Attack), 5);
@@ -579,8 +583,16 @@ mod tests {
                 .any(|o| o.item == r.item as u16);
             if assault || vigil || conquest {
                 assert!(r.jobs != 0 && r.jobs & !0x7f_fffe == 0, "{}", r.name);
-                // The armour is not drawn; a weapon carries its MId.
-                assert_eq!(r.model == 0, weapon(r.item).is_none(), "{}", r.name);
+                // Every piece that shows carries its MId, accessories none.
+                let shown = [Slot::Head, Slot::Body, Slot::Hands, Slot::Legs, Slot::Feet]
+                    .iter()
+                    .any(|s| r.slots & 1 << *s as u8 != 0);
+                assert_eq!(
+                    r.model != 0,
+                    shown || weapon(r.item).is_some(),
+                    "{}",
+                    r.name
+                );
             } else if r.item == Item::WhiteBelt {
                 // The Monk's starter belt (LandSandBoat jobs 2).
                 assert_eq!(r.jobs, 1 << crate::jobs::Job::Monk as u8);

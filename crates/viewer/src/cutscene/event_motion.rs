@@ -263,6 +263,31 @@ fn start_action(
     started.key = key;
     Ok(started)
 }
+/// Evaluate one op 0x73 / 0xAD action visual start
+/// (SPEC-event-action-visual): `main` of `program` (the baked entry of
+/// the action-visual file for the performer's body) on `source` aimed at
+/// `target` at `tick`, with no retained action-result context. Like a
+/// player bank it is not added to the host's actions: nothing in the
+/// event waits on or stops it, so a scene without a host starts it too
+/// (`epoch` 0 and no `prior` starts).
+pub(super) fn action_visual_start(
+    program: motion::ActionProgram,
+    [source, target]: [u32; 2],
+    tick: f32,
+    (epoch, prior): (u64, &[ActionStart]),
+) -> Result<ActionStart, String> {
+    start_program(
+        &Arc::new(program),
+        [source, target],
+        *b"main",
+        tick,
+        None,
+        false,
+        true,
+        epoch,
+        prior,
+    )
+}
 /// Evaluate one actor-owned or area routine on the action scheduler with no
 /// retained action-result context. `body_steps_owned` is set for an actor
 /// body whose 07/08/28 steps run on the named runtime. `scoped_stops`
@@ -1133,29 +1158,10 @@ impl Host {
             &self.actions,
         )
     }
-    /// Evaluate one op 0x73 / 0xAD action visual start
-    /// (SPEC-event-action-visual): `main` of `program` (the baked entry of
-    /// the action-visual file for the performer's body) on `source` aimed at
-    /// `target` at `tick`, with no retained action-result context. Like a
-    /// player bank it is not added to the host's actions: nothing in the
-    /// event waits on or stops it.
-    pub(super) fn action_visual_start(
-        &self,
-        program: motion::ActionProgram,
-        [source, target]: [u32; 2],
-        tick: f32,
-    ) -> Result<ActionStart, String> {
-        start_program(
-            &Arc::new(program),
-            [source, target],
-            *b"main",
-            tick,
-            None,
-            false,
-            true,
-            self.epoch.unwrap_or(0),
-            &self.actions,
-        )
+    /// What a start of its own ([`action_visual_start`]) reads of the host:
+    /// its epoch and the starts before it.
+    pub(super) fn starts(&self) -> (u64, &[ActionStart]) {
+        (self.epoch.unwrap_or(0), &self.actions)
     }
     /// Area starts presented as no-ops (name absent in the current area's
     /// file, or an endpoint not participating).

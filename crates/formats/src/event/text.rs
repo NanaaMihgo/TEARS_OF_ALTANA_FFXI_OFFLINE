@@ -573,6 +573,24 @@ pub fn set_zone_names(lookup: fn(u16) -> Option<String>) {
     let _ = ZONE_NAMES.set(lookup);
 }
 
+/// Where the formatter finds the name of an item [`Context::items`] does not
+/// hold: the name and whether it takes "an". Set once by the presenter from
+/// the install's item records, so an events cache baked before an event's
+/// items were listed still names them; unset, such a name is nothing.
+static ITEM_NAMES: std::sync::OnceLock<ItemLookup> = std::sync::OnceLock::new();
+type ItemLookup = fn(u16) -> Option<(String, bool)>;
+
+/// Install the item-name lookup (first call wins).
+pub fn set_item_names(lookup: ItemLookup) {
+    let _ = ITEM_NAMES.set(lookup);
+}
+
+/// Item `id`'s name from the presenter's lookup.
+fn looked_up(id: i32) -> Option<(String, bool)> {
+    let id = u16::try_from(id).ok().filter(|id| *id != 0)?;
+    ITEM_NAMES.get().and_then(|f| f(id))
+}
+
 /// re781: where key-item names sit in [`Context::items`] (and the events
 /// cache's item table): key item `id` (below 2^24) at `KEY_ITEM + id`, its
 /// article form at `KEY_ITEM_WITH_ARTICLE + id`. Item ids stay below 2^16.
@@ -636,7 +654,7 @@ impl Context {
     }
     /// Item `id`'s singular log name, or with `plural` its plural (the
     /// singular when the table holds no plural for it).
-    fn item_form(&self, id: i32, plural: bool) -> Option<&str> {
+    fn item_form(&self, id: i32, plural: bool) -> Option<String> {
         if !(0..ITEM_IDS).contains(&id) {
             return None;
         }
@@ -644,11 +662,21 @@ impl Context {
             .then(|| self.items.get(&(ITEM_PLURAL + id)))
             .flatten()
             .or_else(|| self.items.get(&id))
-            .map(|(name, _)| name.as_str())
+            .cloned()
+            .or_else(|| looked_up(id))
+            .map(|(name, _)| name)
     }
-    fn item(&self, slot: u8) -> Option<&(String, bool)> {
-        let id = self.number(slot)?;
-        self.items.get(&id)
+    /// Item `id`'s name: the events cache's, else the presenter's.
+    fn item_id(&self, id: i32) -> Option<(String, bool)> {
+        self.items.get(&id).cloned().or_else(|| looked_up(id))
+    }
+    fn item(&self, slot: u8) -> Option<(String, bool)> {
+        self.item_id(self.number(slot)?)
+    }
+    /// Whether the events cache itself names the item of parameter `slot`.
+    fn baked_item(&self, slot: u8) -> bool {
+        self.number(slot)
+            .is_some_and(|id| self.items.contains_key(&id))
     }
     /// re781: the key item named through parameter `slot`.
     fn key_item(&self, slot: u8, article: bool) -> Option<&(String, bool)> {
@@ -679,14 +707,21 @@ impl Context {
     /// 4..7, the parameters its script sets to the four doll parts), so when
     /// parameter n holds a named item, n is read (the literal [`Operand`]
     /// form: Selbina's Isacio names parameter 0); otherwise the second byte's
-    /// slot, where some of the engine's own events put their item.
+    /// slot, where some of the engine's own events put their item. A name
+    /// the events cache holds decides before one only the presenter knows.
     fn item_slot(&self, slot: u8, flags: &[u8]) -> u8 {
-        flags
+        let Some(n) = flags
             .first()
             .filter(|f| (0x80..=0xA0).contains(*f))
             .map(|f| f - 0x80)
-            .filter(|n| self.item(*n).is_some())
-            .unwrap_or(slot)
+        else {
+            return slot;
+        };
+        if self.baked_item(n) || !self.baked_item(slot) && self.item(n).is_some() {
+            n
+        } else {
+            slot
+        }
     }
 }
 
@@ -741,6 +776,8 @@ pub struct Formatted {
     pub pages: Vec<(String, PageEnd)>,
     /// The choice options after 0x0B (the last page holds the question).
     pub options: Vec<String>,
+    /// The item each option names (its id), beside `options`.
+    pub option_items: Vec<Option<u16>>,
     pub window: (Option<u16>, Option<u16>),
 }
 
@@ -751,6 +788,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
     let mut end = PageEnd::default();
     let mut in_choice = false;
     let mut option = String::new();
+    let mut option_item = None;
     let push = |s: &str, page: &mut String, option: &mut String, in_choice: bool| {
         if in_choice {
             option.push_str(s);
@@ -776,20 +814,24 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                 push(s, &mut page, &mut option, in_choice)
             }
             Token::ItemName { slot, flags, .. } => {
-                if let Some((name, _)) = ctx.item(ctx.item_slot(*slot, flags)) {
-                    push(&cased(name), &mut page, &mut option, in_choice)
+                let n = ctx.item_slot(*slot, flags);
+                if let Some((name, _)) = ctx.item(n) {
+                    if in_choice {
+                        option_item = ctx.number(n).and_then(|id| u16::try_from(id).ok());
+                    }
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             Token::ItemPlural { slot, flags } => {
                 let n = ctx.item_slot(*slot, flags);
                 if let Some(name) = ctx.number(n).and_then(|id| ctx.item_form(id, true)) {
-                    push(&cased(name), &mut page, &mut option, in_choice)
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             Token::CountedItem { count, item } => {
                 let many = ctx.operand(*count).is_some_and(|c| c != 1);
                 if let Some(name) = ctx.operand(*item).and_then(|id| ctx.item_form(id, many)) {
-                    push(&cased(name), &mut page, &mut option, in_choice)
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             Token::Name(name) => push(&cased(name), &mut page, &mut option, in_choice),
@@ -800,12 +842,12 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                     let an = tokens[at + 1..].iter().find_map(|t| match t {
                         Token::CountedItem { item, .. } => Some(
                             ctx.operand(*item)
-                                .and_then(|id| ctx.items.get(&id))
-                                .is_some_and(|(_, an)| *an),
+                                .and_then(|id| ctx.item_id(id))
+                                .is_some_and(|(_, an)| an),
                         ),
                         Token::ItemName { slot, flags, .. } => Some(
                             ctx.item(ctx.item_slot(*slot, flags))
-                                .is_some_and(|(_, an)| *an),
+                                .is_some_and(|(_, an)| an),
                         ),
                         Token::Text(s) if s.trim().is_empty() => None,
                         _ => Some(false),
@@ -850,7 +892,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                 });
                 if let Some((_, an)) = next.and_then(|slot| ctx.item(slot)) {
                     push(
-                        &cased(if *an { "an" } else { "a" }),
+                        &cased(if an { "an" } else { "a" }),
                         &mut page,
                         &mut option,
                         in_choice,
@@ -859,7 +901,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
             }
             Token::Parameter { code: 0x05, slot } => {
                 if let Some((name, _)) = ctx.item(*slot) {
-                    push(&cased(name), &mut page, &mut option, in_choice)
+                    push(&cased(&name), &mut page, &mut option, in_choice)
                 }
             }
             // `7F 80 n`: the next name's case.
@@ -898,8 +940,10 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
                     if !option.is_empty() {
                         out.options
                             .push(std::mem::take(&mut option).trim().to_string());
+                        out.option_items.push(option_item);
                     }
                     option.clear();
+                    option_item = None;
                 } else if end.confirm || end.auto_units.is_some() {
                     // A trailing new line after the page end belongs to the
                     // next page (if any); drop it.
@@ -965,6 +1009,7 @@ pub fn format(tokens: &[Token], ctx: &Context) -> Formatted {
     }
     if in_choice && !option.trim().is_empty() {
         out.options.push(option.trim().to_string());
+        out.option_items.push(option_item);
     }
     let page = page.trim_end_matches('\n').to_string();
     if !page.trim().is_empty() || out.pages.is_empty() {
@@ -1067,6 +1112,32 @@ mod tests {
         assert!(tokens(b"\x02P").is_err());
     }
 
+    /// An item the events cache does not name gets the presenter's name; a
+    /// name the cache holds stays first.
+    #[test]
+    fn an_item_the_cache_lacks_is_named_by_the_presenters_records() {
+        // Only this test's own id: the lookup is the process's.
+        const ONLY_HERE: i32 = 59_999;
+        super::set_item_names(|id| {
+            (i32::from(id) == ONLY_HERE).then(|| ("iron test ring".into(), true))
+        });
+        let t = tokens(b"Buy \x01\x01\x01 \x01\x05\x24\x82\x82\x80\x80?").unwrap();
+        let mut ctx = Context::default();
+        ctx.numbers[2] = ONLY_HERE;
+        assert_eq!(format(&t, &ctx).pages[0].0, "Buy an iron test ring?");
+        ctx.items
+            .insert(ONLY_HERE, ("copper test ring".into(), false));
+        assert_eq!(format(&t, &ctx).pages[0].0, "Buy a copper test ring?");
+        // A menu's row says which item it names.
+        let menu =
+            tokens(b"Buy?\x07\x0b\x01\x05\x24\x82\x82\x80\x80...7 pts.\x07Back.\x7f1").unwrap();
+        let menu = format(&menu, &ctx);
+        assert_eq!(menu.options, ["copper test ring...7 pts.", "Back."]);
+        assert_eq!(menu.option_items, [Some(ONLY_HERE as u16), None]);
+        // An id nobody names is still nothing.
+        ctx.numbers[2] = ONLY_HERE - 1;
+        assert_eq!(format(&t, &ctx).pages[0].0, "Buy ?");
+    }
     #[test]
     fn formats_item_names_and_articles_from_parameters() {
         let raw = b"Take this \x01\x05\x23\x82\x80\x80\x80. It's \x01\x01\x01 \x01\x05\x24\x82\x87\x80\x80.\x7f1";

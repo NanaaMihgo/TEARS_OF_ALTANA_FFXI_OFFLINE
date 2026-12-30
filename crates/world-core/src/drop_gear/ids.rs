@@ -2,7 +2,7 @@
 use crate::inventory::Item;
 
 #[rustfmt::skip]
-pub(super) static ITEMS: [Item; 5975] = [
+pub(super) static ITEMS: [Item; 5981] = [
     Item::HexedHaubert,
     Item::HexedDomaru,
     Item::HexedJacket,
@@ -3035,6 +3035,8 @@ pub(super) static ITEMS: [Item; 5975] = [
     Item::QiqirnCollar,
     Item::OrochiNodowa,
     Item::OrochiNodowaPlus1,
+    Item::HomingRing,
+    Item::ReturnRing,
     Item::FastingRing,
     Item::VilmasRing,
     Item::ShikareeRing,
@@ -3151,6 +3153,9 @@ pub(super) static ITEMS: [Item; 5975] = [
     Item::ValkyriesClogs,
     Item::MahantSandals,
     Item::MaraboutSandals,
+    Item::ChariotBand,
+    Item::EmpressBand,
+    Item::EmperorBand,
     Item::ShiningRing,
     Item::ScintillantRing,
     Item::ImperialRing,
@@ -5956,6 +5961,7 @@ pub(super) static ITEMS: [Item; 5975] = [
     Item::SpellbreakerEarring,
     Item::TatiEarring,
     Item::TatiEarringPlus1,
+    Item::WarpRing,
     Item::RhodiumRing,
     Item::RhodiumRingPlus1,
     Item::CapacityRing,

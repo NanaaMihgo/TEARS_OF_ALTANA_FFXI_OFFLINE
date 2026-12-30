@@ -14649,6 +14649,7 @@ impl Authority {
                     used.iter().map(|(i, _)| state.fish_held(*i)).collect()
                 };
                 let before = held(&self.state);
+                let points = self.state.conquest;
                 if used
                     .iter()
                     .zip(&before)
@@ -14665,7 +14666,8 @@ impl Authority {
                     let answered = self.interact_command();
                     self.state.trade_offer = None;
                     let answered = answered?;
-                    if held(&self.state) == before {
+                    // A recharged band stays the character's.
+                    if held(&self.state) == before && self.state.conquest == points {
                         self.state.battle.push(
                             self.state.clock.ticks(),
                             crate::battle::Kind::LimitBreakEvent("Nothing you offered was taken."),
