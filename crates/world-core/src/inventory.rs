@@ -1416,6 +1416,8 @@ pub enum Item {
     /// (`crate::side_systems::valor`).
     CipherSakura = 10123,
     CipherKoruMoru = 10140,
+    /// Shantotto II's (ENGINE: the Sparks shops sell it, `crate::roe`).
+    CipherShantottoII = 10187,
     /// re817: the field drop items and the crystals (retail item ids;
     /// generated list, `drop_items`).
     GigasSocks = 497,
@@ -9050,6 +9052,7 @@ impl Item {
                     | Item::CipherKingOfHearts
                     | Item::CipherSakura
                     | Item::CipherKoruMoru
+                    | Item::CipherShantottoII
             )
     }
     /// re847: a kept item's LandSandBoat stack (`item_basic`; one
@@ -10417,6 +10420,7 @@ impl Item {
             10181 => Ok(Self::CipherKingOfHearts),
             10123 => Ok(Self::CipherSakura),
             10140 => Ok(Self::CipherKoruMoru),
+            10187 => Ok(Self::CipherShantottoII),
             // Rhapsodies of Vana'diel's Set Free items.
             9082 => Ok(Self::BeePollen),
             9083 => Ok(Self::MandraDewdrop),
@@ -11792,6 +11796,7 @@ impl Item {
             Self::CipherKingOfHearts => "Cipher: King of Hearts",
             Self::CipherSakura => "Cipher: Sakura",
             Self::CipherKoruMoru => "Cipher: Koru-Moru",
+            Self::CipherShantottoII => "Cipher: Shantotto II",
             // re817: the owned names of the field drop items.
             _ => crate::drop_gear::label(self).unwrap_or_else(|| drop_items::label(self)),
         }

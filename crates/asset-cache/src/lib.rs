@@ -91,6 +91,7 @@ pub mod rig_recipe;
 pub mod rig_semantics;
 pub mod scene_surfaces;
 /// re823: the Trust alter egos' own models.
+pub mod trust_cast_motions;
 pub mod trust_models;
 pub mod ui_art;
 pub mod ui_combat;

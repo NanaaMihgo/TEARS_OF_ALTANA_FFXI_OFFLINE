@@ -6814,9 +6814,9 @@ impl State {
         } else {
             Default::default()
         };
-        // re830: the alter-ego Bards' Minuet (attack) and Madrigal
-        // (accuracy); their March is read by the melee cycles, their Ballad
-        // by the MP pulse (`trust_actions::tick_songs`).
+        // re830: the alter-ego Bards' Minuet (attack), Madrigal (accuracy)
+        // and Minne (defense); their March is read by the melee cycles, their
+        // Paeon and Ballad by the HP and MP pulse (`trust_actions::tick_songs`).
         let slot = match recipient {
             crate::pets::Recipient::Player => Some(0),
             crate::pets::Recipient::Companion(m) => Some(m as usize),
@@ -6827,6 +6827,7 @@ impl State {
             let fx = &self.party_battle.trust_fx;
             music.attack = music.attack.saturating_add(fx.song_power(r, F::Minuet));
             music.accuracy = music.accuracy.saturating_add(fx.song_power(r, F::Madrigal));
+            music.defense = music.defense.saturating_add(fx.song_power(r, F::Minne));
         }
         music
     }
@@ -17730,6 +17731,12 @@ impl Authority {
                 }
                 tick_companion_abilities(state);
                 let mut melee = crate::melee_skills::party_checks(state, companion_reach);
+                // Shantotto II's blows always land (LandSandBoat's rule).
+                if let Some(rules) = melee.as_mut() {
+                    for (hit, seat) in rules.hits.iter_mut().zip(state.party_battle.seats()) {
+                        *hit |= seat.trust == Some(crate::trust::SHANTOTTO_II);
+                    }
+                }
                 let circuits_legacy_melee = !state.tactical.skills.enabled() && melee.is_some();
                 if state.secret_weapon.active() && melee.is_none() {
                     melee = Some(crate::party_battle::MeleeRules {

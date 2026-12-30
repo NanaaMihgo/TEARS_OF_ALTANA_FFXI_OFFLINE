@@ -38,6 +38,15 @@ step('actors:trust-models/trust.skill.motions', G, ['trust-models/trust.skill.mo
      trust_motions, tools=['monster_skill_motions'])
 
 
+def trust_casts(ctx, stage):
+    tool_run('actors:trust-models/trust.cast.motions', 'trust_cast_motions', ctx,
+             stage / 'trust-models/trust.cast.motions')
+
+
+step('actors:trust-models/trust.cast.motions', G, ['trust-models/trust.cast.motions'],
+     trust_casts, tools=['trust_cast_motions'])
+
+
 # One room line of bake-rooms.sh: "$1" --bake-zone "$FFXI_DATA_DIR/<dat>" "$here/<bundle>".
 ROOM = re.compile(r'^"\$1" --bake-zone "\$FFXI_DATA_DIR/([^"]+)" "\$here/(rooms/[^"/]+)"$')
 

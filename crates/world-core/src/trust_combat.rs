@@ -153,6 +153,10 @@ pub enum SongFamily {
     Minuet = 1,
     Madrigal = 2,
     March = 3,
+    /// HP every 3 s.
+    Paeon = 4,
+    /// Defense.
+    Minne = 5,
 }
 impl SongFamily {
     fn parse(s: &str) -> Result<Self, String> {
@@ -161,6 +165,8 @@ impl SongFamily {
             "minuet" => Self::Minuet,
             "madrigal" => Self::Madrigal,
             "march" => Self::March,
+            "paeon" => Self::Paeon,
+            "minne" => Self::Minne,
             _ => return Err(format!("unknown song family {s}")),
         })
     }
@@ -170,6 +176,8 @@ impl SongFamily {
             Self::Minuet => "Minuet",
             Self::Madrigal => "Madrigal",
             Self::March => "March",
+            Self::Paeon => "Paeon",
+            Self::Minne => "Minne",
         }
     }
 }
@@ -214,8 +222,10 @@ impl SongRow {
         self.name
             .split('_')
             .map(|w| match w {
-                "ii" | "iii" | "iv" | "v" => w.to_ascii_uppercase(),
+                "ii" | "iii" | "iv" | "v" | "vi" => w.to_ascii_uppercase(),
                 "mages" => "Mage's".into(),
+                "armys" => "Army's".into(),
+                "knights" => "Knight's".into(),
                 _ => {
                     let mut c = w.chars();
                     c.next()
@@ -338,6 +348,45 @@ pub struct Table {
     pub stuns: Vec<(u16, u16)>,
     /// re830: the alter-ego Bards' songs.
     pub songs: Vec<SongRow>,
+    /// TP moves with values of their own.
+    pub signatures: Vec<Signature>,
+}
+
+/// An alter ego's own TP move with values of its own (`signature` rows);
+/// every other move deals the companions' plain weapon-skill damage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Signature {
+    pub skill: u16,
+    /// Its damage at 1,000, 2,000 and 3,000 TP, in tenths of a hit.
+    pub power: [u16; 3],
+    /// Seconds of Flash it lays on whom it hits (0: none).
+    pub flash: u16,
+    /// Its gambit uses it without TP; below 1,000 it lands as with 1,000
+    /// more than its user has.
+    pub free: bool,
+}
+impl Signature {
+    /// Its damage from a hit of `hit` at `tp`.
+    pub fn damage(&self, hit: u16, tp: u16) -> u16 {
+        let tp = u32::from(tp.clamp(1000, 3000)) - 1000;
+        let (i, part) = ((tp / 1000).min(1) as usize, tp);
+        let part = part - i as u32 * 1000;
+        let (a, b) = (u32::from(self.power[i]), u32::from(self.power[i + 1]));
+        let tenths = a * 1000 + b.saturating_sub(a) * part;
+        (u32::from(hit) * tenths / 10_000).min(u32::from(u16::MAX)) as u16
+    }
+}
+/// The `signature` row of mob skill `skill`.
+pub fn signature(skill: u16) -> Option<&'static Signature> {
+    table().signatures.iter().find(|s| s.skill == skill)
+}
+/// The TP a move lands with, from the `tp` its user has: a free one needs
+/// none (`None`: not enough).
+pub fn move_tp(skill: u16, tp: u16) -> Option<u16> {
+    match signature(skill) {
+        Some(s) if s.free && tp < 1000 => Some(tp + 1000),
+        _ => (tp >= 1000).then_some(tp),
+    }
 }
 
 fn parse() -> Result<Table, String> {
@@ -348,6 +397,7 @@ fn parse() -> Result<Table, String> {
         debuffs: Vec::new(),
         stuns: Vec::new(),
         songs: Vec::new(),
+        signatures: Vec::new(),
     };
     let n = |v: &str| {
         v.parse::<u32>()
@@ -387,6 +437,18 @@ fn parse() -> Result<Table, String> {
             }
             ["debuff", effect, power] => t.debuffs.push((Debuff::parse(effect)?, n(power)? as u16)),
             ["tpmove", id, _name, stun] => t.stuns.push((n(id)? as u16, n(stun)? as u16)),
+            ["signature", id, _name, one, two, three, flash, free] => {
+                t.signatures.push(Signature {
+                    skill: n(id)? as u16,
+                    power: [n(one)? as u16, n(two)? as u16, n(three)? as u16],
+                    flash: n(flash)? as u16,
+                    free: match *free {
+                        "1" => true,
+                        "0" => false,
+                        _ => return Err(format!("trust action row {line}")),
+                    },
+                })
+            }
             ["song", id, name, family, tier, cast, recast, duration, power, req, cap, div, ce, ve, radius] => {
                 t.songs.push(SongRow {
                     id: n(id)? as u16,
@@ -452,8 +514,20 @@ pub fn tp_move_stun(skill: u16) -> Option<u16> {
         .map(|(_, secs)| *secs)
 }
 
+/// An alter ego's elemental spell of base damage `base` at `level`: the
+/// damage and its magic attack bonus percent. Shantotto II casts only first
+/// tier spells, and LandSandBoat raises them with her level: magic damage of
+/// level x ((level + 1) / 10), magic attack of level / 5.
+pub fn nuke(trust: Option<u16>, level: u8, base: u16) -> (u16, u16) {
+    if trust != Some(crate::trust::SHANTOTTO_II) {
+        return (base, 0);
+    }
+    let level = u16::from(level);
+    (base + level * ((level + 1) / 10), level / 5)
+}
+
 /// re830: the song rows a seat keeps recasts for.
-pub const MAX_SONGS: usize = 16;
+pub const MAX_SONGS: usize = 24;
 /// re830: the readying of an alter ego's TP move.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Readying {
@@ -662,9 +736,20 @@ impl Field {
             None
         }
     }
-    /// Damage, silence or a fall interrupts a cast (no recast, no MP).
+    /// Silence or a fall interrupts a cast (no recast, no MP); damage only
+    /// a character companion's.
     pub fn interrupt(&mut self, i: usize) -> bool {
         self.seats[i].cast.take().is_some()
+    }
+    /// What seat `i` casts here: the spell, how far, and its casting time.
+    pub fn cast_progress(&self, i: usize) -> Option<(u16, u16, u16)> {
+        let s = &self.seats[i];
+        s.cast
+            .map(|c| (c.spell.spell() as u16, c.elapsed, c.spell.cast_ticks()))
+            .or_else(|| {
+                s.song
+                    .and_then(|c| song(c.id).map(|r| (c.id, c.elapsed, r.cast_ticks())))
+            })
     }
     /// The casting pose phase 0-30 of seat `i`'s enfeeble (re830: or song).
     pub fn casting_pose(&self, i: usize) -> Option<u16> {
@@ -771,7 +856,7 @@ impl Field {
             None
         }
     }
-    /// A song is interrupted (damage, silence, sleep, a fall).
+    /// A song is interrupted (silence, sleep, a fall).
     pub fn interrupt_song(&mut self, i: usize) -> bool {
         self.seats[i].song.take().is_some()
     }
@@ -829,14 +914,14 @@ impl Field {
         }
         took
     }
-    /// re830: the song effects' clocks; every 3 s pulse, the MP Ballad
-    /// restores to each recipient (0 the player, 1-6 the seats).
-    pub fn tick_songs(&mut self) -> [u16; 7] {
-        let mut mp = [0; 7];
+    /// re830: the song effects' clocks; every 3 s pulse, the HP Paeon and
+    /// the MP Ballad restore to each recipient (0 the player, 1-6 the seats).
+    pub fn tick_songs(&mut self) -> [(u16, u16); 7] {
+        let mut restored = [(0, 0); 7];
         let any = self.songs.iter().flatten().any(|e| e.singer != 0);
         if !any {
             self.song_pulse = 0;
-            return mp;
+            return restored;
         }
         self.song_pulse = self.song_pulse.saturating_sub(1);
         let pulse = self.song_pulse == 0;
@@ -845,8 +930,12 @@ impl Field {
         }
         for (r, slots) in self.songs.iter_mut().enumerate() {
             for e in slots.iter_mut().filter(|e| e.singer != 0) {
-                if pulse && song(e.id).is_some_and(|s| s.family == SongFamily::Ballad) {
-                    mp[r] += e.power;
+                if pulse {
+                    match song(e.id).map(|s| s.family) {
+                        Some(SongFamily::Paeon) => restored[r].0 += e.power,
+                        Some(SongFamily::Ballad) => restored[r].1 += e.power,
+                        _ => {}
+                    }
                 }
                 e.remaining = e.remaining.saturating_sub(1);
                 if e.remaining == 0 {
@@ -854,7 +943,7 @@ impl Field {
                 }
             }
         }
-        mp
+        restored
     }
     /// re830: the total power of `family` on recipient `r` (0 the player).
     pub fn song_power(&self, r: usize, family: SongFamily) -> u16 {
@@ -1080,12 +1169,40 @@ mod tests {
         assert!(f.sing(1, 419, 70, all)[0]);
         assert_eq!(f.songs_on(0).count(), 3);
         // Ballad's MP every 3 s; songs wear after 120 s.
-        let mp: u32 = (0..PULSE * 2).map(|_| u32::from(f.tick_songs()[2])).sum();
+        let mp: u32 = (0..PULSE * 2).map(|_| u32::from(f.tick_songs()[2].1)).sum();
         assert_eq!(mp, 2);
         for _ in 0..120 * 60 {
             f.tick_songs();
         }
         assert_eq!(f.songs_on(0).count(), 0);
+    }
+
+    #[test]
+    fn paeon_restores_hp_and_minne_is_a_song_of_its_own() {
+        let mut f = Field::default();
+        let all = [true; 7];
+        assert_eq!(song(379).unwrap().label(), "Army's Paeon II");
+        assert_eq!(song(389).unwrap().label(), "Knight's Minne");
+        assert_eq!(f.sing(1, 380, song(380).unwrap().power_at(50), all), all);
+        let hp: u32 = (0..PULSE * 2).map(|_| u32::from(f.tick_songs()[0].0)).sum();
+        assert_eq!(hp, 6, "3 HP every 3 s");
+        let power = song(390).unwrap().power_at(50);
+        assert!(f.sing(1, 390, power, all)[0]);
+        assert_eq!(f.song_power(0, SongFamily::Minne), power);
+    }
+
+    #[test]
+    fn uriel_blade_has_its_own_damage_and_needs_no_tp() {
+        let s = signature(238).unwrap();
+        assert_eq!((s.damage(100, 1000), s.damage(100, 1500)), (450, 525));
+        assert_eq!((s.damage(100, 2000), s.damage(100, 3000)), (600, 750));
+        assert_eq!(move_tp(238, 0), Some(1000));
+        assert_eq!(move_tp(238, 2300), Some(2300));
+        assert_eq!(move_tp(42, 999), None);
+        assert_eq!(move_tp(42, 1000), Some(1000));
+        // Shantotto II's first-tier spells grow with her level.
+        assert_eq!(nuke(Some(crate::trust::SHANTOTTO_II), 50, 40), (290, 10));
+        assert_eq!(nuke(Some(896), 50, 40), (40, 0));
     }
 
     /// re830: a readied TP move lands after its window; Trion's and Lion's

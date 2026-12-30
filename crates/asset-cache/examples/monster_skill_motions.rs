@@ -121,13 +121,14 @@ fn trusts(output: &std::path::Path) -> Result<(), String> {
             .collect();
         animations.sort_unstable();
         animations.dedup();
-        let (motions, report) = match msm::bake_model(&root, t.model, row.identity, &animations) {
-            Ok(baked) => baked,
-            Err(error) => {
-                println!("SKIP {} model={}: {error}", t.name, t.model);
-                continue;
-            }
-        };
+        let (motions, report) =
+            match msm::bake_model(&root, t.model, row.identity, &animations, true) {
+                Ok(baked) => baked,
+                Err(error) => {
+                    println!("SKIP {} model={}: {error}", t.name, t.model);
+                    continue;
+                }
+            };
         for r in report {
             for (want, tag, own) in &r.clips {
                 println!(
@@ -215,7 +216,7 @@ fn main() -> Result<(), String> {
         // A model a patch changed so that it no longer bakes, or no longer
         // has its family's skeleton, is left out (its moves play without a
         // body clip), with a compat row; the other species still bake.
-        let baked = msm::bake_model(&root, model, row.identity, &animations).and_then(|b| {
+        let baked = msm::bake_model(&root, model, row.identity, &animations, false).and_then(|b| {
             if usize::from(b.0.bones) == usize::from(fam.bones) {
                 Ok(b)
             } else {

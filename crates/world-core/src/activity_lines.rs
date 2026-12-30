@@ -175,6 +175,10 @@ pub fn original(kind: &Kind) -> Option<Vec<(Line, Fill)>> {
             table().line(zone, "KEYITEM_OBTAINED")?,
             Fill::default().with_name(&key.name()),
         )]),
+        Kind::Trust(crate::trust::Event::Learned { spell, zone }) => Some(vec![(
+            table().line(zone, "YOU_LEARNED_TRUST")?,
+            Fill::default().with_name(crate::trust::trust_name(spell)),
+        )]),
         Kind::OrbBattlefield(event) => {
             use crate::bcnm::Event as Orb;
             let (index, event) = match event {

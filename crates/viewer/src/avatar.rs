@@ -91,6 +91,8 @@ pub struct Playback {
     /// this body's states with that family's cast and release routines).
     cast_motions: Option<std::sync::Arc<asset_cache::original_cast::CastMotions>>,
     cast_family: Option<asset_cache::original_cast::Family>,
+    /// A companion's cast as last seen ([`Self::follow_cast`]).
+    companion_cast: OtherCast,
     cast_states: Option<(
         usize,
         asset_cache::original_cast::Family,
@@ -935,6 +937,7 @@ impl Playback {
             cast_motions: None,
             cast_family: None,
             cast_states: None,
+            companion_cast: OtherCast::default(),
             action_motions: None,
             motion: None,
             motion_clips: Vec::new(),
@@ -2420,6 +2423,27 @@ impl Playback {
             RangedEquipment::Unknown => None,
         };
         self.cast_family = kind.and_then(|k| k.motion_with(ranged));
+    }
+    /// The casting motions of `race` for `family` (the installed cast motion
+    /// cache), for an alter ego on that race's bones.
+    pub fn race_cast(
+        &self,
+        race: formats::pc_tables::LookRace,
+        family: asset_cache::original_cast::Family,
+    ) -> Option<&asset_cache::original_cast::Motions> {
+        self.cast_motions.as_ref()?.get(race, family)
+    }
+    /// A companion's body follows the spell or song it casts: `cast` its
+    /// (id, ticks cast, casting time) at tick `now`. Whether the body has
+    /// the casting routines for it.
+    pub fn follow_cast(&mut self, cast: Option<(u16, u16, u16)>, now: u64) -> bool {
+        let shown = self.companion_cast.show(
+            cast.map(|(id, done, total)| (id, total.saturating_sub(done))),
+            now,
+        );
+        self.set_cast(shown.map_or(CastPhase::Idle, |(phase, _)| phase));
+        self.set_cast_kind(shown.map(|(_, id)| asset_cache::original_cast::kind(id)));
+        self.character.states().is_some()
     }
     /// re714: the action clip cache (`FFXI_ACTION_MOTIONS`).
     pub fn install_action_motions(
