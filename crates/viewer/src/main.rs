@@ -6666,6 +6666,7 @@ impl App {
                     .partition(|n| state.event_set_aside.contains(&n.id));
                 *npcs = kept;
                 self.parked_residents = parked;
+                c.cast_motions = self.cast_motions.clone();
                 c.plain_talk = self
                     .events
                     .clone()
@@ -14060,6 +14061,8 @@ fn main() {
     // re871: event text names areas (the owned area names the warp menus
     // use).
     formats::event::text::set_zone_names(zone_name);
+    // And items an older events cache does not name.
+    formats::event::text::set_item_names(viewer::lobby_art::event_item_name);
     // The host's owned lines are read from the install's message files.
     viewer::event_placement::install_owned_lines();
 

@@ -57,6 +57,10 @@ impl State {
             Cure::Status(s) => super::monster_skill_actions::holds(self, 0, s),
         }
     }
+    /// Whether the character has `item` anywhere.
+    pub(super) fn keeps(&self, item: u16) -> bool {
+        !self.piece_gone(item)
+    }
     /// Whether every copy of `item` is gone from the character's keeping.
     fn piece_gone(&self, item: u16) -> bool {
         let Ok(piece) = crate::inventory::Item::decode(u32::from(item)) else {
@@ -109,6 +113,11 @@ impl State {
                 || self.item_uses.up(uses::COMMITMENT))
             .then_some("Such an effect is already active"),
             Act::WarpHome => crate::spell_travel::blocker(self, Spell::Warp),
+            Act::WarpOutpost => match self.region_outpost().and_then(wn::destination) {
+                None => Some("No outpost of this region is registered"),
+                Some(d) if !wn::carried(d.arrival.zone) => Some("There is no way there"),
+                Some(d) => self.warp_gate(d.arrival.zone),
+            },
             Act::To(p) => {
                 if !wn::carried(p.zone) || self.area.is_none() {
                     Some("There is no way there")
@@ -123,6 +132,16 @@ impl State {
             | Act::Sleep(_)
             | Act::Status { .. } => None,
         }
+    }
+    /// The registered outpost of the region the character is in. ENGINE
+    /// POLICY: every region is allied, as for the outpost teleporters.
+    fn region_outpost(&self) -> Option<wn::Key> {
+        let zone = self.area.as_ref()?.binding().area_ordinal;
+        let key = wn::Key {
+            network: wn::Network::Outpost,
+            index: crate::field_drops::region(zone),
+        };
+        self.warp_book.registered(key).then_some(key)
     }
     /// Whether every item `row` may give has room, once it is spent.
     fn use_room(&self, row: &Row) -> bool {
@@ -465,11 +484,17 @@ fn finish(state: &mut State, row: &'static Row) -> Result<(), String> {
                 );
             }
             Act::WarpHome => state.real_magic.additional.travel = Some(Spell::Warp),
-            Act::To(_) => {
-                let index = uses::places()
-                    .find(|(_, r, _)| r.item == row.item)
-                    .map(|(i, ..)| i)
-                    .ok_or("item place")?;
+            Act::To(_) | Act::WarpOutpost => {
+                let key = match act {
+                    Act::WarpOutpost => state.region_outpost().ok_or("item outpost")?,
+                    _ => wn::Key {
+                        network: wn::Network::Item,
+                        index: uses::places()
+                            .find(|(_, r, _)| r.item == row.item)
+                            .map(|(i, ..)| i)
+                            .ok_or("item place")?,
+                    },
+                };
                 let scene = state
                     .area
                     .as_ref()
@@ -477,10 +502,7 @@ fn finish(state: &mut State, row: &'static Row) -> Result<(), String> {
                     .binding()
                     .scene;
                 state.warp_request = Some(wn::Request {
-                    key: wn::Key {
-                        network: wn::Network::Item,
-                        index,
-                    },
+                    key,
                     scene,
                     site: 0,
                     home: state.player.position,

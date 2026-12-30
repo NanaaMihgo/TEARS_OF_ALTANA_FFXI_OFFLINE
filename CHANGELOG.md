@@ -61,6 +61,14 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
 - New Trust: Shantotto II. Her cipher costs 500 sparks at the Records of
   Eminence shops.
 - The chat log says when you learn a Trust.
+- Conquest guards name every item in their lists and questions, with its icon
+  and description. They list four Trust ciphers too.
+- Centurion's Scale Mail and many other pieces of armour are no longer
+  invisible.
+- Every conquest guard and outpost overseer casts Signet with the original
+  motion and effect.
+- The Chariot, Empress and Emperor Bands can be bought and recharged, one each
+  Vana'diel week. The Return, Homing and Warp Rings are sold and work.
 
 **New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
 are here.

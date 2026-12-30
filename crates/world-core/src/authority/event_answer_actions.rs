@@ -141,6 +141,7 @@ pub(super) fn answer(
             if !keep {
                 super::field_drop_actions::decline(state, before, option);
             }
+            super::field_drop_actions::outpost_menu(state, pending.actor);
         }
         Otherwise::LimitBreak { before } => {
             if !keep {

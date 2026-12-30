@@ -1373,7 +1373,17 @@ pub struct EventWindow {
     pub position: (Option<i32>, Option<i32>),
     pub lines: Vec<String>,
     pub options: Vec<String>,
+    /// The item each option names, beside `options` (short or empty: none):
+    /// its icon stands before the row, and the selected one's owned
+    /// description is shown.
+    pub items: Vec<Option<u16>>,
     pub selected: usize,
+}
+impl EventWindow {
+    /// The item option `row` names.
+    pub fn item(&self, row: usize) -> Option<u32> {
+        self.items.get(row).copied().flatten().map(u32::from)
+    }
 }
 
 /// Twelve-row owned action-list presentation. IDs and commands remain in the

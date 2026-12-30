@@ -172,7 +172,7 @@ fn a_guards_event_sells_for_conquest_points() {
         };
         buy(row.option);
         buy(high.option);
-        buy(32930);
+        buy(32940);
         assert_eq!(h.state.fish_held(4181), 1);
         assert_eq!(h.state.fish_held(high.item), 0);
         assert_eq!(h.state.conquest.points(nation), 60_000 - row.cp);
@@ -487,4 +487,215 @@ fn conquest_gear_goes_into_the_bag_and_is_worn() {
         Some(Item::RoyalFootmansBandana)
     );
     assert_eq!(h.state.inventory.loadout.defense(), defense + 5);
+}
+
+/// The experience bands: one a Vana'diel week, none beside another, and a
+/// trade fills the spent charges for LandSandBoat's points a charge.
+#[test]
+fn the_experience_bands_are_sold_once_a_week_and_recharged() {
+    use crate::inventory::Item;
+    let (mut h, arpevion) = at_arpevion();
+    let state = h.state.as_mut();
+    let (career, journey) = (state.career, state.journey);
+    state.inventory.enable_loadout(career, journey).unwrap();
+    state.conquest.credit(0, 20_000);
+    let buy = |state: &mut State, option: u16| {
+        assert!(field_drop_actions::talk(state, arpevion));
+        assert!(event_answer_actions::answer(
+            state,
+            230,
+            32763,
+            true,
+            i32::from(option),
+            60
+        ));
+    };
+    let last = |state: &State| match state.battle.entries().back().unwrap().kind {
+        crate::battle::Kind::Conquest(e) => e,
+        ref other => panic!("{other:?}"),
+    };
+    // Chariot Band: 500 points.
+    buy(state, 32933);
+    assert_eq!(
+        last(state),
+        cq::Event::Bought {
+            item: 15761,
+            cp: 500
+        }
+    );
+    assert_eq!(state.inventory.count(Item::ChariotBand), 1);
+    assert_eq!(state.conquest.points(0), 19_500);
+    // None beside another, and none again this week.
+    buy(state, 32935);
+    assert_eq!(last(state), cq::Event::Refused(cq::text::BAND_HELD));
+    assert!(state.inventory.remove(Item::ChariotBand, 1));
+    buy(state, 32935);
+    assert_eq!(last(state), cq::Event::Refused(cq::text::BAND_WEEK));
+    assert_eq!(state.conquest.points(0), 19_500);
+    // The next week: the Emperor Band. Two of its three charges are used.
+    state.conquest = {
+        let mut next = cq::Record::default();
+        next.credit(0, 19_500);
+        next
+    };
+    buy(state, 32935);
+    assert_eq!(state.inventory.count(Item::EmperorBand), 1);
+    assert_eq!(state.conquest.points(0), 17_500);
+    let row = crate::item_uses::row(15763).unwrap();
+    let trade = |state: &mut State| {
+        let mut offer = crate::authority::TradeOffer::default();
+        offer[0] = (15763, 1);
+        state.trade_offer = Some(offer);
+        assert!(field_drop_actions::talk(state, arpevion));
+        state.trade_offer = None;
+    };
+    state.item_uses.spend(row);
+    state.item_uses.spend(row);
+    trade(state);
+    assert_eq!(last(state), cq::Event::Refused(cq::text::BAND_WEEK));
+    let mut next = cq::Record::default();
+    next.credit(0, 1000);
+    state.conquest = next;
+    trade(state);
+    assert_eq!(
+        last(state),
+        cq::Event::Recharged {
+            item: 15763,
+            charges: 2,
+            cp: 400
+        }
+    );
+    assert_eq!(state.item_uses.charges_left(row), 3);
+    assert_eq!(state.conquest.points(0), 600);
+    assert_eq!(state.inventory.count(Item::EmperorBand), 1);
+    state.conquest = next;
+    trade(state);
+    assert_eq!(last(state), cq::Event::Refused(cq::text::BAND_FULL));
+}
+
+/// A new character of each nation is that nation's citizen for every
+/// conquest rule: its own city's guard and outpost sell to it, the guard's
+/// event is told its nation, and the other nations' guards turn it away.
+#[test]
+fn a_new_character_is_its_nations_citizen_to_every_guard() {
+    use crate::campaign::Campaign;
+    for (nation, campaign) in [
+        (0u8, Campaign::SanDoria),
+        (1, Campaign::Bastok),
+        (2, Campaign::Windurst),
+    ] {
+        for guard in crate::field_drops::guards() {
+            let mut h = area(guard.zone, resident(guard.name).position);
+            let state = h.state.as_mut();
+            state.career =
+                crate::jobs::Career::start_campaign_encounters(crate::jobs::Job::Warrior, campaign)
+                    .unwrap();
+            assert_eq!(field_drop_actions::nation_rank(state), (nation, 1));
+            let own = [nation, cq::EVERY_NATION].contains(&guard.nation);
+            assert!(field_drop_actions::talk(state, guard.id));
+            assert_eq!(state.conquest.signet(), own, "{} {nation}", guard.name);
+            let crate::lsb_talk::Show::Event { params, .. } = state.resident_talk.unwrap().show
+            else {
+                panic!("no event");
+            };
+            assert_eq!(params[5], 1 + 32 * i32::from(nation));
+            let site = wn::site_for(guard.zone, guard.id).unwrap();
+            assert_eq!(state.guard_menu(site).is_some(), own);
+        }
+        // The outposts: the overseer of its nation alone.
+        for site in wn::sites() {
+            if let wn::Role::Overseer(_, of) = site.role {
+                let mut h = area(site.at.zone, site.at.position);
+                h.state.as_mut().career = crate::jobs::Career::start_campaign_encounters(
+                    crate::jobs::Job::Warrior,
+                    campaign,
+                )
+                .unwrap();
+                let rows = h.state.conquest_entries(site);
+                assert_eq!(rows.is_some(), of as u8 == nation, "{}", site.name);
+                for row in rows.into_iter().flatten() {
+                    assert!(!row.label.starts_with([' ', '.', '|']), "{}", row.label);
+                    assert!(!row.label.starts_with("item "), "{}", row.label);
+                }
+            }
+        }
+    }
+}
+
+/// A Return Ring sends its wearer to the outpost of the region it stands in,
+/// once that is registered, for no points; elsewhere it does nothing.
+#[test]
+fn a_return_ring_goes_to_the_regions_registered_outpost() {
+    use crate::inventory::Item;
+    let mut h = area(100, glam::Vec3::ZERO);
+    let state = h.state.as_mut();
+    let (career, journey) = (state.career, state.journey);
+    state.inventory.enable_loadout(career, journey).unwrap();
+    assert!(state.inventory.add(Item::ReturnRing, 1));
+    assert!(super::ambient_pet_tests::send(
+        &mut h,
+        Command::EquipSlot {
+            slot: crate::loadout::Slot::RingLeft,
+            item: Some(Item::ReturnRing)
+        }
+    ));
+    for _ in 0..31 * 60 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert_eq!(
+        h.state.use_blocker(15542),
+        Some("No outpost of this region is registered")
+    );
+    let ronfaure = wn::Key {
+        network: wn::Network::Outpost,
+        index: 0,
+    };
+    h.state.as_mut().warp_book.register(ronfaure);
+    assert_eq!(h.state.use_blocker(15542), None);
+    assert!(super::ambient_pet_tests::send(
+        &mut h,
+        Command::Craft(CraftIntent::Use(15542))
+    ));
+    for _ in 0..9 * 60 {
+        h.advance(1. / 60.).unwrap();
+        if h.state.warp_request.is_some() {
+            break;
+        }
+    }
+    let request = h.state.warp_request.unwrap();
+    assert_eq!((request.key, request.fee), (ronfaure, 0));
+    let row = crate::item_uses::row(15542).unwrap();
+    assert_eq!(h.state.item_uses.charges_left(row), 9);
+    // No conquest points: the ring pays.
+    assert!(h.paid_warp_network_checkpoint(request).is_ok());
+}
+
+/// Talking to an outpost's overseer plays its Signet event, as at a gate
+/// guard; the engine's menu of the outpost opens again when it ends.
+#[test]
+fn an_overseers_signet_event_plays_and_its_menu_opens_again() {
+    let site = wn::sites()
+        .iter()
+        .find(|s| s.at.zone == 100 && matches!(s.role, wn::Role::Overseer(_, n) if n as u8 == 0))
+        .unwrap();
+    let mut h = area(100, site.at.position);
+    assert!(super::ambient_pet_tests::send(&mut h, Command::Interact));
+    let state = h.state.as_mut();
+    let cue = state.resident_talk.unwrap();
+    assert_eq!((cue.zone, cue.actor), (100, site.id));
+    assert_eq!(
+        cue.show,
+        crate::lsb_talk::Show::Event {
+            event: 32763,
+            params: cq::outpost_params(0, 1, 0)
+        }
+    );
+    assert!(cq::guard_event(100, 32763) && !cq::guard_event(100, 32758));
+    assert!(state.conquest.signet());
+    // The event replaces the page while it plays.
+    state.conversation.close();
+    assert!(event_answer_actions::answer(state, 100, 32763, true, 0, 60));
+    assert!(!state.conquest.signet());
+    assert_eq!(state.warp_site().map(|s| s.id), Some(site.id));
+    assert!(!state.conquest_entries(site).unwrap().is_empty());
 }

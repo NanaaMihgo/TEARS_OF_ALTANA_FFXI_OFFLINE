@@ -630,20 +630,25 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
     // Gate N1: also the items the owned mission events name.
     // And the items the quest log's events name (`world_core::quest_log`).
     let quest_items = world_core::quest_log::message_items();
+    // And the conquest guards' stock, by the names of their rows.
+    let conquest_items = world_core::conquest::message_items();
+    let mut tables = BTreeMap::new();
     for &id in world_core::opening::MESSAGE_ITEMS
         .iter()
         .chain(world_core::nation_events::MESSAGE_ITEMS)
         .chain(world_core::sandoria_events::MESSAGE_ITEMS)
         .chain(world_core::promathia_events::MESSAGE_ITEMS)
         .chain(&quest_items)
+        .chain(&conquest_items)
     {
         // Gate N2: ids from 4096 are usable items (their own table).
-        let kind = formats::item_record::Kind::of(id);
-        let record = if kind.is_some_and(formats::item_record::Kind::equipment) {
+        let kind = formats::item_record::Kind::of_any(id);
+        let later = |k| formats::item_record::Kind::LATER.contains(&k);
+        let record = if kind.is_some_and(|k| k.equipment() || later(k)) {
             // re777: weapon and armour names (the Orcish Axe) from their
-            // own tables. Their records carry no grammar flag the reader
+            // own tables, and the later tables' (the Trust ciphers). Their records carry no grammar flag the reader
             // keeps; the article is engine-authored from the first letter.
-            equipment_name(root, id).map(|(singular, an)| (singular, Vec::new(), an))
+            equipment_name(root, id, &mut tables).map(|(singular, an)| (singular, Vec::new(), an))
         } else if id < formats::general_item::ROWS as u32 {
             formats::general_item::GeneralItemRecord::read_owned(root, id)
                 .map(|r| (r.singular_bytes, r.plural_bytes, r.grammar_raw == 1))
@@ -689,16 +694,27 @@ pub fn bake(root: &Path, zones: &[u32]) -> Result<Cache, String> {
     Ok(cache)
 }
 
-fn equipment_name(root: &Path, id: u32) -> Result<(Vec<u8>, bool), String> {
+/// Weapon, armour or later table's item `id`'s log name; `tables`: the item tables read so far,
+/// by file.
+fn equipment_name(
+    root: &Path,
+    id: u32,
+    tables: &mut BTreeMap<u32, Vec<u8>>,
+) -> Result<(Vec<u8>, bool), String> {
     use formats::item_record::{ItemRecord, Kind, RECORD_SIZE};
-    let kind = Kind::of(id).ok_or("item id outside the tables")?;
+    let kind = Kind::of_any(id).ok_or("item id outside the tables")?;
     let (base, _, file) = kind.table();
-    let ft = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
-    let r = ft
-        .resolve(file as usize)
-        .ok_or("item table not in the file tables")?;
-    let table = std::fs::read(formats::ftable::FileTables::path_for(root, &r))
-        .map_err(|e| e.to_string())?;
+    if let std::collections::btree_map::Entry::Vacant(slot) = tables.entry(file) {
+        let ft = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
+        let r = ft
+            .resolve(file as usize)
+            .ok_or("item table not in the file tables")?;
+        slot.insert(
+            std::fs::read(formats::ftable::FileTables::path_for(root, &r))
+                .map_err(|e| e.to_string())?,
+        );
+    }
+    let table = &tables[&file];
     let at = (id - base) as usize * RECORD_SIZE;
     let bytes = table
         .get(at..at + RECORD_SIZE)

@@ -6,12 +6,17 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data only (no code); see docs/research/provenance.md.
 # Modified: only the equipment mob-drops.tsv, the craft recipe tables,
-#   scripts/globals/sparkshop.lua, garrison_data.lua, brigands_chart.lua, pirates_chart.lua, strangeapparatus.lua, appraisal.lua, Inside_the_Belly.lua,
+#   scripts/globals/sparkshop.lua, garrison_data.lua, brigands_chart.lua, pirates_chart.lua, strangeapparatus.lua, appraisal.lua, Inside_the_Belly.lua, conquest.lua's rings,
 #   armor-trades.tsv, guild-points.tsv and the rewards of quest-chains.tsv name
 #   that no other engine table holds
 #   (fishing rods and bait aside: world_core::fishing has them); level 0 is 1;
 #   an item level weapon's ilvl_skill, ilvl_parry and ilvl_macc are among its
 #   modifiers.
+# ENGINE-AUTHORED: `model` of 43 pieces LandSandBoat gives no MId (0): the
+#   Hexed hands, legs, feet and heads show the number of their set's body, and
+#   Cancrine Apron +1, Denim Pants +1 and Diamond Buckler +1 their own piece's
+#   without the +1. The hairpins, headbands, bangles, bracelets, grips and
+#   straps keep 0, as LandSandBoat gives them (nothing is drawn).
 # Columns: `label` is the name in item_mods.sql's comments, else item_basic's
 #   (the install's name is shown when there is one); `other` holds every
 #   modifier without a column, by its scripts/enum/mod.lua name, and the count
@@ -31,16 +36,16 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 10273	Dux Scale Mail +1	99	2141649	32	336	69	0	0	10	0	10	0	0	0	0	0	0	-	ATT 16, ENMITY 7, DMGPHYS -500, DMGRANGE -500
 10274	Chelona Blazer	99	3850780	32	337	57	0	50	-11	-11	-11	-11	11	11	11	0	0	-	MPHEAL 8, CURE_POTENCY 5
 10275	Chelona Blazer +1	99	3850780	32	337	58	0	55	-12	-12	-12	-12	12	12	12	0	0	-	MPHEAL 9, CURE_POTENCY 6
-10303	Hexed Gauntlets	99	8641	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10304	Hexed Tekko	99	137218	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10305	Hexed Wristbands	99	2462754	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10306	Hexed Gages	99	1622040	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10307	Hexed Cuffs	99	524820	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10308	Hexed Gauntlets -1	99	8641	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10309	Hexed Tekko -1	99	137218	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10310	Hexed Wristbands -1	99	2462754	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10311	Hexed Gages -1	99	1622040	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10312	Hexed Cuffs -1	99	524820	64	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10303	Hexed Gauntlets	99	8641	64	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10304	Hexed Tekko	99	137218	64	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10305	Hexed Wristbands	99	2462754	64	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10306	Hexed Gages	99	1622040	64	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10307	Hexed Cuffs	99	524820	64	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10308	Hexed Gauntlets -1	99	8641	64	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10309	Hexed Tekko -1	99	137218	64	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10310	Hexed Wristbands -1	99	2462754	64	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10311	Hexed Gages -1	99	1622040	64	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10312	Hexed Cuffs -1	99	524820	64	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 10316	Dux Finger Gauntlets	99	2141649	64	336	32	0	0	0	0	4	0	0	0	0	0	0	-	ACC 10, ENMITY 4, DMGPHYS -200, DMGRANGE -200
 10317	Dux Finger Gauntlets +1	99	2141649	64	336	33	0	0	0	0	5	0	0	0	0	0	0	-	ACC 11, ENMITY 5, DMGPHYS -300, DMGRANGE -300
 10318	Chelona Gloves	99	3850780	64	337	26	0	30	-5	-5	-5	-5	5	5	5	0	0	-	ENMITY -3, MACC 7
@@ -49,16 +54,16 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 10347	Dux Cuisses +1	99	2141649	128	336	56	0	0	8	0	0	0	0	0	0	0	0	-	ATT 12, ENMITY 6, DMGPHYS -500, DMGRANGE -500
 10348	Chelona Trousers	99	3850780	128	337	46	0	40	-8	-8	-8	-8	8	8	8	0	0	-	ENMITY -5, MAGIC_BURST_BONUS_CAPPED 10
 10349	Chelona Trousers +1	99	3850780	128	337	47	0	45	-9	-9	-9	-9	9	9	9	0	0	-	ENMITY -6, MAGIC_BURST_BONUS_CAPPED 11
-10353	Hexed Gambieras	99	8641	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10354	Hexed Sune-Ate	99	137218	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10355	Hexed Gamashes	99	2462754	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10356	Hexed Nails	99	1622040	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10357	Hexed Boots	99	524820	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10358	Hexed Gambieras -1	99	8641	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10359	Hexed Sune-Ate -1	99	137218	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10360	Hexed Gamashes -1	99	2462754	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10361	Hexed Nails -1	99	1622040	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10362	Hexed Boots -1	99	524820	256	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10353	Hexed Gambieras	99	8641	256	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10354	Hexed Sune-Ate	99	137218	256	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10355	Hexed Gamashes	99	2462754	256	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10356	Hexed Nails	99	1622040	256	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10357	Hexed Boots	99	524820	256	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10358	Hexed Gambieras -1	99	8641	256	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10359	Hexed Sune-Ate -1	99	137218	256	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10360	Hexed Gamashes -1	99	2462754	256	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10361	Hexed Nails -1	99	1622040	256	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10362	Hexed Boots -1	99	524820	256	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 10363	Dux Greaves	99	2141649	256	336	30	0	0	0	0	5	0	0	0	0	0	0	-	ACC 9, ENMITY 4, DMGPHYS -300, DMGRANGE -300
 10364	Dux Greaves +1	99	2141649	256	336	31	0	0	0	0	6	0	0	0	0	0	0	-	ACC 10, ENMITY 5, DMGPHYS -400, DMGRANGE -400
 10365	Chelona Boots	99	3850780	256	337	23	0	35	-6	-6	-6	-6	6	6	6	0	0	-	MPHEAL 5, FASTCAST 4
@@ -73,16 +78,16 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 10413	Sthira Helm	97	2473969	16	7	31	0	0	0	0	0	6	0	0	0	0	0	-	ATT 9, SLOWRES 1
 10414	Spolia Chapeau	97	3850780	16	149	27	0	30	0	0	0	0	6	6	6	0	0	-	MACC 3
 10415	Opima Chapeau	97	3850780	16	149	28	0	35	0	0	0	0	7	7	7	0	0	-	MACC 4
-10419	Hexed Coronet	99	8641	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10420	Hexed Somen	99	137218	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10421	Hexed Bonnet	99	2462754	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10422	Hexed Coif	99	1622040	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10423	Hexed Mitra	99	524820	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10424	Hexed Coronet -1	99	8641	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10425	Hexed Somen -1	99	137218	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10426	Hexed Bonnet -1	99	2462754	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10427	Hexed Coif -1	99	1622040	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10428	Hexed Mitra -1	99	524820	16	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10419	Hexed Coronet	99	8641	16	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10420	Hexed Somen	99	137218	16	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10421	Hexed Bonnet	99	2462754	16	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10422	Hexed Coif	99	1622040	16	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10423	Hexed Mitra	99	524820	16	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10424	Hexed Coronet -1	99	8641	16	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10425	Hexed Somen -1	99	137218	16	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10426	Hexed Bonnet -1	99	2462754	16	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10427	Hexed Coif -1	99	1622040	16	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10428	Hexed Mitra -1	99	524820	16	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 10434	Dux Visor	99	2141649	16	336	40	0	0	5	0	0	0	0	0	0	0	0	-	ATT 13, ENMITY 3, DMGPHYS -300, DMGRANGE -300
 10435	Dux Visor +1	99	2141649	16	336	41	0	0	6	0	0	0	0	0	0	0	0	-	ATT 14, ENMITY 4, DMGPHYS -400, DMGRANGE -400
 10436	Chelona Hat	99	3850780	16	337	32	0	40	-7	-7	-7	-7	7	7	7	0	0	-	ENMITY -5, MATT 5
@@ -119,16 +124,16 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 10578	Sthira Trousers	97	2473969	128	7	46	0	0	0	0	0	9	0	0	0	0	0	-	ATT 9, SILENCERES 1
 10579	Spolia Trews	97	3850780	128	149	42	0	40	0	0	0	0	8	8	8	0	0	-	MACC 5
 10580	Opima Trews	97	3850780	128	149	43	0	45	0	0	0	0	9	9	9	0	0	-	MACC 6
-10583	Hexed Hose	99	8641	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10584	Hexed Hakama	99	137218	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10585	Hexed Kecks	99	2462754	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10586	Hexed Slops	99	1622040	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10587	Hexed Tights	99	524820	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10588	Hexed Hose -1	99	8641	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10589	Hexed Hakama -1	99	137218	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10590	Hexed Kecks -1	99	2462754	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10591	Hexed Slops -1	99	1622040	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
-10592	Hexed Tights -1	99	524820	128	0	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10583	Hexed Hose	99	8641	128	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10584	Hexed Hakama	99	137218	128	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10585	Hexed Kecks	99	2462754	128	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10586	Hexed Slops	99	1622040	128	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10587	Hexed Tights	99	524820	128	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10588	Hexed Hose -1	99	8641	128	5	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10589	Hexed Hakama -1	99	137218	128	4	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10590	Hexed Kecks -1	99	2462754	128	171	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10591	Hexed Slops -1	99	1622040	128	20	0	0	0	0	0	0	0	0	0	0	0	0	-	-
+10592	Hexed Tights -1	99	524820	128	18	0	0	0	0	0	0	0	0	0	0	0	0	-	-
 10604	Avant Leggings	96	10689	256	29	24	0	0	5	0	0	5	0	0	0	0	0	-	EVA 7
 10605	Avant Leggings +1	96	10689	256	29	25	0	0	6	0	0	6	0	0	0	0	0	-	EVA 10, DOUBLE_ATTACK 1
 10606	Kacura Leggings	96	2462754	256	110	20	20	0	4	6	0	0	0	0	0	0	0	-	EVA 5
@@ -3049,6 +3054,8 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 15531	Qiqirn Collar	74	2473969	512	0	3	0	0	0	0	0	0	0	0	0	0	0	-	ATT -4, RATT 8, ACC -4, RACC 4
 15539	Orochi Nodowa	75	4194303	512	0	1	0	0	0	0	0	0	0	0	0	0	0	-	ATT 6, POISONRES 2, REGEN 1
 15540	Orochi Nodowa +1	75	4194303	512	0	2	0	0	0	0	0	0	0	0	0	0	0	-	ATT 7, POISONRES 2, REGEN 1
+15541	Homing Ring	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	30x/30s	-
+15542	Return Ring	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	10x/30s	-
 15546	Fasting Ring	15	4194303	24576	0	0	-20	10	1	0	0	0	0	0	0	0	1	-	-
 15547	Vilmas Ring	40	4194303	24576	0	0	0	0	0	0	0	0	1	1	1	0	1	-	CONVHPTOMP 25
 15551	Shikaree Ring	30	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ACC 2, RACC 2
@@ -3165,6 +3172,9 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 15743	Valkyries Clogs	75	1065500	256	201	12	0	0	0	0	0	0	0	6	6	0	1	-	ENMITY -3, MACC 3, DMGPHYS 200
 15759	Mahant Sandals	63	3851870	256	3	9	0	0	0	0	0	0	0	0	0	0	1	-	MATT 2, MDEF 2, MOVE_SPEED_STACKABLE -5, HASTE_GEAR -500
 15760	Marabout Sandals	71	1758748	256	3	12	0	0	0	0	0	0	0	0	0	0	1	-	FIRE_MEVA 10, LATENTS 2
+15761	Chariot Band	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	7x/5s	-
+15762	Empress Band	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	7x/5s	-
+15763	Emperor Band	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	3x/5s	-
 15771	Shining Ring	71	4194303	24576	0	0	0	0	1	1	1	1	1	1	1	0	0	-	VIRUSRES 2
 15772	Scintillant Ring	71	4194303	24576	0	0	0	0	2	2	2	2	2	2	2	0	0	-	VIRUSRES 3
 15773	Imperial Ring	50	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	-	LATENTS 1
@@ -5533,7 +5543,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 22279	Staunch Tathlum +1	99	4194303	8	0	0	0	0	0	0	0	0	0	0	0	0	0	-	DMG -300, SPELLINTERRUPT 11, STATUSRES 11
 22285	Beryllium Bolt	99	1185	8	0	0	0	0	0	0	0	0	0	0	0	0	0	-	RATT 12
 23754	Sandogasa +1	1	4194303	16	462	0	0	0	0	0	0	0	0	0	0	0	1	-	-
-23801	Cancrine Apron +1	1	4194303	32	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
+23801	Cancrine Apron +1	1	4194303	32	475	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 23804	Poroggo Cassock +1	1	4194303	32	477	1	0	0	0	0	0	0	0	0	0	0	0	-	LATENTS 5
 23811	Knit Cap +1	1	4194303	16	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 24271	Prishes Boots +1	1	4194303	256	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
@@ -5653,7 +5663,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 25714	Track Shirt +1	1	4194303	32	579	0	0	0	0	0	0	0	0	0	0	0	0	-	COMBAT_SKILLUP_RATE 1
 25759	Rhapsody Shirt +1	1	4194303	32	581	2	0	0	0	0	0	0	0	0	0	0	0	-	NULL_PHYSICAL_DAMAGE 1, NULL_RANGED_DAMAGE 1, NULL_MAGICAL_DAMAGE 1, NO_SPELL_MP_DEPLETION 1
 25849	Dashing Subligar	99	2472947	128	423	111	47	0	29	0	16	20	30	17	11	0	0	-	EVA 73, MEVA 69, MDEF 5, HASTE_GEAR 600, KNOCKBACK_REDUCTION 2, WALTZ_POTENCY 10
-25912	Denim Pants +1	1	4194303	128	0	2	0	0	0	0	0	0	0	0	0	0	1	-	DIG_RARE_ABILITY 1
+25912	Denim Pants +1	1	4194303	128	479	2	0	0	0	0	0	0	0	0	0	0	1	-	DIG_RARE_ABILITY 1
 26015	Combatants Torque	99	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	1	-	-
 26016	Incanters Torque	99	4194303	512	0	0	0	0	0	0	0	0	0	0	0	0	1	-	DIVINE 10, HEALING 10, ENHANCE 10, ENFEEBLE 10, ELEM 10, DARK 10, SUMMONING 10, BLUE 10, NO_SPELL_MP_DEPLETION 1
 26031	Brioso Whistle	99	512	512	0	10	0	0	0	0	0	0	0	0	0	0	0	-	ALL_SONGS_EFFECT 1
@@ -5676,7 +5686,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 26337	Kwahu Kachina Belt	99	66560	1024	0	16	0	0	0	0	0	5	0	0	0	0	0	-	RACC 15, MACC 15, CRITHITRATE 4
 26338	Kwahu Kachina Belt +1	99	66560	1024	0	17	0	0	0	0	0	8	0	0	0	0	0	-	RACC 20, MACC 20, CRITHITRATE 5
 26339	Khoma Belt	99	131074	1024	0	10	0	0	10	0	0	0	0	0	0	0	0	-	-
-26411	Diamond Buckler +1	1	4194303	2	0	0	0	0	0	0	0	0	0	0	0	1	0	-	-
+26411	Diamond Buckler +1	1	4194303	2	659	0	0	0	0	0	0	0	0	0	0	1	0	-	-
 26497	Regis	1	4194303	2	0	0	0	0	0	0	0	0	0	0	0	3	1	-	-
 26515	Poroggo Fleece +1	1	4194303	32	8652	2	0	0	0	0	0	0	0	0	0	0	0	-	WATER_MEVA 30, WATER_MAB 30, WATER_MACC 30
 26668	Lustratio Cap	99	2368481	16	100	110	22	0	36	34	0	0	0	0	0	0	0	-	HASTE_GEAR -1000
@@ -5970,6 +5980,7 @@ id	label	level	jobs	slot	model	def	hp	mp	str	dex	vit	agi	int	mnd	chr	shield	rare
 28504	Spellbreaker Earring	99	4194303	6144	0	0	0	0	0	0	0	0	0	2	0	0	1	-	MDEF 2
 28526	Tati Earring	99	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 15, ACC 5, EVA -7
 28527	Tati Earring +1	99	4194303	6144	0	0	0	0	0	0	0	0	0	0	0	0	0	-	ATT 16, ACC 6, EVA -8
+28540	Warp Ring	1	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	1x/8s	-
 28542	Rhodium Ring	99	4194303	24576	0	0	20	-20	0	0	0	0	0	0	0	0	0	-	-
 28543	Rhodium Ring +1	99	4194303	24576	0	0	21	-21	0	0	0	0	0	0	0	0	0	-	-
 28546	Capacity Ring	99	4194303	24576	0	0	0	0	0	0	0	0	0	0	0	0	1	76x/5s	-

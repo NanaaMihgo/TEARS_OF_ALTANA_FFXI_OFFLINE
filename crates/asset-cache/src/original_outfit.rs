@@ -146,24 +146,12 @@ pub fn expansion_candidates() -> Vec<(u8, u16)> {
         .collect()
 }
 
-/// re848: the (model slot, model) of every drawn kept story reward row
-/// (`world_core::kept_gear`: Sprinter's Shoes' feet 163).
+/// re848: the kept gear's (model slot, model) that a wardrobe's pinned scope
+/// holds: the starter outfits' model 8 (`world_core::starter_outfit`) and
+/// Sprinter's Shoes' feet 163. Fixed: a wardrobe is told by its scope, so a
+/// later piece's model stands beside it ([`gear_candidates`]).
 pub fn kept_candidates() -> Vec<(u8, u16)> {
-    world_core::kept_gear::rows()
-        .iter()
-        // The dropped gear is not part of the pinned scope: a wardrobe holds
-        // its models beside it ([`gear_candidates`]).
-        .filter(|r| !world_core::drop_gear::contains(r.item))
-        .flat_map(|r| {
-            item_models::DRAWN
-                .into_iter()
-                .filter(move |slot| r.slots & (1 << *slot as u8) != 0)
-                .filter_map(move |slot| item_models::model_slot(slot).map(|n| (n, r.model)))
-        })
-        .filter(|(n, model)| *n <= 5 && *model != 0)
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect()
+    vec![(2, 8), (3, 8), (4, 8), (5, 8), (5, 163)]
 }
 
 /// The (model slot, model) of everything the gear outside the item table
@@ -1561,6 +1549,61 @@ mod tests {
             }
         }
         assert_ne!(fists, 0);
+    }
+
+    /// Every piece the gear outside the item table shows (the conquest
+    /// guards' and the Assault shops' among it) has its model on every body:
+    /// the install's gear table names it and its file decodes. The excepted
+    /// models are of pieces newer than the reference install: its client's
+    /// table ends before them or it has no file for them.
+    #[test]
+    fn owned_every_gear_model_is_drawn_on_every_body() {
+        const NEWER: [(u8, u16); 13] = [
+            (2, 579),
+            (2, 581),
+            (2, 8652),
+            (4, 579),
+            (6, 785),
+            (6, 786),
+            (6, 791),
+            (6, 794),
+            (6, 804),
+            (6, 25373),
+            (7, 785),
+            (7, 804),
+            (8, 138),
+        ];
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = Path::new(&root);
+        let (dll, _) = original_body::read_client(root).unwrap();
+        let gear = pc_tables::gear_tables(&dll).unwrap();
+        let files = FileTables::open(root).unwrap();
+        let mut missing = Vec::new();
+        for body in BodyKey::ALL {
+            let race = race(body);
+            let table = &gear[race as usize - 1];
+            for (slot, model) in gear_candidates() {
+                let kind = model_slot(slot).unwrap();
+                let read = || -> Result<()> {
+                    let id = table
+                        .resolve(kind, model)
+                        .filter(|id| table.client_resolve(kind, model) == Some(*id))
+                        .ok_or("no table entry")?;
+                    let path = files.resolve(id as usize).ok_or("no file")?.relative_path();
+                    let bytes = rig_probe::read_installed(root, &path)?;
+                    Piece::decode(&bytes).map(|_| ())
+                };
+                if let Err(reason) = read() {
+                    if NEWER.contains(&(slot, model)) {
+                        continue;
+                    }
+                    missing.push((body, slot, model, reason));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "{missing:?}");
     }
 
     /// Every scope a wardrobe was ever baked with still reads, unchanged,

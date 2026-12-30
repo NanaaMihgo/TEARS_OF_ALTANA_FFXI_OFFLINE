@@ -271,9 +271,34 @@ impl GameHud {
     /// The help panel: the record by line count, the owned icon, the name
     /// with Rare/Ex, then the help lines.
     fn item_info(&mut self, art: &FieldArt, view: &ItemView, screen: (u32, u32)) {
-        let Some(info) = &view.info else {
-            return;
-        };
+        if let Some(info) = &view.info {
+            self.info_record_panel(art, info, screen);
+        }
+    }
+
+    /// The help panel of `item` alone (an event menu's selected row), when
+    /// its owned record is held.
+    pub(super) fn item_panel(&mut self, art: &FieldArt, item: u32, screen: (u32, u32)) {
+        if self
+            .item_art
+            .as_ref()
+            .is_some_and(|a| a.get(item).is_some())
+        {
+            let info = crate::field::ItemInfo {
+                item: Some(item),
+                label: String::new(),
+                lines: Vec::new(),
+            };
+            self.info_record_panel(art, &info, screen);
+        }
+    }
+
+    fn info_record_panel(
+        &mut self,
+        art: &FieldArt,
+        info: &crate::field::ItemInfo,
+        screen: (u32, u32),
+    ) {
         let entry = info
             .item
             .and_then(|id| self.item_art.as_ref().and_then(|a| a.get(id).cloned()));
@@ -678,6 +703,46 @@ mod tests {
         let c = hud.canvas();
         let o = ((240 + 12 + 4) * c.width as usize + 16 + 6 + 4) * 4;
         assert_eq!(&c.pixels[o..o + 4], &[255, 0, 0, 255]);
+    }
+
+    /// An event menu whose rows name items (a conquest guard's stock): every
+    /// row shows, however many, and the selected one's owned record opens.
+    #[test]
+    fn an_event_menu_shows_the_selected_items_record() {
+        let Some(mut hud) = super::super::field::tests::hud_with_item_records() else {
+            return;
+        };
+        hud.set_item_art(Some(Arc::new(
+            ItemArt::new(std::collections::HashMap::from([(1, entry("DEF:2"))])).unwrap(),
+        )));
+        let mut m = super::super::field::tests::item_model();
+        m.modal = None;
+        let event = |selected| crate::field::EventWindow {
+            lines: vec!["Which one?".into()],
+            options: (0..10).map(|i| format!("Row {i}")).collect(),
+            items: vec![Some(1), Some(2)],
+            selected,
+            ..Default::default()
+        };
+        let mut shown = |selected| {
+            hud.set_field(crate::field::FieldState {
+                event: Some(event(selected)),
+                ..Default::default()
+            });
+            hud.update(m.clone(), (1280, 720), 1.);
+            hud.visible_lines().to_vec()
+        };
+        let first = shown(0);
+        for want in ["Which one?", "Bronze Cap", "DEF:2"] {
+            assert!(first.iter().any(|l| l == want), "{want}: {first:?}");
+        }
+        for i in 0..10 {
+            assert!(first.iter().any(|l| l.contains(&format!("Row {i}"))));
+        }
+        // Row 1's item has no record, row 2 names none: no panel.
+        for row in [1, 2] {
+            assert!(!shown(row).iter().any(|l| l == "Bronze Cap"));
+        }
     }
 
     #[test]

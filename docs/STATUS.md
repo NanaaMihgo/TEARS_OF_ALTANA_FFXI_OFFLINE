@@ -433,8 +433,9 @@ levels below the page).
 
 A gate or embassy guard of your
 nation plays its original conquest event and casts Signet, for (rank +
-4) hours (the cast's own effect on you needs
-`build-game.py --only events:events/actors.effects`); Signet counts down in play and is kept with the save. Under
+4) hours, with the original's casting motion and effect (they need
+`ui/cast.motions` and `events/actors.effects`); an outpost's Conquest
+Overseer does the same. Signet counts down in play and is kept with the save. Under
 Signet, a defeat that gives experience in a conquest region (Ronfaure to
 Jeuno) earns conquest points, LandSandBoat's rule: 10 % of the
 experience where your nation controls the region, 15 % elsewhere. Who
@@ -442,8 +443,16 @@ controls a region is fixed: LandSandBoat's starting owners (San d'Oria
 holds Ronfaure, Zulkheim and Norvallen; Bastok Gustaberg and Derfland;
 Windurst Sarutabaruta, Kolshushu, Aragoneu and Qufim; the beastmen the
 rest), never changed by a tally. Your nation's guards and outpost
-Conquest Overseers sell LandSandBoat's conquest stock for points (173 of
-its 183 rows), in the guard's own event and in the engine's menu; Jeuno's four
+Conquest Overseers sell LandSandBoat's conquest stock for points (179 of
+its 183 rows), in the guard's own event and in the engine's menu; each row of
+the event's list shows its item's icon, and the selected one its description
+(the install's, from the item cache). The four alter ego ciphers are always
+for sale (ENGINE: the original sells them while an Alter Ego Extravaganza
+runs). The Chariot, Empress and Emperor Bands
+are sold or recharged once in a Vana'diel week (ENGINE: the time between two
+conquest tallies, which the engine has not), none beside another; trade a band to
+a guard to recharge it for points. The Return and Homing Rings go to the
+region's outpost once you have registered it, the Warp Ring home. Jeuno's four
 overseers (Morlepiche, Emitt, Alrauverat and Kochahy-Muwachahy) serve a
 character of any nation. The nations' armour and weapons go
 into the bag as kept gear and are worn with LandSandBoat's level, jobs,
@@ -4140,10 +4149,9 @@ Region control is a fixed table (no weekly tally, no
 rankings or tally messages, no other players' influence, no beastmen
 sieges); crystal drops and outpost warp fees still treat every region as
 allied. The warps are an engine menu; Signet's event offers "set my home point here",
-which the engine does not do. Left out: ten stock rows (the common Return, Homing and
-Warp Rings, the three experience bands and the four chair sets), buying from another nation's guards, the
-titles a ranked purchase grants, the experience bands' weekly limit and recharge,
-supply runs, expeditionary forces, guard-delivered
+which the engine does not do. Left out: four stock rows (the nations' chair sets
+and the Refined Chair), the nations' flags, buying from another nation's guards, the
+titles a ranked purchase grants, supply runs, expeditionary forces, guard-delivered
 missions, the outpost vendors, Besieged and Campaign links and
 conquest-based shop prices. Not played.
 
