@@ -2093,7 +2093,9 @@ impl Painter<'_> {
             } else {
                 TEXT_DIM
             };
-            let label = self.fit(&row.label, 15., false, w - 260.);
+            // The room at the right is a refusal's; without one the row has it.
+            let room = if row.blocker.is_some() { 260. } else { 66. };
+            let label = self.fit(&row.label, 15., false, w - room);
             self.text(&label, x + 42., ry + 20., 15., rgb, false);
             if let Some(b) = &row.blocker {
                 let b = self.fit(b, 11.5, true, 200.);
