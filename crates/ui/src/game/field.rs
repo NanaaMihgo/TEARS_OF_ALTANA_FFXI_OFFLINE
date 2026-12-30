@@ -552,6 +552,9 @@ impl GameHud {
             if !window.log.is_empty() {
                 self.log_window(&art, &quiet, &window, screen, None, None);
             }
+            if let Some(item) = event.item(event.selected) {
+                self.item_panel(&art, item, screen);
+            }
             return (0, 0);
         }
         let dialogue = matches!(m.modal, Some(Modal::Dialogue { .. }));
@@ -1062,6 +1065,8 @@ impl GameHud {
         let lines = extra
             .lines
             .map_or(field::LOG_LINES, usize::from)
+            // An event's long menu shows every row.
+            .max(state.event.as_ref().map_or(0, |_| state.log.len()))
             .min(((screen.1 as i32 - 40) / line_h).max(1) as usize);
         // Rows past the client's 8 (and larger ones) grow the window upwards.
         let rows_h = field::LINE * field::LOG_LINES as i32;
@@ -1232,8 +1237,20 @@ impl GameHud {
         };
         let text_w = ((width - 8) as f32 / text) as i32;
         let mut lines: Vec<(String, [f32; 4])> = Vec::new();
-        for line in &state.log {
-            for l in art.wrap(line, text_w) {
+        // An event menu's rows that name an item: its small icon first, the
+        // text after it.
+        const ICON_W: i32 = 18;
+        let mut icons: std::collections::BTreeMap<usize, Option<u32>> = Default::default();
+        for (i, line) in state.log.iter().enumerate() {
+            let item = state.event.as_ref().and_then(|e| {
+                let id = e.item(i.checked_sub(e.lines.len())?)?;
+                self.item_art.as_ref()?.get(id).map(|_| id)
+            });
+            let indent = if item.is_some() { ICON_W } else { 0 };
+            for (part, l) in art.wrap(line, text_w - indent).into_iter().enumerate() {
+                if item.is_some() {
+                    icons.insert(lines.len(), item.filter(|_| part == 0));
+                }
                 lines.push((l, WHITE));
             }
         }
@@ -1247,13 +1264,21 @@ impl GameHud {
             .skip(lines.len().saturating_sub(rows))
             .cloned()
             .collect();
+        let first = lines.len() - shown.len();
         let bottom = y + root.h as i32;
         let n = shown.len() as i32;
         for (i, (line, tint)) in shown.iter().enumerate() {
             let k = n - 1 - i as i32;
             let ly = bottom - line_h * (k + 1);
             if text == 1. {
-                self.owned_text(art, t, line, (x + 4, ly), *tint, text_w);
+                let mut left = x + 4;
+                if let Some(item) = icons.get(&(first + i)) {
+                    if let Some(icon) = item.and_then(|id| self.list_icon(id)) {
+                        self.icon(&icon, t.point(left as f32, ly as f32), false);
+                    }
+                    left += ICON_W;
+                }
+                self.owned_text(art, t, line, (left, ly), *tint, text_w);
             } else {
                 let (px, py) = t.point((x + 4) as f32, ly as f32);
                 let sized = Transform {
@@ -2857,6 +2882,7 @@ pub(super) mod tests {
                 position,
                 lines: vec!["Welcome.".into()],
                 options: vec![],
+                items: vec![],
                 selected: 0,
             }),
             ..FieldState::default()

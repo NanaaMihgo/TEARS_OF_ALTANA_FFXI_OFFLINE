@@ -1766,7 +1766,7 @@ fn items_view_from(model: &Model) -> Option<ItemView> {
         rows: choices
             .iter()
             .map(|c| crate::field::ItemRow {
-                item: Some(c.id),
+                item: Some(c.id & 0xffff),
                 label: c.label.clone(),
                 count: c.count,
                 equipped: c.equipped,

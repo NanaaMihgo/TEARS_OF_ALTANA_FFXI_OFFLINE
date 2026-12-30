@@ -409,8 +409,17 @@ fn the_worn_modifiers_reach_their_rules() {
         interruption_resist_percent(&h.state)
     });
     assert!(b > a, "interruption {a} {b}");
-    // Whole on every MP recovery of a rest.
-    let (a, b) = both(Mod::RestMp, |h| rest_mp_bonus(&h.state));
+    // Whole over the five pulses of ten seconds of rest.
+    let (a, b) = both(Mod::RestMp, |h| {
+        let mut sum = 0;
+        for _ in 0..5 {
+            sum += rest_mp_bonus(&h.state);
+            for _ in 0..120 {
+                h.state.clock.tick();
+            }
+        }
+        sum
+    });
     let (r, _) = giving(Mod::RestMp, |_| false);
     assert_eq!((a, i32::from(b)), (0, r.modifier(Mod::RestMp)));
     // Refresh and Regen over the seconds.

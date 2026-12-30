@@ -216,7 +216,7 @@ pub fn bake(root: &Path, model: u16, animations: &[u16]) -> Result<Body, String>
     // it out with its strike.
     let mut clips: Option<ModelMotions> = None;
     for animation in animations {
-        match msm::bake_model(root, model, identity, &[*animation]) {
+        match msm::bake_model(root, model, identity, &[*animation], false) {
             Ok((one, report)) => {
                 if one.files.is_empty() {
                     let tags: Vec<_> = report

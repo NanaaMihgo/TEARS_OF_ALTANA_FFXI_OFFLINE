@@ -157,6 +157,9 @@ pub struct Session {
     pub recasts: Vec<(u16, u64)>,
     /// Per seat, per gambit index: the tick the gambit may fire again.
     pub retry: [[u64; 32]; 6],
+    /// Per seat: the enemy Valaineral last used Uriel Blade on by his own
+    /// check, and when.
+    pub uriel: [Option<(u32, u64)>; 6],
     /// The character companions the host read (read-only) for the roster
     /// rows the player picked, by row.
     pub staged: Vec<(u8, AlterEgo)>,
@@ -207,6 +210,13 @@ fn log(state: &mut State, events: impl IntoIterator<Item = Event>) {
             .push(state.clock.ticks(), crate::battle::Kind::Trust(e));
     }
 }
+/// The battle-log line of Trust `spell` learned here.
+fn learned(state: &State, spell: u16) -> Event {
+    Event::Learned {
+        spell,
+        zone: zone(state).unwrap_or(0),
+    }
+}
 fn play(state: &mut State, zone: u16, event: u16, params: [i32; 8]) {
     let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
     state.maw_event = Some((zone, event, serial, Some(params)));
@@ -230,6 +240,10 @@ impl State {
                 }
                 if self.trust.seat_of(*spell).is_some() {
                     return Some("That alter ego is already in your party");
+                }
+                let pair = [trust::SHANTOTTO, trust::SHANTOTTO_II];
+                if pair.contains(spell) && pair.iter().any(|s| self.trust.seat_of(*s).is_some()) {
+                    return Some("Shantotto is already in your party");
                 }
             }
             Calling::Character(a) => {
@@ -482,7 +496,8 @@ fn take_cipher(state: &mut State, npc: u32) -> bool {
         event,
         [0, 0, i32::from(c.flags), c.item as u32 as i32, 0, 0, 0, 0],
     );
-    log(state, [Event::Traded(c.item), Event::Learned(c.spell)]);
+    let learned = learned(state, c.spell);
+    log(state, [Event::Traded(c.item), learned]);
     true
 }
 
@@ -904,7 +919,8 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             trust::TRION_EVENT,
             [0, 0, 0, memories, 0, 0, 0, 0],
         );
-        log(state, [Event::Learned(trust::TRION)]);
+        let learned = learned(state, trust::TRION);
+        log(state, [learned]);
         return true;
     }
     let Some(name) = state
@@ -976,7 +992,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             step = if other_done {
                 // Taught and completed at once (another nation's permit held).
                 if record.learn(q.first) {
-                    events.push(Event::Learned(q.first));
+                    events.push(learned(state, q.first));
                 }
                 record.quests[i] = Status::Completed;
                 record.first[i] = 0;
@@ -988,7 +1004,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                     0 => {
                         record.learn(q.first);
                         record.first[i] = 1;
-                        events.push(Event::Learned(q.first));
+                        events.push(learned(state, q.first));
                         Some(q.teacher_events[0])
                     }
                     1 => Some(q.teacher_events[1]),
@@ -1019,7 +1035,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 && t.after.iter().all(|s| record.learned(*s))
             {
                 record.learn(t.spell);
-                events.push(Event::Learned(t.spell));
+                events.push(learned(state, t.spell));
                 step = Some(t.event);
                 break;
             }
@@ -1055,7 +1071,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 cipher = Some(item);
             } else {
                 record.learn(t.spell);
-                events.push(Event::Learned(t.spell));
+                events.push(learned(state, t.spell));
             }
             step = Some(t.event);
             break;
@@ -1233,19 +1249,25 @@ fn statuses(state: &State, t: u8) -> u32 {
         set(ab.remaining(t, ability) > 0, st);
     }
     // re830: the alter-ego Bards' songs on this slot.
+    let song = |family, set: &mut dyn FnMut(bool, S)| {
+        use crate::trust_combat::SongFamily as F;
+        match family {
+            F::Ballad => set(true, S::Ballad),
+            F::Minuet => set(true, S::Minuet),
+            F::Madrigal => set(true, S::Madrigal),
+            F::March => set(true, S::March),
+            // No status of their own (`sings`).
+            F::Paeon | F::Minne => {}
+        }
+    };
     for e in pb.trust_fx.songs_on(usize::from(t)) {
         if let Some(row) = crate::trust_combat::song(e.id) {
-            use crate::trust_combat::SongFamily as F;
-            set(
-                true,
-                match row.family {
-                    F::Ballad => S::Ballad,
-                    F::Minuet => S::Minuet,
-                    F::Madrigal => S::Madrigal,
-                    F::March => S::March,
-                },
-            );
+            song(row.family, &mut set);
         }
+    }
+    // The player's own songs count as the alter egos' do.
+    for family in player_songs(state, t) {
+        song(family, &mut set);
     }
     // re824: the alter egos' own effects (`crate::trust_combat`).
     if (1..=6).contains(&t) {
@@ -1263,6 +1285,65 @@ fn statuses(state: &State, t: u8) -> u32 {
         }
     }
     s
+}
+
+/// The families of the songs a Bard player's own songs give party slot `t`.
+fn player_songs(
+    state: &State,
+    t: u8,
+) -> impl Iterator<Item = crate::trust_combat::SongFamily> + '_ {
+    use crate::{bard_effects::BuffTarget, pets::Recipient};
+    let who = match crate::party::Member::decode(t) {
+        Ok(m) => Recipient::Companion(m),
+        Err(_) => Recipient::Player,
+    };
+    state
+        .bard_effects
+        .beneficial_songs()
+        .filter(move |(to, _)| *to == BuffTarget::Friendly(who))
+        .filter_map(|(_, song)| crate::trust_combat::song(song.native()))
+        .map(|row| row.family)
+}
+
+/// Whether the alter ego in seat `i` (party slot `i + 1`) may begin song
+/// `spell` now: its recast is over, no song of the family is on it already,
+/// and fewer than two of its own (LandSandBoat's limit) are: it lets its
+/// songs run out before it sings again.
+fn sings(state: &State, i: usize, spell: u16) -> bool {
+    let fx = &state.party_battle.trust_fx;
+    let Some(row) = crate::trust_combat::song(spell) else {
+        return false;
+    };
+    let family = |id: u16| crate::trust_combat::song(id).map(|r| r.family);
+    fx.casting(i).is_none()
+        && fx.song_casting(i).is_none()
+        && fx.song_recast(i, spell) == 0
+        && fx.songs_on(i + 1).all(|e| family(e.id) != Some(row.family))
+        && fx
+            .songs_on(i + 1)
+            .filter(|e| usize::from(e.singer) == i + 1)
+            .count()
+            < crate::trust_combat::SONGS_PER_SINGER
+        && player_songs(state, i as u8 + 1).all(|f| f != row.family)
+}
+
+/// LandSandBoat's own check for Valaineral's Uriel Blade: the enemy he
+/// fights has turned on the player, or another one attacks the player from
+/// nearby. Every 30 s on one enemy, 5 s after his last on a new one.
+fn uriel_due(state: &State, i: usize, enemy: u32, top: u8, now: u64) -> bool {
+    const NEAR: f32 = 10.;
+    let rested = state.trust_session.uriel[i]
+        .is_none_or(|(last, at)| now >= at + if last == enemy { 30 * 60 } else { 5 * 60 });
+    rested
+        && (top == 0
+            || state.combat_rounds().into_iter().flatten().any(|r| {
+                let id = r.opponent.npc_id();
+                r.active()
+                    && id != enemy
+                    && super::physical_party_defender_for(state, id).is_none()
+                    && super::control_position(state, id)
+                        .is_some_and(|at| at.distance(state.player.position) <= NEAR)
+            }))
 }
 
 /// re824: the enemy's statuses the evaluator sees: the control field (the
@@ -1417,6 +1498,7 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
     let burst_open = state.skillchains.burst_remaining() > 0;
     let mut plans = [None; 6];
     let mut retries = Vec::new();
+    let mut due = Vec::new();
     for m in party.members() {
         let i = m as usize - 1;
         let seat = state.trust.seat(m);
@@ -1452,9 +1534,7 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
             if crate::trust_combat::song(spell).is_some() {
                 return t.is_some_and(|t| t.knows(spell, level))
                     && enemy.is_some()
-                    && pb.trust_fx.casting(i).is_none()
-                    && pb.trust_fx.song_casting(i).is_none()
-                    && pb.trust_fx.song_recast(i, spell) == 0;
+                    && sings(state, i, spell);
             }
             // re824: Flash, Paralyze and Slow (`crate::trust_combat`): the
             // control field's enemy statuses, at LandSandBoat's cost.
@@ -1506,13 +1586,10 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
                     && state.tactical.abilities.recast(m as u8, ab) == 0
             })
         };
-        let threshold = t.map_or(1000, |t| match t.tp_trigger {
-            trust::TpTrigger::Asap => 1000,
-            _ => t.tp_threshold,
-        });
         // re824: a gambit's TP move needs the weapon-skill 1,000 TP; the TP
         // settings' own move waits for the Trust's threshold (below).
-        let can_tp = |_: u16| a.tp >= 1000 && enemy.is_some() && reach[i];
+        let can_tp =
+            |s: u16| crate::trust_combat::move_tp(s, a.tp).is_some() && enemy.is_some() && reach[i];
         let retry = &state.trust_session.retry[i];
         let ready = |g: usize| retry.get(g).is_none_or(|at| *at <= now);
         let mut damage: Vec<u16> = match t {
@@ -1529,6 +1606,15 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
         damage.sort_by_key(|s| {
             crate::spellbook::Spell::decode(*s).map_or(0, crate::companion_magic::potency)
         });
+        // The spells the open magic burst takes.
+        let burst: Vec<u16> = damage
+            .iter()
+            .copied()
+            .filter(|s| {
+                crate::spellbook::Spell::decode(*s)
+                    .is_ok_and(|s| state.skillchains.burst(s).is_some())
+            })
+            .collect();
         let slots: Vec<gambit::Member> = members
             .iter()
             .map(|x| gambit::Member {
@@ -1551,22 +1637,35 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
             can_tp_move: &can_tp,
             ready: &ready,
             damage_spells: &damage,
+            burst_spells: &burst,
+            uriel: enemy_id.is_some_and(|id| uriel_due(state, i, id, top, now)),
         };
         let gambits = trust::gambits(&seat);
         let mut choice = gambit::evaluate(&gambits, &ctx);
         // The TP settings (LandSandBoat's setTrustTPSkillSettings): a
         // weapon skill once TP reaches the threshold, when no gambit fired.
         if choice.is_none() {
-            if let Some(t) = t.filter(|t| !t.skills.is_empty()) {
-                let closer = t.tp_trigger == trust::TpTrigger::Closer;
-                if can_tp(0) && a.tp >= threshold && (!closer || skillchain_open || a.tp >= 3000) {
-                    let skill = t.skills[(now as usize / 60) % t.skills.len()];
+            if let Some(t) = t {
+                let moves: Vec<u16> = t.moves(level).collect();
+                if !moves.is_empty()
+                    && can_tp(0)
+                    && t.tp_trigger.acts(a.tp, t.tp_threshold, skillchain_open)
+                {
+                    let skill = moves[(now as usize / 60) % moves.len()];
                     choice = Some((usize::MAX, gambit::Choice::TpMove { skill }));
                 }
             }
         }
         if let Some((index, c)) = choice {
             plans[i] = Some(c);
+            // A gambit's own Uriel Blade starts its check's clock.
+            if let (gambit::Choice::TpMove { skill }, Some(id)) = (c, enemy_id) {
+                if gambits.get(index).is_some()
+                    && crate::trust_combat::signature(skill).is_some_and(|s| s.free)
+                {
+                    due.push((i, (id, now)));
+                }
+            }
             if let Some(g) = gambits.get(index).filter(|g| g.retry > 0) {
                 retries.push((i, index, now + u64::from(g.retry) * 60));
             }
@@ -1576,6 +1675,9 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
         if let Some(slot) = state.trust_session.retry[i].get_mut(index) {
             *slot = at;
         }
+    }
+    for (i, used) in due {
+        state.trust_session.uriel[i] = Some(used);
     }
     state.party_battle.set_plans(plans);
     state.party_battle.set_spell_reach(spell_reach);
@@ -1628,7 +1730,77 @@ fn sing(state: &mut State, m: crate::party::Member, id: u16) {
     log(state, events);
 }
 
-/// re830: the songs' clocks; Ballad's MP every 3 s (the player and the
+/// The rest of an alter ego's area TP move that dealt `n` to the enemy
+/// `main`: the same damage to every other enemy around it (the move's own
+/// radius), and its Flash on each of them. ENGINE: the others take what the
+/// first took.
+fn area_move(
+    state: &mut State,
+    m: crate::party::Member,
+    own: &crate::trust_combat::Signature,
+    n: u16,
+    main: u32,
+) -> Result<(), String> {
+    let row = crate::lsb_battle::tables().mob_skills.get(&own.skill);
+    let radius = row
+        .filter(|r| r.aoe == 1)
+        .and_then(|r| r.radius.parse::<f32>().ok())
+        .unwrap_or(0.);
+    let from = state.party_battle.actor(m).position;
+    let mut hit = vec![main];
+    for mut round in state.combat_rounds().into_iter().flatten() {
+        let id = round.opponent.npc_id();
+        let near = super::control_position(state, id).is_some_and(|at| {
+            at.distance(from) <= radius
+                && state
+                    .collision
+                    .segment_hit(from + Vec3::Y, at + Vec3::Y)
+                    .is_none()
+        });
+        if id == main || !round.active() || !near {
+            continue;
+        }
+        let dealt = round.support_damage(n);
+        super::store_control_round(state, round)?;
+        if dealt > 0 {
+            super::hurt_control_target(state, id, true);
+            super::enmity_damage(state, id, m as u8, dealt);
+        }
+        if round.active() {
+            hit.push(id);
+        }
+        super::award_control_secondary(state, round)?;
+    }
+    if own.flash == 0 || !state.real_magic.control_enabled() {
+        return Ok(());
+    }
+    let spell = crate::spellbook::Spell::Flash;
+    let ticks = (own.flash * 60).min(crate::control_magic::duration(spell));
+    for id in hit {
+        let rounds = state.combat_rounds();
+        control_ops!(state).prepare_pools(&rounds);
+        if control_ops!(state).apply_duration(id, spell, ticks) {
+            let target = trust::enemy_name(
+                state
+                    .npcs
+                    .iter()
+                    .find(|n| n.id == id)
+                    .map_or("", |n| n.name.as_str()),
+            );
+            log(
+                state,
+                [Event::Enfeebled {
+                    spell,
+                    target,
+                    divisor: 1,
+                }],
+            );
+        }
+    }
+    Ok(())
+}
+
+/// re830: the songs' clocks; Paeon's HP and Ballad's MP every 3 s (the player and the
 /// seats, within their caps); a fallen member loses its songs.
 pub(super) fn tick_songs(state: &mut State) {
     if state.health.hp == 0 {
@@ -1639,15 +1811,25 @@ pub(super) fn tick_songs(state: &mut State) {
             state.party_battle.trust_fx.clear_songs(m as usize);
         }
     }
-    let mp = state.party_battle.trust_fx.tick_songs();
-    if mp[0] > 0 {
-        let cap = state.resource_caps().mp;
-        state.magic.mana = state.magic.mana.saturating_add(mp[0]).min(cap);
+    let restored = state.party_battle.trust_fx.tick_songs();
+    let (hp, mp) = restored[0];
+    if hp > 0 || mp > 0 {
+        let caps = state.resource_caps();
+        if state.health.hp > 0 && state.health.hp < caps.hp {
+            state.health.hp = state.health.hp.saturating_add(hp).min(caps.hp);
+        }
+        if state.magic.mana < caps.mp {
+            state.magic.mana = state.magic.mana.saturating_add(mp).min(caps.mp);
+        }
     }
     let party = state.career.party();
     for m in party.members() {
-        if mp[m as usize] > 0 {
-            state.party_battle.refresh_member(party, m, mp[m as usize]);
+        let (hp, mp) = restored[m as usize];
+        if hp > 0 {
+            state.party_battle.restore_member(party, m, hp);
+        }
+        if mp > 0 {
+            state.party_battle.refresh_member(party, m, mp);
         }
     }
 }
@@ -1752,7 +1934,10 @@ pub(super) fn resolve(state: &mut State, event: crate::party_battle::Event) -> R
                 }],
             );
         }
-        E::WeaponSkill(_, skill, n) if n > 0 => {
+        E::WeaponSkill(m, skill, n) if n > 0 => {
+            if let Some(own) = crate::trust_combat::signature(skill) {
+                area_move(state, m, own, n, id)?;
+            }
             if let Some(secs) = crate::trust_combat::tp_move_stun(skill) {
                 let spell = crate::spellbook::Spell::Stun;
                 let ticks = (secs * 60).min(crate::control_magic::duration(spell));
@@ -1914,8 +2099,7 @@ mod tests {
     /// them), Excenmille's Sentinel and Flash.
     #[test]
     fn bard_alter_egos_sing_their_songs_in_a_real_fight() {
-        // re830: Joachim's March and Ballad, Ulmia's Madrigal and Minuet
-        // (LandSandBoat's gambits: each sings what the party lacks).
+        // Ulmia sings Madrigal and Minuet; Joachim, March and what is left.
         let seen = fight(&[911, 914]);
         let any = |needle: &str| seen.iter().any(|l| l.contains(needle));
         assert!(any("begins casting Advancing March"), "{seen:#?}");
@@ -1924,6 +2108,131 @@ mod tests {
         assert!(any("begins casting Sword Madrigal"), "{seen:#?}");
         assert!(any("You gain the effect of Madrigal."), "{seen:#?}");
         assert!(any("gains the effect of"), "a seat in range: {seen:#?}");
+    }
+
+    fn seat_of(h: &Authority, trust: u16) -> usize {
+        h.state.trust.seat_of(trust).expect("called") as usize - 1
+    }
+    /// Alone, Joachim keeps March and Madrigal on himself; a hit does not
+    /// break his song, and he sings nothing more while the two last.
+    #[test]
+    fn joachim_sings_march_and_madrigal_through_the_enemys_blows() {
+        let (mut h, _) = engaged(&[911]);
+        let i = seat_of(&h, 911);
+        let m = crate::party::Member::ALL[i];
+        let mut sung = Vec::new();
+        let mut hurt = 0;
+        for tick in 0..40 * 60 {
+            // The fight goes on however long he sings.
+            if let Some(r) = h.state.as_mut().practice.as_mut() {
+                r.enemy_hp = r.enemy_hp.max(200);
+            }
+            // Nobody needs his cures, and his MP asks for no Ballad.
+            h.state.as_mut().health.hp = h.state().resource_caps().hp;
+            let party = h.state().career.party();
+            h.state.as_mut().party_battle.restore_member(party, m, 9999);
+            h.state.as_mut().party_battle.refresh_member(party, m, 9999);
+            h.advance(1. / 60.).unwrap();
+            if let Some(c) = h.state.party_battle.trust_fx.song_casting(i) {
+                if sung.last() != Some(&c.id) {
+                    sung.push(c.id);
+                }
+                if tick % 120 == 0 {
+                    h.state.as_mut().party_battle.hurt(m, 1);
+                    hurt += 1;
+                }
+            }
+        }
+        assert_eq!(sung, [419, 399]);
+        assert!(hurt > 2);
+        let fx = h.state.party_battle.trust_fx;
+        use crate::trust_combat::SongFamily as F;
+        for r in [0, i + 1] {
+            assert!(fx.song_power(r, F::March) > 0 && fx.song_power(r, F::Madrigal) > 0);
+        }
+        // Below 90 % HP Paeon comes first once a song may be sung.
+        assert!(!sings(h.state(), i, 380), "two of his songs still last");
+        h.state.as_mut().party_battle.trust_fx.clear_songs(i + 1);
+        assert!(sings(h.state(), i, 380));
+    }
+
+    /// Valaineral uses Uriel Blade once the enemy turns on the player, needs
+    /// no TP for it, and lays Flash.
+    #[test]
+    fn valaineral_answers_with_uriel_blade() {
+        let (mut h, enemy) = engaged(&[910]);
+        let i = seat_of(&h, 910);
+        assert!(uriel_due(h.state(), i, enemy, 0, 0));
+        assert!(
+            !uriel_due(h.state(), i, enemy, i as u8 + 1, 0),
+            "he holds it"
+        );
+        h.state.as_mut().trust_session.uriel[i] = Some((enemy, 100));
+        assert!(!uriel_due(h.state(), i, enemy, 0, 100 + 1799));
+        assert!(uriel_due(h.state(), i, enemy, 0, 100 + 1800));
+        assert!(uriel_due(h.state(), i, enemy + 1, 0, 100 + 300));
+        h.state.as_mut().trust_session.uriel[i] = None;
+        let mut seen = false;
+        for _ in 0..60 * 60 {
+            if let Some(r) = h.state.as_mut().practice.as_mut() {
+                r.enemy_hp = r.enemy_hp.max(200);
+            }
+            h.advance(1. / 60.).unwrap();
+            if h.state.battle.entries().iter().any(|e| {
+                matches!(e.kind, crate::battle::Kind::CompanionAction(
+                    crate::party_battle::Event::WeaponSkill(_, 238, n)) if n > 0)
+            }) {
+                seen = true;
+                break;
+            }
+        }
+        assert!(seen, "{:#?}", lines(&h));
+        assert!(h.state.trust_session.uriel[i].is_some());
+        let said = lines(&h);
+        assert!(said.iter().any(|l| l.contains("Uriel Blade")), "{said:#?}");
+        assert!(said.iter().any(|l| l.contains("Flash")), "{said:#?}");
+    }
+
+    /// Shantotto II: never beside Shantotto; she casts and uses her own TP
+    /// moves.
+    #[test]
+    fn shantotto_ii_fights_with_her_own_moves() {
+        let (mut h, _) = engaged(&[1019]);
+        h.state.as_mut().trust.learn(896);
+        assert_eq!(
+            h.state().trust_call_blocker(&Calling::Trust(896)),
+            Some("Shantotto is already in your party")
+        );
+        let (mut cast, mut moved) = (false, false);
+        let m = crate::party::Member::ALL[seat_of(&h, 1019)];
+        // Alone she waits for 2,500 TP, some minutes of blows.
+        for _ in 0..420 * 60 {
+            if let Some(r) = h.state.as_mut().practice.as_mut() {
+                r.enemy_hp = r.enemy_hp.max(400);
+            }
+            let party = h.state().career.party();
+            h.state.as_mut().party_battle.restore_member(party, m, 9999);
+            let full = h.state().resource_caps().hp;
+            h.state.as_mut().health.hp = full;
+            h.advance(1. / 60.).unwrap();
+            for e in h.state.battle.entries() {
+                use crate::party_battle::Event as E;
+                match e.kind {
+                    crate::battle::Kind::CompanionAction(E::SpellHit(_, _, n)) => {
+                        cast |= n > 200;
+                    }
+                    crate::battle::Kind::CompanionAction(E::WeaponSkill(_, s, _)) => {
+                        moved |= [3740, 3742, 3743].contains(&s);
+                    }
+                    _ => {}
+                }
+            }
+            if cast && moved {
+                break;
+            }
+        }
+        let tp = h.state.party_battle.actor(m).tp;
+        assert!(cast && moved, "{cast} {moved} {tp} {:#?}", lines(&h));
     }
 
     /// The steal fixture's Quadav engaged at level 50, its TP at the
@@ -2285,7 +2594,7 @@ mod tests {
         assert!(talk(h.state.as_mut(), shantotto));
         assert_eq!(played(&h), Some((239, None, 529, [0, 0, 0, 0, 0, 0, 0, 1])));
         assert!(h.state.trust.learned(896));
-        assert!(lines(&h).iter().any(|l| l == "You learn Trust: Shantotto!"));
+        assert!(lines(&h).iter().any(|l| l == "Learned Trust: Shantotto!"));
         assert!(!talk(h.state.as_mut(), shantotto), "learned");
     }
 
@@ -2486,6 +2795,16 @@ mod tests {
                 assert!(send(&mut h, Command::Interact), "{name}");
                 assert!(h.state.trust.learned(c.spell), "{name} {:?}", c.item);
                 assert_eq!(h.state.inventory.count(c.item), 0);
+                // The log says so, in the area's own words where it has them.
+                let event = Event::Learned {
+                    spell: c.spell,
+                    zone,
+                };
+                let line = format!("Learned Trust: {}!", trust::trust_name(c.spell));
+                assert!(lines(&h).contains(&line), "{:?}", lines(&h));
+                let kind = crate::battle::Kind::Trust(event);
+                assert!(h.state.battle.entries().iter().any(|e| e.kind == kind));
+                assert!(crate::activity_lines::original(&kind).is_some());
             }
         }
         let (mut h, _) = beside(236, "Clarion Star");
@@ -2526,7 +2845,9 @@ mod tests {
             let of = |o: &crate::objectives::Objective| o.gifts().any(|(i, _)| i == item as u16);
             assert!(crate::objectives::all().iter().any(of), "{item:?}");
         }
-        assert_eq!(crate::roe::category(11).count(), 5);
+        // The shop's five, and Shantotto II's (ENGINE).
+        assert_eq!(crate::roe::category(11).count(), 6);
+        assert!(crate::roe::category(11).any(|o| o.item == Item::CipherShantottoII));
         for offer in crate::roe::category(11) {
             assert!(trust::cipher(offer.item).is_some(), "{:?}", offer.item);
         }

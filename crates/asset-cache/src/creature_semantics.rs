@@ -317,8 +317,9 @@ mod tests {
                 let mut bad = bytes;
                 bad[60] ^= 1;
                 assert!(Sidecar::decode(&bad).is_err());
-                let mut wrong = creature;
-                wrong.character.skeleton.bones[1].translation[0] += 1.;
+                let mut wrong = creature.character;
+                wrong.skeleton.bones[1].translation[0] += 1.;
+                let wrong = crate::creature::Creature::of(wrong);
                 assert!(Sidecar::bake(&wrong, &source).is_err());
                 assert!(decoded.points_for(&wrong).is_err());
             }

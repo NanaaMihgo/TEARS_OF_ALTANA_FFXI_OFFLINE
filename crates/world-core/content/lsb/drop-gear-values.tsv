@@ -3039,6 +3039,8 @@ id	label	sell	category	flags
 15531	Qiqirn Collar	4339	22	-
 15539	Orochi Nodowa	1918	22	-
 15540	Orochi Nodowa +1	5497	22	-
+15541	Homing Ring	0	0	EX,RARE,NOAUCTION,NOSALE
+15542	Return Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15546	Fasting Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 15547	Vilmas Ring	3600	0	EX,RARE,NOAUCTION
 15551	Shikaree Ring	2580	0	EX,NOAUCTION
@@ -3155,6 +3157,9 @@ id	label	sell	category	flags
 15743	Valkyries Clogs	0	0	EX,RARE,NOAUCTION,NOSALE
 15759	Mahant Sandals	1280	21	RARE
 15760	Marabout Sandals	4673	21	RARE
+15761	Chariot Band	0	0	EX,RARE,NOAUCTION,NOSALE
+15762	Empress Band	0	0	EX,RARE,NOAUCTION,NOSALE
+15763	Emperor Band	0	0	EX,RARE,NOAUCTION,NOSALE
 15771	Shining Ring	4366	25	-
 15772	Scintillant Ring	4366	25	-
 15773	Imperial Ring	0	0	EX,RARE,NOAUCTION,NOSALE
@@ -5960,6 +5965,7 @@ id	label	sell	category	flags
 28504	Spellbreaker Earring	0	0	EX,RARE,NOAUCTION,NOSALE
 28526	Tati Earring	0	24	-
 28527	Tati Earring +1	0	24	-
+28540	Warp Ring	0	0	EX,RARE,NOAUCTION,NOSALE
 28542	Rhodium Ring	0	25	-
 28543	Rhodium Ring +1	0	25	-
 28546	Capacity Ring	0	0	EX,RARE,NOAUCTION,NOSALE

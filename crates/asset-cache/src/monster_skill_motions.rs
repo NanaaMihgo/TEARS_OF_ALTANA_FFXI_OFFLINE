@@ -143,6 +143,22 @@ impl ModelMotions {
             .iter()
             .find(|c| answers(want, c.tag))
     }
+    /// Every part of the clip a request for `want` in effect file `file`
+    /// plays (an alter ego's rig keeps a clip in up to three: `??0`, `??1`,
+    /// `??2`), the lowest first; empty: none.
+    pub fn clips(&self, file: u32, want: [u8; 4]) -> Vec<Motion> {
+        let mut parts: Vec<Motion> = self
+            .files
+            .iter()
+            .find(|(f, _)| *f == file)
+            .into_iter()
+            .flat_map(|(_, clips)| clips)
+            .filter(|c| answers(want, c.tag))
+            .cloned()
+            .collect();
+        parts.sort_by_key(|c| c.tag);
+        parts
+    }
 }
 
 pub fn read(path: &Path) -> Result<MonsterSkillMotions> {
@@ -158,7 +174,7 @@ pub fn write(path: &Path, motions: &MonsterSkillMotions) -> Result<()> {
     crate::area::write_payload(path, &motions.encode()?)
 }
 
-fn read_file(root: &Path, files: &FileTables, id: u32) -> Result<Vec<u8>> {
+pub(crate) fn read_file(root: &Path, files: &FileTables, id: u32) -> Result<Vec<u8>> {
     let path = root.join(
         files
             .resolve(id as usize)
@@ -173,7 +189,7 @@ fn read_file(root: &Path, files: &FileTables, id: u32) -> Result<Vec<u8>> {
         .map_err(|e| e.to_string())?;
     Ok(bytes)
 }
-fn bones_of(bytes: &[u8]) -> Result<usize> {
+pub(crate) fn bones_of(bytes: &[u8]) -> Result<usize> {
     let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
     let mut skeletons = records.iter().filter(|r| r.declared & 0x7f == 0x29);
     let skeleton = skeletons.next().ok_or("monster model lacks a skeleton")?;
@@ -199,12 +215,14 @@ pub struct Resolved {
 /// Bake one model (`model`, converted `identity`) for the given monster TP
 /// animations: each effect file's op 0x05 requests, resolved in the effect
 /// file's own clips, then the model's. A clip that does not fit the model's
-/// skeleton is refused.
+/// skeleton is refused. `parts`: every part of a clip kept in parts (the
+/// alter egos' rigs), not its first alone.
 pub fn bake_model(
     root: &Path,
     model: u16,
     identity: u64,
     animations: &[u16],
+    parts: bool,
 ) -> Result<(ModelMotions, Vec<Resolved>)> {
     let files = FileTables::open(root).map_err(|e| e.to_string())?;
     let model_bytes = read_file(root, &files, formats::ftable::model_slot(model))?;
@@ -235,29 +253,34 @@ pub fn bake_model(
         };
         let mut clips: Vec<Motion> = Vec::new();
         for want in crate::action_motions::requested(&entry) {
-            let found = own
-                .iter()
-                .find(|c| answers(want, c.tag))
-                .map(|c| (c, true))
-                .or_else(|| {
-                    model_clips
-                        .iter()
-                        .find(|c| answers(want, c.tag))
-                        .map(|c| (c, false))
-                });
-            let Some((clip, in_file)) = found else {
+            let limit = if parts { usize::MAX } else { 1 };
+            let of = |clips: &'_ [Motion]| -> Vec<Motion> {
+                clips
+                    .iter()
+                    .filter(|c| answers(want, c.tag))
+                    .take(limit)
+                    .cloned()
+                    .collect()
+            };
+            let (found, in_file) = match of(&own) {
+                found if found.is_empty() => (of(&model_clips), false),
+                found => (found, true),
+            };
+            if found.is_empty() {
                 resolved.missing.push(want);
                 continue;
-            };
-            crate::original_armory::valid_clip(clip, bones)
-                .map_err(|e| format!("file {file} clip {:?}: {e}", clip.tag))?;
-            resolved.clips.push((want, clip.tag, in_file));
-            if !clips.iter().any(|c| c.tag == clip.tag) {
-                clips.push(Motion {
-                    record_offset: 0,
-                    header_word: 0,
-                    ..clip.clone()
-                });
+            }
+            for clip in found {
+                crate::original_armory::valid_clip(&clip, bones)
+                    .map_err(|e| format!("file {file} clip {:?}: {e}", clip.tag))?;
+                resolved.clips.push((want, clip.tag, in_file));
+                if !clips.iter().any(|c| c.tag == clip.tag) {
+                    clips.push(Motion {
+                        record_offset: 0,
+                        header_word: 0,
+                        ..clip
+                    });
+                }
             }
         }
         if !clips.is_empty() {
@@ -550,7 +573,7 @@ mod tests {
         let root = std::path::PathBuf::from(root);
         let rows = crate::monster_models::table().unwrap();
         let row = crate::monster_models::lookup(&rows, "Wild Rabbit").unwrap();
-        let (model, report) = bake_model(&root, 268, row.identity, &[1, 2, 3]).unwrap();
+        let (model, report) = bake_model(&root, 268, row.identity, &[1, 2, 3], false).unwrap();
         assert_eq!(model.bones, 52);
         assert_eq!(model.files.len(), 3);
         let foot = &report[0];

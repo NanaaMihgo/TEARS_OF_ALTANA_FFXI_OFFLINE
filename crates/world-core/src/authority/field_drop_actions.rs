@@ -66,6 +66,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         super::quest_log_actions::play_with(state, guard.zone, actor, guard.event, params);
         return true;
     }
+    // An experience band traded to the guard is recharged.
+    if super::conquest_actions::recharge(state) {
+        return true;
+    }
     // Crystals traded to the guard are a donation, not a call for Signet.
     if super::rank_point_actions::trade(state) {
         let bar = state.rank_line().unwrap_or_default();
@@ -111,7 +115,10 @@ pub(super) fn decline(state: &mut State, before: crate::conquest::Record, option
 }
 
 /// An outpost's Conquest Overseer of the character's nation bestows Signet
-/// as it registers the outpost (ENGINE POLICY: every region allied).
+/// as it registers the outpost (ENGINE POLICY: every region allied): its
+/// owned conquest event plays, as a gate guard's does, and another answer
+/// withdraws the Signet. The engine's menu of its stock and services is open
+/// again when the event ends ([`outpost_menu`]).
 pub(super) fn overseer(state: &mut State, site: &crate::warp_network::Site) {
     let crate::warp_network::Role::Overseer(_, nation) = site.role else {
         return;
@@ -119,9 +126,40 @@ pub(super) fn overseer(state: &mut State, site: &crate::warp_network::Site) {
     if nation != crate::warp_network::Nation::of(state.career.campaign()) {
         return;
     }
+    if super::conquest_actions::recharge(state) {
+        return;
+    }
+    let before = state.conquest;
     let page = bestow(state);
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == site.id) {
         npc.pages.push(page);
+    }
+    let (nation, rank) = nation_rank(state);
+    let event = crate::conquest::outpost_event(nation);
+    let params = crate::conquest::outpost_params(nation, rank, state.conquest.points(nation));
+    super::quest_log_actions::play_with(state, site.at.zone, site.id, event, params);
+    state.event_answer = Some(crate::event_answer::Pending {
+        zone: site.at.zone,
+        event,
+        serial: state.resident_talk.map_or(0, |c| c.serial),
+        actor: site.id,
+        keeps: crate::event_answer::Keeps::Is(SIGNET_OPTION),
+        otherwise: crate::event_answer::Otherwise::Signet { before },
+    });
+}
+
+/// `actor`'s Signet event ended: an outpost overseer's menu opens again.
+pub(super) fn outpost_menu(state: &mut State, actor: u32) {
+    let site = state
+        .area
+        .as_ref()
+        .and_then(|a| crate::warp_network::site_for(a.binding().area_ordinal, actor));
+    if site.is_some_and(|s| matches!(s.role, crate::warp_network::Role::Overseer(..))) {
+        let talkable = state.talkable();
+        let at = state.player.position;
+        state
+            .conversation
+            .open_talk(&state.collision, at, &talkable, Some(actor));
     }
 }
 

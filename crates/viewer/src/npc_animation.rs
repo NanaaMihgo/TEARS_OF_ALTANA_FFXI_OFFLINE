@@ -159,9 +159,97 @@ impl PetSlot {
     }
 }
 
+/// An alter ego's cast as its body shows it: its model's (else its race's)
+/// start routine, held to the end of the casting time, then its release.
+/// Every clip plays at its own length on the host clock, however long the
+/// cast takes.
+#[derive(Clone, Default)]
+struct SeatCast {
+    seen: avatar::OtherCast,
+    shown: Option<(avatar::CastPhase, u16)>,
+    /// The routine's clips in order, each from its own start tick; one that
+    /// follows another takes over from it without returning to the stance.
+    steps: Vec<CreatureAction>,
+}
+impl SeatCast {
+    /// Follow the cast under way (`cast`: its id, the ticks cast and its
+    /// casting time) at tick `now`; `motions` finds a spell's motions.
+    fn follow(
+        &mut self,
+        cast: Option<(u16, u16, u16)>,
+        now: u64,
+        motions: impl FnOnce(u16) -> Option<asset_cache::original_cast::Motions>,
+    ) {
+        use avatar::CastPhase as Phase;
+        let shown = self.seen.show(
+            cast.map(|(id, done, total)| (id, total.saturating_sub(done))),
+            now,
+        );
+        if shown == self.shown {
+            return;
+        }
+        self.shown = shown;
+        match shown {
+            Some((Phase::Casting, id)) => {
+                self.steps = motions(id).map_or(Vec::new(), |m| {
+                    Self::routine(&m.clips, m.start.steps(), now, true)
+                });
+            }
+            Some((Phase::Released, id)) if !self.steps.is_empty() => {
+                self.steps = motions(id).map_or(Vec::new(), |m| {
+                    Self::routine(&m.clips, m.release.steps(), now, false)
+                });
+            }
+            Some((Phase::Interrupted, _)) => {
+                for step in &mut self.steps {
+                    step.cut = Some(now);
+                }
+            }
+            _ => {}
+        }
+    }
+    /// `steps` from tick `now`: a start routine's last clip is held (it
+    /// loops) until the cast ends; a release takes over at once.
+    fn routine(
+        clips: &[formats::motion::Motion],
+        steps: &[asset_cache::original_states::Step],
+        now: u64,
+        hold: bool,
+    ) -> Vec<CreatureAction> {
+        let last = steps.len().saturating_sub(1);
+        steps
+            .iter()
+            .enumerate()
+            .filter_map(|(i, step)| {
+                let mut parts = clips
+                    .iter()
+                    .filter(|c| c.tag[..3] == step.family())
+                    .map(|c| std::sync::Arc::new(c.clone()))
+                    .collect::<Vec<_>>();
+                let clip = parts.pop()?;
+                Some(CreatureAction {
+                    clip,
+                    legs: parts,
+                    step: *step,
+                    started: now + u64::from(step.start()),
+                    own: true,
+                    hold: hold && i == last,
+                    chained: i > 0 || !hold,
+                    until: None,
+                    cut: None,
+                })
+            })
+            .collect()
+    }
+    /// The clip playing at tick `now` and its (frame, weight).
+    fn sample(&self, now: u64) -> Option<(&CreatureAction, (f32, f32))> {
+        let step = self.steps.iter().rev().find(|s| s.started <= now)?;
+        step.sample(now).map(|s| (step, s))
+    }
+}
+
 /// re823: an alter ego's own rig in a companion seat, posed from the seat's
-/// battle state (idle, run, attack, death; casting uses the attack clip as
-/// the companion bodies' casting gesture does).
+/// battle state (idle, run, attack, casting, death).
 #[derive(Clone)]
 pub struct SeatRig {
     pub rig: std::sync::Arc<Creature>,
@@ -174,6 +262,7 @@ pub struct SeatRig {
     /// clip, `npc_body::trust_skill_motions`), and the host tick.
     action: Option<CreatureAction>,
     action_tick: u64,
+    cast: SeatCast,
     /// A melee swing's strike clip is playing (through the seat's swing
     /// clock and on to the clip's end), as a monster's does.
     swinging: bool,
@@ -187,14 +276,16 @@ impl SeatRig {
             frame: 0.,
             action: None,
             action_tick: 0,
+            cast: SeatCast::default(),
             swinging: false,
         }
     }
-    /// re830: the playing TP-move clip and its (frame, weight) now.
+    /// re830: the playing TP-move or casting clip and its (frame, weight) now.
     fn action_sample(&self) -> Option<(&CreatureAction, (f32, f32))> {
         self.action
             .as_ref()
             .and_then(|a| a.sample(self.action_tick).map(|s| (a, s)))
+            .or_else(|| self.cast.sample(self.action_tick))
     }
     fn posed(&self) -> Result<MeshData, CharacterError> {
         match self.action_sample() {
@@ -393,15 +484,19 @@ impl Pace {
 #[derive(Clone)]
 pub struct CreatureAction {
     clip: std::sync::Arc<formats::motion::Motion>,
-    /// The clip's lower-body part, when the family is kept in a player
-    /// race's parts (an alter ego playing its race's own clip).
-    legs: Option<std::sync::Arc<formats::motion::Motion>>,
+    /// The clip's other parts below it (the legs first), when the family is
+    /// kept in parts (an alter ego playing its race's own clip).
+    legs: Vec<std::sync::Arc<formats::motion::Motion>>,
     step: asset_cache::original_states::Step,
     started: u64,
     /// The body's own routine clip (the Mog House moogle's job-change
     /// motion), not part of a battle action scene: it plays to its end
     /// whether or not an action scene is open.
     own: bool,
+    /// An own clip that loops until it is ended, whatever its loop count.
+    hold: bool,
+    /// It takes over from the clip before it: at full weight from its start.
+    chained: bool,
     /// The host tick an own looping clip (loop count 0) was ended at; it
     /// loops until then, then blends out.
     until: Option<u64>,
@@ -415,8 +510,8 @@ impl CreatureAction {
     /// same share of their own length.
     fn layers(&self, frame: f32) -> Vec<(&formats::motion::Motion, f32)> {
         let last = |c: &formats::motion::Motion| f32::from(c.frame_count.saturating_sub(1).max(1));
-        let mut out = Vec::with_capacity(2);
-        if let Some(legs) = &self.legs {
+        let mut out = Vec::with_capacity(self.legs.len() + 1);
+        for legs in &self.legs {
             out.push((&**legs, frame / last(&self.clip) * last(legs)));
         }
         out.push((&*self.clip, frame));
@@ -431,7 +526,7 @@ impl CreatureAction {
         };
         let t = now.checked_sub(self.started)? as f32;
         let d = f32::from(self.step.duration().max(1));
-        let looping = self.own && self.step.loops() == 0;
+        let looping = self.own && (self.hold || self.step.loops() == 0);
         let total = if looping {
             self.until
                 .map_or(f32::INFINITY, |u| u.saturating_sub(self.started) as f32)
@@ -451,7 +546,7 @@ impl CreatureAction {
         };
         let frame = fraction * f32::from(self.clip.frame_count.saturating_sub(1).max(1));
         let blend_in = f32::from(self.step.blend_in());
-        let w_in = if blend_in == 0. {
+        let w_in = if blend_in == 0. || self.chained {
             1.
         } else {
             (t / blend_in).min(1.)
@@ -1200,6 +1295,16 @@ impl Playback {
             ),
         }
     }
+    /// The race cast motion cache, for a companion's body and an alter ego
+    /// on a player race's bones.
+    pub fn install_cast_motions(
+        &mut self,
+        motions: Option<&std::sync::Arc<asset_cache::original_cast::CastMotions>>,
+    ) {
+        if let Self::Companion { playback, .. } = self {
+            playback.install_cast_motions(motions);
+        }
+    }
     /// re714: the action clip cache for PC-bodied actors.
     pub fn install_action_motions(
         &mut self,
@@ -1233,11 +1338,16 @@ impl Playback {
                 }
                 let identity = r.rig.identity()?;
                 let own = crate::npc_body::trust_skill_motions()
-                    .and_then(|m| m.model(identity)?.clip(file, request.tag).cloned());
+                    .map(|m| {
+                        let model = m.model(identity);
+                        model.map_or(Vec::new(), |m| m.clips(file, request.tag))
+                    })
+                    .and_then(|mut parts| Some((parts.pop()?, parts)));
                 // A weapon skill or a job ability is the race's: its bank or
                 // its movement files hold the clip, in two parts.
                 let (legs, clip) = match own {
-                    Some(clip) => (None, clip),
+                    // The model's own clip, in the parts it keeps it in.
+                    Some((clip, parts)) => (parts, clip),
                     None => {
                         let [legs, upper] = r
                             .race
@@ -1248,7 +1358,7 @@ impl Playback {
                                     String::from_utf8_lossy(&request.tag)
                                 )
                             })?;
-                        (Some(legs), upper)
+                        (vec![legs], upper)
                     }
                 };
                 let step = asset_cache::action_motions::step(request)
@@ -1256,7 +1366,9 @@ impl Playback {
                     .ok_or("unsupported op05 clip mode (forever loop or half clip)")?;
                 r.action = Some(CreatureAction {
                     clip: std::sync::Arc::new(clip),
-                    legs: legs.map(std::sync::Arc::new),
+                    legs: legs.into_iter().map(std::sync::Arc::new).collect(),
+                    hold: false,
+                    chained: false,
                     step,
                     started,
                     own: false,
@@ -1301,7 +1413,9 @@ impl Playback {
                     .ok_or("unsupported op05 clip mode (forever loop or half clip)")?;
                 *action = Some(CreatureAction {
                     clip: std::sync::Arc::new(clip.clone()),
-                    legs: None,
+                    legs: Vec::new(),
+                    hold: false,
+                    chained: false,
                     step,
                     started,
                     own: false,
@@ -1332,7 +1446,9 @@ impl Playback {
         }
         *action = Some(CreatureAction {
             clip: std::sync::Arc::new(clip.clone()),
-            legs: None,
+            legs: Vec::new(),
+            hold: false,
+            chained: false,
             step,
             started,
             own: true,
@@ -1636,10 +1752,25 @@ impl Playback {
             Self::Companion {
                 member,
                 rig: Some(r),
-                ..
+                playback,
             } => {
                 let actor = state.party_battle.actor(*member);
-                let cast = state.party_battle.casting_pose(*member);
+                let identity = r.rig.identity().ok();
+                let race = r.race;
+                let casting = state.party_battle.casting(*member).filter(|_| actor.hp > 0);
+                r.cast.follow(casting, r.action_tick, |id| {
+                    let kind = asset_cache::original_cast::kind(id);
+                    crate::npc_body::trust_cast_motions()
+                        .and_then(|m| m.model(identity?)?.motions(kind).cloned())
+                        .or_else(|| {
+                            // Its race's own; a song without its instrument.
+                            let family = kind.motion_with(Some(0))?;
+                            playback.race_cast(race?, family).cloned()
+                        })
+                });
+                if actor.hp == 0 {
+                    r.cast.steps.clear();
+                }
                 let (next, exact) = if state.party_battle.used() && actor.hp == 0 {
                     (Motion::Downed, None)
                 } else if actor.swing != u16::MAX {
@@ -1652,13 +1783,8 @@ impl Playback {
                             r.rig.frames_per_tick(Motion::Strike)?,
                         )),
                     )
-                } else if let Some(t) = cast {
-                    // The casting gesture stays fitted to its 30 phases.
-                    (
-                        Motion::Strike,
-                        Some(swing_frame(t, r.rig.period(Motion::Strike)?)),
-                    )
                 } else if r.swinging
+                    && casting.is_none()
                     && r.motion == Motion::Strike
                     && r.frame < r.rig.period(Motion::Strike)?
                     && !actor.moving
@@ -1680,7 +1806,10 @@ impl Playback {
                 {
                     r.action = None;
                 }
-                let playing = r.action.is_some();
+                if r.cast.sample(r.action_tick).is_none() {
+                    r.cast.steps.clear();
+                }
+                let playing = r.action.is_some() || !r.cast.steps.is_empty();
                 let old = (r.motion, r.frame);
                 if r.motion != next {
                     r.motion = next;
@@ -1728,6 +1857,12 @@ impl Playback {
                     actor.moving,
                     dt,
                 );
+                // A body with its race's casting routines plays them; the
+                // legacy bodies keep their gesture.
+                let casts = playback.follow_cast(
+                    state.party_battle.casting(*member).filter(|_| actor.hp > 0),
+                    state.clock.ticks(),
+                );
                 playback.update_action(
                     actor.moving,
                     active,
@@ -1743,7 +1878,11 @@ impl Playback {
                                 / world_core::medicine::ACTIVATION)
                                 .min(29)
                         })
-                        .or_else(|| state.party_battle.casting_pose(*member))
+                        .or_else(|| {
+                            (!casts)
+                                .then(|| state.party_battle.casting_pose(*member))
+                                .flatten()
+                        })
                         .or_else(|| (actor.swing != u16::MAX).then_some(actor.swing)),
                 )
             }
@@ -2154,7 +2293,9 @@ mod tests {
         };
         let mut talk = CreatureAction {
             clip: clip.clone(),
-            legs: None,
+            legs: Vec::new(),
+            hold: false,
+            chained: false,
             step: step(0),
             started: 100,
             own: true,
@@ -2176,7 +2317,9 @@ mod tests {
         // A one-shot own clip ends by itself.
         let job = CreatureAction {
             clip,
-            legs: None,
+            legs: Vec::new(),
+            hold: false,
+            chained: false,
             step: step(1),
             started: 100,
             own: true,
@@ -2273,6 +2416,88 @@ mod tests {
             assert_ne!(moved, still, "{file}");
             assert!(body.mesh().is_ok());
         }
+    }
+    /// An alter ego's cast plays its start clip at the clip's own length and
+    /// holds it, an eight second song as a two second cure, then its release;
+    /// an interrupted one gives way.
+    #[test]
+    fn an_alter_ego_casts_at_the_clips_own_rate() {
+        use asset_cache::original_cast::{kind, CastMotions, Family, Motions};
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        // Joachim's own song and healing motions, Shantotto II's black magic,
+        // and a player race's, which an alter ego without its own takes.
+        let model = |id| {
+            asset_cache::trust_cast_motions::bake(root, id, 1)
+                .unwrap()
+                .0
+        };
+        let race = CastMotions {
+            entries: asset_cache::original_cast::load(root, formats::pc_tables::LookRace::Galka)
+                .unwrap()
+                .into_iter()
+                .map(|m| (formats::pc_tables::LookRace::Galka, m))
+                .collect(),
+        };
+        let galka = race.get(formats::pc_tables::LookRace::Galka, Family::White);
+        let cases: [(u16, u16, Motions); 4] = [
+            (419, 480, model(3015).motions(kind(419)).unwrap().clone()),
+            (1, 120, model(3015).motions(kind(1)).unwrap().clone()),
+            (144, 30, model(3110).motions(kind(144)).unwrap().clone()),
+            (1, 120, galka.unwrap().clone()),
+        ];
+        for (spell, total, motions) in cases {
+            let mut cast = super::SeatCast::default();
+            let mut before: Option<([u8; 4], f32)> = None;
+            let mut steady = 0;
+            for t in 0..total {
+                cast.follow(Some((spell, t, total)), 100 + u64::from(t), |_| {
+                    Some(motions.clone())
+                });
+                let now = 100 + u64::from(t);
+                let (step, (frame, weight)) = cast.sample(now).expect("casting");
+                assert!((0. ..=1.).contains(&weight));
+                assert!(motions
+                    .start
+                    .steps()
+                    .iter()
+                    .any(|s| s.family() == step.clip.tag[..3]));
+                // A tick moves the clip by its own share, or starts it again.
+                let rate = f32::from(step.clip.frame_count - 1) / f32::from(step.step.duration());
+                if let Some((tag, at)) = before {
+                    if tag == step.clip.tag && frame > at {
+                        assert!(
+                            (frame - at - rate).abs() < 1e-2,
+                            "{spell} {t}: {at} {frame}"
+                        );
+                        steady += 1;
+                    }
+                }
+                before = Some((step.clip.tag, frame));
+            }
+            assert!(steady > total / 2, "{spell}: {steady}");
+            let end = 100 + u64::from(total);
+            cast.follow(None, end, |_| Some(motions.clone()));
+            let (step, (_, weight)) = cast.sample(end).expect("the release");
+            assert_eq!(step.clip.tag[..3], motions.release.steps()[0].family());
+            assert_eq!(weight, 1., "it takes over from the held clip");
+            let mut now = end;
+            while cast.sample(now).is_some() {
+                now += 1;
+                cast.follow(None, now, |_| Some(motions.clone()));
+                assert!(now < end + 600, "{spell}: the release ends");
+            }
+        }
+        let motions = race.entries[0].1.clone();
+        let mut cast = super::SeatCast::default();
+        for t in 0..30 {
+            cast.follow(Some((1, t, 120)), u64::from(t), |_| Some(motions.clone()));
+        }
+        cast.follow(None, 30, |_| Some(motions.clone()));
+        assert!(cast.sample(32).is_some());
+        assert!(cast.sample(30 + super::CreatureAction::CUT).is_none());
     }
     #[test]
     fn a_change_of_motion_fades_in_smoothly_and_ends() {

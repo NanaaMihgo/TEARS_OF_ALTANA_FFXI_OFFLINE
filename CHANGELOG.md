@@ -28,7 +28,60 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
+
+**New in rc25** (needs a rebuild of the game).
+
+- Resting gives HP and MP together, every two seconds: 5 and one more each
+  time. MP came only after twenty seconds and then every ten. Clear Mind and
+  gear add to it as before.
+- /heal works during a fight: the weapon is put away, and a hit that lands
+  ends the rest.
+- Equipment no longer stacks. Each piece takes a place and a row of its own;
+  arrows, bolts, bullets, thrown ammunition, bait and jugs still stack. A bag
+  with stacked equipment from an older version keeps all of it.
+- Monsters' area attacks reach everyone in their range. Bomb Toss, Fireball
+  and others that burst around their target hit everyone near it, and most
+  derived area moves reached only one yalm. Ranges follow the original's data.
+- Damage by a monster's weapon skill or spell on a party member is one line in
+  the chat, not two.
+- Smoother play, above all where many monsters are about and in dungeons. The
+  world's own step spent nearly half its time on one slow search for walls; a
+  monster coming into range held the picture for a moment, and arriving in an
+  area for up to a second. All three are fast now.
+- The Grounds Tome of Garlaige Citadel offers its training regimes; its field
+  practice and supplies are on the last row.
+- Trusts play their real casting and singing motions instead of a slow weapon
+  swing, and their weapon skills move the whole body.
+- Joachim sings: March and Madrigal, with Paeon, Ballad, Minuet and Minne when
+  needed. Hits no longer interrupt a Trust's spells.
+- Valaineral uses Uriel Blade to protect you.
+- Kukki-Chebukki, Ingrid, Nashmeira, Ovjang, Halver and King of Hearts cast
+  their spells.
+- New Trust: Shantotto II. Her cipher costs 500 sparks at the Records of
+  Eminence shops.
+- The chat log says when you learn a Trust.
+- Burning Circles look like the original's glowing sigil on the ground.
+- Mission battlefields play their cutscenes on entry and after the win.
+- Battlefields start you at the original starting place, away from the
+  enemies, with time to prepare.
+- No more invisible line in arenas: leave through the circle inside, even
+  during a fight.
+- Mission battlefields apply their level limit (25 for the rank 2 fights) to
+  you and your companions, and lift it afterwards.
+- A new nation rank is shown in large letters after the cutscenes.
+- Both Heir to the Light battles can be entered again, and Monarch Linn's
+  entrance tunnel can be walked.
+- Conquest guards name every item in their lists and questions, with its icon
+  and description. They list four Trust ciphers too.
+- Centurion's Scale Mail and many other pieces of armour are no longer
+  invisible.
+- Events no longer show an empty message box while nobody speaks (Modern
+  interface).
+- Every conquest guard and outpost overseer casts Signet with the original
+  motion and effect.
+- The Chariot, Empress and Emperor Bands can be bought and recharged, one each
+  Vana'diel week. The Return, Homing and Warp Rings are sold and work.
 
 **New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
 are here.

@@ -696,12 +696,13 @@ mod tests {
         assert_eq!(decoded.stacks, bag.stacks);
         assert_eq!(decoded.loadout, bag.loadout);
         assert_eq!(Wallet::decode(&wallet.encode()).unwrap(), wallet);
-        // A full stack takes no more; the worn piece is not sold.
-        assert!(bag.add(item, 98));
+        // A full bag takes no more; the worn piece is not sold.
+        let room = (bag.capacity() - bag.used()) as u16;
+        assert!(bag.add(item, room));
         let before = (bag, wallet);
         assert!(shop.trade(&mut bag, &mut wallet, item, 1, false).is_err());
         assert_eq!((bag, wallet), before);
-        assert!(bag.remove(item, 98));
+        assert!(bag.remove(item, room));
         assert!(shop.trade(&mut bag, &mut wallet, item, 1, true).is_err());
         let a = area(WEAPON_SUPPLIER);
         let ranged_shop =
@@ -760,13 +761,14 @@ mod tests {
             bag.validate(Journey::Available).unwrap();
             bag.loadout.validate(bag, c).unwrap();
             assert_eq!(Bag::decode(&bag.encode(), Journey::Available).unwrap(), bag);
-            assert!(bag.add(row.item, 97));
+            let room = (bag.capacity() - bag.used()) as u16;
+            assert!(bag.add(row.item, room));
             let before = (bag, wallet);
             assert!(shop
                 .trade(&mut bag, &mut wallet, row.item, 1, false)
                 .is_err());
             assert_eq!((bag, wallet), before);
-            assert!(bag.remove(row.item, 97));
+            assert!(bag.remove(row.item, room));
             assert!(bag.equip_slot(left, None, c));
             assert_eq!(bag.equipped(right), Some(row.item));
             assert_eq!(bag.count(row.item), 2);

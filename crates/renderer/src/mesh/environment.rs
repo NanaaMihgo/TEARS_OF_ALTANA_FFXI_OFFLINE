@@ -230,13 +230,14 @@ mod tests {
             colour,
             clamp: false,
         };
+        // Software adapters blend a little of the other texel in.
         let red = centre(Some(map(0.25, [1.; 3])));
-        assert!(red[0] > 240 && red[1] < 10 && red[2] < 10, "{red:?}");
+        assert!(red[0] > 240 && red[1] < 20 && red[2] < 20, "{red:?}");
         let blue = centre(Some(map(0.75, [1.; 3])));
-        assert!(blue[2] > 240 && blue[0] < 10 && blue[1] < 10, "{blue:?}");
+        assert!(blue[2] > 240 && blue[0] < 20 && blue[1] < 20, "{blue:?}");
         // The colour factor scales the map (linear 0.5: sRGB about 188).
         let half = centre(Some(map(0.25, [0.5; 3])));
-        assert!(half[0].abs_diff(188) <= 3 && half[2] < 10, "{half:?}");
+        assert!(half[0].abs_diff(188) <= 3 && half[2] < 20, "{half:?}");
         // A map naming an image the surface lacks draws nothing.
         let none = centre(Some(EnvironmentMap {
             image: 2,

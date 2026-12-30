@@ -125,6 +125,11 @@ pub struct Cutscene {
     action_visuals_seen: usize,
     action_visuals_presented: usize,
     action_visuals_unpresented: Vec<String>,
+    /// The cast release a performer's action visual names (the original's
+    /// `main` calls `sh??`), by performer, and its start on the event clock.
+    releases: std::collections::HashMap<u32, (asset_cache::original_cast::Family, f32)>,
+    /// The races' cast motions, for `releases` (play sets them).
+    pub cast_motions: Option<Arc<asset_cache::original_cast::CastMotions>>,
     /// The last drawn camera, for update 2E distance fades.
     effects_view: Option<(Mat4, Vec3)>,
     /// Event action reactions awaiting their event tick: (tick, request).
@@ -436,7 +441,12 @@ impl Cutscene {
         ))?;
         // Packaged play certifies scenes individually; an uncertified scene
         // keeps the non-strict path rather than refusing (and aborting) it.
-        let mut certified = event_motion::strict_scene(request.file(), request.event)?;
+        // A conquest guard's event is never one: it is a talk whose menus run
+        // to its end by the player's choices, and the guard's Signet is cast
+        // on the non-strict path (`releases`).
+        let guard = u16::try_from(request.zone)
+            .is_ok_and(|z| world_core::conquest::guard_event(z, request.event));
+        let mut certified = !guard && event_motion::strict_scene(request.file(), request.event)?;
         let mut named_host = if certified {
             event_motion::Host::environment()?
         } else {
@@ -701,6 +711,8 @@ impl Cutscene {
             action_visuals_seen: 0,
             action_visuals_presented: 0,
             action_visuals_unpresented: Vec::new(),
+            releases: Default::default(),
+            cast_motions: None,
             effects_view: None,
             event_reactions: Vec::new(),
             reactions_seen: 0,
@@ -992,8 +1004,14 @@ impl Cutscene {
             self.player.refuse_named_tasks(error);
         }
         if let Err(error) = self.service_actor_effects(own_body.as_deref(), npcs) {
-            log::error!("Event actor effects refused: {error}");
-            self.player.refuse_named_tasks(error);
+            if self.named_host.is_some() {
+                log::error!("Event actor effects refused: {error}");
+                self.player.refuse_named_tasks(error);
+            } else {
+                // A scene off the strict path goes on without them.
+                log::warn!("Event actor effects unavailable: {error}");
+                self.actor_effects = None;
+            }
         }
     }
     /// Play event action reactions on their recipients' event bodies at the
@@ -1071,11 +1089,12 @@ impl Cutscene {
         own_body: Option<&crate::avatar::Playback>,
         npcs: &[crate::SceneNpc],
     ) -> Result<(), String> {
-        let (Some(effects), Some(host)) = (self.actor_effects.as_mut(), self.named_host.as_ref())
-        else {
+        let Some(effects) = self.actor_effects.as_mut() else {
             return Ok(());
         };
-        for action in &host.actions()[self.actor_effects_started.min(host.actions().len())..] {
+        let host = self.named_host.as_ref();
+        let actions = host.map_or(&[][..], |h| h.actions());
+        for action in &actions[self.actor_effects_started.min(actions.len())..] {
             // A start with no effects key stays reported as unpresented.
             let Some(key) = action.key else {
                 continue;
@@ -1090,7 +1109,7 @@ impl Cutscene {
                 action.seed,
             )?;
         }
-        self.actor_effects_started = host.actions().len();
+        self.actor_effects_started = actions.len();
         // SPEC-event-player-bank-7d: `main` of file W + 5112 on the player.
         // No runtime cache holds that owned file, so the event host resolves
         // no program for it: the start presents the baked event-bank entry of
@@ -1101,6 +1120,9 @@ impl Cutscene {
         // reason.
         let banks = self.player.player_bank_starts();
         for start in &banks[self.player_banks_seen.min(banks.len())..] {
+            let Some(host) = host else {
+                break;
+            };
             let unpresented = &mut self.player_banks_unpresented;
             let mut refuse = |reason: String| {
                 if unpresented.len() < 4096 {
@@ -1205,14 +1227,22 @@ impl Cutscene {
             // Nothing in the event waits on or stops an action visual, so a
             // program the event scheduler refuses stays not presented, with
             // the refusal, and the scene goes on.
-            let started =
-                match host.action_visual_start(program, [start.source, start.target], start.tick) {
-                    Ok(started) => started,
-                    Err(error) => {
-                        refuse(error);
-                        continue;
-                    }
-                };
+            let started = match event_motion::action_visual_start(
+                program,
+                [start.source, start.target],
+                start.tick,
+                host.map_or((0, &[]), |h| h.starts()),
+            ) {
+                Ok(started) => started,
+                Err(error) => {
+                    refuse(error);
+                    continue;
+                }
+            };
+            if let Some((family, at)) = release(&started.evaluation.calls) {
+                self.releases
+                    .insert(start.source, (family, started.tick + f32::from(at)));
+            }
             if effects.start_action_visual(
                 key,
                 &started.program.set,
@@ -1441,7 +1471,13 @@ impl Cutscene {
                     let elapsed = (clock - e.start).max(0.) as u16;
                     (elapsed < kind.ticks()).then_some(world_core::emote::Active { kind, elapsed })
                 });
-                let playing = routine.is_some() || strict && p.has_event_bodies();
+                let cast = self
+                    .releases
+                    .get(&npc.id)
+                    .filter(|(_, start)| !strict && clock >= *start)
+                    .map(|(family, start)| (*family, clock - start));
+                let casting = p.set_event_release(self.cast_motions.as_ref(), cast);
+                let playing = casting || routine.is_some() || strict && p.has_event_bodies();
                 // A playing routine is the talk; the frozen dialogue pose
                 // is only for speakers without one.
                 // Nor for a speaker the event walks while its window waits.
@@ -1453,7 +1489,8 @@ impl Cutscene {
                     Default::default()
                 }));
                 if !strict {
-                    p.set_event_motion(routine);
+                    // The cast shows alone, over any gesture under way.
+                    p.set_event_motion(routine.filter(|_| !casting));
                 }
                 p.observe_position(view.position, view.moving, dt);
                 let mesh = match p.update_action(view.moving, dt > 0., dt, emote, None) {
@@ -1619,7 +1656,7 @@ impl Cutscene {
                     lines: vec![skip::PROMPT.into()],
                     options: skip::OPTIONS.map(String::from).to_vec(),
                     selected: usize::from(!yes),
-                    position: (None, None),
+                    ..Default::default()
                 })
             }
             skip::Skip::Running => {
@@ -1645,6 +1682,7 @@ impl Cutscene {
             return Some(ui::field::EventWindow {
                 lines,
                 options: c.options.to_vec(),
+                items: c.items.to_vec(),
                 selected: c.selected,
                 position,
             });
@@ -2427,6 +2465,19 @@ fn drawn_body(
 /// presented from the baked event-bank entry of (file, the performer's race)
 /// on the event actor effects runtime (its launches and sounds are counted in
 /// the event actor particles line), or not presented with its reason.
+/// The cast release a started action visual runs on its performer (the
+/// original's effect file calls the finish routine of its magic type,
+/// `sh??`), and the tick of the call.
+fn release(
+    calls: &[asset_cache::action_effects::scheduler::Dispatch],
+) -> Option<(asset_cache::original_cast::Family, u16)> {
+    calls.iter().filter(|c| !c.swapped).find_map(|c| {
+        let family = asset_cache::original_cast::Family::ALL
+            .into_iter()
+            .find(|f| f.routines().1 == c.name)?;
+        Some((family, c.at))
+    })
+}
 fn action_visual_line(
     starts: &[engine::event::ActionVisualStart],
     runtime: bool,
@@ -2602,6 +2653,22 @@ mod tests {
         assert!(!bodiless_cast(0x0100_0001, "Somebody", || false));
     }
 
+    #[test]
+    fn an_action_visual_names_its_performers_cast_release() {
+        use asset_cache::{action_effects::scheduler::Dispatch, original_cast::Family};
+        let call = |name: &[u8; 4], at, swapped| Dispatch {
+            at,
+            name: *name,
+            resource: 1,
+            swapped,
+            target: 0,
+        };
+        // Signet's `main` (file 3297) calls the white magic finish.
+        let calls = [call(b"shwh", 1, false), call(b"tgt0", 40, false)];
+        assert_eq!(super::release(&calls), Some((Family::White, 1)));
+        assert_eq!(super::release(&calls[1..]), None);
+        assert_eq!(super::release(&[call(b"shbk", 1, true)]), None);
+    }
     #[test]
     fn action_visual_line_lists_each_start() {
         use engine::event::ActionVisualStart;

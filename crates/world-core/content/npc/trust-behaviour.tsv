@@ -1,0 +1,60 @@
+# Tears of Altana Offline: alter-ego behaviour over LandSandBoat's Trust data
+# (world_core::trust, over content/lsb/trusts.tsv).
+# SOURCE: facts about each alter ego as BG-Wiki states them (no text copied);
+# the ids and the levels of Joachim's own spells are LandSandBoat's
+# (content/lsb/trusts.tsv); the added songs' levels are the Bard's.
+# ENGINE-AUTHORED: the rows' order and thresholds where the facts name none.
+# Rows:
+#   gambits  spell                 drops the alter ego's LandSandBoat gambits;
+#                                  the `gambit` rows after it take their place
+#   gambit   spell order min-level max-level target condition reaction select
+#            argument argument-id retry-seconds   (as in trusts.tsv)
+#   spells   spell id:min-max,...  spells it knows beyond LandSandBoat's list
+#   moves    spell skill:level,... the level each of its TP moves needs
+#
+# Joachim heals first, then keeps two songs on himself and lets them run out
+# before he sings again: Paeon while he is below 90 % HP, Ballad below 75 % MP,
+# else March and Madrigal. Where another Bard already gives one of those (or
+# his level has none), Minuet and then Minne.
+gambits	911
+gambit	911	0	0	255	PARTY	HPP_LT:75	MA	HIGHEST	family:CURE	1,2,3,4	0
+gambit	911	1	0	255	PARTY	STATUS:effect:POISON	MA	SPECIFIC	spell:POISONA	14	0
+gambit	911	2	0	255	PARTY	STATUS:effect:PARALYSIS	MA	SPECIFIC	spell:PARALYNA	15	0
+gambit	911	3	0	255	PARTY	STATUS:effect:BLINDNESS	MA	SPECIFIC	spell:BLINDNA	16	0
+gambit	911	4	0	255	PARTY	STATUS:effect:SILENCE	MA	SPECIFIC	spell:SILENA	17	0
+gambit	911	5	0	255	PARTY	STATUS:effect:PETRIFICATION	MA	SPECIFIC	spell:STONA	18	0
+gambit	911	6	0	255	PARTY	STATUS:effect:DISEASE	MA	SPECIFIC	spell:VIRUNA	19	0
+gambit	911	7	0	255	PARTY	STATUS:effect:CURSE_I	MA	SPECIFIC	spell:CURSNA	20	0
+gambit	911	8	0	255	SELF	HPP_LT:90	MA	HIGHEST	family:ARMYS_PAEON	378,379,380,381,382,383	0
+gambit	911	9	0	255	SELF	MPP_LT:75	MA	HIGHEST	family:MAGES_BALLAD	386,387,388	0
+gambit	911	10	0	255	SELF	NOT_STATUS:effect:MARCH	MA	HIGHEST	family:MARCH	419,420	0
+gambit	911	11	0	255	SELF	NOT_STATUS:effect:MADRIGAL	MA	HIGHEST	family:MADRIGAL	399,400	0
+gambit	911	12	0	255	SELF	NOT_STATUS:effect:MINUET	MA	HIGHEST	family:VALOR_MINUET	394,395,396,397,398	0
+gambit	911	13	0	255	SELF	ALWAYS:0	MA	HIGHEST	family:KNIGHTS_MINNE	389,390,391,392,393	0
+spells	911	389:1-255,390:21-255,391:41-255,392:61-255,393:80-255,394:3-255,395:23-255,396:43-255,397:63-255,398:87-255
+# Shantotto II learns her moves as she grows: Lesson in Pain, Empirical
+# Research, Final Exam and Doctor's Orders.
+moves	1019	3743:5,3742:25,3740:50,3741:60
+# ENGINE: alter egos LandSandBoat gives a spell list and no gambits, so that
+# they never cast: Kukki-Chebukki, Ingrid, Nashmeira, Ovjang, Halver and King of
+# Hearts cast what their lists hold, as others of their jobs do.
+gambit	961	0	0	255	TARGET	MB_AVAILABLE:0	MA	MB_ELEMENT	family:NONE	damage	0
+gambit	961	1	0	255	TARGET	NOT_SC_AVAILABLE:0	MA	HIGHEST	family:NONE	damage	60
+gambit	921	0	0	255	PARTY	STATUS:effect:CURSE_I	MA	SPECIFIC	spell:CURSNA	20	0
+gambit	921	1	0	255	TARGET	NOT_SC_AVAILABLE:0	MA	HIGHEST	family:NONE	damage	60
+gambit	923	0	0	255	PARTY	HPP_LT:75	MA	HIGHEST	family:CURE	1,2,3,4	0
+gambit	923	1	0	255	PARTY	STATUS:effect:POISON	MA	SPECIFIC	spell:POISONA	14	0
+gambit	923	2	0	255	PARTY	STATUS:effect:PARALYSIS	MA	SPECIFIC	spell:PARALYNA	15	0
+gambit	923	3	0	255	PARTY	STATUS:effect:BLINDNESS	MA	SPECIFIC	spell:BLINDNA	16	0
+gambit	923	4	0	255	PARTY	STATUS:effect:SILENCE	MA	SPECIFIC	spell:SILENA	17	0
+gambit	925	0	0	255	TARGET	NOT_STATUS:effect:SLOW	MA	SPECIFIC	spell:SLOW	56	60
+gambit	925	1	0	255	TARGET	NOT_STATUS:effect:PARALYSIS	MA	SPECIFIC	spell:PARALYZE	58	60
+gambit	925	2	0	255	TARGET	MB_AVAILABLE:0	MA	MB_ELEMENT	family:NONE	damage	0
+gambit	925	3	0	255	TARGET	NOT_SC_AVAILABLE:0	MA	HIGHEST	family:NONE	damage	60
+gambit	972	0	0	255	PARTY	HPP_LT:50	MA	HIGHEST	family:CURE	1,2,3,4	0
+gambit	972	1	0	255	TARGET	NOT_STATUS:effect:FLASH	MA	SPECIFIC	spell:FLASH	112	0
+gambit	989	0	0	255	PARTY	HPP_LT:50	MA	HIGHEST	family:CURE	1,2,3,4	0
+gambit	989	1	0	255	MELEE	NOT_STATUS:effect:HASTE	MA	SPECIFIC	spell:HASTE	57	0
+gambit	989	2	0	255	CASTER	NOT_STATUS:effect:REFRESH	MA	SPECIFIC	spell:REFRESH	109	0
+gambit	989	3	0	255	PARTY	NOT_STATUS:effect:PROTECT	MA	HIGHEST	family:PROTECT	43,44,45,46,47	0
+gambit	989	4	0	255	PARTY	NOT_STATUS:effect:SHELL	MA	HIGHEST	family:SHELL	48,49,50,51,52	0

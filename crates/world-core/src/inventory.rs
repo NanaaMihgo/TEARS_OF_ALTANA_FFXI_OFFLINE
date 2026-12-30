@@ -1416,6 +1416,8 @@ pub enum Item {
     /// (`crate::side_systems::valor`).
     CipherSakura = 10123,
     CipherKoruMoru = 10140,
+    /// Shantotto II's (ENGINE: the Sparks shops sell it, `crate::roe`).
+    CipherShantottoII = 10187,
     /// re817: the field drop items and the crystals (retail item ids;
     /// generated list, `drop_items`).
     GigasSocks = 497,
@@ -8639,6 +8641,12 @@ pub enum Item {
     PerceptionRing = 28553,
     AcumenRing = 28554,
     ResolutionRing = 28568,
+    HomingRing = 15541,
+    ReturnRing = 15542,
+    ChariotBand = 15761,
+    EmpressBand = 15762,
+    EmperorBand = 15763,
+    WarpRing = 28540,
     AputMantle = 28606,
     AputMantlePlus1 = 28607,
     RadicalMantle = 28646,
@@ -9050,6 +9058,7 @@ impl Item {
                     | Item::CipherKingOfHearts
                     | Item::CipherSakura
                     | Item::CipherKoruMoru
+                    | Item::CipherShantottoII
             )
     }
     /// re847: a kept item's LandSandBoat stack (`item_basic`; one
@@ -10417,6 +10426,7 @@ impl Item {
             10181 => Ok(Self::CipherKingOfHearts),
             10123 => Ok(Self::CipherSakura),
             10140 => Ok(Self::CipherKoruMoru),
+            10187 => Ok(Self::CipherShantottoII),
             // Rhapsodies of Vana'diel's Set Free items.
             9082 => Ok(Self::BeePollen),
             9083 => Ok(Self::MandraDewdrop),
@@ -11792,6 +11802,7 @@ impl Item {
             Self::CipherKingOfHearts => "Cipher: King of Hearts",
             Self::CipherSakura => "Cipher: Sakura",
             Self::CipherKoruMoru => "Cipher: Koru-Moru",
+            Self::CipherShantottoII => "Cipher: Shantotto II",
             // re817: the owned names of the field drop items.
             _ => crate::drop_gear::label(self).unwrap_or_else(|| drop_items::label(self)),
         }
@@ -11841,12 +11852,33 @@ impl Default for Bag {
         bag
     }
 }
-/// The most of `item` one stack (and so one bag) holds.
+/// Whether pieces of `item` share one place of a bag. Equipment does not, as
+/// in the original; what is worn as ammunition (arrows, bolts, bullets,
+/// thrown ammunition, jugs, bait) does.
+pub fn shares_place(item: Item) -> bool {
+    use crate::loadout::{supports_slot, Slot};
+    supports_slot(Slot::Ammo, item) || !Slot::ALL.into_iter().any(|s| supports_slot(s, item))
+}
+/// How many places of a bag `count` of `item` take.
+pub fn places(item: Item, count: u16) -> usize {
+    if shares_place(item) {
+        usize::from(count > 0)
+    } else {
+        count.into()
+    }
+}
+/// How many places the rows of a bag take. The rows keep one count per item
+/// ([`Stack`]), whatever places its pieces take.
+pub fn places_of(stacks: &[Stack]) -> usize {
+    let row = |s: &Stack| s.item.map_or(0, |i| places(i, s.count));
+    stacks.iter().map(row).sum()
+}
+/// The most of `item` one bag holds.
 ///
-/// ENGINE-AUTHORED: everything stacks to 99, equipment, scrolls and
-/// medicines included, where the original stacks to 1, 12 or 99. What the
-/// original allows only one of (RARE) and the pieces a quest counts stay
-/// single, and the mission's Parana Shield stays a pair.
+/// ENGINE-AUTHORED: everything but equipment ([`shares_place`]) stacks to 99,
+/// scrolls and medicines included, where the original stacks to 1, 12 or 99.
+/// What the original allows only one of (RARE) and the pieces a quest counts
+/// stay single, and the mission's Parana Shield stays a pair.
 pub fn stack_limit(item: Item) -> u16 {
     if item == Item::ParanaShield {
         2
@@ -11965,14 +11997,15 @@ impl Bag {
     pub fn expanded(&self) -> bool {
         self.expanded
     }
-    /// Whether every slot of the bag holds something.
+    /// Whether every place of the bag is taken.
     pub fn full(&self) -> bool {
-        self.stacks[..self.capacity()]
-            .iter()
-            .all(|s| s.item.is_some())
+        self.used() >= self.capacity()
     }
+    /// The places taken. More than [`Self::capacity`] in a bag whose equipment
+    /// was stacked by an earlier version: it keeps all of it, and takes
+    /// nothing that needs a place until there is room.
     pub fn used(&self) -> usize {
-        self.stacks.iter().filter(|s| s.item.is_some()).count()
+        places_of(&self.stacks)
     }
     /// Capacity changes only; no items, equipment or progress are granted.
     pub fn expand(
@@ -12127,6 +12160,11 @@ impl Bag {
             .checked_add(count)
             .is_none_or(|n| n > stack_limit(item))
         {
+            return false;
+        }
+        let held = self.stacked(item);
+        let more = places(item, held + count) - places(item, held);
+        if more > 0 && self.used() + more > self.capacity() {
             return false;
         }
         // Prefer the existing stack, even if an earlier empty slot exists.
@@ -12628,12 +12666,13 @@ mod tests {
         let mut bag = Bag::default();
         let warrior = campaign();
         bag.enable_loadout(warrior, Journey::Available).unwrap();
-        // ENGINE-AUTHORED: ammunition and weapons stack to 99 alike.
+        // ENGINE-AUTHORED: ammunition stacks to 99; a weapon takes a place.
         assert!(bag.add(Item::Pebble, 99));
         assert!(!bag.add(Item::Pebble, 1));
         assert!(bag.add(Item::StoneArrow, 99));
         assert!(!bag.add(Item::StoneArrow, 1));
-        assert!(bag.add(Item::Shortbow, 99));
+        let room = (bag.capacity() - bag.used()) as u16;
+        assert!(bag.add(Item::Shortbow, room));
         assert!(!bag.add(Item::Shortbow, 1));
         assert!(bag.equip_slot(Slot::Range, Some(Item::Shortbow), warrior));
         assert!(bag.equip_slot(Slot::Ammo, Some(Item::Pebble), warrior));
@@ -12857,6 +12896,27 @@ mod tests {
         assert!(Bag::decode(&bad, Journey::Available).is_err());
     }
 
+    #[test]
+    fn equipment_takes_a_place_each_and_ammunition_shares_one() {
+        let shield = Item::LauanShield;
+        assert!(!shares_place(shield) && !shares_place(Item::BronzeSword));
+        assert!(shares_place(Item::WoodenArrow) && shares_place(Item::TrainingSalve));
+        let mut bag = Bag::default();
+        let start = bag.used();
+        assert!(bag.add(shield, 3) && bag.add(Item::WoodenArrow, 50));
+        assert_eq!(bag.used(), start + 4);
+        let room = bag.capacity() - bag.used();
+        assert!(!bag.add(shield, room as u16 + 1));
+        assert!(bag.add(shield, room as u16) && bag.full());
+        // A stack goes on growing in a full bag; a piece finds no place.
+        assert!(bag.add(Item::WoodenArrow, 1) && !bag.add(shield, 1));
+        // A bag an earlier version stacked keeps what it has.
+        let row = bag.stacks.iter_mut().find(|s| s.item == Some(shield));
+        row.unwrap().count = 40;
+        assert!(bag.used() > bag.capacity());
+        assert_eq!(bag.validate(Default::default()), Ok(()));
+        assert!(bag.remove(shield, 1) && !bag.add(shield, 1));
+    }
     #[test]
     fn bounded_stacks_transactional_trade_and_canonical_decode() {
         let mut bag = Bag::legacy(Journey::Complete);

@@ -38,6 +38,7 @@
   "FFXI_NPC_MODELS": "{build}/npc-models/npc.models",
   "FFXI_TRUST_MODELS": "{build}/trust-models/trust.models",
   "FFXI_TRUST_SKILL_MOTIONS": "{build}/trust-models/trust.skill.motions",
+  "FFXI_TRUST_CAST_MOTIONS": "{build}/trust-models/trust.cast.motions",
   "FFXI_MOG_HOUSES": "{build}/mog/mog.houses",
   "FFXI_UI_ART": "{build}/menu.art",
   "FFXI_UI_SKIN": "{build}/window.skin",

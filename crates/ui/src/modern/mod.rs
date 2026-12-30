@@ -1076,7 +1076,10 @@ impl Painter<'_> {
             // shows only its message window); re844: where the player
             // moved it.
             let element = crate::placement::Element::ModernWindow(crate::placement::Window::Event);
-            self.window_element(element, state, |p| p.event_box(event));
+            // A silent moment of an event has no box (nor has it in Classic).
+            if !(event.lines.is_empty() && event.options.is_empty()) {
+                self.window_element(element, state, |p| p.event_box(event));
+            }
             return;
         }
         // re843: each movable element where the player's layout puts it.
@@ -2853,6 +2856,74 @@ pub(super) mod tests {
             assert!(hud.covers_point((screen.0 as f32 / 2., screen.1 as f32 - 20. * s)));
             assert!(!hud.covers_point((screen.0 as f32 / 2., screen.1 as f32 / 2.)));
         }
+    }
+    /// An event menu's selected row shows its item's owned description and
+    /// icon; a row without one shows the rows alone.
+    #[test]
+    fn an_event_menu_describes_the_selected_item() {
+        let Some(font) = font() else {
+            return;
+        };
+        let art = crate::items::ItemArt::new(std::collections::HashMap::from([(
+            7,
+            crate::items::ItemEntry {
+                owned: 7,
+                kind: crate::items::ItemKind::General,
+                name: "Test Ring".into(),
+                description: "A made-up ring.".into(),
+                rare: false,
+                ex: false,
+                stack: 1,
+                level: 0,
+                slots: 0,
+                races: 0,
+                jobs: 0,
+                skill: 0,
+                icon: crate::layout::Image {
+                    width: 32,
+                    height: 32,
+                    rgba: [255, 0, 0, 255].repeat(1024),
+                },
+            },
+        )]))
+        .unwrap();
+        let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+        hud.set_modern_fonts(font, None).unwrap();
+        hud.set_modern(Some(state()));
+        hud.set_item_art(Some(std::sync::Arc::new(art)));
+        // An event that says nothing shows nothing.
+        hud.set_field(FieldState {
+            event: Some(Default::default()),
+            ..Default::default()
+        });
+        let silent = hud.update_game(model(), (1280, 720), 1.);
+        assert!(silent.is_none_or(|c| c.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0)));
+        let mut shown = |selected| {
+            hud.set_field(FieldState {
+                event: Some(crate::field::EventWindow {
+                    lines: vec!["Which one?".into()],
+                    options: vec!["Test Ring...7 pts.".into(), "Back.".into()],
+                    items: vec![Some(7), None],
+                    selected,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            });
+            let c = hud.update_game(model(), (1280, 720), 1.).unwrap();
+            let red = c
+                .pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[..3] == [255, 0, 0]);
+            let red = red.count();
+            (hud.visible_lines().to_vec(), red)
+        };
+        let (lines, both) = shown(0);
+        assert!(lines.iter().any(|l| l == "A made-up ring."), "{lines:?}");
+        let (lines, row) = shown(1);
+        assert!(!lines.iter().any(|l| l == "A made-up ring."));
+        assert!(both > row && row > 0, "{both} {row}");
     }
     #[test]
     fn events_and_unhandled_windows_fall_back_to_classic() {

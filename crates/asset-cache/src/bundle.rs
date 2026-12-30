@@ -2615,9 +2615,7 @@ pub(crate) fn decode_mount(bytes: &[u8]) -> Result<crate::creature::Creature> {
         bytes: &bytes[20..bytes.len() - 8],
         at: 0,
     };
-    let creature = crate::creature::Creature {
-        character: read_actor(&mut r, &[7])?,
-    };
+    let creature = crate::creature::Creature::of(read_actor(&mut r, &[7])?);
     if r.at != r.bytes.len()
         || mount_identity(&creature)? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
         || encode_mount(&creature)? != bytes
@@ -2641,9 +2639,7 @@ pub(crate) fn decode_creature(bytes: &[u8]) -> Result<crate::creature::Creature>
         bytes: &bytes[20..bytes.len() - 8],
         at: 0,
     };
-    let creature = crate::creature::Creature {
-        character: read_actor(&mut r, &[clips])?,
-    };
+    let creature = crate::creature::Creature::of(read_actor(&mut r, &[clips])?);
     if r.at != r.bytes.len()
         || creature.identity()? != u64::from_le_bytes(bytes[12..20].try_into().unwrap())
         || encode_creature(&creature)? != bytes
@@ -3359,9 +3355,7 @@ impl ExplorationBundle {
         let creature = if version >= 7 {
             match r.u8()? {
                 0 => None,
-                1 => Some(crate::creature::Creature {
-                    character: read_actor(&mut r, &[4])?,
-                }),
+                1 => Some(crate::creature::Creature::of(read_actor(&mut r, &[4])?)),
                 _ => return Err("invalid creature marker".into()),
             }
         } else {
@@ -5127,7 +5121,7 @@ mod tests {
         {
             clip.tag = tag;
         }
-        crate::creature::Creature { character }
+        crate::creature::Creature::of(character)
     }
     /// A creature with its corpse loop writes a version-2 cache that keeps
     /// the four-clip identity; without one the cache stays version 1, byte
@@ -5371,7 +5365,7 @@ mod tests {
         {
             clip.tag = tag;
         }
-        bundle.creature = Some(crate::creature::Creature { character: actor });
+        bundle.creature = Some(crate::creature::Creature::of(actor));
         assert_eq!(bundle.version(), 7);
         let body = bundle.body().unwrap();
         let loaded = ExplorationBundle::decode(&encoded(bundle.zone, 7, &body)).unwrap();

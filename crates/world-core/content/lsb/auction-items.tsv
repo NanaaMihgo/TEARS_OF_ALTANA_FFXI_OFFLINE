@@ -12,7 +12,8 @@
 # 10167-10171, 10139, 10146, 10180) added from the same tables.
 # The Assault ciphers of Ovjang and Mnejing (10121, 10122) and the Records of
 # Eminence ciphers (10114-10117, 10133, 10138, 10148, 10152, 10153, 10181)
-# and the two the books of Valor sell (10123, 10140) added
+# and the two the books of Valor sell (10123, 10140) and Shantotto II's
+# (10187) added
 # from sql/item_basic.sql of commit 8b86eb22dfce75f4883a133f148a729abe9c16f4.
 # The Faded Crystal (613, no auction category) added from sql/item_basic.sql of the
 # same commit.
@@ -1607,6 +1608,7 @@
 10181	cipher_of_kings_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10123	cipher_of_sakuras_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 10140	cipher_of_koru-morus_alter_ego	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
+10187	cipher_of_shantottos_alter_ego_ii	1	0	NOAUCTION,NOSALE,NODELIVERY,EX,RARE	0	-	-	-	-
 4614	scroll_of_cure_vi	1	6670	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:80
 4619	scroll_of_curaga_v	1	6365	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:91
 4630	scroll_of_holy_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:95,7:99

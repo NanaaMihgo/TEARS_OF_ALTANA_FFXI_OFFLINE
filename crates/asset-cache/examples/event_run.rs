@@ -201,6 +201,13 @@ fn main() -> Result<(), String> {
             q.last,
         ));
     }
+    // A conquest guard's stock, as in play.
+    if serve_updates && world_core::conquest::guard_event(zone as u16, event) {
+        let params: [i32; 8] = std::array::from_fn(|i| player.zone_work(2 + i));
+        player.set_update_server(engine::event::UpdateServer(Box::new(move |option| {
+            world_core::conquest::event_reply(params, option)
+        })));
+    }
     // re907: Boom or Bust's moves, dealt by the engine's dice game.
     let dice =
         (serve_updates && world_core::soa::boom_or_bust::serves(zone as u16, event)).then(|| {

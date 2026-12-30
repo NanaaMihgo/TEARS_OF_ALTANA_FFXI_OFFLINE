@@ -140,6 +140,7 @@ impl GameHud {
             position: (None, None),
             lines: page.clone(),
             options: vec![],
+            items: vec![],
             selected: 0,
         };
         // The event window in the owned field's own path (only it shows).

@@ -469,10 +469,12 @@ impl Player {
             .unwrap_or_default();
         let question = f.pages.first().map(|p| p.0.clone()).unwrap_or_default();
         let mut options = Vec::new();
+        let mut items = Vec::new();
         let mut numbers = Vec::new();
-        for (i, o) in f.options.into_iter().enumerate() {
+        for (i, (o, item)) in f.options.into_iter().zip(f.option_items).enumerate() {
             if i >= 31 || mask & (1 << i) == 0 {
                 options.push(o);
+                items.push(item);
                 numbers.push(i);
             }
         }
@@ -480,6 +482,7 @@ impl Player {
             question,
             selected: (default.max(0) as usize).min(options.len().saturating_sub(1)),
             options,
+            items,
             numbers,
             result: None,
         });

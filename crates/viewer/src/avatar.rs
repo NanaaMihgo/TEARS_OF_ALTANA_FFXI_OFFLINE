@@ -91,6 +91,8 @@ pub struct Playback {
     /// this body's states with that family's cast and release routines).
     cast_motions: Option<std::sync::Arc<asset_cache::original_cast::CastMotions>>,
     cast_family: Option<asset_cache::original_cast::Family>,
+    /// A companion's cast as last seen ([`Self::follow_cast`]).
+    companion_cast: OtherCast,
     cast_states: Option<(
         usize,
         asset_cache::original_cast::Family,
@@ -136,6 +138,8 @@ pub struct Playback {
     event_controllers: asset_cache::original_emote::event_motion::BodyControllers,
     event_service: Option<(u64, f32)>,
     event_controls: Option<(u64, u32)>,
+    /// An event plays a cast release on the body ([`Self::set_event_release`]).
+    event_release: bool,
     event: Option<(
         std::sync::Arc<asset_cache::original_emote::EventRoutine>,
         f32,
@@ -935,6 +939,7 @@ impl Playback {
             cast_motions: None,
             cast_family: None,
             cast_states: None,
+            companion_cast: OtherCast::default(),
             action_motions: None,
             motion: None,
             motion_clips: Vec::new(),
@@ -953,6 +958,7 @@ impl Playback {
             event_controllers: Default::default(),
             event_service: None,
             event_controls: None,
+            event_release: false,
             event: None,
             face_field: engine::face::Face::new(0),
             face_clock: 0.,
@@ -1376,6 +1382,7 @@ impl Playback {
         self.event_controllers = Default::default();
         self.event_service = None;
         self.event_controls = None;
+        self.set_event_release(None, None);
     }
     pub(crate) fn has_event_bodies(&self) -> bool {
         self.event.is_some() || !self.event_controllers.is_empty()
@@ -2387,6 +2394,36 @@ impl Playback {
     pub fn set_cast_host_age(&mut self, age: Option<f32>) {
         self.cast_host_age = age.filter(|t| t.is_finite() && *t >= 0.);
     }
+    /// A release an event gives the body: the family's finish routine, `age`
+    /// ticks into it, on the event's clock. `false` once it has played (or
+    /// without the family's clips); the body is then its own again.
+    pub(crate) fn set_event_release(
+        &mut self,
+        motions: Option<&std::sync::Arc<asset_cache::original_cast::CastMotions>>,
+        cast: Option<(asset_cache::original_cast::Family, f32)>,
+    ) -> bool {
+        let race = look_race(self.appearance.body());
+        let cast = cast.filter(|(family, age)| {
+            self.character.states().is_some()
+                && motions
+                    .and_then(|m| m.get(race, *family))
+                    .is_some_and(|m| *age < f32::from(m.release.length()))
+        });
+        let Some((family, age)) = cast else {
+            if std::mem::take(&mut self.event_release) {
+                self.set_cast(CastPhase::Idle);
+                self.cast_family = None;
+                self.act = None;
+            }
+            return false;
+        };
+        self.install_cast_motions(motions);
+        self.set_cast_family(Some(family));
+        self.set_cast(CastPhase::Released);
+        self.set_cast_host_age(Some(age));
+        self.event_release = true;
+        true
+    }
     /// Stage S4b: the engine cast motion cache (`FFXI_CAST_MOTIONS`).
     pub fn install_cast_motions(
         &mut self,
@@ -2420,6 +2457,27 @@ impl Playback {
             RangedEquipment::Unknown => None,
         };
         self.cast_family = kind.and_then(|k| k.motion_with(ranged));
+    }
+    /// The casting motions of `race` for `family` (the installed cast motion
+    /// cache), for an alter ego on that race's bones.
+    pub fn race_cast(
+        &self,
+        race: formats::pc_tables::LookRace,
+        family: asset_cache::original_cast::Family,
+    ) -> Option<&asset_cache::original_cast::Motions> {
+        self.cast_motions.as_ref()?.get(race, family)
+    }
+    /// A companion's body follows the spell or song it casts: `cast` its
+    /// (id, ticks cast, casting time) at tick `now`. Whether the body has
+    /// the casting routines for it.
+    pub fn follow_cast(&mut self, cast: Option<(u16, u16, u16)>, now: u64) -> bool {
+        let shown = self.companion_cast.show(
+            cast.map(|(id, done, total)| (id, total.saturating_sub(done))),
+            now,
+        );
+        self.set_cast(shown.map_or(CastPhase::Idle, |(phase, _)| phase));
+        self.set_cast_kind(shown.map(|(_, id)| asset_cache::original_cast::kind(id)));
+        self.character.states().is_some()
     }
     /// re714: the action clip cache (`FFXI_ACTION_MOTIONS`).
     pub fn install_action_motions(
@@ -6229,6 +6287,51 @@ mod tests {
             checked += 1;
         }
         assert!(checked >= 4, "{checked} original bodies");
+    }
+    /// A conquest guard's Signet: the white magic release an event gives a
+    /// body plays on the event's clock, moves it, and leaves it its own.
+    #[test]
+    fn owned_event_release_plays_the_white_finish_and_returns() {
+        use asset_cache::original_cast::Family;
+        use asset_cache::original_states::Act;
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let motions = std::sync::Arc::new(asset_cache::original_cast::load_all(root).unwrap());
+        let tick = 1. / 60.;
+        for appearance in [
+            Appearance::Galka,
+            Appearance::Mithra,
+            Appearance::TarutaruMale,
+        ] {
+            let body = asset_cache::original_avatar::load(root, appearance).unwrap();
+            let mut p = Playback::new(body);
+            p.appearance = appearance;
+            for _ in 0..20 {
+                p.update(false, true, tick).unwrap();
+            }
+            let idle = p.pose.clone().unwrap().checkpoint_joints();
+            assert!(!p.set_event_release(None, Some((Family::White, 0.))));
+            let mut played = 0;
+            while p.set_event_release(Some(&motions), Some((Family::White, played as f32))) {
+                p.set_dialogue(false);
+                p.update_action(false, true, tick, None, None).unwrap();
+                assert_eq!(p.act().map(|a| a.0), Some(Act::Release), "{appearance:?}");
+                let states = p.cast_override().unwrap();
+                assert_eq!(states.routine(Act::Release).steps()[0].family(), *b"mw1");
+                played += 1;
+                if played == 30 {
+                    assert_ne!(p.pose.clone().unwrap().checkpoint_joints(), idle);
+                }
+                assert!(played < 600);
+            }
+            // Two clips of a second each.
+            assert!(played >= 100, "{appearance:?} {played}");
+            assert!(p.act().is_none());
+            p.update(false, true, tick).unwrap();
+            assert!(p.act().is_none());
+        }
     }
     /// re714: an owned action's op 0x05 clips play on every original body
     /// of the registry: Berserk's `cm0?` (the movement file's) cuts in over

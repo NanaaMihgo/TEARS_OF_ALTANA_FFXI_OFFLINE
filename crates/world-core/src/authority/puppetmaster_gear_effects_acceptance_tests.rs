@@ -251,8 +251,9 @@ fn puppetmaster_gear_effects_actual_af_reports_commissions_and_animator_purchase
     assert!(send(&mut h, Command::BuyPuppetmasterSupply(Item::Animator)));
     assert_eq!(h.state.wallet.gil(), before - row.price);
     assert_eq!(h.state.inventory.count(Item::Animator), 1);
-    // A full stack takes no more.
-    assert!(h.state.inventory.add(Item::Animator, 98));
+    // A full bag takes no more.
+    let room = h.state.inventory.capacity() - h.state.inventory.used();
+    assert!(h.state.inventory.add(Item::Animator, room as u16));
     assert!(!send(
         &mut h,
         Command::BuyPuppetmasterSupply(Item::Animator)

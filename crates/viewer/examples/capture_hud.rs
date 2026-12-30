@@ -1017,6 +1017,7 @@ fn main() -> Result<(), String> {
             position: (Some(-50), Some(-50)),
             lines: vec!["A centered event message using percentage placement.".into()],
             options: vec!["Continue".into()],
+            items: vec![],
             selected: 0,
         }),
     ));

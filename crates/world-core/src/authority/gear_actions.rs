@@ -708,9 +708,16 @@ impl State {
                     || {
                         use crate::trust_combat::SongFamily as F;
                         let fx = &self.party_battle.trust_fx;
-                        [F::Minuet, F::Madrigal, F::March, F::Ballad]
-                            .into_iter()
-                            .any(|f| fx.song_power(0, f) > 0)
+                        [
+                            F::Minuet,
+                            F::Madrigal,
+                            F::March,
+                            F::Ballad,
+                            F::Paeon,
+                            F::Minne,
+                        ]
+                        .into_iter()
+                        .any(|f| fx.song_power(0, f) > 0)
                     }
             }
             Condition::TimeOfDay => {

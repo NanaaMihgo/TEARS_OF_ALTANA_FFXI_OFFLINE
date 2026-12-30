@@ -87,6 +87,10 @@
 #   area      0: the monster's target only; n: also every party member
 #             within n yalms of the monster. re778: cn: within n yalms in
 #             the monster's 90-degree front cone (LandSandBoat's aoe 4).
+#             tn: within n yalms of the target instead (its aoe 2; a
+#             radius it leaves at 0 is the move's distance round the
+#             monster and 8 round the target). Bomb Toss reaches 13.5
+#             yalms, written 14.
 #   weight    the share of the family's picks. re753: 0 names and joins a
 #             move of another LandSandBoat list of the family's kind (its
 #             notorious monsters'): presented if used, never picked.
@@ -164,8 +168,8 @@ species	Ba	bird
 species	Suparna	bird
 species	Suparna Fledgling	bird
 move	rabbit	1	1	physical	150	none	0	0	0	3	bones	Foot Kick	lore: a kick at one target, physical damage
-move	rabbit	2	2	magical	100	blind	30	0	0	2	bones	Dust Cloud	lore: a cloud of dust, earth damage and Blind
-move	rabbit	3	3	physical	125	none	0	0	8	2	bones	Whirl Claws	lore: spinning claws, physical damage around the rabbit
+move	rabbit	2	2	magical	100	blind	30	0	c10	2	bones	Dust Cloud	lore: a cloud of dust, earth damage and Blind
+move	rabbit	3	3	physical	125	none	0	0	5	2	bones	Whirl Claws	lore: spinning claws, physical damage around the rabbit
 move	bee	63	78	physical	150	poison	30	2	0	3	bones	Sharp Sting	lore: a sting, physical damage and Poison
 move	bee	64	79	heal	12	none	0	0	0	1	bones	Pollen	lore: the bee restores its own HP
 move	funguar	44	52	physical	150	none	0	0	0	2	position LIKELY	Frogkick	lore: a kick at one target, physical damage
@@ -182,12 +186,12 @@ move	funguar	50	59	breath:600	2500	blind	90	30	c17	1	lsb lsb-effect	Dark Spore	l
 move	mandragora	38	44	physical	150	none	0	0	0	3	position LIKELY	Head Butt	lore: a head butt, physical damage (its Stun is not expressed)
 move	mandragora	40	46	physical	125	vitdown	120	10	0	2	bones lsb-effect LIKELY	Wild Oats	lore: a barrage of seeds, physical damage and VIT Down
 move	mandragora	42	49	physical	125	poison	30	1	0	2	lsb bones	Leaf Dagger	lore: a slashing leaf, physical damage and Poison
-move	mandragora	39	45	enfeeble	100	sleep	15	0	8	1	lsb lsb-effect	Dream Flower	lore: a sleep-inducing scent around the mandragora, Sleep
-move	mandragora	43	50	enfeeble	100	mnddown	180	10	8	1	lsb lsb-effect	Scream	lore: a piercing scream around the mandragora, MND Down
+move	mandragora	39	45	enfeeble	100	sleep	15	0	15	1	lsb lsb-effect	Dream Flower	lore: a sleep-inducing scent around the mandragora, Sleep
+move	mandragora	43	50	enfeeble	100	mnddown	180	10	15	1	lsb lsb-effect	Scream	lore: a piercing scream around the mandragora, MND Down
 move	lizard	86	110	physical	150	stun	4	0	0	3	lsb bones lsb-effect	Tail Blow	lore: a tail swipe, physical damage and Stun
-move	lizard	87	111	magical	125	none	0	0	0	2	lsb bones	Fireball	lore: a ball of flame, fire damage
+move	lizard	87	111	magical	125	none	0	0	t8	2	lsb bones	Fireball	lore: a ball of flame, fire damage
 move	lizard	88	112	physical	150	none	0	0	0	2	lsb bones	Blockhead	lore: a head charge, physical damage
-move	lizard	92	116	enfeeble	100	evasiondown	180	40	8	1	lsb lsb-effect	Infrasonics	lore: a low-frequency cry, Evasion Down
+move	lizard	92	116	enfeeble	100	evasiondown	180	40	c10	1	lsb lsb-effect	Infrasonics	lore: a low-frequency cry, Evasion Down
 move	lizard	93	117	buff	100	evasion	60	25	0	1	lsb lsb-effect	Secretion	lore: a slick secretion, Evasion Boost
 # re778: Brain Crush (a blow and Silence), Baleful Gaze (a gaze: it
 # petrifies only a target facing the lizard; facing away avoids it) and
@@ -196,7 +200,7 @@ move	lizard	93	117	buff	100	evasion	60	25	0	1	lsb lsb-effect	Secretion	lore: a s
 move	lizard	89	113	physical	125	silence	30	0	0	2	lsb bones lsb-effect	Brain Crush	lore: a head blow at one target, physical damage and Silence
 move	lizard	90	114	gaze	100	petrify	60	0	0	1	lsb lsb-effect	Baleful Gaze	lore: a petrifying gaze, Petrification on a target that meets it
 move	lizard	91	115	breath:500	625	poison	45	lvl10	c10	1	lsb bones lsb-effect	Plaguebreath	lore: a foul breath in front of the lizard, water damage and Poison
-move	crab	138	186	magical	100	strdown	180	10	8	2	bones lsb-effect LIKELY	Bubble Shower	lore: bubbles around the crab, water damage and STR Down
+move	crab	138	186	magical	100	strdown	180	10	12	2	bones lsb-effect LIKELY	Bubble Shower	lore: bubbles around the crab, water damage and STR Down
 move	crab	140	188	physical	175	none	0	0	0	3	position LIKELY	Big Scissors	lore: a pincer cut, physical damage
 move	crab	141	189	buff	100	defense	60	100	0	1	lsb lsb-effect	Scissor Guard	lore: the crab guards with its pincers, Defense Boost
 # re778: Bubble Curtain (Shell: LandSandBoat's power 5000 of 10000, magic
@@ -204,7 +208,7 @@ move	crab	141	189	buff	100	defense	60	100	0	1	lsb lsb-effect	Scissor Guard	lore:
 move	crab	139	187	buff	100	shell	180	50	0	1	lsb bones lsb-effect	Bubble Curtain	lore: a curtain of bubbles, magic damage taken halved (Shell)
 move	crab	142	192	buff	100	stoneskin	300	25	0	1	lsb lsb-effect	Metallic Body	lore: the crab hardens its shell, Stoneskin
 move	bat	108	138	magical	100	drain	0	0	0	1	position LIKELY	Blood Drain	lore: drains HP from one target
-move	bat	106	136	enfeeble	100	evasiondown	180	25	8	1	lsb lsb-effect	Ultrasonics	lore: an ultrasonic screech, Evasion Down
+move	bat	106	136	enfeeble	100	evasiondown	180	25	16	1	lsb lsb-effect	Ultrasonics	lore: an ultrasonic screech, Evasion Down
 move	bats	109	139	physical	200	none	0	0	0	1	bones LIKELY	Jet Stream	lore: a rush of several bats, physical damage
 # re768: LandSandBoat gives the trio (list 47) Sonic Boom (animation 137,
 # Attack Down), but the clips of its owned effect file 4037 are bound to the
@@ -214,7 +218,7 @@ move	bats	109	139	physical	200	none	0	0	0	1	bones LIKELY	Jet Stream	lore: a rush
 # `wz25`, 91 bones each), so the clip cannot bind to the trio's body.
 move	bird	110	143	magical	100	blind	30	0	0	2	bones LIKELY	Blind Vortex	lore: a whirlwind, wind damage and Blind
 move	bird	112	145	physical	175	stun	4	0	0	3	bones lsb-effect LIKELY	Dread Dive	lore: a dive at one target, physical damage and Stun
-move	bird	114	147	magical	110	none	0	0	8	2	bones LIKELY	Stormwind	lore: a gale around the bird, wind damage
+move	bird	114	147	magical	110	none	0	0	15	2	bones LIKELY	Stormwind	lore: a gale around the bird, wind damage
 move	bird	113	146	buff	100	evasion	180	25	0	1	lsb-effect LIKELY	Feather Barrier	lore: the bird ruffles its feathers, Evasion Boost
 # re748: the beastmen. Their effect files are named by owned texture groups
 # (`ability_banks slots` over 3900-4411 and 50159-51182): goblin 4234
@@ -295,17 +299,17 @@ species	Yagudo Sentinel	yagudo
 # Down, Defense Boost and Warcry are expressed (LandSandBoat's durations at
 # 1000 TP, the shortest of a random range; `lsb-effect`).
 move	goblin	spell:666	334	physical	175	none	0	0	0	3	lsb tag	Goblin Rush	lore: a rush of blows at one target, physical damage
-move	goblin	spell:626	335	magical	125	none	0	0	0	2	lsb tag	Bomb Toss	lore: a thrown bomb, fire damage
-move	goblin	spell:628	743	physical	150	stun	4	0	0	0	lsb tag lsb-effect	Frypan	lore: a blow with a frying pan, physical damage and Stun
-move	goblin	lsb:1082	744	enfeeble	100	blind	120	0	0	0	lsb tag	Smokebomb	lore: a smoke bomb, Blind
-move	goblin	lsb:1084	746	magical	125	none	0	0	0	0	lsb tag	Crispy Candle	lore: a burning candle bomb, fire damage
-move	goblin	lsb:1086	748	enfeeble	100	paralyze	120	0	0	0	lsb tag	Paralysis Shower	lore: a shower of paralysing powder, Paralysis
-move	goblin	lsb:592	336	selfdestruct	100	none	0	0	8	1	lsb tag	Bomb Toss	lore: a bomb that goes off in the goblin's hands, fire damage around it, and the goblin dies
+move	goblin	spell:626	335	magical	125	none	0	0	t14	2	lsb tag	Bomb Toss	lore: a thrown bomb, fire damage
+move	goblin	spell:628	743	physical	150	stun	4	0	10	0	lsb tag lsb-effect	Frypan	lore: a blow with a frying pan, physical damage and Stun
+move	goblin	lsb:1082	744	enfeeble	100	blind	120	0	c10	0	lsb tag	Smokebomb	lore: a smoke bomb, Blind
+move	goblin	lsb:1084	746	magical	125	none	0	0	c10	0	lsb tag	Crispy Candle	lore: a burning candle bomb, fire damage
+move	goblin	lsb:1086	748	enfeeble	100	paralyze	120	0	c10	0	lsb tag	Paralysis Shower	lore: a shower of paralysing powder, Paralysis
+move	goblin	lsb:592	336	selfdestruct	100	none	0	0	14	1	lsb tag	Bomb Toss	lore: a bomb that goes off in the goblin's hands, fire damage around it, and the goblin dies
 move	orc	lsb:605	349	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Aerial Wheel	lore: a thrown axe, physical damage and Stun
 move	orc	lsb:606	350	physical	150	none	0	0	0	2	lsb tag	Shoulder Attack	lore: a shoulder charge, physical damage
 move	orc	lsb:607	351	physical	150	bind	30	0	0	2	lsb tag lsb-effect	Slam Dunk	lore: a leaping slam, physical damage and Bind
 move	orc	lsb:608	352	buff	100	defense	600	25	0	1	lsb tag lsb-effect	Arm Block	lore: the orc guards with its arms, Defense Boost
-move	orc	spell:620	353	physical	125	dexdown	180	10	8	2	lsb tag lsb-effect	Battle Dance	lore: a wild dance, physical damage around the orc and DEX Down
+move	orc	spell:620	353	physical	125	dexdown	180	10	15	2	lsb tag lsb-effect	Battle Dance	lore: a wild dance, physical damage around the orc and DEX Down
 move	orc	lsb:766	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore: a war cry, Warcry (attack up)
 move	quadav	lsb:611	355	physical	150	none	0	0	0	2	lsb tag	Ore Toss	lore: a thrown stone, physical damage
 move	quadav	38	356	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Head Butt	lore: a head butt, physical damage and Stun
@@ -315,5 +319,5 @@ move	quadav	lsb:762	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore:
 move	yagudo	spell:638	361	physical	125	poison	45	3	0	2	lsb tag	Feather Storm	lore: a storm of feathers at one target, physical damage and Poison
 move	yagudo	lsb:618	362	physical	150	stun	5	0	0	2	lsb tag lsb-effect	Double Kick	lore: two kicks, physical damage and Stun
 move	yagudo	lsb:619	363	buff	100	defense	600	25	0	1	lsb tag lsb-effect	Parry	lore: the yagudo parries, Defense Boost
-move	yagudo	lsb:620	364	physical	125	stun	8	0	8	2	lsb tag lsb-effect	Sweep	lore: a spinning sweep, physical damage around the yagudo and Stun
+move	yagudo	lsb:620	364	physical	125	stun	8	0	10	2	lsb tag lsb-effect	Sweep	lore: a spinning sweep, physical damage around the yagudo and Stun
 move	yagudo	lsb:764	354	buff	100	warcry	180	25	0	1	lsb tag lsb-effect	Howl	lore: a war cry, Warcry (attack up)

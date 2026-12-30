@@ -6688,6 +6688,7 @@ impl App {
                     .partition(|n| state.event_set_aside.contains(&n.id));
                 *npcs = kept;
                 self.parked_residents = parked;
+                c.cast_motions = self.cast_motions.clone();
                 c.plain_talk = self
                     .events
                     .clone()
@@ -7268,6 +7269,8 @@ impl App {
                 npc.animation.set_action_holds(count, forced);
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
+                npc.animation
+                    .install_cast_motions(self.cast_motions.as_ref());
             }
             // The Mog House moogle's own routines (its model's clips,
             // `asset_cache::mog_moogle`), where the Mog House menu's own
@@ -10896,6 +10899,7 @@ impl ApplicationHandler for App {
                                 self.bgm.as_ref(),
                                 eye,
                             );
+                            renderer::frame_profile::mark("s.show");
                             let action_poses = if scene_visible
                                 && (!switched || room_drawn)
                                 && (effects.has_owned_action_cache() || self.battle_fx.is_some())
@@ -10912,6 +10916,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.poses");
                             // The creatures whose look is made of effects.
                             let effect_bodies = if scene_visible && !switched {
                                 let models = &mut self.battle_models;
@@ -10933,6 +10938,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.fxbody");
                             // re704: the battle routines' bodies, before the
                             // NPC renderers are borrowed for drawing.
                             let battle_input = self.battle_fx.is_some().then(|| {
@@ -10966,6 +10972,7 @@ impl ApplicationHandler for App {
                                     creatures,
                                 )
                             });
+                            renderer::frame_profile::mark("s.battle");
                             if !frozen_presentation {
                                 effects.prepare_fire(
                                     state,
@@ -14084,6 +14091,8 @@ fn main() {
     // re871: event text names areas (the owned area names the warp menus
     // use).
     formats::event::text::set_zone_names(zone_name);
+    // And items an older events cache does not name.
+    formats::event::text::set_item_names(viewer::lobby_art::event_item_name);
     // The host's owned lines are read from the install's message files.
     viewer::event_placement::install_owned_lines();
 

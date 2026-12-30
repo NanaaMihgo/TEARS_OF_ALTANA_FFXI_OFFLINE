@@ -77,6 +77,9 @@ pub fn message_page(spell: u16) -> Option<u16> {
 pub fn by_name(name: &str) -> Option<&'static Trust> {
     trusts().iter().find(|t| t.name == name)
 }
+/// What the engine adds to or changes in LandSandBoat's Trust data (not part
+/// of [`identity`]: nothing saved depends on it).
+const BEHAVIOUR: &str = include_str!("../content/npc/trust-behaviour.tsv");
 /// The owned models of the alter egos (`asset_cache::trust_models`).
 pub const MODELS: &str = include_str!("../content/npc/trust-models.tsv");
 /// The first Trust spell id (Shantotto); the learned set covers 128 ids.
@@ -134,7 +137,23 @@ pub enum TpTrigger {
     Asap,
     Random,
     Opener,
+    /// Closes an open skillchain once at its threshold; at 3,000 TP it acts
+    /// alone.
     Closer,
+    /// Closes an open skillchain from 1,000 TP; at its threshold it acts
+    /// alone.
+    CloserUntilTp,
+}
+impl TpTrigger {
+    /// Whether an alter ego with `tp` uses a TP move of its own list now.
+    pub fn acts(self, tp: u16, threshold: u16, chain_open: bool) -> bool {
+        match self {
+            Self::Asap => tp >= 1000,
+            Self::Random | Self::Opener => tp >= threshold,
+            Self::Closer => tp >= 3000 || tp >= threshold && chain_open,
+            Self::CloserUntilTp => tp >= threshold || tp >= 1000 && chain_open,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -156,8 +175,19 @@ pub struct Trust {
     pub spells: Vec<(u16, u8, u8)>,
     /// The pool's TP moves (LandSandBoat mob skill ids).
     pub skills: Vec<u16>,
+    /// The level a TP move needs (`trust-behaviour.tsv`; a move not named
+    /// here has none).
+    pub skill_levels: Vec<(u16, u8)>,
 }
 impl Trust {
+    /// The TP moves of its list it may use at `level`.
+    pub fn moves(&self, level: u8) -> impl Iterator<Item = u16> + '_ {
+        self.skills.iter().copied().filter(move |s| {
+            self.skill_levels
+                .iter()
+                .all(|(skill, needs)| skill != s || *needs <= level)
+        })
+    }
     /// Whether the pool's list holds `spell` at `level`.
     pub fn knows(&self, spell: u16, level: u8) -> bool {
         self.spells
@@ -186,6 +216,7 @@ fn parse() -> Result<Catalog, String> {
     let mut zones = Vec::new();
     for line in SOURCE
         .lines()
+        .chain(BEHAVIOUR.lines())
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
     {
         let cols: Vec<&'static str> = line.split('\t').collect();
@@ -228,16 +259,18 @@ fn parse() -> Result<Catalog, String> {
                     tp_trigger: match trigger {
                         "RANDOM" => TpTrigger::Random,
                         "OPENER" => TpTrigger::Opener,
-                        "CLOSER" | "CLOSER_UNTIL_TP" => TpTrigger::Closer,
+                        "CLOSER" => TpTrigger::Closer,
+                        "CLOSER_UNTIL_TP" => TpTrigger::CloserUntilTp,
                         _ => TpTrigger::Asap,
                     },
                     tp_threshold: threshold.parse::<u16>().unwrap_or(1000).clamp(1000, 3000),
                     gambits: Vec::new(),
                     spells: Vec::new(),
                     skills: Vec::new(),
+                    skill_levels: Vec::new(),
                 });
             }
-            "gambit" | "spells" | "skills" => {
+            "gambits" | "gambit" | "spells" | "skills" | "moves" => {
                 let id = spell()?;
                 let t = trusts
                     .iter_mut()
@@ -245,6 +278,7 @@ fn parse() -> Result<Catalog, String> {
                     .find(|t| t.spell == id)
                     .ok_or_else(|| format!("{} row before its trust {id}", cols[0]))?;
                 match cols[0] {
+                    "gambits" => t.gambits.clear(),
                     "gambit" => t.gambits.push(Gambit::parse(&cols[2..])?),
                     "spells" => {
                         for item in cols[2].split(',') {
@@ -255,6 +289,17 @@ fn parse() -> Result<Catalog, String> {
                                 lo.parse().map_err(|_| "trust spell level")?,
                                 hi.parse::<u16>().map_err(|_| "trust spell level")?.min(255) as u8,
                             ));
+                        }
+                    }
+                    "moves" => {
+                        for item in cols[2].split(',') {
+                            let (s, level) = item.split_once(':').ok_or("trust move level")?;
+                            let skill = s.parse().map_err(|_| "trust move id")?;
+                            if !t.skills.contains(&skill) {
+                                return Err(format!("trust {id} has no TP move {s}"));
+                            }
+                            t.skill_levels
+                                .push((skill, level.parse().map_err(|_| "trust move level")?));
                         }
                     }
                     _ => {
@@ -620,8 +665,10 @@ pub struct Cipher {
 /// (`crate::rov::CIPHERS`), Abquhbah's ([`HIDDEN`]), the three the
 /// conquest guards sell (`crate::conquest::stock`), the Assault commanders'
 /// two, the five of the first Records of Eminence objectives, the five of
-/// the Sparks shops and the two of the books of Valor. LandSandBoat's `item_basic` subids.
-pub const CIPHERS: [Cipher; 26] = [
+/// the Sparks shops, the two of the books of Valor, and Shantotto II's
+/// (ENGINE: the Sparks shops too, `crate::roe`; the original gave it in a
+/// login campaign). LandSandBoat's `item_basic` subids.
+pub const CIPHERS: [Cipher; 27] = [
     Cipher {
         item: crate::inventory::Item::CipherHalver,
         spell: 972,
@@ -752,7 +799,15 @@ pub const CIPHERS: [Cipher; 26] = [
         spell: 952,
         flags: 0,
     },
+    Cipher {
+        item: crate::inventory::Item::CipherShantottoII,
+        spell: SHANTOTTO_II,
+        flags: 0,
+    },
 ];
+/// Shantotto and Shantotto II: never out together (LandSandBoat's rule).
+pub const SHANTOTTO: u16 = 896;
+pub const SHANTOTTO_II: u16 = 1019;
 pub fn cipher(item: crate::inventory::Item) -> Option<Cipher> {
     CIPHERS.into_iter().find(|c| c.item == item)
 }
@@ -866,7 +921,12 @@ pub struct AlterEgo {
 pub enum Event {
     KeyItem(&'static str),
     KeyItemLost(&'static str),
-    Learned(u16),
+    /// A Trust spell learned, and the area it was learned in (whose own
+    /// dialogue words it, `crate::activity_lines`; 0: none).
+    Learned {
+        spell: u16,
+        zone: u16,
+    },
     CanCallMultiple,
     Called(&'static str),
     Released(&'static str),
@@ -903,6 +963,10 @@ pub enum Event {
         family: crate::trust_combat::SongFamily,
     },
 }
+/// The name of Trust `spell`'s alter ego.
+pub fn trust_name(spell: u16) -> &'static str {
+    get(spell).map_or("?", |t| t.name)
+}
 /// re867: `article` ("The" / "the") and `name`, unless the name carries its
 /// own ("The Keeper is stunned.", not "The The Keeper"; the rule of
 /// `formats::battle_message::has_own_article`).
@@ -923,7 +987,7 @@ impl Event {
         match self {
             Self::KeyItem(k) => format!("Obtained key item: {k}."),
             Self::KeyItemLost(k) => format!("Lost key item: {k}."),
-            Self::Learned(s) => format!("You learn Trust: {}!", get(*s).map_or("?", |t| t.name)),
+            Self::Learned { spell, .. } => format!("Learned Trust: {}!", trust_name(*spell)),
             Self::CanCallMultiple => {
                 "You can now call multiple alter egos (up to three at once).".into()
             }
@@ -1550,7 +1614,7 @@ mod tests {
             }
             match g.reaction {
                 Reaction::Magic => {
-                    g.select == Select::Damage
+                    matches!(g.select, Select::Damage | Select::Burst)
                         || g.candidates.iter().any(|s| {
                             crate::spellbook::Spell::decode(*s)
                                 .is_ok_and(|s| crate::party_battle::companion_slot(s).is_some())
@@ -1604,16 +1668,46 @@ mod tests {
         // READYING_WS / READYING_JA never hold for this engine's enemies.
         let lion = get(907).unwrap();
         assert_eq!(lion.gambits.iter().filter(|g| executable(g)).count(), 2);
-        // re830: the alter-ego Bards' songs: Ulmia fully, Joachim but for
-        // his ranged attack.
-        assert!(get(914).unwrap().gambits.iter().all(executable));
-        let joachim = get(911).unwrap();
-        assert_eq!(
-            joachim.gambits.iter().filter(|g| executable(g)).count(),
-            joachim.gambits.len() - 1
-        );
+        // re830: the alter-ego Bards' songs.
+        for spell in [911, 914] {
+            assert!(get(spell).unwrap().gambits.iter().all(executable));
+        }
         let prishe = get(1011).unwrap();
         assert_eq!(prishe.gambits.iter().filter(|g| executable(g)).count(), 3);
+    }
+
+    #[test]
+    fn engine_behaviour_lies_over_the_lsb_data() {
+        let joachim = get(911).unwrap();
+        assert!(joachim.knows(399, 11) && joachim.knows(389, 1) && !joachim.knows(419, 28));
+        assert!(joachim.gambits.iter().any(|g| g.candidates == [399, 400]));
+        let shantotto = get(SHANTOTTO_II).unwrap();
+        assert_eq!(shantotto.moves(4).count(), 0);
+        assert_eq!(shantotto.moves(50).collect::<Vec<_>>(), [3740, 3742, 3743]);
+        assert_eq!(shantotto.moves(60).count(), 4);
+        // She closes a skillchain from 1,000 TP and acts alone from 2,500.
+        let (t, at) = (shantotto.tp_trigger, shantotto.tp_threshold);
+        assert!(t.acts(1000, at, true) && !t.acts(2499, at, false) && t.acts(2500, at, false));
+        assert!(!TpTrigger::Closer.acts(2500, 2500, false));
+    }
+
+    /// No alter ego with a spell list stands idle for want of gambits, among
+    /// those the game teaches (Lion II's list is her Utsusemi alone, which
+    /// the engine does not have).
+    #[test]
+    fn every_obtainable_caster_has_something_to_cast() {
+        for t in trusts() {
+            let taught = unlock(t.spell).is_some_and(|u| u.2.starts_with("engine:"));
+            if taught && t.spells.iter().any(|s| ![338, 339].contains(&s.0)) {
+                assert!(
+                    t.gambits
+                        .iter()
+                        .any(|g| g.observed() && g.reaction == crate::gambit::Reaction::Magic),
+                    "{}",
+                    t.name
+                );
+            }
+        }
     }
 
     /// re830: every Trust has an unlock row; the rows marked `engine:` are
