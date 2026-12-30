@@ -28,7 +28,7 @@ pub(super) fn context(state: &State, learned: bool) -> UseContext {
 }
 impl State {
     pub fn summoner_summon_blocker(&self, summon: Summon) -> Option<&'static str> {
-        if let Some(reason) = self.special_lifecycle_blocker() {
+        if let Some(reason) = self.standing_lifecycle_blocker() {
             return Some(reason);
         }
         if !self.tactical.skills.enabled() || !self.party_battle.physical.enabled() {
@@ -92,7 +92,7 @@ impl State {
         if Id::decode(id.0).is_err() {
             return Some("Unknown blood pact");
         }
-        if let Some(reason) = self.special_lifecycle_blocker() {
+        if let Some(reason) = self.standing_lifecycle_blocker() {
             return Some(reason);
         }
         if busy(self) {

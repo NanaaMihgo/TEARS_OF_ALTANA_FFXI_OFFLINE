@@ -69,7 +69,7 @@ impl State {
         None
     }
     pub fn beastmaster_ready_blocker(&self, id: MoveId) -> Option<&'static str> {
-        if let Some(reason) = self.special_lifecycle_blocker() {
+        if let Some(reason) = self.standing_lifecycle_blocker() {
             return Some(reason);
         }
         if self.item_use.busy() || self.projectile.busy() {

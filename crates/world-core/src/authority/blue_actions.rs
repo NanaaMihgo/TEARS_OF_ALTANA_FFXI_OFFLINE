@@ -858,6 +858,8 @@ impl Authority {
 impl State {
     /// Read-only Blue Magic set/cast and job-action preview, shared with commands.
     pub fn blue_menu_blocker(&self, command: Command, moving: bool) -> Option<&'static str> {
+        // A job ability is used on the run.
+        let moving = moving && crate::ability_effects::used_ability(&command).is_none();
         if let Some(reason) = self.menu_action_context_blocker() {
             return Some(reason);
         }

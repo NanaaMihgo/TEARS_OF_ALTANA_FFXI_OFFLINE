@@ -411,7 +411,7 @@ impl State {
         &self,
         ability: crate::bard_music::Ability,
     ) -> Option<&'static str> {
-        if let Some(reason) = basic_blocker(self) {
+        if let Some(reason) = basic_blocker(self).filter(|r| *r != cast_actions::MOVING) {
             return Some(reason);
         }
         let Ok(c) = capture(self, SongId::new(378).expect("Paeon dictionary")) else {

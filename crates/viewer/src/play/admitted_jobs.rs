@@ -766,14 +766,10 @@ impl PlayState {
             return self.party_ability_blocker(ability, member);
         }
         if let Command::Post75Ability(a) = command {
-            return self
-                .post75_ability_blocker(a)
-                .or(self.moving.then_some("Stop moving first"));
+            return self.post75_ability_blocker(a);
         }
         if let Command::JobKit(a) = command {
-            return self
-                .job_kit_blocker(a)
-                .or(self.moving.then_some("Stop moving first"));
+            return self.job_kit_blocker(a);
         }
         match self.career.main()? {
             Job::Ninja => self.ninja_menu_blocker(command, self.moving),

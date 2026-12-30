@@ -2510,11 +2510,12 @@ impl State {
         {
             return Some("In combat");
         }
-        if self.moving {
-            return Some("Stop moving first");
-        }
         if self.health.resting.is_some() {
             return Some("Stop resting first");
+        }
+        // The last reason, so that a job ability may pass over it.
+        if self.moving {
+            return Some(cast_actions::MOVING);
         }
         None
     }
@@ -4457,6 +4458,7 @@ impl State {
         }
         if let Some(reason) = self
             .lifecycle_with_combat(false, true)
+            .filter(|r| *r != cast_actions::MOVING)
             .or_else(|| self.special_lifecycle_blocker())
         {
             return Some(reason);
@@ -6347,15 +6349,25 @@ impl State {
             Some("Bracing")
         } else if self.emote.is_some() {
             Some("Emoting")
-        } else if self.moving {
-            Some("Stop moving first")
         } else if self.health.resting.is_some() {
             Some("Stop resting first")
-        } else if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            Some(cast_actions::STRIKING)
         } else {
             None
         }
+    }
+    /// [`Self::special_lifecycle_blocker`] for an action that needs the
+    /// player to stand still and its hands free: a spell, a summoning, a pet's
+    /// command. A job ability needs neither (`cast_actions::pause_run`).
+    fn standing_lifecycle_blocker(&self) -> Option<&'static str> {
+        self.special_lifecycle_blocker().or_else(|| {
+            if self.moving {
+                Some(cast_actions::MOVING)
+            } else {
+                self.practice
+                    .is_some_and(|r| r.player_swing.is_some())
+                    .then_some(cast_actions::STRIKING)
+            }
+        })
     }
     pub fn benediction_blocker(&self) -> Option<&'static str> {
         if self
@@ -6399,14 +6411,8 @@ impl State {
         if self.emote.is_some() {
             return Some("Emoting");
         }
-        if self.moving {
-            return Some("Stop moving first");
-        }
         if self.health.resting.is_some() {
             return Some("Stop resting first");
-        }
-        if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            return Some("Striking");
         }
         if self.career.benediction_cooldown() > 0 {
             return Some("Ability cooldown");
@@ -12928,6 +12934,9 @@ impl Authority {
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
         let peaceful = !aggro_actions::busy(&candidate.state);
+        // A job ability is used on the run: the run goes on after it.
+        let ability = crate::ability_effects::used_ability(&request.command).is_some();
+        let run = ability.then(|| cast_actions::pause_run(&mut candidate));
         let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
         // A weapon skill used without an engagement opens the fight itself.
         let opened = engage_actions::weapon_skill_opening(&candidate, request.command);
@@ -12956,6 +12965,18 @@ impl Authority {
                     changed = true;
                 }
             }
+        }
+        if ability && !changed {
+            if let Some(mut retry) = cast_actions::hands_free(&candidate) {
+                retry.next_sequence = self.next_sequence;
+                if retry.request_inner(request)? {
+                    candidate = retry;
+                    changed = true;
+                }
+            }
+        }
+        if let Some(run) = run {
+            cast_actions::resume_run(&mut candidate, run);
         }
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
@@ -43200,8 +43221,14 @@ mod tests {
                 _ => unreachable!(),
             }
             let before = host.checkpoint();
-            assert!(!send(&mut host, Command::Manafont));
-            assert_eq!(host.checkpoint(), before);
+            // A job ability is used on the run and during a swing.
+            let free = matches!(gate, 2 | 4 | 5);
+            assert_eq!(send(&mut host, Command::Manafont), free, "gate {gate}");
+            if free {
+                host.restore(host.checkpoint()).unwrap();
+            } else {
+                assert_eq!(host.checkpoint(), before);
+            }
         }
     }
 
@@ -43634,8 +43661,12 @@ mod tests {
                 _ => {}
             }
             let before = host.checkpoint();
-            assert!(!send(&mut host, Command::Benediction), "case{case}");
-            assert_eq!(host.checkpoint(), before);
+            // A job ability is used on the run.
+            let free = case == 6;
+            assert_eq!(send(&mut host, Command::Benediction), free, "case{case}");
+            if !free {
+                assert_eq!(host.checkpoint(), before);
+            }
         }
     }
 

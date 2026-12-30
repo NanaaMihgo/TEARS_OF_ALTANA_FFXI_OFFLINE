@@ -35,6 +35,9 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
 - Resting gives HP and MP together, every two seconds: 5 and one more each
   time. MP came only after twenty seconds and then every ten. Clear Mind and
   gear add to it as before.
+- Provoke and all other job abilities work while you run and during your own
+  swing. The host turned them down until you stood still, so a Provoke to pull
+  an enemy did nothing. Spells still need you to stand.
 - /heal works during a fight: the weapon is put away, and a hit that lands
   ends the rest.
 - Equipment no longer stacks. Each piece takes a place and a row of its own;

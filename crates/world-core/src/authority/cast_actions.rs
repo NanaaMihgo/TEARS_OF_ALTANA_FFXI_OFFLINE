@@ -40,8 +40,35 @@ pub(super) fn tick(state: &mut State) {
     }
 }
 
-/// Why an ability has to wait for the swing in progress.
+/// Why an action has to wait for the swing in progress.
 pub(super) const STRIKING: &str = "Striking";
+/// Why an action has to wait for the player to stand still.
+pub(super) const MOVING: &str = "Stop moving first";
+
+/// A job ability is used on the run, as in the original: the run stands
+/// aside while the command is judged ([`resume_run`] puts it back).
+pub(super) fn pause_run(authority: &mut Authority) -> (Vec2, bool) {
+    (
+        std::mem::replace(&mut authority.movement, Vec2::ZERO),
+        std::mem::replace(&mut authority.state.moving, false),
+    )
+}
+pub(super) fn resume_run(authority: &mut Authority, (movement, moving): (Vec2, bool)) {
+    authority.movement = movement;
+    authority.state.moving = moving;
+}
+/// The authority a job ability refused during the player's own swing is
+/// tried from again: with the swing set aside, as a spell sets it aside.
+/// `None` without a swing.
+pub(super) fn hands_free(refused: &Authority) -> Option<Authority> {
+    refused
+        .state
+        .practice
+        .filter(|r| r.player_swing.is_some())?;
+    let mut next = refused.clone();
+    drop_swing(&mut next.state);
+    Some(next)
+}
 
 /// A spell, song or summoning has begun: the swing in progress ends. One that had not landed
 /// yet comes again as soon as the spell is done (ENGINE: the original's
@@ -58,6 +85,9 @@ pub(super) fn set_swing_aside(state: &mut State) {
     if !casting {
         return;
     }
+    drop_swing(state);
+}
+fn drop_swing(state: &mut State) {
     if let Some(round) = state.practice.as_mut() {
         if round
             .player_swing

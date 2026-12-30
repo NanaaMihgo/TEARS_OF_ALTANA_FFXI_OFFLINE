@@ -783,6 +783,8 @@ impl State {
     /// Read-only Ninja menu preview. Clock checks use a small copied record;
     /// tools, scrolls, saved clocks and random streams remain untouched.
     pub fn ninja_menu_blocker(&self, command: Command, moving: bool) -> Option<&'static str> {
+        // A job ability is used on the run.
+        let moving = moving && crate::ability_effects::used_ability(&command).is_none();
         if let Some(reason) = self.menu_action_context_blocker() {
             return Some(reason);
         }

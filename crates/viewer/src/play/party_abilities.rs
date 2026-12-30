@@ -605,6 +605,25 @@ pub(super) mod tests {
         assert_eq!(play.snapshot(scene), paid);
     }
 
+    /// Testers' report: Provoke showed nothing. A running player's was refused.
+    #[test]
+    fn provoke_is_used_and_shown_on_the_run() {
+        let (mut play, _) = fixture(Job::Warrior, true, false, false);
+        assert!(play.command(Command::SelectTarget(Some(TARGET))));
+        let _ = play.take_ability_uses();
+        play.update(Vec2::X, 1. / 60.);
+        assert!(play.moving, "the player does not run");
+        assert_eq!(play.party_ability_blocker(Ability::Provoke, None), None);
+        assert!(play.command(Command::UsePartyAbility {
+            ability: Ability::Provoke,
+            member: None,
+        }));
+        let uses = play.take_ability_uses();
+        assert_eq!(uses.len(), 1);
+        assert_eq!((uses[0].client, uses[0].target), (35, Some(TARGET)));
+        assert_eq!(play.party_abilities.cooldown(Ability::Provoke), 1800);
+        assert!(play.moving, "the run ended");
+    }
     #[test]
     fn provoke_job_list_never_labels_friendly_magic_target_as_hostile() {
         let (mut play, _) = fixture(Job::Warrior, true, false, false);

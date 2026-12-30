@@ -241,7 +241,9 @@ the most MP. The totals themselves are the engine's, not the original's
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,
 job abilities, two-hour abilities, Corsair rolls, songs, pets, luopans
-and runes, with their effects and sounds. Monster TP moves for every
+and runes, with their effects and sounds. A job ability is used on the
+run and during the user's own swing (ENGINE: a swing that has not landed
+starts again after it); a spell or weapon skill needs the user to stand. Monster TP moves for every
 family LandSandBoat gives a skill list (thirteen families with their own
 animations and effects, the rest from its data) and monster spells;
 criticals, parries, blocks, added effects, spikes and counters. A
