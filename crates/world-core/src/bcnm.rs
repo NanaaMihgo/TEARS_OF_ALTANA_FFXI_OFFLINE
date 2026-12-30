@@ -42,7 +42,9 @@
 //! - The level cap holds every job's level while the fight is open
 //!   (`crate::jobs::Career::set_level_cap`): gear above it comes off, and
 //!   goes back on afterwards (the original leaves that to the player).
-//!   Companions and alter egos fight at their own levels.
+//!   Companions and alter egos follow the character's capped level.
+//! - The fight starts at the arena's own start, away from the monsters, and
+//!   the circle beside it leads out (`crate::arenas`).
 //! - Loot the engine does not carry (an item without an engine definition)
 //!   is left out; it is not replaced by gil. A bag item goes to the
 //!   treasure pool, a crafting item to the satchel. The loot is in the

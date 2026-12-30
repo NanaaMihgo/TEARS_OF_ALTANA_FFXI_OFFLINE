@@ -44,10 +44,11 @@ pub(super) fn settle_level_cap(state: &mut State) {
     let cap = state
         .orb_battle
         .filter(|b| b.open_fight() || fighting(state))
-        .map_or_else(
-            || super::side_actions::level_cap(state),
-            |b| b.definition().level_cap,
-        );
+        .map(|b| b.definition().level_cap)
+        // A mission's own fight, and the later stories'.
+        .or_else(|| Some(super::arena_actions::level_cap(state)).filter(|c| *c > 0))
+        .or_else(|| crate::battlefield::level_cap(state))
+        .unwrap_or_else(|| super::side_actions::level_cap(state));
     if state.career.level_cap().unwrap_or(0) == cap {
         return;
     }
@@ -76,6 +77,10 @@ pub(super) fn settle_level_cap(state: &mut State) {
     let caps = state.resource_caps();
     state.health.hp = state.health.hp.min(caps.hp);
     state.magic.clamp_to_cap(caps.mp);
+    if let Some(round) = state.practice.as_mut() {
+        round.hold_level(state.career, state.health.hp);
+    }
+    state.battle_group.hold_level(state.career, state.health.hp);
     state.party_battle.cancel_actions();
 }
 
@@ -90,6 +95,7 @@ pub(super) fn fighting(state: &State) -> bool {
 /// may be entered now.
 pub(super) fn busy(state: &State) -> bool {
     state.orb_battle.is_some()
+        || state.arena_wait.is_some()
         || state.acp_fight.is_some()
         || state.instance_battle.is_some()
         || state.stars.inside()
@@ -100,9 +106,9 @@ pub(super) fn busy(state: &State) -> bool {
         || !state.area_combat.enabled()
 }
 
-/// Where the character stands in the arena: a supported spot 6 to 12
-/// yalms from the middle of the fight's monsters, on the floor of that
-/// middle (ENGINE-AUTHORED placement, as a mission battlefield's).
+/// Where the character stands in the arena: its own start (`crate::arenas`),
+/// or, without one, a supported spot 6 to 12 yalms from the middle of the
+/// fight's monsters, on the floor of that middle (ENGINE-AUTHORED).
 fn arena_pose(state: &State, fight: &bcnm::Fight) -> Option<(Vec3, Vec3)> {
     let ids: Vec<u32> = fight.mobs.iter().map(|m| m.id).collect();
     arena_pose_at(state, &fight.spots().collect::<Vec<_>>(), &ids)
@@ -123,6 +129,9 @@ pub(super) fn arena_pose_at(state: &State, spots: &[Vec3], ids: &[u32]) -> Optio
     let c = spots.iter().sum::<Vec3>() / spots.len() as f32;
     let g = state.collision.ground(Vec2::new(c.x, c.z), c.y + 2.)?;
     let centre = Vec3::new(c.x, g.height, c.z);
+    if let Some(start) = state.arena_start_at(spots) {
+        return Some(start);
+    }
     [8., 10., 6., 12.].into_iter().find_map(|r: f32| {
         (0..16).find_map(|bearing| {
             let a = bearing as f32 * std::f32::consts::TAU / 16.;
@@ -226,6 +235,30 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     settle_level_cap(state);
     state.move_battlefield_player(pose, centre);
     log(state, Event::Entered(index as u8));
+    if fight.mission() {
+        super::arena_actions::enter_scene(state, MISSION_SCENE);
+    }
+    true
+}
+
+/// The rank 2 mission's fight number in the owned battlefield events.
+const MISSION_SCENE: i32 = 0;
+
+/// Run away from the open fight through the arena's circle: it is lost (a
+/// won one's crate is emptied first). `false` when none is open.
+pub(super) fn run_away(state: &mut State) -> bool {
+    let Some(mut battle) = state.orb_battle else {
+        return false;
+    };
+    let ids: Vec<u32> = battle.definition().mobs.iter().map(|m| m.id).collect();
+    if battle.crate_waits() {
+        battle.open_crate();
+        pay(state, battle.definition());
+    } else {
+        battle.lose();
+    }
+    state.orb_battle = Some(battle);
+    send_away(state, ids);
     true
 }
 
@@ -283,6 +316,8 @@ pub(super) fn defeated(state: &mut State, npc: u32) -> bool {
         }
         if battle.definition().mission() {
             super::nation_event_actions::fight_won(state, &battle.definition().key);
+            let seconds = (battle.definition().limit() - battle.remaining()) / 60;
+            super::arena_actions::win_scene(state, MISSION_SCENE, seconds as i32);
             state.orb_battle = Some(battle);
             return true;
         }
@@ -327,6 +362,21 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
                         name: (*name).into(),
                         position: Vec3::new(*x, g.height, *z),
                         pages: vec!["A battlefield lies beyond.".into()],
+                    })
+                }),
+        )
+        // The circles inside the arenas.
+        .chain(
+            crate::arenas::EXITS
+                .iter()
+                .filter(|(z, ..)| *z == zone)
+                .filter_map(|(_, id, name, [x, y, z])| {
+                    let g = collision.ground(Vec2::new(*x, *z), *y + 2.)?;
+                    Some(Npc {
+                        id: *id,
+                        name: (*name).into(),
+                        position: Vec3::new(*x, g.height, *z),
+                        pages: vec!["This leads out of the battlefield.".into()],
                     })
                 }),
         )
@@ -683,7 +733,9 @@ mod tests {
         let battle = h.state.orb_battle.unwrap();
         assert_eq!(usize::from(battle.fight), i);
         assert!(battle.open_fight());
-        assert!(h.state.player.position.distance(fight.centre()) < 13.);
+        // At the arena's own start, not among its monsters.
+        let own = crate::arenas::start(fight.zone, &fight.spots().collect::<Vec<_>>()).unwrap();
+        assert!(h.state.player.position.distance(own) < 4.);
         assert_ne!(h.state.player.position, start);
         // A second examination is refused while it is open (the orb kept).
         assert!(talk(&mut h.state, fight.circle));

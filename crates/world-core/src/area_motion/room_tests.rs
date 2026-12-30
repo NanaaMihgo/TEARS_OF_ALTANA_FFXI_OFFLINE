@@ -78,7 +78,8 @@ fn saintly_room_promotion_keeps_legal_position_and_legacy_revision_exact() {
         .unwrap(),
     )
     .unwrap();
-    assert!(!legacy_group.contains_position(&area, primary.opponent.npc_id(), player));
+    // The fight reaches through the whole arena, not its home's 16 yalms.
+    assert!(legacy_group.contains_position(&area, primary.opponent.npc_id(), player));
     assert_eq!(
         legacy_group.movement_radius(primary.opponent.npc_id(), area.binding().scene),
         16.

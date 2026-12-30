@@ -13,7 +13,10 @@
 //! and however it blends, a model (kind 0x0B) only when it is additive and
 //! within [`NEAR_LIGHT`] of one of the zone's own lights, because the other
 //! models are the water, beams and machines this module does not claim to
-//! present. Left out as for
+//! present. A magic circle drawn flat on the ground (a battlefield's Burning
+//! Circle and the like) is taken whole, except its shimmer of the air and,
+//! where they stand in a door's folder, the circles that a door switches.
+//! Left out as for
 //! `crate::area_sounds`: the weather, door and event folders.
 //!
 //! One private file (`zone.flames`), per zone a list of sets that
@@ -185,12 +188,20 @@ pub fn bake(root: &Path, zones: std::ops::Range<u16>) -> Result<ZoneFlames, Stri
     };
     // The resident effect bank, for an image a zone names but does not hold.
     let system = file(0).map(std::rc::Rc::new);
+    // The magic circles' models are encoded; without this pair they are left
+    // out, and the viewer draws a stand-in.
+    let decoder = crate::action_effects::owned_mmb_calibration(root).ok();
     let mut out = ZoneFlames::default();
     for id in zones {
         let Some(bytes) = file(formats::ftable::zone_slot(u32::from(id))) else {
             continue;
         };
-        let (sets, notes) = match crate::original_emote::zone_flames::sets(&bytes, system.clone()) {
+        let (sets, notes) = match crate::original_emote::zone_flames::sets(
+            id,
+            &bytes,
+            decoder.clone(),
+            system.clone(),
+        ) {
             Ok(found) => found,
             // An unused slot holds no zone file.
             Err(e) => {
@@ -241,6 +252,37 @@ mod tests {
             assert!(ZoneFlames::parse(&bad).is_err(), "byte {at}");
         }
         assert!(ZoneFlames::parse(&bytes[..bytes.len() - 1]).is_err());
+    }
+
+    /// Balga's Dais, Waughroon Shrine, Horlais Peak and Qu'Bia Arena each
+    /// place four Burning Circles: at the way in and in the three arenas.
+    #[test]
+    fn owned_burning_circles_are_taken() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        for zone in [139u16, 144, 146, 206] {
+            let found = bake(Path::new(&root), zone..zone + 1).unwrap();
+            let sets = found.zone(zone).unwrap().unwrap();
+            let at: Vec<glam::Vec3> = sets
+                .iter()
+                .flat_map(|s| {
+                    s.direct.iter().map(|g| {
+                        let p = s.particles.generators()[usize::from(*g)]
+                            .create()
+                            .position();
+                        glam::Vec3::new(p[0], -p[1], p[2])
+                    })
+                })
+                .collect();
+            for (_, id, _, place) in world_core::arenas::EXITS.iter().filter(|e| e.0 == zone) {
+                let near = at
+                    .iter()
+                    .filter(|p| p.distance(glam::Vec3::from(*place)) < 1.)
+                    .count();
+                assert!(near >= 3, "{zone} {id:08x}: {near}");
+            }
+        }
     }
 
     /// Zeruhn Mines' lamps (folders `ramp` and `ram2`: a glow and a flame

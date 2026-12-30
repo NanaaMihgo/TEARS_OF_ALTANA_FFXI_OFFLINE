@@ -20,6 +20,7 @@ pub use modern_ui::fonts as modern_fonts;
 pub mod log_colours;
 pub mod mog_houses;
 pub mod particle_lights;
+pub mod rank_banner;
 pub mod scene_authority;
 pub mod scene_primitives;
 pub mod session_cache;

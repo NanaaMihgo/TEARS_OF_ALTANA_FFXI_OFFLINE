@@ -1307,6 +1307,27 @@ needs its original quest unless the Job quests setting is turned off (a
 job a character already has experience in is kept), and the engine's own routes
 stand in for the avatar pacts (Waking the Beast is not carried).
 
+### Mission battlefields
+
+A mission's fight in Horlais Peak, Waughroon Shrine, Balga's Dais, Qu'Bia
+Arena, the Throne Room or Full Moon Fountain plays the owned entry and win
+scenes where the install holds one for it, and holds the character's (and
+their companions') level at LandSandBoat's cap (25 for the rank 2 fights). The
+character starts at the arena's own start; ENGINE: the monsters wait, and the
+fight and its time begin, as the character comes within 21 yalms of one.
+Leaving goes through the circle at the start ("Run away"), and only there; the
+arena has no line. Known gaps: the last two San d'Oria and Bastok fights of
+the Throne Room and both of Heir to the Light stand where the engine
+authored them, not in the arena with a tunnel, so they start at a clear spot
+24 to 30 yalms away and their way in leads out; the Hut Door mission's fight
+keeps its old start; the Yagudo champions of Balga's Dais do not follow into
+the tunnel; a save made in the arena before the fight begins opens
+without the fight (enter again). Chains of Promathia's fights with a cap
+below 75 are not capped, because their opponents here are made for levels 70
+to 75. The orb fights' own fly-over scenes are not played. A gained nation
+rank shows as a large "R A N K n" once the cutscenes end (ENGINE-AUTHORED).
+Checked by tests and headless event runs; not played.
+
 ### Orb battlefields
 
 Shami keeps no seals for you: he counts and takes the Beastmen's Seals you
@@ -1320,6 +1341,7 @@ its five-minute cooldown (kept for the area only, started by either seal) are
 the engine's reading of the original rule, and orb battlefield monsters drop
 no seals. The level cap holds every job's level, its abilities and spells
 while the fight is open; equipment above it comes off and is worn again after.
+The fight starts at the arena's own start, and the circle there leads out.
 There is no trade window or fight menu: where your orbs open several fights at
 one arena, the first is entered, and each later entry in the session takes the
 next. The monsters use the special moves of their skill lists, but not the
@@ -4295,7 +4317,10 @@ weather is heard as indoors. Missing: the sounds of town doors. Not listened to 
 The lamps, candles, torches and fires a zone places show their flames, with
 the smoke, spray and sparkles placed the same way (`ui/zone.flames`,
 `FFXI_ZONE_FLAMES`). Each stands at its own place and follows its own range
-and hours. Glows built from the zone's encoded models are not drawn yet.
+and hours. The Burning Circles (and the circles of the towers' teleporters)
+are drawn from the same file, flat on the ground; without a cache that holds
+them an ENGINE-AUTHORED flat sigil stands in. The shimmer of the air over a
+circle, and other glows built from the zone's encoded models, are not drawn.
 
 ### Platform
 

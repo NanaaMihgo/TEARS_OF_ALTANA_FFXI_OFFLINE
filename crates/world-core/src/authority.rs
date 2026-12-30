@@ -45,6 +45,9 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+pub mod arena_actions;
+#[cfg(test)]
+mod arena_tests;
 mod bank_actions;
 #[cfg(test)]
 mod battlefield_spawn_tests;
@@ -963,6 +966,10 @@ pub struct State {
     /// The open orb battlefield (`crate::bcnm`); session only, never saved:
     /// a restore and a new area end it (its orb stays spent).
     pub orb_battle: Option<crate::bcnm::Battle>,
+    /// The mission formation whose arena the character is in while its
+    /// monsters have not noticed them (`arena_actions`); session only, never
+    /// saved: a restore and a new area end it (the mission stays as it was).
+    pub arena_wait: Option<arena_actions::Waiting>,
     /// What the Palborough Mines refiner holds for a Windurst mission (0
     /// nothing, 1 gravel, 2 sand; session only: lost on leaving).
     pub(crate) refiner: u8,
@@ -2071,6 +2078,12 @@ impl State {
         {
             return Some("The battlefield opponents are recovering; wait before retrying");
         }
+        if self.arena_wait.is_some() {
+            return Some("You are in the arena already");
+        }
+        if self.arena_start(formation).is_some() {
+            return None;
+        }
         let Some(destination) = self.battlefield_destination(formation) else {
             return Some("Battlefield room or return placement unavailable");
         };
@@ -2327,10 +2340,14 @@ impl State {
             );
         }
     }
-    fn return_finished_battlefield(&mut self, transported: bool) -> Result<bool, String> {
-        if !transported || self.battle_group.active() {
+    fn return_finished_battlefield(
+        &mut self,
+        room: Option<arena_actions::Room>,
+    ) -> Result<bool, String> {
+        let Some(room) = room.filter(|_| !self.battle_group.active()) else {
             return Ok(false);
-        }
+        };
+        room.win_scene(self);
         let position = self
             .battlefield_return_pose()
             .ok_or("Battlefield return placement unavailable; preserve the profile")?;
@@ -7679,7 +7696,7 @@ impl State {
             .and_then(|a| crate::limit_break::stars::world::for_scene(a.binding().scene))
             .is_some_and(|a| a.exit == id)
         {
-            return self.stars.inside() || self.puppetmaster_instance.active();
+            return self.borrowed_circle_shows(id);
         }
 
         if self.stars.inside()
@@ -7718,6 +7735,7 @@ impl State {
             self.battle_group
                 .hidden_actors(self.practice, a.binding().scene)
                 .contains(&id)
+                && !self.waits_in_arena(id)
         }) {
             return false;
         }
@@ -7940,6 +7958,9 @@ impl State {
                 Some(crate::area::Role::Hostile) => {}
                 Some(crate::area::Role::Interactable) => return Some("Friendly target"),
                 None => return Some("Unknown target"),
+            }
+            if self.waits_in_arena(target) {
+                return Some("Go nearer: the fight begins there");
             }
             let journey_enemy = crate::nation_mission::journey::DARK_ENEMIES.contains(&target)
                 && area.binding().scene == crate::nation_mission::journey::WAUGHROON
@@ -12673,6 +12694,7 @@ impl Authority {
                 halphas: None,
                 instance_battle: None,
                 orb_battle: None,
+                arena_wait: None,
                 refiner: 0,
                 capped_gear: Vec::new(),
                 limbus_run: None,
@@ -13719,164 +13741,12 @@ impl Authority {
                         .unwrap()
                         .current(self.state.battlefield_formation_id())
                         .unwrap();
-                    if formation.optional_nations {
-                        let area = self.state.area.clone().expect("battlefield area checked");
-                        for id in &formation.members {
-                            let actor = area.actor(*id).expect("battlefield members checked");
-                            self.state.area_combat.prepare_trial_actor(*id)?;
-
-                            self.state.area_motion.prepare_trial_actor(actor)?;
-                            if let Some(npc) = self.state.npcs.iter_mut().find(|n| n.id == *id) {
-                                npc.position = actor.home;
-                            }
-                        }
-                    }
-                    let primary = crate::practice::Round::for_career(
-                        crate::practice::Opponent::Area(formation.members[0]),
-                        self.state.health.hp,
-                        self.state.career,
-                    )
-                    .expect("validated formation");
-                    let group =
-                        crate::battle_group::Group::begin(formation, primary, self.state.career)
-                            .expect("validated formation members");
-                    if formation.room_transport {
-                        let destination = self
-                            .state
-                            .battlefield_destination(formation)
-                            .expect("entry placement preflighted");
-                        let face = self
-                            .state
-                            .area
-                            .as_ref()
-                            .unwrap()
-                            .actor(formation.members[0])
-                            .unwrap()
-                            .home;
-                        self.state.move_battlefield_player(destination, face);
-                    }
-                    if formation.optional_nations {
-                        // Mission ownership and the current attempt were preflighted;
-                        // these encounters do not mutate San d'Oria's mission state.
-                    } else if formation.reference.id == 1 {
-                        self.state.nation_mission.enter_rescue();
-                    } else if formation.reference.id
-                        == crate::nation_mission::shadow_lord::FORMATION
-                    {
-                        self.state.nation_mission.enter_shadow_battle();
-                        self.state.battle.push(
-                            self.state.clock.ticks(),
-                            crate::battle::Kind::BossBarrier(primary.barrier()),
-                        );
-                    } else if formation.reference.id == crate::nation_mission::feiyin::FORMATION {
-                        self.state.nation_mission.enter_feiyin_battle();
-                    } else if matches!(
-                        formation.reference.id,
-                        crate::nation_mission::royal::ROSE_FORMATION
-                            | crate::nation_mission::royal::TOMB_FORMATION
-                    ) {
-                        assert!(self
-                            .state
-                            .royal_mission
-                            .enter_battle(formation.area, formation.trigger));
-                    } else if matches!(
-                        formation.reference.id,
-                        crate::nation_mission::rank_seven::MARAUDER_FORMATION
-                            | crate::nation_mission::rank_seven::SECRET_FORMATION
-                    ) {
-                        assert!(self
-                            .state
-                            .rank_seven
-                            .enter_battle(formation.area, formation.trigger));
-                        if formation.reference.id
-                            == crate::nation_mission::rank_seven::MARAUDER_FORMATION
-                        {
-                            assert!(self.state.marauder.begin(
-                                self.state.rank_seven,
-                                formation.scene,
-                                formation.members[0]
-                            ));
-                        } else {
-                            assert!(self.state.secret_weapon.begin(self.state.rank_seven));
-                            self.state.battle.push(
-                                self.state.clock.ticks(),
-                                crate::battle::Kind::SecretWeapon(
-                                    crate::nation_mission::rank_seven::secret::Event::CallWyvern,
-                                ),
-                            );
-                        }
-                    } else if formation.reference.id
-                        == crate::nation_mission::finale::fountain::FORMATION
-                    {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
-                        assert!(self
-                            .state
-                            .fountain
-                            .begin(self.state.finale, formation.scene));
-                    } else if formation.optional_lightbringer {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
-                        assert!(self
-                            .state
-                            .lightbringer
-                            .begin(self.state.finale, formation.scene));
-                    } else if formation.optional_rank_ten {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
+                    if let Some((pose, face)) = self.state.arena_start(formation) {
+                        self.state.wait_in_arena(formation, pose, face)?;
                     } else {
-                        self.state.nation_mission.enter_journey_battle();
+                        self.state.begin_formation(formation, true)?;
                     }
-                    self.state.area_motion.admit_room(
-                        formation,
-                        self.state
-                            .area
-                            .as_deref()
-                            .expect("validated battlefield area"),
-                    )?;
-                    self.state.battle_magic = crate::battle_magic::State::begin(group, primary)?;
-                    self.state.battle_group = group;
-                    self.state.practice = Some(primary);
-                    self.state.conversation.close();
-                    self.state.health.resting = None;
-                    if !formation.optional_fountain
-                        && !formation.optional_lightbringer
-                        && !formation.optional_rank_ten
-                    {
-                        self.state.tactical.clear();
-                    }
-                    self.state.selected_target = Some(primary.opponent.npc_id());
-                    self.state.auto_attack = None;
-                    let event = if let Some(mission) = self.state.finale.active() {
-                        crate::battle::Kind::FinaleEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.rank_seven.active() {
-                        crate::battle::Kind::RankSevenEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.royal_mission.active() {
-                        crate::battle::Kind::RoyalMissionEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.nation_mission.active() {
-                        crate::battle::Kind::NationMissionInvestigated(mission)
-                    } else {
-                        // Gate N3: a Bastok or Windurst battlefield step.
-                        crate::battle::Kind::LimitBreakEvent(
-                            "Battlefield entered: defeat the mission's foe before time runs out.",
-                        )
-                    };
-                    self.state.battle.push(self.state.clock.ticks(), event);
+                    arena_actions::entry_scene(&mut self.state, formation);
                     true
                 }
             }
@@ -16291,10 +16161,10 @@ impl Authority {
             self.state.marauder.retire();
             self.state.secret_weapon.retire();
         }
+        let room = arena_actions::Room::open(&self.state)?;
         self.state.finish_secret_result();
         self.state.finish_finale_result();
         nation_event_actions::finish_battlefield(&mut self.state);
-        let transported = self.state.battle_group.room_transport();
         if self.state.mixed.owners.used() && self.state.battle_group.active() {
             let focused = self.state.mixed.owners.root().is_none();
             let changed = self.state.transition_formation(|group, root, poison| {
@@ -16327,7 +16197,7 @@ impl Authority {
                 crate::battle::Kind::EnemyMagic(event),
             );
         }
-        if self.state.return_finished_battlefield(transported)? {
+        if self.state.return_finished_battlefield(room)? {
             self.movement = Vec2::ZERO;
         }
         self.state.poison.reconcile(self.state.practice);
@@ -16535,6 +16405,8 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            // A mission's fight begins as the character nears its monsters.
+            arena_actions::tick(state)?;
             bcnm_actions::settle_level_cap(state);
             // A Limbus sector's clock, gates and the character's fall.
             limbus_actions::tick(state);
@@ -16738,6 +16610,7 @@ impl Authority {
                 let mut hidden = state
                     .battle_group
                     .hidden_actors(state.formation_focus()?, area.binding().scene);
+                hidden.retain(|id| !state.waits_in_arena(*id));
                 for actor in [
                     state.pets.player().source_actor(),
                     state.pets.hostile().source_actor(),
@@ -20973,10 +20846,10 @@ impl Authority {
                 state.marauder.retire();
                 state.secret_weapon.retire();
             }
+            let room = arena_actions::Room::open(state)?;
             state.finish_secret_result();
             state.finish_finale_result();
             nation_event_actions::finish_battlefield(state);
-            let transported = state.battle_group.room_transport();
             if state.mixed.owners.used() && state.battle_group.active() {
                 let focused = state.mixed.owners.root().is_none();
                 let changed = state.transition_formation(|group, root, poison| {
@@ -21006,7 +20879,7 @@ impl Authority {
                     .battle
                     .push(state.clock.ticks(), crate::battle::Kind::EnemyMagic(event));
             }
-            if state.return_finished_battlefield(transported)? {
+            if state.return_finished_battlefield(room)? {
                 self.movement = Vec2::ZERO;
             }
             if state.health.hp == 0 {
@@ -22901,6 +22774,12 @@ impl Authority {
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
         let talkable = state.talkable();
+        // The circle inside an arena leads out, during its fight too.
+        if state.health.hp > 0 && !state.conversation.is_open() {
+            if let Some(actor) = arena_actions::way_out(state) {
+                return Ok(arena_actions::talk(state, actor));
+            }
+        }
         if state.battle_group.active()
             || state.ambient.has_rounds()
             || !state.mixed.owners.is_empty()
@@ -23344,6 +23223,8 @@ impl Authority {
                     || limbus_actions::talk(state, actor)
                     // An orb battlefield's Armoury Crate (`crate::bcnm`).
                     || bcnm_actions::open_crate(state, actor)
+                    // The circle inside an arena (`crate::arenas`).
+                    || arena_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
                     // The field areas' ??? (`crate::field_pops`).
@@ -25348,6 +25229,12 @@ impl Authority {
             checkpoint.career.set_level_cap(0);
             let career = checkpoint.career;
             bcnm_actions::wear_again(&mut checkpoint.inventory, career, &self.state.capped_gear);
+            // A mission's open fight is saved with the character's own level.
+            let hp = checkpoint.health.hp;
+            if let Some(round) = &mut checkpoint.practice {
+                round.hold_level(career, hp);
+            }
+            checkpoint.battle_group.hold_level(career, hp);
         }
         // What the world's conditions add to the most HP and MP
         // (`State::conditional_caps`) is no part of a record.
@@ -25642,6 +25529,8 @@ impl Authority {
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
         self.state.orb_battle = None;
+        // Nor the wait before a mission's fight.
+        self.state.arena_wait = None;
         bcnm_actions::settle_level_cap(self.state.as_mut());
         // Nor a Limbus sector (its card and Cosmo-Cleanse stay spent).
         self.state.limbus_run = None;
@@ -33964,6 +33853,7 @@ mod tests {
         assert!(send(&mut h, Command::Interact));
         assert_eq!(h.state.nation_mission.stage(), 3);
         assert!(send(&mut h, Command::EnterBattlefield));
+        arena_actions::begin(&mut h.state).unwrap();
         assert!(h.state.battle_group.phased());
         assert_eq!(h.state.battle_group.remaining_ticks(), Some(108000));
         assert_eq!(h.state.battle_group.living(h.state.practice), 1);
@@ -47714,6 +47604,7 @@ mod ordinary_job_ability_tests {
             "{:?}",
             h.state.battlefield_entry_blocker()
         );
+        arena_actions::begin(&mut h.state).unwrap();
         assert_eq!(h.state.finale.stage(), 4);
         assert_eq!(
             (
@@ -49368,6 +49259,7 @@ mod additional_recovery_tests {
         h
     }
     pub(super) fn banishga_group_fixture(spell: Spell) -> Authority {
+        arena_actions::UNCAPPED.set(true);
         let mut h = if spell.elemental_area() {
             elemental_area_fixture()
         } else {

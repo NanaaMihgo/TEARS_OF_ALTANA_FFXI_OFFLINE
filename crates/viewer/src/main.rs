@@ -1980,6 +1980,8 @@ struct App {
     /// The player's footsteps (`FFXI_FOOTSTEPS`).
     step_sounds: Option<step_sounds::StepSounds>,
     area_sounds: Option<area_sounds::AreaVoices>,
+    /// The banner a gained nation rank shows after its cutscenes.
+    rank_banner: viewer::rank_banner::RankBanner,
     /// The flames of the zone's own lamps (`FFXI_ZONE_FLAMES`).
     zone_flames: viewer::zone_flames::Flames,
     /// The furniture of the Mog House room, opened with the first room.
@@ -4256,15 +4258,23 @@ impl App {
                                 ),
                             }
                         }
-                        asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
                         asset_cache::area_presentation::Kind::AuthoredBook
-                            if world_core::bcnm::is_circle(
+                        | asset_cache::area_presentation::Kind::LandscapeAnchor
+                            if world_core::arenas::is_burning_circle(
                                 (npc.id >> 12 & 0xfff) as u16,
                                 npc.id,
                             ) =>
                         {
+                            // The zone file's own circle burns there.
+                            if viewer::zone_flames::draws_circle(
+                                (npc.id >> 12 & 0xfff) as u16,
+                                npc.position,
+                            ) {
+                                continue;
+                            }
                             npc_animation::Playback::AuthoredFire
                         }
+                        asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
                         asset_cache::area_presentation::Kind::AuthoredBook => {
                             npc_animation::Playback::AuthoredBook
                         }
@@ -4276,6 +4286,17 @@ impl App {
                     // engine's crystal marker.
                     if crate::area_scene::home_point_site(state.area.as_deref(), npc.id) {
                         npc_animation::Playback::AuthoredCrystal
+                    } else if world_core::arenas::is_burning_circle(
+                        (npc.id >> 12 & 0xfff) as u16,
+                        npc.id,
+                    ) {
+                        if viewer::zone_flames::draws_circle(
+                            (npc.id >> 12 & 0xfff) as u16,
+                            npc.position,
+                        ) {
+                            continue;
+                        }
+                        npc_animation::Playback::AuthoredFire
                     } else if let Some(Ok(body)) = looks
                         .as_mut()
                         .filter(|_| world_core::lsb_npcs::appearance(npc.id).is_some())
@@ -4650,6 +4671,7 @@ impl App {
             fishing_sounds: None,
             step_sounds: None,
             area_sounds: None,
+            rank_banner: Default::default(),
             zone_flames: Default::default(),
             room_furniture: None,
             luopan: None,
@@ -10608,6 +10630,14 @@ impl ApplicationHandler for App {
                                         state.macro_palette(alt, macro_row_keys(alt, modern_ui))
                                     })
                                 };
+                                // A gained nation rank, once its cutscenes
+                                // are over.
+                                hud.set_banner(self.rank_banner.shown(
+                                    session.name(),
+                                    state.citizen_rank(),
+                                    self.cutscene.is_some() || self.event_request.is_some(),
+                                    state.clock.ticks(),
+                                ));
                                 // The battlefield countdown while a time limit
                                 // runs (a sample while the layout editor
                                 // places it).

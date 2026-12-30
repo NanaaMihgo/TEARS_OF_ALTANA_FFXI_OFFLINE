@@ -1150,6 +1150,15 @@ impl Round {
         self.player_hands = 1;
         self.companion_cure_elapsed = None;
     }
+    /// The character's level as a battlefield's cap puts it on or takes it
+    /// off, and their HP under it.
+    pub(crate) fn hold_level(&mut self, career: crate::jobs::Career, hp: u16) {
+        if self.active() {
+            let hp = self.player_hp.min(hp);
+            // A career without the level's rules keeps the round's own.
+            let _ = self.sync_character(career, hp);
+        }
+    }
     pub fn sync_character(&mut self, career: crate::jobs::Career, hp: u16) -> Result<(), String> {
         self.player_hp = hp;
         if self.enemy_definition.is_some() {

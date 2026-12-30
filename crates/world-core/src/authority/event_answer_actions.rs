@@ -120,6 +120,12 @@ pub(super) fn answer(
                 change_title(state, pending.actor, event, option);
             }
         }
+        Otherwise::LeaveArena => {
+            state.conversation.close();
+            if keep {
+                super::arena_actions::leave(state);
+            }
+        }
         Otherwise::OrbSeller => {
             if played {
                 super::bcnm_actions::buy_orb(state, option);

@@ -66,6 +66,9 @@ pub enum Otherwise {
     /// confirmed purchase (an event update's option); an answer that buys
     /// nothing closes the menu. Named on the resident channel.
     MapVendor,
+    /// The circle inside an arena (`crate::arenas`): the kept answer runs
+    /// away from the fight.
+    LeaveArena,
     /// Shami's seal menu (`crate::seals`): an exchange answer (1 to 5)
     /// buys its orb with Beastmen's Seals. Named on the resident channel.
     OrbSeller,

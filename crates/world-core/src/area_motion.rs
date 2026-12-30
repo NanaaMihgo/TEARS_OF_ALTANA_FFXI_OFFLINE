@@ -584,7 +584,7 @@ impl Motion {
                     pose.position.xz().distance_squared(actor.home.xz())
                         <= group.movement_radius(pose.id, area.binding().scene).powi(2)
                         // A chase takes a field monster anywhere.
-                        || group.field_actor(pose.id, area.binding().scene)
+                        || group.chases_freely(pose.id, area.binding().scene)
                 },
                 |r| r.contains(pose.position),
             );
@@ -932,7 +932,7 @@ impl Motion {
                 Phase::Returning => (actor.home, RETURN_EPS * 0.5),
                 _ => continue,
             };
-            let field = room.is_none() && group.field_actor(pose.id, area.binding().scene);
+            let field = room.is_none() && group.chases_freely(pose.id, area.binding().scene);
             let astray = |p: Vec3| {
                 field && p.xz().distance(actor.home.xz()) > crate::area_combat::HOME_RANGE
             };

@@ -313,7 +313,7 @@ fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
     assert!(send(&mut h, Command::Interact));
     assert_eq!(h.state.conversation.npc_id(), Some(ne::BURNING_CIRCLE.id));
     let sandoria = h.state.nation_mission;
-    assert!(send(&mut h, Command::EnterBattlefield));
+    assert!(enter(&mut h));
     assert!(h.state.battle_group.active());
     assert_eq!(
         h.state.nation_mission, sandoria,
@@ -338,6 +338,13 @@ fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
         &mut outside.state,
         ne::ARCHLICH
     ));
+}
+
+/// Enter the battlefield, and begin its fight where it waits.
+fn enter(h: &mut Authority) -> bool {
+    let entered = send(h, Command::EnterBattlefield);
+    arena_actions::begin(&mut h.state).unwrap();
+    entered
 }
 
 fn encounter_progress(e: &ne::Encounter, stage: u8) -> crate::other_nations::State {
@@ -588,7 +595,7 @@ fn nation_battlefields_all_six_require_earned_admission_and_isolate_opponents() 
             e.formation
         );
         let old_nation = h.state.nation_mission;
-        assert!(send(&mut h, Command::EnterBattlefield));
+        assert!(enter(&mut h));
         assert_eq!(h.state.nation_mission, old_nation);
         assert_eq!(
             h.state.battle_group.living(h.state.practice),
@@ -623,7 +630,7 @@ fn nation_battlefields_only_complete_linked_victory_advances_once_and_imports_pa
         for stage in e.first_stage..=e.last_stage {
             let mut h = admitted_encounter(&e, stage);
             assert!(send(&mut h, Command::Interact));
-            assert!(send(&mut h, Command::EnterBattlefield));
+            assert!(enter(&mut h));
             let wallet = h.state.wallet;
             let partial = h.state.other_nations;
             assert!(!nation_event_actions::finish_battlefield(&mut h.state));
@@ -672,7 +679,7 @@ fn nation_battlefields_loss_timeout_leave_objectives_unchanged_and_allow_retry()
     for e in ne::ENCOUNTERS {
         let mut h = admitted_encounter(&e, e.first_stage);
         assert!(send(&mut h, Command::Interact));
-        assert!(send(&mut h, Command::EnterBattlefield));
+        assert!(enter(&mut h));
         let progress = h.state.other_nations;
         let saved = h.checkpoint();
         let mut fresh = admitted_encounter(&e, e.first_stage);
@@ -706,11 +713,7 @@ fn nation_battlefields_loss_timeout_leave_objectives_unchanged_and_allow_retry()
         fresh.state.practice = None;
         nation_event_actions::refresh_pages(&mut fresh.state);
         assert!(send(&mut fresh, Command::Interact));
-        assert!(
-            send(&mut fresh, Command::EnterBattlefield),
-            "earned retry {}",
-            e.formation
-        );
+        assert!(enter(&mut fresh), "earned retry {}", e.formation);
         assert_eq!(fresh.state.battle_group.remaining_ticks(), Some(54000));
         assert_eq!(fresh.state.other_nations, progress);
         assert_eq!(
@@ -791,7 +794,7 @@ fn nation_battlefields_lost_attempt_does_not_advance_and_failed_retry_does_not_s
     for e in ne::ENCOUNTERS {
         let mut h = admitted_encounter(&e, e.first_stage);
         assert!(send(&mut h, Command::Interact));
-        assert!(send(&mut h, Command::EnterBattlefield));
+        assert!(enter(&mut h));
         let progress = h.state.other_nations;
         h.state.health.hp = 0;
         h.state

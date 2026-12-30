@@ -12,20 +12,52 @@ const SET: usize = 256;
 /// Images one set may hold before the next begins.
 const VISUALS: usize = 160;
 
+/// The model a create command draws.
+fn model(data: &[u8]) -> &[u8] {
+    data.get(8..12).unwrap_or_default()
+}
+
+/// The folders that draw a magic circle on the ground (a Burning Circle, the
+/// circles of the crags): those with a generator whose model is a circle's
+/// face (`?_mj`).
+fn circles(scoped: &Scoped<'_>) -> Result<std::collections::BTreeSet<usize>, String> {
+    let mut out = std::collections::BTreeSet::new();
+    for (i, record) in scoped.records.iter().enumerate() {
+        if record.declared & 0x7f != 5 {
+            continue;
+        }
+        let Ok(program) = formats::effect::parse_type5_program(scoped.payload(i)?) else {
+            continue;
+        };
+        if program.sections[1]
+            .commands
+            .first()
+            .is_some_and(|c| c.opcode() == 1 && model(c.data).ends_with(b"_mj"))
+        {
+            out.extend(scoped.folders[i].last());
+        }
+    }
+    Ok(out)
+}
+
 struct Candidate {
     record: usize,
     position: Vec3,
+    circle: bool,
 }
 
 /// The auto-start generators of a zone file that are the flames and glows
 /// of its lamps, fires and sparkles, in file order, split into sets the
 /// particle code can run, and the reasons of those left out.
 pub(crate) fn sets(
+    zone: u16,
     bytes: &[u8],
+    decoder: Option<std::rc::Rc<formats::mmb_encoded::Decoder>>,
     system: Option<std::rc::Rc<Vec<u8>>>,
 ) -> Result<(Vec<Set>, Vec<String>), String> {
     let scoped = Scoped::new(bytes)?;
     let points = weather::root_points();
+    let circle_folders = circles(&scoped)?;
     let mut lights = Vec::new();
     let mut sprites = Vec::new();
     let mut meshes = Vec::new();
@@ -59,16 +91,23 @@ pub(crate) fn sets(
             .map_or(Blend::Additive, |b| Blend::of_letter(*b));
         if word(0x68) & (1 << 12) == 0
             || px::anchor_type(word(0)) != 0
-            || create.flags() & px::FLAG_BILLBOARD == 0
             || create.flags() & (px::FLAG_WORLD | 12) != 0
         {
+            continue;
+        }
+        let circle = create.kind() == 0x0b
+            && scoped.folders[i]
+                .last()
+                .is_some_and(|f| circle_folders.contains(f));
+        if create.flags() & px::FLAG_BILLBOARD == 0 && !circle {
             continue;
         }
         let candidate = Candidate {
             record: i,
             position,
+            circle,
         };
-        if px::KIND_SPRITE.contains(&create.kind()) {
+        if circle || px::KIND_SPRITE.contains(&create.kind()) {
             sprites.push(candidate);
         } else if create.kind() == 0x0b && blend == Blend::Additive {
             meshes.push(candidate);
@@ -81,7 +120,7 @@ pub(crate) fn sets(
     });
     let mut wanted = sprites;
     wanted.extend(meshes);
-    wanted.sort_by_key(|c| c.record);
+    wanted.sort_by_key(|c| (!c.circle, c.record));
 
     let mut out: Vec<Set> = Vec::new();
     let mut notes = Vec::new();
@@ -90,7 +129,15 @@ pub(crate) fn sets(
         system: system.clone(),
         ..Default::default()
     };
-    let mut bake = fresh();
+    // The circles' models are encoded ones, in sets of their own.
+    let circle_bake = || ParticleBake {
+        ground_circle: true,
+        weather_area: Some(zone),
+        weather_mmb: decoder.clone(),
+        ..fresh()
+    };
+    let mut bake = circle_bake();
+    let mut in_circles = true;
     let mut direct: Vec<u16> = Vec::new();
     let mut finish = |bake: ParticleBake, mut direct: Vec<u16>| -> Result<(), String> {
         direct.sort_unstable();
@@ -105,9 +152,13 @@ pub(crate) fn sets(
         Ok(())
     };
     for c in wanted {
-        if bake.set.generators().len() >= SET || bake.set.visuals().len() >= VISUALS {
+        if bake.set.generators().len() >= SET
+            || bake.set.visuals().len() >= VISUALS
+            || in_circles != c.circle
+        {
+            in_circles = c.circle;
             finish(
-                std::mem::replace(&mut bake, fresh()),
+                std::mem::replace(&mut bake, if c.circle { circle_bake() } else { fresh() }),
                 std::mem::take(&mut direct),
             )?;
         }

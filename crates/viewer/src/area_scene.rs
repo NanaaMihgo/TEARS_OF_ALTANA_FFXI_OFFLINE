@@ -1085,41 +1085,43 @@ pub fn crystal() -> MeshData {
     }
     mesh
 }
-/// A battlefield entrance's Burning Circle, ENGINE-AUTHORED (its owned look is
-/// an invisible marker, and the client's fire around it an effect the engine
-/// does not play): a ring of small flames on the ground, a step wide.
+/// A battlefield's Burning Circle where the build holds no zone flames, from
+/// which the zone file's own is drawn (`viewer::zone_flames`). ENGINE-AUTHORED:
+/// a sigil flat on the ground, two glowing rings and a six-pointed star.
 pub fn burning_circle() -> MeshData {
     let mut mesh = MeshData::new();
-    let ring = |turn: f32, radius: f32, y: f32| {
+    let at = |turn: f32, radius: f32, y: f32| {
         let a = std::f32::consts::TAU * turn;
-        Vec3::new(a.cos() * radius, y, a.sin() * radius)
+        [a.cos() * radius, y, a.sin() * radius]
     };
-    const FLAMES: usize = 24;
-    let mut face = |a: Vec3, b: Vec3, c: Vec3, color: [f32; 3]| {
-        let normal = (b - a).cross(c - a).normalize_or_zero();
-        mesh.push_triangle(
-            a.to_array(),
-            b.to_array(),
-            c.to_array(),
-            normal.to_array(),
-            color,
-        );
+    let mut quad = |a, b, c, d, color| {
+        mesh.push_triangle(a, b, c, [0., 1., 0.], color);
+        mesh.push_triangle(a, c, d, [0., 1., 0.], color);
     };
-    for k in 0..FLAMES {
-        let at = |d: f32| (k as f32 + d) / FLAMES as f32;
-        let height = [0.55, 0.38, 0.7, 0.45][k % 4];
-        for (size, color) in [(1., [1., 0.36, 0.06]), (0.6, [1., 0.8, 0.25])] {
-            let tip = ring(at(0.5), 1.1, 0.05 + height * size);
-            let base = [
-                ring(at(0.5 - 0.5 * size), 1.1, 0.02),
-                ring(at(0.5), 1.1 + 0.14 * size, 0.02),
-                ring(at(0.5 + 0.5 * size), 1.1, 0.02),
-                ring(at(0.5), 1.1 - 0.14 * size, 0.02),
-            ];
-            for i in 0..4 {
-                face(tip, base[(i + 1) % 4], base[i], color);
-            }
+    const SIDES: usize = 48;
+    for (inner, outer, color) in [(1.28, 1.4, [1., 0.45, 0.08]), (1.05, 1.1, [1., 0.75, 0.25])] {
+        for k in 0..SIDES {
+            let (a, b) = (k as f32 / SIDES as f32, (k + 1) as f32 / SIDES as f32);
+            quad(
+                at(a, inner, 0.03),
+                at(b, inner, 0.03),
+                at(b, outer, 0.03),
+                at(a, outer, 0.03),
+                color,
+            );
         }
+    }
+    // Two triangles, each side a band, one a hair over the other.
+    for k in 0..6 {
+        let y = 0.035 + 0.005 * (k % 2) as f32;
+        let (a, b) = (k as f32 / 6., (k + 2) as f32 / 6.);
+        quad(
+            at(a, 0.92, y),
+            at(b, 0.92, y),
+            at(b, 1.04, y),
+            at(a, 1.04, y),
+            [1., 0.6, 0.15],
+        );
     }
     mesh
 }
@@ -1176,12 +1178,13 @@ mod tests {
     fn the_burning_circle_has_a_whole_mesh() {
         let mesh = super::burning_circle();
         let bounds = mesh.bounds().unwrap();
-        assert!(bounds.max[0] > 1. && bounds.max[1] > 0.5 && bounds.min[1] >= 0.);
+        // Flat on the ground, a step wide.
+        assert!(bounds.max[0] > 1. && bounds.max[1] < 0.1 && bounds.min[1] > 0.);
         assert_eq!(
             super::burning_circle_surface().vertices.len(),
             mesh.vertices.len()
         );
-        assert_eq!(mesh.indices.len(), 24 * 2 * 4 * 3);
+        assert_eq!(mesh.indices.len(), (48 * 2 + 6) * 2 * 3);
     }
     use super::*;
     #[test]

@@ -741,7 +741,19 @@ impl Group {
             .filter(|f| f.scene == scene && f.members.contains(&id))
             .map_or(0, |f| f.room_policy)
     }
+    /// Whether the open fight is in an arena and `id` is one of its
+    /// monsters: the arena, not the monster's home, bounds that fight.
+    fn fights_in_arena(self, id: u32, scene: u64) -> bool {
+        self.formation
+            .and_then(|r| builtin().ok()?.resolve(r).ok())
+            .is_some_and(|f| f.room_transport && f.scene == scene && f.members.contains(&id))
+    }
     pub(crate) fn contains_position(self, area: &Area, id: u32, position: glam::Vec3) -> bool {
+        if self.fights_in_arena(id, area.binding().scene) {
+            return area
+                .actor(id)
+                .is_some_and(|a| a.home.distance(position) <= crate::arenas::REACH);
+        }
         let policy = self.room_policy(id, area.binding().scene);
         if policy != 0 {
             return room::Room::load(policy, area).is_ok_and(|r| r.contains(position));
@@ -801,11 +813,22 @@ impl Group {
         from: glam::Vec3,
         to: glam::Vec3,
     ) -> bool {
-        let policy = self.room_policy(id, area.binding().scene);
-        if policy != 0 {
+        let scene = area.binding().scene;
+        let policy = self.room_policy(id, scene);
+        if policy != 0 && !self.fights_in_arena(id, scene) {
             return room::Room::load(policy, area).is_ok_and(|r| r.contains_segment(from, to));
         }
         self.contains_position(area, id, to)
+    }
+    /// Whether `id` chases without a bound of its own: a field monster, or a
+    /// monster of a fight in an arena (which has walls).
+    pub(crate) fn chases_freely(self, id: u32, scene: u64) -> bool {
+        self.field_actor(id, scene)
+            || builtin().is_ok_and(|c| {
+                c.formations
+                    .iter()
+                    .any(|f| f.scene == scene && f.room_transport && f.members.contains(&id))
+            })
     }
     pub fn movement_radius(self, id: u32, scene: u64) -> f32 {
         let f = match self.formation {
@@ -1566,6 +1589,12 @@ impl Group {
         }
         events
     }
+    /// [`Round::hold_level`] for every linked opponent.
+    pub(crate) fn hold_level(&mut self, career: crate::jobs::Career, hp: u16) {
+        for round in self.others.iter_mut().flatten() {
+            round.hold_level(career, hp);
+        }
+    }
     pub fn update_enemy(&mut self, round: Round) {
         if let Some(slot) = self
             .others
@@ -1579,6 +1608,10 @@ impl Group {
     pub fn limit_ticks(self) -> Option<u32> {
         self.formation
             .and_then(|r| builtin().ok()?.resolve(r).ok().map(|f| f.limit_ticks))
+    }
+    /// How long the open formation has been fought (ticks).
+    pub fn elapsed_ticks(self) -> u32 {
+        self.elapsed
     }
     pub fn remaining_ticks(self) -> Option<u32> {
         self.formation.and_then(|r| {

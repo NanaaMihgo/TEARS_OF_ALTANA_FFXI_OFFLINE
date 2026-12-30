@@ -197,7 +197,12 @@ pub fn step_side(step: Vec3, facing: Vec3) -> Option<StepSide> {
 /// Leujaoam Cleansing start (`navigation::Reach::by_player`) was a small
 /// part of the area's floor (some 43,000 cells of 1 m against some
 /// 152,000 under rule 2, which reaches every one of its worms).
+///
+/// And Monarch Linn: a ridge of ledges 0.15 to 0.25 m high between sloping
+/// rock faces crosses its entrance tunnel, and rings its arena. Under rule 1
+/// the walk from a battlefield's start stopped after some 6 m.
 pub const SLOPED_LANDING_SCENES: &[u64] = &[
+    crate::landscapes::MONARCH_LINN_SCENE,
     crate::landscapes::NASHMAU_SCENE,
     crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
     crate::landscapes::PERIQIA_SCENE,
@@ -2398,6 +2403,7 @@ mod tests {
         assert_eq!(
             SLOPED_LANDING_SCENES,
             &[
+                crate::landscapes::MONARCH_LINN_SCENE,
                 crate::landscapes::NASHMAU_SCENE,
                 crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
                 crate::landscapes::PERIQIA_SCENE,

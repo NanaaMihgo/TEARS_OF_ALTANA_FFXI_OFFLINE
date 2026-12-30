@@ -175,6 +175,10 @@ fn main() -> Result<(), String> {
     let trace = a.get(4).is_some_and(|s| s == "trace");
     let mut poses = std::collections::BTreeMap::new();
     let mut player = Player::start(z.data.clone(), event, setup)?;
+    // A battlefield scene's cast, where the viewer puts it.
+    for (actor, position, heading) in world_core::arenas::cast(zone as u16, event) {
+        player.seed_unplaced_actor(actor, position, heading);
+    }
     let mut updates: Vec<engine::event::EventUpdate> = if serve_updates {
         world_core::event_updates::replies(zone as u16, event)
             .map(|(option, params)| engine::event::EventUpdate { option, params })
