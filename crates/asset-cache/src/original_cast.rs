@@ -107,13 +107,13 @@ impl Family {
     }
     /// Whether the finish routine is the release itself (`ls##`), rather
     /// than an `sh??` that hooks its `ss??` release.
-    fn direct_release(self) -> bool {
+    pub(crate) fn direct_release(self) -> bool {
         self.routines().1.starts_with(b"ls")
     }
-    fn code(self) -> u8 {
+    pub(crate) fn code(self) -> u8 {
         self as u8
     }
-    fn from_code(code: u8) -> Option<Self> {
+    pub(crate) fn from_code(code: u8) -> Option<Self> {
         Self::ALL.get(code as usize).copied()
     }
 }
@@ -306,7 +306,9 @@ impl States {
 
 /// The op 0x05 steps and nominal length of one routine (as
 /// `original_states`), with its op 0x03 hook names.
-fn parse(program: &formats::effect::Type7Program<'_>) -> Result<(Routine, Vec<[u8; 4]>)> {
+pub(crate) fn parse(
+    program: &formats::effect::Type7Program<'_>,
+) -> Result<(Routine, Vec<[u8; 4]>)> {
     if [0, 2]
         .into_iter()
         .any(|i| program.sections[i].commands.iter().any(|c| c.opcode() == 5))
@@ -465,7 +467,7 @@ impl W {
             self.f32(*s);
         }
     }
-    fn routine(&mut self, r: &Routine) {
+    pub(crate) fn routine(&mut self, r: &Routine) {
         self.u8(r.steps.len() as u8);
         for s in &r.steps {
             self.0.extend(s.family);
@@ -532,7 +534,7 @@ impl R<'_> {
             samples,
         })
     }
-    fn routine(&mut self) -> Result<Routine> {
+    pub(crate) fn routine(&mut self) -> Result<Routine> {
         let n = self.u8()?;
         if n == 0 || n > 8 {
             return Err("Invalid cast routine".into());

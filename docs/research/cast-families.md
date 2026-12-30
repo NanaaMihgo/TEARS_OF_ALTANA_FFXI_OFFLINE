@@ -42,6 +42,18 @@ Built: five more cast families (`Song0`, `Song1`, `Song2`, `Geomancy10`,
 1 cache is still read and keeps the generic cast for songs and
 geomancy), and chosen in the viewer by the body's ranged item.
 
+## Alter egos
+
+An alter ego's model file carries the same start and release routines as
+a race's movement file, under the same names, for the kinds of magic it
+casts, with clips of its own in up to three parts (body layers). Built:
+`trust_cast_motions` bakes them per model
+(`asset_cache::trust_cast_motions`, `FFXI_TRUST_CAST_MOTIONS`); the
+viewer plays the start routine at its own rate, loops its last clip until
+the cast ends, then plays the release. A model that lacks a kind plays
+the clips of the race whose skeleton it stands on; one that has neither
+keeps its stance. A song uses whichever instrument class the model has.
+
 ## Trust magic
 
 The original gives Trust magic its own routines: the body uses the

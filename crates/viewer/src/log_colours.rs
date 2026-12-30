@@ -141,7 +141,8 @@ impl Tone {
             | Kind::Desynthesized { .. }
             | Kind::CraftSkill(_)
             | Kind::CraftRank { .. }
-            | Kind::RegimeComplete { .. } => Self::Reward,
+            | Kind::RegimeComplete { .. }
+            | Kind::Trust(world_core::trust::Event::Learned { .. }) => Self::Reward,
             // Their own lines: called, fallen, released.
             Kind::Trust(
                 world_core::trust::Event::Called(_)

@@ -17,7 +17,7 @@ original look as the default and modern options beside it.
 | [World](#world) | 🟡 | 235 areas with zone lines, interiors, doors, collision, weather and sky | The dungeons added last pass the build's checks but have not been played ([Areas](#areas)) |
 | [Population](#population) | 🟡 | Field monsters, Notorious Monsters, drops; town residents, shops, guilds, Auction House | [Monsters](#monsters), [Items](#items) |
 | [Jobs and combat](#jobs-and-combat) | 🟡 | 22 jobs to level 99, magic, weapon skills, skillchains, pets, monster TP moves | Part of the level 76-99 kit ([Jobs](#jobs), [Limit breaks](#limit-breaks)) |
-| [Party](#party) | 🟡 | Companions and 40 Trust alter egos | [Trust](#trust) |
+| [Party](#party) | 🟡 | Companions and 43 Trust alter egos | [Trust](#trust) |
 | [Story](#story) | 🟡 | The three nations to 9-2, Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan | Seekers of Adoulin from 4-3-2, Rhapsodies from 2-26, the add-on scenarios ([Story gaps](#story-1)) |
 | [Quests](#quests) | 🟡 | 526 quests carried, with fame and a quest log | A play test of every carried quest; more of the town quests |
 | [Endgame](#endgame) | ⬜ | Parts only, Dynamis, Limbus, Assault and Nyzul Isle among them | The level-75 and level-99 endgame are mostly missing |
@@ -313,7 +313,8 @@ the conquest guards (Rahal, Kukki-Chebukki and Makki-Chebukki, 1000
 conquest points each), the first Records of Eminence objectives
 (Valaineral, Mihli Aliapoh, Tenzen, Adelheid, Joachim, each for calling the
 one before) and the Sparks shops (Ferreous Coffin, Cid, Gilgamesh, Qultada,
-King of Hearts, 500 sparks each); trading one to Gondebaud, Clarion Star or Wetata,
+King of Hearts, 500 sparks each, and at the same price Shantotto II,
+which the original gave only in a login campaign: ENGINE); trading one to Gondebaud, Clarion Star or Wetata,
 or talking to one of them with the cipher in the bag (ENGINE), teaches its alter
 ego to a holder of a Trust permit; without the permit the cipher stays. Shantotto teaches hers after Curses, Foiled... a
 Golem!? once Kupipi, Nanaa Mihgo, Ajido-Marujido, Excenmille, Curilla,
@@ -682,7 +683,10 @@ window. A monster changing motion (a swing ending in its
 idle, a stop, a start) cross-fades between the two clips over a quarter
 of a second (ENGINE) rather than cutting; its death clip is not faded,
 and a body just drawn for the first time, or a paused game, cuts.
-A Trust alter ego's own body still cuts between its clips.
+A Trust alter ego's own body still cuts between its clips, but for its
+casts and TP moves: it plays its model's own casting motion for the kind
+of spell (a model without one its race's), held at the clip's own rate to
+the end of the cast, then the release (`docs/research/cast-families.md`).
 An alter ego dressed as a character draws its weapon with its body's
 own draw routine when the player engages and stows it when the player
 disengages or it falls, as the player's body does, and its real weapon
@@ -4156,24 +4160,39 @@ experiment and charge objectives) 1-1 and 1-2 have a step completed by arriving.
 
 ### Trust
 
-40 alter egos can be learned (the nine nation quest and
+43 alter egos can be learned (the nine nation quest and
 teacher ones, Trion, Maat, Cherukiki, Shikaree Z, Nashmeira, Ingrid,
 Shantotto, and the ciphers of Halver, Semih Lafihna, Abquhbah, Rahal,
 Kukki-Chebukki, Makki-Chebukki, Ovjang and Mnejing (sold for Assault
 points), the six of Rhapsodies of Vana'diel, the five of the Records of
-Eminence and the five of the Sparks shops, which the original sells only
-while a campaign runs);
-the other 82 of LandSandBoat's 122 are not
+Eminence, the two the books of Valor sell (Sakura, Koru-Moru) and the
+five of the Sparks shops, which the original sells only while a campaign
+runs, with Shantotto II's beside them: ENGINE);
+the other 79 of LandSandBoat's 122 are not
 (`crates/world-core/content/lsb/trust-unlocks.tsv` names each one's
 source and blocker). Missing sources: the Festive Moogle and login
 campaigns (LandSandBoat keeps them off: their people are not in the
-client), bayld and Fields of Valor tabs; Prishe and Ulmia (their
+client) and bayld; Prishe and Ulmia (their
 teachers are doors the engine does not decode) and the 33 LandSandBoat gives no source. The hidden
 quests' teachers teach as their scene starts (LandSandBoat's answer 2
 is not waited for; Shantotto's 529 and Rigobertine's 5062 end on it by
 default). A save holding one of the newer ciphers, or with a fourth or
 fifth alter ego out, cannot be read by builds from before them. Not
 played.
+
+A Trust's casts and songs are not broken by damage (sleep, stun, silence
+or a fall stops them). Joachim keeps two songs up: March and Madrigal,
+with Paeon below 90 % of his HP and Ballad below 75 % of his MP first, and
+Minuet or Minne where a Bard already gives the others or his level has
+none. Valaineral uses Uriel Blade without TP when his enemy turns on the
+player or another attacks the player nearby; it strikes every enemy
+around him and lays Flash. What the engine adds to LandSandBoat's data is in
+`crates/world-core/content/npc/trust-behaviour.tsv`. Alter egos whose
+role is still wholly or mostly missing: Qultada (Corsair's rolls), Sakura
+(her party-wide bonuses), and the actions of Koru-Moru (Phalanx II,
+Flurry, Distract, Dispel, Dia), Adelheid (Dark Arts, storms, helixes,
+Stun) and Mnejing (his automaton's Provoke and Flashbulb only strike).
+Alter egos' spells get no magic burst bonus.
 
 ### Interface
 

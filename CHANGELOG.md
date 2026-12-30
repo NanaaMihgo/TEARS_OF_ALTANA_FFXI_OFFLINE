@@ -51,6 +51,16 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
   area for up to a second. All three are fast now.
 - The Grounds Tome of Garlaige Citadel offers its training regimes; its field
   practice and supplies are on the last row.
+- Trusts play their real casting and singing motions instead of a slow weapon
+  swing, and their weapon skills move the whole body.
+- Joachim sings: March and Madrigal, with Paeon, Ballad, Minuet and Minne when
+  needed. Hits no longer interrupt a Trust's spells.
+- Valaineral uses Uriel Blade to protect you.
+- Kukki-Chebukki, Ingrid, Nashmeira, Ovjang, Halver and King of Hearts cast
+  their spells.
+- New Trust: Shantotto II. Her cipher costs 500 sparks at the Records of
+  Eminence shops.
+- The chat log says when you learn a Trust.
 
 **New in rc24** (needs a rebuild of the game). rc23 was not released; its fixes
 are here.

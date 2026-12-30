@@ -20,6 +20,8 @@
 //! - The "Gain Experience" objective counts the experience of defeats.
 //! - The five alter ego ciphers are always for sale; the original sells them
 //!   while an Alter Ego Extravaganza runs.
+//! - Shantotto II's cipher is for sale beside them; the original gave it only
+//!   in a login campaign.
 //! - The messages are engine text.
 //!
 //! The objectives a character takes on are `objectives`'. Left out: the three
@@ -30,6 +32,10 @@ use std::sync::OnceLock;
 
 const TIMED: &str = include_str!("../content/lsb/roe-timed.tsv");
 const SPARKS: &str = include_str!("../content/lsb/roe-sparks.tsv");
+/// ENGINE: what the shop sells beyond its own stock, in the same columns, at
+/// the price of its other ciphers: Shantotto II's (the original gave it only
+/// in a login campaign).
+const ENGINE_SPARKS: &str = "10187\t500\t11";
 
 /// The people who sell for sparks (LandSandBoat's sparks shop scripts), by
 /// zone and name.
@@ -158,7 +164,10 @@ fn parse(timed: &'static str, sparks: &'static str) -> Result<Tables, String> {
         return Err("roe-timed.tsv extent".into());
     }
     let mut offers: Vec<Offer> = Vec::new();
-    for f in rows(sparks) {
+    if rows(sparks).next().is_none() {
+        return Err("roe-sparks.tsv extent".into());
+    }
+    for f in rows(sparks).chain(rows(ENGINE_SPARKS)) {
         let [item, sparks, category] = f[..] else {
             return Err(format!("roe-sparks.tsv row {f:?}"));
         };
@@ -592,7 +601,8 @@ mod tests {
     fn the_tables_parse_and_refuse_what_they_do_not_know() {
         let t = tables();
         assert_eq!((t.objectives.len(), t.order.len()), (11, 33));
-        assert_eq!(offers().len(), 476);
+        // Its own 476 and Shantotto II's cipher.
+        assert_eq!(offers().len(), 477);
         for c in 1..=11 {
             assert!(category(c).count() < usize::from(OPEN), "{c}");
         }

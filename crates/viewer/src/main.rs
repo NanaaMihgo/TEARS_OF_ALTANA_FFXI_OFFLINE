@@ -7246,6 +7246,8 @@ impl App {
                 npc.animation.set_action_holds(count, forced);
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
+                npc.animation
+                    .install_cast_motions(self.cast_motions.as_ref());
             }
             // The Mog House moogle's own routines (its model's clips,
             // `asset_cache::mog_moogle`), where the Mog House menu's own

@@ -44,6 +44,14 @@
 # LandSandBoat converts it, power / 1024).
 #   song id name family tier cast-ms recast-ms duration-s power requirement
 #        cap divisor-x10 ce ve radius-x10
+# The Paeons (378-383; Paeon: HP per 3 s tick) and the Minnes (389-393; Minne:
+# defense), and the `signature` row, are the same files' values and
+# scripts/actions/mobskills/uriel_blade.lua's at commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29).
+#   signature id name power-1000 power-2000 power-3000 flash-s free
+#        a TP move with values of its own: its damage in tenths of a hit at
+#        1,000, 2,000 and 3,000 TP; the seconds of Flash it lays; 1: its
+#        gambit uses it without TP
 ability	48	sentinel	30	300	9000	100	1	900
 ability	173	hasso	300	60	1000	10	1	300
 ability	62	third_eye	30	60	0	0	1	0
@@ -81,3 +89,15 @@ song	399	sword_madrigal	madrigal	1	8000	24000	120	5	85	45	180	11	44	100
 song	400	blade_madrigal	madrigal	2	8000	24000	120	9	130	60	180	11	44	100
 song	419	advancing_march	march	1	8000	24000	120	35	200	108	70	11	44	100
 song	420	victory_march	march	2	8000	24000	120	43	300	163	70	11	44	100
+song	378	armys_paeon	paeon	1	8000	24000	120	1	100	2	0	11	44	100
+song	379	armys_paeon_ii	paeon	2	8000	24000	120	2	150	3	0	11	44	100
+song	380	armys_paeon_iii	paeon	3	8000	24000	120	3	200	4	0	11	44	100
+song	381	armys_paeon_iv	paeon	4	8000	24000	120	4	250	5	0	11	44	100
+song	382	armys_paeon_v	paeon	5	8000	24000	120	5	350	7	0	11	44	100
+song	383	armys_paeon_vi	paeon	6	8000	24000	120	6	450	8	0	11	44	100
+song	389	knights_minne	minne	1	8000	24000	120	8	0	30	100	11	44	100
+song	390	knights_minne_ii	minne	2	8000	24000	120	12	0	69	100	11	44	100
+song	391	knights_minne_iii	minne	3	8000	24000	120	18	0	108	100	11	44	100
+song	392	knights_minne_iv	minne	4	8000	24000	120	30	0	164	100	11	44	100
+song	393	knights_minne_v	minne	5	8000	24000	120	50	0	204	100	11	44	100
+signature	238	uriel_blade	45	60	75	15	1

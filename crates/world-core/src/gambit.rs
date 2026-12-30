@@ -157,6 +157,8 @@ pub enum Condition {
     SkillchainClosed,
     /// A magic burst window is open.
     BurstOpen,
+    /// Valaineral's own check for Uriel Blade (`Context::uriel`).
+    Uriel,
     /// The enemy is casting a spell (LandSandBoat's CASTING_MA).
     EnemyCasting,
     /// re830: the enemy is readying a TP move (LandSandBoat's READYING_MS:
@@ -191,6 +193,7 @@ impl Condition {
             "SC_AVAILABLE" => Self::SkillchainOpen,
             "NOT_SC_AVAILABLE" => Self::SkillchainClosed,
             "MB_AVAILABLE" => Self::BurstOpen,
+            "VAL_URIEL_CHECK" => Self::Uriel,
             "CASTING_MA" => Self::EnemyCasting,
             // re830: a monster's TP move now readies first (the readying
             // window); READYING_WS (a weapon-skill state) and READYING_JA
@@ -228,6 +231,9 @@ pub enum Select {
     Lowest,
     /// The strongest castable offensive spell (LandSandBoat's family NONE).
     Damage,
+    /// The strongest castable offensive spell of an element the open magic
+    /// burst takes (LandSandBoat's MB_ELEMENT).
+    Burst,
     /// A selector the engine cannot evaluate yet.
     Unsupported,
 }
@@ -266,6 +272,7 @@ impl Gambit {
             _ => Reaction::Unsupported,
         };
         let select = match (*select, *ids) {
+            ("MB_ELEMENT", "damage") => Select::Burst,
             (_, "damage") => Select::Damage,
             ("SPECIFIC", _) => Select::Specific,
             ("HIGHEST", _) => Select::Highest,
@@ -305,7 +312,8 @@ impl Gambit {
             && self.target != Target::Unsupported
             && self.select != Select::Unsupported
             && self.any_of.iter().any(|c| *c != Condition::Unobserved)
-            && (self.select == Select::Damage || !self.candidates.is_empty())
+            && (matches!(self.select, Select::Damage | Select::Burst)
+                || !self.candidates.is_empty())
     }
 }
 
@@ -454,6 +462,8 @@ pub struct Context<'a> {
     pub enemy: Option<Enemy>,
     pub skillchain_open: bool,
     pub burst_open: bool,
+    /// Valaineral's Uriel Blade is due (the caller's check).
+    pub uriel: bool,
     /// Whether `spell` can be cast now (learned, level, MP, recast, silence).
     pub can_cast: &'a dyn Fn(u16) -> bool,
     /// Whether ability `id` can be used now (job, level, recast).
@@ -464,6 +474,8 @@ pub struct Context<'a> {
     pub ready: &'a dyn Fn(usize) -> bool,
     /// Offensive spells to choose from for [`Select::Damage`], ascending.
     pub damage_spells: &'a [u16],
+    /// Those of them the open magic burst takes, for [`Select::Burst`].
+    pub burst_spells: &'a [u16],
 }
 
 impl Context<'_> {
@@ -501,6 +513,7 @@ impl Context<'_> {
             Condition::SkillchainOpen => self.skillchain_open,
             Condition::SkillchainClosed => !self.skillchain_open,
             Condition::BurstOpen => self.burst_open,
+            Condition::Uriel => self.uriel,
             Condition::EnemyCasting => enemy.is_some_and(|e| e.casting),
             Condition::EnemyReadying => enemy.is_some_and(|e| e.readying),
             Condition::PartyHasTank => self.party.iter().any(|m| m.alive && m.tanks()),
@@ -572,15 +585,15 @@ impl Context<'_> {
         }
     }
     fn pick_spell(&self, g: &Gambit) -> Option<u16> {
-        let pool: &[u16] = if g.select == Select::Damage {
-            self.damage_spells
-        } else {
-            &g.candidates
+        let pool: &[u16] = match g.select {
+            Select::Damage => self.damage_spells,
+            Select::Burst => self.burst_spells,
+            _ => &g.candidates,
         };
         let mut castable = pool.iter().copied().filter(|s| (self.can_cast)(*s));
         match g.select {
             Select::Specific => castable.next(),
-            Select::Highest | Select::Damage => castable.last(),
+            Select::Highest | Select::Damage | Select::Burst => castable.last(),
             Select::Lowest => castable.next(),
             Select::Unsupported => None,
         }
@@ -809,11 +822,13 @@ mod tests {
             }),
             skillchain_open: false,
             burst_open: false,
+            uriel: false,
             can_cast: &can,
             can_ability: &no,
             can_tp_move: &no,
             ready: &ready,
             damage_spells: &[],
+            burst_spells: &[],
         };
         // Poisona (row 1) before the 75 % cure (row 2): the order is the rule.
         assert_eq!(
@@ -875,11 +890,13 @@ mod tests {
             }),
             skillchain_open: false,
             burst_open: false,
+            uriel: false,
             can_cast: &yes,
             can_ability: &yes,
             can_tp_move: &yes,
             ready: &ready,
             damage_spells: &[],
+            burst_spells: &[],
         };
         // Level 10: the first gambit is gated (15+), the second is retrying.
         assert_eq!(evaluate(&gambits, &ctx), None);
@@ -894,6 +911,54 @@ mod tests {
                 }
             ))
         );
+    }
+
+    #[test]
+    fn a_burst_takes_its_own_elements_and_uriel_blade_waits_for_its_check() {
+        let gambits = rows(&[
+            "0\t1\t255\tTARGET\tVAL_URIEL_CHECK:0\tMS\tSPECIFIC\tms:URIEL\t238\t0",
+            "1\t0\t255\tTARGET\tMB_AVAILABLE:0\tMA\tMB_ELEMENT\tfamily:NONE\tdamage\t0",
+            "2\t0\t255\tTARGET\tALWAYS:0\tMA\tHIGHEST\tfamily:NONE\tdamage\t0",
+        ]);
+        let party = [member(0, 100, 0), member(2, 100, 0)];
+        let yes = |_: u16| true;
+        let ready = |_: usize| true;
+        let ctx = Context {
+            actor: 2,
+            level: 50,
+            party: &party,
+            enemy: Some(Enemy {
+                hp_percent: 100,
+                reach: true,
+                ..Default::default()
+            }),
+            skillchain_open: false,
+            burst_open: true,
+            uriel: true,
+            can_cast: &yes,
+            can_ability: &yes,
+            can_tp_move: &yes,
+            ready: &ready,
+            damage_spells: &[159, 144, 164],
+            burst_spells: &[144],
+        };
+        let pick = |ctx: &Context| evaluate(&gambits, ctx).map(|(i, _)| i);
+        assert_eq!(pick(&ctx), Some(0));
+        let ctx = Context {
+            uriel: false,
+            ..ctx
+        };
+        let burst = Choice::Cast {
+            spell: 144,
+            target: None,
+        };
+        assert_eq!(evaluate(&gambits, &ctx), Some((1, burst)));
+        // A burst none of its spells fits is an ordinary cast.
+        let ctx = Context {
+            burst_spells: &[],
+            ..ctx
+        };
+        assert_eq!(pick(&ctx), Some(2));
     }
 
     #[test]

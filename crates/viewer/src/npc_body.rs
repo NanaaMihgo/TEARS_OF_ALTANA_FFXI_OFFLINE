@@ -17,6 +17,8 @@ type SkillMotions = asset_cache::monster_skill_motions::MonsterSkillMotions;
 /// Return to Title ([`release`]).
 static MONSTER_MOTIONS: SessionCache<SkillMotions> = SessionCache::new();
 static TRUST_MOTIONS: SessionCache<SkillMotions> = SessionCache::new();
+static TRUST_CASTS: SessionCache<asset_cache::trust_cast_motions::TrustCastMotions> =
+    SessionCache::new();
 
 /// Optional PC semantic tables, indexed by the complete converted hierarchy.
 fn pc_semantic_banks() -> &'static [std::sync::Arc<asset_cache::pc_semantics::Sidecar>] {
@@ -216,6 +218,25 @@ pub fn trust_skill_motions(
     })
 }
 
+/// The optional casting motions of the alter egos' own models
+/// (`FFXI_TRUST_CAST_MOTIONS`, baked by `trust_cast_motions`), read once.
+pub fn trust_cast_motions(
+) -> Option<std::sync::Arc<asset_cache::trust_cast_motions::TrustCastMotions>> {
+    TRUST_CASTS.get_or_load(|| {
+        let path = std::env::var_os("FFXI_TRUST_CAST_MOTIONS")?;
+        match asset_cache::trust_cast_motions::read(std::path::Path::new(&path)) {
+            Ok(set) => {
+                log::info!("trust cast motions loaded: {} models", set.models.len());
+                Some(set)
+            }
+            Err(error) => {
+                log::warn!("trust cast motions: {error}; their races' motions are used");
+                None
+            }
+        }
+    })
+}
+
 /// Optional, privately baked Mammet body/companion asset. The two encounter
 /// associations are explicitly authored; missing/invalid assets retain the
 /// catalog's ordinary creature presentation.
@@ -276,6 +297,7 @@ pub fn release() -> usize {
         CREATURES.release(),
         MONSTER_MOTIONS.release(),
         TRUST_MOTIONS.release(),
+        TRUST_CASTS.release(),
     ]
     .into_iter()
     .filter(|r| *r)

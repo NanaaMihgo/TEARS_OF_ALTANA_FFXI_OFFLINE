@@ -766,6 +766,12 @@ pub fn weapon_skill_damage(hit: u16, tp: u16) -> u16 {
     let tp = u32::from(tp.clamp(1000, 3000));
     (u32::from(hit) * (1000 + tp) / 1000).min(u32::from(u16::MAX)) as u16
 }
+/// The damage of an alter ego's TP move from a hit of `hit`: its own values
+/// where it has them (`trust_combat::signature`).
+pub(crate) fn move_damage(skill: u16, hit: u16, tp: u16) -> u16 {
+    crate::trust_combat::signature(skill)
+        .map_or_else(|| weapon_skill_damage(hit, tp), |s| s.damage(hit, tp))
+}
 pub(crate) struct HealingRules<'a> {
     pub bard_attributes: [[i16; 7]; 7],
     pub career: Career,
@@ -1238,6 +1244,17 @@ impl State {
         next.validate(c, round)?;
         *self = next;
         Ok(())
+    }
+    /// The spell or song a companion is casting: its id, the ticks it has
+    /// cast and its casting time (presentation).
+    pub fn casting(self, m: Member) -> Option<(u16, u16, u16)> {
+        let a = self.actor(m);
+        if a.cast == NONE {
+            return self.trust_fx.cast_progress(index(m));
+        }
+        let spell = Spell::decode(a.spell).ok()?;
+        let cast = companion_spell(self.shared_spells, spell).casting_ticks;
+        Some((a.spell, a.cast, cast))
     }
     pub fn casting_pose(self, m: Member) -> Option<u16> {
         let a = self.actor(m);
@@ -1872,6 +1889,17 @@ impl State {
         a.hp += n;
         n
     }
+    /// Restores up to `amount` HP to a living member; what it gained.
+    pub fn restore_member(&mut self, p: Party, m: Member, amount: u16) -> u16 {
+        if !self.used || !p.is_active(m) || self.actor(m).hp == 0 {
+            return 0;
+        }
+        let cap = self.member_caps(m).hp;
+        let a = &mut self.actors[index(m)];
+        let n = cap.saturating_sub(a.hp).min(amount);
+        a.hp += n;
+        n
+    }
     pub fn refresh_member(&mut self, p: Party, m: Member, amount: u16) -> u16 {
         if !self.used || !p.is_active(m) || self.actor(m).hp == 0 {
             return 0;
@@ -2224,20 +2252,24 @@ impl State {
         event
     }
     pub fn hurt(&mut self, m: Member, n: u16) -> Event {
+        let steady = self.seats[index(m)].trust.is_some();
         let n = if self.actor(m).hp > 0 {
             self.absorption.absorb(m as u8, n)
         } else {
             0
         };
         if n > 0 {
-            // re824: damage interrupts an alter ego's enfeeble.
-            self.trust_fx.interrupt(index(m));
-            self.trust_fx.interrupt_song(index(m));
+            // re824: damage interrupts a character companion's enfeeble; a
+            // Trust's casts and songs go on (LandSandBoat's TryInterruptSpell).
+            if !steady {
+                self.trust_fx.interrupt(index(m));
+                self.trust_fx.interrupt_song(index(m));
+            }
         }
         let a = &mut self.actors[index(m)];
         let before = a.hp;
         a.hp = a.hp.saturating_sub(n);
-        if n > 0 {
+        if n > 0 && !steady {
             a.cast = NONE;
             a.spell = 0;
             a.heal_target = 0;
@@ -2249,6 +2281,10 @@ impl State {
             a.spell = 0;
             a.heal_target = 0;
             a.threat = 0;
+            if steady {
+                self.trust_fx.interrupt(index(m));
+                self.trust_fx.interrupt_song(index(m));
+            }
         }
         Event::Hurt(m, before - a.hp)
     }
@@ -2969,8 +3005,11 @@ impl State {
                             let bonus = healing_rules
                                 .as_ref()
                                 .map_or(0, |h| h.summoner_magic_attack[m as usize]);
+                            let (base, own) =
+                                crate::trust_combat::nuke(self.seats[i].trust, self.level, base);
                             let damage = r.support_magic_damage(crate::job_traits_extra::scale_up(
-                                base, bonus,
+                                base,
+                                bonus + own,
                             ));
                             self.actors[i].threat = self.actors[i].threat.saturating_add(damage);
                             events.push(if self.tiered {
@@ -3014,7 +3053,7 @@ impl State {
                 } else if let Some(ready) = self.trust_fx.advance_ready(i) {
                     if let Some(r) = round.as_mut().filter(|r| r.active() && reachable) {
                         let (damage, _, _) = self.seat_loadout(m);
-                        let n = r.support_damage(weapon_skill_damage(damage, ready.tp));
+                        let n = r.support_damage(move_damage(ready.skill, damage, ready.tp));
                         self.actors[i].threat = self.actors[i].threat.saturating_add(n);
                         events.push(Event::WeaponSkill(m, ready.skill, n));
                     }
@@ -3725,13 +3764,16 @@ impl State {
                         }
                     }
                     Some(crate::gambit::Choice::TpMove { skill })
-                        if reachable && a.tp >= 1000 && a.swing == NONE =>
+                        if reachable
+                            && a.swing == NONE
+                            && crate::trust_combat::move_tp(skill, a.tp).is_some() =>
                     {
                         // re830: a move with a LandSandBoat readying time
                         // readies first ("readies", the TP spent now).
+                        let tp = crate::trust_combat::move_tp(skill, a.tp).unwrap_or(a.tp);
                         let window = crate::trust_combat::ready_ticks(skill);
                         if window > 0 && round.as_ref().is_some_and(|r| r.active()) {
-                            if self.trust_fx.begin_ready(i, skill, window, a.tp) {
+                            if self.trust_fx.begin_ready(i, skill, window, tp) {
                                 self.actors[i].tp = 0;
                                 events.push(Event::Readies(m, skill));
                             }
@@ -3739,7 +3781,7 @@ impl State {
                         }
                         if let Some(r) = round.as_mut().filter(|r| r.active()) {
                             let (damage, _, _) = self.seat_loadout(m);
-                            let n = r.support_damage(weapon_skill_damage(damage, a.tp));
+                            let n = r.support_damage(move_damage(skill, damage, tp));
                             self.actors[i].tp = 0;
                             self.actors[i].threat = self.actors[i].threat.saturating_add(n);
                             events.push(Event::WeaponSkill(m, skill, n));
@@ -6237,7 +6279,7 @@ mod tests {
         );
         assert_eq!(f.s.actor(tank).mp, mp - 25);
         assert!(f.s.trust_fx.spell_recast(index(tank), Enfeeble::Flash) > 0);
-        // Damage interrupts a cast in progress.
+        // Damage does not break a Trust's cast; a stop does.
         f.s.actors[index(tank)].mp = 100;
         plan(
             &mut f,
@@ -6250,6 +6292,8 @@ mod tests {
         f.step();
         assert!(f.s.trust_fx.casting(index(tank)).is_some());
         f.s.hurt(tank, 1);
+        assert!(f.s.trust_fx.casting(index(tank)).is_some());
+        f.s.trust_fx.interrupt(index(tank));
         assert!(f.s.trust_fx.casting(index(tank)).is_none());
         // Ayame (SAM): Third Eye anticipates, Meditate regains, Hasso hastens.
         bind(&mut f, Job::Samurai, 900);
