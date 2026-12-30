@@ -469,10 +469,12 @@ impl Player {
             .unwrap_or_default();
         let question = f.pages.first().map(|p| p.0.clone()).unwrap_or_default();
         let mut options = Vec::new();
+        let mut items = Vec::new();
         let mut numbers = Vec::new();
-        for (i, o) in f.options.into_iter().enumerate() {
+        for (i, (o, item)) in f.options.into_iter().zip(f.option_items).enumerate() {
             if i >= 31 || mask & (1 << i) == 0 {
                 options.push(o);
+                items.push(item);
                 numbers.push(i);
             }
         }
@@ -480,6 +482,7 @@ impl Player {
             question,
             selected: (default.max(0) as usize).min(options.len().saturating_sub(1)),
             options,
+            items,
             numbers,
             result: None,
         });
@@ -1630,7 +1633,10 @@ impl Player {
                 Advance(9)
             }
             (0x6C, _) => {
-                let (target, ticks) = (w!(5).clamp(0, 255) as f32 / 255., w!(7).max(1) as f32);
+                // The client writes the operand as the alpha of the actor's
+                // colour, whose neutral level is 0x80 (the owned scripts
+                // fade to 0, 127 and 128): 0x80 is solid.
+                let (target, ticks) = ((w!(5).max(0) as f32 / 128.).min(1.), w!(7).max(1) as f32);
                 let Some(a) = actor!(1) else {
                     return Advance(9);
                 };

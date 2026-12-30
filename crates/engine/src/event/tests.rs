@@ -2328,3 +2328,30 @@ fn an_update_request_takes_its_served_reply() {
     };
     assert_eq!(run(&[reply, other]), [9; 8]);
 }
+
+/// Op 0x6C: 128 is a solid actor, as the scripts that fade a cast in use it.
+#[test]
+fn an_actor_faded_to_128_is_solid() {
+    for (operand, alpha) in [(0, 0.), (64, 0.5), (128, 1.), (255, 1.)] {
+        let mut code = vec![0, 0x6C];
+        code.extend(PLAYER_ACTOR.to_le_bytes());
+        code.extend(0x8000u16.to_le_bytes());
+        code.extend(0x8001u16.to_le_bytes());
+        code.push(0);
+        let mut p = Player::start(
+            data(vec![block(
+                NPC,
+                &[(0, 0xffff), (1, 77)],
+                &[operand, 1],
+                &code,
+            )]),
+            77,
+            setup(),
+        )
+        .unwrap();
+        for _ in 0..4 {
+            p.step(1. / 60., &flat);
+        }
+        assert_eq!(p.actor(PLAYER_ACTOR).unwrap().alpha, alpha, "{operand}");
+    }
+}

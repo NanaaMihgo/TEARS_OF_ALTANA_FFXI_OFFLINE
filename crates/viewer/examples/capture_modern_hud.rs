@@ -706,6 +706,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
                         "Curilla: Our knights stand ready. Will you lend your blade to the Kingdom?".into(),
                     ],
                     options: vec!["I will help.".into(), "Not now.".into()],
+                    items: vec![],
                     selected: 0,
                 }),
                 ..FieldState::default()
@@ -726,6 +727,7 @@ fn re841_field() -> FieldState {
                 "Curilla: To store an item, \u{E105}trade\u{E101} it to me. The \u{E103}Rusty Key\u{E101} opens the \u{E106}Ranperre's Tomb\u{E101} gate.".into(),
             ],
             options: vec![],
+            items: vec![],
             selected: 0,
         }),
         log: vec![

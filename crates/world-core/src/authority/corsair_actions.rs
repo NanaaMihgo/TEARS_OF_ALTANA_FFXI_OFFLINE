@@ -530,6 +530,8 @@ impl Authority {
 impl State {
     /// Read-only Phantom Roll/Quick Draw and acquisition preview; never draws dice.
     pub fn corsair_menu_blocker(&self, command: Command, moving: bool) -> Option<&'static str> {
+        // A job ability is used on the run.
+        let moving = moving && crate::ability_effects::used_ability(&command).is_none();
         if let Some(reason) = self.menu_action_context_blocker() {
             return Some(reason);
         }

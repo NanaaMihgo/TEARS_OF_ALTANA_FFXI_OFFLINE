@@ -392,7 +392,7 @@ impl PlayState {
                 count: self.entry_count(i),
                 equipped: i
                     .bag()
-                    .is_some_and(|i| self.inventory.equipped_count(i) > 0),
+                    .is_some_and(|b| self.inventory.equipped_count(b) > i.piece()),
                 dim: false,
                 choose: Hit::ChooseItem(i.choice()),
             })

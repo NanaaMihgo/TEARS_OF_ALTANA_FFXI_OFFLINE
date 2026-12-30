@@ -97,6 +97,39 @@ mod tests {
         }
     }
 
+    /// A banner lies over the middle of either interface and goes again.
+    #[test]
+    fn a_banner_shows_over_the_windows_and_goes() {
+        let Some(font) = font() else {
+            return;
+        };
+        for modern in [false, true] {
+            let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+            hud.set_modern_fonts(font.clone(), None).unwrap();
+            hud.set_modern(modern.then(super::super::tests::state));
+            let model = super::super::tests::model;
+            let screen = (1280, 720);
+            let plain = hud.update_game(model(), screen, 1.).unwrap().pixels.clone();
+            hud.set_banner(Some("R A N K   3".into()));
+            let shown = hud.update_game(model(), screen, 1.).unwrap().pixels.clone();
+            let changed: Vec<usize> = (0..plain.len() / 4)
+                .filter(|i| plain[i * 4..][..4] != shown[i * 4..][..4])
+                .collect();
+            assert!(changed.len() > 1000, "{}", changed.len());
+            let (left, right) = changed
+                .iter()
+                .map(|i| i % 1280)
+                .fold((1280, 0), |(a, b), x| (a.min(x), b.max(x)));
+            assert!(
+                (left + right).abs_diff(1280) < 40,
+                "centred: {left} {right}"
+            );
+            assert!(hud.update_game(model(), screen, 1.).is_none(), "unchanged");
+            hud.set_banner(None);
+            assert_eq!(hud.update_game(model(), screen, 1.).unwrap().pixels, plain);
+        }
+    }
+
     /// Shown only when set, with the time and the name; clear of the
     /// other default elements (a full party with a pet out and a long log)
     /// at every common size.

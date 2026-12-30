@@ -414,7 +414,7 @@ pub fn resource_slot(
 /// The owned literal/encoded MMB calibration (ROM/0/75.DAT and 126.DAT), as
 /// the weather baker builds it, for event MMB scenery models
 /// (SPEC-event-area-mmb-scenery). Only bakes have install access.
-fn owned_mmb_calibration(
+pub(crate) fn owned_mmb_calibration(
     root: &Path,
 ) -> Result<std::rc::Rc<formats::mmb_encoded::Decoder>, String> {
     let literal = std::fs::read(root.join("ROM/0/75.DAT")).map_err(|e| e.to_string())?;

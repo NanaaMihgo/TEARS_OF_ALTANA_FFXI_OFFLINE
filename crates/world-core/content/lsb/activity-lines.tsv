@@ -9,8 +9,9 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is derived from that data
 # (no code); see NOTICE and docs/research/provenance.md.
 # Modified: only the lines the engine shows for Nyzul Isle Investigation, for
-# the battlefields it carries and for a key item obtained (KEYITEM_OBTAINED,
-# every area with a message file); OBJECTIVE_LEADER is LandSandBoat's
+# the battlefields it carries, for a key item obtained (KEYITEM_OBTAINED,
+# every area with a message file) and for a Trust spell learned
+# (YOU_LEARNED_TRUST, every area that has it); OBJECTIVE_LEADER is LandSandBoat's
 # OBJECTIVE_TEXT_OFFSET + 1; an entry line's quoted option list is cut to
 # "[...]". ENGINE-AUTHORED: the values column (how many values the owned line
 # shows: numbers, plural pairs, picks and names, checked against the owned
@@ -463,6 +464,19 @@ line	294	KEYITEM_OBTAINED	6397	1	6397	Obtained key item: <keyitem>.
 line	295	KEYITEM_OBTAINED	6397	1	6397	Obtained key item: <keyitem>.
 line	296	KEYITEM_OBTAINED	6397	1	6397	Obtained key item: <keyitem>.
 line	297	KEYITEM_OBTAINED	6397	1	6397	Obtained key item: <keyitem>.
+line	25	YOU_LEARNED_TRUST	7029	1	7029	You learned Trust: <name>!
+line	26	YOU_LEARNED_TRUST	6457	1	6457	You learned Trust: <name>!
+line	50	YOU_LEARNED_TRUST	866	1	866	You learned Trust: <name>!
+line	230	YOU_LEARNED_TRUST	6501	1	6501	You learned Trust: <name>!
+line	231	YOU_LEARNED_TRUST	6665	1	6665	You learned Trust: <name>!
+line	233	YOU_LEARNED_TRUST	6665	1	6665	You learned Trust: <name>!
+line	236	YOU_LEARNED_TRUST	6457	1	6457	You learned Trust: <name>!
+line	237	YOU_LEARNED_TRUST	6512	1	6512	You learned Trust: <name>!
+line	239	YOU_LEARNED_TRUST	6616	1	6616	You learned Trust: <name>!
+line	241	YOU_LEARNED_TRUST	6616	1	6616	You learned Trust: <name>!
+line	242	YOU_LEARNED_TRUST	7198	1	7198	You learned Trust: <name>!
+line	243	YOU_LEARNED_TRUST	6597	1	6597	You learned Trust: <name>!
+line	257	YOU_LEARNED_TRUST	7029	1	7029	You learned Trust: <name>!
 field	orb	birds-of-a-feather	144	9
 field	orb	crustacean-conundrum	144	10
 field	orb	grimshell-shocktroopers	144	2

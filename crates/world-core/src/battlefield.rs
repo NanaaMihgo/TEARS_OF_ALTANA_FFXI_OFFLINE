@@ -114,6 +114,17 @@ pub const ZILART: [Battlefield; 8] = [
 /// (6) and the Empyreal Paradox fight (7). A save past step 19 holds exactly
 /// one of their wins; one at or before it holds neither.
 pub const ZILART_LATE: [usize; 2] = [6, 7];
+/// The level cap of the open story battlefield, if LandSandBoat's scripts
+/// give it one that its opponents here are made for: 75 for the Zilart line's
+/// first five and for One to be Feared, The Warrior's Path, When Angels Fall
+/// and Dawn. ENGINE: Promathia's lower caps (30 to 60) are not applied, since
+/// the opponents of those fights are authored at levels 70 to 75.
+pub fn level_cap(state: &crate::authority::State) -> Option<u8> {
+    let zilart = state.battlefields.active_index();
+    let promathia = state.cop_battlefields.active_index();
+    (matches!(zilart, Some(0..=4)) || matches!(promathia, Some(14 | 17 | 22 | 26))).then_some(75)
+}
+
 /// The battlefield gating a Zilart step, if any.
 pub fn for_step(step: u8) -> Option<usize> {
     ZILART.iter().position(|b| b.step == step)

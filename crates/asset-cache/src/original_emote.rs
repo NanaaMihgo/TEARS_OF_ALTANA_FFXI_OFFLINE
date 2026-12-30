@@ -1910,6 +1910,9 @@ struct ParticleBake {
     event_view: bool,
     /// Actual activation area for native area/tag-specific MMB load semantics.
     weather_area: Option<u16>,
+    /// A magic circle on the ground (`zone_flames`): its colours are R, G, B
+    /// in file order, as every other particle's.
+    ground_circle: bool,
     /// Independently validated owned literal/encoded MMB calibration. Never
     /// borrowed from another model by matching geometry or a zone placement.
     /// Event bakes supply it for their scenery models (SPEC-event-area-mmb-
@@ -2567,10 +2570,12 @@ impl ParticleBake {
             visual,
             &mut ops[1],
         )?;
-        if visual.is_some_and(|v| {
-            let kind = self.set.visuals[usize::from(v)].kind;
-            kind.is_mmb() || kind == px::VisualKind::MmbUnbaked
-        }) {
+        if !self.ground_circle
+            && visual.is_some_and(|v| {
+                let kind = self.set.visuals[usize::from(v)].kind;
+                kind.is_mmb() || kind == px::VisualKind::MmbUnbaked
+            })
+        {
             for op in &mut ops[1] {
                 if op.code == 0x16 {
                     let c = op.args.first().copied().unwrap_or(0);

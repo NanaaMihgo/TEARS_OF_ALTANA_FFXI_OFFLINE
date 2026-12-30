@@ -21,7 +21,10 @@ const PLURAL: u8 = 0x92;
 /// Whether `t` is a name segment the host's names fill.
 fn name_segment(t: &Token) -> bool {
     match t {
-        Token::ItemName { .. } | Token::KeyItemName { .. } => true,
+        // 0x11 names a spell ("You learned Trust: ...").
+        Token::ItemName { .. }
+        | Token::KeyItemName { .. }
+        | Token::Parameter { code: 0x11, .. } => true,
         // The key item's plural form (a `5` segment).
         Token::Embedded(seg) => seg.first() == Some(&0x35),
         _ => false,

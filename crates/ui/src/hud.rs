@@ -520,6 +520,35 @@ pub(crate) fn paint_outline(canvas: &mut Canvas, mask: &[f32], radius: f32) {
     }
 }
 
+/// `text` across the upper middle of `canvas`, large, gold on a dark edge.
+fn banner(canvas: &mut Canvas, face: &Face, text: &str) {
+    let (w, h) = (canvas.width as f32, canvas.height as f32);
+    let measure = |size: f32| -> f32 {
+        let font = face.scaled(size);
+        text.chars().map(|c| font.advance(c)).sum()
+    };
+    let size = (h / 9.)
+        .min(h / 9. * w * 0.9 / measure(h / 9.).max(1.))
+        .max(1.);
+    let font = face.scaled(size);
+    let (x, y) = ((w - measure(size)) / 2., h * 0.4);
+    let edge = (size / 24.).max(1.);
+    let around = [-1., 0., 1.].map(|dx| [-1., 0., 1.].map(|dy| (dx * edge, dy * edge)));
+    let passes = around.into_iter().flatten().map(|o| (o, [20, 14, 6]));
+    for ((dx, dy), colour) in passes.chain([((0., 0.), [255, 226, 150])]) {
+        let mut x = x + dx;
+        for c in text.chars() {
+            font.draw(c, x, y + dy, |px, py, coverage, _| {
+                if px >= 0 && py >= 0 && px < w as i32 && py < h as i32 {
+                    let i = (py as usize * w as usize + px as usize) * 4;
+                    blend(&mut canvas.pixels[i..i + 4], colour, coverage);
+                }
+            });
+            x += font.advance(c);
+        }
+    }
+}
+
 pub(crate) fn blend(destination: &mut [u8], color: [u8; 3], coverage: f32) {
     let source_alpha = coverage.clamp(0.0, 1.0);
     let old_alpha = f32::from(destination[3]) / 255.0;
@@ -596,6 +625,9 @@ pub struct SceneHud {
     modern: Option<Box<crate::modern::ModernHud>>,
     modern_active: bool,
     modern_field: crate::field::FieldState,
+    /// The banner to show, and the last one shown with its picture.
+    banner: Option<String>,
+    bannered: Option<(String, Canvas)>,
 }
 impl SceneHud {
     /// re820: the Modern interface's fonts (regular and optional italic);
@@ -760,7 +792,14 @@ impl SceneHud {
             modern: None,
             modern_active: false,
             modern_field: Default::default(),
+            banner: None,
+            bannered: None,
         })
+    }
+    /// A short text across the middle of the picture, over everything the
+    /// game interface draws (`None`: none), for both interfaces.
+    pub fn set_banner(&mut self, text: Option<String>) {
+        self.banner = text;
     }
     pub fn set_interaction(&mut self, lines: Vec<String>, talking: bool) {
         self.status.set_interaction(lines, talking);
@@ -942,6 +981,30 @@ impl SceneHud {
         self.game_active = false;
     }
     pub fn update_game(
+        &mut self,
+        model: crate::game::Model,
+        screen: (u32, u32),
+        dpi: f32,
+    ) -> Option<&Canvas> {
+        let changed = self.update_windows(model, screen, dpi).is_some();
+        let turned = self.banner != self.bannered.as_ref().map(|(t, _)| t.clone());
+        if screen.0 == 0 || screen.1 == 0 || !(changed || turned) {
+            return None;
+        }
+        let windows = match &self.modern {
+            Some(modern) if self.modern_active => modern.canvas(),
+            _ => self.game.canvas(),
+        };
+        let Some(text) = self.banner.clone() else {
+            self.bannered = None;
+            return Some(windows);
+        };
+        let mut canvas = windows.clone();
+        banner(&mut canvas, &self.status.face(), &text);
+        Some(&self.bannered.insert((text, canvas)).1)
+    }
+    /// The game windows of [`Self::update_game`], without the banner.
+    fn update_windows(
         &mut self,
         model: crate::game::Model,
         screen: (u32, u32),

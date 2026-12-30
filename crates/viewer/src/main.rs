@@ -1980,6 +1980,8 @@ struct App {
     /// The player's footsteps (`FFXI_FOOTSTEPS`).
     step_sounds: Option<step_sounds::StepSounds>,
     area_sounds: Option<area_sounds::AreaVoices>,
+    /// The banner a gained nation rank shows after its cutscenes.
+    rank_banner: viewer::rank_banner::RankBanner,
     /// The flames of the zone's own lamps (`FFXI_ZONE_FLAMES`).
     zone_flames: viewer::zone_flames::Flames,
     /// The furniture of the Mog House room, opened with the first room.
@@ -4256,15 +4258,23 @@ impl App {
                                 ),
                             }
                         }
-                        asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
                         asset_cache::area_presentation::Kind::AuthoredBook
-                            if world_core::bcnm::is_circle(
+                        | asset_cache::area_presentation::Kind::LandscapeAnchor
+                            if world_core::arenas::is_burning_circle(
                                 (npc.id >> 12 & 0xfff) as u16,
                                 npc.id,
                             ) =>
                         {
+                            // The zone file's own circle burns there.
+                            if viewer::zone_flames::draws_circle(
+                                (npc.id >> 12 & 0xfff) as u16,
+                                npc.position,
+                            ) {
+                                continue;
+                            }
                             npc_animation::Playback::AuthoredFire
                         }
+                        asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
                         asset_cache::area_presentation::Kind::AuthoredBook => {
                             npc_animation::Playback::AuthoredBook
                         }
@@ -4276,6 +4286,17 @@ impl App {
                     // engine's crystal marker.
                     if crate::area_scene::home_point_site(state.area.as_deref(), npc.id) {
                         npc_animation::Playback::AuthoredCrystal
+                    } else if world_core::arenas::is_burning_circle(
+                        (npc.id >> 12 & 0xfff) as u16,
+                        npc.id,
+                    ) {
+                        if viewer::zone_flames::draws_circle(
+                            (npc.id >> 12 & 0xfff) as u16,
+                            npc.position,
+                        ) {
+                            continue;
+                        }
+                        npc_animation::Playback::AuthoredFire
                     } else if let Some(Ok(body)) = looks
                         .as_mut()
                         .filter(|_| world_core::lsb_npcs::appearance(npc.id).is_some())
@@ -4650,6 +4671,7 @@ impl App {
             fishing_sounds: None,
             step_sounds: None,
             area_sounds: None,
+            rank_banner: Default::default(),
             zone_flames: Default::default(),
             room_furniture: None,
             luopan: None,
@@ -6666,6 +6688,7 @@ impl App {
                     .partition(|n| state.event_set_aside.contains(&n.id));
                 *npcs = kept;
                 self.parked_residents = parked;
+                c.cast_motions = self.cast_motions.clone();
                 c.plain_talk = self
                     .events
                     .clone()
@@ -7246,6 +7269,8 @@ impl App {
                 npc.animation.set_action_holds(count, forced);
                 npc.animation.set_action_scene(action_scene);
                 npc.animation.set_action_tick(state.clock.ticks());
+                npc.animation
+                    .install_cast_motions(self.cast_motions.as_ref());
             }
             // The Mog House moogle's own routines (its model's clips,
             // `asset_cache::mog_moogle`), where the Mog House menu's own
@@ -10608,6 +10633,14 @@ impl ApplicationHandler for App {
                                         state.macro_palette(alt, macro_row_keys(alt, modern_ui))
                                     })
                                 };
+                                // A gained nation rank, once its cutscenes
+                                // are over.
+                                hud.set_banner(self.rank_banner.shown(
+                                    session.name(),
+                                    state.citizen_rank(),
+                                    self.cutscene.is_some() || self.event_request.is_some(),
+                                    state.clock.ticks(),
+                                ));
                                 // The battlefield countdown while a time limit
                                 // runs (a sample while the layout editor
                                 // places it).
@@ -10866,6 +10899,7 @@ impl ApplicationHandler for App {
                                 self.bgm.as_ref(),
                                 eye,
                             );
+                            renderer::frame_profile::mark("s.show");
                             let action_poses = if scene_visible
                                 && (!switched || room_drawn)
                                 && (effects.has_owned_action_cache() || self.battle_fx.is_some())
@@ -10882,6 +10916,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.poses");
                             // The creatures whose look is made of effects.
                             let effect_bodies = if scene_visible && !switched {
                                 let models = &mut self.battle_models;
@@ -10903,6 +10938,7 @@ impl ApplicationHandler for App {
                             } else {
                                 Vec::new()
                             };
+                            renderer::frame_profile::mark("s.fxbody");
                             // re704: the battle routines' bodies, before the
                             // NPC renderers are borrowed for drawing.
                             let battle_input = self.battle_fx.is_some().then(|| {
@@ -10936,6 +10972,7 @@ impl ApplicationHandler for App {
                                     creatures,
                                 )
                             });
+                            renderer::frame_profile::mark("s.battle");
                             if !frozen_presentation {
                                 effects.prepare_fire(
                                     state,
@@ -14054,6 +14091,8 @@ fn main() {
     // re871: event text names areas (the owned area names the warp menus
     // use).
     formats::event::text::set_zone_names(zone_name);
+    // And items an older events cache does not name.
+    formats::event::text::set_item_names(viewer::lobby_art::event_item_name);
     // The host's owned lines are read from the install's message files.
     viewer::event_placement::install_owned_lines();
 

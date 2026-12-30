@@ -36,6 +36,10 @@ impl Storage {
     pub fn slots(&self) -> &[Stack] {
         &self.slots
     }
+    /// The places taken (`inventory::places`).
+    pub fn used(&self) -> usize {
+        crate::inventory::places_of(&self.slots)
+    }
     pub fn count(&self, item: Item) -> u16 {
         self.slots
             .iter()
@@ -174,7 +178,10 @@ impl Storage {
             {
                 return Some("Storage stack is full");
             }
-            if self.count(item) == 0 && self.slots.iter().all(|s| s.item.is_some()) {
+            let held = self.count(item);
+            let more =
+                crate::inventory::places(item, held + count) - crate::inventory::places(item, held);
+            if more > 0 && self.used() + more > self.slots.len() {
                 return Some("Storage is full");
             }
         } else {
@@ -406,11 +413,12 @@ mod tests {
         );
         bag.weapon = None;
         assert!(bank.transfer(&mut bag, Item::OnionSword, 1, 1, true));
-        assert!(bag.add(Item::OnionSword, 99));
+        let room = (bag.capacity() - bag.used()) as u16;
+        assert!(bag.add(Item::OnionSword, room));
         assert!(!bank.transfer(&mut bag, Item::OnionSword, 1, 1, false));
         assert_eq!(
             bank.count(Item::OnionSword) + bag.count(Item::OnionSword),
-            100
+            room + 1
         );
         bank.validate(career()).unwrap();
     }

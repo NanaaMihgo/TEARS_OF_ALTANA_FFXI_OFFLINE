@@ -283,8 +283,18 @@ pub fn mount_of_the_past(zone: u16) -> bool {
 /// Creature-specific presentation; this does not grant Hume gesture/wrist APIs.
 pub struct Creature {
     pub(crate) character: AnimatedCharacter,
+    /// [`Self::identity`], worked out once: it encodes the whole model, and
+    /// every body built from the rig asks for it.
+    identity: std::sync::OnceLock<u64>,
 }
 impl Creature {
+    /// The character does not change after this.
+    pub(crate) fn of(character: AnimatedCharacter) -> Self {
+        Self {
+            character,
+            identity: Default::default(),
+        }
+    }
     pub fn encode(&self) -> Result<Vec<u8>, String> {
         crate::bundle::encode_creature(self)
     }
@@ -329,7 +339,11 @@ impl Creature {
     /// presentation clips (idle, run, strike and downed).
     /// This checks an explicit presentation choice, not a retail actor mapping.
     pub fn identity(&self) -> Result<u64, String> {
-        crate::bundle::creature_identity(self)
+        if let Some(identity) = self.identity.get() {
+            return Ok(*identity);
+        }
+        let identity = crate::bundle::creature_identity(self)?;
+        Ok(*self.identity.get_or_init(|| identity))
     }
     pub fn load_bat(root: &std::path::Path) -> Result<Self, CharacterError> {
         Self::load_candidate(root, "ROM/4/103.DAT", 12, false)
@@ -1096,17 +1110,15 @@ impl Creature {
                 images.push((texture.name, image));
             }
         }
-        let creature = Self {
-            character: AnimatedCharacter {
-                binding: Default::default(),
-                skeleton,
-                parts,
-                clips,
-                images,
-                alternate_surface: None,
-                original: None,
-            },
-        };
+        let creature = Self::of(AnimatedCharacter {
+            binding: Default::default(),
+            skeleton,
+            parts,
+            clips,
+            images,
+            alternate_surface: None,
+            original: None,
+        });
         creature.validate()?;
         Ok(creature)
     }

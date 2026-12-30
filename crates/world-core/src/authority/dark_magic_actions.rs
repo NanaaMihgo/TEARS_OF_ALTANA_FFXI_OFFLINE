@@ -52,7 +52,7 @@ impl State {
         }
         // A swing in progress gives way to the spell (`cast_actions`).
         if let Some(reason) = self
-            .special_lifecycle_blocker()
+            .standing_lifecycle_blocker()
             .filter(|r| *r != cast_actions::STRIKING)
         {
             return Some(reason);

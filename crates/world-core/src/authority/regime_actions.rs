@@ -14,7 +14,7 @@ use crate::warp_network as wn;
 impl State {
     /// The menu of a book whose dialogue is open.
     pub fn regime_menu(&self, site: &wn::Site) -> Option<wn::Menu> {
-        if site.role != wn::Role::Regime || self.population_book(site) {
+        if site.role != wn::Role::Regime {
             return None;
         }
         let book = rg::book(site.at.zone, site.id)?;
@@ -53,19 +53,8 @@ impl State {
             entries,
         })
     }
-    /// ENGINE-AUTHORED: a book the area's own population holds (an area's
-    /// field-practice giver, `area_objective`) keeps that role and offers
-    /// no regimes.
-    fn population_book(&self, site: &wn::Site) -> bool {
-        self.area
-            .as_ref()
-            .is_some_and(|a| a.actor(site.id).is_some())
-    }
     /// Why a book's row cannot be taken now.
     pub fn regime_blocker(&self, site: &wn::Site, choice: wn::Choice) -> Option<String> {
-        if self.population_book(site) {
-            return Some("This book offers its area's field practice".into());
-        }
         if let Some(reason) = self.lifecycle_blocker(true) {
             return Some(reason.into());
         }
@@ -254,6 +243,23 @@ mod tests {
             crate::session_actors::presentation_kind(h.state.area.as_deref(), b.id),
             Some(crate::session_actors::SessionKind::Object)
         );
+    }
+
+    /// Garlaige Citadel's tome also gives its area's field practice; it offers
+    /// its pages all the same.
+    #[test]
+    fn a_book_with_a_field_practice_offers_its_pages_too() {
+        for b in rg::books() {
+            let mut h = host(100);
+            let site = wn::site_for(b.zone, b.id).unwrap();
+            let pages = rg::pages(b.zone).count();
+            assert!(pages > 0, "zone {}", b.zone);
+            let menu = h.state.regime_menu(site).unwrap();
+            assert_eq!(menu.entries.len(), pages, "zone {}", b.zone);
+            assert!(menu.entries.iter().all(|e| e.blocker.is_none()));
+            let first = menu.entries[0].choice;
+            assert!(choose(&mut h.state, site, first).unwrap());
+        }
     }
 
     #[test]

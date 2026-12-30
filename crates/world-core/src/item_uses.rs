@@ -24,7 +24,8 @@
 //! - `skin=N@S`: Stoneskin; `bad=NAME:POWER@S`, `sleep=S`: an affliction;
 //! - `status=ID@S[w]:MOD+N,..`: the client's status ID for S seconds with
 //!   those modifiers (`w`: it ends when the piece is taken off);
-//! - `warp=home`, `to=ZONE:X:Y:Z:ROT` (the server's frame);
+//! - `warp=home`, `warp=outpost` (the Conquest outpost of the region the
+//!   character is in), `to=ZONE:X:Y:Z:ROT` (the server's frame);
 //! - `points=dedication|commitment:PERCENT:MOST@S`: more experience or
 //!   capacity points, until MOST more were earned.
 //!
@@ -94,6 +95,7 @@ pub enum Act {
         mods: Vec<(Stat, i32)>,
     },
     WarpHome,
+    WarpOutpost,
     To(crate::warp_network::Point),
     Points {
         kind: Points,
@@ -274,6 +276,7 @@ fn act(text: &'static str) -> Result<Act, String> {
             }
         }
         "warp" if rest == "home" => Act::WarpHome,
+        "warp" if rest == "outpost" => Act::WarpOutpost,
         "to" => {
             let f: Vec<&str> = rest.split(':').collect();
             let [zone, x, y, z, rot] = f[..] else {
@@ -567,6 +570,16 @@ impl Record {
             c.used = (c.used + 1).min(row.charges);
         }
         c.wait = row.wait() * TICKS;
+    }
+    /// Fill a piece's charges again (a conquest guard's service); its wait
+    /// goes on.
+    pub fn recharge(&mut self, item: u16) {
+        if let Some(c) = self.charges.get_mut(&item) {
+            c.used = 0;
+            if *c == Charge::default() {
+                self.charges.remove(&item);
+            }
+        }
     }
     /// The pieces `owned` says are gone forget their charges.
     pub fn forget(&mut self, owned: impl Fn(u16) -> bool) {

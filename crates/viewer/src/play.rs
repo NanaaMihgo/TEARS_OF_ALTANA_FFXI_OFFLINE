@@ -227,6 +227,9 @@ pub struct PlayState {
     kazham_confirmation: bool,
     /// re751: the selected row of an open warp menu.
     warp_selected: u16,
+    /// A Grounds Tome that also serves its area shows that page
+    /// (`play/warp.rs`), not its training regimes.
+    book_services: bool,
     items: Option<items::Menu>,
     storage_menu: Option<storage::Menu>,
     /// re775: the drawn Mog House room (presentation) and its moogle's
@@ -950,6 +953,7 @@ impl PlayState {
             inventory_open: false,
             kazham_confirmation: false,
             warp_selected: 0,
+            book_services: false,
             items: None,
             storage_menu: None,
             shop_menu: Default::default(),
@@ -2267,7 +2271,7 @@ impl PlayState {
         if self.trade_menu.is_some() {
             return self.trade_key(key);
         }
-        if self.warp_menu().is_some() {
+        if self.site_rows().is_some() {
             return self.warp_key(key);
         }
         if self.party_choice.is_some() {
@@ -5403,6 +5407,9 @@ impl PlayState {
 
     pub fn interact(&mut self) -> bool {
         let spoken = self.conversation.npc_id();
+        if spoken.is_none() {
+            self.book_services = false;
+        }
         let done = self.command(Command::Interact);
         // A Nomad Moogle has said its piece: its services.
         if done && spoken.is_some() && !self.conversation.is_open() {
@@ -9530,12 +9537,28 @@ mod tests {
         play
     }
 
+    /// A book of the area's own population: its regimes first, and its last
+    /// row leads to its area's page.
+    fn open_book_services(play: &mut PlayState) {
+        use ui::game::{Hit, Modal};
+        let book = play.game_modal().unwrap();
+        let Modal::Warp { rows, .. } = &book else {
+            panic!("no regimes: {book:?}")
+        };
+        assert!(rows.len() > 1);
+        let last = rows.last().unwrap();
+        assert_eq!(last.label, "Field practice and supplies");
+        assert!(play.modal_input(&book, Hit::PassageAction(last.id)));
+        assert!(matches!(play.game_modal(), Some(Modal::Dialogue { .. })));
+    }
+
     #[test]
     fn sell_all_asks_once_then_sells_every_piece_listed() {
         use ui::game::{Hit, Modal};
         use world_core::inventory::Item;
         let mut play = supplies_play(12);
         assert!(play.interact());
+        open_book_services(&mut play);
         let dialogue = play.game_modal().unwrap();
         assert!(play.modal_input(&dialogue, Hit::OpenSupplies(0x106e25a)));
         let buy = play.game_modal().unwrap();
@@ -9591,6 +9614,7 @@ mod tests {
         use world_core::inventory::Item;
         let mut play = supplies_play(1);
         assert!(play.interact());
+        open_book_services(&mut play);
         let dialogue = play.game_modal().unwrap();
         assert!(play.modal_input(&dialogue, Hit::OpenSupplies(0x106e25a)));
         let buy = play.game_modal().unwrap();
@@ -12796,6 +12820,7 @@ mod tests {
             .iter()
             .any(|l| l.contains("Last encounter")));
         assert!(play.objective_line().contains("Reward claimed"));
+        open_book_services(&mut play);
         let offered = play.game_modal().unwrap();
         assert!(
             matches!(&offered, ui::game::Modal::Dialogue {reward: Some(r), ..} if r.item == Item::BronzeSword as u32 && r.blocker.is_none())

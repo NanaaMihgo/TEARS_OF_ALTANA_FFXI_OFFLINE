@@ -214,11 +214,12 @@ fn a_ring_is_used_worn_and_its_charges_and_wait_are_kept() {
 fn every_item_of_the_table_can_be_used() {
     for row in uses::rows() {
         // The ways there need a world area (`world_host`'s test).
-        if row
-            .acts
-            .iter()
-            .any(|a| matches!(a, uses::Act::To(_) | uses::Act::WarpHome))
-        {
+        if row.acts.iter().any(|a| {
+            matches!(
+                a,
+                uses::Act::To(_) | uses::Act::WarpHome | uses::Act::WarpOutpost
+            )
+        }) {
             continue;
         }
         let piece = crate::inventory::Item::decode(u32::from(row.item))

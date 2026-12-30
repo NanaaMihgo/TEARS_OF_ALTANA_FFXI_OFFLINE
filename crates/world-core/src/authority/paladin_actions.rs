@@ -154,7 +154,7 @@ impl State {
             .then_some("Unlearned Reprisal requires Paladin level61")
     }
     pub fn paladin_reprisal_blocker(&self) -> Option<&'static str> {
-        if let Some(reason) = self.special_lifecycle_blocker() {
+        if let Some(reason) = self.standing_lifecycle_blocker() {
             return Some(reason);
         }
         if self.party_battle.traits_extra.petrified(0) {

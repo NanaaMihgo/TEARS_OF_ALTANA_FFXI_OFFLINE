@@ -26,7 +26,18 @@ struct Seed {
 }
 fn candidates(request: Request) -> Vec<Seed> {
     if request.zone != 152 || request.event != 44 {
-        return Vec::new();
+        // A battlefield's scenes: their cast stands where the original
+        // server keeps it (a walk from anywhere else may never end).
+        let zone = request.zone as u16;
+        return world_core::arenas::cast(zone, request.event)
+            .into_iter()
+            .map(|(actor, position, heading)| Seed {
+                actor,
+                position,
+                heading,
+                area: zone,
+            })
+            .collect();
     }
     let facing = |from: Vec3, to: Vec3| {
         let d = to - from;
@@ -125,6 +136,12 @@ mod tests {
             ]
         );
         assert_eq!(pickup.params.unwrap()[1], 3);
+    }
+    #[test]
+    fn a_battlefield_scenes_cast_stands_in_the_arena() {
+        let seeds = candidates(request(146, 32000));
+        assert!(seeds.iter().any(|s| s.actor == 0x0109_224c));
+        assert!(candidates(request(146, 5)).is_empty());
     }
     #[test]
     fn event_staging_applies_only_to_missing_actors_in_the_matching_runner() {

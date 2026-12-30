@@ -188,6 +188,10 @@ pub fn load_items() -> Result<Option<Arc<ui::items::ItemArt>>, String> {
     };
     let items = asset_cache::ui_items::read(std::path::Path::new(&path))?;
     let art = item_art(&items)?;
+    ITEM_NAMES.get_or_init(|| {
+        let named = items.entries.iter().filter(|e| !e.name.is_empty());
+        named.map(|e| (e.item, e.name.as_str().into())).collect()
+    });
     // The log and the menus name the dropped equipment as the install does.
     world_core::drop_gear::install_names(items.entries.iter().map(|e| (e.item, e.name.as_str())));
     log::info!(
@@ -195,6 +199,22 @@ pub fn load_items() -> Result<Option<Arc<ui::items::ItemArt>>, String> {
         art.len()
     );
     Ok(Some(Arc::new(art)))
+}
+
+/// The install's item names, for the event text ([`event_item_name`]).
+static ITEM_NAMES: std::sync::OnceLock<std::collections::HashMap<u32, Box<str>>> =
+    std::sync::OnceLock::new();
+
+/// Item `id`'s name for the event text, when the events cache holds none (an
+/// older bake): the install's from the item cache, else the engine's own.
+pub fn event_item_name(id: u16) -> Option<(String, bool)> {
+    let name = match ITEM_NAMES.get().and_then(|n| n.get(&u32::from(id))) {
+        Some(name) => name.to_string(),
+        None if world_core::conquest::carried(id) => world_core::conquest::name(id),
+        None => return None,
+    };
+    let an = name.starts_with(|c: char| "aeiouAEIOU".contains(c));
+    Some((name, an))
 }
 
 /// The item windows' form of the owned item cache.

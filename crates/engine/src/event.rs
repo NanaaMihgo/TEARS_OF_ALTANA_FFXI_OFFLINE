@@ -622,6 +622,8 @@ pub struct ChoiceView<'a> {
     pub question: &'a str,
     /// Visible options (hidden ones removed).
     pub options: &'a [String],
+    /// The item each visible option names, if it names one.
+    pub items: &'a [Option<u16>],
     pub selected: usize,
 }
 
@@ -756,6 +758,7 @@ struct Dialogue {
 struct Choice {
     question: String,
     options: Vec<String>,
+    items: Vec<Option<u16>>,
     /// Option numbers (0-based in the message) of the visible options.
     numbers: Vec<usize>,
     selected: usize,
@@ -1572,6 +1575,7 @@ impl Player {
         (c.result.is_none()).then_some(ChoiceView {
             question: &c.question,
             options: &c.options,
+            items: &c.items,
             selected: c.selected,
         })
     }

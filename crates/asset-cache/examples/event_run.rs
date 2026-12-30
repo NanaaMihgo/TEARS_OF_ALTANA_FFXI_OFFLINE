@@ -175,6 +175,10 @@ fn main() -> Result<(), String> {
     let trace = a.get(4).is_some_and(|s| s == "trace");
     let mut poses = std::collections::BTreeMap::new();
     let mut player = Player::start(z.data.clone(), event, setup)?;
+    // A battlefield scene's cast, where the viewer puts it.
+    for (actor, position, heading) in world_core::arenas::cast(zone as u16, event) {
+        player.seed_unplaced_actor(actor, position, heading);
+    }
     let mut updates: Vec<engine::event::EventUpdate> = if serve_updates {
         world_core::event_updates::replies(zone as u16, event)
             .map(|(option, params)| engine::event::EventUpdate { option, params })
@@ -196,6 +200,13 @@ fn main() -> Result<(), String> {
             q.correct.to_vec(),
             q.last,
         ));
+    }
+    // A conquest guard's stock, as in play.
+    if serve_updates && world_core::conquest::guard_event(zone as u16, event) {
+        let params: [i32; 8] = std::array::from_fn(|i| player.zone_work(2 + i));
+        player.set_update_server(engine::event::UpdateServer(Box::new(move |option| {
+            world_core::conquest::event_reply(params, option)
+        })));
     }
     // re907: Boom or Bust's moves, dealt by the engine's dice game.
     let dice =

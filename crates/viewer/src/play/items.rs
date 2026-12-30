@@ -8,34 +8,47 @@ pub(super) mod owned;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Entry {
     Bag(Item),
+    /// A further piece of a bag item whose pieces take a place each
+    /// (`inventory::shares_place`), counted from 1.
+    Piece(Item, u8),
     Satchel(u16),
 }
+/// A further piece's choice id: its number above its item's id.
+const PIECE_CHOICE: u32 = 20;
 /// A satchel row's choice id: its item id above every bag item's.
 const SATCHEL_CHOICE: u32 = 1 << 16;
 impl Entry {
     /// The owned item id.
     pub(super) fn item_id(self) -> u32 {
         match self {
-            Self::Bag(item) => item as u32,
+            Self::Bag(item) | Self::Piece(item, _) => item as u32,
             Self::Satchel(id) => u32::from(id),
         }
     }
     fn choice(self) -> u32 {
         match self {
             Self::Bag(item) => item as u32,
+            Self::Piece(item, n) => u32::from(n) << PIECE_CHOICE | item as u32,
             Self::Satchel(id) => SATCHEL_CHOICE | u32::from(id),
         }
     }
     pub(super) fn label(self) -> String {
         match self {
-            Self::Bag(item) => item_label(item).into(),
+            Self::Bag(item) | Self::Piece(item, _) => item_label(item).into(),
             Self::Satchel(id) => world_core::crafting::item_name(id),
         }
     }
     fn bag(self) -> Option<Item> {
         match self {
-            Self::Bag(item) => Some(item),
+            Self::Bag(item) | Self::Piece(item, _) => Some(item),
             Self::Satchel(_) => None,
+        }
+    }
+    /// Which piece of its item it is, from 0.
+    fn piece(self) -> u16 {
+        match self {
+            Self::Piece(_, n) => n.into(),
+            _ => 0,
         }
     }
 }
@@ -104,8 +117,14 @@ impl PlayState {
             .inventory
             .stacks
             .iter()
-            .filter_map(|s| s.item)
-            .map(Entry::Bag)
+            .filter_map(|s| Some((s.item?, s.count)))
+            .flat_map(|(item, count)| {
+                let rows = world_core::inventory::places(item, count);
+                (0..rows).map(move |n| match n {
+                    0 => Entry::Bag(item),
+                    n => Entry::Piece(item, n as u8),
+                })
+            })
             .collect();
         items.extend(
             self.crafts
@@ -138,10 +157,18 @@ impl PlayState {
             .into_iter()
             .find(|e| e.choice() == choice)
     }
-    /// How many of a row's item are held.
+    /// How many a row stands for: one piece of equipment, else all of the item.
     fn entry_count(&self, entry: Entry) -> u16 {
+        let held = self.entry_held(entry);
+        match entry.bag() {
+            Some(i) if !world_core::inventory::shares_place(i) => held.min(1),
+            _ => held,
+        }
+    }
+    /// How many of a row's item are held.
+    fn entry_held(&self, entry: Entry) -> u16 {
         match entry {
-            Entry::Bag(item) => self.inventory.count(item),
+            Entry::Bag(item) | Entry::Piece(item, _) => self.inventory.count(item),
             Entry::Satchel(id) => self.crafts.satchel_for(id).count(id),
         }
     }
@@ -155,7 +182,7 @@ impl PlayState {
     /// Whether Use on a row opens the Synthesis menu (a crystal).
     fn entry_starts_synthesis(&self, entry: Entry) -> bool {
         match entry {
-            Entry::Bag(item) => self.starts_synthesis(item),
+            Entry::Bag(item) | Entry::Piece(item, _) => self.starts_synthesis(item),
             Entry::Satchel(id) => {
                 self.career.campaign().is_some() && world_core::crafting::element(id).is_some()
             }
@@ -167,7 +194,7 @@ impl PlayState {
             return None;
         }
         match entry {
-            Entry::Bag(item) => self.item_use_blocker(item),
+            Entry::Bag(item) | Entry::Piece(item, _) => self.item_use_blocker(item),
             Entry::Satchel(id) => self.satchel_use_blocker(id),
         }
     }
@@ -179,7 +206,9 @@ impl PlayState {
         expected: u16,
     ) -> Option<&'static str> {
         match entry {
-            Entry::Bag(item) => self.item_discard_blocker(item, count, expected),
+            Entry::Bag(item) | Entry::Piece(item, _) => {
+                self.item_discard_blocker(item, count, expected)
+            }
             Entry::Satchel(_) if expected == 0 || self.entry_count(entry) != expected => {
                 Some("Item stack changed; select it again")
             }
@@ -528,8 +557,8 @@ impl PlayState {
         let Some(item) = self.selected_entry() else {
             return;
         };
-        let expected = self.entry_count(item);
-        let count = self.items.unwrap().quantity.min(expected);
+        let expected = self.entry_held(item);
+        let count = self.items.unwrap().quantity.min(self.entry_count(item));
         if let Some(reason) = self.entry_discard_blocker(item, count, expected) {
             self.set_notice(Some(reason.into()));
             return;
@@ -556,7 +585,7 @@ impl PlayState {
             return;
         }
         let changed = self.command(match c.item {
-            Entry::Bag(item) => Command::DiscardItem {
+            Entry::Bag(item) | Entry::Piece(item, _) => Command::DiscardItem {
                 item,
                 count: c.count,
                 expected: c.expected,

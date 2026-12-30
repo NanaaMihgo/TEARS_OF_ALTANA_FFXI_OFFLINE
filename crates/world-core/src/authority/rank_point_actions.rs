@@ -205,6 +205,16 @@ impl State {
                 .count(),
         )
     }
+    /// The character's nation (0 San d'Oria, 1 Bastok, 2 Windurst) and rank
+    /// in it, from every mission line that raises it (`None` without a
+    /// nation).
+    pub fn citizen_rank(&self) -> Option<(u8, u8)> {
+        self.career.campaign()?;
+        Some(match super::field_drop_actions::nation_rank(self) {
+            (0, _) => (0, self.nation_rank()),
+            other => other,
+        })
+    }
     /// The rank points held.
     pub fn rank_bar(&self) -> u16 {
         self.conquest.rank().map_or(0, |(bar, _)| bar)

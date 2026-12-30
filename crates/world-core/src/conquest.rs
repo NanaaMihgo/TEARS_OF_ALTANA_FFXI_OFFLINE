@@ -32,10 +32,14 @@
 //!   bag. A full bag refuses the purchase and keeps the points. A
 //!   city's guard sells through its own conquest event ([`event_params`],
 //!   [`event_reply`]) and on the engine's menu; Jeuno's four overseers serve
-//!   every nation. The ten rows the engine has no item for (the teleport and
-//!   experience rings, the chair sets) are refused. An outpost
-//!   teleporter also warps to a registered outpost for a tenth of the
-//!   outpost's gil fee in points (LandSandBoat's `cpFee`).
+//!   every nation. The four chair sets' rows are refused (the engine has no
+//!   new way to sit for them to give). An outpost teleporter also warps to a
+//!   registered outpost for a tenth of the outpost's gil fee in points (LandSandBoat's `cpFee`).
+//! - **The experience bands** ([`BANDS`]): one band is bought or recharged
+//!   for each conquest tally, and none is sold to a character that has one. A
+//!   band traded to a guard or an outpost's overseer gets its spent charges
+//!   back for points, so much a charge. ENGINE: with no tally, a Vana'diel
+//!   week of play (eight days) stands for the time between two.
 //! - **Rank points** (`crate::rank_points`): a guard of the character's own
 //!   nation, home or in another nation's city, takes crystals for them, by
 //!   trade or from its menu; the record carries the bar.
@@ -52,15 +56,16 @@
 //! - The crystal drops and outpost warp fees keep their earlier policy
 //!   (`field_drops`, `warp_network`: every region allied), so the fixed
 //!   control changes only the points a defeat earns.
+//! - The four alter ego ciphers are always for sale; the original sells them
+//!   while an Alter Ego Extravaganza runs.
 //! - The messages are engine text.
 //!
 //! Left out: the weekly tally, rankings and the tally messages; beastmen
 //! sieges of the regions; supply runs, garrisons and expeditionary forces;
 //! buying from another nation's guards (their doubled prices); the titles a
-//! ranked purchase grants; the experience bands' once-a-week limit and
-//! recharge; setting the home point at a
-//! guard; the outpost vendors (their shop and their warp home); Besieged and
-//! Campaign links; conquest-based shop prices.
+//! ranked purchase grants; the chair sets; the nations' flags; setting the
+//! home point at a guard; the outpost vendors (their shop and their warp
+//! home); Besieged and Campaign links; conquest-based shop prices.
 use std::sync::OnceLock;
 
 pub const STOCK_SOURCE: &str = include_str!("../content/lsb/conquest-stock.tsv");
@@ -93,8 +98,22 @@ pub const WARP: u8 = 0xe0;
 pub const DONATE_ALL: u8 = 0xff;
 pub const DONATE_NEED: u8 = 0xfe;
 
+/// The experience bands and the points one charge of theirs costs
+/// (LandSandBoat's `expRings`).
+pub const BANDS: [(u16, u32); 3] = [(15761, 50), (15762, 100), (15763, 200)];
+
+/// The points a band's charge costs; `None` for another item.
+pub fn band(item: u16) -> Option<u32> {
+    BANDS.iter().find(|(i, _)| *i == item).map(|(_, cp)| *cp)
+}
+
 /// Engine text.
 pub mod text {
+    pub const BAND_HELD: &str =
+        "You already have an experience band; trade it to a conquest guard to recharge it.";
+    pub const BAND_WEEK: &str =
+        "One experience band is bought or recharged in a Vana'diel week. Come back next week.";
+    pub const BAND_FULL: &str = "The band is fully charged.";
     pub const SIGNET_OFF: &str = "Your Signet wears off.";
     pub const DECLINED: &str = "You do not take the Signet.";
     pub const HOME_POINT: &str =
@@ -226,6 +245,19 @@ pub fn parse_stock(source: &str) -> Result<Vec<Offer>, String> {
     Ok(out)
 }
 
+/// The chair sets the guards' event lists by itself: named, never sold.
+const CHAIR_SETS: std::ops::RangeInclusive<u32> = 6377..=6380;
+
+/// The items the guards' event names in its rows and questions (the events
+/// cache keeps their owned names).
+pub fn message_items() -> Vec<u32> {
+    let stock = stock().iter().map(|o| u32::from(o.item));
+    let mut out: Vec<u32> = stock.chain(CHAIR_SETS).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 pub fn stock() -> &'static [Offer] {
     static T: OnceLock<Vec<Offer>> = OnceLock::new();
     T.get_or_init(|| parse_stock(STOCK_SOURCE).expect("LandSandBoat conquest-stock.tsv"))
@@ -263,8 +295,11 @@ pub fn event_params(guard: u8, nation: u8, rank: u8, points: u32) -> [i32; 8] {
         EVERY_NATION => 65537 + 3 * 256 + 16 * n,
         g => [1, 17, 33][usize::from(g.min(2))] + if own { 0 } else { 7 * 256 },
     };
+    // Both Alter Ego Extravaganzas (LandSandBoat's `getArg1`: twenty a
+    // campaign in the third byte): the event hides its cipher rows without.
+    const EXTRAVAGANZAS: i32 = 3 * 20 * 65536;
     [
-        whose,
+        whose + EXTRAVAGANZAS,
         0,
         1 + 4 + 16,
         if guard == EVERY_NATION {
@@ -297,11 +332,30 @@ pub fn event_reply(params: [i32; 8], option: i32) -> Option<[i32; 8]> {
     Some([2, short, item, 0, 0, 0, 0, 0])
 }
 
-/// Whether `zone`'s event `event` is a conquest guard's.
+/// The conquest event of an outpost's overseer of `nation` (0-2), the same
+/// in every outpost (LandSandBoat's outpost guards).
+pub fn outpost_event(nation: u8) -> u16 {
+    [32763, 32761, 32759][usize::from(nation.min(2))]
+}
+
+/// Its parameters for a citizen of its own nation: a gate guard's, marked as
+/// an outpost's (Signet and a home point, no stock).
+pub fn outpost_params(nation: u8, rank: u8, points: u32) -> [i32; 8] {
+    let mut params = event_params(nation, nation, rank, points);
+    params[0] = 16 * i32::from(nation.min(2));
+    params
+}
+
+/// Whether `zone`'s event `event` is a conquest guard's or an outpost
+/// overseer's.
 pub fn guard_event(zone: u16, event: u16) -> bool {
     crate::field_drops::guards()
         .iter()
         .any(|g| (g.zone, g.event) == (zone, event))
+        || crate::warp_network::area_sites(zone).any(|s| {
+            matches!(s.role, crate::warp_network::Role::Overseer(_, n)
+                if outpost_event(n as u8) == event)
+        })
 }
 
 /// The row a guard of `nation` sells under menu option `option`.
@@ -386,6 +440,8 @@ pub enum Event {
     Warped { points: u32 },
     /// A purchase was refused.
     Refused(&'static str),
+    /// A band's spent charges were given back.
+    Recharged { item: u16, charges: u8, cp: u32 },
     /// Signet wore off.
     SignetOff,
     /// The Signet event ended with another answer: Signet not taken.
@@ -414,6 +470,10 @@ impl Event {
             }
             Self::Warped { points } => format!("You spend {points} conquest points on the warp."),
             Self::Refused(why) => why.into(),
+            Self::Recharged { item, charges, cp } => format!(
+                "{} is fully charged again: {charges} charges for {cp} conquest points.",
+                name(item)
+            ),
             Self::SignetOff => text::SIGNET_OFF.into(),
             Self::Declined => text::DECLINED.into(),
             Self::HomePoint => text::HOME_POINT.into(),
@@ -440,7 +500,8 @@ impl Event {
 }
 
 /// Magic, rules identity, points, Signet, rank points, missions counted
-/// ([`NO_RANK`]: no bar yet) and a zero byte.
+/// ([`NO_RANK`]: no bar yet) and the week of the last band (0: none; a
+/// build without bands wrote 0).
 pub const RECORD_SIZE: usize = 32;
 const MAGIC: &[u8; 4] = b"CNQ2";
 /// The record of a build before rank points: the first 28 bytes.
@@ -458,6 +519,14 @@ pub struct Record {
     /// (`crate::rank_points`); `None` before the first one, and in a save
     /// from a build without them.
     rank: Option<(u16, u8)>,
+    /// The Vana'diel week a band was last bought or recharged in, as
+    /// [`week_mark`] writes it; 0 none.
+    band: u8,
+}
+
+/// A Vana'diel week in one byte that is never 0.
+fn week_mark(week: u32) -> u8 {
+    (week % 255) as u8 + 1
 }
 
 impl Record {
@@ -466,6 +535,13 @@ impl Record {
     }
     pub fn set_rank(&mut self, points: u16, counted: u8) {
         self.rank = Some((points.min(crate::rank_points::CAP), counted));
+    }
+    /// Whether a band was bought or recharged in Vana'diel week `week`.
+    pub fn band_taken(self, week: u32) -> bool {
+        self.band == week_mark(week)
+    }
+    pub fn take_band(&mut self, week: u32) {
+        self.band = week_mark(week);
     }
     pub fn is_default(self) -> bool {
         self == Self::default()
@@ -542,6 +618,7 @@ impl Record {
         let (points, counted) = self.rank.unwrap_or((0, NO_RANK));
         b[28..30].copy_from_slice(&points.to_le_bytes());
         b[30] = counted;
+        b[31] = self.band;
         b
     }
     /// A record of this build, or of one before rank points.
@@ -557,14 +634,15 @@ impl Record {
         let u32_at = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
         let rank = match b.get(28..32) {
             None => None,
-            Some([0, 0, NO_RANK, 0]) => None,
-            Some([low, high, counted, 0]) => Some((u16::from_le_bytes([*low, *high]), *counted)),
+            Some([0, 0, NO_RANK, _]) => None,
+            Some([low, high, counted, _]) => Some((u16::from_le_bytes([*low, *high]), *counted)),
             Some(_) => return Err("Invalid rank points".into()),
         };
         let r = Self {
             points: [u32_at(12), u32_at(16), u32_at(20)],
             signet: u32_at(24),
             rank,
+            band: b.get(31).copied().unwrap_or(0),
         };
         r.validate()?;
         Ok(r)
@@ -592,7 +670,7 @@ mod tests {
     #[test]
     fn the_stock_parses_and_every_item_is_carried() {
         let s = stock();
-        assert_eq!(s.len(), 173);
+        assert_eq!(s.len(), 179);
         // The Trust ciphers of Rahal, Kukki-Chebukki and Makki-Chebukki:
         // every guard, 1000 points, into the bag; each teaches its alter
         // ego when traded (`crate::trust::CIPHERS`).
@@ -622,7 +700,7 @@ mod tests {
             .filter_map(|o| crate::inventory::Item::decode(u32::from(o.item)).ok())
             .filter(|i| crate::kept_gear::is_gear(*i))
             .count();
-        assert_eq!(gear, 166);
+        assert_eq!(gear, 172);
         for n in 0..3 {
             let o = offers(n);
             assert!(o.len() < usize::from(WARP));
@@ -636,7 +714,7 @@ mod tests {
         assert!(parse_stock("common\t32928\t4182\t7\t1\t-").is_err());
         assert!(parse_stock("0\t32768\t4182\t7\t1\t11\t-").is_err());
         assert!(parse_stock("4\t32768\t4182\t7\t1\t-\t-").is_err());
-        assert!(parse_stock("0\t32768\t15542\t7\t1\t-\t-").is_err());
+        assert!(parse_stock("0\t32768\t6380\t7\t1\t-\t-").is_err());
         let one = "common\t32929\t4181\t10\t1\t-\t-";
         assert!(parse_stock(one).is_ok());
         assert!(parse_stock(&format!("{one}\n{one}")).is_err());
@@ -648,10 +726,11 @@ mod tests {
     /// `overseerOnEventUpdate` values).
     #[test]
     fn the_guards_event_lists_the_stock() {
+        const CIPHERS: i32 = 60 << 16;
         let own = event_params(1, 1, 5, 5000);
-        assert_eq!(own, [17, 0, 21, i32::MAX, 0, 37, 5000, 0]);
-        assert_eq!(event_params(1, 0, 5, 5000)[0], 17 + 7 * 256);
-        assert_eq!(event_params(EVERY_NATION, 1, 5, 5000)[0], 66321);
+        assert_eq!(own, [17 + CIPHERS, 0, 21, i32::MAX, 0, 37, 5000, 0]);
+        assert_eq!(event_params(1, 0, 5, 5000)[0], 17 + 7 * 256 + CIPHERS);
+        assert_eq!(event_params(EVERY_NATION, 1, 5, 5000)[0], 66321 + CIPHERS);
         for n in 0..3 {
             let p = event_params(n, n, 10, i32::MAX as u32);
             for o in offers(n) {
@@ -659,14 +738,14 @@ mod tests {
                 assert_eq!(r[..3], [2, 0, i32::from(o.item)]);
             }
         }
-        // 5000 points do not buy the 8000-point rows; a ring the engine
+        // 5000 points do not buy the 8000-point rows; a chair set the engine
         // lacks is out of reach; Signet is not a row.
         let row = stock()
             .iter()
             .find(|o| o.nation == Some(1) && o.cp == 8000)
             .unwrap();
         assert_eq!(event_reply(own, i32::from(row.option)).unwrap()[1], 1);
-        assert_eq!(event_reply(own, 32930).unwrap()[..3], [2, 1, 0]);
+        assert_eq!(event_reply(own, 32940).unwrap()[..3], [2, 1, 0]);
         assert_eq!(event_reply(own, 1), None);
         assert!(guard_event(234, 32761) && !guard_event(234, 32760));
     }
@@ -726,6 +805,15 @@ mod tests {
         assert_eq!(capped.credit(0, 1), 0);
         let b = r.encode();
         assert_eq!(Record::decode(&b).unwrap(), r);
+        // The week of the last band is kept; a record without one reads 0.
+        assert_eq!(b[31], 0);
+        let mut banded = r;
+        banded.take_band(254);
+        assert!(banded.band_taken(254) && !banded.band_taken(255) && !r.band_taken(0));
+        assert_eq!(Record::decode(&banded.encode()).unwrap(), banded);
+        let mut only = Record::default();
+        only.take_band(0);
+        assert!(!only.is_default() && Record::decode(&only.encode()).unwrap() == only);
         for i in 0..12 {
             let mut bad = b;
             bad[i] ^= 1;

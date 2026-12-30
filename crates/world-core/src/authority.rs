@@ -45,6 +45,9 @@ mod crystal_war_actions;
 mod dancer_actions;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
+pub mod arena_actions;
+#[cfg(test)]
+mod arena_tests;
 mod bank_actions;
 #[cfg(test)]
 mod battlefield_spawn_tests;
@@ -963,6 +966,10 @@ pub struct State {
     /// The open orb battlefield (`crate::bcnm`); session only, never saved:
     /// a restore and a new area end it (its orb stays spent).
     pub orb_battle: Option<crate::bcnm::Battle>,
+    /// The mission formation whose arena the character is in while its
+    /// monsters have not noticed them (`arena_actions`); session only, never
+    /// saved: a restore and a new area end it (the mission stays as it was).
+    pub arena_wait: Option<arena_actions::Waiting>,
     /// What the Palborough Mines refiner holds for a Windurst mission (0
     /// nothing, 1 gravel, 2 sand; session only: lost on leaving).
     pub(crate) refiner: u8,
@@ -2071,6 +2078,12 @@ impl State {
         {
             return Some("The battlefield opponents are recovering; wait before retrying");
         }
+        if self.arena_wait.is_some() {
+            return Some("You are in the arena already");
+        }
+        if self.arena_start(formation).is_some() {
+            return None;
+        }
         let Some(destination) = self.battlefield_destination(formation) else {
             return Some("Battlefield room or return placement unavailable");
         };
@@ -2327,10 +2340,14 @@ impl State {
             );
         }
     }
-    fn return_finished_battlefield(&mut self, transported: bool) -> Result<bool, String> {
-        if !transported || self.battle_group.active() {
+    fn return_finished_battlefield(
+        &mut self,
+        room: Option<arena_actions::Room>,
+    ) -> Result<bool, String> {
+        let Some(room) = room.filter(|_| !self.battle_group.active()) else {
             return Ok(false);
-        }
+        };
+        room.win_scene(self);
         let position = self
             .battlefield_return_pose()
             .ok_or("Battlefield return placement unavailable; preserve the profile")?;
@@ -2493,11 +2510,12 @@ impl State {
         {
             return Some("In combat");
         }
-        if self.moving {
-            return Some("Stop moving first");
-        }
         if self.health.resting.is_some() {
             return Some("Stop resting first");
+        }
+        // The last reason, so that a job ability may pass over it.
+        if self.moving {
+            return Some(cast_actions::MOVING);
         }
         None
     }
@@ -4440,6 +4458,7 @@ impl State {
         }
         if let Some(reason) = self
             .lifecycle_with_combat(false, true)
+            .filter(|r| *r != cast_actions::MOVING)
             .or_else(|| self.special_lifecycle_blocker())
         {
             return Some(reason);
@@ -6118,8 +6137,6 @@ impl State {
                         }
                         if self.emote.is_some() {
                             Some("Emoting")
-                        } else if self.practice.as_ref().is_some_and(|r| r.active()) {
-                            Some("In combat")
                         } else {
                             None
                         }
@@ -6332,15 +6349,25 @@ impl State {
             Some("Bracing")
         } else if self.emote.is_some() {
             Some("Emoting")
-        } else if self.moving {
-            Some("Stop moving first")
         } else if self.health.resting.is_some() {
             Some("Stop resting first")
-        } else if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            Some(cast_actions::STRIKING)
         } else {
             None
         }
+    }
+    /// [`Self::special_lifecycle_blocker`] for an action that needs the
+    /// player to stand still and its hands free: a spell, a summoning, a pet's
+    /// command. A job ability needs neither (`cast_actions::pause_run`).
+    fn standing_lifecycle_blocker(&self) -> Option<&'static str> {
+        self.special_lifecycle_blocker().or_else(|| {
+            if self.moving {
+                Some(cast_actions::MOVING)
+            } else {
+                self.practice
+                    .is_some_and(|r| r.player_swing.is_some())
+                    .then_some(cast_actions::STRIKING)
+            }
+        })
     }
     pub fn benediction_blocker(&self) -> Option<&'static str> {
         if self
@@ -6384,14 +6411,8 @@ impl State {
         if self.emote.is_some() {
             return Some("Emoting");
         }
-        if self.moving {
-            return Some("Stop moving first");
-        }
         if self.health.resting.is_some() {
             return Some("Stop resting first");
-        }
-        if self.practice.is_some_and(|r| r.player_swing.is_some()) {
-            return Some("Striking");
         }
         if self.career.benediction_cooldown() > 0 {
             return Some("Ability cooldown");
@@ -6814,9 +6835,9 @@ impl State {
         } else {
             Default::default()
         };
-        // re830: the alter-ego Bards' Minuet (attack) and Madrigal
-        // (accuracy); their March is read by the melee cycles, their Ballad
-        // by the MP pulse (`trust_actions::tick_songs`).
+        // re830: the alter-ego Bards' Minuet (attack), Madrigal (accuracy)
+        // and Minne (defense); their March is read by the melee cycles, their
+        // Paeon and Ballad by the HP and MP pulse (`trust_actions::tick_songs`).
         let slot = match recipient {
             crate::pets::Recipient::Player => Some(0),
             crate::pets::Recipient::Companion(m) => Some(m as usize),
@@ -6827,6 +6848,7 @@ impl State {
             let fx = &self.party_battle.trust_fx;
             music.attack = music.attack.saturating_add(fx.song_power(r, F::Minuet));
             music.accuracy = music.accuracy.saturating_add(fx.song_power(r, F::Madrigal));
+            music.defense = music.defense.saturating_add(fx.song_power(r, F::Minne));
         }
         music
     }
@@ -7679,7 +7701,7 @@ impl State {
             .and_then(|a| crate::limit_break::stars::world::for_scene(a.binding().scene))
             .is_some_and(|a| a.exit == id)
         {
-            return self.stars.inside() || self.puppetmaster_instance.active();
+            return self.borrowed_circle_shows(id);
         }
 
         if self.stars.inside()
@@ -7718,6 +7740,7 @@ impl State {
             self.battle_group
                 .hidden_actors(self.practice, a.binding().scene)
                 .contains(&id)
+                && !self.waits_in_arena(id)
         }) {
             return false;
         }
@@ -7940,6 +7963,9 @@ impl State {
                 Some(crate::area::Role::Hostile) => {}
                 Some(crate::area::Role::Interactable) => return Some("Friendly target"),
                 None => return Some("Unknown target"),
+            }
+            if self.waits_in_arena(target) {
+                return Some("Go nearer: the fight begins there");
             }
             let journey_enemy = crate::nation_mission::journey::DARK_ENEMIES.contains(&target)
                 && area.binding().scene == crate::nation_mission::journey::WAUGHROON
@@ -12673,6 +12699,7 @@ impl Authority {
                 halphas: None,
                 instance_battle: None,
                 orb_battle: None,
+                arena_wait: None,
                 refiner: 0,
                 capped_gear: Vec::new(),
                 limbus_run: None,
@@ -12907,6 +12934,9 @@ impl Authority {
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
         let peaceful = !aggro_actions::busy(&candidate.state);
+        // A job ability is used on the run: the run goes on after it.
+        let ability = crate::ability_effects::used_ability(&request.command).is_some();
+        let run = ability.then(|| cast_actions::pause_run(&mut candidate));
         let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
         // A weapon skill used without an engagement opens the fight itself.
         let opened = engage_actions::weapon_skill_opening(&candidate, request.command);
@@ -12935,6 +12965,18 @@ impl Authority {
                     changed = true;
                 }
             }
+        }
+        if ability && !changed {
+            if let Some(mut retry) = cast_actions::hands_free(&candidate) {
+                retry.next_sequence = self.next_sequence;
+                if retry.request_inner(request)? {
+                    candidate = retry;
+                    changed = true;
+                }
+            }
+        }
+        if let Some(run) = run {
+            cast_actions::resume_run(&mut candidate, run);
         }
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
@@ -13719,164 +13761,12 @@ impl Authority {
                         .unwrap()
                         .current(self.state.battlefield_formation_id())
                         .unwrap();
-                    if formation.optional_nations {
-                        let area = self.state.area.clone().expect("battlefield area checked");
-                        for id in &formation.members {
-                            let actor = area.actor(*id).expect("battlefield members checked");
-                            self.state.area_combat.prepare_trial_actor(*id)?;
-
-                            self.state.area_motion.prepare_trial_actor(actor)?;
-                            if let Some(npc) = self.state.npcs.iter_mut().find(|n| n.id == *id) {
-                                npc.position = actor.home;
-                            }
-                        }
-                    }
-                    let primary = crate::practice::Round::for_career(
-                        crate::practice::Opponent::Area(formation.members[0]),
-                        self.state.health.hp,
-                        self.state.career,
-                    )
-                    .expect("validated formation");
-                    let group =
-                        crate::battle_group::Group::begin(formation, primary, self.state.career)
-                            .expect("validated formation members");
-                    if formation.room_transport {
-                        let destination = self
-                            .state
-                            .battlefield_destination(formation)
-                            .expect("entry placement preflighted");
-                        let face = self
-                            .state
-                            .area
-                            .as_ref()
-                            .unwrap()
-                            .actor(formation.members[0])
-                            .unwrap()
-                            .home;
-                        self.state.move_battlefield_player(destination, face);
-                    }
-                    if formation.optional_nations {
-                        // Mission ownership and the current attempt were preflighted;
-                        // these encounters do not mutate San d'Oria's mission state.
-                    } else if formation.reference.id == 1 {
-                        self.state.nation_mission.enter_rescue();
-                    } else if formation.reference.id
-                        == crate::nation_mission::shadow_lord::FORMATION
-                    {
-                        self.state.nation_mission.enter_shadow_battle();
-                        self.state.battle.push(
-                            self.state.clock.ticks(),
-                            crate::battle::Kind::BossBarrier(primary.barrier()),
-                        );
-                    } else if formation.reference.id == crate::nation_mission::feiyin::FORMATION {
-                        self.state.nation_mission.enter_feiyin_battle();
-                    } else if matches!(
-                        formation.reference.id,
-                        crate::nation_mission::royal::ROSE_FORMATION
-                            | crate::nation_mission::royal::TOMB_FORMATION
-                    ) {
-                        assert!(self
-                            .state
-                            .royal_mission
-                            .enter_battle(formation.area, formation.trigger));
-                    } else if matches!(
-                        formation.reference.id,
-                        crate::nation_mission::rank_seven::MARAUDER_FORMATION
-                            | crate::nation_mission::rank_seven::SECRET_FORMATION
-                    ) {
-                        assert!(self
-                            .state
-                            .rank_seven
-                            .enter_battle(formation.area, formation.trigger));
-                        if formation.reference.id
-                            == crate::nation_mission::rank_seven::MARAUDER_FORMATION
-                        {
-                            assert!(self.state.marauder.begin(
-                                self.state.rank_seven,
-                                formation.scene,
-                                formation.members[0]
-                            ));
-                        } else {
-                            assert!(self.state.secret_weapon.begin(self.state.rank_seven));
-                            self.state.battle.push(
-                                self.state.clock.ticks(),
-                                crate::battle::Kind::SecretWeapon(
-                                    crate::nation_mission::rank_seven::secret::Event::CallWyvern,
-                                ),
-                            );
-                        }
-                    } else if formation.reference.id
-                        == crate::nation_mission::finale::fountain::FORMATION
-                    {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
-                        assert!(self
-                            .state
-                            .fountain
-                            .begin(self.state.finale, formation.scene));
-                    } else if formation.optional_lightbringer {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
-                        assert!(self
-                            .state
-                            .lightbringer
-                            .begin(self.state.finale, formation.scene));
-                    } else if formation.optional_rank_ten {
-                        assert!(self
-                            .state
-                            .finale
-                            .enter_battle(formation.area, formation.trigger));
+                    if let Some((pose, face)) = self.state.arena_start(formation) {
+                        self.state.wait_in_arena(formation, pose, face)?;
                     } else {
-                        self.state.nation_mission.enter_journey_battle();
+                        self.state.begin_formation(formation, true)?;
                     }
-                    self.state.area_motion.admit_room(
-                        formation,
-                        self.state
-                            .area
-                            .as_deref()
-                            .expect("validated battlefield area"),
-                    )?;
-                    self.state.battle_magic = crate::battle_magic::State::begin(group, primary)?;
-                    self.state.battle_group = group;
-                    self.state.practice = Some(primary);
-                    self.state.conversation.close();
-                    self.state.health.resting = None;
-                    if !formation.optional_fountain
-                        && !formation.optional_lightbringer
-                        && !formation.optional_rank_ten
-                    {
-                        self.state.tactical.clear();
-                    }
-                    self.state.selected_target = Some(primary.opponent.npc_id());
-                    self.state.auto_attack = None;
-                    let event = if let Some(mission) = self.state.finale.active() {
-                        crate::battle::Kind::FinaleEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.rank_seven.active() {
-                        crate::battle::Kind::RankSevenEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.royal_mission.active() {
-                        crate::battle::Kind::RoyalMissionEvent {
-                            mission,
-                            complete: false,
-                        }
-                    } else if let Some(mission) = self.state.nation_mission.active() {
-                        crate::battle::Kind::NationMissionInvestigated(mission)
-                    } else {
-                        // Gate N3: a Bastok or Windurst battlefield step.
-                        crate::battle::Kind::LimitBreakEvent(
-                            "Battlefield entered: defeat the mission's foe before time runs out.",
-                        )
-                    };
-                    self.state.battle.push(self.state.clock.ticks(), event);
+                    arena_actions::entry_scene(&mut self.state, formation);
                     true
                 }
             }
@@ -14649,6 +14539,7 @@ impl Authority {
                     used.iter().map(|(i, _)| state.fish_held(*i)).collect()
                 };
                 let before = held(&self.state);
+                let points = self.state.conquest;
                 if used
                     .iter()
                     .zip(&before)
@@ -14665,7 +14556,8 @@ impl Authority {
                     let answered = self.interact_command();
                     self.state.trade_offer = None;
                     let answered = answered?;
-                    if held(&self.state) == before {
+                    // A recharged band stays the character's.
+                    if held(&self.state) == before && self.state.conquest == points {
                         self.state.battle.push(
                             self.state.clock.ticks(),
                             crate::battle::Kind::LimitBreakEvent("Nothing you offered was taken."),
@@ -14709,6 +14601,13 @@ impl Authority {
                     self.movement = Vec2::ZERO;
                     self.state.moving = false;
                     if self.state.health.resting.is_some() {
+                        // In a fight the weapon is put away first; a hit
+                        // that lands ends the rest (`hurt_player`).
+                        self.state.auto_attack = None;
+                        self.state.engage_pending = None;
+                        if let Some(round) = &mut self.state.practice {
+                            round.player_swing = None;
+                        }
                         field_pop_actions::sense(self.state.as_mut());
                     }
                     true
@@ -15932,6 +15831,7 @@ impl Authority {
                     false
                 } else {
                     self.state.auto_attack = self.state.practice.map(|round| round.opponent);
+                    self.state.health.resting = None;
                     true
                 }
             }
@@ -16291,10 +16191,10 @@ impl Authority {
             self.state.marauder.retire();
             self.state.secret_weapon.retire();
         }
+        let room = arena_actions::Room::open(&self.state)?;
         self.state.finish_secret_result();
         self.state.finish_finale_result();
         nation_event_actions::finish_battlefield(&mut self.state);
-        let transported = self.state.battle_group.room_transport();
         if self.state.mixed.owners.used() && self.state.battle_group.active() {
             let focused = self.state.mixed.owners.root().is_none();
             let changed = self.state.transition_formation(|group, root, poison| {
@@ -16327,7 +16227,7 @@ impl Authority {
                 crate::battle::Kind::EnemyMagic(event),
             );
         }
-        if self.state.return_finished_battlefield(transported)? {
+        if self.state.return_finished_battlefield(room)? {
             self.movement = Vec2::ZERO;
         }
         self.state.poison.reconcile(self.state.practice);
@@ -16535,6 +16435,8 @@ impl Authority {
             instance_actions::tick(state);
             // An orb battlefield's clock and the character's fall.
             bcnm_actions::tick(state);
+            // A mission's fight begins as the character nears its monsters.
+            arena_actions::tick(state)?;
             bcnm_actions::settle_level_cap(state);
             // A Limbus sector's clock, gates and the character's fall.
             limbus_actions::tick(state);
@@ -16738,6 +16640,7 @@ impl Authority {
                 let mut hidden = state
                     .battle_group
                     .hidden_actors(state.formation_focus()?, area.binding().scene);
+                hidden.retain(|id| !state.waits_in_arena(*id));
                 for actor in [
                     state.pets.player().source_actor(),
                     state.pets.hostile().source_actor(),
@@ -17063,15 +16966,12 @@ impl Authority {
                 wyvern_actions::rest_pulse(state);
             }
             puppetmaster_gear_effects_actions::rest_tick(state);
-            if mana_rest {
-                if let Some(tick) = state.health.rest_mp_tick() {
-                    let amount = crate::health::rest_mp(tick, state.clear_mind_rank())
-                        .saturating_add(rest_mp_bonus(state));
-                    state.magic.recover_rest_amount(amount, caps.mp);
-                }
-            }
+            // The rest may have ended with its last HP (an HP-only one).
             if recovery_pulse && mana_rest {
-                state.magic.recover_rest_amount(0, caps.mp);
+                let pulse = state.health.rest_pulse().unwrap_or(1);
+                let amount = crate::health::rest_mp(pulse, state.clear_mind_rank())
+                    .saturating_add(rest_mp_bonus(state));
+                state.magic.recover_rest_amount(amount, caps.mp);
                 if state.party_battle.used() {
                     state.party_battle.recover_without(
                         state.career.party(),
@@ -17730,6 +17630,12 @@ impl Authority {
                 }
                 tick_companion_abilities(state);
                 let mut melee = crate::melee_skills::party_checks(state, companion_reach);
+                // Shantotto II's blows always land (LandSandBoat's rule).
+                if let Some(rules) = melee.as_mut() {
+                    for (hit, seat) in rules.hits.iter_mut().zip(state.party_battle.seats()) {
+                        *hit |= seat.trust == Some(crate::trust::SHANTOTTO_II);
+                    }
+                }
                 let circuits_legacy_melee = !state.tactical.skills.enabled() && melee.is_some();
                 if state.secret_weapon.active() && melee.is_none() {
                     melee = Some(crate::party_battle::MeleeRules {
@@ -18658,6 +18564,7 @@ impl Authority {
                 }
                 if strike.amount > 0 {
                     wake_enemy_magic_target(state, 0);
+                    state.health.resting = None;
                 }
                 dark_actual_incoming_damage |= strike.amount > 0;
                 let covered = crate::party::Member::ALL
@@ -20249,6 +20156,7 @@ impl Authority {
             kit_99::swung(state, &kit_swings);
             if let Some(hit) = player_swing_taken.filter(|n| *n > 0) {
                 state.gear_damage_to_mp(hit, covered_companion.is_some());
+                state.health.resting = None;
             }
             for enemy in party_swings_landed {
                 monster_skill_actions::credit(state, enemy, monster_skill_actions::LANDED_SWING_TP);
@@ -20973,10 +20881,10 @@ impl Authority {
                 state.marauder.retire();
                 state.secret_weapon.retire();
             }
+            let room = arena_actions::Room::open(state)?;
             state.finish_secret_result();
             state.finish_finale_result();
             nation_event_actions::finish_battlefield(state);
-            let transported = state.battle_group.room_transport();
             if state.mixed.owners.used() && state.battle_group.active() {
                 let focused = state.mixed.owners.root().is_none();
                 let changed = state.transition_formation(|group, root, poison| {
@@ -21006,7 +20914,7 @@ impl Authority {
                     .battle
                     .push(state.clock.ticks(), crate::battle::Kind::EnemyMagic(event));
             }
-            if state.return_finished_battlefield(transported)? {
+            if state.return_finished_battlefield(room)? {
                 self.movement = Vec2::ZERO;
             }
             if state.health.hp == 0 {
@@ -21885,6 +21793,7 @@ impl Authority {
         self.start_encounter(opponent)?;
         self.state.auto_attack = Some(opponent);
         self.state.engage_pending = None;
+        self.state.health.resting = None;
         Ok(true)
     }
     fn use_thf_ability(&mut self, t: crate::thf_toolkit::Thf) -> Result<bool, String> {
@@ -22901,6 +22810,12 @@ impl Authority {
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
         let talkable = state.talkable();
+        // The circle inside an arena leads out, during its fight too.
+        if state.health.hp > 0 && !state.conversation.is_open() {
+            if let Some(actor) = arena_actions::way_out(state) {
+                return Ok(arena_actions::talk(state, actor));
+            }
+        }
         if state.battle_group.active()
             || state.ambient.has_rounds()
             || !state.mixed.owners.is_empty()
@@ -23344,6 +23259,8 @@ impl Authority {
                     || limbus_actions::talk(state, actor)
                     // An orb battlefield's Armoury Crate (`crate::bcnm`).
                     || bcnm_actions::open_crate(state, actor)
+                    // The circle inside an arena (`crate::arenas`).
+                    || arena_actions::talk(state, actor)
                     // Abyssea's ??? (`crate::abyssea_nms`).
                     || abyssea_nm_actions::talk(state, actor)
                     // The field areas' ??? (`crate::field_pops`).
@@ -25348,6 +25265,12 @@ impl Authority {
             checkpoint.career.set_level_cap(0);
             let career = checkpoint.career;
             bcnm_actions::wear_again(&mut checkpoint.inventory, career, &self.state.capped_gear);
+            // A mission's open fight is saved with the character's own level.
+            let hp = checkpoint.health.hp;
+            if let Some(round) = &mut checkpoint.practice {
+                round.hold_level(career, hp);
+            }
+            checkpoint.battle_group.hold_level(career, hp);
         }
         // What the world's conditions add to the most HP and MP
         // (`State::conditional_caps`) is no part of a record.
@@ -25642,6 +25565,8 @@ impl Authority {
         self.state.instance_battle = None;
         // Nor an orb battlefield (its orb stays spent).
         self.state.orb_battle = None;
+        // Nor the wait before a mission's fight.
+        self.state.arena_wait = None;
         bcnm_actions::settle_level_cap(self.state.as_mut());
         // Nor a Limbus sector (its card and Cosmo-Cleanse stay spent).
         self.state.limbus_run = None;
@@ -28865,14 +28790,17 @@ impl State {
     }
 }
 /// Gated Healer's Roll: extra MP on each MP recovery of a rest (authored: the
-/// roll's strength), and the worn gear's MP recovered while healing.
+/// roll's strength), and the worn gear's MP recovered while healing, a fifth
+/// at each pulse as [`rest_gear`].
 pub(super) fn rest_mp_bonus(state: &State) -> u16 {
+    let pulse = state.clock.ticks() / 120 % 5;
+    let gear = state.gear(crate::gear_mods::Mod::RestMp).max(0) as u64;
     u16::from(
         state
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::HealingMp),
     )
-    .saturating_add(state.gear(crate::gear_mods::Mod::RestMp).max(0) as u16)
+    .saturating_add((gear * (pulse + 1) / 5 - gear * pulse / 5) as u16)
 }
 /// The worn gear's HP while healing. LandSandBoat gives it every ten
 /// seconds of rest, the engine a fifth of it at each of its two-second
@@ -29769,6 +29697,23 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
     amount
 }
 fn hurt_companion(state: &mut State, member: crate::party::Member, damage: u16) -> u16 {
+    let event = hurt_companion_untold(state, member, damage);
+    state.battle.push(
+        state.clock.ticks(),
+        crate::battle::Kind::CompanionAction(event),
+    );
+    match event {
+        crate::party_battle::Event::Hurt(_, n) => n,
+        _ => unreachable!(),
+    }
+}
+/// [`hurt_companion`] without its log entry, for an action that writes the
+/// damage in its own line.
+fn hurt_companion_untold(
+    state: &mut State,
+    member: crate::party::Member,
+    damage: u16,
+) -> crate::party_battle::Event {
     // re754: the session enemy damage rate (unchanged by default).
     let damage = state.session_rules.enemy_damage(damage);
     summoner_shared::settle_native_families(state);
@@ -29778,14 +29723,7 @@ fn hurt_companion(state: &mut State, member: crate::party::Member, damage: u16) 
     if matches!(event, crate::party_battle::Event::Hurt(_, n) if n > 0) {
         wake_enemy_magic_target(state, member as u8);
     }
-    state.battle.push(
-        state.clock.ticks(),
-        crate::battle::Kind::CompanionAction(event),
-    );
-    match event {
-        crate::party_battle::Event::Hurt(_, n) => n,
-        _ => unreachable!(),
-    }
+    event
 }
 fn secret_hurt(
     state: &mut State,
@@ -33964,6 +33902,7 @@ mod tests {
         assert!(send(&mut h, Command::Interact));
         assert_eq!(h.state.nation_mission.stage(), 3);
         assert!(send(&mut h, Command::EnterBattlefield));
+        arena_actions::begin(&mut h.state).unwrap();
         assert!(h.state.battle_group.phased());
         assert_eq!(h.state.battle_group.remaining_ticks(), Some(108000));
         assert_eq!(h.state.battle_group.living(h.state.practice), 1);
@@ -41120,8 +41059,8 @@ mod tests {
         assert_eq!(fresh.checkpoint(), saved);
         assert!(send(&mut host, Command::TogglePause));
         assert!(send(&mut fresh, Command::TogglePause));
-        // 12 MP after twenty seconds, 13 ten seconds later.
-        for ticks in [1, 1080, 600] {
+        // 5 MP after two seconds, 6 two seconds later, then the rest of it.
+        for ticks in [1, 120, 120] {
             for _ in 0..ticks {
                 host.advance(1. / 60.).unwrap();
                 fresh.advance(1. / 60.).unwrap();
@@ -41141,7 +41080,7 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 100);
-        assert_eq!(host.state.magic.mana, 20, "no MP before twenty seconds");
+        assert_eq!(host.state.magic.mana, 25, "the MP pulses with the HP");
         // The rest counts on into its next, larger pulse.
         assert_eq!(host.state.health.resting, Some(120));
         assert!(send(&mut host, Command::Rest));
@@ -41242,7 +41181,27 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state().health.hp, 88);
-        assert!(!send(&mut host, Command::Rest));
+        // A rest may begin in a fight, and the state is one a save takes;
+        // the next hit that lands ends it.
+        assert!(send(&mut host, Command::Rest));
+        assert!(host.state().practice.unwrap().active());
+        assert_eq!(host.state().health.resting, Some(0));
+        assert_eq!(host.state().auto_attack, None);
+        let resting = host.checkpoint();
+        host.restore(resting.clone()).unwrap();
+        let mut hit = host.checkpoint();
+        for _ in 0..600 {
+            host.advance(1. / 60.).unwrap();
+            if host.state().health.resting.is_none() {
+                break;
+            }
+            hit = host.checkpoint();
+        }
+        assert_eq!(host.state().health.resting, None);
+        assert!(host.state().health.hp < hit.health.hp);
+        host.restore(resting).unwrap();
+        assert!(send(&mut host, Command::Rest));
+        assert_eq!(host.state().health.resting, None);
         assert!(send(&mut host, Command::Practice));
         assert_eq!(host.state().health.hp, 88);
         assert!(send(&mut host, Command::Practice));
@@ -41306,9 +41265,12 @@ mod tests {
         assert!(send(&mut host, Command::UseSalve));
         assert_eq!(host.state().health.hp, 70);
         assert!(send(&mut host, Command::Rest));
-        // The MP that Restore cost comes back at twenty seconds.
+        // The HP and the MP that Restore cost come back together.
         for _ in 0..1200 {
             host.advance(1. / 60.).unwrap();
+            if host.state().health.resting.is_none() {
+                break;
+            }
         }
         assert_eq!(host.state().health.hp, 100);
         assert_eq!(host.state().health.resting, None);
@@ -41363,6 +41325,7 @@ mod tests {
         let before = host.checkpoint();
         let mut bad = (before).clone();
         bad.health.resting = Some(1);
+        bad.practice.as_mut().unwrap().player_swing = Some(1);
         assert!(host.restore((bad).clone()).is_err());
         assert_eq!(host.checkpoint(), before);
     }
@@ -43258,8 +43221,14 @@ mod tests {
                 _ => unreachable!(),
             }
             let before = host.checkpoint();
-            assert!(!send(&mut host, Command::Manafont));
-            assert_eq!(host.checkpoint(), before);
+            // A job ability is used on the run and during a swing.
+            let free = matches!(gate, 2 | 4 | 5);
+            assert_eq!(send(&mut host, Command::Manafont), free, "gate {gate}");
+            if free {
+                host.restore(host.checkpoint()).unwrap();
+            } else {
+                assert_eq!(host.checkpoint(), before);
+            }
         }
     }
 
@@ -43692,8 +43661,12 @@ mod tests {
                 _ => {}
             }
             let before = host.checkpoint();
-            assert!(!send(&mut host, Command::Benediction), "case{case}");
-            assert_eq!(host.checkpoint(), before);
+            // A job ability is used on the run.
+            let free = case == 6;
+            assert_eq!(send(&mut host, Command::Benediction), free, "case{case}");
+            if !free {
+                assert_eq!(host.checkpoint(), before);
+            }
         }
     }
 
@@ -47714,6 +47687,7 @@ mod ordinary_job_ability_tests {
             "{:?}",
             h.state.battlefield_entry_blocker()
         );
+        arena_actions::begin(&mut h.state).unwrap();
         assert_eq!(h.state.finale.stage(), 4);
         assert_eq!(
             (
@@ -49368,6 +49342,7 @@ mod additional_recovery_tests {
         h
     }
     pub(super) fn banishga_group_fixture(spell: Spell) -> Authority {
+        arena_actions::UNCAPPED.set(true);
         let mut h = if spell.elemental_area() {
             elemental_area_fixture()
         } else {
@@ -58203,18 +58178,17 @@ mod physical_authority_tests {
             assert_eq!(h.state.health.hp, cap - 8);
         }
 
-        /// MP while resting: 12 after twenty seconds and one more each
-        /// further ten; Clear Mind raises the first and the steps; gear adds
-        /// to each.
+        /// MP while resting: every two seconds as the HP, 5 and one more each
+        /// time; Clear Mind raises the first and the steps.
         #[test]
-        fn resting_recovers_mp_every_ten_seconds_by_clear_mind() {
+        fn resting_recovers_mp_every_two_seconds_by_clear_mind() {
             let gains = |job, level: u8| {
                 let mut h = with_extra(job, level);
                 h.state.magic.mana = 0;
                 h.state.health.rest_mode = crate::health::RestMode::HpMp;
                 h.state.health.resting = Some(0);
                 let mut out = Vec::new();
-                for tick in 1..=3600u32 {
+                for tick in 1..=600u32 {
                     let before = h.state.magic.mana;
                     h.advance(1. / 60.).unwrap();
                     let gained = h.state.magic.mana - before;
@@ -58226,16 +58200,13 @@ mod physical_authority_tests {
             };
             let (rank, plain) = gains(Job::DarkKnight, 70);
             assert_eq!(rank, 0);
-            assert_eq!(
-                plain,
-                [(1200, 12), (1800, 13), (2400, 14), (3000, 15), (3600, 16)]
-            );
-            // White Mage 65: rank IV, 24 and two more each time.
+            assert_eq!(plain, [(120, 5), (240, 6), (360, 7), (480, 8), (600, 9)]);
+            // White Mage 65: rank IV, 17 and two more each time.
             let (rank, trained) = gains(Job::WhiteMage, 65);
             assert_eq!(rank, 4);
             assert_eq!(
                 trained,
-                [(1200, 24), (1800, 26), (2400, 28), (3000, 30), (3600, 32)]
+                [(120, 17), (240, 19), (360, 21), (480, 23), (600, 25)]
             );
         }
 

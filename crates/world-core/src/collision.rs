@@ -197,7 +197,12 @@ pub fn step_side(step: Vec3, facing: Vec3) -> Option<StepSide> {
 /// Leujaoam Cleansing start (`navigation::Reach::by_player`) was a small
 /// part of the area's floor (some 43,000 cells of 1 m against some
 /// 152,000 under rule 2, which reaches every one of its worms).
+///
+/// And Monarch Linn: a ridge of ledges 0.15 to 0.25 m high between sloping
+/// rock faces crosses its entrance tunnel, and rings its arena. Under rule 1
+/// the walk from a battlefield's start stopped after some 6 m.
 pub const SLOPED_LANDING_SCENES: &[u64] = &[
+    crate::landscapes::MONARCH_LINN_SCENE,
     crate::landscapes::NASHMAU_SCENE,
     crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
     crate::landscapes::PERIQIA_SCENE,
@@ -1266,22 +1271,25 @@ impl CollisionWorld {
         if nx > 4096 || nz > 4096 || nx * nz > 4096 {
             return Some(0.);
         }
-        let mut candidates = std::collections::HashSet::new();
+        // The triangles whose bounds meet the sweep's box (a centimetre wider,
+        // well past rounding), each once, as in `body_contact`.
+        let (lo, hi) = (min - Vec3::splat(0.01), max + Vec3::splat(0.01));
+        let mut candidates = Vec::new();
         for x in x0..=x1 {
             for z in z0..=z1 {
-                candidates.extend(self.cells.get(&(x, z)).into_iter().flatten().copied());
+                candidates.extend(self.within((x, z), lo.xz(), hi.xz()));
             }
         }
         candidates.extend(self.large.iter().copied());
+        candidates.retain(|&i| {
+            let [a, b, c] = self.triangles[i].vertices;
+            !(a.max(b).max(c).cmplt(min).any() || a.min(b).min(c).cmpgt(max).any())
+        });
+        candidates.sort_unstable();
+        candidates.dedup();
         let mut nearest: Option<f32> = None;
         for i in candidates {
             let triangle = &self.triangles[i];
-            let [a, b, c] = triangle.vertices;
-            let lo = a.min(b).min(c);
-            let hi = a.max(b).max(c);
-            if hi.cmplt(min).any() || lo.cmpgt(max).any() {
-                continue;
-            }
             if let Some(t) = sphere_triangle_hit(start, end - start, radius, triangle) {
                 nearest = Some(nearest.map_or(t, |previous| previous.min(t)));
                 if t == 0. {
@@ -2398,6 +2406,7 @@ mod tests {
         assert_eq!(
             SLOPED_LANDING_SCENES,
             &[
+                crate::landscapes::MONARCH_LINN_SCENE,
                 crate::landscapes::NASHMAU_SCENE,
                 crate::landscapes::MAMOOL_JA_TRAINING_GROUNDS_SCENE,
                 crate::landscapes::PERIQIA_SCENE,
@@ -3727,6 +3736,39 @@ mod tests {
                 }
             }
         }
+    }
+    /// The sweep's own choice of triangles gives what all of them give.
+    #[test]
+    fn a_sphere_sweep_agrees_with_every_triangle_tried() {
+        let mut seed = 7u32;
+        let mut next = |span: f32| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            ((seed >> 8) as f32 / (1 << 24) as f32 - 0.5) * span
+        };
+        let mut triangles = Vec::new();
+        for i in 0..600 {
+            // Small and large ones, on cell borders too.
+            let size = if i % 50 == 0 { 60. } else { 5. };
+            let at = Vec3::new(next(80.), next(12.), next(80.));
+            triangles.push(std::array::from_fn::<[f32; 3], 3, _>(|_| {
+                (at + Vec3::new(next(size), next(size), next(size))).to_array()
+            }));
+        }
+        let world = CollisionWorld::new(triangles);
+        let mut hits = 0;
+        for _ in 0..2000 {
+            let start = Vec3::new(next(90.), next(12.), next(90.));
+            let end = start + Vec3::new(next(24.), next(6.), next(24.));
+            let radius = 0.2 + next(0.3).abs();
+            let every = world
+                .triangles
+                .iter()
+                .filter_map(|t| sphere_triangle_hit(start, end - start, radius, t))
+                .min_by(f32::total_cmp);
+            assert_eq!(world.swept_sphere_hit(start, end, radius), every);
+            hits += usize::from(every.is_some());
+        }
+        assert!((200..1900).contains(&hits), "{hits}");
     }
     #[test]
     fn sphere_sweep_checks_neighbor_cells_and_bounds_queries() {

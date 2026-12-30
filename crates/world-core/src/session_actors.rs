@@ -375,6 +375,8 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     // The orb battlefields' Armoury Crates (`crate::bcnm`).
                     || crate::bcnm::crate_zone(id) == Some(b.area_ordinal)
                     || crate::bcnm::is_entrance(b.area_ordinal, id)
+                    // The circles inside the arenas (`crate::arenas`).
+                    || crate::arenas::is_exit(b.area_ordinal, id)
                     // The Treasure Caskets (`crate::side_systems`).
                     || crate::side_systems::caskets::is_casket(b.area_ordinal, id)
                     || crate::side_systems::clamming::point(id).is_some()

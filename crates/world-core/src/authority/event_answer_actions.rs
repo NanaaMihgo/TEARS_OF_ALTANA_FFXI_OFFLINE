@@ -120,6 +120,12 @@ pub(super) fn answer(
                 change_title(state, pending.actor, event, option);
             }
         }
+        Otherwise::LeaveArena => {
+            state.conversation.close();
+            if keep {
+                super::arena_actions::leave(state);
+            }
+        }
         Otherwise::OrbSeller => {
             if played {
                 super::bcnm_actions::buy_orb(state, option);
@@ -141,6 +147,7 @@ pub(super) fn answer(
             if !keep {
                 super::field_drop_actions::decline(state, before, option);
             }
+            super::field_drop_actions::outpost_menu(state, pending.actor);
         }
         Otherwise::LimitBreak { before } => {
             if !keep {

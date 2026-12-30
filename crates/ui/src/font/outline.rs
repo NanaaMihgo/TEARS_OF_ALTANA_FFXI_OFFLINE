@@ -76,7 +76,7 @@ static ITALIC_FIGURES: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 /// [`super::generation`], so painters that keep a canvas repaint.
 pub fn use_italic_figures(on: bool) {
     if ITALIC_FIGURES.swap(on, std::sync::atomic::Ordering::AcqRel) != on {
-        super::GENERATION.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        super::next_generation();
     }
 }
 

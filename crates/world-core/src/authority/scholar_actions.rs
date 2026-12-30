@@ -547,6 +547,8 @@ impl Authority {
 impl State {
     /// Read-only Arts, Stratagem and spell preview shared with command acceptance.
     pub fn scholar_menu_blocker(&self, command: Command, moving: bool) -> Option<&'static str> {
+        // A job ability is used on the run.
+        let moving = moving && crate::ability_effects::used_ability(&command).is_none();
         if let Some(reason) = self.menu_action_context_blocker() {
             return Some(reason);
         }

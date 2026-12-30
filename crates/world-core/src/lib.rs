@@ -360,6 +360,7 @@ pub mod loadout;
 pub mod loot;
 
 pub mod area_shop;
+pub mod arenas;
 /// Conquest points, the Signet and the conquest guards.
 pub mod conquest;
 pub mod currency;

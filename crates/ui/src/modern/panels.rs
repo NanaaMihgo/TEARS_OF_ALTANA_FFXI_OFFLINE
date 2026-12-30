@@ -267,7 +267,25 @@ impl Painter<'_> {
             .iter()
             .flat_map(|l| self.wrap(l, 16., w - 44.))
             .collect();
-        let h = 30. + lines.len().max(1) as f32 * 22. + event.options.len() as f32 * 26. + 18.;
+        // The selected row's item: its owned description under the rows. The
+        // pane keeps its height while any row names an item, so the box does
+        // not jump as the selection moves.
+        const HELP_LINES: usize = 6;
+        const HELP_PITCH: f32 = 18.;
+        let art = self.art.items;
+        let owned = |row: usize| {
+            event
+                .item(row)
+                .filter(|id| art.is_some_and(|a| a.get(*id).is_some()))
+        };
+        let named = (0..event.options.len()).any(|row| owned(row).is_some());
+        let help = if named {
+            HELP_LINES as f32 * HELP_PITCH + 14.
+        } else {
+            0.
+        };
+        let h =
+            30. + lines.len().max(1) as f32 * 22. + event.options.len() as f32 * 26. + help + 18.;
         let x = self.w / 2. - w / 2.;
         let y = self.h - 40. - h;
         let r = self.r(x, y, w, h);
@@ -284,7 +302,33 @@ impl Painter<'_> {
             if i == event.selected {
                 self.selected_row(x + 40., ry - 4., w - 80., 24.);
             }
-            self.text(o, x + 52., ry + 13., 15., TEXT, false);
+            let mut left = x + 52.;
+            if named {
+                if let Some(id) = owned(i) {
+                    self.item_icon(id, left - 4., ry - 3., 22., 1.);
+                }
+                left += 24.;
+            }
+            self.text(o, left, ry + 13., 15., TEXT, false);
+        }
+        if named {
+            let top = oy + event.options.len() as f32 * 26. + 2.;
+            self.rule_at(x + 16., top, w - 32.);
+            let entry = owned(event.selected).and_then(|id| art.and_then(|a| a.get(id)));
+            if let Some(e) = entry {
+                let icon = event.item(event.selected).unwrap_or_default();
+                self.item_icon(icon, x + 32., top + 12., 40., 1.);
+                let help = crate::items::help_lines(e);
+                self.paragraph(
+                    &help,
+                    x + 84.,
+                    top + 22.,
+                    w - 116.,
+                    HELP_PITCH / 1.35,
+                    TEXT,
+                    HELP_LINES,
+                );
+            }
         }
     }
 
@@ -2093,7 +2137,9 @@ impl Painter<'_> {
             } else {
                 TEXT_DIM
             };
-            let label = self.fit(&row.label, 15., false, w - 260.);
+            // The room at the right is a refusal's; without one the row has it.
+            let room = if row.blocker.is_some() { 260. } else { 66. };
+            let label = self.fit(&row.label, 15., false, w - room);
             self.text(&label, x + 42., ry + 20., 15., rgb, false);
             if let Some(b) = &row.blocker {
                 let b = self.fit(b, 11.5, true, 200.);

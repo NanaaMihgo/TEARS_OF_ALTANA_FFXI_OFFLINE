@@ -10,8 +10,8 @@
 //! beyond [`STREAM_OUT`] (hysteresis: a resident at the edge does not come
 //! and go). When the room is full, a nearer resident takes the place of the
 //! farthest held one only when it is [`SWAP_MARGIN`] nearer. A few bodies
-//! are built per frame ([`PER_FRAME`]); the initial set is built with the
-//! scene. A resident without a body is neither drawn, animated nor named
+//! are built per frame ([`PER_FRAME`], within [`STEP_MS`]); the initial set
+//! is built with the scene. A resident without a body is neither drawn, animated nor named
 //! (`play::resident_far`). Nothing streams while an event plays (the
 //! residents it names stand aside, `play::set_aside_event_cast`).
 //! Presentation only: the authority's roster, saves and journals are
@@ -91,6 +91,14 @@ pub fn hostile_ranges(draw: f32) -> (f32, f32) {
 /// A frame that spends longer than this building bodies is logged at info
 /// (target `stream`): a likely stutter.
 const SLOW_FRAME_MS: f64 = 12.;
+
+/// A frame builds no further body once it has spent this long: the others
+/// follow on the next frames, nearest first.
+const STEP_MS: f64 = 3.;
+
+fn out_of_time(builds: &[(u32, f32, f64)]) -> bool {
+    builds.iter().map(|b| b.2).sum::<f64>() > STEP_MS
+}
 
 /// Log what one streaming step built (target `stream`): each body at debug,
 /// the step at info when it took longer than [`SLOW_FRAME_MS`].
@@ -400,6 +408,9 @@ impl Stream {
         }
         let mut builds = Vec::new();
         for id in add {
+            if budget <= PER_FRAME && out_of_time(&builds) {
+                break;
+            }
             let Some(npc) = state.npcs.iter().find(|n| n.id == id).cloned() else {
                 continue;
             };
@@ -503,6 +514,9 @@ impl Stream {
         let mut builds = Vec::new();
         let player = state.player.position;
         for id in add {
+            if budget <= PER_FRAME && out_of_time(&builds) {
+                break;
+            }
             let Some(npc) = state.npcs.iter().find(|n| n.id == id).cloned() else {
                 continue;
             };

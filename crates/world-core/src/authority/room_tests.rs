@@ -137,6 +137,7 @@ fn admitted() -> Authority {
     assert!(send(&mut host, Command::Interact));
     assert_eq!(host.state.battlefield_entry_blocker(), None);
     assert!(send(&mut host, Command::EnterBattlefield));
+    arena_actions::begin(&mut host.state).unwrap();
     host
 }
 

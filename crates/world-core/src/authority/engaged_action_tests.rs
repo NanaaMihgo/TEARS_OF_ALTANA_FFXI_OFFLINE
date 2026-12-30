@@ -427,3 +427,68 @@ fn a_fighter_facing_away_waits_with_its_swing() {
     });
     assert!(swung, "it swings again once it faces the monster");
 }
+
+/// The run held forward.
+fn run(h: &mut Authority) {
+    assert!(send(
+        h,
+        Command::Input {
+            movement: Vec2::Y,
+            yaw: 0.,
+        }
+    ));
+    step(h, 1);
+    assert!(h.state.moving, "the player does not run");
+}
+
+/// Testers' report: Provoke did not happen. The host refused every job
+/// ability of a running player.
+#[test]
+fn a_job_ability_is_used_on_the_run() {
+    let mut h = crate::special_abilities::tests::fixture(Job::Warrior);
+    h.state.player.position = position(&h) + Vec3::new(-8., 0., 0.);
+    assert!(send(&mut h, Command::SelectTarget(Some(TARGET))));
+    let command = Command::UseJobAbility(crate::job_abilities::Ability::Berserk);
+    run(&mut h);
+    let place = h.state.player.position;
+    assert!(send(&mut h, command), "Berserk was refused on the run");
+    assert_ne!(h.movement, Vec2::ZERO, "the run ended");
+    assert!(h.state.moving);
+    step(&mut h, 5);
+    assert_ne!(h.state.player.position, place, "the player stands still");
+}
+
+/// Nor does it wait for the player's own swing, which comes again after it.
+#[test]
+fn a_job_ability_does_not_wait_for_the_swing() {
+    let base = engaged(Job::Warrior);
+    let command = Command::UseJobAbility(crate::job_abilities::Ability::Berserk);
+    for elapsed in [1, 14, 16] {
+        let mut h = base.clone();
+        next_swing(&mut h, 600).expect("no swing");
+        step(&mut h, elapsed);
+        assert!(h.state.practice.unwrap().player_swing.is_some());
+        assert!(send(&mut h, command), "Berserk after {elapsed} ticks");
+        // A save made right after it opens.
+        crate::special_abilities::tests::fixture(Job::Warrior)
+            .restore(h.checkpoint())
+            .unwrap();
+        assert_stays_engaged(&mut h, 60, "the ability");
+        if h.state.practice.is_some_and(|r| r.active()) {
+            assert!(next_swing(&mut h, 600).is_some(), "the swings ended");
+        }
+    }
+}
+
+/// A spell still needs the player to stand.
+#[test]
+fn a_spell_is_not_cast_on_the_run() {
+    let mut h = crate::special_abilities::tests::fixture(Job::RedMage);
+    let cure = Scroll::Cure;
+    if !h.state.real_magic.knows(h.state.career, cure.spell()) {
+        assert!(h.state.inventory.add(cure.item(), 1));
+        assert!(send(&mut h, Command::LearnRealScroll(cure)));
+    }
+    run(&mut h);
+    assert!(!send(&mut h, Command::CastReal(Spell::Cure)));
+}

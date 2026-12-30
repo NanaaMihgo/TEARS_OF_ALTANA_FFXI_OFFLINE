@@ -267,9 +267,13 @@ fn samurai_real_stances_require_a_two_handed_weapon_and_preserve_magic_phase_and
     assert!(send(&mut h, Command::Engage));
     step(&mut h, 1);
     assert!(h.state.practice.unwrap().player_swing.is_some());
-    let busy = h.checkpoint();
-    assert!(!send(&mut h, Command::UseSamuraiAbility(Ability::Seigan)));
-    assert_eq!(h.checkpoint(), busy);
+    // A stance does not wait for the swing, and a save made then opens.
+    let mut mid = h.clone();
+    assert!(send(&mut mid, Command::UseSamuraiAbility(Ability::Seigan)));
+    assert!(mid.state.samurai.active(Ability::Seigan));
+    fixture().restore(mid.checkpoint()).unwrap();
+    step(&mut mid, 60);
+    fixture().restore(mid.checkpoint()).unwrap();
     ws_ready(&mut h);
     assert!(send(&mut h, Command::UseSamuraiAbility(Ability::Seigan)));
     assert!(!h.state.samurai.active(Ability::Hasso));

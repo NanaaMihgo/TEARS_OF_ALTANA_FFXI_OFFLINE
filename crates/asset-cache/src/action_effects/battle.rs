@@ -141,18 +141,25 @@ pub const LEGACY_CREATURES: [(u64, u16, &str); 2] = [
 /// patched install gave another fingerprint is looked up by the one the
 /// tables record (`creature_registry::recorded`, from its registry row).
 pub fn creature_model(identity: u64) -> Option<u16> {
+    // Every drawn creature asks as it appears: the table is read once, the
+    // first row of an identity counts.
+    static MODELS: std::sync::LazyLock<Option<std::collections::HashMap<u64, u16>>> =
+        std::sync::LazyLock::new(|| {
+            let mut models = std::collections::HashMap::new();
+            for row in crate::monster_models::table().ok()? {
+                if let Some(model) = row.model {
+                    models.entry(row.identity).or_insert(model);
+                }
+            }
+            Some(models)
+        });
     let identity = crate::creature_registry::recorded(identity);
-    crate::monster_models::table()
-        .ok()?
-        .iter()
-        .find(|r| r.identity == identity && r.model.is_some())
-        .and_then(|r| r.model)
-        .or_else(|| {
-            LEGACY_CREATURES
-                .iter()
-                .find(|(i, _, _)| *i == identity)
-                .map(|(_, m, _)| *m)
-        })
+    MODELS.as_ref()?.get(&identity).copied().or_else(|| {
+        LEGACY_CREATURES
+            .iter()
+            .find(|(i, _, _)| *i == identity)
+            .map(|(_, m, _)| *m)
+    })
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Owner {

@@ -441,6 +441,7 @@ fn eab1_authority_paid_heal_attributes_only_actual_clamped_hp_on_completion() {
 }
 
 fn eab_two_enemy_fixture() -> Authority {
+    arena_actions::UNCAPPED.set(true);
     let seed = eab_fixture(false, Job::Warrior, 50, true);
     let mut cp = seed.checkpoint();
     let formation = crate::battle_group::builtin().unwrap().current(2).unwrap();

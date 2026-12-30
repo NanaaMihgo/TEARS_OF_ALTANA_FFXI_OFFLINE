@@ -20,6 +20,46 @@ const CATCH_UP: u64 = 6;
 /// flame needs a second to fill, and it was there before the player).
 const WARM_UP: u32 = 90;
 
+/// The zone flames cache of the build (`None` without one).
+fn cache() -> Option<&'static ZoneFlames> {
+    static CACHE: std::sync::OnceLock<Option<ZoneFlames>> = std::sync::OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            let path = std::env::var_os("FFXI_ZONE_FLAMES")?;
+            match asset_cache::zone_flames::read(std::path::Path::new(&path)) {
+                Ok(cache) => {
+                    log::info!("owned zone flames: {} zones", cache.zone_ids().count());
+                    Some(cache)
+                }
+                Err(error) => {
+                    log::warn!("zone flames unavailable: {error}");
+                    None
+                }
+            }
+        })
+        .as_ref()
+}
+
+/// Whether the zone file's own magic circle burns at `at` (engine world), so
+/// that no stand-in is drawn there. An older cache holds none.
+pub fn draws_circle(zone: u16, at: Vec3) -> bool {
+    cache()
+        .and_then(|c| c.zone(zone))
+        .and_then(Result::ok)
+        .is_some_and(|sets| holds_circle(&sets, at))
+}
+
+fn holds_circle(sets: &[Set], at: Vec3) -> bool {
+    use asset_cache::original_emote_particle::FLAG_BILLBOARD;
+    sets.iter().any(|s| {
+        s.direct.iter().any(|g| {
+            let create = s.particles.generators()[usize::from(*g)].create();
+            let p = create.position();
+            create.flags() & FLAG_BILLBOARD == 0 && Vec3::new(p[0], -p[1], p[2]).distance(at) < 1.5
+        })
+    })
+}
+
 /// The flames of one zone.
 struct Burning {
     sets: Vec<(
@@ -78,7 +118,8 @@ impl Burning {
 
 #[derive(Default)]
 pub struct Flames {
-    cache: Option<Option<ZoneFlames>>,
+    /// A cache other than the build's (tests).
+    cache: Option<ZoneFlames>,
     zone: Option<u16>,
     /// The host tick of the last frame.
     last: u64,
@@ -91,20 +132,11 @@ impl Flames {
     fn enter(&mut self, zone: u16) {
         self.zone = Some(zone);
         self.batches.clear();
-        let cache = self.cache.get_or_insert_with(|| {
-            let path = std::env::var_os("FFXI_ZONE_FLAMES")?;
-            match asset_cache::zone_flames::read(std::path::Path::new(&path)) {
-                Ok(cache) => {
-                    log::info!("owned zone flames: {} zones", cache.zone_ids().count());
-                    Some(cache)
-                }
-                Err(error) => {
-                    log::warn!("zone flames unavailable: {error}");
-                    None
-                }
-            }
-        });
-        self.burning = cache.as_ref().and_then(|c| c.zone(zone)).and_then(|sets| {
+        let cache = match &self.cache {
+            Some(own) => Some(own),
+            None => cache(),
+        };
+        self.burning = cache.and_then(|c| c.zone(zone)).and_then(|sets| {
             sets.and_then(|s| Burning::new(zone, s))
                 .map_err(|e| log::warn!("flames of zone {zone}: {e}"))
                 .ok()
@@ -239,7 +271,7 @@ mod tests {
         let lamp = Vec3::new(p[0], -p[1], p[2]);
         let format = wgpu::TextureFormat::Rgba8UnormSrgb;
         let mut flames = Flames {
-            cache: Some(Some(cache)),
+            cache: Some(cache),
             ..Default::default()
         };
         let (vp, eye) = look(lamp);
@@ -274,5 +306,72 @@ mod tests {
                 .sum::<i32>()
         };
         assert!(sum(&lit, 100, 100) > sum(&dark, 100, 100) + 60);
+    }
+
+    /// Balga's Dais' Burning Circles are drawn from the zone file, flat on
+    /// the ground, at the way in and in each arena.
+    #[test]
+    fn owned_burning_circle_is_drawn_where_it_stands() {
+        let Some(root) = owned_tests::install() else {
+            return;
+        };
+        let Some(gpu) = renderer::Headless::new() else {
+            return;
+        };
+        const DAIS: u16 = 146;
+        let baked =
+            asset_cache::zone_flames::bake(std::path::Path::new(&root), DAIS..DAIS + 1).unwrap();
+        let sets = baked.zone(DAIS).unwrap().unwrap();
+        let places: Vec<Vec3> = world_core::arenas::EXITS
+            .iter()
+            .filter(|e| e.0 == DAIS)
+            .map(|e| Vec3::from(e.3))
+            .collect();
+        assert!(places.iter().all(|p| holds_circle(&sets, *p)));
+        assert!(!holds_circle(&sets, places[0] + Vec3::X * 20.));
+        let at = places[0];
+        let eye = at + Vec3::new(0., 4., 5.);
+        let vp =
+            perspective(60f32.to_radians(), 1., 0.1, 500.) * Mat4::look_at_rh(eye, at, Vec3::Y);
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let mut flames = Flames {
+            cache: Some(baked),
+            ..Default::default()
+        };
+        let speck = engine::mesh::MeshData {
+            vertices: vec![engine::mesh::MeshVertex::default(); 3],
+            indices: vec![0, 1, 2],
+        };
+        let mut world = MeshRenderer::new_with_cull(&gpu.device, format, None);
+        world.upload(&gpu.device, &gpu.queue, &speck);
+        let mut renderers = flames
+            .renderers(&gpu.device, &gpu.queue, format, DAIS, vp, eye, 10, 0.5)
+            .unwrap();
+        assert!(!renderers.is_empty());
+        let frame = world.render_offscreen_with_actors(
+            &gpu.device,
+            &gpu.queue,
+            (vp, eye),
+            (200, 200),
+            &mut renderers,
+            None,
+        );
+        // The sigil glows on the ground, wider than it is tall in the picture.
+        let sky = frame.pixel(1, 1);
+        let lit: Vec<(u32, u32)> = (0..200)
+            .flat_map(|y| (0..200).map(move |x| (x, y)))
+            .filter(|(x, y)| {
+                let p = frame.pixel(*x, *y);
+                (0..3).any(|i| i32::from(p[i]) > i32::from(sky[i]) + 40)
+            })
+            .collect();
+        assert!(lit.len() > 400, "{}", lit.len());
+        // It glows as fire: red over blue, less the sky behind it.
+        let sum = |i: usize| -> u32 {
+            lit.iter()
+                .map(|(x, y)| u32::from(frame.pixel(*x, *y)[i].saturating_sub(sky[i])))
+                .sum()
+        };
+        assert!(sum(0) > 2 * sum(2), "red {} blue {}", sum(0), sum(2));
     }
 }
