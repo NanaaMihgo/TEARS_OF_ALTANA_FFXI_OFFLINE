@@ -41,6 +41,15 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
   objective of the day repeats too, and its line says what it is.
 - Rings and other enchanted equipment show the charges they have left and
   when they are ready.
+- Crafting skills rise much faster: up to 0.5 at a time, and the farther the
+  recipe is above your level, the better the odds. Recipes at or below your
+  level no longer raise the skill.
+- "Synthesize all" makes the recipe again and again until the materials or
+  crystals run out. Choose the row again, move or get into a fight to stop.
+- Guild rank tests work at the guild masters of all eight crafts and fishing:
+  talk to the master within two levels of your cap and bring the item named.
+  When a craft reaches its cap, the log says which item to take to whom.
+- The Synthesis menu is much smaller: a whole recipe fits without scrolling.
 
 **New in rc26.**
 
