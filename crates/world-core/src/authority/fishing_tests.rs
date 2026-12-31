@@ -330,7 +330,18 @@ fn fishing_rank_tests_take_fish_and_caps_hold() {
     h.state.as_mut().fishing_session.hook = Some(hook);
     assert!(send(&mut h, FishIntent::End(FightEnd::Landed)));
     assert_eq!(h.state.crafts.skill(Craft::Fishing), 100);
-    assert_eq!(last(&h), "You caught a Moat Carp!");
+    let lines: Vec<String> = h
+        .state
+        .battle
+        .entries()
+        .iter()
+        .map(|e| e.kind.line())
+        .collect();
+    assert!(lines.contains(&"You caught a Moat Carp!".to_string()));
+    // The log says once what raises the cap and who takes it.
+    assert!(lines
+        .iter()
+        .any(|l| l.contains("Take a Moat Carp") && l.contains("Thubu Parohren")));
     // The Recruit test takes the Moat Carp just caught.
     assert_eq!(h.state.crafts.test_ready(Craft::Fishing), Some(4401));
     let bytes = Request {

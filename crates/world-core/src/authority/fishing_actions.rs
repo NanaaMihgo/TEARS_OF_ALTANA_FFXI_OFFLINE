@@ -774,6 +774,7 @@ fn land(s: &mut State, hook: fish::Hook) {
                         s.battle.push(tick, crate::battle::Kind::CraftSkill(change));
                     }
                 }
+                super::crafting_actions::tell_capped(s, c);
             }
         }
     }

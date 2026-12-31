@@ -11,8 +11,16 @@
 //!   ingredient by its loss rate, else spends them and gives the result
 //!   tier; then the skill-ups at the session's skill-up rate. Every step
 //!   is a battle-log line (`battle::Kind::Synthesis*`, `CraftSkill`).
+//! - **Synthesize all** (kind 9; 10 stops it; ENGINE): the same recipe
+//!   again and again, one every [`RUN_PERIOD`] ticks ([`tick`]), each by the
+//!   rules above, until a material or the crystal runs out, the bag is
+//!   full, or the character moves, fights or does something else
+//!   ([`RunEnd`]). [`Session::made`] names each synthesis's log lines, for
+//!   presentation.
 //! - **Rank test** (kind 2): the guild master's test item, from the bag or
-//!   the satchel, for the next rank (ENGINE: from the menu).
+//!   the satchel, for the next rank (ENGINE: from the menu; at the guild
+//!   master, `guild_master_actions`). A craft stopped by its rank's cap says
+//!   once per area what to take where ([`tell_capped`]).
 //! - **Renounce** (kind 3): back to Craftsman 70.0 (LandSandBoat rule).
 //! - **Supplies** (kinds 4 buy, 5 sell; ENGINE): `crafting::ItemInfo::
 //!   buy_price` / `sell_price` against the wallet.
@@ -48,6 +56,75 @@ pub enum Intent {
         item: u16,
         count: u16,
     },
+    /// ENGINE: the recipe again and again until something ends it.
+    SynthesizeAll {
+        recipe: u32,
+        crystal: u16,
+    },
+    /// Stop [`Intent::SynthesizeAll`].
+    StopSynthesis,
+}
+
+/// ENGINE: the ticks from one synthesis of a run to the next (five seconds:
+/// the show of one ends before the next begins).
+pub const RUN_PERIOD: u64 = 300;
+
+/// A "Synthesize all" under way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Run {
+    pub recipe: u32,
+    pub crystal: u16,
+    /// The syntheses done.
+    pub done: u16,
+    /// The tick of the next one.
+    next: u64,
+}
+
+/// A synthesis resolved: its battle-log lines `first..=last`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Made {
+    /// Rises with every synthesis.
+    pub serial: u64,
+    pub recipe: u32,
+    pub crystal: u16,
+    pub first: u64,
+    pub last: u64,
+}
+
+/// What crafting keeps for the session only, never saved.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Session {
+    pub run: Option<Run>,
+    pub made: Option<Made>,
+    /// The crafts (bits) whose cap was explained already.
+    told: u16,
+}
+
+/// Why a run of syntheses ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunEnd {
+    Stopped,
+    Moved,
+    Attacked,
+    /// Something else took the character's hands.
+    Busy,
+    Cancel(Cancel),
+}
+
+impl RunEnd {
+    pub fn text(self) -> &'static str {
+        match self {
+            RunEnd::Stopped => "You stop.",
+            RunEnd::Moved => "You moved.",
+            RunEnd::Attacked => "You are in combat.",
+            RunEnd::Busy => "You cannot go on.",
+            RunEnd::Cancel(Cancel::Missing) => "The materials have run out.",
+            RunEnd::Cancel(Cancel::NoRoom) => "You have no room for the result.",
+            RunEnd::Cancel(Cancel::RareItem) => "You can hold only one of the result.",
+            RunEnd::Cancel(Cancel::SkillTooLow) => "It is beyond your craft skill.",
+            RunEnd::Cancel(Cancel::BadRecipe) => "The recipe cannot be made.",
+        }
+    }
 }
 
 impl Intent {
@@ -70,6 +147,12 @@ impl Intent {
             Self::KeyItem(id) => pair(6, id, 0),
             Self::Use(item) => pair(7, item, 0),
             Self::Drop { item, count } => pair(8, item, count),
+            Self::SynthesizeAll { recipe, crystal } => {
+                let mut b = Self::Synthesize { recipe, crystal }.encode();
+                b[0] = 9;
+                b
+            }
+            Self::StopSynthesis => [10, 0, 0, 0, 0, 0, 0, 0],
         }
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
@@ -88,6 +171,11 @@ impl Intent {
             6 => Self::KeyItem(a),
             7 => Self::Use(a),
             8 => Self::Drop { item: a, count: c },
+            9 => Self::SynthesizeAll {
+                recipe: u32::from(a) | u32::from(b[5]) << 16,
+                crystal: c,
+            },
+            10 => Self::StopSynthesis,
             _ => return Err("Unknown crafting intent".into()),
         };
         if intent.encode() != b {
@@ -167,6 +255,21 @@ impl State {
             }
         }
         None
+    }
+    /// How many times the materials and crystals held make the recipe (a
+    /// break may keep materials, so a run can go on a little longer).
+    pub fn synthesis_count(&self, recipe: &craft::Recipe, crystal: u16) -> u16 {
+        recipe
+            .materials()
+            .into_iter()
+            .map(|(id, n)| self.craft_held(id) / n)
+            .chain([self.craft_held(crystal)])
+            .min()
+            .unwrap_or(0)
+    }
+    /// Why a run of syntheses cannot begin or go on now, the recipe aside.
+    pub fn synthesis_run_blocker(&self) -> Option<&'static str> {
+        self.lifecycle_with_combat(false, false)
     }
     /// Why the craft's rank test cannot be taken now.
     pub fn rank_test_blocker(&self, c: Craft) -> Option<String> {
@@ -353,22 +456,35 @@ pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
                     .push(tick, crate::battle::Kind::SynthesisCanceled(why));
                 return Ok(false);
             }
+            // One by hand ends a run.
+            s.craft_session.run = None;
             synthesize(s, recipe, crystal)?;
             Ok(true)
         }
-        Intent::RankTest(c) => {
-            if s.rank_test_blocker(c).is_some() {
+        Intent::SynthesizeAll { recipe, crystal } => {
+            let why = match craft::recipe(recipe) {
+                None => Some(Cancel::BadRecipe),
+                Some(r) => s.synthesis_blocker(r, crystal),
+            };
+            if let Some(why) = why {
+                s.battle
+                    .push(tick, crate::battle::Kind::SynthesisCanceled(why));
                 return Ok(false);
             }
-            let item = s.crafts.test_ready(c).ok_or("rank test")?;
-            if !s.craft_take(item, 1) {
+            if s.synthesis_run_blocker().is_some() || s.player_action_blocked() {
                 return Ok(false);
             }
-            let rank = s.crafts.advance(c)?;
-            s.battle
-                .push(tick, crate::battle::Kind::CraftRank { craft: c, rank });
+            s.craft_session.run = Some(Run {
+                recipe,
+                crystal,
+                done: 0,
+                next: tick,
+            });
+            step(s)?;
             Ok(true)
         }
+        Intent::StopSynthesis => Ok(end_run(s, RunEnd::Stopped)),
+        Intent::RankTest(c) => rank_test(s, c),
         Intent::Renounce(c) => {
             let limit = s.session_rules.craft_limit();
             if !s.crafts.renounceable(c, limit) {
@@ -448,8 +564,101 @@ pub(super) fn command(s: &mut State, intent: Intent) -> Result<bool, String> {
     }
 }
 
+/// Hand over the craft's rank test item: the next rank. `false` (nothing
+/// spent) when the test is not open or the item not held.
+pub(super) fn rank_test(s: &mut State, c: Craft) -> Result<bool, String> {
+    if s.rank_test_blocker(c).is_some() {
+        return Ok(false);
+    }
+    let item = s.crafts.test_ready(c).ok_or("rank test")?;
+    if !s.craft_take(item, 1) {
+        return Ok(false);
+    }
+    let rank = s.crafts.advance(c)?;
+    s.craft_session.told &= !(1 << c.index());
+    s.battle.push(
+        s.clock.ticks(),
+        crate::battle::Kind::CraftRank { craft: c, rank },
+    );
+    Ok(true)
+}
+
+/// Say, once per area and rank, what raises the cap that holds `c` back.
+pub(super) fn tell_capped(s: &mut State, c: Craft) {
+    let bit = 1 << c.index();
+    if !s.crafts.held_back(c) || s.craft_session.told & bit != 0 {
+        return;
+    }
+    s.craft_session.told |= bit;
+    s.battle.push(
+        s.clock.ticks(),
+        crate::battle::Kind::CraftCapped {
+            craft: c,
+            rank: s.crafts.rank(c),
+        },
+    );
+}
+
+/// End the run of syntheses under way; `false`: there was none.
+pub(super) fn end_run(s: &mut State, why: RunEnd) -> bool {
+    let Some(run) = s.craft_session.run.take() else {
+        return false;
+    };
+    s.battle.push(
+        s.clock.ticks(),
+        crate::battle::Kind::SynthesisRunEnded {
+            done: run.done,
+            why,
+        },
+    );
+    true
+}
+
+/// The run's next synthesis.
+fn step(s: &mut State) -> Result<(), String> {
+    let Some(mut run) = s.craft_session.run else {
+        return Ok(());
+    };
+    let recipe = craft::recipe(run.recipe).ok_or("synthesis run recipe")?;
+    if let Some(why) = s.synthesis_blocker(recipe, run.crystal) {
+        end_run(s, RunEnd::Cancel(why));
+        return Ok(());
+    }
+    synthesize(s, recipe, run.crystal)?;
+    run.done = run.done.saturating_add(1);
+    run.next = s.clock.ticks() + RUN_PERIOD;
+    s.craft_session.run = Some(run);
+    Ok(())
+}
+
+/// Once a tick: the run of syntheses under way.
+pub(super) fn tick(s: &mut State) -> Result<(), String> {
+    let Some(run) = s.craft_session.run else {
+        return Ok(());
+    };
+    let why = if s.moving || s.player.motion.airborne() {
+        Some(RunEnd::Moved)
+    } else if s.lifecycle_with_combat(false, true).is_none() && s.synthesis_run_blocker().is_some()
+    {
+        Some(RunEnd::Attacked)
+    } else if s.synthesis_run_blocker().is_some() || s.player_action_blocked() {
+        Some(RunEnd::Busy)
+    } else {
+        None
+    };
+    if let Some(why) = why {
+        end_run(s, why);
+        return Ok(());
+    }
+    if s.clock.ticks() >= run.next {
+        step(s)?;
+    }
+    Ok(())
+}
+
 fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(), String> {
     let tick = s.clock.ticks();
+    let before = s.battle.entries().back().map(|e| e.sequence);
     if !s.craft_take(crystal, 1) {
         return Err("synthesis crystal".into());
     }
@@ -515,8 +724,26 @@ fn synthesize(s: &mut State, recipe: &craft::Recipe, crystal: u16) -> Result<(),
     for change in s.crafts.skill_up_with(recipe, broke, percent, limit, gain) {
         s.battle.push(tick, crate::battle::Kind::CraftSkill(change));
     }
+    // A recipe that would raise a craft its rank holds back says so.
+    for (c, level) in recipe.involved() {
+        if u16::from(level) * 10 > s.crafts.skill(c) {
+            tell_capped(s, c);
+        }
+    }
     if let Some(kind) = made {
         s.battle.push(tick, kind);
+    }
+    let lines = s.battle.entries().iter().map(|e| e.sequence);
+    let first = lines.filter(|q| before.is_none_or(|b| *q > b)).min();
+    let last = s.battle.entries().back().map(|e| e.sequence);
+    if let (Some(first), Some(last)) = (first, last) {
+        s.craft_session.made = Some(Made {
+            serial: s.craft_session.made.map_or(1, |m| m.serial + 1),
+            recipe: recipe.id,
+            crystal,
+            first,
+            last,
+        });
     }
     Ok(())
 }
@@ -545,12 +772,17 @@ mod tests {
             Intent::KeyItem(1986),
             Intent::Use(4376),
             Intent::Drop { item: 5, count: 2 },
+            Intent::SynthesizeAll {
+                recipe: 75537,
+                crystal: 4096,
+            },
+            Intent::StopSynthesis,
         ] {
             assert_eq!(Intent::decode(&i.encode()), Ok(i));
         }
         assert!(Intent::decode(&[2, 9, 0, 0, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[2, 1, 1, 0, 0, 0, 0, 0]).is_err());
-        assert!(Intent::decode(&[9, 0, 0, 0, 0, 0, 0, 0]).is_err());
+        assert!(Intent::decode(&[11, 0, 0, 0, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[7, 1, 0, 1, 0, 0, 0, 0]).is_err());
         assert!(Intent::decode(&[6, 1, 0, 1, 0, 0, 0, 0]).is_err());
     }

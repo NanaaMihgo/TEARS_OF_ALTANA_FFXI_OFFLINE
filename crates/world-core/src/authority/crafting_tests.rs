@@ -451,3 +451,111 @@ fn food_is_eaten_and_medicines_are_used_from_the_satchel() {
     assert_eq!(h.state.satchel_use_blocker(688), Some("It cannot be used"));
     assert!(!send(&mut h, CraftIntent::Use(688)));
 }
+
+/// Ticks of the host's clock.
+fn wait(h: &mut Authority, ticks: u64) {
+    for _ in 0..ticks {
+        h.advance(1. / 60.).unwrap();
+    }
+}
+
+fn logs_and_crystals(logs: u16, crystals: u16) -> Authority {
+    let mut h = fresh();
+    let s = h.state.as_mut();
+    assert!(s.inventory.add(Item::WindCrystal, crystals));
+    assert!(s.crafts.satchel.add(688, logs));
+    h
+}
+
+const LUMBER: CraftIntent = CraftIntent::SynthesizeAll {
+    recipe: 2,
+    crystal: Item::WindCrystal as u16,
+};
+
+/// "Synthesize all" makes one at once and one every five seconds, each
+/// with its lines, until the crystals or the logs run out.
+#[test]
+fn synthesize_all_goes_on_until_the_crystals_run_out() {
+    let mut h = logs_and_crystals(9, 3);
+    let recipe = craft::recipe(2).unwrap();
+    assert_eq!(h.state.synthesis_count(recipe, Item::WindCrystal as u16), 3);
+    assert!(send(&mut h, LUMBER));
+    let made = h.state.craft_session.made.unwrap();
+    assert_eq!((made.serial, made.recipe), (1, 2));
+    assert_eq!(h.state.inventory.count(Item::WindCrystal), 2);
+    wait(&mut h, crafting_actions::RUN_PERIOD - 10);
+    assert_eq!(h.state.craft_session.made, Some(made));
+    wait(&mut h, 20);
+    let second = h.state.craft_session.made.unwrap();
+    assert_eq!(second.serial, 2);
+    assert!(second.first > made.last && second.last >= second.first);
+    wait(&mut h, 3 * crafting_actions::RUN_PERIOD);
+    assert_eq!(h.state.inventory.count(Item::WindCrystal), 0);
+    assert_eq!(h.state.craft_session.run, None);
+    assert_eq!(h.state.craft_session.made.unwrap().serial, 3);
+    assert_eq!(
+        lines(&h).last().unwrap(),
+        "Synthesize all ends after 3. The materials have run out."
+    );
+    // Nothing left to begin with.
+    assert!(!send(&mut h, LUMBER));
+}
+
+/// A run ends when told to, when the character moves, and when a fight
+/// begins; none begins without the recipe or in a fight.
+#[test]
+fn synthesize_all_stops_for_the_player_a_step_and_a_fight() {
+    let mut h = logs_and_crystals(12, 12);
+    assert!(!send(&mut h, CraftIntent::StopSynthesis));
+    assert!(send(&mut h, LUMBER));
+    assert!(send(&mut h, CraftIntent::StopSynthesis));
+    assert!(lines(&h).last().unwrap().ends_with("You stop."));
+    wait(&mut h, 2 * crafting_actions::RUN_PERIOD);
+    assert_eq!(h.state.inventory.count(Item::WindCrystal), 11);
+
+    assert!(send(&mut h, LUMBER));
+    let bytes = Request {
+        sequence: h.next_sequence(),
+        command: Command::Input {
+            movement: Vec2::Y,
+            yaw: 0.,
+        },
+    }
+    .encode()
+    .unwrap();
+    h.receive(&bytes).unwrap();
+    assert_eq!(h.state.craft_session.run, None);
+    assert!(lines(&h).last().unwrap().ends_with("You moved."));
+    assert_eq!(h.state.inventory.count(Item::WindCrystal), 10);
+}
+
+/// A craft its rank holds back says once what to take to whom; the next
+/// rank clears it.
+#[test]
+fn a_capped_craft_names_its_guild_master() {
+    let mut h = logs_and_crystals(12, 12);
+    h.state.as_mut().crafts = h.state.crafts.with(Craft::Woodworking, 100, 0);
+    // Lumber (level 2) would not raise it: nothing to say.
+    let one = CraftIntent::Synthesize {
+        recipe: 2,
+        crystal: Item::WindCrystal as u16,
+    };
+    assert!(send(&mut h, one));
+    let told = |h: &Authority| {
+        lines(h)
+            .into_iter()
+            .filter(|l| l.contains("Cheupirudaux"))
+            .collect::<Vec<_>>()
+    };
+    assert!(told(&h).is_empty());
+    crafting_actions::tell_capped(h.state.as_mut(), Craft::Woodworking);
+    crafting_actions::tell_capped(h.state.as_mut(), Craft::Woodworking);
+    let test = craft::test_item(Craft::Woodworking, 1).unwrap();
+    assert_eq!(
+        told(&h),
+        [format!(
+            "Your woodworking skill is as high as Amateur rank allows. Take a {} to the guild master Cheupirudaux, Northern San d'Oria (F-3).",
+            craft::item_name(test)
+        )]
+    );
+}

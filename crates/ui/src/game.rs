@@ -44,7 +44,10 @@ pub(crate) use travel::classic_progress;
 mod warp;
 // re878: the fishing window.
 mod fishing;
-pub use warp::WARP_ROWS;
+#[cfg(test)]
+pub(crate) use warp::tests as warp_tests;
+pub(crate) use warp::SYNTHESIS_PITCH;
+pub use warp::{SYNTHESIS_ROWS, WARP_ROWS};
 
 /// The game menu's rows, top to bottom: four fixed rows, Withdraw from
 /// Holla when it is offered, Tutorial, Settings, and Return to Title last.
@@ -352,6 +355,14 @@ pub enum Modal {
     /// re751: a Home Point, Survival Guide or outpost teleporter menu; each
     /// row's id is its index.
     Warp {
+        title: String,
+        lines: Vec<String>,
+        rows: Vec<ServiceChoice>,
+        selected: u16,
+    },
+    /// The Synthesis menu: as [`Modal::Warp`], in small rows, so a whole
+    /// recipe and its actions show at once.
+    Synthesis {
         title: String,
         lines: Vec<String>,
         rows: Vec<ServiceChoice>,
@@ -1597,6 +1608,19 @@ impl GameHud {
         }
         if matches!(m.modal, Some(Modal::Warp { .. })) && !self.retail_modal(m) {
             self.with_parts(d, |hud| hud.warp(m, screen, d));
+            return;
+        }
+        if matches!(m.modal, Some(Modal::Synthesis { .. })) {
+            // Over the owned HUD, as the retail windows: its log says what
+            // each synthesis gave.
+            if !self.engine_windows && self.field_art.is_some() {
+                let shown = key.3;
+                let (heights, k) =
+                    self.owned_scaled(screen, d, |hud, ui| hud.owned_field(m, ui, shown));
+                self.heights = heights;
+                self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
+            }
+            self.with_parts(d * 0.85, |hud| hud.synthesis(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::Fishing { .. })) {

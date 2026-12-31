@@ -68,6 +68,9 @@ Read from the files with the engine's scheduler reader:
   has run, about where the client would report the end and LandSandBoat
   would send the result (its own timer is 16 seconds); a synthesis cut
   short, or a new one, shows them at once (`PlayState::hold_synthesis_result`).
+- "Synthesize all" (ENGINE) resolves the next synthesis every 300 ticks
+  (`crafting_actions::RUN_PERIOD`), a little longer than one show, so each
+  has its own show and result.
 - The work and the result are cut short (ENGINE, for a quicker synthesis:
   `synth_show::QUICK_WORK`, 120 ticks, and `QUICK_RESULT`, 80): the work's
   effects end as the result's start, and the body stands while the result's

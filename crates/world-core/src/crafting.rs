@@ -21,12 +21,15 @@
 //!   reaches them.
 //! - A guild master takes the rank's test item ([`test_item`]) when the
 //!   craft is within two levels of its cap ([`Record::test_ready`]).
-//! - `CRAFT_MODERN_SYSTEM = true` (retail): a synthesis can raise a craft
-//!   while its level is under the recipe's level + 11; the chance is
-//!   `diff * (3 - ln(1.2 + skill / 100)) / 5` (diff above 1) or
-//!   `(3 - ln(1.2 + skill / 100)) / (6 - diff)`, halved on a break (which
-//!   raises only for diff 1..=5); below level 60 the amount is 0.1-0.5 by
-//!   the diff's weight row, else 0.1.
+//! - ENGINE (user decision, a single-player rate; LandSandBoat's own curve
+//!   is slower and also raises a craft up to 10 levels over the recipe): a
+//!   synthesis raises a craft only while its skill is under the recipe's
+//!   level. With `d` levels still to go (a part of a level counts as one),
+//!   the chance is `60 + 5 d` % ([`rise`]: certain from 8 levels under) and
+//!   the amount an even roll from 0.1 to `0.2 + 0.1 (d / 2)`, at most 0.5
+//!   (from 6 levels under); from 11 levels under the least amount grows
+//!   too, to 0.4. A break halves the chance; a desynthesis, which mostly
+//!   breaks, keeps it whole. A rise stops at the rank's cap.
 //! - `CRAFT_COMMON_CAP = 700`, `CRAFT_SPECIALIZATION_POINTS = 400`
 //!   (retail): the tenths above 70.0 of all eight synthesis crafts may
 //!   total 40.0. A rise past that lowers the highest other craft above 70
@@ -40,7 +43,7 @@
 //!   no craft is lowered and there is nothing to renounce.
 //! - `CRAFT_CHANCE_MULTIPLIER = 1.0` and `CRAFT_HQ_CHANCE_MULTIPLIER =
 //!   1.0`; ENGINE: the Settings > Gameplay skill-up rate multiplies the
-//!   skill-up chance as it does for combat skills.
+//!   skill-up chance as it does for combat skills (at most certain).
 //! - Outcome per involved craft (difficulty = recipe level - level):
 //!   success 95 % (difficulty 0 or less), `95 - 5 d` (1..=3), `80 - 10 (d -
 //!   3)` (4+), at most 99 %; high quality tier 1..4 by how far the
@@ -60,10 +63,13 @@
 //!   shop always stocks, or one no kept recipe makes that the Auction House
 //!   trades, is bought for the engine Auction House price (4x BaseSell, at
 //!   least 10 gil; `lsb_shops`); satchel items sell for BaseSell.
-//! - The rank test item and the renouncement are handed in from the
-//!   Synthesis menu, not traded to the guild master; the Expert test takes
-//!   the test item only (LandSandBoat's Expert mini-quest, its key item and
-//!   the item's signature are not kept). Guild sign-up is not kept.
+//! - The guild masters ([`guild_masters`]) take the rank test item by trade
+//!   or when talked to with it in the bag
+//!   (`authority::guild_master_actions`); the Synthesis menu takes it from
+//!   anywhere, and is where a craft is renounced. The Expert test takes the
+//!   test item only (LandSandBoat's Expert mini-quest, its key item and the
+//!   item's signature are not kept). Everyone counts as a member of every
+//!   guild: there is no sign-up.
 //! - Fishing has its skill and ranks (to 110); re878: fishing
 //!   (`crate::fishing`) raises it ([`Record::raise_fishing`]), outside the
 //!   combined limit.
@@ -74,6 +80,8 @@ use std::sync::OnceLock;
 pub const RECIPES_SOURCE: &str = include_str!("../content/lsb/craft-recipes.tsv");
 pub const ITEMS_SOURCE: &str = include_str!("../content/lsb/craft-items.tsv");
 pub const RANKS_SOURCE: &str = include_str!("../content/lsb/craft-ranks.tsv");
+/// The guild masters (`guild_master.lua`'s `npcTable`).
+pub const MASTERS_SOURCE: &str = include_str!("../content/lsb/guild-masters.tsv");
 /// re919: desynthesis recipes (`synth_recipes` Desynth 1).
 pub const DESYNTH_SOURCE: &str = include_str!("../content/lsb/craft-desynth.tsv");
 /// re919: synthesis recipes that need a key item (`synth_recipes` KeyItem).
@@ -752,6 +760,20 @@ pub fn test_item(craft: Craft, new_rank: u8) -> Option<u16> {
         .then(|| table[craft.index()][usize::from(new_rank) - 1])
 }
 
+/// That test item with its article ("a Bronze Ingot").
+pub fn test_item_name(craft: Craft, new_rank: u8) -> String {
+    let name = test_item(craft, new_rank).map_or_else(String::new, item_name);
+    let an = name.starts_with(['A', 'E', 'I', 'O', 'U']);
+    format!("{} {name}", if an { "an" } else { "a" })
+}
+
+/// Every rank test item (the guild masters' scenes name them).
+pub fn test_items() -> impl Iterator<Item = u16> {
+    Craft::ALL
+        .into_iter()
+        .flat_map(|c| (1..=LAST_RANK).filter_map(move |r| test_item(c, r)))
+}
+
 /// LandSandBoat's `materialLossRates` (percent; unlisted 50).
 pub fn loss_rate(item: u16) -> u8 {
     match item {
@@ -761,25 +783,79 @@ pub fn loss_rate(item: u16) -> u8 {
     }
 }
 
-/// The skill-up amount weights (percent of 0.1 .. 0.5) by recipe level
-/// minus the craft's level, 0..=14 (LandSandBoat `skillUpAmountWeights`).
-const AMOUNT_WEIGHTS: [[u8; 5]; 15] = [
-    [85, 15, 0, 0, 0],
-    [85, 15, 0, 0, 0],
-    [85, 15, 0, 0, 0],
-    [80, 20, 0, 0, 0],
-    [80, 20, 0, 0, 0],
-    [70, 30, 0, 0, 0],
-    [70, 30, 0, 0, 0],
-    [60, 40, 0, 0, 0],
-    [60, 40, 0, 0, 0],
-    [50, 40, 10, 0, 0],
-    [40, 40, 20, 0, 0],
-    [40, 40, 20, 0, 0],
-    [15, 45, 30, 10, 0],
-    [10, 40, 25, 25, 0],
-    [0, 40, 30, 20, 10],
-];
+/// A guild master (`guild-masters.tsv`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GuildMaster {
+    pub craft: Craft,
+    pub zone: u16,
+    pub name: &'static str,
+    /// The owned event of a talk; the next one answers a rank test item.
+    pub event: u16,
+}
+
+impl GuildMaster {
+    /// "Mevreauche, Northern San d'Oria (E-6)".
+    pub fn place(&self) -> String {
+        let square = crate::lsb_npcs::area_npcs(self.zone)
+            .find(|r| r.name == self.name)
+            .and_then(|r| {
+                crate::map_grid::grid(self.zone, r.position).and_then(|g| g.square(r.position))
+            });
+        format!(
+            "{}, {}{}",
+            self.name,
+            crate::warp_network::zone_label(self.zone),
+            square.map_or_else(String::new, |s| format!(" ({s})"))
+        )
+    }
+}
+
+/// Every guild master, by craft (Smithing has two).
+pub fn guild_masters() -> &'static [GuildMaster] {
+    static TABLE: OnceLock<Vec<GuildMaster>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        MASTERS_SOURCE
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(|line| {
+                let c: Vec<&'static str> = line.split('\t').collect();
+                assert_eq!(c.len(), 4, "guild-masters.tsv row");
+                GuildMaster {
+                    craft: Craft::decode(c[0].parse().expect("guild-masters.tsv guild"))
+                        .expect("guild-masters.tsv guild"),
+                    zone: c[1].parse().expect("guild-masters.tsv zone"),
+                    name: c[2],
+                    event: c[3].parse().expect("guild-masters.tsv event"),
+                }
+            })
+            .collect()
+    })
+}
+
+/// Where a craft's guild masters stand ("Mevreauche, Northern San d'Oria
+/// (E-6) or Ghemp, Metalworks (H-8)").
+pub fn guild_master_places(craft: Craft) -> String {
+    let places: Vec<String> = guild_masters()
+        .iter()
+        .filter(|m| m.craft == craft)
+        .map(GuildMaster::place)
+        .collect();
+    places.join(" or ")
+}
+
+/// ENGINE: how a synthesis raises a craft `under` tenths of a level under
+/// the recipe: the chance in percent, and the least and the most it rises
+/// (tenths). `None` at or over the recipe's level.
+pub fn rise(under: i32) -> Option<(u32, u8, u8)> {
+    if under <= 0 {
+        return None;
+    }
+    let d = under.unsigned_abs().div_ceil(10).min(15);
+    let chance = (60 + 5 * d).min(100);
+    let most = (2 + d / 2).min(5) as u8;
+    let least = (1 + d.saturating_sub(9) / 2) as u8;
+    Some((chance, least, most))
+}
 
 /// ENGINE: the crafting items outside the catalog, by LandSandBoat id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1293,9 +1369,9 @@ impl Record {
         self.below(100) < chance
     }
 
-    /// LandSandBoat `doSynthSkillUp` at `percent` (the Settings skill-up
-    /// rate; 100 = 1x) under `limit` (re877: the combined limit only with
-    /// [`CraftLimit::Retail`]).
+    /// ENGINE: the skill-ups of a synthesis ([`rise`]) at `percent` (the
+    /// Settings skill-up rate; 100 = 1x) under `limit` (re877: the combined
+    /// limit only with [`CraftLimit::Retail`]).
     pub fn skill_up(
         &mut self,
         recipe: &Recipe,
@@ -1321,21 +1397,10 @@ impl Record {
             if skill >= max {
                 continue;
             }
-            let diff = i32::from(level) - i32::from(skill / 10);
-            if diff <= -11 || (broke && (diff > 5 || diff <= 0)) {
+            let Some((points, least, most)) = rise(i32::from(level) * 10 - i32::from(skill)) else {
                 continue;
-            }
-            let base = 3.0 - (1.2 + f64::from(skill) / 100.0).ln();
-            // re919: a desynthesis rises at a flat 5 %, broken or not
-            // (LandSandBoat's retail desynthesis logs).
-            let mut chance = if recipe.desynth {
-                0.05
-            } else if diff > 1 {
-                f64::from(diff) * base / 5.0
-            } else {
-                base / f64::from(6 - diff)
             };
-            chance += f64::from(more) / 100.0;
+            let mut chance = f64::from(points + u32::from(more)) / 100.0;
             chance *= f64::from(percent) / 100.0;
             if broke && !recipe.desynth {
                 chance /= 2.0;
@@ -1343,19 +1408,7 @@ impl Record {
             if self.random() >= chance {
                 continue;
             }
-            let mut amount = 1u8;
-            if skill < 600 {
-                let weights = AMOUNT_WEIGHTS[diff.clamp(0, 14) as usize];
-                let roll = self.below(100) as i32;
-                let mut cumulative = 0i32;
-                for (k, w) in weights.iter().enumerate() {
-                    cumulative += i32::from(*w);
-                    if roll < cumulative {
-                        amount = k as u8 + 1;
-                        break;
-                    }
-                }
-            }
+            let mut amount = least + self.below(u32::from(most - least) + 1) as u8;
             amount = amount.min((max - skill) as u8);
             // The combined limit over the common cap.
             let mut lower = None;
@@ -1436,6 +1489,20 @@ impl Record {
         out
     }
 
+    /// Whether the craft waits for its next rank test: at its rank's cap,
+    /// below Expert.
+    pub fn held_back(&self, craft: Craft) -> bool {
+        self.rank(craft) < LAST_RANK && self.skill(craft) >= self.cap(craft)
+    }
+    /// What a craft at its cap needs: the test item and who takes it.
+    pub fn test_advice(&self, craft: Craft) -> Option<String> {
+        self.test_ready(craft)?;
+        Some(format!(
+            "Take {} to the guild master {}",
+            test_item_name(craft, self.rank(craft) + 1),
+            guild_master_places(craft)
+        ))
+    }
     /// The test item the craft's guild master would take now (within two
     /// levels of the rank's cap, below Expert).
     pub fn test_ready(&self, craft: Craft) -> Option<u16> {
@@ -1639,87 +1706,103 @@ mod tests {
                 }
             }
         }
-        // Amateur caps at 10.0; recipe 2 raises to its level + 10 at most.
+        // Recipe 2 raises only a skill under its level.
+        assert!((20..25).contains(&rec.skill(Craft::Woodworking)));
+        assert_eq!(gained, u32::from(rec.skill(Craft::Woodworking)));
+        // A harder one stops at Amateur's 10.0.
+        let hard = recipes()
+            .iter()
+            .find(|r| r.level(Craft::Woodworking) == 14 && r.involved().count() == 1)
+            .unwrap();
+        for _ in 0..500 {
+            rec.skill_up(hard, false, 100, CraftLimit::None);
+        }
         assert_eq!(rec.skill(Craft::Woodworking), 100);
-        assert_eq!(gained, 100);
+        assert!(rec.held_back(Craft::Woodworking));
         // At 110.0 (Expert) nothing rises, even at 10x.
         let top = recipes()
             .iter()
             .filter(|r| r.involved().count() == 1)
-            .find(|r| r.level(Craft::Smithing) >= 100)
+            .find(|r| r.level(Craft::Cooking) == 110)
             .unwrap()
             .clone();
-        let mut rec = Record::default().with(Craft::Smithing, 1099, 10);
+        let mut rec = Record::default().with(Craft::Cooking, 1099, 10);
         let mut changes = Vec::new();
         for _ in 0..2000 {
             changes.extend(rec.skill_up(&top, false, 1000, CraftLimit::Retail));
         }
-        assert_eq!(rec.skill(Craft::Smithing), MAX_SKILL);
+        assert_eq!(rec.skill(Craft::Cooking), MAX_SKILL);
         assert!(changes.contains(&Change::Level {
-            craft: Craft::Smithing,
+            craft: Craft::Cooking,
             level: 110
         }));
         assert_eq!(rec.skill_up(&top, false, 1000, CraftLimit::Retail), vec![]);
     }
 
+    /// The engine's curve: nothing at or over the recipe's level; under it
+    /// the chance and the amounts only grow with the distance, to 0.5.
     #[test]
-    fn skill_up_chance_follows_the_modern_formula_and_the_rate() {
-        // Recipe 2 (level 2) at 0.0: diff 2, chance 2 * (3 - ln 1.2) / 5
-        // (over 1: always). At 9.0: diff -7, (3 - ln 2.1) / 13.
-        let r = recipe(2).unwrap().clone();
-        assert!(!Record::default()
-            .skill_up(&r, false, 100, CraftLimit::Retail)
-            .is_empty());
-        let expected = (3.0 - 2.1f64.ln()) / 13.0;
-        let trials = 20000;
-        let rate = |percent: u16, broke: bool| {
-            let mut ups = 0;
-            let mut rec = Record::default();
-            for _ in 0..trials {
-                rec.skill = [0; CRAFTS];
-                rec.skill[Craft::Woodworking.index()] = 90;
-                if !rec
-                    .skill_up(&r, broke, percent, CraftLimit::Retail)
-                    .is_empty()
-                {
-                    ups += 1;
-                }
-            }
-            f64::from(ups) / trials as f64
-        };
-        assert!(
-            (rate(100, false) - expected).abs() < 0.02,
-            "{}",
-            rate(100, false)
-        );
-        // A break at diff -7 never raises; the Settings rate scales the
-        // chance (0.5x, 2x).
-        assert_eq!(rate(100, true), 0.0);
-        assert!((rate(200, false) - expected * 2.0).abs() < 0.02);
-        assert!((rate(50, false) - expected / 2.0).abs() < 0.02);
-        // A break halves the chance (diff 3 at 50.0: 3 (3 - ln 6.2) / 5).
+    fn a_skill_rises_faster_the_farther_it_is_under_the_recipe() {
+        assert_eq!(rise(0), None);
+        assert_eq!(rise(-1), None);
+        assert_eq!(rise(1), Some((65, 1, 2)));
+        assert_eq!(rise(10), rise(1));
+        assert_eq!(rise(50), Some((85, 1, 4)));
+        assert_eq!(rise(60), Some((90, 1, 5)));
+        assert_eq!(rise(80), Some((100, 1, 5)));
+        assert_eq!(rise(150), Some((100, 4, 5)));
+        assert_eq!(rise(999), rise(150));
+        let mut last = (0, 0, 0);
+        for under in 1..=200 {
+            let (chance, least, most) = rise(under).unwrap();
+            assert!(chance >= last.0 && least >= last.1 && most >= last.2);
+            assert!(chance <= 100 && least <= most && most <= 5);
+            last = (chance, least, most);
+        }
+
         let r53 = recipes()
             .iter()
             .find(|r| r.level(Craft::Smithing) == 53 && r.involved().count() == 1)
             .unwrap();
-        let full = 3.0 * (3.0 - 6.2f64.ln()) / 5.0;
-        for (broke, want) in [(false, full), (true, full / 2.0)] {
+        let trials = 20_000;
+        // The share of syntheses that raise Smithing from `skill`, and the
+        // least and the most they do.
+        let sample = |skill: u16, percent: u16, broke: bool| {
             let mut rec = Record::default();
-            let mut ups = 0;
+            let (mut ups, mut least, mut most) = (0, 9, 0);
             for _ in 0..trials {
-                rec.skill = [0; CRAFTS];
-                rec.skill[Craft::Smithing.index()] = 500;
-                rec.rank[Craft::Smithing.index()] = 5;
-                if !rec.skill_up(r53, broke, 100, CraftLimit::Retail).is_empty() {
-                    ups += 1;
+                rec = rec.with(Craft::Smithing, skill, 9);
+                for change in rec.skill_up(r53, broke, percent, CraftLimit::None) {
+                    if let Change::Gain { amount, .. } = change {
+                        ups += 1;
+                        least = least.min(amount);
+                        most = most.max(amount);
+                    }
                 }
             }
-            let got = f64::from(ups) / trials as f64;
-            assert!((got - want).abs() < 0.02, "{broke} {got} {want}");
+            (f64::from(ups) / f64::from(trials), least, most)
+        };
+        let near = |got: f64, want: f64| assert!((got - want).abs() < 0.02, "{got} {want}");
+        // One level under, five, ten.
+        let one = sample(520, 100, false);
+        near(one.0, 0.65);
+        assert_eq!((one.1, one.2), (1, 2));
+        let five = sample(480, 100, false);
+        near(five.0, 0.85);
+        assert_eq!((five.1, five.2), (1, 4));
+        let ten = sample(430, 100, false);
+        assert_eq!(ten, (1., 1, 5));
+        // The Settings rate scales the chance, up to certain; a break
+        // halves it.
+        near(sample(480, 50, false).0, 0.425);
+        assert_eq!(sample(480, 200, false).0, 1.);
+        near(sample(480, 100, true).0, 0.425);
+        // At the recipe's level and over it: never, at any rate.
+        for skill in [530, 531, 600, 900] {
+            assert_eq!(sample(skill, 1000, false).0, 0.);
         }
-        // Eleven levels over the recipe: no rise.
-        let mut rec = Record::default().with(Craft::Woodworking, 130, 1);
-        assert_eq!(rec.skill_up(&r, false, 1000, CraftLimit::Retail), vec![]);
+        // Just under: it may pass the level by what is left of the roll.
+        near(sample(529, 100, false).0, 0.65);
         // Too hard: more than 15 levels under the recipe.
         let hard = recipes()
             .iter()
@@ -1735,7 +1818,7 @@ mod tests {
         let top = recipes()
             .iter()
             .filter(|r| r.involved().count() == 1)
-            .find(|r| r.level(Craft::Cooking) >= 100)
+            .find(|r| r.level(Craft::Cooking) == 110)
             .unwrap()
             .clone();
         // Smithing 110.0 holds all 40.0 points: a Cooking rise past 70
@@ -1946,7 +2029,8 @@ mod tests {
     }
 
     /// Every synthesis craft can reach 110 from what the supplies sell and
-    /// the recipes make (no recipe gap over 15 levels on the way).
+    /// the recipes make (no recipe gap over 15 levels on the way, and one of
+    /// level 110: a craft rises only under its recipe's level).
     #[test]
     fn every_synthesis_craft_reaches_110_from_supplies() {
         let mut have: std::collections::HashSet<u16> = items()
@@ -1985,12 +2069,40 @@ mod tests {
             levels.sort_unstable();
             levels.dedup();
             assert!(levels[0] <= 5, "{c:?} starts at {}", levels[0]);
-            assert!(*levels.last().unwrap() >= 99, "{c:?} tops at {levels:?}");
+            assert_eq!(levels.last(), Some(&110), "{c:?} tops at {levels:?}");
             assert!(
                 levels.windows(2).all(|w| w[1] - w[0] <= 15),
                 "{c:?} {levels:?}"
             );
         }
+    }
+
+    /// Every craft has a guild master, each a person of his zone.
+    #[test]
+    fn guild_masters_stand_where_the_table_says() {
+        assert_eq!(guild_masters().len(), 10);
+        for c in Craft::ALL {
+            assert!(guild_masters().iter().any(|m| m.craft == c), "{c:?}");
+        }
+        for m in guild_masters() {
+            assert!(
+                crate::lsb_npcs::area_npcs(m.zone).any(|r| r.name == m.name),
+                "{m:?}"
+            );
+            assert!(!m.place().contains("Area "), "{}", m.place());
+        }
+        let r = Record::default().with(Craft::Smithing, 100, 0);
+        assert!(r.held_back(Craft::Smithing));
+        let advice = r.test_advice(Craft::Smithing).unwrap();
+        assert!(
+            advice.starts_with(&format!("Take a {} to", item_name(16530)))
+                && advice.contains("Mevreauche, Northern San d'Oria (E-6)")
+                && advice.contains("Ghemp, Metalworks"),
+            "{advice}"
+        );
+        assert!(!Record::default()
+            .with(Craft::Smithing, 1100, 10)
+            .held_back(Craft::Smithing));
     }
 
     /// re919: the desynthesis, key-item recipe and guild key-item tables
@@ -2099,7 +2211,7 @@ mod tests {
             .clone();
         let mut rec = Record::default();
         assert!((0..2000).all(|_| matches!(rec.desynth_outcome(&r10), Outcome::Break(_))));
-        // Skill-ups: a flat 5 %, the same broken or not, within the gaps.
+        // Skill-ups: as a synthesis two levels under, broken or not.
         let rate = |broke: bool| {
             let mut ups = 0;
             let mut rec = Record::default();
@@ -2111,8 +2223,8 @@ mod tests {
             }
             f64::from(ups) / 40000.0
         };
-        assert!((rate(false) - 0.05).abs() < 0.01);
-        assert!((rate(true) - 0.05).abs() < 0.01);
+        assert!((rate(false) - 0.7).abs() < 0.02);
+        assert!((rate(true) - 0.7).abs() < 0.02);
     }
 
     /// re919: the extras round-trip, hold key items and only the added

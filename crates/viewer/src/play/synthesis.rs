@@ -1,17 +1,20 @@
-//! re876: the Synthesis menu (main menu "Synthesis", or Y), in the
-//! passage/warp window style. ENGINE layout (the retail window is a crystal
+//! re876: the Synthesis menu (main menu "Synthesis", or Y), in a list of
+//! small rows (`Modal::Synthesis`). ENGINE layout (the retail window is a crystal
 //! slot and eight material slots dragged from the bag; this keeps the same
 //! choices in a list):
 //! - the crystal and the eight material slots (Enter: pick from what the
 //!   bag and the crafting satchel hold), Synthesize (the recipe they make,
-//!   `world_core::crafting::find`), Clear;
+//!   `world_core::crafting::find`), Synthesize all (the same again until
+//!   the materials run out; the host runs it, `CraftIntent::SynthesizeAll`,
+//!   and the row then stops it), Clear;
 //! - Repeat last synthesis: the first row once something was made this
 //!   session (also the chat line's `/lastsynth`);
-//! - Recipes: by craft, the recipes near the craft's level (attemptable
-//!   and still raising it); Enter fills the slots, buying what is missing
+//! - Recipes: by craft, the recipes near the craft's level (a recipe over
+//!   it raises the skill); Enter fills the slots, buying what is missing
 //!   from the crafting supplies first when they sell all of it;
 //! - Crafts and guild ranks: each craft's skill and rank; Enter hands in
-//!   the rank test item; the renounceable crafts' rows below (re877:
+//!   the rank test item (its line names the guild master who takes it
+//!   too); the renounceable crafts' rows below (re877:
 //!   only with the Settings craft skill limit at Retail);
 //! - Satchel: the crafting items outside the catalog; Enter sells one, U
 //!   eats a food or uses a medicine (`world_core::meals`).
@@ -66,14 +69,16 @@ pub(super) struct SynthesisMenu {
 
 const CRYSTAL_ROW: usize = 0;
 const SYNTH_ROW: usize = 9;
-const CLEAR_ROW: usize = 10;
-const RECIPES_ROW: usize = 11;
-const CRAFTS_ROW: usize = 12;
-const SATCHEL_ROW: usize = 13;
+/// Synthesize all; while the host does, Stop.
+const SYNTH_ALL_ROW: usize = 10;
+const CLEAR_ROW: usize = 11;
+const RECIPES_ROW: usize = 12;
+const CRAFTS_ROW: usize = 13;
+const SATCHEL_ROW: usize = 14;
 /// re919: the Desynthesis row of the main page.
-const DESYNTH_ROW: usize = 14;
+const DESYNTH_ROW: usize = 15;
 /// The Repeat row, first on the main page once there is one to repeat.
-const REPEAT_ROW: usize = 15;
+const REPEAT_ROW: usize = 16;
 /// re919: the Guild key items row of the Crafts page.
 const KEY_ITEMS_ROW: usize = 30;
 /// The most rows a list page shows (row ids are bytes).
@@ -248,7 +253,11 @@ impl PlayState {
         let row = |id: usize, label: String, blocker: Option<String>| ServiceChoice {
             id: id as u8,
             label,
-            blocker,
+            // The row is small: the reason alone.
+            blocker: blocker.map(|b| {
+                b.strip_prefix("Synthesis canceled. ")
+                    .map_or_else(|| b.clone(), str::to_string)
+            }),
         };
         match menu.page {
             SynthPage::Main => {
@@ -296,8 +305,26 @@ impl PlayState {
                         Some(r) => format!("Synthesize: {}", r.summary()),
                         None => "Synthesize".into(),
                     },
-                    blocker,
+                    blocker.clone(),
                 ));
+                v.push(match self.craft_session.run {
+                    Some(run) => row(
+                        SYNTH_ALL_ROW,
+                        format!("Stop synthesizing ({} done)", run.done),
+                        None,
+                    ),
+                    None => {
+                        let count = menu
+                            .crystal
+                            .zip(recipe)
+                            .map_or(0, |(c, r)| self.synthesis_count(r, c));
+                        row(
+                            SYNTH_ALL_ROW,
+                            format!("Synthesize all ({count})"),
+                            blocker.or_else(|| self.synthesis_run_blocker().map(str::to_string)),
+                        )
+                    }
+                });
                 v.push(row(
                     CLEAR_ROW,
                     "Clear the crystal and materials".into(),
@@ -553,15 +580,21 @@ impl PlayState {
             SynthPage::RecipeCrafts => ("Recipes".into(), "Enter: the craft's recipes".into()),
             SynthPage::Recipes(c) => (
                 format!("{} recipes", c.label()),
-                "Enter: fill the slots (buying what is missing)".into(),
+                "Enter: fill the slots (buying what is missing) | A recipe over your level raises it: the farther over, the faster".into(),
             ),
             SynthPage::Crafts => (
                 "Crafts and guild ranks".into(),
-                if self.craft_limit().is_retail() {
-                    "Enter: hand in the rank test item | Renounce: back to Craftsman 70.0".into()
-                } else {
-                    "Enter: hand in the rank test item".into()
-                },
+                format!(
+                    "Enter: hand in the rank test item{}{}",
+                    if self.craft_limit().is_retail() {
+                        " | Renounce: back to Craftsman 70.0"
+                    } else {
+                        ""
+                    },
+                    rows.get(usize::from(selected))
+                        .and_then(|r| Craft::decode(r.id).ok())
+                        .map_or_else(String::new, |c| format!(" | {}", self.guild_line(c)))
+                ),
             ),
             SynthPage::Satchel => (
                 "Crafting satchel".into(),
@@ -584,12 +617,23 @@ impl PlayState {
         if let Some(notice) = &self.notice {
             lines.insert(0, notice.clone());
         }
-        Some(Modal::Warp {
+        Some(Modal::Synthesis {
             title,
             lines,
             selected,
             rows,
         })
+    }
+    /// What the selected craft's next rank needs and who takes it.
+    fn guild_line(&self, c: Craft) -> String {
+        match self.crafts.test_advice(c) {
+            Some(advice) => format!("{advice}, or hand it in here"),
+            None => format!(
+                "{} guild master: {}",
+                c.label(),
+                craft::guild_master_places(c)
+            ),
+        }
     }
     /// The main page on its row `row`.
     fn synth_main(&mut self, row: usize) {
@@ -659,36 +703,58 @@ impl PlayState {
             .collect();
         let notice = (!pushed.is_empty()).then(|| pushed.join(" "));
         // A resolved synthesis is shown on the player (`synth_show`).
-        if let CraftIntent::Synthesize { crystal, recipe } = intent {
-            if changed {
-                // The Repeat row comes in above the others.
-                if self.last_synthesis.is_none() {
-                    if let Some(m) = &mut self.synthesis_menu {
-                        m.selected += 1;
-                    }
-                }
-                self.last_synthesis = Some((recipe, crystal));
-            }
-            let request = crate::synth_show::Request::of(
-                crystal,
-                self.battle.entries().iter().filter(fresh).map(|e| &e.kind),
-            );
-            if request.is_some() {
-                self.synthesis_shown = request;
-                let mut lines = self.battle.entries().iter().filter(fresh);
-                self.synthesis_result = lines.next().map(|first| ResultLines {
-                    first: first.sequence,
-                    last: lines.next_back().map_or(first.sequence, |e| e.sequence),
-                    notice: notice.clone(),
-                    until: None,
-                });
+        if !self.observe_synthesis() {
+            self.set_logged_notice(notice);
+        }
+        changed
+    }
+    /// Take up a synthesis the host resolved since the last look (asked
+    /// for, or the next of a run): its result waits for the show and is the
+    /// menu's notice. `false`: there was none.
+    fn observe_synthesis(&mut self) -> bool {
+        let made = self.craft_session.made;
+        let seen = std::mem::replace(&mut self.synthesis_seen, made.map(|m| m.serial));
+        let Some(made) = made.filter(|m| seen != Some(m.serial)) else {
+            return false;
+        };
+        // A result still held shows now.
+        self.release_synthesis_result(u64::MAX);
+        // The Repeat row comes in above the others.
+        if self.last_synthesis.is_none() {
+            if let Some(m) = &mut self.synthesis_menu {
+                m.selected += 1;
             }
         }
+        self.last_synthesis = Some((made.recipe, made.crystal));
+        let lines = || {
+            self.battle
+                .entries()
+                .iter()
+                .filter(|e| (made.first..=made.last).contains(&e.sequence))
+                .map(|e| &e.kind)
+        };
+        let notice = Some(
+            lines()
+                .map(crate::battle_log::craft_notice)
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
+        let request = crate::synth_show::Request::of(made.crystal, lines());
+        if request.is_some() {
+            self.synthesis_shown = request;
+            self.synthesis_result = Some(ResultLines {
+                first: made.first,
+                last: made.last,
+                notice: notice.clone(),
+                until: None,
+            });
+        }
         self.set_logged_notice(notice);
-        changed
+        true
     }
     /// The synthesis resolved since the last call, for the show.
     pub fn take_synthesis_shown(&mut self) -> Option<crate::synth_show::Request> {
+        self.observe_synthesis();
         self.synthesis_shown.take()
     }
     /// The show of the synthesis just taken holds its result's log lines
@@ -759,6 +825,23 @@ impl PlayState {
                         m.crystal = None;
                     }
                     done
+                }
+                SYNTH_ALL_ROW if self.craft_session.run.is_some() => {
+                    self.synth_command(CraftIntent::StopSynthesis)
+                }
+                SYNTH_ALL_ROW => {
+                    let (Some(c), Some(r)) = (menu.crystal, self.synth_recipe(&menu)) else {
+                        self.set_notice(Some(craft::Cancel::BadRecipe.text().into()));
+                        return false;
+                    };
+                    if let Some(why) = self.synthesis_run_blocker() {
+                        self.set_notice(Some(why.into()));
+                        return false;
+                    }
+                    self.synth_command(CraftIntent::SynthesizeAll {
+                        recipe: r.id,
+                        crystal: c,
+                    })
                 }
                 REPEAT_ROW => self.repeat_synthesis(),
                 CLEAR_ROW => {
@@ -1006,7 +1089,7 @@ impl PlayState {
     pub(super) fn synthesis_hit(&mut self, shown: &Modal, hit: Hit) -> bool {
         match hit {
             Hit::PassageAction(id)
-                if matches!(shown, Modal::Warp { rows, .. }
+                if matches!(shown, Modal::Synthesis { rows, .. }
                     if rows.iter().any(|r| r.id == id && r.blocker.is_none())) =>
             {
                 if let Some(menu) = self.synthesis_menu {
@@ -1156,11 +1239,11 @@ mod tests {
     fn the_synthesis_menu_buys_fills_and_synthesizes_a_recipe() {
         let mut play = crafting_play(0);
         play.open_synthesis();
-        let Some(Modal::Warp { title, rows, .. }) = play.game_modal() else {
+        let Some(Modal::Synthesis { title, rows, .. }) = play.game_modal() else {
             panic!("synthesis menu missing");
         };
         assert_eq!(title, "Synthesis");
-        assert_eq!(rows.len(), 15);
+        assert_eq!(rows.len(), 16);
         assert_eq!(rows[SYNTH_ROW].blocker.as_deref(), Some("Choose a crystal"));
         // Recipes > Woodworking > Arrowwood Lumber (level 2): no logs and
         // no gil: the row says what it costs.
@@ -1169,7 +1252,7 @@ mod tests {
         }
         play.key(KeyCode::Enter, false);
         play.key(KeyCode::Enter, false);
-        let Some(Modal::Warp { title, rows, .. }) = play.game_modal() else {
+        let Some(Modal::Synthesis { title, rows, .. }) = play.game_modal() else {
             panic!("recipes missing");
         };
         assert_eq!(title, "Woodworking recipes");
@@ -1197,7 +1280,7 @@ mod tests {
         }
         play.key(KeyCode::Enter, false);
         assert_eq!(play.crafts.satchel.count(688), 1);
-        let Some(Modal::Warp {
+        let Some(Modal::Synthesis {
             title, rows, lines, ..
         }) = play.game_modal()
         else {
@@ -1210,7 +1293,7 @@ mod tests {
         assert!(rows[SYNTH_ROW].blocker.is_none(), "{:?}", rows[SYNTH_ROW]);
         play.key(KeyCode::Enter, false);
         assert_eq!(play.inventory.count(Item::WindCrystal), 11);
-        let Some(Modal::Warp { lines, .. }) = play.game_modal() else {
+        let Some(Modal::Synthesis { lines, .. }) = play.game_modal() else {
             panic!("main page missing");
         };
         assert!(
@@ -1236,7 +1319,7 @@ mod tests {
             }
             play.key(KeyCode::Enter, false);
             play.key(KeyCode::Enter, false);
-            let Some(Modal::Warp { rows, .. }) = play.game_modal() else {
+            let Some(Modal::Synthesis { rows, .. }) = play.game_modal() else {
                 panic!("recipes missing");
             };
             let at = rows
@@ -1286,6 +1369,79 @@ mod tests {
         play.hold_synthesis_result(500);
         play.release_synthesis_result(u64::MAX);
         assert!(play.battle_rows(8).iter().any(result));
+    }
+
+    /// "Synthesize all (N)" makes each in turn, shows each result, and its
+    /// row stops the run; the last one made can be repeated.
+    #[test]
+    fn synthesize_all_shows_every_result_and_stops_from_its_row() {
+        let mut play = crafting_play(10_000);
+        let recipe = craft::recipes()
+            .iter()
+            .find(|r| r.name == "Arrowwood Lumber" && r.crystal == Item::WindCrystal as u16)
+            .unwrap();
+        for (id, n) in recipe.materials() {
+            assert!(play.synth_command(CraftIntent::Buy {
+                item: id,
+                count: 9 * n
+            }));
+        }
+        play.open_synthesis();
+        let menu = play.synthesis_menu.as_mut().unwrap();
+        menu.crystal = Some(Item::WindCrystal as u16);
+        menu.slots = recipe.ingredients;
+        let all = |play: &PlayState| {
+            play.synthesis_rows(&play.synthesis_menu.unwrap())
+                .into_iter()
+                .find(|r| usize::from(r.id) == SYNTH_ALL_ROW)
+                .unwrap()
+        };
+        assert_eq!(all(&play).label, "Synthesize all (9)");
+        assert_eq!(all(&play).blocker, None);
+        assert!(play.synthesis_action(SYNTH_ALL_ROW));
+        assert_eq!(all(&play).label, "Stop synthesizing (1 done)");
+        assert!(play.take_synthesis_shown().is_some());
+        assert!(play.take_synthesis_shown().is_none(), "shown once");
+        assert!(play.repeat_blocker().is_none());
+        for _ in 0..310 {
+            play.update(Vec2::ZERO, 1. / 60.);
+        }
+        // The next one's result is taken up without a command.
+        play.set_notice(None);
+        assert!(play.take_synthesis_shown().is_some());
+        assert!(play
+            .notice
+            .as_ref()
+            .is_some_and(|n| n.contains("synthesized") || n.contains("failed")));
+        assert_eq!(all(&play).label, "Stop synthesizing (2 done)");
+        assert!(play.synthesis_action(SYNTH_ALL_ROW));
+        assert!(all(&play).label.starts_with("Synthesize all ("));
+        assert!(play.notice.as_ref().unwrap().contains("You stop."));
+    }
+
+    /// The Crafts page names the guild master of the selected craft.
+    #[test]
+    fn the_crafts_page_names_the_guild_master() {
+        let mut play = super::super::tests::campaign_play(world_core::jobs::Job::Warrior, |cp| {
+            cp.crafts = craft::Record::default().with(Craft::Smithing, 100, 0);
+        });
+        play.open_synthesis();
+        play.synth_go(SynthPage::Crafts, 0);
+        let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
+        let mut said = vec![];
+        for at in 0..rows.len() {
+            play.synthesis_menu.as_mut().unwrap().selected = at as u16;
+            let Some(Modal::Synthesis { lines, .. }) = play.game_modal() else {
+                panic!("crafts page missing");
+            };
+            said.push(lines.join(" "));
+        }
+        let smith = said.iter().find(|l| l.contains("Mevreauche")).unwrap();
+        assert!(
+            smith.contains("Take ") && smith.contains("Ghemp"),
+            "{smith}"
+        );
+        assert!(said.iter().any(|l| l.contains("guild master: Faulpie")));
     }
 
     /// Opt-in capture of the Synthesis menu, a synthesis with its skill-up
@@ -1353,7 +1509,7 @@ mod tests {
             .write_png(&out.join(format!("{name}.png")))
             .unwrap();
             let lines = match play.game_modal() {
-                Some(Modal::Warp {
+                Some(Modal::Synthesis {
                     title, lines, rows, ..
                 }) => {
                     let mut v = vec![title];
@@ -1529,14 +1685,8 @@ mod tests {
         }
         play.key(KeyCode::Escape, false);
         play.open_synthesis();
-        for _ in 0..RECIPES_ROW {
-            play.key(KeyCode::ArrowDown, false);
-        }
-        play.key(KeyCode::Enter, false);
-        play.key(KeyCode::Enter, false);
+        play.synth_go(SynthPage::Recipes(Craft::Woodworking), 0);
         capture(&play, "19-recipes-with-key-items", false);
-        play.key(KeyCode::Escape, false);
-        play.key(KeyCode::Escape, false);
         play.synth_go(SynthPage::Crafts, 0);
         let rows = play.synthesis_rows(&play.synthesis_menu.unwrap());
         let at = rows
@@ -1659,7 +1809,7 @@ mod tests {
                 play.key(KeyCode::ArrowDown, false);
             }
             play.key(KeyCode::Enter, false);
-            let Some(Modal::Warp {
+            let Some(Modal::Synthesis {
                 title, lines, rows, ..
             }) = play.game_modal()
             else {
