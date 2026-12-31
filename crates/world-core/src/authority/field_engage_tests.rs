@@ -353,3 +353,71 @@ fn leaping_lizzy_comes_up_for_her_placeholder() {
     h.advance(1. / 60.).unwrap();
     assert_eq!(h.state.encounter_target_blocker(LIZZY), None);
 }
+
+/// A tester's report: a monster stood at the top of a cliff for ever while
+/// the player shot it from below. It comes down; and one that cannot reach
+/// the player at all goes home.
+#[test]
+fn a_monster_held_at_a_cliff_comes_down_or_gives_up() {
+    let build = |top: f32| {
+        let mut h = roaming();
+        let quad = |x0: f32, x1: f32, y0: f32, y1: f32| {
+            [
+                [[x0, y0, -60.], [x1, y1, 60.], [x1, y1, -60.]],
+                [[x0, y0, -60.], [x0, y0, 60.], [x1, y1, 60.]],
+            ]
+        };
+        // The monster's half at 0, the player's at `top`, a cliff between.
+        h.state.collision = std::sync::Arc::new(CollisionWorld::new(
+            quad(-60., 6., 0., 0.)
+                .into_iter()
+                .chain(quad(6., 6.01, 0., top))
+                .chain(quad(6.01, 60., top, top)),
+        ));
+        for n in h.area_navigation.values_mut() {
+            *n = crate::navigation::Navigator::with_radius(
+                h.state.collision.clone(),
+                HOME,
+                Vec::new(),
+                16.,
+            );
+        }
+        h.state.player.position = HOME + Vec3::new(3., 0., 0.);
+        assert!(send(&mut h, Command::SelectTarget(Some(ID))));
+        assert!(engage_actions::provoke(
+            &mut h.state,
+            crate::practice::Opponent::Area(ID)
+        ));
+        h.state.player.position = Vec3::new(10., top, 15.);
+        h
+    };
+    let run = |h: &mut Authority, ticks: usize| {
+        let at = h.state.player.position;
+        for _ in 0..ticks {
+            h.state.player.position = at;
+            h.state.auto_attack = None;
+            h.state.health.hp = h.state.resource_caps().hp;
+            if let Some(round) = &mut h.state.practice {
+                round.player_hp = h.state.health.hp;
+            }
+            h.advance(1. / 60.).unwrap();
+        }
+    };
+    let mut down = build(-12.);
+    run(&mut down, 60 * 8);
+    let at = down.state.area_motion.pose(ID).unwrap().position;
+    assert!((at.y + 12.).abs() < 0.01, "{at}");
+    assert!(down.state.practice.is_some_and(|r| r.active()));
+    let mut up = build(12.);
+    run(&mut up, 60 * 20);
+    assert!(up.state.practice.is_some_and(|r| r.active()));
+    run(&mut up, 60 * 14);
+    assert!(up
+        .state
+        .practice
+        .is_some_and(|r| r.outcome == crate::practice::Outcome::Stopped));
+    assert!(up.state.area_motion.returning(ID));
+    run(&mut up, 60 * 6);
+    let at = up.state.area_motion.pose(ID).unwrap().position;
+    assert!(at.distance(HOME) < 0.1, "{at}");
+}

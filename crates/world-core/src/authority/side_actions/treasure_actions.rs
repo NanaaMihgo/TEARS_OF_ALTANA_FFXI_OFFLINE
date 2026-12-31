@@ -54,12 +54,16 @@ pub(super) fn markers(
 fn square(h: &bt::Hunt, n: u8) -> String {
     let [x, y, z] = h.sites[usize::from(n)];
     let at = glam::Vec3::new(x, -y, z);
-    crate::map_grid::grid(h.zone, at)
-        .and_then(|g| g.square(at))
-        .map_or_else(
-            || format!("x {x:.0}, z {z:.0}"),
-            |square| format!("square {square} of the map"),
-        )
+    let Some(map) = crate::map_grid::map_at(h.zone, at) else {
+        return format!("x {x:.0}, z {z:.0}");
+    };
+    match map.grid.square(at) {
+        Some(square) if crate::map_grid::maps(h.zone).len() > 1 => {
+            format!("square {square} of map {}", map.number)
+        }
+        Some(square) => format!("square {square} of the map"),
+        None => format!("x {x:.0}, z {z:.0}"),
+    }
 }
 
 pub(super) fn words(state: &State, zone: u16, id: u32) -> String {

@@ -523,6 +523,21 @@ fn quests(state: &State) -> Vec<Hint> {
                     Who::Holding(String::new())
                 } else if step.fell {
                     Who::Holding(step.target.clone())
+                } else if let Some(call) = &step.call {
+                    // The object that calls them, or the first that stands.
+                    let count = ledger.count(c);
+                    let foe = (0..call.foes.len())
+                        .find(|n| call.called(count) && !call.fell(count, *n))
+                        .map(|n| call.foes[n]);
+                    foe.map_or_else(
+                        || {
+                            quest_log::points()
+                                .iter()
+                                .find(|p| p.zone == step.zone && p.name == call.target)
+                                .map_or(Who::Named(call.target.clone()), |p| Who::Id(p.id))
+                        },
+                        Who::Id,
+                    )
                 } else if let Some(id) = step.monster {
                     Who::Id(id)
                 } else {

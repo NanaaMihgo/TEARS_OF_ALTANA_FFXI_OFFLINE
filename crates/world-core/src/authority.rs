@@ -16427,6 +16427,7 @@ impl Authority {
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
+            aggro_actions::give_up(state, &self.area_navigation);
             let admitted = aggro_actions::tick(state);
             // Nyzul Isle: an Archaic Gear that found the character.
             nyzul_actions::aggro(state, &admitted);
@@ -16984,6 +16985,8 @@ impl Authority {
                     .saturating_add(rest_mp_bonus(state));
                 state.magic.recover_rest_amount(amount, caps.mp);
                 if state.party_battle.used() {
+                    let fighting =
+                        state.practice.is_some_and(|r| r.active()) || state.battle_group.active();
                     state.party_battle.recover_without(
                         state.career.party(),
                         std::array::from_fn(|i| {
@@ -16992,6 +16995,7 @@ impl Authority {
                                 .remaining(i as u8 + 1, crate::friendly_afflictions::Effect::Poison)
                                 > 0
                         }),
+                        pulse_amount.filter(|_| !fighting),
                     );
                 } else {
                     state.career.recover_healer_companion_mp_on_rest();

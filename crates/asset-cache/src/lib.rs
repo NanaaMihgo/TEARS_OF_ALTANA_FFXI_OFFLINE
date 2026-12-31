@@ -50,6 +50,7 @@ pub mod lifts;
 pub mod local_path;
 pub mod luopan;
 pub mod mammet;
+pub mod map_sections;
 pub mod mog_house;
 pub mod mog_moogle;
 pub mod monster_models;

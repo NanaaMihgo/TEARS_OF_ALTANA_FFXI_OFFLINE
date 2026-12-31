@@ -35,6 +35,18 @@ impl MzbTerrainMatrix {
             + f(8) * (f(1) * f(6) - f(5) * f(2));
         determinant < 0.
     }
+    /// Which of the zone's area maps the placed piece lies on: five bits of
+    /// the flag word after its transforms (bits 3 to 5, then 26 and 27).
+    /// Derived from the owned files: the numbers are exactly those of the
+    /// client's area map rows in every zone of several maps
+    /// (`world-core/content/map-grids.tsv`); 0 also marks pieces on no map.
+    /// The short layout has no such word.
+    pub fn map_section(&self) -> Option<u8> {
+        (self.words.len() == 48).then(|| {
+            let flags = self.words[41];
+            ((flags >> 3 & 7) | (flags >> 26 & 3) << 3) as u8
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -468,6 +480,7 @@ impl MzbTerrainSource {
                 triangles,
                 triangle_normals,
                 kinds,
+                section: m.map_section(),
             });
         }
         Ok(MzbTerrain { blocks })
