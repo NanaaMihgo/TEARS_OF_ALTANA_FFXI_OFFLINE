@@ -296,11 +296,17 @@ pub fn validate_records(v: Validation<'_>) -> Result<(), String> {
             }
         }
         Phase::Engaged | Phase::Won | Phase::Lost => {
-            let round = v.round.ok_or("Engaged PUP runtime lacks owner round")?;
-            if round.opponent.npc_id() != trial::MENTOR_ACTOR
-                || round.enemy_reference() != Some(owner_reference()?)
-                || round.max_hp() != OWNER_HP
-            {
+            // The area clears a finished fight a few seconds after its end; the
+            // hero may still be on the way to the exit then.
+            if v.round.is_none() && v.trial.progress.running() {
+                return Err("Engaged PUP runtime lacks owner round".into());
+            }
+            let reference = owner_reference()?;
+            if v.round.is_some_and(|round| {
+                round.opponent.npc_id() != trial::MENTOR_ACTOR
+                    || round.enemy_reference() != Some(reference)
+                    || round.max_hp() != OWNER_HP
+            }) {
                 return Err("PUP owner actual reference/resources differ".into());
             }
             let generation = v
@@ -315,7 +321,10 @@ pub fn validate_records(v: Validation<'_>) -> Result<(), String> {
                 return Err("PUP runtime actual Valkeng/effects generation differs".into());
             }
             if v.trial.progress.running() {
-                if v.health.hp == 0 || !round.active() || round.enemy_hp <= OWNER_HP / 4 {
+                if v.health.hp == 0
+                    || v.round
+                        .is_some_and(|r| !r.active() || r.enemy_hp <= OWNER_HP / 4)
+                {
                     return Err("Running PUP runtime retained terminal owner/player outcome".into());
                 }
                 let key = v
@@ -385,11 +394,13 @@ pub fn validate_records(v: Validation<'_>) -> Result<(), String> {
                     return Err("Terminal PUP runtime retained paid channels".into());
                 }
                 if v.trial.progress.phase() == Phase::Won
-                    && (v.health.hp == 0 || round.enemy_hp > OWNER_HP / 4)
+                    && (v.health.hp == 0 || v.round.is_some_and(|r| r.enemy_hp > OWNER_HP / 4))
                 {
                     return Err("PUP victory lacks living actual owner concession".into());
                 }
-                if matches!(round.outcome, Outcome::Active) {
+                if v.round
+                    .is_some_and(|r| matches!(r.outcome, Outcome::Active))
+                {
                     return Err("Terminal PUP runtime retained active owner".into());
                 }
             }

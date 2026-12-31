@@ -325,10 +325,16 @@ impl Effects {
     }
     /// `more` ticks on top of the duration of the effects `which` picks
     /// (`crate::ability_wait::held`).
-    pub(crate) fn lengthen(&mut self, which: impl Fn(&TimedEffect) -> bool, more: u32, now: u64) {
+    pub(crate) fn lengthen(
+        &mut self,
+        which: impl Fn(&TimedEffect) -> bool,
+        more: impl Fn(u32, u32) -> u32,
+        now: u64,
+    ) {
         for r in self.rows.iter_mut().filter(|r| r.spell != 0 && which(r)) {
             if let Ok(s) = Spell::decode(r.spell) {
-                crate::ability_wait::hold(&mut r.remaining, duration(s), more, now);
+                let own = duration(s);
+                crate::ability_wait::hold(&mut r.remaining, own, more(r.actor, own), now);
             }
         }
     }

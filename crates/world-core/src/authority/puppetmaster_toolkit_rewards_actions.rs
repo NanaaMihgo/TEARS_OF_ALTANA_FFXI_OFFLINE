@@ -7,13 +7,13 @@ impl State {
             return Some("Puppetmaster earlier-era toolkit policy already adopted");
         }
         if !self.puppetmaster_damage.adopted() {
-            return Some("Adopt Puppetmaster adaptive damage first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.tactical.skills.enabled()
             || !self.real_magic.control_enabled()
             || !self.afflictions.enabled()
         {
-            return Some("Adopt shared combat, control magic and status rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.puppetmaster_rewards.starter_earned() {
             return Some("Earn the starter automaton before adopting earlier-era toolkit policy");

@@ -259,91 +259,6 @@ pub fn scaled_hp(hp: u16, catalog: u8, level: u8) -> u16 {
     (u32::from(hp) * (100 + 4 * gained) / 100).min(u32::from(u16::MAX)) as u16
 }
 
-pub const TRAITS: &str = include_str!("../content/lsb/traits-99.tsv");
-
-/// One retail trait tier that arrives from 76 to 99.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TraitRow {
-    pub job: Job,
-    /// LandSandBoat's trait id.
-    pub trait_id: u16,
-    pub name: &'static str,
-    pub level: u8,
-    pub rank: u8,
-    pub value: i32,
-    /// The value of the same job's highest tier at or below 75 (0: none).
-    pub v75: i32,
-}
-
-pub fn trait_rows() -> &'static [TraitRow] {
-    static DATA: OnceLock<Result<Vec<TraitRow>, String>> = OnceLock::new();
-    DATA.get_or_init(|| parse_traits(TRAITS))
-        .as_ref()
-        .map(|v| v.as_slice())
-        .expect("bundled level-99 traits")
-}
-
-fn parse_traits(source: &'static str) -> Result<Vec<TraitRow>, String> {
-    let mut lines = source.lines().filter(|l| !l.starts_with('#'));
-    if lines.next() != Some("job\ttrait\tname\tlevel\trank\tvalue\tv75\tcontent") {
-        return Err("Unknown level-99 trait header".into());
-    }
-    let mut out = Vec::new();
-    for line in lines {
-        let f: Vec<&'static str> = line.split('\t').collect();
-        if f.len() != 8 {
-            return Err("Malformed level-99 trait row".into());
-        }
-        let job = JOB_KEYS
-            .iter()
-            .position(|k| *k == f[0])
-            .ok_or("Unknown level-99 trait job")?;
-        let row = TraitRow {
-            job: Job::decode(job as u8 + 1)?,
-            trait_id: f[1].parse().map_err(|_| "Invalid trait id")?,
-            name: f[2],
-            level: f[3].parse().map_err(|_| "Invalid trait level")?,
-            rank: f[4].parse().map_err(|_| "Invalid trait rank")?,
-            value: f[5].parse().map_err(|_| "Invalid trait value")?,
-            v75: f[6].parse().map_err(|_| "Invalid trait v75")?,
-        };
-        if !(76..=MAX_LEVEL).contains(&row.level) || row.name.is_empty() {
-            return Err("Level-99 trait outside 76-99".into());
-        }
-        out.push(row);
-    }
-    Ok(out)
-}
-
-/// The engine's own tiers continued past 75 for one (retail trait, job): each
-/// retail tier above 75 becomes the next engine rank, its magnitude the
-/// engine's level-75 `base` scaled by the retail rise (`value / v75`), capped
-/// at `cap`. A trait the job had no retail tier of at 75 is not continued (its
-/// engine scale is unknown). Returns (level, rank, magnitude) in level order.
-pub fn continue_trait(
-    trait_id: u16,
-    job: Job,
-    last_rank: u8,
-    base: u32,
-    cap: u32,
-) -> Vec<(u8, u8, u32)> {
-    let mut out = Vec::new();
-    let mut previous = base;
-    for row in trait_rows()
-        .iter()
-        .filter(|r| r.trait_id == trait_id && r.job == job && r.v75 > 0 && r.value > r.v75)
-    {
-        let value =
-            (u64::from(base) * row.value as u64 / row.v75 as u64).min(u64::from(cap)) as u32;
-        if value <= previous {
-            continue;
-        }
-        previous = value;
-        out.push((row.level, last_rank + out.len() as u8 + 1, value));
-    }
-    out
-}
-
 pub const SPELLS: &str = include_str!("../content/lsb/spells-99.tsv");
 
 /// One retail spell a job learns from 76 to 99.
@@ -405,7 +320,6 @@ pub fn spell_level(id: u16, job: Job) -> Option<u8> {
 pub fn validate_definition() -> Result<(), String> {
     parse_caps(SKILL_CAPS)?;
     parse_growth(GROWTH)?;
-    parse_traits(TRAITS)?;
     parse_spells(SPELLS)?;
     Ok(())
 }

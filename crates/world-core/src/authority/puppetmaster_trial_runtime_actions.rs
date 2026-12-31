@@ -308,7 +308,6 @@ fn owner_weapon_skill(s: &mut State, r: PaidAction) -> Result<(), String> {
                     samurai_normal_tp(
                         (store_tp_bonus(s), &mut s.tactical),
                         s.samurai,
-                        s.career,
                         false,
                         result.actual,
                         runtime::OWNER_CYCLE / 2,

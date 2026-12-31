@@ -895,7 +895,7 @@ pub fn eligibility_with(
         return Some("Earned campaign job required");
     }
     if !skills.enabled() || !skills.extension_enabled() {
-        return Some("Adopt the melee skill extensions first");
+        return Some("Starts by itself once you are out of combat");
     }
     if melee_skills::weapon(bag) != id.family() {
         return Some("Equip the matching weapon family");
@@ -1286,6 +1286,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         }
     }

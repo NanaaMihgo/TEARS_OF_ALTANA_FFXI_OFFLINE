@@ -243,7 +243,7 @@ the most MP. The totals themselves are the engine's, not the original's
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,
-job abilities, two-hour abilities, Corsair rolls, songs, pets, luopans
+job abilities, one-hour abilities, Corsair rolls, songs, pets, luopans
 and runes, with their effects and sounds. A job ability is used on the
 run and during the user's own swing (ENGINE: a swing that has not landed
 starts again after it); a spell or weapon skill needs the user to stand. Monster TP moves for every
@@ -1791,16 +1791,13 @@ storms, Klimaform, Distract, Frazzle, Flurry
 ENGINE: a storm turns the weather for you alone, a companion under Haste II
 has Haste's 15 percent, Addle does not slow casting and Gravity II weighs as
 Gravity does (`authority/kit_spells.rs`).
-Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
-table's value; those of families the engine lacks (critical attack and
-defence bonus, damage limit, tactical parry and guard, skillchain and
-magic burst bonus and others) do not. Of the job abilities learned past
-75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
+Job traits of all levels are under "Job traits" below.
+Of the job abilities learned past 75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
 Curing Waltz V (the waltz path, potency an engine-authored rise over the
 lower tier), and Corsair has Bolter's, Caster's, Tactician's, Allies' and
 Avenger's Rolls with LandSandBoat's powers (movement speed, Fast Cast, TP
 every 3 s, skillchain damage, Counter; no bust penalty, like the older
-rolls). Eight more keep their recasts and effects in one shared record
+rolls). Twenty-five more keep their recasts and effects in one shared record
 beside the save (the `.ja99` sidecar; a save without it loads with
 nothing on recast), at LandSandBoat's levels, recasts and powers: Spirit
 and Soul Jump (Dragoon; Jump's strike on their own recasts, with the
@@ -1808,13 +1805,19 @@ wyvern's attack and TP bonus but not its forced critical hit), Enmity
 Douse (the target's enmity toward you falls to the floor), Manawell (the
 next spell is free) and Spontaneity (the next spell is instant), both on
 the main spell path only, Nether Void (the next Drain or Aspir +50 %),
-Blood Rage (+20 % critical hit rate, 30 s, for you only) and Brazen Rush
+Blood Rage (+20 % critical hit rate, 30 s, for you only), Brazen Rush
 (+100 % double attack falling 10 every 3 s, under the earned-trait melee
-rules). The rest are missing: most need a status or system the engine
-lacks (Sacrosanctity, Palisade, Unbridled Learning, the new blood pacts LandSandBoat gives no numbers for, Courser's,
-Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
-others). Of those whose family exists, Smiting and Restoring Breath, Steady
-Wing, Mana Cede, Tactical Switch and Cooldown need a pet past level 75,
+rules), Perfect Counter, Inner Strength, Sacrosanctity and Asylum (for you
+only), Subtle Sorcery (not its lower enmity), Stymie, Conspirator (its figure
+for a small party), Divine Emblem (not its enmity), Palisade, Overkill,
+Sengikori (the skillchain, not the magic burst), Futae (one tool, not two),
+Issekigan (the parry rate, not its enmity), Fly High, Mana Cede, Astral
+Conduit and Grand Pas (the Finishing Moves stay full). The rest are missing,
+and `ability_book_tests.rs` names each: they need a status or system the
+engine lacks (Unbridled Learning, the new blood pacts LandSandBoat gives no
+numbers for, Courser's, Blitzer's, Miser's and Companion's Rolls and others).
+Of those whose family exists, Smiting and Restoring Breath, Steady
+Wing and Tactical Switch need a pet past level 75,
 and the pets have only their level-75 definitions (a master past 75 calls
 the pet at 75, an engine bound); Healing Breath IV needs breath tiers the
 wyvern does not have; Holy Mist and Blindside would change the blood pact
@@ -1938,11 +1941,49 @@ the experience chain (LandSandBoat's table and timers,
 ENGINE: a support job works at its own level up to the main job's, not at
 half of it, so 99/99 is reached. Its HP and MP still count by half, as the
 original's do, and its attributes by the original's support share. Its
-abilities are open at that level, except the one hour (SP) abilities, those
-bought with merits, and the abilities of Ninja, Blue Mage, Corsair, Dancer,
-Scholar and Bard (songs, dances, rolls, ninjutsu, set spells and
-stratagems), which work for the main job only so far. Alter egos keep a
-support job of half their level.
+abilities, songs, dances, rolls, ninjutsu, set spells and stratagems are open
+at that level. The main job's only are the one hour (SP) abilities, those
+bought with merits, artifact quests, Geomancer's luopan, and what the
+original keeps for it: Composure, both Afflatus, Velocity Shot, Yonin, Innin,
+Call Wyvern, Dismiss, Spirit Link and Conspirator. Alter egos keep a support
+job of half their level.
+
+### Job traits
+
+A job trait works from the moment its level is reached, from the main job and
+from the support job (at the support job's level), with nothing to start and
+nowhere to go. Of one trait only the strongest tier counts, whichever job it
+comes from. The traits of all 22 jobs with their levels and values are in
+`content/lsb/job-trait-book.tsv` (`world_core::trait_book`), LandSandBoat's
+table; what set blue magic gives is in `content/lsb/blue-trait-values.tsv`. A
+trait joins the same sum as worn gear (`State::gear`), so whatever reads a
+piece's bonus reads the trait's too. The Skills window's Traits page (F8)
+lists the ones that count now, with the tier, the job and level that give it
+and what it does. Alertness, Daken and Cardinal Chant are listed but have no
+rule yet.
+
+The level, wait and job of every ability are checked against LandSandBoat's
+table (`ability_book_tests.rs`), which was compared with BG-Wiki's job pages.
+A one hour ability waits one hour. The saved records keep the older, longer
+waits they were made with, and `ability_wait` starts the clock at today's.
+Different still: Deploy and Retrieve wait ten seconds for five, Random Deal
+fifteen minutes for twenty, Mantra five minutes for ten, and Dismiss has no wait
+(five minutes).
+
+The rules a character's jobs bring (traits, abilities, weapon families, the
+Bard's and Puppetmaster's rules) also start by themselves, as soon as nothing
+stands in the way: a fight, a cast or a battlefield first ends
+(`authority/automatic_packs.rs`). A save from before gets them on its first
+frame. What has a price of its own keeps it: merit points, scrolls, quests.
+
+Composure is the main Red Mage's: accuracy by level, enhancing magic on
+yourself three times as long (thirty minutes at most), enspell damage
+threefold, and spell recasts a quarter longer. Elemental Seal gives the next
+elemental, enfeebling or dark spell within a minute 256 magic accuracy.
+Afflatus Solace adds a Stoneskin of a quarter of a cure's power, and Afflatus
+Misery turns the last damage taken into a stronger Cura. Retaliation answers
+two hits in five for three minutes, and slows the stride. Not modelled:
+Solace's Holy and bar spell bonuses and Misery's Banish and accuracy bonuses.
 
 ### Resting
 

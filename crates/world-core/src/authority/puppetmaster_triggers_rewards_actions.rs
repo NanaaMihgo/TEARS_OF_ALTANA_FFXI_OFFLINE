@@ -7,7 +7,7 @@ impl State {
             return Some("Triggered Puppetmaster attachment policy already adopted");
         }
         if !self.puppetmaster_effects.adopted() {
-            return Some("Adopt Puppetmaster attachment mechanics first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.puppetmaster_rewards.starter_earned() {
             return Some("Earn the starter automaton before adopting triggered attachments");

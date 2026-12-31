@@ -412,7 +412,8 @@ fn ready_in(details: &[String]) -> u32 {
             let digits: String = d[at..].chars().take_while(char::is_ascii_digit).collect();
             digits.parse::<u32>().ok()
         })
-        .map_or(0, |s| s * 60)
+        // An SP ability waits an hour of the two its older record writes.
+        .map_or(0, |s| world_core::ability_wait::special_left(s * 60))
 }
 
 /// The seconds left beside the name of every row not ready yet.

@@ -104,8 +104,7 @@ fn divisor(state: &mut State, round: crate::practice::Round, carrier: Spell) -> 
     let bonus = state.dark_seal_resistance_adjustment(carrier, id)
         + bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), carrier);
     let landing = super::magic_landing(state, carrier as u16, round, bonus, false);
-    let divisor = super::magic_divisor(state, landing);
-    state.enfeebling_divisor(u16::from(divisor))
+    u16::from(super::magic_divisor(state, landing))
 }
 
 fn aspir(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String> {

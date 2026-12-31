@@ -136,7 +136,7 @@ impl State {
         if a.effect().is_some_and(|(e, _)| self.job_kit.active(e)) {
             return Some("The effect is already active");
         }
-        let level = crate::melee_skills::career_level(self.career);
+        let level = crate::melee_skills::job_level(self.career, Job::Scholar);
         (self.scholar_state.charges(level) == 0).then_some("No stratagem charge")
     }
     fn jug_blocker(&self) -> Option<&'static str> {
@@ -144,7 +144,7 @@ impl State {
             return Some("Release the current pet first");
         }
         if !self.tactical.skills.enabled() || !self.party_battle.physical.enabled() {
-            return Some("Adopt shared attributes, melee and skill rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         let level = crate::melee_skills::career_level(self.career);
         let ctx = beastmaster_actions::use_context(self, 0);
@@ -186,33 +186,26 @@ impl State {
 }
 
 /// The level a career uses `a` at: its main job's, or its support job's for
-/// an ability no merit teaches. The dances, stratagems, blue magic and rolls
-/// stay with the main job, whose record they need.
+/// an ability no merit teaches.
 pub fn kit_level(c: crate::jobs::Career, a: Ability) -> Option<u8> {
     let d = a.definition();
     if c.main() == Some(d.job) {
         return Some(crate::melee_skills::career_level(c));
     }
-    if d.merit.is_some()
-        || matches!(
-            d.job,
-            Job::Dancer | Job::Scholar | Job::BlueMage | Job::Corsair
-        )
-    {
+    if d.merit.is_some() {
         return None;
     }
-    let rules = crate::job_content::rules_for(c).ok()?;
-    c.support_level_for_selected(rules)
-        .ok()
-        .flatten()
-        .filter(|(job, _)| *job == d.job)
-        .map(|(_, level)| level)
+    Some(crate::melee_skills::job_level(c, d.job)).filter(|level| *level > 0)
 }
 
-/// Whether a career can have a haste of these abilities.
+/// Whether a career can have a haste of these abilities, or a trait that
+/// changes a swing's interval beyond what `weapon_timing` works out.
 pub(super) fn knows_haste(c: crate::jobs::Career) -> bool {
-    c.main() == Some(Job::Dancer)
-        && crate::melee_skills::career_level(c) >= Ability::HasteSamba.definition().level
+    use crate::trait_book::{id, value};
+    crate::melee_skills::job_level(c, Job::Dancer) >= Ability::HasteSamba.definition().level
+        || value(c, id::DESPERATE_BLOWS) > 0
+        || value(c, id::MARTIAL_ARTS)
+            > crate::puppetmaster_toolkit_master::martial_arts_reduction(true, c)
 }
 
 impl Authority {
@@ -361,7 +354,7 @@ fn apply(s: &mut State, a: Ability) -> Result<(Option<crate::practice::Opponent>
         }
         _ if a.stratagem().is_some() => {
             let arts = a.stratagem().ok_or("A stratagem has its Arts")?;
-            let level = crate::melee_skills::career_level(s.career);
+            let level = crate::melee_skills::job_level(s.career, Job::Scholar);
             if !s.scholar_state.spend_charge(arts, level) {
                 return Err("The stratagem's charge went".into());
             }

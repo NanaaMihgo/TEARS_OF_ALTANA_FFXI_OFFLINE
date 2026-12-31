@@ -8874,7 +8874,7 @@ impl Check {
                 if manafont == 0
                     || state.shared_special_recast() != manafont
                     || state.career.benediction_cooldown() != 0
-                    || state.benediction_blocker() != Some("Shared two-hour ability is recovering")
+                    || state.benediction_blocker() != Some("Shared one-hour ability is recovering")
                     || state.action_blocker(world_core::authority::Action::Benediction)
                         != state.benediction_blocker()
                 {
@@ -8899,10 +8899,10 @@ impl Check {
                     || state.magic.mana < mana
                     || state.career.benediction_cooldown() != 0
                     || state.career.manafont_cooldown() > manafont
-                    || state.benediction_blocker() != Some("Shared two-hour ability is recovering")
+                    || state.benediction_blocker() != Some("Shared one-hour ability is recovering")
                 {
                     return Err(format!(
-                        "Shared two-hour recast did not reject Benediction (hp {hp} -> {}, mana {mana} -> {}, recast {}, manafont {}, blocker {:?})",
+                        "Shared one-hour recast did not reject Benediction (hp {hp} -> {}, mana {mana} -> {}, recast {}, manafont {}, blocker {:?})",
                         state.health.hp,
                         state.magic.mana,
                         state.career.benediction_cooldown(),

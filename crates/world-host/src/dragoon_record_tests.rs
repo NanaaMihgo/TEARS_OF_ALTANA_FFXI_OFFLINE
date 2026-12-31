@@ -207,7 +207,8 @@ fn dragoon_paid_link_disk_continue_preserves_master_hp_pet_generation_and_both_c
     assert_eq!(continued.state().health.hp, paid.health.hp);
     assert_eq!(
         continued.state().dragoon.recast(Ability::SpiritLink),
-        paid.dragoon.recast(Ability::SpiritLink) - 60
+        // The record starts at three minutes; the clock at one and a half.
+        paid.dragoon.recast(Ability::SpiritLink) - 90 * 60 - 60
     );
     let before = continued.checkpoint();
     assert!(!send(

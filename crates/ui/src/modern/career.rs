@@ -232,7 +232,7 @@ impl Painter<'_> {
     }
 
     /// `Modal::PartyAbilities`: the party abilities, the ally to use them
-    /// on and the party rules' adoption.
+    /// on.
     pub(super) fn career_party_abilities(&mut self, model: &Model) {
         let Some(Modal::PartyAbilities {
             selected,
@@ -240,7 +240,6 @@ impl Painter<'_> {
             rows,
             friends,
             summary,
-            adoption_blocker,
             ..
         }) = &model.modal
         else {
@@ -325,17 +324,6 @@ impl Painter<'_> {
             );
         }
         self.button(
-            "Adopt party rules",
-            x + 18.,
-            by,
-            190.,
-            30.,
-            adoption_blocker
-                .is_none()
-                .then_some(Hit::AdoptPartyAbilities),
-            false,
-        );
-        self.button(
             "Close",
             x + w - 138.,
             by,
@@ -365,14 +353,12 @@ impl Painter<'_> {
         }
     }
 
-    /// `Modal::WeaponSkills`: the weapon skills, Skillchains and the rules'
-    /// adoption.
+    /// `Modal::WeaponSkills`: the weapon skills and Skillchains.
     pub(super) fn career_weapon_skills(&mut self, model: &Model) {
         let Some(Modal::WeaponSkills {
             selected,
             rows,
             summary,
-            adoption_blocker,
         }) = &model.modal
         else {
             return;
@@ -453,15 +439,6 @@ impl Painter<'_> {
             12.,
             TEXT_DIM,
             3,
-        );
-        self.button(
-            "Adopt WS rules",
-            x + 18.,
-            by,
-            170.,
-            30.,
-            adoption_blocker.is_none().then_some(Hit::AdoptWeaponSkills),
-            false,
         );
         self.text(
             "C Skillchains   F12 Close",
@@ -633,18 +610,11 @@ impl Painter<'_> {
         let Some(Modal::Skills {
             rows,
             page,
-            family_blocker,
-            blade_blocker,
-            defense_blocker,
-            ranged_blocker,
+            first,
             fire_blocker,
             summary,
             attributes,
             combat,
-            attribute_blocker,
-            physical_blocker,
-            trait_blocker,
-            traits_enabled,
         }) = &model.modal
         else {
             return;
@@ -674,6 +644,9 @@ impl Painter<'_> {
             Some(Hit::WeaponSkillsOpen),
             false,
         );
+        if page == 4 {
+            return self.career_traits(rows, *first, summary, (x, y, w, h));
+        }
         // The page's rows.
         let lw = 360.;
         let (lx, ly) = (x + 22., y + 92.);
@@ -690,13 +663,7 @@ impl Painter<'_> {
             self.text(&t, lx, ry, 13.5, TEXT, false);
             after = ry;
         }
-        let reason = match page {
-            1 => blade_blocker,
-            2 => defense_blocker,
-            3 => fire_blocker,
-            4 => trait_blocker,
-            _ => &None,
-        };
+        let reason = fire_blocker.as_ref().filter(|_| page == 3);
         if let Some(reason) = reason {
             self.paragraph(
                 std::slice::from_ref(reason),
@@ -743,63 +710,91 @@ impl Painter<'_> {
             TEXT_DIM,
             if rank.is_some() { 2 } else { 3 },
         );
-        // The page's commands (Classic's labels and enabled states).
+        // The page's own command.
         let by = y + h - 44.;
-        let (adopt, adopt_hit, adopt_ok) = match page {
-            0 => (
-                "Adopt attributes",
-                Hit::AdoptAttributes,
-                attribute_blocker.is_none(),
-            ),
-            1 => (
-                "Adopt families",
-                Hit::AdoptCombatFamilies,
-                family_blocker.is_none(),
-            ),
-            2 => (
-                "Adopt defenses",
-                Hit::AdoptDefenses,
-                defense_blocker.is_none(),
-            ),
-            3 => ("Adopt ranged", Hit::AdoptRanged, ranged_blocker.is_none()),
-            5 => ("Synthesis", Hit::SynthesisOpen, true),
-            6 => ("Combat skills", Hit::SkillsPage(0), true),
-            _ => (
-                if *traits_enabled {
-                    "Traits adopted"
-                } else {
-                    "Adopt traits"
-                },
-                Hit::AdoptJobTraits,
-                trait_blocker.is_none() && !*traits_enabled,
-            ),
-        };
-        self.button(
-            adopt,
-            x + 18.,
-            by,
-            180.,
-            30.,
-            adopt_ok.then_some(adopt_hit),
-            false,
-        );
-        let second = match page {
-            0 => Some((
-                "Adopt melee",
-                Hit::AdoptPhysical,
-                physical_blocker.is_none(),
-            )),
-            1 => Some((
-                "Adopt blades",
-                Hit::AdoptBladeSkills,
-                blade_blocker.is_none(),
-            )),
+        let own = match page {
             3 => Some(("Fire", Hit::FireRanged, fire_blocker.is_none())),
+            5 => Some(("Synthesis", Hit::SynthesisOpen, true)),
             _ => None,
         };
-        if let Some((label, hit, ok)) = second {
-            self.button(label, x + 206., by, 160., 30., ok.then_some(hit), false);
+        if let Some((label, hit, ok)) = own {
+            self.button(label, x + 18., by, 180., 30., ok.then_some(hit), false);
         }
+        self.text("F8/Esc Close", x + 380., by + 20., 12., TEXT_DIM, true);
+        self.button(
+            "Close",
+            x + w - 138.,
+            by,
+            120.,
+            30.,
+            Some(Hit::SkillsClose),
+            false,
+        );
+    }
+
+    /// The Job Traits page: each trait with the job and level that gives it,
+    /// and what it does wrapped below, as many as fit.
+    fn career_traits(
+        &mut self,
+        rows: &[String],
+        first: usize,
+        summary: &String,
+        (x, y, w, h): (f32, f32, f32, f32),
+    ) {
+        let by = y + h - 44.;
+        let (left, width) = (x + 22., w - 44.);
+        let mut top = y + 90.;
+        let mut shown = 0;
+        for row in rows.iter().skip(first) {
+            let (name, from, effect) = crate::game::split_trait(row);
+            let lines = self.wrap(effect, 12.5, width - 12.);
+            let tall = 18. + lines.len() as f32 * 12.5 * 1.35 + 6.;
+            if shown > 0 && top + tall > by {
+                break;
+            }
+            self.text(name, left, top, 14., TEXT_GOLD, true);
+            self.text_right(from, left + width, top, 12.5, TEXT_DIM, false);
+            self.paragraph(
+                &lines,
+                left + 12.,
+                top + 17.,
+                width - 12.,
+                12.5,
+                TEXT,
+                lines.len(),
+            );
+            top += tall;
+            shown += 1;
+        }
+        if rows.is_empty() {
+            self.paragraph(
+                std::slice::from_ref(summary),
+                left,
+                top,
+                width,
+                13.,
+                TEXT_DIM,
+                3,
+            );
+        }
+        self.button(
+            "Previous",
+            x + 18.,
+            by,
+            100.,
+            30.,
+            (first > 0).then_some(Hit::TraitsFrom(first.saturating_sub(shown.max(1)) as u16)),
+            false,
+        );
+        self.button(
+            "Next",
+            x + 126.,
+            by,
+            100.,
+            30.,
+            (first + shown < rows.len()).then_some(Hit::TraitsFrom((first + shown) as u16)),
+            false,
+        );
         self.text("F8/Esc Close", x + 380., by + 20., 12., TEXT_DIM, true);
         self.button(
             "Close",

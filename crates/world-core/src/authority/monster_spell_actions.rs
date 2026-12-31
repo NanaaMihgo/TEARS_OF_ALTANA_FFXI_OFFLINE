@@ -222,7 +222,6 @@ pub(super) fn resolve(
                         samurai_normal_tp(
                             (store_tp_bonus(state), &mut state.tactical),
                             state.samurai,
-                            state.career,
                             false,
                             taken,
                             0,

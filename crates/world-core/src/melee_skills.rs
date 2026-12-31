@@ -262,6 +262,18 @@ pub fn career_level(c: Career) -> u8 {
         .and_then(|j| c.progress(j, crate::job_content::rules_for(c).ok()?).ok())
         .map_or(1, |p| p.level)
 }
+/// The level a career has `job` at: its main job's, or its support job's; 0
+/// for a job it has as neither.
+pub fn job_level(c: Career, job: Job) -> u8 {
+    if c.main() == Some(job) {
+        return career_level(c);
+    }
+    crate::job_content::rules_for(c)
+        .ok()
+        .and_then(|rules| c.support_level_for_selected(rules).ok().flatten())
+        .filter(|(sub, _)| *sub == job)
+        .map_or(0, |(_, level)| level)
+}
 pub fn active_cap(c: Career, s: Skill) -> u16 {
     let main = c.main().map_or(0, |j| cap(j, career_level(c), s));
     let sub = c

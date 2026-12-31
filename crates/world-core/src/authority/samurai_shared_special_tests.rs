@@ -1,4 +1,4 @@
-//! Shared two-hour admission across actual paid job changes and legacy clocks.
+//! Shared one-hour admission across actual paid job changes and legacy clocks.
 use super::samurai_weapon_skill_tests::{fixture, send, step};
 use super::*;
 use crate::{

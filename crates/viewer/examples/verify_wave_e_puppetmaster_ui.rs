@@ -1053,7 +1053,6 @@ fn main() -> Result<(), String> {
             preview.modal = Some(Modal::WeaponSkills {
                 selected: row.id.id(),
                 summary: "Private auxiliary presentation; PUP gated".into(),
-                adoption_blocker: Some("Independent auxiliary adoption shown separately".into()),
                 rows: vec![WeaponSkillChoice {
                     id: row.id.id(),
                     label: row.name.into(),
@@ -1214,7 +1213,6 @@ fn main() -> Result<(), String> {
             preview.modal = Some(Modal::WeaponSkills {
                 selected: 2,
                 summary: "Private PGE Shoulder presentation; PUP gated".into(),
-                adoption_blocker: Some("Gear/master policy shown separately".into()),
                 rows: vec![WeaponSkillChoice {
                     id: 2,
                     label: "Shoulder Tackle".into(),

@@ -21,9 +21,9 @@ impl PlayState {
         let captures = f.captures().into_iter().filter(|c| c.bonus > 0).count();
         let mut out = vec![
             if f.adopted() {
-                "Gear effects adopted; eligible equipped gear supplies its real effects".into()
+                "Worn gear gives its effects".into()
             } else {
-                "Gear effects not adopted; existing earned items and resources are retained".into()
+                "Gear effects have not started".into()
             },
             format!(
                 "Active master gear: HP+{} ACC+{} Lightning resistance+{} | {}",
@@ -154,9 +154,9 @@ impl PlayState {
             _ => return Vec::new(),
         };
         let mut out = vec![if self.puppetmaster_gear_effects.adopted() {
-            "PGE adopted; eligible owned equipped copies supply these effects".into()
+            "Works while you wear it".into()
         } else {
-            "Adopt the gear effect policy at Endracion to activate PGE effects".into()
+            "Earn the starter automaton to activate these effects".into()
         }];
         out.extend(lines.iter().map(|s| (*s).into()));
         out

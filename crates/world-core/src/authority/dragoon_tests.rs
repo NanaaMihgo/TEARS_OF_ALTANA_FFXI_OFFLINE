@@ -1688,7 +1688,7 @@ fn native_queued_impacts_respect_super_jump_and_solo_maat_suspends_support_count
             earned_support(&mut host, Job::Monk);
             host
         };
-        let counter = crate::job_traits::chance(h.state.career, crate::job_traits::Trait::Counter);
+        let counter = crate::trait_book::value(h.state.career, crate::trait_book::id::COUNTER);
         if protected_owner {
             assert_eq!(
                 counter, 0,

@@ -253,7 +253,7 @@ impl State {
                 {
                     Some("Quested Staff study requires an earned level75 main Summoner")
                 } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-                    Some("Adopt weapon skills at your home job station first")
+                    Some("Starts by itself once you are out of combat")
                 } else if self.summoner_rewards.quested_weapon_skill() {
                     Some("Quested Staff study is already complete")
                 } else if self

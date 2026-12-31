@@ -340,7 +340,7 @@ fn parse_momentum(source: &'static str) -> Result<Vec<Definition>, String> {
     ])
 }
 pub fn divine_veil(c: Career) -> bool {
-    c.main() == Some(Job::WhiteMage) && crate::melee_skills::career_level(c) >= 50
+    crate::trait_book::best(c, crate::trait_book::id::DIVINE_VEIL).is_some()
 }
 /// Shared base Convert effect. The caller pays the ordinary ability recast even
 /// when zero MP prevents an exchange, as in the selected historical baseline.
@@ -558,11 +558,19 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(
+        let d = a.definition();
+        crate::ability_wait::today(
             &mut self.actors[0].recasts[a.index()],
-            a.definition().recast.into(),
+            d.label,
+            d.recast.into(),
             less,
         );
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in [Ability::Focus, Ability::Dodge, Ability::Chakra] {
+            self.shorten(a, 0);
+        }
     }
     /// Divine Seal's recast proves its window, so its merit runs the rest down
     /// faster once the window is over.
@@ -1252,7 +1260,7 @@ mod tests {
         assert_eq!(base.remaining(0, Ability::DivineSeal), 3600);
     }
     #[test]
-    fn divine_seal_uses_earned_support_levels_and_divine_veil_is_main_whm50_only() {
+    fn divine_seal_and_divine_veil_use_earned_support_levels() {
         assert!(!eligible(career(Job::WhiteMage, 14), Ability::DivineSeal));
         assert!(eligible(career(Job::WhiteMage, 15), Ability::DivineSeal));
         assert!(!divine_veil(career(Job::WhiteMage, 49)));
@@ -1298,7 +1306,7 @@ mod tests {
         )
         .unwrap();
         assert!(eligible(c, Ability::DivineSeal));
-        assert!(!divine_veil(c));
+        assert!(!divine_veil(c), "a White Mage support of 15");
         c.unlock_first_limit_break().unwrap();
         c.unlock_mountains().unwrap();
         c.unlock_crests().unwrap();

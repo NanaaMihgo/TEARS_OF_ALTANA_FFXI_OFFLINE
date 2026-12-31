@@ -222,7 +222,7 @@ fn admission(s: &State, target: u32, beyond_roster: bool) -> Option<&'static str
         || !s.real_magic.control_enabled()
         || !s.party_abilities.enabled()
     {
-        return Some("Adopt the ordinary physical, control and enmity rules first");
+        return Some("Starts by itself once you are out of combat");
     }
     if s.ambient.enemy(target).is_some_and(|r| r.active()) {
         return None;

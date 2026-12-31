@@ -84,6 +84,13 @@ pub(super) fn row_text_width(art: &FieldArt) -> i32 {
         .map_or(200, |m| m.rect(0).2 - 2 * INSET - HAND_ROOM - 8)
 }
 
+/// The rows of the content window below its title band.
+pub(super) fn row_count(art: &FieldArt) -> usize {
+    art.menu("btlskill").map_or(12, |m| {
+        ((m.rect(0).3 - (LINE + INSET) - 4 - INSET) / LINE).max(1) as usize
+    })
+}
+
 /// The model's HP, MP and TP as the status window shows them.
 pub(super) fn vitals(m: &Model) -> [String; VITALS] {
     [

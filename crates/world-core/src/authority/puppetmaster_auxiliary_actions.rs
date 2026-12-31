@@ -145,7 +145,7 @@ impl State {
             || !self.weapon_skills_available
             || !self.weapon_skills.enabled()
         {
-            return Some("Adopt the complete weapon-skill content first");
+            return Some("Starts by itself once you are out of combat");
         }
         if let Some(reason) = auxiliary::eligibility(
             self.puppetmaster_auxiliary,

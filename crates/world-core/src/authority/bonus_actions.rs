@@ -19,7 +19,19 @@ impl State {
             + self.merit_bonus(m)
             + self.job_point_bonus(m)
             + self.kit_bonus(m)
+            + post75_actions::bonus(self, m)
             + prowess
+            + self.trait_bonus(m)
+            + self.composure_bonus(m)
+    }
+    /// Composure's accuracy, by level.
+    fn composure_bonus(&self, m: Mod) -> i32 {
+        if m == Mod::Accuracy && self.support_abilities.composed() {
+            let level = crate::melee_skills::career_level(self.career);
+            crate::support_abilities::composure_accuracy(level)
+        } else {
+            0
+        }
     }
 }
 

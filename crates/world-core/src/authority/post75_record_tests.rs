@@ -346,3 +346,88 @@ fn a_dragoon_past_seventy_five_calls_the_wyvern() {
     });
     assert!(matches!(sent, Ok(true)), "{sent:?}");
 }
+
+#[test]
+fn the_late_abilities_give_what_they_say() {
+    use crate::gear_mods::Mod;
+    use crate::post75_abilities as late;
+    let gives = |a: Ability, m: Mod| {
+        let mut h = at(a.definition().job, 99);
+        let before = h.state.gear(m);
+        assert!(use_it(&mut h, a), "{a:?}");
+        let more = h.state.gear(m) - before;
+        for _ in 0..a.duration_frames() {
+            late_tick(&mut h.state);
+        }
+        assert_eq!(h.state.gear(m), before, "{a:?} ends");
+        more
+    };
+    fn late_tick(s: &mut State) {
+        s.post75_abilities.tick();
+    }
+    assert_eq!(gives(Ability::PerfectCounter, Mod::Counter), 100);
+    assert_eq!(gives(Ability::InnerStrength, Mod::HpPercent), 100);
+    assert_eq!(gives(Ability::Sacrosanctity, Mod::MagicDefense), 75);
+    assert_eq!(gives(Ability::Asylum, Mod::SleepResist), 98);
+    assert_eq!(gives(Ability::Asylum, Mod::CharmResist), 98);
+    assert_eq!(gives(Ability::SubtleSorcery, Mod::MagicAccuracy), 100);
+    assert_eq!(gives(Ability::Conspirator, Mod::SubtleBlow), 20);
+    assert_eq!(gives(Ability::Conspirator, Mod::Accuracy), 15);
+    assert_eq!(gives(Ability::Sengikori, Mod::SkillchainDamage), 2500);
+    let mut h = at(Job::Paladin, 99);
+    let base = h.state.spell_magic_atk_potency(Spell::Banish, 100);
+    let shield = h.state.block_bonus();
+    assert!(use_it(&mut h, Ability::Palisade));
+    assert_eq!(h.state.block_bonus(), shield + 30);
+    assert!(use_it(&mut h, Ability::DivineEmblem));
+    assert!(h.state.spell_magic_atk_potency(Spell::Banish, 100) > 2 * base);
+    h.state.spend_elemental_seal(Spell::Banish as u16);
+    assert_eq!(h.state.spell_magic_atk_potency(Spell::Banish, 100), base);
+    let mut h = at(Job::Ninja, 99);
+    let parry = h.state.parry_bonus();
+    assert!(use_it(&mut h, Ability::Issekigan));
+    assert_eq!(h.state.parry_bonus(), parry + 25);
+    let mut h = at(Job::RedMage, 99);
+    assert!(use_it(&mut h, Ability::Stymie));
+    let native = Spell::Slow as u16;
+    assert_eq!(h.state.elemental_seal_accuracy(native), 1000);
+    assert_eq!(h.state.elemental_seal_accuracy(Spell::Stone as u16), 0);
+    h.state.spend_elemental_seal(Spell::Stone as u16);
+    assert!(h.state.post75_abilities.active(Ability::Stymie));
+    h.state.spend_elemental_seal(native);
+    assert!(!h.state.post75_abilities.active(Ability::Stymie));
+    // Finishing Moves stay full; the jumps come back after ten seconds.
+    let mut h = at(Job::Dancer, 99);
+    assert!(use_it(&mut h, Ability::GrandPas));
+    wait(&mut h, 1);
+    assert_eq!(
+        h.state.dancer_state.finishing_moves(),
+        crate::dancer::MAX_FINISHING_MOVES
+    );
+    let mut h = at(Job::Dragoon, 99);
+    assert!(use_it(&mut h, Ability::FlyHigh));
+    h.state.post75_abilities.begin(Ability::SoulJump);
+    wait(&mut h, 1);
+    assert!(h.state.post75_abilities.recast(Ability::SoulJump) <= 10 * late::TICKS);
+    // Astral Conduit fills the MP; Mana Cede needs an avatar.
+    let mut h = at(Job::Summoner, 99);
+    h.state.magic.mana = 0;
+    assert_eq!(
+        h.state.post75_ability_blocker(Ability::ManaCede),
+        Some("Call an avatar first")
+    );
+    assert!(use_it(&mut h, Ability::AstralConduit));
+    assert_eq!(h.state.magic.mana, h.state.resource_caps().mp);
+}
+
+#[test]
+fn second_sp_abilities_and_conspirator_stay_with_the_main_job() {
+    use crate::post75_abilities::learned;
+    for a in Ability::ALL {
+        let d = a.definition();
+        assert!(learned(Some(d.job), d.level, None, a));
+        let from_support = learned(Some(Job::Bard), 99, Some((d.job, 99)), a);
+        assert_eq!(from_support, !a.main_only(), "{a:?}");
+        assert!(!a.effect_text().is_empty());
+    }
+}

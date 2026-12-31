@@ -93,7 +93,7 @@ pub fn claim(
     if !next.claim_artifact(piece) {
         return Ok(None);
     }
-    next.validate(75)?;
+    next.validate(crate::post75::MAX_LEVEL)?;
     *bag = next_bag;
     *rt = next;
     Ok(Some(step(piece).item))

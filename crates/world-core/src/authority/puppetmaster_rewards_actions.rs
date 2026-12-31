@@ -29,12 +29,15 @@ impl State {
         {
             Some("Use your campaign main Puppetmaster")
         } else if !self.inventory.expanded() || !self.career.equipment_enabled() {
-            Some("Adopt the expanded campaign equipment first")
+            Some("Starts by itself once you are out of combat")
         } else {
             None
         }
     }
     pub(super) fn puppetmaster_source_blocker(&self, actor: u32) -> Option<&'static str> {
+        if self.packs_anywhere {
+            return None;
+        }
         let expected = if actor == gear::STATION {
             "Endracion"
         } else {
@@ -80,7 +83,7 @@ impl State {
                 return Some("Earn level30 on an existing main job before starter access");
             }
             if !self.inventory.expanded() || !self.career.equipment_enabled() {
-                return Some("Adopt the expanded campaign equipment first");
+                return Some("Starts by itself once you are out of combat");
             }
             let animator = Item::decode(17859).expect("native Animator");
             if self.inventory.count(animator) > 0 || self.storage.count(animator) > 0 {
@@ -265,7 +268,7 @@ impl State {
                 {
                     Some("Quested Fists requires earned mainPUP75")
                 } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-                    Some("Adopt weapon skills at the home station first")
+                    Some("Starts by itself once you are out of combat")
                 } else if self.puppetmaster_rewards.quested_weapon_skill() {
                     Some("Quested Fists study is already complete")
                 } else if self

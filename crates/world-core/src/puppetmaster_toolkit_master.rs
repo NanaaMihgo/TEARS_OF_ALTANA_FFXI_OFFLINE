@@ -1,6 +1,5 @@
 //! PTK-only master traits and native hand-to-hand rows. The earlier WSK/PFD
 //! dictionaries remain frozen; coefficients below are selected offline rules.
-use crate::post75_traits::{self, id};
 use crate::{
     attributes::Attribute,
     inventory::Bag,
@@ -177,7 +176,7 @@ pub fn ws_eligibility(
     let pup_permission = matches!(id, Id::RagingFists | Id::LegacyCombo);
     if !adopted || native.is_none() && !pup_permission {
         return if native.is_some() {
-            Some("Adopt the Puppetmaster toolkit first")
+            Some("Starts by itself once you are out of combat")
         } else {
             weapon_skills::eligibility_with(id, c, bag, skills, mythic)
         };
@@ -204,7 +203,7 @@ pub fn ws_eligibility(
         return Some("Earned campaign job required");
     }
     if !skills.enabled() || !skills.extension_enabled() {
-        return Some("Adopt the melee skill extensions first");
+        return Some("Starts by itself once you are out of combat");
     }
     if melee_skills::weapon(bag) != Skill::HandToHand {
         return Some("Equip the matching weapon family");
@@ -241,34 +240,6 @@ pub fn martial_arts_reduction(adopted: bool, c: Career) -> u16 {
         return legacy;
     }
     legacy.max(tier(pup_level(c), &MARTIAL_ARTS_TIERS))
-}
-pub fn evasion_bonus(adopted: bool, c: Career, legacy_trait: u16) -> u16 {
-    if !adopted {
-        return legacy_trait;
-    }
-    // LandSandBoat's own values to 75; above 75 its tier's (48 at 76).
-    let level = pup_level(c);
-    let native = tier(level, &EVASION_TIERS);
-    legacy_trait.max(post75_traits::retail_or(
-        id::EVASION_BONUS,
-        Job::Puppetmaster,
-        level,
-        native,
-    ))
-}
-pub fn resist_slow(adopted: bool, c: Career, legacy_trait: u8) -> u8 {
-    if !adopted {
-        return legacy_trait;
-    }
-    // The authored 30% continued above 75 by the retail rise.
-    let level = pup_level(c);
-    let native = tier(level, &RESIST_SLOW_TIERS) as u8;
-    legacy_trait.max(post75_traits::scaled_percent(
-        id::RESIST_SLOW,
-        Job::Puppetmaster,
-        level,
-        native,
-    ))
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MasterTiming {
@@ -416,20 +387,4 @@ pub fn identity() -> u64 {
     }
     bytes.extend(AREA_RADIUS.to_bits().to_le_bytes());
     crate::area::fingerprint(&bytes)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    /// Levels 76-99: Evasion Bonus 35 -> the table's 48 at 76, Resist Slow 30%
-    /// x25/20 at 81 (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let pup = |l| post75_traits::career_at(Job::Puppetmaster, l);
-        let eva = |l| evasion_bonus(true, pup(l), 0);
-        assert_eq!([eva(75), eva(76)], [35, 48]);
-        let slow = |l| resist_slow(true, pup(l), 0);
-        assert_eq!([slow(75), slow(80), slow(81)], [30, 30, 37]);
-        assert_eq!(evasion_bonus(false, pup(99), 0), 0);
-    }
 }

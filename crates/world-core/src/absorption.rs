@@ -91,6 +91,14 @@ impl Field {
     pub fn clear_all(&mut self) {
         self.actors = [Barrier::default(); 7];
     }
+    /// `more` ticks on top of the player's Stoneskin of `full`
+    /// (`crate::ability_wait::held`).
+    pub(crate) fn lengthen(&mut self, full: u16, more: u32, now: u64) {
+        let b = &mut self.actors[0];
+        if b.capacity > 0 {
+            crate::ability_wait::hold(&mut b.remaining, full.into(), more, now);
+        }
+    }
     pub fn tick(&mut self) {
         for b in &mut self.actors {
             b.remaining = b.remaining.saturating_sub(1);

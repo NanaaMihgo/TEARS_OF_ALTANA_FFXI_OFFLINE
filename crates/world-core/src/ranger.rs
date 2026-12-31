@@ -1,7 +1,6 @@
 //! Authored offline pre-2010 Ranger, with one paid snapshot over the unchanged
 //! projectile and ranged-WS records. The authority owns inventory, geometry,
 //! final damage and saved random draws. No completion ever debits again.
-use crate::post75_traits::{self, id};
 use crate::{
     inventory::Item,
     jobs::{Career, Job},
@@ -95,13 +94,13 @@ pub const DEFINITIONS: [Definition; 10] = [
     def(Ability::StealthShot, "Stealth Shot", 75, 60, 300),
 ];
 /// re788: the trait line as it read before re788 (the RNG1 record binds
-/// this identity; see `retail_traits::frozen_source`).
+/// this identity; see `trait_book::frozen_source`).
 const RE788_FROZEN: [(&str, &str); 1] = [(
     "trait resistpoison 20 40 60 percent20-per-tier strongest-once",
     "trait resistpoison 5 25 50 75 percent20-per-tier strongest-once",
 )];
 pub fn identity() -> u64 {
-    crate::area::fingerprint(&crate::retail_traits::frozen_source(SOURCE, &RE788_FROZEN))
+    crate::area::fingerprint(&crate::trait_book::frozen_source(SOURCE, &RE788_FROZEN))
 }
 pub fn validate_definition() -> Result<(), String> {
     let mut lines = SOURCE
@@ -744,7 +743,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {
@@ -884,36 +890,6 @@ fn recoverable(item: Item) -> bool {
 fn scale(n: u16, percent: u16) -> u16 {
     (u32::from(n) * u32::from(percent) / 100).min(u32::from(u16::MAX)) as u16
 }
-/// LandSandBoat's values to 75; above 75 its tiers' own values.
-pub fn accuracy_bonus(c: Career) -> u16 {
-    let level = level(c, false);
-    let to_75 = [(10, 10), (30, 22), (50, 35), (70, 48)]
-        .into_iter()
-        .filter(|(l, _)| level >= *l)
-        .map(|(_, n)| n)
-        .max()
-        .unwrap_or(0);
-    post75_traits::retail_or(id::ACCURACY_BONUS, Job::Ranger, level, to_75)
-}
-pub fn rapid_shot(c: Career) -> u8 {
-    [(1, 5), (15, 10), (30, 15), (45, 20), (60, 25), (75, 30)]
-        .into_iter()
-        .filter(|(l, _)| level(c, false) >= *l)
-        .map(|(_, n)| n)
-        .max()
-        .unwrap_or(0)
-}
-/// re788: retail levels (LandSandBoat 20/40/60), the authored 20% per tier;
-/// above 75 continued by the retail rise.
-pub fn resist_poison(c: Career) -> u8 {
-    let level = level(c, false);
-    let base = crate::retail_traits::levels(Job::Ranger, crate::retail_traits::Trait::ResistPoison)
-        .into_iter()
-        .filter(|l| level >= *l)
-        .count() as u8
-        * 20;
-    post75_traits::scaled_percent(id::RESIST_POISON, Job::Ranger, level, base)
-}
 pub fn wide_scan_radius(c: Career) -> u16 {
     [(1, 75), (20, 100), (40, 125), (60, 150)]
         .into_iter()
@@ -940,19 +916,6 @@ pub fn recycle_chance(c: Career, m: Merits) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: the retail tiers continue the families (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let rng = |l| post75_traits::career_at(Job::Ranger, l);
-        let acc = |l| accuracy_bonus(rng(l));
-        assert_eq!(
-            [acc(75), acc(85), acc(86), acc(95), acc(96)],
-            [48, 48, 60, 60, 73]
-        );
-        // Resist Poison: the authored 60% x25/20 at 81.
-        assert_eq!(resist_poison(rng(80)), 60);
-        assert_eq!(resist_poison(rng(81)), 75);
-    }
     fn career(job: Job, n: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(job, crate::campaign::Campaign::SanDoria).unwrap();
@@ -998,12 +961,7 @@ mod tests {
         assert_eq!(Ability::EagleEyeShot.menu_id(), 330);
         assert_eq!(Ability::StealthShot.menu_id(), 339);
         assert!(Ability::decode(11).is_err());
-        assert_eq!(accuracy_bonus(c), 48);
-        assert_eq!(rapid_shot(c), 30);
-        // re788: retail tiers 20/40/60.
-        assert_eq!(resist_poison(c), 60);
         assert_eq!(wide_scan_radius(c), 150);
-        assert_eq!(accuracy_bonus(career(Job::Warrior, 75)), 0);
         assert!(!eligible(c, Ability::FlashyShot, Merits::default()));
         assert_eq!(
             snapshot_percent(

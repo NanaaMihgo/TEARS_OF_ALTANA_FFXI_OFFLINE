@@ -70,7 +70,7 @@ impl PlayState {
             id:479+a as u16,label:a.label().into(),blocker:online(self.dragoon_ability_blocker(a)),cancel_blocker:Some("Paid recast remains spent".into()),details:vec![
                 format!("Level {} | Ready in {}s",a.definition().level,self.dragoon.recast(a).div_ceil(60)),
                 match a {
-                    drg::Ability::SpiritSurge=>"Absorb your wyvern's current strength, HP and TP; shares the two-hour recast",
+                    drg::Ability::SpiritSurge=>"Absorb your wyvern's current strength, HP and TP; shares the one-hour recast",
                     drg::Ability::CallWyvern=>"Main only; call one wyvern when your pet slot is empty",
                     drg::Ability::Dismiss=>"Dismiss your wyvern; full HP makes Call Wyvern ready again",
                     drg::Ability::AncientCircle=>"Protect nearby party members against dragons",

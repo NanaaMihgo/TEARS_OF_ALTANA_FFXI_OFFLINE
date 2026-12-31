@@ -31,6 +31,13 @@ pub(crate) fn split_rank(combat: &str) -> (&str, Option<String>) {
     }
 }
 
+/// A Job Traits row's name, its job and level, and what it does.
+pub(crate) fn split_trait(row: &str) -> (&str, &str, &str) {
+    let (head, effect) = row.split_once('\n').unwrap_or((row, ""));
+    let (name, from) = head.split_once('\t').unwrap_or((head, ""));
+    (name, from, effect)
+}
+
 /// "Sword 34 / 40" as a row: the name, then the figures right-aligned.
 fn skill_row(text: &str) -> BoardRow {
     let split = text
@@ -51,7 +58,7 @@ fn skill_row(text: &str) -> BoardRow {
 impl GameHud {
     /// Skills: the attributes and the combat line in the status window,
     /// the page's skills in the middle, the page's commands (weapon
-    /// skills, the next page, its two adopt commands) on the right, the
+    /// skills, the next page, its own) on the right, the
     /// summary and the page's reason on the help line.
     pub(super) fn retail_skills_ready(&self, m: &Model) -> bool {
         matches!(&m.modal, Some(Modal::Skills { .. }))
@@ -62,18 +69,11 @@ impl GameHud {
     pub(super) fn retail_skills(&mut self, m: &Model, screen: (u32, u32)) {
         let Some(Modal::Skills {
             page,
-            family_blocker,
-            blade_blocker,
-            defense_blocker,
-            ranged_blocker,
             fire_blocker,
             attributes,
             combat,
-            attribute_blocker,
-            physical_blocker,
-            trait_blocker,
-            traits_enabled,
             rows,
+            first,
             summary,
         }) = &m.modal
         else {
@@ -99,57 +99,12 @@ impl GameHud {
             5 => "Magic skills",
             _ => "Base skills",
         };
-        let adopt = match page {
-            // Shortened to fit the command window.
-            0 => (
-                "Adopt stats",
-                Hit::AdoptAttributes,
-                attribute_blocker.is_none(),
-            ),
-            1 => (
-                "Adopt families",
-                Hit::AdoptCombatFamilies,
-                family_blocker.is_none(),
-            ),
-            2 => (
-                "Adopt defenses",
-                Hit::AdoptDefenses,
-                defense_blocker.is_none(),
-            ),
-            3 => ("Adopt ranged", Hit::AdoptRanged, ranged_blocker.is_none()),
-            5 => ("Synthesis", Hit::SynthesisOpen, true),
-            6 => ("Base skills", Hit::SkillsPage(0), true),
-            _ => (
-                if *traits_enabled {
-                    "Traits adopted"
-                } else {
-                    "Adopt traits"
-                },
-                Hit::AdoptJobTraits,
-                trait_blocker.is_none() && !*traits_enabled,
-            ),
+        let own = match page {
+            3 => Some(("Fire", Hit::FireRanged, fire_blocker.is_none())),
+            5 => Some(("Synthesis", Hit::SynthesisOpen, true)),
+            _ => None,
         };
-        let second = match page {
-            0 => (
-                "Adopt melee",
-                Hit::AdoptPhysical,
-                physical_blocker.is_none(),
-            ),
-            1 => (
-                "Adopt blades",
-                Hit::AdoptBladeSkills,
-                blade_blocker.is_none(),
-            ),
-            3 => ("Fire", Hit::FireRanged, fire_blocker.is_none()),
-            _ => ("Base skills", Hit::SkillsPage(0), true),
-        };
-        let reason = match page {
-            1 => blade_blocker,
-            2 => defense_blocker,
-            3 => fire_blocker,
-            4 => trait_blocker,
-            _ => &None,
-        };
+        let reason = (page == 3).then(|| fire_blocker.clone()).flatten();
         // The name and job above the fields; the combat figures are in the
         // middle window under the skills.
         let info = vec![(m.name.clone(), WHITE), (m.job.clone(), WHITE)];
@@ -160,11 +115,62 @@ impl GameHud {
                 Hit::SkillsPage(if page < 6 { page + 1 } else { 0 }),
                 true,
             ),
-            (adopt.0.to_string(), adopt.1, adopt.2),
         ];
-        // The second command, unless it repeats the next page's.
-        if !commands.iter().any(|(_, hit, _)| *hit == second.1) {
-            commands.push((second.0.to_string(), second.1, second.2));
+        commands.extend(own.map(|(label, hit, ready)| (label.to_string(), hit, ready)));
+        if !matches!(page, 0 | 3 | 6) {
+            commands.push(("Base skills".into(), Hit::SkillsPage(0), true));
+        }
+        let mut list: Vec<BoardRow> = Vec::new();
+        let mut more = (false, false);
+        if page == 4 {
+            // As many traits as the window holds, each with what it does
+            // wrapped under it.
+            let (width, room) = self.field_art.as_ref().map_or((200, 12), |art| {
+                (
+                    super::board::row_text_width(art) - 8,
+                    super::board::row_count(art),
+                )
+            });
+            let mut shown = 0;
+            for row in rows.iter().skip(*first) {
+                let (name, from, effect) = split_trait(row);
+                let lines = match &self.field_art {
+                    Some(art) => art.wrap(effect, width),
+                    None => vec![effect.to_string()],
+                };
+                if shown > 0 && list.len() + 1 + lines.len() > room {
+                    break;
+                }
+                list.push(BoardRow {
+                    value: from.to_string(),
+                    tint: GOLD,
+                    ..BoardRow::text(name)
+                });
+                list.extend(lines.into_iter().map(|l| BoardRow::text(format!("  {l}"))));
+                shown += 1;
+            }
+            more = (*first > 0, first + shown < rows.len());
+            commands.push((
+                "Previous".into(),
+                Hit::TraitsFrom(first.saturating_sub(shown.max(1)) as u16),
+                more.0,
+            ));
+            commands.push((
+                "Next".into(),
+                Hit::TraitsFrom((first + shown) as u16),
+                more.1,
+            ));
+        } else {
+            list.extend(rows.iter().map(|r| skill_row(r)));
+            list.push(BoardRow::text(""));
+            list.extend(
+                split_line(combat, GOLD)
+                    .into_iter()
+                    .map(|(l, tint)| BoardRow {
+                        tint,
+                        ..BoardRow::text(l)
+                    }),
+            );
         }
         self.retail_board(
             screen,
@@ -173,25 +179,13 @@ impl GameHud {
                 vitals: vitals(m),
                 attributes: Some(attributes.clone()),
                 title: title.into(),
-                rows: rows
-                    .iter()
-                    .map(|r| skill_row(r))
-                    .chain(std::iter::once(BoardRow::text("")))
-                    .chain(
-                        split_line(combat, GOLD)
-                            .into_iter()
-                            .map(|(l, tint)| BoardRow {
-                                tint,
-                                ..BoardRow::text(l)
-                            }),
-                    )
-                    .collect(),
+                rows: list,
                 selected: None,
-                more: (false, false),
+                more,
                 commands,
                 close: Hit::SkillsClose,
                 status: summary.clone(),
-                notice: reason.clone(),
+                notice: reason,
             },
         );
     }
@@ -677,7 +671,6 @@ impl GameHud {
                 selected,
                 rows,
                 summary,
-                adoption_blocker,
             }) => {
                 let at = rows.iter().position(|r| r.id == *selected);
                 let first = at.map_or(0, |s| s / PAGE * PAGE);
@@ -704,11 +697,6 @@ impl GameHud {
                         first + PAGE < rows.len(),
                     ),
                     ("Skillchains".into(), Hit::SkillchainsOpen, true),
-                    (
-                        "Adopt WS rules".into(),
-                        Hit::AdoptWeaponSkills,
-                        adoption_blocker.is_none(),
-                    ),
                 ]);
                 self.list_board(
                     m,
@@ -726,7 +714,6 @@ impl GameHud {
                 rows,
                 friends,
                 summary,
-                adoption_blocker,
                 ..
             }) => {
                 let at = rows.iter().position(|r| r.id == *selected);
@@ -762,11 +749,6 @@ impl GameHud {
                         friend.blocker.is_none(),
                     ));
                 }
-                commands.push((
-                    "Adopt rules".into(),
-                    Hit::AdoptPartyAbilities,
-                    adoption_blocker.is_none(),
-                ));
                 let (status, notice) = readiness(summary, row.map(|r| &r.blocker));
                 let notice = notice.or_else(|| {
                     (member.is_none() && friends.is_empty() && *selected >= 3)

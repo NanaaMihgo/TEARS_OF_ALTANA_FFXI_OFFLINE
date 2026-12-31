@@ -76,9 +76,10 @@ fn puppetmaster_toolkit_evasion_trait_reaches_actual_physical_and_ranged_receive
         let ranged = h.state.player_evasion();
         h.state.puppetmaster_toolkit.adopt();
         let after = crate::physical::player(&h.state);
-        assert_eq!(after.evasion - before.evasion, bonus);
-        assert_eq!(h.state.player_evasion() - ranged, bonus);
-        assert_eq!(after.attack, before.attack);
+        // The trait counts from the level on, whatever else has started.
+        assert_eq!(h.state.gear(crate::gear_mods::Mod::Evasion), bonus);
+        assert_eq!(after.evasion, before.evasion);
+        assert_eq!(h.state.player_evasion(), ranged);
         assert_eq!(after.stats, before.stats);
     }
 }

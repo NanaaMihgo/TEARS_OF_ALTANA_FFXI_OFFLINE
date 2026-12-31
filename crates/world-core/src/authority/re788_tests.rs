@@ -141,7 +141,7 @@ fn dancers_roll_regenerates_and_scholars_roll_feeds_conserve_mp() {
     assert!(s.state.corsair_roll.strength(Effect::ConserveMp) > 0);
     let halved = (0..2000)
         .map(|_| s.state.conserve_mp_cost_percent())
-        .filter(|p| *p == crate::job_traits_extra::CONSERVE_MP_PERCENT)
+        .filter(|p| (50..=93).contains(p))
         .count();
     assert!(halved > 0, "the roll's chance procs");
 }
@@ -150,36 +150,42 @@ fn authority_corsair_period() -> u64 {
 }
 
 #[test]
-fn resist_silence_bind_and_paralyze_shorten_the_players_status() {
+fn resist_silence_and_paralyze_refuse_the_players_status_by_chance() {
     use crate::friendly_afflictions::Effect;
     use crate::jobs::Job;
-    let applied = |job, level, effect| {
-        let mut h = job_at(job, level);
-        assert!(h.state.apply_affliction(0, effect, 600));
-        h.state.afflictions.remaining(0, effect)
-    };
-    let silence = applied(Job::Bard, 4, Effect::Silence);
-    assert_eq!(applied(Job::Bard, 5, Effect::Silence), silence * 90 / 100);
-    assert_eq!(applied(Job::Bard, 65, Effect::Silence), silence * 75 / 100);
-    assert_eq!(
-        applied(Job::Scholar, 70, Effect::Silence),
-        silence * 80 / 100
-    );
-    let paralyze = applied(Job::Corsair, 4, Effect::Paralyze);
-    assert_eq!(
-        applied(Job::Corsair, 65, Effect::Paralyze),
-        paralyze * 75 / 100
-    );
-    // NIN Resist Bind (the monster-move Bind path reads this value).
-    let nin = |l| crate::retail_traits::resist_bind(job_at(Job::Ninja, l).state.career);
-    assert_eq!([nin(9), nin(10), nin(50), nin(70)], [0, 10, 20, 25]);
-    // Resist Slow is carried with no consumer (nothing slows the player).
-    let slow = |job, l| crate::retail_traits::resist_slow(job_at(job, l).state.career);
-    assert_eq!([slow(Job::Summoner, 60), slow(Job::Dancer, 55)], [20, 15]);
+    use crate::trait_book::{at, id};
+    for (job, effect, trait_id) in [
+        (Job::Bard, Effect::Silence, id::RESIST_SILENCE),
+        (Job::Corsair, Effect::Paralyze, id::RESIST_PARALYZE),
+    ] {
+        // Refused in 2000 tries, and how long one that lands holds.
+        let tried = |level| {
+            let mut h = job_at(job, level);
+            let mut refused = 0;
+            for _ in 0..2000 {
+                let mut one = h.state.clone();
+                if one.apply_affliction(0, effect, 600) {
+                    assert_eq!(one.afflictions.remaining(0, effect), 600);
+                } else {
+                    refused += 1;
+                }
+                h.state.tactical.skills.roll(100);
+            }
+            refused
+        };
+        assert_eq!(tried(4), 0);
+        let percent = u32::from(at(job, 65, trait_id));
+        assert!(percent > 0);
+        let (refused, mean) = (tried(65), percent * 20);
+        assert!(
+            (mean / 2..mean * 3 / 2).contains(&refused),
+            "{job:?} {refused} {mean}"
+        );
+    }
 }
 
 #[test]
-fn dancer_evasion_accuracy_and_scholar_mp_traits_reach_their_consumers() {
+fn dancer_evasion_reaches_the_players_evasion() {
     use crate::jobs::Job;
     let evasion = |l| {
         let h = job_at(Job::Dancer, l);
@@ -188,29 +194,6 @@ fn dancer_evasion_accuracy_and_scholar_mp_traits_reach_their_consumers() {
     assert_eq!(evasion(14), 0);
     assert_eq!(evasion(15), 10);
     assert_eq!(evasion(75), 35);
-    let dnc = |l| crate::retail_traits::dancer_accuracy(job_at(Job::Dancer, l).state.career);
-    assert_eq!([dnc(29), dnc(30), dnc(60)], [0, 10, 22]);
-    // DRG Accuracy Bonus II at 60.
-    assert_eq!(
-        [
-            crate::dragoon::accuracy_bonus_for(59),
-            crate::dragoon::accuracy_bonus_for(60)
-        ],
-        [10, 22]
-    );
-    // SMN Clear Mind's fifth tier at 70.
-    assert_eq!(
-        [
-            crate::summoner::clear_mind_percent(69),
-            crate::summoner::clear_mind_percent(70)
-        ],
-        [40, 50]
-    );
-    let sch = |l| crate::retail_traits::scholar_max_mp(job_at(Job::Scholar, l).state.career);
-    assert_eq!([sch(29), sch(30)], [0, 10]);
-    let c29 = job_at(Job::Scholar, 29).state.career;
-    let c30 = job_at(Job::Scholar, 30).state.career;
-    assert!(crate::resources::caps(c30).mp > crate::resources::caps(c29).mp * 110 / 100);
 }
 
 #[test]

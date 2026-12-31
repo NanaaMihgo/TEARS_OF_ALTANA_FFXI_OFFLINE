@@ -1,6 +1,5 @@
 //! Authored offline pre-2010 Samurai. Authority owns real TP, accepted costs,
 //! geometry, actual impacts and saved randomness; decoding never grants TP.
-use crate::post75_traits::{self, id};
 use crate::{
     jobs::{Career, Job},
     party::Member,
@@ -49,6 +48,15 @@ impl Ability {
     }
     pub fn definition(self) -> &'static Definition {
         &DEFINITIONS[self.index()]
+    }
+    /// The level the ability opens at: Sekkanoki at 40, as BG-Wiki and
+    /// LandSandBoat have it, where the record's own table says 60.
+    pub fn level(self) -> u8 {
+        if self == Self::Sekkanoki {
+            40
+        } else {
+            self.definition().level
+        }
     }
     pub fn label(self) -> &'static str {
         self.definition().label
@@ -102,13 +110,13 @@ const DEMONS: [(u32, u32); 8] = [
     (96, 2),
 ];
 /// re788: the trait line as it read before re788 (the SAM1 record binds
-/// this identity; see `retail_traits::frozen_source`).
+/// this identity; see `trait_book::frozen_source`).
 const RE788_FROZEN: [(&str, &str); 1] = [(
     "trait resistblind 5 25 45 65 percent20-per-tier strongest-once",
     "trait resistblind 5 25 50 75 percent20-per-tier strongest-once",
 )];
 pub fn identity() -> u64 {
-    crate::area::fingerprint(&crate::retail_traits::frozen_source(SOURCE, &RE788_FROZEN))
+    crate::area::fingerprint(&crate::trait_book::frozen_source(SOURCE, &RE788_FROZEN))
 }
 pub fn validate_definition() -> Result<(), String> {
     let mut lines = SOURCE
@@ -227,7 +235,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
             a,
             Ability::MeikyoShisui | Ability::Shikikoyo | Ability::BladeBash
         ),
-    ) >= a.definition().level
+    ) >= a.level()
         && match a {
             Ability::Shikikoyo => m.shikikoyo > 0,
             Ability::BladeBash => m.blade_bash > 0,
@@ -614,13 +622,13 @@ impl State {
             0
         })
     }
-    pub fn demon_intimidation(self, c: Career, demon: bool) -> u8 {
+    pub fn demon_intimidation(self, demon: bool) -> u8 {
         if !demon {
             0
         } else if self.active(Ability::WardingCircle) {
             25
         } else {
-            demon_killer(c)
+            0
         }
     }
     pub fn anticipate(
@@ -817,7 +825,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {
@@ -983,46 +998,6 @@ impl State {
 fn scale(n: u16, p: u16) -> u16 {
     (u32::from(n) * u32::from(p) / 100).min(u32::from(u16::MAX)) as u16
 }
-/// Above 75 every family here continues its level-75 magnitude by the retail
-/// rise (`post75_traits::scaled`; Store TP's is LandSandBoat's own 25).
-pub fn store_tp(c: Career) -> u8 {
-    let level = level(c, false);
-    let base = [(10, 10), (30, 15), (50, 20), (70, 25)]
-        .into_iter()
-        .filter(|(l, _)| level >= *l)
-        .map(|(_, v)| v)
-        .max()
-        .unwrap_or(0);
-    post75_traits::scaled_percent(id::STORE_TP, Job::Samurai, level, base)
-}
-pub fn zanshin(c: Career) -> u8 {
-    let level = level(c, false);
-    let base = [(20, 20), (35, 30), (50, 40), (75, 50)]
-        .into_iter()
-        .filter(|(l, _)| level >= *l)
-        .map(|(_, v)| v)
-        .max()
-        .unwrap_or(0);
-    post75_traits::scaled_percent(id::ZANSHIN, Job::Samurai, level, base)
-}
-pub fn demon_killer(c: Career) -> u8 {
-    let level = level(c, false);
-    if level >= 25 {
-        post75_traits::scaled_percent(id::DEMON_KILLER, Job::Samurai, level, 10)
-    } else {
-        0
-    }
-}
-/// re788: retail levels (LandSandBoat 5/25/45/65), the authored 20% per tier.
-pub fn blind_resistance(c: Career) -> u8 {
-    let level = level(c, false);
-    let base = crate::retail_traits::levels(Job::Samurai, crate::retail_traits::Trait::ResistBlind)
-        .into_iter()
-        .filter(|l| level >= *l)
-        .count() as u8
-        * 20;
-    post75_traits::scaled_percent(id::RESIST_BLIND, Job::Samurai, level, base)
-}
 pub fn ikishoten(c: Career, m: Merits) -> u16 {
     if level(c, true) >= 75 && m.validate().is_ok() {
         u16::from(m.ikishoten) * 30
@@ -1060,26 +1035,6 @@ pub fn native_level(c: Career) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: the retail tiers continue the families (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let sam = |l| post75_traits::career_at(Job::Samurai, l);
-        // Resist Blind 80% x30/25 at 81; Demon Killer 10% x10/8 at 86.
-        assert_eq!(
-            [blind_resistance(sam(80)), blind_resistance(sam(81))],
-            [80, 96]
-        );
-        assert_eq!([demon_killer(sam(85)), demon_killer(sam(86))], [10, 12]);
-        // Store TP 25 -> the table's 30 at 90; Zanshin 50% x50/45 at 95.
-        assert_eq!(
-            [store_tp(sam(75)), store_tp(sam(89)), store_tp(sam(90))],
-            [25, 25, 30]
-        );
-        assert_eq!(
-            [zanshin(sam(75)), zanshin(sam(94)), zanshin(sam(95))],
-            [50, 50, 55]
-        );
-    }
     fn career(level: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(Job::Samurai, crate::campaign::Campaign::SanDoria)
@@ -1117,9 +1072,9 @@ mod tests {
         let c = career(75);
         assert_eq!(Ability::MeikyoShisui.menu_id(), 350);
         assert_eq!(Ability::BladeBash.menu_id(), 358);
-        assert_eq!(Ability::Sekkanoki.definition().level, 60);
+        assert_eq!(Ability::Sekkanoki.level(), 40);
         assert!(!eligible(
-            career(59),
+            career(39),
             Ability::Sekkanoki,
             Default::default()
         ));
@@ -1133,9 +1088,6 @@ mod tests {
             ..r
         })));
         assert!(!is_demon(Some(cat.actor(0x010650bd).unwrap().reference)));
-        assert_eq!(store_tp(c), 25);
-        assert_eq!(zanshin(c), 50);
-        assert_eq!(blind_resistance(c), 80);
         assert!(Merits {
             ikishoten: 5,
             overwhelm: 5,

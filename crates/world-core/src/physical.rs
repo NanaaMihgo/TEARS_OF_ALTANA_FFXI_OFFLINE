@@ -114,6 +114,8 @@ pub struct Fighter {
     pub critical_damage: u8,
     /// Percent taken off a critical hit's added damage (negative: more).
     pub critical_defense: i8,
+    /// Percent the attack may pass the ratio's own cap by (Damage Limit+).
+    pub damage_limit: u8,
     pub immune: bool,
 }
 pub fn skill_accuracy(skill: u16) -> u16 {
@@ -139,6 +141,13 @@ pub fn ratio(attack: u16, defense: u16, attacker: u8, defender: u8, staff: bool)
     (i64::from(attack) * 1000 / i64::from(defense.max(1))
         - 50 * (i64::from(defender) - i64::from(attacker)).max(0))
     .clamp(0, if staff { 2250 } else { 2000 }) as u32
+}
+/// [`ratio`] with the attacker's own cap (Damage Limit+).
+fn ratio_of(a: Fighter, d: Fighter) -> u32 {
+    let cap = if a.staff { 2250 } else { 2000 } * i64::from(100 + a.damage_limit) / 100;
+    (i64::from(a.attack) * 1000 / i64::from(d.defense.max(1))
+        - 50 * (i64::from(d.level) - i64::from(a.level)).max(0))
+    .clamp(0, cap) as u32
 }
 pub fn pdif_bounds(r: u32) -> (u32, u32) {
     // Combat ratios are at most 2250; wider intermediates also keep this public
@@ -195,9 +204,13 @@ fn damage_with_guard_draws(
     let base = (i32::from(a.damage)
         + fstr(a.stats.get(A::Strength), d.stats.get(A::Vitality), a.rank))
     .max(0) as u64;
-    let (low, high) = pdif_bounds(ratio(a.attack, d.defense, a.level, d.level, a.staff));
+    let (low, high) = pdif_bounds(ratio_of(a, d));
     let p = low + pdif_draw.min(1_000_000) * (high - low) / 1_000_000;
-    let p = if critical { (p + 1000).min(3000) } else { p };
+    let p = if critical {
+        (p + 1000).min(3000 * u32::from(100 + a.damage_limit) / 100)
+    } else {
+        p
+    };
     let p = if guard { p.saturating_sub(1000) } else { p };
     let damage = (base * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000;
     let more = if critical {
@@ -263,6 +276,7 @@ fn fighter(
         critical_evasion: 0,
         critical_damage: 0,
         critical_defense: 0,
+        damage_limit: 0,
         immune: false,
     }
 }
@@ -309,9 +323,7 @@ pub fn player(s: &State) -> Fighter {
                 .skills
                 .effective(s.career, Skill::Evasion)
                 .saturating_add(s.group1_merits.evasion_bonus())
-                .saturating_add(s.merits.retail.skill_bonus(Skill::Evasion as u8, s.career))
-                // re788: DNC Evasion Bonus (LandSandBoat's `traits`).
-                .saturating_add(crate::retail_traits::dancer_evasion(s.career)),
+                .saturating_add(s.merits.retail.skill_bonus(Skill::Evasion as u8, s.career)),
         ),
         damage,
         rank,
@@ -332,9 +344,15 @@ pub fn player(s: &State) -> Fighter {
     // add to the weapon's damage and to DEF (`gear_mods`).
     {
         use crate::gear_mods::{add, Mod};
+        let dual = crate::dual_wield::paired(s.career, s.inventory).is_some();
         f.accuracy = add(f.accuracy, s.gear(Mod::Accuracy));
         f.attack = add(f.attack, s.gear(Mod::Attack));
         f.attack = crate::job_traits::scale_up(f.attack, s.side_run.valor.attack());
+        // Smite: two-handed weapons and hand-to-hand, in 256ths.
+        if crate::loadout::two_handed(s.inventory.weapon) || s.weapon_hands() == 2 && !dual {
+            let smite = u32::from(s.trait_value(crate::trait_book::id::SMITE));
+            f.attack = (u32::from(f.attack) * (256 + smite) / 256).min(65535) as u16;
+        }
         f.evasion = add(f.evasion, s.gear(Mod::Evasion));
         f.damage = add(f.damage, s.gear(Mod::Damage) + s.gear(Mod::MainDamage));
         f.defense = add(f.defense, s.gear(Mod::Defense));
@@ -475,6 +493,7 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             f.critical_evasion = s.gear(Mod::CriticalEvasion).clamp(-100, 100) as i8;
             f.critical_damage = s.gear(Mod::CriticalDamage).clamp(0, 100) as u8;
             f.critical_defense = s.gear(Mod::CriticalDefense).clamp(-100, 100) as i8;
+            f.damage_limit = s.trait_value(crate::trait_book::id::DAMAGE_LIMIT).min(100) as u8;
         }
         f.attack = f.attack.saturating_add(gift(m::ATTACK));
         f.defense = f.defense.saturating_add(gift(m::DEFENSE));
@@ -483,25 +502,8 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
     }
     f.critical =
         s.special.actor(id).active() == Some(crate::special_abilities::Ability::MightyStrikes);
-    // Earned traits belong to the player character only; companions are authored
-    // NPCs with their own profiles and no earned career levels.
+    // The player's job traits came with `State::gear` above.
     if id == 0 {
-        let before_evasion = f.evasion;
-        trait_modifiers(
-            s.career,
-            s.party_battle.traits.enabled(),
-            s.party_battle.traits_extra.enabled(),
-            f,
-        );
-        let legacy = f.evasion.saturating_sub(before_evasion);
-        f.evasion =
-            before_evasion.saturating_add(crate::puppetmaster_toolkit_master::evasion_bonus(
-                s.puppetmaster_toolkit.adopted(),
-                s.career,
-                legacy,
-            ));
-        // Rampart is a separate timed effect; the ordinary Defense Bonus family
-        // was combined across main/support jobs once in trait_modifiers.
         f.defense = s.paladin.defense(f.defense);
         f.attack = s
             .dark_knight
@@ -562,14 +564,6 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             if book.buff_active(Buff::ReactorCool) {
                 f.defense = crate::job_traits::scale_up(f.defense, 25);
             }
-            // Spell-set job traits (authored magnitudes per tier).
-            if s.blue_available && s.career.main() == Some(crate::jobs::Job::BlueMage) {
-                let t = book.traits();
-                f.attack = crate::job_traits::scale_up(f.attack, t.attack_percent());
-                f.defense = crate::job_traits::scale_up(f.defense, t.defense_percent());
-                f.evasion = f.evasion.saturating_add(t.evasion());
-                f.accuracy = f.accuracy.saturating_add(t.accuracy());
-            }
         }
         // Gated Ninja stance (authored offline modifiers).
         if let Some(stance) = s.ninja_runtime.stance() {
@@ -581,56 +575,11 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
         f.accuracy = f.accuracy.saturating_add(closed);
         f.evasion = f.evasion.saturating_add(closed);
     } else if let Ok(member) = Member::decode(id) {
-        f.defense = crate::job_traits::scale_up(
-            f.defense,
-            crate::paladin::defense_bonus_for(
-                crate::party_battle::job(member),
-                s.party_battle.level(),
-            ),
-        );
-    }
-}
-/// Applies the strongest earned Attack/Defense Bonus once and the extension's
-/// Evasion Bonus. Dark Knight/Dragoon flat attack and the frozen Warrior
-/// percent compete on their resulting increase, rather than stacking a family.
-/// Frozen six-job adoption stays gated.
-/// Kept separate so the combination is testable without a live authority state.
-pub(crate) fn trait_modifiers(career: Career, enabled: bool, extra_enabled: bool, f: &mut Fighter) {
-    let frozen_attack = if enabled {
-        crate::job_traits::scale_up(
-            f.attack,
-            crate::job_traits::percent(career, crate::job_traits::Trait::AttackBonus),
-        )
-    } else {
-        f.attack
-    };
-    f.attack = frozen_attack.max(f.attack.saturating_add(
-        crate::dark_knight::attack_bonus(career).max(crate::dragoon::attack_bonus(career)),
-    ));
-    // The new DRG family competes with an earned RNG family. Characters with
-    // no DRG tier retain their previous melee-trait policy exactly.
-    // re788: DNC Accuracy Bonus (LandSandBoat's `traits`) is the same family.
-    let dragoon_accuracy =
-        crate::dragoon::accuracy_bonus(career).max(crate::retail_traits::dancer_accuracy(career));
-    if dragoon_accuracy > 0 {
-        f.accuracy = f
-            .accuracy
-            .saturating_add(dragoon_accuracy.max(crate::ranger::accuracy_bonus(career)));
-    }
-    let frozen_defense = if enabled {
-        crate::job_traits::percent(career, crate::job_traits::Trait::DefenseBonus)
-    } else {
-        0
-    };
-    f.defense = crate::job_traits::scale_up(
-        f.defense,
-        frozen_defense.max(crate::paladin::defense_bonus(career)),
-    );
-    if extra_enabled {
-        f.evasion = crate::job_traits_extra::scale_up(
-            f.evasion,
-            crate::job_traits_extra::evasion_bonus_percent(career),
-        );
+        f.defense = f.defense.saturating_add(crate::trait_book::at(
+            crate::party_battle::job(member),
+            s.party_battle.level(),
+            crate::trait_book::id::DEFENSE_BONUS,
+        ));
     }
 }
 /// Authored pre-cutoff approximation; this is not the later 25% ATK/DEF buff.
@@ -737,12 +686,18 @@ pub fn enemy(s: &State, r: Round) -> Fighter {
         f.defense = f.defense.saturating_add(creature_hide(f));
     }
     if dragoon_maat {
-        f.attack = f
-            .attack
-            .saturating_add(crate::dragoon::attack_bonus_for(level));
+        f.attack = f.attack.saturating_add(crate::trait_book::at(
+            Job::Dragoon,
+            level,
+            crate::trait_book::id::ATTACK_BONUS,
+        ));
         f.accuracy = f
             .accuracy
-            .saturating_add(crate::dragoon::accuracy_bonus_for(level))
+            .saturating_add(crate::trait_book::at(
+                Job::Dragoon,
+                level,
+                crate::trait_book::id::ACCURACY_BONUS,
+            ))
             .saturating_add(if dragoon_surge { 25 } else { 0 });
     }
     let magic = s.real_magic.complete_effects();
@@ -925,6 +880,11 @@ pub struct DefenseProfile {
     pub shield: Option<(u8, u16)>,
     /// Percent added to the parry rate after its own bounds (Battuta).
     pub parry_bonus: u8,
+    /// Damage a shield block takes off beyond the shield's own share (Shield
+    /// Def. Bonus).
+    pub shield_bonus: u16,
+    /// Percent added to the shield's block rate (Palisade).
+    pub block_bonus: u8,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DefenseOutcome {
@@ -1000,11 +960,11 @@ pub fn resolve_defended_reported(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                a.accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], a.accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -1033,6 +993,7 @@ pub fn resolve_defended_reported(
         damage = (u32::from(damage)
             * u32::from(100 - crate::defensive_skills::shield_reduction(kind, def))
             / 100) as u16;
+        damage = damage.saturating_sub(p.shield_bonus);
         raw - damage
     } else {
         0
@@ -1060,9 +1021,13 @@ pub fn weapon_skill_damage_with_draws(
     if d.immune {
         return 0;
     }
-    let (low, high) = pdif_bounds(ratio(a.attack, d.defense, a.level, d.level, a.staff));
+    let (low, high) = pdif_bounds(ratio_of(a, d));
     let p = low + pdif_draw.min(1_000_000) * (high - low) / 1_000_000;
-    let p = if critical { (p + 1000).min(3000) } else { p };
+    let p = if critical {
+        (p + 1000).min(3000 * u32::from(100 + a.damage_limit) / 100)
+    } else {
+        p
+    };
     let p = if guard { p.saturating_sub(1000) } else { p };
     ((u64::from(base) * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000)
         .min(u64::from(u16::MAX)) as u16
@@ -1110,11 +1075,11 @@ pub fn resolve_weapon_skill(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                a.accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], a.accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -1136,6 +1101,7 @@ pub fn resolve_weapon_skill(
         damage = (u32::from(damage)
             * u32::from(100 - crate::defensive_skills::shield_reduction(kind, def))
             / 100) as u16;
+        damage = damage.saturating_sub(p.shield_bonus);
         raw - damage
     } else {
         0
@@ -1220,7 +1186,9 @@ fn profile(
         skills,
         eligible,
         shield,
-        parry_bonus: if player { s.battuta_parry() } else { 0 },
+        parry_bonus: if player { s.parry_bonus() } else { 0 },
+        shield_bonus: if player { s.shield_bonus() } else { 0 },
+        block_bonus: if player { s.block_bonus() } else { 0 },
     }
 }
 fn opponent_pose(s: &State, id: u32) -> Option<(glam::Vec3, f32)> {
@@ -1363,11 +1331,11 @@ pub fn resolve_fixed_defended(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -1832,6 +1800,7 @@ mod tests {
                     critical_evasion: 0,
                     critical_damage: 0,
                     critical_defense: 0,
+                    damage_limit: 0,
                     ..a
                 },
                 d,
@@ -1898,6 +1867,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let label = |evasion, defense| {
@@ -2442,175 +2412,5 @@ mod defense_tests {
         assert!(defense_facing(glam::Vec3::ZERO, 0., glam::Vec3::Z));
         assert!(!defense_facing(glam::Vec3::ZERO, 0., -glam::Vec3::Z));
         assert!(!defense_facing(glam::Vec3::ZERO, 0., glam::Vec3::ZERO));
-    }
-}
-
-#[cfg(test)]
-mod trait_tests {
-    use super::*;
-    use crate::jobs::{Career, Job};
-
-    fn career(job: Job) -> Career {
-        let mut c =
-            Career::start_campaign_encounters(job, crate::campaign::Campaign::SanDoria).unwrap();
-        c.award(
-            crate::campaign::progression()
-                .unwrap()
-                .threshold(50)
-                .unwrap(),
-            crate::job_content::rules_for(c).unwrap(),
-        )
-        .unwrap();
-        c
-    }
-
-    fn fighter() -> Fighter {
-        Fighter {
-            level: 50,
-            stats: crate::attributes::Values([10; 7]),
-            damage: 10,
-            rank: 1,
-            attack: 100,
-            defense: 100,
-            accuracy: 100,
-            evasion: 100,
-            staff: false,
-            critical: false,
-            critical_bonus: 0,
-            critical_evasion: 0,
-            critical_damage: 0,
-            critical_defense: 0,
-            immune: false,
-        }
-    }
-
-    #[test]
-    fn attack_and_defense_bonus_apply_only_when_the_pack_is_enabled() {
-        let warrior = career(Job::Warrior);
-        let mut f = fighter();
-        trait_modifiers(warrior, false, false, &mut f);
-        assert_eq!((f.attack, f.defense), (100, 100));
-        trait_modifiers(warrior, true, false, &mut f);
-        // Attack Bonus rank 1 at 30 is +10%; Defense Bonus rank 2 at 45 is +20%.
-        assert_eq!(f.attack, crate::job_traits::scale_up(100, 10));
-        assert_eq!(f.defense, crate::job_traits::scale_up(100, 20));
-        // A job with neither family is unchanged even when enabled.
-        let thief = career(Job::Thief);
-        let mut g = fighter();
-        trait_modifiers(thief, true, false, &mut g);
-        assert_eq!((g.attack, g.defense), (100, 100));
-    }
-
-    #[test]
-    fn evasion_bonus_applies_only_with_the_extension_pack() {
-        let thief = career(Job::Thief);
-        let mut f = fighter();
-        trait_modifiers(thief, false, false, &mut f);
-        assert_eq!(f.evasion, 100);
-        // Thief at 50 has Evasion Bonus rank 3, an authored +20%.
-        trait_modifiers(thief, false, true, &mut f);
-        assert_eq!(f.evasion, crate::job_traits_extra::scale_up(100, 20));
-        // A job without the family is unchanged even when the pack is enabled.
-        let warrior = career(Job::Warrior);
-        let mut g = fighter();
-        trait_modifiers(warrior, false, true, &mut g);
-        assert_eq!(g.evasion, 100);
-    }
-
-    #[test]
-    fn trait_defense_lowers_incoming_damage_through_the_ratio() {
-        let warrior = career(Job::Warrior);
-        let mut defender = fighter();
-        trait_modifiers(warrior, true, false, &mut defender);
-        assert!(defender.defense > 100);
-        let plain = damage_with_draws(fighter(), fighter(), false, 500_000, 0);
-        let traited = damage_with_draws(fighter(), defender, false, 500_000, 0);
-        assert!(
-            traited < plain,
-            "defense bonus did not reduce damage: {traited} vs {plain}"
-        );
-    }
-    fn with_support(main: Job, support: Job) -> Career {
-        let mut c = career(main);
-        assert!(c.accept_elder_memories().unwrap());
-        let mut bag = crate::inventory::Bag::default();
-        for item in crate::support_job::ITEMS {
-            assert!(bag.add(item, 1));
-            assert_eq!(c.trade_elder_memories(&mut bag), Some(item));
-        }
-        assert!(c.observe_support_zone());
-        let context = crate::jobs::ChangeContext {
-            at_job_change_location: true,
-            alive: true,
-            ..Default::default()
-        };
-        c.change_main(support, context, crate::job_content::rules_for(c).unwrap())
-            .unwrap();
-        c.award(
-            crate::campaign::progression()
-                .unwrap()
-                .threshold(25)
-                .unwrap(),
-            crate::job_content::rules_for(c).unwrap(),
-        )
-        .unwrap();
-        c.change_main(main, context, crate::job_content::rules_for(c).unwrap())
-            .unwrap();
-        assert!(c.select_support(Some(support), context).unwrap());
-        assert_eq!(
-            c.support_level_for_selected(crate::job_content::rules_for(c).unwrap())
-                .unwrap(),
-            Some((support, 25))
-        );
-        c
-    }
-    #[test]
-    fn paladin_and_warrior_defense_bonus_use_strongest_main_support_tier_once() {
-        let paladin = with_support(Job::Paladin, Job::Warrior);
-        assert_eq!(crate::paladin::defense_bonus(paladin), 15);
-        assert_eq!(
-            crate::job_traits::percent(paladin, crate::job_traits::Trait::DefenseBonus),
-            10
-        );
-        let mut f = fighter();
-        trait_modifiers(paladin, true, false, &mut f);
-        assert_eq!(
-            f.defense, 115,
-            "PLD/WAR shares one family, not two multipliers"
-        );
-
-        let warrior = with_support(Job::Warrior, Job::Paladin);
-        assert_eq!(crate::paladin::defense_bonus(warrior), 5);
-        let mut f = fighter();
-        trait_modifiers(warrior, true, false, &mut f);
-        assert_eq!(f.defense, 120, "WAR/PLD retains the stronger Warrior tier");
-        let mut f = fighter();
-        trait_modifiers(warrior, false, false, &mut f);
-        assert_eq!(
-            f.defense, 105,
-            "unadopted frozen traits do not suppress new PLD traits"
-        );
-    }
-    #[test]
-    fn dark_knight_and_warrior_attack_bonus_choose_one_earned_family() {
-        let drk_war = with_support(Job::DarkKnight, Job::Warrior);
-        let mut drk = fighter();
-        trait_modifiers(drk_war, true, false, &mut drk);
-        assert_eq!(drk.attack, 135, "level50 Dark Knight earns the flat35 tier");
-        let war_drk = with_support(Job::Warrior, Job::DarkKnight);
-        let mut war = fighter();
-        war.attack = 200;
-        trait_modifiers(war_drk, true, false, &mut war);
-        assert_eq!(
-            war.attack, 220,
-            "Warrior percent wins; no extra support flat10"
-        );
-        let mut unadopted = fighter();
-        unadopted.attack = 200;
-        trait_modifiers(war_drk, false, false, &mut unadopted);
-        assert_eq!(
-            unadopted.attack, 210,
-            "earned support25 contributes only its flat10"
-        );
     }
 }

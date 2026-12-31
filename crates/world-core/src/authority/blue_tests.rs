@@ -1063,10 +1063,7 @@ fn set_spell_pairs_grant_spell_set_traits_on_the_shared_fighter_and_mab() {
     let t = h.state.blue_trait_tiers();
     assert_eq!(t.tier(crate::blue_traits::Trait::AttackBonus), 1);
     assert_eq!(t.tier(crate::blue_traits::Trait::MagicAttackBonus), 1);
-    assert_eq!(
-        crate::physical::player(&h.state).attack,
-        crate::job_traits::scale_up(base.attack, 10)
-    );
+    assert_eq!(crate::physical::player(&h.state).attack, base.attack + 10);
     assert!(h.state.magic_atk_potency(1000) > mab);
     // Unsetting one of the pair drops the tier.
     assert!(send(&mut h, Command::UnsetBlueSpell(native("Uppercut"))));

@@ -534,7 +534,8 @@ fn puppetmaster_master_actions_actual177_two_disk_continues_and_ordinary_travel_
     );
     assert_eq!(
         arrival.puppetmaster.recast(Ability::RoleReversal),
-        role_clock - elapsed
+        // Two minutes, less than the record's five, and the merit's part.
+        role_clock - 150 * 60 - elapsed
     );
     assert_eq!(
         arrival.puppetmaster.recast(Ability::Ventriloquy),
@@ -554,7 +555,7 @@ fn puppetmaster_master_actions_actual177_two_disk_continues_and_ordinary_travel_
     let halfway = capture(&quiet, arrival);
     assert_eq!(
         halfway.puppetmaster.recast(Ability::RoleReversal),
-        role_clock - midpoint
+        role_clock - 150 * 60 - midpoint
     );
     assert_eq!(
         halfway.puppetmaster.recast(Ability::Ventriloquy),

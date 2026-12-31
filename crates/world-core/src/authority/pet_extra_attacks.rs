@@ -84,7 +84,6 @@ fn strike(
     samurai_normal_tp(
         (store_tp_bonus(state), &mut state.tactical),
         state.samurai,
-        state.career,
         true,
         actual,
         delay,
@@ -92,9 +91,8 @@ fn strike(
     );
     if actual > 0 {
         samurai_ws_tp(
-            &mut state.tactical,
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             crate::samurai::ikishoten(state.career, state.samurai_rewards.merits()),
         );
         let skill = crate::melee_skills::weapon(state.inventory);
@@ -153,25 +151,12 @@ pub(super) fn resolve(
         return Ok(());
     }
     if trigger.positive_physical {
-        let double = if state.party_battle.traits.enabled() {
-            crate::job_traits::chance(state.career, crate::job_traits::Trait::DoubleAttack)
-        } else {
-            0
-        };
-        let double = double
-            .saturating_add(
-                state
-                    .summoner_favor_bonus(0, crate::summoner::Summon::Ifrit)
-                    .min(100) as u8,
-            )
+        let double = (state
+            .summoner_favor_bonus(0, crate::summoner::Summon::Ifrit)
+            .min(100) as u8)
             .saturating_add(state.gear_chance(crate::gear_mods::Mod::DoubleAttack))
             .min(100);
-        let triple = if state.party_battle.traits_extra.enabled() {
-            crate::job_traits_extra::triple_attack_chance(state.career)
-        } else {
-            0
-        }
-        .saturating_add(state.gear_chance(crate::gear_mods::Mod::TripleAttack));
+        let triple = state.gear_chance(crate::gear_mods::Mod::TripleAttack);
         // Preserve the existing authored native policy: DA and TA are separate
         // rolls, each admitting one additional strike, with no recursive rolls.
         admitted_strike(state, recipient, trigger, double, false)?;
@@ -189,13 +174,11 @@ pub(super) fn resolve(
             recipient,
             trigger,
             crate::gear_mods::chance(
-                crate::samurai::zanshin(state.career).saturating_add(
-                    state
-                        .merits
-                        .job_points
-                        .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
-                        .min(100) as u8,
-                ),
+                state
+                    .merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
+                    .min(100) as u8,
                 state.gear(crate::gear_mods::Mod::Zanshin),
             ),
             true,
@@ -303,7 +286,7 @@ mod tests {
             .adopt(h.state.career, true)
             .unwrap();
         assert_eq!(
-            crate::job_traits::chance(h.state.career, crate::job_traits::Trait::DoubleAttack),
+            crate::trait_book::value(h.state.career, crate::trait_book::id::DOUBLE_ATTACK),
             10
         );
         assert!(h.state.inventory.add(Item::TerminalAxe, 1));
@@ -523,7 +506,7 @@ mod tests {
             .traits_extra
             .adopt(h.state.career, true)
             .unwrap();
-        assert!(crate::job_traits_extra::triple_attack_chance(h.state.career) > 0);
+        assert!(h.state.trait_value(crate::trait_book::id::TRIPLE_ATTACK) > 0);
         let (recipient, trigger) = hostile(&mut h);
         recover(&mut h);
         let owner_hp = h.state.practice.unwrap().enemy_hp;
@@ -541,7 +524,9 @@ mod tests {
     fn native_kick_requires_the_actual_hand_pair_and_keeps_paid_footwork_delay() {
         let mut h = physical_authority_tests::ranged_fixture(Job::Monk, 75, None, None, 0);
         h.state.party_abilities_available = true;
-        h.state.mnk_toolkit.adopt(h.state.career, true).unwrap();
+        let career = h.state.career;
+        h.state.party_battle.traits.adopt(career, true).unwrap();
+        h.state.mnk_toolkit.adopt(career, true).unwrap();
         assert!(send(
             &mut h,
             Command::UseMnkToolkitAbility(crate::mnk_toolkit::Ability::Footwork)

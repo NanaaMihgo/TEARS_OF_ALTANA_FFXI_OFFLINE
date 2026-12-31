@@ -2607,6 +2607,8 @@ mod defense_secondary_tests {
             eligible: [false, false, true],
             shield: None,
             parry_bonus: 0,
+            shield_bonus: 0,
+            block_bonus: 0,
         };
         let f = Fighter {
             level: 1,
@@ -2623,6 +2625,7 @@ mod defense_secondary_tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let mut expected = None;

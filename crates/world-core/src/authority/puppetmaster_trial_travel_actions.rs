@@ -134,7 +134,7 @@ impl State {
                 .then_some("Independent trial runtime already adopted");
         }
         if !self.puppetmaster_instance.adopted() || !self.puppetmaster_trial_runtime.adopted() {
-            return Some("Explicitly adopt the independent trial runtime first");
+            return Some("Starts by itself once you are out of combat");
         }
         if lineage(self).is_none() {
             return Some("Earn the testimony through a fresh witnessed source victory first");

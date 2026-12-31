@@ -350,6 +350,7 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
                 || s.real_magic.cast().is_some()
                 || s.dark_magic.cast().is_some(),
             ability: s.aggro.ability(now),
+            stealth: s.trait_value(crate::trait_book::id::STEALTH).min(20) as u8,
         };
     }
     let (hp, cap) = crate::party::Member::decode(actor).map_or((0, 1), |m| {
@@ -364,6 +365,7 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
         hp_percent: (u32::from(hp) * 100 / u32::from(cap)).min(100) as u8,
         casting: false,
         ability: false,
+        stealth: 0,
     }
 }
 

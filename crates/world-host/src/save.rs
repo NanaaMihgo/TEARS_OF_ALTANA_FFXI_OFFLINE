@@ -1009,7 +1009,7 @@ impl Snapshot {
         self.bard_rewards.validate()?;
         self.ninja_shadows.validate()?;
         self.ninja_runtime.validate()?;
-        self.blue_book.validate(75)?;
+        self.blue_book.validate(world_core::post75::MAX_LEVEL)?;
         self.corsair_roll.validate()?;
         self.dancer_state.validate()?;
         self.key_items.validate()?;

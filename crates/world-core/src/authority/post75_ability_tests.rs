@@ -189,9 +189,9 @@ fn the_gifts_of_the_modelled_stats_apply_at_ninety_nine() {
     // Samurai: Store TP 2 x 4 on a normal hit, Zanshin.
     let mut h = at(Job::Samurai, 99);
     let store = |h: &Authority| store_tp_bonus(&h.state);
-    assert_eq!(store(&h), 0);
+    let trait_alone = store(&h);
     spend_all(&mut h.state.merits.job_points, Job::Samurai);
-    assert_eq!(store(&h), 8);
+    assert_eq!(store(&h), trait_alone + 8);
     let l = h.state.merits.job_points;
     assert_eq!(l.gift_bonus(m::ZANSHIN, h.state.career), 20);
     // White Mage: Cure Potency 5+5+6+7 (23%).

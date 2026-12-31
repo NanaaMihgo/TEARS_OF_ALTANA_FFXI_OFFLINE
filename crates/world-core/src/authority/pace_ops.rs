@@ -29,6 +29,9 @@ impl State {
         if self.thf.fleeing() {
             stride *= crate::thf_toolkit::FLEE_STRIDE;
         }
+        if self.support_abilities.retaliating() {
+            stride *= crate::support_abilities::RETALIATION_STRIDE;
+        }
         stride *= self.item_uses.stride();
         stride *= self.ailment_stride();
         // Gated Dancer Chocobo Jig.

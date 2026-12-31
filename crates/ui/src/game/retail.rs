@@ -1304,21 +1304,44 @@ pub(super) mod tests {
         Model {
             modal: Some(Modal::Skills {
                 page,
-                family_blocker: None,
-                blade_blocker: None,
-                defense_blocker: None,
-                ranged_blocker: None,
                 fire_blocker: None,
                 attributes: vec!["STR 9".into()],
                 combat: "ATK 1 | DEF 2".into(),
-                attribute_blocker: Some("Not now".into()),
-                physical_blocker: None,
-                trait_blocker: None,
-                traits_enabled: false,
+                first: 0,
                 rows: vec!["Sword 1 / 5".into()],
                 summary: "Summary".into(),
             }),
             ..shop(0, None, false)
+        }
+    }
+
+    /// Job Traits: every trait's effect is wrapped whole, never cut with an
+    /// ellipsis, in both windows, and the rest are a page on.
+    #[test]
+    fn job_traits_wrap_and_page() {
+        let effect = "Your physical damage may rise ten percent higher over the defense.";
+        let mut m = skills(4);
+        let Some(Modal::Skills { rows, first, .. }) = &mut m.modal else {
+            unreachable!()
+        };
+        *rows = (0..40)
+            .map(|i| format!("Trait {i}\tRDM 50\n{effect}"))
+            .collect();
+        *first = 3;
+        for missing in [&[][..], &["btlskill"][..]] {
+            let Some(mut hud) = hud_with_window_records(missing) else {
+                return;
+            };
+            hud.update(m.clone(), (1280, 720), 1.).unwrap();
+            let h = hits(&hud);
+            assert!(h.iter().any(|h| matches!(h, Hit::TraitsFrom(n) if *n > 3)));
+            assert!(h.iter().any(|h| matches!(h, Hit::TraitsFrom(n) if *n < 3)));
+            let shown = hud.visible.join(" ");
+            assert!(shown.contains("Trait 3") && !shown.contains("Trait 2 "));
+            assert!(!shown.contains('\u{2026}'), "{shown}");
+            for word in effect.split_whitespace() {
+                assert!(shown.contains(word), "{word}: {shown}");
+            }
         }
     }
 
@@ -1333,15 +1356,9 @@ pub(super) mod tests {
         assert!(hud.retail_skills_ready(&m));
         hud.update(m, (1280, 720), 1.).unwrap();
         let h = hits(&hud);
-        for hit in [
-            Hit::WeaponSkillsOpen,
-            Hit::SkillsPage(1),
-            Hit::AdoptPhysical,
-            Hit::SkillsClose,
-        ] {
+        for hit in [Hit::WeaponSkillsOpen, Hit::SkillsPage(1), Hit::SkillsClose] {
             assert!(h.contains(&hit), "{hit:?}");
         }
-        assert!(!h.contains(&Hit::AdoptAttributes));
         assert!(hud.visible.iter().any(|l| l == "Combat Skills"));
         assert!(hud.visible.iter().any(|l| l == "Sword"));
         let art = hud.field_art.clone().unwrap();
@@ -1360,7 +1377,7 @@ pub(super) mod tests {
         };
         assert!(!hud.retail_skills_ready(&skills(0)));
         hud.update(skills(0), (1280, 720), 1.).unwrap();
-        assert!(hits(&hud).contains(&Hit::AdoptPhysical));
+        assert!(hits(&hud).contains(&Hit::SkillsPage(1)));
     }
 
     /// Career, Party and the ability pages on the board keep the engine

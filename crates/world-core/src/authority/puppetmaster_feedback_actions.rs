@@ -1325,7 +1325,6 @@ pub(super) fn packet_v2_area(
                         samurai_normal_tp(
                             (store_tp_bonus(s), &mut s.tactical),
                             s.samurai,
-                            s.career,
                             false,
                             actual,
                             p.profile()?.cycle,
@@ -2444,7 +2443,13 @@ mod toolkit_tests {
             let before = crate::physical::player(&a.state);
             a.state.puppetmaster_toolkit.adopt();
             let after = crate::physical::player(&a.state);
-            assert_eq!(after.evasion, before.evasion + evasion, "level{level}");
+            // The Evasion trait counts from the level on, with or without.
+            assert_eq!(after.evasion, before.evasion, "level{level}");
+            assert_eq!(
+                a.state.gear(crate::gear_mods::Mod::Evasion),
+                evasion,
+                "level{level}"
+            );
             assert_eq!(
                 a.state.attack_cycle(),
                 480 - reduction,

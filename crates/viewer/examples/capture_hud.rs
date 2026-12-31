@@ -254,7 +254,6 @@ fn page_modal(which: u8) -> Modal {
                     selected: 1,
                     rows,
                     summary: "Weapon skills use TP.".into(),
-                    adoption_blocker: None,
                 }
             } else {
                 Modal::PartyAbilities {
@@ -268,7 +267,6 @@ fn page_modal(which: u8) -> Modal {
                         blocker: None,
                     }],
                     summary: "Abilities aimed at an ally.".into(),
-                    adoption_blocker: Some("Already adopted".into()),
                 }
             }
         }
@@ -352,10 +350,7 @@ fn party_modal() -> Modal {
 fn skills_modal() -> Modal {
     Modal::Skills {
         page: 0,
-        family_blocker: None,
-        blade_blocker: None,
-        defense_blocker: None,
-        ranged_blocker: Some("No ranged weapon".into()),
+        first: 0,
         fire_blocker: None,
         attributes: [
             "STR 14", "DEX 12", "VIT 13", "AGI 10", "INT 8", "MND 9", "CHR 9",
@@ -363,10 +358,6 @@ fn skills_modal() -> Modal {
         .map(String::from)
         .to_vec(),
         combat: "ATK 52 | DEF 48 | ACC 40 | EVA 38".into(),
-        attribute_blocker: None,
-        physical_blocker: None,
-        trait_blocker: None,
-        traits_enabled: true,
         rows: [
             "Sword 34 / 40",
             "Great Axe 30 / 40",

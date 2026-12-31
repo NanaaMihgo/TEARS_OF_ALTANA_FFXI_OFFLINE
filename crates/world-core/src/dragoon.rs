@@ -1,6 +1,5 @@
 //! Pre-June2010 Dragoon contracts. Runtime owns geometry, actual resource
 //! debits, combat draws and completion tokens. These records grant no wyvern.
-use crate::post75_traits::{self, id};
 use crate::{
     jobs::{Career, Job},
     pets::{self, Kind, Owner, Recipient, Target},
@@ -230,7 +229,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
     }
     if matches!(
         a,
-        Ability::SpiritSurge | Ability::CallWyvern | Ability::Dismiss
+        Ability::SpiritSurge | Ability::CallWyvern | Ability::Dismiss | Ability::SpiritLink
     ) && c.main() != Some(Job::Dragoon)
     {
         return false;
@@ -305,38 +304,6 @@ pub fn mode(c: Career) -> Mode {
             .flatten()
             .map(|(j, _)| j),
     )
-}
-pub fn attack_bonus(c: Career) -> u16 {
-    attack_bonus_for(native_level(c))
-}
-/// LandSandBoat's +10 at 10; above 75 its tier's own value (+22 at 91).
-pub fn attack_bonus_for(level: u8) -> u16 {
-    if level >= 10 {
-        post75_traits::retail_or(id::ATTACK_BONUS, crate::jobs::Job::Dragoon, level, 10)
-    } else {
-        0
-    }
-}
-pub fn accuracy_bonus(c: Career) -> u16 {
-    accuracy_bonus_for(native_level(c))
-}
-/// re788: Accuracy Bonus I at 30 and II at 60 (LandSandBoat's `traits`:
-/// +10 and +22).
-pub fn accuracy_bonus_for(level: u8) -> u16 {
-    crate::retail_traits::value_at(
-        crate::jobs::Job::Dragoon,
-        level,
-        crate::retail_traits::Trait::AccuracyBonus,
-    )
-}
-pub fn dragon_killer(c: Career) -> u8 {
-    let level = native_level(c);
-    if level >= 25 {
-        // The authored 10% continued above 75 by the retail rise.
-        post75_traits::scaled_percent(id::DRAGON_KILLER, crate::jobs::Job::Dragoon, level, 10)
-    } else {
-        0
-    }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct UseContext {
@@ -1010,13 +977,13 @@ impl State {
             0
         }
     }
-    pub fn dragon_intimidation(self, c: Career, dragon: bool) -> u8 {
+    pub fn dragon_intimidation(self, dragon: bool) -> u8 {
         if !dragon {
             0
         } else if self.circle > 0 {
             25
         } else {
-            dragon_killer(c)
+            0
         }
     }
     pub fn healing_eligible(c: Career, target: Recipient, hp: u16, cap: u16) -> bool {
@@ -1104,6 +1071,30 @@ impl State {
             }
         }
         self.reconcile(c, alive, m, pet);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`). A recast
+    /// that proves something else stays as it was.
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            let before = *self;
+            let d = a.definition();
+            crate::ability_wait::today(&mut self.clocks[a.index()], d.label, d.recast, 0);
+            if self.clocks != before.clocks && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
+    }
+    /// Fly High: the jumps wait no longer than `most`. A recast that proves
+    /// something else stays as it was.
+    pub(crate) fn hold_jumps(&mut self, most: u32) {
+        for a in [Ability::Jump, Ability::HighJump, Ability::SuperJump] {
+            let before = *self;
+            let clock = &mut self.clocks[a.index()];
+            *clock = (*clock).min(most);
+            if self.clocks != before.clocks && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
     }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {
@@ -1588,16 +1579,6 @@ fn get64(b: &[u8], i: usize) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: the retail tiers continue the families (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let drg = |l| post75_traits::career_at(crate::jobs::Job::Dragoon, l);
-        let atk = |l| attack_bonus(drg(l));
-        assert_eq!([atk(75), atk(90), atk(91)], [10, 10, 22]);
-        let acc = |l| accuracy_bonus(drg(l));
-        assert_eq!([acc(75), acc(76)], [22, 35]);
-        assert_eq!([dragon_killer(drg(85)), dragon_killer(drg(86))], [10, 12]);
-    }
     fn career(level: u8) -> Career {
         let mut c =
             Career::start_campaign_encounters(Job::Dragoon, crate::campaign::Campaign::SanDoria)
@@ -1705,15 +1686,6 @@ mod tests {
             earned.validate().unwrap();
             assert_eq!(recast(c, a, earned), n);
         }
-        assert_eq!(
-            (
-                attack_bonus(career(9)),
-                attack_bonus(career(10)),
-                accuracy_bonus(career(30)),
-                dragon_killer(career(25))
-            ),
-            (0, 10, 10, 10)
-        );
     }
     #[test]
     fn dragoon_call_refusal_is_atomic_and_codec_grants_neither_actor_nor_resources() {

@@ -44,6 +44,23 @@ pub enum Ability {
     NetherVoid = 5,
     BloodRage = 6,
     BrazenRush = 7,
+    PerfectCounter = 8,
+    InnerStrength = 9,
+    Sacrosanctity = 10,
+    Asylum = 11,
+    SubtleSorcery = 12,
+    Stymie = 13,
+    Conspirator = 14,
+    DivineEmblem = 15,
+    Palisade = 16,
+    Overkill = 17,
+    Sengikori = 18,
+    Futae = 19,
+    Issekigan = 20,
+    FlyHigh = 21,
+    ManaCede = 22,
+    AstralConduit = 23,
+    GrandPas = 24,
 }
 
 /// One ability's LandSandBoat numbers.
@@ -83,7 +100,7 @@ const fn def(
 }
 
 impl Ability {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 25] = [
         Self::SpiritJump,
         Self::SoulJump,
         Self::EnmityDouse,
@@ -92,6 +109,23 @@ impl Ability {
         Self::NetherVoid,
         Self::BloodRage,
         Self::BrazenRush,
+        Self::PerfectCounter,
+        Self::InnerStrength,
+        Self::Sacrosanctity,
+        Self::Asylum,
+        Self::SubtleSorcery,
+        Self::Stymie,
+        Self::Conspirator,
+        Self::DivineEmblem,
+        Self::Palisade,
+        Self::Overkill,
+        Self::Sengikori,
+        Self::Futae,
+        Self::Issekigan,
+        Self::FlyHigh,
+        Self::ManaCede,
+        Self::AstralConduit,
+        Self::GrandPas,
     ];
     /// The frozen record slot.
     pub fn slot(self) -> usize {
@@ -110,7 +144,12 @@ impl Ability {
     /// Powers: the jumps' attack bonus in percent with a wyvern out (their
     /// TP multiplier is [`Ability::jump_tp_times`]); Nether Void the percent added to the next Drain or Aspir; Blood
     /// Rage the critical hit rate in percent; Brazen Rush the double attack
-    /// rate in percent at its start.
+    /// rate in percent at its start; Sacrosanctity magic defense; Asylum the
+    /// percent of ailments resisted; Subtle Sorcery and Stymie magic accuracy
+    /// (Stymie's always lands); Conspirator Subtle Blow; Palisade and Issekigan
+    /// the percent added to the block and the parry rate; Sengikori and Futae
+    /// the percent added to a skillchain and to elemental ninjutsu; Mana Cede
+    /// the avatar's TP; Fly High the jumps' recast in seconds.
     pub fn definition(self) -> Definition {
         use Job::*;
         match self {
@@ -122,6 +161,23 @@ impl Ability {
             Self::NetherVoid => def("Nether Void", 256, DarkKnight, 78, 300, 60, 50),
             Self::BloodRage => def("Blood Rage", 267, Warrior, 87, 300, 30, 20),
             Self::BrazenRush => def("Brazen Rush", 323, Warrior, 96, 3600, 30, 100),
+            Self::PerfectCounter => def("Perfect Counter", 253, Monk, 79, 60, 30, 100),
+            Self::InnerStrength => def("Inner Strength", 324, Monk, 96, 3600, 30, 100),
+            Self::Sacrosanctity => def("Sacrosanctity", 271, WhiteMage, 95, 600, 60, 75),
+            Self::Asylum => def("Asylum", 325, WhiteMage, 96, 3600, 30, 98),
+            Self::SubtleSorcery => def("Subtle Sorcery", 326, BlackMage, 96, 3600, 60, 100),
+            Self::Stymie => def("Stymie", 327, RedMage, 96, 3600, 60, 1000),
+            Self::Conspirator => def("Conspirator", 276, Thief, 87, 300, 60, 20),
+            Self::DivineEmblem => def("Divine Emblem", 255, Paladin, 78, 180, 60, 50),
+            Self::Palisade => def("Palisade", 278, Paladin, 95, 300, 60, 30),
+            Self::Overkill => def("Overkill", 333, Ranger, 96, 3600, 60, 33),
+            Self::Sengikori => def("Sengikori", 258, Samurai, 77, 180, 60, 25),
+            Self::Futae => def("Futae", 259, Ninja, 77, 180, 60, 50),
+            Self::Issekigan => def("Issekigan", 291, Ninja, 95, 300, 60, 25),
+            Self::FlyHigh => def("Fly High", 336, Dragoon, 96, 3600, 30, 10),
+            Self::ManaCede => def("Mana Cede", 296, Summoner, 87, 300, 0, 1000),
+            Self::AstralConduit => def("Astral Conduit", 337, Summoner, 96, 3600, 30, 0),
+            Self::GrandPas => def("Grand Pas", 341, Dancer, 96, 3600, 30, 0),
         }
     }
     pub fn recast_frames(self) -> u32 {
@@ -137,6 +193,45 @@ impl Ability {
             Self::SpiritJump => 2,
             Self::SoulJump => 3,
             _ => 1,
+        }
+    }
+    /// A job's second SP ability.
+    pub fn special(self) -> bool {
+        self.definition().level == 96
+    }
+    /// Only the main job has it: the SP abilities, and what LandSandBoat's
+    /// table marks so.
+    pub fn main_only(self) -> bool {
+        self.special() || self == Self::Conspirator
+    }
+    /// What it does, in the engine's words.
+    pub fn effect_text(self) -> &'static str {
+        match self {
+            Self::SpiritJump => "A jump attack; with the wyvern out, stronger and twice the TP",
+            Self::SoulJump => "A jump attack; with the wyvern out, stronger and three times the TP",
+            Self::EnmityDouse => "Your enmity with the target falls to almost nothing",
+            Self::Manawell => "The next spell costs no MP",
+            Self::Spontaneity => "The next spell is cast at once",
+            Self::NetherVoid => "The next Drain or Aspir takes half as much again",
+            Self::BloodRage => "Critical hit rate +20%",
+            Self::BrazenRush => "Double attacks, certain at first and rarer as it runs out",
+            Self::PerfectCounter => "Counters the next melee hit on you",
+            Self::InnerStrength => "Doubles your maximum HP and counters melee hits",
+            Self::Sacrosanctity => "Magic defense +75",
+            Self::Asylum => "Resists nearly every ailment",
+            Self::SubtleSorcery => "Magic accuracy +100",
+            Self::Stymie => "The next enfeebling spell lands in full",
+            Self::Conspirator => "Accuracy +15 and Subtle Blow +20",
+            Self::DivineEmblem => "The next divine spell does more damage, by your divine skill",
+            Self::Palisade => "Shield block rate +30%",
+            Self::Overkill => "Ranged attacks fire a second shot, and at times a third",
+            Self::Sengikori => "The next skillchain you close does 25% more damage",
+            Self::Futae => "The next elemental ninjutsu does 50% more damage",
+            Self::Issekigan => "Parry rate +25%",
+            Self::FlyHigh => "Every jump is ready again after 10 seconds",
+            Self::ManaCede => "Gives your avatar 1000 TP for 100 MP",
+            Self::AstralConduit => "Restores all MP; Blood Pacts have no wait",
+            Self::GrandPas => "Finishing Moves stay at their most",
         }
     }
     /// The abilities of `job` in level order.
@@ -155,13 +250,12 @@ impl Ability {
 pub const BRAZEN_RUSH_STEP: u16 = 10;
 
 /// Whether a character of main job `main` at main level `level` with the
-/// support job and level `support` has learned `a`. A job's second SP ability
-/// (Brazen Rush) never carries over from a support job.
+/// support job and level `support` has learned `a`
+/// ([`Ability::main_only`] ones never from a support job).
 pub fn learned(main: Option<Job>, level: u8, support: Option<(Job, u8)>, a: Ability) -> bool {
     let d = a.definition();
     main == Some(d.job) && level >= d.level
-        || a != Ability::BrazenRush
-            && support.is_some_and(|(job, level)| job == d.job && level >= d.level)
+        || !a.main_only() && support.is_some_and(|(job, level)| job == d.job && level >= d.level)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -221,19 +315,28 @@ impl Record {
         self.slots[a.slot()].effect = 0;
         up
     }
+    /// Leave `a` at most `most` frames of its recast (Fly High).
+    pub(crate) fn hold_recast(&mut self, a: Ability, most: u32) {
+        let slot = &mut self.slots[a.slot()];
+        slot.recast = slot.recast.min(most);
+    }
     /// End every effect (death, a job change); the recasts keep running.
     pub fn clear_effects(&mut self) {
         for s in &mut self.slots {
             s.effect = 0;
         }
     }
-    /// Blood Rage's critical hit rate in percent while it is up.
-    pub fn blood_rage_percent(self) -> u8 {
-        if self.active(Ability::BloodRage) {
-            Ability::BloodRage.definition().power as u8
+    /// `a`'s power as a percent while it is up.
+    pub fn rate(self, a: Ability) -> u8 {
+        if self.active(a) {
+            a.definition().power.min(100) as u8
         } else {
             0
         }
+    }
+    /// Blood Rage's critical hit rate in percent while it is up.
+    pub fn blood_rage_percent(self) -> u8 {
+        self.rate(Ability::BloodRage)
     }
     /// Brazen Rush's double attack now: its power less one step per full
     /// 3 s gone ([`BRAZEN_RUSH_STEP`]).
@@ -267,8 +370,7 @@ impl Record {
     /// abilities whose effect is over. The last tick is the clock's own.
     pub fn hasten(&mut self, extra: u32) {
         for a in Ability::ALL {
-            // Brazen Rush is a one-hour ability.
-            if a != Ability::BrazenRush {
+            if !a.special() {
                 crate::ability_wait::cut(&mut self.slots[a.slot()].recast, extra);
             }
         }

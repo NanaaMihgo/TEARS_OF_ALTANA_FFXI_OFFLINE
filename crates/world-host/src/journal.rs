@@ -8956,84 +8956,35 @@ impl Store {
             {
                 return Err("Committed party ability policy cannot be removed".into());
             }
-            if previous.active().party_abilities.enabled()
-                != journal.active().party_abilities.enabled()
-            {
-                safe_departure(&journal.active())?;
-                if journal.active().projectile.busy() || !journal.active().enmity.is_empty() {
-                    return Err("Finish combat and projectile before party ability adoption".into());
-                }
-            }
 
             if previous.active().weapon_skills.enabled()
                 && previous.active().weapon_skills != journal.active().weapon_skills
             {
                 return Err("Committed weapon skill policy cannot be removed or changed".into());
             }
-            if previous.active().weapon_skills != journal.active().weapon_skills {
-                safe_departure(&journal.active())?;
-                if journal.active().projectile.busy() {
-                    return Err("Finish projectile before weapon skill adoption".into());
-                }
-            }
-
             if previous.active().party_battle.race_attributes.enabled()
                 && previous.active().party_battle.race_attributes
                     != journal.active().party_battle.race_attributes
             {
                 return Err("Committed race attributes cannot be removed or changed".into());
             }
-            if previous.active().party_battle.race_attributes
-                != journal.active().party_battle.race_attributes
-            {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before race attribute adoption".into());
-                }
-            }
             if previous.active().party_battle.traits.enabled()
                 && !journal.active().party_battle.traits.enabled()
             {
                 return Err("Committed job traits cannot be removed".into());
-            }
-            if previous.active().party_battle.traits != journal.active().party_battle.traits {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before job trait adoption".into());
-                }
             }
             if previous.active().party_battle.traits_extra.enabled()
                 && !journal.active().party_battle.traits_extra.enabled()
             {
                 return Err("Committed job traits extra cannot be removed".into());
             }
-            if previous.active().party_battle.traits_extra
-                != journal.active().party_battle.traits_extra
-            {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before job trait extra adoption".into());
-                }
-            }
             if previous.active().thf.enabled() && !journal.active().thf.enabled() {
                 return Err("Committed THF toolkit cannot be removed".into());
-            }
-            if previous.active().thf != journal.active().thf {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before THF toolkit adoption".into());
-                }
             }
             if previous.active().support_abilities.enabled()
                 && !journal.active().support_abilities.enabled()
             {
                 return Err("Committed support abilities cannot be removed".into());
-            }
-            if previous.active().support_abilities != journal.active().support_abilities {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before support ability adoption".into());
-                }
             }
             for before in &previous.records {
                 if before.ambient.used()
@@ -9115,12 +9066,6 @@ impl Store {
             if previous.active().mnk_toolkit.enabled() && !journal.active().mnk_toolkit.enabled() {
                 return Err("Committed MNK toolkit cannot be removed".into());
             }
-            if previous.active().mnk_toolkit != journal.active().mnk_toolkit {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before MNK toolkit adoption".into());
-                }
-            }
             if previous.active().merits != journal.active().merits
                 && !retail_merit_adoption(&previous.active().merits, &journal.active().merits)
             {
@@ -9145,12 +9090,6 @@ impl Store {
                 && !journal.active().merit_weapon_skills.adopted()
             {
                 return Err("Committed merit weapon skills cannot be removed".into());
-            }
-            if previous.active().merit_weapon_skills != journal.active().merit_weapon_skills {
-                safe_departure(&previous.active())?;
-                if previous.active().projectile.busy() {
-                    return Err("Finish projectile before merit weapon skill adoption".into());
-                }
             }
             if migration_required(previous, journal, landscape_correction)?
                 || original[8..12] != bytes[8..12]

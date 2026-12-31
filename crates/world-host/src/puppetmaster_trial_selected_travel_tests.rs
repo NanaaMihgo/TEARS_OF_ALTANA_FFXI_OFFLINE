@@ -795,6 +795,9 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
         step(&mut host, 1);
     }
     assert!(host.state().pets.player().placed());
+    // The fight is close and its chances come from the clock: this start is one
+    // that the scripted hero wins.
+    step(&mut host, 30);
     engage(&mut host);
     assert!(command(
         &mut host,
@@ -899,6 +902,10 @@ fn puppetmaster_selected_travel_actual_owner_concession_return_report_and_disk_c
         host.state().practice.unwrap().enemy_hp
             <= world_core::puppetmaster_trial_runtime::OWNER_HP / 4
     );
+    // The fight is cleared from the area a few seconds after its end: the hero
+    // can still leave and save then.
+    step(&mut host, 600);
+    assert!(host.state().practice.is_none());
     let stars = host.state().stars;
     let circle = host
         .state()

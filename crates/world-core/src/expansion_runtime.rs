@@ -150,7 +150,7 @@ pub const ROWS: [Row; 28] = [
     row(A::Vallation, "Vallation", 366, R, 10, 180, true),
     row(A::Swordplay, "Swordplay", 367, R, 20, 300, true),
     row(A::Swipe, "Swipe", 344, R, 25, 90, true),
-    row(A::Lunge, "Lunge", 368, R, 25, 180, false),
+    row(A::Lunge, "Lunge", 368, R, 25, 180, true),
     row(A::Pflug, "Pflug", 369, R, 40, 180, true),
     row(A::Valiance, "Valiance", 371, R, 50, 300, true),
     row(A::Embolden, "Embolden", 370, R, 60, 600, true),

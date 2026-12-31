@@ -10,6 +10,10 @@ impl State {
     pub(super) fn job_rank(&self, key: &str) -> u16 {
         self.merits.job_points.rank_of(key, self.career)
     }
+    /// The chance in 100 of Retaliation's answer.
+    pub(super) fn retaliation_chance(&self) -> u8 {
+        (crate::support_abilities::RETALIATION_CHANCE + self.job_rank("retaliation_effect")) as u8
+    }
     /// `n` with `factor` percent more a rank of a job point type.
     pub(super) fn job_scale(&self, n: u16, key: &str, factor: u16) -> u16 {
         crate::job_traits_extra::scale_up(n, factor * self.job_rank(key))
@@ -222,34 +226,37 @@ impl State {
     /// The gift that shortens the special ability's wait, and the types that
     /// shorten others.
     pub(crate) fn job_point_recasts(&mut self) {
+        // An hour of the two the older records write, and the gift's minutes
+        // for the job played now.
         let points = self.merits.job_points;
-        if !points.counts(self.career) {
-            return;
-        }
-        let less = 3600 * u32::from(points.gift_bonus(gift::SPECIAL_RECAST, self.career));
-        if less > 0 {
-            use crate::jobs::Job as J;
-            let now = self.clock.ticks();
-            self.special.rest_special(less);
-            self.career.rest_special(less);
-            match self.career.main() {
-                Some(J::Paladin) => self.paladin.rest_special(less),
-                Some(J::DarkKnight) => self.dark_knight.rest_special(less),
-                Some(J::Beastmaster) => self.beastmaster.rest_special(less),
-                Some(J::Bard) => self.bard_runtime.rest_special(less),
-                Some(J::Ranger) => self.ranger.rest_special(less),
-                Some(J::Samurai) => self.samurai.rest_special(less),
-                Some(J::Ninja) => self.ninja_runtime.rest_special(less),
-                Some(J::Dragoon) => self.dragoon.rest_special(less),
-                Some(J::Summoner) => self.summoner.rest_special(less),
-                Some(J::BlueMage) => self.blue_book.rest_special(less),
-                Some(J::Corsair) => self.corsair_roll.rest_special(less),
-                Some(J::Puppetmaster) => self.puppetmaster.rest_special(less),
-                Some(J::Dancer) => self.dancer_state.rest_special(less),
-                Some(J::Scholar) => self.scholar_state.rest_special(less),
-                Some(J::Geomancer | J::RuneFencer) => self.expansion.rest_special(less, now),
-                _ => {}
-            }
+        let gift = if points.counts(self.career) {
+            3600 * u32::from(points.gift_bonus(gift::SPECIAL_RECAST, self.career))
+        } else {
+            0
+        };
+        use crate::jobs::Job as J;
+        let now = self.clock.ticks();
+        let main = self.career.main();
+        let less = |job: J| 3600 * 60 + if main == Some(job) { gift } else { 0 };
+        // These two records hold the SP ability of whatever job used it.
+        self.special.rest_special(3600 * 60 + gift);
+        self.career.rest_special(3600 * 60 + gift);
+        self.paladin.rest_special(less(J::Paladin));
+        self.dark_knight.rest_special(less(J::DarkKnight));
+        self.beastmaster.rest_special(less(J::Beastmaster));
+        self.bard_runtime.rest_special(less(J::Bard));
+        self.ranger.rest_special(less(J::Ranger));
+        self.samurai.rest_special(less(J::Samurai));
+        self.ninja_runtime.rest_special(less(J::Ninja));
+        self.dragoon.rest_special(less(J::Dragoon));
+        self.summoner.rest_special(less(J::Summoner));
+        self.blue_book.rest_special(less(J::BlueMage));
+        self.corsair_roll.rest_special(less(J::Corsair));
+        self.puppetmaster.rest_special(less(J::Puppetmaster));
+        self.dancer_state.rest_special(less(J::Dancer));
+        self.scholar_state.rest_special(less(J::Scholar));
+        if gift > 0 && matches!(main, Some(J::Geomancer | J::RuneFencer)) {
+            self.expansion.rest_special(gift, now);
         }
         let steal = 120 * u32::from(self.job_rank("steal_recast"));
         self.steal.shorten(steal);

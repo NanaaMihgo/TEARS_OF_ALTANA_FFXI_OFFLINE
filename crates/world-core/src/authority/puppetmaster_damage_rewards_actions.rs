@@ -7,7 +7,7 @@ impl State {
             return Some("Puppetmaster adaptive damage policy already adopted");
         }
         if !self.puppetmaster_circuits.adopted() {
-            return Some("Adopt Puppetmaster timed attachment circuits first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.puppetmaster_rewards.starter_earned() {
             return Some("Earn the starter automaton before adopting adaptive damage policy");
