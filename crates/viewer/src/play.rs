@@ -7995,6 +7995,15 @@ impl PlayState {
                     .map(|(p, slot)| (crate::pet_body::entity(slot), p.position())),
             )
             .collect();
+        for (id, at) in &npcs {
+            let fights = self
+                .area_motion
+                .pose(*id)
+                .is_some_and(|p| p.phase == world_core::area_motion::Phase::Engaged);
+            if fights {
+                self.drawn.observe_leap(*id, *at, now);
+            }
+        }
         self.drawn.observe_all(tick, position, npcs, now);
     }
     /// re891: where `npc` is drawn this frame: between the host's last two

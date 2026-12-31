@@ -204,6 +204,45 @@ impl Drawn {
     }
 }
 
+/// A pursuer that went over the edge of a cliff in one tick
+/// (`world_core::area_motion`), drawn on its way there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Leap {
+    /// Where it stood, less where it stands.
+    from: Vec3,
+    start: f64,
+    seconds: f32,
+    offset: Vec3,
+}
+/// The longest leap drawn as one; a farther move is a placement.
+const LEAP_LIMIT: f32 = 80.;
+impl Leap {
+    fn new(from: Vec3, now: f64) -> Self {
+        // Out over the edge, then down ever faster (up as fast).
+        let seconds = (from.y.abs() * 2. / 25.).sqrt().clamp(0.3, 1.8);
+        Self {
+            from,
+            start: now,
+            seconds,
+            offset: from,
+        }
+    }
+    /// Where it is drawn at `now`, off its place; `None` once there.
+    fn at(&self, now: f64) -> Option<Vec3> {
+        let t = (now - self.start) as f32 / self.seconds;
+        (0. ..1.).contains(&t).then(|| {
+            let level = self.from * (1. - t);
+            // Down it falls; up it rises first and then goes in over the edge.
+            let height = if self.from.y > 0. {
+                self.from.y * (1. - t * t)
+            } else {
+                self.from.y * (1. - t) * (1. - t)
+            };
+            Vec3::new(level.x, height, level.z)
+        })
+    }
+}
+
 /// The drawn player and (re891) the other host-moved actors: the tick
 /// clock and one track each.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -212,6 +251,7 @@ pub struct Presenter {
     player: Drawn,
     /// re891: by actor key; an actor missing from a frame's list is dropped.
     actors: std::collections::HashMap<u32, Drawn>,
+    leaps: std::collections::HashMap<u32, Leap>,
 }
 impl Presenter {
     /// Feed this frame's host state (`tick`, the player's position) seen at
@@ -243,6 +283,21 @@ impl Presenter {
             seen.insert(key);
         }
         self.actors.retain(|key, _| seen.contains(key));
+        self.leaps.retain(|key, leap| {
+            leap.offset = leap.at(now).unwrap_or(Vec3::ZERO);
+            seen.contains(key) && leap.at(now).is_some()
+        });
+    }
+    /// Actor `key`, in a fight, stands at `host` at `now`: a move too far for
+    /// one tick is drawn as a leap from where it was seen last.
+    pub fn observe_leap(&mut self, key: u32, host: Vec3, now: f64) {
+        let Some(last) = self.actors.get(&key).and_then(|a| a.track.newest()) else {
+            return;
+        };
+        let apart = last.distance(host);
+        if apart > PLACEMENT_PER_TICK && apart < LEAP_LIMIT && (last.y - host.y).abs() > 1. {
+            self.leaps.insert(key, Leap::new(last - host, now));
+        }
     }
     /// Where to draw the player whose host position is `host`: the
     /// interpolated position, unless the host has since placed the player
@@ -253,7 +308,8 @@ impl Presenter {
     /// re891: where to draw actor `key` whose host position is `host`, by
     /// the player's rule; the host's for an actor not observed.
     pub fn actor_position(&self, key: u32, host: Vec3) -> Vec3 {
-        self.actors.get(&key).map_or(host, |a| a.position(host))
+        let at = self.actors.get(&key).map_or(host, |a| a.position(host));
+        at + self.leaps.get(&key).map_or(Vec3::ZERO, |l| l.offset)
     }
 }
 
@@ -427,6 +483,25 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn a_leap_over_a_cliff_is_drawn_on_its_way() {
+        let mut p = Presenter::default();
+        let (top, foot) = (Vec3::new(0., 20., 0.), Vec3::new(4., 0., 0.));
+        for i in 0..10 {
+            p.observe_all(i, Vec3::ZERO, [(1, top)], i as f64 * TICK);
+        }
+        let mut last = top.y;
+        for i in 10..200 {
+            let now = i as f64 * TICK;
+            p.observe_leap(1, foot, now);
+            p.observe_all(i, Vec3::ZERO, [(1, foot)], now);
+            let at = p.actor_position(1, foot);
+            assert!(at.y <= last + 1e-3 && last - at.y < 1., "{i}: {last} {at}");
+            last = at.y;
+        }
+        assert_eq!(p.actor_position(1, foot), foot);
+        assert!(p.leaps.is_empty());
+    }
     #[test]
     fn the_phase_estimate_keeps_the_earliest_sighting_and_follows_a_later_phase() {
         let mut c = TickClock::default();

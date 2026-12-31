@@ -16417,6 +16417,7 @@ impl Authority {
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
+            aggro_actions::give_up(state, &self.area_navigation);
             let admitted = aggro_actions::tick(state);
             // Nyzul Isle: an Archaic Gear that found the character.
             nyzul_actions::aggro(state, &admitted);

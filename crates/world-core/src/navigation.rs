@@ -25,6 +25,10 @@ pub struct Navigator {
     pub(crate) stalled: u16,
     /// Ticks a pursuer has not moved at all.
     pub(crate) held: u16,
+    /// Ticks it has got no farther than a few steps from one place
+    /// ([`Self::gets_nowhere`]), and that place.
+    pub(crate) lost: u16,
+    lost_at: Vec3,
     /// Ticks the walker has been on its way home (`area_motion`).
     pub(crate) returning: u16,
     /// The world clock this tick (`area_motion` times a pursuer's looks by
@@ -210,6 +214,21 @@ impl Search {
 }
 
 impl Navigator {
+    /// ENGINE-AUTHORED: a pursuer out of its target's reach stands at `at`
+    /// this tick. Shuffling about in one place gets it nowhere: along an edge
+    /// a body may slide to and fro for ever.
+    pub(crate) fn gets_nowhere(&mut self, at: Vec3) {
+        const STEPS: f32 = 4.;
+        if self.lost_at.distance(at) > STEPS {
+            (self.lost, self.lost_at) = (0, at);
+        } else {
+            self.lost = self.lost.saturating_add(1);
+        }
+    }
+    /// It is where it wants to be.
+    pub(crate) fn arrives(&mut self) {
+        (self.stalled, self.held, self.lost) = (0, 0, 0);
+    }
     pub fn new(world: Arc<CollisionWorld>, home: Vec3, bodies: Vec<BodyObstacle>) -> Self {
         Self::with_radius(world, home, bodies, 16.)
     }
@@ -232,6 +251,8 @@ impl Navigator {
             search: None,
             stalled: 0,
             held: 0,
+            lost: 0,
+            lost_at: home,
             returning: 0,
             clock: None,
         }

@@ -111,7 +111,10 @@ off after you or turns to you, a quarter turn at a time;
 a fight goes on wherever it leads (ENGINE: until you and the monster are
 50 m apart): the monster gives up when it has not sensed you for
 LandSandBoat's time, walks home, and is set down there after a minute, or
-at once when you are 50 m from it and its home;
+at once when you are 50 m from it and its home; held up at the edge of a
+cliff above you it comes down over it, a floating or flying one (bombs,
+bats, birds and others) also up it, and one that has found no way at all
+for half a minute goes home (all three ENGINE-AUTHORED);
 melee reach depends on the monster's size, as in the original: 2.0 units
 plus your body size (0.4) plus the monster's (its LandSandBoat pool's
 hitbox size, `content/lsb/mob-size.tsv` and `world_core::monster_size`),

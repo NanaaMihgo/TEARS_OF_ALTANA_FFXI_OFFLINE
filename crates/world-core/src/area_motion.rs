@@ -978,7 +978,11 @@ impl Motion {
             } else {
                 stop
             };
+            // One on the top of a cliff over its target is not at it.
+            let level = !(field && engaged)
+                || (target.y - pose.position.y).abs() <= crate::aggro::MELEE_REACH;
             if delta.length() <= reach
+                && level
                 && world
                     .segment_hit(pose.position + Vec3::Y, target + Vec3::Y)
                     .is_none()
@@ -987,7 +991,7 @@ impl Motion {
                 if engaged {
                     let now = navigation.get_mut(&pose.id).and_then(|n| {
                         // Nothing holds it up any more.
-                        n.stalled = 0;
+                        n.arrives();
                         n.clock
                     });
                     self.poses[index].heading = stand(pose.id, now, pose.heading, delta);
@@ -1004,6 +1008,9 @@ impl Motion {
                     .filter(|now| since_look(pose.id, *now) >= START_TICKS)
                 {
                     self.poses[index].heading = stand(pose.id, Some(now), pose.heading, delta);
+                    if let Some(n) = navigation.get_mut(&pose.id).filter(|n| n.lost > 0) {
+                        n.gets_nowhere(pose.position);
+                    }
                     continue;
                 }
             }
@@ -1136,16 +1143,33 @@ impl Motion {
                 self.poses[index].heading = moving.heading;
                 self.poses[index].walked = moving.distance_walked;
             }
-            let held = navigation.get_mut(&pose.id).is_some_and(|n| {
+            let (held, lost) = navigation.get_mut(&pose.id).map_or((0, 0), |n| {
                 n.held = if self.poses[index].moved {
                     0
                 } else {
                     n.held.saturating_add(1)
                 };
-                n.held >= HELD_TICKS
+                if engaged {
+                    n.gets_nowhere(self.poses[index].position);
+                } else {
+                    n.lost = 0;
+                }
+                (n.held, n.lost)
             });
-            if held && field && engaged && room.is_none() {
-                if let Some(at) = clamber(world, actor, pose.position, target, stop, &obstacles) {
+            let edge = lost >= LEAP_AFTER && (lost - LEAP_AFTER).is_multiple_of(LEAP_TICKS);
+            if (held >= HELD_TICKS || edge) && field && engaged && room.is_none() {
+                let from = pose.position;
+                // Over the edge to a target on another level, or else over
+                // what holds it here.
+                let way = edge
+                    .then(|| leap(world, actor, from, target, &obstacles))
+                    .flatten()
+                    .or_else(|| {
+                        (held >= HELD_TICKS)
+                            .then(|| clamber(world, actor, from, target, stop, &obstacles))
+                            .flatten()
+                    });
+                if let Some(at) = way {
                     self.poses[index].moved = true;
                     self.poses[index].walked += at.xz().distance(pose.position.xz());
                     self.poses[index].position = at;
@@ -1752,10 +1776,126 @@ fn clamber(
     stop: f32,
     obstacles: &[BodyObstacle],
 ) -> Option<Vec3> {
-    let way = (target - from).xz();
-    let reach = (way.length() - stop).min(3.);
-    let rise = (a.height * 1.5).clamp(1., 2.5);
-    let ahead = way.normalize_or_zero();
+    let rise = climbs(a);
+    let reach = ((target - from).xz().length() - stop).min(3.);
+    over(
+        world,
+        a,
+        from,
+        target,
+        reach,
+        (rise, rise),
+        obstacles,
+        |_| true,
+    )
+}
+/// What a body climbs, up or down: its own height and a half.
+fn climbs(a: &Actor) -> f32 {
+    (a.height * 1.5).clamp(1., 2.5)
+}
+/// ENGINE-AUTHORED: how many ticks a pursuer gets nowhere before it looks for
+/// a way over an edge: longer than the search for a way round takes.
+const LEAP_AFTER: u16 = 120;
+/// ENGINE-AUTHORED: how often it looks again.
+const LEAP_TICKS: u16 = 15;
+/// ENGINE-AUTHORED: how far out from an edge a pursuer comes down.
+const LEAP: f32 = 8.;
+/// ENGINE-AUTHORED: where a pursuer that no climb brings on comes to stand
+/// after going over the edge that holds it: down to the level of its target,
+/// however deep that is (the original's server lets its monsters fall), or,
+/// for one that floats or flies ([`floats`]), up to it as well.
+fn leap(
+    world: &CollisionWorld,
+    a: &Actor,
+    from: Vec3,
+    target: Vec3,
+    obstacles: &[BodyObstacle],
+) -> Option<Vec3> {
+    let climb = climbs(a);
+    let apart = target.y - from.y;
+    let up = if floats(a.id) {
+        climb.max(apart + climb)
+    } else {
+        climb
+    };
+    let down = climb.max(climb - apart);
+    if apart.abs() <= climb || (apart > 0. && up <= climb) {
+        return None;
+    }
+    let reach = (target - from).xz().length().clamp(3., LEAP);
+    over(world, a, from, target, reach, (up, down), obstacles, |at| {
+        (target.y - at.y).abs() < apart.abs() - 0.5
+    })
+}
+/// Whether monster `id` hovers or flies: by its family in LandSandBoat's
+/// tables. The list is ENGINE-AUTHORED.
+fn floats(id: u32) -> bool {
+    const FAMILIES: [&str; 32] = [
+        "ahriman",
+        "amphiptere",
+        "bat",
+        "bee",
+        "bird",
+        "bomb",
+        "bztavian",
+        "chigoe",
+        "cluster",
+        "colibri",
+        "corpselight",
+        "corse",
+        "elemental",
+        "evil_weapon",
+        "flock_bat",
+        "fly",
+        "gear",
+        "ghost",
+        "ghrah",
+        "gnat",
+        "greater_bird",
+        "harpeia",
+        "hecteyes",
+        "hippogryph",
+        "imp",
+        "magic_pot",
+        "pixie",
+        "puk",
+        "seether",
+        "twitherym",
+        "wamoura",
+        "wyvern",
+    ];
+    let Ok(tables) = crate::lsb_mobs::tables() else {
+        return false;
+    };
+    tables
+        .spawn(id)
+        .and_then(|s| tables.pool(s))
+        .is_some_and(|p| FAMILIES.contains(&p.family.as_str()))
+}
+/// ENGINE-AUTHORED: how long a pursuer that can come no nearer keeps at it: a
+/// little over the time after which one that senses nobody gives up
+/// (`authority::aggro_actions`).
+const GIVE_UP_TICKS: u16 = 31 * 60;
+/// Whether a pursuer with this navigator, `apart` metres from its target,
+/// has found no way to it for so long that it gives up and goes home.
+pub(crate) fn gives_up(navigator: &Navigator, apart: f32) -> bool {
+    navigator.lost >= GIVE_UP_TICKS && apart > crate::aggro::MELEE_REACH
+}
+/// The nearest place within `reach` metres towards `target` where the body
+/// can stand, at most `rise.0` above and `rise.1` below, the air to it open,
+/// that `helps`.
+#[allow(clippy::too_many_arguments)]
+fn over(
+    world: &CollisionWorld,
+    a: &Actor,
+    from: Vec3,
+    target: Vec3,
+    reach: f32,
+    (rise, drop): (f32, f32),
+    obstacles: &[BodyObstacle],
+    helps: impl Fn(Vec3) -> bool,
+) -> Option<Vec3> {
+    let ahead = (target - from).xz().normalize_or_zero();
     [0., 0.5, -0.5, 1., -1.].into_iter().find_map(|turn| {
         let ahead = Vec2::from_angle(turn).rotate(ahead);
         (1..=(reach / 0.25) as u32).find_map(|i| {
@@ -1785,7 +1925,9 @@ fn clamber(
                 obstacles.iter().any(|b| overlaps(body, *b))
             });
             (!passed
-                && (ground - from.y).abs() <= rise
+                && helps(feet)
+                && ground - from.y <= rise
+                && from.y - ground <= drop
                 && flat.distance(from.xz()) >= 0.5
                 && supported(world, Girth::walking(a), feet, walk_step(a, false))
                 && !obstacles.iter().any(|b| overlaps(body, *b))
@@ -2922,6 +3064,55 @@ mod tests {
                 assert!(steps < 5);
             }
         }
+    }
+    /// A pursuer at the top of a cliff goes over it to a target below; one
+    /// at the foot comes up only if it floats.
+    #[test]
+    fn a_held_up_pursuer_goes_over_a_cliff_and_a_floating_one_up_it() {
+        let (top, foot) = (12., 0.);
+        let world = CollisionWorld::new([
+            [[-30., top, -30.], [2., top, 30.], [2., top, -30.]],
+            [[-30., top, -30.], [-30., top, 30.], [2., top, 30.]],
+            [[2., foot, -30.], [30., foot, 30.], [30., foot, -30.]],
+            [[2., foot, -30.], [2., foot, 30.], [30., foot, 30.]],
+            [[2., foot, -30.], [2., top, 30.], [2., top, -30.]],
+            [[2., foot, -30.], [2., foot, 30.], [2., top, 30.]],
+        ]);
+        let tables = crate::lsb_mobs::tables().unwrap();
+        let id = |floating: bool| {
+            tables
+                .spawns
+                .iter()
+                .find(|s| {
+                    tables
+                        .pool(s)
+                        .is_some_and(|p| p.family == if floating { "bomb" } else { "sheep" })
+                })
+                .unwrap()
+                .id
+        };
+        let body = |floating| Actor {
+            id: id(floating),
+            radius: 0.8,
+            height: 1.6,
+            ..area().actor(17).unwrap().clone()
+        };
+        let (high, low) = (Vec3::new(1., top, 0.), Vec3::new(4., foot, 0.));
+        for floating in [false, true] {
+            let a = body(floating);
+            assert_eq!(floats(a.id), floating);
+            // Down, also to a target far out or right under the edge.
+            for x in [2.9, 4., 14.] {
+                let at = leap(&world, &a, high, Vec3::new(x, foot, 0.), &[]).unwrap();
+                assert!(at.x > 2.2 && (at.y - foot).abs() < 0.01, "{at}");
+            }
+            let up = leap(&world, &a, low, high, &[]);
+            assert_eq!(up.is_some(), floating);
+            assert!(up.is_none_or(|at| at.x < 1.8 && (at.y - top).abs() < 0.01));
+        }
+        // Not into a pit deeper than the target stands.
+        let a = body(false);
+        assert_eq!(leap(&world, &a, high, Vec3::new(8., 6., 0.), &[]), None);
     }
     /// What hangs above a short monster's head does not take its footing,
     /// standing or walking; what it does not fit under still does.
