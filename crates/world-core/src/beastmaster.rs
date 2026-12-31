@@ -210,7 +210,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
     }
     let main = matches!(
         a,
-        Ability::Familiar | Ability::CallBeast | Ability::FeralHowl | Ability::KillerInstinct
+        Ability::Familiar | Ability::FeralHowl | Ability::KillerInstinct
     );
     (!main || c.main() == Some(Job::Beastmaster))
         && native_level(c) >= a.definition().level
@@ -729,8 +729,7 @@ impl JugId {
         population: u64,
         roll: u8,
     ) -> Result<pets::Admission, String> {
-        if c.main() != Some(Job::Beastmaster)
-            || native_level(c) < self.definition().level
+        if native_level(c) < self.definition().level
             || roll >= 100
             || m.validate().is_err()
             || scene == 0
@@ -2883,6 +2882,18 @@ impl State {
             return Err("Pet move lacks its Beastmaster paid receipt".into());
         }
         Ok(())
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`). A recast
+    /// that proves something else stays as it was.
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            let before = *self;
+            let d = a.definition();
+            crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, 0);
+            if self.recasts != before.recasts && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
     }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {

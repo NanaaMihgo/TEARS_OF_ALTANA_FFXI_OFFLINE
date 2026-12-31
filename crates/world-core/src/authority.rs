@@ -6309,7 +6309,7 @@ impl State {
             return Some("Recovering from paralysis");
         }
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if self.special.enabled() && self.special.actor(0).recast() > 0 {
             return Some("Special ability cooldown");
@@ -6373,7 +6373,7 @@ impl State {
             return Some("Recovering from paralysis");
         }
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if self.special.enabled() && self.special.actor(0).recast() > 0 {
             return Some("Special ability cooldown");
@@ -6946,8 +6946,8 @@ impl State {
                     .max(self.scholar_state.tabula_recast()),
             )
     }
-    /// Conserve MP roll for one cast: 50 when the trait procs (halving the paid
-    /// MP) or 100 otherwise. Consumes the saved melee stream like every other
+    /// Conserve MP roll for one cast: 50 to 93 percent of the cost when the trait
+    /// procs or 100 otherwise. Consumes the saved melee stream like every other
     /// trait roll, so pause and travel keep identical results.
     pub fn conserve_mp_cost_percent(&mut self) -> u16 {
         let roll = self
@@ -6956,7 +6956,8 @@ impl State {
         let chance =
             crate::gear_mods::chance(roll.min(100), self.gear(crate::gear_mods::Mod::ConserveMp));
         if chance > 0 && self.tactical.skills.roll(chance) {
-            crate::job_traits_extra::CONSERVE_MP_PERCENT
+            // Eight to fifteen sixteenths of the cost.
+            (8 + self.tactical.skills.sample_below(8) as u16) * 100 / 16
         } else {
             100
         }
@@ -7075,6 +7076,11 @@ impl State {
         } else {
             0
         };
+        let base = if spell.divine_attack() {
+            post75_actions::divine_emblem(self, base)
+        } else {
+            base
+        };
         // The Magic Damage gifts (BLM, GEO; main job at 99) add to an attack
         // spell's base damage before the magic attack scale.
         let base = if spell.elemental_attack() || spell.divine_attack() {
@@ -7155,7 +7161,9 @@ impl State {
     }
     /// Gated Blue Mage spell-set trait tiers (zero off-policy or off-job).
     pub fn blue_trait_tiers(&self) -> crate::blue_traits::Tiers {
-        if self.blue_available && self.career.main() == Some(crate::jobs::Job::BlueMage) {
+        if self.blue_available
+            && crate::melee_skills::job_level(self.career, crate::jobs::Job::BlueMage) > 0
+        {
             self.blue_book.traits()
         } else {
             Default::default()
@@ -7390,19 +7398,21 @@ impl State {
                 Some(Skill::Elemental | Skill::Enfeebling | Skill::Dark)
             )
     }
-    /// The magic accuracy an armed Elemental Seal gives this spell.
+    /// The magic accuracy an armed Elemental Seal or Stymie gives this spell.
     pub(super) fn elemental_seal_accuracy(&self, native: u16) -> i32 {
-        if self.sealed_spell(native) {
+        let seal = if self.sealed_spell(native) {
             crate::support_abilities::ELEMENTAL_SEAL_ACCURACY
         } else {
             0
-        }
+        };
+        seal + post75_actions::stymie_accuracy(self, native)
     }
-    /// The resolved spell takes the seal with it.
+    /// The resolved spell takes the seal (Stymie, Divine Emblem) with it.
     pub(super) fn spend_elemental_seal(&mut self, native: u16) {
         if self.sealed_spell(native) {
             self.support_abilities.take_seal();
         }
+        post75_actions::spend_on_spell(self, native);
     }
     pub fn mnk_toolkit_adoption_blocker(&self) -> Option<&'static str> {
         if self.player_action_blocked() {
@@ -8329,7 +8339,7 @@ impl State {
         a: crate::special_abilities::Ability,
     ) -> Option<&'static str> {
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if !self.special.enabled() {
             return Some("Starts by itself once you are out of combat");
@@ -14932,6 +14942,7 @@ impl Authority {
                     let mut defense_events = Vec::new();
                     let mut feedback_contact = false;
                     puppetmaster_auxiliary_shared::commit_recovery(&mut next)?;
+                    let career = next.career;
                     let mut resolve = || {
                         duel.map(|d| {
                             let outcome = d.resolve_defended(true, &mut damage_rng);
@@ -14940,14 +14951,14 @@ impl Authority {
                             let base = resolved_defense(
                                 outcome,
                                 d.defense_profile(true),
-                                next.career,
+                                career,
                                 &mut damage_rng,
                                 round.opponent,
                                 foe_level,
                                 &mut defense_events,
                             );
                             crate::samurai::overwhelm(
-                                next.career,
+                                career,
                                 sam_merits,
                                 legacy_weapon_skill_damage(row.study, base, spent_tp),
                                 sam_frontal,
@@ -14956,6 +14967,7 @@ impl Authority {
                     };
                     next.tactical.clear();
                     next.tactical.weapon_skill_return(current_tp - payment.cost);
+                    next.conserve_tp();
                     let toolkit = next.dark_knight;
                     let cap = next.resource_caps().hp;
                     let physical_percent = next.opponent_physical(round.opponent.npc_id(), 100);
@@ -19413,6 +19425,9 @@ impl Authority {
                     );
                     // re723: report a landed counter (message 33, `cnt0`).
                     if extra[2] > 0 {
+                        state
+                            .post75_abilities
+                            .consume(crate::post75_abilities::Ability::PerfectCounter);
                         state.battle.push(
                             state.clock.ticks(),
                             crate::battle::Kind::Counter {
@@ -20671,6 +20686,7 @@ impl Authority {
             let rounds = state.try_combat_rounds()?;
             control_ops!(state).reconcile(&rounds);
             settle_paladin_blocks(state, paladin_before_impacts)?;
+            settle_tactical_defenses(state);
             settle_dark_knight_impacts(
                 state,
                 dark_knight_before_impacts,
@@ -21027,6 +21043,7 @@ impl Authority {
             duel.enemy.immune || round.barrier() == crate::shadow_battle::Barrier::Physical;
         next.tactical.clear();
         next.tactical.weapon_skill_return(current_tp - payment.cost);
+        next.conserve_tp();
         let hagakure = kit_99::hagakure(&mut next);
         puppetmaster_auxiliary_shared::commit_recovery(&mut next)?;
         if crate::samurai::native_level(next.career) > 0 {
@@ -21116,6 +21133,10 @@ impl Authority {
                 result.defense.damage = (u32::from(result.defense.damage) * element_percent / 100)
                     .min(u32::from(u16::MAX)) as u16;
             }
+            // WS Damage Boost.
+            let boost = u32::from(next.trait_value(crate::trait_book::id::WEAPON_SKILL_BOOST));
+            result.defense.damage = (u32::from(result.defense.damage) * (100 + boost) / 100)
+                .min(u32::from(u16::MAX)) as u16;
             // Savagery raises the weapon skill's own WSC/fTP base before defenses.
             let staged = crate::physical::DefenseOutcome {
                 damage: crate::merits::weapon_skill_base(
@@ -21316,6 +21337,8 @@ impl Authority {
                     let amount = (u64::from(feedback_actual) * u64::from(percent) / 100 * gear
                         / 10_000)
                         .min(u64::from(u16::MAX)) as u16;
+                    next.post75_abilities
+                        .consume(crate::post75_abilities::Ability::Sengikori);
                     let dealt = next
                         .practice
                         .as_mut()
@@ -21507,6 +21530,7 @@ impl Authority {
             }
             staged.tactical.clear();
             staged.tactical.weapon_skill_return(current - payment.cost);
+            staged.conserve_tp();
             puppetmaster_auxiliary_shared::commit_recovery(&mut staged)?;
         }
         if ranger_channel
@@ -28750,7 +28774,7 @@ fn enmity_heal(state: &mut State, actor: u8, hp: u16) {
     let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
     let population = state.area.as_ref().map_or(0, |a| a.identity());
     let hp = if actor == 0 {
-        crusade_enmity(state, state.scale_enmity(hp))
+        state.tranquil(crusade_enmity(state, state.scale_enmity(hp)))
     } else {
         hp
     };
@@ -29370,6 +29394,27 @@ fn settle_dark_knight_impacts(
         store_control_round(state, round)?;
     }
     Ok(())
+}
+/// The TP of this tick's parries and guards (Tactical Parry, Tactical Guard).
+fn settle_tactical_defenses(state: &mut State) {
+    let now = state.clock.ticks();
+    let defended: Vec<_> = state
+        .battle
+        .entries()
+        .iter()
+        .filter(|entry| entry.tick == now)
+        .filter_map(|entry| match entry.kind {
+            crate::battle::Kind::Defended {
+                recipient: 0,
+                skill,
+                ..
+            } => Some(skill),
+            _ => None,
+        })
+        .collect();
+    for skill in defended {
+        state.tactical_tp(skill);
+    }
 }
 fn settle_paladin_blocks(
     state: &mut State,
@@ -31380,6 +31425,8 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
         ignore_distance_accuracy: channel.is_some_and(|ch| ch.sharp()),
         ignore_positive_level: channel.is_some_and(|ch| ch.flashy()),
         eagle_eye: channel.is_some_and(|ch| ch.eagle()),
+        critical_damage: if ws.is_none() { state.dead_aim() } else { 0 },
+        true_shot: state.true_shot(),
     };
     let shots = channel.map_or(1, |ch| ch.shots);
     let feedback_keys = if ws.is_some() {
@@ -47201,7 +47248,7 @@ mod ordinary_job_ability_tests {
         assert_eq!(continued.checkpoint(), h.checkpoint());
         assert_eq!(
             h.state.tactical.abilities.recast(0, Ability::Chakra),
-            18_000 - 68
+            10_800 - 68
         );
         assert!(send(&mut h, Command::TogglePause));
         let frozen = h.checkpoint();
@@ -50572,6 +50619,11 @@ mod additional_recovery_tests {
         assert!(h.state.party_battle.traits.virus(0) > 0);
         assert_eq!(h.state.real_magic.remaining(Spell::Stona), 240);
 
+        // Divine Benison ended the cast early; the wait after a spell follows.
+        while h.state.after_cast() {
+            h.advance(1. / 60.).unwrap();
+        }
+        let mp = h.state.magic.mana;
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -50579,7 +50631,7 @@ mod additional_recovery_tests {
                 member: None,
             }
         ));
-        assert_eq!(h.state.magic.mana, mp - 88);
+        assert_eq!(h.state.magic.mana, mp - 48);
         for _ in 0..60 {
             h.advance(1. / 60.).unwrap();
         }

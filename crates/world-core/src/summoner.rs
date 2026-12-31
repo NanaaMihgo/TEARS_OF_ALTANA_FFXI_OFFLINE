@@ -721,6 +721,11 @@ impl State {
             p.remaining = p.remaining.saturating_sub(1)
         }
     }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        let a = Ability::AvatarsFavor;
+        crate::ability_wait::today(&mut self.favor_clock, a.label(), a.recast(), 0);
+    }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {
         crate::ability_wait::rest(&mut self.special, SPECIAL_RECAST, less);

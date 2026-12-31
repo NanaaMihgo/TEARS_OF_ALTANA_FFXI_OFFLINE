@@ -6,7 +6,11 @@
 #   table copied from it, kept under that licence). Data only: no emulator
 #   code or script was copied into the engine (docs/research/provenance.md).
 # Modified: derived from sql/traits.sql (`traits`), one row per job, trait and
-#   level; merit traits and level-0 rows left out.
+#   level; merit traits and level-0 rows left out. Where BG-Wiki's pages give
+#   another level or tier for the game of today, theirs: WAR Attack Bonus III
+#   91, SMN Clear Mind V 75, SCH Conserve MP II 96, DNC Tactical Parry II 85,
+#   GEO Elemental Celerity one tier only, NIN Stealth II 86 (its value is the
+#   engine's), and True Shot (RNG, COR), which the server table has not.
 # Columns: job, trait id (the client's), level, rank, value, second
 #   value      the first modifier's value at this rank
 #   second     the second modifier's, where it means something else (Fencer:
@@ -14,7 +18,7 @@
 job	trait	level	rank	value	second
 WAR	3	30	1	10	0
 WAR	3	65	2	22	0
-WAR	3	90	3	35	0
+WAR	3	91	3	35	0
 WAR	4	10	1	10	0
 WAR	4	45	2	22	0
 WAR	4	86	3	35	0
@@ -324,6 +328,9 @@ RNG	49	81	4	25	0
 RNG	84	20	1	10	0
 RNG	84	35	2	20	0
 RNG	84	50	3	30	0
+RNG	104	78	1	3	0
+RNG	104	88	2	5	0
+RNG	104	98	3	7	0
 RNG	108	80	1	15	0
 RNG	108	91	2	18	0
 RNG	113	50	1	10	0
@@ -368,6 +375,7 @@ NIN	18	45	3	25	0
 NIN	18	65	4	30	0
 NIN	18	85	5	35	0
 NIN	22	5	1	3	0
+NIN	22	86	2	6	0
 NIN	57	10	1	10	0
 NIN	57	30	2	15	0
 NIN	57	50	3	20	0
@@ -433,7 +441,7 @@ SMN	24	15	1	3	0
 SMN	24	30	2	6	0
 SMN	24	45	3	9	1
 SMN	24	60	4	12	1
-SMN	24	70	5	15	2
+SMN	24	75	5	15	2
 SMN	24	91	6	18	3
 SMN	59	20	1	10	0
 SMN	59	40	2	15	0
@@ -459,6 +467,8 @@ COR	63	90	4	25	0
 COR	84	35	1	10	0
 COR	84	65	2	20	0
 COR	84	95	3	30	0
+COR	104	85	1	3	0
+COR	104	95	2	5	0
 PUP	2	20	1	10	0
 PUP	2	40	2	22	0
 PUP	2	60	3	35	0
@@ -509,7 +519,7 @@ DNC	98	80	1	5	0
 DNC	98	88	2	8	0
 DNC	98	99	3	11	0
 DNC	100	77	1	20	0
-DNC	100	84	2	30	0
+DNC	100	85	2	30	0
 DNC	100	91	3	40	0
 DNC	100	97	4	50	0
 DNC	106	45	1	8	0
@@ -525,6 +535,7 @@ DNC	129	90	2	20	0
 SCH	8	30	1	10	0
 SCH	8	88	2	20	0
 SCH	13	25	1	25	0
+SCH	13	96	2	28	0
 SCH	24	20	1	3	0
 SCH	24	35	2	6	0
 SCH	24	50	3	9	1
@@ -558,8 +569,6 @@ GEO	24	60	3	9	1
 GEO	24	80	4	12	1
 GEO	24	99	5	15	2
 GEO	112	55	1	10	0
-GEO	112	75	2	15	0
-GEO	112	95	3	20	0
 GEO	116	25	1	1	0
 GEO	116	45	2	2	0
 GEO	116	65	3	3	0

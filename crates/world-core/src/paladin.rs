@@ -601,7 +601,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {

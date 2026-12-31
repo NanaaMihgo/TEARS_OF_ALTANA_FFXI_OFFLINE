@@ -11277,7 +11277,7 @@ mod tests {
         for (ability, detail) in [
             (
                 world_core::job_abilities::Ability::Chakra,
-                "Instant | Recast 300s",
+                "Instant | Recast 180s",
             ),
             (
                 world_core::job_abilities::Ability::Convert,

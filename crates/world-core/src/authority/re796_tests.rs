@@ -366,7 +366,8 @@ fn a_support_rune_fencer_holds_one_rune_and_the_luopan_is_a_main_jobs() {
         crate::rune_fencer::max_runes(level)
     );
     assert_eq!(
-        h.state.expansion_blocker(Intent::Ability(Ability::Lunge)),
+        h.state
+            .expansion_blocker(Intent::Ability(Ability::ElementalSforzo)),
         Some("Main job only")
     );
     assert_eq!(

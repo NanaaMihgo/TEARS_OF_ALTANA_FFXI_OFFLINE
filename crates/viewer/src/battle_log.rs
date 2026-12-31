@@ -158,7 +158,7 @@ pub const NOTICES: [(&str, Original); 24] = {
         ("Cooldown", b(94)),
         ("Ability recovering", b(94)),
         ("Shared special ability cooldown", b(94)),
-        ("Shared two-hour ability is recovering", b(94)),
+        ("Shared one-hour ability is recovering", b(94)),
         // 192: <player> lacks the TP.
         ("Need 1000 TP", b(192)),
         ("Not enough TP", b(192)),

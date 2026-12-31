@@ -706,6 +706,17 @@ impl State {
         self.player.pending = None;
         self.hostile = Actor::default();
     }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in [Ability::Repair, Ability::RoleReversal] {
+            crate::ability_wait::today(
+                &mut self.recasts[a as usize - 1],
+                a.label(),
+                a.recast(Merits::default()),
+                0,
+            );
+        }
+    }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {
         crate::ability_wait::rest(

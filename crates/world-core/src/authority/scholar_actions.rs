@@ -11,7 +11,7 @@ impl Authority {
         self.state.scholar_available = available;
         Ok(self)
     }
-    /// Light or Dark Arts: the policy, a main Scholar at the authored level,
+    /// Light or Dark Arts: the policy, a Scholar at the authored level,
     /// alive and able to act, and a clear recast.
     pub(super) fn use_arts(&mut self, arts: crate::scholar::Arts) -> bool {
         if self
@@ -24,8 +24,9 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.scholar_available
-            || s.career.main() != Some(crate::jobs::Job::Scholar)
-            || crate::melee_skills::career_level(s.career) < crate::scholar::Arts::LEVEL
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar)
+                < crate::scholar::Arts::LEVEL
             || s.health.hp == 0
             || s.player_action_blocked()
         {
@@ -52,13 +53,13 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.scholar_available
-            || s.career.main() != Some(crate::jobs::Job::Scholar)
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) == 0
             || s.health.hp == 0
             || s.player_action_blocked()
         {
             return false;
         }
-        let level = crate::melee_skills::career_level(s.career);
+        let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
         s.scholar_state.arm(st, level)
     }
 }
@@ -82,20 +83,26 @@ pub(super) fn gear_grimoire(s: &State, spell: crate::spellbook::Spell) -> i32 {
 
 /// An accepted cast consumes a matching armed Stratagem.
 pub(super) fn consume(s: &mut State, native: u16) {
-    if s.scholar_available && s.career.main() == Some(crate::jobs::Job::Scholar) {
+    if s.scholar_available
+        && crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) > 0
+    {
         s.scholar_state.consume(native);
     }
 }
 /// re788: a resolved cast spends a matching armed Rapture or Ebullience.
 pub(super) fn consume_resolved(s: &mut State, native: u16) {
-    if s.scholar_available && s.career.main() == Some(crate::jobs::Job::Scholar) {
+    if s.scholar_available
+        && crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) > 0
+    {
         s.scholar_state.consume_resolved(native);
     }
 }
 /// re788: the armed Rapture's or Ebullience's potency percent for a player
-/// cast (main Scholar with the policy; 100 otherwise).
+/// cast (Scholar with the policy; 100 otherwise).
 pub(super) fn potency_percent(s: &State, native: u16, healing: bool) -> u16 {
-    if !s.scholar_available || s.career.main() != Some(crate::jobs::Job::Scholar) {
+    if !s.scholar_available
+        || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) == 0
+    {
         return 100;
     }
     s.scholar_state.potency_percent(native, healing)
@@ -103,7 +110,7 @@ pub(super) fn potency_percent(s: &State, native: u16, healing: bool) -> u16 {
 
 impl Authority {
     /// re788: Modus Veritas on the engaged target's Helix: the policy, a
-    /// main Scholar at 65, alive and able to act, a clear recast and a Helix
+    /// Scholar at 65, alive and able to act, a clear recast and a Helix
     /// on that target it has not yet taken.
     pub(super) fn use_scholar_ability(&mut self, a: crate::scholar::Ability) -> bool {
         if self
@@ -128,10 +135,12 @@ impl Authority {
     }
 }
 
-/// The shared spell cost percent after the gated Arts (main Scholar only);
+/// The shared spell cost percent after the gated Arts (Scholar only);
 /// `base` is the Conserve MP percent.
 pub(super) fn cost_percent(s: &State, native: u16, base: u16) -> u16 {
-    if !s.scholar_available || s.career.main() != Some(crate::jobs::Job::Scholar) {
+    if !s.scholar_available
+        || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) == 0
+    {
         return base;
     }
     if let Some(spread) = scholar_kit_actions::cost_percent(s, native) {
@@ -149,7 +158,7 @@ fn helix_blocked(s: &State) -> bool {
 }
 
 impl Authority {
-    /// A Helix on the engaged target: the policy, a main Scholar at its
+    /// A Helix on the engaged target: the policy, a Scholar at its
     /// level, an able caster, MP and a clear Helix recast; MP and recast are
     /// paid at begin.
     pub(super) fn cast_helix(&mut self, index: u8) -> bool {
@@ -165,10 +174,10 @@ impl Authority {
         let Some(&(_, level, _)) = crate::scholar::HELIX.get(usize::from(index)) else {
             return false;
         };
-        let career_level = crate::melee_skills::career_level(s.career);
+        let career_level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
         let mp = crate::scholar::helix_mp_of(usize::from(index), career_level);
         if !s.scholar_available
-            || s.career.main() != Some(crate::jobs::Job::Scholar)
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar) == 0
             || career_level < level
             || self.movement != Vec2::ZERO
             || helix_blocked(s)
@@ -292,7 +301,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.scholar_state.helix_pending().is_some() && helix_blocked(s) {
         let index = s.scholar_state.helix_pending().map(|(i, _)| usize::from(i));
         if s.scholar_state.interrupt_helix() {
-            let level = crate::melee_skills::career_level(s.career);
+            let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
             let mp = index.map_or(0, |i| crate::scholar::helix_mp_of(i, level));
             s.magic.owe(mp);
         }
@@ -352,7 +361,7 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
     }
     let id = round.opponent.npc_id();
     super::train_magic(s, native, Some(round));
-    let level = crate::melee_skills::career_level(s.career);
+    let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
     let bonus =
         super::blue_actions::affinity_accuracy(id, element) + s.scholar_state.helix_bonus().0;
     let landing = super::magic_landing(s, native, round, bonus, false);
@@ -560,10 +569,22 @@ impl State {
         if !self.scholar_available {
             return Some("This catalog lacks the Scholar policy");
         }
-        if self.career.main() != Some(Job::Scholar) {
-            return Some("Scholar main job required");
+        let level = crate::melee_skills::job_level(self.career, crate::jobs::Job::Scholar);
+        // The SP abilities and the merits stay with the main job.
+        let main_only = matches!(
+            command,
+            Command::UseTabulaRasa
+                | Command::CastEmbrava
+                | Command::SpendScholarMerit(_)
+                | Command::RespecScholarMerits
+        );
+        if level == 0 || main_only && self.career.main() != Some(Job::Scholar) {
+            return Some(if main_only {
+                "Scholar main job required"
+            } else {
+                "Scholar main or support job required"
+            });
         }
-        let level = crate::melee_skills::career_level(self.career);
         let mut clocks = self.scholar_state;
         let ready = match command {
             Command::SpendScholarMerit(m) => {

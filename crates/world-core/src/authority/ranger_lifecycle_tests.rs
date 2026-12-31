@@ -70,7 +70,8 @@ fn ranger_emote_advances_paid_and_effect_clocks_once_while_pause_freezes_both() 
     let tick = h.state.clock.ticks();
     let camo = h.state.ranger.remaining(Ability::Camouflage);
     let velocity = h.state.ranger.remaining(Ability::VelocityShot);
-    let recast = h.state.ranger.recast(Ability::VelocityShot);
+    // A minute's wait, whatever the record starts with.
+    let recast = 60 * 60;
     step(&mut h, 60);
     assert!(h.state.emote.is_some());
     assert_eq!(h.state.clock.ticks(), tick + 60);
@@ -111,7 +112,7 @@ fn ranger_emote_poison_death_clears_live_effects_without_refunding_paid_recasts(
     assert!(h
         .state
         .apply_affliction(0, crate::friendly_afflictions::Effect::Poison, 1800));
-    let paid = h.state.ranger.recast(Ability::VelocityShot);
+    let paid = 60 * 60;
     assert!(send(&mut h, Command::Emote(crate::emote::Kind::Wave)));
     step(&mut h, 180);
     assert_eq!(

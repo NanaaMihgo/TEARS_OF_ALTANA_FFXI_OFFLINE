@@ -101,8 +101,120 @@ impl State {
             .map_or(0, |r| r.value)
             .max(self.blue_trait_tiers().value(id))
     }
+    /// What Battuta and Inquartata add to the player's parry rate, in percent.
+    pub(crate) fn parry_bonus(&self) -> u8 {
+        self.battuta_parry()
+            .saturating_add(self.trait_value(id::INQUARTATA).min(100) as u8)
+            .saturating_add(
+                self.post75_abilities
+                    .rate(crate::post75_abilities::Ability::Issekigan),
+            )
+    }
+    /// The damage a shield block takes off beyond the shield's own share.
+    pub(crate) fn shield_bonus(&self) -> u16 {
+        self.trait_value(id::SHIELD_DEFENSE)
+    }
+    /// What Palisade adds to the shield's block rate, in percent.
+    pub(crate) fn block_bonus(&self) -> u8 {
+        self.post75_abilities
+            .rate(crate::post75_abilities::Ability::Palisade)
+    }
+    /// Dead Aim's percent for an ordinary shot's critical hit.
+    pub(super) fn dead_aim(&self) -> u8 {
+        self.trait_value(id::DEAD_AIM).min(100) as u8
+    }
+    /// True Shot's percent from the best distance.
+    pub(super) fn true_shot(&self) -> u8 {
+        self.trait_value(id::TRUE_SHOT).min(100) as u8
+    }
+    /// The TP a parry or a guard gives (Tactical Parry, Tactical Guard).
+    pub(super) fn tactical_tp(&mut self, skill: crate::melee_skills::Skill) {
+        use crate::melee_skills::Skill;
+        let tp = self.trait_value(match skill {
+            Skill::Parry => id::TACTICAL_PARRY,
+            Skill::Guard => id::TACTICAL_GUARD,
+            _ => return,
+        });
+        if tp > 0
+            && self.health.hp > 0
+            && !self.samurai.active(crate::samurai::Ability::MeikyoShisui)
+        {
+            self.tactical.weapon_skill_return(tp);
+        }
+    }
+    /// Conserve TP: a weapon skill leaves 10 to 200 TP at the trait's chance.
+    pub(super) fn conserve_tp(&mut self) {
+        let chance = self.trait_value(id::CONSERVE_TP).min(100) as u8;
+        if chance > 0 && self.tactical.skills.roll(chance) {
+            let left = 10 + self.tactical.skills.sample_below(191) as u16;
+            self.tactical.weapon_skill_return(left);
+        }
+    }
+    /// Tranquil Heart: healing draws less enmity, 1 percent less for each 20
+    /// points of healing magic skill to 25 at 500.
+    pub(super) fn tranquil(&self, hp: u16) -> u16 {
+        if self.trait_row(id::TRANQUIL_HEART).is_none() {
+            return hp;
+        }
+        let skill = self.magic_skill(crate::magic_skills::Skill::Healing);
+        (u32::from(hp) * u32::from(100 - (skill / 20).min(25)) / 100) as u16
+    }
+    /// Whether the player's pet fights the player's own target (Tandem Strike,
+    /// Tandem Blow).
+    pub(super) fn tandem(&self) -> bool {
+        let pet = self.pets.player();
+        pet.alive()
+            && self.combat_target().is_some_and(|id| {
+                self.auto_attack.is_some() && pet.target() == Some(crate::pets::Target::Enemy(id))
+            })
+    }
+    /// The traits that count only while something else is so.
+    fn trait_moment(&self, m: Mod) -> i32 {
+        match m {
+            // Desperate Blows: Last Resort speeds a two-handed weapon.
+            Mod::Haste
+                if self
+                    .dark_knight
+                    .active(crate::dark_knight::Ability::LastResort)
+                    && crate::loadout::two_handed_weapon(self.inventory.weapon) =>
+            {
+                self.trait_value(id::DESPERATE_BLOWS).into()
+            }
+            Mod::Accuracy if self.trait_value(id::TANDEM_STRIKE) > 0 && self.tandem() => {
+                self.trait_value(id::TANDEM_STRIKE).into()
+            }
+            Mod::SubtleBlow if self.trait_value(id::TANDEM_BLOW) > 0 && self.tandem() => {
+                self.trait_value(id::TANDEM_BLOW).into()
+            }
+            // `campaign_timing` has the tiers to level 75: what is beyond them.
+            Mod::MartialArts => {
+                let counted =
+                    crate::puppetmaster_toolkit_master::martial_arts_reduction(true, self.career);
+                self.trait_value(id::MARTIAL_ARTS)
+                    .saturating_sub(counted)
+                    .into()
+            }
+            // Shield Barrier: Protect grows by the defense of the shield worn.
+            // ENGINE: of the one worn now, where the original counts the one
+            // worn at the cast.
+            Mod::Defense
+                if self.trait_value(id::SHIELD_BARRIER) > 0
+                    && self.real_magic.effects.power(0, 0) > 0 =>
+            {
+                self.inventory
+                    .equipped(crate::loadout::Slot::Sub)
+                    .filter(|i| crate::shield_gear::kind(*i).is_some())
+                    .and_then(crate::loadout::definition)
+                    .map_or(0, |d| d.defense.into())
+            }
+            _ => 0,
+        }
+    }
     /// What the traits add to a modifier.
     pub(super) fn trait_bonus(&self, m: Mod) -> i32 {
+        self.trait_moment(m) + self.trait_always(m)
+    }
+    fn trait_always(&self, m: Mod) -> i32 {
         let ids = trait_book::feeding(m);
         if ids.is_empty() {
             // `resources` counts the jobs' Max HP and MP Boost: here is what set
@@ -123,7 +235,15 @@ impl State {
         ids.iter()
             .map(|id| {
                 let jobs = trait_book::best_of(sources, *id).map_or(0, |r| trait_book::given(r, m));
-                jobs.max(self.blue_trait_tiers().value(*id).into())
+                let blue = trait_book::Row {
+                    job: crate::jobs::Job::BlueMage,
+                    id: *id,
+                    level: 1,
+                    rank: 1,
+                    value: self.blue_trait_tiers().value(*id),
+                    second: 0,
+                };
+                jobs.max(trait_book::given(&blue, m))
             })
             .sum()
     }

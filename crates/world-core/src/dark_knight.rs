@@ -447,8 +447,11 @@ impl State {
             return Sacrifice::default();
         }
         let cost = (hp / 10).max(1).min(hp - 1);
+        // Stalwart Soul lowers the price, not the damage.
+        let less = crate::trait_book::value(c, crate::trait_book::id::STALWART_SOUL).min(100);
+        let price = (u32::from(cost) * u32::from(100 - less) / 100).max(1) as u16;
         Sacrifice {
-            hp_cost: cost,
+            hp_cost: price,
             bonus_damage: if c.main() == Some(Job::DarkKnight) {
                 cost
             } else {
@@ -637,7 +640,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {

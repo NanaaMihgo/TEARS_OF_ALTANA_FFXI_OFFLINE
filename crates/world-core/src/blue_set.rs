@@ -662,7 +662,7 @@ impl Book {
     /// Structural codec (the level-75 caps); the authority checks the career's
     /// own caps with `validate`.
     pub fn encode(&self) -> Result<[u8; RECORD_SIZE], String> {
-        self.validate(75)?;
+        self.validate(crate::post75::MAX_LEVEL)?;
         let mut b = [0; RECORD_SIZE];
         if !self.used() {
             return Ok(b);

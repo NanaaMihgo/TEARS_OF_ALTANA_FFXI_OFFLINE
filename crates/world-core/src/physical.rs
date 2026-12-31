@@ -114,6 +114,8 @@ pub struct Fighter {
     pub critical_damage: u8,
     /// Percent taken off a critical hit's added damage (negative: more).
     pub critical_defense: i8,
+    /// Percent the attack may pass the ratio's own cap by (Damage Limit+).
+    pub damage_limit: u8,
     pub immune: bool,
 }
 pub fn skill_accuracy(skill: u16) -> u16 {
@@ -139,6 +141,13 @@ pub fn ratio(attack: u16, defense: u16, attacker: u8, defender: u8, staff: bool)
     (i64::from(attack) * 1000 / i64::from(defense.max(1))
         - 50 * (i64::from(defender) - i64::from(attacker)).max(0))
     .clamp(0, if staff { 2250 } else { 2000 }) as u32
+}
+/// [`ratio`] with the attacker's own cap (Damage Limit+).
+fn ratio_of(a: Fighter, d: Fighter) -> u32 {
+    let cap = if a.staff { 2250 } else { 2000 } * i64::from(100 + a.damage_limit) / 100;
+    (i64::from(a.attack) * 1000 / i64::from(d.defense.max(1))
+        - 50 * (i64::from(d.level) - i64::from(a.level)).max(0))
+    .clamp(0, cap) as u32
 }
 pub fn pdif_bounds(r: u32) -> (u32, u32) {
     // Combat ratios are at most 2250; wider intermediates also keep this public
@@ -195,9 +204,13 @@ fn damage_with_guard_draws(
     let base = (i32::from(a.damage)
         + fstr(a.stats.get(A::Strength), d.stats.get(A::Vitality), a.rank))
     .max(0) as u64;
-    let (low, high) = pdif_bounds(ratio(a.attack, d.defense, a.level, d.level, a.staff));
+    let (low, high) = pdif_bounds(ratio_of(a, d));
     let p = low + pdif_draw.min(1_000_000) * (high - low) / 1_000_000;
-    let p = if critical { (p + 1000).min(3000) } else { p };
+    let p = if critical {
+        (p + 1000).min(3000 * u32::from(100 + a.damage_limit) / 100)
+    } else {
+        p
+    };
     let p = if guard { p.saturating_sub(1000) } else { p };
     let damage = (base * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000;
     let more = if critical {
@@ -263,6 +276,7 @@ fn fighter(
         critical_evasion: 0,
         critical_damage: 0,
         critical_defense: 0,
+        damage_limit: 0,
         immune: false,
     }
 }
@@ -330,9 +344,15 @@ pub fn player(s: &State) -> Fighter {
     // add to the weapon's damage and to DEF (`gear_mods`).
     {
         use crate::gear_mods::{add, Mod};
+        let dual = crate::dual_wield::paired(s.career, s.inventory).is_some();
         f.accuracy = add(f.accuracy, s.gear(Mod::Accuracy));
         f.attack = add(f.attack, s.gear(Mod::Attack));
         f.attack = crate::job_traits::scale_up(f.attack, s.side_run.valor.attack());
+        // Smite: two-handed weapons and hand-to-hand, in 256ths.
+        if crate::loadout::two_handed(s.inventory.weapon) || s.weapon_hands() == 2 && !dual {
+            let smite = u32::from(s.trait_value(crate::trait_book::id::SMITE));
+            f.attack = (u32::from(f.attack) * (256 + smite) / 256).min(65535) as u16;
+        }
         f.evasion = add(f.evasion, s.gear(Mod::Evasion));
         f.damage = add(f.damage, s.gear(Mod::Damage) + s.gear(Mod::MainDamage));
         f.defense = add(f.defense, s.gear(Mod::Defense));
@@ -473,6 +493,7 @@ fn friendly_modifiers(s: &State, id: u8, f: &mut Fighter) {
             f.critical_evasion = s.gear(Mod::CriticalEvasion).clamp(-100, 100) as i8;
             f.critical_damage = s.gear(Mod::CriticalDamage).clamp(0, 100) as u8;
             f.critical_defense = s.gear(Mod::CriticalDefense).clamp(-100, 100) as i8;
+            f.damage_limit = s.trait_value(crate::trait_book::id::DAMAGE_LIMIT).min(100) as u8;
         }
         f.attack = f.attack.saturating_add(gift(m::ATTACK));
         f.defense = f.defense.saturating_add(gift(m::DEFENSE));
@@ -859,6 +880,11 @@ pub struct DefenseProfile {
     pub shield: Option<(u8, u16)>,
     /// Percent added to the parry rate after its own bounds (Battuta).
     pub parry_bonus: u8,
+    /// Damage a shield block takes off beyond the shield's own share (Shield
+    /// Def. Bonus).
+    pub shield_bonus: u16,
+    /// Percent added to the shield's block rate (Palisade).
+    pub block_bonus: u8,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DefenseOutcome {
@@ -934,11 +960,11 @@ pub fn resolve_defended_reported(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                a.accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], a.accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -967,6 +993,7 @@ pub fn resolve_defended_reported(
         damage = (u32::from(damage)
             * u32::from(100 - crate::defensive_skills::shield_reduction(kind, def))
             / 100) as u16;
+        damage = damage.saturating_sub(p.shield_bonus);
         raw - damage
     } else {
         0
@@ -994,9 +1021,13 @@ pub fn weapon_skill_damage_with_draws(
     if d.immune {
         return 0;
     }
-    let (low, high) = pdif_bounds(ratio(a.attack, d.defense, a.level, d.level, a.staff));
+    let (low, high) = pdif_bounds(ratio_of(a, d));
     let p = low + pdif_draw.min(1_000_000) * (high - low) / 1_000_000;
-    let p = if critical { (p + 1000).min(3000) } else { p };
+    let p = if critical {
+        (p + 1000).min(3000 * u32::from(100 + a.damage_limit) / 100)
+    } else {
+        p
+    };
     let p = if guard { p.saturating_sub(1000) } else { p };
     ((u64::from(base) * u64::from(p) / 1000) * u64::from(1000 + fuzz.min(50)) / 1000)
         .min(u64::from(u16::MAX)) as u16
@@ -1044,11 +1075,11 @@ pub fn resolve_weapon_skill(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                a.accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], a.accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -1070,6 +1101,7 @@ pub fn resolve_weapon_skill(
         damage = (u32::from(damage)
             * u32::from(100 - crate::defensive_skills::shield_reduction(kind, def))
             / 100) as u16;
+        damage = damage.saturating_sub(p.shield_bonus);
         raw - damage
     } else {
         0
@@ -1154,7 +1186,9 @@ fn profile(
         skills,
         eligible,
         shield,
-        parry_bonus: if player { s.battuta_parry() } else { 0 },
+        parry_bonus: if player { s.parry_bonus() } else { 0 },
+        shield_bonus: if player { s.shield_bonus() } else { 0 },
+        block_bonus: if player { s.block_bonus() } else { 0 },
     }
 }
 fn opponent_pose(s: &State, id: u32) -> Option<(glam::Vec3, f32)> {
@@ -1297,11 +1331,11 @@ pub fn resolve_fixed_defended(
         Some(Skill::Guard)
     } else if p.eligible[shield]
         && p.shield.is_some_and(|(kind, _)| {
-            rng.roll(crate::defensive_skills::chance(
-                p.skills[shield],
-                accuracy,
-                Some(kind),
-            ))
+            rng.roll(
+                crate::defensive_skills::chance(p.skills[shield], accuracy, Some(kind))
+                    .saturating_add(p.block_bonus)
+                    .min(100),
+            )
         })
     {
         Some(Skill::Shield)
@@ -1766,6 +1800,7 @@ mod tests {
                     critical_evasion: 0,
                     critical_damage: 0,
                     critical_defense: 0,
+                    damage_limit: 0,
                     ..a
                 },
                 d,
@@ -1832,6 +1867,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let label = |evasion, defense| {

@@ -7224,6 +7224,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let p = crate::physical::DefenseProfile {
@@ -7232,6 +7233,8 @@ mod tests {
             eligible: [false, false, true],
             shield: None,
             parry_bonus: 0,
+            shield_bonus: 0,
+            block_bonus: 0,
         };
         let physics = crate::physical::CompanionResolution {
             attackers: [f; 6],
@@ -7346,6 +7349,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let physics = crate::physical::CompanionResolution {

@@ -31,7 +31,9 @@ pub struct VanadielTime {
     pub wind: u8,
 }
 
-pub(crate) mod ability_wait;
+#[cfg(test)]
+mod ability_book_tests;
+pub mod ability_wait;
 pub mod absorption;
 /// re803: Abyssea (maws, visitant status, cruor, confluxes, AYS1).
 pub mod abyssea;

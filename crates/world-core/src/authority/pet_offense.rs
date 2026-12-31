@@ -1115,6 +1115,8 @@ pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
         ignore_distance_accuracy: channel.is_some_and(|ch| ch.sharp()),
         ignore_positive_level: channel.is_some_and(|ch| ch.flashy()),
         eagle_eye: channel.is_some_and(|ch| ch.eagle()),
+        critical_damage: if ws.is_none() { s.dead_aim() } else { 0 },
+        true_shot: s.true_shot(),
     };
     let feedback_keys = if ws.is_some() {
         puppetmaster_feedback_shared::capture_master_target(s, Target::Friendly(binding.recipient))?
@@ -2665,7 +2667,7 @@ mod tests {
             crate::ranged_combat::Policy {
                 ignore_distance_accuracy: channel.sharp(),
                 ignore_positive_level: channel.flashy(),
-                eagle_eye: false,
+                ..Default::default()
             },
             &mut stream,
         );
@@ -2798,6 +2800,7 @@ mod tests {
         // Frostbite (Induration) = Induration > Shockwave = Fragmentation, a
         // tier-2 Wind burst (the authored Hard Slash escalation is gone).
         for id in [Id::Shockwave, Id::Frostbite, Id::Shockwave] {
+            h.state.pets.hostile_mut().heal(u16::MAX);
             h.state.tactical.clear();
             h.state.tactical.weapon_skill_return(1000);
             force_ws_bounded(&mut h, id, 240);

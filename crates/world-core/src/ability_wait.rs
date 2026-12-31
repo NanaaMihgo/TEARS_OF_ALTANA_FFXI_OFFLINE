@@ -46,6 +46,86 @@ where
     }
 }
 
+/// The abilities whose wait today is shorter than the one their own record
+/// writes, in seconds: LandSandBoat's `abilities` table and BG-Wiki agree on
+/// each. The records keep the older wait they were made with, so that every
+/// save still reads; the clock starts at the wait of today instead.
+const TODAY: [(&str, u32); 27] = [
+    ("Focus", 120),
+    ("Dodge", 120),
+    ("Chakra", 180),
+    ("Holy Circle", 300),
+    ("Shield Bash", 60),
+    ("Cover", 180),
+    ("Rampart", 180),
+    ("Arcane Circle", 300),
+    ("Weapon Bash", 180),
+    ("Dark Seal", 300),
+    ("Diabolic Eye", 300),
+    ("Scavenge", 60),
+    ("Velocity Shot", 60),
+    ("Flashy Shot", 600),
+    ("Warding Circle", 300),
+    ("Shikikoyo", 300),
+    ("Ancient Circle", 300),
+    ("Jump", 60),
+    ("High Jump", 120),
+    ("Spirit Link", 90),
+    ("Deep Breathing", 300),
+    ("Sic", 90),
+    ("Feral Howl", 300),
+    ("Killer Instinct", 300),
+    ("Avatar's Favor", 30),
+    ("Repair", 90),
+    ("Role Reversal", 120),
+];
+
+/// The wait of an SP ability today: one hour. The records of the older jobs
+/// were written with two.
+const SPECIAL: u32 = 3600 * 60;
+const OLD_SPECIAL: u32 = 2 * SPECIAL;
+
+/// The wait an ability starts with, in ticks, for a record that writes `full`.
+pub fn wait(label: &str, full: u32) -> u32 {
+    if full == OLD_SPECIAL {
+        return SPECIAL;
+    }
+    TODAY
+        .iter()
+        .find(|(name, _)| *name == label)
+        .map_or(full, |(_, seconds)| full.min(seconds * 60))
+}
+
+/// Hold a running recast at the ability's wait of today, less a merit's
+/// `less` ticks. Call it every tick, before other waits are worked out: only
+/// a recast that has just begun, or an old save's longer one, is changed.
+pub(crate) fn today<T>(recast: &mut T, label: &str, full: u32, less: u32)
+where
+    T: Copy + Into<u32> + TryFrom<u32>,
+{
+    let now: u32 = (*recast).into();
+    if now < 2 || full == OLD_SPECIAL {
+        return;
+    }
+    let wait = wait(label, full);
+    if now + 2 >= full {
+        cut(recast, full - wait + less);
+    } else if now > wait {
+        cut(recast, now - wait);
+    }
+}
+
+/// What is left of an SP ability's wait, as the player waits it: the first
+/// half hour of an old record still counts the second hour that [`rest`]
+/// takes off later.
+pub fn special_left(recast: u32) -> u32 {
+    if recast > OLD_SPECIAL - 1810 * 60 {
+        recast - SPECIAL
+    } else {
+        recast
+    }
+}
+
 /// The gift that shortens the special ability's wait takes `less` ticks off
 /// it once, when its longest effect (Familiar's, thirty minutes) is over: a
 /// save's own checks tie the recast to the effect while that lasts.
@@ -103,6 +183,15 @@ pub(crate) fn tick(state: &mut crate::authority::State) {
     let now = state.clock.ticks();
     state.merit_recasts();
     state.job_point_recasts();
+    state.tactical.abilities.today();
+    state.paladin.today();
+    state.dark_knight.today();
+    state.ranger.today();
+    state.samurai.today();
+    state.dragoon.today();
+    state.beastmaster.today();
+    state.summoner.today();
+    state.puppetmaster.today();
     let extra = state.session_rules.ability_wait_extra(now);
     if extra == 0 {
         return;

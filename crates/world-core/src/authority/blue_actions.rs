@@ -16,12 +16,12 @@ impl Authority {
         self.state.blue_available = available;
         Ok(self)
     }
-    /// Set (`true`) or unset a learned spell: policy, main Blue Mage, standing
+    /// Set (`true`) or unset a learned spell: policy, Blue Mage, standing
     /// still and out of an active encounter.
     pub(super) fn set_blue_spell(&mut self, native: u16, set: bool) -> Result<bool, String> {
         let s = &mut self.state;
         if !s.blue_available
-            || s.career.main() != Some(crate::jobs::Job::BlueMage)
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage) == 0
             || self.movement != Vec2::ZERO
             || s.practice.is_some_and(|r| r.active())
             || s.health.hp == 0
@@ -30,7 +30,10 @@ impl Authority {
         }
         let mut book = s.blue_book;
         let changed = if set {
-            book.set_spell(native, crate::melee_skills::career_level(s.career))?
+            book.set_spell(
+                native,
+                crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage),
+            )?
         } else {
             book.unset_spell(native)
         };
@@ -42,7 +45,7 @@ impl Authority {
 }
 
 /// An actual defeat of a bound family teaches at most one eligible spell, at
-/// the authored chance, to a main Blue Mage under the policy.
+/// the authored chance, to a Blue Mage under the policy.
 pub(super) struct Learner<'a> {
     pub available: bool,
     pub career: crate::jobs::Career,
@@ -75,23 +78,17 @@ pub(super) fn learn_from_defeat(s: Learner<'_>, npc: u32, roll: u64) -> Result<(
     Ok(())
 }
 
-/// A used book requires the policy; set spells require a Blue Mage main and
-/// must fit its level's caps.
+/// A used book requires the policy.
 pub(super) fn validate_checkpoint(cp: &Checkpoint, available: bool) -> Result<(), String> {
-    cp.blue_book.validate(75)?;
+    cp.blue_book.validate(crate::post75::MAX_LEVEL)?;
     if !cp.blue_book.used() {
         return Ok(());
     }
     if !available {
         return Err("Saved Blue Magic requires the Blue Mage policy; preserve save".into());
     }
-    if cp.blue_book.set_spells().next().is_some() {
-        if cp.career.main() != Some(crate::jobs::Job::BlueMage) {
-            return Err("Set Blue Magic requires a Blue Mage main".into());
-        }
-        cp.blue_book
-            .validate(crate::melee_skills::career_level(cp.career))?;
-    }
+    // The set stays through another job or a level restriction; it only works
+    // at the level a Blue Mage has it (`tick` drops what no longer fits).
     Ok(())
 }
 
@@ -120,7 +117,7 @@ impl Authority {
             return false;
         };
         if !s.blue_available
-            || s.career.main() != Some(crate::jobs::Job::BlueMage)
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage) == 0
             || !(spell.physical
                 || spell.magical
                 || drain(native).is_some()
@@ -245,8 +242,8 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.blue_available
-            || s.career.main() != Some(crate::jobs::Job::BlueMage)
-            || crate::melee_skills::career_level(s.career) < a.level()
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage) < a.level()
             || s.health.hp == 0
             || s.player_action_blocked()
             || a == crate::blue_set::Ability::AzureLore && s.shared_special_recast() > 0
@@ -454,6 +451,12 @@ fn multiplier(level: u8) -> u32 {
 pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if s.health.hp == 0 {
         s.blue_book.knocked_out();
+    }
+    // A Blue Mage of a lower level (a support job, for one) holds fewer
+    // spells. A level restriction drops none: they return with the level.
+    let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::BlueMage);
+    if level > 0 && s.career.level_cap().is_none() && s.blue_book.validate(level).is_err() {
+        s.blue_book.fit(level);
     }
     if s.blue_book
         .down_target()
@@ -870,10 +873,21 @@ impl State {
         if !self.blue_available {
             return Some("This catalog lacks the Blue Mage policy");
         }
-        if self.career.main() != Some(Job::BlueMage) {
-            return Some("Blue Mage main job required");
+        let level = crate::melee_skills::job_level(self.career, crate::jobs::Job::BlueMage);
+        // The SP abilities and the merits stay with the main job.
+        let main_only = matches!(
+            command,
+            Command::UseBlueAbility(crate::blue_set::Ability::AzureLore)
+                | Command::SpendBlueMerit(_)
+                | Command::RespecBlueMerits
+        );
+        if level == 0 || main_only && self.career.main() != Some(Job::BlueMage) {
+            return Some(if main_only {
+                "Blue Mage main job required"
+            } else {
+                "Blue Mage main or support job required"
+            });
         }
-        let level = crate::melee_skills::career_level(self.career);
         let mut book = self.blue_book;
         let ready = match command {
             Command::SetBlueSpell(native) => {
@@ -919,6 +933,7 @@ impl State {
                     || self_target
                     || control(native).is_some();
                 supported
+                    && level >= spell.level
                     && !moving
                     && !cast_blocked(self)
                     && (self_target || self.combat_target().is_some())

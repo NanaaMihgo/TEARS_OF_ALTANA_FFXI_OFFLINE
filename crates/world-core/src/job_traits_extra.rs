@@ -18,8 +18,6 @@ pub const GRAVITY_DURATION: u16 = 1800;
 pub const GRAVITY_MAX: u16 = GRAVITY_DURATION;
 /// The pulse an older record counted Auto Regen with.
 const OLD_REGEN_PERIOD: u16 = 60;
-/// ConserveMP halves the cast's MP cost when it procs.
-pub const CONSERVE_MP_PERCENT: u16 = 50;
 
 pub fn identity() -> u64 {
     let mut bytes = b"own-job-traits-extra-v1".to_vec();

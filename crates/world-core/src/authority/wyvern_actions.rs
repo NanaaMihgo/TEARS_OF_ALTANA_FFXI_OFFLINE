@@ -366,6 +366,7 @@ fn elemental_impact(
     // The old breath magic-burst benefit is accuracy only. No damage multiplier.
     let adjustment = adjustment
         - i16::try_from(payment.accuracy_bonus).unwrap_or(25)
+        - i16::try_from(state.trait_value(crate::trait_book::id::STRAFE)).unwrap_or(0)
         - if burst { 20 } else { 0 }
         + super::bard_enfeebling_actions::threshold_bonus(state, payment.target, spell);
     let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(

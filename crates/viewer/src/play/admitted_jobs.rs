@@ -28,6 +28,35 @@ fn words(value: &str) -> String {
     }
     out
 }
+/// Whether the support job has this row too: not the SP abilities, the merits
+/// and the artifacts.
+fn support_row(command: Command) -> bool {
+    !matches!(
+        command,
+        Command::UseMijinGakure
+            | Command::UseNinjaStance(_)
+            | Command::UseBlueAbility(world_core::blue_set::Ability::AzureLore)
+            | Command::WildCard
+            | Command::UseTrance
+            | Command::UseTabulaRasa
+            | Command::CastEmbrava
+            | Command::SpendNinjaMerit(_)
+            | Command::RespecNinjaMerits
+            | Command::ClaimNinjaArtifact(_)
+            | Command::SpendBlueMerit(_)
+            | Command::RespecBlueMerits
+            | Command::ClaimBlueArtifact(_)
+            | Command::SpendCorsairMerit(_)
+            | Command::RespecCorsairMerits
+            | Command::ClaimCorsairArtifact(_)
+            | Command::SpendDancerMerit(_)
+            | Command::RespecDancerMerits
+            | Command::ClaimDancerArtifact(_)
+            | Command::SpendScholarMerit(_)
+            | Command::RespecScholarMerits
+            | Command::ClaimScholarArtifact(_)
+    )
+}
 fn catalogue(job: Job) -> Vec<Row> {
     use world_core::{blue_set as b, corsair_rolls as c, dancer as d, scholar as s};
     let mut rows = Vec::new();
@@ -313,7 +342,7 @@ fn catalogue(job: Job) -> Vec<Row> {
                 6040,
                 "Trance".into(),
                 Command::UseTrance,
-                "Shared two-hour special | Waltz and Step TP cost waived".into(),
+                "Shared one-hour special | Waltz and Step TP cost waived".into(),
             );
             add(
                 6041,
@@ -396,7 +425,7 @@ fn catalogue(job: Job) -> Vec<Row> {
                 7030,
                 "Tabula Rasa".into(),
                 Command::UseTabulaRasa,
-                "Shared two-hour special | opens the Tabula Rasa window".into(),
+                "Shared one-hour special | opens the Tabula Rasa window".into(),
             );
             add(
                 7031,
@@ -472,17 +501,20 @@ fn post75_rows(job: Job) -> Vec<Row> {
                 id: post75_menu_id(a),
                 label: d.label.into(),
                 command: Command::Post75Ability(a),
-                details: vec![format!(
-                    "{} {} | recast {}s{}",
-                    job.label(),
-                    d.level,
-                    d.recast,
-                    if d.duration > 0 {
-                        format!(" | lasts {}s", d.duration)
-                    } else {
-                        String::new()
-                    }
-                )],
+                details: vec![
+                    format!(
+                        "{} {} | recast {}s{}",
+                        job.label(),
+                        d.level,
+                        d.recast,
+                        if d.duration > 0 {
+                            format!(" | lasts {}s", d.duration)
+                        } else {
+                            String::new()
+                        }
+                    ),
+                    a.effect_text().into(),
+                ],
             }
         })
         .collect()
@@ -761,7 +793,7 @@ impl PlayState {
             effects.join(", ")
         )
     }
-    fn admitted_row_blocker(&self, command: Command) -> Option<&'static str> {
+    fn admitted_row_blocker(&self, job: Job, command: Command) -> Option<&'static str> {
         if let Command::UsePartyAbility { ability, member } = command {
             return self.party_ability_blocker(ability, member);
         }
@@ -771,7 +803,7 @@ impl PlayState {
         if let Command::JobKit(a) = command {
             return self.job_kit_blocker(a);
         }
-        match self.career.main()? {
+        match job {
             Job::Ninja => self.ninja_menu_blocker(command, self.moving),
             Job::BlueMage => self.blue_menu_blocker(command, self.moving),
             Job::Corsair => self.corsair_menu_blocker(command, self.moving),
@@ -819,7 +851,6 @@ impl PlayState {
         if world_core::melee_skills::career_level(self.career) > world_core::post75::FROZEN_LEVEL {
             rows.extend(post75_rows(job));
         }
-        // re796: a Geomancer or Rune Fencer support job's rows.
         let support = world_core::job_content::rules_for(self.career)
             .ok()
             .and_then(|rules| self.career.support_level_for_selected(rules).ok().flatten());
@@ -837,13 +868,18 @@ impl PlayState {
                         .is_some_and(|_| level >= a.definition().level))
             }));
         }
-        let support = support.map(|(j, _)| j);
-        if let Some(sub) = support.filter(|j| j.expansion().is_some() && *j != job) {
-            rows.extend(catalogue(sub));
+        let mut rows: Vec<(Job, Row)> = rows.into_iter().map(|r| (job, r)).collect();
+        if let Some(sub) = support.map(|(j, _)| j).filter(|j| *j != job) {
+            rows.extend(
+                catalogue(sub)
+                    .into_iter()
+                    .filter(|r| support_row(r.command))
+                    .map(|r| (sub, r)),
+            );
         }
         let mut out: Vec<AbilityChoice> = rows
             .into_iter()
-            .map(|mut r| {
+            .map(|(job, mut r)| {
                 match r.command {
                     Command::CastNinjutsu(native) => r.details.push(format!(
                         "Learned {} | Ready in {}s",
@@ -894,7 +930,7 @@ impl PlayState {
                             "Arts {:?} | Charges {} | Helix ready {}s",
                             self.scholar_state.arts(),
                             self.scholar_state
-                                .charges(world_core::melee_skills::career_level(self.career)),
+                                .charges(world_core::melee_skills::job_level(self.career, job)),
                             self.scholar_state.helix_recast().div_ceil(60)
                         ),
                         _ => format!(
@@ -913,7 +949,7 @@ impl PlayState {
                     label: r.label,
                     details: r.details,
                     blocker: if self.online() {
-                        self.admitted_row_blocker(r.command).map(str::to_owned)
+                        self.admitted_row_blocker(job, r.command).map(str::to_owned)
                     } else {
                         Some("Connection unavailable".into())
                     },

@@ -1,7 +1,6 @@
 //! THF stealth/positional toolkit. Every magnitude is an authored offline
 //! approximation; the dictionary pages these rows come from record no number.
-//! Abilities and traits are gated by main-job level, with a support job applying
-//! at the campaign's 37 cap. The merit-gated rows (Assassin's Charge, Feint,
+//! Abilities and traits are gated by the main or the support job's level. The merit-gated rows (Assassin's Charge, Feint,
 //! Aura Steal) live in [`crate::merits`] and are absent here.
 use crate::jobs::{Career, Job};
 use glam::{Vec2, Vec3};

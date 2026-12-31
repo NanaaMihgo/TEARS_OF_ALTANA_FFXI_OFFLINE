@@ -735,7 +735,7 @@ fn the_recorded_post75_abilities_add_nothing_from_one_to_seventy_five() {
         };
         assert_eq!(
             learned(Some(other), 99, Some((d.job, 99)), a),
-            a != Ability::BrazenRush,
+            !a.main_only(),
             "{a:?}"
         );
         assert!(!learned(Some(other), 99, Some((d.job, d.level - 1)), a));

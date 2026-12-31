@@ -244,6 +244,8 @@ pub struct Senses {
     pub hp_percent: u8,
     pub casting: bool,
     pub ability: bool,
+    /// Yalms taken off the distance a monster hears from (Stealth).
+    pub stealth: u8,
 }
 
 /// Whether a monster at `at` facing `heading` (the engine's heading: the
@@ -266,7 +268,7 @@ pub fn notices(b: &Behaviour, at: Vec3, heading: f32, target: Vec3, s: Senses) -
     if b.flags & AMBUSH != 0 && distance < AMBUSH_RANGE && !sneak {
         return true;
     }
-    if b.detects & HEARING != 0 && distance < b.sound && !sneak {
+    if b.detects & HEARING != 0 && distance < b.sound - f32::from(s.stealth) && !sneak {
         return true;
     }
     if b.detects & MAGIC != 0 && distance < b.magic && s.casting {

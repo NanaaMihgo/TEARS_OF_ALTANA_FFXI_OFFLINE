@@ -492,7 +492,9 @@ pub(super) fn defense_profile(
         skills,
         eligible,
         shield,
-        parry_bonus: 0,
+        parry_bonus: if player { state.parry_bonus() } else { 0 },
+        shield_bonus: if player { state.shield_bonus() } else { 0 },
+        block_bonus: if player { state.block_bonus() } else { 0 },
     }
 }
 
@@ -860,6 +862,9 @@ pub(super) fn defense_contact(
                 },
             );
         }
+        if recipient == Recipient::Player {
+            state.tactical_tp(skill);
+        }
         if recipient == Recipient::Player && skill == Skill::Shield {
             if !state.samurai.active(crate::samurai::Ability::MeikyoShisui) {
                 state.tactical.weapon_skill_return(shield_mastery_tp(state));
@@ -959,6 +964,9 @@ pub(super) fn physical_reactions(
                 && counter > 0
                 && state.tactical.skills.roll(counter)
             {
+                state
+                    .post75_abilities
+                    .consume(crate::post75_abilities::Ability::PerfectCounter);
                 counter_source(state, current, ReactiveStrike::Counter)?;
             }
             let chance = state.retaliation_chance();

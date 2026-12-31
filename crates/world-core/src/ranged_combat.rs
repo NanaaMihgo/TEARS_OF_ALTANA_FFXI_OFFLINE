@@ -406,6 +406,8 @@ pub struct Fighter {
     pub agility: u16,
     pub damage: u16,
     pub class: Class,
+    /// Percent the attack may pass the ratio's own cap by (Damage Limit+).
+    pub damage_limit: u8,
 }
 pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
     use crate::gear_mods::{add, Mod};
@@ -432,6 +434,7 @@ pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
         agility,
         damage: shot.damage,
         class: shot.class,
+        damage_limit: s.trait_value(crate::trait_book::id::DAMAGE_LIMIT).min(100) as u8,
     };
     fighter.accuracy = fighter.accuracy.saturating_add(
         s.bard_modifiers(crate::pets::Recipient::Player)
@@ -541,6 +544,10 @@ pub struct Policy {
     pub ignore_distance_accuracy: bool,
     pub ignore_positive_level: bool,
     pub eagle_eye: bool,
+    /// Percent added to a critical hit's damage (Dead Aim).
+    pub critical_damage: u8,
+    /// Percent added from the best distance (True Shot).
+    pub true_shot: u8,
 }
 #[allow(clippy::too_many_arguments)]
 pub fn resolve_ranger(
@@ -597,11 +604,12 @@ pub fn resolve_ranger(
             / 10)
             .min(20) as u8,
     );
+    let cap = 3000 * u32::from(100 + a.damage_limit) / 100;
     let ratio = (u32::from(a.attack) * 1000 / u32::from(d.defense.max(1)))
         .saturating_sub(u32::from(d.level.saturating_sub(attacker_level)) * 50)
-        .min(3000);
+        .min(cap);
     let low = ratio.saturating_sub(300);
-    let high = (ratio + 300).min(3000);
+    let high = (ratio + 300).min(cap);
     let pdif = low + rng.sample_below(high - low + 1);
     let fuzz = 1000 + rng.sample_below(51);
     let base = base_override.map(u64::from).unwrap_or_else(|| {
@@ -616,7 +624,10 @@ pub fn resolve_ranger(
     let mut damage =
         base * u64::from(pdif) / 1000 * u64::from(fuzz) / 1000 * u64::from(mult) / 1000;
     if critical {
-        damage = damage * 125 / 100;
+        damage = damage * u64::from(125 + u32::from(policy.critical_damage)) / 100;
+    }
+    if mult == 1000 {
+        damage = damage * u64::from(100 + u32::from(policy.true_shot)) / 100;
     }
     if shield {
         let (k, def) = p.shield.unwrap();
@@ -804,6 +815,7 @@ mod tests {
             agility: 50,
             damage: 100,
             class: Class::Bow,
+            damage_limit: 0,
         };
         let d = crate::physical::Fighter {
             level: 50,
@@ -820,6 +832,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         (a, d)

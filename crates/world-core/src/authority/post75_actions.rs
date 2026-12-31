@@ -2,6 +2,8 @@
 //! the shared gate, each ability's effect through its family's path, the
 //! record's tick and the "next action" effects the spell paths spend.
 use super::*;
+use crate::gear_mods::Mod;
+use crate::magic_skills::Skill;
 use crate::pets::Target;
 use crate::post75_abilities::Ability;
 
@@ -45,6 +47,19 @@ impl State {
             | Ability::NetherVoid
             | Ability::BloodRage
             | Ability::BrazenRush => None,
+            Ability::ManaCede => {
+                let pet = self.pets.player();
+                if pet.kind() != Some(crate::pets::Kind::Avatar) || !pet.alive() {
+                    Some("Call an avatar first")
+                } else if pet.tp() >= 3000 {
+                    Some("Your avatar's TP is full")
+                } else if self.magic.mana < 100 {
+                    Some("Not enough MP")
+                } else {
+                    None
+                }
+            }
+            _ => None,
         }
     }
 }
@@ -78,6 +93,13 @@ impl Authority {
             | Ability::NetherVoid
             | Ability::BloodRage
             | Ability::BrazenRush => {}
+            Ability::ManaCede => {
+                next.magic.mana = next.magic.mana.saturating_sub(100);
+                let tp = a.definition().power;
+                amount = Some(next.pets.player_mut().grant_tp(tp));
+            }
+            Ability::AstralConduit => next.magic.mana = next.resource_caps().mp,
+            _ => {}
         }
         next.post75_abilities.begin(a);
         next.post75_abilities.validate()?;
@@ -90,11 +112,90 @@ impl Authority {
     }
 }
 
+/// What the running effects add to a modifier.
+pub(super) fn bonus(s: &State, m: Mod) -> i32 {
+    let up = |a: Ability| {
+        if s.post75_abilities.active(a) {
+            i32::from(a.definition().power)
+        } else {
+            0
+        }
+    };
+    match m {
+        Mod::Counter => up(Ability::PerfectCounter).max(up(Ability::InnerStrength)),
+        Mod::HpPercent => up(Ability::InnerStrength),
+        Mod::MagicDefense => up(Ability::Sacrosanctity),
+        Mod::MagicAccuracy => up(Ability::SubtleSorcery),
+        Mod::SubtleBlow => up(Ability::Conspirator),
+        Mod::Accuracy if s.post75_abilities.active(Ability::Conspirator) => 15,
+        // In hundredths of a percent.
+        Mod::SkillchainDamage => 100 * up(Ability::Sengikori),
+        Mod::SleepResist
+        | Mod::PoisonResist
+        | Mod::ParalyzeResist
+        | Mod::BlindResist
+        | Mod::SilenceResist
+        | Mod::PetrifyResist
+        | Mod::BindResist
+        | Mod::StunResist
+        | Mod::VirusResist
+        | Mod::CurseResist
+        | Mod::GravityResist
+        | Mod::AmnesiaResist
+        | Mod::CharmResist
+        | Mod::SlowResist => up(Ability::Asylum),
+        _ => 0,
+    }
+}
+/// The magic accuracy Stymie gives an enfeebling spell.
+pub(super) fn stymie_accuracy(s: &State, native: u16) -> i32 {
+    if s.post75_abilities.active(Ability::Stymie) && Skill::of(native) == Some(Skill::Enfeebling) {
+        Ability::Stymie.definition().power.into()
+    } else {
+        0
+    }
+}
+/// The spell that has gone off takes Stymie or Divine Emblem with it.
+pub(super) fn spend_on_spell(s: &mut State, native: u16) {
+    match Skill::of(native) {
+        Some(Skill::Enfeebling) => s.post75_abilities.consume(Ability::Stymie),
+        Some(Skill::Divine) => s.post75_abilities.consume(Ability::DivineEmblem),
+        _ => false,
+    };
+}
+/// Divine Emblem on a divine spell's `base` damage: a percent more for each
+/// point of divine skill.
+pub(super) fn divine_emblem(s: &State, base: u16) -> u16 {
+    if s.post75_abilities.active(Ability::DivineEmblem) {
+        let percent = 100 + u32::from(s.magic_skill(Skill::Divine));
+        (u32::from(base) * percent / 100).min(u16::MAX.into()) as u16
+    } else {
+        base
+    }
+}
+
 /// One 60 Hz tick: the effects end on a knock-out; recasts and effects run
 /// down, and an effect that wears off says so.
 pub(super) fn tick(s: &mut State) {
     if s.health.hp == 0 {
         s.post75_abilities.clear_effects();
+    }
+    let up = s.post75_abilities;
+    if up.active(Ability::FlyHigh) {
+        let most = u32::from(Ability::FlyHigh.definition().power) * crate::post75_abilities::TICKS;
+        s.dragoon.hold_jumps(most);
+        for a in [Ability::SpiritJump, Ability::SoulJump] {
+            s.post75_abilities.hold_recast(a, most);
+        }
+    }
+    if up.active(Ability::AstralConduit) {
+        for ward in [false, true] {
+            s.summoner.shorten_pact(ward, u32::MAX);
+        }
+    }
+    if up.active(Ability::GrandPas) {
+        s.dancer_state
+            .add_finishing_moves(crate::dancer::MAX_FINISHING_MOVES);
     }
     for a in s.post75_abilities.tick() {
         s.battle

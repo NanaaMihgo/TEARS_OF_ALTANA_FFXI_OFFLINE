@@ -598,6 +598,7 @@ pub(super) fn base_fighter(pet: crate::pets::State) -> Result<crate::physical::F
         critical_evasion: 0,
         critical_damage: 0,
         critical_defense: 0,
+        damage_limit: 0,
         immune: false,
     };
     Ok(fighter)
@@ -621,6 +622,11 @@ pub(super) fn fighter_without_smoke_accuracy(
     pet: crate::pets::State,
 ) -> Result<crate::physical::Fighter, String> {
     beastmaster_actions::pet_fighter(state, pet).map(|mut f| {
+        if pet.owner() == Some(Owner::Player) && state.tandem() {
+            f.accuracy = f
+                .accuracy
+                .saturating_add(state.trait_value(crate::trait_book::id::TANDEM_STRIKE));
+        }
         if pet.owner() == Some(Owner::Player)
             && pet.kind() == Some(Kind::Avatar)
             && pet

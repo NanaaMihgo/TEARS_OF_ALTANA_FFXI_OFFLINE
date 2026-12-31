@@ -47,12 +47,12 @@ impl PlayState {
                 details: vec![
                     format!(
                         "Level {} | Ready in {}s | Active {}s",
-                        a.definition().level,
+                        a.level(),
                         self.samurai.recast(a).div_ceil(60),
                         self.samurai.remaining(a).div_ceil(60)
                     ),
                     match a as u8 {
-                        1 => "Shared two-hour ability; actual TP fuels subsequent weapon skills",
+                        1 => "Shared one-hour ability; actual TP fuels subsequent weapon skills",
                         2 => "Party demon defense and intimidation within range and sight",
                         3 => "Anticipates a physical attack; Seigan modifies actual interaction",
                         4 => "Two-handed: strength, accuracy and faster melee; longer magic timing; exclusive with Seigan",

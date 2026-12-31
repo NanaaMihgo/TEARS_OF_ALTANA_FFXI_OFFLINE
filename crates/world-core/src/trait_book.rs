@@ -85,6 +85,7 @@ pub mod id {
     pub const TACTICAL_GUARD: u16 = 101;
     pub const SHIELD_DEFENSE: u16 = 102;
     pub const STOUT_SERVANT: u16 = 103;
+    pub const TRUE_SHOT: u16 = 104;
     pub const BLOOD_BOON: u16 = 105;
     pub const SKILLCHAIN_BONUS: u16 = 106;
     pub const FENCER: u16 = 107;
@@ -340,6 +341,7 @@ pub fn feeding(m: Mod) -> &'static [u16] {
         Mod::FencerTp | Mod::FencerCritical => &[FENCER],
         Mod::OccultAcumen => &[OCCULT_ACUMEN],
         Mod::BurstBonusUncapped => &[MAGIC_BURST_BONUS],
+        Mod::SkillchainDamage => &[SKILLCHAIN_BONUS],
         _ => &[],
     }
 }
@@ -347,6 +349,8 @@ pub fn feeding(m: Mod) -> &'static [u16] {
 pub fn given(row: &Row, m: Mod) -> i32 {
     i32::from(match (row.id, m) {
         (id::FENCER, Mod::FencerCritical) => row.second,
+        // That modifier counts hundredths of a percent.
+        (id::SKILLCHAIN_BONUS, _) => 100 * row.value,
         _ => row.value,
     })
 }
@@ -418,6 +422,7 @@ pub fn label(id: u16) -> Option<&'static str> {
         TACTICAL_GUARD => "Tactical Guard",
         SHIELD_DEFENSE => "Shield Def. Bonus",
         STOUT_SERVANT => "Stout Servant",
+        TRUE_SHOT => "True Shot",
         BLOOD_BOON => "Blood Boon",
         SKILLCHAIN_BONUS => "Skillchain Bonus",
         FENCER => "Fencer",
@@ -471,7 +476,7 @@ pub fn effect(row: &Row) -> String {
             "Monsters drop items more often.".into()
         }
         GILFINDER => "Monsters drop more gil.".into(),
-        ALERTNESS => "Monsters notice you from less far.".into(),
+        ALERTNESS => "Monsters notice you from less far. No effect yet.".into(),
         STEALTH => "Monsters hear you from less far.".into(),
         MARTIAL_ARTS => format!("Hand-to-hand delay -{n}."),
         CLEAR_MIND => format!("Recovers {n} more MP a tick while resting."),
@@ -504,6 +509,7 @@ pub fn effect(row: &Row) -> String {
         TACTICAL_GUARD => format!("A guard gives {n} TP."),
         SHIELD_DEFENSE => format!("A shield block takes {n} more damage off."),
         STOUT_SERVANT => format!("Your pet takes {n}% less damage."),
+        TRUE_SHOT => format!("Shots from the best distance deal {n}% more damage."),
         BLOOD_BOON => format!("{n}% chance that a blood pact costs less MP."),
         SKILLCHAIN_BONUS => format!("Skillchains deal {n}% more damage."),
         FENCER => format!(
@@ -518,9 +524,9 @@ pub fn effect(row: &Row) -> String {
         DEAD_AIM => format!("Ranged critical hits deal {n}% more damage."),
         TRANQUIL_HEART => "Healing magic draws less enmity as your skill grows.".into(),
         STALWART_SOUL => format!("Souleater costs {n}% less HP."),
-        CARDINAL_CHANT => "Elemental magic is stronger by where you stand.".into(),
+        CARDINAL_CHANT => "Elemental magic is stronger by where you stand. No effect yet.".into(),
         INQUARTATA => format!("Parry chance +{n}%."),
-        DAKEN => format!("{n}% chance to throw your shuriken as you strike."),
+        DAKEN => format!("{n}% chance to throw your shuriken as you strike. No effect yet."),
         SMITE => format!("Attack +{}% with a two-handed weapon.", n * 100 / 256),
         DAMAGE_LIMIT => format!("Your physical damage may rise {n}% higher over the defense."),
         WEAPON_SKILL_BOOST => format!("Weapon skills deal {n}% more damage."),
@@ -531,7 +537,11 @@ pub fn effect(row: &Row) -> String {
     }
 }
 /// The traits the engine lists but has no rule for yet. ENGINE.
-pub const IDLE: &[u16] = &[];
+///
+/// Alertness: neither source says by how much a monster notices less. Daken:
+/// a melee round has no thrown weapon of its own. Cardinal Chant: the bonus
+/// by the caster's place about the enemy is not published.
+pub const IDLE: &[u16] = &[id::ALERTNESS, id::DAKEN, id::CARDINAL_CHANT];
 
 /// The bytes a frozen record identity hashes: `source` with each
 /// re-levelled trait line written back as it read before re788. A trait

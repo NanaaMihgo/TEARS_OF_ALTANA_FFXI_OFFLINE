@@ -141,7 +141,7 @@ fn dancers_roll_regenerates_and_scholars_roll_feeds_conserve_mp() {
     assert!(s.state.corsair_roll.strength(Effect::ConserveMp) > 0);
     let halved = (0..2000)
         .map(|_| s.state.conserve_mp_cost_percent())
-        .filter(|p| *p == crate::job_traits_extra::CONSERVE_MP_PERCENT)
+        .filter(|p| (50..=93).contains(p))
         .count();
     assert!(halved > 0, "the roll's chance procs");
 }

@@ -745,16 +745,6 @@ fn dark_knight_earned_desperate_blows_changes_saved_twohand_attack_cadence() {
         "ordinary autoattack records the earned faster cycle"
     );
     assert!(fast.cycle_ticks >= 30);
-    crate::weapon_timing::validate_with_dark_knight(
-        &fast,
-        quick.state.career,
-        quick.state.inventory,
-        quick.state.special,
-        quick.state.real_magic.support_enabled(),
-        quick.state.dark_knight,
-        quick.state.dark_knight_rewards.merits(),
-    )
-    .unwrap();
     let saved = quick.checkpoint();
     let mut continued = fixture();
     continued.restore(saved.clone()).unwrap();

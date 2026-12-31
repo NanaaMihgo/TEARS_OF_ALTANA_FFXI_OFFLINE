@@ -130,6 +130,26 @@ fn special_menu_id(a: sp::Ability) -> u16 {
 fn base_menu(id: u16) -> Result<Ability, String> {
     Ability::decode(u8::try_from(id).map_err(|_| "Unknown ability menu id".to_owned())?)
 }
+/// An SP ability's "Ready in 7100s" line, from a record that writes two hours,
+/// in the hour it takes (`world_core::ability_wait::special_left`).
+fn special_wait(mut row: ui::game::AbilityChoice) -> ui::game::AbilityChoice {
+    const READY: &str = "Ready in ";
+    for line in &mut row.details {
+        let Some(at) = line.find(READY).map(|at| at + READY.len()) else {
+            continue;
+        };
+        let digits = line[at..].bytes().take_while(u8::is_ascii_digit).count();
+        let Ok(seconds) = line[at..at + digits].parse::<u32>() else {
+            continue;
+        };
+        let left = world_core::ability_wait::special_left(seconds * 60) / 60;
+        if left != seconds {
+            line.replace_range(at..at + digits, &left.to_string());
+        }
+    }
+    row
+}
+
 impl PlayState {
     /// Native battle menus show earned main/support actions. The complete
     /// service catalogue remains available in the ordinary Abilities panel.
@@ -286,7 +306,7 @@ impl PlayState {
                 cancel_blocker: Some("No cancellable effect".into()),
                 details: vec![
                     format!("PLD {}", d.level),
-                    format!("Duration {}s | Recast {}s before merit reductions", d.duration / 60, d.recast / 60),
+                    format!("Duration {}s | Recast {}s before merit reductions", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast) / 60),
                     format!("Active {}s | Ready in {}s", self.paladin.remaining(ability).div_ceil(60), self.paladin.recast(ability).div_ceil(60)),
                     match ability {
                         paladin::Ability::HolyCircle => "Improves physical attacks against modeled undead",
@@ -294,7 +314,7 @@ impl PlayState {
                         paladin::Ability::Sentinel => "Reduces physical damage and enmity loss with Guardian merits",
                         paladin::Ability::Cover => "Protects the host-selected nearby ally; no ally means refusal",
                         paladin::Ability::Rampart => "Reduces magic damage; Iron Will improves interruption resistance",
-                        paladin::Ability::Invincible => "Physical immunity; pays the shared two-hour timer",
+                        paladin::Ability::Invincible => "Physical immunity; pays the shared one-hour timer",
                         paladin::Ability::Fealty => "Requires an earned Fealty merit; resists modeled statuses",
                         paladin::Ability::Chivalry => "Requires an earned Chivalry merit; spends TP to recover MP",
                     }.into(),
@@ -540,7 +560,7 @@ impl PlayState {
                         details: if a == Ability::Convert {
                             vec![
                                 format!("{} {} | Main or earned support", d.job.label(), d.level),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 "Exchange current HP and MP; maxima stay fixed".into(),
                                 "Each result is capped; excess points are lost".into(),
                                 "At zero MP: no exchange; recast is spent".into(),
@@ -562,15 +582,15 @@ impl PlayState {
                         } else if a == Ability::Boost {
                             vec![
                                 "MNK 5 | Main or earned support".into(),
-                                format!("Duration {}s | Recast {}s", d.duration / 60, d.recast / 60),
+                                format!("Duration {}s | Recast {}s", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Stored punches: {} of {}", self.tactical.abilities.charges(0), d.charges),
                                 "Chi Blast spends every stored punch; full charges refuse a new Boost".into(),
                                 format!("Active {}s | Ready in {}s", self.tactical.abilities.remaining(0, a).div_ceil(60), self.tactical.abilities.recast(0, a).div_ceil(60)),
                             ]
                         } else if a == Ability::ChiBlast {
                             vec![
-                                "MNK 41 | Main job only at this campaign cap".into(),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                "MNK 41 | Main or support job".into(),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Spends {} stored punch(es)", self.tactical.abilities.charges(0)),
                                 "Needs a hostile target within the approximate reach".into(),
                                 format!("Ready in {}s", self.tactical.abilities.recast(0, a).div_ceil(60)),
@@ -578,8 +598,8 @@ impl PlayState {
                             ]
                         } else if a == Ability::Counterstance {
                             vec![
-                                "MNK 45 | Main job only at this campaign cap".into(),
-                                format!("Duration {}s | Recast {}s", d.duration / 60, d.recast / 60),
+                                "MNK 45 | Main or support job".into(),
+                                format!("Duration {}s | Recast {}s", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Defense {:+}% while the counter window holds", d.defense),
                                 "Cancellable; cancelling keeps the recast".into(),
                                 format!("Active {}s | Ready in {}s", self.tactical.abilities.remaining(0, a).div_ceil(60), self.tactical.abilities.recast(0, a).div_ceil(60)),
@@ -590,7 +610,7 @@ impl PlayState {
                                 .get(world_core::attributes::Attribute::Vitality);
                             vec![
                                 format!("{} {} | Main or support", d.job.label(), d.level),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 "Restores HP to yourself; removes Poison and Blind".into(),
                                 "Silence and Paralysis remain".into(),
                                 if self.party_battle.attributes.enabled() {
@@ -612,7 +632,7 @@ impl PlayState {
                                 format!(
                                     "Duration {}s | Recast {}s",
                                     d.duration / 60,
-                                    d.recast / 60
+                                    world_core::ability_wait::wait(d.label, d.recast.into()) / 60
                                 ),
                                 format!("Attack {:+}% | Defense {:+}%", d.attack, d.defense),
                                 format!("Accuracy {:+} | Evasion {:+}", d.accuracy, d.evasion),
@@ -698,7 +718,7 @@ impl PlayState {
                             details: {
                                 let mut details = vec![
                                     format!("{} 1 | Main job only", a.job().label()),
-                                    format!("Duration {}s | Recast 2 hours", a.duration() / 60),
+                                    format!("Duration {}s | Recast 1 hour", a.duration() / 60),
                                     match a {
                                         sp::Ability::MightyStrikes => "Critical melee attacks",
                                         sp::Ability::HundredFists => "Greatly speeds up melee attacks",
@@ -1264,6 +1284,7 @@ impl PlayState {
                 .chain(self.puppetmaster_rows())
                 .chain(self.bard_rows())
                 .chain(self.admitted_job_rows())
+                .map(special_wait)
                 .collect(),
         }
     }

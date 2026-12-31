@@ -77,7 +77,7 @@ impl PlayState {
             cancel_blocker:Some("Paid recast remains spent".into()),details:vec![
                 format!("Level {} | Ready in {}s | Active {}s",a.definition().level,self.beastmaster.recast(a).div_ceil(60),self.beastmaster.remaining(a).div_ceil(60)),
                 match a{
-                    bst::Ability::Familiar=>"Main only; shared two-hour clock; pet maximum HP improves without a current-HP refill",
+                    bst::Ability::Familiar=>"Main only; shared one-hour clock; pet maximum HP improves without a current-HP refill",
                     bst::Ability::Charm=>"Charm a living animal; it keeps its current HP",
                     bst::Ability::Gauge=>"Assess the selected animal before attempting Charm",
                     bst::Ability::Reward=>"Consumes one equipped pet food; heals or cleanses your pet",

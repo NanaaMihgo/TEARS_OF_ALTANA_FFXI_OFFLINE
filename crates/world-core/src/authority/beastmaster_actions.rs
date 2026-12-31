@@ -737,6 +737,11 @@ pub(super) fn hurt_player_pet_from_v2(
     } else {
         amount
     };
+    // Stout Servant.
+    let less = state
+        .trait_value(crate::trait_book::id::STOUT_SERVANT)
+        .min(100);
+    let amount = (u32::from(amount) * u32::from(100 - less) / 100) as u16;
     let amount = puppetmaster_actions::incoming_damage(state, state.pets.player(), amount, magical);
     let remaining = state.beastmaster.absorb_pet_damage(amount);
     pet_actions::apply_pet_damage_v2(
@@ -771,6 +776,11 @@ pub(super) fn hurt_player_pet(state: &mut State, amount: u16, magical: bool) -> 
     } else {
         amount
     };
+    // Stout Servant.
+    let less = state
+        .trait_value(crate::trait_book::id::STOUT_SERVANT)
+        .min(100);
+    let amount = (u32::from(amount) * u32::from(100 - less) / 100) as u16;
     let amount = puppetmaster_actions::incoming_damage(state, state.pets.player(), amount, magical);
     let remaining = state.beastmaster.absorb_pet_damage(amount);
     state.pets.player_mut().receive_damage(remaining)

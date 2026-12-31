@@ -308,7 +308,9 @@ impl State {
     /// Haste, before every other change of it.
     pub(super) fn gear_cycle(&self, cycle: u16) -> u16 {
         if !crate::campaign_timing::enabled(self.career)
-            || !gear_mods::wears_haste(self.inventory) && self.other_bonus(Mod::Haste) == 0
+            || !gear_mods::wears_haste(self.inventory)
+                && self.other_bonus(Mod::Haste) == 0
+                && self.other_bonus(Mod::MartialArts) == 0
         {
             return cycle;
         }
@@ -487,7 +489,14 @@ impl State {
                 } else {
                     0
                 };
-                let fast = gear_mods::add(fast.max(celerity), gear);
+                // Divine Benison: the status cures. ENGINE: its lower enmity
+                // has no rule, for such a cast draws none here.
+                let benison = if matches!(cast.spell as u16, 14..=20 | 143) {
+                    self.trait_value(crate::trait_book::id::DIVINE_BENISON)
+                } else {
+                    0
+                };
+                let fast = gear_mods::add(fast.max(celerity).saturating_add(benison).min(80), gear);
                 100u16.saturating_sub(fast).max(1)
             })
         } else {

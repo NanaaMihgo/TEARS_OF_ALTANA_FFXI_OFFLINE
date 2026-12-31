@@ -229,7 +229,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
     }
     if matches!(
         a,
-        Ability::SpiritSurge | Ability::CallWyvern | Ability::Dismiss
+        Ability::SpiritSurge | Ability::CallWyvern | Ability::Dismiss | Ability::SpiritLink
     ) && c.main() != Some(Job::Dragoon)
     {
         return false;
@@ -1071,6 +1071,30 @@ impl State {
             }
         }
         self.reconcile(c, alive, m, pet);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`). A recast
+    /// that proves something else stays as it was.
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            let before = *self;
+            let d = a.definition();
+            crate::ability_wait::today(&mut self.clocks[a.index()], d.label, d.recast, 0);
+            if self.clocks != before.clocks && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
+    }
+    /// Fly High: the jumps wait no longer than `most`. A recast that proves
+    /// something else stays as it was.
+    pub(crate) fn hold_jumps(&mut self, most: u32) {
+        for a in [Ability::Jump, Ability::HighJump, Ability::SuperJump] {
+            let before = *self;
+            let clock = &mut self.clocks[a.index()];
+            *clock = (*clock).min(most);
+            if self.clocks != before.clocks && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
     }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {

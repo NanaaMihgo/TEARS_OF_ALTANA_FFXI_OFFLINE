@@ -12,7 +12,7 @@ impl Authority {
         self.state.dancer_available = available;
         Ok(self)
     }
-    /// A Waltz: the policy, a main Dancer at its level, alive and able to
+    /// A Waltz: the policy, a Dancer at its level, alive and able to
     /// act, enough TP and a clear Waltz recast. TP and recast are paid
     /// together; refusals pay nothing.
     pub(super) fn use_waltz(&mut self, waltz: crate::dancer::Waltz) -> bool {
@@ -26,8 +26,8 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.dancer_available
-            || s.career.main() != Some(crate::jobs::Job::Dancer)
-            || crate::melee_skills::career_level(s.career) < waltz.level()
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) < waltz.level()
             || s.health.hp == 0
             || s.player_action_blocked()
             || s.dancer_state.waltz_recast() > 0
@@ -95,8 +95,8 @@ impl Authority {
             return false;
         };
         if !s.dancer_available
-            || s.career.main() != Some(crate::jobs::Job::Dancer)
-            || crate::melee_skills::career_level(s.career) < step.level()
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) < step.level()
             || s.health.hp == 0
             || s.player_action_blocked()
             || s.dancer_state.step_recast() > 0
@@ -134,7 +134,7 @@ impl Authority {
 }
 
 impl Authority {
-    /// A Flourish on the engaged target within 6 m: the policy, a main Dancer
+    /// A Flourish on the engaged target within 6 m: the policy, a Dancer
     /// at its level, alive and able to act, and a Finishing Move (spent
     /// either way). One shared draw against the shared resist threshold
     /// decides whether its status (Gravity or Stun) enters the shared
@@ -153,8 +153,7 @@ impl Authority {
             return false;
         };
         if !s.dancer_available
-            || s.career.main() != Some(crate::jobs::Job::Dancer)
-            || crate::melee_skills::career_level(s.career) < flourish.level()
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) < flourish.level()
             || s.health.hp == 0
             || s.player_action_blocked()
             || s.dancer_state.finishing_moves() < flourish.moves()
@@ -212,7 +211,7 @@ impl Authority {
 }
 
 impl Authority {
-    /// Chocobo Jig: the policy, a main Dancer at level 55, alive and able to
+    /// Chocobo Jig: the policy, a Dancer at level 55, alive and able to
     /// act, and a clear Jig recast.
     pub(super) fn use_jig(&mut self) -> bool {
         if self
@@ -225,8 +224,9 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.dancer_available
-            || s.career.main() != Some(crate::jobs::Job::Dancer)
-            || crate::melee_skills::career_level(s.career) < crate::dancer::JIG_LEVEL
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer)
+                < crate::dancer::JIG_LEVEL
             || s.health.hp == 0
             || s.player_action_blocked()
         {
@@ -296,7 +296,7 @@ pub(super) fn take_chainbound(s: &mut State, target: u32) -> bool {
 }
 
 impl Authority {
-    /// A Samba: the policy, a main Dancer at its level, alive and able to
+    /// A Samba: the policy, a Dancer at its level, alive and able to
     /// act, enough TP and a clear Samba recast; TP and recast paid together.
     pub(super) fn use_samba(&mut self, samba: crate::dancer::Samba) -> bool {
         if self
@@ -309,8 +309,8 @@ impl Authority {
 
         let s = &mut self.state;
         if !s.dancer_available
-            || s.career.main() != Some(crate::jobs::Job::Dancer)
-            || crate::melee_skills::career_level(s.career) < samba.level()
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Dancer) < samba.level()
             || s.health.hp == 0
             || s.player_action_blocked()
             || s.tactical.amount() < samba.tp()
@@ -530,10 +530,19 @@ impl State {
         if !self.dancer_available {
             return Some("This catalog lacks the Dancer policy");
         }
-        if self.career.main() != Some(Job::Dancer) {
-            return Some("Dancer main job required");
+        let level = crate::melee_skills::job_level(self.career, crate::jobs::Job::Dancer);
+        // The SP abilities and the merits stay with the main job.
+        let main_only = matches!(
+            command,
+            Command::UseTrance | Command::SpendDancerMerit(_) | Command::RespecDancerMerits
+        );
+        if level == 0 || main_only && self.career.main() != Some(Job::Dancer) {
+            return Some(if main_only {
+                "Dancer main job required"
+            } else {
+                "Dancer main or support job required"
+            });
         }
-        let level = crate::melee_skills::career_level(self.career);
         let mut clocks = self.dancer_state;
         let ready = match command {
             Command::SpendDancerMerit(m) => {

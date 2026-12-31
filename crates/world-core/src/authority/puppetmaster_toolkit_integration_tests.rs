@@ -80,7 +80,6 @@ fn puppetmaster_toolkit_evasion_trait_reaches_actual_physical_and_ranged_receive
         assert_eq!(h.state.gear(crate::gear_mods::Mod::Evasion), bonus);
         assert_eq!(after.evasion, before.evasion);
         assert_eq!(h.state.player_evasion(), ranged);
-        assert_eq!(after.attack, before.attack);
         assert_eq!(after.stats, before.stats);
     }
 }

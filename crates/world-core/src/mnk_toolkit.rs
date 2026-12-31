@@ -3,10 +3,8 @@
 //! MartialArts delay tiers as closed rows over
 //! [`crate::campaign_timing::martial_arts_delay_reduction`]. Every magnitude
 //! here is an authored offline approximation; the dictionary pages these rows
-//! come from record no number. KickAttacks and Footwork are main-job only; a
-//! support Monk applies at the campaign's 37 cap, so the delay tiers are the
-//! only rows it can earn. The merit-gated rows live in [`crate::merits`]; the
-//! two-hours are absent.
+//! come from record no number. A support Monk earns each at its own level. The
+//! merit-gated rows live in [`crate::merits`].
 use crate::jobs::{Career, Job};
 
 pub const SOURCE: &str = include_str!("../content/campaign/mnk-toolkit.txt");
@@ -113,7 +111,7 @@ impl Ability {
             Self::Footwork => "Footwork",
         }
     }
-    /// Footwork is main-job only, so it has no support row.
+    /// The job whose level, main or support, earns it.
     pub fn job(self) -> Job {
         Job::Monk
     }
@@ -337,7 +335,7 @@ pub fn earned_for(
 }
 
 /// Level gate: the main job at or above the row's level, or a support job whose
-/// effective level reaches it (already capped at 37 for a level-75 main).
+/// effective level reaches it.
 pub fn earned(c: Career, t: Trait) -> Option<&'static Tier> {
     let main = c.main()?;
     let support = t.support_applies().then(|| support(c)).flatten();
@@ -361,7 +359,7 @@ pub fn scale_up(base: u16, percent: u16) -> u16 {
     ((u32::from(base) * u32::from(100 + percent)) / 100).min(u32::from(u16::MAX)) as u16
 }
 
-/// The Footwork ability is main-job only.
+/// Footwork, from the main or the support job.
 pub fn earned_ability(c: Career, a: Ability) -> bool {
     let entry = ability(a);
     let Ok(rules) = crate::job_content::rules_for(c) else {

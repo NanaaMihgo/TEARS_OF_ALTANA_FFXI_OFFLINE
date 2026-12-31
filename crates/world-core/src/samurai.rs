@@ -49,6 +49,15 @@ impl Ability {
     pub fn definition(self) -> &'static Definition {
         &DEFINITIONS[self.index()]
     }
+    /// The level the ability opens at: Sekkanoki at 40, as BG-Wiki and
+    /// LandSandBoat have it, where the record's own table says 60.
+    pub fn level(self) -> u8 {
+        if self == Self::Sekkanoki {
+            40
+        } else {
+            self.definition().level
+        }
+    }
     pub fn label(self) -> &'static str {
         self.definition().label
     }
@@ -226,7 +235,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
             a,
             Ability::MeikyoShisui | Ability::Shikikoyo | Ability::BladeBash
         ),
-    ) >= a.definition().level
+    ) >= a.level()
         && match a {
             Ability::Shikikoyo => m.shikikoyo > 0,
             Ability::BladeBash => m.blade_bash > 0,
@@ -816,7 +825,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for a in Ability::EVERY {
@@ -1056,9 +1072,9 @@ mod tests {
         let c = career(75);
         assert_eq!(Ability::MeikyoShisui.menu_id(), 350);
         assert_eq!(Ability::BladeBash.menu_id(), 358);
-        assert_eq!(Ability::Sekkanoki.definition().level, 60);
+        assert_eq!(Ability::Sekkanoki.level(), 40);
         assert!(!eligible(
-            career(59),
+            career(39),
             Ability::Sekkanoki,
             Default::default()
         ));

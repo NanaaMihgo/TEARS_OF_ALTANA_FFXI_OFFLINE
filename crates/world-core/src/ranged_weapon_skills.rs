@@ -484,6 +484,7 @@ mod tests {
                 agility: 80,
                 damage: 50,
                 class: crate::ranged_gear::Class::Bow,
+                damage_limit: 0,
             },
             crate::physical::Fighter {
                 level: 75,
@@ -500,6 +501,7 @@ mod tests {
                 critical_evasion: 0,
                 critical_damage: 0,
                 critical_defense: 0,
+                damage_limit: 0,
                 immune: false,
             },
         )

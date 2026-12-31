@@ -240,7 +240,7 @@ impl PlayState {
                     ),
                     match a {
                         Ability::AstralFlow => {
-                            "Three minutes of Astral pacts; shares the two-hour recast"
+                            "Three minutes of Astral pacts; shares the one-hour recast"
                         }
                         Ability::Release => {
                             "Release your avatar or spirit; paid MP and clocks remain spent"
