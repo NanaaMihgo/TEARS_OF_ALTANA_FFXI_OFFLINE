@@ -474,9 +474,12 @@ fn a_job_ability_does_not_wait_for_the_swing() {
             .restore(h.checkpoint())
             .unwrap();
         assert_stays_engaged(&mut h, 60, "the ability");
-        if h.state.practice.is_some_and(|r| r.active()) {
-            assert!(next_swing(&mut h, 600).is_some(), "the swings ended");
-        }
+        // Another swing comes, unless the foe has fallen.
+        let again = next_swing(&mut h, 600).is_some();
+        assert!(
+            again || !h.state.practice.is_some_and(|r| r.active()),
+            "the swings ended"
+        );
     }
 }
 

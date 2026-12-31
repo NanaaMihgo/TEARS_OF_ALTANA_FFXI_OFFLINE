@@ -804,8 +804,7 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
                         blocker: Some("Out of reach".into()),
                     },
                 ],
-                summary: "Party abilities follow the adopted party rules.".into(),
-                adoption_blocker: None,
+                summary: "Party abilities follow the party rules.".into(),
             },
             field(true),
             None,
@@ -823,8 +822,7 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
                     ws(6, "Seraph Blade", Some("Requires Sword skill 100")),
                     ws(7, "Circle Blade", Some("Requires Sword skill 150")),
                 ],
-                summary: "TP 1192. Weapon skills use the adopted rules.".into(),
-                adoption_blocker: Some("Already adopted".into()),
+                summary: "TP 1192. Weapon skills use the rules.".into(),
             },
             field(true),
             None,
@@ -891,10 +889,7 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
             ["skills-0", "skills-1", "skills-2", "skills-3", "skills-4"][page as usize],
             Modal::Skills {
                 page,
-                family_blocker: None,
-                blade_blocker: Some("Requires Sword skill 10".into()),
-                defense_blocker: None,
-                ranged_blocker: Some("No ranged weapon".into()),
+                first: 0,
                 fire_blocker: Some("No ranged weapon".into()),
                 attributes: [
                     "STR 9", "DEX 8", "VIT 8", "AGI 7", "INT 9", "MND 9", "CHR 8", "HP 64",
@@ -903,10 +898,6 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
                 .map(String::from)
                 .collect(),
                 combat: "ATK 21  DEF 19  ACC 34  EVA 30".into(),
-                attribute_blocker: None,
-                physical_blocker: None,
-                trait_blocker: None,
-                traits_enabled: page == 4,
                 rows: [
                     "Sword 12 / 15",
                     "Dagger 4 / 15",

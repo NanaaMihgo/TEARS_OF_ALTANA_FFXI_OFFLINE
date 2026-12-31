@@ -10,6 +10,10 @@ impl State {
     pub(super) fn job_rank(&self, key: &str) -> u16 {
         self.merits.job_points.rank_of(key, self.career)
     }
+    /// The chance in 100 of Retaliation's answer.
+    pub(super) fn retaliation_chance(&self) -> u8 {
+        (crate::support_abilities::RETALIATION_CHANCE + self.job_rank("retaliation_effect")) as u8
+    }
     /// `n` with `factor` percent more a rank of a job point type.
     pub(super) fn job_scale(&self, n: u16, key: &str, factor: u16) -> u16 {
         crate::job_traits_extra::scale_up(n, factor * self.job_rank(key))

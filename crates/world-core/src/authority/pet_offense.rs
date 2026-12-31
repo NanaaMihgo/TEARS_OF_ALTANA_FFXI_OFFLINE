@@ -473,9 +473,8 @@ impl Authority {
             }
             if out.landed {
                 samurai_ws_tp(
-                    &mut s.tactical,
+                    (store_tp_bonus(&s), &mut s.tactical),
                     s.samurai,
-                    s.career,
                     crate::weapon_skills::tp_return(hit, strike_delay),
                 );
             }
@@ -645,7 +644,7 @@ impl Authority {
         if shots == 0 {
             return Ok(false);
         }
-        let rapid = crate::ranger::rapid_shot(s.career);
+        let rapid = s.gear_chance(crate::gear_mods::Mod::RapidShot);
         let rapid = !eagle && rapid > 0 && s.tactical.skills.roll(rapid);
         let aim = if eagle {
             1
@@ -734,8 +733,9 @@ fn pet_threshold(s: &State, pet: crate::pets::State, spell: Spell) -> u8 {
         })
         + s.pet_effects.magic_resistance_bonus(pet, spell)
         + i16::try_from(pet.stat_penalty(crate::dark_magic::Stat::Intelligence) / 2).unwrap_or(0)
-        + s.dark_seal_resistance_adjustment(spell, owner(pet)))
-    .clamp(0, 95) as u8
+        + s.dark_seal_resistance_adjustment(spell, owner(pet))
+        + s.elemental_seal_accuracy(spell as u16) as i16)
+        .clamp(0, 95) as u8
 }
 fn owner(pet: crate::pets::State) -> u32 {
     match pet.owner() {
@@ -777,8 +777,7 @@ fn apply_spell(
         let threshold = pet_threshold(s, pet, spell);
         let roll = s.tactical.skills.percentile();
         control_roll = u16::from(roll);
-        let rolled = crate::control_magic::resist_divisor(roll, threshold);
-        s.enfeebling_divisor(u16::from(rolled)) as u8
+        crate::control_magic::resist_divisor(roll, threshold)
     } else {
         let adjustment =
             super::bard_enfeebling_actions::threshold_bonus(s, Target::Friendly(r), spell)
@@ -786,18 +785,18 @@ fn apply_spell(
                 + i16::try_from(pet.stat_penalty(crate::dark_magic::Stat::Intelligence) / 2)
                     .unwrap_or(0)
                 + s.dark_seal_resistance_adjustment(spell, owner(pet))
+                + s.elemental_seal_accuracy(spell as u16) as i16
                 + pet.source_actor().map_or(0, |actor| {
                     crate::campaign_magic::elemental_resistance_adjustment(actor, spell)
                 });
-        let rolled = crate::campaign_magic::resistance_divisor_with_adjustment(
+        crate::campaign_magic::resistance_divisor_with_adjustment(
             s.clock.ticks(),
             spell,
             owner(pet),
             crate::melee_skills::career_level(s.career),
             pet.level(),
             adjustment,
-        );
-        s.offensive_divisor(rolled)
+        )
     };
     // A full resist still completes its paid channel.
     if divisor == 0 {
@@ -943,7 +942,6 @@ pub(super) fn resolve_pending_pet_spell(
             .hostile_mut()
             .enmity_recipient(Recipient::Player, 1, 0)?;
         let pet = recipient_pet(s, binding.recipient).unwrap();
-        let seal = s.support_abilities.seal_armed();
         let hit = apply_spell(
             s,
             binding.recipient,
@@ -952,7 +950,7 @@ pub(super) fn resolve_pending_pet_spell(
             area_spell(cast.spell),
         )?;
         if area_spell(cast.spell) {
-            apply_area_native(s, pet.position(), cast.spell, seal)? || hit
+            apply_area_native(s, pet.position(), cast.spell)? || hit
         } else {
             hit
         }
@@ -966,6 +964,7 @@ pub(super) fn resolve_pending_pet_spell(
         }
     }
     s.dark_knight.clear_sealed_cast();
+    s.spend_elemental_seal(cast.spell as u16);
     s.tactical.abilities.clear_sealed_cast(0);
     s.pets.clear_cast(PET_SPELL);
     pet_actions::settle_lifecycle(s)?;
@@ -1196,9 +1195,8 @@ pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
         if let Some((_, _)) = ws {
             if out.hit {
                 samurai_ws_tp(
-                    &mut s.tactical,
+                    (store_tp_bonus(s), &mut s.tactical),
                     s.samurai,
-                    s.career,
                     crate::ranged_weapon_skills::tp_return(p.shot),
                 );
             }
@@ -1206,7 +1204,6 @@ pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
             samurai_normal_tp(
                 (store_tp_bonus(s), &mut s.tactical),
                 s.samurai,
-                s.career,
                 true,
                 actual,
                 p.shot.delay(),
@@ -1704,12 +1701,7 @@ pub(super) fn validate_checkpoint(cp: &Checkpoint) -> Result<(), String> {
 /// Area spells use the actual admitted pet center. Native enemies inside that
 /// authored radius are independent real recipients; the owner's position/HP is
 /// never used as a substitute for the pet's position/HP.
-fn apply_area_native(
-    s: &mut State,
-    center: Vec3,
-    spell: Spell,
-    seal: bool,
-) -> Result<bool, String> {
+fn apply_area_native(s: &mut State, center: Vec3, spell: Spell) -> Result<bool, String> {
     let mut handled = false;
     let effect = primary_effect(spell);
     for mut round in s.combat_rounds().into_iter().flatten() {
@@ -1735,9 +1727,7 @@ fn apply_area_native(
         let bonus =
             merit + super::bard_enfeebling_actions::threshold_bonus(s, Target::Enemy(id), effect);
         let control = super::magic_landing(s, effect as u16, round, bonus, false);
-        let div = if seal && spell.area_damage() {
-            1
-        } else if spell.area_damage() {
+        let div = if spell.area_damage() {
             let resistance = crate::complete_magic::resistance_adjustment(
                 s.real_magic.complete_effects(),
                 id,
@@ -1796,14 +1786,7 @@ fn damage_hate(s: &State, actual: u16) -> u16 {
     if !s.party_abilities.enabled() {
         return 0;
     }
-    let hp = if s.party_battle.traits.enabled() {
-        crate::job_traits::reduce(
-            actual,
-            crate::job_traits::percent(s.career, crate::job_traits::Trait::SubtleBlow),
-        )
-    } else {
-        actual
-    };
+    let hp = crate::job_traits::reduce(actual, super::player_subtle_blow(s));
     let hp = if s.real_magic.complete_effects().has(0, Spell::Auspice) {
         crate::job_traits::reduce(hp, 10)
     } else {

@@ -53,16 +53,19 @@ fn ranged_shot() -> crate::ranged_gear::Shot {
 #[test]
 fn dragoon_stats_native_traits_compete_once_without_changing_unrelated_job_traits() {
     let mut h = dragoon_tests::fixture();
-    let c = h.state.career;
-    let mut f = fighter();
-    crate::physical::trait_modifiers(c, true, true, &mut f);
-    // re788: Accuracy Bonus II (+22) at 60.
-    assert_eq!((f.attack, f.accuracy), (210, 122));
+    use crate::gear_mods::Mod;
+    // Accuracy Bonus II (+22) at 60, Attack Bonus (+10) at 10.
+    let own = (
+        h.state.trait_bonus(Mod::Attack),
+        h.state.trait_bonus(Mod::Accuracy),
+    );
+    assert_eq!(own, (10, 22));
     dragoon_tests::earned_support(&mut h, Job::Ranger);
-    assert_eq!(crate::ranger::accuracy_bonus(h.state.career), 22);
-    let mut combined = fighter();
-    crate::physical::trait_modifiers(h.state.career, true, true, &mut combined);
-    assert_eq!(combined.accuracy, 122, "DRG/RNG selects22 rather than10+22");
+    assert_eq!(
+        h.state.trait_bonus(Mod::Accuracy),
+        22,
+        "DRG/RNG has 22, not 22 + 22"
+    );
     let shot = ranged_shot();
     let ranged = crate::ranged_combat::player(&h.state, shot);
     let expected = crate::physical::skill_accuracy(
@@ -78,26 +81,8 @@ fn dragoon_stats_native_traits_compete_once_without_changing_unrelated_job_trait
             .stat_bonus(crate::dark_magic::Stat::Accuracy);
     assert_eq!(ranged.accuracy, expected);
     dragoon_tests::earned_support(&mut h, Job::DarkKnight);
-    let mut drk = fighter();
-    crate::physical::trait_modifiers(h.state.career, false, false, &mut drk);
-    assert_eq!(drk.attack, 222, "supportDRK37 flat22 wins over nativeDRG10");
-    dragoon_tests::earned_support(&mut h, Job::Warrior);
-    let mut war = fighter();
-    crate::physical::trait_modifiers(h.state.career, true, false, &mut war);
-    assert_eq!(
-        war.attack, 220,
-        "earnedWAR37 tenpercent wins over nativeDRG10"
-    );
-    for (job, attack, accuracy) in [
-        (Job::Warrior, 220, 100),
-        (Job::DarkKnight, 235, 100),
-        (Job::Ranger, 200, 100),
-        (Job::Thief, 200, 100),
-    ] {
-        let mut old = fighter();
-        crate::physical::trait_modifiers(career(job, 50), true, false, &mut old);
-        assert_eq!((old.attack, old.accuracy), (attack, accuracy));
-    }
+    // Dark Knight 37's second tier, 22, over Dragoon's 10.
+    assert_eq!(h.state.trait_bonus(Mod::Attack), 22);
 }
 #[test]
 fn dragoon_stats_paid_surge_enters_shared_attributes_melee_ranged_and_continue_exactly_once() {

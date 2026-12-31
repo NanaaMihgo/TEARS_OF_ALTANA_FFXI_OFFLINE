@@ -38,6 +38,9 @@ pub(super) fn clip_to(r: (f32, f32, f32, f32), clip: (f32, f32, f32, f32)) -> (f
     (x0, y0, (x1 - x0).max(0.), (y1 - y0).max(0.))
 }
 
+/// Traits on one Job Traits page of the classic window.
+const TRAITS_SHOWN: usize = 7;
+
 impl GameHud {
     pub(super) fn menu_panel(&mut self, m: &Model, screen: (u32, u32), d: f32) {
         self.dialogue = None;
@@ -169,7 +172,6 @@ impl GameHud {
                 rows,
                 friends,
                 summary,
-                adoption_blocker,
                 ..
             }) => {
                 let d = d.min(screen.0 as f32 / 640.).min(screen.1 as f32 / 460.);
@@ -267,13 +269,6 @@ impl GameHud {
                     2,
                 );
                 self.button(
-                    "Adopt party rules",
-                    rect(x + 16., y + 384., 194., 36., d, screen),
-                    Hit::AdoptPartyAbilities,
-                    adoption_blocker.is_none(),
-                    d,
-                );
-                self.button(
                     "Close (;)",
                     rect(x + 430., y + 384., 170., 36., d, screen),
                     Hit::PartyAbilitiesClose,
@@ -285,7 +280,6 @@ impl GameHud {
                 selected,
                 rows,
                 summary,
-                adoption_blocker,
             }) => {
                 let d = d.min(screen.0 as f32 / 640.).min(screen.1 as f32 / 460.);
                 let x = (screen.0 as f32 / d - 616.) / 2.;
@@ -374,13 +368,6 @@ impl GameHud {
                     rect(x + 252., y + 348., 112., 28., d, screen),
                     Hit::SkillchainsOpen,
                     true,
-                    d,
-                );
-                self.button(
-                    "Adopt WS rules",
-                    rect(x + 16., y + 384., 194., 36., d, screen),
-                    Hit::AdoptWeaponSkills,
-                    adoption_blocker.is_none(),
                     d,
                 );
                 self.button(
@@ -612,18 +599,11 @@ impl GameHud {
             Some(Modal::Skills {
                 rows,
                 page,
-                family_blocker,
-                blade_blocker,
-                defense_blocker,
-                ranged_blocker,
+                first,
                 fire_blocker,
                 summary,
                 attributes,
                 combat,
-                attribute_blocker,
-                physical_blocker,
-                trait_blocker,
-                traits_enabled,
             }) => {
                 let d = d.min(screen.0 as f32 / 640.).min(screen.1 as f32 / 460.);
                 let x = (screen.0 as f32 / d - 616.) / 2.;
@@ -674,40 +654,45 @@ impl GameHud {
                     5 | 6 => (9, 22., 13.),
                     _ => (6, 32., 14.),
                 };
-                for (i, row) in rows.iter().take(count).enumerate() {
-                    self.text(
-                        row,
-                        rect(x + 20., y + 64. + i as f32 * pitch, 290., pitch, d, screen),
-                        size * d,
-                        white,
-                        2,
-                    );
-                }
-                if !matches!(*page, 0 | 5 | 6) {
-                    if let Some(reason) = if *page == 1 {
-                        blade_blocker
-                    } else if *page == 2 {
-                        defense_blocker
-                    } else if *page == 4 {
-                        trait_blocker
-                    } else {
-                        fire_blocker
-                    } {
+                if *page == 4 {
+                    // Each trait on its own line, what it does wrapped below.
+                    for (i, row) in rows.iter().skip(*first).take(TRAITS_SHOWN).enumerate() {
+                        let (name, from, effect) = super::character::split_trait(row);
+                        let top = y + 52. + i as f32 * 46.;
                         self.text(
-                            reason,
-                            rect(
-                                x + 20.,
-                                y + if *page == 1 { 238. } else { 228. },
-                                290.,
-                                if *page == 1 { 26. } else { 36. },
-                                d,
-                                screen,
-                            ),
+                            &format!("{name}   {from}"),
+                            rect(x + 20., top, 576., 20., d, screen),
+                            14. * d,
+                            gold,
+                            1,
+                        );
+                        self.text(
+                            effect,
+                            rect(x + 32., top + 19., 564., 28., d, screen),
                             12. * d,
-                            muted,
+                            white,
                             2,
                         );
                     }
+                } else {
+                    for (i, row) in rows.iter().take(count).enumerate() {
+                        self.text(
+                            row,
+                            rect(x + 20., y + 64. + i as f32 * pitch, 290., pitch, d, screen),
+                            size * d,
+                            white,
+                            2,
+                        );
+                    }
+                }
+                if let Some(reason) = fire_blocker.as_ref().filter(|_| *page == 3) {
+                    self.text(
+                        reason,
+                        rect(x + 20., y + 228., 290., 36., d, screen),
+                        12. * d,
+                        muted,
+                        2,
+                    );
                 }
                 for (i, row) in attributes.iter().take(8).enumerate() {
                     self.text(
@@ -736,71 +721,54 @@ impl GameHud {
                         1,
                     );
                 }
-                self.button(
-                    match *page {
-                        0 => "Adopt attributes",
-                        1 => "Adopt families",
-                        2 => "Adopt defenses",
-                        3 => "Adopt ranged",
-                        5 => "Synthesis",
-                        6 => "Combat skills",
-                        _ => {
-                            if *traits_enabled {
-                                "Traits adopted"
-                            } else {
-                                "Adopt traits"
-                            }
-                        }
-                    },
-                    rect(x + 20., y + 384., 200., 36., d, screen),
-                    match *page {
-                        0 => Hit::AdoptAttributes,
-                        1 => Hit::AdoptCombatFamilies,
-                        2 => Hit::AdoptDefenses,
-                        3 => Hit::AdoptRanged,
-                        5 => Hit::SynthesisOpen,
-                        6 => Hit::SkillsPage(0),
-                        _ => Hit::AdoptJobTraits,
-                    },
-                    match *page {
-                        0 => attribute_blocker.is_none(),
-                        1 => family_blocker.is_none(),
-                        2 => defense_blocker.is_none(),
-                        3 => ranged_blocker.is_none(),
-                        5 | 6 => true,
-                        _ => trait_blocker.is_none() && !*traits_enabled,
-                    },
-                    d,
-                );
-                self.button(
-                    if *page == 0 {
-                        "Adopt melee"
-                    } else if *page == 1 {
-                        "Adopt blades"
-                    } else if *page == 3 {
-                        "Fire (F11)"
-                    } else {
-                        "Base skills"
-                    },
-                    rect(x + 230., y + 384., 190., 36., d, screen),
-                    if *page == 0 {
-                        Hit::AdoptPhysical
-                    } else if *page == 1 {
-                        Hit::AdoptBladeSkills
-                    } else if *page == 3 {
-                        Hit::FireRanged
-                    } else {
-                        Hit::SkillsPage(0)
-                    },
-                    if *page == 3 {
-                        fire_blocker.is_none()
-                    } else if *page == 1 {
-                        blade_blocker.is_none()
-                    } else {
-                        *page != 0 || physical_blocker.is_none()
-                    },
-                    d,
-                );
+                match *page {
+                    3 => self.button(
+                        "Fire (F11)",
+                        rect(x + 20., y + 384., 200., 36., d, screen),
+                        Hit::FireRanged,
+                        fire_blocker.is_none(),
+                        d,
+                    ),
+                    4 => {
+                        self.button(
+                            "Previous",
+                            rect(x + 20., y + 384., 95., 36., d, screen),
+                            Hit::TraitsFrom(first.saturating_sub(TRAITS_SHOWN) as u16),
+                            *first > 0,
+                            d,
+                        );
+                        self.button(
+                            "Next",
+                            rect(x + 125., y + 384., 95., 36., d, screen),
+                            Hit::TraitsFrom((first + TRAITS_SHOWN) as u16),
+                            first + TRAITS_SHOWN < rows.len(),
+                            d,
+                        );
+                    }
+                    5 => self.button(
+                        "Synthesis",
+                        rect(x + 20., y + 384., 200., 36., d, screen),
+                        Hit::SynthesisOpen,
+                        true,
+                        d,
+                    ),
+                    _ => {}
+                }
+                if *page != 0 {
+                    self.button(
+                        "Base skills",
+                        rect(x + 230., y + 384., 190., 36., d, screen),
+                        Hit::SkillsPage(0),
+                        true,
+                        d,
+                    );
+                }
+                // The traits fill their page.
+                let summary = if *page == 4 && !rows.is_empty() {
+                    ""
+                } else {
+                    summary
+                };
                 self.text(
                     summary,
                     rect(x + 20., y + 302. + below, 576., 66. - below / 2., d, screen),

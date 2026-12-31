@@ -22,11 +22,8 @@ fn damage_hate_for(state: &State, recipient: Recipient, actual: u16) -> u16 {
     };
     // These are the existing native enmity_damage modifiers, in their native
     // truncation order. Subtle Blow's authored enmity policy is retained here.
-    let damage = if actor == 0 && state.party_battle.traits.enabled() {
-        crate::job_traits::reduce(
-            actual,
-            crate::job_traits::percent(state.career, crate::job_traits::Trait::SubtleBlow),
-        )
+    let damage = if actor == 0 {
+        crate::job_traits::reduce(actual, player_subtle_blow(state))
     } else {
         actual
     };
@@ -347,7 +344,6 @@ pub(super) fn settle_player_melee_hits(
         samurai_normal_tp(
             (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             true,
             actual,
             delay,
@@ -596,13 +592,10 @@ fn counter_source(
     }
     let amount = crate::physical::resolve(attacker, defender, &mut state.tactical.skills);
     let amount = match kind {
-        ReactiveStrike::ThirdEye => amount,
+        ReactiveStrike::ThirdEye | ReactiveStrike::Retaliation => amount,
         ReactiveStrike::Counter => {
             crate::merits::counter_damage(state.career, state.merits, amount)
         }
-        ReactiveStrike::Retaliation => crate::support_abilities::retaliation_counter(
-            crate::merits::counter_damage(state.career, state.merits, amount),
-        ),
     };
     let actual = player_physical_impact_packet(
         state,
@@ -712,7 +705,7 @@ pub(super) fn npc_physical_impact(
         let chance = if circle {
             25
         } else if recipient == Recipient::Player {
-            crate::dragoon::dragon_killer(state.career)
+            state.gear_chance(crate::gear_mods::Mod::DragonKiller)
         } else {
             0
         };
@@ -766,7 +759,6 @@ pub(super) fn npc_physical_impact(
             samurai_normal_tp(
                 (store_tp_bonus(state), &mut state.tactical),
                 state.samurai,
-                state.career,
                 false,
                 actual,
                 current.profile()?.cycle,
@@ -950,25 +942,18 @@ pub(super) fn physical_reactions(
                     },
                 );
             }
-            let counter = if state.party_battle.traits.enabled() {
-                crate::job_traits::chance(state.career, crate::job_traits::Trait::Counter)
-            } else {
-                0
-            }
             // Gated Avenger's Roll and the Counter gifts (main job at 99).
-            .saturating_add(
-                state
-                    .corsair_roll
-                    .strength(crate::corsair_rolls::Effect::Counter),
-            )
-            .saturating_add(
-                state
-                    .merits
-                    .job_points
-                    .gift_bonus(crate::job_points::modifier::COUNTER, state.career)
-                    .min(100) as u8,
-            )
-            .saturating_add(state.gear_chance(crate::gear_mods::Mod::Counter));
+            let counter = state
+                .corsair_roll
+                .strength(crate::corsair_rolls::Effect::Counter)
+                .saturating_add(
+                    state
+                        .merits
+                        .job_points
+                        .gift_bonus(crate::job_points::modifier::COUNTER, state.career)
+                        .min(100) as u8,
+                )
+                .saturating_add(state.gear_chance(crate::gear_mods::Mod::Counter));
             if modern
                 && state.pets.hostile().alive()
                 && counter > 0
@@ -976,38 +961,9 @@ pub(super) fn physical_reactions(
             {
                 counter_source(state, current, ReactiveStrike::Counter)?;
             }
-            if state.support_abilities.retaliating() {
+            let chance = state.retaliation_chance();
+            if state.support_abilities.retaliating() && state.tactical.skills.roll(chance) {
                 counter_source(state, current, ReactiveStrike::Retaliation)?;
-            }
-            if modern
-                && state.paladin.status_resistance() < 100
-                && !state.summoner_wards.status_guard(0)
-            {
-                if state.party_battle.traits.enabled() {
-                    trait_virus(
-                        &mut state.party_battle.traits,
-                        state.career,
-                        true,
-                        crate::job_traits::VIRUS_CHANCE,
-                        &mut state.tactical.skills,
-                    );
-                }
-                if state.party_battle.traits_extra.enabled() {
-                    crate::job_traits_extra::trait_petrify(
-                        &mut state.party_battle.traits_extra,
-                        state.career,
-                        true,
-                        crate::job_traits_extra::PETRIFY_CHANCE,
-                        &mut state.tactical.skills,
-                    );
-                    crate::job_traits_extra::trait_gravity(
-                        &mut state.party_battle.traits_extra,
-                        state.career,
-                        true,
-                        crate::job_traits_extra::GRAVITY_CHANCE,
-                        &mut state.tactical.skills,
-                    );
-                }
             }
         }
     }

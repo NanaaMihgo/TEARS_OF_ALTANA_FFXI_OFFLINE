@@ -198,15 +198,7 @@ fn samurai_roll_adds_store_tp_to_the_shared_normal_tp_gain() {
     let gain = |roll: u8| {
         let mut t = h.state.tactical;
         t.clear();
-        samurai_normal_tp(
-            (i32::from(roll), &mut t),
-            h.state.samurai,
-            h.state.career,
-            true,
-            50,
-            240,
-            0,
-        );
+        samurai_normal_tp((i32::from(roll), &mut t), h.state.samurai, true, 50, 240, 0);
         t.amount()
     };
     let (plain, rolled) = (gain(0), gain(10));
@@ -541,7 +533,7 @@ fn corsair_artifacts_need_the_policy_route_and_level_and_never_duplicate() {
     no_ranged.state.ranged_available = false;
     assert_eq!(
         no_ranged.state.corsair_artifact_blocker(Piece::Weapon),
-        Some("Adopt complete ranged rules first")
+        Some("Starts by itself once you are out of combat")
     );
     let mut off = corsair(40);
     off.state.corsair_available = false;
@@ -569,16 +561,10 @@ fn corsair_artifacts_need_the_policy_route_and_level_and_never_duplicate() {
 
 #[test]
 fn corsair_rapid_shot_trait_tiers_by_main_level() {
-    assert_eq!(
-        crate::corsair_rolls::rapid_shot(corsair(14).state.career),
-        0
-    );
-    assert_eq!(
-        crate::corsair_rolls::rapid_shot(corsair(45).state.career),
-        20
-    );
-    assert_eq!(
-        crate::corsair_rolls::rapid_shot(corsair(75).state.career),
-        30
-    );
+    let rapid = |l| {
+        corsair(l)
+            .state
+            .trait_value(crate::trait_book::id::RAPID_SHOT)
+    };
+    assert_eq!([rapid(14), rapid(15), rapid(75)], [0, 25, 25]);
 }

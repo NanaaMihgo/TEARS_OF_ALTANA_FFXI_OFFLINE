@@ -178,7 +178,7 @@ pub fn eligibility_for_shot(
         return Some("Earned campaign job required");
     }
     if !skills.ranged_enabled() {
-        return Some("Adopt ranged skills first");
+        return Some("Starts by itself once you are out of combat");
     }
     if shot.skill != family(id) || shot.consume.is_none() {
         return Some("Equip compatible archery or marksmanship gear and ammunition");

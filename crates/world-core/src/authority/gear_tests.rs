@@ -448,15 +448,7 @@ fn the_worn_modifiers_reach_their_rules() {
         let store = store_tp_bonus(&h.state);
         h.state.tactical.clear();
         let s = &mut h.state;
-        samurai_normal_tp(
-            (store, &mut s.tactical),
-            s.samurai,
-            s.career,
-            true,
-            50,
-            240,
-            0,
-        );
+        samurai_normal_tp((store, &mut s.tactical), s.samurai, true, 50, 240, 0);
         s.tactical.amount()
     };
     assert!(gain(&[r.item as u32]) > gain(&[]));
@@ -790,7 +782,6 @@ fn extra_attacks_and_killers_read_the_worn_gear() {
             _ => melee.counter,
         };
         assert_eq!(i32::from(read), r.modifier(m), "{}", r.name);
-        assert!(melee.strikes());
     }
     // Killers sit on weapons too: any slot, against a monster of each family.
     let foe_of = |family: &str| {

@@ -485,7 +485,7 @@ pub fn learn_reason(
         return Some("This weapon skill is not an earned merit row");
     };
     if !pack.adopted() {
-        return Some("Adopt merit weapon skills at your home job station first");
+        return Some("Starts by itself once you are out of combat");
     }
     if career.main() != Some(TABLES[slot].job) || crate::melee_skills::career_level(career) < LEVEL
     {
@@ -524,7 +524,7 @@ pub fn learn(
 pub fn use_blocker(career: Career, pack: Context, book: Book, id: Id) -> Option<&'static str> {
     let slot = index(id)?;
     if !pack.adopted() {
-        return Some("Adopt merit weapon skills at your home job station first");
+        return Some("Starts by itself once you are out of combat");
     }
     if career.main() != Some(TABLES[slot].job) || crate::melee_skills::career_level(career) < LEVEL
     {
@@ -806,7 +806,7 @@ mod tests {
         // Unadopted: refused before any job or point question.
         assert_eq!(
             learn_reason(warrior, funded(3), Context::default(), Book::default(), id),
-            Some("Adopt merit weapon skills at your home job station first")
+            Some("Starts by itself once you are out of combat")
         );
         // Wrong job: another job's main cannot take the Warrior row...
         assert_eq!(
@@ -871,7 +871,7 @@ mod tests {
         // Unadopted is named first, even for a row nothing has learned.
         assert_eq!(
             use_blocker(warrior, Context::default(), book, id),
-            Some("Adopt merit weapon skills at your home job station first")
+            Some("Starts by itself once you are out of combat")
         );
         // Adopted but unlearned: the refusal names the earned step.
         assert_eq!(

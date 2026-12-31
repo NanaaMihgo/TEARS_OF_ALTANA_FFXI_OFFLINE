@@ -422,15 +422,10 @@ pub fn player(s: &crate::authority::State, shot: Shot) -> Fighter {
     let mut fighter = Fighter {
         level: melee_skills::career_level(s.career),
         attack: s.tactical.abilities.physical(0, 8 + skill + strength / 2),
-        // Aggressive Aim is separate from the one strongest RNG/DRG trait.
         // Timed Surge accuracy is separate; inherited STR already feeds ATK.
         accuracy: crate::physical::skill_accuracy(skill)
             .saturating_add(agility / 2)
             .saturating_add(crate::merits::ranged_accuracy(s.career, s.merits))
-            .saturating_add(
-                crate::ranger::accuracy_bonus(s.career)
-                    .max(crate::dragoon::accuracy_bonus(s.career)),
-            )
             .saturating_add(s.dark_magic.stat_bonus(crate::dark_magic::Stat::Accuracy))
             .saturating_add(crate::physical::dragoon_surge_accuracy(s.career, s.dragoon)),
         strength,

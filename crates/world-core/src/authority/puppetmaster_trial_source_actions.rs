@@ -63,7 +63,7 @@ impl State {
                 return Some("Puppetmaster testimony source policy already adopted");
             }
             Action::AcceptProof | Action::ClaimProof if !self.puppetmaster_witness.adopted() => {
-                return Some("Adopt the Puppetmaster testimony source policy first");
+                return Some("Starts by itself once you are out of combat");
             }
             Action::AcceptProof
                 if matches!(

@@ -70,14 +70,10 @@ fn main() -> Result<(), String> {
     let physical = world_core::physical::player(&state);
     let mut model=Model {
         gil:Some(2000),
-        modal:Some(Modal::Skills { page:0,family_blocker:Some("Melee families unavailable".into()),blade_blocker:Some("Blade skills unavailable".into()),defense_blocker:Some("Defenses unavailable".into()),ranged_blocker:Some("Ranged unavailable".into()),fire_blocker:Some("Equip ranged gear and ammunition".into()),
+        modal:Some(Modal::Skills { page:0,first:0,fire_blocker:Some("Equip ranged gear and ammunition".into()),
             rows:world_core::melee_skills::Skill::ALL.into_iter().map(|skill|format!("{} 0.0/{} (used0)",skill.label(),world_core::melee_skills::active_cap(career,skill))).collect(),
             attributes:world_core::attributes::Attribute::ALL.into_iter().map(|a|format!("{} {} (approx)",a.label(),values.get(a))).collect(),
             combat:format!("ATK {} | DEF {} | ACC {} | EVA {}",physical.attack,physical.defense,physical.accuracy,physical.evasion),
-            attribute_blocker:Some("Attributes adopted".into()),
-            physical_blocker:Some("Melee rules already adopted".into()),
-            trait_blocker:None,
-            traits_enabled:false,
             summary:"STR: ATK/fSTR; DEX: ACC/crit; VIT: DEF/fSTR/Chakra; AGI: EVA/crit; MND: Stoneskin. INT/CHR combat pending. Base stats above50, NPC profiles and damage distribution approximate.".into(),
         }),
         name:"Private physical preview".into(),job:"White Mage Lv50".into(),hp:(200,296),mp:(100,187),tp:0,exp:None,status:"".into(),message:None,target:None,objective:"Shared physical preview".into(),objective_detail:"".into(),chat:vec![],
@@ -101,11 +97,6 @@ fn main() -> Result<(), String> {
                 return Err(format!("Clipped physical text: {token}"));
             }
         }
-        if hud.hit_center(Hit::AdoptAttributes).is_some()
-            || hud.hit_center(Hit::AdoptPhysical).is_some()
-        {
-            return Err("Already-adopted attributes enabled".into());
-        }
         let (x, y) = hud
             .hit_center(Hit::SkillsClose)
             .ok_or("Skills close unreachable")?;
@@ -122,59 +113,14 @@ fn main() -> Result<(), String> {
         .write_png(&out.join(name))
         .map_err(|e| e.to_string())?;
     }
-    let mut ready = model.clone();
-    if let Some(Modal::Skills {
-        combat,
-        summary,
-        physical_blocker,
-        ..
-    }) = &mut ready.modal
-    {
-        *combat = "Legacy melee | Ready to adopt at home".into();
-        *summary = "MND/Stoneskin and VIT/Chakra active. Adopt melee at home to enable STR/DEX/VIT/AGI physical consumers. INT/CHR combat remains pending.".into();
-        *physical_blocker = None;
-    }
-    hud.update(ready.clone(), (720, 480), 1.);
-    let point = hud
-        .hit_center(Hit::AdoptPhysical)
-        .ok_or("Adopt melee unreachable")?;
-    if hud.modal_hit(point, (720, 480), 1.) != Some((ready.modal.unwrap(), Hit::AdoptPhysical)) {
-        return Err("Adopt melee does not bind the painted modal".into());
-    }
-    let c = hud.canvas();
-    renderer::OffscreenFrame {
-        width: c.width,
-        height: c.height,
-        bytes_per_row: c.width * 4,
-        pixels: c.pixels.clone(),
-    }
-    .write_png(&out.join("physical-adoption.png"))
-    .map_err(|e| e.to_string())?;
     let mut families = model.clone();
-    if let Some(Modal::Skills {
-        page,
-        rows,
-        summary,
-        family_blocker,
-        ..
-    }) = &mut families.modal
-    {
+    if let Some(Modal::Skills { page, summary, .. }) = &mut families.modal {
         *page = 1;
-        *rows = world_core::melee_skills::Skill::EXTENDED
-            .into_iter()
-            .map(|skill| format!("{}  adopt melee families", skill.label()))
-            .collect();
         *summary = "Melee skills grow through eligible hits. Two-handed weapons use distinct stats and cadence. Weapon skills for these families remain pending. Earned job levels and owned equipment are required.".into();
-        *family_blocker = None;
     }
-    for adopted in [false, true] {
-        if adopted {
-            if let Some(Modal::Skills {
-                rows,
-                family_blocker,
-                ..
-            }) = &mut families.modal
-            {
+    {
+        {
+            if let Some(Modal::Skills { rows, .. }) = &mut families.modal {
                 *rows = world_core::melee_skills::Skill::EXTENDED
                     .into_iter()
                     .map(|skill| {
@@ -185,20 +131,12 @@ fn main() -> Result<(), String> {
                         )
                     })
                     .collect();
-                *family_blocker = Some("Melee families already adopted".into());
             }
         }
-        for (screen, name) in if adopted {
-            [
-                ((1280, 720), "family-skills.png"),
-                ((720, 480), "family-skills-small.png"),
-            ]
-        } else {
-            [
-                ((1280, 720), "family-adoption.png"),
-                ((720, 480), "family-adoption-small.png"),
-            ]
-        } {
+        for (screen, name) in [
+            ((1280, 720), "family-skills.png"),
+            ((720, 480), "family-skills-small.png"),
+        ] {
             hud.update(families.clone(), screen, 1.);
             let text = hud.visible_lines().join(" ");
             for skill in world_core::melee_skills::Skill::EXTENDED {
@@ -209,17 +147,9 @@ fn main() -> Result<(), String> {
             if !text.contains("Weapon skills for these families remain pending.") {
                 return Err("Clipped new-family weapon skill disclosure".into());
             }
-            if adopted && !text.contains("Melee families already adopted") {
-                return Err("Clipped family adoption blocker".into());
-            }
             let shown = families.modal.clone().ok_or("Missing family modal")?;
-            for hit in [Hit::SkillsPage(0), Hit::AdoptCombatFamilies] {
-                if adopted && hit == Hit::AdoptCombatFamilies {
-                    if hud.hit_center(hit).is_some() {
-                        return Err("Already-adopted melee families enabled".into());
-                    }
-                    continue;
-                }
+            {
+                let hit = Hit::SkillsPage(0);
                 let point = hud.hit_center(hit).ok_or("Family control unreachable")?;
                 if point.0 < 0.
                     || point.1 < 0.
@@ -247,30 +177,13 @@ fn main() -> Result<(), String> {
         }
     }
     let mut defenses = families.clone();
-    if let Some(Modal::Skills {
-        page,
-        rows,
-        summary,
-        defense_blocker,
-        ..
-    }) = &mut defenses.modal
-    {
+    if let Some(Modal::Skills { page, summary, .. }) = &mut defenses.modal {
         *page = 2;
-        *rows = world_core::melee_skills::Skill::DEFENSIVE
-            .into_iter()
-            .map(|skill| format!("{}  adopt defenses", skill.label()))
-            .collect();
         *summary="Parry cancels eligible hits. Guard and shields reduce damage. Skills rise on successful defenses. Facing and equipment matter. Proc rates and some formulas are authored approximations.".into();
-        *defense_blocker = None;
     }
-    for adopted in [false, true] {
-        if adopted {
-            if let Some(Modal::Skills {
-                rows,
-                defense_blocker,
-                ..
-            }) = &mut defenses.modal
-            {
+    {
+        {
+            if let Some(Modal::Skills { rows, .. }) = &mut defenses.modal {
                 *rows = world_core::melee_skills::Skill::DEFENSIVE
                     .into_iter()
                     .map(|skill| {
@@ -281,20 +194,12 @@ fn main() -> Result<(), String> {
                         )
                     })
                     .collect();
-                *defense_blocker = Some("Defensive skills already adopted".into());
             }
         }
-        for (screen, name) in if adopted {
-            [
-                ((1280, 720), "defense-skills.png"),
-                ((720, 480), "defense-skills-small.png"),
-            ]
-        } else {
-            [
-                ((1280, 720), "defense-adoption.png"),
-                ((720, 480), "defense-adoption-small.png"),
-            ]
-        } {
+        for (screen, name) in [
+            ((1280, 720), "defense-skills.png"),
+            ((720, 480), "defense-skills-small.png"),
+        ] {
             hud.update(defenses.clone(), screen, 1.);
             let text = hud.visible_lines().join(" ");
             for skill in world_core::melee_skills::Skill::DEFENSIVE {
@@ -305,17 +210,9 @@ fn main() -> Result<(), String> {
             if !text.contains("authored approximations.") {
                 return Err("Clipped defense approximation disclosure".into());
             }
-            if adopted && !text.contains("Defensive skills already adopted") {
-                return Err("Clipped defense adoption blocker".into());
-            }
             let shown = defenses.modal.clone().ok_or("Missing defensive modal")?;
-            for hit in [Hit::SkillsPage(0), Hit::AdoptDefenses] {
-                if adopted && hit == Hit::AdoptDefenses {
-                    if hud.hit_center(hit).is_some() {
-                        return Err("Already-adopted defenses enabled".into());
-                    }
-                    continue;
-                }
+            {
+                let hit = Hit::SkillsPage(0);
                 let point = hud.hit_center(hit).ok_or("Defense control unreachable")?;
                 if point.0 < 0.
                     || point.1 < 0.
@@ -345,10 +242,7 @@ fn main() -> Result<(), String> {
     let mut ranged = defenses.clone();
     if let Some(Modal::Skills {
         page,
-        rows,
         summary,
-        ranged_blocker,
-        fire_blocker,
         combat,
         ..
     }) = &mut ranged.modal
@@ -363,21 +257,12 @@ fn main() -> Result<(), String> {
             f.accuracy,
             world_core::melee_skills::tp_for_delay(shot.delay())
         );
-        *rows = world_core::melee_skills::Skill::RANGED
-            .into_iter()
-            .map(|s| format!("{}  adopt ranged skills", s.label()))
-            .collect();
         *summary="F11 fires once. 1 ammo is spent on start; moving/Escape cancels without refund. Returning throws use no ammo. Timing, distance and damage include authored approximations. Ranged Blind/Paralyze is provisional.".into();
-        *ranged_blocker = None;
-        *fire_blocker = Some("Adopt ranged skills before firing".into());
     }
-    for adopted in [false, true] {
-        if adopted {
+    {
+        {
             if let Some(Modal::Skills {
-                rows,
-                ranged_blocker,
-                fire_blocker,
-                ..
+                rows, fire_blocker, ..
             }) = &mut ranged.modal
             {
                 *rows = world_core::melee_skills::Skill::RANGED
@@ -390,21 +275,13 @@ fn main() -> Result<(), String> {
                         )
                     })
                     .collect();
-                *ranged_blocker = Some("Ranged skills already adopted".into());
                 *fire_blocker = None;
             }
         }
-        for (screen, name) in if adopted {
-            [
-                ((1280, 720), "ranged-skills.png"),
-                ((720, 480), "ranged-skills-small.png"),
-            ]
-        } else {
-            [
-                ((1280, 720), "ranged-adoption.png"),
-                ((720, 480), "ranged-adoption-small.png"),
-            ]
-        } {
+        for (screen, name) in [
+            ((1280, 720), "ranged-skills.png"),
+            ((720, 480), "ranged-skills-small.png"),
+        ] {
             hud.update(ranged.clone(), screen, 1.);
             let text = hud.visible_lines().join(" ");
             for skill in world_core::melee_skills::Skill::RANGED {
@@ -422,18 +299,7 @@ fn main() -> Result<(), String> {
                 }
             }
             let shown = ranged.modal.clone().ok_or("Missing ranged modal")?;
-            for hit in [Hit::SkillsPage(0), Hit::AdoptRanged, Hit::FireRanged] {
-                let enabled = match hit {
-                    Hit::AdoptRanged => !adopted,
-                    Hit::FireRanged => adopted,
-                    _ => true,
-                };
-                if !enabled {
-                    if hud.hit_center(hit).is_some() {
-                        return Err("Unavailable ranged action enabled".into());
-                    }
-                    continue;
-                }
+            for hit in [Hit::SkillsPage(0), Hit::FireRanged] {
                 let point = hud.hit_center(hit).ok_or("Ranged control unreachable")?;
                 if point.0 < 0.
                     || point.1 < 0.

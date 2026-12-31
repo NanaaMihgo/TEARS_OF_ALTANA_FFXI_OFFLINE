@@ -384,7 +384,7 @@ pub mod post75;
 /// The level 76-99 abilities whose family the engine has, and their
 /// recast record.
 pub mod post75_abilities;
-pub mod post75_traits;
+pub mod trait_book;
 /// re823: Trust alter egos and character companions (TRU1).
 pub mod trust;
 pub mod trust_combat;
@@ -451,7 +451,6 @@ pub mod appearance;
 pub mod legacy_weapon_skills;
 pub mod master_weapon_skills;
 pub mod merit_weapon_skills;
-pub mod retail_traits;
 pub mod retail_weapon_skills;
 pub mod skillchains;
 pub mod weapon_points;

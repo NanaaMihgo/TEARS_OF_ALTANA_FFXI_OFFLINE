@@ -17,7 +17,7 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
 }
 mod board;
 mod character;
-pub(crate) use character::split_rank;
+pub(crate) use character::{split_rank, split_trait};
 mod countdown;
 mod field;
 mod gear;
@@ -368,13 +368,11 @@ pub enum Modal {
         rows: Vec<WeaponSkillChoice>,
         friends: Vec<ServiceChoice>,
         summary: String,
-        adoption_blocker: Option<String>,
     },
     WeaponSkills {
         selected: u16,
         rows: Vec<WeaponSkillChoice>,
         summary: String,
-        adoption_blocker: Option<String>,
     },
     Skillchains {
         rows: Vec<SkillchainChoice>,
@@ -386,18 +384,15 @@ pub enum Modal {
     },
     Skills {
         page: u8,
-        family_blocker: Option<String>,
-        blade_blocker: Option<String>,
-        defense_blocker: Option<String>,
-        ranged_blocker: Option<String>,
+        /// Why a ranged shot cannot start (page 3).
         fire_blocker: Option<String>,
         attributes: Vec<String>,
         combat: String,
-        attribute_blocker: Option<String>,
-        physical_blocker: Option<String>,
-        trait_blocker: Option<String>,
-        traits_enabled: bool,
+        /// A line each; on the Job Traits page (4) every trait is its name,
+        /// a tab, its job and level, a new line and what it does.
         rows: Vec<String>,
+        /// The first trait shown on the Job Traits page.
+        first: usize,
         summary: String,
     },
     Equipment {
@@ -577,7 +572,6 @@ pub enum Hit {
     ChoosePartyAbility(u16),
     PartyAbilityFriend(u8),
     UsePartyAbility(u16, Option<u8>),
-    AdoptPartyAbilities,
     PartyAbilitiesClose,
     WeaponSkillsOpen,
     SkillchainsOpen,
@@ -588,7 +582,6 @@ pub enum Hit {
     UseWeaponSkill(u16),
     WeaponSkillsPage(bool),
     WeaponSkillsClose,
-    AdoptWeaponSkills,
     PassageAction(u8),
     /// re878: the fishing fight's arrows (true: right) and giving up.
     FishArrow(bool),
@@ -604,13 +597,8 @@ pub enum Hit {
     SkillsClose,
     /// re876: the crafting page's Synthesis button.
     SynthesisOpen,
-    AdoptAttributes,
-    AdoptPhysical,
-    AdoptCombatFamilies,
-    AdoptBladeSkills,
-    AdoptDefenses,
-    AdoptRanged,
-    AdoptJobTraits,
+    /// The Job Traits page from this trait on.
+    TraitsFrom(u16),
     FireRanged,
     SkillsPage(u8),
     GearSlot(u8),

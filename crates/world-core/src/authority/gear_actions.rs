@@ -94,20 +94,17 @@ impl State {
     }
 
     /// ENGINE: Gilfinder and Treasure Hunter as the percent their traits give
-    /// here. The first level of Gilfinder is the trait's own, each further one
-    /// adds 3 (the average of LandSandBoat's 0 to 16 in 256); each level of
-    /// Treasure Hunter is worth the trait's 25, up to LandSandBoat's 8 levels.
-    pub(super) fn gear_finder(&self, own: u16) -> u16 {
-        let levels = self.gear(Mod::Gilfinder).clamp(0, 8) as u16;
-        match (own, levels) {
-            (n, 0) => n,
-            (0, n) => 25 + 3 * (n - 1),
-            (own, n) => own + 3 * n,
+    /// here, of the trait and the gear together: the first level of Gilfinder is
+    /// worth 25, each further one 3 (the average of LandSandBoat's 0 to 16 in
+    /// 256); each level of Treasure Hunter 25, up to LandSandBoat's 8 levels.
+    pub(super) fn gear_finder(&self) -> u16 {
+        match self.gear(Mod::Gilfinder).clamp(0, 8) as u16 {
+            0 => 0,
+            n => 25 + 3 * (n - 1),
         }
     }
-    pub(super) fn gear_hunter(&self, own: u16) -> u16 {
-        let levels = self.gear(Mod::TreasureHunter).clamp(0, 8) as u16;
-        (own + 25 * levels).min(200).max(own)
+    pub(super) fn gear_hunter(&self) -> u16 {
+        25 * self.gear(Mod::TreasureHunter).clamp(0, 8) as u16
     }
     /// What the worn gear takes off a summon's upkeep: its own, and more on
     /// the day and in the weather of the summon's element.
@@ -171,7 +168,7 @@ impl State {
     /// ENGINE: Occult Acumen's TP for a damaging elemental or dark spell, its
     /// percent of the MP the spell costs.
     pub(super) fn gear_occult_acumen(&mut self, cost: u16, damage: u16) {
-        let percent = self.gear(Mod::OccultAcumen).clamp(0, 100) as u32;
+        let percent = self.gear(Mod::OccultAcumen).clamp(0, 200) as u32;
         if damage > 0 && percent > 0 {
             let tp = u32::from(cost) * percent * (100 + self.gear(Mod::StoreTp).max(0) as u32);
             self.tactical.weapon_skill_return((tp / 10_000) as u16);
@@ -453,14 +450,11 @@ impl State {
         )
     }
 
-    /// The Fast Cast of the traits, their gifts and Caster's Roll, in percent.
-    pub(super) fn fast_cast_traits(&self) -> u16 {
-        crate::job_traits_extra::fast_cast_percent(self.career)
-            .saturating_add(
-                self.merits
-                    .job_points
-                    .gift_bonus(crate::job_points::modifier::FAST_CAST, self.career),
-            )
+    /// The Fast Cast of the gifts and Caster's Roll, in percent.
+    pub(super) fn fast_cast_gifts(&self) -> u16 {
+        self.merits
+            .job_points
+            .gift_bonus(crate::job_points::modifier::FAST_CAST, self.career)
             .saturating_add(u16::from(
                 self.corsair_roll
                     .strength(crate::corsair_rolls::Effect::FastCast),
@@ -481,14 +475,14 @@ impl State {
                 // traits' (main job at 99).
                 let gift = |m| self.merits.job_points.gift_bonus(m, self.career);
                 let fast = self
-                    .fast_cast_traits()
+                    .fast_cast_gifts()
                     .saturating_add(if cast.spell.healing() {
                         gift(crate::job_points::modifier::CURE_CAST_TIME)
                     } else {
                         0
                     });
                 let celerity = if !cast.friendly() && !cast.spell.healing() {
-                    crate::job_traits_extra::elemental_celerity_percent(self.career)
+                    self.trait_value(crate::trait_book::id::ELEMENTAL_CELERITY)
                         .saturating_add(gift(crate::job_points::modifier::ELEMENTAL_CELERITY))
                 } else {
                     0
@@ -516,12 +510,12 @@ impl State {
     /// (LandSandBoat's order). Haste magic and March shorten recasts through
     /// `crate::bard_tempo`. ENGINE: gear that slows does not lengthen it.
     pub(crate) fn spell_wait(&self) -> u8 {
-        let traits = if self.party_battle.traits_extra.enabled() {
-            i32::from(self.fast_cast_traits())
+        let gifts = if self.party_battle.traits_extra.enabled() {
+            i32::from(self.fast_cast_gifts())
         } else {
             0
         };
-        let fast = ((traits + self.gear(Mod::FastCast)) / 2).clamp(0, 40);
+        let fast = ((gifts + self.gear(Mod::FastCast)) / 2).clamp(0, 40);
         let haste = self.gear(Mod::Haste).clamp(0, gear_mods::MOST_HASTE);
         ((100 - fast) * (10_000 - haste) / 10_000) as u8
     }
@@ -1050,9 +1044,6 @@ pub(super) struct Melee {
     /// The weapon damage the kick's is set against.
     pub weapon_damage: u16,
     pub curse_resist: u8,
-    pub gravity_resist: u8,
-    pub petrify_resist: u8,
-    pub virus_resist: u8,
     /// The most hits the striking weapon's swing lands.
     pub most_hits: u8,
     pub effect: Option<(u8, HitEffect)>,
@@ -1105,9 +1096,6 @@ impl Melee {
             .0
             .max(1),
             curse_resist: state.gear_chance(Mod::CurseResist),
-            gravity_resist: state.gear_chance(Mod::GravityResist),
-            petrify_resist: state.gear_chance(Mod::PetrifyResist),
-            virus_resist: state.gear_chance(Mod::VirusResist),
             most_hits: row
                 .and_then(|r| crate::kept_gear::weapon(r.item))
                 .map_or(1, |w| w.hit),
@@ -1140,10 +1128,6 @@ impl Melee {
         let base = u32::from(self.weapon_damage);
         (u32::from(hit) * (base + u32::from(self.kick_damage)) / base).min(u32::from(u16::MAX))
             as u16
-    }
-    /// The gear's chances of extra hits: the traits' block runs for them too.
-    pub(super) fn strikes(&self) -> bool {
-        self.double > 0 || self.triple > 0 || self.counter > 0
     }
 }
 

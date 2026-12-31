@@ -580,7 +580,6 @@ pub(super) fn maat_event(state: &mut State, event: crate::maat::Event) -> Result
                 samurai_normal_tp(
                     (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     false,
                     actual,
                     delay,

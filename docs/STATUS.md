@@ -1754,11 +1754,8 @@ storms, Klimaform, Distract, Frazzle, Flurry
 ENGINE: a storm turns the weather for you alone, a companion under Haste II
 has Haste's 15 percent, Addle does not slow casting and Gravity II weighs as
 Gravity does (`authority/kit_spells.rs`).
-Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
-table's value; those of families the engine lacks (critical attack and
-defence bonus, damage limit, tactical parry and guard, skillchain and
-magic burst bonus and others) do not. Of the job abilities learned past
-75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
+Job traits of all levels are under "Job traits" below.
+Of the job abilities learned past 75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
 Curing Waltz V (the waltz path, potency an engine-authored rise over the
 lower tier), and Corsair has Bolter's, Caster's, Tactician's, Allies' and
 Avenger's Rolls with LandSandBoat's powers (movement speed, Fast Cast, TP
@@ -1906,6 +1903,34 @@ bought with merits, and the abilities of Ninja, Blue Mage, Corsair, Dancer,
 Scholar and Bard (songs, dances, rolls, ninjutsu, set spells and
 stratagems), which work for the main job only so far. Alter egos keep a
 support job of half their level.
+
+### Job traits
+
+A job trait works from the moment its level is reached, from the main job and
+from the support job (at the support job's level), with nothing to start and
+nowhere to go. Of one trait only the strongest tier counts, whichever job it
+comes from. The traits of all 22 jobs with their levels and values are in
+`content/lsb/job-trait-book.tsv` (`world_core::trait_book`), LandSandBoat's
+table; what set blue magic gives is in `content/lsb/blue-trait-values.tsv`. A
+trait joins the same sum as worn gear (`State::gear`), so whatever reads a
+piece's bonus reads the trait's too. The Skills window's Traits page (F8)
+lists the ones that count now, with the tier, the job and level that give it
+and what it does.
+
+The rules a character's jobs bring (traits, abilities, weapon families, the
+Bard's and Puppetmaster's rules) also start by themselves, as soon as nothing
+stands in the way: a fight, a cast or a battlefield first ends
+(`authority/automatic_packs.rs`). A save from before gets them on its first
+frame. What has a price of its own keeps it: merit points, scrolls, quests.
+
+Composure is the main Red Mage's: accuracy by level, enhancing magic on
+yourself three times as long (thirty minutes at most), enspell damage
+threefold, and spell recasts a quarter longer. Elemental Seal gives the next
+elemental, enfeebling or dark spell within a minute 256 magic accuracy.
+Afflatus Solace adds a Stoneskin of a quarter of a cure's power, and Afflatus
+Misery turns the last damage taken into a stronger Cura. Retaliation answers
+two hits in five for three minutes, and slows the stride. Not modelled:
+Solace's Holy and bar spell bonuses and Misery's Banish and accuracy bonuses.
 
 ### Resting
 

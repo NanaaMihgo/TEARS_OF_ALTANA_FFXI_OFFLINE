@@ -636,47 +636,9 @@ impl Runtime {
     }
 }
 
-/// Authored main-job trait tier: the highest `(level, value)` reached by the
-/// career when `job` is its main job, else 0.
-fn main_tier(c: crate::jobs::Career, job: crate::jobs::Job, tiers: &[(u8, u8)]) -> u8 {
-    if c.main() != Some(job) {
-        return 0;
-    }
-    let level = crate::melee_skills::career_level(c);
-    tiers
-        .iter()
-        .filter(|(l, _)| level >= *l)
-        .map(|(_, v)| *v)
-        .max()
-        .unwrap_or(0)
-}
-/// Corsair Rapid Shot trait (authored tiers 15/45/75: 10/20/30% chance),
-/// main Corsair only; consumed where Ranger's Rapid Shot is.
-/// Above 75 continued by the retail rise (`post75_traits::scaled`).
-pub fn rapid_shot(c: crate::jobs::Career) -> u8 {
-    crate::post75_traits::scaled_percent(
-        crate::post75_traits::id::RAPID_SHOT,
-        crate::jobs::Job::Corsair,
-        crate::melee_skills::career_level(c),
-        main_tier(c, crate::jobs::Job::Corsair, &RAPID_SHOT_TIERS),
-    )
-}
-pub const RAPID_SHOT_TIERS: [(u8, u8); 3] = [(15, 10), (45, 20), (75, 30)];
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: Rapid Shot 30% x30/25 at 91 (75 holds).
-    #[test]
-    fn rapid_shot_continues_above_seventy_five() {
-        let cor = |l| {
-            rapid_shot(crate::post75_traits::career_at(
-                crate::jobs::Job::Corsair,
-                l,
-            ))
-        };
-        assert_eq!([cor(75), cor(90), cor(91)], [30, 30, 36]);
-    }
     #[test]
     fn phantom_roll_dictionary_validates_and_scores_lucky_unlucky_and_bust() {
         validate_definition().unwrap();

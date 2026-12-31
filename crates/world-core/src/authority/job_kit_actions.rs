@@ -144,7 +144,7 @@ impl State {
             return Some("Release the current pet first");
         }
         if !self.tactical.skills.enabled() || !self.party_battle.physical.enabled() {
-            return Some("Adopt shared attributes, melee and skill rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         let level = crate::melee_skills::career_level(self.career);
         let ctx = beastmaster_actions::use_context(self, 0);

@@ -76,7 +76,7 @@ pub fn quest_learn_reason(
     if c.main() != Some(Job::Samurai) || melee_skills::career_level(c) < 75 {
         Some("Earn main Samurai level 75")
     } else if !skills.blades_enabled() {
-        Some("Adopt blade combat skills first")
+        Some("Starts by itself once you are out of combat")
     } else if skills.effective(c, Skill::GreatKatana) < 250 {
         Some("Earn Great Katana skill 250")
     } else if learned {
@@ -236,7 +236,7 @@ mod tests {
         tactical.skills.adopt_extension(c, true).unwrap();
         assert_eq!(
             quest_learn_reason(c, tactical.skills, false, QUEST_FEE),
-            Some("Adopt blade combat skills first")
+            Some("Starts by itself once you are out of combat")
         );
         tactical.skills.adopt_blades(c, true).unwrap();
         assert_eq!(

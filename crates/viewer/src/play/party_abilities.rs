@@ -133,11 +133,7 @@ impl PlayState {
             friends,
             summary: self.notice.clone().unwrap_or_else(|| {
                 if !self.party_abilities.enabled() {
-                    format!(
-                        "{}. No levels, items or resources granted.",
-                        self.party_ability_adoption_blocker()
-                            .unwrap_or("Adopt party rules at home")
-                    )
+                    "Party abilities come with your job levels.".into()
                 } else {
                     format!(
                         "Enemy: {enemy_label}. CE persists; VE decays. {}",
@@ -151,13 +147,6 @@ impl PlayState {
                     )
                 }
             }),
-            adoption_blocker: if !self.online() {
-                Some("Connection unavailable".into())
-            } else if self.storage_pending() {
-                Some("Wait for character storage".into())
-            } else {
-                self.party_ability_adoption_blocker().map(str::to_owned)
-            },
         }
     }
     fn use_party_ability(&mut self) -> bool {
@@ -244,7 +233,6 @@ impl PlayState {
             member,
             rows,
             friends,
-            adoption_blocker,
             ..
         } = shown
         else {
@@ -274,17 +262,6 @@ impl PlayState {
                     && rows.iter().any(|r| r.id == id && r.blocker.is_none()) =>
             {
                 self.use_party_ability()
-            }
-            Hit::AdoptPartyAbilities if adoption_blocker.is_none() => {
-                let accepted = self.online()
-                    && self.party_ability_adoption_blocker().is_none()
-                    && self.command(Command::AdoptPartyAbilities);
-                self.set_notice(Some(if accepted {
-                    "Party rules adopted; no resources or earned state granted.".into()
-                } else {
-                    "Party-rule adoption rejected.".into()
-                }));
-                accepted
             }
             Hit::PartyAbilitiesClose => {
                 self.party_ability_choice = None;
@@ -559,26 +536,6 @@ pub(super) mod tests {
         play.key(KeyCode::Semicolon, false);
         let shown = play.game_modal().unwrap();
         assert!(play.modal_input(&shown, Hit::ChoosePartyAbility(ability.id())));
-    }
-    #[test]
-    fn eab1_home_adoption_is_typed_idempotent_and_grants_nothing() {
-        let (mut play, scene) = fixture(Job::Warrior, false, true, false);
-        play.key(KeyCode::Semicolon, false);
-        let shown = play.game_modal().unwrap();
-        assert!(matches!(
-            &shown,
-            Modal::PartyAbilities {
-                adoption_blocker: None,
-                ..
-            }
-        ));
-        let before = play.snapshot(scene);
-        assert!(play.modal_input(&shown, Hit::AdoptPartyAbilities));
-        assert!(!play.modal_input(&shown, Hit::AdoptPartyAbilities));
-        let mut after = play.snapshot(scene);
-        assert!(after.party_abilities.enabled());
-        after.party_abilities = before.party_abilities;
-        assert_eq!(after, before);
     }
     #[test]
     fn eab1_provoke_painted_target_is_fresh_and_can_pull_without_autoattack() {

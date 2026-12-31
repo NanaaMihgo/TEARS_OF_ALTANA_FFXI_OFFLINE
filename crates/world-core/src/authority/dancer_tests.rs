@@ -476,7 +476,7 @@ fn dancer_artifacts_need_the_policy_route_and_level_and_never_duplicate() {
     no_ranged.state.ranged_available = false;
     assert_eq!(
         no_ranged.state.dancer_artifact_blocker(Piece::Weapon),
-        Some("Adopt complete ranged rules first")
+        Some("Starts by itself once you are out of combat")
     );
     let mut off = dancer(40);
     off.state.dancer_available = false;
@@ -506,8 +506,6 @@ fn dancer_artifacts_need_the_policy_route_and_level_and_never_duplicate() {
 fn dancer_subtle_blow_trait_reaches_the_shared_player_subtle_blow() {
     let low = dancer(4);
     let high = dancer(75);
-    assert_eq!(crate::dancer::subtle_blow(low.state.career), 0);
-    assert_eq!(crate::dancer::subtle_blow(high.state.career), 15);
     assert_eq!(
         super::player_subtle_blow(&high.state),
         super::player_subtle_blow(&low.state) + 15

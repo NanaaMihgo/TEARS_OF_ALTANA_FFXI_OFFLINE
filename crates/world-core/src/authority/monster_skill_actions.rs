@@ -428,14 +428,6 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
         // adopted (its TRT1 row carries it; ResistVirus shortens the
         // player's), else a session-only status.
         Effect::Status(ms::Status::Disease) if state.party_battle.traits.enabled() => {
-            let ticks = if actor == 0 {
-                crate::job_traits::reduce(
-                    ticks,
-                    crate::job_traits::virus_resist_percent(state.career),
-                )
-            } else {
-                ticks
-            };
             let applied = ticks > 0 && state.party_battle.traits.apply_virus(actor, ticks) > 0;
             if applied {
                 state.monster_statuses.watch(actor, status);
@@ -448,14 +440,6 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
         // job checks; ResistPetrify shortens the player's), and curing that
         // one ends this one.
         Effect::Status(ms::Status::Petrification) => {
-            let ticks = if actor == 0 {
-                crate::job_traits::reduce(
-                    ticks,
-                    crate::job_traits_extra::resist_petrify_percent(state.career),
-                )
-            } else {
-                ticks
-            };
             if ticks > 0 {
                 state.party_battle.traits_extra.apply_petrify(actor, ticks);
                 state
@@ -468,11 +452,7 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
         // Disease, by host tick. re788: NIN Resist Bind (LandSandBoat's
         // `traits`) shortens the player's Bind.
         Effect::Status(status) => {
-            let ticks = if actor == 0 && status == ms::Status::Bind {
-                crate::job_traits::reduce(ticks, crate::retail_traits::resist_bind(state.career))
-            } else {
-                super::ailment_actions::length(actor, status, ticks)
-            };
+            let ticks = super::ailment_actions::length(actor, status, ticks);
             if ticks == 0 {
                 return;
             }
@@ -865,7 +845,6 @@ pub(super) fn resolve(
                 samurai_normal_tp(
                     (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     false,
                     actual,
                     0,

@@ -215,7 +215,7 @@ impl Book {
     }
     pub fn blocker(self, a: Ability, c: Career) -> Option<&'static str> {
         if !self.enabled {
-            Some("Adopt party abilities first")
+            Some("Starts by itself once you are out of combat")
         } else if !crate::campaign::nation_play(c.campaign()) {
             Some("Party abilities require a campaign career")
         } else if effective_level(c, a.job()) < a.required_level() {

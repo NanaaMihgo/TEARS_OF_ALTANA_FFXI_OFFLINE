@@ -103,7 +103,7 @@ fn consumer_blocker(
     } else if family == Family::March && !tempo_ready {
         Some("Complete master tempo training first")
     } else if !matches!(family, Family::Paeon | Family::Ballad) && !shared_physical {
-        Some("Adopt the shared attribute and physical skill policies first")
+        Some("Starts by itself once you are out of combat")
     } else {
         None
     }
@@ -132,7 +132,7 @@ fn reachable(s: &State, r: Recipient, range: u16) -> bool {
 }
 fn basic_blocker(s: &State) -> Option<&'static str> {
     if !s.bard_available || !s.bard_knowledge.adopted() {
-        return Some("Adopt the available Bard policy first");
+        return Some("Starts by itself once you are out of combat");
     }
     if s.bard_runtime.pending(Source::Player).is_some() {
         return Some("Already singing");
@@ -265,6 +265,9 @@ pub(super) fn station_blocker(s: &State) -> Option<&'static str> {
     if let Some(reason) = s.lifecycle_blocker(false) {
         return Some(reason);
     }
+    if s.packs_anywhere {
+        return None;
+    }
     let Some(area) = s.area.as_deref() else {
         return Some("Visit Endracion");
     };
@@ -288,6 +291,19 @@ pub(super) fn station_blocker(s: &State) -> Option<&'static str> {
     }
     None
 }
+/// Start the three Bard records together (`super::automatic_packs`); they
+/// hold no song, skill or item.
+pub(super) fn start_bard(s: &mut State) -> Result<(), String> {
+    let before = (s.bard_knowledge, s.bard_runtime, s.bard_effects);
+    s.bard_knowledge.adopt();
+    s.bard_runtime.adopt();
+    s.bard_effects.adopt();
+    if let Err(reason) = validate_records(s) {
+        (s.bard_knowledge, s.bard_runtime, s.bard_effects) = before;
+        return Err(reason);
+    }
+    Ok(())
+}
 impl State {
     pub fn bard_adoption_blocker(&self) -> Option<&'static str> {
         if !self.bard_available {
@@ -300,7 +316,7 @@ impl State {
     }
     pub fn bard_scroll_learning_blocker(&self, song: SongId) -> Option<&'static str> {
         if !self.bard_available || !self.bard_knowledge.adopted() {
-            return Some("Adopt the available Bard policy first");
+            return Some("Starts by itself once you are out of combat");
         }
         if let Some(reason) = self.scroll_learning_blocker() {
             return Some(reason);
@@ -2137,7 +2153,7 @@ pub(super) mod tests {
         assert!(resource_only
             .restore(cp.clone())
             .unwrap_err()
-            .contains("shared attribute and physical skill"));
+            .contains("Saved Bard effect cannot resume"));
     }
     #[test]
     fn bard_authority_binary_shop_needs_its_content_and_refuses_duplicate_bard_holdings() {

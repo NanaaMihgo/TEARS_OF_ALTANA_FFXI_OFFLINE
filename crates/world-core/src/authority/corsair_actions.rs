@@ -446,7 +446,7 @@ impl State {
         if piece == crate::artifact_chains::Piece::Weapon
             && (!self.ranged_available || !self.tactical.skills.ranged_enabled())
         {
-            return Some("Adopt complete ranged rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         crate::corsair_artifacts::blocker(self.career, self.inventory, self.corsair_roll, piece)
             .or_else(|| {

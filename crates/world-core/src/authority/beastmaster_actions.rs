@@ -20,7 +20,7 @@ impl State {
             Ability::Charm | Ability::CallBeast | Ability::Sic | Ability::Tame | Ability::FeralHowl
         ) && (!self.tactical.skills.enabled() || !self.party_battle.physical.enabled())
         {
-            return Some("Adopt shared attributes, melee and skill rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         let ctx = use_context(self, 0);
         if ability == Ability::Charm
@@ -1067,7 +1067,7 @@ impl State {
             return Ok(false);
         }
         let chance = if actor == 0 {
-            bst::slow_resistance(self.career)
+            self.gear_chance(crate::gear_mods::Mod::SlowResist)
         } else {
             0
         };

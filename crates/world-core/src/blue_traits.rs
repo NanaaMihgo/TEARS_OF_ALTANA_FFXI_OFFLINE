@@ -2,7 +2,8 @@
 //! one trait; every 8 points of the same trait is one tier (cap IV). The
 //! spell→(trait, points) table is BG-Wiki's Blue Mage spell list and Blue
 //! Mage Job Traits page (community data, current client), cut to the retained
-//! level-75 spells. Per-tier magnitudes are authored offline policy. Blue
+//! level-75 spells. What a tier is worth is LandSandBoat's
+//! (`content/lsb/blue-trait-values.tsv`). Blue
 //! Mage stays gated.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,19 +52,6 @@ impl Trait {
     ];
     fn index(self) -> usize {
         Self::ALL.iter().position(|t| *t == self).unwrap()
-    }
-    /// Whether an engine consumer reads this trait's tier.
-    pub fn consumed(self) -> bool {
-        matches!(
-            self,
-            Self::AccuracyBonus
-                | Self::AttackBonus
-                | Self::ClearMind
-                | Self::DefenseBonus
-                | Self::EvasionBonus
-                | Self::MagicAttackBonus
-                | Self::RapidShot
-        )
     }
 }
 
@@ -198,29 +186,40 @@ impl Tiers {
     pub fn tier(self, t: Trait) -> u8 {
         self.0[t.index()]
     }
-    /// Authored magnitudes per tier.
-    pub fn attack_percent(self) -> u16 {
-        10 * u16::from(self.tier(Trait::AttackBonus))
-    }
-    pub fn defense_percent(self) -> u16 {
-        10 * u16::from(self.tier(Trait::DefenseBonus))
-    }
-    pub fn evasion(self) -> u16 {
-        10 * u16::from(self.tier(Trait::EvasionBonus))
-    }
-    pub fn accuracy(self) -> u16 {
-        10 * u16::from(self.tier(Trait::AccuracyBonus))
-    }
-    pub fn magic_attack_percent(self) -> u16 {
-        10 * u16::from(self.tier(Trait::MagicAttackBonus))
+    /// What the set spells' tier of a trait is worth, by the client's trait
+    /// id (`crate::trait_book`).
+    pub fn value(self, id: u16) -> u16 {
+        use crate::trait_book::id as book;
+        if self.0.iter().all(|n| *n == 0) {
+            return 0;
+        }
+        let t = match id {
+            book::ACCURACY_BONUS => Trait::AccuracyBonus,
+            book::ATTACK_BONUS => Trait::AttackBonus,
+            book::AUTO_REFRESH => Trait::AutoRefresh,
+            book::AUTO_REGEN => Trait::AutoRegen,
+            book::BEAST_KILLER => Trait::BeastKiller,
+            book::CONSERVE_MP => Trait::ConserveMp,
+            book::COUNTER => Trait::Counter,
+            book::DEFENSE_BONUS => Trait::DefenseBonus,
+            book::EVASION_BONUS => Trait::EvasionBonus,
+            book::FAST_CAST => Trait::FastCast,
+            book::LIZARD_KILLER => Trait::LizardKiller,
+            book::MAGIC_ATTACK => Trait::MagicAttackBonus,
+            book::MAX_HP_BOOST => Trait::MaxHpBoost,
+            book::MAX_MP_BOOST => Trait::MaxMpBoost,
+            book::RAPID_SHOT => Trait::RapidShot,
+            book::RESIST_SLEEP => Trait::ResistSleep,
+            book::STORE_TP => Trait::StoreTp,
+            book::UNDEAD_KILLER => Trait::UndeadKiller,
+            _ => return 0,
+        };
+        crate::trait_book::blue_value(id, self.tier(t))
     }
     /// The Clear Mind rank of the set spells ([`crate::health::rest_mp`]).
     pub fn clear_mind(self) -> u8 {
         self.tier(Trait::ClearMind)
             .min(crate::health::BLUE_CLEAR_MIND)
-    }
-    pub fn rapid_shot(self) -> u8 {
-        10 * self.tier(Trait::RapidShot)
     }
 }
 
@@ -243,7 +242,7 @@ mod tests {
         assert_eq!(one.tier(Trait::AttackBonus), 0);
         let pair = Tiers::from_set([native("Battle Dance"), native("Uppercut")].into_iter());
         assert_eq!(pair.tier(Trait::AttackBonus), 1);
-        assert_eq!(pair.attack_percent(), 10);
+        assert_eq!(pair.value(crate::trait_book::id::ATTACK_BONUS), 10);
         // Auto Refresh sums uneven points: 1+2+2+3 = 8.
         let refresh = Tiers::from_set(
             [
@@ -256,6 +255,6 @@ mod tests {
             .into_iter(),
         );
         assert_eq!(refresh.tier(Trait::AutoRefresh), 1);
-        assert_eq!(Trait::ALL.iter().filter(|t| t.consumed()).count(), 7);
+        assert_eq!(refresh.value(crate::trait_book::id::AUTO_REFRESH), 1);
     }
 }

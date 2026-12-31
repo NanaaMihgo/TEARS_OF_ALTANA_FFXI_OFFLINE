@@ -935,7 +935,10 @@ impl Content {
         .with_fountain_content(self.fountain_available)?
         .with_lightbringer_content(self.lightbringer_available)?
         .with_rank_ten_content(self.rank_ten_available)?
-        .with_puppetmaster_complete_content(self.puppetmaster_complete_available)?;
+        .with_puppetmaster_complete_content(self.puppetmaster_complete_available)?
+        // Job traits and abilities are the character's as soon as they are
+        // earned.
+        .with_automatic_packs(true);
         let authority = match self.loot.as_ref() {
             Some(loot) => authority.with_area_loot(loot.clone()),
             None => Ok(authority),

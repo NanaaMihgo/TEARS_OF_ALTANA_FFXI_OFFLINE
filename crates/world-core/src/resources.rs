@@ -193,30 +193,18 @@ pub fn caps(career: Career) -> Caps {
             .saturating_add((mp + mp_growth * levels + mp_rise) / 2)
             .min(MAX_RESOURCE);
     }
-    // Ordinary Max HP Boost traits raise the cap after the base and support
-    // contributions. Magnitudes are authored approximations in job-traits.txt.
-    caps.hp = crate::job_traits::scale_up(caps.hp, crate::job_traits::hp_boost_percent(career))
-        .min(MAX_RESOURCE);
-    // re795: Rune Fencer's and Geomancer's flat Max HP/MP Boost (0 for
-    // every other job).
+    // Max HP Boost (and Monk's second one) and Max MP Boost, flat.
+    use crate::trait_book::{id, value};
     caps.hp = caps
         .hp
-        .saturating_add(crate::expansion_jobs::max_hp_bonus(career))
+        .saturating_add(value(career, id::MAX_HP_BOOST) + value(career, id::MAX_HP_BOOST_II))
         .min(MAX_RESOURCE);
     if caps.mp > 0 {
         caps.mp = caps
             .mp
-            .saturating_add(crate::expansion_jobs::max_mp_bonus(career))
+            .saturating_add(value(career, id::MAX_MP_BOOST))
             .min(MAX_RESOURCE);
     }
-    // re788: SCH Max MP Boost (LandSandBoat's `traits`: +10% at 30) is the
-    // same family; the strongest one applies.
-    caps.mp = crate::job_traits::scale_up(
-        caps.mp,
-        crate::summoner::max_mp_percent(crate::summoner::native_level(career))
-            .max(crate::retail_traits::scholar_max_mp(career)),
-    )
-    .min(MAX_RESOURCE);
     caps
 }
 #[cfg(test)]
@@ -259,32 +247,30 @@ mod tests {
         let mut monk = Career::start_campaign_encounters(Job::Monk, campaign).unwrap();
         // Monk base HP is 100 + 10*(level-1) before any trait.
         let base = |level: u8| 100 + 10 * u16::from(level - 1);
+        let boost = |c| {
+            use crate::trait_book::{id, value};
+            value(c, id::MAX_HP_BOOST) + value(c, id::MAX_HP_BOOST_II)
+        };
         // Level 14 is below the first Max HP Boost tier.
         reach(&mut monk, 14);
         assert_eq!(caps(monk).hp, base(14));
-        // Level 15 earns rank 1, an authored +10%.
+        // Level 15 earns the first tier, 30 HP.
         reach(&mut monk, 15);
-        assert_eq!(caps(monk).hp, crate::job_traits::scale_up(base(15), 10));
+        assert_eq!(caps(monk).hp, base(15) + 30);
         // Levels past 50 need the earned limit-break unlocks this campaign uses.
         monk.unlock_first_limit_break().unwrap();
         monk.unlock_mountains().unwrap();
         monk.unlock_crests().unwrap();
         monk.unlock_clouds().unwrap();
         monk.unlock_stars().unwrap();
-        // Level 75 reaches rank 6 (+20%) plus Max HP Boost II (+10%).
+        // Level 75: the traits the table gives there.
         reach(&mut monk, 75);
-        assert_eq!(
-            caps(monk).hp,
-            crate::job_traits::scale_up(base(75), 30).min(MAX_RESOURCE)
-        );
+        assert_eq!(caps(monk).hp, (base(75) + boost(monk)).min(MAX_RESOURCE));
         // A Warrior uses the shared family at its own tiers: rank 1 only at 30.
         let mut warrior = Career::start_campaign_encounters(Job::Warrior, campaign).unwrap();
         reach(&mut warrior, 29);
         assert_eq!(caps(warrior).hp, 100 + 8 * 28);
         reach(&mut warrior, 30);
-        assert_eq!(
-            caps(warrior).hp,
-            crate::job_traits::scale_up(100 + 8 * 29, 10)
-        );
+        assert_eq!(caps(warrior).hp, 100 + 8 * 29 + 30);
     }
 }

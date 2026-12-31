@@ -2299,17 +2299,10 @@ pub(super) mod tests {
         };
         let skills = |page: u8| Modal::Skills {
             page,
-            family_blocker: None,
-            blade_blocker: Some("No".into()),
-            defense_blocker: None,
-            ranged_blocker: None,
             fire_blocker: Some("No".into()),
             attributes: vec!["STR 9".into()],
             combat: "ATK 1".into(),
-            attribute_blocker: None,
-            physical_blocker: None,
-            trait_blocker: None,
-            traits_enabled: false,
+            first: 0,
             rows: vec!["Sword 1".into()],
             summary: String::new(),
         };
@@ -2336,13 +2329,11 @@ pub(super) mod tests {
                     selected: 2,
                     rows: (1..=7).map(|i| ws(i, (i == 2).then_some("No"))).collect(),
                     summary: String::new(),
-                    adoption_blocker: None,
                 },
                 vec![
                     Hit::ChooseWeaponSkill(1),
                     Hit::WeaponSkillsPage(true),
                     Hit::SkillchainsOpen,
-                    Hit::AdoptWeaponSkills,
                     Hit::WeaponSkillsClose,
                 ],
                 vec![Hit::UseWeaponSkill(2), Hit::WeaponSkillsPage(false)],
@@ -2359,7 +2350,6 @@ pub(super) mod tests {
                         blocker: None,
                     }],
                     summary: String::new(),
-                    adoption_blocker: Some("No".into()),
                 },
                 vec![
                     Hit::ChoosePartyAbility(2),
@@ -2367,7 +2357,7 @@ pub(super) mod tests {
                     Hit::UsePartyAbility(1, Some(2)),
                     Hit::PartyAbilitiesClose,
                 ],
-                vec![Hit::AdoptPartyAbilities],
+                vec![],
             ),
             (
                 Modal::Skillchains {
@@ -2391,16 +2381,11 @@ pub(super) mod tests {
                     Hit::SkillsPage(0),
                     Hit::SkillsPage(4),
                     Hit::WeaponSkillsOpen,
-                    Hit::AdoptCombatFamilies,
                     Hit::SkillsClose,
                 ],
-                vec![Hit::SkillsPage(1), Hit::AdoptBladeSkills],
+                vec![Hit::SkillsPage(1)],
             ),
-            (
-                skills(3),
-                vec![Hit::AdoptRanged, Hit::SkillsPage(2)],
-                vec![Hit::FireRanged],
-            ),
+            (skills(3), vec![Hit::SkillsPage(2)], vec![Hit::FireRanged]),
             (
                 Modal::EquipmentHelp {
                     title: "Leather Vest".into(),

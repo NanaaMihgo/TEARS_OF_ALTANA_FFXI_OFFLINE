@@ -319,7 +319,15 @@ impl PlayState {
         let slot = self.puppetmaster.equipped().iter().position(|n| *n == 0)? as u8;
         Some(Command::EquipPuppetmasterAttachment { slot, attachment })
     }
+    /// The Puppetmaster's actions. The automaton's rules start by themselves
+    /// (`Authority::with_automatic_packs`), so their start commands are not
+    /// listed.
     pub(super) fn puppetmaster_rows(&self) -> Vec<ui::game::AbilityChoice> {
+        let mut rows = self.puppetmaster_catalogue();
+        rows.retain(|r| !r.label.starts_with("Adopt "));
+        rows
+    }
+    fn puppetmaster_catalogue(&self) -> Vec<ui::game::AbilityChoice> {
         if !self.puppetmaster_rows_available() {
             return Vec::new();
         }
@@ -1127,7 +1135,7 @@ mod tests {
         );
     }
     #[test]
-    fn puppetmaster_legacy_starter_can_see_adoption_from_another_main_job() {
+    fn the_automatons_rules_never_show_as_rows_to_start() {
         let mut mesh = MeshData::new();
         for triangle in [
             [[-50., 0., -50.], [50., 0., 50.], [50., 0., -50.]],
@@ -1145,14 +1153,18 @@ mod tests {
         play.restore(snapshot.clone(), 42).unwrap();
         assert_ne!(play.career.main(), Some(Job::Puppetmaster));
         assert!(play.puppetmaster_rows_available());
-        let rows = play.puppetmaster_rows();
+        assert!(play
+            .puppetmaster_rows()
+            .iter()
+            .all(|row| !(1494..=1499).contains(&row.id)));
+        let rows = play.puppetmaster_catalogue();
         assert_eq!(
             rows.iter()
                 .find(|row| row.id == 1495)
                 .unwrap()
                 .blocker
                 .as_deref(),
-            Some("Adopt Puppetmaster attachment mechanics first")
+            Some("Starts by itself once you are out of combat")
         );
         let adoption = rows.iter().find(|row| row.id == 1494).unwrap();
         assert_eq!(
@@ -1170,7 +1182,7 @@ mod tests {
         let mut adopted = play.snapshot(42);
         assert!(adopted.puppetmaster_effects.adopt());
         play.restore(adopted.clone(), 42).unwrap();
-        let rows = play.puppetmaster_rows();
+        let rows = play.puppetmaster_catalogue();
         let adoption = rows.iter().find(|row| row.id == 1494).unwrap();
         assert_eq!(
             adoption.blocker.as_deref(),
@@ -1183,7 +1195,7 @@ mod tests {
         let mut snapshot = play.snapshot(42);
         assert!(snapshot.puppetmaster_triggers.adopt());
         play.restore(snapshot.clone(), 42).unwrap();
-        let rows = play.puppetmaster_rows();
+        let rows = play.puppetmaster_catalogue();
         let triggers = rows.iter().find(|row| row.id == 1495).unwrap();
         assert_eq!(
             triggers.blocker.as_deref(),
@@ -1198,7 +1210,7 @@ mod tests {
         let mut snapshot = play.snapshot(42);
         assert!(snapshot.puppetmaster_feedback.adopt());
         play.restore(snapshot.clone(), 42).unwrap();
-        let rows = play.puppetmaster_rows();
+        let rows = play.puppetmaster_catalogue();
         let feedback = rows.iter().find(|row| row.id == 1496).unwrap();
         assert_eq!(
             feedback.blocker.as_deref(),
@@ -1216,7 +1228,7 @@ mod tests {
         let mut snapshot = play.snapshot(42);
         assert!(snapshot.puppetmaster_circuits.adopt());
         play.restore(snapshot.clone(), 42).unwrap();
-        let rows = play.puppetmaster_rows();
+        let rows = play.puppetmaster_catalogue();
         let circuits = rows.iter().find(|row| row.id == 1497).unwrap();
         assert_eq!(
             circuits.blocker.as_deref(),
@@ -1234,7 +1246,7 @@ mod tests {
         let mut snapshot = play.snapshot(42);
         assert!(snapshot.puppetmaster_damage.adopt());
         play.restore(snapshot.clone(), 42).unwrap();
-        let rows = play.puppetmaster_rows();
+        let rows = play.puppetmaster_catalogue();
         let damage = rows.iter().find(|row| row.id == 1498).unwrap();
         assert_eq!(
             damage.blocker.as_deref(),

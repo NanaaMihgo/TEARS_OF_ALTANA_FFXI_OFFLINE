@@ -182,7 +182,7 @@ impl PlayState {
                             } else if self.party_battle.attributes.enabled() {
                                 "MND:Stoneskin VIT:Chakra; melee pending".into()
                             } else {
-                                "Stats pending home adoption".into()
+                                "Stats not counted yet".into()
                             }
                         } else {
                             format!(

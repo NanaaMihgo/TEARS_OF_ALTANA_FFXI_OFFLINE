@@ -1,9 +1,8 @@
-//! WAR/WHM/BLM/RDM ordinary support abilities: the client's "support ability"
-//! category (job abilities that change a rule while they hold), not the support
-//! job. Every magnitude here is an authored offline approximation; the
-//! dictionary pages these rows come from record no potency or accuracy number.
-//! A row is gated by main-job level, with a support job applying at the
-//! campaign's 37 cap. Merit-gated rows and the two-hours are absent.
+//! Ordinary job abilities of WAR, WHM, BLM and RDM that change a rule while
+//! they hold: Retaliation, the two Afflatus stances, Elemental Seal and
+//! Composure. Levels, recasts, durations and which of them a support job may
+//! use are the game's (LandSandBoat's abilities table; BG-Wiki, facts only,
+//! read 2026-12-30).
 use crate::jobs::{Career, Job};
 
 pub const SOURCE: &str = include_str!("../content/campaign/job-support-abilities.txt");
@@ -12,19 +11,42 @@ pub const SOURCE: &str = include_str!("../content/campaign/job-support-abilities
 pub const RECORD_SIZE: usize = 64;
 pub const ABILITIES: usize = 5;
 
-/// Retaliation answers a received melee hit with this percent of the player's
-/// ordinary strike value.
-pub const RETALIATION_PERCENT: u16 = 50;
-/// Afflatus Solace raises healing that resolves on the player by this percent.
-pub const SOLACE_HEAL_PERCENT: u16 = 25;
-/// Charges the Solace stance can store, one per resolved heal.
-pub const SOLACE_CHARGE_MAX: u8 = 3;
-/// Damage a single stored Afflatus charge adds to the strike that spends it.
-pub const MISERY_PER_CHARGE: u16 = 10;
-/// Elemental Seal forces this resistance divisor, so the cast is unresisted.
-pub const ELEMENTAL_SEAL_DIVISOR: u8 = 1;
-/// Authored offline Cura bonus: one third of the most recent player damage.
-pub const CURA_MISERY_DIVISOR: u16 = 3;
+/// The chance in 100 that Retaliation answers a melee hit.
+pub const RETALIATION_CHANCE: u16 = 40;
+/// Retaliation slows the run by 14 in 100.
+pub const RETALIATION_STRIDE: f32 = 0.86;
+/// Afflatus Solace: a single-target Cure also leaves this percent of its
+/// power as Stoneskin on whom it heals, up to the cap, for so many ticks.
+pub const SOLACE_STONESKIN_PERCENT: u16 = 25;
+pub const SOLACE_STONESKIN_CAP: u16 = 300;
+pub const SOLACE_STONESKIN_TICKS: u16 = 25 * 60;
+/// The magic accuracy Elemental Seal gives the next elemental, enfeebling or
+/// dark spell.
+pub const ELEMENTAL_SEAL_ACCURACY: i32 = 256;
+/// Afflatus Misery: the last damage taken adds to the next Cura's power, up
+/// to this much.
+pub const CURA_MISERY_CAP: u16 = 115;
+/// Composure: enhancing magic on oneself lasts this many times as long, but
+/// no spell is stretched past half an hour.
+pub const COMPOSURE_DURATION: u32 = 3;
+pub const COMPOSURE_DURATION_CAP: u32 = 30 * 3600;
+/// Composure multiplies an enspell's damage by this.
+pub const COMPOSURE_ENSPELL: u16 = 3;
+/// Composure lengthens every spell's recast to this percent: the spell clock
+/// stands still one tick in five.
+pub const COMPOSURE_RECAST_PERCENT: u16 = 125;
+
+/// The accuracy Composure gives at a main level: 26 at 50, 50 at 99.
+pub fn composure_accuracy(level: u8) -> i32 {
+    (24 * i32::from(level) + 74) / 49
+}
+/// How many more ticks an enhancing effect of `ticks` lasts on a caster
+/// under Composure.
+pub fn composure_more(ticks: u32) -> u32 {
+    (ticks * COMPOSURE_DURATION)
+        .min(COMPOSURE_DURATION_CAP)
+        .saturating_sub(ticks)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -112,9 +134,10 @@ impl Stance {
 pub struct Entry {
     pub ability: Ability,
     pub level: u8,
+    /// Not usable from the support job.
+    pub main_only: bool,
     pub recast: u16,
-    /// Authored effect duration; 0 means the effect holds until it is spent.
-    pub duration: u16,
+    pub duration: u32,
 }
 
 fn parse_body(text: &str) -> Result<Vec<Entry>, String> {
@@ -128,7 +151,7 @@ fn parse_body(text: &str) -> Result<Vec<Entry>, String> {
             continue;
         }
         let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() != 6 || fields[0] != "ability" {
+        if fields.len() != 7 || fields[0] != "ability" {
             return Err("Malformed support ability row".into());
         }
         let ability = Ability::from_key(fields[1]).ok_or("Unknown support ability")?;
@@ -148,7 +171,12 @@ fn parse_body(text: &str) -> Result<Vec<Entry>, String> {
         if !(1..=75).contains(&level) {
             return Err("Support ability level outside 1-75".into());
         }
-        let recast: u16 = fields[4]
+        let main_only = match fields[4] {
+            "main" => true,
+            "any" => false,
+            _ => return Err("Unknown support ability job gate".into()),
+        };
+        let recast: u16 = fields[5]
             .strip_prefix("recast")
             .ok_or("Missing support ability recast")?
             .parse()
@@ -156,13 +184,13 @@ fn parse_body(text: &str) -> Result<Vec<Entry>, String> {
         if recast == 0 {
             return Err("Support ability recast must be positive".into());
         }
-        let duration: u16 = fields[5]
+        let duration: u32 = fields[6]
             .strip_prefix("duration")
             .ok_or("Missing support ability duration")?
             .parse()
             .map_err(|_| "Invalid support ability duration")?;
-        if duration > recast {
-            return Err("Support ability duration exceeds its recast".into());
+        if duration == 0 {
+            return Err("Support ability duration must be positive".into());
         }
         if entries.iter().any(|e| e.ability == ability) {
             return Err("Duplicate support ability row".into());
@@ -170,6 +198,7 @@ fn parse_body(text: &str) -> Result<Vec<Entry>, String> {
         entries.push(Entry {
             ability,
             level,
+            main_only,
             recast,
             duration,
         });
@@ -200,6 +229,8 @@ pub fn identity() -> u64 {
     bytes.extend(SOURCE.as_bytes());
     crate::area::fingerprint(&bytes)
 }
+/// Revision 2: authored effects and shorter stances, the same record layout.
+const REVISION_2: u64 = 0x351628e744e3e42a;
 pub(crate) fn previous_identity() -> u64 {
     const OLD_SOURCE: &str = "# WAR/WHM/BLM/RDM ordinary support abilities for the level 1-75 mainline, plus\n# the mutually exclusive Afflatus Solace/Misery stance pair. Every magnitude here\n# is an authored offline approximation; the dictionary pages these rows come from\n# record no potency or accuracy number for these abilities (see\n# docs/LEVEL75_LEDGER.md). A row is gated by main-job level, with a support job\n# applying at the campaign's 37 cap. Merit-gated abilities and the WHM/BLM/RDM\n# two-hours are absent.\nFFXI_JOB_SUPPORT_ABILITIES 1\nrecord SUP1 revision1 fixed64 WAR-WHM-BLM-RDM-level-gated no-merit no-two-hour\npolicy retaliation-percent50 duration1800 answers-one-received-melee-hit\npolicy solace-heal-percent25 charge-maximum3 one-charge-per-resolved-heal\npolicy misery-per-charge10 spends-every-stored-charge-on-the-next-strike\npolicy elemental-seal-divisor1 spends-itself-on-one-offensive-elemental-cast\npolicy composure-divisor-halves-while-active accuracy-and-duration-follow-the-divisor\npolicy main-level-gate support-applies-at-37-cap stance-pair-mutually-exclusive\npolicy host-ticks pause-freeze travel-retain death-job-change-clear-effects retain-recasts\nability retaliation WAR 60 recast10800 duration1800\nability afflatussolace WHM 40 recast3600 duration1800\nability afflatusmisery WHM 40 recast3600 duration1800\nability elementalseal BLM 15 recast36000 duration0\nability composure RDM 50 recast18000 duration1800\n";
     crate::area::fingerprint(
@@ -221,18 +252,20 @@ pub fn entry(a: Ability) -> &'static Entry {
 /// Level gate: the main job at or above the row's level, or a support job whose
 /// effective level reaches it.
 pub fn earned(c: Career, a: Ability) -> bool {
-    let level = entry(a).level;
+    let Entry {
+        level, main_only, ..
+    } = *entry(a);
     let job = a.job();
     let rules = match crate::job_content::rules_for(c) {
         Ok(r) => r,
         Err(_) => return false,
     };
     let main_ok = c.main() == Some(job) && c.progress(job, rules).is_ok_and(|p| p.level >= level);
-    let support_ok = c
-        .support_level_for_selected(rules)
-        .ok()
-        .flatten()
-        .is_some_and(|(support, l)| support == job && l >= level);
+    let support_ok = !main_only
+        && c.support_level_for_selected(rules)
+            .ok()
+            .flatten()
+            .is_some_and(|(support, l)| support == job && l >= level);
     main_ok || support_ok
 }
 
@@ -241,45 +274,23 @@ pub fn scale_up(base: u16, percent: u16) -> u16 {
     ((u32::from(base) * u32::from(100 + percent)) / 100).min(u32::from(u16::MAX)) as u16
 }
 
-/// Damage one strike gains for `charges` stored Afflatus charges.
-pub fn misery_bonus(charges: u8) -> u16 {
-    u16::from(charges) * MISERY_PER_CHARGE
-}
-
-/// Retaliation's counter value for one received hit: an authored percent of the
-/// player's ordinary strike.
-pub fn retaliation_counter(base: u16) -> u16 {
-    scale_up(base, RETALIATION_PERCENT)
-}
-
 /// Applies Retaliation's answer on the existing practice round. Returns the
-/// damage the enemy actually lost; a stance that received nothing answers none.
+/// damage the enemy actually lost.
 pub fn retaliation_answer(round: &mut crate::practice::Round, received: bool, base: u16) -> u16 {
     if !received || base == 0 || !round.active() {
         return 0;
     }
-    round.apply_extra_damage(retaliation_counter(base))
-}
-
-/// An enfeebling cast's resistance divisor while Composure holds: the tier
-/// halves, so the same roll lands stronger and lasts longer. A full resist (a
-/// zero divisor) still refuses the cast.
-pub fn composure_divisor(divisor: u16) -> u16 {
-    match divisor {
-        0 | 1 => divisor,
-        d => (d / 2).max(1),
-    }
+    round.apply_extra_damage(base)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Context {
     enabled: bool,
     stance: Option<Stance>,
-    stance_ticks: u16,
+    stance_ticks: u32,
     retaliation: u16,
-    composure: u16,
-    seal: bool,
-    charges: u8,
+    composure: u32,
+    seal: u16,
     recasts: [u16; ABILITIES],
     misery_damage: u16,
 }
@@ -291,11 +302,8 @@ impl Context {
     pub fn stance(self) -> Option<Stance> {
         self.stance
     }
-    pub fn stance_ticks(self) -> u16 {
+    pub fn stance_ticks(self) -> u32 {
         self.stance_ticks
-    }
-    pub fn solace_charges(self) -> u8 {
-        self.charges
     }
     pub fn retaliating(self) -> bool {
         self.retaliation > 0
@@ -303,8 +311,12 @@ impl Context {
     pub fn composed(self) -> bool {
         self.composure > 0
     }
+    /// The ticks left of Composure.
+    pub fn composure_ticks(self) -> u32 {
+        self.composure
+    }
     pub fn seal_armed(self) -> bool {
-        self.seal
+        self.seal > 0
     }
     pub fn misery_damage(self) -> u16 {
         self.misery_damage
@@ -314,14 +326,14 @@ impl Context {
             self.misery_damage = damage.min(cap);
         }
     }
-    /// Cura spends Misery's most-recent-damage record; potency is an explicitly
-    /// authored offline approximation until the historical level cap formula is audited.
-    pub fn cura_potency(&mut self, base: u16) -> u16 {
+    /// Cura spends Misery's record of the last damage taken; `more` percent
+    /// is a merit's.
+    pub fn cura_potency(&mut self, base: u16, more: u16) -> u16 {
         if !self.enabled || self.stance != Some(Stance::Misery) {
             return base;
         }
         let damage = std::mem::take(&mut self.misery_damage);
-        base.saturating_add(damage / CURA_MISERY_DIVISOR)
+        base.saturating_add(scale_up(damage.min(CURA_MISERY_CAP), more))
     }
     pub fn recast(self, a: Ability) -> u16 {
         self.recasts.get(a.index()).copied().unwrap_or(0)
@@ -340,104 +352,54 @@ impl Context {
             None => false,
         }
     }
-    /// Toggles one stance. The other stance of the pair blocks a switch: the
-    /// command refuses, so a career never holds both.
-    pub fn toggle_stance(&mut self, s: Stance) -> bool {
+    /// Takes a stance, or renews it; the other one of the pair ends.
+    pub fn take_stance(&mut self, s: Stance) -> bool {
         if !self.enabled {
             return false;
         }
-        if self.stance == Some(s) {
-            self.stance = None;
-            self.stance_ticks = 0;
+        if self.stance != Some(s) {
             self.misery_damage = 0;
-            return true;
-        }
-        if self.stance.is_some() {
-            return false;
         }
         self.stance = Some(s);
         self.stance_ticks = entry(s.ability()).duration;
-        self.misery_damage = 0;
         true
     }
-    /// Healing that resolves on the player while Solace holds is raised by the
-    /// authored percent. Outside the stance the amount is unchanged.
-    pub fn solace_heal(self, base: u16, more: u16) -> u16 {
+    /// The Stoneskin a single-target Cure of `power` leaves under Solace;
+    /// `more` percent is a merit's.
+    pub fn solace_stoneskin(self, power: u16, more: u16) -> u16 {
         if self.enabled && self.stance == Some(Stance::Solace) {
-            scale_up(base, SOLACE_HEAL_PERCENT + more)
+            let own = u32::from(power) * u32::from(SOLACE_STONESKIN_PERCENT) / 100;
+            scale_up(own.min(SOLACE_STONESKIN_CAP.into()) as u16, more)
         } else {
-            base
+            0
         }
     }
-    /// Stores one charge for a resolved heal. Returns whether one was stored.
-    pub fn store_heal_charge(&mut self) -> bool {
-        if !self.enabled || self.stance != Some(Stance::Solace) || self.charges >= SOLACE_CHARGE_MAX
-        {
-            return false;
-        }
-        self.charges += 1;
-        true
-    }
-    /// Misery's strike bonus, spending every stored charge. Zero outside the
-    /// stance or with nothing stored.
-    pub fn spend_misery_charges(&mut self) -> u16 {
-        if !self.enabled || self.stance != Some(Stance::Misery) || self.charges == 0 {
-            return 0;
-        }
-        let charges = std::mem::take(&mut self.charges);
-        misery_bonus(charges)
-    }
-    /// Arms Retaliation; it answers every received melee hit until it lapses.
+    /// Arms Retaliation; it answers melee hits until it lapses.
     pub fn arm_retaliation(&mut self) -> bool {
         if !self.enabled {
             return false;
         }
-        self.retaliation = entry(Ability::Retaliation).duration;
+        self.retaliation = entry(Ability::Retaliation).duration as u16;
         true
     }
-    /// Toggles Composure, the named enfeebling/casting stance.
-    pub fn toggle_composure(&mut self) -> bool {
+    pub fn compose(&mut self) -> bool {
         if !self.enabled {
             return false;
         }
-        self.composure = if self.composure > 0 {
-            0
-        } else {
-            entry(Ability::Composure).duration
-        };
+        self.composure = entry(Ability::Composure).duration;
         true
     }
-    /// Arms Elemental Seal for one offensive cast.
+    /// Arms Elemental Seal for one spell or its minute.
     pub fn arm_seal(&mut self) -> bool {
-        if !self.enabled || self.seal {
+        if !self.enabled {
             return false;
         }
-        self.seal = true;
+        self.seal = entry(Ability::ElementalSeal).duration as u16;
         true
     }
     /// Spends the armed seal, if any. Returns whether it was armed.
     pub fn take_seal(&mut self) -> bool {
-        let armed = self.seal;
-        self.seal = false;
-        armed
-    }
-    /// The next offensive elemental cast's divisor: Elemental Seal forces the
-    /// authored unresisted tier and spends itself; otherwise the saved roll
-    /// decides.
-    pub fn offensive_divisor(&mut self, rolled: u8) -> u8 {
-        if self.take_seal() {
-            ELEMENTAL_SEAL_DIVISOR
-        } else {
-            rolled
-        }
-    }
-    /// An enfeebling cast's resistance divisor while Composure holds.
-    pub fn enfeebling_divisor(self, rolled: u16) -> u16 {
-        if self.composed() {
-            composure_divisor(rolled)
-        } else {
-            rolled
-        }
+        std::mem::take(&mut self.seal) > 0
     }
     /// Adoption requires the campaign pack; it grants no level, item or ability.
     pub fn adopt(&mut self, c: Career, ready: bool) -> Result<bool, String> {
@@ -461,9 +423,9 @@ impl Context {
     }
     fn validate_timers(self) -> Result<(), String> {
         if self.stance_ticks > entry(Ability::AfflatusSolace).duration
-            || self.retaliation > entry(Ability::Retaliation).duration
+            || u32::from(self.retaliation) > entry(Ability::Retaliation).duration
             || self.composure > entry(Ability::Composure).duration
-            || self.charges > SOLACE_CHARGE_MAX
+            || u32::from(self.seal) > entry(Ability::ElementalSeal).duration
             || self
                 .recasts
                 .iter()
@@ -480,15 +442,15 @@ impl Context {
         }
         Ok(())
     }
-    /// Death and job changes clear the stances and the armed seal; recasts and
-    /// stored charges survive, like every other ordinary pack's recasts.
+    /// Death and job changes clear the stances and the armed seal; recasts
+    /// survive, like every other ordinary pack's recasts.
     pub fn reconcile(&mut self, c: Career, alive: bool) {
         if !alive {
             self.stance = None;
             self.stance_ticks = 0;
             self.retaliation = 0;
             self.composure = 0;
-            self.seal = false;
+            self.seal = 0;
             self.misery_damage = 0;
             return;
         }
@@ -503,8 +465,8 @@ impl Context {
         if self.composed() && !earned(c, Ability::Composure) {
             self.composure = 0;
         }
-        if self.seal && !earned(c, Ability::ElementalSeal) {
-            self.seal = false;
+        if self.seal > 0 && !earned(c, Ability::ElementalSeal) {
+            self.seal = 0;
         }
     }
     /// Decrements every timer once.
@@ -516,6 +478,7 @@ impl Context {
         }
         self.retaliation = self.retaliation.saturating_sub(1);
         self.composure = self.composure.saturating_sub(1);
+        self.seal = self.seal.saturating_sub(1);
         for v in &mut self.recasts {
             *v = v.saturating_sub(1);
         }
@@ -534,15 +497,22 @@ impl Context {
             b[4..8].copy_from_slice(&1u32.to_le_bytes());
             b[8..16].copy_from_slice(&identity().to_le_bytes());
             b[16] = self.stance.map_or(0, |s| s as u8);
-            b[17..19].copy_from_slice(&self.stance_ticks.to_le_bytes());
+            let (stance, composure) = (
+                self.stance_ticks.to_le_bytes(),
+                self.composure.to_le_bytes(),
+            );
+            b[17..19].copy_from_slice(&stance[..2]);
             b[19..21].copy_from_slice(&self.retaliation.to_le_bytes());
-            b[21] = u8::from(self.seal);
-            b[22] = self.charges;
-            b[24..26].copy_from_slice(&self.composure.to_le_bytes());
+            b[21] = u8::from(self.seal > 0);
+            b[24..26].copy_from_slice(&composure[..2]);
             for (i, v) in self.recasts.iter().enumerate() {
                 b[26 + i * 2..28 + i * 2].copy_from_slice(&v.to_le_bytes());
             }
             b[36..38].copy_from_slice(&self.misery_damage.to_le_bytes());
+            // Revision 3 appends the high halves and the seal's time.
+            b[38..40].copy_from_slice(&composure[2..]);
+            b[40..42].copy_from_slice(&stance[2..]);
+            b[42..44].copy_from_slice(&self.seal.to_le_bytes());
         }
         b
     }
@@ -554,17 +524,31 @@ impl Context {
         if b.iter().all(|v| *v == 0) {
             return Ok(Self::default());
         }
+        let written = u64::from_le_bytes(b[8..16].try_into().expect("eight bytes"));
+        // How much of the record each revision used.
+        let used = if written == identity() {
+            44
+        } else if written == REVISION_2 {
+            38
+        } else if written == previous_identity() {
+            36
+        } else {
+            0
+        };
         if &b[..4] != b"SUP1"
             || b[4..8] != 1u32.to_le_bytes()
-            || (b[8..16] != identity().to_le_bytes()
-                && b[8..16] != previous_identity().to_le_bytes())
+            || used == 0
             || b[23] != 0
-            || (b[8..16] == previous_identity().to_le_bytes() && b[36..].iter().any(|v| *v != 0))
-            || (b[8..16] == identity().to_le_bytes() && b[38..].iter().any(|v| *v != 0))
+            || b[used..].iter().any(|v| *v != 0)
         {
             return Err("Unknown support ability revision/padding; preserve save".into());
         }
+        // Older revisions stored Afflatus charges, which the game does not have.
+        if b[22] > if used == 44 { 0 } else { 3 } {
+            return Err("Support ability charge byte out of range; preserve save".into());
+        }
         let pair = |at: usize| u16::from_le_bytes([b[at], b[at + 1]]);
+        let long = |low: usize, high: usize| u32::from(pair(low)) | u32::from(pair(high)) << 16;
         let stance = if b[16] == 0 {
             None
         } else {
@@ -573,21 +557,17 @@ impl Context {
         let ctx = Self {
             enabled: true,
             stance,
-            stance_ticks: pair(17),
+            stance_ticks: long(17, 40),
             retaliation: pair(19),
-            composure: pair(24),
+            composure: long(24, 38),
             seal: match b[21] {
-                0 => false,
-                1 => true,
+                0 => 0,
+                1 if used == 44 => pair(42),
+                1 => entry(Ability::ElementalSeal).duration as u16,
                 _ => return Err("Support ability seal byte out of range; preserve save".into()),
             },
-            charges: b[22],
             recasts: std::array::from_fn(|i| pair(26 + i * 2)),
-            misery_damage: if b[8..16] == identity().to_le_bytes() {
-                pair(36)
-            } else {
-                0
-            },
+            misery_damage: pair(36),
         };
         ctx.validate_timers()?;
         Ok(ctx)
@@ -605,28 +585,40 @@ mod tests {
         for a in Ability::EVERY {
             let e = entry(a);
             assert!(e.level <= 75);
-            assert!(e.recast > 0);
+            assert!(e.recast > 0 && e.duration > 0);
         }
         let bad = |body: &str| parse_body(&format!("FFXI_JOB_SUPPORT_ABILITIES 1\n{body}\n"));
-        assert!(bad("ability retaliation WAR 60 recast10800 duration1800\n\
-             ability retaliation WAR 61 recast10800 duration1800")
+        let rows = SOURCE.split_once("ability ").unwrap().1;
+        let with = |from: &str, to: &str| {
+            let body = format!("ability {rows}");
+            assert!(body.contains(from), "{from}");
+            bad(&body.replacen(from, to, 1))
+        };
+        assert!(bad(&format!("ability {rows}")).is_ok());
+        assert!(bad(&format!(
+            "ability {rows}ability retaliation WAR 60 any recast1 duration1"
+        ))
         .is_err());
-        assert!(bad("ability retaliation WAR 76 recast10800 duration1800").is_err());
-        assert!(bad("ability retaliation MNK 60 recast10800 duration1800").is_err());
-        assert!(bad("ability composure WHM 50 recast18000 duration1800").is_err());
-        assert!(bad("ability unknown WAR 60 recast10800 duration1800").is_err());
-        assert!(bad("ability retaliation WAR 60 recast0 duration1800").is_err());
-        assert!(bad("ability retaliation WAR 60 recast1800 duration3600").is_err());
-        assert!(bad("trait retaliation WAR 60 recast10800 duration1800").is_err());
-        assert!(bad("ability elementalseal BLM 15 recast36000").is_err());
+        for (from, to) in [
+            ("WAR 60", "WAR 76"),
+            ("WAR 60", "MNK 60"),
+            ("RDM 50", "WHM 50"),
+            ("composure", "unknown"),
+            ("WAR 60 any", "WAR 60 sometimes"),
+            ("recast10800", "recast0"),
+            ("duration10800", "duration0"),
+            (" duration3600", ""),
+            ("ability retaliation", "trait retaliation"),
+        ] {
+            assert!(with(from, to).is_err(), "{from} -> {to}");
+        }
         // The source policy carries the same constants the code uses.
         for needle in [
-            "retaliation-percent50",
-            "solace-heal-percent25",
-            "charge-maximum3",
-            "misery-per-charge10",
-            "elemental-seal-divisor1",
-            "composure-divisor-halves-while-active",
+            "retaliation-chance40",
+            "solace-stoneskin-percent25 cap300 seconds25",
+            "most-recent-player-damage-cap115",
+            "elemental-seal-accuracy256",
+            "recast-percent125",
         ] {
             assert!(SOURCE.contains(needle), "missing policy {needle}");
         }
@@ -664,69 +656,66 @@ mod tests {
         red_mage.unlock_stars().unwrap();
         reach(&mut red_mage, 50);
         assert!(earned(red_mage, Ability::Composure));
-        // The support job applies at its 37 cap, so WAR 60 stays main only.
         let warrior = Career::start_campaign_encounters(Job::Warrior, campaign).unwrap();
         assert!(!earned(warrior, Ability::Retaliation));
     }
 
     #[test]
-    fn stance_pair_charges_seal_and_composure_round_trip() {
+    fn stances_seal_and_composure_round_trip_and_older_records_load() {
         let campaign = crate::campaign::Campaign::SanDoria;
         let white_mage = Career::start_campaign_encounters(Job::WhiteMage, campaign).unwrap();
         let mut ctx = Context::default();
         assert!(ctx.adopt(white_mage, true).unwrap());
-        assert!(ctx.toggle_stance(Stance::Solace));
-        assert_eq!(ctx.stance_ticks(), entry(Ability::AfflatusSolace).duration);
-        assert_eq!(ctx.solace_heal(40, 0), scale_up(40, SOLACE_HEAL_PERCENT));
-        for _ in 0..SOLACE_CHARGE_MAX {
-            assert!(ctx.store_heal_charge());
-        }
-        assert!(!ctx.store_heal_charge());
-        assert_eq!(ctx.solace_charges(), SOLACE_CHARGE_MAX);
-        // The pair is exclusive while the other stance holds.
-        assert!(!ctx.toggle_stance(Stance::Misery));
-        assert!(ctx.toggle_stance(Stance::Solace));
-        assert_eq!(ctx.stance(), None);
-        assert!(ctx.toggle_stance(Stance::Misery));
-        assert_eq!(ctx.solace_heal(40, 0), 40);
+        assert!(ctx.take_stance(Stance::Solace));
+        assert_eq!(ctx.stance_ticks(), 2 * 60 * 3600);
+        assert_eq!(ctx.solace_stoneskin(400, 0), 100);
+        assert_eq!(ctx.solace_stoneskin(4000, 0), SOLACE_STONESKIN_CAP);
+        // One stance replaces the other.
+        assert!(ctx.take_stance(Stance::Misery));
+        assert_eq!(ctx.stance(), Some(Stance::Misery));
+        assert_eq!(ctx.solace_stoneskin(400, 0), 0);
         ctx.record_misery_damage(90, 500);
         assert_eq!(ctx.misery_damage(), 90);
-        let saved_damage = Context::decode(&ctx.encode()).unwrap();
-        assert_eq!(saved_damage.misery_damage(), 90);
-        let mut old_record = saved_damage.encode();
-        old_record[8..16].copy_from_slice(&previous_identity().to_le_bytes());
-        old_record[36..38].fill(0);
-        assert_eq!(Context::decode(&old_record).unwrap().misery_damage(), 0);
-        assert_eq!(ctx.cura_potency(120), 150);
-        assert_eq!(ctx.misery_damage(), 0);
-        assert_eq!(ctx.spend_misery_charges(), misery_bonus(SOLACE_CHARGE_MAX));
-        assert_eq!(ctx.spend_misery_charges(), 0);
-        assert_eq!(ctx.solace_charges(), 0);
-        assert!(ctx.arm_retaliation());
-        assert!(ctx.retaliating());
-        assert!(ctx.arm_seal() && ctx.seal_armed() && !ctx.arm_seal());
-        assert_eq!(ctx.offensive_divisor(4), ELEMENTAL_SEAL_DIVISOR);
-        assert!(!ctx.seal_armed());
-        assert_eq!(ctx.offensive_divisor(4), 4);
-        assert!(ctx.toggle_composure() && ctx.composed());
-        assert_eq!(ctx.enfeebling_divisor(4), 2);
-        assert!(ctx.toggle_composure() && !ctx.composed());
-        assert_eq!(ctx.enfeebling_divisor(4), 4);
+        assert!(ctx.arm_retaliation() && ctx.retaliating());
+        assert!(ctx.arm_seal() && ctx.seal_armed());
+        assert!(ctx.compose() && ctx.composed());
         let back = Context::decode(&ctx.encode()).unwrap();
         assert_eq!(back, ctx);
+        // The older revisions: half-size timers, a charge count, no seal time.
+        let mut old = ctx;
+        (old.stance_ticks, old.composure) = (1800, 1700);
+        for (identity, damage) in [(REVISION_2, 90u16), (previous_identity(), 0)] {
+            let mut b = old.encode();
+            b[8..16].copy_from_slice(&identity.to_le_bytes());
+            b[22] = 3;
+            b[36..38].copy_from_slice(&damage.to_le_bytes());
+            b[38..].fill(0);
+            let read = Context::decode(&b).unwrap();
+            assert_eq!((read.stance_ticks, read.composure), (1800, 1700));
+            assert_eq!(read.misery_damage(), damage);
+            assert_eq!(read.seal, 3600);
+            assert_eq!(Context::decode(&read.encode()).unwrap(), read);
+            b[50] = 1;
+            assert!(Context::decode(&b).is_err());
+        }
+        assert_eq!(ctx.cura_potency(120, 0), 210);
+        assert_eq!((ctx.misery_damage(), ctx.cura_potency(120, 0)), (0, 120));
+        assert!(ctx.take_seal() && !ctx.take_seal());
         let mut ticked = back;
-        ticked.tick();
-        assert_eq!(ticked.stance_ticks(), back.stance_ticks() - 1);
+        for _ in 0..3600 {
+            ticked.tick();
+        }
+        assert!(!ticked.seal_armed(), "a minute");
+        assert_eq!(ticked.stance_ticks(), back.stance_ticks() - 3600);
         assert_eq!(
             Context::decode(&[0; RECORD_SIZE]).unwrap(),
             Context::default()
         );
-        let mut bad = back.encode();
-        bad[22] = SOLACE_CHARGE_MAX + 1;
-        assert!(Context::decode(&bad).is_err());
-        let mut bad = back.encode();
-        bad[23] = 1;
-        assert!(Context::decode(&bad).is_err());
+        for at in [22, 23, 44] {
+            let mut bad = back.encode();
+            bad[at] = 1;
+            assert!(Context::decode(&bad).is_err());
+        }
         // Death clears the effects and keeps the recasts.
         let mut dead = back;
         dead.start_recast(Ability::Retaliation);
@@ -746,14 +735,10 @@ mod tests {
     }
 
     #[test]
-    fn composure_halves_the_tier_and_retaliation_scales_the_strike() {
-        assert_eq!(composure_divisor(8), 4);
-        assert_eq!(composure_divisor(4), 2);
-        assert_eq!(composure_divisor(2), 1);
-        assert_eq!(composure_divisor(1), 1);
-        assert_eq!(composure_divisor(0), 0);
-        assert_eq!(misery_bonus(0), 0);
-        assert!(misery_bonus(3) > misery_bonus(1));
-        assert_eq!(retaliation_counter(30), 45);
+    fn composure_follows_the_level_and_stops_at_half_an_hour() {
+        assert_eq!((composure_accuracy(50), composure_accuracy(99)), (26, 50));
+        assert_eq!(composure_more(180 * 60), 360 * 60);
+        assert_eq!(composure_more(900 * 60), 900 * 60);
+        assert_eq!(composure_more(1800 * 60), 0);
     }
 }

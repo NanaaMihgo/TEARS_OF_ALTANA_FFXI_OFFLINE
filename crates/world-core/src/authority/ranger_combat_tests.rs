@@ -480,6 +480,8 @@ fn ranger_barrage_pays_every_reservation_but_stops_damage_and_salvage_at_first_m
             && r.hits.last() == Some(&0)
             && r.hits[..r.hits.len() - 1].iter().all(|n| *n > 0)
             && s.practice.is_some_and(|round| round.active())
+            // Recycle kept no arrow of this volley.
+            && r.channel.paid_mask.count_ones() == 6
     });
     assert_eq!(result.channel.shots, 6);
     assert_eq!(result.channel.paid_mask.count_ones(), 6);
@@ -497,7 +499,9 @@ fn ranger_barrage_overkill_discards_unfired_paid_arrows_without_extra_salvage() 
     let mut h = fixture(12);
     h.state.practice.as_mut().unwrap().enemy_hp = 1;
     assert!(send(&mut h, Command::UseRangerAbility(Ability::Barrage)));
-    let result = find_release(&mut h, Command::FireRanged, |r, _| r.hits == [1]);
+    let result = find_release(&mut h, Command::FireRanged, |r, _| {
+        r.hits == [1] && r.channel.paid_mask.count_ones() == 6
+    });
     assert_eq!(result.channel.shots, 6);
     assert_eq!(result.before - result.admitted, 6);
     assert_eq!(h.state.inventory.count(Item::StoneArrow), 6);
@@ -708,9 +712,10 @@ fn ranger_snapshot_and_rapid_shot_use_saved_admission_rng_and_preserve_paid_ammo
         h.restore(base.clone()).unwrap();
         assert!(send(&mut h, Command::FireRanged));
         let channel = h.state.ranger.channel().unwrap();
+        // Recycle keeps some arrows.
         assert_eq!(
             base.inventory.count(Item::StoneArrow) - h.state.inventory.count(Item::StoneArrow),
-            1
+            channel.paid_mask.count_ones() as u16
         );
         aims.insert(channel.aim);
         if aims.len() == 2 {

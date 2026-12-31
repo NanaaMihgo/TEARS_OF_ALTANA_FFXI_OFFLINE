@@ -56,14 +56,10 @@ fn main() -> Result<(), String> {
     let values = world_core::attributes::player(career, bag);
     let mut model=Model {
         gil:Some(2000),
-        modal:Some(Modal::Skills { page:0,family_blocker:Some("Melee families unavailable".into()),blade_blocker:Some("Blade skills unavailable".into()),defense_blocker:Some("Defenses unavailable".into()),ranged_blocker:Some("Ranged unavailable".into()),fire_blocker:Some("Equip ranged gear and ammunition".into()),
+        modal:Some(Modal::Skills { page:0,first:0,fire_blocker:Some("Equip ranged gear and ammunition".into()),
             rows:world_core::melee_skills::Skill::ALL.into_iter().map(|skill|format!("{} 0.0/{} (used0)",skill.label(),world_core::melee_skills::active_cap(career,skill))).collect(),
             attributes:world_core::attributes::Attribute::ALL.into_iter().map(|a|format!("{} {} (approx)",a.label(),values.get(a))).collect(),
             combat:"Legacy melee".into(),
-            attribute_blocker:Some("Attributes adopted".into()),
-            physical_blocker:Some("Legacy melee".into()),
-            trait_blocker:None,
-            traits_enabled:false,
             summary:"Owned gear applies signed bonuses. Base growth above50 remains approximate. MND affects Stoneskin; VIT affects Chakra. Other attribute combat effects pending.".into(),
         }),
         name:"Private attributes preview".into(),job:"White Mage Lv50".into(),hp:(200,296),mp:(100,187),tp:0,exp:None,status:"".into(),message:None,target:None,objective:"Shared attribute preview".into(),objective_detail:"".into(),chat:vec![],
@@ -74,9 +70,6 @@ fn main() -> Result<(), String> {
         ((720, 480), "attributes-small.png"),
     ] {
         hud.update(model.clone(), screen, 1.);
-        if hud.hit_center(Hit::AdoptAttributes).is_some() {
-            return Err("Already-adopted attributes enabled".into());
-        }
         let (x, y) = hud
             .hit_center(Hit::SkillsClose)
             .ok_or("Skills close unreachable")?;

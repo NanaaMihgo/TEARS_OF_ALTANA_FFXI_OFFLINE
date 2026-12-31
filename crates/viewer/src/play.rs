@@ -187,6 +187,8 @@ pub struct PlayState {
     pub(crate) area_map_open: bool,
     /// Its Wide Scan list is open (`/widescan`).
     pub(crate) wide_scan_open: bool,
+    /// The first trait the Job Traits page shows.
+    traits_first: u16,
     /// Whom the player picked from it; the maps mark them until they are
     /// gone.
     pub(crate) scanned: Option<u32>,
@@ -924,6 +926,7 @@ impl PlayState {
             authority,
             area_map_open: false,
             wide_scan_open: false,
+            traits_first: 0,
             scanned: None,
             ramps: Default::default(),
             debug_tools: {
@@ -3269,17 +3272,10 @@ impl PlayState {
                 // re876: the crafting skills and guild ranks.
                 return Some(ui::game::Modal::Skills {
                     page: 5,
-                    family_blocker: None,
-                    blade_blocker: None,
-                    defense_blocker: None,
-                    ranged_blocker: None,
                     fire_blocker: None,
                     attributes: self.craft_details(),
                     combat: String::new(),
-                    attribute_blocker: None,
-                    physical_blocker: None,
-                    trait_blocker: None,
-                    traits_enabled: false,
+                    first: 0,
                     rows: self.craft_skill_rows(),
                     summary: "Synthesis: the main menu's Synthesis (recipes, rank tests, the \
                               crafting satchel). A rank caps its craft at (rank + 1) x 10; \
@@ -3291,17 +3287,10 @@ impl PlayState {
                 use world_core::magic_skills::{self, Skill};
                 return Some(ui::game::Modal::Skills {
                     page: 6,
-                    family_blocker: None,
-                    blade_blocker: None,
-                    defense_blocker: None,
-                    ranged_blocker: None,
                     fire_blocker: None,
                     attributes: Vec::new(),
                     combat: String::new(),
-                    attribute_blocker: None,
-                    physical_blocker: None,
-                    trait_blocker: None,
-                    traits_enabled: false,
+                    first: 0,
                     rows: Skill::ALL
                         .into_iter()
                         .map(|skill| {
@@ -3324,21 +3313,10 @@ impl PlayState {
             if self.skills_page == 4 {
                 return Some(ui::game::Modal::Skills {
                     page: 4,
-                    family_blocker: None,
-                    blade_blocker: None,
-                    defense_blocker: None,
-                    ranged_blocker: None,
                     fire_blocker: None,
-                    attributes: self.trait_details(),
+                    attributes: Vec::new(),
                     combat: String::new(),
-                    attribute_blocker: None,
-                    physical_blocker: None,
-                    trait_blocker: if self.trait_pack_enabled() {
-                        None
-                    } else {
-                        self.trait_pack_blocker().map(str::to_owned)
-                    },
-                    traits_enabled: self.trait_pack_enabled(),
+                    first: usize::from(self.traits_first),
                     rows: self.trait_rows(),
                     summary: self.trait_summary(),
                 });
@@ -3377,19 +3355,19 @@ impl PlayState {
                         );
                     }
                     if self.skills_page == 1 && !self.tactical.skills.extension_enabled() {
-                        return format!("{}  adopt melee families", skill.label());
+                        return format!("{}  -", skill.label());
                     }
                     if world_core::blade_skills::index(skill).is_some()
                         && !self.tactical.skills.blades_enabled()
                     {
-                        return format!("{}  adopt blade skills", skill.label());
+                        return format!("{}  -", skill.label());
                     }
                     if Skill::DEFENSIVE.contains(&skill) && !self.tactical.skills.defense_enabled()
                     {
-                        return format!("{}  adopt defenses", skill.label());
+                        return format!("{}  -", skill.label());
                     }
                     if self.skills_page == 3 && !self.tactical.skills.ranged_enabled() {
-                        return format!("{}  adopt ranged skills", skill.label());
+                        return format!("{}  -", skill.label());
                     }
                     let raw = self.tactical.skills.raw(skill);
                     let cap = melee_skills::active_cap(self.career, skill);
@@ -3406,7 +3384,7 @@ impl PlayState {
                 .collect();
             let summary = if self.tactical.skills.enabled() {
                 format!(
-                    "Equipped: {} | Accuracy {} | Evasion {} | TP/hit {}. Skill rises through eligible combat. Full stats/traits remain approximate.",
+                    "Equipped: {} | Accuracy {} | Evasion {} | TP/hit {}. Skill rises through combat.",
                     melee_skills::weapon(self.inventory).label(),
                     self.afflictions.accuracy(
                         0,
@@ -3427,17 +3405,13 @@ impl PlayState {
                 "Legacy five-hit study and fixed TP rules. Upgrade this campaign to enable numeric combat skills.".into()
             };
             let summary = if self.skills_page == 3 {
-                "F11 fires once. 1 ammo is spent on start; moving/Escape cancels without refund. Returning throws use no ammo. Timing, distance and damage include authored approximations. Ranged Blind/Paralyze is provisional.".into()
+                "F11 fires once and uses one piece of ammunition as it starts; moving or Escape cancels the shot. Returning throws use none.".into()
             } else if self.skills_page == 2 {
-                "Parry cancels eligible hits. Guard and shields reduce damage. Skills rise on successful defenses. Facing and equipment matter. Proc rates and some formulas are authored approximations.".into()
+                "A parry cancels a hit; a guard or a shield block reduces it. Skills rise on successful defenses. Facing and equipment matter.".into()
             } else if self.skills_page == 1 {
-                if self.weapon_skills.enabled() {
-                    "Melee skills grow through eligible hits. W opens earned weapon skills. Equipped family, job, effective skill and TP govern use. Damage coefficients include authored approximations; skillchains remain pending.".into()
-                } else {
-                    "Melee skills grow through eligible hits. Two-handed weapons use distinct stats and cadence. Weapon skills need separate adoption; press W for requirements. Earned job levels and owned equipment are required.".into()
-                }
+                "Melee skills grow through the hits you land. W opens your weapon skills.".into()
             } else if self.party_battle.physical.enabled() {
-                "STR: ATK/fSTR; DEX: ACC/crit; VIT: DEF/fSTR/Chakra; AGI: EVA/crit; MND: Stoneskin. INT/CHR combat pending. Base stats above50, NPC profiles and damage distribution approximate.".into()
+                "STR: attack. DEX: accuracy and critical hits. VIT: defense and Chakra. AGI: evasion and ranged accuracy. INT: elemental magic. MND: healing and enfeebling magic. CHR: songs.".into()
             } else if self.party_battle.attributes.enabled() {
                 format!(
                     "MND/Stoneskin and VIT/Chakra active; other attribute combat effects pending. {summary}"
@@ -3453,7 +3427,7 @@ impl PlayState {
                     world_core::attributes::Race::Mithra => "Mithra",
                     world_core::attributes::Race::Galka => "Galka",
                 };
-                format!("{summary} Race attributes: {label} (approx); its HP and MP, too.")
+                format!("{summary} Race: {label}.")
             } else {
                 summary
             };
@@ -3461,22 +3435,13 @@ impl PlayState {
                 let v = self.player_attributes();
                 world_core::attributes::Attribute::ALL
                     .into_iter()
-                    .map(|a| format!("{} {} (approx)", a.label(), v.get(a)))
+                    .map(|a| format!("{} {}", a.label(), v.get(a)))
                     .collect()
             } else {
-                vec![
-                    "Attributes not adopted".into(),
-                    self.attribute_adoption_blocker()
-                        .unwrap_or("Ready at home")
-                        .into(),
-                ]
+                Vec::new()
             };
             return Some(ui::game::Modal::Skills {
                 page: self.skills_page,
-                family_blocker: self.combat_family_adoption_blocker().map(str::to_owned),
-                blade_blocker: self.blade_adoption_blocker().map(str::to_owned),
-                defense_blocker: self.defense_adoption_blocker().map(str::to_owned),
-                ranged_blocker: self.ranged_adoption_blocker().map(str::to_owned),
                 fire_blocker: self.fire_ranged_blocker().map(str::to_owned),
                 rows,
                 summary,
@@ -3519,17 +3484,10 @@ impl PlayState {
                     }
                     line
                 } else {
-                    format!(
-                        "Legacy melee | {}",
-                        self.physical_adoption_blocker()
-                            .unwrap_or("Ready to adopt at home")
-                    )
+                    String::new()
                 },
                 attributes,
-                attribute_blocker: self.attribute_adoption_blocker().map(str::to_owned),
-                physical_blocker: self.physical_adoption_blocker().map(str::to_owned),
-                trait_blocker: None,
-                traits_enabled: self.trait_pack_enabled(),
+                first: 0,
             });
         }
         if !self.gameplay_presentation() {
@@ -4513,22 +4471,6 @@ impl PlayState {
                 self.open_weapon_skills();
                 return true;
             }
-            (
-                Modal::Skills {
-                    attribute_blocker, ..
-                },
-                Hit::AdoptAttributes,
-            ) if attribute_blocker.is_none() => {
-                return self.command(Command::AdoptAttributes);
-            }
-            (
-                Modal::Skills {
-                    physical_blocker, ..
-                },
-                Hit::AdoptPhysical,
-            ) if physical_blocker.is_none() => {
-                return self.command(Command::AdoptPhysical);
-            }
             (Modal::Skills { page: 5, .. }, Hit::SynthesisOpen) => {
                 // re876: the crafting page opens the Synthesis menu.
                 self.skills_open = false;
@@ -4537,62 +4479,14 @@ impl PlayState {
             }
             (Modal::Skills { page, .. }, Hit::SkillsPage(next)) if next <= 6 && next != *page => {
                 self.skills_page = next;
+                self.traits_first = 0;
                 return true;
             }
-            (
-                Modal::Skills {
-                    page: 4,
-                    trait_blocker: None,
-                    traits_enabled: false,
-                    ..
-                },
-                Hit::AdoptJobTraits,
-            ) => {
-                return self.command(if self.trait_pack_extra() {
-                    Command::AdoptJobTraitsExtra
-                } else {
-                    Command::AdoptJobTraits
-                });
-            }
-            (
-                Modal::Skills {
-                    page: 1,
-                    family_blocker: None,
-                    ..
-                },
-                Hit::AdoptCombatFamilies,
-            ) => {
-                return self.command(Command::AdoptCombatFamilies);
-            }
-            (
-                Modal::Skills {
-                    page: 1,
-                    blade_blocker: None,
-                    ..
-                },
-                Hit::AdoptBladeSkills,
-            ) => {
-                return self.command(Command::AdoptBladeSkills);
-            }
-            (
-                Modal::Skills {
-                    page: 2,
-                    defense_blocker: None,
-                    ..
-                },
-                Hit::AdoptDefenses,
-            ) => {
-                return self.command(Command::AdoptDefenses);
-            }
-            (
-                Modal::Skills {
-                    page: 3,
-                    ranged_blocker: None,
-                    ..
-                },
-                Hit::AdoptRanged,
-            ) => {
-                return self.command(Command::AdoptRanged);
+            (Modal::Skills { page: 4, rows, .. }, Hit::TraitsFrom(first))
+                if usize::from(first) < rows.len() =>
+            {
+                self.traits_first = first;
+                return true;
             }
             (
                 Modal::Skills {
@@ -10377,26 +10271,10 @@ mod tests {
         play.equipment_choice = Some(Item::SaintlyRing);
         play.key(KeyCode::F8, false);
         let mut hud = crate::load_hud().unwrap();
-        let locked = play.game_modal().unwrap();
-        assert!(matches!(
-            &locked,
-            Modal::Skills {
-                physical_blocker: Some(_),
-                ..
-            }
-        ));
-        hud.update_game(play.game_ui_model("PhysicalTest"), (720, 480), 1.)
-            .unwrap();
-        assert!(hud.modal_hit_center(Hit::AdoptPhysical).is_none());
-        assert!(!play.modal_input(&locked, Hit::AdoptPhysical));
-        let point = hud
-            .modal_hit_center(Hit::AdoptAttributes)
-            .expect("home attribute adoption painted");
-        let (painted, hit) = hud.modal_hit(point, (720, 480), 1.).unwrap();
-        assert_eq!(painted, locked);
-        assert!(play.modal_input(&painted, hit));
-        assert!(!play.modal_input(&painted, hit));
-        assert!(!play.modal_input(&locked, Hit::AdoptPhysical));
+        // The rules start by themselves in play; here a command each.
+        assert!(!play.command(Command::AdoptPhysical));
+        assert!(play.command(Command::AdoptAttributes));
+        assert!(!play.command(Command::AdoptAttributes));
         // A trusted diagnostic fixture supplies gear only after ATS1 exists;
         // the adoption commands themselves must grant nothing.
         let mut gear_fixture = play.snapshot(SOUTHERN_SAN_DORIA);
@@ -10407,61 +10285,15 @@ mod tests {
             matches!(play.gear_modal(), Modal::Equipment{details,..} if details[1].contains("melee pending"))
         );
         let ready = play.game_modal().unwrap();
-        assert!(
-            matches!(&ready, Modal::Skills{physical_blocker:None,combat,..} if combat.contains("Legacy melee"))
-        );
+        assert!(matches!(&ready, Modal::Skills{combat,..} if combat.is_empty()));
         assert_eq!(
             play.current_strike_detail(),
             format!("Current strike: {}", play.strike_damage())
         );
         assert!(play.equipment_line().contains(" | Strike "));
-        for (size, dpi) in [
-            ((1280, 720), 1.),
-            ((720, 480), 1.),
-            ((480, 360), 1.),
-            ((1600, 1200), 2.),
-        ] {
-            hud.update_game(play.game_ui_model("PhysicalTest"), size, dpi)
-                .unwrap();
-            let point = hud
-                .modal_hit_center(Hit::AdoptPhysical)
-                .expect("home melee adoption painted");
-            assert!(
-                point.0 >= 0.
-                    && point.1 >= 0.
-                    && point.0 < size.0 as f32
-                    && point.1 < size.1 as f32
-            );
-            assert_eq!(
-                hud.modal_hit(point, size, dpi),
-                Some((ready.clone(), Hit::AdoptPhysical))
-            );
-            assert!(hud.modal_hit(point, (size.0 + 1, size.1), dpi).is_none());
-        }
-        play.toggle_pause();
-        let paused = play.game_modal().unwrap();
-        assert!(matches!(
-            &paused,
-            Modal::Skills {
-                physical_blocker: Some(_),
-                ..
-            }
-        ));
-        hud.update_game(play.game_ui_model("PhysicalTest"), (720, 480), 1.)
-            .unwrap();
-        assert!(hud.modal_hit_center(Hit::AdoptPhysical).is_none());
-        assert!(!play.modal_input(&ready, Hit::AdoptPhysical));
-        assert!(!play.modal_input(&paused, Hit::AdoptPhysical));
-        play.toggle_pause();
-        let ready = play.game_modal().unwrap();
         let before = play.snapshot(SOUTHERN_SAN_DORIA);
-        hud.update_game(play.game_ui_model("PhysicalTest"), (720, 480), 1.)
-            .unwrap();
-        let point = hud.modal_hit_center(Hit::AdoptPhysical).unwrap();
-        let (painted, hit) = hud.modal_hit(point, (720, 480), 1.).unwrap();
-        assert_eq!(painted, ready);
-        assert!(play.modal_input(&painted, hit));
-        assert!(!play.modal_input(&painted, hit));
+        assert!(play.command(Command::AdoptPhysical));
+        assert!(!play.command(Command::AdoptPhysical));
         let after = play.snapshot(SOUTHERN_SAN_DORIA);
         let mut expected = before.clone();
         {
@@ -10488,13 +10320,10 @@ mod tests {
         let f = world_core::physical::player(&play);
         let active = play.game_modal().unwrap();
         assert!(
-            matches!(&active, Modal::Skills{combat,summary,attributes,physical_blocker:Some(_),..}
+            matches!(&active, Modal::Skills{combat,summary,attributes,..}
             if combat == &format!("ATK {} | DEF {} | ACC {} | EVA {} | Rank 1 | Rank points | [----------] 0/4000",f.attack,f.defense,f.accuracy,f.evasion)
-            && attributes.len()==7 && summary.contains("DEX: ACC/crit") && summary.contains("INT/CHR combat pending"))
+            && attributes.len()==7 && summary.contains("DEX: accuracy and critical hits"))
         );
-        hud.update_game(play.game_ui_model("PhysicalTest"), (720, 480), 1.)
-            .unwrap();
-        assert!(hud.modal_hit_center(Hit::AdoptPhysical).is_none());
         for (size, dpi) in [
             ((1280, 720), 1.),
             ((720, 480), 1.),
@@ -10516,16 +10345,14 @@ mod tests {
                 );
             }
             assert!(
-                text.contains("INT/CHR combat pending"),
-                "pending consumers clipped: {text}"
+                text.contains("INT: elemental magic."),
+                "attribute help clipped: {text}"
             );
             assert!(
-                text.contains("distribution approximate."),
-                "approximation disclosure clipped: {text}"
+                text.contains("CHR: songs."),
+                "attribute help clipped: {text}"
             );
-            assert!(hud.modal_hit_center(Hit::AdoptPhysical).is_none());
         }
-        assert!(!play.modal_input(&active, Hit::AdoptPhysical));
         assert!(
             matches!(play.gear_modal(), Modal::Equipment{details,..} if details[1].contains("Melee active") && details[1].contains("INT/CHR pending"))
         );
@@ -10607,9 +10434,7 @@ mod tests {
         assert!(!play.modal_input(&painted, hit));
         assert_eq!(play.snapshot(SOUTHERN_SAN_DORIA), before);
         let ready = play.game_modal().unwrap();
-        assert!(
-            matches!(&ready, Modal::Skills { page:1,rows,family_blocker:None,.. } if rows.len()==7)
-        );
+        assert!(matches!(&ready, Modal::Skills { page:1,rows,.. } if rows.len()==7));
         assert!(!play.modal_input(&ready, Hit::SkillsPage(7)));
         for (size, dpi) in [
             ((1280, 720), 1.),
@@ -10623,11 +10448,6 @@ mod tests {
             for skill in world_core::melee_skills::Skill::EXTENDED {
                 assert!(text.contains(skill.label()), "new family clipped: {text}");
             }
-            assert!(
-                text.contains("Weapon skills need separate adoption; press W for requirements."),
-                "WS scope clipped: {text}"
-            );
-            assert!(hud.modal_hit_center(Hit::AdoptCombatFamilies).is_some());
         }
         let mut expected = before.clone();
         {
@@ -10638,8 +10458,8 @@ mod tests {
                 .adopt_extension(expected.career, true)
         }
         .unwrap();
-        assert!(play.modal_input(&ready, Hit::AdoptCombatFamilies));
-        assert!(!play.modal_input(&ready, Hit::AdoptCombatFamilies));
+        assert!(play.command(Command::AdoptCombatFamilies));
+        assert!(!play.command(Command::AdoptCombatFamilies));
         assert_eq!(play.snapshot(SOUTHERN_SAN_DORIA), expected);
         assert_eq!(
             expected.tactical.skills.encode(),
@@ -10651,24 +10471,9 @@ mod tests {
             Some(Modal::Skills { page: 0, .. })
         ));
         play.key(KeyCode::PageDown, false);
-        let active = play.game_modal().unwrap();
-        assert!(matches!(
-            &active,
-            Modal::Skills {
-                page: 1,
-                family_blocker: Some(_),
-                ..
-            }
-        ));
-        hud.update_game(play.game_ui_model("FamilySkills"), (720, 480), 1.)
-            .unwrap();
-        assert!(hud.modal_hit_center(Hit::AdoptCombatFamilies).is_none());
-        assert!(!play.modal_input(&active, Hit::AdoptCombatFamilies));
         play.key(KeyCode::PageDown, false);
         let ready = play.game_modal().unwrap();
-        assert!(
-            matches!(&ready, Modal::Skills { page:2, rows, defense_blocker:None, .. } if rows.len()==4)
-        );
+        assert!(matches!(&ready, Modal::Skills { page:2, rows, .. } if rows.len()==4));
         assert!(!play.modal_input(&ready, Hit::SkillsPage(7)));
         for (size, dpi) in [
             ((1280, 720), 1.),
@@ -10683,10 +10488,9 @@ mod tests {
                 assert!(text.contains(skill.label()), "defense clipped: {text}");
             }
             assert!(
-                text.contains("authored approximations."),
+                text.contains("Facing and equipment matter."),
                 "defense scope clipped: {text}"
             );
-            assert!(hud.modal_hit_center(Hit::AdoptDefenses).is_some());
         }
         let before = play.snapshot(SOUTHERN_SAN_DORIA);
         let mut expected = before.clone();
@@ -10698,12 +10502,8 @@ mod tests {
                 .adopt_defense(expected.career, true)
         }
         .unwrap();
-        hud.update_game(play.game_ui_model("DefenseSkills"), (720, 480), 1.)
-            .unwrap();
-        let point = hud.modal_hit_center(Hit::AdoptDefenses).unwrap();
-        let (painted, hit) = hud.modal_hit(point, (720, 480), 1.).unwrap();
-        assert!(play.modal_input(&painted, hit));
-        assert!(!play.modal_input(&painted, hit));
+        assert!(play.command(Command::AdoptDefenses));
+        assert!(!play.command(Command::AdoptDefenses));
         assert_eq!(play.snapshot(SOUTHERN_SAN_DORIA), expected);
         assert_eq!(
             expected.tactical.skills.encode(),
@@ -10713,10 +10513,6 @@ mod tests {
             expected.tactical.skills.encode_extension(),
             before.tactical.skills.encode_extension()
         );
-        hud.update_game(play.game_ui_model("DefenseSkills"), (720, 480), 1.)
-            .unwrap();
-        assert!(hud.modal_hit_center(Hit::AdoptDefenses).is_none());
-        assert!(!play.modal_input(&play.game_modal().unwrap(), Hit::AdoptDefenses));
         assert!(play.modal_input(&play.game_modal().unwrap(), Hit::SkillsClose));
         let mut owned = play.snapshot(SOUTHERN_SAN_DORIA);
         assert!(owned.inventory.add(Item::MapleShield, 1)); // Isolated owned-equipment fixture.
@@ -10749,7 +10545,7 @@ mod tests {
         }
         let ready = play.game_modal().unwrap();
         assert!(
-            matches!(&ready,Modal::Skills{page:3,rows,ranged_blocker:None,fire_blocker:Some(_),..} if rows.len()==3)
+            matches!(&ready,Modal::Skills{page:3,rows,fire_blocker:Some(_),..} if rows.len()==3)
         );
         let before = play.snapshot(SOUTHERN_SAN_DORIA);
         let mut expected = before.clone();
@@ -10771,26 +10567,21 @@ mod tests {
                 assert!(text.contains(skill.label()), "ranged skill clipped: {text}");
             }
             assert!(
-                text.contains("without refund."),
+                text.contains("Escape cancels the shot."),
                 "ammo policy clipped: {text}"
             );
             assert!(
-                text.contains("authored approximations."),
+                text.contains("one piece of ammunition"),
                 "ranged disclosure clipped: {text}"
             );
             assert!(
-                text.contains("provisional."),
+                text.contains("Returning throws use none."),
                 "ranged status scope clipped: {text}"
             );
-            assert!(hud.modal_hit_center(Hit::AdoptRanged).is_some());
             assert!(hud.modal_hit_center(Hit::FireRanged).is_none());
         }
-        hud.update_game(play.game_ui_model("RangedSkills"), (720, 480), 1.)
-            .unwrap();
-        let point = hud.modal_hit_center(Hit::AdoptRanged).unwrap();
-        let (painted, hit) = hud.modal_hit(point, (720, 480), 1.).unwrap();
-        assert!(play.modal_input(&painted, hit));
-        assert!(!play.modal_input(&painted, hit));
+        assert!(play.command(Command::AdoptRanged));
+        assert!(!play.command(Command::AdoptRanged));
         assert_eq!(play.snapshot(SOUTHERN_SAN_DORIA), expected);
         assert_eq!(
             expected.tactical.skills.encode(),
@@ -10804,7 +10595,6 @@ mod tests {
             expected.tactical.skills.encode_defense(),
             before.tactical.skills.encode_defense()
         );
-        assert!(!play.modal_input(&play.game_modal().unwrap(), Hit::AdoptRanged));
         play.key(KeyCode::F8, false);
         let mut owned = play.snapshot(SOUTHERN_SAN_DORIA);
         assert!(owned.inventory.add(Item::Pebble, 12));
@@ -10998,9 +10788,9 @@ mod tests {
         play.key(KeyCode::F8, false);
         let stats = play.game_modal().unwrap();
         assert!(matches!(&stats, Modal::Skills { attributes, summary, .. }
-            if attributes.iter().map(String::as_str).eq(["STR 46 (approx)", "DEX 31 (approx)", "VIT 43 (approx)",
-                "AGI 31 (approx)", "INT 31 (approx)", "MND 55 (approx)", "CHR 43 (approx)"])
-            && summary.contains("Race attributes: Elvaan (approx); its HP and MP, too.")));
+            if attributes.iter().map(String::as_str).eq(["STR 46", "DEX 31", "VIT 43",
+                "AGI 31", "INT 31", "MND 55", "CHR 43"])
+            && summary.contains("Race: Elvaan.")));
         assert!(play.modal_input(&stats, Hit::SkillsClose));
         play.key(KeyCode::KeyK, false);
         let shown = play.game_modal().unwrap();
@@ -11046,10 +10836,7 @@ mod tests {
         play.key(KeyCode::KeyK, false);
         play.key(KeyCode::F8, false);
         let stats = play.game_modal().unwrap();
-        assert!(
-            matches!(&stats,Modal::Skills{attributes,attribute_blocker,..} if attributes.len()==7 && attribute_blocker.is_some())
-        );
-        assert!(!play.modal_input(&stats, Hit::AdoptAttributes));
+        assert!(matches!(&stats,Modal::Skills{attributes,..} if attributes.len()==7));
         assert!(play.modal_input(&stats, Hit::SkillsClose));
         play.key(KeyCode::KeyI, false);
         let gear = play.game_modal().unwrap();
@@ -11463,7 +11250,7 @@ mod tests {
         );
         assert_eq!(
             rows.len(),
-            38 + world_core::puppetmaster_rewards::Component::ALL.len(),
+            36 + world_core::puppetmaster_rewards::Component::ALL.len(),
             "unexpected WAR service catalogue: {rows:?}"
         );
         assert_eq!(
@@ -11518,8 +11305,7 @@ mod tests {
         assert!(row(world_core::job_abilities::Ability::Chakra as u16)
             .details
             .iter()
-            .any(|line| line.starts_with("Heal basis: cap/4 =")
-                && line.ends_with("HP (attribute pack not adopted)")));
+            .any(|line| line.starts_with("Heal basis: cap/4 =") && line.ends_with("HP")));
         let boost = row(world_core::job_abilities::Ability::Boost as u16);
         assert!(
             boost.blocker.is_some()
@@ -11639,16 +11425,15 @@ mod tests {
         assert!(play.modal_input(&career, Hit::CareerAbilities));
         let all = play.game_modal().unwrap();
         // Eleven job actions, Steal, the three party rows, Holy and six special
-        // abilities share the paged menu, beside the support-pack and
-        // merit-weapon-skill and general-merit rows and the four WAR group-2
-        // merit rows of the JAB7 packs plus the eight shared Group-1 rows
-        // and the earned Provoke action.
+        // abilities share the paged menu, beside the general-merit rows, the
+        // four WAR group-2 merit rows, the eight shared Group-1 rows and the
+        // earned Provoke action.
         let Modal::Abilities { rows, .. } = &all else {
             panic!("expanded abilities modal missing: {all:?}");
         };
         assert_eq!(
             rows.len(),
-            44 + world_core::puppetmaster_rewards::Component::ALL.len(),
+            42 + world_core::puppetmaster_rewards::Component::ALL.len(),
             "expanded WAR catalogue includes earned Provoke: {rows:?}"
         );
         assert_eq!(
@@ -16747,381 +16532,58 @@ mod tests {
                 .unwrap();
         }
     }
+    /// The Job Traits page lists what counts now: no rank below another, no
+    /// start command, no note to a developer.
     #[test]
-    fn job_trait_panel_shows_earned_tiers_gates_state_and_reasons() {
+    fn job_trait_page_lists_each_earned_trait_once_with_its_effect() {
         use ui::game::Modal;
-        use world_core::campaign::Campaign;
-        use world_core::jobs::{Career, Job};
-        let play_at = |level: u8, adopted: bool| {
-            let area = std::sync::Arc::new(
-                world_core::area::Definition::new_with_spawn(
-                    world_core::area::Binding {
-                        scene: 42,
-                        area_ordinal: 100,
-                        entity_slot: 6820,
-                        entity_source: 91,
-                        area_source: 92,
-                    },
-                    vec![],
-                    Vec3::ZERO,
-                )
-                .unwrap(),
-            );
-            let authority = Authority::new_area(
-                CollisionWorld::new([
-                    [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
-                    [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
-                ]),
-                glam::Vec2::ZERO,
-                42,
-                area,
-            )
-            .unwrap()
-            .with_attribute_content(true)
-            .unwrap()
-            .with_physical_content(true)
-            .unwrap()
-            .with_control_content(true)
-            .unwrap()
-            .with_party_ability_content(true)
-            .unwrap();
-            let mut cp = authority.checkpoint();
-            cp.career =
-                Career::start_campaign_encounters(Job::Warrior, Campaign::SanDoria).unwrap();
-            {
+        use world_core::jobs::Job;
+        let page = |job: Job, level: u8| {
+            let mut play = campaign_play(job, |cp| {
                 let cp = cp.data_mut();
-                cp.career.award(
-                    world_core::campaign::progression()
-                        .unwrap()
-                        .threshold(level)
-                        .unwrap(),
-                    world_core::job_content::rules_for(cp.career).unwrap(),
-                )
-            }
-            .unwrap();
-            if adopted {
-                {
-                    let cp = cp.data_mut();
-
-                    cp.party_battle.traits.adopt(cp.career, true)
-                }
-                .unwrap();
-            }
-            let caps = world_core::resources::caps(cp.career);
-            cp.magic.mana = 0;
-            cp.health.hp = caps.hp;
-            let mut authority = authority;
-            authority.restore(cp.clone()).unwrap();
-            let mut play = PlayState::from_client(Client::diagnostic(authority).unwrap(), None);
-            play.skills_open = true;
-            play.skills_page = 4;
-            play
-        };
-        // Level 20: every Warrior family is below its first gate.
-        let locked = play_at(20, false);
-        let Some(Modal::Skills {
-            page,
-            rows,
-            summary,
-            traits_enabled,
-            ..
-        }) = locked.game_modal()
-        else {
-            panic!("trait page missing");
-        };
-        assert_eq!(page, 4);
-        assert!(!traits_enabled);
-        assert!(
-            rows.iter()
-                .any(|r| r == "Defense Bonus  rank 1  Warrior 10  inactive: adopt the trait pack"),
-            "missing earned-but-inactive Defense Bonus row: {rows:?}"
-        );
-        assert!(
-            rows.iter()
-                .any(|r| r.contains("Attack Bonus") && r.contains("locked: reach level 30")),
-            "missing locked Attack Bonus row: {rows:?}"
-        );
-        assert!(
-            rows.iter()
-                .all(|r| r.contains("rank") || r.contains("next rank")),
-            "rows must name a tier: {rows:?}"
-        );
-        assert!(summary.contains("not adopted"), "{summary}");
-        assert!(
-            locked
-                .trait_details()
-                .iter()
-                .any(|d| d.contains("not") || d.contains("Trait pack")),
-            "details must state adoption"
-        );
-        // Level 45 with the pack adopted: earned tiers are active.
-        let active = play_at(45, true);
-        let Some(Modal::Skills {
-            rows,
-            summary,
-            traits_enabled,
-            trait_blocker,
-            ..
-        }) = active.game_modal()
-        else {
-            panic!("trait page missing");
-        };
-        assert!(traits_enabled);
-        assert!(
-            trait_blocker.is_none(),
-            "adopted pack must not block: {trait_blocker:?}"
-        );
-        for expected in [
-            "Defense Bonus  rank 2  Warrior 45  active +20%",
-            "Attack Bonus  rank 1  Warrior 30  active +10%",
-            "Max HP Boost  rank 1  Warrior 30  active +10%",
-            "Double Attack  rank 1  Warrior 25  active 10% chance",
-        ] {
-            assert!(
-                rows.iter().any(|r| r == expected),
-                "missing row {expected}: {rows:?}"
-            );
-        }
-        assert!(summary.contains("authored approximation"), "{summary}");
-        // Pagination reaches the trait page from the ranged page.
-        let mut paged = play_at(45, true);
-        paged.skills_page = 3;
-        assert!(matches!(
-            paged.key(KeyCode::PageDown, false),
-            KeyAction::Handled
-        ));
-        let Some(Modal::Skills { page, .. }) = paged.game_modal() else {
-            panic!("trait page missing after paging");
-        };
-        assert_eq!(page, 4, "paging must reach the trait page");
-    }
-
-    #[test]
-    fn job_trait_panel_shows_the_whm_divine_veil_gate_state_and_scope() {
-        use ui::game::Modal;
-        use world_core::campaign::Campaign;
-        use world_core::jobs::{Career, Job};
-        let play_at = |level: u8, adopted: bool| {
-            let area = std::sync::Arc::new(
-                world_core::area::Definition::new_with_spawn(
-                    world_core::area::Binding {
-                        scene: 42,
-                        area_ordinal: 100,
-                        entity_slot: 6820,
-                        entity_source: 91,
-                        area_source: 92,
-                    },
-                    vec![],
-                    Vec3::ZERO,
-                )
-                .unwrap(),
-            );
-            let authority = Authority::new_area(
-                CollisionWorld::new([
-                    [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
-                    [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
-                ]),
-                glam::Vec2::ZERO,
-                42,
-                area,
-            )
-            .unwrap()
-            .with_attribute_content(true)
-            .unwrap()
-            .with_physical_content(true)
-            .unwrap()
-            .with_control_content(true)
-            .unwrap()
-            .with_party_ability_content(true)
-            .unwrap();
-            let mut cp = authority.checkpoint();
-            cp.career =
-                Career::start_campaign_encounters(Job::WhiteMage, Campaign::SanDoria).unwrap();
-            {
-                let cp = cp.data_mut();
-                cp.career.award(
-                    world_core::campaign::progression()
-                        .unwrap()
-                        .threshold(level)
-                        .unwrap(),
-                    world_core::job_content::rules_for(cp.career).unwrap(),
-                )
-            }
-            .unwrap();
-            {
-                let cp = cp.data_mut();
-
-                cp.party_battle.traits_extra.adopt(cp.career, true)
-            }
-            .unwrap();
-            if adopted {
-                cp.career
-                    .recruit_companion(world_core::party::Member::SanDoriaHealer)
-                    .unwrap();
-                cp.party_battle = world_core::party_battle::State::adopt(cp.career).unwrap();
-                cp.party_battle.adopt_tiered_magic().unwrap();
-                cp.tactical = world_core::tactical::Tactical::start(cp.career).unwrap();
-                {
-                    let cp = cp.data_mut();
-
-                    cp.tactical.adopt_melee(cp.career, [0; 4])
-                }
-                .unwrap();
-                world_core::melee_skills::project_studies(&mut cp);
-                {
-                    let cp = cp.data_mut();
-
-                    cp.real_magic.adopt(cp.career)
-                }
-                .unwrap();
-                {
-                    let cp = cp.data_mut();
-
-                    cp.real_magic.adopt_party(cp.career)
-                }
-                .unwrap();
-                {
-                    let cp = cp.data_mut();
-
-                    cp.real_magic.adopt_support(cp.career)
-                }
-                .unwrap();
-                {
-                    let cp = cp.data_mut();
-
-                    cp.tactical.abilities.adopt(cp.career, true)
-                }
-                .unwrap();
-            }
-            let caps = world_core::resources::caps(cp.career);
-            cp.magic.mana = 0;
-            cp.health.hp = caps.hp;
-            let mut authority = authority;
-            authority.restore(cp.clone()).unwrap();
-            let mut play = PlayState::from_client(Client::diagnostic(authority).unwrap(), None);
-            play.skills_open = true;
-            play.skills_page = 4;
-            play
-        };
-        let row = |rows: &[String], prefix: &str| {
-            rows.iter()
-                .find(|r| r.starts_with(prefix))
-                .unwrap_or_else(|| panic!("missing {prefix}: {rows:?}"))
-                .clone()
-        };
-        let active = play_at(50, true);
-        let Some(Modal::Skills { rows, .. }) = active.game_modal() else {
-            panic!("trait page missing");
-        };
-        assert_eq!(
-            row(&rows, "Divine Veil"),
-            "Divine Veil  WHM 50  active  Divine Seal + an implemented recovery spell expands the four implemented status cures to a 10 m LOS party area; other historical status spells are absent"
-        );
-        let inactive = play_at(50, false);
-        let Some(Modal::Skills { rows, .. }) = inactive.game_modal() else {
-            panic!("trait page missing");
-        };
-        assert_eq!(
-            row(&rows, "Divine Veil"),
-            "Divine Veil  WHM 50  inactive: adopt the job ability pack  Divine Seal + an implemented recovery spell expands the four implemented status cures to a 10 m LOS party area; other historical status spells are absent"
-        );
-        let locked = play_at(49, true);
-        let Some(Modal::Skills { rows, .. }) = locked.game_modal() else {
-            panic!("trait page missing");
-        };
-        assert_eq!(
-            row(&rows, "Divine Veil"),
-            "Divine Veil  WHM 50  locked: reach level 50"
-        );
-    }
-
-    #[test]
-    fn job_trait_panel_lists_the_extension_for_another_job_and_its_statuses() {
-        use ui::game::Modal;
-        use world_core::campaign::Campaign;
-        use world_core::jobs::{Career, Job};
-        let area = std::sync::Arc::new(
-            world_core::area::Definition::new_with_spawn(
-                world_core::area::Binding {
-                    scene: 42,
-                    area_ordinal: 100,
-                    entity_slot: 6820,
-                    entity_source: 91,
-                    area_source: 92,
-                },
-                vec![],
-                Vec3::ZERO,
-            )
-            .unwrap(),
-        );
-        let mut authority = Authority::new_area(
-            CollisionWorld::new([
-                [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
-                [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
-            ]),
-            glam::Vec2::ZERO,
-            42,
-            area,
-        )
-        .unwrap()
-        .with_attribute_content(true)
-        .unwrap()
-        .with_physical_content(true)
-        .unwrap()
-        .with_control_content(true)
-        .unwrap()
-        .with_party_ability_content(true)
-        .unwrap();
-        let mut cp = authority.checkpoint();
-        cp.career = Career::start_campaign_encounters(Job::RedMage, Campaign::SanDoria).unwrap();
-        {
-            let cp = cp.data_mut();
-            cp.career.award(
-                world_core::campaign::progression()
+                let rules = world_core::job_content::rules_for(cp.career).unwrap();
+                let goal = world_core::campaign::progression()
                     .unwrap()
-                    .threshold(45)
-                    .unwrap(),
-                world_core::job_content::rules_for(cp.career).unwrap(),
-            )
-        }
-        .unwrap();
-        {
-            let cp = cp.data_mut();
-
-            cp.party_battle.traits_extra.adopt(cp.career, true)
-        }
-        .unwrap();
-        let caps = world_core::resources::caps(cp.career);
-        cp.magic.mana = 0;
-        cp.health.hp = caps.hp;
-        authority.restore(cp.clone()).unwrap();
-        let mut play = PlayState::from_client(Client::diagnostic(authority).unwrap(), None);
-        play.skills_open = true;
-        play.skills_page = 4;
-        let Some(Modal::Skills {
-            rows,
-            traits_enabled,
-            trait_blocker,
-            summary,
-            ..
-        }) = play.game_modal()
-        else {
-            panic!("trait page missing");
+                    .threshold(level)
+                    .unwrap();
+                let have = cp.career.xp_of(job);
+                cp.career.award(goal.saturating_sub(have), rules).unwrap();
+                // Played characters have these from the start.
+                let traits = &mut cp.party_battle;
+                traits.traits.adopt(cp.career, true).unwrap();
+                traits.traits_extra.adopt(cp.career, true).unwrap();
+                cp.health.hp = 20;
+                cp.magic.mana = 0;
+            });
+            play.skills_open = true;
+            play.skills_page = 4;
+            let Some(Modal::Skills { page, rows, .. }) = play.game_modal() else {
+                panic!("trait page missing");
+            };
+            assert_eq!(page, 4, "{job:?}");
+            for r in &rows {
+                let low = r.to_lowercase();
+                for word in ["adopt", "inactive", "pack", "station"] {
+                    assert!(!low.contains(word), "{r}");
+                }
+                assert!(r.contains('\t') && r.contains('\n'), "{r}");
+            }
+            rows
         };
-        assert!(traits_enabled, "extension pack must read adopted");
-        assert!(trait_blocker.is_none(), "{trait_blocker:?}");
-        for expected in [
-            "Magic Attack Bonus  rank 2  Red Mage 40  active +15%",
-            "Magic Defense Bonus  rank 2  Red Mage 45  active +15%",
-            "Fast Cast  rank 2  Red Mage 35  active +15%",
-            "Resist Petrify  rank 2  Red Mage 30  active +50%",
-        ] {
-            assert!(
-                rows.iter().any(|r| r == expected),
-                "missing extension row {expected}: {rows:?}"
+        let has = |rows: &[String], name: &str| {
+            assert_eq!(
+                rows.iter().filter(|r| r.starts_with(name)).count(),
+                1,
+                "{name}: {rows:?}"
             );
-        }
-        assert!(summary.contains("Petrify and Gravity"), "{summary}");
+        };
+        let warrior = page(Job::Warrior, 45);
+        has(&warrior, "Defense Bonus II");
+        has(&warrior, "Double Attack");
+        has(&page(Job::WhiteMage, 50), "Divine Veil");
+        let mage = page(Job::RedMage, 45);
+        has(&mage, "Fast Cast");
+        has(&mage, "Magic Atk. Bonus II");
     }
 
     #[test]
@@ -17293,27 +16755,10 @@ mod tests {
         assert!(hide.details.iter().any(|d| d.contains("acting breaks it")));
         let mug = rows.iter().find(|r| r.label == "Mug").unwrap();
         assert!(mug.details.iter().any(|d| d.contains("never a free item")));
-        // The F8 Job Traits page lists the three toolkit traits too.
-        play.ability_choice = None;
-        play.skills_open = true;
-        play.skills_page = 4;
-        let Some(Modal::Skills { rows, .. }) = play.game_modal() else {
-            panic!("trait page missing");
-        };
-        for expected in [
-            "Radar  THF 1  active",
-            "Assassin  THF 60  locked: reach level 60",
-            "Ambush  THF 75  locked: reach level 75",
-        ] {
-            assert!(
-                rows.iter().any(|r| r == expected),
-                "missing toolkit trait row {expected}: {rows:?}"
-            );
-        }
     }
 
     #[test]
-    fn thf_toolkit_has_an_ordinary_adoption_row() {
+    fn abilities_never_ask_to_be_adopted() {
         use ui::game::Modal;
         use world_core::campaign::Campaign;
         use world_core::jobs::{Career, Job};
@@ -17364,8 +16809,8 @@ mod tests {
             panic!("abilities modal missing");
         };
         assert!(
-            rows.iter().any(|r| r.label == "Adopt THF toolkit"),
-            "missing adoption row: {:?}",
+            !rows.iter().any(|r| r.label.contains("dopt")),
+            "abilities start by themselves: {:?}",
             rows.iter().map(|r| r.label.clone()).collect::<Vec<_>>()
         );
         assert!(
@@ -18012,8 +17457,6 @@ mod tests {
         use world_core::{party::Member, samurai::Ability};
         let (mut play, scene, enemy) = samurai_75_ui_fixture();
         play.update(Vec2::ZERO, 1. / 60.);
-        assert!(play.trait_pack_enabled());
-        assert!(play.trait_summary().contains("Samurai traits"));
         let traits = play.trait_rows().join(" ");
         for name in ["Store TP", "Zanshin", "Demon Killer", "Resist Blind"] {
             assert!(traits.contains(name));
@@ -18168,8 +17611,6 @@ mod tests {
     #[test]
     fn ranger_native_trait_scan_and_artifact_guidance_use_live_sources_and_the_range_slot() {
         let (play, _, enemy) = ranger_ui_fixture();
-        assert!(play.trait_pack_enabled());
-        assert!(play.trait_pack_blocker().unwrap().contains("no adoption"));
         let targets = play.ranger_scan_targets();
         assert!(targets.iter().any(|(id, _)| *id == enemy));
         let rows = play.trait_rows().join(" ");
@@ -18380,24 +17821,12 @@ mod tests {
         play.ability_choice = None;
         play.skills_open = true;
         play.skills_page = 4;
-        let Some(Modal::Skills {
-            rows,
-            traits_enabled,
-            attributes,
-            ..
-        }) = play.game_modal()
-        else {
+        let Some(Modal::Skills { rows, .. }) = play.game_modal() else {
             panic!("Paladin traits missing")
         };
-        assert!(
-            traits_enabled,
-            "Paladin level traits require no base-pack adoption"
-        );
-        assert_eq!(rows.len(), 6);
-        assert!(rows.iter().any(|row| row.contains("Defense Bonus  rank 3")));
-        assert!(attributes
+        assert!(rows
             .iter()
-            .any(|detail| detail.contains("Paladin toolkit")));
+            .any(|row| row.starts_with("Defense Bonus III\t")));
         assert!(play
             .artifact_line()
             .is_some_and(|line| line.contains("Gallant Sword") && line.contains("Endracion")));
@@ -18413,13 +17842,8 @@ mod tests {
             panic!("abilities modal missing");
         };
         assert!(
-            rows.iter().any(|r| r.label == "Adopt support abilities"),
-            "missing support adoption row: {:?}",
-            rows.iter().map(|r| r.label.clone()).collect::<Vec<_>>()
-        );
-        assert!(
             !rows.iter().any(|r| r.label == "Retaliation"),
-            "an unadopted pack must not list its abilities"
+            "abilities the character does not have yet are not listed"
         );
         let mut play = campaign_play(Job::Warrior, |cp| {
             assert!({
@@ -18441,8 +17865,7 @@ mod tests {
         assert!(retaliation
             .details
             .iter()
-            .any(|d| d.contains("Answers every received melee hit")));
-        assert!(rows.iter().all(|r| r.label != "Adopt support abilities"));
+            .any(|d| d.contains("May answer a melee hit you take")));
         let mut play = campaign_play(Job::Monk, |cp| {
             assert!({
                 let cp = cp.data_mut();
@@ -18464,11 +17887,7 @@ mod tests {
             .details
             .iter()
             .any(|d| d.contains("Hand-to-hand interval")));
-        assert!(rows.iter().all(|r| r.label != "Adopt MNK toolkit"));
-        assert!(
-            rows.iter().any(|r| r.label == "Adopt support abilities"),
-            "the support pack is still unadopted here"
-        );
+        assert!(rows.iter().all(|r| !r.label.contains("Adopt")));
     }
 
     #[test]
@@ -18488,7 +17907,7 @@ mod tests {
             .expect("the ordinary abilities page lists Warcry");
         assert_eq!(
             unadopted.blocker.as_deref(),
-            Some("Adopt party abilities at your home job station first")
+            Some("Starts by itself once you are out of combat")
         );
         for expected in [
             "WAR 35 | Main or earned support",
@@ -18663,76 +18082,6 @@ mod tests {
         // The host now refuses the second use; the row carries that refusal.
         assert!(!play.modal_input(&paid, Hit::UseAbility(warcry)));
         assert_eq!(play.party_abilities.cooldown(PartyAbility::Warcry), 18000);
-    }
-
-    #[test]
-    fn jab7_mnk_kick_and_martial_arts_traits_have_ordinary_rows() {
-        use ui::game::Modal;
-        use world_core::jobs::Job;
-        // Level 50: both kick tiers are still gated, but the F8 page must show
-        // them with their real gates and must not claim they are outstanding.
-        let mut play = campaign_play(Job::Monk, |_| {});
-        play.skills_open = true;
-        play.skills_page = 4;
-        let Some(Modal::Skills {
-            rows, attributes, ..
-        }) = play.game_modal()
-        else {
-            panic!("trait page missing");
-        };
-        assert!(
-            rows.iter()
-                .any(|r| r.contains("Kick Attacks") && r.contains("locked: reach level 51")),
-            "missing locked Kick Attacks row: {rows:?}"
-        );
-        assert!(
-            rows.iter().any(
-                |r| r.contains("Martial Arts") && r.contains("inactive: adopt the MNK toolkit")
-            ),
-            "missing earned-but-inactive Martial Arts row: {rows:?}"
-        );
-        assert!(
-            attributes
-                .iter()
-                .all(|d| !d.contains("Delay/kick traits and merit group-2")
-                    && !d.contains("Charge, Feint and AuraSteal")),
-            "stale outstanding copy still shown: {attributes:?}"
-        );
-        // Level 50 with the toolkit adopted: MartialArts is active and both
-        // kick tiers are listed with their authored gates, still locked.
-        let mut play = campaign_play(Job::Monk, |cp| {
-            assert!({
-                let cp = cp.data_mut();
-
-                cp.mnk_toolkit.adopt(cp.career, true)
-            }
-            .unwrap());
-        });
-        play.skills_open = true;
-        play.skills_page = 4;
-        let Some(Modal::Skills { rows, .. }) = play.game_modal() else {
-            panic!("trait page missing");
-        };
-        assert!(
-            rows.iter().any(|r| r.contains("Kick Attacks")
-                && r.contains("rank 1")
-                && r.contains("Monk 51")
-                && r.contains("locked: reach level 51")),
-            "missing Kick Attacks I row: {rows:?}"
-        );
-        assert!(
-            rows.iter().any(|r| r.contains("Kick Attacks")
-                && r.contains("rank 2")
-                && r.contains("Monk 71")
-                && r.contains("locked: reach level 71")),
-            "missing Kick Attacks II row: {rows:?}"
-        );
-        assert!(
-            rows.iter().any(|r| r.contains("Martial Arts")
-                && r.contains("rank 4")
-                && r.contains("active")),
-            "missing active Martial Arts row: {rows:?}"
-        );
     }
 
     /// The earned level-cap career as a plain value, built through the public
@@ -18953,7 +18302,7 @@ mod tests {
             .any(|d| d.contains("Skillchain: Fragmentation, Scission")));
         assert_eq!(
             savage.blocker.as_deref(),
-            Some("Adopt weapon skills at your home job station first"),
+            Some("Starts by itself once you are out of combat"),
             "an unadopted catalogue names the first real gate"
         );
         let fast = rows.iter().find(|r| r.label == "Fast Blade").unwrap();
@@ -18980,24 +18329,6 @@ mod tests {
         let mut play = campaign_play(Job::Warrior, |cp| {
             cp.merits = merits;
         });
-        // The pack's own adoption is an ordinary ability row while unadopted.
-        play.open_abilities();
-        let Some(Modal::Abilities { rows, .. }) = play.game_modal() else {
-            panic!("abilities modal missing");
-        };
-        let adopt = rows
-            .iter()
-            .find(|r| r.label == "Adopt merit weapon skills")
-            .expect("the merit weapon-skill pack offers its adoption row");
-        assert!(adopt
-            .details
-            .iter()
-            .any(|line| line.contains("One earned merit per row")));
-        assert_eq!(
-            adopt.blocker.as_deref(),
-            Some("Adopt weapon skills at your home job station first"),
-            "the adoption row names its first real gate: {adopt:?}"
-        );
         // re784: the authored merit rows are retired from the F8 page (no
         // level-75-era merit weapon skill exists); a save naming one still
         // decodes it.
@@ -19664,7 +18995,7 @@ mod tests {
         assert!(play.game_modal().is_none());
     }
     #[test]
-    fn mp_merit_selection_never_aliases_thief_adoption_when_keyboard_confirms_a_blocked_row() {
+    fn a_blocked_mp_merit_row_does_nothing_when_the_keyboard_confirms_it() {
         use ui::game::{Hit, Modal};
         use world_core::{
             area::{Binding, Definition},
@@ -19765,12 +19096,7 @@ mod tests {
             .find(|r| r.label.starts_with("Group-1 MP merit:"))
             .unwrap()
             .id;
-        let adopt = rows
-            .iter()
-            .find(|r| r.label == "Adopt THF toolkit")
-            .unwrap()
-            .id;
-        assert_ne!(mp, adopt);
+        assert!(rows.iter().all(|r| r.label != "Adopt THF toolkit"));
         let shown = play.game_modal().unwrap();
         assert!(play.modal_input(&shown, Hit::ChooseAbility(mp)));
         let before = play.snapshot(SOUTHERN_SAN_DORIA);
@@ -19778,17 +19104,11 @@ mod tests {
         assert_eq!(
             play.snapshot(SOUTHERN_SAN_DORIA),
             before,
-            "blocked MP allocation must not adopt THF or spend a point"
+            "blocked MP allocation must change nothing"
         );
         let shown = play.game_modal().unwrap();
         assert!(!play.modal_input(&shown, Hit::UseAbility(mp)));
         assert!(!play.thf.enabled());
-        assert!(play.modal_input(&shown, Hit::ChooseAbility(adopt)));
-        play.key(KeyCode::Enter, false);
-        assert!(
-            play.thf.enabled(),
-            "the distinct THF row still performs its own action"
-        );
     }
     #[test]
     fn native_battle_lists_keep_allocated_active_merits_and_real_samurai_ally_choices() {
