@@ -50,6 +50,16 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
   talk to the master within two levels of your cap and bring the item named.
   When a craft reaches its cap, the log says which item to take to whom.
 - The Synthesis menu is much smaller: a whole recipe fits without scrolling.
+- Areas with several maps (Korroloka Tunnel and 89 others) show the map you
+  are on, with its own squares. Turn to the other maps with the arrows or the
+  mouse wheel.
+- Quest monsters are called by examining their ??? or other object, as in the
+  original, and the quest log names the object and its map square. Ayame and
+  Kaede: the ??? in Korroloka Tunnel is there and calls three leeches.
+- 25 quest objects that were missing from their areas can now be found.
+- Monsters no longer hang at the top of a cliff: they come down to you,
+  floating ones also come up, and one that cannot reach you goes home.
+- Alter egos recover HP and MP properly while you rest out of combat.
 
 **New in rc26.**
 
