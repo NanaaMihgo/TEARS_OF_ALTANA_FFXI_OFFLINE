@@ -262,6 +262,8 @@ pub struct PlayState {
     /// That synthesis's log lines and notice, which the show may hold
     /// until its result (`synthesis::ResultLines`).
     synthesis_result: Option<synthesis::ResultLines>,
+    /// The serial of the last synthesis taken up (`CraftSession::made`).
+    synthesis_seen: Option<u64>,
     /// The trade window (the main menu's Trade).
     trade_menu: Option<trade::TradeMenu>,
     /// re878: the Fishing menu, the line out or the fight, and the
@@ -1059,6 +1061,7 @@ impl PlayState {
             synthesis_shown: None,
             item_used: None,
             synthesis_result: None,
+            synthesis_seen: None,
             trade_menu: None,
             fishing_menu: None,
             fishing_view: None,
@@ -4295,7 +4298,7 @@ impl PlayState {
         if matches!(shown, Modal::Warp { .. }) && self.fishing_menu.is_some() {
             return self.fishing_menu_hit(shown, hit);
         }
-        if matches!(shown, Modal::Warp { .. }) && self.synthesis_menu.is_some() {
+        if matches!(shown, Modal::Synthesis { .. }) && self.synthesis_menu.is_some() {
             return self.synthesis_hit(shown, hit);
         }
         if matches!(shown, Modal::Warp { .. }) && self.treasure_menu.is_some() {

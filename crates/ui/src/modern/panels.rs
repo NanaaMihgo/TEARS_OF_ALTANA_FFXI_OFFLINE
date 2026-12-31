@@ -2191,6 +2191,102 @@ impl Painter<'_> {
         );
     }
 
+    /// The Synthesis menu (`Modal::Synthesis`): [`Self::warp`] in small
+    /// rows, so a recipe and its actions show at once.
+    pub(super) fn synthesis(&mut self, model: &Model) {
+        let Some(Modal::Synthesis {
+            title,
+            lines,
+            rows,
+            selected,
+        }) = &model.modal
+        else {
+            return;
+        };
+        const PITCH: f32 = crate::game::SYNTHESIS_PITCH;
+        const WIDTH: f32 = 560.;
+        const SIZE: f32 = 12.;
+        const FOOT: f32 = 38.;
+        let text: Vec<String> = lines.iter().take(3).cloned().collect();
+        let wrapped = text
+            .iter()
+            .map(|l| self.wrap(l, 11.5, WIDTH - 36.).len())
+            .sum::<usize>()
+            .min(5);
+        let head = 48. + wrapped as f32 * 11.5 * 1.35;
+        let room = ((self.h - 16. - head - FOOT) / PITCH) as usize;
+        let shown = rows
+            .len()
+            .clamp(4, crate::game::SYNTHESIS_ROWS)
+            .min(room.max(4));
+        let h = head + shown as f32 * PITCH + FOOT;
+        let (x, y, w) = self.place(WIDTH, h);
+        self.window(x, y, w, h, title);
+        self.paragraph(&text, x + 18., y + 46., w - 36., 11.5, TEXT, 5);
+        let selected = usize::from(*selected).min(rows.len().saturating_sub(1));
+        let first = selected
+            .saturating_sub(shown - 1)
+            .min(rows.len().saturating_sub(shown));
+        let ly = y + head;
+        for (slot, (i, row)) in rows.iter().enumerate().skip(first).take(shown).enumerate() {
+            let ry = ly + slot as f32 * PITCH;
+            if i == selected {
+                self.selected_row(x + 26., ry, w - 44., PITCH - 1.);
+            }
+            // A refusal stands at the right, at most two fifths of the row.
+            let reason = row
+                .blocker
+                .as_ref()
+                .map(|b| self.fit(b, 10.5, true, (w - 62.) * 0.4));
+            let taken = reason
+                .as_ref()
+                .map_or(0., |b| self.width(b, 10.5, true) + 12.);
+            let label = self.fit(&row.label, SIZE, false, w - 62. - taken);
+            let rgb = if reason.is_none() { TEXT } else { TEXT_DIM };
+            self.text(&label, x + 36., ry + 14., SIZE, rgb, false);
+            match reason {
+                Some(b) => self.text_right(&b, x + w - 22., ry + 14., 10.5, TEXT_DIM, true),
+                None => self.hit(x + 26., ry, w - 44., PITCH - 1., Hit::PassageAction(row.id)),
+            }
+        }
+        for (more, at, mark) in [
+            (first > 0, ly + 10., "\u{25b2}"),
+            (
+                first + shown < rows.len(),
+                ly + shown as f32 * PITCH - 6.,
+                "\u{25bc}",
+            ),
+        ] {
+            if more {
+                self.text_right(mark, x + w - 8., at, 9., TEXT_GOLD, false);
+            }
+        }
+        let by = y + h - 32.;
+        if !rows.is_empty() {
+            self.text(
+                &format!(
+                    "{} of {}   Up/Down Select   Enter Choose",
+                    selected + 1,
+                    rows.len()
+                ),
+                x + 18.,
+                by + 16.,
+                11.,
+                TEXT_DIM,
+                true,
+            );
+        }
+        self.button(
+            "Close",
+            x + w - 118.,
+            by,
+            100.,
+            24.,
+            Some(Hit::PassageClose),
+            false,
+        );
+    }
+
     /// re826: paid passages (the Kazham airship service).
     pub(super) fn passage(&mut self, model: &Model) {
         let Some(Modal::Passage {

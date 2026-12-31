@@ -1364,6 +1364,8 @@ pub fn message_items() -> Vec<u32> {
         .chain(handed)
         .filter(|p| (256..65536).contains(p))
         .chain(crate::lsb_talk::message_items())
+        // The guild masters' rank test items (some under 256).
+        .chain(crate::crafting::test_items().map(u32::from))
         .collect();
     out.sort_unstable();
     out.dedup();

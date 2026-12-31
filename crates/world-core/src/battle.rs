@@ -879,6 +879,24 @@ pub enum Kind {
         craft: crate::crafting::Craft,
         rank: u8,
     },
+    /// ENGINE: the craft stands at its guild rank's cap: what the guild
+    /// master takes for the next one (`crate::crafting::test_item`).
+    CraftCapped {
+        craft: crate::crafting::Craft,
+        rank: u8,
+    },
+    /// ENGINE: what a guild master wants for the next rank (`rank`): its
+    /// test item, or a higher skill first.
+    CraftTest {
+        craft: crate::crafting::Craft,
+        rank: u8,
+        ready: bool,
+    },
+    /// ENGINE: a "Synthesize all" ended after `done` syntheses.
+    SynthesisRunEnded {
+        done: u16,
+        why: crate::authority::SynthesisRunEnd,
+    },
     /// re876: a craft renounced to Craftsman 70.0.
     CraftRenounced {
         craft: crate::crafting::Craft,
@@ -1613,6 +1631,27 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 craft.label(),
                 crate::crafting::rank_name(rank)
             ),
+            Self::CraftCapped { craft, rank } => format!(
+                "Your {} skill is as high as {} rank allows. Take {} to the guild master {}.",
+                craft.log_name(),
+                crate::crafting::rank_name(rank),
+                crate::crafting::test_item_name(craft, rank + 1),
+                crate::crafting::guild_master_places(craft)
+            ),
+            Self::CraftTest { craft, rank, ready: true } => format!(
+                "Bring {} to the guild master to rise to {}.",
+                crate::crafting::test_item_name(craft, rank),
+                crate::crafting::rank_name(rank)
+            ),
+            Self::CraftTest { craft, rank, ready: false } => format!(
+                "Reach {} skill {} for the {} test.",
+                craft.log_name(),
+                (crate::crafting::rank_cap(rank - 1) / 10).saturating_sub(2),
+                crate::crafting::rank_name(rank)
+            ),
+            Self::SynthesisRunEnded { done, why } => {
+                format!("Synthesize all ends after {done}. {}", why.text())
+            }
             Self::CraftRenounced { craft } => format!(
                 "You renounce your {} rank: Craftsman, 70.0.",
                 craft.label()

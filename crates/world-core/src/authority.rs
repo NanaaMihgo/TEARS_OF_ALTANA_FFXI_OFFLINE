@@ -219,11 +219,16 @@ pub use field_drop_actions::kinetic_value;
 pub use trust_actions::{Calling as TrustCalling, Intent as TrustIntent};
 /// re876: synthesis, guild ranks and the crafting supplies.
 mod crafting_actions;
-pub use crafting_actions::Intent as CraftIntent;
+pub use crafting_actions::{
+    Intent as CraftIntent, Made as SynthesisMade, Run as SynthesisRun, RunEnd as SynthesisRunEnd,
+    Session as CraftSession,
+};
 #[cfg(test)]
 mod crafting_tests;
 /// re878: fishing.
 mod fishing_actions;
+/// The nine guilds' masters: the rank tests.
+mod guild_master_actions;
 pub use fishing_actions::{Intent as FishIntent, Phase as FishPhase, Session as FishSession};
 #[cfg(test)]
 mod fishing_extras_tests;
@@ -885,6 +890,9 @@ pub struct State {
     /// re876: crafting skills, guild ranks and the crafting satchel (kept
     /// beside the save, `world_host::crafts`).
     pub crafts: crate::crafting::Record,
+    /// The run of syntheses under way and the last one made; transient,
+    /// never saved.
+    pub craft_session: CraftSession,
     /// re878: the fishing gear, creel and random state (kept beside the
     /// save, `world_host::fishing`).
     pub fishing: crate::fishing::Record,
@@ -12670,6 +12678,7 @@ impl Authority {
                 claimed: Default::default(),
                 awards_waiting: Default::default(),
                 crafts: Default::default(),
+                craft_session: Default::default(),
                 fishing: Default::default(),
                 fishing_session: Default::default(),
                 angling: Default::default(),
@@ -13124,6 +13133,7 @@ impl Authority {
             self.state.item_use.cancel();
             self.state.medicine.cancel(0);
             item_use_actions::break_off(&mut self.state);
+            crafting_actions::end_run(&mut self.state, SynthesisRunEnd::Moved);
         }
         if self.state.puppetmaster_instance.active()
             && matches!(
@@ -16452,6 +16462,7 @@ impl Authority {
             chocobo_actions::tick(state);
             side_actions::tick(state);
             item_use_actions::tick(state)?;
+            crafting_actions::tick(state)?;
             // The meal's time (`crate::meals`).
             if state.meal.tick() {
                 state.battle.push(
@@ -23308,6 +23319,8 @@ impl Authority {
                     || helm_actions::examine(state, actor)
                     // The side systems (`crate::side_systems`).
                     || side_actions::talk(state, actor)
+                    // A guild master (`crate::crafting::guild_masters`).
+                    || guild_master_actions::talk(state, actor)
             });
             // re816: a Waypoint of Adoulin or its frontier.
             if let Some(actor) = nearest {
@@ -27271,6 +27284,7 @@ impl Authority {
         self.state.job_kit = checkpoint.job_kit.clone();
         self.state.item_uses = checkpoint.item_uses.clone();
         self.state.item_run = Default::default();
+        self.state.craft_session.run = None;
         self.state.dynamis = checkpoint.dynamis;
         self.state.dynamis_visit = None;
         self.state.dynamis_run = None;

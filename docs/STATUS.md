@@ -366,7 +366,17 @@ show it. Not yet checked in a window.
 ### Crafts and fishing
 
 Synthesis in every craft to skill 110, with
-desynthesis and key-item recipes. Synergy takes several players, so its
+desynthesis and key-item recipes. The skill-up curve is the engine's own
+(ENGINE, `crafting::rise`): nothing from a recipe at or under your level, then
+from 65% for up to 0.2 at one level under it to 100% for up to 0.5 at eight.
+"Synthesize all" repeats a recipe until the materials run out (ENGINE). The
+guild masters of the eight craft guilds and the fishermen's (ten people) give
+the rank tests with their own scenes. ENGINE: everyone counts as a guild
+member, and the Expert test only takes its item: the original's Expert
+mini-quest (a key item for guild points, a signed item) is left out. The
+scenes were run by the event tool, not seen in a window. A build made before
+this change plays them without the item's name until its events are baked
+again; the log line names the item either way. Synergy takes several players, so its
 engineers and furnaces are not placed, and 611 of its recipes are ordinary
 ones (`content/lsb/craft-synergy.tsv`: BG-Wiki's ingredients and results;
 ENGINE-AUTHORED crystal, craft and level). Recipes that only add a random

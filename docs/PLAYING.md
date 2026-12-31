@@ -470,9 +470,19 @@ Settings > Controls has the stick deadzone and invert Y.
   d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods).
 - **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Once you have made something,
-  the first row (or `/lastsynth`) repeats it. Settings >
+  the first row (or `/lastsynth`) repeats it. "Synthesize all" makes the
+  chosen recipe again every five seconds until the materials or crystals run
+  out; the same row stops it, and so do moving, a fight and a full bag.
+  A skill rises only from recipes above your level: the farther above, the
+  more often and the more at once, up to 0.5. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the
   original one.
+- **Guild rank tests.** A skill stops at its rank's cap (10 at first, then ten
+  more with each rank). From two levels under the cap, the craft's guild master
+  names a test item; bring it and talk to him again, or trade it to him, and
+  your rank rises. The log says which item and who takes it when a skill
+  reaches its cap, and Synthesis > Crafts shows it too and takes the item
+  anywhere. There is no guild to join first.
 - **Food and medicines.** Use one from the item list, or in Synthesis >
   Crafting satchel, where U eats the
   selected food or uses the selected potion, ether, Remedy or Panacea
