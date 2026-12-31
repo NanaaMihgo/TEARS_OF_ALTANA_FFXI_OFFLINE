@@ -56,7 +56,8 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
 - Quest monsters are called by examining their ??? or other object, as in the
   original, and the quest log names the object and its map square. Ayame and
   Kaede: the ??? in Korroloka Tunnel is there and calls three leeches.
-- 25 quest objects that were missing from their areas can now be found.
+- 25 quest objects and about 50 quest and mission monsters that were missing
+  from their areas (their spots lay on a slope or over the floor) are there.
 - Monsters no longer hang at the top of a cliff: they come down to you,
   floating ones also come up, and one that cannot reach you goes home.
 - Alter egos recover HP and MP properly while you rest out of combat.
