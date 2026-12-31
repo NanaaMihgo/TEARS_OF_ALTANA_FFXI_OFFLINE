@@ -34,8 +34,8 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
 
 - The HP number turns yellow, orange (50 % and less) and red (25 % and less),
   and the undead smell low HP from 8, 18 and 20 yalms at the same steps.
-- Esc clears the target when you are neither fighting nor locked on to it;
-  the next press opens the game menu.
+- Esc clears the target, unless you are fighting it or locked the camera on
+  it yourself; the next press opens the game menu.
 - A training regime (Fields and Grounds of Valor) begins again by itself when
   it is finished; the book can turn that off. The Records of Eminence
   objective of the day repeats too, and its line says what it is.

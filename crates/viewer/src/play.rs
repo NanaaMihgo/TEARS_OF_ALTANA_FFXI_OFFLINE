@@ -317,6 +317,9 @@ pub struct PlayState {
     help_open: bool,
     pause_menu: Option<PauseMenu>,
     camera_lock: Option<u32>,
+    /// The target the player locked the camera on themselves (Numpad *,
+    /// `/lockon`, the gamepad's button), not one Tab or a click locked.
+    chosen_lock: Option<u32>,
     /// The movement intent last sent to the host (camera-relative).
     sent_input: Vec2,
     /// re719 Settings: the Tab / sub-target selection order.
@@ -991,6 +994,7 @@ impl PlayState {
             help_open: false,
             pause_menu: None,
             camera_lock: None,
+            chosen_lock: None,
             sent_input: Vec2::ZERO,
             auto_target: targeting::AutoTarget::AnyDirection,
             target_system: targeting::TargetSystem::Modern,
@@ -7464,6 +7468,7 @@ impl PlayState {
             return false;
         }
         self.camera_lock = Some(id);
+        self.chosen_lock = None;
         self.refresh_camera_lock();
         true
     }
@@ -7642,6 +7647,7 @@ impl PlayState {
             // Settings > Controls: with the lock off Tab only selects, and a
             // lock held on the previous target lets go with it.
             self.camera_lock = target.filter(|_| self.tab_lock);
+            self.chosen_lock = None;
             self.refresh_camera_lock();
         }
         KeyAction::Handled
@@ -7658,10 +7664,11 @@ impl PlayState {
     fn target_mode(&self) -> targeting::Mode {
         targeting::Mode::of(self.target_system, self.auto_target)
     }
-    /// Whether Esc lets the target go: there is one, the camera is not locked
-    /// on it and the player is not engaged.
+    /// Whether Esc lets the target go: there is one, the player has not locked
+    /// the camera on it themselves and is not engaged. The lock that comes
+    /// with Tab does not count.
     fn idle_target(&self) -> bool {
-        self.camera_lock.is_none()
+        (self.camera_lock.is_none() || self.camera_lock != self.chosen_lock)
             && self.auto_attack.is_none()
             && (self.selected_target.is_some() || self.targets.friend.is_some())
     }
@@ -15218,14 +15225,18 @@ mod tests {
         play.key(KeyCode::Tab, false);
         assert_eq!(play.selected_target, Some(SCOUT));
         assert_eq!(play.locked_npc(), Some(SCOUT));
-        // Esc leaves a locked target alone and opens the menu; it lets a
-        // target neither locked nor fought go first.
+        // Esc leaves a target the player locked on to alone and opens the
+        // menu; it lets one that only Tab locked go first.
         let held = play.selected_target;
+        play.lock_on().unwrap();
+        play.lock_on().unwrap();
         play.key(KeyCode::Escape, false);
         assert!(play.pause_menu_open());
         assert_eq!(play.selected_target, held);
         play.key(KeyCode::Escape, false);
-        play.camera_lock = None;
+        play.lock_on().unwrap();
+        play.key(KeyCode::Tab, false);
+        assert!(play.camera_lock.is_some());
         play.key(KeyCode::Escape, false);
         assert_eq!(play.selected_target, None);
         assert!(!play.pause_menu_open());

@@ -51,7 +51,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
-| Esc | Close the open window; with none open, clear a target you are neither fighting nor locked on to; else the game menu (save, exit, Settings, Return to Title) |
+| Esc | Close the open window; with none open, clear a target you are neither fighting nor have locked on to yourself (Numpad *, `/lockon`; the lock that comes with Tab does not count); else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
