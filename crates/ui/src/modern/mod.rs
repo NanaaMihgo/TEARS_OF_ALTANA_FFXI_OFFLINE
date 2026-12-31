@@ -548,6 +548,7 @@ impl ModernHud {
                 | Modal::Journal { .. }
                 | Modal::Party { .. }
                 | Modal::Warp { .. }
+                | Modal::Synthesis { .. }
                 | Modal::Fishing { .. }
                 | Modal::Passage { .. }
                 | Modal::Travel { .. }
@@ -1280,6 +1281,7 @@ impl Painter<'_> {
                 Some(Modal::Journal { .. }) => self.journal(model),
                 Some(Modal::Party { .. }) => self.party_window(model),
                 Some(Modal::Warp { .. }) => self.warp(model),
+                Some(Modal::Synthesis { .. }) => self.synthesis(model),
                 Some(Modal::Fishing { .. }) => self.fishing(model),
                 Some(Modal::Passage { .. }) => self.passage(model),
                 Some(Modal::Travel { .. }) => self.travel(model),
@@ -2299,17 +2301,10 @@ pub(super) mod tests {
         };
         let skills = |page: u8| Modal::Skills {
             page,
-            family_blocker: None,
-            blade_blocker: Some("No".into()),
-            defense_blocker: None,
-            ranged_blocker: None,
             fire_blocker: Some("No".into()),
             attributes: vec!["STR 9".into()],
             combat: "ATK 1".into(),
-            attribute_blocker: None,
-            physical_blocker: None,
-            trait_blocker: None,
-            traits_enabled: false,
+            first: 0,
             rows: vec!["Sword 1".into()],
             summary: String::new(),
         };
@@ -2336,13 +2331,11 @@ pub(super) mod tests {
                     selected: 2,
                     rows: (1..=7).map(|i| ws(i, (i == 2).then_some("No"))).collect(),
                     summary: String::new(),
-                    adoption_blocker: None,
                 },
                 vec![
                     Hit::ChooseWeaponSkill(1),
                     Hit::WeaponSkillsPage(true),
                     Hit::SkillchainsOpen,
-                    Hit::AdoptWeaponSkills,
                     Hit::WeaponSkillsClose,
                 ],
                 vec![Hit::UseWeaponSkill(2), Hit::WeaponSkillsPage(false)],
@@ -2359,7 +2352,6 @@ pub(super) mod tests {
                         blocker: None,
                     }],
                     summary: String::new(),
-                    adoption_blocker: Some("No".into()),
                 },
                 vec![
                     Hit::ChoosePartyAbility(2),
@@ -2367,7 +2359,7 @@ pub(super) mod tests {
                     Hit::UsePartyAbility(1, Some(2)),
                     Hit::PartyAbilitiesClose,
                 ],
-                vec![Hit::AdoptPartyAbilities],
+                vec![],
             ),
             (
                 Modal::Skillchains {
@@ -2391,16 +2383,11 @@ pub(super) mod tests {
                     Hit::SkillsPage(0),
                     Hit::SkillsPage(4),
                     Hit::WeaponSkillsOpen,
-                    Hit::AdoptCombatFamilies,
                     Hit::SkillsClose,
                 ],
-                vec![Hit::SkillsPage(1), Hit::AdoptBladeSkills],
+                vec![Hit::SkillsPage(1)],
             ),
-            (
-                skills(3),
-                vec![Hit::AdoptRanged, Hit::SkillsPage(2)],
-                vec![Hit::FireRanged],
-            ),
+            (skills(3), vec![Hit::SkillsPage(2)], vec![Hit::FireRanged]),
             (
                 Modal::EquipmentHelp {
                     title: "Leather Vest".into(),
@@ -2702,6 +2689,37 @@ pub(super) mod tests {
             .pixels
             .clone();
         assert!(first == second);
+    }
+    /// The Synthesis menu's seventeen small rows all show, apart and on the
+    /// screen, at the common sizes and HUD scales.
+    #[test]
+    fn the_modern_synthesis_menu_shows_a_whole_recipe_at_once() {
+        let Some(font) = font() else {
+            return;
+        };
+        for (screen, scale) in [
+            ((1280, 720), 1.),
+            ((1920, 1080), 1.),
+            ((1920, 1080), 1.25),
+            ((2560, 1440), 1.),
+            ((3840, 2160), 1.),
+        ] {
+            let mut hud = crate::hud::SceneHud::new(font.clone()).unwrap();
+            hud.set_modern_fonts(font.clone(), None).unwrap();
+            hud.set_modern(Some(ModernState { scale, ..state() }));
+            hud.set_field(FieldState::default());
+            let mut open = model();
+            open.modal = Some(crate::game::warp_tests::menu());
+            hud.update_game(open, screen, 1.).unwrap();
+            let at: Vec<Option<(f32, f32)>> = (0..17)
+                .map(|id| hud.modal_hit_center(Hit::PassageAction(id)))
+                .collect();
+            assert!(at[9].is_none(), "the refused row has no target");
+            let ys: Vec<f32> = at.iter().flatten().map(|p| p.1).collect();
+            assert_eq!(ys.len(), 16, "{screen:?} {scale}");
+            assert!(ys.windows(2).all(|w| w[1] - w[0] >= 12.), "{ys:?}");
+            assert!(ys[0] > 0. && ys[15] < screen.1 as f32);
+        }
     }
     /// re844: a Modern window moves by its edges (at two sizes and HUD
     /// scales), scales and fades; the log takes the log settings' rows;

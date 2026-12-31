@@ -178,7 +178,7 @@ pub fn eligibility_for_shot(
         return Some("Earned campaign job required");
     }
     if !skills.ranged_enabled() {
-        return Some("Adopt ranged skills first");
+        return Some("Starts by itself once you are out of combat");
     }
     if shot.skill != family(id) || shot.consume.is_none() {
         return Some("Equip compatible archery or marksmanship gear and ammunition");
@@ -484,6 +484,7 @@ mod tests {
                 agility: 80,
                 damage: 50,
                 class: crate::ranged_gear::Class::Bow,
+                damage_limit: 0,
             },
             crate::physical::Fighter {
                 level: 75,
@@ -500,6 +501,7 @@ mod tests {
                 critical_evasion: 0,
                 critical_damage: 0,
                 critical_defense: 0,
+                damage_limit: 0,
                 immune: false,
             },
         )

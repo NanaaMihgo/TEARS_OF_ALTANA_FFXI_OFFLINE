@@ -3341,6 +3341,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         pet.apply_fighter_modifiers(&mut f);
@@ -3411,6 +3412,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         s.apply_fighter_modifiers(&mut f);

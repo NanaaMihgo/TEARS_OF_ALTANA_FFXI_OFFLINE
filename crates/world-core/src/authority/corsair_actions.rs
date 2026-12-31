@@ -17,11 +17,11 @@ impl Authority {
     fn corsair_ready(&self) -> bool {
         let s = &self.state;
         s.corsair_available
-            && s.career.main() == Some(crate::jobs::Job::Corsair)
+            && crate::melee_skills::job_level(s.career, crate::jobs::Job::Corsair) > 0
             && s.health.hp > 0
             && !s.player_action_blocked()
     }
-    /// Phantom Roll: a main Corsair at the roll's level rolls one die from
+    /// Phantom Roll: a Corsair at the roll's level rolls one die from
     /// the shared saved stream.
     pub(super) fn phantom_roll(&mut self, index: u8) -> bool {
         if self
@@ -36,7 +36,8 @@ impl Authority {
             return false;
         };
         if !self.corsair_ready()
-            || crate::melee_skills::career_level(self.state.career) < row.level
+            || crate::melee_skills::job_level(self.state.career, crate::jobs::Job::Corsair)
+                < row.level
             || self.state.corsair_roll.recast() > 0
         {
             return false;
@@ -55,7 +56,8 @@ impl Authority {
         true
     }
     fn corsair_level(&self, level: u8) -> bool {
-        self.corsair_ready() && crate::melee_skills::career_level(self.state.career) >= level
+        self.corsair_ready()
+            && crate::melee_skills::job_level(self.state.career, crate::jobs::Job::Corsair) >= level
     }
     /// Random Deal: clears a running Phantom Roll recast (authored).
     pub(super) fn random_deal(&mut self) -> bool {
@@ -229,7 +231,7 @@ impl Authority {
         self.state = staged;
         true
     }
-    /// Quick Draw: a main Corsair at level 40 spends one held card of the
+    /// Quick Draw: a Corsair at level 40 spends one held card of the
     /// element on the engaged target within 20 m. One shared resist draw
     /// (with affinity) divides the authored potency; the card and recast are
     /// spent even when resisted.
@@ -246,7 +248,7 @@ impl Authority {
             return Ok(false);
         };
         if !self.corsair_ready()
-            || crate::melee_skills::career_level(self.state.career)
+            || crate::melee_skills::job_level(self.state.career, crate::jobs::Job::Corsair)
                 < crate::corsair_cards::QUICK_DRAW_LEVEL
             || self.state.corsair_roll.draw_recast() > 0
             || self.state.inventory.count(card) == 0
@@ -446,7 +448,7 @@ impl State {
         if piece == crate::artifact_chains::Piece::Weapon
             && (!self.ranged_available || !self.tactical.skills.ranged_enabled())
         {
-            return Some("Adopt complete ranged rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         crate::corsair_artifacts::blocker(self.career, self.inventory, self.corsair_roll, piece)
             .or_else(|| {
@@ -548,10 +550,19 @@ impl State {
         if !self.corsair_available {
             return Some("This catalog lacks the Corsair policy");
         }
-        if self.career.main() != Some(Job::Corsair) {
-            return Some("Corsair main job required");
+        let level = crate::melee_skills::job_level(self.career, crate::jobs::Job::Corsair);
+        // The SP abilities and the merits stay with the main job.
+        let main_only = matches!(
+            command,
+            Command::WildCard | Command::SpendCorsairMerit(_) | Command::RespecCorsairMerits
+        );
+        if level == 0 || main_only && self.career.main() != Some(Job::Corsair) {
+            return Some(if main_only {
+                "Corsair main job required"
+            } else {
+                "Corsair main or support job required"
+            });
         }
-        let level = crate::melee_skills::career_level(self.career);
         let mut clocks = self.corsair_roll;
         let ready = match command {
             Command::SpendCorsairMerit(m) => {

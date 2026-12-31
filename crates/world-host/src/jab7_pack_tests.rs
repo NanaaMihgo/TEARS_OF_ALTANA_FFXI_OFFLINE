@@ -169,14 +169,13 @@ fn with_record_packs(mut saved: Snapshot) -> Snapshot {
     .unwrap());
     assert!(saved
         .support_abilities
-        .toggle_stance(support_abilities::Stance::Solace));
+        .take_stance(support_abilities::Stance::Solace));
     assert!(saved.support_abilities.arm_retaliation());
-    assert!(saved.support_abilities.toggle_composure());
+    assert!(saved.support_abilities.compose());
     assert!(saved.support_abilities.arm_seal());
     assert!(saved
         .support_abilities
         .start_recast(support_abilities::Ability::Composure));
-    assert!(saved.support_abilities.store_heal_charge());
     assert!({
         let portable_data = saved.data_mut();
         portable_data.mnk_toolkit.adopt(portable_data.career, true)
@@ -314,7 +313,6 @@ fn jab7_save103_appends_every_pack_and_keeps_every_older_decoder() {
     );
     assert!(back.support_abilities.retaliating() && back.support_abilities.composed());
     assert!(back.support_abilities.seal_armed());
-    assert_eq!(back.support_abilities.solace_charges(), 1);
     assert_eq!(
         back.support_abilities
             .recast(support_abilities::Ability::Composure),

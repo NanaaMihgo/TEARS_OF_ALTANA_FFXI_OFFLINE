@@ -315,6 +315,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
     } else {
         super::magic_divisor(state, landing)
     };
+    state.spend_elemental_seal(native);
     let mut amount = 0;
     if divisor > 0 {
         amount = if let Some(stat) = impact.spell.stat() {

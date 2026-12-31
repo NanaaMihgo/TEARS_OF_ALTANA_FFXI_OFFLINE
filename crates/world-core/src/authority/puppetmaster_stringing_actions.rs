@@ -92,7 +92,7 @@ impl State {
                 .then_some("Independent Stringing study already adopted");
         }
         if !self.puppetmaster_stringing.adopted() {
-            return Some("Adopt independent Stringing study at Endracion first");
+            return Some("Starts by itself once you are out of combat");
         }
         if self.career.main() != Some(Job::Puppetmaster)
             || crate::melee_skills::career_level(self.career) < stringing::MIN_LEVEL
@@ -104,7 +104,7 @@ impl State {
             );
         }
         if !self.inventory.expanded() || !self.career.equipment_enabled() {
-            return Some("Adopt expanded campaign equipment first");
+            return Some("Starts by itself once you are out of combat");
         }
         match action {
             Action::Adopt => unreachable!("adoption handled before commission prerequisites"),

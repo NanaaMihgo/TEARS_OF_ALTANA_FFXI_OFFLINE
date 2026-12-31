@@ -70,7 +70,7 @@ impl State {
         let page = rg::page(site.at.zone, code)?;
         self.regime
             .is_some_and(|a| a.regime == page.regime && a.killed == [0; rg::MAX_SLOTS])
-            .then(|| "This regime is already under way".into())
+            .then(|| "Under way".into())
     }
 }
 
@@ -309,6 +309,7 @@ mod tests {
     fn the_right_monsters_count_and_completion_pays_and_clears() {
         let mut h = host(100);
         h.state.wallet = h.state.wallet.prepare();
+        h.state.side.tabs.repeat = false;
         let site = wn::site_for(100, rg::books()[0].id).unwrap();
         // Page 3: five Scarab Beetles and one Forest Funguar.
         assert!(choose(&mut h.state, site, wn::Choice::Regime(3)).unwrap());

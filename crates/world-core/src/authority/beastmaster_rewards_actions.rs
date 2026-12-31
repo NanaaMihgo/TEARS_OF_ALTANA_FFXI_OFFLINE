@@ -328,7 +328,7 @@ impl State {
             {
                 Some("Quested Axe study requires an earned level75 main Beastmaster")
             } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-                Some("Adopt weapon skills at your home job station first")
+                Some("Starts by itself once you are out of combat")
             } else if self.beastmaster_rewards.quested_weapon_skill() {
                 Some("Quested Axe study is already complete")
             } else if self

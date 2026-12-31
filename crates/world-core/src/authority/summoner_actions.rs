@@ -32,7 +32,7 @@ impl State {
             return Some(reason);
         }
         if !self.tactical.skills.enabled() || !self.party_battle.physical.enabled() {
-            return Some("Adopt shared attributes and combat rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         if summon == Summon::Odin && dragoon_actions::selected_target(self).is_none() {
             return Some("Select Odin's original living hostile target");
@@ -342,13 +342,10 @@ pub(super) fn tick(state: &mut State, moving: bool) -> Result<(), String> {
             state.magic.mana -= cost;
         }
     }
-    let gain = state
+    // The MP itself comes with the traits' pulse (`State::gear`).
+    let _ = state
         .summoner
         .refresh_pulse(state.career, state.health.hp > 0);
-    state.magic.mana = state
-        .magic
-        .mana
-        .saturating_add(gain.min(state.resource_caps().mp.saturating_sub(state.magic.mana)));
     avatar_actions::tick(state)?;
     reconcile(state)
 }

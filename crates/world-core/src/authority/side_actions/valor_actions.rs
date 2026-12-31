@@ -18,9 +18,9 @@ pub(super) fn page(state: &State, book: &rg::Book) -> Page {
     out.lines.push(format!("Tabs: {}", tabs.held));
     out.rows.push(Row::new(
         if tabs.repeat {
-            "Repeat a finished regime: yes"
+            "Repeat the regime when finished: on"
         } else {
-            "Repeat a finished regime: no"
+            "Repeat the regime when finished: off"
         },
         act(Act::Repeat),
     ));

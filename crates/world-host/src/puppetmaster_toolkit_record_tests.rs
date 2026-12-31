@@ -320,7 +320,7 @@ fn puppetmaster_toolkit_genuine_untrained_pdm_cannot_adopt_shared_rules_or_new_t
     let before = host.checkpoint();
     assert_eq!(
         host.state().puppetmaster_toolkit_blocker(),
-        Some("Adopt shared combat, control magic and status rules first")
+        Some("Starts by itself once you are out of combat")
     );
     assert!(!send(&mut host, Command::AdoptPuppetmasterToolkit));
     assert_eq!(before.clone(), host.checkpoint());

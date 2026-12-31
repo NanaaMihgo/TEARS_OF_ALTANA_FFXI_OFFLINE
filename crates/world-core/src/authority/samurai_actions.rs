@@ -64,7 +64,7 @@ impl State {
         }
         if a == Ability::BladeBash {
             if !self.party_battle.physical.enabled() {
-                return Some("Adopt physical melee before Blade Bash");
+                return Some("Starts by itself once you are out of combat");
             }
             if !two
                 || crate::melee_skills::weapon(self.inventory)

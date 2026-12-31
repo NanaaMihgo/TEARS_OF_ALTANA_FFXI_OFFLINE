@@ -98,6 +98,64 @@ use glam::Vec3Swizzles;
 pub(crate) fn squares_here(state: &PlayState) -> Option<world_core::map_grid::Grid> {
     world_core::map_grid::grid(world_core::quest_guide::here(state)?, state.player.position)
 }
+/// The map the player is on, in a zone of several: the maps show its floors
+/// and what stands on them only.
+pub(crate) fn section_here(state: &PlayState) -> Option<Section> {
+    let zone = world_core::quest_guide::here(state)?;
+    (world_core::map_grid::maps(zone).len() > 1)
+        .then(|| world_core::map_grid::map_at(zone, state.player.position))
+        .flatten()
+        .map(|map| Section {
+            zone,
+            map: map.section,
+        })
+}
+/// One map of a zone of several.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Section {
+    pub zone: u16,
+    pub map: u8,
+}
+impl Section {
+    pub(crate) fn holds(self, at: Vec3) -> bool {
+        world_core::map_grid::map_at(self.zone, at).is_some_and(|m| m.section == self.map)
+    }
+}
+/// The ground a map draws at `xz`: the highest under `probe`, on `section`
+/// where the zone has several maps.
+pub(crate) fn drawn_ground(
+    world: &world_core::collision::CollisionWorld,
+    section: Option<Section>,
+    xz: Vec2,
+    probe: f32,
+) -> Option<f32> {
+    match section {
+        Some(s) => world_core::map_grid::floor_on(world, s.zone, s.map, xz, probe),
+        None => world.ground(xz, probe).map(|hit| hit.height),
+    }
+}
+/// The extent of the walkable ground of one map of a zone.
+fn section_bounds(
+    world: &world_core::collision::CollisionWorld,
+    section: Section,
+) -> Option<(Vec2, Vec2)> {
+    const ACROSS: usize = 128;
+    let map = world_core::map_grid::maps(section.zone)
+        .iter()
+        .find(|m| m.section == section.map)?;
+    let (centre, span) = map.grid.frame();
+    let cell = span / ACROSS as f32;
+    let mut found: Option<(Vec2, Vec2)> = None;
+    for i in 0..ACROSS * ACROSS {
+        let at = Vec2::new((i % ACROSS) as f32 + 0.5, (i / ACROSS) as f32 + 0.5) * cell;
+        let at = centre - Vec2::splat(span / 2.) + at;
+        if drawn_ground(world, Some(section), at, f32::INFINITY).is_some() {
+            let (lo, hi) = found.unwrap_or((at, at));
+            found = Some((lo.min(at), hi.max(at)));
+        }
+    }
+    found.map(|(lo, hi)| (lo - cell / 2., hi + cell / 2.))
+}
 /// The map's lines on a round map showing `view` around `player`.
 fn grid(view: View, player: Vec3, map: world_core::map_grid::Grid) -> ui::modern::MapGrid {
     let (centre, span) = map.frame();
@@ -154,6 +212,8 @@ pub(crate) fn party_marks(
 
 /// An area as the level cache knows it: its ordinal and actor count.
 type LevelsKey = (u16, usize);
+/// A world as the extent cache knows it: its triangle count and the map.
+type BoundsKey = (usize, Option<Section>);
 
 #[derive(Default)]
 pub struct MinimapCache {
@@ -164,9 +224,11 @@ pub struct MinimapCache {
     /// Per cell: the ground height, or `None`.
     heights: Vec<Option<f32>>,
     shown: Option<Shown>,
+    /// The map of the zone it was sampled for.
+    section: Option<Section>,
     /// re896: the walkable ground's extent, found once per world (for the
-    /// triangle count it was found for).
-    bounds_of: Option<(usize, Option<(Vec2, Vec2)>)>,
+    /// triangle count and the map it was found for).
+    bounds_of: Option<(BoundsKey, Option<(Vec2, Vec2)>)>,
     /// The monsters' level range of the area shown, found once per area
     /// (its ordinal and actor count).
     levels_of: Option<(LevelsKey, Option<(u8, u8)>)>,
@@ -193,6 +255,7 @@ impl MinimapCache {
         world: &world_core::collision::CollisionWorld,
         centre: (i32, i32, i32),
         view: View,
+        section: Option<Section>,
     ) {
         let cell = view.cell();
         let (n, probe) = match view {
@@ -206,11 +269,12 @@ impl MinimapCache {
                 let x = ((centre.0 - half + (i % n) as i32) as f32 + 0.5) * cell;
                 // Row 0 is north (+z).
                 let z = ((centre.1 + half - (i / n) as i32) as f32 - 0.5) * cell;
-                world.ground(Vec2::new(x, z), probe).map(|hit| hit.height)
+                drawn_ground(world, section, Vec2::new(x, z), probe)
             })
             .collect();
         self.centre = Some(centre);
         self.view = Some(view);
+        self.section = section;
         self.shown = None;
         self.samples += 1;
     }
@@ -279,17 +343,30 @@ impl MinimapCache {
     }
     fn bounds(&mut self, state: &PlayState) -> Option<(Vec2, Vec2)> {
         let world = &state.collision;
-        if self
-            .bounds_of
-            .is_none_or(|(count, _)| count != world.triangle_count())
-        {
-            self.bounds_of = Some((world.triangle_count(), world.walkable_bounds()));
+        let key = (world.triangle_count(), section_here(state));
+        if self.bounds_of.is_none_or(|(of, _)| of != key) {
+            let bounds = key
+                .1
+                .and_then(|section| section_bounds(world, section))
+                .or_else(|| world.walkable_bounds());
+            self.bounds_of = Some((key, bounds));
         }
         self.bounds_of.and_then(|(_, b)| b)
     }
-    /// The original map's square the player stands in ("H-8").
+    /// The original map's square the player stands in ("H-8"; "Map 5 H-8"
+    /// in a zone of several maps).
     pub fn square(&self, state: &PlayState) -> Option<String> {
-        squares_here(state)?.square(state.player.position)
+        let zone = world_core::quest_guide::here(state)?;
+        let map = world_core::map_grid::map_at(zone, state.player.position)?;
+        let square = map.grid.square(state.player.position);
+        if world_core::map_grid::maps(zone).len() < 2 {
+            return square;
+        }
+        let number = map.number;
+        Some(square.map_or_else(
+            || format!("Map {number}"),
+            |square| format!("Map {number} {square}"),
+        ))
     }
 
     /// The round map for this frame at `range` (re896), with the area's
@@ -312,24 +389,27 @@ impl MinimapCache {
             View::Area(..) => 0.,
         };
         let cell = view.cell();
+        let section = section_here(state);
         let (rgba, player) = match view {
             View::Around(_) => {
                 let want = ((p.x / cell).floor() as i32, (p.z / cell).floor() as i32);
                 let resample = self.view != Some(view)
+                    || self.section != section
                     || self.centre.is_none_or(|(x, z, y)| {
                         (want.0 - x).abs() > CELLS as i32 / 2
                             || (want.1 - z).abs() > CELLS as i32 / 2
                             || (p.y - y as f32).abs() > 12.
                     });
                 if resample {
-                    self.sample(&state.collision, (want.0, want.1, p.y.floor() as i32), view);
+                    let centre = (want.0, want.1, p.y.floor() as i32);
+                    self.sample(&state.collision, centre, view, section);
                 }
                 (self.raster(want, p.y), None)
             }
             View::Area(c, _) => {
                 let at = ((c.x / cell).round() as i32, (c.y / cell).round() as i32);
-                if self.view != Some(view) {
-                    self.sample(&state.collision, (at.0, at.1, 0), view);
+                if self.view != Some(view) || self.section != section {
+                    self.sample(&state.collision, (at.0, at.1, 0), view, section);
                 }
                 let (x, y) = ui::modern::turned(turn, view.project(p, p));
                 (
@@ -382,6 +462,10 @@ impl MinimapCache {
             let (x, y) = ui::modern::turned(turn, view.project(p, npc.position));
             let (colour, target) = crate::local_map::npc_marker(state, npc.id);
             let target = target || state.guide_marks(npc.id);
+            // Those on another map of the zone are not on this one.
+            if !target && section.is_some_and(|s| !s.holds(npc.position)) {
+                continue;
+            }
             // An objective beyond the edge stays pinned to the rim.
             let Some((x, y)) = rim(x, y, target) else {
                 continue;
@@ -598,7 +682,7 @@ mod tests {
                     0,
                 ),
             };
-            cache.sample(&world, centre, view);
+            cache.sample(&world, centre, view, None);
             assert_eq!(cache.samples, i as u64 + 1);
             let raster = cache.raster((centre.0, centre.1), 0.);
             assert_eq!(raster.len(), CELLS * CELLS * 4);

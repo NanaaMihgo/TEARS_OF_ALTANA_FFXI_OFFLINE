@@ -156,7 +156,8 @@ impl State {
 
 /// The enspells, bar spells and other enhancing effects of a Red Mage last
 /// longer, and a White Mage's Regen gives more. ENGINE: it counts for every
-/// such effect on the party, for the effects keep no caster.
+/// such effect on the party, for the effects keep no caster; Composure's
+/// longer ones count for the player's own.
 pub(super) fn lengthen_effects(s: &mut State, pulses: &mut [(u16, u16); 7]) {
     let now = s.clock.ticks();
     s.job_point_holds();
@@ -169,19 +170,35 @@ pub(super) fn lengthen_effects(s: &mut State, pulses: &mut [(u16, u16); 7]) {
                 s.corsair_roll
                     .strength(crate::corsair_rolls::Effect::EnhancingDuration),
             );
-    if more > 0 {
-        s.real_magic.effects.lengthen(more, now);
+    let composed = s.support_abilities.composed();
+    if more > 0 || composed {
+        let more = |own_actor: bool, own: u32| {
+            if composed && own_actor {
+                more + crate::support_abilities::composure_more(own + more)
+            } else {
+                more
+            }
+        };
         s.real_magic
-            .additional
             .effects
-            .lengthen(|r| r.actor <= 6 && r.spell < 204, more, now);
+            .lengthen(|actor, own| more(actor == 0, own), now);
+        s.real_magic.additional.effects.lengthen(
+            |r| r.actor <= 6 && r.spell < 204,
+            |actor, own| more(actor == 0, own),
+            now,
+        );
+        let skin = crate::stoneskin::DURATION;
+        s.party_battle
+            .absorption
+            .lengthen(skin, more(true, skin.into()), now);
     }
     let more = 60 * u32::from(s.merit("elemental_debuff_duration"));
     if more > 0 {
-        s.real_magic
-            .additional
-            .effects
-            .lengthen(|r| (235..=240).contains(&r.spell), more, now);
+        s.real_magic.additional.effects.lengthen(
+            |r| (235..=240).contains(&r.spell),
+            |_, _| more,
+            now,
+        );
     }
     let regen = s.merit("regen_effect");
     for (hp, _) in pulses.iter_mut().filter(|p| regen > 0 && p.0 > 0) {

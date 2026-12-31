@@ -198,7 +198,7 @@ fn kind(s: Spell) -> usize {
         _ => panic!("not a support effect"),
     }
 }
-fn is_enspell(s: Spell) -> bool {
+pub(crate) fn is_enspell(s: Spell) -> bool {
     matches!(
         s,
         Spell::Enfire
@@ -430,10 +430,26 @@ impl Effects {
     }
     /// `more` ticks on top of an effect's own duration, given back a tick at a
     /// time (`crate::ability_wait::held`), so a record holds ordinary values.
-    pub(crate) fn lengthen(&mut self, more: u32, now: u64) {
-        for b in self.buffs.iter_mut().flatten() {
-            if let Some(s) = b.spell {
-                crate::ability_wait::hold(&mut b.remaining, duration(s), more, now);
+    /// `more` works it out from the actor and the effect's own duration.
+    pub(crate) fn lengthen(&mut self, more: impl Fn(usize, u32) -> u32, now: u64) {
+        for (actor, row) in self.buffs.iter_mut().enumerate() {
+            for b in row {
+                if let Some(s) = b.spell {
+                    let own = duration(s);
+                    crate::ability_wait::hold(&mut b.remaining, own, more(actor, own), now);
+                }
+            }
+        }
+        for spell in crate::expansion_magic::SPELLS {
+            let own = crate::expansion_magic::duration(spell);
+            let Some(slot) = crate::expansion_magic::overlay(spell).filter(|_| own > 0) else {
+                continue;
+            };
+            for (actor, row) in self.overlay.iter_mut().enumerate() {
+                let left = &mut row[slot];
+                if *left <= own {
+                    crate::ability_wait::hold(left, own, more(actor, own), now);
+                }
             }
         }
     }

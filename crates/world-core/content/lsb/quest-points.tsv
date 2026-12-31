@@ -376,3 +376,18 @@
 262	01106236	Castoff_Point_5	Castoff Point	380.000	0.800	-145.000	LandSandBoat 01106237
 174	010ae175	qm5	???	-29.195	-22.159	-183.716	LandSandBoat 010ae175
 120	010781e7	Tiger_Bones	Tiger Bones	665.245	-8.736	-380.112	LandSandBoat 010781eb
+# The objects that call a quest's monsters (quest-chains.tsv, `call` rows).
+173	010ad19e	qm2	???	-206.819	-9.909	176.239	LandSandBoat 010ad1a2
+196	010c4175	qm4	???	-177.553	-0.418	371.719	LandSandBoat 010c4176
+143	0108f1ac	qm_talekeeper	???	15.312	-32.406	-93.543	LandSandBoat 0108f1b0
+127	0107f04b	qm_talekeeper	???	212.781	3.232	-76.910	LandSandBoat 0107f04c
+193	010c11b0	qm4	???	12.000	32.120	164.000	LandSandBoat 010c11b1
+193	010c11b1	qm5	???	-94.137	-28.391	-70.906	LandSandBoat 010c11b2
+193	010c11b2	qm6	???	-131.790	-27.880	-246.722	LandSandBoat 010c11b3
+105	0106920a	qm2	???	145.373	16.462	-548.560	LandSandBoat 01069210; the next ??? row (01069209 is world_core::cop_missions')
+197	010c5151	qm9	???	-26.488	-11.149	122.158	LandSandBoat 010c5152
+24	0101814c	qm_hard_days_knight	???	-38.605	-9.022	-290.700	LandSandBoat 0101814d
+159	0109f1c8	Stone_Picture_Frame_QoT	Stone Picture Frame	80.000	-2.000	-39.637	LandSandBoat 0109f1c9
+198	010c6209	Fossil_Rock_9	Fossil Rock	-91.281	13.600	-104.974	LandSandBoat 010c620a; the ninth Fossil_Rock (numbered here)
+29	0101d0c6	Spatial_Displacement_16	Spatial Displacement	385.660	49.820	693.670	LandSandBoat 0101d0c7; numbered here
+160	010a01e6	_4ge	Altar of Rancor	119.250	12.904	-319.789	LandSandBoat 010a01e7

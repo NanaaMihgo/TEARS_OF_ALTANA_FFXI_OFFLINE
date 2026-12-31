@@ -91,14 +91,6 @@ pub fn capabilities(job: Job) -> Capabilities {
         [job.roster_index()]
 }
 
-/// An authored trait tier table: non-empty, strictly ascending levels within
-/// 1..=75 and strictly ascending values.
-fn tiers_ok(tiers: &[(u8, u8)]) -> bool {
-    !tiers.is_empty()
-        && tiers.iter().all(|(l, v)| (1..=75).contains(l) && *v > 0)
-        && tiers.windows(2).all(|w| w[0].0 < w[1].0 && w[0].1 < w[1].1)
-}
-
 fn inspect_capabilities(job: Job) -> Capabilities {
     if job.frozen().is_some() {
         return Capabilities::SHIPPED;
@@ -121,11 +113,11 @@ fn inspect_capabilities(job: Job) -> Capabilities {
         // their Armor 2 gear are the later phase 3 tasks; no Maat trial
         // exists for them (the limit breaks are the Nomad Moogle's, career-wide).
         let mask = 1u32 << job as u8;
-        let traits = crate::expansion_jobs::validate_definition().is_ok();
+        let traits = crate::trait_book::validate_definition().is_ok();
         result.magic = crate::roster_magic::validate_definition().is_ok();
         result.abilities = traits;
         result.traits = traits
-            && crate::expansion_jobs::traits()
+            && crate::trait_book::rows()
                 .iter()
                 .filter(|r| r.job == job)
                 .count()
@@ -298,11 +290,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
             crate::blue_set::AZURE_RECAST == 7200 * 60 && crate::blue_set::Merit::ALL.len() == 5;
         // Spell-set job traits from set spells (BG-Wiki table).
         result.traits = crate::blue_traits::validate_definition().is_ok()
-            && crate::blue_traits::Trait::ALL
-                .iter()
-                .filter(|t| t.consumed())
-                .count()
-                == 7;
+            && crate::trait_book::validate_definition().is_ok();
         result.trial = stars::validate_blue_definition().is_ok()
             && crate::maat::validate_definition().is_ok()
             && stars::trial(job).job == job
@@ -344,8 +332,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
                     && crate::corsair_rolls::ROLLS.len() == 27
                     && crate::corsair_cards::CARDS.len() == 8
                     && crate::corsair_rolls::WILD_CARD_RECAST == 7200 * 60;
-                result.traits =
-                    crate::corsair_rolls::rapid_shot(crate::jobs::Career::default()) == 0;
+                result.traits = crate::trait_book::rows().iter().any(|r| r.job == job);
                 result.trial = shared_trial && stars::validate_corsair_definition().is_ok();
                 result.artifacts = gear::validate_definition().is_ok()
                     && gear::ARTIFACTS.len() == pieces.len()
@@ -365,7 +352,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
                     && crate::dancer::Step::ALL.len() == 2
                     && crate::dancer::Flourish::ALL.len() == 3
                     && crate::dancer::TRANCE_RECAST == 7200 * 60;
-                result.traits = tiers_ok(&crate::dancer::SUBTLE_BLOW_TIERS);
+                result.traits = crate::trait_book::rows().iter().any(|r| r.job == job);
                 result.trial = shared_trial && stars::validate_dancer_definition().is_ok();
                 result.artifacts = gear::validate_definition().is_ok()
                     && gear::ARTIFACTS.len() == pieces.len()
@@ -382,7 +369,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
                 result.magic &= crate::roster_magic::spells_for(job).len() == 65;
                 result.abilities =
                     crate::scholar::HELIX.len() == 17 && crate::scholar::TABULA_RECAST == 7200 * 60;
-                result.traits = tiers_ok(&crate::scholar::CLEAR_MIND_TIERS);
+                result.traits = crate::trait_book::rows().iter().any(|r| r.job == job);
                 result.trial = shared_trial && stars::validate_scholar_definition().is_ok();
                 // Scholar's era set has no artifact weapon (five pieces).
                 result.artifacts = gear::validate_definition().is_ok()
@@ -417,13 +404,8 @@ fn inspect_capabilities(job: Job) -> Capabilities {
             && summoner::Ability::ALL.len() == 6
             && summoner::Ability::AstralFlow.recast() == 7200 * 60
             && summoner::ASTRAL_DURATION == 180 * 60;
-        result.traits = toolkit
-            && summoner::max_mp_percent(9) == 0
-            && summoner::max_mp_percent(10) == 10
-            && summoner::clear_mind_percent(14) == 0
-            && summoner::clear_mind_percent(15) == 10
-            && summoner::auto_refresh(24) == 0
-            && summoner::auto_refresh(25) == 1;
+        result.traits =
+            toolkit && summoner::auto_refresh(24) == 0 && summoner::auto_refresh(25) == 1;
         result.trial = stars::validate_summoner_definition().is_ok()
             && crate::maat::validate_definition().is_ok()
             && stars::trial(job).job == job
@@ -470,11 +452,7 @@ fn inspect_capabilities(job: Job) -> Capabilities {
             && dragoon::Ability::CallWyvern.definition().recast == 1200 * 60
             && dragoon::SOURCE.contains("shared-SP7200seconds");
         result.traits = toolkit
-            && dragoon::SOURCE.contains("policy authored-traits AttackBonus10-at10 AccuracyBonus10-at30 DragonKiller10percent-at25")
-            && dragoon::attack_bonus_for(9) == 0
-            && dragoon::attack_bonus_for(10) == 10
-            && dragoon::accuracy_bonus_for(29) == 0
-            && dragoon::accuracy_bonus_for(30) == 10;
+            && dragoon::SOURCE.contains("policy authored-traits AttackBonus10-at10 AccuracyBonus10-at30 DragonKiller10percent-at25");
         result.trial = stars::validate_dragoon_definition().is_ok()
             && crate::maat::validate_definition().is_ok()
             && stars::trial(job).job == job

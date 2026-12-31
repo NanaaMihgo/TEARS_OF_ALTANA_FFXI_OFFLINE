@@ -1031,12 +1031,16 @@ pub fn cue(choice: &Choice, zone: u16, actor: u32, facts: &Facts, serial: u64) -
 /// [`resolve_line`] checks the owned line against. `None` when the actor
 /// has no such text choice or LandSandBoat quotes nothing for it.
 pub fn quote(actor: u32, message: u32) -> Option<(&'static str, u32)> {
-    talk(actor)?.choices().find_map(|c| match c.talk {
-        Talk::Text { message: m } if m == message && !c.retail.trim().is_empty() => {
-            Some((c.retail, c.offset))
-        }
-        _ => None,
-    })
+    let said = talk(actor).and_then(|t| {
+        t.choices().find_map(|c| match c.talk {
+            Talk::Text { message: m } if m == message && !c.retail.trim().is_empty() => {
+                Some((c.retail, c.offset))
+            }
+            _ => None,
+        })
+    });
+    // An object that calls a quest's monsters.
+    said.or_else(|| crate::quest_log::call_quote(actor, message))
 }
 
 /// Where the owned line of a talk is on this install ([`resolve_line`]).

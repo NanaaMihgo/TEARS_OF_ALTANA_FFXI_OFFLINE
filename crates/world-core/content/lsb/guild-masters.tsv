@@ -1,0 +1,20 @@
+# FFXI New Engine: LandSandBoat guild masters.
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# f07e73a86be44b5c8728159c4bdcf63285b922a9 (2026-11-17), scripts/globals/hobbies/crafting/guild_master.lua (npcTable).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
+# that data only (no code).
+# Modified: only each guild master's zone, name, guild and talk event are
+# kept, in tab-separated rows by guild.
+# The talk event is owned; the next event number answers the rank test item.
+# world_core::crafting reads it.
+# Columns: guild (0 Fishing .. 8 Cooking, LandSandBoat xi.guild)  zone  name  event
+0	240	Thubu Parohren	10009
+1	231	Cheupirudaux	621
+2	231	Mevreauche	626
+2	237	Ghemp	101
+3	235	Reinberta	300
+4	241	Ponono	10011
+5	230	Faulpie	648
+6	241	Peshi Yohnts	10016
+7	234	Abd-al-Raziq	120
+8	238	Piketo-Puketo	10013

@@ -741,7 +741,7 @@ mod tests {
     }
 
     fn armed(job: crate::jobs::Job, level: u8, item: Item) -> (Career, Bag, bool) {
-        let c = crate::post75_traits::career_at(job, level);
+        let c = crate::trait_book::career_at(job, level);
         let mut bag = Bag::default();
         bag.enable_loadout(c, crate::journey::Journey::Available)
             .unwrap();
@@ -816,7 +816,7 @@ mod tests {
         let mut low = back;
         assert!(!low.restore_beside_weapon(
             Item::SturdyAxe,
-            crate::post75_traits::career_at(Job::Warrior, 74),
+            crate::trait_book::career_at(Job::Warrior, 74),
             journey
         ));
         assert_eq!(low.weapon, None);
@@ -887,7 +887,7 @@ mod tests {
     #[test]
     fn a_kept_ranged_weapon_takes_the_ranged_slot() {
         use crate::jobs::Job;
-        let c = crate::post75_traits::career_at(Job::Ranger, 75);
+        let c = crate::trait_book::career_at(Job::Ranger, 75);
         let mut bag = Bag::default();
         bag.enable_loadout(c, crate::journey::Journey::Available)
             .unwrap();
@@ -907,7 +907,7 @@ mod tests {
             (Skill::Marksmanship, 40 + bullet.damage, 600)
         );
         // Below its level: refused.
-        let low = crate::post75_traits::career_at(Job::Ranger, 70);
+        let low = crate::trait_book::career_at(Job::Ranger, 70);
         let mut b = Bag::default();
         b.enable_loadout(low, crate::journey::Journey::Available)
             .unwrap();
@@ -916,7 +916,7 @@ mod tests {
         assert!(bag.add(Item::StormFife, 1));
         // The fife is a Bard's.
         assert!(!bag.equip_slot(Slot::Range, Some(Item::StormFife), c));
-        let bard = crate::post75_traits::career_at(Job::Bard, 75);
+        let bard = crate::trait_book::career_at(Job::Bard, 75);
         let mut bag = Bag::default();
         bag.enable_loadout(bard, crate::journey::Journey::Available)
             .unwrap();

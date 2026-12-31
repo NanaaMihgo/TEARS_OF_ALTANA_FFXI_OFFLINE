@@ -373,6 +373,7 @@ impl PlayState {
             .selected_target
             .ok_or("You have no target to lock onto.")?;
         self.camera_lock = Some(id);
+        self.chosen_lock = Some(id);
         self.refresh_camera_lock();
         if self.camera_lock.is_none() {
             return Err("That target is out of the camera lock's reach.".into());

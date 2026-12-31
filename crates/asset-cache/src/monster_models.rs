@@ -534,6 +534,27 @@ mod tests {
             assert_eq!(rig.identity().unwrap(), row.identity, "{name}");
         }
     }
+
+    /// Every monster a quest calls is drawn: with a rig of its own row or its
+    /// name's, or dressed as a person (`world_core::lsb_npcs::appearance`).
+    #[test]
+    fn every_quest_monster_has_a_body() {
+        let rows = table().unwrap();
+        let bare: Vec<String> = world_core::quest_spawns::table()
+            .unwrap()
+            .iter()
+            .filter(|s| matches!(s.caller, world_core::quest_spawns::Caller::Quest(..)))
+            .filter(|s| {
+                lookup(&rows, &format!("entity:{:08x}", s.id))
+                    .or_else(|| lookup(&rows, &s.name))
+                    .is_none()
+                    && world_core::lsb_npcs::appearance(s.id).is_none()
+            })
+            .map(|s| format!("{} {:#010x}", s.name, s.id))
+            .collect();
+        assert!(bare.is_empty(), "{bare:#?}");
+    }
+
     #[test]
     fn species_models_are_the_landsandboat_rows_and_resolve_by_identity() {
         let rows = table().unwrap();

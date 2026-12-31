@@ -321,6 +321,23 @@ mod tests {
         }
     }
 
+    /// The charges stand under the item's own help, and under the engine's
+    /// lines when there is no record.
+    #[test]
+    fn an_items_note_follows_its_help() {
+        let info = |note: Option<&str>| crate::field::ItemInfo {
+            item: None,
+            label: "Band".into(),
+            lines: vec!["A ring.".into()],
+            note: note.map(Into::into),
+        };
+        assert_eq!(info(None).help(None), ["A ring."]);
+        assert_eq!(
+            info(Some("Charges 2/3")).help(None),
+            ["A ring.", "Charges 2/3"]
+        );
+    }
+
     #[test]
     fn equipment_help_has_slot_races_description_and_level_jobs() {
         let cap = entry(ItemKind::Armor, "DEF:2");

@@ -7,7 +7,7 @@ impl State {
             return Some("Puppetmaster timed attachment circuits already adopted");
         }
         if !self.puppetmaster_feedback.adopted() {
-            return Some("Adopt Puppetmaster decisions and feedback first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.puppetmaster_rewards.starter_earned() {
             return Some("Earn the starter automaton before adopting timed attachment circuits");

@@ -5,7 +5,6 @@
 //! nonzero physical impact, and pass actual damage to Blood Weapon. Neither a
 //! preview nor a refused request spends HP. Paid timers survive effect cleanup.
 use crate::jobs::{Career, Job};
-use crate::post75_traits::{self, id};
 
 pub const SOURCE: &str = include_str!("../content/campaign/dark-knight.txt");
 pub const RECORD_SIZE: usize = 96;
@@ -448,8 +447,11 @@ impl State {
             return Sacrifice::default();
         }
         let cost = (hp / 10).max(1).min(hp - 1);
+        // Stalwart Soul lowers the price, not the damage.
+        let less = crate::trait_book::value(c, crate::trait_book::id::STALWART_SOUL).min(100);
+        let price = (u32::from(cost) * u32::from(100 - less) / 100).max(1) as u16;
         Sacrifice {
-            hp_cost: cost,
+            hp_cost: price,
             bonus_damage: if c.main() == Some(Job::DarkKnight) {
                 cost
             } else {
@@ -534,15 +536,11 @@ impl State {
             damage
         }
     }
-    pub fn arcana_intimidation(self, c: Career, arcana: bool) -> u8 {
-        if !arcana {
-            0
+    pub fn arcana_intimidation(self, arcana: bool) -> u8 {
+        if arcana && self.active(Ability::ArcaneCircle) {
+            25
         } else {
-            arcana_killer(c).max(if self.active(Ability::ArcaneCircle) {
-                25
-            } else {
-                0
-            })
+            0
         }
     }
     /// Call only after an eligible dark cast has been accepted and paid. Capture
@@ -642,7 +640,14 @@ impl State {
     /// A merit's cut of a recast that has just begun
     /// (`crate::ability_wait::begin`).
     pub(crate) fn shorten(&mut self, a: Ability, less: u32) {
-        crate::ability_wait::begin(&mut self.recasts[a.index()], a.definition().recast, less);
+        let d = a.definition();
+        crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, less);
+    }
+    /// The abilities' waits of today (`crate::ability_wait::today`).
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            self.shorten(a, 0);
+        }
     }
     fn validate_record(self) -> Result<(), String> {
         for ability in Ability::EVERY {
@@ -738,71 +743,9 @@ fn eye_max_hp(base: u16) -> u16 {
     scale(base, 85).max(u16::from(base > 0))
 }
 
-/// Flat points, not a percentage. The consumer chooses max(main, support) once.
-/// Above 75 the retail tiers (LandSandBoat's own values, as these) apply.
-pub fn attack_bonus_for(job: Job, level: u8) -> u16 {
-    if job != Job::DarkKnight {
-        return 0;
-    }
-    let to_75 = [(10, 10), (30, 22), (50, 35), (70, 48)]
-        .into_iter()
-        .filter(|(minimum, _)| level >= *minimum)
-        .map(|(_, bonus)| bonus)
-        .max()
-        .unwrap_or(0);
-    post75_traits::retail_or(id::ATTACK_BONUS, job, level, to_75)
-}
-pub fn attack_bonus(c: Career) -> u16 {
-    attack_bonus_for(Job::DarkKnight, level(c, false))
-}
-/// The authored 20% per tier; above 75 continued by the retail rise.
-pub fn paralysis_resistance_for(job: Job, level: u8) -> u8 {
-    if job != Job::DarkKnight {
-        return 0;
-    }
-    let base = [20, 40, 60, 75]
-        .into_iter()
-        .filter(|minimum| level >= *minimum)
-        .count() as u8
-        * 20;
-    post75_traits::scaled_percent(id::RESIST_PARALYZE, job, level, base)
-}
-pub fn paralysis_resistance(c: Career) -> u8 {
-    paralysis_resistance_for(Job::DarkKnight, level(c, false))
-}
-pub fn arcana_killer_for(job: Job, level: u8) -> u8 {
-    if job == Job::DarkKnight && level >= 25 {
-        post75_traits::scaled_percent(id::ARCANA_KILLER, job, level, 10)
-    } else {
-        0
-    }
-}
-pub fn arcana_killer(c: Career) -> u8 {
-    arcana_killer_for(Job::DarkKnight, level(c, false))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Levels 76-99: the retail tiers continue the families (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let drk = Job::DarkKnight;
-        let atk = |l| attack_bonus_for(drk, l);
-        assert_eq!(
-            [atk(75), atk(76), atk(83), atk(91), atk(99)],
-            [48, 60, 72, 84, 96]
-        );
-        assert_eq!(attack_bonus(post75_traits::career_at(drk, 99)), 96);
-        assert_eq!(paralysis_resistance_for(drk, 80), 80);
-        assert_eq!(paralysis_resistance_for(drk, 81), 96);
-        assert_eq!(paralysis_resistance(post75_traits::career_at(drk, 81)), 96);
-        assert_eq!(arcana_killer_for(drk, 85), 10);
-        assert_eq!(arcana_killer_for(drk, 86), 12);
-        assert_eq!(arcana_killer(post75_traits::career_at(drk, 99)), 12);
-        assert_eq!(attack_bonus_for(Job::Warrior, 99), 0);
-    }
 
     fn career(job: Job, level: u8) -> Career {
         let mut career =
@@ -863,10 +806,6 @@ mod tests {
             ..bomb
         })));
         assert!(!is_arcana(None));
-        assert_eq!(attack_bonus_for(Job::DarkKnight, 29), 10);
-        assert_eq!(attack_bonus_for(Job::DarkKnight, 30), 22);
-        assert_eq!(attack_bonus_for(Job::DarkKnight, 75), 48);
-        assert_eq!(attack_bonus_for(Job::Warrior, 75), 0);
         assert!(Merits {
             dark_seal: 6,
             ..Default::default()
@@ -1040,9 +979,8 @@ mod tests {
         assert_eq!(state.enmity(career, 100, merits), 50);
         assert_eq!(state.physical_against_arcana(100, true), 115);
         assert_eq!(state.physical_against_arcana(100, false), 100);
-        assert_eq!(state.arcana_intimidation(career, true), 25);
-        assert_eq!(state.arcana_intimidation(career, false), 0);
-        assert_eq!(paralysis_resistance(career), 80);
+        assert_eq!(state.arcana_intimidation(true), 25);
+        assert_eq!(state.arcana_intimidation(false), 0);
     }
     #[test]
     fn shared_special_payment_survives_travel_death_job_change_and_reload() {

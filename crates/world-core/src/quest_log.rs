@@ -296,6 +296,52 @@ pub struct Step {
     /// A Vigil weapon the step asks for with all its weapon skill points
     /// (`myth` row, Unlocking a Myth).
     pub myth: Option<Myth>,
+    /// What calls the monster of a defeat step (`call` row); `None`: it
+    /// stands while the step is next.
+    pub call: Option<Call>,
+}
+
+/// A `call` row: the object whose examining calls the monsters of the
+/// defeat steps before it, all together.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Call {
+    /// The object, in the step's zone (a point of `quest-points.tsv`).
+    pub target: String,
+    /// The monsters: those of this step and of the defeat steps after it of
+    /// the same call, then the row's extra ones. Beaten in any order.
+    pub foes: Vec<u32>,
+    /// The defeat steps done once all have fallen, this one among them.
+    pub steps: usize,
+    /// Items that must be held, and whether the object takes them.
+    pub trade: Vec<(u16, u16)>,
+    pub taken: bool,
+    /// The object is examined again once all have fallen, and only that
+    /// moves the quest on.
+    pub again: bool,
+    /// The owned line the call shows: LandSandBoat's quote of it, the
+    /// message number to look near and the offset from the quoted line.
+    pub line: Option<(u32, String, u32)>,
+}
+impl Call {
+    /// The bits of the step's count (`Ledger::count`): called; the items
+    /// handed over; from [`Self::FALLEN`] on, one for each foe that fell.
+    const CALLED: u32 = 1;
+    const PAID: u32 = 2;
+    const FALLEN: u32 = 2;
+
+    pub fn called(&self, count: u32) -> bool {
+        count & Self::CALLED != 0
+    }
+    pub fn paid(&self, count: u32) -> bool {
+        count & Self::PAID != 0
+    }
+    pub fn fell(&self, count: u32, n: usize) -> bool {
+        count >> (Self::FALLEN + n as u32) & 1 != 0
+    }
+    /// Whether all have fallen.
+    pub fn won(&self, count: u32) -> bool {
+        self.called(count) && (0..self.foes.len()).all(|n| self.fell(count, n))
+    }
 }
 
 /// One hand-over of an `either` row: `item` x count joined by `+`, with
@@ -449,6 +495,35 @@ pub fn point(zone: u16, id: u32) -> Option<&'static Point> {
     points().iter().find(|p| p.zone == zone && p.id == id)
 }
 
+/// Where a point is talked to on `world`: its spot on the floor. ENGINE: one
+/// that hangs over the floor, or lies in a wall or a pool without any (a
+/// lamp, a door, a well), is met at the nearest floor of its height within a
+/// few steps, or else on the floor under it. `None` where neither is.
+pub fn stand(world: &crate::collision::CollisionWorld, at: [f32; 3]) -> Option<glam::Vec3> {
+    /// Metres up and down that are its own floor.
+    const LEVEL: f32 = 2.;
+    /// Metres it may hang over the floor.
+    const HANGS: f32 = 8.;
+    let at = glam::Vec3::new(at[0], -at[1], at[2]);
+    let floor = |xz: glam::Vec2, under: f32| {
+        world
+            .ground(xz, at.y + LEVEL)
+            .filter(|g| at.y - g.height <= under)
+            .map(|g| glam::Vec3::new(xz.x, g.height, xz.y))
+    };
+    let own = glam::Vec2::new(at.x, at.z);
+    floor(own, LEVEL)
+        .or_else(|| {
+            (1..=8)
+                .flat_map(|ring| (0..16).map(move |turn| (ring, turn)))
+                .find_map(|(ring, turn)| {
+                    let way = glam::Vec2::from_angle(turn as f32 * std::f32::consts::TAU / 16.);
+                    floor(own + way * ring as f32 * 0.5, LEVEL)
+                })
+        })
+        .or_else(|| floor(own, HANGS))
+}
+
 pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
     let mut out: Vec<Chain> = Vec::new();
     for (n, line) in source.lines().enumerate() {
@@ -573,6 +648,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.len() >= 200 {
@@ -607,6 +683,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a hunt before a quest"))?;
                 // The first step begins the quest at a resident or point.
@@ -649,6 +726,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if chain.steps.is_empty() || step.rainbow.is_empty() || step.trade.len() != 1 {
@@ -706,6 +784,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 });
             }
             ("reward", 3) => {
@@ -776,6 +855,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 if f[2].is_empty() || chain.steps.is_empty() {
@@ -877,6 +957,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     either: Vec::new(),
                     amass: None,
                     party: None,
+                    call: None,
                 };
                 let chain = out.last_mut().ok_or_else(|| at("a step before a quest"))?;
                 // The first step begins the quest at a resident or point,
@@ -1072,6 +1153,65 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 step.myth = Some(myth);
             }
+            ("call", 8) => {
+                let hunts = num(f[2], 10)? as usize;
+                let (items, taken) = match f[3].strip_prefix("hold:") {
+                    Some(held) => (held, false),
+                    None => (f[3], true),
+                };
+                let trade: Vec<(u16, u16)> = pairs(items, 'x')?
+                    .into_iter()
+                    .map(|(i, c)| (i as u16, c as u16))
+                    .collect();
+                let again = match f[4] {
+                    "again" => true,
+                    "-" => false,
+                    _ => return Err(at("call row")),
+                };
+                let line = match f[5].split_once('+') {
+                    None if f[5] == "-" => None,
+                    Some((n, offset)) if !f[6].is_empty() && f[6] != "-" => {
+                        Some((num(n, 65535)?, f[6].to_string(), num(offset, 100)?))
+                    }
+                    _ => return Err(at("call row's line")),
+                };
+                let more: Vec<u32> = match f[7] {
+                    "-" => Vec::new(),
+                    ids => ids
+                        .split(' ')
+                        .map(|i| num(i, u32::MAX))
+                        .collect::<Result<_, _>>()?,
+                };
+                let steps = out
+                    .last_mut()
+                    .map(|c| &mut c.steps)
+                    .filter(|s| hunts > 0 && s.len() > hunts && !f[1].is_empty())
+                    .ok_or_else(|| at("a call after its hunt rows"))?;
+                let first = steps.len() - hunts;
+                let zone = steps[first].zone;
+                let mut foes: Vec<u32> = Vec::new();
+                for s in &steps[first..] {
+                    match s.monster {
+                        Some(m) if s.zone == zone && s.call.is_none() => foes.push(m),
+                        _ => return Err(at("a call after its hunt rows")),
+                    }
+                }
+                foes.extend(more);
+                if foes.len() > 16 {
+                    return Err(at("call row"));
+                }
+                for (n, s) in steps[first..].iter_mut().enumerate() {
+                    s.call = Some(Call {
+                        target: f[1].replace('_', " "),
+                        foes: foes[n..].to_vec(),
+                        steps: hunts - n,
+                        trade: trade.clone(),
+                        taken,
+                        again,
+                        line: line.clone(),
+                    });
+                }
+            }
             ("mythic", 2) => {
                 let ws = num(f[1], 65535)? as u16;
                 let chain = out
@@ -1211,6 +1351,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 .chain(s.either.iter().flat_map(|e| &e.trade))
                 .map(|(i, _)| *i)
                 .chain(s.amass.iter().flat_map(|a| &a.items).map(|(i, _)| *i))
+                .chain(s.call.iter().flat_map(|c| &c.trade).map(|(i, _)| *i))
                 .collect()
         };
         if c.steps.iter().flat_map(asked).any(|i| {
@@ -1364,6 +1505,8 @@ pub fn message_items() -> Vec<u32> {
         .chain(handed)
         .filter(|p| (256..65536).contains(p))
         .chain(crate::lsb_talk::message_items())
+        // The guild masters' rank test items (some under 256).
+        .chain(crate::crafting::test_items().map(u32::from))
         .collect();
     out.sort_unstable();
     out.dedup();
@@ -1683,6 +1826,80 @@ pub struct Page {
     pub body: String,
 }
 
+/// The point `name` of `zone` as a task names it: "the ??? in Korroloka
+/// Tunnel (map 5, K-8)".
+fn point_words(zone: u16, name: &str) -> String {
+    let area = crate::warp_network::area_name(zone).unwrap_or("its area");
+    let point = points().iter().find(|p| p.zone == zone && p.name == name);
+    let shown = point.map_or(name, |p| p.shown.as_str());
+    let place = point.and_then(|p| {
+        let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+        crate::map_grid::about(zone, at)
+    });
+    match place {
+        Some(place) => format!("the {shown} in {area} ({place})"),
+        None => format!("the {shown} in {area}"),
+    }
+}
+
+/// What a step whose monsters are called asks for now.
+fn call_task(step: &Step, call: &Call, count: u32, held: &impl Fn(u16) -> u16) -> String {
+    let point = point_words(step.zone, &call.target);
+    if call.won(count) {
+        return format!("examine {point} again");
+    }
+    let mut names: Vec<(String, usize)> = Vec::new();
+    for (n, foe) in call.foes.iter().enumerate() {
+        if call.fell(count, n) {
+            continue;
+        }
+        let name = crate::quest_spawns::spawn(*foe)
+            .map_or_else(|| step.target.clone(), |s| s.name.clone());
+        match names.iter_mut().find(|(k, _)| *k == name) {
+            Some((_, c)) => *c += 1,
+            None => names.push((name, 1)),
+        }
+    }
+    let foes = names
+        .iter()
+        .map(|(name, n)| match n {
+            1 => name.clone(),
+            n => format!("{name} x{n}"),
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    if call.called(count) {
+        return format!("defeat {foes} at {point}");
+    }
+    let wants: Vec<String> = call
+        .trade
+        .iter()
+        .filter(|_| !call.paid(count))
+        .map(|(i, c)| format!("{} {} / {c}", item_name(*i), held(*i).min(*c)))
+        .collect();
+    let with = if wants.is_empty() {
+        String::new()
+    } else {
+        format!(", with {}", wants.join(", "))
+    };
+    format!("examine {point}{with}, which calls {foes}")
+}
+
+/// The line LandSandBoat quotes for message `message` of point `actor`'s
+/// call, and its offset (`crate::lsb_talk::quote`).
+pub fn call_quote(actor: u32, message: u32) -> Option<(&'static str, u32)> {
+    let point = points().iter().find(|p| p.id == actor)?;
+    chains()
+        .iter()
+        .flat_map(|c| &c.steps)
+        .filter(|s| s.zone == point.zone)
+        .filter_map(|s| s.call.as_ref())
+        .filter(|c| c.target == point.name)
+        .filter_map(|c| c.line.as_ref())
+        .find(|(m, _, _)| *m == message)
+        .map(|(_, quote, offset)| (quote.as_str(), *offset))
+}
+
 /// The journal's pages: fame and key items, then each begun quest. `held`
 /// counts a craft item in the bag or satchel.
 pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
@@ -1822,6 +2039,12 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
                         body = format!(
                             "Active\n\nNext: defeat {shown} in {}",
                             crate::warp_network::area_name(step.zone).unwrap_or("its area"),
+                        );
+                    }
+                    if let Some(call) = &step.call {
+                        body = format!(
+                            "Active\n\nNext: {}",
+                            call_task(step, call, ledger.count(c), &held)
                         );
                     }
                     if step.night {
@@ -2320,14 +2543,70 @@ impl Ledger {
             .collect()
     }
     /// Whether quest monster `monster` is the next step of a quest of
-    /// several steps under way.
+    /// several steps under way (one that is called: while it is, until it
+    /// falls).
     pub fn chain_hunts(&self, monster: u32) -> Option<&'static Chain> {
         chains().iter().find(|c| {
             self.status(c.log, c.id) == Status::Accepted
                 && c.steps
                     .get(self.steps_done(c))
-                    .is_some_and(|s| s.monster == Some(monster))
+                    .is_some_and(|s| match &s.call {
+                        Some(call) => {
+                            let count = self.count(c);
+                            call.called(count)
+                                && call
+                                    .foes
+                                    .iter()
+                                    .position(|f| *f == monster)
+                                    .is_some_and(|n| !call.fell(count, n))
+                        }
+                        None => s.monster == Some(monster),
+                    })
         })
+    }
+    /// The quests under way whose next step's monsters are called at an
+    /// object, with that call.
+    pub fn calls(
+        &self,
+    ) -> impl Iterator<Item = (&'static Chain, &'static Step, &'static Call)> + '_ {
+        chains().iter().filter_map(|c| {
+            let step = c.steps.get(self.steps_done(c))?;
+            let call = step.call.as_ref()?;
+            (self.status(c.log, c.id) == Status::Accepted).then_some((c, step, call))
+        })
+    }
+    fn mark_call(&mut self, chain: &Chain, bits: u32, clear: bool) {
+        let slot = self
+            .chains
+            .iter()
+            .position(|(k, s)| *s > 0 && *k == chain.key());
+        if let Some(i) = slot {
+            self.counts[i] = if clear { bits } else { self.counts[i] | bits };
+        }
+    }
+    /// The monsters of `chain`'s `call` are called (its items handed over).
+    pub fn call(&mut self, chain: &Chain) {
+        self.mark_call(chain, Call::CALLED | Call::PAID, false);
+    }
+    /// `monster` of `chain`'s `call` fell. Whether that was the last.
+    pub fn call_fell(&mut self, chain: &Chain, call: &Call, monster: u32) -> bool {
+        if let Some(n) = call.foes.iter().position(|f| *f == monster) {
+            self.mark_call(chain, 1 << (Call::FALLEN + n as u32), false);
+        }
+        call.won(self.count(chain))
+    }
+    /// The character left: a call not won ends (what was handed over stays
+    /// handed over).
+    pub fn end_calls(&mut self) {
+        let open: Vec<(&Chain, u32)> = self
+            .calls()
+            .map(|(c, _, call)| (c, call, self.count(c)))
+            .filter(|(_, call, count)| call.called(*count) && !call.won(*count))
+            .map(|(c, _, count)| (c, count & Call::PAID))
+            .collect();
+        for (chain, bits) in open {
+            self.mark_call(chain, bits, true);
+        }
     }
     /// The monster `monster` fell: its quest's Annals of Truth.
     pub fn take_annals(&mut self, monster: u32) -> Option<&'static WeaponSkillQuest> {

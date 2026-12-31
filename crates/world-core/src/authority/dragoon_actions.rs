@@ -95,7 +95,7 @@ impl State {
             return Some("Finish the current action first");
         }
         if !self.tactical.skills.enabled() || !self.party_battle.physical.enabled() {
-            return Some("Adopt shared attributes, melee and skill rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         let ctx = context(self);
         if let Some(reason) =
@@ -387,7 +387,7 @@ pub(super) fn late_jump_blocker(state: &State) -> Option<&'static str> {
         return Some("Wait until Super Jump lands");
     }
     if !state.tactical.skills.enabled() || !state.party_battle.physical.enabled() {
-        return Some("Adopt shared attributes, melee and skill rules first");
+        return Some("Starts by itself once you are out of combat");
     }
     let Some(target) = selected_target(state) else {
         return Some("Select a hostile target");
@@ -537,7 +537,6 @@ fn strike(
         samurai_normal_tp(
             (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             true,
             actual,
             delay,
@@ -672,7 +671,7 @@ pub(super) fn intimidation(state: &State, enemy: u32, player: bool) -> u8 {
     if player {
         state
             .dragoon
-            .dragon_intimidation(state.career, is_dragon(state, Target::Enemy(enemy)))
+            .dragon_intimidation(is_dragon(state, Target::Enemy(enemy)))
     } else if state.dragoon.circle_remaining() > 0 && is_dragon(state, Target::Enemy(enemy)) {
         25
     } else {

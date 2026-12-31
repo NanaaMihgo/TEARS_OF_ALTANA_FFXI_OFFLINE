@@ -622,6 +622,8 @@ impl Painter<'_> {
                 // Gold once a weapon skill can be used.
                 let ink = if rgb == TP && v.0 >= 1000 {
                     TEXT_GOLD
+                } else if rgb == HP {
+                    hp_ink(v.0, v.1, TEXT)
                 } else {
                     TEXT
                 };
@@ -690,7 +692,8 @@ impl Painter<'_> {
         ];
         for (i, (label, v, max, rgb)) in values.into_iter().enumerate() {
             let x = x0 + i as f32 * (bar_w + gap);
-            self.figure_right(&v.to_string(), x + bar_w - 4., bar_y - 4., 28., TEXT);
+            let ink = if i == 0 { hp_ink(v, max, TEXT) } else { TEXT };
+            self.figure_right(&v.to_string(), x + bar_w - 4., bar_y - 4., 28., ink);
             let r = self.r(x, bar_y, bar_w, 7.);
             let s = self.s;
             gauge(self.canvas(), r, v, max, rgb, s);
@@ -1527,10 +1530,7 @@ impl Painter<'_> {
         let lines: Vec<String> = match &view.info {
             Some(info) => {
                 let owned = info.item.and_then(|id| item_art.and_then(|a| a.get(id)));
-                match owned {
-                    Some(e) => crate::items::help_lines(e),
-                    None => info.lines.clone(),
-                }
+                info.help(owned)
             }
             None => Vec::new(),
         };
@@ -1787,6 +1787,7 @@ fn items_view_from(model: &Model) -> Option<ItemView> {
             item: Some(id),
             label: label.clone(),
             lines: details.clone(),
+            note: None,
         }),
         slots: Vec::new(),
         slot: 0,

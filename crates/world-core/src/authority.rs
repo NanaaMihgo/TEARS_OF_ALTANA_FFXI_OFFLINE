@@ -48,6 +48,9 @@ pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 pub mod arena_actions;
 #[cfg(test)]
 mod arena_tests;
+mod automatic_packs;
+mod trait_actions;
+pub use trait_actions::TraitLine;
 mod bank_actions;
 #[cfg(test)]
 mod battlefield_spawn_tests;
@@ -219,11 +222,16 @@ pub use field_drop_actions::kinetic_value;
 pub use trust_actions::{Calling as TrustCalling, Intent as TrustIntent};
 /// re876: synthesis, guild ranks and the crafting supplies.
 mod crafting_actions;
-pub use crafting_actions::Intent as CraftIntent;
+pub use crafting_actions::{
+    Intent as CraftIntent, Made as SynthesisMade, Run as SynthesisRun, RunEnd as SynthesisRunEnd,
+    Session as CraftSession,
+};
 #[cfg(test)]
 mod crafting_tests;
 /// re878: fishing.
 mod fishing_actions;
+/// The nine guilds' masters: the rank tests.
+mod guild_master_actions;
 pub use fishing_actions::{Intent as FishIntent, Phase as FishPhase, Session as FishSession};
 #[cfg(test)]
 mod fishing_extras_tests;
@@ -529,6 +537,9 @@ pub struct State {
     /// Scholar Arts policy; off by default, Scholar stays gated.
     pub scholar_available: bool,
     pub bard_tempo_available: bool,
+    /// The place conditions of the rules packs are waived: set only inside
+    /// [`automatic_packs`], never saved.
+    pub(crate) packs_anywhere: bool,
     pub bard_hostile_available: bool,
     pub bard_enfeebling_available: bool,
     pub bard_sleep_available: bool,
@@ -885,6 +896,9 @@ pub struct State {
     /// re876: crafting skills, guild ranks and the crafting satchel (kept
     /// beside the save, `world_host::crafts`).
     pub crafts: crate::crafting::Record,
+    /// The run of syntheses under way and the last one made; transient,
+    /// never saved.
+    pub craft_session: CraftSession,
     /// re878: the fishing gear, creel and random state (kept beside the
     /// save, `world_host::fishing`).
     pub fishing: crate::fishing::Record,
@@ -2611,7 +2625,7 @@ impl State {
         if item.is_some_and(crate::bard_items::is_bard)
             && (!self.bard_available || !self.bard_knowledge.adopted())
         {
-            return Some("Adopt the available Bard equipment policy first");
+            return Some("Starts by itself once you are out of combat");
         }
         if let Some(reason) = self.equipment_context_blocker() {
             return Some(reason);
@@ -2670,7 +2684,7 @@ impl State {
             if crate::bard_items::is_bard(item)
                 && (!self.bard_available || !self.bard_knowledge.adopted())
             {
-                return Some("Adopt the available Bard equipment policy first");
+                return Some("Starts by itself once you are out of combat");
             }
             if crate::bard_items::is_instrument(item) {
                 if slot != crate::loadout::Slot::Range {
@@ -2719,7 +2733,7 @@ impl State {
             }
             if let Some(g) = crate::ranged_gear::definition(item) {
                 if !self.ranged_available || !self.tactical.skills.ranged_enabled() {
-                    return Some("Adopt complete ranged rules first");
+                    return Some("Starts by itself once you are out of combat");
                 }
                 if g.kind.slot() != slot {
                     return Some("Item does not fit this slot");
@@ -3115,6 +3129,9 @@ impl State {
         }
         if let Some(reason) = self.career_lifecycle_blocker() {
             return Some(reason);
+        }
+        if self.packs_anywhere {
+            return None;
         }
         if let Some(campaign) = self.career.campaign() {
             // re775: the Mog House is a job change location.
@@ -3679,7 +3696,7 @@ impl State {
         if !self.combat_families_available {
             Some("Complete melee family catalog required")
         } else if !self.tactical.skills.extension_enabled() {
-            Some("Adopt melee families at your home job station first")
+            Some("Starts by itself once you are out of combat")
         } else {
             None
         }
@@ -3688,7 +3705,7 @@ impl State {
         if !self.progression_gear_available {
             Some("Complete progression equipment catalog required")
         } else if !self.party_battle.physical.enabled() || !self.party_battle.attributes.enabled() {
-            Some("Adopt attributes and melee at your home job station first")
+            Some("Starts by itself once you are out of combat")
         } else {
             None
         }
@@ -3705,7 +3722,7 @@ impl State {
         self.progression_gear_blocker().or_else(|| {
             (crate::blade_gear::definition(item).is_some()
                 && !self.tactical.skills.blades_enabled())
-            .then_some("Adopt blade foundations at your home job station first")
+            .then_some("Starts by itself once you are out of combat")
         })
     }
     pub fn shop_trade_blocker(
@@ -3725,7 +3742,7 @@ impl State {
         if crate::ranged_gear::definition(item).is_some()
             && (!self.ranged_available || !self.tactical.skills.ranged_enabled())
         {
-            return Some("Adopt complete ranged rules first");
+            return Some("Starts by itself once you are out of combat");
         }
         if let Some(reason) = self.projectile_equipment_blocker() {
             return Some(reason);
@@ -4244,7 +4261,7 @@ impl State {
             || !self.tactical.skills.enabled()
             || !self.afflictions.enabled()
         {
-            Some("Adopt attributes and melee first")
+            Some("Starts by itself once you are out of combat")
         } else if self.tactical.skills.extension_enabled() {
             Some("Melee families already adopted")
         } else {
@@ -4260,7 +4277,7 @@ impl State {
             || !self.party_battle.attributes.enabled()
             || !self.party_battle.physical.enabled()
         {
-            Some("Adopt attributes, melee, families and defenses first")
+            Some("Starts by itself once you are out of combat")
         } else if self.tactical.skills.ranged_enabled() {
             Some("Ranged rules already adopted")
         } else {
@@ -4287,7 +4304,7 @@ impl State {
             return self.pet_projectile_blocker(None);
         }
         if !self.ranged_available || !self.tactical.skills.ranged_enabled() {
-            return Some("Adopt complete ranged rules at the home job station");
+            return Some("Starts by itself once you are out of combat");
         }
         if self.projectile.busy() {
             return Some("Projectile action or recovery active");
@@ -4351,7 +4368,7 @@ impl State {
             || !self.party_battle.attributes.enabled()
             || !self.party_battle.physical.enabled()
         {
-            Some("Adopt attributes, melee and melee families first")
+            Some("Starts by itself once you are out of combat")
         } else if self.tactical.skills.defense_enabled() {
             Some("Defensive skills already adopted")
         } else {
@@ -4362,7 +4379,7 @@ impl State {
         if !self.defenses_available {
             Some("Complete shield catalog required")
         } else if !self.tactical.skills.defense_enabled() {
-            Some("Adopt defensive skills at your home job station first")
+            Some("Starts by itself once you are out of combat")
         } else {
             None
         }
@@ -4373,7 +4390,7 @@ impl State {
         } else if !self.party_abilities_available {
             Some("Complete party-ability/enmity catalog unavailable")
         } else if !self.party_battle.physical.enabled() || !self.tactical.abilities.enabled() {
-            Some("Adopt physical melee and job abilities first")
+            Some("Starts by itself once you are out of combat")
         } else if self.party_abilities.enabled() {
             Some("Party abilities already adopted")
         } else {
@@ -4388,7 +4405,7 @@ impl State {
         } else if self.party_battle.traits.enabled() {
             Some("Job traits already adopted")
         } else if !self.party_battle.physical.enabled() {
-            Some("Adopt physical melee first")
+            Some("Starts by itself once you are out of combat")
         } else {
             self.job_selection_blocker()
         }
@@ -4401,7 +4418,7 @@ impl State {
         } else if self.party_battle.traits_extra.enabled() {
             Some("Job traits already adopted")
         } else if !self.party_battle.physical.enabled() {
-            Some("Adopt physical melee first")
+            Some("Starts by itself once you are out of combat")
         } else {
             self.job_selection_blocker()
         }
@@ -4414,12 +4431,19 @@ impl State {
         } else if self.thf.enabled() {
             Some("THF toolkit already adopted")
         } else if !self.party_battle.physical.enabled() {
-            Some("Adopt physical melee first")
-        } else if self.career.main() != Some(crate::jobs::Job::Thief) {
-            Some("Main job must be THF")
+            Some("Starts by itself once you are out of combat")
+        } else if !self.has_job(&[crate::jobs::Job::Thief]) {
+            Some("Main or support job must be THF")
         } else {
             self.job_selection_blocker()
         }
+    }
+    /// Whether the main or the support job is one of `jobs`.
+    pub(crate) fn has_job(&self, jobs: &[crate::jobs::Job]) -> bool {
+        [self.career.main(), self.career.support().selected()]
+            .into_iter()
+            .flatten()
+            .any(|job| jobs.contains(&job))
     }
     pub fn support_ability_adoption_blocker(&self) -> Option<&'static str> {
         if self.player_action_blocked() {
@@ -4429,17 +4453,14 @@ impl State {
         } else if self.support_abilities.enabled() {
             Some("Support abilities already adopted")
         } else if !self.party_battle.physical.enabled() {
-            Some("Adopt physical melee first")
-        } else if !matches!(
-            self.career.main(),
-            Some(
-                crate::jobs::Job::Warrior
-                    | crate::jobs::Job::WhiteMage
-                    | crate::jobs::Job::BlackMage
-                    | crate::jobs::Job::RedMage
-            )
-        ) {
-            Some("Main job must be WAR, WHM, BLM or RDM")
+            Some("Starts by itself once you are out of combat")
+        } else if !self.has_job(&[
+            crate::jobs::Job::Warrior,
+            crate::jobs::Job::WhiteMage,
+            crate::jobs::Job::BlackMage,
+            crate::jobs::Job::RedMage,
+        ]) {
+            Some("Main or support job must be WAR, WHM, BLM or RDM")
         } else {
             self.job_selection_blocker()
         }
@@ -4451,7 +4472,7 @@ impl State {
     ) -> Option<&'static str> {
         use crate::party_abilities::Ability;
         if !self.party_abilities_available || !self.party_abilities.enabled() {
-            return Some("Adopt party abilities at your home job station first");
+            return Some("Starts by itself once you are out of combat");
         }
         if let Some(reason) = self.party_abilities.blocker(ability, self.career) {
             return Some(reason);
@@ -4542,7 +4563,7 @@ impl State {
             Some("Complete weapon skill catalog unavailable")
         } else if !self.party_battle.physical.enabled() || !self.tactical.skills.extension_enabled()
         {
-            Some("Adopt physical melee and weapon families first")
+            Some("Starts by itself once you are out of combat")
         } else if self.weapon_skills.enabled() {
             Some("Weapon skills already adopted")
         } else {
@@ -4583,7 +4604,7 @@ impl State {
             return Some("Earn the Beastmaster quested Axe station receipt first");
         }
         if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-            return Some("Adopt weapon skills at your home job station first");
+            return Some("Starts by itself once you are out of combat");
         }
         if self.item_use.busy() || self.medicine.locked(0) {
             return Some("Using an item");
@@ -4667,7 +4688,7 @@ impl State {
             return self.pet_projectile_blocker(Some(id));
         }
         if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-            return Some("Adopt weapon skills at your home job station first");
+            return Some("Starts by itself once you are out of combat");
         }
         // A relic row needs its weapon; a mythic row is opened by Unlocking
         // a Myth or its unlocked Vigil weapon (`weapon_point_actions`).
@@ -4685,7 +4706,7 @@ impl State {
     }
     pub fn blade_adoption_blocker(&self) -> Option<&'static str> {
         if !self.combat_families_available || !self.tactical.skills.extension_enabled() {
-            Some("Adopt melee families first")
+            Some("Starts by itself once you are out of combat")
         } else if self.tactical.skills.blades_enabled() {
             Some("Blade foundations already adopted")
         } else {
@@ -4696,7 +4717,7 @@ impl State {
     /// job station. It grants no point, skill or row.
     pub fn merit_weapon_skill_adoption_blocker(&self) -> Option<&'static str> {
         if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-            return Some("Adopt weapon skills at your home job station first");
+            return Some("Starts by itself once you are out of combat");
         }
         if self.merit_weapon_skills.adopted() {
             return Some("Merit weapon skills already adopted");
@@ -4722,7 +4743,7 @@ impl State {
     /// The quested rows' own earned step, at the checked home job station.
     pub fn weapon_skill_learn_blocker(&self, id: crate::weapon_skills::Id) -> Option<&'static str> {
         if !self.weapon_skills_available || !self.weapon_skills.enabled() {
-            return Some("Adopt weapon skills at your home job station first");
+            return Some("Starts by itself once you are out of combat");
         }
         // re784: a retail quest row's step is its family's earned station step.
         match crate::retail_weapon_skills::quest(id) {
@@ -4786,7 +4807,7 @@ impl State {
             || !self.tactical.skills.enabled()
             || !self.afflictions.enabled()
         {
-            Some("Adopt attribute/skill/status rules first")
+            Some("Starts by itself once you are out of combat")
         } else if self.party_battle.physical.enabled() {
             Some("Melee rules already adopted")
         } else {
@@ -5129,7 +5150,7 @@ impl State {
         })
         .take(
             if self.support_abilities.stance() == Some(crate::support_abilities::Stance::Solace) {
-                2
+                7
             } else {
                 1
             },
@@ -5344,24 +5365,6 @@ impl State {
             },
         ) {
             ticks / 2
-        } else {
-            ticks
-        };
-        let ticks = if actor == 0 && effect == crate::friendly_afflictions::Effect::Paralyze {
-            // re788: COR Resist Paralyze (LandSandBoat's `traits`) beside
-            // DRK's family; the strongest applies.
-            let resist = u16::from(crate::dark_knight::paralysis_resistance(self.career))
-                .max(crate::retail_traits::resist_paralyze(self.career));
-            (u32::from(ticks) * u32::from(100 - resist) / 100) as u16
-        } else if actor == 0 && effect == crate::friendly_afflictions::Effect::Silence {
-            // re788: BRD and SCH Resist Silence (LandSandBoat's `traits`).
-            crate::job_traits::reduce(ticks, crate::retail_traits::resist_silence(self.career))
-        } else if actor == 0 && effect == crate::friendly_afflictions::Effect::Blind {
-            (u32::from(ticks) * u32::from(100 - crate::samurai::blind_resistance(self.career))
-                / 100) as u16
-        } else if actor == 0 && effect == crate::friendly_afflictions::Effect::Poison {
-            (u32::from(ticks) * u32::from(100 - crate::ranger::resist_poison(self.career)) / 100)
-                as u16
         } else {
             ticks
         };
@@ -6314,7 +6317,7 @@ impl State {
             return Some("Recovering from paralysis");
         }
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if self.special.enabled() && self.special.actor(0).recast() > 0 {
             return Some("Special ability cooldown");
@@ -6378,7 +6381,7 @@ impl State {
             return Some("Recovering from paralysis");
         }
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if self.special.enabled() && self.special.actor(0).recast() > 0 {
             return Some("Special ability cooldown");
@@ -6749,13 +6752,7 @@ impl State {
             .saturating_add(self.group1_merits.evasion_bonus())
             // re794: the retail Evasion Skill merit.
             .saturating_add(self.merits.retail.skill_bonus(29, self.career))
-            // re788: DNC Evasion Bonus (LandSandBoat's `traits`).
-            .saturating_add(crate::retail_traits::dancer_evasion(self.career))
-            .saturating_add(crate::puppetmaster_toolkit_master::evasion_bonus(
-                self.puppetmaster_toolkit.adopted(),
-                self.career,
-                0,
-            ));
+            .saturating_add(self.trait_value(crate::trait_book::id::EVASION_BONUS));
         let penalty = self
             .puppetmaster_feedback
             .expanded(&self.mixed.feedback)
@@ -6957,31 +6954,18 @@ impl State {
                     .max(self.scholar_state.tabula_recast()),
             )
     }
-    /// Conserve MP roll for one cast: 50 when the trait procs (halving the paid
-    /// MP) or 100 otherwise. Consumes the saved melee stream like every other
+    /// Conserve MP roll for one cast: 50 to 93 percent of the cost when the trait
+    /// procs or 100 otherwise. Consumes the saved melee stream like every other
     /// trait roll, so pause and travel keep identical results.
-    ///
-    /// re788: a Scholar (with the Scholar policy) also has its retail
-    /// Conserve MP (25% from 25), the strongest family applies, and an
-    /// active Scholar's Roll adds its strength in percentage points.
     pub fn conserve_mp_cost_percent(&mut self) -> u16 {
-        let pack = if self.party_battle.traits_extra.enabled() {
-            crate::job_traits_extra::conserve_mp_chance(self.career)
-        } else {
-            0
-        };
-        let scholar = if self.scholar_available {
-            crate::retail_traits::scholar_conserve_mp(self.career)
-        } else {
-            0
-        };
         let roll = self
             .corsair_roll
             .strength(crate::corsair_rolls::Effect::ConserveMp);
-        let chance = pack.max(scholar).saturating_add(roll).min(100);
-        let chance = crate::gear_mods::chance(chance, self.gear(crate::gear_mods::Mod::ConserveMp));
+        let chance =
+            crate::gear_mods::chance(roll.min(100), self.gear(crate::gear_mods::Mod::ConserveMp));
         if chance > 0 && self.tactical.skills.roll(chance) {
-            crate::job_traits_extra::CONSERVE_MP_PERCENT
+            // Eight to fifteen sixteenths of the cost.
+            (8 + self.tactical.skills.sample_below(8) as u16) * 100 / 16
         } else {
             100
         }
@@ -7100,6 +7084,11 @@ impl State {
         } else {
             0
         };
+        let base = if spell.divine_attack() {
+            post75_actions::divine_emblem(self, base)
+        } else {
+            base
+        };
         // The Magic Damage gifts (BLM, GEO; main job at 99) add to an attack
         // spell's base damage before the magic attack scale.
         let base = if spell.elemental_attack() || spell.divine_attack() {
@@ -7156,19 +7145,12 @@ impl State {
         }
     }
     fn magic_atk_bonus_percent(&self) -> u16 {
-        let trait_bonus = if self.party_battle.traits_extra.enabled() {
-            crate::job_traits_extra::magic_atk_percent(self.career)
-        } else {
-            0
-        };
         let intelligence_bonus = self.general_merits.intelligence_bonus() / 8;
-        let sum = trait_bonus
-            .saturating_add(intelligence_bonus)
+        let sum = intelligence_bonus
             .saturating_add(self.summoner_wards.magic_attack(0))
             .saturating_add(self.summoner_favor_bonus(0, crate::summoner::Summon::Shiva))
-            // Gated Blue Magic buffs and spell-set traits (authored).
+            // Gated Blue Magic buffs (authored).
             .saturating_add(self.blue_book.magic_attack_percent())
-            .saturating_add(self.blue_trait_tiers().magic_attack_percent())
             // re796: Indi-/Geo-Acumen.
             .saturating_add(self.expansion_magic_attack())
             // re799: the Magic Attack Bonus gifts and the RDM/GEO Magic
@@ -7187,7 +7169,9 @@ impl State {
     }
     /// Gated Blue Mage spell-set trait tiers (zero off-policy or off-job).
     pub fn blue_trait_tiers(&self) -> crate::blue_traits::Tiers {
-        if self.blue_available && self.career.main() == Some(crate::jobs::Job::BlueMage) {
+        if self.blue_available
+            && crate::melee_skills::job_level(self.career, crate::jobs::Job::BlueMage) > 0
+        {
             self.blue_book.traits()
         } else {
             Default::default()
@@ -7195,27 +7179,20 @@ impl State {
     }
     /// Magic Defense Bonus applied to incoming enemy magic on the player.
     pub fn magic_def_damage(&self, base: u16) -> u16 {
-        let old = if self.party_battle.traits_extra.enabled() {
-            crate::job_traits_extra::magic_def_percent(self.career)
-        } else {
-            0
-        };
-        let magic_defense = old
-            .max(crate::paladin::magic_defense(self.career))
-            // Gated Magus's Roll adds its strength (authored).
-            .saturating_add(u16::from(
-                self.corsair_roll
-                    .strength(crate::corsair_rolls::Effect::MagicDefense),
-            ))
-            .saturating_add(self.blue_book.magic_defense_percent())
-            // re796: Indi-/Geo-Fend.
-            .saturating_add(self.expansion_magic_defense())
-            // re799: the Magic Defense Bonus gifts.
-            .saturating_add(
-                self.merits
-                    .job_points
-                    .gift_bonus(crate::job_points::modifier::MAGIC_DEFENSE, self.career),
-            );
+        // Gated Magus's Roll adds its strength (authored).
+        let magic_defense = u16::from(
+            self.corsair_roll
+                .strength(crate::corsair_rolls::Effect::MagicDefense),
+        )
+        .saturating_add(self.blue_book.magic_defense_percent())
+        // re796: Indi-/Geo-Fend.
+        .saturating_add(self.expansion_magic_defense())
+        // re799: the Magic Defense Bonus gifts.
+        .saturating_add(
+            self.merits
+                .job_points
+                .gift_bonus(crate::job_points::modifier::MAGIC_DEFENSE, self.career),
+        );
         let magic_defense = crate::gear_mods::add(
             magic_defense,
             self.gear(crate::gear_mods::Mod::MagicDefense)
@@ -7244,36 +7221,14 @@ impl State {
         (u64::from(base) * (100 + bonus) / 100).min(u64::from(u32::MAX)) as u32
     }
     pub fn victory_gil(&self, base: u32) -> u32 {
-        if self.party_battle.traits_extra.enabled() {
-            u32::from(crate::job_traits_extra::scale_up(
-                base.min(u32::from(u16::MAX)) as u16,
-                self.gear_finder(crate::job_traits_extra::gilfinder_percent(self.career)),
-            ))
-        } else {
-            base
-        }
+        u32::from(crate::job_traits_extra::scale_up(
+            base.min(u32::from(u16::MAX)) as u16,
+            self.gear_finder(),
+        ))
     }
-    /// Treasure Hunter II applied to a drop's count.
+    /// Treasure Hunter applied to a drop's count.
     pub fn victory_drop_count(&self, base: u16) -> u16 {
-        if self.party_battle.traits_extra.enabled() {
-            base.saturating_add(
-                (u32::from(base)
-                    * u32::from(self.gear_hunter(
-                        crate::job_traits_extra::treasure_hunter_percent(self.career),
-                    ))
-                    / 100) as u16,
-            )
-        } else {
-            base
-        }
-    }
-    /// Treasure Scavenger roll for one drop. Consumes the saved melee stream.
-    pub fn treasure_scavenger_proc(&mut self) -> bool {
-        if !self.party_battle.traits_extra.enabled() {
-            return false;
-        }
-        let chance = crate::job_traits_extra::treasure_scavenger_chance(self.career);
-        chance > 0 && self.tactical.skills.roll(chance)
+        base.saturating_add((u32::from(base) * u32::from(self.gear_hunter()) / 100) as u16)
     }
     /// Whether the player is in the target's rear arc and within reach.
     pub fn thf_behind(&self, target: u32) -> bool {
@@ -7290,7 +7245,7 @@ impl State {
             return Some("Passive trait");
         }
         if !self.thf.enabled() {
-            return Some("Adopt the THF toolkit first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !crate::thf_toolkit::earned(self.career, t) {
             return Some("THF level too low");
@@ -7395,9 +7350,8 @@ impl State {
         &self,
         a: crate::support_abilities::Ability,
     ) -> Option<&'static str> {
-        use crate::support_abilities::{Ability, Stance};
         if !self.support_abilities.enabled() {
-            return Some("Adopt the support abilities first");
+            return Some("Not available yet");
         }
         if !crate::support_abilities::earned(self.career, a) {
             return Some("Job level too low");
@@ -7415,33 +7369,10 @@ impl State {
         {
             return Some("Busy");
         }
-        // An active stance can always be dropped; the recast gates activation.
-        let toggling_off = match a {
-            Ability::AfflatusSolace => self.support_abilities.stance() == Some(Stance::Solace),
-            Ability::AfflatusMisery => self.support_abilities.stance() == Some(Stance::Misery),
-            Ability::Composure => self.support_abilities.composed(),
-            _ => false,
-        };
-        if !toggling_off && self.support_abilities.recast(a) > 0 {
-            return Some("Ability cooldown");
-        }
-        match a {
-            Ability::AfflatusSolace if self.support_abilities.stance() == Some(Stance::Misery) => {
-                Some("Afflatus Misery is active")
-            }
-            Ability::AfflatusMisery if self.support_abilities.stance() == Some(Stance::Solace) => {
-                Some("Afflatus Solace is active")
-            }
-            Ability::AfflatusMisery if self.support_abilities.solace_charges() == 0 => {
-                Some("No stored Afflatus charges")
-            }
-            _ => None,
-        }
+        (self.support_abilities.recast(a) > 0).then_some("Ability cooldown")
     }
     /// Player HP recovery. Virus halves it while it holds; companions keep their
     /// own path and ResistVirus only shortens the status, it never heals.
-    /// Afflatus Solace raises the amount that resolves on the player and stores
-    /// one charge for a heal that restores HP.
     pub fn player_heal(&mut self, amount: u16) -> bool {
         // re768: a monster TP move's session Disease halves it too.
         let mut base = if self.party_battle.traits.virus(0) > 0
@@ -7457,36 +7388,39 @@ impl State {
         if self.party_battle.combat_curse().remaining(0) > 0 {
             base = crate::job_traits::reduce(base, crate::combat_curse::HEALING_REDUCTION_PERCENT);
         }
-        let amount = self
-            .support_abilities
-            .solace_heal(base, self.merit("animus_solace"));
         let cap = self.resource_caps().hp;
-        let healed = self.health.heal_for_cap(amount, cap);
-        if healed {
-            self.support_abilities.store_heal_charge();
-        }
-        healed
+        self.health.heal_for_cap(base, cap)
     }
-    /// Player strike damage including the support pack: Afflatus Misery spends
-    /// every stored charge on the next ordinary strike.
+    /// One ordinary strike's damage; it ends Camouflage.
     pub fn support_strike_damage(&mut self) -> u16 {
         self.ranger.break_camouflage();
-        let base = self.thf_strike_damage();
-        let stored = self.support_abilities.spend_misery_charges();
-        base.saturating_add(crate::job_traits_extra::scale_up(
-            stored,
-            self.merit("animus_misery"),
-        ))
+        self.thf_strike_damage()
     }
-    /// Resistance divisor for one offensive elemental cast. Elemental Seal
-    /// forces the authored unresisted tier and spends itself on that cast.
-    pub fn offensive_divisor(&mut self, rolled: u8) -> u8 {
-        self.support_abilities.offensive_divisor(rolled)
+    /// Whether an armed Elemental Seal goes into the spell with this retail
+    /// id: elemental, enfeebling and dark magic.
+    fn sealed_spell(&self, native: u16) -> bool {
+        use crate::magic_skills::Skill;
+        self.support_abilities.seal_armed()
+            && matches!(
+                Skill::of(native),
+                Some(Skill::Elemental | Skill::Enfeebling | Skill::Dark)
+            )
     }
-    /// An enfeebling cast's applied divisor while Composure holds: both the
-    /// cast's accuracy and its staged duration follow this tier.
-    pub fn enfeebling_divisor(&self, rolled: u16) -> u16 {
-        self.support_abilities.enfeebling_divisor(rolled)
+    /// The magic accuracy an armed Elemental Seal or Stymie gives this spell.
+    pub(super) fn elemental_seal_accuracy(&self, native: u16) -> i32 {
+        let seal = if self.sealed_spell(native) {
+            crate::support_abilities::ELEMENTAL_SEAL_ACCURACY
+        } else {
+            0
+        };
+        seal + post75_actions::stymie_accuracy(self, native)
+    }
+    /// The resolved spell takes the seal (Stymie, Divine Emblem) with it.
+    pub(super) fn spend_elemental_seal(&mut self, native: u16) {
+        if self.sealed_spell(native) {
+            self.support_abilities.take_seal();
+        }
+        post75_actions::spend_on_spell(self, native);
     }
     pub fn mnk_toolkit_adoption_blocker(&self) -> Option<&'static str> {
         if self.player_action_blocked() {
@@ -7495,10 +7429,10 @@ impl State {
             Some("Complete campaign combat catalog unavailable")
         } else if self.mnk_toolkit.enabled() {
             Some("MNK toolkit already adopted")
-        } else if self.career.main() != Some(crate::jobs::Job::Monk) {
-            Some("Main job must be MNK")
+        } else if !self.has_job(&[crate::jobs::Job::Monk]) {
+            Some("Main or support job must be MNK")
         } else if !self.party_battle.physical.enabled() {
-            Some("Adopt physical melee first")
+            Some("Starts by itself once you are out of combat")
         } else {
             self.job_selection_blocker()
         }
@@ -7508,7 +7442,7 @@ impl State {
         use crate::mnk_toolkit::Ability;
         let Ability::Footwork = a;
         if !self.mnk_toolkit.enabled() {
-            return Some("Adopt the MNK toolkit first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !crate::mnk_toolkit::earned_ability(self.career, a) {
             return Some("MNK level too low");
@@ -7541,21 +7475,16 @@ impl State {
             crate::hand_to_hand::hands(self.career, self.inventory) == 2,
         )
     }
-    /// KickAttacks' authored chance for this career and loadout, raised while
+    /// The Kick Attacks chance of the trait and the gear, raised while
     /// Footwork holds and zero outside a hand-to-hand pair.
     pub fn kick_chance(&self) -> u8 {
-        let own = self
-            .mnk_toolkit
-            .kick_chance(crate::mnk_toolkit::kick_chance_for(
-                self.career,
-                self.inventory,
-            ));
         if self.weapon_hands() == 2
             && crate::dual_wield::paired(self.career, self.inventory).is_none()
         {
-            crate::gear_mods::chance(own, self.gear(crate::gear_mods::Mod::KickAttack))
+            self.mnk_toolkit
+                .kick_chance(self.gear_chance(crate::gear_mods::Mod::KickAttack))
         } else {
-            own
+            0
         }
     }
     /// Per-hand strike interval that feeds TP, including Footwork's slower
@@ -8418,10 +8347,10 @@ impl State {
         a: crate::special_abilities::Ability,
     ) -> Option<&'static str> {
         if self.shared_special_recast() > 0 {
-            return Some("Shared two-hour ability is recovering");
+            return Some("Shared one-hour ability is recovering");
         }
         if !self.special.enabled() {
-            return Some("Adopt the special ability content pack first");
+            return Some("Starts by itself once you are out of combat");
         }
         if self
             .afflictions
@@ -11356,6 +11285,9 @@ pub struct Authority {
     event_service: Option<std::sync::Arc<dyn crate::event_placement::Service>>,
     /// The key items the log has told of ([`key_item_actions`]).
     keys_seen: Option<key_item_actions::Seen>,
+    /// Earned rules packs start by themselves ([`automatic_packs`]); set by
+    /// the host for real play, never a command or save field.
+    automatic_packs: bool,
 }
 impl Authority {
     /// Trusted session configuration: the host's event runner, with which
@@ -12522,6 +12454,7 @@ impl Authority {
                 retail_merits_available: false,
                 scholar_available: false,
                 bard_tempo_available: false,
+                packs_anywhere: false,
                 bard_hostile_available: false,
                 bard_enfeebling_available: false,
                 bard_sleep_available: false,
@@ -12670,6 +12603,7 @@ impl Authority {
                 claimed: Default::default(),
                 awards_waiting: Default::default(),
                 crafts: Default::default(),
+                craft_session: Default::default(),
                 fishing: Default::default(),
                 fishing_session: Default::default(),
                 angling: Default::default(),
@@ -12862,6 +12796,7 @@ impl Authority {
             next_sequence: 0,
             event_service: None,
             keys_seen: None,
+            automatic_packs: false,
         })
     }
     /// Presentation can inspect gameplay but cannot write it.
@@ -13124,6 +13059,7 @@ impl Authority {
             self.state.item_use.cancel();
             self.state.medicine.cancel(0);
             item_use_actions::break_off(&mut self.state);
+            crafting_actions::end_run(&mut self.state, SynthesisRunEnd::Moved);
         }
         if self.state.puppetmaster_instance.active()
             && matches!(
@@ -15016,6 +14952,7 @@ impl Authority {
                     let mut defense_events = Vec::new();
                     let mut feedback_contact = false;
                     puppetmaster_auxiliary_shared::commit_recovery(&mut next)?;
+                    let career = next.career;
                     let mut resolve = || {
                         duel.map(|d| {
                             let outcome = d.resolve_defended(true, &mut damage_rng);
@@ -15024,14 +14961,14 @@ impl Authority {
                             let base = resolved_defense(
                                 outcome,
                                 d.defense_profile(true),
-                                next.career,
+                                career,
                                 &mut damage_rng,
                                 round.opponent,
                                 foe_level,
                                 &mut defense_events,
                             );
                             crate::samurai::overwhelm(
-                                next.career,
+                                career,
                                 sam_merits,
                                 legacy_weapon_skill_damage(row.study, base, spent_tp),
                                 sam_frontal,
@@ -15040,6 +14977,7 @@ impl Authority {
                     };
                     next.tactical.clear();
                     next.tactical.weapon_skill_return(current_tp - payment.cost);
+                    next.conserve_tp();
                     let toolkit = next.dark_knight;
                     let cap = next.resource_caps().hp;
                     let physical_percent = next.opponent_physical(round.opponent.npc_id(), 100);
@@ -15101,7 +15039,6 @@ impl Authority {
                         samurai_normal_tp(
                             (store_tp_bonus(&next), &mut next.tactical),
                             next.samurai,
-                            next.career,
                             true,
                             amount,
                             delay,
@@ -16392,6 +16329,9 @@ impl Authority {
         // The called monsters' pets join beside their masters.
         self.settle_pets();
         key_item_actions::tell(self.state.as_mut(), &mut self.keys_seen);
+        // The job packs whose requirements a level, a job change or an older
+        // save now meets.
+        self.adopt_ready_packs();
         Ok(())
     }
     fn advance_inner(&mut self, elapsed: f32) -> Result<(), String> {
@@ -16417,6 +16357,7 @@ impl Authority {
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
+            aggro_actions::give_up(state, &self.area_navigation);
             let admitted = aggro_actions::tick(state);
             // Nyzul Isle: an Archaic Gear that found the character.
             nyzul_actions::aggro(state, &admitted);
@@ -16452,6 +16393,7 @@ impl Authority {
             chocobo_actions::tick(state);
             side_actions::tick(state);
             item_use_actions::tick(state)?;
+            crafting_actions::tick(state)?;
             // The meal's time (`crate::meals`).
             if state.meal.tick() {
                 state.battle.push(
@@ -16868,15 +16810,6 @@ impl Authority {
             state.skillchains.tick();
             state.merits.tick();
             state.merits.reconcile(state.career);
-            if state.party_battle.traits_extra.enabled() {
-                // AutoRegen: a periodic HP pulse while the pack is adopted.
-                let hp = crate::job_traits_extra::auto_regen_hp(state.career);
-                let amount = state.party_battle.traits_extra.tick_auto_regen(hp);
-                let cap = state.resource_caps().hp;
-                if amount > 0 && state.health.hp > 0 && state.health.hp < cap {
-                    state.health.heal_for_cap(amount, cap);
-                }
-            }
             if state
                 .afflictions
                 .remaining(0, crate::friendly_afflictions::Effect::Poison)
@@ -16886,10 +16819,18 @@ impl Authority {
             }
             reconcile_afflictions(state);
             state.royal_mission.advance_tick();
+            // The spell clock: Hasso and Seigan slow casts and recasts,
+            // Composure the recasts between casts.
             let samurai_spell_clock = state.samurai.magic_tick(
                 state.career,
                 crate::loadout::two_handed_weapon(state.inventory.weapon),
-            );
+            ) && !(state.support_abilities.composed()
+                && !casting_a_spell(state)
+                && crate::ability_wait::held(
+                    100,
+                    u32::from(crate::support_abilities::COMPOSURE_RECAST_PERCENT) - 100,
+                    state.clock.ticks(),
+                ));
             state.tactical.abilities.tick();
             state.steal.tick();
             state.special.tick();
@@ -16973,6 +16914,8 @@ impl Authority {
                     .saturating_add(rest_mp_bonus(state));
                 state.magic.recover_rest_amount(amount, caps.mp);
                 if state.party_battle.used() {
+                    let fighting =
+                        state.practice.is_some_and(|r| r.active()) || state.battle_group.active();
                     state.party_battle.recover_without(
                         state.career.party(),
                         std::array::from_fn(|i| {
@@ -16981,6 +16924,7 @@ impl Authority {
                                 .remaining(i as u8 + 1, crate::friendly_afflictions::Effect::Poison)
                                 > 0
                         }),
+                        pulse_amount.filter(|_| !fighting),
                     );
                 } else {
                     state.career.recover_healer_companion_mp_on_rest();
@@ -18174,6 +18118,7 @@ impl Authority {
                     })
                 })
                 .collect::<Vec<_>>();
+            let retaliation_chance = state.retaliation_chance();
             let mut damage_rng = state.tactical.skills;
             let mut defense_events = Vec::new();
             let ward_enspell = state.summoner_wards.enspell_damage(0);
@@ -18188,6 +18133,14 @@ impl Authority {
             let (enspell_spell, enspell_bonus) = match kit_spells::strike(state) {
                 Some((spell, power)) if power > enspell_bonus => (Some(spell), power),
                 _ => (enspell_spell, enspell_bonus),
+            };
+            // Composure triples the enspell itself.
+            let enspell_bonus = if state.support_abilities.composed()
+                && enspell_spell.is_some_and(crate::support_magic::is_enspell)
+            {
+                enspell_bonus.saturating_mul(crate::support_abilities::COMPOSURE_ENSPELL)
+            } else {
+                enspell_bonus
             };
             // The worn gear's damage joins an enspell's.
             let enspell_bonus = if enspell_bonus > 0 {
@@ -18339,7 +18292,7 @@ impl Authority {
                         .is_some_and(|round| modeled_dark_knight_arcana(*round));
                     let killer = if state.health.hp > 0 {
                         if player {
-                            state.dark_knight.arcana_intimidation(state.career, arcana)
+                            state.dark_knight.arcana_intimidation(arcana)
                         } else if arcana
                             && state
                                 .dark_knight
@@ -18362,7 +18315,7 @@ impl Authority {
                     {
                         0
                     } else if player {
-                        state.samurai.demon_intimidation(state.career, demon)
+                        state.samurai.demon_intimidation(demon)
                     } else if demon && state.samurai.active(crate::samurai::Ability::WardingCircle)
                     {
                         25
@@ -18384,19 +18337,7 @@ impl Authority {
                         return 0;
                     }
                     if !out && player {
-                        let undead = secondary_rounds
-                            .iter()
-                            .flatten()
-                            .find(|r| r.opponent.npc_id() == id)
-                            .is_some_and(|r| modeled_paladin_undead(*r));
-                        let chance = crate::paladin::undead_killer(state.career);
-                        let amount = if undead
-                            && resolved > 0
-                            && chance > 0
-                            && paladin_trait_roll(&mut damage_rng, state.clock.ticks(), id, chance)
-                        {
-                            0
-                        } else {
+                        let amount = {
                             if gear_null > 0 && resolved > 0 && damage_rng.roll(gear_null) {
                                 return 0;
                             }
@@ -18620,7 +18561,6 @@ impl Authority {
                 samurai_normal_tp(
                     (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     false,
                     strike.amount,
                     240,
@@ -18907,9 +18847,7 @@ impl Authority {
                 let dark_arcana = modeled_dark_knight_arcana(*round);
                 let dark_killer = if state.health.hp > 0 {
                     if party_defender.is_none() {
-                        state
-                            .dark_knight
-                            .arcana_intimidation(state.career, dark_arcana)
+                        state.dark_knight.arcana_intimidation(dark_arcana)
                     } else if dark_arcana
                         && state
                             .dark_knight
@@ -18926,7 +18864,7 @@ impl Authority {
                 let sam_killer = if state.health.hp == 0 {
                     0
                 } else if party_defender.is_none() {
-                    state.samurai.demon_intimidation(state.career, demon)
+                    state.samurai.demon_intimidation(demon)
                 } else if demon && state.samurai.active(crate::samurai::Ability::WardingCircle) {
                     25
                 } else {
@@ -19085,19 +19023,6 @@ impl Authority {
                                 )
                             {
                                 return 0;
-                            }
-                            if party_defender.is_none() && paladin_undead && physical > 0 {
-                                let chance = crate::paladin::undead_killer(state.career);
-                                if chance > 0
-                                    && paladin_trait_roll(
-                                        &mut damage_rng,
-                                        state.clock.ticks(),
-                                        enspell_target,
-                                        chance,
-                                    )
-                                {
-                                    return 0;
-                                }
                             }
                             let amount = if party_defender.is_none() {
                                 if gear.null_physical > 0
@@ -19412,13 +19337,11 @@ impl Authority {
                     }
                 }
                 // The Zanshin gifts (SAM; main job at 99) add their chance.
-                let zanshin = crate::samurai::zanshin(state.career).saturating_add(
-                    state
-                        .merits
-                        .job_points
-                        .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
-                        .min(100) as u8,
-                );
+                let zanshin = state
+                    .merits
+                    .job_points
+                    .gift_bonus(crate::job_points::modifier::ZANSHIN, state.career)
+                    .min(100) as u8;
                 let zanshin = crate::gear_mods::chance(zanshin, gear.zanshin);
                 if reactive_targetable
                     && player_pet_target.is_none()
@@ -19439,33 +19362,12 @@ impl Authority {
                 let outgoing =
                     strikes[0].filter(|_| reactive_targetable && player_pet_target.is_none());
                 let incoming = strikes[1].filter(|_| reactive_targetable && primary_pet.is_none());
-                if state.party_battle.traits.enabled()
-                    || state.party_battle.traits_extra.enabled()
-                    || gear.strikes()
                 {
-                    let double = if state.party_battle.traits.enabled() {
-                        crate::job_traits::chance(
-                            state.career,
-                            crate::job_traits::Trait::DoubleAttack,
-                        )
-                    } else {
-                        0
-                    };
-                    let counter = if state.party_battle.traits.enabled() {
-                        crate::job_traits::chance(state.career, crate::job_traits::Trait::Counter)
-                    } else {
-                        0
-                    };
-                    let triple = if state.party_battle.traits_extra.enabled() {
-                        crate::job_traits_extra::triple_attack_chance(state.career)
-                    } else {
-                        0
-                    };
                     // re794: the retail Double Attack Rate (WAR), Counter
                     // Rate (MNK) and Triple Attack Rate (THF) merits.
                     let merit =
                         |key: &str| state.merits.retail.value_of(key, state.career).min(100) as u8;
-                    let double = double.saturating_add(merit("double_attack_rate"));
+                    let double = merit("double_attack_rate");
                     // re799: the Double Attack Chance gifts (main job at 99).
                     let double = double.saturating_add(
                         state
@@ -19478,8 +19380,7 @@ impl Authority {
                     // add their chance the same way (main job at 99).
                     let gift =
                         |m: u16| state.merits.job_points.gift_bonus(m, state.career).min(100) as u8;
-                    let counter = counter
-                        .saturating_add(merit("counter_rate"))
+                    let counter = merit("counter_rate")
                         // Gated Avenger's Roll.
                         .saturating_add(
                             state
@@ -19488,8 +19389,7 @@ impl Authority {
                         )
                         .saturating_add(gift(crate::job_points::modifier::COUNTER))
                         .saturating_add(gear.counter);
-                    let triple = triple
-                        .saturating_add(merit("triple_attack_rate"))
+                    let triple = merit("triple_attack_rate")
                         .saturating_add(gift(crate::job_points::modifier::TRIPLE_ATTACK))
                         .saturating_add(gear.triple);
                     // Gated Fighter's Roll adds its strength to Double Attack.
@@ -19540,6 +19440,9 @@ impl Authority {
                     );
                     // re723: report a landed counter (message 33, `cnt0`).
                     if extra[2] > 0 {
+                        state
+                            .post75_abilities
+                            .consume(crate::post75_abilities::Ability::PerfectCounter);
                         state.battle.push(
                             state.clock.ticks(),
                             crate::battle::Kind::Counter {
@@ -19548,56 +19451,6 @@ impl Authority {
                                 retaliation: false,
                             },
                         );
-                    }
-                    if state.party_battle.traits.enabled() {
-                        // Virus producer: an ordinary enemy swing can infect the
-                        // player. ResistVirus shortens the applied duration and a
-                        // full resist applies none. The roll uses the same stream.
-                        if trait_virus(
-                            &mut state.party_battle.traits,
-                            state.career,
-                            incoming.is_some()
-                                && state.health.hp > 0
-                                && !state.summoner_wards.status_guard(0)
-                                && state.paladin.status_resistance() < 100,
-                            crate::job_traits::VIRUS_CHANCE,
-                            &mut damage_rng,
-                        ) > 0
-                            && gear.virus_resist > 0
-                            && damage_rng.roll(gear.virus_resist)
-                        {
-                            state.party_battle.traits.clear_virus(0);
-                        }
-                    }
-                    if state.party_battle.traits_extra.enabled() {
-                        let acted = incoming.is_some()
-                            && state.health.hp > 0
-                            && !state.summoner_wards.status_guard(0)
-                            && state.paladin.status_resistance() < 100;
-                        if crate::job_traits_extra::trait_petrify(
-                            &mut state.party_battle.traits_extra,
-                            state.career,
-                            acted,
-                            crate::job_traits_extra::PETRIFY_CHANCE,
-                            &mut damage_rng,
-                        ) > 0
-                            && gear.petrify_resist > 0
-                            && damage_rng.roll(gear.petrify_resist)
-                        {
-                            state.party_battle.traits_extra.clear_petrify(0);
-                        }
-                        if crate::job_traits_extra::trait_gravity(
-                            &mut state.party_battle.traits_extra,
-                            state.career,
-                            acted,
-                            crate::job_traits_extra::GRAVITY_CHANCE,
-                            &mut damage_rng,
-                        ) > 0
-                            && gear.gravity_resist > 0
-                            && damage_rng.roll(gear.gravity_resist)
-                        {
-                            state.party_battle.traits_extra.clear_gravity(0);
-                        }
                     }
                 }
                 // A weapon that may land several hits a swing: the others deal
@@ -19791,7 +19644,6 @@ impl Authority {
                         samurai_normal_tp(
                             (gear.store_tp, &mut state.tactical),
                             state.samurai,
-                            state.career,
                             true,
                             amount,
                             player_delay,
@@ -19852,7 +19704,8 @@ impl Authority {
                 if state.support_abilities.retaliating() && state.health.hp > 0 {
                     let answered = crate::support_abilities::retaliation_answer(
                         round,
-                        incoming.is_some_and(|hit| hit.amount > 0),
+                        incoming.is_some_and(|hit| hit.amount > 0)
+                            && damage_rng.roll(retaliation_chance),
                         counter_damage,
                     );
                     // re723: report Retaliation's answer (message 536).
@@ -20058,7 +19911,6 @@ impl Authority {
                     samurai_normal_tp(
                         (gear.store_tp, &mut state.tactical),
                         state.samurai,
-                        state.career,
                         strike.outgoing,
                         strike.amount,
                         if strike.outgoing { player_delay } else { 240 },
@@ -20342,7 +20194,7 @@ impl Authority {
             expansion_actions::tick(state)?;
             let bard_primary_fatal = bard_actions::tick(state, false)?;
             let reprisal_casting = state.paladin.reprisal_cast_ticks() > 0;
-            let restored_mp = state.paladin.tick_with_clock(
+            let _ = state.paladin.tick_with_clock(
                 state.career,
                 state.health.hp > 0,
                 samurai_spell_clock,
@@ -20353,11 +20205,7 @@ impl Authority {
             {
                 train_magic(state, crate::paladin::REPRISAL_SPELL, None);
             }
-            state.magic.mana = state
-                .magic
-                .mana
-                .saturating_add(restored_mp)
-                .min(state.resource_caps().mp);
+            // The Auto Refresh itself comes with the traits' pulse.
             state.paladin.reconcile(
                 state.career,
                 state.health.hp > 0,
@@ -20527,8 +20375,7 @@ impl Authority {
                                         + state.dark_seal_resistance_adjustment(cast.spell, id),
                                     burst.is_some(),
                                 );
-                                let rolled = nuke_divisor(state, cast.spell as u16, id, landing);
-                                let divisor = state.offensive_divisor(rolled);
+                                let divisor = nuke_divisor(state, cast.spell as u16, id, landing);
                                 if divisor > 1 {
                                     resistance = Some(divisor);
                                 }
@@ -20584,6 +20431,7 @@ impl Authority {
                     }
                 }
                 state.dark_knight.clear_sealed_cast();
+                state.spend_elemental_seal(cast.spell as u16);
                 state.tactical.abilities.clear_sealed_cast(0);
                 // re788: the resolved cast spends an armed Rapture/Ebullience.
                 scholar_actions::consume_resolved(state, cast.spell as u16);
@@ -20853,6 +20701,7 @@ impl Authority {
             let rounds = state.try_combat_rounds()?;
             control_ops!(state).reconcile(&rounds);
             settle_paladin_blocks(state, paladin_before_impacts)?;
+            settle_tactical_defenses(state);
             settle_dark_knight_impacts(
                 state,
                 dark_knight_before_impacts,
@@ -21209,6 +21058,7 @@ impl Authority {
             duel.enemy.immune || round.barrier() == crate::shadow_battle::Barrier::Physical;
         next.tactical.clear();
         next.tactical.weapon_skill_return(current_tp - payment.cost);
+        next.conserve_tp();
         let hagakure = kit_99::hagakure(&mut next);
         puppetmaster_auxiliary_shared::commit_recovery(&mut next)?;
         if crate::samurai::native_level(next.career) > 0 {
@@ -21298,6 +21148,10 @@ impl Authority {
                 result.defense.damage = (u32::from(result.defense.damage) * element_percent / 100)
                     .min(u32::from(u16::MAX)) as u16;
             }
+            // WS Damage Boost.
+            let boost = u32::from(next.trait_value(crate::trait_book::id::WEAPON_SKILL_BOOST));
+            result.defense.damage = (u32::from(result.defense.damage) * (100 + boost) / 100)
+                .min(u32::from(u16::MAX)) as u16;
             // Savagery raises the weapon skill's own WSC/fTP base before defenses.
             let staged = crate::physical::DefenseOutcome {
                 damage: crate::merits::weapon_skill_base(
@@ -21378,9 +21232,8 @@ impl Authority {
             if amount > 0 {
                 landed_damage = true;
                 samurai_ws_tp(
-                    &mut next.tactical,
+                    (store_tp_bonus(&next), &mut next.tactical),
                     next.samurai,
-                    next.career,
                     crate::weapon_skills::tp_return(hit, delay),
                 );
             }
@@ -21499,6 +21352,8 @@ impl Authority {
                     let amount = (u64::from(feedback_actual) * u64::from(percent) / 100 * gear
                         / 10_000)
                         .min(u64::from(u16::MAX)) as u16;
+                    next.post75_abilities
+                        .consume(crate::post75_abilities::Ability::Sengikori);
                     let dealt = next
                         .practice
                         .as_mut()
@@ -21630,11 +21485,7 @@ impl Authority {
         if shots == 0 {
             return Ok(false);
         }
-        let rapid_chance = crate::ranger::rapid_shot(staged.career)
-            .max(crate::corsair_rolls::rapid_shot(staged.career))
-            .max(staged.blue_trait_tiers().rapid_shot());
-        let rapid_chance =
-            crate::gear_mods::chance(rapid_chance, staged.gear(crate::gear_mods::Mod::RapidShot));
+        let rapid_chance = staged.gear_chance(crate::gear_mods::Mod::RapidShot);
         let rapid = !eagle && rapid_chance > 0 && staged.tactical.skills.roll(rapid_chance);
         let aim = if eagle {
             1
@@ -21694,6 +21545,7 @@ impl Authority {
             }
             staged.tactical.clear();
             staged.tactical.weapon_skill_return(current - payment.cost);
+            staged.conserve_tp();
             puppetmaster_auxiliary_shared::commit_recovery(&mut staged)?;
         }
         if ranger_channel
@@ -22280,10 +22132,10 @@ impl Authority {
         }
         let accepted = match a {
             Ability::Retaliation => self.state.support_abilities.arm_retaliation(),
-            Ability::AfflatusSolace => self.state.support_abilities.toggle_stance(Stance::Solace),
-            Ability::AfflatusMisery => self.state.support_abilities.toggle_stance(Stance::Misery),
+            Ability::AfflatusSolace => self.state.support_abilities.take_stance(Stance::Solace),
+            Ability::AfflatusMisery => self.state.support_abilities.take_stance(Stance::Misery),
             Ability::ElementalSeal => self.state.support_abilities.arm_seal(),
-            Ability::Composure => self.state.support_abilities.toggle_composure(),
+            Ability::Composure => self.state.support_abilities.compose(),
         };
         if accepted {
             self.state.support_abilities.start_recast(a);
@@ -23308,6 +23160,8 @@ impl Authority {
                     || helm_actions::examine(state, actor)
                     // The side systems (`crate::side_systems`).
                     || side_actions::talk(state, actor)
+                    // A guild master (`crate::crafting::guild_masters`).
+                    || guild_master_actions::talk(state, actor)
             });
             // re816: a Waypoint of Adoulin or its frontier.
             if let Some(actor) = nearest {
@@ -27271,6 +27125,7 @@ impl Authority {
         self.state.job_kit = checkpoint.job_kit.clone();
         self.state.item_uses = checkpoint.item_uses.clone();
         self.state.item_run = Default::default();
+        self.state.craft_session.run = None;
         self.state.dynamis = checkpoint.dynamis;
         self.state.dynamis_visit = None;
         self.state.dynamis_run = None;
@@ -27615,6 +27470,7 @@ fn magic_landing_at(
         + merit_actions::spell_accuracy(state, native)
         + job_kit_actions::weakened(state, id)
         + kit_spells::accuracy(state, id, native)
+        + state.elemental_seal_accuracy(native)
         + i32::from(bonus);
     if day_weather {
         accuracy += state.day_weather(row.element).1;
@@ -28381,6 +28237,13 @@ fn reconcile_afflictions(state: &mut State) {
         .abilities
         .reconcile_casts(state.real_magic, state.party_battle);
 }
+/// Whether the player is in the middle of a cast of any kind.
+fn casting_a_spell(state: &State) -> bool {
+    state.magic.casting.is_some()
+        || state.real_magic.cast().is_some()
+        || state.dark_magic.cast().is_some()
+        || state.paladin.reprisal_cast_ticks() > 0
+}
 fn bind_player_healing_seal(state: &mut State, spell: crate::spellbook::Spell, paid_cast: bool) {
     state.tactical.abilities.begin_sealed_cast(
         0,
@@ -28748,26 +28611,6 @@ pub(crate) fn trait_strike_amounts(
     }
     applied
 }
-/// Earned Virus producer: an ordinary enemy swing can infect the player. The
-/// caller supplies whether the enemy actually swung and the authored chance, so
-/// a test can force the outcome; ResistVirus shortens the applied duration and a
-/// full resist applies none. Returns the ticks applied.
-pub(crate) fn trait_virus(
-    traits: &mut crate::job_traits::Context,
-    career: crate::jobs::Career,
-    enemy_swung: bool,
-    chance: u8,
-    rng: &mut crate::melee_skills::State,
-) -> u16 {
-    if !enemy_swung || chance == 0 || !rng.roll(chance) {
-        return 0;
-    }
-    let ticks = crate::job_traits::virus_ticks_for(career);
-    if ticks == 0 {
-        return 0;
-    }
-    traits.apply_virus(0, ticks)
-}
 /// Challenge-only authored Curse producer; never touches the quest curse.
 pub(crate) fn challenge_curse(
     party: &mut crate::party_battle::State,
@@ -28848,34 +28691,23 @@ pub(super) fn player_magic_accuracy(state: &State) -> i16 {
         + state.gear(crate::gear_mods::Mod::MagicAccuracy) as i16
         + bonus_actions::meal_magic_accuracy(state)
 }
-/// The player's own Subtle Blow percent: the earned trait (when traits are
-/// enabled) plus a gated Monk's Roll's strength.
+/// The player's own Subtle Blow percent: the trait and the gear, a merit, the
+/// gifts and a gated Monk's Roll's strength.
 pub(super) fn player_subtle_blow(state: &State) -> u16 {
-    let earned = if state.party_battle.traits.enabled() {
-        crate::job_traits::percent(state.career, crate::job_traits::Trait::SubtleBlow)
-    } else {
-        0
-    };
-    let own = earned
-        .saturating_add(u16::from(
-            state
-                .corsair_roll
-                .strength(crate::corsair_rolls::Effect::SubtleBlow),
-        ))
-        // Gated Ninja Subtle Blow merit and Dancer Subtle Blow trait.
-        .saturating_add(state.ninja_runtime.merits().subtle_blow())
-        // The Subtle Blow gifts (MNK, DNC; main job at 99).
-        .saturating_add(
-            state
-                .merits
-                .job_points
-                .gift_bonus(crate::job_points::modifier::SUBTLE_BLOW, state.career),
-        )
-        .saturating_add(if state.dancer_available {
-            u16::from(crate::dancer::subtle_blow(state.career))
-        } else {
-            0
-        });
+    let own = u16::from(
+        state
+            .corsair_roll
+            .strength(crate::corsair_rolls::Effect::SubtleBlow),
+    )
+    // Gated Ninja Subtle Blow merit.
+    .saturating_add(state.ninja_runtime.merits().subtle_blow())
+    // The Subtle Blow gifts (MNK, DNC; main job at 99).
+    .saturating_add(
+        state
+            .merits
+            .job_points
+            .gift_bonus(crate::job_points::modifier::SUBTLE_BLOW, state.career),
+    );
     // LandSandBoat's most, for what gear adds.
     let gear = state.gear(crate::gear_mods::Mod::SubtleBlow);
     crate::gear_mods::add(own, gear).min(own.max(50))
@@ -28960,7 +28792,7 @@ fn enmity_heal(state: &mut State, actor: u8, hp: u16) {
     let scene = state.area.as_ref().map_or(0, |a| a.binding().scene);
     let population = state.area.as_ref().map_or(0, |a| a.identity());
     let hp = if actor == 0 {
-        crusade_enmity(state, state.scale_enmity(hp))
+        state.tranquil(crusade_enmity(state, state.scale_enmity(hp)))
     } else {
         hp
     };
@@ -29105,7 +28937,7 @@ fn resolved_defense(
         if profile.recipient == 0
             && skill == crate::melee_skills::Skill::Shield
             && (career.main() == Some(crate::jobs::Job::Paladin)
-                || crate::paladin::shield_mastery_tp(career) > 0)
+                || crate::trait_book::value(career, crate::trait_book::id::SHIELD_MASTERY) > 0)
         {
             events.push(crate::battle::Kind::ShieldBlocked {
                 opponent,
@@ -29254,7 +29086,6 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
     samurai_normal_tp(
         (store_tp_bonus(state), &mut state.tactical),
         state.samurai,
-        state.career,
         true,
         amount,
         delay,
@@ -29262,9 +29093,8 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
     );
     if amount > 0 && zanshin {
         samurai_ws_tp(
-            &mut state.tactical,
+            (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             crate::samurai::ikishoten(state.career, state.samurai_rewards.merits()),
         );
     }
@@ -29339,25 +29169,21 @@ pub(super) fn store_tp_bonus(state: &State) -> i32 {
             .min(100),
     ) + state.gear(crate::gear_mods::Mod::StoreTp)
 }
-/// Paladin's Shield Mastery TP on a block plus the Shield Mastery gifts
+/// The Shield Mastery trait's TP on a block plus the Shield Mastery gifts
 /// (main job at 99) and the equipment's.
 pub(super) fn shield_mastery_tp(state: &State) -> u16 {
-    crate::paladin::shield_mastery_tp(state.career).saturating_add(
-        state
-            .merits
-            .job_points
-            .gift_bonus(crate::job_points::modifier::SHIELD_MASTERY_TP, state.career)
-            .saturating_add(
-                u16::try_from(state.gear(crate::gear_mods::Mod::ShieldMasteryTp)).unwrap_or(0),
-            ),
-    )
+    state
+        .merits
+        .job_points
+        .gift_bonus(crate::job_points::modifier::SHIELD_MASTERY_TP, state.career)
+        .saturating_add(
+            u16::try_from(state.gear(crate::gear_mods::Mod::ShieldMasteryTp)).unwrap_or(0),
+        )
 }
 fn samurai_normal_tp(
-    // What `store_tp_bonus` adds to the trait's Store TP percent, and the TP
-    // record.
+    // The Store TP percent (`store_tp_bonus`) and the TP record.
     (store_tp, tactical): (i32, &mut crate::tactical::Tactical),
     kit: crate::samurai::State,
-    career: crate::jobs::Career,
     out: bool,
     damage: u16,
     delay: u16,
@@ -29369,15 +29195,12 @@ fn samurai_normal_tp(
     let before = tactical.amount();
     tactical.normal_impact_with_percent(out, damage, delay, percent);
     let gain = tactical.amount() - before;
-    let extra = (u32::from(gain)
-        * (i32::from(crate::samurai::store_tp(career)) + store_tp).max(0) as u32
-        / 100) as u16;
+    let extra = (u32::from(gain) * store_tp.max(0) as u32 / 100) as u16;
     tactical.weapon_skill_return(extra);
 }
 fn samurai_ws_tp(
-    tactical: &mut crate::tactical::Tactical,
+    (store_tp, tactical): (i32, &mut crate::tactical::Tactical),
     kit: crate::samurai::State,
-    career: crate::jobs::Career,
     amount: u16,
 ) {
     if kit.active(crate::samurai::Ability::MeikyoShisui)
@@ -29386,8 +29209,7 @@ fn samurai_ws_tp(
         return;
     }
     tactical.weapon_skill_return(
-        (u32::from(amount) * u32::from(100 + crate::samurai::store_tp(career)) / 100)
-            .min(u32::from(u16::MAX)) as u16,
+        (u32::from(amount) * (100 + store_tp.max(0) as u32) / 100).min(u32::from(u16::MAX)) as u16,
     );
 }
 fn legacy_weapon_skill_damage(
@@ -29590,6 +29412,27 @@ fn settle_dark_knight_impacts(
         store_control_round(state, round)?;
     }
     Ok(())
+}
+/// The TP of this tick's parries and guards (Tactical Parry, Tactical Guard).
+fn settle_tactical_defenses(state: &mut State) {
+    let now = state.clock.ticks();
+    let defended: Vec<_> = state
+        .battle
+        .entries()
+        .iter()
+        .filter(|entry| entry.tick == now)
+        .filter_map(|entry| match entry.kind {
+            crate::battle::Kind::Defended {
+                recipient: 0,
+                skill,
+                ..
+            } => Some(skill),
+            _ => None,
+        })
+        .collect();
+    for skill in defended {
+        state.tactical_tp(skill);
+    }
 }
 fn settle_paladin_blocks(
     state: &mut State,
@@ -30292,7 +30135,6 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                     samurai_normal_tp(
                         (store_tp_bonus(state), &mut state.tactical),
                         state.samurai,
-                        state.career,
                         false,
                         actual,
                         0,
@@ -30334,7 +30176,6 @@ fn tick_maat(state: &mut State) -> Result<(), String> {
                         samurai_normal_tp(
                             (store_tp_bonus(state), &mut state.tactical),
                             state.samurai,
-                            state.career,
                             false,
                             amount,
                             0,
@@ -30660,24 +30501,8 @@ fn award_owned_round(
     }
     // Trait-derived victory modifiers are captured before the round borrow so
     // the disjoint-field borrows stay simple.
-    let extra_enabled = state.party_battle.traits_extra.enabled();
-    let gilfinder = if extra_enabled {
-        crate::job_traits_extra::gilfinder_percent(state.career)
-    } else {
-        0
-    };
-    let gilfinder = state.gear_finder(gilfinder);
-    let hunter = if extra_enabled {
-        crate::job_traits_extra::treasure_hunter_percent(state.career)
-    } else {
-        0
-    };
-    let hunter = state.gear_hunter(hunter);
-    let scavenger = if extra_enabled {
-        crate::job_traits_extra::treasure_scavenger_chance(state.career)
-    } else {
-        0
-    };
+    let gilfinder = state.gear_finder();
+    let hunter = state.gear_hunter();
     let npc = round.opponent.npc_id();
     // Gate N1: an owned-event rank's defeat objective (Fetichism's doll parts).
     nation_event_actions::defeat(state, npc);
@@ -31087,8 +30912,7 @@ fn award_owned_round(
         }
     };
     if state.loot.enabled() {
-        // Treasure Hunter II raises the drop count; Treasure Scavenger can add a
-        // bonus copy on its own saved-stream roll. Both need the adopted pack.
+        // Treasure Hunter raises the drop count.
         for drop in crate::loot::drops(round.opponent) {
             let count = drop
                 .count
@@ -31104,24 +30928,6 @@ fn award_owned_round(
                     delivery,
                 },
             );
-            if scavenger > 0
-                && state
-                    .tactical
-                    .skills
-                    .roll(state.session_rules.drop_chance(scavenger))
-            {
-                let delivery = state
-                    .loot
-                    .deliver(crate::loot::Drop { count: 1, ..drop }, &mut state.inventory);
-                state.battle.push(
-                    state.clock.ticks(),
-                    crate::battle::Kind::EnemyDrop {
-                        item: drop.item,
-                        count: 1,
-                        delivery,
-                    },
-                );
-            }
         }
     }
     if let crate::practice::Opponent::Area(id) = round.opponent {
@@ -31637,6 +31443,8 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
         ignore_distance_accuracy: channel.is_some_and(|ch| ch.sharp()),
         ignore_positive_level: channel.is_some_and(|ch| ch.flashy()),
         eagle_eye: channel.is_some_and(|ch| ch.eagle()),
+        critical_damage: if ws.is_none() { state.dead_aim() } else { 0 },
+        true_shot: state.true_shot(),
     };
     let shots = channel.map_or(1, |ch| ch.shots);
     let feedback_keys = if ws.is_some() {
@@ -31718,9 +31526,8 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
         if let Some((_id, _tp)) = ws {
             if amount > 0 {
                 samurai_ws_tp(
-                    &mut state.tactical,
+                    (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     crate::ranged_weapon_skills::tp_return(p.shot),
                 );
             }
@@ -31728,7 +31535,6 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
             samurai_normal_tp(
                 (store_tp_bonus(state), &mut state.tactical),
                 state.samurai,
-                state.career,
                 true,
                 amount,
                 p.shot.delay(),
@@ -32186,8 +31992,6 @@ fn apply_area_damage_spell(
         return Ok(false);
     }
 
-    let seal_armed = state.support_abilities.seal_armed();
-    let mut seal_spent = false;
     let mut resolved = false;
     let mut most = 0;
     for mut round in state.combat_rounds().into_iter().flatten() {
@@ -32252,13 +32056,6 @@ fn apply_area_damage_spell(
             burst.is_some(),
         );
         let divisor = nuke_divisor(state, cast.spell as u16, id, landing);
-        let divisor = if seal_armed && seal_spent {
-            crate::support_abilities::ELEMENTAL_SEAL_DIVISOR
-        } else {
-            let divisor = state.offensive_divisor(divisor);
-            seal_spent = seal_armed;
-            divisor
-        };
         let mut amount = 0;
         if divisor > 0 {
             let dealt = if state.maat_opponent(id) {
@@ -32404,13 +32201,7 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
         let divisor = state
             .secret_weapon
             .control_divisor(id, cast.spell, u16::from(divisor));
-        // RDM Composure: a composed enfeebling cast resists one tier less, which
-        // raises both the chance to land and the staged duration below.
-        let divisor = if lasting {
-            1
-        } else {
-            state.enfeebling_divisor(divisor)
-        };
+        let divisor = if lasting { 1 } else { divisor };
         if let Some(divisor) = std::num::NonZeroU16::new(divisor) {
             match cast.spell {
                 Spell::Dispel => {
@@ -33104,7 +32895,10 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
         });
     let base = state.spell_healing_base(cast.spell);
     let base = if crate::expansion_magic::cura(cast.spell) {
-        state.support_abilities.cura_potency(base)
+        {
+            let more = state.merit("animus_misery");
+            state.support_abilities.cura_potency(base, more)
+        }
     } else {
         base
     };
@@ -33133,6 +32927,16 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
             }
             state.health.hp - before
         };
+        // Afflatus Solace: the Cure line leaves a Stoneskin behind.
+        if (1..=6).contains(&(cast.spell as u16)) {
+            let more = state.merit("animus_solace");
+            let skin = state.support_abilities.solace_stoneskin(potency, more);
+            state.apply_absorption(
+                m.map_or(0, |m| m as u8),
+                skin,
+                crate::support_abilities::SOLACE_STONESKIN_TICKS,
+            );
+        }
         healing_admitted = true;
         healed_total = healed_total.saturating_add(amount);
         let asleep = state.friendly_asleep(m.map_or(0, |m| m as u8));
@@ -33203,10 +33007,7 @@ fn apply_enemy_magic_event(state: &mut State, event: crate::battle_magic::Event)
                 }
                 return;
             }
-            let sleep_resistance = crate::gear_mods::chance(
-                crate::paladin::sleep_resistance(state.career),
-                state.gear(crate::gear_mods::Mod::SleepResist),
-            );
+            let sleep_resistance = state.gear_chance(crate::gear_mods::Mod::SleepResist);
             if target == 0
                 && (state.paladin.status_resistance() == 100
                     || sleep_resistance > 0
@@ -33251,7 +33052,6 @@ fn apply_enemy_magic_event(state: &mut State, event: crate::battle_magic::Event)
                 samurai_normal_tp(
                     (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     false,
                     if absorption_policy { actual } else { amount },
                     0,
@@ -33327,7 +33127,6 @@ fn apply_thousand_needles_from(state: &mut State, source: Option<crate::practice
         samurai_normal_tp(
             (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             false,
             amount,
             0,
@@ -33397,7 +33196,6 @@ fn apply_shadow_move(
         samurai_normal_tp(
             (store_tp_bonus(state), &mut state.tactical),
             state.samurai,
-            state.career,
             false,
             amount,
             0,
@@ -46156,7 +45954,7 @@ mod player_party_magic_tests {
                 .friendly_spell_blocker(Spell::Cura, Some(Member::SanDoriaHealer)),
             Some("Cura is centered on you")
         );
-        assert!(h.state.support_abilities.toggle_stance(Stance::Misery));
+        assert!(h.state.support_abilities.take_stance(Stance::Misery));
         hurt_player(&mut h.state, 90);
         assert_eq!(h.state.support_abilities.misery_damage(), 90);
         let ally = Member::SanDoriaGuardian;
@@ -46166,7 +45964,7 @@ mod player_party_magic_tests {
         let hp = h.state.health.hp;
         // Misery's record adds to the cure's own power.
         let mut misery = h.state.support_abilities;
-        let healed = misery.cura_potency(h.state.spell_healing_base(Spell::Cura));
+        let healed = misery.cura_potency(h.state.spell_healing_base(Spell::Cura), 0);
         assert!(healed > h.state.spell_healing_base(Spell::Cura));
         assert!(send(
             &mut h,
@@ -47468,7 +47266,7 @@ mod ordinary_job_ability_tests {
         assert_eq!(continued.checkpoint(), h.checkpoint());
         assert_eq!(
             h.state.tactical.abilities.recast(0, Ability::Chakra),
-            18_000 - 68
+            10_800 - 68
         );
         assert!(send(&mut h, Command::TogglePause));
         let frozen = h.checkpoint();
@@ -50839,6 +50637,11 @@ mod additional_recovery_tests {
         assert!(h.state.party_battle.traits.virus(0) > 0);
         assert_eq!(h.state.real_magic.remaining(Spell::Stona), 240);
 
+        // Divine Benison ended the cast early; the wait after a spell follows.
+        while h.state.after_cast() {
+            h.advance(1. / 60.).unwrap();
+        }
+        let mp = h.state.magic.mana;
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -50846,7 +50649,7 @@ mod additional_recovery_tests {
                 member: None,
             }
         ));
-        assert_eq!(h.state.magic.mana, mp - 88);
+        assert_eq!(h.state.magic.mana, mp - 48);
         for _ in 0..60 {
             h.advance(1. / 60.).unwrap();
         }
@@ -57127,7 +56930,7 @@ mod physical_authority_tests {
         let mut h = ws1_fixture(id, 75, 0);
         assert_eq!(
             h.state.weapon_skill_blocker(id),
-            Some("Adopt merit weapon skills at your home job station first")
+            Some("Starts by itself once you are out of combat")
         );
         h.state.merit_weapon_skills = pack;
         h.state.merit_weapon_skill_book = book;
@@ -57185,7 +56988,7 @@ mod physical_authority_tests {
         h.state.merit_weapon_skills = Context::default();
         assert_eq!(
             h.state.weapon_skill_learn_blocker(id),
-            Some("Adopt merit weapon skills at your home job station first")
+            Some("Starts by itself once you are out of combat")
         );
         assert!(!send(&mut h, Command::LearnWeaponSkill(id)));
         assert!(!h.state.merit_weapon_skill_book.learned(id));
@@ -57883,7 +57686,7 @@ mod physical_authority_tests {
         include!("eab_authority_tests.rs");
     }
     mod job_trait_authority_tests {
-        use super::super::{enmity_damage, trait_strikes, trait_virus};
+        use super::super::{enmity_damage, trait_strikes};
         use super::physical_authority_tests::{fixture_for_opponent, ranged_career, ENEMY};
         use crate::{
             jobs::Job,
@@ -58002,63 +57805,6 @@ mod physical_authority_tests {
         }
 
         #[test]
-        fn resist_virus_shortens_the_producer_and_refuses_empty_applications() {
-            // A level 50 Warrior has ResistVirus rank 2, a half resist.
-            let mut h = warrior();
-            h.state
-                .party_battle
-                .traits
-                .adopt(h.state.career, true)
-                .unwrap();
-            let mut rng = h.state.tactical.skills;
-            let applied = trait_virus(
-                &mut h.state.party_battle.traits,
-                h.state.career,
-                true,
-                100,
-                &mut rng,
-            );
-            assert_eq!(applied, crate::job_traits::VIRUS_DURATION / 2);
-            assert_eq!(h.state.party_battle.traits.virus(0), applied);
-            // A job with no ResistVirus takes the full authored duration.
-            let mut monk = monk_with_party_abilities(true);
-            let mut rng = monk.state.tactical.skills;
-            let applied = trait_virus(
-                &mut monk.state.party_battle.traits,
-                monk.state.career,
-                true,
-                100,
-                &mut rng,
-            );
-            assert_eq!(applied, crate::job_traits::VIRUS_DURATION);
-            // No swing, a zero chance, and an unadopted pack apply nothing.
-            let mut rng = monk.state.tactical.skills;
-            assert_eq!(
-                trait_virus(
-                    &mut monk.state.party_battle.traits,
-                    monk.state.career,
-                    false,
-                    100,
-                    &mut rng
-                ),
-                0
-            );
-            assert_eq!(
-                trait_virus(
-                    &mut monk.state.party_battle.traits,
-                    monk.state.career,
-                    true,
-                    0,
-                    &mut rng
-                ),
-                0
-            );
-            let mut plain = crate::job_traits::Context::default();
-            assert_eq!(plain.virus(0), 0);
-            assert_eq!(plain.tick_virus()[0], 0);
-        }
-
-        #[test]
         fn virus_halves_player_healing_and_ticks_away() {
             let mut h = warrior();
             h.state
@@ -58167,15 +57913,15 @@ mod physical_authority_tests {
         }
 
         #[test]
-        fn auto_regen_pulses_and_clear_mind_raises_rest_mp() {
+        fn auto_regen_pulses() {
             let mut h = with_extra(Job::WhiteMage, 65);
             let cap = h.state.resource_caps().hp;
             h.state.health.hp = cap - 10;
-            for _ in 0..crate::job_traits_extra::AUTO_REGEN_PERIOD {
+            for _ in 0..180 {
                 h.advance(1. / 60.).unwrap();
             }
-            // White Mage 25 AutoRegen is an authored 2 HP per second.
-            assert_eq!(h.state.health.hp, cap - 8);
+            // White Mage 25: 1 HP every three seconds.
+            assert_eq!(h.state.health.hp, cap - 9);
         }
 
         /// MP while resting: every two seconds as the HP, 5 and one more each
@@ -58213,69 +57959,20 @@ mod physical_authority_tests {
         #[test]
         fn magic_attack_defense_gil_and_treasure_scale_their_rewards() {
             let blm = with_extra(Job::BlackMage, 70);
-            assert_eq!(blm.state.magic_atk_potency(100), 125);
+            // Black Mage 70: tier IV, 32.
+            assert_eq!(blm.state.magic_atk_potency(100), 132);
             let whm = with_extra(Job::WhiteMage, 70);
-            assert_eq!(whm.state.magic_def_damage(100), 75);
-            let mut thf = with_extra(Job::Thief, 45);
-            assert_eq!(thf.state.victory_gil(10), 12);
-            assert_eq!(thf.state.victory_drop_count(4), 5);
+            // White Mage 70: tier IV, 16.
+            assert_eq!(whm.state.magic_def_damage(100), 84);
+            let thf = with_extra(Job::Thief, 45);
+            assert_eq!(thf.state.victory_gil(20), 25);
+            assert_eq!(thf.state.victory_drop_count(4), 6);
             // A job with none of these families is unchanged.
             let mnk = with_extra(Job::Monk, 70);
             assert_eq!(mnk.state.magic_atk_potency(100), 100);
             assert_eq!(mnk.state.magic_def_damage(100), 100);
             assert_eq!(mnk.state.victory_gil(10), 10);
             assert_eq!(mnk.state.victory_drop_count(4), 4);
-            // Treasure Scavenger procs on its saved-stream roll.
-            let draws = thf.state.tactical.skills.encode();
-            let _ = draws;
-            let mut procs = 0;
-            for _ in 0..200 {
-                if thf.state.treasure_scavenger_proc() {
-                    procs += 1;
-                }
-            }
-            assert!(procs > 0, "Treasure Scavenger never procced");
-        }
-
-        #[test]
-        fn petrify_and_gravity_resistance_shrink_or_refuse_the_producer() {
-            use crate::job_traits_extra::{trait_gravity, trait_petrify};
-            // A Thief at 75 fully resists Gravity but has no Resist Petrify.
-            let mut h = with_extra(Job::Thief, 75);
-            let mut rng = h.state.tactical.skills;
-            assert_eq!(
-                trait_gravity(
-                    &mut h.state.party_battle.traits_extra,
-                    h.state.career,
-                    true,
-                    100,
-                    &mut rng
-                ),
-                0
-            );
-            let mut rng = h.state.tactical.skills;
-            assert!(
-                trait_petrify(
-                    &mut h.state.party_battle.traits_extra,
-                    h.state.career,
-                    true,
-                    100,
-                    &mut rng
-                ) > 0
-            );
-            // A level 20 Red Mage resists a quarter of Petrify.
-            let mut r = with_extra(Job::RedMage, 20);
-            let mut rng = r.state.tactical.skills;
-            assert_eq!(
-                trait_petrify(
-                    &mut r.state.party_battle.traits_extra,
-                    r.state.career,
-                    true,
-                    100,
-                    &mut rng
-                ),
-                crate::job_traits_extra::PETRIFY_DURATION * 3 / 4
-            );
         }
     }
 
@@ -58532,7 +58229,7 @@ mod physical_authority_tests {
         use super::*;
         use crate::jobs::Job;
         use crate::practice::{Opponent, Round};
-        use crate::support_abilities::{misery_bonus, Ability, Stance};
+        use crate::support_abilities::{Ability, Stance};
 
         fn send(h: &mut Authority, c: Command) -> bool {
             h.receive(
@@ -58607,23 +58304,23 @@ mod physical_authority_tests {
                 h.state.practice.unwrap().enemy_hp,
             ];
             prime_enemy_swing(&mut plain);
-            prime_enemy_swing(&mut h);
             step(&mut plain, 1);
-            step(&mut h, 1);
-            // Both took the same swing.
-            assert!(plain.state.health.hp < hp[0] && h.state.health.hp < hp[1]);
-            assert_eq!(plain.state.health.hp, h.state.health.hp);
-            // Only the stance answers it.
+            assert!(plain.state.health.hp < hp[0]);
             assert_eq!(plain.state.practice.unwrap().enemy_hp, enemy[0]);
-            assert!(h.state.practice.unwrap().enemy_hp < enemy[1]);
-            // A second swing is answered again while the stance holds.
-            let before = h.state.practice.unwrap().enemy_hp;
-            let mut round = h.state.practice.unwrap();
-            round.enemy_swing = Some(14);
-            h.state.practice = Some(round);
-            prime_enemy_swing(&mut h);
-            step(&mut h, 1);
-            assert!(h.state.practice.unwrap().enemy_hp < before);
+            // Under the stance two hits in five are answered.
+            assert_eq!(h.state.retaliation_chance(), 40);
+            let mut answered = 0;
+            for _ in 0..40 {
+                h.state.health.hp = hp[1];
+                let mut round = h.state.practice.unwrap();
+                round.enemy_swing = Some(14);
+                round.enemy_hp = enemy[1];
+                h.state.practice = Some(round);
+                prime_enemy_swing(&mut h);
+                step(&mut h, 1);
+                answered += u8::from(h.state.practice.unwrap().enemy_hp < enemy[1]);
+            }
+            assert!((5..36).contains(&answered), "{answered} of 40 answered");
             // The recast refuses a second activation.
             assert!(!send(
                 &mut h,
@@ -58639,7 +58336,7 @@ mod physical_authority_tests {
             // A main job outside WAR/WHM/BLM/RDM has no row to adopt.
             assert_eq!(
                 monk.state.support_ability_adoption_blocker(),
-                Some("Main job must be WAR, WHM, BLM or RDM")
+                Some("Main or support job must be WAR, WHM, BLM or RDM")
             );
             assert!(!send(&mut monk, Command::AdoptSupportAbilities));
             monk.state.career = ranged_career(monk.state.career, Job::Warrior, 45);
@@ -58661,7 +58358,7 @@ mod physical_authority_tests {
             none.state.career = ranged_career(none.state.career, Job::Warrior, 60);
             assert_eq!(
                 none.state.support_ability_blocker(Ability::Retaliation),
-                Some("Adopt the support abilities first")
+                Some("Not available yet")
             );
             // Sleep blocks an ordinary activation.
             let mut asleep = armed(Job::Warrior, 60);
@@ -58678,89 +58375,65 @@ mod physical_authority_tests {
         }
 
         #[test]
-        fn solace_raises_healing_stores_charges_and_misery_spends_them() {
+        fn solace_and_misery_are_main_job_stances_that_replace_each_other() {
             let mut h = armed(Job::WhiteMage, 40);
-            h.state.health.hp = crate::resources::caps(h.state.career).hp - 200;
-            let start = h.state.health.hp;
             assert!(send(
                 &mut h,
                 Command::UseSupportAbility(Ability::AfflatusSolace)
             ));
             assert_eq!(h.state.support_abilities.stance(), Some(Stance::Solace));
-            // Healing that resolves on the player is raised by the authored
-            // percent and stores one charge.
+            assert_eq!(h.state.support_abilities.stance_ticks(), 2 * 3600 * 60);
+            // Healing itself is not raised; the Stoneskin beside it is a
+            // cure's own (`a_cure_under_solace_...`).
+            h.state.health.hp = 100;
             assert!(h.state.player_heal(40));
-            assert_eq!(h.state.health.hp, start + 50);
-            assert_eq!(h.state.support_abilities.solace_charges(), 1);
-            assert!(h.state.player_heal(40));
-            assert_eq!(h.state.support_abilities.solace_charges(), 2);
-            // The other stance refuses a switch while Solace holds.
-            assert_eq!(
-                h.state.support_ability_blocker(Ability::AfflatusMisery),
-                Some("Afflatus Solace is active")
-            );
-            assert!(!send(
-                &mut h,
-                Command::UseSupportAbility(Ability::AfflatusMisery)
-            ));
-            // Solace toggles off through the same command while its own recast
-            // runs, then Misery takes the pair's other half.
-            assert!(send(
-                &mut h,
-                Command::UseSupportAbility(Ability::AfflatusSolace)
-            ));
-            assert_eq!(h.state.support_abilities.stance(), None);
-            assert_eq!(h.state.support_abilities.solace_heal(40, 0), 40);
+            assert_eq!(h.state.health.hp, 140);
             assert!(send(
                 &mut h,
                 Command::UseSupportAbility(Ability::AfflatusMisery)
             ));
             assert_eq!(h.state.support_abilities.stance(), Some(Stance::Misery));
-            // Misery spends every stored charge on the next ordinary strike.
-            let base = h.state.strike_damage();
-            let spent = h.state.support_strike_damage();
-            assert_eq!(spent, base + misery_bonus(2));
-            assert_eq!(h.state.support_abilities.solace_charges(), 0);
-            assert_eq!(h.state.support_strike_damage(), h.state.strike_damage());
-            // Healing outside Solace is unraised and stores nothing.
-            let before = h.state.health.hp;
-            assert!(h.state.player_heal(40));
-            assert_eq!(h.state.health.hp, before + 40);
-            assert_eq!(h.state.support_abilities.solace_charges(), 0);
-            // Misery refuses without a stored charge.
-            assert_eq!(
-                h.state.support_ability_blocker(Ability::AfflatusMisery),
-                Some("No stored Afflatus charges")
-            );
+            assert!(!send(
+                &mut h,
+                Command::UseSupportAbility(Ability::AfflatusMisery)
+            ));
+            assert_eq!(h.state.support_ability_blocker(Ability::AfflatusMisery), {
+                Some("Ability cooldown")
+            });
         }
 
+        /// Composure: more accuracy, own enhancing magic three times as long
+        /// and recasts a quarter longer; the main job's only.
         #[test]
-        fn composure_halves_the_enfeebling_tier_and_keeps_a_full_resist() {
+        fn composure_adds_accuracy_and_lengthens_own_enhancing_magic_and_recasts() {
+            let skin = |h: &mut Authority| {
+                h.state
+                    .party_battle
+                    .absorption
+                    .adopt(h.state.career, true)
+                    .unwrap();
+                assert!(h.state.apply_absorption(0, 100, crate::stoneskin::DURATION));
+                let full = h.state.party_battle.absorption.at(0).remaining;
+                step(h, 600);
+                full - h.state.party_battle.absorption.at(0).remaining
+            };
+            let mut plain = armed(Job::RedMage, 50);
+            assert_eq!(skin(&mut plain), 600);
             let mut h = armed(Job::RedMage, 50);
-            let base = crate::control_magic::duration(crate::spellbook::Spell::Sleep);
-            // Outside the stance the cast stores the natural tier's duration.
-            assert_eq!(h.state.enfeebling_divisor(4), 4);
-            assert_eq!(base / h.state.enfeebling_divisor(4), base / 4);
+            let accuracy = crate::physical::player(&h.state).accuracy;
             assert!(send(&mut h, Command::UseSupportAbility(Ability::Composure)));
             assert!(h.state.support_abilities.composed());
-            // The same roll lands one tier stronger and twice as long.
-            assert_eq!(h.state.enfeebling_divisor(4), 2);
-            assert_eq!(base / h.state.enfeebling_divisor(4), base / 2);
-            assert_eq!(h.state.enfeebling_divisor(2), 1);
-            assert_eq!(base / h.state.enfeebling_divisor(2), base);
-            // A full resist still refuses the cast.
-            assert_eq!(h.state.enfeebling_divisor(0), 0);
-            // Dropping the stance through the same command returns the natural
-            // tier; the recast never blocks dropping an active stance.
-            assert!(send(&mut h, Command::UseSupportAbility(Ability::Composure)));
-            assert!(!h.state.support_abilities.composed());
-            assert_eq!(h.state.enfeebling_divisor(4), 4);
-            // The recast refuses a fresh stance.
+            assert_eq!(h.state.support_abilities.composure_ticks(), 2 * 3600 * 60);
+            assert_eq!(crate::physical::player(&h.state).accuracy, accuracy + 26);
+            // Its time runs at a third.
+            let ran = skin(&mut h);
+            assert!((199..=201).contains(&ran), "{ran}");
+            // A second use waits for the recast and does not drop the stance.
             assert!(!send(
                 &mut h,
                 Command::UseSupportAbility(Ability::Composure)
             ));
-            // A level-40 Red Mage has not earned it yet.
+            assert!(h.state.support_abilities.composed());
             let low = armed(Job::RedMage, 40);
             assert_eq!(
                 low.state.support_ability_blocker(Ability::Composure),
@@ -58768,31 +58441,58 @@ mod physical_authority_tests {
             );
         }
 
+        /// Elemental Seal: 256 magic accuracy for the next elemental,
+        /// enfeebling or dark spell within a minute; ten minutes' recast.
         #[test]
-        fn elemental_seal_forces_the_unresisted_cast_and_spends_itself() {
+        fn elemental_seal_is_magic_accuracy_for_one_spell_within_a_minute() {
+            use crate::spellbook::Spell;
             let mut h = armed(Job::BlackMage, 50);
             assert!(send(
                 &mut h,
                 Command::UseSupportAbility(Ability::ElementalSeal)
             ));
-            assert!(h.state.support_abilities.seal_armed());
-            let tier = crate::campaign_magic::resistance_divisor(
-                h.state.clock.ticks(),
-                crate::spellbook::Spell::Stone,
-                ENEMY,
-                crate::melee_skills::career_level(h.state.career),
-                1,
+            assert_eq!(
+                h.state.support_abilities.recast(Ability::ElementalSeal),
+                36000
             );
-            // Whatever the saved roll says, the armed seal forces no resistance.
-            assert_eq!(h.state.offensive_divisor(tier), 1);
+            for (spell, more) in [
+                (Spell::Stone, 256),
+                (Spell::Sleep, 256),
+                (Spell::Drain, 256),
+                (Spell::Cure, 0),
+            ] {
+                assert_eq!(
+                    h.state.elemental_seal_accuracy(spell as u16),
+                    more,
+                    "{spell:?}"
+                );
+            }
+            // A cure leaves the seal; an elemental spell takes it.
+            h.state.spend_elemental_seal(Spell::Cure as u16);
+            assert!(h.state.support_abilities.seal_armed());
+            h.state.spend_elemental_seal(Spell::Stone as u16);
             assert!(!h.state.support_abilities.seal_armed());
-            // It is spent on that one cast.
-            assert_eq!(h.state.offensive_divisor(tier), tier);
-            // A second activation is refused by the recast.
+            assert_eq!(h.state.elemental_seal_accuracy(Spell::Stone as u16), 0);
             assert!(!send(
                 &mut h,
                 Command::UseSupportAbility(Ability::ElementalSeal)
             ));
+            // Unused, it fades after a minute.
+            let mut idle = armed(Job::BlackMage, 50);
+            assert!(send(
+                &mut idle,
+                Command::UseSupportAbility(Ability::ElementalSeal)
+            ));
+            // Out of the fixture's fight, which a mage would lose first.
+            let mut seal = idle.state.support_abilities;
+            for _ in 0..3598 {
+                seal.tick();
+            }
+            assert!(seal.seal_armed());
+            seal.tick();
+            seal.tick();
+            idle.state.support_abilities = seal;
+            assert!(!idle.state.support_abilities.seal_armed());
         }
 
         #[test]
@@ -58867,6 +58567,11 @@ mod physical_authority_tests {
             h.state.health.hp = crate::resources::caps(h.state.career).hp;
             h.state.party_abilities_available = true;
             assert!(h.state.mnk_toolkit.adopt(h.state.career, true).unwrap());
+            h.state
+                .party_battle
+                .traits
+                .adopt(h.state.career, true)
+                .unwrap();
             let round = Round::for_career(Opponent::Area(ENEMY), h.state.health.hp, h.state.career)
                 .unwrap();
             h.state.practice = Some(round);
@@ -58883,7 +58588,7 @@ mod physical_authority_tests {
             let pair = h.state.attack_cycle();
             assert_eq!(pair, 320);
             assert_eq!(h.state.strike_delay(), 160);
-            assert_eq!(h.state.kick_chance(), 20);
+            assert_eq!(h.state.kick_chance(), 10);
             assert!(send(
                 &mut h,
                 Command::UseMnkToolkitAbility(Ability::Footwork)
@@ -58896,7 +58601,7 @@ mod physical_authority_tests {
             assert_eq!(h.state.strike_delay(), slow / 2);
             assert!(h.state.strike_delay() > 160);
             // Footwork raises the kick chance by its authored percent.
-            assert_eq!(h.state.kick_chance(), 30);
+            assert_eq!(h.state.kick_chance(), 15);
             // The ordinary strike carries the slower cycle, and a restore
             // accepts the swing the stance authored.
             let damage = h.state.strike_damage();
@@ -58917,7 +58622,7 @@ mod physical_authority_tests {
             ));
             assert!(!h.state.mnk_toolkit.holding_footwork());
             assert_eq!(h.state.attack_cycle(), pair);
-            assert_eq!(h.state.kick_chance(), 20);
+            assert_eq!(h.state.kick_chance(), 10);
             assert!(!send(
                 &mut h,
                 Command::UseMnkToolkitAbility(Ability::Footwork)
@@ -58992,7 +58697,7 @@ mod physical_authority_tests {
             warrior.state.party_abilities_available = true;
             assert_eq!(
                 warrior.state.mnk_toolkit_adoption_blocker(),
-                Some("Main job must be MNK")
+                Some("Main or support job must be MNK")
             );
             assert!(!send(&mut warrior, Command::AdoptMnkToolkit));
             // The adoption command needs the home job station, like every other
@@ -59017,7 +58722,7 @@ mod physical_authority_tests {
             // A staff is not hand-to-hand: the kick never fires and Footwork
             // leaves the weapon's own delay alone.
             let mut staffed = armed(71);
-            assert_eq!(staffed.state.kick_chance(), 30);
+            assert_eq!(staffed.state.kick_chance(), 12);
             assert!(staffed
                 .state
                 .inventory
@@ -60191,6 +59896,8 @@ mod dancer_maat_tests;
 #[cfg(test)]
 mod dancer_tests;
 #[cfg(test)]
+mod job_pack_tests;
+#[cfg(test)]
 mod library_talk_tests;
 #[cfg(test)]
 mod ninja_maat_tests;
@@ -60486,11 +60193,7 @@ impl State {
         {
             return false;
         }
-        let chance = crate::puppetmaster_toolkit_master::resist_slow(
-            self.puppetmaster_toolkit.adopted(),
-            self.career,
-            0,
-        );
+        let chance = self.gear_chance(crate::gear_mods::Mod::SlowResist);
         self.puppetmaster_toolkit.roll_resist(chance)
     }
 }

@@ -350,6 +350,7 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
                 || s.real_magic.cast().is_some()
                 || s.dark_magic.cast().is_some(),
             ability: s.aggro.ability(now),
+            stealth: s.trait_value(crate::trait_book::id::STEALTH).min(20) as u8,
         };
     }
     let (hp, cap) = crate::party::Member::decode(actor).map_or((0, 1), |m| {
@@ -364,6 +365,7 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
         hp_percent: (u32::from(hp) * 100 / u32::from(cap)).min(100) as u8,
         casting: false,
         ability: false,
+        stealth: 0,
     }
 }
 
@@ -415,6 +417,40 @@ fn lose_interest(s: &mut State) {
             lost.push(id);
         }
     }
+    for id in lost {
+        stop(s, id);
+    }
+}
+
+/// ENGINE: a field monster that has found no way at all to its target for
+/// some seconds (`area_motion::gives_up`: no path, nothing to climb and no
+/// edge to go over) stops fighting and walks home.
+pub(super) fn give_up(
+    s: &mut State,
+    navigation: &std::collections::BTreeMap<u32, crate::navigation::Navigator>,
+) {
+    let Ok(rounds) = s.try_combat_rounds() else {
+        return;
+    };
+    let Some(scene) = s.area.as_ref().map(|a| a.binding().scene) else {
+        return;
+    };
+    let lost: Vec<u32> = rounds
+        .iter()
+        .flatten()
+        .filter(|r| r.active() && r.enemy_hp > 0)
+        .map(|r| r.opponent.npc_id())
+        .filter(|id| s.battle_group.field_actor(*id, scene))
+        .filter(|id| {
+            let actor = physical_party_defender_for(s, *id);
+            let target = super::pet_actions::defender_position(s, *id).unwrap_or_else(|| {
+                actor.map_or(s.player.position, |m| s.party_battle.actor(m).position)
+            });
+            navigation.get(id).is_some_and(|n| {
+                crate::area_motion::gives_up(n, s.area_actor_position(*id).distance(target))
+            })
+        })
+        .collect();
     for id in lost {
         stop(s, id);
     }

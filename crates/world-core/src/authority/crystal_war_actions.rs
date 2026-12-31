@@ -231,10 +231,10 @@ impl Authority {
                     .find(|f| f.id == s.id)
                     .map_or(state.player.position, |f| f.at);
                 let mut actor = s.actor(at);
-                actor.home = stand_near(&state.collision, &actor, &added)
+                actor.home = crate::quest_spawns::stand_near(&state.collision, &actor, &added)
                     .or_else(|| {
                         actor.home = state.player.position;
-                        stand_near(&state.collision, &actor, &added)
+                        crate::quest_spawns::stand_near(&state.collision, &actor, &added)
                     })
                     .ok_or("Fished monster spot has no owned floor")?;
                 added.push(actor);
@@ -276,46 +276,22 @@ impl Authority {
             }
             .unwrap_or(s.at);
             let pet = s.caller == crate::quest_spawns::Caller::Pet;
-            let Some(g) = state.collision.ground(Vec2::new(at.x, at.z), at.y + 2.) else {
-                if pet {
-                    unplaced.push(s.id);
-                    continue;
-                }
-                return Err("Quest monster spot has no owned floor".into());
-            };
-            let mut actor = s.actor(Vec3::new(at.x, g.height, at.z));
+            // Without floor right there, the search below looks beside it.
+            let height = state
+                .collision
+                .ground(Vec2::new(at.x, at.z), at.y + 2.)
+                .map_or(at.y, |g| g.height);
+            let mut actor = s.actor(Vec3::new(at.x, height, at.z));
             // An Assault monster at a place of its run's (a warped
             // monster's, a form's at its former's) stands beside any body
             // there, as a Limbus monster.
             let placed = matches!(s.caller, crate::quest_spawns::Caller::Assault(_))
                 && super::assault_actions::placed(state, s.id);
-            // re842: an instance battle's monster on uneven owned floor
-            // stands at the nearest spot that bears its body
-            // (ENGINE-AUTHORED, as re835's Cernunnos stand), never on
-            // another's; so does an Assault mission's (a row on a slope,
-            // as Imperial Agent Rescue's Warder in the Training Grounds'
-            // hub; a row that bears it stays where it is).
-            if crate::instance_battles::Kind::of(s.id).is_some()
-                || matches!(s.caller, crate::quest_spawns::Caller::Assault(_))
-                || crate::bcnm::of(s.id).is_some()
-                || crate::amk::cardian(s.id).is_some()
-                || crate::acp::Foe::of(s.id).is_some()
-                || crate::sky::CALLED.contains(&s.id)
-                || crate::sea::CALLED.contains(&s.id)
-                || s.caller == crate::quest_spawns::Caller::Abyssea
-                || s.caller == crate::quest_spawns::Caller::Field
-                || s.caller == crate::quest_spawns::Caller::Voidwalker
-                || s.caller == crate::quest_spawns::Caller::Dynamis
-                || s.caller == crate::quest_spawns::Caller::Nyzul
-                || s.caller == crate::quest_spawns::Caller::Garrison
-                || s.caller == crate::quest_spawns::Caller::Chart
-                || s.caller == crate::quest_spawns::Caller::Limbus
-                || s.caller == crate::quest_spawns::Caller::Pet
-                // WotG missions 46 and 51 and Seekers of Adoulin 4-3.
-                || crate::wotg::SPITEWARDENS.contains(&s.id)
-                || crate::wotg::LILITH.contains(&s.id)
-                || s.id == crate::soa::chapter_four::ADUMBRATION
-                || placed
+            // re842: a monster on uneven owned floor stands at the nearest
+            // spot that bears its body (ENGINE-AUTHORED, as re835's Cernunnos
+            // stand), never on another's (a row on a slope, as Imperial Agent
+            // Rescue's Warder in the Training Grounds' hub, or the leeches of
+            // Korroloka Tunnel); a row that bears it stays where it is.
             {
                 // A Limbus monster added where another fell stands beside
                 // the fallen one's body, not on it; a pet beside its
@@ -344,7 +320,12 @@ impl Authority {
                         ..actor.clone()
                     });
                 }
-                match stand_near(&state.collision, &actor, &others) {
+                let look = if pet {
+                    crate::quest_spawns::stand_near
+                } else {
+                    crate::quest_spawns::stand_about
+                };
+                match look(&state.collision, &actor, &others) {
                     Some(home) => actor.home = home,
                     None if pet => {
                         unplaced.push(s.id);
@@ -574,60 +555,6 @@ impl Authority {
         state.area = Some(std::sync::Arc::new(after));
         Ok(())
     }
-}
-
-/// re842: the nearest spot (rings of half a metre out to six metres from
-/// `actor`'s home) where its body stands as `area::Definition::validate_scene`
-/// requires: supported feet, no terrain through the body, no other body of
-/// `placed`.
-pub(super) fn stand_near(
-    world: &CollisionWorld,
-    actor: &crate::area::Actor,
-    placed: &[crate::area::Actor],
-) -> Option<Vec3> {
-    let bears = |home: Vec3| {
-        let r = actor.radius;
-        [
-            Vec3::ZERO,
-            Vec3::X * r,
-            Vec3::NEG_X * r,
-            Vec3::Z * r,
-            Vec3::NEG_Z * r,
-        ]
-        .into_iter()
-        .all(|o| {
-            let feet = home + o;
-            world
-                .ground(Vec2::new(feet.x, feet.z), home.y + 0.1)
-                .is_some_and(|hit| (hit.height - home.y).abs() <= 0.1)
-        }) && world
-            .swept_sphere_hit(
-                home + Vec3::Y * (r + 0.11),
-                home + Vec3::Y * (actor.height - r),
-                r,
-            )
-            .is_none()
-            && placed
-                .iter()
-                .all(|o| o.home.xz().distance_squared(home.xz()) >= (o.radius + r + 0.2).powi(2))
-    };
-    let at = actor.home;
-    for ring in 0..=12u8 {
-        let d = f32::from(ring) * 0.5;
-        let steps = if ring == 0 { 1 } else { 8 * u32::from(ring) };
-        for k in 0..steps {
-            let a = std::f32::consts::TAU * k as f32 / steps as f32;
-            let xz = Vec2::new(at.x + d * a.cos(), at.z + d * a.sin());
-            let Some(g) = world.ground(xz, at.y + 2.) else {
-                continue;
-            };
-            let home = Vec3::new(xz.x, g.height, xz.y);
-            if (home.y - at.y).abs() <= 2. && bears(home) {
-                return Some(home);
-            }
-        }
-    }
-    None
 }
 
 /// re807: the area's objective, loot and shop (and the session shops) bound

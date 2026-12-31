@@ -14,7 +14,9 @@ pub const RECORD_SIZE: usize = 128;
 pub const ABSORB_DURATION: u16 = 90 * 60;
 pub const DRAIN_DURATION: u16 = 60 * 60;
 pub const DREAD_DURATION: u16 = 60 * 60;
-pub const DARK_SEAL_ACCURACY: u16 = 25;
+/// What Dark Seal adds to the chance to land, in percent: the original's 256
+/// magic accuracy is past every cap.
+pub const DARK_SEAL_ACCURACY: u16 = 100;
 pub const SUPPLIER: u32 = 0x010e6061;
 pub const SUPPLIER_AREA: u16 = 230;
 

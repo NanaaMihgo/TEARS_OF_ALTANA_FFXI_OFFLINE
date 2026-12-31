@@ -100,7 +100,7 @@ impl PlayState {
         push(406, Some(u32::from(self.mnk_toolkit.footwork_ticks())));
         {
             use world_core::support_abilities::Stance;
-            let ticks = Some(u32::from(self.support_abilities.stance_ticks()));
+            let ticks = Some(self.support_abilities.stance_ticks());
             match self.support_abilities.stance() {
                 Some(Stance::Solace) => push(417, ticks),
                 Some(Stance::Misery) => push(418, ticks),

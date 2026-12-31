@@ -28,7 +28,65 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25).
+
+**New in rc27.**
+
+- The HP number turns yellow, orange (50 % and less) and red (25 % and less),
+  and the undead smell low HP from 8, 18 and 20 yalms at the same steps.
+- Esc clears the target, unless you are fighting it or locked the camera on
+  it yourself; the next press opens the game menu.
+- A training regime (Fields and Grounds of Valor) begins again by itself when
+  it is finished; the book can turn that off. The Records of Eminence
+  objective of the day repeats too, and its line says what it is.
+- Rings and other enchanted equipment show the charges they have left and
+  when they are ready.
+- Crafting skills rise much faster: up to 0.5 at a time, and the farther the
+  recipe is above your level, the better the odds. Recipes at or below your
+  level no longer raise the skill.
+- "Synthesize all" makes the recipe again and again until the materials or
+  crystals run out. Choose the row again, move or get into a fight to stop.
+- Guild rank tests work at the guild masters of all eight crafts and fishing:
+  talk to the master within two levels of your cap and bring the item named.
+  When a craft reaches its cap, the log says which item to take to whom.
+- The Synthesis menu is much smaller: a whole recipe fits without scrolling.
+- Areas with several maps (Korroloka Tunnel and 89 others) show the map you
+  are on, with its own squares. Turn to the other maps with the arrows or the
+  mouse wheel.
+- Quest monsters are called by examining their ??? or other object, as in the
+  original, and the quest log names the object and its map square. Ayame and
+  Kaede: the ??? in Korroloka Tunnel is there and calls three leeches.
+- 25 quest objects and about 50 quest and mission monsters that were missing
+  from their areas (their spots lay on a slope or over the floor) are there.
+- Monsters no longer hang at the top of a cliff: they come down to you,
+  floating ones also come up, and one that cannot reach you goes home.
+- Alter egos recover HP and MP properly while you rest out of combat.
+- Job abilities and traits work as soon as you reach their level. There is
+  nothing to adopt, and existing characters get them at once: Black Mages have
+  Elemental Seal at 15, main Red Mages Composure at 50.
+- The support job's traits count. Only the higher tier applies; they never add
+  up. The Traits tab is a clean list whose text wraps.
+- Support jobs can use songs, dances, rolls, ninjutsu, blue magic, stratagems
+  and many more abilities.
+- Many abilities recharge faster, as in the original; the two-hour abilities
+  now take one hour. Seventeen new abilities between levels 77 and 96.
+- Resist traits can now stop a status completely.
+- Brazen Rush and the double and triple attack bonuses from merits, rolls and
+  Ifrit's favor work without matching gear.
+- Fixed: after winning the Puppetmaster trial, you could not leave or save if
+  you waited a few seconds.
+
+**New in rc26.**
+
+- The frame rate no longer falls to almost nothing indoors. Every Trust and
+  pet mapped all the ways around itself anew each time it had walked ten
+  yalms, and a monster or Trust held up by a wall searched for a way round in
+  one go. In narrow places with several Trusts the world could not keep up,
+  and the picture waited for it. They now look only at the ways they need,
+  the longer searches are spread out, and the routes are the same.
+- Walking along walls and beside ledges no longer costs whole frames: the
+  search for a way along the wall may take two thousandths of a second at
+  most, and finding the floor under a point takes a fraction of the time.
 
 **New in rc25** (needs a rebuild of the game).
 

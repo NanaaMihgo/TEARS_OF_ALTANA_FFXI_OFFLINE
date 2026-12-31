@@ -484,8 +484,16 @@ fn samurai_circle_uses_actual_demon_family_incoming_and_blind_resistance_changes
             .state
             .afflictions
             .remaining(0, crate::friendly_afflictions::Effect::Blind),
-        120,
-        "native75 four tiers reduce actual Blind duration80%"
+        600,
+        "Resist Blind is a chance to take none of it, not a shorter time"
+    );
+    assert_eq!(
+        blind.state.trait_value(crate::trait_book::id::RESIST_BLIND),
+        crate::trait_book::at(
+            crate::jobs::Job::Samurai,
+            75,
+            crate::trait_book::id::RESIST_BLIND
+        )
     );
 }
 

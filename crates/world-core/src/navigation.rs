@@ -19,10 +19,16 @@ pub struct Navigator {
     /// or a failed search's goal and the ticks before it is tried again.
     detour: Option<(Vec3, Vec<Vec3>)>,
     detour_failed: Option<(Vec3, u16)>,
+    /// The search for a detour under way ([`DETOUR_WORK`]).
+    search: Option<Arc<Search>>,
     /// re834: ticks the walker's straight step has been blocked.
     pub(crate) stalled: u16,
     /// Ticks a pursuer has not moved at all.
     pub(crate) held: u16,
+    /// Ticks it has got no farther than a few steps from one place
+    /// ([`Self::gets_nowhere`]), and that place.
+    pub(crate) lost: u16,
+    lost_at: Vec3,
     /// Ticks the walker has been on its way home (`area_motion`).
     pub(crate) returning: u16,
     /// The world clock this tick (`area_motion` times a pursuer's looks by
@@ -34,6 +40,12 @@ pub struct Navigator {
 const DETOUR_CELL: f32 = 1.5;
 const DETOUR_REACH: i32 = 28;
 const DETOUR_EXPANSIONS: usize = 600;
+
+/// ENGINE: the work ([`Search::go_on`]) all the walkers of one kind may
+/// put into their searches in one tick. A whole search takes many times as
+/// long as a tick has, above all where there is no way; spread like this it
+/// is over within a second and never holds the world up.
+pub(crate) const DETOUR_WORK: usize = 12;
 
 /// re834: a walkable way from `from` to (within a cell of) `to` round the
 /// obstacles between them: a best-first search over a grid of cells laid
@@ -47,37 +59,89 @@ pub fn detour(
     to: Vec3,
     bodies: &[BodyObstacle],
 ) -> Option<Vec<Vec3>> {
-    use std::collections::HashMap;
-    let key_of = |p: Vec3| {
-        let d = (p.xz() - from.xz()) / DETOUR_CELL;
-        (d.x.round() as i32, d.y.round() as i32)
-    };
-    let centre = |k: (i32, i32)| from.xz() + Vec2::new(k.0 as f32, k.1 as f32) * DETOUR_CELL;
-    let goal = key_of(to);
-    if goal.0.abs() > DETOUR_REACH || goal.1.abs() > DETOUR_REACH {
-        return None;
+    let mut work = usize::MAX;
+    Search::new(from, to, bodies.to_vec())
+        .go_on(world, &mut work)
+        .expect("a search without a limit ends")
+}
+
+type Key = (i32, i32);
+/// [`detour`]'s search, which can be left and gone on with.
+#[derive(Clone)]
+struct Search {
+    from: Vec3,
+    to: Vec3,
+    bodies: Vec<BodyObstacle>,
+    /// Each cell's floor, the way walked to it and the cell before it.
+    cells: std::collections::HashMap<Key, (Vec3, f32, Option<Key>)>,
+    open: BinaryHeap<Reverse<(u32, Key)>>,
+    expansions: usize,
+    /// The way found, and how much of it has been straightened.
+    path: Option<Vec<Vec3>>,
+    next: usize,
+    smooth: Vec<Vec3>,
+}
+
+impl Search {
+    fn new(from: Vec3, to: Vec3, bodies: Vec<BodyObstacle>) -> Self {
+        let mut search = Self {
+            from,
+            to,
+            bodies,
+            cells: Default::default(),
+            open: Default::default(),
+            expansions: 0,
+            path: None,
+            next: 0,
+            smooth: Vec::new(),
+        };
+        let goal = search.key_of(to);
+        if goal.0.abs() <= DETOUR_REACH && goal.1.abs() <= DETOUR_REACH {
+            search.cells.insert((0, 0), (from, 0., None));
+            search
+                .open
+                .push(Reverse((search.left(from).to_bits(), (0, 0))));
+        }
+        search
     }
-    let h = |p: Vec3| p.xz().distance(to.xz()) + (p.y - to.y).abs();
-    let mut feet: HashMap<(i32, i32), Vec3> = HashMap::new();
-    let mut cost: HashMap<(i32, i32), f32> = HashMap::new();
-    let mut back: HashMap<(i32, i32), (i32, i32)> = HashMap::new();
-    let mut open = BinaryHeap::new();
-    feet.insert((0, 0), from);
-    cost.insert((0, 0), 0.);
-    open.push(Reverse((h(from).to_bits(), (0, 0))));
-    let mut expansions = 0;
-    let mut found = None;
-    while let Some(Reverse((_, k))) = open.pop() {
-        let here = feet[&k];
-        let g = cost[&k];
-        if here.xz().distance(to.xz()) <= DETOUR_CELL && (here.y - to.y).abs() < 1.5 {
-            found = Some(k);
-            break;
+    fn key_of(&self, p: Vec3) -> Key {
+        let d = (p.xz() - self.from.xz()) / DETOUR_CELL;
+        (d.x.round() as i32, d.y.round() as i32)
+    }
+    fn left(&self, p: Vec3) -> f32 {
+        p.xz().distance(self.to.xz()) + (p.y - self.to.y).abs()
+    }
+    /// Search on while `work` lasts (one for a cell, one for a waypoint
+    /// straightened): the way or that there is none, or `None` for not done.
+    fn go_on(&mut self, world: &CollisionWorld, work: &mut usize) -> Option<Option<Vec<Vec3>>> {
+        while *work > 0 {
+            *work -= 1;
+            if self.path.is_some() {
+                if self.straighten(world) {
+                    return Some(Some(std::mem::take(&mut self.smooth)));
+                }
+                continue;
+            }
+            let Some(Reverse((_, k))) = self.open.pop() else {
+                return Some(None);
+            };
+            let (here, g, _) = self.cells[&k];
+            if here.xz().distance(self.to.xz()) <= DETOUR_CELL && (here.y - self.to.y).abs() < 1.5 {
+                if k == (0, 0) {
+                    return Some(None);
+                }
+                self.path = Some(self.way_to(world, k));
+                continue;
+            }
+            self.expansions += 1;
+            if self.expansions > DETOUR_EXPANSIONS {
+                return Some(None);
+            }
+            self.expand(world, k, here, g);
         }
-        expansions += 1;
-        if expansions > DETOUR_EXPANSIONS {
-            break;
-        }
+        None
+    }
+    fn expand(&mut self, world: &CollisionWorld, k: Key, here: Vec3, g: f32) {
         for (dx, dz) in [
             (1, 0),
             (-1, 0),
@@ -92,61 +156,79 @@ pub fn detour(
             if n.0.abs() > DETOUR_REACH || n.1.abs() > DETOUR_REACH {
                 continue;
             }
-            let xz = centre(n);
+            let xz = self.from.xz() + Vec2::new(n.0 as f32, n.1 as f32) * DETOUR_CELL;
             let Some(ground) = world.ground(xz, here.y + 1.6) else {
                 continue;
             };
             let at = Vec3::new(xz.x, ground.height, xz.y);
             let step = here.xz().distance(xz) + (at.y - here.y).abs() * 0.5;
             let candidate = g + step;
-            if cost.get(&n).is_some_and(|c| *c <= candidate) {
+            if self.cells.get(&n).is_some_and(|c| c.1 <= candidate) {
                 continue;
             }
             if !world.can_stand_with_clearance(at, 0.3, 0.5)
-                || bodies.iter().any(|b| b.blocks(at))
-                || !walkable_with_clearance(world, here, at, bodies, 0.5, None)
+                || self.bodies.iter().any(|b| b.blocks(at))
+                || !walkable_with_clearance(world, here, at, &self.bodies, 0.5, None)
             {
                 continue;
             }
-            feet.insert(n, at);
-            cost.insert(n, candidate);
-            back.insert(n, k);
-            open.push(Reverse(((candidate + h(at)).to_bits(), n)));
+            self.cells.insert(n, (at, candidate, Some(k)));
+            self.open
+                .push(Reverse(((candidate + self.left(at)).to_bits(), n)));
         }
     }
-    let mut k = found.filter(|k| *k != (0, 0))?;
-    let mut path = vec![feet[&k]];
-    while let Some(p) = back.get(&k) {
-        k = *p;
-        if k != (0, 0) {
-            path.push(feet[&k]);
+    /// The cells walked to `k`, and the goal itself where `k` walks to it.
+    fn way_to(&self, world: &CollisionWorld, k: Key) -> Vec<Vec3> {
+        let mut path = Vec::new();
+        let mut at = Some(k);
+        while let Some((feet, _, back)) = at.filter(|k| *k != (0, 0)).map(|k| self.cells[&k]) {
+            path.push(feet);
+            at = back;
         }
+        path.reverse();
+        let last = path[path.len() - 1];
+        if last.xz().distance(self.to.xz()) > 0.05
+            && walkable_with_clearance(world, last, self.to, &self.bodies, 0.5, None)
+        {
+            path.push(self.to);
+        }
+        path
     }
-    path.reverse();
-    // End on the goal itself where the last cell walks to it.
-    let last = *path.last().unwrap();
-    if last.xz().distance(to.xz()) > 0.05
-        && walkable_with_clearance(world, last, to, bodies, 0.5, None)
-    {
-        path.push(to);
-    }
-    // Drop the waypoints a straight walk already passes (fewer turns).
-    let mut smooth = Vec::new();
-    let mut at = from;
-    let mut i = 0;
-    while i < path.len() {
+    /// Drop the waypoints a straight walk from the last kept one already
+    /// passes (fewer turns); true at the end of the way.
+    fn straighten(&mut self, world: &CollisionWorld) -> bool {
+        let path = self.path.as_deref().unwrap_or_default();
+        let i = self.next;
+        if i >= path.len() {
+            return true;
+        }
+        let at = self.smooth.last().copied().unwrap_or(self.from);
         let mut j = (i + 8).min(path.len() - 1);
-        while j > i && !walkable_with_clearance(world, at, path[j], bodies, 0.5, None) {
+        while j > i && !walkable_with_clearance(world, at, path[j], &self.bodies, 0.5, None) {
             j -= 1;
         }
-        smooth.push(path[j]);
-        at = path[j];
-        i = j + 1;
+        self.smooth.push(path[j]);
+        self.next = j + 1;
+        self.next >= path.len()
     }
-    Some(smooth)
 }
 
 impl Navigator {
+    /// ENGINE-AUTHORED: a pursuer out of its target's reach stands at `at`
+    /// this tick. Shuffling about in one place gets it nowhere: along an edge
+    /// a body may slide to and fro for ever.
+    pub(crate) fn gets_nowhere(&mut self, at: Vec3) {
+        const STEPS: f32 = 4.;
+        if self.lost_at.distance(at) > STEPS {
+            (self.lost, self.lost_at) = (0, at);
+        } else {
+            self.lost = self.lost.saturating_add(1);
+        }
+    }
+    /// It is where it wants to be.
+    pub(crate) fn arrives(&mut self) {
+        (self.stalled, self.held, self.lost) = (0, 0, 0);
+    }
     pub fn new(world: Arc<CollisionWorld>, home: Vec3, bodies: Vec<BodyObstacle>) -> Self {
         Self::with_radius(world, home, bodies, 16.)
     }
@@ -166,53 +248,89 @@ impl Navigator {
             room: None,
             detour: None,
             detour_failed: None,
+            search: None,
             stalled: 0,
             held: 0,
+            lost: 0,
+            lost_at: home,
             returning: 0,
             clock: None,
         }
     }
     /// re834: the next waypoint of a detour from `from` round the obstacles
-    /// to `to` ([`detour`]), kept while `to` stays within 2.5 of the goal it
-    /// was found for; a failed search waits two seconds before another.
+    /// to `to` ([`detour`]), found for a goal within 2.5 of `to`. While `to`
+    /// moves on, the walker keeps to the way it has until the next one is
+    /// found: `work` is what is left of the tick's [`DETOUR_WORK`]. After a
+    /// failed search it waits two seconds before another, or half a second
+    /// where `to` has moved on.
     pub(crate) fn detour_waypoint(
         &mut self,
         from: Vec3,
         to: Vec3,
         bodies: &[BodyObstacle],
+        work: &mut usize,
     ) -> Option<Vec3> {
+        const NEAR: f32 = 2.5;
+        const FAR: f32 = 12.;
+        const WAIT: u16 = 120;
+        const WAIT_MOVED: u16 = 30;
+        let mut onward = None;
         if let Some((goal, path)) = self.detour.as_mut() {
-            if goal.distance(to) <= 2.5 {
-                while path.len() > 1 && path[0].xz().distance(from.xz()) < 0.6 {
-                    path.remove(0);
-                }
-                if path
-                    .first()
-                    .is_some_and(|p| p.xz().distance(from.xz()) >= 0.6)
-                {
-                    return path.first().copied();
-                }
+            while path.len() > 1 && path[0].xz().distance(from.xz()) < 0.6 {
+                path.remove(0);
             }
-            self.detour = None;
+            onward = path
+                .first()
+                .copied()
+                .filter(|p| p.xz().distance(from.xz()) >= 0.6);
+            if onward.is_none() {
+                self.detour = None;
+            } else if goal.distance(to) <= NEAR {
+                self.search = None;
+                return onward;
+            }
         }
         if let Some((goal, wait)) = self.detour_failed.as_mut() {
-            if goal.distance(to) <= 2.5 && *wait > 0 {
-                *wait -= 1;
-                return None;
+            *wait = wait.saturating_sub(1);
+            if *wait > WAIT - WAIT_MOVED || goal.distance(to) <= NEAR && *wait > 0 {
+                return onward;
             }
             self.detour_failed = None;
         }
-        match detour(&self.world, from, to, bodies) {
-            Some(path) if !path.is_empty() => {
-                let first = path[0];
-                self.detour = Some((to, path));
-                Some(first)
-            }
-            _ => {
-                self.detour_failed = Some((to, 120));
-                None
-            }
+        // One left lying while the walker or its goal went elsewhere.
+        if self
+            .search
+            .as_ref()
+            .is_some_and(|s| s.from.distance(from) > FAR || s.to.distance(to) > FAR)
+        {
+            self.search = None;
         }
+        let search = self
+            .search
+            .get_or_insert_with(|| Arc::new(Search::new(from, to, bodies.to_vec())));
+        if *work == 0 {
+            return onward;
+        }
+        let Some(found) = Arc::make_mut(search).go_on(&self.world, work) else {
+            return onward;
+        };
+        let (began, goal) = (search.from, search.to);
+        self.search = None;
+        let Some(mut path) = found.filter(|p| !p.is_empty()) else {
+            self.detour = None;
+            self.detour_failed = Some((goal, WAIT));
+            return None;
+        };
+        // It may have walked on meanwhile: back to where the way begins,
+        // unless it can join the way from here.
+        if from.xz().distance(began.xz()) > 0.1
+            && !walkable_with_clearance(&self.world, from, path[0], bodies, 0.5, None)
+        {
+            path.insert(0, began);
+        }
+        let first = path[0];
+        self.detour = Some((goal, path));
+        Some(first)
     }
     /// re834: whether a detour is being walked.
     pub(crate) fn detouring(&self) -> bool {
@@ -253,8 +371,11 @@ impl Navigator {
 
 struct Graph {
     nodes: Vec<Option<Vec3>>,
-    // Incoming edges allow distance-to-goal search with asymmetric step/drop rules.
-    incoming: Vec<Vec<usize>>,
+    // Incoming edges allow distance-to-goal search with asymmetric step/drop
+    // rules. Each node's are walked when a search first comes to it: a
+    // companion on the move leaves most of its graph unasked.
+    incoming: Vec<std::sync::OnceLock<Vec<usize>>>,
+    side: usize,
     clearance: f32,
     room: Option<crate::battle_group::room::Room>,
 }
@@ -296,35 +417,48 @@ impl Graph {
                 }
             }
         }
-        let mut incoming = vec![Vec::new(); nodes.len()];
-        for (i, from) in nodes.iter().enumerate() {
-            let Some(from) = from else { continue };
-            for dz in -1isize..=1 {
-                for dx in -1isize..=1 {
-                    if dx == 0 && dz == 0 {
-                        continue;
-                    }
-                    let (x, z) = ((i % side) as isize + dx, (i / side) as isize + dz);
-                    if !(0..side as isize).contains(&x) || !(0..side as isize).contains(&z) {
-                        continue;
-                    }
-                    let j = z as usize * side + x as usize;
-                    if let Some(to) = nodes[j] {
-                        if room.is_none_or(|r| r.contains_segment(*from, to))
-                            && walkable_with_clearance(world, *from, to, bodies, clearance, room)
-                        {
-                            incoming[j].push(i);
-                        }
-                    }
-                }
-            }
-        }
+        let incoming = vec![std::sync::OnceLock::new(); nodes.len()];
         Self {
             nodes,
             incoming,
+            side,
             clearance,
             room,
         }
+    }
+    /// The nodes one walks to node `j` from, in order.
+    fn incoming(&self, world: &CollisionWorld, bodies: &[BodyObstacle], j: usize) -> &[usize] {
+        self.incoming[j].get_or_init(|| {
+            let Some(to) = self.nodes[j] else {
+                return Vec::new();
+            };
+            let side = self.side as isize;
+            let (x, z) = ((j % self.side) as isize, (j / self.side) as isize);
+            let mut found = Vec::new();
+            for dz in -1..=1 {
+                for dx in -1..=1 {
+                    let (x, z) = (x + dx, z + dz);
+                    if (dx == 0 && dz == 0) || !(0..side).contains(&x) || !(0..side).contains(&z) {
+                        continue;
+                    }
+                    let i = (z * side + x) as usize;
+                    let Some(from) = self.nodes[i] else { continue };
+                    if self.room.is_none_or(|r| r.contains_segment(from, to))
+                        && walkable_with_clearance(
+                            world,
+                            from,
+                            to,
+                            bodies,
+                            self.clearance,
+                            self.room,
+                        )
+                    {
+                        found.push(i);
+                    }
+                }
+            }
+            found
+        })
     }
     fn waypoint(
         &self,
@@ -362,16 +496,37 @@ impl Graph {
                 queue.push(Reverse((cost.to_bits(), goal)));
             }
         }
-        while let Some(Reverse((bits, node))) = queue.pop() {
+        // The walker's own nodes, best first by the whole way over each; the
+        // first it can walk to is taken. The search from the goal goes no
+        // further than it takes to know that one: a node not come to yet is
+        // at least as far as the queue's nearest.
+        let mut starts: BinaryHeap<Reverse<(u32, usize)>> = BinaryHeap::new();
+        let (node, point) = 'found: loop {
+            let ahead = queue.peek().map(|Reverse((bits, _))| f32::from_bits(*bits));
+            while let Some(Reverse((bits, i))) = starts.peek().copied() {
+                if ahead.is_some_and(|a| f32::from_bits(bits) >= a) {
+                    break;
+                }
+                starts.pop();
+                let p = self.nodes[i].unwrap();
+                if self.room.is_none_or(|r| r.contains_segment(from, p))
+                    && walkable_with_clearance(world, from, p, bodies, self.clearance, self.room)
+                {
+                    break 'found (i, p);
+                }
+            }
+            let Reverse((bits, node)) = queue.pop()?;
             let cost = f32::from_bits(bits);
             if cost != distances[node] {
                 continue;
             }
-            for &previous in &self.incoming[node] {
-                let edge = self.nodes[node]
-                    .unwrap()
-                    .xz()
-                    .distance(self.nodes[previous].unwrap().xz());
+            let here = self.nodes[node].unwrap();
+            let distance = from.xz().distance(here.xz());
+            if distance <= LINK {
+                starts.push(Reverse(((distance + cost).to_bits(), node)));
+            }
+            for &previous in self.incoming(world, bodies, node) {
+                let edge = here.xz().distance(self.nodes[previous].unwrap().xz());
                 let candidate = cost + edge;
                 if candidate < distances[previous] {
                     distances[previous] = candidate;
@@ -379,26 +534,7 @@ impl Graph {
                     queue.push(Reverse((candidate.to_bits(), previous)));
                 }
             }
-        }
-        let mut candidates: Vec<_> = self
-            .nodes
-            .iter()
-            .enumerate()
-            .filter_map(|(i, p)| {
-                let p = (*p)?;
-                let distance = from.xz().distance(p.xz());
-                (distance <= LINK && distances[i].is_finite()).then_some((
-                    i,
-                    p,
-                    distance + distances[i],
-                ))
-            })
-            .collect();
-        candidates.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
-        let (node, point, _) = candidates.into_iter().find(|(_, p, _)| {
-            self.room.is_none_or(|r| r.contains_segment(from, *p))
-                && walkable_with_clearance(world, from, *p, bodies, self.clearance, self.room)
-        })?;
+        };
         let forward = next[node].and_then(|i| self.nodes[i]).unwrap_or(target);
         // A goal connector must continue to the target instead of repeatedly returning to its graph node.
         // Other shortcuts are safe only after validating the actor's actual position.
@@ -989,6 +1125,12 @@ fn walkable_with_clearance(
     if distance < 0.01 {
         return (to.y - from.y).abs() < 0.05;
     }
+    // Over open floor every pose fits: only the steps are looked at.
+    let clearance = if world.open_floor(from, to) {
+        crate::collision::OPEN
+    } else {
+        clearance
+    };
     [0.025, 2.8 / 60., 4. / 60.].into_iter().all(|stride| {
         let mut actor = Player::new(from);
         let budget = (distance / stride).ceil() as usize + 2;
@@ -1517,10 +1659,37 @@ mod tests {
         }
         // The cached walk: waypoints in order, the same while the goal stays.
         let mut nav = Navigator::new(world.clone(), from, vec![]);
-        let first = nav.detour_waypoint(from, to, &[]).unwrap();
+        let first = nav.detour_waypoint(from, to, &[], &mut 10_000).unwrap();
         assert_eq!(first, path[0]);
         assert!(nav.detouring());
-        assert_eq!(nav.detour_waypoint(from, to + Vec3::X, &[]), Some(first));
+        assert_eq!(
+            nav.detour_waypoint(from, to + Vec3::X, &[], &mut 0),
+            Some(first)
+        );
+        // Spread over ticks, the search finds the same way, and none of its
+        // ticks takes more than its share.
+        let mut slow = Navigator::new(world.clone(), from, vec![]);
+        let mut ticks = 0;
+        let found = loop {
+            let mut work = DETOUR_WORK;
+            if let Some(found) = slow.detour_waypoint(from, to, &[], &mut work) {
+                break found;
+            }
+            assert_eq!(work, 0, "it searches on while it may");
+            ticks += 1;
+            assert!(ticks < 120);
+        };
+        assert!(ticks > 1);
+        assert_eq!(found, path[0]);
+        assert_eq!(slow.detour, nav.detour);
+        // The goal moves on: the walker keeps to its way until the next is
+        // found, which ends at the new goal.
+        let on = to + Vec3::Z * 4.;
+        for _ in 0..120 {
+            let mut work = DETOUR_WORK;
+            assert!(slow.detour_waypoint(from, on, &[], &mut work).is_some());
+        }
+        assert_eq!(slow.detour.as_ref().unwrap().0, on);
         // A goal walled in on every side.
         let boxed = Arc::new(CollisionWorld::new(
             [

@@ -27,6 +27,13 @@ The main groups:
 | Story packs | `bake_cop_*`, `bake_toau_*`, `bake_zilart_*`, `bake_wotg_access` |
 | Audits and surveys | `audit_*`, `*_survey`, `scene_audit`, `terrain_census`, `zone_holes`, `verify_*`, `town_npc_placements <build> <catalog>` (every town person: how far from its retail spot it stands, whether its feet meet the drawn floor, whether it stands in a wall and whether the entry's floor leads to it on foot; writes nothing), `audit_particle_ops` (the particle ops and per-path refusals an install's generators meet, and each op's parity with the client's handler, gaps ranked by generators), `owned_text_overlap` (word runs of the tree, string escapes read as spaces, that repeat the install's event, item, `d_msg`, battle-message and system text: `owned_text_overlap [--min WORDS] [--show] PATH...`; it prints install text, so keep its output out of the tree), `weapon_skill_audit <actions.effects> <action.motions>` (for every weapon skill and race of two built caches: particles, sounds, trails and body clips found, and what is passed over; writes nothing), `event_cast_audit` (who every zone event calls to its stage and how each is drawn; lists the entries with no body, per zone and model; its header gives the arguments; writes nothing), `creature_bodies` (the creature models of an install whose own mesh is blank or missing) |
 
+`map_sections table <NEW file>` writes the rows of
+`crates/world-core/content/map-sections.tsv` (which of a zone's several maps
+each part of its floor is on) from the install's area files;
+`map_sections audit [zone...]` prints for every zone of several maps how much
+of its walkable floor the committed table gives a map and a square, and how
+much of that agrees with the area file.
+
 Many bakes also have a `check` mode that validates a cache they wrote.
 
 `fall_survey --out <NEW dir> [--cell M] [--max-cells N] [--threads N]
@@ -196,6 +203,13 @@ frame and the GPU's time (timestamp queries). With `--zone` and
 `FFXI_WEATHER` naming a build's `ui/world.weather`, the zone's own light
 and fog are used. It writes nothing; actors, the sky and the interface are
 not drawn.
+
+Two more measure walking on an area's map, without a window or a graphics
+card: `route_cost BUNDLE [POINTS]` times the routes monsters, Trusts and pets
+look for, and `walk_cost BUNDLE [--points N] [--headings N] [--frames N]
+[--speed X] [--unlimited]` the player's step and the search for a way along a
+wall. Both print a fingerprint of their answers, which a change that only
+makes them faster keeps (`walk_cost` with `--unlimited`). They write nothing.
 
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging

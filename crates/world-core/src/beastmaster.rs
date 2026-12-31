@@ -1,6 +1,5 @@
 //! Authored pre-June2010 Beastmaster. Authority owns actual supplies, geometry,
 //! paid random draws and impacts. These records never grant a pet or resources.
-use crate::post75_traits::{self, id};
 use crate::{
     enemies::Reference,
     jobs::{Career, Job},
@@ -211,7 +210,7 @@ pub fn eligible(c: Career, a: Ability, m: Merits) -> bool {
     }
     let main = matches!(
         a,
-        Ability::Familiar | Ability::CallBeast | Ability::FeralHowl | Ability::KillerInstinct
+        Ability::Familiar | Ability::FeralHowl | Ability::KillerInstinct
     );
     (!main || c.main() == Some(Job::Beastmaster))
         && native_level(c) >= a.definition().level
@@ -730,8 +729,7 @@ impl JugId {
         population: u64,
         roll: u8,
     ) -> Result<pets::Admission, String> {
-        if c.main() != Some(Job::Beastmaster)
-            || native_level(c) < self.definition().level
+        if native_level(c) < self.definition().level
             || roll >= 100
             || m.validate().is_err()
             || scene == 0
@@ -2885,6 +2883,18 @@ impl State {
         }
         Ok(())
     }
+    /// The abilities' waits of today (`crate::ability_wait::today`). A recast
+    /// that proves something else stays as it was.
+    pub(crate) fn today(&mut self) {
+        for a in Ability::EVERY {
+            let before = *self;
+            let d = a.definition();
+            crate::ability_wait::today(&mut self.recasts[a.index()], d.label, d.recast, 0);
+            if self.recasts != before.recasts && self.validate_record().is_err() {
+                *self = before;
+            }
+        }
+    }
     /// The special ability's shorter wait (`crate::ability_wait::rest`).
     pub(crate) fn rest_special(&mut self, less: u32) {
         crate::ability_wait::rest(
@@ -3233,32 +3243,14 @@ fn pet_cleanse(pet: pets::State, mask: u16) -> u16 {
     .filter(|s| mask & (1 << *s as u8) != 0 && pet.remaining(*s) > 0)
     .fold(0, |m, s| m | 1 << s as u8)
 }
+/// What the Killer Effects merit adds to the Beastmaster's own killer traits,
+/// which come with `State::gear` (`crate::trait_book`).
 pub fn killer(c: Career, m: Merits, family: Family) -> u8 {
-    let (threshold, trait_id) = match family {
-        Family::Vermin => (10, id::VERMIN_KILLER),
-        Family::Bird => (20, id::BIRD_KILLER),
-        Family::Amorph => (30, id::AMORPH_KILLER),
-        Family::Lizard => (40, id::LIZARD_KILLER),
-        Family::Aquan => (50, id::AQUAN_KILLER),
-        Family::Plantoid => (60, id::PLANTOID_KILLER),
-        Family::Beast => (70, id::BEAST_KILLER),
-        Family::None => return 0,
-    };
-    let level = native_level(c);
-    if level >= threshold {
-        // The authored 5% continued above 75 by the retail rise; the merits
-        // add on top.
-        post75_traits::scaled_percent(trait_id, Job::Beastmaster, level, 5)
-            + earned_merits(c, m).killer_effects
-    } else {
+    if family == Family::None {
         0
+    } else {
+        earned_merits(c, m).killer_effects
     }
-}
-/// The authored 20% per tier; above 75 continued by the retail rise.
-pub fn slow_resistance(c: Career) -> u8 {
-    let level = native_level(c);
-    let base = [15, 35, 55, 75].into_iter().filter(|n| level >= *n).count() as u8 * 20;
-    post75_traits::scaled_percent(id::RESIST_SLOW, Job::Beastmaster, level, base)
 }
 pub fn wide_scan(c: Career) -> f32 {
     let n = [1, 20, 40, 60]
@@ -3330,28 +3322,6 @@ fn decode_target(b: &[u8]) -> Result<Target, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: the retail tiers continue the families (75 holds).
-    #[test]
-    fn trait_tiers_continue_above_seventy_five() {
-        let bst = |l| post75_traits::career_at(Job::Beastmaster, l);
-        let none = Merits::default();
-        for (family, level) in [
-            (Family::Vermin, 76),
-            (Family::Bird, 79),
-            (Family::Amorph, 82),
-            (Family::Lizard, 85),
-            (Family::Aquan, 88),
-            (Family::Plantoid, 91),
-            (Family::Beast, 94),
-        ] {
-            // The authored 5% x10/8 (the merits still add on top).
-            assert_eq!(killer(bst(75), none, family), 5, "{family:?}");
-            assert_eq!(killer(bst(level - 1), none, family), 5, "{family:?}");
-            assert_eq!(killer(bst(level), none, family), 6, "{family:?}");
-        }
-        assert_eq!(slow_resistance(bst(80)), 80);
-        assert_eq!(slow_resistance(bst(81)), 96);
-    }
     fn career(level: u8) -> Career {
         let mut c = Career::start_campaign_encounters(
             Job::Beastmaster,
@@ -3822,11 +3792,10 @@ mod tests {
         );
         assert_eq!(state.killer_effect(Family::Lizard), 15);
         assert_eq!(state.killer_effect(Family::Bird), 0);
-        assert_eq!(killer(c, m, Family::Beast), 10);
-        assert_eq!(slow_resistance(c), 80);
+        // The merits' share; the traits are `trait_book`'s.
+        assert_eq!(killer(c, m, Family::Beast), 5);
         assert_eq!(wide_scan(c), 125.);
         assert_eq!(killer(career(9), m, Family::Vermin), 0);
-        assert_eq!(slow_resistance(career(14)), 0);
     }
     #[test]
     fn beastmaster_codec_rejects_padding_catalog_generation_and_payment_forgery() {

@@ -131,7 +131,7 @@ fn cast_blocked(s: &State) -> bool {
 }
 
 impl Authority {
-    /// Begin a gated ninjutsu: main Ninja at the row's level, a live consumer
+    /// Begin a gated ninjutsu: Ninja at the row's level, a live consumer
     /// family, and an able caster. `Ok(false)` refuses without payment.
     pub(super) fn cast_ninjutsu(&mut self, native: u16) -> Result<bool, String> {
         if crate::ninja_catalog::by_native(native).is_some()
@@ -146,8 +146,8 @@ impl Authority {
         let s = &mut self.state;
         let row = crate::ninja_catalog::by_native(native).ok_or("Unknown ninjutsu")?;
         if !s.ninja_available
-            || s.career.main() != Some(crate::jobs::Job::Ninja)
-            || crate::melee_skills::career_level(s.career) < row.level
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Ninja) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Ninja) < row.level
             || !s.ninja_runtime.knows(native)
             || self.movement != Vec2::ZERO
             || cast_blocked(s)
@@ -181,7 +181,7 @@ impl Authority {
 }
 
 impl Authority {
-    /// Learn a ninjutsu from its typed scroll: Ninja policy, main Ninja at the
+    /// Learn a ninjutsu from its typed scroll: Ninja policy, Ninja at the
     /// row's level, not yet known, standing still. The scroll is consumed.
     pub(super) fn learn_ninjutsu(&mut self, native: u16) -> Result<bool, String> {
         if crate::ninja_catalog::by_native(native).is_some()
@@ -199,8 +199,8 @@ impl Authority {
             return Ok(false);
         };
         if !s.ninja_available
-            || s.career.main() != Some(crate::jobs::Job::Ninja)
-            || crate::melee_skills::career_level(s.career) < row.level
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Ninja) == 0
+            || crate::melee_skills::job_level(s.career, crate::jobs::Job::Ninja) < row.level
             || self.movement != Vec2::ZERO
             || s.ninja_runtime.knows(native)
             || s.inventory.count(scroll) <= s.inventory.equipped_count(scroll)
@@ -593,6 +593,9 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         if s.ninja_runtime.stance() == Some(crate::ninja_runtime::Stance::Innin) {
             more += i32::from(s.merit("innin_effect"));
         }
+        let futae = crate::post75_abilities::Ability::Futae;
+        more += i32::from(s.post75_abilities.rate(futae));
+        s.post75_abilities.consume(futae);
         let base = crate::job_traits_extra::scale_up(base, more as u16);
         let base = s.magic_damage_on(row.native, id, base, false);
         let base = if s.maat_opponent(id) {
@@ -801,10 +804,22 @@ impl State {
         if !self.ninja_available {
             return Some("This catalog lacks the Ninja policy");
         }
-        if self.career.main() != Some(Job::Ninja) {
-            return Some("Ninja main job required");
+        let level = crate::melee_skills::job_level(self.career, crate::jobs::Job::Ninja);
+        // The stances, the SP abilities and the merits stay with the main job.
+        let main_only = matches!(
+            command,
+            Command::UseNinjaStance(_)
+                | Command::UseMijinGakure
+                | Command::SpendNinjaMerit(_)
+                | Command::RespecNinjaMerits
+        );
+        if level == 0 || main_only && self.career.main() != Some(Job::Ninja) {
+            return Some(if main_only {
+                "Ninja main job required"
+            } else {
+                "Ninja main or support job required"
+            });
         }
-        let level = crate::melee_skills::career_level(self.career);
         let mut clocks = self.ninja_runtime;
         let ready = match command {
             Command::CastNinjutsu(native) => {

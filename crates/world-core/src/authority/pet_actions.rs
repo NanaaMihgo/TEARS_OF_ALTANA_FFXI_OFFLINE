@@ -598,6 +598,7 @@ pub(super) fn base_fighter(pet: crate::pets::State) -> Result<crate::physical::F
         critical_evasion: 0,
         critical_damage: 0,
         critical_defense: 0,
+        damage_limit: 0,
         immune: false,
     };
     Ok(fighter)
@@ -621,6 +622,11 @@ pub(super) fn fighter_without_smoke_accuracy(
     pet: crate::pets::State,
 ) -> Result<crate::physical::Fighter, String> {
     beastmaster_actions::pet_fighter(state, pet).map(|mut f| {
+        if pet.owner() == Some(Owner::Player) && state.tandem() {
+            f.accuracy = f
+                .accuracy
+                .saturating_add(state.trait_value(crate::trait_book::id::TANDEM_STRIKE));
+        }
         if pet.owner() == Some(Owner::Player)
             && pet.kind() == Some(Kind::Avatar)
             && pet
@@ -665,19 +671,10 @@ pub(super) fn fighter_without_smoke_accuracy(
                 .ok()
                 .and_then(|r| state.career.support_level_for_selected(r).ok().flatten())
             {
-                use crate::{job_traits as jt, job_traits_extra as jx};
-                let own = |t| match jt::earned_for(t, job, level, None).map(|t| t.effect) {
-                    Some(jt::Effect::Percent(n)) => n,
-                    _ => 0,
-                };
-                f.attack = jt::scale_up(f.attack, own(jt::Trait::AttackBonus));
-                f.defense = jt::scale_up(f.defense, own(jt::Trait::DefenseBonus));
-                let evasion = jx::earned_for(jx::ExtraTrait::EvasionBonus, job, level, None)
-                    .map_or(0, |t| match t.effect {
-                        jx::Effect::Percent(n) => n,
-                        _ => 0,
-                    });
-                f.evasion = jt::scale_up(f.evasion, evasion);
+                use crate::trait_book::{at, id};
+                f.attack = f.attack.saturating_add(at(job, level, id::ATTACK_BONUS));
+                f.defense = f.defense.saturating_add(at(job, level, id::DEFENSE_BONUS));
+                f.evasion = f.evasion.saturating_add(at(job, level, id::EVASION_BONUS));
             }
         }
         let mut f = state.summoner_wards.pet_fighter(pet, f);
@@ -1875,7 +1872,6 @@ fn impact(
                 samurai_normal_tp(
                     (store_tp_bonus(state), &mut state.tactical),
                     state.samurai,
-                    state.career,
                     false,
                     actual,
                     delay,

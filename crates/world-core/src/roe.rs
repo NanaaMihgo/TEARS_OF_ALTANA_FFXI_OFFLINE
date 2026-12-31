@@ -16,7 +16,8 @@
 //! - **One objective every Vana'diel day** (57.6 minutes of play), in the
 //!   timetable's order; the original changes them every four hours of real
 //!   time. Unfinished progress is lost at midnight, as it is there when a
-//!   slot ends. An objective pays once in its day.
+//!   slot ends. An objective repeats all day: complete, it counts from the
+//!   start again and pays again.
 //! - The "Gain Experience" objective counts the experience of defeats.
 //! - The five alter ego ciphers are always for sale; the original sells them
 //!   while an Alter Ego Extravaganza runs.
@@ -353,7 +354,7 @@ impl Event {
                     String::new()
                 };
                 format!(
-                    "Records of Eminence: {} complete! You receive {sparks} sparks{gained} (sparks held: {total}). Another objective comes with the next Vana'diel day.",
+                    "Records of Eminence: {} complete! You receive {sparks} sparks{gained} (sparks held: {total}). It counts again from the start.",
                     objective(day).name
                 )
             }
@@ -439,7 +440,7 @@ impl Record {
             0
         }
     }
-    /// Whether `day`'s objective is complete.
+    /// Whether `day`'s objective was completed at least once.
     pub fn done(self, day: u32) -> bool {
         self.day == day && self.done
     }
@@ -466,8 +467,12 @@ impl Record {
             (Counts::Seals, Deed::Seal) => 1,
             _ => 0,
         };
-        if self.done || add == 0 {
+        if add == 0 {
             return None;
+        }
+        // Complete in a save from before it repeated.
+        if self.count >= o.goal {
+            self.count = 0;
         }
         self.count = self.count.saturating_add(add).min(o.goal);
         if self.count < o.goal {
@@ -484,7 +489,8 @@ impl Record {
         self.completed |= bit;
         let before = self.sparks;
         self.sparks = (before + o.sparks * times).min(MAX_SPARKS);
-        Some((self.count, Some(self.sparks - before)))
+        self.count = 0;
+        Some((o.goal, Some(self.sparks - before)))
     }
     /// Receive sparks: how many fit.
     pub fn earn(&mut self, amount: u32) -> u32 {
@@ -505,13 +511,19 @@ impl Record {
         let day = day(ticks);
         let o = objective(day);
         let left = minutes_left(ticks);
-        let state = if self.done(day) {
-            "complete for today".to_owned()
+        let count = self.count(day) % o.goal;
+        let again = if self.done(day) {
+            "Completed today and counting again"
         } else {
-            format!("{}/{}", self.count(day), o.goal)
+            "It repeats until the day ends"
         };
         [
-            format!("Today: {} ({}): {state}.", o.name, o.task()),
+            format!(
+                "Records of Eminence, objective of the day: {} ({}), {count}/{}. {again}.",
+                o.name,
+                o.task(),
+                o.goal
+            ),
             format!(
                 "The next objective comes in {}:{:02} (Vana'diel time). Sparks held: {}.",
                 left / 60,
@@ -526,7 +538,7 @@ impl Record {
         let goal = objective(self.day).goal;
         if self.sparks > MAX_SPARKS
             || self.count > goal
-            || self.done != (self.count == goal)
+            || self.count == goal && !self.done
             || self.completed & !known != 0
         {
             return Err("Invalid Records of Eminence record".into());
@@ -642,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn deeds_count_pay_once_a_day_and_three_times_at_first() {
+    fn deeds_count_repeat_and_pay_three_times_at_first() {
         let day = day_of(Counts::Defeats("beast"));
         let mut r = Record::default();
         let beast = |exp| Deed::Defeat {
@@ -660,8 +672,18 @@ mod tests {
             assert_eq!(r.count_deed(day, beast(50)), Some((n, None)));
         }
         assert_eq!(r.count_deed(day, beast(50)), Some((20, Some(900))));
-        assert_eq!(r.count_deed(day, beast(50)), None);
         assert!(r.done(day) && r.validate().is_ok());
+        assert!(r.lines(0)[0].contains("Records of Eminence"));
+        // It begins again at once; a save from before it did goes on too.
+        let mut old = Record { count: 20, ..r };
+        old.validate().unwrap();
+        for r in [&mut old, &mut { r }] {
+            assert_eq!(r.count_deed(day, beast(50)), Some((1, None)));
+            for _ in 2..20 {
+                r.count_deed(day, beast(50));
+            }
+            assert_eq!(r.count_deed(day, beast(50)), Some((20, Some(300))));
+        }
         // The same objective on a later day pays its plain sparks.
         let again = day + 33;
         assert_eq!(objective(again), objective(day));
@@ -703,7 +725,7 @@ mod tests {
             (12, 0xff),
             (20, 200),
             (27, 0x80),
-            (28, 1),
+            (28, 2),
             (32, 1),
         ] {
             let mut b = r.encode();

@@ -288,6 +288,7 @@ impl GameHud {
                 item: Some(item),
                 label: String::new(),
                 lines: Vec::new(),
+                note: None,
             };
             self.info_record_panel(art, &info, screen);
         }
@@ -303,8 +304,8 @@ impl GameHud {
             .item
             .and_then(|id| self.item_art.as_ref().and_then(|a| a.get(id).cloned()));
         let (name, rare, ex, lines) = match &entry {
-            Some(e) => (e.name.clone(), e.rare, e.ex, items::help_lines(e)),
-            None => (info.label.clone(), false, false, info.lines.clone()),
+            Some(e) => (e.name.clone(), e.rare, e.ex, info.help(Some(e))),
+            None => (info.label.clone(), false, false, info.help(None)),
         };
         let wrapped = items::wrap_lines(&lines, INFO_TEXT_W, |c| art.text_width(&c.to_string()));
         let n = (1 + wrapped.len()).min(items::INFO_LINES);
@@ -589,6 +590,7 @@ mod tests {
             top,
             stage: ItemStage::Browse,
             info: Some(ItemInfo {
+                note: None,
                 item: Some(1),
                 label: "Item 0".into(),
                 lines: vec!["An engine line.".into()],

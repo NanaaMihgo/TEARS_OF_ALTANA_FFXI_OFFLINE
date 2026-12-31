@@ -358,7 +358,7 @@ impl PlayState {
                             format!("Skill {} / {} required | Earned {}",effective,id.required_skill(),skill_value(self.tactical.skills.raw(family))),
                             format!("TP {} / 3000 | Min 1000; spends all TP + 1 ammo",self.tactical.amount()),
                             shot.map_or_else(||"Equip compatible Range and Ammo".into(),|shot|format!("Aim {}t | Aftershot {}t | Recovery {}t",world_core::ranged_combat::aim_ticks(shot),world_core::ranged_combat::RETURN_TICKS,world_core::ranged_combat::RECOVERY)),
-                            "Native main or earned support; no station step or learned bit".into(),
+                            "Main or support job".into(),
                             "Move/Esc cancels aiming; spent TP and ammo stay spent".into(),
                         ],
                     };
@@ -405,8 +405,7 @@ impl PlayState {
                             format!("{} | authored blade-family WS",family.label()),
                             format!("Skill {} / {} required | Earned {}",effective,id.required_skill(),skill_value(self.tactical.skills.raw(family))),
                             format!("TP {} / 3000 | Min 1000; uses all current TP",self.tactical.amount()),
-                            "Adopt blade skills at home; train through eligible melee hits".into(),
-                            "Derived row: no station step, fee or learned bit".into(),
+                            "The skill rises with the hits you land".into(),
                             "Job, equipped family and earned skill govern use".into(),
                         ],
                     };
@@ -536,7 +535,7 @@ impl PlayState {
                                 self.tactical.amount()
                             ),
                             "Legacy command row: slot 5 runs this same action-bar command".into(),
-                            "Derived row: no learned bit and no station step".into(),
+                            "Comes with the skill level".into(),
                         ],
                     };
                 }
@@ -560,7 +559,7 @@ impl PlayState {
                                 "TP {} / 3000 | Min 1000; uses all current TP",
                                 self.tactical.amount()
                             ),
-                            "Earned by combat skill alone: no station step, fee or learned bit"
+                            "Comes with the skill level"
                                 .into(),
                             "Authored placeholder row; no retail name, quest or NPC is asserted"
                                 .into(),
@@ -614,12 +613,7 @@ impl PlayState {
                     self.projectile.phase().label()
                 )
             } else {
-                self.weapon_skill_adoption_blocker().map_or("Adopt WS rules at home; no skills, TP, items or HP/MP are granted.".into(),|reason|format!("WS rules not adopted: {reason}. Adoption grants no skills, TP, items or HP/MP."))
-            },
-            adoption_blocker: if self.online() {
-                self.weapon_skill_adoption_blocker().map(str::to_owned)
-            } else {
-                Some("Connection unavailable".into())
+                "Weapon skills come with your combat skill.".into()
             },
         }
     }
@@ -729,13 +723,7 @@ impl PlayState {
         KeyAction::Handled
     }
     pub(super) fn weapon_skills_hit(&mut self, shown: &Modal, hit: Hit) -> bool {
-        let Modal::WeaponSkills {
-            selected,
-            rows,
-            adoption_blocker,
-            ..
-        } = shown
-        else {
+        let Modal::WeaponSkills { selected, rows, .. } = shown else {
             return false;
         };
         if self.weapon_skill_choice.map(Id::id) != Some(*selected) {
@@ -779,17 +767,6 @@ impl PlayState {
             Hit::WeaponSkillsClose => {
                 self.weapon_skill_choice = None;
                 true
-            }
-            Hit::AdoptWeaponSkills if adoption_blocker.is_none() => {
-                let accepted = self.command(Command::AdoptWeaponSkills);
-                self.set_notice(Some(if accepted {
-                    "Weapon-skill rules adopted. Earned skill and equipment still govern each action.".into()
-                } else {
-                    self.weapon_skill_adoption_blocker()
-                        .unwrap_or("Weapon-skill adoption rejected")
-                        .into()
-                }));
-                accepted
             }
             _ => false,
         }
@@ -1259,33 +1236,6 @@ pub(super) mod tests {
         ));
     }
     #[test]
-    fn ws1_home_adoption_button_uses_authority_and_grants_nothing() {
-        let (mut play, scene) = fixture(
-            Job::Warrior,
-            Some(Item::BronzeAxe),
-            Skill::Axe,
-            0,
-            false,
-            true,
-        );
-        play.key(KeyCode::F12, false);
-        let ready = play.game_modal().unwrap();
-        assert!(matches!(
-            &ready,
-            Modal::WeaponSkills {
-                adoption_blocker: None,
-                ..
-            }
-        ));
-        let before = play.snapshot(scene);
-        assert!(play.modal_input(&ready, Hit::AdoptWeaponSkills));
-        assert!(!play.modal_input(&ready, Hit::AdoptWeaponSkills));
-        let mut after = play.snapshot(scene);
-        assert!(after.weapon_skills.enabled());
-        after.weapon_skills = before.weapon_skills;
-        assert_eq!(after, before);
-    }
-    #[test]
     fn ws1_later_three_are_reachable_with_typed_menu_use_and_named_feedback() {
         for (native, job, item, family, raw) in [
             (5, Job::Monk, None, Skill::HandToHand, 1250),
@@ -1466,59 +1416,6 @@ pub(super) mod tests {
             .details
             .join(" ")
             .contains("Shoot First, Ask Questions Later"));
-    }
-    #[test]
-    fn wave_b_f8_blade_button_shows_both_families_and_uses_the_typed_authority_command() {
-        let (mut play, scene) = fixture(Job::Warrior, None, Skill::Sword, 0, true, true);
-        play.skills_open = true;
-        play.skills_page = 1;
-        let shown = play.game_modal().unwrap();
-        let Modal::Skills {
-            rows,
-            blade_blocker: None,
-            ..
-        } = &shown
-        else {
-            panic!("blade adoption must be reachable at home")
-        };
-        assert_eq!(rows.len(), 7);
-        assert!(rows[5].starts_with("Katana"));
-        assert!(rows[6].starts_with("Great Katana"));
-        let mut hud = crate::load_hud().unwrap();
-        for size in [(640, 480), (1280, 720), (480, 360)] {
-            hud.update_game(play.game_ui_model("Blade skills"), size, 1.)
-                .unwrap();
-            let text = hud.visible_lines().join(" ");
-            assert!(text.contains("Katana"));
-            assert!(text.contains("Great Katana"));
-            assert!(hud.modal_hit_center(Hit::AdoptBladeSkills).is_some());
-        }
-        let before = play.snapshot(scene);
-        assert!(play.modal_input(&shown, Hit::AdoptBladeSkills));
-        assert!(play.tactical.skills.blades_enabled());
-        assert!(
-            !play.modal_input(&shown, Hit::AdoptBladeSkills),
-            "stale adoption cannot repeat"
-        );
-        let after = play.snapshot(scene);
-        assert_eq!(after.career, before.career);
-        assert_eq!(after.inventory, before.inventory);
-        assert_eq!(after.wallet, before.wallet);
-        assert_eq!(after.health, before.health);
-        assert_eq!(after.magic, before.magic);
-        assert_eq!(
-            after.tactical.skills.encode(),
-            before.tactical.skills.encode()
-        );
-        assert_eq!(
-            after.tactical.skills.encode_extension(),
-            before.tactical.skills.encode_extension()
-        );
-        assert_eq!(after.tactical.skills.raw(Skill::Katana), 0);
-        assert_eq!(after.tactical.skills.raw(Skill::GreatKatana), 0);
-        assert!(world_core::job_access::enabled(Job::Ninja));
-        assert!(world_core::job_access::enabled(Job::Samurai));
-        assert!(world_core::job_access::enabled(Job::Bard));
     }
     #[test]
     fn wave_b_f12_ranged_use_hit_starts_paid_aim_and_rejects_a_stale_hit() {

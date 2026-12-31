@@ -725,47 +725,9 @@ impl State {
     }
 }
 
-/// Authored main-job trait tier: the highest `(level, value)` reached by the
-/// career when `job` is its main job, else 0.
-fn main_tier(c: crate::jobs::Career, job: crate::jobs::Job, tiers: &[(u8, u8)]) -> u8 {
-    if c.main() != Some(job) {
-        return 0;
-    }
-    let level = crate::melee_skills::career_level(c);
-    tiers
-        .iter()
-        .filter(|(l, _)| level >= *l)
-        .map(|(_, v)| *v)
-        .max()
-        .unwrap_or(0)
-}
-/// Scholar Clear Mind trait (authored tiers 20/35/50/65: +1..+4 MP per
-/// resting pulse), main Scholar only; consumed by the shared rest MP bonus.
-/// Above 75 continued by the retail rise (`post75_traits::scaled`).
-pub fn clear_mind(c: crate::jobs::Career) -> u8 {
-    crate::post75_traits::scaled_percent(
-        crate::post75_traits::id::CLEAR_MIND,
-        crate::jobs::Job::Scholar,
-        crate::melee_skills::career_level(c),
-        main_tier(c, crate::jobs::Job::Scholar, &CLEAR_MIND_TIERS),
-    )
-}
-pub const CLEAR_MIND_TIERS: [(u8, u8); 4] = [(20, 1), (35, 2), (50, 3), (65, 4)];
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Levels 76-99: Clear Mind +4 x15/12 at 76 and x18/12 at 96 (75 holds).
-    #[test]
-    fn clear_mind_continues_above_seventy_five() {
-        let sch = |l| {
-            clear_mind(crate::post75_traits::career_at(
-                crate::jobs::Job::Scholar,
-                l,
-            ))
-        };
-        assert_eq!([sch(75), sch(76), sch(95), sch(96)], [4, 5, 5, 6]);
-    }
     #[test]
     fn arts_discount_their_school_tax_the_other_and_round_trip() {
         assert_eq!(WHITE.len() + BLACK.len(), 65 + 12 + 8);

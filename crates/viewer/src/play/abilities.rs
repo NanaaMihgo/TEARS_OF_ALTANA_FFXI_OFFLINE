@@ -11,20 +11,16 @@ use world_core::{paladin, paladin_rewards};
 /// Reserved menu ids for the THF toolkit abilities, beside the job abilities,
 /// Steal and the special abilities.
 const THF_MENU_BASE: u16 = 160;
-const THF_ADOPT_ID: u16 = 240;
 /// The JAB7 packs sit beside the THF toolkit: the support abilities, the MNK
 /// hand-to-hand toolkit and the thirteen earned-merit rows of the main job.
 const SUPPORT_MENU_BASE: u16 = 168;
 const MNK_MENU_BASE: u16 = 176;
-const SUPPORT_ADOPT_ID: u16 = 241;
-const MNK_ADOPT_ID: u16 = 242;
 const MERIT_MENU_BASE: u16 = 200;
 const MERIT_RESPEC_ID: u16 = 250;
 const GENERAL_STR_MERIT_ID: u16 = 251;
 const GENERAL_MERIT_RESPEC_ID: u16 = 252;
 const GENERAL_VIT_MERIT_ID: u16 = 253;
 const GENERAL_DEX_MERIT_ID: u16 = 254;
-const MERIT_WEAPON_SKILL_ADOPT_ID: u16 = 243;
 const GENERAL_AGI_MERIT_ID: u16 = 244;
 const GENERAL_INT_MERIT_ID: u16 = 245;
 const GENERAL_MND_MERIT_ID: u16 = 246;
@@ -134,6 +130,26 @@ fn special_menu_id(a: sp::Ability) -> u16 {
 fn base_menu(id: u16) -> Result<Ability, String> {
     Ability::decode(u8::try_from(id).map_err(|_| "Unknown ability menu id".to_owned())?)
 }
+/// An SP ability's "Ready in 7100s" line, from a record that writes two hours,
+/// in the hour it takes (`world_core::ability_wait::special_left`).
+fn special_wait(mut row: ui::game::AbilityChoice) -> ui::game::AbilityChoice {
+    const READY: &str = "Ready in ";
+    for line in &mut row.details {
+        let Some(at) = line.find(READY).map(|at| at + READY.len()) else {
+            continue;
+        };
+        let digits = line[at..].bytes().take_while(u8::is_ascii_digit).count();
+        let Ok(seconds) = line[at..at + digits].parse::<u32>() else {
+            continue;
+        };
+        let left = world_core::ability_wait::special_left(seconds * 60) / 60;
+        if left != seconds {
+            line.replace_range(at..at + digits, &left.to_string());
+        }
+    }
+    row
+}
+
 impl PlayState {
     /// Native battle menus show earned main/support actions. The complete
     /// service catalogue remains available in the ordinary Abilities panel.
@@ -289,8 +305,8 @@ impl PlayState {
                 blocker: if self.online() { self.paladin_ability_blocker(ability).map(str::to_owned) } else { Some("Connection unavailable".into()) },
                 cancel_blocker: Some("No cancellable effect".into()),
                 details: vec![
-                    format!("PLD {} | authored offline policy", d.level),
-                    format!("Duration {}s | Recast {}s before merit reductions", d.duration / 60, d.recast / 60),
+                    format!("PLD {}", d.level),
+                    format!("Duration {}s | Recast {}s before merit reductions", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast) / 60),
                     format!("Active {}s | Ready in {}s", self.paladin.remaining(ability).div_ceil(60), self.paladin.recast(ability).div_ceil(60)),
                     match ability {
                         paladin::Ability::HolyCircle => "Improves physical attacks against modeled undead",
@@ -298,7 +314,7 @@ impl PlayState {
                         paladin::Ability::Sentinel => "Reduces physical damage and enmity loss with Guardian merits",
                         paladin::Ability::Cover => "Protects the host-selected nearby ally; no ally means refusal",
                         paladin::Ability::Rampart => "Reduces magic damage; Iron Will improves interruption resistance",
-                        paladin::Ability::Invincible => "Physical immunity; pays the shared two-hour timer",
+                        paladin::Ability::Invincible => "Physical immunity; pays the shared one-hour timer",
                         paladin::Ability::Fealty => "Requires an earned Fealty merit; resists modeled statuses",
                         paladin::Ability::Chivalry => "Requires an earned Chivalry merit; spends TP to recover MP",
                     }.into(),
@@ -326,7 +342,7 @@ impl PlayState {
                 },
                 cancel_blocker: Some("No cancellable effect".into()),
                 details: vec![
-                    "Group-2 | authored offline policy".into(),
+                    "Group-2".into(),
                     format!(
                         "Allocated {}/10 | available {}",
                         self.paladin_rewards.spent(),
@@ -366,7 +382,7 @@ impl PlayState {
             cancel_blocker: Some("No cancellable effect".into()),
             details: vec![
                 "Endracion in Southern San d'Oria | 12,000 gil".into(),
-                "Source-bound scroll 4715; authored offline supplier and price".into(),
+                "Scroll of Reprisal".into(),
             ],
         });
         rows.push(ui::game::AbilityChoice {
@@ -378,10 +394,7 @@ impl PlayState {
                 Some("Connection unavailable".into())
             },
             cancel_blocker: Some("No cancellable effect".into()),
-            details: vec![
-                "PLD61 | consumes one owned scroll".into(),
-                "Shield reflection uses authored offline effect policy".into(),
-            ],
+            details: vec!["PLD61 | consumes one owned scroll".into()],
         });
         rows.push(ui::game::AbilityChoice {
             id: PALADIN_REPRISAL_CAST_ID,
@@ -407,23 +420,10 @@ impl PlayState {
                     )
                     .div_ceil(60)
                 ),
-                "Reflects part of a successful shield block; authored effect".into(),
+                "Reflects part of a successful shield block".into(),
             ],
         });
         rows
-    }
-    /// The THF toolkit is adopted in ordinary play from K -> Abilities.
-    fn thf_adopt_available(&self) -> bool {
-        !self.thf.enabled() && self.career.main() == Some(world_core::jobs::Job::Thief)
-    }
-    fn support_adopt_available(&self) -> bool {
-        !self.support_abilities.enabled()
-    }
-    fn mnk_adopt_available(&self) -> bool {
-        !self.mnk_toolkit.enabled() && self.career.main() == Some(world_core::jobs::Job::Monk)
-    }
-    fn merit_weapon_skill_adopt_available(&self) -> bool {
-        !self.merit_weapon_skills.adopted()
     }
     /// The thirteen group-2 merit rows of the current main job, plus the one
     /// respec row. Nothing here grants a point.
@@ -560,7 +560,7 @@ impl PlayState {
                         details: if a == Ability::Convert {
                             vec![
                                 format!("{} {} | Main or earned support", d.job.label(), d.level),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 "Exchange current HP and MP; maxima stay fixed".into(),
                                 "Each result is capped; excess points are lost".into(),
                                 "At zero MP: no exchange; recast is spent".into(),
@@ -582,29 +582,27 @@ impl PlayState {
                         } else if a == Ability::Boost {
                             vec![
                                 "MNK 5 | Main or earned support".into(),
-                                format!("Duration {}s | Recast {}s", d.duration / 60, d.recast / 60),
+                                format!("Duration {}s | Recast {}s", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Stored punches: {} of {}", self.tactical.abilities.charges(0), d.charges),
                                 "Chi Blast spends every stored punch; full charges refuse a new Boost".into(),
                                 format!("Active {}s | Ready in {}s", self.tactical.abilities.remaining(0, a).div_ceil(60), self.tactical.abilities.recast(0, a).div_ceil(60)),
-                                "Charge capacity and accuracy bonus are authored approximations".into(),
                             ]
                         } else if a == Ability::ChiBlast {
                             vec![
-                                "MNK 41 | Main job only at this campaign cap".into(),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                "MNK 41 | Main or support job".into(),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Spends {} stored punch(es)", self.tactical.abilities.charges(0)),
                                 "Needs a hostile target within the approximate reach".into(),
                                 format!("Ready in {}s", self.tactical.abilities.recast(0, a).div_ceil(60)),
-                                "MND-scaled direct damage; coefficient is an authored approximation".into(),
+                                "Direct damage by your MND".into(),
                             ]
                         } else if a == Ability::Counterstance {
                             vec![
-                                "MNK 45 | Main job only at this campaign cap".into(),
-                                format!("Duration {}s | Recast {}s", d.duration / 60, d.recast / 60),
+                                "MNK 45 | Main or support job".into(),
+                                format!("Duration {}s | Recast {}s", d.duration / 60, world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 format!("Defense {:+}% while the counter window holds", d.defense),
                                 "Cancellable; cancelling keeps the recast".into(),
                                 format!("Active {}s | Ready in {}s", self.tactical.abilities.remaining(0, a).div_ceil(60), self.tactical.abilities.recast(0, a).div_ceil(60)),
-                                "Counter chance and defense penalty are authored approximations".into(),
                             ]
                         } else if d.instant {
                             let vit = self
@@ -612,14 +610,14 @@ impl PlayState {
                                 .get(world_core::attributes::Attribute::Vitality);
                             vec![
                                 format!("{} {} | Main or support", d.job.label(), d.level),
-                                format!("Instant | Recast {}s", d.recast / 60),
+                                format!("Instant | Recast {}s", world_core::ability_wait::wait(d.label, d.recast.into()) / 60),
                                 "Restores HP to yourself; removes Poison and Blind".into(),
                                 "Silence and Paralysis remain".into(),
                                 if self.party_battle.attributes.enabled() {
                                     format!("Heal basis: VIT {vit} x2 = {} HP before the cap", vit * 2)
                                 } else {
                                     format!(
-                                        "Heal basis: cap/4 = {} HP (attribute pack not adopted)",
+                                        "Heal basis: cap/4 = {} HP",
                                         self.resource_caps().hp / 4
                                     )
                                 },
@@ -634,7 +632,7 @@ impl PlayState {
                                 format!(
                                     "Duration {}s | Recast {}s",
                                     d.duration / 60,
-                                    d.recast / 60
+                                    world_core::ability_wait::wait(d.label, d.recast.into()) / 60
                                 ),
                                 format!("Attack {:+}% | Defense {:+}%", d.attack, d.defense),
                                 format!("Accuracy {:+} | Evasion {:+}", d.accuracy, d.evasion),
@@ -694,7 +692,6 @@ impl PlayState {
                                 .cooldown(party::Ability::Warcry)
                                 .div_ceil(60)
                         ),
-                        "Range/LOS and the strength curve are authored approximations".into(),
                     ],
                 }))
                 .chain(std::iter::once(self.party_transfer_row(
@@ -721,7 +718,7 @@ impl PlayState {
                             details: {
                                 let mut details = vec![
                                     format!("{} 1 | Main job only", a.job().label()),
-                                    format!("Duration {}s | Recast 2 hours", a.duration() / 60),
+                                    format!("Duration {}s | Recast 1 hour", a.duration() / 60),
                                     match a {
                                         sp::Ability::MightyStrikes => "Critical melee attacks",
                                         sp::Ability::HundredFists => "Greatly speeds up melee attacks",
@@ -773,7 +770,7 @@ impl PlayState {
                                     format!(
                                         "THF {} | {}",
                                         e.level,
-                                        if e.level > 37 { "Main only" } else { "Main or support" }
+                                        "Main or support job"
                                     ),
                                     format!(
                                         "Recast {}s | Ready in {}s",
@@ -827,10 +824,10 @@ impl PlayState {
                                         "{} {} | {}",
                                         a.job().label(),
                                         e.level,
-                                        if e.level <= 37 {
-                                            "Main or earned support"
-                                        } else {
+                                        if e.main_only {
                                             "Main job only"
+                                        } else {
+                                            "Main or support job"
                                         }
                                     ),
                                     format!(
@@ -840,25 +837,22 @@ impl PlayState {
                                     ),
                                     match a {
                                         support_abilities::Ability::Retaliation => {
-                                            "Answers every received melee hit; one stance".into()
+                                            "May answer a melee hit you take; you move slower"
                                         }
-                                        support_abilities::Ability::AfflatusSolace => format!(
-                                            "Healing stance | stored charges {}/{}",
-                                            self.support_abilities.solace_charges(),
-                                            support_abilities::SOLACE_CHARGE_MAX
-                                        ),
-                                        support_abilities::Ability::AfflatusMisery => format!(
-                                            "Strike stance | spends {}/{} stored charges",
-                                            self.support_abilities.solace_charges(),
-                                            support_abilities::SOLACE_CHARGE_MAX
-                                        ),
+                                        support_abilities::Ability::AfflatusSolace => {
+                                            "Cures also leave a Stoneskin; replaces Misery"
+                                        }
+                                        support_abilities::Ability::AfflatusMisery => {
+                                            "Cura heals more by the damage you took; replaces Solace"
+                                        }
                                         support_abilities::Ability::ElementalSeal => {
-                                            "Next offensive cast is unresisted; one seal".into()
+                                            "Next elemental, enfeebling or dark spell lands far more surely"
                                         }
                                         support_abilities::Ability::Composure => {
-                                            "Halves the enfeebling resistance tier".into()
+                                            "More accuracy; your enhancing spells on yourself last three times as long; recasts are a quarter longer"
                                         }
-                                    },
+                                    }
+                                    .into(),
                                     format!(
                                         "Ready in {}s",
                                         self.support_abilities.recast(a).div_ceil(60)
@@ -867,21 +861,6 @@ impl PlayState {
                             },
                         }),
                 )
-                .chain(self.support_adopt_available().then(|| ui::game::AbilityChoice {
-                    id: SUPPORT_ADOPT_ID,
-                    label: "Adopt support abilities".into(),
-                    blocker: if self.online() {
-                        self.support_ability_adoption_blocker().map(str::to_owned)
-                    } else {
-                        Some("Connection unavailable".into())
-                    },
-                    cancel_blocker: Some("No cancellable effect".into()),
-                    details: vec![
-                        "Retaliation, Solace/Misery, Elemental Seal".into(),
-                        "and Composure as one earned pack".into(),
-                        "Explicit adoption at the home job station".into(),
-                    ],
-                }))
                 .chain(
                     mnk_toolkit::Ability::EVERY
                         .into_iter()
@@ -898,7 +877,7 @@ impl PlayState {
                             details: {
                                 let e = mnk_toolkit::ability(a);
                                 vec![
-                                    format!("MNK {} | Main job only", e.level),
+                                    format!("MNK {} | Main or support job", e.level),
                                     format!("Duration {}s | Recast {}s", e.duration / 60, e.recast / 60),
                                     format!(
                                         "Hand-to-hand interval {:+} ticks while it holds",
@@ -913,21 +892,6 @@ impl PlayState {
                             },
                         }),
                 )
-                .chain(self.mnk_adopt_available().then(|| ui::game::AbilityChoice {
-                    id: MNK_ADOPT_ID,
-                    label: "Adopt MNK toolkit".into(),
-                    blocker: if self.online() {
-                        self.mnk_toolkit_adoption_blocker().map(str::to_owned)
-                    } else {
-                        Some("Connection unavailable".into())
-                    },
-                    cancel_blocker: Some("No cancellable effect".into()),
-                    details: vec![
-                        "Enables the Footwork stance over the".into(),
-                        "kick and delay rows".into(),
-                        "Explicit adoption at the home job station".into(),
-                    ],
-                }))
                 .chain(
                     self.merit_rows_available()
                         .then(|| {
@@ -987,24 +951,6 @@ impl PlayState {
                         }),
                 )
                 .chain(
-                    self.merit_weapon_skill_adopt_available()
-                        .then(|| ui::game::AbilityChoice {
-                            id: MERIT_WEAPON_SKILL_ADOPT_ID,
-                            label: "Adopt merit weapon skills".into(),
-                            blocker: if self.online() {
-                                self.merit_weapon_skill_adoption_blocker().map(str::to_owned)
-                            } else {
-                                Some("Connection unavailable".into())
-                            },
-                            cancel_blocker: Some("No cancellable effect".into()),
-                            details: vec![
-                                "One earned merit per row at the home station".into(),
-                                "Six main-job rows on the shared weapon-skill path".into(),
-                                "Explicit adoption; it grants no point or row".into(),
-                            ],
-                        }),
-                )
-                .chain(
                     self.merit_respec_available()
                         .then(|| ui::game::AbilityChoice {
                             id: MERIT_RESPEC_ID,
@@ -1043,10 +989,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "General attribute category | authored offline policy".into(),
+                            "General attribute category".into(),
                             format!("Allocated {} | STR bonus +{}", spent, self.general_merits.strength_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station".into() },
                         ],
                     }
@@ -1063,12 +1009,12 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "General attribute category | authored offline policy".into(),
+                            "General attribute category".into(),
                             format!("Allocated {} | VIT bonus +{} | Chakra +{} HP", spent,
                                 self.general_merits.vitality_bonus(),
                                 self.general_merits.vitality_bonus().saturating_mul(2)),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station".into() },
                         ],
                     }
@@ -1085,11 +1031,11 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "General attribute category | authored offline policy".into(),
+                            "General attribute category".into(),
                             format!("Allocated {} | DEX bonus +{} | melee accuracy uses DEX", spent,
                                 self.general_merits.dexterity_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station".into() },
                         ],
                     }
@@ -1102,7 +1048,7 @@ impl PlayState {
                         label: format!("General AGI merit: {spent}/{}", merits::GENERAL_ATTRIBUTE_EXTENSION_CAP),
                         blocker: if self.online() { if full { Some("General AGI merit category is full".into()) } else { self.general_agility_merit_spend_blocker().map(str::to_owned) } } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
-                        details: vec!["General attribute category | authored offline policy".into(), format!("Allocated {spent} | AGI bonus +{} | melee evasion and ranged accuracy use AGI", self.general_merits.agility_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its authored cap".into() } else { "Enter spends one earned point at the home job station".into() }],
+                        details: vec!["General attribute category".into(), format!("Allocated {spent} | AGI bonus +{} | melee evasion and ranged accuracy use AGI", self.general_merits.agility_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its cap".into() } else { "Enter spends one earned point at the home job station".into() }],
                     }
                 }))
                 .chain(self.merit_rows_available().then(|| {
@@ -1113,7 +1059,7 @@ impl PlayState {
                         label: format!("General INT merit: {spent}/{}", merits::GENERAL_ATTRIBUTE_EXTENSION_CAP),
                         blocker: if self.online() { if full { Some("General INT merit category is full".into()) } else { self.general_intelligence_merit_spend_blocker().map(str::to_owned) } } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
-                        details: vec!["General attribute category | authored offline policy".into(), format!("Allocated {spent} | INT bonus +{} | +1% magic attack per 8 INT merit ranks", self.general_merits.intelligence_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its authored cap".into() } else { "Enter spends one earned point at the home job station".into() }],
+                        details: vec!["General attribute category".into(), format!("Allocated {spent} | INT bonus +{} | +1% magic attack per 8 INT merit ranks", self.general_merits.intelligence_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its cap".into() } else { "Enter spends one earned point at the home job station".into() }],
                     }
                 }))
                 .chain(self.merit_rows_available().then(|| {
@@ -1124,7 +1070,7 @@ impl PlayState {
                         label: format!("General MND merit: {spent}/{}", merits::GENERAL_ATTRIBUTE_EXTENSION_CAP),
                         blocker: if self.online() { if full { Some("General MND merit category is full".into()) } else { self.general_mind_merit_spend_blocker().map(str::to_owned) } } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
-                        details: vec!["General attribute category | authored offline policy".into(), format!("Allocated {spent} | MND bonus +{} | Stoneskin and Chi Blast use MND", self.general_merits.mind_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its authored cap".into() } else { "Enter spends one earned point at the home job station".into() }],
+                        details: vec!["General attribute category".into(), format!("Allocated {spent} | MND bonus +{} | Stoneskin and Chi Blast use MND", self.general_merits.mind_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its cap".into() } else { "Enter spends one earned point at the home job station".into() }],
                     }
                 }))
                 .chain(self.merit_rows_available().then(|| {
@@ -1135,7 +1081,7 @@ impl PlayState {
                         label: format!("General CHR merit: {spent}/{}", merits::GENERAL_ATTRIBUTE_EXTENSION_CAP),
                         blocker: if self.online() { if full { Some("General CHR merit category is full".into()) } else { self.general_charisma_merit_spend_blocker().map(str::to_owned) } } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
-                        details: vec!["General attribute category | authored offline policy".into(), format!("Allocated {spent} | CHR bonus +{} | Dancing Edge uses CHR", self.general_merits.charisma_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its authored cap".into() } else { "Enter spends one earned point at the home job station".into() }],
+                        details: vec!["General attribute category".into(), format!("Allocated {spent} | CHR bonus +{} | Dancing Edge uses CHR", self.general_merits.charisma_bonus()), format!("Earned {} | available {}", self.merits.earned(), self.merits.points()), if full { "Category at its cap".into() } else { "Enter spends one earned point at the home job station".into() }],
                     }
                 }))
                 .chain(self.merit_rows_available().then(|| {
@@ -1150,10 +1096,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Combat Skills category | authored offline policy".into(),
+                            "Group-1 Combat Skills category".into(),
                             format!("Allocated {spent} | Evasion skill bonus +{}", self.group1_merits.evasion_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1170,10 +1116,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 HP/MP category | authored offline policy".into(),
+                            "Group-1 HP/MP category".into(),
                             format!("Allocated {spent} | maximum HP bonus +{}", self.group1_merits.hp_bonus()),
                             format!("Current HP cap {} | earned {} | available {}", self.resource_caps().hp, self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1190,10 +1136,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 HP/MP category | authored offline policy".into(),
+                            "Group-1 HP/MP category".into(),
                             format!("Allocated {spent} | maximum MP bonus +{}", self.group1_merits.mp_bonus()),
                             format!("Current MP cap {} | earned {} | available {}", self.resource_caps().mp, self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1210,10 +1156,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Magic Skills category | authored offline policy".into(),
+                            "Group-1 Magic Skills category".into(),
                             format!("Allocated {spent} | player Stoneskin Enhancing skill bonus +{}", self.group1_merits.enhancing_skill_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1230,10 +1176,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Magic Skills category | authored offline policy".into(),
+                            "Group-1 Magic Skills category".into(),
                             format!("Allocated {spent} | player enfeebling spell resist chance +{}%", self.group1_merits.enfeebling_resist_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1250,10 +1196,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Magic Skills category | authored offline policy".into(),
+                            "Group-1 Magic Skills category".into(),
                             format!("Allocated {spent} | player elemental magic attack bonus +{}%", self.group1_merits.elemental_magic_atk_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1270,10 +1216,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Magic Skills category | authored offline policy".into(),
+                            "Group-1 Magic Skills category".into(),
                             format!("Allocated {spent} | direct player healing potency +{}%", self.group1_merits.healing_potency_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1290,10 +1236,10 @@ impl PlayState {
                         } else { Some("Connection unavailable".into()) },
                         cancel_blocker: Some("No cancellable effect".into()),
                         details: vec![
-                            "Group-1 Magic Skills category | authored offline policy".into(),
+                            "Group-1 Magic Skills category".into(),
                             format!("Allocated {spent} | player Banish/Holy magic attack bonus +{}%", self.group1_merits.divine_magic_atk_bonus()),
                             format!("Earned {} | available {}", self.merits.earned(), self.merits.points()),
-                            if full { "Category at its authored cap".into() }
+                            if full { "Category at its cap".into() }
                             else { "Enter spends one earned point at the home job station (main job level 75)".into() },
                         ],
                     }
@@ -1322,21 +1268,6 @@ impl PlayState {
                         "Respec at the checked home job station".into(),
                     ],
                 }))
-                .chain(self.thf_adopt_available().then(|| ui::game::AbilityChoice {
-                    id: THF_ADOPT_ID,
-                    label: "Adopt THF toolkit".into(),
-                    blocker: if self.online() {
-                        self.thf_adoption_blocker().map(str::to_owned)
-                    } else {
-                        Some("Connection unavailable".into())
-                    },
-                    cancel_blocker: Some("No cancellable effect".into()),
-                    details: vec![
-                        "Enables Sneak/Trick/Mug/Hide/Flee".into(),
-                        "and the Assassin/Ambush/Radar traits".into(),
-                        "Explicit adoption at the home job station".into(),
-                    ],
-                }))
                 .chain(self.paladin_ability_rows())
                 .chain(self.paladin_reward_rows())
                 .chain(self.dark_knight_ability_rows())
@@ -1353,6 +1284,7 @@ impl PlayState {
                 .chain(self.puppetmaster_rows())
                 .chain(self.bard_rows())
                 .chain(self.admitted_job_rows())
+                .map(special_wait)
                 .collect(),
         }
     }
@@ -1398,17 +1330,11 @@ impl PlayState {
                             .filter(|_| self.support_abilities.enabled())
                             .map(support_menu_id),
                     )
-                    .chain(self.support_adopt_available().then_some(SUPPORT_ADOPT_ID))
                     .chain(
                         mnk_toolkit::Ability::EVERY
                             .into_iter()
                             .filter(|_| self.mnk_toolkit.enabled())
                             .map(mnk_menu_id),
-                    )
-                    .chain(self.mnk_adopt_available().then_some(MNK_ADOPT_ID))
-                    .chain(
-                        self.merit_weapon_skill_adopt_available()
-                            .then_some(MERIT_WEAPON_SKILL_ADOPT_ID),
                     )
                     .chain(
                         Group2::EVERY
@@ -1454,7 +1380,6 @@ impl PlayState {
                     )
                     .chain(self.group1_merits.used().then_some(GROUP1_MERIT_RESPEC_ID))
                     .chain((self.general_merits.spent() > 0).then_some(GENERAL_MERIT_RESPEC_ID))
-                    .chain(self.thf_adopt_available().then_some(THF_ADOPT_ID))
                     .chain(self.paladin_ability_rows().into_iter().map(|row| row.id))
                     .chain(self.paladin_reward_rows().into_iter().map(|row| row.id))
                     .chain(
@@ -1528,14 +1453,6 @@ impl PlayState {
                     self.command(Command::LearnPaladinReprisal);
                 } else if selected == PALADIN_REPRISAL_CAST_ID {
                     self.command(Command::CastPaladinReprisal);
-                } else if selected == THF_ADOPT_ID {
-                    self.command(Command::AdoptThf);
-                } else if selected == SUPPORT_ADOPT_ID {
-                    self.command(Command::AdoptSupportAbilities);
-                } else if selected == MNK_ADOPT_ID {
-                    self.command(Command::AdoptMnkToolkit);
-                } else if selected == MERIT_WEAPON_SKILL_ADOPT_ID {
-                    self.command(Command::AdoptMeritWeaponSkills);
                 } else if selected == MERIT_RESPEC_ID {
                     self.command(Command::RespecMerits);
                 } else if selected == GENERAL_STR_MERIT_ID {
@@ -1640,10 +1557,6 @@ impl PlayState {
             Hit::ChooseAbility(id) if rows.iter().any(|r| r.id == id) => {
                 if id != u16::from(world_core::steal::MENU_ID)
                     && ![
-                        THF_ADOPT_ID,
-                        SUPPORT_ADOPT_ID,
-                        MNK_ADOPT_ID,
-                        MERIT_WEAPON_SKILL_ADOPT_ID,
                         MERIT_RESPEC_ID,
                         GENERAL_STR_MERIT_ID,
                         GENERAL_VIT_MERIT_ID,
@@ -1730,14 +1643,6 @@ impl PlayState {
                     self.command(Command::LearnPaladinReprisal)
                 } else if id == PALADIN_REPRISAL_CAST_ID {
                     self.command(Command::CastPaladinReprisal)
-                } else if id == THF_ADOPT_ID {
-                    self.command(Command::AdoptThf)
-                } else if id == SUPPORT_ADOPT_ID {
-                    self.command(Command::AdoptSupportAbilities)
-                } else if id == MNK_ADOPT_ID {
-                    self.command(Command::AdoptMnkToolkit)
-                } else if id == MERIT_WEAPON_SKILL_ADOPT_ID {
-                    self.command(Command::AdoptMeritWeaponSkills)
                 } else if id == MERIT_RESPEC_ID {
                     self.command(Command::RespecMerits)
                 } else if id == GENERAL_STR_MERIT_ID {

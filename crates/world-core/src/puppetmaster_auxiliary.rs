@@ -497,7 +497,7 @@ pub fn eligibility(
 ) -> Option<&'static str> {
     let r = row(id)?;
     if !field.adopted() || field.validate().is_err() {
-        return Some("Adopt the independent auxiliary policy first");
+        return Some("Starts by itself once you are out of combat");
     }
     if field.recovery() > 0 {
         return Some("Finish the paid weapon-skill recovery first");
@@ -512,7 +512,7 @@ pub fn eligibility(
         return Some("Auxiliary weapon skills require campaign main Puppetmaster");
     }
     if !skills.enabled() || !skills.extension_enabled() {
-        return Some("Adopt the trained melee family foundations first");
+        return Some("Starts by itself once you are out of combat");
     }
     if !bag.loadout.enabled()
         || bag.loadout.validate(bag, career).is_err()
@@ -738,6 +738,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         }
     }

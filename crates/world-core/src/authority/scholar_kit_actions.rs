@@ -56,10 +56,10 @@ pub(super) fn manifested(s: &State, native: u16) -> bool {
 }
 
 /// Why the grimoire does not allow `spell` now: some of a Scholar's spells
-/// need the Addendum of their Arts. A spell the support job casts itself
+/// need the Addendum of their Arts. A spell the other job casts itself
 /// needs none.
 pub(super) fn addendum_blocker(s: &State, spell: Spell) -> Option<&'static str> {
-    if !s.scholar_available || s.career.main() != Some(Job::Scholar) {
+    if !s.scholar_available || crate::melee_skills::job_level(s.career, Job::Scholar) == 0 {
         return None;
     }
     let (effect, words) = match spell as u16 {
@@ -71,10 +71,15 @@ pub(super) fn addendum_blocker(s: &State, spell: Spell) -> Option<&'static str> 
     if s.job_kit.active(effect) || s.job_kit.active(Effect::Enlightenment) {
         return None;
     }
-    let own = crate::job_content::rules_for(s.career)
-        .ok()
-        .and_then(|rules| s.career.support_level_for_selected(rules).ok().flatten())
-        .is_some_and(|(job, level)| s.real_magic.definition(spell).eligible(job, level));
+    // Another job of the two that has the spell itself needs no Addendum.
+    let own = [s.career.main(), s.career.support().selected()]
+        .into_iter()
+        .flatten()
+        .filter(|job| *job != Job::Scholar)
+        .any(|job| {
+            let level = crate::melee_skills::job_level(s.career, job);
+            level > 0 && s.real_magic.definition(spell).eligible(job, level)
+        });
     (!own).then_some(words)
 }
 /// Twice the MP for a spread spell: whether there is enough.
@@ -274,7 +279,7 @@ pub(super) fn tick_sublimation(s: &mut State) {
         return;
     }
     let cap = s.resource_caps().hp;
-    let level = crate::melee_skills::career_level(s.career);
+    let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
     let low = |hp: u16| u32::from(hp) * 100 < 51 * u32::from(cap);
     let limit = cap / 2 + s.merit("max_sublimation") + 3 * s.job_rank("sublimation_effect");
     let more = s.gear(crate::gear_mods::Mod::Sublimation).clamp(0, 20) as u16;

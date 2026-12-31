@@ -17,7 +17,7 @@ fn union_rects(rects: &[Rect]) -> Option<(i32, i32, i32, i32)> {
 }
 mod board;
 mod character;
-pub(crate) use character::split_rank;
+pub(crate) use character::{split_rank, split_trait};
 mod countdown;
 mod field;
 mod gear;
@@ -44,7 +44,10 @@ pub(crate) use travel::classic_progress;
 mod warp;
 // re878: the fishing window.
 mod fishing;
-pub use warp::WARP_ROWS;
+#[cfg(test)]
+pub(crate) use warp::tests as warp_tests;
+pub(crate) use warp::SYNTHESIS_PITCH;
+pub use warp::{SYNTHESIS_ROWS, WARP_ROWS};
 
 /// The game menu's rows, top to bottom: four fixed rows, Withdraw from
 /// Holla when it is offered, Tutorial, Settings, and Return to Title last.
@@ -357,6 +360,14 @@ pub enum Modal {
         rows: Vec<ServiceChoice>,
         selected: u16,
     },
+    /// The Synthesis menu: as [`Modal::Warp`], in small rows, so a whole
+    /// recipe and its actions show at once.
+    Synthesis {
+        title: String,
+        lines: Vec<String>,
+        rows: Vec<ServiceChoice>,
+        selected: u16,
+    },
     Abilities {
         selected: u16,
         rows: Vec<AbilityChoice>,
@@ -368,13 +379,11 @@ pub enum Modal {
         rows: Vec<WeaponSkillChoice>,
         friends: Vec<ServiceChoice>,
         summary: String,
-        adoption_blocker: Option<String>,
     },
     WeaponSkills {
         selected: u16,
         rows: Vec<WeaponSkillChoice>,
         summary: String,
-        adoption_blocker: Option<String>,
     },
     Skillchains {
         rows: Vec<SkillchainChoice>,
@@ -386,18 +395,15 @@ pub enum Modal {
     },
     Skills {
         page: u8,
-        family_blocker: Option<String>,
-        blade_blocker: Option<String>,
-        defense_blocker: Option<String>,
-        ranged_blocker: Option<String>,
+        /// Why a ranged shot cannot start (page 3).
         fire_blocker: Option<String>,
         attributes: Vec<String>,
         combat: String,
-        attribute_blocker: Option<String>,
-        physical_blocker: Option<String>,
-        trait_blocker: Option<String>,
-        traits_enabled: bool,
+        /// A line each; on the Job Traits page (4) every trait is its name,
+        /// a tab, its job and level, a new line and what it does.
         rows: Vec<String>,
+        /// The first trait shown on the Job Traits page.
+        first: usize,
         summary: String,
     },
     Equipment {
@@ -577,7 +583,6 @@ pub enum Hit {
     ChoosePartyAbility(u16),
     PartyAbilityFriend(u8),
     UsePartyAbility(u16, Option<u8>),
-    AdoptPartyAbilities,
     PartyAbilitiesClose,
     WeaponSkillsOpen,
     SkillchainsOpen,
@@ -588,7 +593,6 @@ pub enum Hit {
     UseWeaponSkill(u16),
     WeaponSkillsPage(bool),
     WeaponSkillsClose,
-    AdoptWeaponSkills,
     PassageAction(u8),
     /// re878: the fishing fight's arrows (true: right) and giving up.
     FishArrow(bool),
@@ -604,13 +608,8 @@ pub enum Hit {
     SkillsClose,
     /// re876: the crafting page's Synthesis button.
     SynthesisOpen,
-    AdoptAttributes,
-    AdoptPhysical,
-    AdoptCombatFamilies,
-    AdoptBladeSkills,
-    AdoptDefenses,
-    AdoptRanged,
-    AdoptJobTraits,
+    /// The Job Traits page from this trait on.
+    TraitsFrom(u16),
     FireRanged,
     SkillsPage(u8),
     GearSlot(u8),
@@ -854,13 +853,14 @@ pub const HP_COLOURS: [[u8; 3]; 4] = [
     [254, 192, 128],
     [254, 128, 128],
 ];
-/// The `hpcol` entry for an HP percent: < 25 red, 25..49 orange, 50..74
-/// yellow, >= 75 white.
+/// The `hpcol` entry for an HP percent: 25 or less red, 26 to 50 orange, 51 to
+/// 75 yellow, above white. The original's steps lie one percent lower; ENGINE:
+/// these are the ones the undead's nose for low HP goes by.
 pub fn hp_colour_index(percent: i32) -> usize {
     match percent {
-        ..25 => 3,
-        25..50 => 2,
-        50..75 => 1,
+        ..=25 => 3,
+        26..=50 => 2,
+        51..=75 => 1,
         _ => 0,
     }
 }
@@ -1599,6 +1599,19 @@ impl GameHud {
             self.with_parts(d, |hud| hud.warp(m, screen, d));
             return;
         }
+        if matches!(m.modal, Some(Modal::Synthesis { .. })) {
+            // Over the owned HUD, as the retail windows: its log says what
+            // each synthesis gave.
+            if !self.engine_windows && self.field_art.is_some() {
+                let shown = key.3;
+                let (heights, k) =
+                    self.owned_scaled(screen, d, |hud, ui| hud.owned_field(m, ui, shown));
+                self.heights = heights;
+                self.map_reserve = Some((field::MAP_RESERVE * k).min(screen.1));
+            }
+            self.with_parts(d * 0.85, |hud| hud.synthesis(m, screen, d));
+            return;
+        }
         if matches!(m.modal, Some(Modal::Fishing { .. })) {
             self.with_parts(d, |hud| hud.fishing(m, screen, d));
             return;
@@ -1961,15 +1974,15 @@ mod gauge_tests {
     use super::*;
 
     #[test]
-    fn hp_numbers_take_the_original_thresholds() {
+    fn hp_numbers_change_at_three_quarters_half_and_one_quarter() {
         for (p, i) in [
             (0, 3),
-            (24, 3),
-            (25, 2),
-            (49, 2),
-            (50, 1),
-            (74, 1),
-            (75, 0),
+            (25, 3),
+            (26, 2),
+            (50, 2),
+            (51, 1),
+            (75, 1),
+            (76, 0),
             (100, 0),
         ] {
             assert_eq!(hp_colour_index(p), i, "{p}%");

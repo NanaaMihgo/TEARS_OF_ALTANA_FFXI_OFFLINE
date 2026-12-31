@@ -2380,6 +2380,11 @@ impl App {
                 area_map.turn_page(if amount > 0. { -1 } else { 1 });
                 return;
             }
+            // Over the map itself, to the zone's other maps.
+            if area_map.covers(point) {
+                area_map.turn_map(if amount > 0. { -1 } else { 1 });
+                return;
+            }
         }
         let modern = self.settings.gameplay.interface == viewer::settings::InterfaceStyle::Modern;
         let modern_steps = (free && modern)
@@ -2611,6 +2616,7 @@ impl App {
                         state.scanned = (state.scanned != Some(id)).then_some(id);
                     }
                     Some(area_map::Click::Page(by)) => area_map.turn_page(by),
+                    Some(area_map::Click::Map(by)) => area_map.turn_map(by),
                     None => {}
                 }
                 release_keys(&mut self.keys);

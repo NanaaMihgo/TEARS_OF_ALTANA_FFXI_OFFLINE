@@ -31,7 +31,9 @@ pub struct VanadielTime {
     pub wind: u8,
 }
 
-pub(crate) mod ability_wait;
+#[cfg(test)]
+mod ability_book_tests;
+pub mod ability_wait;
 pub mod absorption;
 /// re803: Abyssea (maws, visitant status, cruor, confluxes, AYS1).
 pub mod abyssea;
@@ -384,7 +386,7 @@ pub mod post75;
 /// The level 76-99 abilities whose family the engine has, and their
 /// recast record.
 pub mod post75_abilities;
-pub mod post75_traits;
+pub mod trait_book;
 /// re823: Trust alter egos and character companions (TRU1).
 pub mod trust;
 pub mod trust_combat;
@@ -451,7 +453,6 @@ pub mod appearance;
 pub mod legacy_weapon_skills;
 pub mod master_weapon_skills;
 pub mod merit_weapon_skills;
-pub mod retail_traits;
 pub mod retail_weapon_skills;
 pub mod skillchains;
 pub mod weapon_points;

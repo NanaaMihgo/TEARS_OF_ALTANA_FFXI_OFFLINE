@@ -3,10 +3,8 @@
 //! MartialArts delay tiers as closed rows over
 //! [`crate::campaign_timing::martial_arts_delay_reduction`]. Every magnitude
 //! here is an authored offline approximation; the dictionary pages these rows
-//! come from record no number. KickAttacks and Footwork are main-job only; a
-//! support Monk applies at the campaign's 37 cap, so the delay tiers are the
-//! only rows it can earn. The merit-gated rows live in [`crate::merits`]; the
-//! two-hours are absent.
+//! come from record no number. A support Monk earns each at its own level. The
+//! merit-gated rows live in [`crate::merits`].
 use crate::jobs::{Career, Job};
 
 pub const SOURCE: &str = include_str!("../content/campaign/mnk-toolkit.txt");
@@ -113,7 +111,7 @@ impl Ability {
             Self::Footwork => "Footwork",
         }
     }
-    /// Footwork is main-job only, so it has no support row.
+    /// The job whose level, main or support, earns it.
     pub fn job(self) -> Job {
         Job::Monk
     }
@@ -283,45 +281,7 @@ fn parse_body(text: &str) -> Result<Rows, String> {
 
 fn rows() -> &'static Rows {
     static ROWS: std::sync::OnceLock<Rows> = std::sync::OnceLock::new();
-    ROWS.get_or_init(|| {
-        let mut rows = parse_body(SOURCE).expect("validated MNK toolkit");
-        let post75 = post75_tiers(&rows.tiers);
-        rows.tiers.extend(post75);
-        rows
-    })
-}
-
-/// Kick Attacks above 75: the authored level-75 chance continued by the
-/// retail rise (`post75::continue_trait`; the source text, and so the
-/// identity, is unchanged). Martial Arts is not continued: its delay feeds
-/// the round cadences the saved-round validators admit.
-fn post75_tiers(frozen: &[Tier]) -> Vec<Tier> {
-    let Some(last) = frozen
-        .iter()
-        .filter(|t| t.trait_ == Trait::KickAttacks)
-        .max_by_key(|t| t.rank)
-    else {
-        return Vec::new();
-    };
-    let Effect::Chance(base) = last.effect else {
-        return Vec::new();
-    };
-    crate::post75::continue_trait(
-        crate::post75_traits::id::KICK_ATTACKS,
-        last.job,
-        last.rank,
-        u32::from(base),
-        100,
-    )
-    .into_iter()
-    .map(|(level, rank, value)| Tier {
-        trait_: Trait::KickAttacks,
-        job: last.job,
-        level,
-        rank,
-        effect: Effect::Chance(value as u8),
-    })
-    .collect()
+    ROWS.get_or_init(|| parse_body(SOURCE).expect("validated MNK toolkit"))
 }
 
 pub fn tiers() -> &'static [Tier] {
@@ -375,29 +335,11 @@ pub fn earned_for(
 }
 
 /// Level gate: the main job at or above the row's level, or a support job whose
-/// effective level reaches it (already capped at 37 for a level-75 main).
+/// effective level reaches it.
 pub fn earned(c: Career, t: Trait) -> Option<&'static Tier> {
     let main = c.main()?;
     let support = t.support_applies().then(|| support(c)).flatten();
     earned_for(t, main, main_level(c)?, support)
-}
-
-/// The KickAttacks chance, 0 when no tier is earned.
-pub fn kick_chance(c: Career) -> u8 {
-    match earned(c, Trait::KickAttacks).map(|t| t.effect) {
-        Some(Effect::Chance(v)) => v,
-        _ => 0,
-    }
-}
-
-/// The kick chance for this career and loadout: zero unless the row is earned
-/// and the career's melee round is a hand-to-hand pair.
-pub fn kick_chance_for(c: Career, bag: crate::inventory::Bag) -> u8 {
-    if crate::campaign_timing::hands(c, bag) == 2 {
-        kick_chance(c)
-    } else {
-        0
-    }
 }
 
 /// The MartialArts delay reduction the career earned. The campaign timing table
@@ -417,7 +359,7 @@ pub fn scale_up(base: u16, percent: u16) -> u16 {
     ((u32::from(base) * u32::from(100 + percent)) / 100).min(u32::from(u16::MAX)) as u16
 }
 
-/// The Footwork ability is main-job only.
+/// Footwork, from the main or the support job.
 pub fn earned_ability(c: Career, a: Ability) -> bool {
     let entry = ability(a);
     let Ok(rules) = crate::job_content::rules_for(c) else {
@@ -426,6 +368,7 @@ pub fn earned_ability(c: Career, a: Ability) -> bool {
     c.main() == Some(entry.job)
         && c.progress(entry.job, rules)
             .is_ok_and(|p| p.level >= entry.level)
+        || support(c).is_some_and(|(job, level)| job == entry.job && level >= entry.level)
 }
 
 /// KickAttacks' extra strike: its own roll on the round's saved melee stream,
@@ -592,7 +535,7 @@ impl Context {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::inventory::{Bag, Item};
+    use crate::inventory::Bag;
     use crate::practice::Round;
 
     /// A campaign career starts on the cap-50 rules, so a level above 50 first
@@ -653,20 +596,19 @@ mod tests {
     /// Levels 76-99: Kick Attacks 30% x14/12 at 76 (75 holds).
     #[test]
     fn kick_attacks_continue_above_seventy_five() {
-        let mnk = |l| kick_chance(crate::post75_traits::career_at(Job::Monk, l));
-        assert_eq!([mnk(75), mnk(76), mnk(99)], [30, 35, 35]);
-        assert_eq!(
-            earned_for(Trait::KickAttacks, Job::Monk, 76, None).map(|t| t.rank),
-            Some(3)
-        );
+        let mnk = |l| {
+            crate::trait_book::value(
+                crate::trait_book::career_at(Job::Monk, l),
+                crate::trait_book::id::KICK_ATTACKS,
+            )
+        };
+        assert_eq!([mnk(50), mnk(51), mnk(71), mnk(76)], [0, 10, 12, 14]);
     }
 
     #[test]
     fn definition_is_strict_and_matches_the_policy() {
         validate_definition().unwrap();
-        // Eight authored rows, plus Kick Attacks III at 76.
-        assert_eq!(tiers().iter().filter(|t| t.level <= 75).count(), 8);
-        assert_eq!(tiers().len(), 9);
+        assert_eq!(tiers().len(), 8);
         assert_eq!(Trait::KickAttacks.job(), Job::Monk);
         assert!(!Trait::KickAttacks.support_applies());
         assert!(Trait::MartialArts.support_applies());
@@ -721,19 +663,6 @@ mod tests {
         // An unearned tier passes chance 0, which also spends nothing.
         assert!(!kick_strike(&mut round, 0, 20, &mut rng));
         assert_eq!(rng.encode(), draws);
-        // Rank II is the higher authored chance; the loadout decides whether the
-        // kick exists at all.
-        let bag = Bag::default();
-        assert_eq!(kick_chance_for(career(Job::Monk, 50), bag), 0);
-        assert_eq!(kick_chance_for(career(Job::Monk, 51), bag), 20);
-        assert_eq!(kick_chance_for(career(Job::Monk, 71), bag), 30);
-        let mut armed = Bag::default();
-        assert!(armed.add(Item::OnionStaff, 1));
-        let monk = career(Job::Monk, 71);
-        assert!(armed.equip(Some(Item::OnionStaff), monk));
-        assert_eq!(kick_chance_for(monk, armed), 0);
-        // KickAttacks is main only, so a support Monk never earns it.
-        assert_eq!(kick_chance(warrior_with_monk_support(71)), 0);
     }
 
     #[test]
@@ -785,10 +714,10 @@ mod tests {
         assert!(held.toggle_footwork(monk));
         held.reconcile(career(Job::Monk, 64), true);
         assert!(!held.holding_footwork());
-        // Footwork is main only and level 65.
+        // Footwork is level 65, from the main or the support job.
         assert!(!earned_ability(career(Job::Monk, 64), Ability::Footwork));
         assert!(earned_ability(career(Job::Monk, 65), Ability::Footwork));
-        assert!(!earned_ability(
+        assert!(earned_ability(
             warrior_with_monk_support(75),
             Ability::Footwork
         ));

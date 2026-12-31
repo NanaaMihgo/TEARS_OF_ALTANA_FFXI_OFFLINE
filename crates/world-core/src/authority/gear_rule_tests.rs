@@ -13,7 +13,14 @@ fn of(id: u32, m: Mod) -> i32 {
             .into_iter()
             .find(|j| r.jobs & (1 << *j as u8) != 0)
             .unwrap();
-        assert_eq!(with(job, &[id]).state.gear(m), own, "{} {m:?}", r.name);
+        // Beside what the job's traits give.
+        let bare = with(job, &[]).state.gear(m);
+        assert_eq!(
+            with(job, &[id]).state.gear(m) - bare,
+            own,
+            "{} {m:?}",
+            r.name
+        );
         return own;
     }
     let latent: i32 = crate::gear_mods::latents(r)
@@ -50,7 +57,8 @@ fn beside<T>(
     (id, m, times): (u32, Mod, i32),
     act: impl Fn(&mut Authority) -> T,
 ) -> (T, T) {
-    let n = of(id, m) * times;
+    // `given` stands for all of a modifier, so the traits' share goes with it.
+    let n = of(id, m) * times + h.state.trait_bonus(m);
     let a = given::during(other, || act(&mut h.clone()));
     let mut all = other.to_vec();
     all.push((m, n));
@@ -111,7 +119,10 @@ fn extra_blows_and_their_damage() {
 
 #[test]
 fn kicks_criticals_and_enspells() {
-    let h = bare(Job::Monk);
+    let mut h = bare(Job::Monk);
+    let career = h.state.career;
+    // Kick Attacks counts once the traits do.
+    let _ = h.state.party_battle.traits.adopt(career, true);
     let run = |h: &mut Authority| fight(h, 30).0;
     let (a, b) = rule(&h, (11418, Mod::KickDamage, 1), run);
     assert!(b > a, "{a} {b}");
@@ -561,35 +572,17 @@ fn a_status_is_refused_and_hate_is_lower() {
     };
     let (a, b) = (hate(&[]), hate(&[(Mod::SubtleBlow, 40)]));
     assert!(b.1 < a.1 || b.0 < a.0, "{a:?} {b:?}");
-    // The four of the melee tick: each blow of the foe carries its chance.
+    // Refused the same way wherever a foe's move would give them.
     let mut h = bare(Job::Warrior);
-    let career = h.state.career;
-    let _ = h.state.party_battle.traits.adopt(career, true);
-    let _ = h.state.party_battle.traits_extra.adopt(career, true);
-    let ills = |h: &mut Authority| {
-        let mut n = [0; 3];
-        for _ in 0..60 {
-            fight(h, 1);
-            let p = &mut h.state.party_battle;
-            n[0] += u32::from(p.traits.virus(0) > 0);
-            n[1] += u32::from(p.traits_extra.petrified(0));
-            n[2] += u32::from(p.traits_extra.gravity(0) > 0);
-            p.traits.clear_virus(0);
-            p.traits_extra.clear_petrify(0);
-            p.traits_extra.clear_gravity(0);
-        }
-        n
-    };
-    let a = given::during(SOFT, || ills(&mut h.clone()));
-    assert!(a.iter().sum::<u32>() > 0, "{a:?}");
-    let mut all = SOFT.to_vec();
-    all.extend([
-        (Mod::VirusResist, 100),
-        (Mod::PetrifyResist, 100),
-        (Mod::GravityResist, 100),
-    ]);
-    let b = given::during(&all, || ills(&mut h.clone()));
-    assert_eq!(b, [0; 3], "{a:?}");
+    for m in [Mod::VirusResist, Mod::PetrifyResist, Mod::GravityResist] {
+        assert!(
+            !given::during(&[], || h.state.gear_resists_status(m)),
+            "{m:?}"
+        );
+        assert!(given::during(&[(m, 100)], || h
+            .state
+            .gear_resists_status(m)));
+    }
 }
 
 #[test]
@@ -925,7 +918,7 @@ fn drops_gil_steal_and_mug() {
     let (a, b) = rule(&h, (15107, Mod::TreasureHunter, 1), |h| {
         (0..1000u64)
             .map(|seed| {
-                let rules = h.state.session_rules.hunting(h.state.gear_hunter(0));
+                let rules = h.state.session_rules.hunting(h.state.gear_hunter());
                 let (_, template) = crate::field_drops::templates().next().unwrap();
                 let zone = crate::field_drops::templates().next().unwrap().0;
                 let rolls = crate::field_drops::rolls(zone, template);

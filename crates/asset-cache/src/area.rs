@@ -624,6 +624,140 @@ mod town_vendor_owned_tests {
         assert_eq!(checked, 10);
     }
 
+    /// The objects the quests' steps are examined at and those that call
+    /// their monsters have a place to stand on their zone's owned collision
+    /// (`world_core::quest_log::stand`, where the authority places them).
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn quest_points_stand_on_owned_floor() {
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut worlds = std::collections::BTreeMap::new();
+        let (mut checked, mut off) = (0, Vec::new());
+        for p in world_core::quest_log::points().iter().filter(|p| {
+            world_core::quest_log::chains()
+                .iter()
+                .flat_map(|c| &c.steps)
+                .any(|s| {
+                    s.zone == p.zone
+                        && (s.target == p.name
+                            || s.call.as_ref().is_some_and(|c| c.target == p.name))
+                })
+        }) {
+            let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == p.zone)
+            else {
+                off.push(format!("zone {} is not verified", p.zone));
+                continue;
+            };
+            let world = worlds.entry(p.zone).or_insert_with(|| {
+                let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                    root,
+                    &tables
+                        .resolve(formats::ftable::zone_slot(u32::from(p.zone)))
+                        .unwrap(),
+                ))
+                .unwrap();
+                let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+                world_core::collision::CollisionWorld::new(
+                    mesh.indices
+                        .as_chunks::<3>()
+                        .0
+                        .iter()
+                        .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+                )
+                .for_scene(l.scene)
+            });
+            let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
+            match world_core::quest_log::stand(world, p.at) {
+                Some(on) if on.distance(at) > 2.1 => println!("{} {at} at {on}", p.name),
+                Some(_) => {}
+                None => off.push(format!("zone {} {} {:#010x} at {at}", p.zone, p.name, p.id)),
+            }
+            checked += 1;
+        }
+        assert!(off.is_empty(), "{off:#?}");
+        assert!(checked >= 200, "{checked}");
+    }
+
+    /// Every monster a quest or mission calls up at its own row has a place
+    /// near it that bears its body, beside those called with it
+    /// (`world_core::quest_spawns::stand_about`): without one nobody comes.
+    /// Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn quest_monsters_have_footing_near_their_spots() {
+        use world_core::quest_spawns::{self, Caller};
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let mut zones = std::collections::BTreeMap::<u16, Vec<_>>::new();
+        for s in quest_spawns::table().unwrap() {
+            if matches!(
+                s.caller,
+                Caller::Quest(..)
+                    | Caller::CrystalWar(_)
+                    | Caller::Wings(_)
+                    | Caller::Adoulin(_)
+                    | Caller::Rhapsodies(_)
+            ) {
+                zones.entry(s.zone).or_default().push(s);
+            }
+        }
+        let (mut checked, mut moved, mut off) = (0, 0, Vec::new());
+        for (zone, spawns) in zones {
+            let l = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+                .unwrap();
+            let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::ftable::zone_slot(u32::from(zone)))
+                    .unwrap(),
+            ))
+            .unwrap();
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(l.scene);
+            let mut placed: Vec<(Caller, world_core::area::Actor)> = Vec::new();
+            for s in spawns {
+                let height = world
+                    .ground(glam::Vec2::new(s.at.x, s.at.z), s.at.y + 2.)
+                    .map_or(s.at.y, |g| g.height);
+                let mut actor = s.actor(glam::Vec3::new(s.at.x, height, s.at.z));
+                let beside: Vec<_> = placed
+                    .iter()
+                    .filter(|(c, _)| *c == s.caller)
+                    .map(|(_, a)| a.clone())
+                    .collect();
+                checked += 1;
+                match quest_spawns::stand_about(&world, &actor, &beside) {
+                    Some(home) => {
+                        moved += usize::from(home != actor.home);
+                        actor.home = home;
+                        placed.push((s.caller, actor));
+                    }
+                    None => off.push(format!("zone {zone} {} {:#010x} at {}", s.name, s.id, s.at)),
+                }
+            }
+        }
+        println!("{checked} monsters, {moved} beside their spots");
+        assert!(off.is_empty(), "{off:#?}");
+        assert!(checked >= 100, "{checked}");
+    }
+
     /// Every event a promotion test's step plays at a resident or point is
     /// joined by that actor's block of its owned event file (the zone's, or
     /// Whitegate's second table 1000 for a `table` step), so the viewer

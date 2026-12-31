@@ -33,7 +33,7 @@ impl PlayState {
                 format!("Level {} | Ready in {}s | Active {}s", a.definition().level,
                     self.ranger.recast(a).div_ceil(60), self.ranger.remaining(a).div_ceil(60)),
                 match a as u8 {
-                    1 => "One compatible ranged hit | shared two-hour recovery",
+                    1 => "One compatible ranged hit | shared one-hour recovery",
                     2 => "Ranged accuracy bonus for its active duration",
                     3 => "Recover eligible field-shot ammunition once; no free supply",
                     4 => "Reduced ranged enmity; may remain after a ranged attack",

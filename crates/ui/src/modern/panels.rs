@@ -489,10 +489,7 @@ impl Painter<'_> {
                 let owned = info
                     .item
                     .and_then(|id| self.art.items.and_then(|a| a.get(id)));
-                match owned {
-                    Some(e) => crate::items::help_lines(e),
-                    None => info.lines.clone(),
-                }
+                info.help(owned)
             }
             None => vec!["Nothing equipped here.".into()],
         };
@@ -657,7 +654,8 @@ impl Painter<'_> {
             } else {
                 format!("{v}/{max}")
             };
-            self.text_right(&t, cx + cw, gy + 4., 14., TEXT, false);
+            let ink = if i == 0 { hp_ink(v, max, TEXT) } else { TEXT };
+            self.text_right(&t, cx + cw, gy + 4., 14., ink, false);
         }
         if let Some((xp, need)) = model.exp {
             self.text("EXP", cx, y + 182., 13., TEXT_GOLD, true);
@@ -1965,7 +1963,12 @@ impl Painter<'_> {
                 let gx = x + 270. + j as f32 * 170.;
                 let label = if j == 0 { "HP" } else { "MP" };
                 self.text(label, gx, ry + 15., 11., TEXT_GOLD, true);
-                self.text_right(&format!("{v}/{max}"), gx + 150., ry + 15., 13., TEXT, false);
+                let ink = if j == 0 {
+                    hp_ink(v.into(), max.into(), TEXT)
+                } else {
+                    TEXT
+                };
+                self.text_right(&format!("{v}/{max}"), gx + 150., ry + 15., 13., ink, false);
                 let r = self.r(gx, ry + 21., 150., 5.);
                 gauge(self.canvas(), r, v.into(), max.into(), rgb, s);
             }
@@ -2183,6 +2186,102 @@ impl Painter<'_> {
             by,
             120.,
             28.,
+            Some(Hit::PassageClose),
+            false,
+        );
+    }
+
+    /// The Synthesis menu (`Modal::Synthesis`): [`Self::warp`] in small
+    /// rows, so a recipe and its actions show at once.
+    pub(super) fn synthesis(&mut self, model: &Model) {
+        let Some(Modal::Synthesis {
+            title,
+            lines,
+            rows,
+            selected,
+        }) = &model.modal
+        else {
+            return;
+        };
+        const PITCH: f32 = crate::game::SYNTHESIS_PITCH;
+        const WIDTH: f32 = 560.;
+        const SIZE: f32 = 12.;
+        const FOOT: f32 = 38.;
+        let text: Vec<String> = lines.iter().take(3).cloned().collect();
+        let wrapped = text
+            .iter()
+            .map(|l| self.wrap(l, 11.5, WIDTH - 36.).len())
+            .sum::<usize>()
+            .min(5);
+        let head = 48. + wrapped as f32 * 11.5 * 1.35;
+        let room = ((self.h - 16. - head - FOOT) / PITCH) as usize;
+        let shown = rows
+            .len()
+            .clamp(4, crate::game::SYNTHESIS_ROWS)
+            .min(room.max(4));
+        let h = head + shown as f32 * PITCH + FOOT;
+        let (x, y, w) = self.place(WIDTH, h);
+        self.window(x, y, w, h, title);
+        self.paragraph(&text, x + 18., y + 46., w - 36., 11.5, TEXT, 5);
+        let selected = usize::from(*selected).min(rows.len().saturating_sub(1));
+        let first = selected
+            .saturating_sub(shown - 1)
+            .min(rows.len().saturating_sub(shown));
+        let ly = y + head;
+        for (slot, (i, row)) in rows.iter().enumerate().skip(first).take(shown).enumerate() {
+            let ry = ly + slot as f32 * PITCH;
+            if i == selected {
+                self.selected_row(x + 26., ry, w - 44., PITCH - 1.);
+            }
+            // A refusal stands at the right, at most two fifths of the row.
+            let reason = row
+                .blocker
+                .as_ref()
+                .map(|b| self.fit(b, 10.5, true, (w - 62.) * 0.4));
+            let taken = reason
+                .as_ref()
+                .map_or(0., |b| self.width(b, 10.5, true) + 12.);
+            let label = self.fit(&row.label, SIZE, false, w - 62. - taken);
+            let rgb = if reason.is_none() { TEXT } else { TEXT_DIM };
+            self.text(&label, x + 36., ry + 14., SIZE, rgb, false);
+            match reason {
+                Some(b) => self.text_right(&b, x + w - 22., ry + 14., 10.5, TEXT_DIM, true),
+                None => self.hit(x + 26., ry, w - 44., PITCH - 1., Hit::PassageAction(row.id)),
+            }
+        }
+        for (more, at, mark) in [
+            (first > 0, ly + 10., "\u{25b2}"),
+            (
+                first + shown < rows.len(),
+                ly + shown as f32 * PITCH - 6.,
+                "\u{25bc}",
+            ),
+        ] {
+            if more {
+                self.text_right(mark, x + w - 8., at, 9., TEXT_GOLD, false);
+            }
+        }
+        let by = y + h - 32.;
+        if !rows.is_empty() {
+            self.text(
+                &format!(
+                    "{} of {}   Up/Down Select   Enter Choose",
+                    selected + 1,
+                    rows.len()
+                ),
+                x + 18.,
+                by + 16.,
+                11.,
+                TEXT_DIM,
+                true,
+            );
+        }
+        self.button(
+            "Close",
+            x + w - 118.,
+            by,
+            100.,
+            24.,
             Some(Hit::PassageClose),
             false,
         );

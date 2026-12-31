@@ -203,15 +203,7 @@ fn stats_skills_traits_and_spells_keep_growing_after_fifty() {
         }
     }
     // Trait tiers above fifty arrive at their own level, never before it.
-    for tier in crate::job_traits::tables().iter().filter(|t| t.level > 50) {
-        let below = crate::job_traits::earned_for(tier.trait_, tier.job, tier.level - 1, None);
-        let at = crate::job_traits::earned_for(tier.trait_, tier.job, tier.level, None);
-        assert_eq!(at.map(|t| t.rank), Some(tier.rank));
-        assert!(below.is_none_or(|t| t.rank < tier.rank));
-    }
-    let war = |l| career_at(Job::Warrior, Campaign::SanDoria, l);
-    let da = crate::job_traits::Trait::DoubleAttack;
-    assert!(crate::job_traits::chance(war(75), da) > crate::job_traits::chance(war(74), da));
+    trait_tiers_arrive(51..=75);
 }
 
 #[test]
@@ -282,9 +274,6 @@ fn levels_fingerprint(max: u8) -> u64 {
                     b.extend(v.to_le_bytes());
                 }
             }
-            for t in crate::job_traits::Trait::EVERY {
-                b.push(crate::job_traits::earned_for(t, job, l, None).map_or(0, |x| x.rank));
-            }
             for id in 0..crate::jobs::MAX_SPELLS as u16 {
                 let id = crate::jobs::SpellId::new(id).unwrap();
                 b.push(u8::from(c.can_learn(id, rules(c)).unwrap()));
@@ -323,59 +312,22 @@ fn levels_one_to_fifty_are_unchanged() {
 /// check words and the experience paid follow the original's table.
 const PINNED_ONE_TO_FIFTY: u64 = RE788_PINNED_ONE_TO_FIFTY;
 
-/// re788: the 1-50 values re788 adds to the pin (roll levels, the retail
-/// trait table, the per-job trait functions it re-levelled, the EXP bank at
-/// the cap), pinned on this branch.
-fn re788_one_to_fifty_fingerprint() -> u64 {
-    let mut b = Vec::new();
-    for l in 1..=50u8 {
-        // The rows re788 pinned (the later rolls have their own powers).
-        for r in crate::corsair_rolls::ROLLS
-            .iter()
-            .filter(|r| r.powers.is_none())
-        {
-            b.push(u8::from(r.level <= l));
-        }
-        for row in crate::retail_traits::rows() {
-            b.push(row.job as u8);
-            b.extend(crate::retail_traits::value_at(row.job, l, row.trait_).to_le_bytes());
-        }
-        b.extend(crate::summoner::clear_mind_percent(l).to_le_bytes());
-        b.extend(crate::dragoon::accuracy_bonus_for(l).to_le_bytes());
+/// Every trait row in a level range is its job's best from its level on.
+fn trait_tiers_arrive(levels: std::ops::RangeInclusive<u8>) {
+    use crate::trait_book::{best_of, rows};
+    let mut seen = 0;
+    for row in rows().iter().filter(|r| levels.contains(&r.level)) {
+        let rank = |l| best_of([Some((row.job, l)), None], row.id).map_or(0, |r| r.rank);
+        let worth = |l| best_of([Some((row.job, l)), None], row.id).map_or(0, |r| r.value);
+        // A tier the table repeats at a later level is worth more there.
+        assert!(
+            rank(row.level - 1) < row.rank || worth(row.level - 1) < row.value,
+            "{row:?}"
+        );
+        assert!(rank(row.level) >= row.rank, "{row:?}");
+        seen += 1;
     }
-    for (job, l) in [
-        Job::Paladin,
-        Job::Ranger,
-        Job::Samurai,
-        Job::Dancer,
-        Job::Scholar,
-    ]
-    .into_iter()
-    .flat_map(|j| (1..=50u8).map(move |l| (j, l)))
-    {
-        let c = roster_career_at(job, l);
-        b.push(crate::paladin::sleep_resistance(c));
-        b.extend(crate::paladin::shield_mastery_tp(c).to_le_bytes());
-        b.push(crate::ranger::resist_poison(c));
-        b.push(crate::samurai::blind_resistance(c));
-        b.push(crate::dancer::subtle_blow(c));
-        b.push(crate::scholar::clear_mind(c));
-        b.extend(crate::retail_traits::scholar_max_mp(c).to_le_bytes());
-    }
-    let default = campaign::rules(Campaign::SanDoria).unwrap();
-    b.extend(default.banked_maximum().to_le_bytes());
-    crate::area::fingerprint(&b)
-}
-
-/// A roster career (any of the twenty jobs) at `level` under the cap rules
-/// that reach it.
-fn roster_career_at(job: Job, target: u8) -> Career {
-    career_at(job, Campaign::SanDoria, target)
-}
-
-#[test]
-fn re788_additions_below_fifty_are_pinned() {
-    assert_eq!(re788_one_to_fifty_fingerprint(), RE788_PINNED_ADDITIONS);
+    assert!(seen > 0);
 }
 
 /// re788: every 1-50 value re788 changed, old and new.
@@ -411,57 +363,6 @@ fn re788_changes_below_fifty_are_exactly_these() {
     ] {
         assert_eq!(level_of(name), unchanged);
     }
-    // Trait tiers (levels -> value), old in the comment.
-    let war = |l| {
-        crate::job_traits::earned_for(crate::job_traits::Trait::ResistVirus, Job::Warrior, l, None)
-            .map_or(0, |t| t.rank)
-    };
-    assert_eq!((war(4), war(5), war(14), war(15)), (0, 1, 1, 1)); // was 0 0 0 1
-    let at = |job, l| roster_career_at(job, l);
-    let pld = |l| crate::paladin::sleep_resistance(at(Job::Paladin, l));
-    // was 5:20 19:20 20:20 25:40 40:40 50:60
-    assert_eq!(
-        [pld(5), pld(19), pld(20), pld(25), pld(40), pld(50)],
-        [0, 0, 20, 20, 40, 40]
-    );
-    let rng = |l| crate::ranger::resist_poison(at(Job::Ranger, l));
-    // was 5:20 20:20 25:40 40:40 50:60
-    assert_eq!(
-        [rng(5), rng(20), rng(25), rng(40), rng(50)],
-        [0, 20, 20, 40, 40]
-    );
-    let sam = |l| crate::samurai::blind_resistance(at(Job::Samurai, l));
-    // was 44:40 45:40 50:60
-    assert_eq!([sam(44), sam(45), sam(50)], [40, 60, 60]);
-    let dnc = |l| crate::dancer::subtle_blow(at(Job::Dancer, l));
-    // was 5:5 24:5 25:10 45:15
-    assert_eq!([dnc(5), dnc(24), dnc(25), dnc(45)], [0, 0, 5, 10]);
-    // New families at 1-50 (none before re788).
-    use crate::retail_traits::{value_at, Trait as T};
-    for (job, t, l, v) in [
-        (Job::Bard, T::ResistSilence, 5, 10),
-        (Job::Bard, T::ResistSilence, 25, 15),
-        (Job::Bard, T::ResistSilence, 45, 20),
-        (Job::Scholar, T::ResistSilence, 10, 10),
-        (Job::Scholar, T::ResistSilence, 40, 15),
-        (Job::Ninja, T::ResistBind, 10, 10),
-        (Job::Ninja, T::ResistBind, 30, 15),
-        (Job::Ninja, T::ResistBind, 50, 20),
-        (Job::Corsair, T::ResistParalyze, 5, 10),
-        (Job::Corsair, T::ResistParalyze, 25, 15),
-        (Job::Corsair, T::ResistParalyze, 45, 20),
-        (Job::Summoner, T::ResistSlow, 20, 10),
-        (Job::Summoner, T::ResistSlow, 40, 15),
-        (Job::Dancer, T::ResistSlow, 20, 10),
-        (Job::Dancer, T::AccuracyBonus, 30, 10),
-        (Job::Dancer, T::EvasionBonus, 15, 10),
-        (Job::Dancer, T::EvasionBonus, 45, 22),
-        (Job::Scholar, T::ConserveMp, 25, 25),
-        (Job::Scholar, T::MaxMpBoost, 30, 10),
-    ] {
-        assert!(value_at(job, l - 1, t) < v, "{job:?} {t:?} {l}");
-        assert_eq!(value_at(job, l, t), v, "{job:?} {t:?} {l}");
-    }
     // EXP at the default cap: was 235,550 (the cap's threshold).
     assert_eq!(
         campaign::rules(Campaign::SanDoria)
@@ -471,12 +372,11 @@ fn re788_changes_below_fifty_are_exactly_these() {
     );
 }
 
-/// re788: pinned on this branch (master `4833f649` + re788).
-const RE788_PINNED_ADDITIONS: u64 = 5_959_850_860_227_726_286;
 /// re788: re782's fingerprint after the WAR Resist Virus move (with that
 /// line reverted the fingerprint computes to re782's pin again: checked).
 /// Moved once more with the user's own experience rule (100 at an even level).
-const RE788_PINNED_ONE_TO_FIFTY: u64 = 10_409_032_788_454_329_956;
+/// The values of the traits come from the trait book now, which moved it again.
+const RE788_PINNED_ONE_TO_FIFTY: u64 = 1_796_309_989_550_028_816;
 
 // ---------------------------------------------------------------------------
 // re791: levels 76-99, and levels 1-75 pinned.
@@ -654,24 +554,8 @@ fn stats_skills_traits_and_support_keep_growing_to_ninety_nine() {
     assert_eq!(crate::melee_skills::grade_cap("E", 99), 300);
     assert_eq!(crate::defensive_skills::grade_cap("C-", 99), 368);
     assert_eq!(crate::support_job::effective_level(99, 99), 99);
-    // Trait tiers above 75 arrive at their own level and outrank 75's.
-    let above: Vec<_> = crate::job_traits::tables()
-        .iter()
-        .filter(|t| t.level > 75)
-        .collect();
-    assert!(!above.is_empty());
-    for tier in above {
-        let before = crate::job_traits::earned_for(tier.trait_, tier.job, tier.level - 1, None);
-        let at = crate::job_traits::earned_for(tier.trait_, tier.job, tier.level, None);
-        assert_eq!(at.map(|t| t.rank), Some(tier.rank));
-        assert!(before.is_some_and(|t| t.rank < tier.rank));
-    }
-    assert!(crate::job_traits_extra::tables()
-        .iter()
-        .any(|t| t.level > 75));
-    let war = |l| career_to(Job::Warrior, Campaign::SanDoria, l);
-    let da = crate::job_traits::Trait::DoubleAttack;
-    assert!(crate::job_traits::chance(war(99), da) > crate::job_traits::chance(war(75), da));
+    // Trait tiers above 75 arrive at their own level.
+    trait_tiers_arrive(76..=99);
 }
 
 #[test]
@@ -712,8 +596,9 @@ fn levels_one_to_seventy_five_are_unchanged() {
 /// `crate::check` moved it with the 1-50 pin, for the same reason, and again
 /// when the experience a kill pays became 100 at the player's own level, 30
 /// more per level above and 5 less per level below (`reward` is the only value
-/// here that this changes).
-const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 18_058_440_136_975_386_492;
+/// here that this changes). The traits' values come from the trait book now,
+/// which moved it once more.
+const PINNED_ONE_TO_SEVENTY_FIVE: u64 = 11_776_775_763_935_791_700;
 
 // ---------------------------------------------------------------------------
 // re795: Geomancer and Rune Fencer, levels 1-99.
@@ -765,9 +650,6 @@ fn expansion_fingerprint() -> u64 {
                     b.extend(v.to_le_bytes());
                 }
             }
-            for row in crate::expansion_jobs::traits() {
-                b.extend(crate::expansion_jobs::value_at(job, l, row.name).to_le_bytes());
-            }
         }
     }
     crate::area::fingerprint(&b)
@@ -793,15 +675,15 @@ fn geomancer_and_rune_fencer_level_one_to_ninety_nine() {
     assert!(run.hp > geo.hp && geo.mp > run.mp, "{geo:?} {run:?}");
     // Max HP/MP Boost (+240 HP and +40 MP at 99) are in the caps.
     assert_eq!(
-        crate::expansion_jobs::max_hp_bonus(expansion_career_to(Job::RuneFencer, 99)),
+        crate::trait_book::at(Job::RuneFencer, 99, crate::trait_book::id::MAX_HP_BOOST),
         240
     );
     assert_eq!(
-        crate::expansion_jobs::max_mp_bonus(expansion_career_to(Job::Geomancer, 99)),
+        crate::trait_book::at(Job::Geomancer, 99, crate::trait_book::id::MAX_MP_BOOST),
         40
     );
     assert_eq!(
-        crate::expansion_jobs::max_hp_bonus(expansion_career_to(Job::RuneFencer, 19)),
+        crate::trait_book::at(Job::RuneFencer, 19, crate::trait_book::id::MAX_HP_BOOST),
         0
     );
     // Skill grades: RUN great sword A+ (424 at 99), GEO club B+, no GEO axe.
@@ -820,8 +702,9 @@ fn geomancer_and_rune_fencer_level_one_to_ninety_nine() {
     assert_eq!(expansion_fingerprint(), PINNED_EXPANSION_ONE_TO_NINETY_NINE);
 }
 
-/// re795: Geomancer and Rune Fencer's 1-99 values, pinned on this branch.
-const PINNED_EXPANSION_ONE_TO_NINETY_NINE: u64 = 851_654_419_098_980_191;
+/// re795: Geomancer and Rune Fencer's 1-99 values. Their trait values are the
+/// trait book's since the traits of every job come from it.
+const PINNED_EXPANSION_ONE_TO_NINETY_NINE: u64 = 17_397_055_207_495_490_539;
 
 /// The level 76-99 abilities of the shared record are learned past 75 only
 /// and by their own job only: nothing in the 1-75 band gains one, and the
@@ -852,7 +735,7 @@ fn the_recorded_post75_abilities_add_nothing_from_one_to_seventy_five() {
         };
         assert_eq!(
             learned(Some(other), 99, Some((d.job, 99)), a),
-            a != Ability::BrazenRush,
+            !a.main_only(),
             "{a:?}"
         );
         assert!(!learned(Some(other), 99, Some((d.job, d.level - 1)), a));

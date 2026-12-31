@@ -7,7 +7,7 @@ impl State {
             return Some("Puppetmaster decision and feedback policy already adopted");
         }
         if !self.puppetmaster_triggers.adopted() {
-            return Some("Adopt triggered Puppetmaster attachments first");
+            return Some("Starts by itself once you are out of combat");
         }
         if !self.puppetmaster_rewards.starter_earned() {
             return Some("Earn the starter automaton before adopting decision and feedback policy");

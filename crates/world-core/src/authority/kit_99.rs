@@ -88,6 +88,17 @@ pub(super) fn hagakure(s: &mut State) -> u16 {
 /// The shots Double Shot or Triple Shot adds to one that landed: each uses a
 /// further unit of ammunition.
 pub(super) fn more_shots(s: &mut State, shot: crate::ranged_gear::Shot) -> u16 {
+    let overkill = crate::post75_abilities::Ability::Overkill;
+    if s.post75_abilities.active(overkill) {
+        // A second shot always, a third at times.
+        let third = s.tactical.skills.roll(overkill.definition().power as u8);
+        let Some(item) = shot.consume else {
+            return 0;
+        };
+        return (0..1 + u16::from(third))
+            .take_while(|_| s.inventory.count(item) > 0 && s.inventory.pay_projectile(item).is_ok())
+            .count() as u16;
+    }
     let (most, key) = if s.job_kit.active(Effect::TripleShot) {
         (2, "triple_shot_effect")
     } else if s.job_kit.active(Effect::DoubleShot) {

@@ -2324,9 +2324,15 @@ impl State {
             })
     }
     pub fn recover(&mut self, p: Party) {
-        self.recover_without(p, [false; 6]);
+        self.recover_without(p, [false; 6], None);
     }
-    pub(crate) fn recover_without(&mut self, p: Party, blocked: [bool; 6]) {
+    /// The living alter egos of `p` that are not `blocked` recover with a
+    /// pulse of the player's rest. ENGINE-AUTHORED: during a fight a little;
+    /// out of one (`rest`: what the pulse gives the player) HP and MP, all of
+    /// them, no less than the player and at least a thirtieth of their own
+    /// maximum. That is LandSandBoat's settled pace for an alter ego out of
+    /// combat (a twentieth every three seconds) at the engine's pulse of two.
+    pub(crate) fn recover_without(&mut self, p: Party, blocked: [bool; 6], rest: Option<u16>) {
         if !self.used {
             return;
         }
@@ -2334,8 +2340,12 @@ impl State {
             let cap = self.member_caps(m);
             let a = &mut self.actors[index(m)];
             if a.hp > 0 && !blocked[index(m)] {
-                a.hp = a.hp.saturating_add(10).min(cap.hp);
-                a.mp = a.mp.saturating_add(1).min(cap.mp);
+                let (hp, mp) = rest.map_or((10, 1), |pulse| {
+                    let share = |cap: u16| cap.div_ceil(30).max(pulse);
+                    (share(cap.hp), share(cap.mp))
+                });
+                a.hp = a.hp.saturating_add(hp).min(cap.hp);
+                a.mp = a.mp.saturating_add(mp).min(cap.mp);
             }
         }
     }
@@ -4202,6 +4212,8 @@ impl State {
             Vec3::new(-2., 0., 9.),
             Vec3::new(2., 0., 9.),
         ];
+        // What the companions may still search this tick, for all of them.
+        let mut work = crate::navigation::DETOUR_WORK;
         for m in p.members() {
             let i = index(m);
             if asleep[i] {
@@ -4473,7 +4485,9 @@ impl State {
             // (a grid search over the collision, `navigation::detour`).
             if route.is_none() && stance.is_some() && (entry.1.stalled >= 6 || entry.1.detouring())
             {
-                route = entry.1.detour_waypoint(a.position, far_goal, &obstacles);
+                route = entry
+                    .1
+                    .detour_waypoint(a.position, far_goal, &obstacles, &mut work);
             }
             let routed = route.is_some();
             let next = match route {
@@ -7220,6 +7234,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let p = crate::physical::DefenseProfile {
@@ -7228,6 +7243,8 @@ mod tests {
             eligible: [false, false, true],
             shield: None,
             parry_bonus: 0,
+            shield_bonus: 0,
+            block_bonus: 0,
         };
         let physics = crate::physical::CompanionResolution {
             attackers: [f; 6],
@@ -7342,6 +7359,7 @@ mod tests {
             critical_evasion: 0,
             critical_damage: 0,
             critical_defense: 0,
+            damage_limit: 0,
             immune: false,
         };
         let physics = crate::physical::CompanionResolution {
@@ -7962,6 +7980,42 @@ mod tests {
         assert_eq!(s.actor(g).hp, 0);
         s.revive_at_home(c.party());
         assert_eq!(s.actor(g).hp, caps(g, s.level()).hp);
+    }
+    #[test]
+    fn a_rest_out_of_combat_brings_every_alter_ego_back_at_its_own_scale() {
+        let (c, mut s, mut r) = setup();
+        let mut hp = r.player_hp;
+        let cap = hp;
+        s.tick(
+            c.party(),
+            Some(&mut r),
+            [true; 6],
+            [[true; 7]; 6],
+            &mut hp,
+            cap,
+        );
+        assert!(s.used());
+        for m in c.party().members() {
+            s.hurt(m, s.actor(m).hp - 1);
+            s.actors[index(m)].mp = 0;
+        }
+        // The pace is the player's or a thirtieth of the maximum, and so
+        // everyone is whole within thirty pulses.
+        for pulse in 1..=30 {
+            assert!(s.need_rest(c.party()), "{pulse}");
+            let before = s;
+            s.recover_without(c.party(), [false; 6], Some(6));
+            for m in c.party().members() {
+                let caps = s.member_caps(m);
+                let want = (before.actor(m).hp + caps.hp.div_ceil(30).max(6)).min(caps.hp);
+                assert_eq!(s.actor(m).hp, want);
+                assert!(s.actor(m).mp >= 6.min(caps.mp));
+            }
+            if !s.need_rest(c.party()) {
+                return;
+            }
+        }
+        panic!("not whole after thirty pulses");
     }
     #[test]
     fn adoption_preserves_healer_exhaustion_and_corrupt_duplicates_are_rejected() {

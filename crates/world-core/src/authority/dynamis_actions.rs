@@ -693,7 +693,7 @@ impl Authority {
                     return true;
                 };
                 let actor = s.actor(Vec3::new(at.x, g.height, at.z));
-                super::crystal_war_actions::stand_near(&state.collision, &actor, &[]).is_none()
+                crate::quest_spawns::stand_near(&state.collision, &actor, &[]).is_none()
             })
             .collect();
         if let Some(run) = self.state.as_mut().dynamis_run.as_mut() {

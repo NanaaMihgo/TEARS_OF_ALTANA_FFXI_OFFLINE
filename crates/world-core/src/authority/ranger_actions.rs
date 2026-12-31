@@ -35,6 +35,10 @@ impl State {
         if !crate::ranger::eligible(self.career, ability, self.ranger_rewards.merits()) {
             return Some("Ranger level or earned merit required");
         }
+        if ability == Ability::VelocityShot && self.career.main() != Some(crate::jobs::Job::Ranger)
+        {
+            return Some("Ranger main job required");
+        }
         if let Some(reason) = self.special_lifecycle_blocker() {
             return Some(reason);
         }

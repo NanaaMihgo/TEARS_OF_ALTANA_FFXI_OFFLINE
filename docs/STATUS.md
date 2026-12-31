@@ -111,7 +111,10 @@ off after you or turns to you, a quarter turn at a time;
 a fight goes on wherever it leads (ENGINE: until you and the monster are
 50 m apart): the monster gives up when it has not sensed you for
 LandSandBoat's time, walks home, and is set down there after a minute, or
-at once when you are 50 m from it and its home;
+at once when you are 50 m from it and its home; held up at the edge of a
+cliff above you it comes down over it, a floating or flying one (bombs,
+bats, birds and others) also up it, and one that has found no way at all
+for half a minute goes home (all three ENGINE-AUTHORED);
 melee reach depends on the monster's size, as in the original: 2.0 units
 plus your body size (0.4) plus the monster's (its LandSandBoat pool's
 hitbox size, `content/lsb/mob-size.tsv` and `world_core::monster_size`),
@@ -240,7 +243,7 @@ the most MP. The totals themselves are the engine's, not the original's
 22 jobs (Geomancer and Rune Fencer included) to
 level 99 through the limit-break quests, merits and job points. Melee,
 ranged attacks, magic, weapon skills with skillchains and magic bursts,
-job abilities, two-hour abilities, Corsair rolls, songs, pets, luopans
+job abilities, one-hour abilities, Corsair rolls, songs, pets, luopans
 and runes, with their effects and sounds. A job ability is used on the
 run and during the user's own swing (ENGINE: a swing that has not landed
 starts again after it); a spell or weapon skill needs the user to stand. Monster TP moves for every
@@ -366,7 +369,17 @@ show it. Not yet checked in a window.
 ### Crafts and fishing
 
 Synthesis in every craft to skill 110, with
-desynthesis and key-item recipes. Synergy takes several players, so its
+desynthesis and key-item recipes. The skill-up curve is the engine's own
+(ENGINE, `crafting::rise`): nothing from a recipe at or under your level, then
+from 65% for up to 0.2 at one level under it to 100% for up to 0.5 at eight.
+"Synthesize all" repeats a recipe until the materials run out (ENGINE). The
+guild masters of the eight craft guilds and the fishermen's (ten people) give
+the rank tests with their own scenes. ENGINE: everyone counts as a guild
+member, and the Expert test only takes its item: the original's Expert
+mini-quest (a key item for guild points, a signed item) is left out. The
+scenes were run by the event tool, not seen in a window. A build made before
+this change plays them without the item's name until its events are baked
+again; the log line names the item either way. Synergy takes several players, so its
 engineers and furnaces are not placed, and 611 of its recipes are ordinary
 ones (`content/lsb/craft-synergy.tsv`: BG-Wiki's ingredients and results;
 ENGINE-AUTHORED crystal, craft and level). Recipes that only add a random
@@ -429,7 +442,13 @@ up its training regime (one at a time; another page replaces it, and the
 book can cancel it). Defeating the listed monsters of that zone, when
 they give experience, counts toward it; the last defeat pays the page's
 gil and as much experience (none when the main job is more than fifteen
-levels below the page).
+levels below the page). The finished regime then begins again by itself
+(ENGINE: on from the start); the book's "Repeat the regime when finished"
+turns that off.
+
+The undead notice a hurt character: from 8 yalms with 51 to 75 % of the HP
+left, 18 with 26 to 50 % and 20 with 25 % or less. The HP number turns
+yellow, orange and red at the same steps.
 
 ### Conquest (single-player core)
 
@@ -485,8 +504,15 @@ around the player (authored from the area's collision, not the
 client's map images), and a large one of the whole area. Both carry the
 original maps' squares (`world_core::map_grid`, `content/map-grids.tsv`:
 where the client places each map; 97 of 108 people of seven zones stand in
-the square BG-Wiki gives, most of the others one beside it). In a zone of several
-maps no square is shown where those maps disagree. The large one opens with
+the square BG-Wiki gives, most of the others one beside it). A zone of several
+maps (90 areas; Korroloka Tunnel has five) shows one at a time:
+the round map only the floors of the map you are on, with its number before
+the square ("Map 5 K-8"), and the large one that map first, with arrows (or
+the wheel) to the others. A place the original has no map of (parts of
+Pso'Xja, the Colosseum and others) shows the ground without squares. Which map a place is on is read from the number
+each collision piece of the area's file carries, made into boxes once
+(`content/map-sections.tsv`, the `map_sections` example), so a build made
+before needs no new bake. The large one opens with
 M, `/map`, (ENGINE-AUTHORED; Shift+F2 or a click on the round one), in its own trim, with the party's members marked
 in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
 `world_core::wide_scan`) names who is around with LandSandBoat's ranges and
@@ -775,7 +801,13 @@ the same order, at a third to a half of the main thread's landscape
 cost (on a desktop CPU at 2560x1440, about 1.1 ms a frame became about
 0.4 ms in the Gustaberg fields). The `viewer` example `world_frame_cost`
 measures an area's landscape frame headless (see
-[TOOLS.md](TOOLS.md)).
+[TOOLS.md](TOOLS.md)). Each frame waits for the world's answer, so a
+slow world step also slows the picture. The route graph of a monster, Trust
+or pet walks an edge only when a search comes to it, a search for a way round
+an obstacle goes on over several ticks (all monsters together, and all
+companions together, search 12 cells a tick), and the viewer's search for a
+way along a wall stops after 2 ms. The examples `route_cost` and
+`walk_cost` measure these on an area's map.
 
 ### Tuning
 
@@ -1208,8 +1240,8 @@ reference install.
 
 Fame and a quest log are kept, and residents' lines follow
 them. 526 quests are carried (the count grows as the reference's scripts
-are turned into step lists, each with its monsters standing while wanted
-and unsupplied rewards left out; ten of Abyssea's twenty carried quests
+are turned into step lists, each with its monsters called at their ??? or
+standing while wanted, and unsupplied rewards left out; ten of Abyssea's twenty carried quests
 are counted, the other ten cannot be completed yet: see Story; the
 Assault promotion tests are not counted here). Of them, 395 are full
 quests and 131 are minimal ones: only an accepting scene and an item
@@ -1279,9 +1311,7 @@ item asked for is always the Dangruf Stone, taken at its spot in the
 wadi) and Dragoon (The Holy Crest: its battlefield is not entered; the
 battlefield's dragon stands in Ghelsba Outpost while wanted) and
 Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
-own weather, and each colour's scene plays without its count). They are simplified: a quest's monster stands at its
-spot while it is wanted instead of being called there, the Ninja quest
-has one leech where the original has three, there are no waits (the
+own weather, and each colour's scene plays without its count). They are simplified: there are no waits (the
 chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
 Die (the engine has no such items), the key items passed along inside a
 quest are not kept, the automaton's chosen name is not applied, and one
@@ -1296,12 +1326,24 @@ chain (a stand-in item, not the original's) once that chain's level and
 other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
 Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
 Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
-without its coffer's key. Of the advanced jobs, these pay from the
+without its coffer's key. In 44 quests the ??? or other object that calls
+the monsters in the original does so here (`call` rows): examining it
+brings them up, together where they come together, and Ayame and Kaede's
+coral and Chasing Quotas' legacy are found by examining it once more. The
+tracker names the object, its area and its map square. An object
+that hangs over the floor or stands where there is none (a lamp, a well, a
+door) is met at the floor beside or under it (ENGINE). What is called
+goes when you leave the area and can be called again. Still simpler than
+the original: seven calls bring one monster where the original brings two
+to six (Blade of Evil, The Requiem, A New Dawn, A Bitter Past, One Good
+Deed, A Chocobo's Tale and A Timely Visit), and the hours and weathers
+some ask for are not kept. Of the advanced jobs, these pay from the
 job's own set the same way: all three of every advanced job from Paladin to
 Scholar (Puppetmaster's set pays by quest once the starter automaton is
 owned; Scholar's first, On Sabbatical, is carried without its schema, and
-its set has no weapon). Where a quest's
-monster was called by trading an item, it stands while wanted instead.
+its set has no weapon). Of the calls that take an item, two ask for it (a pickaxe held for Ghosts
+of the Past, a flask of holy water for The Requiem); the others, whose
+items the engine does not sell, are only examined.
 Where a quest ends in a battlefield, one of the battlefield's monsters
 stands while wanted outside it: a Gaki by Waughroon Shrine's Burning
 Circle, an Immortal Flan and Valkeng (on his own automaton body) where
@@ -1510,7 +1552,8 @@ nine kinds of monster, gain 5,000 experience points, or obtain 3 seals. One
 runs each Vana'diel day (57.6 minutes; ENGINE, the original changes them
 every four hours of real time), with no need to undertake it, and pays 300
 Sparks of Eminence (900 the first time) and 1,500 experience points.
-Unfinished progress is lost at midnight. `/roe` shows it.
+It begins again when completed (ENGINE), and unfinished progress is lost at
+midnight. `/roe` shows it.
 
 Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm Jobeizat
 (Windurst Woods) sell for sparks: the rows of the shop whose item the engine
@@ -1748,16 +1791,13 @@ storms, Klimaform, Distract, Frazzle, Flurry
 ENGINE: a storm turns the weather for you alone, a companion under Haste II
 has Haste's 15 percent, Addle does not slow casting and Gravity II weighs as
 Gravity does (`authority/kit_spells.rs`).
-Of the 222 trait tiers from 76 to 99, 85 apply at their level with the
-table's value; those of families the engine lacks (critical attack and
-defence bonus, damage limit, tactical parry and guard, skillchain and
-magic burst bonus and others) do not. Of the job abilities learned past
-75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
+Job traits of all levels are under "Job traits" below.
+Of the job abilities learned past 75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
 Curing Waltz V (the waltz path, potency an engine-authored rise over the
 lower tier), and Corsair has Bolter's, Caster's, Tactician's, Allies' and
 Avenger's Rolls with LandSandBoat's powers (movement speed, Fast Cast, TP
 every 3 s, skillchain damage, Counter; no bust penalty, like the older
-rolls). Eight more keep their recasts and effects in one shared record
+rolls). Twenty-five more keep their recasts and effects in one shared record
 beside the save (the `.ja99` sidecar; a save without it loads with
 nothing on recast), at LandSandBoat's levels, recasts and powers: Spirit
 and Soul Jump (Dragoon; Jump's strike on their own recasts, with the
@@ -1765,13 +1805,19 @@ wyvern's attack and TP bonus but not its forced critical hit), Enmity
 Douse (the target's enmity toward you falls to the floor), Manawell (the
 next spell is free) and Spontaneity (the next spell is instant), both on
 the main spell path only, Nether Void (the next Drain or Aspir +50 %),
-Blood Rage (+20 % critical hit rate, 30 s, for you only) and Brazen Rush
+Blood Rage (+20 % critical hit rate, 30 s, for you only), Brazen Rush
 (+100 % double attack falling 10 every 3 s, under the earned-trait melee
-rules). The rest are missing: most need a status or system the engine
-lacks (Sacrosanctity, Palisade, Unbridled Learning, the new blood pacts LandSandBoat gives no numbers for, Courser's,
-Blitzer's, Miser's and Companion's Rolls, the level-96 two-hours and
-others). Of those whose family exists, Smiting and Restoring Breath, Steady
-Wing, Mana Cede, Tactical Switch and Cooldown need a pet past level 75,
+rules), Perfect Counter, Inner Strength, Sacrosanctity and Asylum (for you
+only), Subtle Sorcery (not its lower enmity), Stymie, Conspirator (its figure
+for a small party), Divine Emblem (not its enmity), Palisade, Overkill,
+Sengikori (the skillchain, not the magic burst), Futae (one tool, not two),
+Issekigan (the parry rate, not its enmity), Fly High, Mana Cede, Astral
+Conduit and Grand Pas (the Finishing Moves stay full). The rest are missing,
+and `ability_book_tests.rs` names each: they need a status or system the
+engine lacks (Unbridled Learning, the new blood pacts LandSandBoat gives no
+numbers for, Courser's, Blitzer's, Miser's and Companion's Rolls and others).
+Of those whose family exists, Smiting and Restoring Breath, Steady
+Wing and Tactical Switch need a pet past level 75,
 and the pets have only their level-75 definitions (a master past 75 calls
 the pet at 75, an engine bound); Healing Breath IV needs breath tiers the
 wyvern does not have; Holy Mist and Blindside would change the blood pact
@@ -1895,11 +1941,49 @@ the experience chain (LandSandBoat's table and timers,
 ENGINE: a support job works at its own level up to the main job's, not at
 half of it, so 99/99 is reached. Its HP and MP still count by half, as the
 original's do, and its attributes by the original's support share. Its
-abilities are open at that level, except the one hour (SP) abilities, those
-bought with merits, and the abilities of Ninja, Blue Mage, Corsair, Dancer,
-Scholar and Bard (songs, dances, rolls, ninjutsu, set spells and
-stratagems), which work for the main job only so far. Alter egos keep a
-support job of half their level.
+abilities, songs, dances, rolls, ninjutsu, set spells and stratagems are open
+at that level. The main job's only are the one hour (SP) abilities, those
+bought with merits, artifact quests, Geomancer's luopan, and what the
+original keeps for it: Composure, both Afflatus, Velocity Shot, Yonin, Innin,
+Call Wyvern, Dismiss, Spirit Link and Conspirator. Alter egos keep a support
+job of half their level.
+
+### Job traits
+
+A job trait works from the moment its level is reached, from the main job and
+from the support job (at the support job's level), with nothing to start and
+nowhere to go. Of one trait only the strongest tier counts, whichever job it
+comes from. The traits of all 22 jobs with their levels and values are in
+`content/lsb/job-trait-book.tsv` (`world_core::trait_book`), LandSandBoat's
+table; what set blue magic gives is in `content/lsb/blue-trait-values.tsv`. A
+trait joins the same sum as worn gear (`State::gear`), so whatever reads a
+piece's bonus reads the trait's too. The Skills window's Traits page (F8)
+lists the ones that count now, with the tier, the job and level that give it
+and what it does. Alertness, Daken and Cardinal Chant are listed but have no
+rule yet.
+
+The level, wait and job of every ability are checked against LandSandBoat's
+table (`ability_book_tests.rs`), which was compared with BG-Wiki's job pages.
+A one hour ability waits one hour. The saved records keep the older, longer
+waits they were made with, and `ability_wait` starts the clock at today's.
+Different still: Deploy and Retrieve wait ten seconds for five, Random Deal
+fifteen minutes for twenty, Mantra five minutes for ten, and Dismiss has no wait
+(five minutes).
+
+The rules a character's jobs bring (traits, abilities, weapon families, the
+Bard's and Puppetmaster's rules) also start by themselves, as soon as nothing
+stands in the way: a fight, a cast or a battlefield first ends
+(`authority/automatic_packs.rs`). A save from before gets them on its first
+frame. What has a price of its own keeps it: merit points, scrolls, quests.
+
+Composure is the main Red Mage's: accuracy by level, enhancing magic on
+yourself three times as long (thirty minutes at most), enspell damage
+threefold, and spell recasts a quarter longer. Elemental Seal gives the next
+elemental, enfeebling or dark spell within a minute 256 magic accuracy.
+Afflatus Solace adds a Stoneskin of a quarter of a cure's power, and Afflatus
+Misery turns the last damage taken into a stronger Cura. Retaliation answers
+two hits in five for three minutes, and slows the stride. Not modelled:
+Solace's Holy and bar spell bonuses and Misery's Banish and accuracy bonuses.
 
 ### Resting
 
@@ -1909,6 +1993,11 @@ ten). Clear Mind (main or support job, or set blue magic up to rank IV) adds
 3 MP a rank, and makes the MP step 2 from rank III, 3 from V and 4 from VI.
 Healer's Roll adds to every pulse, and worn "MP recovered while healing" a
 fifth of its value.
+
+Alter egos recover with every pulse of the character's rest out of combat, HP
+and MP, all of them: what the pulse gives the character, and at least a
+thirtieth of their own maximum (ENGINE: LandSandBoat's twentieth every three
+seconds, at the engine's pulse). The rest goes on until they are whole too.
 
 A rest can begin during a fight: the weapon is put away, and a hit that lands
 ends the rest.

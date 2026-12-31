@@ -252,13 +252,176 @@ struct Triangle {
 
 pub struct CollisionWorld {
     triangles: Vec<Triangle>,
-    cells: HashMap<(i32, i32), Vec<usize>>,
+    cells: Grid<Vec<usize>>,
     /// Each cell's triangles again over its [`SUB`]×[`SUB`] sub-cells
     /// ([`Fine`]), for the floor and standing queries, which look at a
     /// point or a body's width.
-    fine: HashMap<(i32, i32), Fine>,
+    fine: Grid<Fine>,
+    /// Each cell's faces that have a height at some point (not the upright
+    /// ones), over its [`COLUMNS`]×[`COLUMNS`] columns, for the queries
+    /// that ask what lies above or below one point ([`Self::column`]).
+    columns: Grid<Columns>,
     large: Vec<usize>,
+    /// The oversized faces again, as in a column.
+    large_flat: Vec<Flat>,
     sloped_landings: bool,
+    /// The last falls asked about and whether they land
+    /// ([`Player::fall_lands`]).
+    falls: std::sync::Mutex<std::collections::VecDeque<(Fall, bool)>>,
+}
+
+/// Whether a step off an edge asks if its fall lands.
+#[derive(Clone, Copy, PartialEq)]
+enum Landing {
+    Ask,
+    Skip,
+    Until(std::time::Instant),
+}
+
+/// A fall as [`Player::fall_lands`] is asked about it.
+#[derive(PartialEq)]
+struct Fall {
+    position: Vec3,
+    motion: crate::falling::Motion,
+    input: Vec2,
+    view_and_stride: (f32, f32),
+    rules: Rules,
+    face: Option<Vec3>,
+    obstacles: Vec<BodyObstacle>,
+}
+
+/// A map over the grid's cells. Walking looks cells up many thousand times
+/// a frame, so their two small numbers are mixed instead of hashed against
+/// chosen keys.
+type Grid<T> = HashMap<(i32, i32), T, std::hash::BuildHasherDefault<CellHasher>>;
+#[derive(Default)]
+struct CellHasher(u64);
+impl std::hash::Hasher for CellHasher {
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 32)
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for b in bytes {
+            self.write_i32(i32::from(*b));
+        }
+    }
+    fn write_i32(&mut self, i: i32) {
+        self.0 = (self.0.rotate_left(29) ^ u64::from(i as u32)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+}
+
+/// The clearance of a body known to fit wherever it steps
+/// ([`CollisionWorld::open_floor`]).
+pub(crate) const OPEN: f32 = f32::INFINITY;
+
+/// Columns across a cell of the grid, each [`CELL`] / `COLUMNS` metres.
+const COLUMNS: i32 = 8;
+
+/// One cell's faces over its columns: column `s` (`x * COLUMNS + z` within
+/// the cell) holds `items[starts[s]..starts[s + 1]]`, in the cell's order:
+/// every face of the cell for which [`projected_height`] can give a height
+/// somewhere in the column.
+struct Columns {
+    starts: [u32; (COLUMNS * COLUMNS + 1) as usize],
+    items: Vec<Flat>,
+}
+
+/// A face in a column: its bounds seen from above, and heights that every
+/// [`projected_height`] of it lies between, so that most faces are passed
+/// over without reading them.
+#[derive(Clone, Copy)]
+struct Flat {
+    min: Vec2,
+    max: Vec2,
+    low: f32,
+    high: f32,
+    face: u32,
+}
+
+impl Flat {
+    fn new(t: &Triangle, face: usize) -> Self {
+        let [a, b, c] = t.vertices;
+        let (min, max) = (a.min(b).min(c), a.max(b).max(c));
+        // Far past `projected_height`'s tolerance and rounding.
+        let slack = 0.01 + 1e-3 * (max.y - min.y);
+        Self {
+            min: min.xz(),
+            max: max.xz(),
+            low: min.y - slack,
+            high: max.y + slack,
+            face: face as u32,
+        }
+    }
+    /// `projected_height`'s own first test.
+    fn holds(&self, xz: Vec2) -> bool {
+        !(xz.x < self.min.x || xz.x > self.max.x || xz.y < self.min.y || xz.y > self.max.y)
+    }
+}
+
+impl Columns {
+    fn new(triangles: &[Triangle], (cx, cz): (i32, i32), list: &[usize]) -> Self {
+        const WIDTH: f32 = CELL / COLUMNS as f32;
+        let mut found: Vec<(u32, Flat)> = Vec::new();
+        for &i in list {
+            let flat = Flat::new(&triangles[i], i);
+            let [a, b, c] = triangles[i].vertices.map(|v| v.xz());
+            // `projected_height`'s own test: an upright face has no height.
+            let area = (b - a).perp_dot(c - a);
+            if area.abs() < 1e-8 {
+                continue;
+            }
+            let (min, max) = (a.min(b).min(c), a.max(b).max(c));
+            let of = |v: f32, cell: i32| column(v) - cell * COLUMNS;
+            let (x0, x1) = (of(min.x, cx).max(0), of(max.x, cx).min(COLUMNS - 1));
+            let (z0, z1) = (of(min.y, cz).max(0), of(max.y, cz).min(COLUMNS - 1));
+            // A column wholly outside one side of the face is left out. The
+            // slack is far past `projected_height`'s tolerance (a hundred
+            // thousandth of the face) and rounding.
+            let slack = 0.02 + 1e-3 * (max - min).max_element();
+            let sides = [(a, b), (b, c), (c, a)].map(|(p, q)| {
+                let out = (p - q).perp() * area.signum();
+                (p, out, out.length() * slack)
+            });
+            for x in x0..=x1 {
+                for z in z0..=z1 {
+                    let corner = Vec2::new(
+                        (cx * COLUMNS + x) as f32 * WIDTH,
+                        (cz * COLUMNS + z) as f32 * WIDTH,
+                    );
+                    let outside = sides.iter().any(|&(p, out, slack)| {
+                        // The column's corner deepest inside this side.
+                        let near = corner
+                            + Vec2::new(
+                                if out.x < 0. { WIDTH } else { 0. },
+                                if out.y < 0. { WIDTH } else { 0. },
+                            );
+                        (near - p).dot(out) > slack
+                    });
+                    if !outside {
+                        found.push(((x * COLUMNS + z) as u32, flat));
+                    }
+                }
+            }
+        }
+        // By column; the cell's order within each (a stable sort).
+        found.sort_by_key(|f| f.0);
+        let mut starts = [0; (COLUMNS * COLUMNS + 1) as usize];
+        for (s, _) in &found {
+            starts[*s as usize + 1] += 1;
+        }
+        for s in 1..starts.len() {
+            starts[s] += starts[s - 1];
+        }
+        Self {
+            starts,
+            items: found.into_iter().map(|f| f.1).collect(),
+        }
+    }
+}
+
+/// The column (counted over the whole world) holding `value`.
+fn column(value: f32) -> i32 {
+    (value / (CELL / COLUMNS as f32)).floor() as i32
 }
 
 /// Sub-cells across a cell of the grid, each [`CELL`] / `SUB` metres.
@@ -487,10 +650,13 @@ impl CollisionWorld {
         let landing_rise = 0.05 * std::f32::consts::SQRT_2 * (1. - MIN_UP * MIN_UP).sqrt() / MIN_UP;
         let mut world = Self {
             triangles: Vec::new(),
-            cells: HashMap::new(),
-            fine: HashMap::new(),
+            cells: Grid::default(),
+            fine: Grid::default(),
+            columns: Grid::default(),
             large: Vec::new(),
+            large_flat: Vec::new(),
             sloped_landings,
+            falls: Default::default(),
         };
         for vertices in triangles {
             let v = vertices.map(Vec3::from);
@@ -517,6 +683,7 @@ impl CollisionWorld {
             let span_z = i64::from(z1) - i64::from(z0) + 1;
             if span_x > 4096 || span_z > 4096 || span_x * span_z > 4096 {
                 world.large.push(index);
+                world.large_flat.push(Flat::new(&triangle, index));
                 continue;
             }
             for x in x0..=x1 {
@@ -554,6 +721,11 @@ impl CollisionWorld {
                 }
                 ((cx, cz), fine)
             })
+            .collect();
+        world.columns = world
+            .cells
+            .iter()
+            .map(|(&at, list)| (at, Columns::new(&world.triangles, at, list)))
             .collect();
         // A short riser between walkable landings is a step, including
         // vertical faces and slopes steeper than a continuous walking slope.
@@ -704,29 +876,27 @@ impl CollisionWorld {
         if !xz.is_finite() || ceiling.is_nan() {
             return None;
         }
-        // The point's sub-cell holds, in the cell's order, every triangle of
-        // the cell whose bounds hold the point (the only ones with a height
-        // there), so the highest (the last of equals) is the cell's.
-        let (cx, cz) = (cell(xz.x), cell(xz.y));
-        self.fine
-            .get(&(cx, cz))
-            .map(|f| f.sub(sub(xz.x) - cx * SUB, sub(xz.y) - cz * SUB))
-            .into_iter()
-            .flatten()
-            .map(|&i| i as usize)
-            .chain(self.large.iter().copied())
-            .filter_map(|i| {
-                let t = &self.triangles[i];
-                if !t.walkable {
-                    return None;
-                }
-                let y = projected_height(t, xz)?;
-                (y <= ceiling + 1e-4).then_some(GroundHit {
+        // The highest; the last of equals in the map's order.
+        let mut best: Option<GroundHit> = None;
+        for flat in self.column(xz) {
+            if flat.low > ceiling + 1e-4 || best.is_some_and(|b| flat.high < b.height) {
+                continue;
+            }
+            let t = &self.triangles[flat.face as usize];
+            if !t.walkable {
+                continue;
+            }
+            let Some(y) = projected_height(t, xz).filter(|&y| y <= ceiling + 1e-4) else {
+                continue;
+            };
+            if best.is_none_or(|b| y.total_cmp(&b.height).is_ge()) {
+                best = Some(GroundHit {
                     height: y,
                     normal: t.normal,
-                })
-            })
-            .max_by(|a, b| a.height.total_cmp(&b.height))
+                });
+            }
+        }
+        best
     }
 
     /// ENGINE: the height to draw a body at whose feet stand at `feet`: the
@@ -888,16 +1058,9 @@ impl CollisionWorld {
         if !xz.is_finite() || ceiling.is_nan() {
             return None;
         }
-        let (cx, cz) = (cell(xz.x), cell(xz.y));
-        self.fine
-            .get(&(cx, cz))
-            .map(|f| f.sub(sub(xz.x) - cx * SUB, sub(xz.y) - cz * SUB))
-            .into_iter()
-            .flatten()
-            .map(|&i| i as usize)
-            .chain(self.large.iter().copied())
-            .filter_map(|i| {
-                let t = &self.triangles[i];
+        self.column(xz)
+            .filter_map(|flat| {
+                let t = &self.triangles[flat.face as usize];
                 if t.walkable || t.normal.y <= STEEP_FLOOR_LEAN {
                     return None;
                 }
@@ -939,14 +1102,26 @@ impl CollisionWorld {
                 .is_some()
     }
 
+    /// Every face that has a height at `xz` ([`projected_height`]), and few
+    /// others, in the map's order (the oversized ones last).
+    fn column(&self, xz: Vec2) -> impl Iterator<Item = &Flat> + '_ {
+        let (cx, cz) = (cell(xz.x), cell(xz.y));
+        let (x, z) = (column(xz.x) - cx * COLUMNS, column(xz.y) - cz * COLUMNS);
+        self.columns
+            .get(&(cx, cz))
+            .map_or(&[][..], |c| {
+                let s = (x * COLUMNS + z) as usize;
+                &c.items[c.starts[s] as usize..c.starts[s + 1] as usize]
+            })
+            .iter()
+            .chain(self.large_flat.iter())
+            .filter(move |flat| flat.holds(xz))
+    }
+
     fn vertical_segment(&self, xz: Vec2, start: f32, end: f32) -> Option<f32> {
         let descending = start > end;
-        self.cells
-            .get(&(cell(xz.x), cell(xz.y)))
-            .into_iter()
-            .flatten()
-            .chain(self.large.iter())
-            .filter_map(|&i| projected_height(&self.triangles[i], xz))
+        self.column(xz)
+            .filter_map(|flat| projected_height(&self.triangles[flat.face as usize], xz))
             .filter(|&y| {
                 if descending {
                     y <= start && y > end
@@ -966,6 +1141,9 @@ impl CollisionWorld {
         self.can_stand_with_clearance(feet, radius, 0.5)
     }
     pub(crate) fn can_stand_with_clearance(&self, feet: Vec3, radius: f32, clearance: f32) -> bool {
+        if clearance == OPEN {
+            return feet.is_finite();
+        }
         self.stands(feet, radius, clearance, false)
     }
 
@@ -1007,6 +1185,46 @@ impl CollisionWorld {
             (sx0.max(0)..=sx1.min(SUB - 1)).flat_map(move |a| {
                 (sz0.max(0)..=sz1.min(SUB - 1))
                     .flat_map(move |b| f.sub(a, b).iter().map(|&i| i as usize))
+            })
+        })
+    }
+
+    /// Whether nothing but near-level floor lies about the straight way
+    /// from `from` (feet on the floor) to `to`: every face that the body, or
+    /// a floor within a drop of it, could meet beside the way can be stood on
+    /// and lies within a quarter metre of `from`'s height. A walker taking the
+    /// way then stays at that height (each step's floor is one of these),
+    /// so no face reaches its body or covers it, and it fits at every step
+    /// ([`OPEN`]).
+    pub(crate) fn open_floor(&self, from: Vec3, to: Vec3) -> bool {
+        const LEVEL: f32 = 0.25;
+        if !from.is_finite() || !to.is_finite() {
+            return false;
+        }
+        // The body's half width, and the hand's breadth a walker may stray.
+        let reach = Vec2::splat(0.35);
+        let (lo, hi) = (
+            from.xz().min(to.xz()) - reach,
+            from.xz().max(to.xz()) + reach,
+        );
+        let (x0, x1, z0, z1) = (cell(lo.x), cell(hi.x), cell(lo.y), cell(hi.y));
+        if x1 - x0 > 4 || z1 - z0 > 4 {
+            return false;
+        }
+        (x0..=x1).all(|x| {
+            (z0..=z1).all(|z| {
+                self.within((x, z), lo, hi)
+                    .chain(self.large.iter().copied())
+                    .all(|i| {
+                        let t = &self.triangles[i];
+                        let [a, b, c] = t.vertices;
+                        let (min, max) = (a.min(b).min(c), a.max(b).max(c));
+                        max.xz().cmplt(lo).any()
+                            || min.xz().cmpgt(hi).any()
+                            || max.y < from.y - 1.7
+                            || min.y > from.y + 2.5
+                            || t.walkable && min.y >= from.y - LEVEL && max.y <= from.y + LEVEL
+                    })
             })
         })
     }
@@ -1060,15 +1278,17 @@ impl CollisionWorld {
                     if step_edges && low && t.normal.y.abs() <= STEP_EDGE_LEAN {
                         continue;
                     }
-                    if low && self.floating_step(t, feet) {
-                        continue;
-                    }
                     for height in [clearance, 1.0, 1.5] {
                         let p = feet + Vec3::Y * height;
                         let contact = closest_point(p, t.vertices);
-                        if contact.distance_squared(p) < radius * radius - 1e-5
-                            && !self.step_contact(t, contact, feet)
-                        {
+                        if contact.distance_squared(p) >= radius * radius - 1e-5 {
+                            continue;
+                        }
+                        // Asked only of a face the body touches.
+                        if low && self.floating_step(t, feet) {
+                            break;
+                        }
+                        if !self.step_contact(t, contact, feet) {
                             return false;
                         }
                     }
@@ -1331,8 +1551,16 @@ impl CollisionWorld {
         let mut nearest: Option<(f32, Vec3)> = None;
         for i in indices {
             let triangle = &self.triangles[i];
+            let [a, b, c] = triangle.vertices;
+            let (low, high) = (a.y.min(b.y).min(c.y), a.y.max(b.y).max(c.y));
             for height in [0.5, 1., 1.5] {
                 let center = start + Vec3::Y * height;
+                // A face above or below all of this sphere's way (a
+                // centimetre more, well past rounding) does not meet it.
+                let (from, to) = (center.y, center.y + velocity.y);
+                if high < from.min(to) - 0.31 || low > from.max(to) + 0.31 {
+                    continue;
+                }
                 if let Some(t) = sphere_triangle_hit(center, velocity, 0.3, triangle) {
                     let at = center + velocity * t;
                     let normal = (at - closest_point(at, triangle.vertices)).normalize_or_zero();
@@ -1466,7 +1694,7 @@ fn closest_point(p: Vec3, [a, b, c]: [Vec3; 3]) -> Vec3 {
     a + ab * (vb * inv) + ac * (vc * inv)
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BodyObstacle {
     pub feet: Vec3,
     pub radius: f32,
@@ -1558,6 +1786,33 @@ impl Player {
     /// forward step keeps it, a side step goes at [`SIDE_STEP_SPEED`] and a
     /// back step at [`BACK_STEP_STRIDE`] of it (ENGINE-AUTHORED share).
     /// The player's lock-on and engaged movement.
+    /// [`Self::tick_with_rules`] for a look at where a step would lead.
+    /// Whether the fall of a step off an edge lands is the one costly
+    /// question ([`LANDING_TICKS`]): it is asked only until `until`, or not
+    /// at all, and a body whose fall is not known to hang is given back
+    /// airborne. Any step that stays on the ground ends as the tick's does.
+    pub fn probe_step(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        camera_yaw: f32,
+        dt: f32,
+        rules: Rules,
+        until: Option<std::time::Instant>,
+    ) {
+        let landing = until.map_or(Landing::Skip, Landing::Until);
+        self.tick_landing(
+            world,
+            input,
+            (camera_yaw, 1.),
+            dt,
+            &[],
+            rules,
+            None,
+            landing,
+        );
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn tick_facing(
         &mut self,
@@ -1568,6 +1823,32 @@ impl Player {
         obstacles: &[BodyObstacle],
         rules: Rules,
         face: Option<Vec3>,
+    ) {
+        self.tick_landing(
+            world,
+            input,
+            view_and_stride,
+            dt,
+            obstacles,
+            rules,
+            face,
+            Landing::Ask,
+        );
+    }
+
+    /// [`Self::tick_facing`]; `landing` says how a step off an edge asks
+    /// whether its fall lands.
+    #[allow(clippy::too_many_arguments)]
+    fn tick_landing(
+        &mut self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        dt: f32,
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+        face: Option<Vec3>,
+        landing: Landing,
     ) {
         use crate::falling::Motion;
         let (start, motion, walked) = (self.position, self.motion, self.distance_walked);
@@ -1608,36 +1889,22 @@ impl Player {
         // pushed out over nothing where the original would hang in the
         // air), which only the bounded recovery would end. The edge
         // holds like a wall instead.
-        if rules.footing && motion == Motion::Grounded && self.motion.airborne() {
-            let mut fall = *self;
-            let mut still = 0;
-            for _ in 0..LANDING_TICKS {
-                let before = fall.position;
-                fall.tick_facing(
-                    world,
-                    input,
-                    view_and_stride,
-                    1. / 60.,
-                    obstacles,
-                    rules,
-                    face,
-                );
-                // A body at full fall speed that has not moved for a sixth
-                // of a second (past the settling) hangs.
-                let full = matches!(fall.motion, Motion::Falling { velocity, .. } if velocity <= -rules.terminal);
-                still = if full && fall.position == before {
-                    still + 1
-                } else {
-                    0
-                };
-                if !fall.motion.airborne() || still >= 10 {
-                    break;
-                }
-            }
-            if fall.motion != Motion::Grounded {
-                (self.position, self.motion, self.distance_walked) = (start, motion, walked);
-                return;
-            }
+        if landing != Landing::Skip
+            && rules.footing
+            && motion == Motion::Grounded
+            && self.motion.airborne()
+            && !self.fall_lands(
+                world,
+                input,
+                view_and_stride,
+                obstacles,
+                rules,
+                face,
+                landing,
+            )
+        {
+            (self.position, self.motion, self.distance_walked) = (start, motion, walked);
+            return;
         }
         if lost(self) {
             self.position = start;
@@ -1652,6 +1919,83 @@ impl Player {
                 (before, _) => before,
             };
         }
+    }
+
+    /// Whether the fall this body has just begun, steered on as now, ends
+    /// within [`LANDING_TICKS`]. Up to that many whole steps, so the last
+    /// answers are kept with the map: a body held at an edge asks the same
+    /// in every tick. Out of time ([`Landing::Until`]), it counts as landing.
+    #[allow(clippy::too_many_arguments)]
+    fn fall_lands(
+        &self,
+        world: &CollisionWorld,
+        input: Vec2,
+        view_and_stride: (f32, f32),
+        obstacles: &[BodyObstacle],
+        rules: Rules,
+        face: Option<Vec3>,
+        landing: Landing,
+    ) -> bool {
+        use crate::falling::Motion;
+        const KEPT: usize = 8;
+        // All the fall reads besides the map, which never changes.
+        let asked = Fall {
+            position: self.position,
+            motion: self.motion,
+            input,
+            view_and_stride,
+            rules,
+            face,
+            obstacles: obstacles.to_vec(),
+        };
+        let kept = || world.falls.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, lands)) = kept().iter().find(|(fall, _)| *fall == asked) {
+            return *lands;
+        }
+        let mut fall = *self;
+        let mut still = 0;
+        // Where the body was at full fall speed.
+        let mut been: Vec<Vec3> = Vec::new();
+        for _ in 0..LANDING_TICKS {
+            if matches!(landing, Landing::Until(t) if std::time::Instant::now() >= t) {
+                return true;
+            }
+            let before = fall.position;
+            fall.tick_facing(
+                world,
+                input,
+                view_and_stride,
+                1. / 60.,
+                obstacles,
+                rules,
+                face,
+            );
+            // A body at full fall speed that has not moved for a sixth
+            // of a second (past the settling) hangs.
+            let full = matches!(fall.motion, Motion::Falling { velocity, .. } if velocity <= -rules.terminal);
+            still = if full && fall.position == before {
+                still + 1
+            } else {
+                0
+            };
+            if !fall.motion.airborne() || still >= 10 {
+                break;
+            }
+            // Back where it was at the same speed, it goes round for good.
+            if full && still == 0 {
+                if been.contains(&fall.position) {
+                    break;
+                }
+                been.push(fall.position);
+            }
+        }
+        let lands = fall.motion == Motion::Grounded;
+        let mut kept = kept();
+        if kept.len() >= KEPT {
+            kept.pop_front();
+        }
+        kept.push_back((asked, lands));
+        lands
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -3735,6 +4079,91 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+    /// The floor columns give what every triangle tried gives: the ground,
+    /// the steep floor and any face below, at random points and on the
+    /// borders of cells and columns.
+    #[test]
+    fn floor_columns_agree_with_every_triangle_tried() {
+        let mut seed = 11u32;
+        let mut next = |span: f32| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            ((seed >> 8) as f32 / (1 << 24) as f32 - 0.5) * span
+        };
+        let mut triangles = Vec::new();
+        for i in 0..900 {
+            let size = if i % 40 == 0 { 60. } else { 6. };
+            let at = Vec3::new(next(60.), next(20.), next(60.));
+            // Some corners on whole metres, some flat, some upright.
+            let mut t: [Vec3; 3] =
+                std::array::from_fn(|_| at + Vec3::new(next(size), next(size * 0.3), next(size)));
+            match i % 4 {
+                0 => t = t.map(|v| v.round()),
+                1 => t = t.map(|v| v.with_y(at.y)),
+                2 if i % 8 == 2 => t = t.map(|v| v.with_x(at.x)),
+                _ => {}
+            }
+            triangles.push(t.map(|v| v.to_array()));
+        }
+        // One too large for the grid.
+        triangles.push([[-9e4, -30., -9e4], [-9e4, -30., 9e4], [9e4, -30., 9e4]]);
+        let world = CollisionWorld::new(triangles);
+        assert_eq!(world.large.len(), 1);
+        let mut found = 0;
+        for n in 0..4000 {
+            let mut xz = Vec2::new(next(70.), next(70.));
+            if n % 3 == 0 {
+                xz = xz.round();
+            }
+            let ceiling = next(24.);
+            let heights = |keep: &dyn Fn(&Triangle) -> bool| {
+                world
+                    .triangles
+                    .iter()
+                    .filter(|t| keep(t))
+                    .filter_map(|t| projected_height(t, xz))
+                    .filter(|y| *y <= ceiling + 1e-4)
+                    .max_by(f32::total_cmp)
+            };
+            let ground = heights(&|t| t.walkable);
+            assert_eq!(world.ground(xz, ceiling).map(|g| g.height), ground);
+            assert_eq!(
+                world.steep_floor(xz, ceiling),
+                heights(&|t| !t.walkable && t.normal.y > STEEP_FLOOR_LEAN)
+            );
+            let below = world.triangles.iter().any(|t| {
+                projected_height(t, xz)
+                    .is_some_and(|y| y <= ceiling + GROUND_ABOVE && y > ceiling - GROUND_REACH)
+            });
+            assert_eq!(world.ground_below(xz.extend(ceiling).xzy()), below);
+            found += usize::from(ground.is_some());
+        }
+        assert!(found > 1000, "{found}");
+    }
+    /// Over floor taken for open the body fits at every step, and a wall, a
+    /// low ceiling or a ledge beside the way is never taken for open.
+    #[test]
+    fn open_floor_is_open() {
+        let floor = [
+            [[-20., 0., -20.], [-20., 0., 20.], [20., 0., -20.]],
+            [[20., 0., -20.], [-20., 0., 20.], [20., 0., 20.]],
+        ];
+        let way = (Vec3::new(-1., 0., 0.), Vec3::new(1., 0., 1.));
+        let with = |extra: &[[[f32; 3]; 3]]| {
+            CollisionWorld::new(floor.into_iter().chain(extra.iter().copied()))
+        };
+        assert!(with(&[]).open_floor(way.0, way.1));
+        // Far below or above it does not matter; far off to the side neither.
+        assert!(with(&[[[-5., -4., -5.], [-5., -4., 5.], [5., -4., 5.]]]).open_floor(way.0, way.1));
+        assert!(with(&[[[4., 0., -5.], [4., 3., -5.], [4., 0., 5.]]]).open_floor(way.0, way.1));
+        for close in [
+            [[0., 0., 0.5], [0., 2., 0.5], [1., 0., 0.5]],
+            [[-5., 1.6, -5.], [5., 1.6, 5.], [-5., 1.6, 5.]],
+            [[-5., 0.4, -5.], [-5., 0.4, 5.], [5., 0.4, 5.]],
+            [[-5., -0.9, -5.], [-5., -0.9, 5.], [5., -0.9, 5.]],
+        ] {
+            assert!(!with(&[close]).open_floor(way.0, way.1), "{close:?}");
         }
     }
     /// The sweep's own choice of triangles gives what all of them give.

@@ -6,7 +6,8 @@
 //! reference; the few numbers below are its):
 //! - A finished regime pays a tab for each ten of its reward, 50,000 at
 //!   most. A book sells its support for tabs.
-//! - A page set to repeat begins again when it is finished.
+//! - A page begins again when it is finished, unless the player turns that
+//!   off in a book (ENGINE: on from the start).
 //! - Each finished page of the Grounds gives one prowess at random, stronger
 //!   each time it comes up, and four in a hundred more reward for each one
 //!   finished before it, to twice the reward. They last until the character
@@ -291,10 +292,20 @@ impl Stay {
 }
 
 /// The tabs and the page's repeating, kept with the character.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tabs {
     pub held: u32,
+    /// ENGINE: on until the player turns it off in a book.
     pub repeat: bool,
+}
+
+impl Default for Tabs {
+    fn default() -> Self {
+        Self {
+            held: 0,
+            repeat: true,
+        }
+    }
 }
 
 impl Tabs {
@@ -311,14 +322,15 @@ impl Tabs {
     }
     pub fn encode(self) -> Vec<u8> {
         let mut out = self.held.to_le_bytes().to_vec();
-        out.push(u8::from(self.repeat));
+        // 0 is an older save's "off", which was the start and not a choice.
+        out.push(if self.repeat { 1 } else { 2 });
         out
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         match b {
-            [a, b, c, d, r @ (0 | 1)] => Ok(Self {
+            [a, b, c, d, r @ 0..=2] => Ok(Self {
                 held: u32::from_le_bytes([*a, *b, *c, *d]),
-                repeat: *r == 1,
+                repeat: *r != 2,
             }),
             _ => Err("valor section".into()),
         }
@@ -354,8 +366,11 @@ mod tests {
         let mut t = Tabs::default();
         assert_eq!(t.earn(275), 27);
         assert_eq!(t.earn(9_999_999), MOST_TABS - 27);
-        t.repeat = true;
+        assert!(t.repeat, "a regime repeats unless told not to");
         assert_eq!(Tabs::decode(&t.encode()).unwrap(), t);
+        t.repeat = false;
+        assert_eq!(Tabs::decode(&t.encode()).unwrap(), t);
+        assert!(Tabs::decode(&[0; 5]).unwrap().repeat, "an older save");
         t.validate().unwrap();
     }
 

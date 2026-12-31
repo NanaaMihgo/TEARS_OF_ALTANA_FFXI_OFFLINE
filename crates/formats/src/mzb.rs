@@ -358,6 +358,8 @@ pub struct MzbTerrainBlock {
     pub triangle_normals: Vec<u16>,
     /// Ground kind per triangle ([`ground_kind`]).
     pub kinds: Vec<u8>,
+    /// The area map the piece lies on ([`MzbTerrainMatrix::map_section`]).
+    pub section: Option<u8>,
 }
 
 /// The terrain geometry embedded in an MZB (the second header's mesh blocks).

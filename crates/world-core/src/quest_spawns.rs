@@ -55,7 +55,7 @@
 //! Nyzul Isle's floor monsters ([`Caller::Nyzul`], `crate::nyzul`): those
 //! the floor under way draws, each at its drawn spot.
 use crate::area::{Actor, Role};
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 use std::sync::OnceLock;
 
 /// The table (`content/lsb/quest-spawns.tsv`).
@@ -261,6 +261,78 @@ impl Spawn {
 /// frame, y up).
 fn stand_for(id: u32) -> Option<Vec3> {
     (id == crate::wotg::CERNUNNOS).then(|| Vec3::new(-507.989, -8.41, 285.029))
+}
+
+/// re842: the nearest spot (rings of half a metre out to six metres from
+/// `actor`'s home) where its body stands as `area::Definition::validate_scene`
+/// requires: supported feet, no terrain through the body, no other body of
+/// `placed`.
+pub fn stand_near(
+    world: &crate::collision::CollisionWorld,
+    actor: &crate::area::Actor,
+    placed: &[crate::area::Actor],
+) -> Option<Vec3> {
+    stand_within(world, actor, placed, (12, 2.))
+}
+/// ENGINE-AUTHORED: [`stand_near`], and for a row with no such spot (deep in a
+/// slope or over a ledge) a wider look: twenty metres out and six up or down.
+pub fn stand_about(
+    world: &crate::collision::CollisionWorld,
+    actor: &crate::area::Actor,
+    placed: &[crate::area::Actor],
+) -> Option<Vec3> {
+    stand_near(world, actor, placed).or_else(|| stand_within(world, actor, placed, (40, 6.)))
+}
+/// The nearest spot within `rings` half metres, at most `level` up or down.
+fn stand_within(
+    world: &crate::collision::CollisionWorld,
+    actor: &crate::area::Actor,
+    placed: &[crate::area::Actor],
+    (rings, level): (u8, f32),
+) -> Option<Vec3> {
+    let bears = |home: Vec3| {
+        let r = actor.radius;
+        [
+            Vec3::ZERO,
+            Vec3::X * r,
+            Vec3::NEG_X * r,
+            Vec3::Z * r,
+            Vec3::NEG_Z * r,
+        ]
+        .into_iter()
+        .all(|o| {
+            let feet = home + o;
+            world
+                .ground(glam::Vec2::new(feet.x, feet.z), home.y + 0.1)
+                .is_some_and(|hit| (hit.height - home.y).abs() <= 0.1)
+        }) && world
+            .swept_sphere_hit(
+                home + Vec3::Y * (r + 0.11),
+                home + Vec3::Y * (actor.height - r),
+                r,
+            )
+            .is_none()
+            && placed
+                .iter()
+                .all(|o| o.home.xz().distance_squared(home.xz()) >= (o.radius + r + 0.2).powi(2))
+    };
+    let at = actor.home;
+    for ring in 0..=rings {
+        let d = f32::from(ring) * 0.5;
+        let steps = if ring == 0 { 1 } else { 8 * u32::from(ring) };
+        for k in 0..steps {
+            let a = std::f32::consts::TAU * k as f32 / steps as f32;
+            let xz = glam::Vec2::new(at.x + d * a.cos(), at.z + d * a.sin());
+            let Some(g) = world.ground(xz, at.y + level) else {
+                continue;
+            };
+            let home = Vec3::new(xz.x, g.height, xz.y);
+            if (home.y - at.y).abs() <= level && bears(home) {
+                return Some(home);
+            }
+        }
+    }
+    None
 }
 
 fn parse(text: &str) -> Result<Vec<Spawn>, String> {

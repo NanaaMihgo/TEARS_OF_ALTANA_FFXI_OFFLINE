@@ -98,7 +98,7 @@ impl PlayState {
                     Chain::EVERY.len()
                 )
             } else {
-                "Adopt weapon-skill rules at home to close a chain; no pair, burst or HP/MP is granted.".into()
+                "Weapon skills come with your combat skill.".into()
             },
         }
     }
@@ -378,15 +378,14 @@ mod tests {
         assert_eq!(play.skillchains.discovered_count(), 0);
         assert!(rows.iter().all(|row| !row.discovered));
         assert!(summary.contains("0 of 14"));
-        // Without the weapon-skill rules the page still lists all fourteen and
-        // says which step earns them.
+        // Before weapon skills the page still lists all fourteen.
         let (mut idle, _) = fixture(Job::Warrior, false);
         idle.open_skillchains();
         let Modal::Skillchains { rows, summary } = idle.game_modal().unwrap() else {
             panic!("skillchain page missing");
         };
         assert_eq!(rows.len(), 14);
-        assert!(summary.contains("Adopt weapon-skill rules at home"));
+        assert!(summary.contains("Weapon skills come with your combat skill"));
     }
 }
 

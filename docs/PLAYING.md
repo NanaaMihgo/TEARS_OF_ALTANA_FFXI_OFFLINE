@@ -51,7 +51,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
-| Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
+| Esc | Close the open window; with none open, clear a target you are neither fighting nor have locked on to yourself (Numpad *, `/lockon`; the lock that comes with Tab does not count); else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
@@ -462,16 +462,27 @@ Settings > Controls has the stick deadzone and invert Y.
   crafting satchel. The item list shows them after the bag's own items.
 - **Records of Eminence.** Every Vana'diel day (about an hour of play) has one
   objective, named in the log at midnight; it counts by itself. Completing it
-  pays sparks and experience, once in its day. The first list ("Tutorial:
+  pays sparks and experience, and it begins again at once until the day ends
+  (ENGINE). The first list ("Tutorial:
   Basics") is under way from the start: nothing to take on, just do what each
   one asks. The others are taken on and given up with Enter; a repeatable one
   begins again by itself until you give it up. Spend sparks with Rolandienne (Southern San
   d'Oria), Isakoth (Bastok Markets) or Fhelm Jobeizat (Windurst Woods).
 - **Synthesis** (main menu, or Use on a crystal in the bag): a crystal and up to eight materials, recipes
   per craft, guild rank tests; every craft reaches 110. Once you have made something,
-  the first row (or `/lastsynth`) repeats it. Settings >
+  the first row (or `/lastsynth`) repeats it. "Synthesize all" makes the
+  chosen recipe again every five seconds until the materials or crystals run
+  out; the same row stops it, and so do moving, a fight and a full bag.
+  A skill rises only from recipes above your level: the farther above, the
+  more often and the more at once, up to 0.5. Settings >
   Gameplay > Craft skill limit chooses no shared limit (default) or the
   original one.
+- **Guild rank tests.** A skill stops at its rank's cap (10 at first, then ten
+  more with each rank). From two levels under the cap, the craft's guild master
+  names a test item; bring it and talk to him again, or trade it to him, and
+  your rank rises. The log says which item and who takes it when a skill
+  reaches its cap, and Synthesis > Crafts shows it too and takes the item
+  anywhere. There is no guild to join first.
 - **Food and medicines.** Use one from the item list, or in Synthesis >
   Crafting satchel, where U eats the
   selected food or uses the selected potion, ether, Remedy or Panacea
