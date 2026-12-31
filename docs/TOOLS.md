@@ -197,6 +197,13 @@ frame and the GPU's time (timestamp queries). With `--zone` and
 and fog are used. It writes nothing; actors, the sky and the interface are
 not drawn.
 
+Two more measure walking on an area's map, without a window or a graphics
+card: `route_cost BUNDLE [POINTS]` times the routes monsters, Trusts and pets
+look for, and `walk_cost BUNDLE [--points N] [--headings N] [--frames N]
+[--speed X] [--unlimited]` the player's step and the search for a way along a
+wall. Both print a fingerprint of their answers, which a change that only
+makes them faster keeps (`walk_cost` with `--unlimited`). They write nothing.
+
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging
 and motion), and `FFXI_VERIFY_EVENT_SKIP_AT=TICK` answers "Skip this

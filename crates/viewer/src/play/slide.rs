@@ -9,6 +9,8 @@
 //! and turns the asked direction along the obstruction. The host still
 //! decides every step.
 use glam::{Vec2, Vec3};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 use world_core::collision::{stick_factor, CollisionWorld, Player, Rules};
 
 /// The probe looks this far ahead (two host ticks), by the player's own
@@ -32,8 +34,16 @@ pub fn world_direction(input: Vec2, yaw: f32) -> Vec2 {
     (right * input.x + forward * input.y).normalize_or_zero()
 }
 
+/// ENGINE: the longest the search may hold a frame. A step off an edge
+/// asks whether its fall lands, and in tight places every turn is tried; on
+/// a slow computer that took longer than the frame. Out of time the best turn
+/// so far stands, or the intent as asked, which the host slides by itself.
+/// (Tests, unoptimised and side by side, take the time they need.)
+pub const BUDGET: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 2 });
+
 /// Progress along `want` in the probe, or `None` when the probe leaves the
 /// ground (a ledge: never steered toward, and never steered away from).
+/// `until` as [`Player::probe_step`]'s.
 fn progress(
     world: &CollisionWorld,
     player: Player,
@@ -41,9 +51,10 @@ fn progress(
     yaw: f32,
     want: Vec2,
     rules: Rules,
+    until: Option<Instant>,
 ) -> Option<f32> {
     let mut probe = player;
-    probe.tick_with_rules(world, input, (yaw, 1.), PROBE_SECONDS, &[], rules);
+    probe.probe_step(world, input, yaw, PROBE_SECONDS, rules, until);
     if probe.motion != world_core::falling::Motion::Grounded {
         return None;
     }
@@ -67,14 +78,26 @@ pub(crate) fn within_intent_box(v: Vec2) -> Vec2 {
     }
 }
 
+/// [`intent_within`] this frame's [`BUDGET`].
 pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32, rules: Rules) -> Vec2 {
+    intent_within(world, player, input, yaw, rules, Instant::now() + BUDGET)
+}
+
+pub fn intent_within(
+    world: &CollisionWorld,
+    player: Player,
+    input: Vec2,
+    yaw: f32,
+    rules: Rules,
+    until: Instant,
+) -> Vec2 {
     let factor = stick_factor(input.length());
     let want = world_direction(input, yaw);
     if factor <= 0. || want == Vec2::ZERO {
         return input;
     }
     let full = rules.speed * factor * PROBE_SECONDS;
-    let Some(straight) = progress(world, player, input, yaw, want, rules) else {
+    let Some(straight) = progress(world, player, input, yaw, want, rules, Some(until)) else {
         return input;
     };
     if straight >= FREE_SHARE * full {
@@ -82,10 +105,23 @@ pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32, rul
     }
     let mut best = (straight.max(0.), input);
     for degrees in TURNS_DEGREES {
+        // The most a turned step can gain: the part of it a wall lets
+        // through lies on the circle over the step, which reaches this far
+        // along the way asked for. No better than the best so far: left out.
+        let most = full * (1. + degrees.to_radians().cos()) * 0.5 + 1e-3;
+        if most <= best.0 {
+            break;
+        }
+        // Both sides of a turn or neither, so no side is favoured.
+        if Instant::now() >= until {
+            break;
+        }
+        // A step off an edge is never steered toward whether its fall would
+        // land or not, so the turns do not ask it.
         for sign in [1., -1.] {
             let turned =
                 within_intent_box(Vec2::from_angle(sign * degrees.to_radians()).rotate(input));
-            let Some(gain) = progress(world, player, turned, yaw, want, rules) else {
+            let Some(gain) = progress(world, player, turned, yaw, want, rules, None) else {
                 continue;
             };
             if gain > best.0 + 1e-4 {
@@ -97,6 +133,37 @@ pub fn intent(world: &CollisionWorld, player: Player, input: Vec2, yaw: f32, rul
         best.1
     } else {
         input
+    }
+}
+
+/// The last intent asked for and its answer. Pushed into a wall or a
+/// corner the player asks the same in every frame.
+#[derive(Default)]
+pub struct Last(std::cell::RefCell<Option<(Asked, Vec2)>>);
+type Asked = (Arc<CollisionWorld>, Vec3, Vec2, f32, Rules);
+
+impl Last {
+    /// [`intent`] for a player on the ground, asked again only when
+    /// something it depends on has changed.
+    pub fn intent(
+        &self,
+        world: &Arc<CollisionWorld>,
+        player: Player,
+        input: Vec2,
+        yaw: f32,
+        rules: Rules,
+    ) -> Vec2 {
+        let mut last = self.0.borrow_mut();
+        if let Some(((map, at, asked, view, by), answer)) = &*last {
+            if Arc::ptr_eq(map, world)
+                && (*at, *asked, *view, *by) == (player.position, input, yaw, rules)
+            {
+                return *answer;
+            }
+        }
+        let answer = intent(world, player, input, yaw, rules);
+        *last = Some(((world.clone(), player.position, input, yaw, rules), answer));
+        answer
     }
 }
 

@@ -346,6 +346,8 @@ pub struct PlayState {
     /// re880: the wall clock the drawn player's tick times are read on.
     #[cfg_attr(test, allow(dead_code))]
     drawn_epoch: std::time::Instant,
+    /// The last wall slide asked for ([`slide::Last`]).
+    last_slide: slide::Last,
     /// re728 Settings: auto-recentre, smoothing and rest zoom.
     camera_prefs: follow_camera::Prefs,
     /// re728: the original's first-person view (Num5), with its own look
@@ -997,6 +999,7 @@ impl PlayState {
             view_clock: 0.,
             drawn: tick_lerp::Presenter::default(),
             drawn_epoch: std::time::Instant::now(),
+            last_slide: Default::default(),
             camera_prefs: follow_camera::Prefs::default(),
             first_person: None,
             first_person_look: Vec2::ZERO,
@@ -1861,7 +1864,7 @@ impl PlayState {
         {
             return input;
         }
-        slide::intent(
+        self.last_slide.intent(
             &self.collision,
             self.player,
             input,

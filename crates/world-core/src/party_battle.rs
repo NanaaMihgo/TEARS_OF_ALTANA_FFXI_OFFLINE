@@ -4202,6 +4202,8 @@ impl State {
             Vec3::new(-2., 0., 9.),
             Vec3::new(2., 0., 9.),
         ];
+        // What the companions may still search this tick, for all of them.
+        let mut work = crate::navigation::DETOUR_WORK;
         for m in p.members() {
             let i = index(m);
             if asleep[i] {
@@ -4473,7 +4475,9 @@ impl State {
             // (a grid search over the collision, `navigation::detour`).
             if route.is_none() && stance.is_some() && (entry.1.stalled >= 6 || entry.1.detouring())
             {
-                route = entry.1.detour_waypoint(a.position, far_goal, &obstacles);
+                route = entry
+                    .1
+                    .detour_waypoint(a.position, far_goal, &obstacles, &mut work);
             }
             let routed = route.is_some();
             let next = match route {

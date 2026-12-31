@@ -898,6 +898,8 @@ impl Motion {
         for pose in &mut self.poses[..self.count] {
             pose.moved = false;
         }
+        // What the monsters may still search this tick, for all of them.
+        let mut work = crate::navigation::DETOUR_WORK;
         for (index, was_moving) in was_moving.into_iter().enumerate() {
             let pose = self.poses[index];
             if hidden.contains(&pose.id) && pose.phase != Phase::Returning {
@@ -1084,7 +1086,7 @@ impl Motion {
                         .filter(|b| b.feet.xz().distance(pose.position.xz()) < 12.)
                         .copied()
                         .collect();
-                    n.detour_waypoint(pose.position, target, &near)
+                    n.detour_waypoint(pose.position, target, &near, &mut work)
                 }) {
                     moving = Player {
                         position: pose.position,

@@ -775,7 +775,13 @@ the same order, at a third to a half of the main thread's landscape
 cost (on a desktop CPU at 2560x1440, about 1.1 ms a frame became about
 0.4 ms in the Gustaberg fields). The `viewer` example `world_frame_cost`
 measures an area's landscape frame headless (see
-[TOOLS.md](TOOLS.md)).
+[TOOLS.md](TOOLS.md)). Each frame waits for the world's answer, so a
+slow world step also slows the picture. The route graph of a monster, Trust
+or pet walks an edge only when a search comes to it, a search for a way round
+an obstacle goes on over several ticks (all monsters together, and all
+companions together, search 12 cells a tick), and the viewer's search for a
+way along a wall stops after 2 ms. The examples `route_cost` and
+`walk_cost` measure these on an area's map.
 
 ### Tuning
 

@@ -28,7 +28,19 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors).
+
+**New in rc26.**
+
+- The frame rate no longer falls to almost nothing indoors. Every Trust and
+  pet mapped all the ways around itself anew each time it had walked ten
+  yalms, and a monster or Trust held up by a wall searched for a way round in
+  one go. In narrow places with several Trusts the world could not keep up,
+  and the picture waited for it. They now look only at the ways they need,
+  the longer searches are spread out, and the routes are the same.
+- Walking along walls and beside ledges no longer costs whole frames: the
+  search for a way along the wall may take two thousandths of a second at
+  most, and finding the floor under a point takes a fraction of the time.
 
 **New in rc25** (needs a rebuild of the game).
 
