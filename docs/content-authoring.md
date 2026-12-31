@@ -72,6 +72,7 @@ the last completes it. The table's header explains every row. The kinds of
 step: `step` (speak, examine or trade), `arrive`, `hunt`, `fell`, `kills`,
 `rainbow` and `visit` (several people in any order). Rows after a step add to
 it: `gift`, `needs`, `worn`, `pay`, `dusk`, `stone`, `tally`, `table`, `myth`,
+`call` (after `hunt` rows: the object whose examining calls their monsters),
 `carry` (the scene's end takes the character elsewhere), `party`, `either`
 (trade one of several things, with its own reward) and `amass` (a great many
 items over many trades). Rows after the quest row add to the quest: `job`,

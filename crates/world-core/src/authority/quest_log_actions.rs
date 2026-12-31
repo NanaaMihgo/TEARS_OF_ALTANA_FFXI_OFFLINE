@@ -475,7 +475,7 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
     let now = state.clock.ticks();
     let level = crate::melee_skills::career_level(state.career);
     let minute = (now / crate::clock::TICKS_PER_MINUTE % 1440) as u32;
-    if visit(state, zone, name, actor) {
+    if visit(state, zone, name, actor) || call_talk(state, zone, name, actor) {
         return true;
     }
     let mut order: Vec<&ql::Chain> = ql::chains().iter().collect();
@@ -670,6 +670,67 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
     false
 }
 
+/// Examining the object that calls the monsters of a quest's next step
+/// (`ql::Call`): they come up; once all have fallen, examining it again moves
+/// the quest on where the step asks for that.
+fn call_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
+    let now = state.clock.ticks();
+    let Some((chain, _, call)) = state
+        .quest_log
+        .calls()
+        .find(|(_, s, c)| s.zone == zone && c.target == name)
+    else {
+        return false;
+    };
+    let count = state.quest_log.count(chain);
+    if call.won(count) {
+        move_on_by(
+            state,
+            chain,
+            call.steps,
+            "You find what your quest asks for here (F4).",
+        );
+        return true;
+    }
+    if call.called(count) {
+        state.battle.push(
+            now,
+            Kind::LimitBreakEvent("What you called is still here. Defeat it first (F4)."),
+        );
+        return true;
+    }
+    if !call.paid(count) {
+        if call.trade.iter().any(|(i, c)| held(state, *i) < *c) {
+            state.battle.push(
+                now,
+                Kind::LimitBreakEvent("Something is missing here (F4 lists what to bring)."),
+            );
+            return true;
+        }
+        for (item, n) in call.trade.iter().filter(|_| call.taken) {
+            state.fish_take(*item, *n);
+            handed_over(state, *item, *n);
+        }
+    }
+    state.quest_log.call(chain);
+    match &call.line {
+        Some((message, _, _)) => {
+            let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
+            state.resident_talk = Some(Cue {
+                zone,
+                actor,
+                show: Show::Text { message: *message },
+                serial,
+            });
+        }
+        None => state.battle.push(
+            now,
+            Kind::LimitBreakEvent("You are not alone: something answers your call!"),
+        ),
+    }
+    true
+}
+
 /// The hand-over of an `either` step the trade window offers in full.
 /// Talking alone hands nothing over: which one is the player's choice.
 fn either<'a>(state: &State, step: &'a ql::Step) -> Option<&'a ql::Either> {
@@ -858,23 +919,19 @@ fn promoted(state: &mut State, chain: &ql::Chain) {
     }
 }
 
-/// The points of `zone` (`ql::points`) where their spot stands on this
-/// collision: undrawn talk targets.
+/// The points of `zone` (`ql::points`) where they stand on this collision
+/// (`ql::stand`): undrawn talk targets.
 pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -> Vec<super::Npc> {
     ql::points()
         .iter()
         .filter(|p| p.zone == zone)
         .filter_map(|p| {
-            let at = glam::Vec3::new(p.at[0], -p.at[1], p.at[2]);
-            collision
-                .ground(glam::Vec2::new(at.x, at.z), at.y + 2.)
-                .filter(|g| (g.height - at.y).abs() <= 2.)
-                .map(|g| super::Npc {
-                    id: p.id,
-                    name: p.shown.clone(),
-                    position: glam::Vec3::new(at.x, g.height, at.z),
-                    pages: vec!["Nothing out of the ordinary.".into()],
-                })
+            ql::stand(collision, p.at).map(|position| super::Npc {
+                id: p.id,
+                name: p.shown.clone(),
+                position,
+                pages: vec!["Nothing out of the ordinary.".into()],
+            })
         })
         .collect()
 }
@@ -1034,6 +1091,16 @@ fn move_on(state: &mut State, chain: &'static ql::Chain, line: &'static str) -> 
     completed
 }
 
+/// [`move_on`] over `steps` steps at once (the defeats of one call).
+fn move_on_by(state: &mut State, chain: &'static ql::Chain, steps: usize, line: &'static str) {
+    for _ in 1..steps {
+        let gifts = chain.steps[state.quest_log.steps_done(chain)].gifts.clone();
+        give(state, &gifts);
+        state.quest_log.advance(chain);
+    }
+    move_on(state, chain, line);
+}
+
 /// Arriving in a field under a weather colour a rainbow step has not seen,
 /// with the step's item held: the colour is kept and the area's event plays.
 fn rainbow(state: &mut State, zone: u16) {
@@ -1080,6 +1147,7 @@ pub(super) fn arrive(state: &mut State) {
         return;
     };
     rainbow(state, zone);
+    state.quest_log.end_calls();
     // A quest under way whose next step is arriving here, or one that
     // begins by arriving here (on its job, at its level).
     let level = crate::melee_skills::career_level(state.career);
@@ -1157,9 +1225,31 @@ pub(super) fn defeated(state: &mut State, id: u32) {
         return;
     }
     if let Some(chain) = state.quest_log.chain_hunts(id) {
-        let to = chain.steps[state.quest_log.steps_done(chain)].carry;
-        carry(state, 0, to);
-        move_on(state, chain, "A quest moves on with this victory (F4).");
+        let step = &chain.steps[state.quest_log.steps_done(chain)];
+        match &step.call {
+            None => {
+                carry(state, 0, step.carry);
+                move_on(state, chain, "A quest moves on with this victory (F4).");
+            }
+            Some(call) if state.quest_log.call_fell(chain, call, id) => {
+                if call.again {
+                    state.battle.push(
+                        state.clock.ticks(),
+                        Kind::LimitBreakEvent(
+                            "All you called have fallen. Examine the same spot again (F4).",
+                        ),
+                    );
+                } else {
+                    move_on_by(
+                        state,
+                        chain,
+                        call.steps,
+                        "A quest moves on with this victory (F4).",
+                    );
+                }
+            }
+            Some(_) => {}
+        }
     }
     // A step that is the defeat of a monster of a kind (by its name).
     let named = state.area.as_ref().and_then(|a| {
@@ -1276,6 +1366,193 @@ mod tests {
             .unwrap()
             .id
     }
+
+    /// The defeat step `chain` stands at, by its object where it has one.
+    fn beat(state: &mut State, chain: &ql::Chain) {
+        let step = &chain.steps[state.quest_log.steps_done(chain)];
+        let Some(call) = &step.call else {
+            return defeated(state, step.monster.unwrap());
+        };
+        for (item, count) in &call.trade {
+            assert!(state.craft_give(*item, *count));
+        }
+        assert!(call_talk(state, step.zone, &call.target, 1));
+        for foe in &call.foes {
+            assert!(state.quest_log.chain_hunts(*foe).is_some());
+            defeated(state, *foe);
+        }
+        if call.again {
+            assert!(call_talk(state, step.zone, &call.target, 1));
+        }
+    }
+    /// `chain` begun and moved on to the step before `step`.
+    fn at_step(h: &mut Authority, log: u8, id: u16, step: usize) -> &'static ql::Chain {
+        let chain = ql::chain(log, id).unwrap();
+        for _ in 0..step {
+            assert!(!h.state.quest_log.advance(chain));
+        }
+        assert_eq!(h.state.quest_log.steps_done(chain), step);
+        chain
+    }
+    fn task(h: &Authority, chain: &ql::Chain) -> String {
+        ql::pages(&h.state.quest_log, |_| 0)
+            .into_iter()
+            .find(|p| p.key == Some((chain.log, chain.id)))
+            .unwrap()
+            .body
+    }
+
+    /// Ayame and Kaede (Bastok 60): the ??? of Korroloka Tunnel calls three
+    /// leeches; the coral is there once they are beaten.
+    #[test]
+    fn a_quest_spot_calls_its_monsters_and_is_examined_again() {
+        let mut h = host(173);
+        let chain = at_step(&mut h, 1, 60, 3);
+        let spot = ql::points()
+            .iter()
+            .find(|p| p.zone == 173 && p.name == "qm2")
+            .unwrap();
+        assert_eq!(spot.shown, "???");
+        let leeches = [17486187, 17486188, 17486189];
+        let wanted = |h: &Authority| leeches.map(|l| h.state.quest_log.chain_hunts(l).is_some());
+        // Not there until called: the guide says where.
+        assert_eq!(wanted(&h), [false; 3]);
+        assert!(
+            task(&h, chain).contains(
+                "examine the ??? in Korroloka Tunnel (map 5, K/L-8), which calls Korroloka Leech x3"
+            ),
+            "{}",
+            task(&h, chain)
+        );
+        assert!(talk(&mut h.state, spot.id));
+        assert_eq!(wanted(&h), [true; 3]);
+        assert!(matches!(
+            h.state.resident_talk.unwrap().show,
+            Show::Text { .. }
+        ));
+        // Again while they stand: nothing more.
+        assert!(talk(&mut h.state, spot.id));
+        // In any order.
+        defeated(&mut h.state, leeches[1]);
+        assert_eq!(wanted(&h), [true, false, true]);
+        assert!(task(&h, chain).contains("defeat Korroloka Leech x2"));
+        // Leaving ends the call.
+        arrive(&mut h.state);
+        assert_eq!(wanted(&h), [false; 3]);
+        assert!(talk(&mut h.state, spot.id));
+        for l in leeches {
+            defeated(&mut h.state, l);
+        }
+        assert_eq!(h.state.quest_log.steps_done(chain), 3);
+        assert_eq!(wanted(&h), [false; 3]);
+        assert!(task(&h, chain).contains("again"));
+        // The victory is kept over a journey and a save.
+        arrive(&mut h.state);
+        h.state.quest_log = ql::Ledger::decode(&h.state.quest_log.encode()).unwrap();
+        assert!(talk(&mut h.state, spot.id));
+        assert_eq!(h.state.quest_log.steps_done(chain), 4);
+    }
+
+    /// Several defeat steps of one call are done together, also from the
+    /// middle of them (an older build's save); an item is asked for once.
+    #[test]
+    fn a_call_of_several_steps_and_one_with_an_item() {
+        let first = ql::chain(1, 56)
+            .unwrap()
+            .steps
+            .iter()
+            .position(|s| s.monster.is_some())
+            .unwrap();
+        for done in 0..3 {
+            let mut h = host(173);
+            let chain = at_step(&mut h, 1, 56, first + done);
+            assert!(call_talk(&mut h.state, 127, "qm talekeeper", 1));
+            for foe in (17297446..=17297448).rev().take(3 - done) {
+                assert_eq!(h.state.quest_log.steps_done(chain), first + done);
+                defeated(&mut h.state, foe);
+            }
+            assert_eq!(h.state.quest_log.steps_done(chain), first + 3);
+        }
+        let step = |log, id| {
+            ql::chain(log, id)
+                .unwrap()
+                .steps
+                .iter()
+                .position(|s| s.call.as_ref().is_some_and(|c| !c.trade.is_empty()))
+                .unwrap()
+        };
+        for (log, id, zone, name, item, left) in [
+            (1, 51, 196, "qm4", 605, 1),
+            (3, 64, 195, "Sarcophagus", 4154, 0),
+        ] {
+            let mut h = host(173);
+            let chain = at_step(&mut h, log, id, step(log, id));
+            let up = |h: &Authority| {
+                h.state
+                    .quest_log
+                    .calls()
+                    .any(|(c, _, call)| c == chain && call.called(h.state.quest_log.count(c)))
+            };
+            assert!(call_talk(&mut h.state, zone, name, 1));
+            assert!(!up(&h));
+            assert!(h.state.craft_give(item, 1));
+            assert!(call_talk(&mut h.state, zone, name, 1));
+            assert!(up(&h));
+            assert_eq!(h.state.craft_held(item), left);
+            // Called again after leaving, without another.
+            h.state.quest_log.end_calls();
+            assert!(!up(&h));
+            h.state.fish_take(item, left);
+            assert!(call_talk(&mut h.state, zone, name, 1));
+            assert!(up(&h));
+        }
+    }
+
+    /// Every object that calls monsters is a point of its zone, every
+    /// monster has a place to stand, and every defeat step either has such a
+    /// call, follows a step at an object of the zone, or is one of those
+    /// known to be called otherwise (docs/STATUS.md).
+    #[test]
+    fn every_called_monster_has_its_object() {
+        let mut free = Vec::new();
+        for c in ql::chains() {
+            for (n, s) in c.steps.iter().enumerate() {
+                let Some(monster) = s.monster else { continue };
+                let Some(call) = &s.call else {
+                    let before = c.steps[..n].iter().rev().find(|b| b.monster.is_none());
+                    let object = before.is_some_and(|b| b.zone == s.zone && !b.arrive);
+                    if !object && !free.contains(&(c.log, c.id)) {
+                        free.push((c.log, c.id));
+                    }
+                    continue;
+                };
+                assert_eq!(call.foes[0], monster);
+                let known = ql::points()
+                    .iter()
+                    .any(|p| p.zone == s.zone && p.name == call.target);
+                assert!(known, "{}: {}", c.name, call.target);
+                for foe in &call.foes {
+                    let spawn = crate::quest_spawns::spawn(*foe).unwrap();
+                    assert_eq!(spawn.zone, s.zone, "{}", c.name);
+                    assert_eq!(
+                        spawn.caller,
+                        crate::quest_spawns::Caller::Quest(c.log, c.id)
+                    );
+                }
+            }
+        }
+        assert_eq!(free, FREE);
+    }
+    /// The quests with a monster nothing calls: those of battlefields and the
+    /// avatars' trials, fought outside them, and the four that are called by
+    /// walking in (The Fanged One, The Crimson Trial, Peace for the Spirit,
+    /// Transformations) or by the story (Face of the Future).
+    #[rustfmt::skip]
+    const FREE: [(u8, u16); 25] = [
+        (2, 31), (0, 93), (0, 84), (0, 86), (5, 142), (6, 22), (6, 23), (6, 29), (2, 81),
+        (2, 82), (2, 83), (1, 61), (1, 72), (5, 194), (5, 197), (4, 27), (4, 28), (0, 59),
+        (0, 107), (5, 12), (5, 15), (5, 133), (5, 148), (2, 9), (7, 61),
+    ];
 
     /// The Quadav's Curse (Bastok 4): Corann of Port Bastok takes a Quadav
     /// backplate for a bronze subligar and Bastok fame.
@@ -1796,6 +2073,10 @@ mod tests {
             let fame = h.state.quest_log;
             for (n, step) in chain.steps.iter().enumerate() {
                 let here = format!("{} step {n}", chain.name);
+                if step.monster.is_some() && h.state.quest_log.steps_done(chain) > n {
+                    // Fell with the monster called beside it.
+                    continue;
+                }
                 assert_eq!(h.state.quest_log.steps_done(chain), n, "{here}");
                 for (item, count) in &step.trade {
                     let have = held(&h.state, *item);
@@ -1876,8 +2157,8 @@ mod tests {
                             Show::Event { event: e, .. } if e == *event
                         ));
                     }
-                } else if let Some(monster) = step.monster {
-                    defeated(&mut h.state, monster);
+                } else if step.monster.is_some() {
+                    beat(&mut h.state, chain);
                 } else if step.fell || !step.worn.is_empty() {
                     // Another table's monster, and the gear of two quests.
                     h.state.quest_log.advance(chain);
@@ -2334,7 +2615,7 @@ mod tests {
         assert_eq!(h.state.quest_log.status(1, 51), ql::Status::Available);
         // Begun and hunted by its steps: the pendant is in the pouch.
         h.state.quest_log.advance(ghosts);
-        defeated(&mut h.state, ghosts.steps[1].monster.unwrap());
+        beat(&mut h.state, ghosts);
         assert_eq!(h.state.quest_log.pouch(13122), 1);
         // The last step: the chain's gates refuse (no Monk here), nothing
         // is taken and the quest waits.

@@ -451,11 +451,26 @@
 #          (LandSandBoat's NPC name). night: 21:30 to 5:40 Vana'diel time.
 #   hunt   zone  monster_name  monster_id: a step that is the defeat of a
 #          monster of quest-spawns.tsv (its `quest:<log>:<id>` row).
-#          ENGINE-AUTHORED: the monster stands at its spot while the step is
-#          next, instead of being called at a spot (The Fanged One's old
-#          tiger is called, and dies of age); Ayame and Kaede has
-#          one leech, not three; the job quests' equipment rewards are
-#          item-awards.tsv's; the key items passed along are not kept.
+#          It stands at its spot while the step is next, unless a `call`
+#          row says what calls it (The Fanged One's old tiger is called by
+#          the engine's own rule, and dies of age); the job quests'
+#          equipment rewards are item-awards.tsv's; the key items passed
+#          along are not kept.
+#   call   target  hunts  item x count ...|hold:item x count ...|-  again|-
+#          message+offset|-  quote|-  [monster_id ...|-]: the monsters of the last
+#          `hunts` hunt rows (and the extra ones listed) are called together by
+#          examining `target` (a point of quest-points.tsv), which takes the items,
+#          or with `hold:` only asks that they are held. Beaten in any order, they
+#          are one task; with `again` the quest moves on only when the object is
+#          examined once more. message, offset and quote: the line LandSandBoat
+#          shows (its own quote, and the number of the message to look near).
+#          ENGINE-AUTHORED: what is called stays until it falls or the character
+#          leaves the area; the object then calls it again and asks for its items
+#          only once; where LandSandBoat asks for an item no shop of the engine
+#          sells (the Dark Knight's quests, The Sacred Katana, Everyone's
+#          Grudging) nothing is asked; its waits, weathers and hours are not
+#          kept. Notes below that a monster "stands while wanted" are of the
+#          engine before these rows: where the quest has a `call` row, that holds.
 #   arrive zone  event|-  [params]: a step that is arriving in the zone (its
 #          event plays). A quest whose first row is an `arrive` row begins
 #          there, on its job and at its level.
@@ -1914,6 +1929,7 @@ step	236	Kaede	240	-	any
 step	236	Kagetora	241	-	any
 step	236	Ensetsu	242	-	any
 hunt	173	Korroloka_Leech	17486187
+call	qm2	1	-	again	6403+0	You are suddenly overcome with a sense of foreboding...	17486188 17486189
 step	236	Ensetsu	245	-	any
 step	252	Ryoma	95	-	any
 step	236	Ensetsu	246	-	any
@@ -1997,6 +2013,7 @@ artifact	1
 step	234	Phara	151	-	any
 hunt	149	Gavotvut	17387965
 hunt	149	Barakbok	17387966
+call	Hide_Flap_1	2	-	-	7449+0	You must get closer to search the tent.	-
 step	149	Hide_Flap_1	110	-	any
 step	234	Phara	152	-	any
 step	234	Phara	153	-	any
@@ -2006,6 +2023,7 @@ job	2
 artifact	2
 step	236	Oggbi	231	-	any
 hunt	196	Wandering_Ghost	17580337
+call	qm4	1	hold:605x1	-	-	-	-
 gift	13122x1
 step	236	Oggbi	232	13122x1	any
 quest	0	84	The Crimson Trial	40	-	-	0	0	30	-	-	-
@@ -2021,6 +2039,7 @@ job	3
 artifact	3
 step	231	Narcheral	689	-	any
 hunt	103	Marchelute	17199566
+call	qm2	1	-	-	7704+0	You sense a foul presence.	-
 gift	1096x1
 step	231	Narcheral	690	1096x1	any
 quest	2	66	The Three Magi	40	-	-	0	2	20	-	-	-
@@ -2048,6 +2067,7 @@ step	234	Phara	154	-	any
 step	234	Deidogg	160	-	any
 step	234	Deidogg	161	-	any
 hunt	143	Ni'Ghu_Nestfender	17363318
+call	qm_talekeeper	1	-	-	6403+0	You are suddenly overcome with a sense of foreboding...	-
 gift	1101x1
 step	234	Deidogg	162	1101x1	any
 step	234	Deidogg	164	1099x1	any
@@ -2061,6 +2081,7 @@ step	234	Deidogg	172	4394x1	any
 hunt	127	Picklix_Longindex	17297446
 hunt	127	Moxnix_Nightgoggle	17297447
 hunt	127	Doglix_Muttsnout	17297448
+call	qm_talekeeper	3	-	-	7310+0	You hear a noise behind you.	-
 arrive	126	100
 quest	1	52	The First Meeting	50	-	1:51	0	1	40	-	-	-
 job	2
@@ -2069,6 +2090,7 @@ step	236	Oggbi	233	-	any
 arrive	204	16
 hunt	149	Bilopdop	17387967
 hunt	149	Deloknok	17387968
+call	Hide_Flap_2	2	-	-	7449+0	You must get closer to search the tent.	-
 step	149	Hide_Flap_2	108	-	any
 step	236	Oggbi	234	-	any
 quest	1	53	True Strength	50	-	1:52	0	1	60	219	-	-
@@ -2119,6 +2141,7 @@ step	204	Dry_Fountain	17	1093x1	any
 step	230	Sharzalion	66	-	any
 step	230	Daggao	72	-	any
 hunt	200	Guardian_Statue	17596643
+call	Oaken_Box	1	-	-	-	-	-
 gift	1094x1
 step	200	Oaken_Box	14	1094x1	any
 arrive	231	49
@@ -2143,6 +2166,7 @@ step	237	Raibaht	751	-	any
 step	237	Mighty Fist	752	-	any
 step	238	Cochal-Monchal	697	-	any
 hunt	145	Vaa_Huja_the_Erudite	17371579
+call	qm1	1	-	-	6403+0	You are suddenly overcome with a sense of foreboding...	-
 step	145	qm1	-	-	any
 step	237	Raibaht	755	-	any
 quest	1	58	Dark Puppet	50	-	1:57	0	1	40	-	-	-
@@ -2151,20 +2175,25 @@ artifact	8	6
 step	237	Cid	760	-	any
 arrive	193	10
 hunt	193	Gerwitz's_Axe	17568135
+call	qm4	1	-	-	7412+0	You sense a foul presence.	-
 hunt	193	Gerwitz's_Sword	17568136
+call	qm5	1	-	-	7412+0	You sense a foul presence.	-
 hunt	193	Gerwitz's_Soul	17568137
+call	qm6	1	-	-	7412+0	You sense a foul presence.	-
 arrive	102	122
 quest	1	59	Blade of Evil	50	-	1:58	0	1	60	198	-	-
 job	8
 artifact	8	2
 arrive	147	122
 hunt	157	Gerwitz's_Scythe	17420629
+call	qm1	1	-	-	7328+0	You sense a foul presence.	-
 step	157	qm1	14	-	any
 quest	5	140	The Sacred Katana	40	-	5:129	0	5	20	-	-	-
 job	12
 artifact	12
 step	252	Jaucribaix	139	-	any
 hunt	121	Isonade	17273285
+call	qm3	1	-	-	6403+0	You are suddenly overcome with a sense of foreboding...	-
 step	121	qm3	-	-	any
 step	252	Jaucribaix	141	-	any
 quest	5	141	Yomi Okuri	50	-	5:140	0	5	40	-	-	-
@@ -2187,6 +2216,7 @@ job	7
 artifact	7
 step	231	Ailbeche	45	-	any
 hunt	193	Polevik	17568134
+call	Stalagmite	1	-	-	-	-	-
 step	193	Stalagmite	-	-	any
 step	231	Ailbeche	44	-	any
 quest	3	60	Wings of Gold	40	-	3:19	0	3	20	-	-	-
@@ -2211,6 +2241,7 @@ job	10
 artifact	10
 step	245	Mertaire	138	-	any
 hunt	166	Tros	17457309
+call	Waters_of_Oblivion	1	-	-	-	-	-
 step	166	Waters_of_Oblivion	8	-	any
 quest	6	21	Beginnings	40	-	6:5	0	-	0	-	-	-
 job	16
@@ -2227,6 +2258,7 @@ job	17
 artifact	17
 step	54	qm6	228	-	any
 hunt	198	Lost_Soul	17588706
+call	_5i0	1	-	-	-	-	-
 step	198	_5i0	66	-	any
 step	54	qm6	231	-	any
 step	50	Ratihb	772	-	any
@@ -2289,6 +2321,7 @@ step	236	Kagetora	261	-	any
 step	236	Ensetsu	262	-	any
 hunt	114	Tsuchigumo	17244524
 hunt	114	Tsuchigumo	17244525
+call	qm2	2	-	-	7664+0	You feel a hostile gaze upon you!	-
 step	114	qm2	-	-	any
 step	252	Ryoma	134	-	any
 quest	0	94	A Craftsmans Work	40	-	-	0	0	20	-	-	-
@@ -2296,6 +2329,7 @@ job	14
 artifact	14
 step	231	Miaux	73	-	any
 hunt	114	Decurio_I-III	17244523
+call	qm	1	-	-	7664+0	You feel a hostile gaze upon you!	-
 step	114	qm	-	-	any
 step	231	Miaux	70	-	any
 quest	0	95	Chasing Quotas	50	-	0:94	0	0	40	-	-	-
@@ -2308,6 +2342,7 @@ step	231	Miaux	67	-	any
 step	235	Ardea	264	-	any
 step	100	Esca	137	-	any
 hunt	105	Sturmtiger	17207696
+call	qm2	1	-	again	7427+0	You sense an evil presence.	-
 step	232	Ceraulian	15	-	any
 quest	6	27	The Wayward Automaton	40	-	-	0	-	0	-	-	-
 job	18
@@ -2315,6 +2350,7 @@ artifact	18
 step	50	Iruki-Waraki	774	-	any
 step	53	Dnegan	289	-	any
 hunt	79	Caedarva_Toad	17101145
+call	qm9	1	-	-	7572+0	A hideous beast emerges from the depths of the swamp!	-
 step	79	qm9	14	-	any
 step	50	Iruki-Waraki	776	-	any
 quest	6	28	Operation Teatime	50	-	6:27	0	-	0	-	-	-
@@ -2358,6 +2394,7 @@ artifact	10	6
 step	245	Bki Tbujhja	145	-	any
 step	245	Bki Tbujhja	151	-	any
 hunt	195	Yum_Kimil	17576264
+call	Sarcophagus	1	4154x1	-	6562+0	You are suddenly overcome with a sense of foreboding...	-
 step	195	Sarcophagus	46	-	any
 step	245	Bki Tbujhja	150	-	any
 quest	3	65	The Circle of Time	50	-	3:64	0	-	0	199	-	-
@@ -2370,6 +2407,7 @@ step	112	Perennial_Snow	2	-	any
 step	246	Imasuke	33	-	any
 step	233	Chalvatot	99	-	any
 hunt	150	Bugaboo	17391804
+call	Altar	1	-	-	-	-	-
 step	150	Altar	3	-	any
 step	233	Chalvatot	96	-	any
 quest	3	62	A New Dawn	50	-	3:61	0	-	0	196	-	-
@@ -2379,6 +2417,7 @@ step	245	_6t2	5	-	any
 step	244	Osker	146	-	any
 step	244	Osker	148	-	any
 hunt	195	Sturm	17576267
+call	Sarcophagus_1	1	-	-	-	-	-
 step	195	Sarcophagus_1	45	-	any
 quest	0	96	Knight Stalker	50	-	0:95	0	0	60	201	-	-
 job	14
@@ -2391,6 +2430,7 @@ step	230	Balasiel	63	-	any
 step	233	Rahal	110	-	any
 hunt	159	Cleuvarion_M_Resoaix	17428807
 hunt	159	Rompaulion_S_Citalle	17428808
+call	qm15	2	-	-	7445+1	Some sort of ceremony was performed here...	-
 step	159	qm15	67	-	any
 quest	5	144	Ill Take the Big Box	50	-	5:143	0	5	0	-	-	-
 job	13
@@ -2408,6 +2448,7 @@ step	252	Ryoma	136	-	any
 hunt	124	Kappa_Akuso	17285544
 hunt	124	Kappa_Bonze	17285545
 hunt	124	Kappa_Biwa	17285546
+call	qm3	3	-	-	7679+0	A chill runs down your spine...	-
 step	124	qm3	-	-	any
 step	252	Ryoma	137	-	any
 step	247	Leodarion	97	-	any
@@ -2419,6 +2460,7 @@ artifact	7	6
 step	231	Ailbeche	41	-	any
 step	230	Exoroche	50	-	any
 hunt	197	Dreadbug	17584425
+call	qm9	1	-	-	6593+0	You are suddenly overcome with a sense of foreboding...	-
 step	231	Ailbeche	15	-	any
 step	231	Ailbeche	47	-	any
 step	248	Zaldon	85	-	any
@@ -2472,9 +2514,11 @@ job	6
 artifact	6	2
 step	241	Nanaa_Mihgo	504	-	any
 hunt	120	Climbpix_Highrise	17269107
+call	qm2	1	-	-	7415+0	Something has come down from the tower!	-
 step	120	qm2	2	-	any
 step	245	Sniggnix	10023	-	any
 hunt	106	Gambilox_Wanderling	17211848
+call	qm2	1	-	-	7333+0	You sense an evil presence...	-
 step	106	qm2	200	-	any
 step	245	Sniggnix	10026	-	any
 step	241	Nanaa_Mihgo	508	-	any
@@ -2485,6 +2529,7 @@ step	241	Nanaa_Mihgo	512	-	any
 step	245	Yatniel	10029	-	any
 step	249	Hagain	10003	-	any
 hunt	200	Chandelier	17596533
+call	qm15	1	-	-	7305+5	The presence in the ceiling seems to have moved to the east.	-
 step	249	Hagain	10005	-	any
 step	200	qm6	50	-	any
 step	200	qm5	51	-	any
@@ -2631,6 +2676,7 @@ step	164	Rarcasmeault	9	-	any
 quest	4	64	A Hard Days Knight	0	-	-	2100	-	0	339	-	-
 step	26	Quelveuiat	119	-	any
 hunt	24	Splinterspine_Grukjuk	16875774
+call	qm_hard_days_knight	1	-	-	7736+0	Wait, you sense a murderous presence...!	-
 step	26	Quelveuiat	121	-	any
 quest	5	132	Stop Your Whining	10	5:4	-	0	5	75	261	-	-
 step	252	Washu	21	-	any
@@ -2817,6 +2863,7 @@ step	26	Frescheque	151	-	any
 step	26	Raminey	152	-	any
 step	26	Equette	153	-	any
 hunt	24	Blackbone_Frazdiz	16875775
+call	qm_bitter_past	1	-	-	6403+0	You are suddenly overcome with a sense of foreboding...	-
 step	24	qm_bitter_past	-	-	any
 step	26	Frescheque	154	-	any
 quest	5	193	The Missing Piece	10	4:4	-	0	-	0	-	-	-
@@ -2856,6 +2903,7 @@ step	238	Mashuu-Ajuu	475	4565x1	any
 quest	5	3	A Question of Taste	0	2:6	-	3000	-	0	-	-	-
 step	250	Etteh_Sulaej	44	-	any
 hunt	159	Trompe_L'Oeil	17428487
+call	Stone_Picture_Frame_QoT	1	-	-	-	-	-
 step	250	Etteh_Sulaej	47	-	any
 step	250	Etteh_Sulaej	50	-	any
 quest	1	10	Breaking Stones	0	1:2	-	400	1	30	-	-	-
@@ -2987,6 +3035,7 @@ step	239	Koru-Moru	214	-	any
 step	240	Tokaka	318	-	any
 step	239	Yoran-Oran	221	-	any
 hunt	198	Ichorous_Ire	17588225
+call	Fossil_Rock_9	1	-	-	7051+2	A large fossil has been excavated from here.	-
 gift	16511x1
 step	239	Koru-Moru	224	16511x1	any
 quest	2	15	Overnight Delivery	0	2:2	2:14	0	2	100	-	-	-
@@ -3155,6 +3204,7 @@ step	236	Raifa	278	-	any
 step	196	Degga	13	-	any
 hunt	196	Pudding	17580338
 hunt	196	Pudding	17580339
+call	qm5	2	-	-	-	-	-
 step	196	qm5	-	-	any
 step	196	Degga	16	-	any
 step	236	Raifa	282	-	any
@@ -3183,6 +3233,7 @@ step	26	Epinolle	232	-	any
 hunt	29	Spell_Spitter_Spilospok	16896152
 hunt	29	Chemical_Cook_Chemachiq	16896153
 hunt	29	Book_Browser_Bokabraq	16896154
+call	Spatial_Displacement_16	3	-	-	-	-	-
 step	26	Epinolle	234	-	any
 quest	4	7	Orlandos Antiques	0	2:2	-	600	2	10	-	-	-
 step	249	Orlando	101	-	any
@@ -3195,6 +3246,7 @@ hunt	147	Magnes_Quadav	17379784
 hunt	147	Nickel_Quadav	17379785
 hunt	147	Magnes_Quadav	17379786
 hunt	147	Nickel_Quadav	17379787
+call	GeFhu_Yagudoeye	4	-	-	7758+0	The Quadav are attacking!	-
 step	147	GeFhu_Yagudoeye	124	-	any
 step	11	Koblakiq	18	-	any
 quest	5	130	Black Market	0	-	-	1500	5	40	271	-	-
@@ -3213,6 +3265,7 @@ step	250	Hari_Pakhroib	71	-	any
 quest	5	149	An Undying Pledge	0	5:4	-	0	5	50	-	-	-
 step	252	Stray_Cloud	225	-	any
 hunt	176	Glyryvilu	17498566
+call	qm5	1	-	-	7549+0	Your body goes numb with dread!	-
 step	176	qm5	18	-	any
 step	252	Stray_Cloud	227	-	any
 quest	5	6	You Call That a Knife	0	2:6	-	7200	2	75	273	-	-
@@ -3327,6 +3380,7 @@ step	241	Kuoh_Rhel	239	-	any
 quest	2	92	One Good Deed	0	2:5	-	3200	-	0	343	-	432
 step	240	Chipmy-Popmy	594	-	any
 hunt	4	Peerifool	16793711
+call	qm_deed	1	-	-	7439+0	You are not alone!	-
 step	4	qm_deed	34	-	any
 step	240	Chipmy-Popmy	595	-	any	0,614
 arrive	8	8
@@ -3348,12 +3402,14 @@ step	26	Chemioue	512	-	any
 step	26	Parelbriaux	513	-	any
 step	26	Ondieulix	514	-	any
 hunt	24	Baumesel	16875777
+call	qm_baumesel	1	-	-	7739+0	You sense a spine-chilling presence!	-
 step	24	qm_baumesel	115	-	any
 step	26	Ondieulix	516	-	any
 quest	4	67	The Call of the Sea	0	-	-	0	-	0	-	-	-
 step	26	Equette	170	-	any
 step	26	Anteurephiaux	172	-	any
 hunt	25	Bloody_Coffin	16879896
+call	qm_bloody_coffin	1	-	-	7575+0	You sense the foul stench of death...	-
 step	25	qm_bloody_coffin	-	-	any
 step	26	Anteurephiaux	173	-	any
 step	26	Equette	174	-	any
@@ -3388,6 +3444,7 @@ quest	0	97	Eco Warrior	0	0:1	-	5000	0	80	290	-	-
 step	230	Norejaie	677	-	any
 step	193	Rojaireaut	51	-	any
 hunt	193	Necroplasm	17568138
+call	qm7	1	-	-	-	-	-
 step	193	qm7	-	-	any
 step	193	Rojaireaut	54	-	any
 step	230	Norejaie	681	-	any
@@ -3701,6 +3758,7 @@ step	230	Moogle	30016	-	any
 quest	5	4	Everyones Grudging	0	2:7	5:3	11000	-	0	258	-	-
 step	250	Jakoh_Wahcondalo	107	-	any	0,1139
 hunt	160	Rancor_Torch	17432582
+call	_4ge	1	-	-	7227+0	The flames of rancor have transformed into a monster!	-
 step	250	Jakoh_Wahcondalo	110	-	any	0,1139
 quest	5	138	Like a Shining Subligar	0	5:3	-	0	5	100	266	4955	-
 step	252	Heiji	123	-	any
@@ -3980,6 +4038,7 @@ step	11	Koblakiq	20	-	any	0,1653
 step	11	Koblakiq	22	1653x1	any
 step	11	Koblakiq	24	-	any
 hunt	161	Marquis_Andrealphus	17436966
+call	qm2	1	-	-	6562+0	You are suddenly overcome with a sense of foreboding...	-
 step	161	qm2	-	-	any
 step	11	Koblakiq	26	-	any
 quest	4	21	The Gift	0	-	4:17 4:8	0	4	30	179	-	-
@@ -4030,6 +4089,7 @@ step	109	Outpost_Gate	21	-	any	0,1685
 step	109	Outpost_Gate	22	1685x3	any
 step	234	Wobke	247	-	any	0,1685
 hunt	105	Badshah	17207699
+call	qm_chocobotale	1	-	-	7620+0	You are being attacked!	-
 step	105	qm_chocobotale	-	-	any
 step	244	Nevela	10017	-	any
 quest	0	110	Spice Gals	0	-	-	0	0	40	-	-	-
@@ -4045,6 +4105,7 @@ quest	4	75	Elderly Pursuits	0	-	4:73	0	-	0	-	-	-
 step	26	Despachiaire	517	-	any
 step	230	Rouva	747	-	any
 hunt	2	Para	16785716
+call	qm_para	1	-	-	7469+0	You are overwhelmed by the putrid stench of decay!	-
 step	2	qm_para	-	-	any
 step	230	Rouva	748	-	any
 step	26	Despachiaire	518	-	any
@@ -4694,6 +4755,7 @@ step	230	Deraquien	87	-	any
 step	230	Phillone	78	-	any
 step	230	Deraquien	38	-	any
 hunt	104	Giollemitte_B_Feroun	17203666
+call	qm1	1	-	-	8010+0	A sense of foreboding fills the air...	-
 step	104	qm1	18	-	any
 step	230	Phillone	21	-	any
 step	102	Narvecaint	1	-	any

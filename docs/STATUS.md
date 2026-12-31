@@ -1221,8 +1221,8 @@ reference install.
 
 Fame and a quest log are kept, and residents' lines follow
 them. 526 quests are carried (the count grows as the reference's scripts
-are turned into step lists, each with its monsters standing while wanted
-and unsupplied rewards left out; ten of Abyssea's twenty carried quests
+are turned into step lists, each with its monsters called at their ??? or
+standing while wanted, and unsupplied rewards left out; ten of Abyssea's twenty carried quests
 are counted, the other ten cannot be completed yet: see Story; the
 Assault promotion tests are not counted here). Of them, 395 are full
 quests and 131 are minimal ones: only an accepting scene and an item
@@ -1292,9 +1292,7 @@ item asked for is always the Dangruf Stone, taken at its spot in the
 wadi) and Dragoon (The Holy Crest: its battlefield is not entered; the
 battlefield's dragon stands in Ghelsba Outpost while wanted) and
 Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
-own weather, and each colour's scene plays without its count). They are simplified: a quest's monster stands at its
-spot while it is wanted instead of being called there, the Ninja quest
-has one leech where the original has three, there are no waits (the
+own weather, and each colour's scene plays without its count). They are simplified: there are no waits (the
 chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
 Die (the engine has no such items), the key items passed along inside a
 quest are not kept, the automaton's chosen name is not applied, and one
@@ -1309,12 +1307,24 @@ chain (a stand-in item, not the original's) once that chain's level and
 other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
 Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
 Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
-without its coffer's key. Of the advanced jobs, these pay from the
+without its coffer's key. In 44 quests the ??? or other object that calls
+the monsters in the original does so here (`call` rows): examining it
+brings them up, together where they come together, and Ayame and Kaede's
+coral and Chasing Quotas' legacy are found by examining it once more. The
+tracker names the object, its area and its map square. An object
+that hangs over the floor or stands where there is none (a lamp, a well, a
+door) is met at the floor beside or under it (ENGINE). What is called
+goes when you leave the area and can be called again. Still simpler than
+the original: seven calls bring one monster where the original brings two
+to six (Blade of Evil, The Requiem, A New Dawn, A Bitter Past, One Good
+Deed, A Chocobo's Tale and A Timely Visit), and the hours and weathers
+some ask for are not kept. Of the advanced jobs, these pay from the
 job's own set the same way: all three of every advanced job from Paladin to
 Scholar (Puppetmaster's set pays by quest once the starter automaton is
 owned; Scholar's first, On Sabbatical, is carried without its schema, and
-its set has no weapon). Where a quest's
-monster was called by trading an item, it stands while wanted instead.
+its set has no weapon). Of the calls that take an item, two ask for it (a pickaxe held for Ghosts
+of the Past, a flask of holy water for The Requiem); the others, whose
+items the engine does not sell, are only examined.
 Where a quest ends in a battlefield, one of the battlefield's monsters
 stands while wanted outside it: a Gaki by Waughroon Shrine's Burning
 Circle, an Immortal Flan and Valkeng (on his own automaton body) where
