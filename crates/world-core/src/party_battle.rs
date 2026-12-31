@@ -1740,8 +1740,10 @@ impl State {
         })
     }
     /// re823: restore the bound seats' HP and MP from TRU1 (after
-    /// [`Self::bind_seats`]), within their caps.
-    pub fn restore_seat_resources(&mut self, r: crate::trust::Resources) -> Result<(), String> {
+    /// [`Self::bind_seats`]), within their caps. `true` when a value stood
+    /// above today's maximum and came down to it ([`Self::lower_to_caps`]).
+    pub fn restore_seat_resources(&mut self, r: crate::trust::Resources) -> Result<bool, String> {
+        let mut lowered = false;
         for m in Member::ALL {
             let i = index(m);
             if !self.seats[i].bound() {
@@ -1749,13 +1751,39 @@ impl State {
             }
             let cap = self.member_caps(m);
             let (hp, mp) = r[i];
-            if hp > cap.hp || mp > cap.mp || (hp == 0) != (self.actors[i].hp == 0) {
+            if hp.max(mp) > crate::resources::MAX_RESOURCE || (hp == 0) != (self.actors[i].hp == 0)
+            {
                 return Err("Alter-ego resources exceed their caps".into());
             }
-            self.actors[i].hp = hp;
-            self.actors[i].mp = mp;
+            lowered |= hp > cap.hp || mp > cap.mp;
+            self.actors[i].hp = hp.min(cap.hp);
+            self.actors[i].mp = mp.min(cap.mp);
         }
-        Ok(())
+        Ok(lowered)
+    }
+    /// Every seat's HP and MP.
+    pub fn resources(&self) -> crate::trust::Resources {
+        self.actors.map(|a| (a.hp, a.mp))
+    }
+    /// Every seat's HP and MP as the bytes of a record ([`Self::encode`])
+    /// hold them, whatever today's maximums are.
+    pub fn recorded_resources(b: &[u8; RECORD_SIZE]) -> crate::trust::Resources {
+        let n = |at: usize| u16::from_le_bytes([b[at], b[at + 1]]);
+        std::array::from_fn(|i| (n(32 + i * 52), n(34 + i * 52)))
+    }
+    /// A record keeps HP and MP that were within the maximums of the build
+    /// that wrote it. A maximum may be another one today (a trait's or a
+    /// job's numbers were corrected), and that is no reason to refuse the
+    /// file: what stands above it comes down to it.
+    fn lower_to_caps(&mut self) {
+        for m in Member::ALL {
+            let cap = self.member_caps(m);
+            let a = &mut self.actors[index(m)];
+            if a.hp.max(a.mp) <= crate::resources::MAX_RESOURCE {
+                a.hp = a.hp.min(cap.hp);
+                a.mp = a.mp.min(cap.mp);
+            }
+        }
     }
     /// re823: this tick's gambit choices (consumed by the next tick).
     pub fn set_plans(&mut self, plans: [Option<crate::gambit::Choice>; 6]) {
@@ -4808,6 +4836,9 @@ impl State {
         }
         if let Some(b) = toolkit {
             s.restore_toolkit(b)?;
+        }
+        if (1..=crate::post75::MAX_LEVEL).contains(&s.level) {
+            s.lower_to_caps();
         }
         s.validate(c, round)?;
         Ok(s)

@@ -19864,6 +19864,9 @@ mod kazham_combined_tests {
 }
 
 #[cfg(test)]
+#[path = "companion_caps_save_tests.rs"]
+mod companion_caps_save_tests;
+#[cfg(test)]
 #[path = "expansion_job_save_tests.rs"]
 mod expansion_job_save_tests;
 #[cfg(test)]
