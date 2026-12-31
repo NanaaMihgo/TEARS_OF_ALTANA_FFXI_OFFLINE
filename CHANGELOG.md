@@ -60,6 +60,20 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
 - Monsters no longer hang at the top of a cliff: they come down to you,
   floating ones also come up, and one that cannot reach you goes home.
 - Alter egos recover HP and MP properly while you rest out of combat.
+- Job abilities and traits work as soon as you reach their level. There is
+  nothing to adopt, and existing characters get them at once: Black Mages have
+  Elemental Seal at 15, main Red Mages Composure at 50.
+- The support job's traits count. Only the higher tier applies; they never add
+  up. The Traits tab is a clean list whose text wraps.
+- Support jobs can use songs, dances, rolls, ninjutsu, blue magic, stratagems
+  and many more abilities.
+- Many abilities recharge faster, as in the original; the two-hour abilities
+  now take one hour. Seventeen new abilities between levels 77 and 96.
+- Resist traits can now stop a status completely.
+- Brazen Rush and the double and triple attack bonuses from merits, rolls and
+  Ifrit's favor work without matching gear.
+- Fixed: after winning the Puppetmaster trial, you could not leave or save if
+  you waited a few seconds.
 
 **New in rc26.**
 
