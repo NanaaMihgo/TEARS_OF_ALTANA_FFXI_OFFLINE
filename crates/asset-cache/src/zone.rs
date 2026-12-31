@@ -1403,6 +1403,7 @@ mod tests {
                 triangles: vec![[0, 1, 2], [0, 3, 1]],
                 triangle_normals: vec![0, 0],
                 kinds: vec![0; 2],
+                section: None,
             }],
         };
         let mut mesh = MeshData::new();
@@ -1513,6 +1514,7 @@ mod tests {
                 triangles: vec![[0, 1, 2]],
                 triangle_normals: vec![0],
                 kinds: vec![0],
+                section: None,
             }],
         };
         let mut mesh = MeshData::new();
@@ -1557,6 +1559,7 @@ mod tests {
             },
             triangle_normals: vec![0, 0],
             kinds: vec![0; 2],
+            section: None,
         };
         let terrain = mzb::MzbTerrain {
             blocks: vec![block(0., false), block(1.6, true)],

@@ -485,8 +485,15 @@ around the player (authored from the area's collision, not the
 client's map images), and a large one of the whole area. Both carry the
 original maps' squares (`world_core::map_grid`, `content/map-grids.tsv`:
 where the client places each map; 97 of 108 people of seven zones stand in
-the square BG-Wiki gives, most of the others one beside it). In a zone of several
-maps no square is shown where those maps disagree. The large one opens with
+the square BG-Wiki gives, most of the others one beside it). A zone of several
+maps (90 areas; Korroloka Tunnel has five) shows one at a time:
+the round map only the floors of the map you are on, with its number before
+the square ("Map 5 K-8"), and the large one that map first, with arrows (or
+the wheel) to the others. A place the original has no map of (parts of
+Pso'Xja, the Colosseum and others) shows the ground without squares. Which map a place is on is read from the number
+each collision piece of the area's file carries, made into boxes once
+(`content/map-sections.tsv`, the `map_sections` example), so a build made
+before needs no new bake. The large one opens with
 M, `/map`, (ENGINE-AUTHORED; Shift+F2 or a click on the round one), in its own trim, with the party's members marked
 in light blue (an engine colour). Beside it a Wide Scan list (`/widescan`,
 `world_core::wide_scan`) names who is around with LandSandBoat's ranges and

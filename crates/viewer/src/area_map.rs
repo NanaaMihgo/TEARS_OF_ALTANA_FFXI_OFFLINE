@@ -11,10 +11,12 @@
 //! ENGINE-AUTHORED: it is drawn from the area's own walkable ground, like
 //! the round map ([`crate::modern_hud::MinimapCache`]), not from the
 //! original's map pictures. Its frame and squares (A-P across, 1-16 down) are
-//! the original map's (`world_core::map_grid`). Where those are not known (a
-//! place on two of a zone's maps) it shows the walkable ground without squares.
+//! the original map's (`world_core::map_grid`). A zone of several maps shows
+//! one at a time, the player's own first; the arrows at its top turn to the
+//! others. On none of the zone's maps it shows the walkable ground without
+//! squares.
 use crate::local_map::Exit;
-use crate::modern_hud::View as MapView;
+use crate::modern_hud::{Section, View as MapView};
 use crate::play::PlayState;
 use glam::{Vec2, Vec3};
 use renderer::overlay::OverlayRenderer;
@@ -81,8 +83,11 @@ struct Shown {
     /// The squares are the original map's; without them none are drawn.
     lettered: bool,
     title: String,
+    /// The map shown of the zone's several: "Map 5 / 5".
+    maps: Option<String>,
     marks: Vec<Mark>,
-    player: (f32, f32),
+    /// `None` while another map than the player's is shown.
+    player: Option<(f32, f32)>,
     heading: f32,
     scan: Option<Scan>,
 }
@@ -118,6 +123,8 @@ pub enum Click {
     Follow(u32),
     /// The list's page arrows.
     Page(i32),
+    /// The zone's next or last map.
+    Map(i32),
 }
 
 /// How often the open list looks around again.
@@ -145,6 +152,10 @@ pub struct AreaMap {
     world: Option<((u16, usize), Option<Ground>)>,
     /// The squares' frame, when the ground shown is the original map's.
     grid: Option<world_core::map_grid::Grid>,
+    /// The map shown of a zone of several, and the one the player was on
+    /// when it was chosen (walking onto another turns to that).
+    section: Option<Section>,
+    stood: Option<Section>,
     heights: Vec<Option<f32>>,
     shown: Option<Shown>,
     bounds: Option<(f32, f32, f32, f32)>,
@@ -166,6 +177,8 @@ impl AreaMap {
             face: Face::from_bytes(font)?,
             world: None,
             grid: None,
+            section: None,
+            stood: None,
             heights: Vec::new(),
             shown: None,
             bounds: None,
@@ -189,9 +202,22 @@ impl AreaMap {
             return Ok(());
         }
         let world = (view.zone, state.collision.triangle_count());
-        let grid = crate::modern_hud::squares_here(state);
-        if self.world.map(|w| w.0) != Some(world) || self.grid != grid {
+        let here = crate::modern_hud::section_here(state);
+        let turned = here.is_some() && self.stood != here
+            || self.section.is_some_and(|s| s.zone != view.zone);
+        let section = if turned || self.section.is_none() {
+            self.stood = here;
+            here
+        } else {
+            self.section
+        };
+        let grid = match section {
+            Some(s) => shown_map(s).map(|m| m.grid),
+            None => crate::modern_hud::squares_here(state),
+        };
+        if self.world.map(|w| w.0) != Some(world) || self.grid != grid || self.section != section {
             self.grid = grid;
+            self.section = section;
             let square = grid.map(|g| g.frame()).or_else(|| {
                 state
                     .collision
@@ -285,8 +311,12 @@ impl AreaMap {
                 let (x, y) = (cell_centre(col), cell_centre(row));
                 // East is right and north up, as `geography::map_offset`.
                 let p = centre + Vec2::new(x, -y) * span / 2.;
-                self.heights
-                    .push(world.ground(p, f32::INFINITY).map(|hit| hit.height));
+                self.heights.push(crate::modern_hud::drawn_ground(
+                    world,
+                    self.section,
+                    p,
+                    f32::INFINITY,
+                ));
             }
         }
     }
@@ -305,7 +335,11 @@ impl AreaMap {
         let place = |at: Vec3| {
             let (x, y) = map.project(p, at);
             let snap = |v: f32| (v * 1000.).round() / 1000.;
-            (at.is_finite() && x.abs() <= 1. && y.abs() <= 1.).then(|| (snap(x), snap(y)))
+            (at.is_finite()
+                && x.abs() <= 1.
+                && y.abs() <= 1.
+                && self.section.is_none_or(|s| s.holds(at)))
+            .then(|| (snap(x), snap(y)))
         };
         let mut marks = Vec::new();
         for exit in view.exits {
@@ -370,21 +404,28 @@ impl AreaMap {
         }
         // Goals last, over the others.
         marks.sort_by_key(|m| m.kind == MarkKind::Goal);
-        let player = map.project(p, p);
-        let player = (player.0.clamp(-1., 1.), player.1.clamp(-1., 1.));
-        let snap = |v: f32| (v * 1000.).round() / 1000.;
+        let own = self.section.is_none() || self.section == self.stood;
+        let player = own.then(|| {
+            let (x, y) = map.project(p, p);
+            let snap = |v: f32| (v.clamp(-1., 1.) * 1000.).round() / 1000.;
+            (snap(x), snap(y))
+        });
         Shown {
             modern: view.modern,
             edge: edge(view.screen, view.dpi, scan.is_some()),
             rows: self.heights.len() / CELLS,
             band: (p.y / 4.).floor() as i32,
             lettered: self.grid.is_some(),
-            title: match self.grid.and_then(|g| g.square(p)) {
+            title: match self.grid.filter(|_| own).and_then(|g| g.square(p)) {
                 Some(at) => format!("{} ({at})", view.name),
                 None => view.name.to_owned(),
             },
+            maps: self.section.and_then(|s| {
+                let count = world_core::map_grid::maps(s.zone).len();
+                Some(format!("Map {} / {count}", shown_map(s)?.number))
+            }),
             marks,
-            player: (snap(player.0), snap(player.1)),
+            player,
             heading: (state.player.heading * 30.).round() / 30.,
             scan,
         }
@@ -403,6 +444,24 @@ impl AreaMap {
     pub fn turn_page(&mut self, by: i32) {
         self.page = self.page.saturating_add_signed(by as isize);
     }
+    /// The zone's map `by` on from the one shown, round again at the end.
+    pub fn turn_map(&mut self, by: i32) {
+        let Some(shown) = self.section else {
+            return;
+        };
+        let mut maps: Vec<_> = world_core::map_grid::maps(shown.zone).iter().collect();
+        maps.sort_by_key(|m| m.number);
+        let at = maps.iter().position(|m| m.section == shown.map);
+        let next = (at.unwrap_or(0) as i32 + by).rem_euclid(maps.len().max(1) as i32);
+        if let Some(map) = maps.get(next as usize) {
+            self.section = Some(Section {
+                map: map.section,
+                ..shown
+            });
+            // Sampled again at the next frame.
+            self.world = None;
+        }
+    }
     /// Whether the Wide Scan list is at `point` (its wheel turns the page).
     pub fn over_scan(&self, point: (f32, f32)) -> bool {
         let list = self.shown.as_ref().filter(|s| s.scan.is_some());
@@ -413,6 +472,12 @@ impl AreaMap {
     pub fn overlay(&self) -> Option<&OverlayRenderer> {
         self.bounds.map(|_| &self.overlay)
     }
+}
+
+fn shown_map(section: Section) -> Option<&'static world_core::map_grid::Map> {
+    world_core::map_grid::maps(section.zone)
+        .iter()
+        .find(|m| m.section == section.map)
 }
 
 fn inside(rect: Option<(f32, f32, f32, f32)>, point: (f32, f32)) -> bool {
@@ -464,6 +529,13 @@ fn scan_box(width: u32, s: f32) -> R {
     let close = close_box(width, s);
     R::new(close.x - 88. * s, close.y, 80. * s, close.h)
 }
+/// The arrows to the zone's other maps, left of the Wide Scan button with
+/// the map's number between them.
+fn map_box(width: u32, s: f32, next: bool) -> R {
+    let scan = scan_box(width, s);
+    let x = scan.x - if next { 24. } else { 116. } * s;
+    R::new(x, scan.y, 18. * s, scan.h)
+}
 /// The list's width, row height and first row, in trimmings.
 const LIST_WIDTH: f32 = 226.;
 const LIST_ROW: f32 = 16.;
@@ -494,6 +566,10 @@ fn buttons(shown: &Shown) -> Vec<(R, Click)> {
         (close_box(width, s), Click::Close),
         (scan_box(width, s), Click::Scan),
     ];
+    if shown.maps.is_some() {
+        out.push((map_box(width, s, false), Click::Map(-1)));
+        out.push((map_box(width, s, true), Click::Map(1)));
+    }
     if let Some(scan) = &shown.scan {
         out.extend(
             scan.rows
@@ -680,25 +756,44 @@ fn draw(face: &Face, heights: &[Option<f32>], shown: &Shown, span: f32) -> Canva
         }
     }
     // The player's arrow.
-    let (px, py) = at(shown.player);
-    let (sin, cos) = shown.heading.sin_cos();
-    let turn = |(x, y): (f32, f32)| (px + (x * cos - y * sin) * s, py + (x * sin + y * cos) * s);
-    triangle(c, [(0., -13.), (9., 9.), (-9., 9.)].map(turn), dark, 1.);
-    triangle(
-        c,
-        [(0., -10.), (6.5, 6.5), (0., 3.)].map(turn),
-        [214, 244, 255, 255],
-        1.,
-    );
-    triangle(
-        c,
-        [(0., -10.), (0., 3.), (-6.5, 6.5)].map(turn),
-        [55, 205, 255, 255],
-        1.,
-    );
+    if let Some((px, py)) = shown.player.map(at) {
+        let (sin, cos) = shown.heading.sin_cos();
+        let turn =
+            |(x, y): (f32, f32)| (px + (x * cos - y * sin) * s, py + (x * sin + y * cos) * s);
+        triangle(c, [(0., -13.), (9., 9.), (-9., 9.)].map(turn), dark, 1.);
+        triangle(
+            c,
+            [(0., -10.), (6.5, 6.5), (0., 3.)].map(turn),
+            [214, 244, 255, 255],
+            1.,
+        );
+        triangle(
+            c,
+            [(0., -10.), (0., 3.), (-6.5, 6.5)].map(turn),
+            [55, 205, 255, 255],
+            1.,
+        );
+    }
     // Title, Wide Scan button, close cross and key.
     let b = scan_box(width, s);
-    let title = fitted(face, &shown.title, 16. * s, b.x - 20. * s);
+    let room = match &shown.maps {
+        Some(maps) => {
+            let (back, next) = (map_box(width, s, false), map_box(width, s, true));
+            for (b, sign) in [(back, "<"), (next, ">")] {
+                stroke_round(c, b, 2. * s, s.max(1.), with_alpha(label, 220));
+                let w = face.scaled(size).width(sign);
+                let at = (b.x + (b.w - w) / 2., b.y + b.h / 2. + size * 0.36);
+                text(c, face, sign, at, size, label);
+            }
+            let w = face.scaled(size).width(maps);
+            let x = (back.x + back.w + next.x - w) / 2.;
+            let y = back.y + back.h / 2. + size * 0.36;
+            text(c, face, maps, (x, y), size, label);
+            back.x
+        }
+        None => b.x,
+    };
+    let title = fitted(face, &shown.title, 16. * s, room - 20. * s);
     text(c, face, &title, (12. * s, 20. * s), 16. * s, label);
     if shown.scan.is_some() {
         let lit = with_alpha(label, 70);
@@ -902,6 +997,7 @@ mod tests {
                     band: 0,
                     lettered: true,
                     title: "Fixture (H-8)".into(),
+                    maps: modern.then(|| "Map 12 / 18".into()),
                     marks: vec![
                         Mark {
                             at: (0.98, 0.98),
@@ -914,7 +1010,7 @@ mod tests {
                             kind: MarkKind::Goal,
                         },
                     ],
-                    player: (0.2, 0.2),
+                    player: scan.then_some((0.2, 0.2)),
                     heading: 1.,
                 };
                 let (w, h) = window(shown.edge, scan);

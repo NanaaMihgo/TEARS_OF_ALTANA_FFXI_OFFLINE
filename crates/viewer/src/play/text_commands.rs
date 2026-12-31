@@ -91,12 +91,10 @@ impl PlayState {
                 let zone = world_core::quest_guide::here(self)?;
                 let name = world_core::warp_network::zone_label(zone);
                 let at = self.player.position;
-                Some(
-                    match world_core::map_grid::grid(zone, at).and_then(|g| g.square(at)) {
-                        Some(square) => format!("{name} ({square})"),
-                        None => name,
-                    },
-                )
+                Some(match world_core::map_grid::place(zone, at) {
+                    Some(square) => format!("{name} ({square})"),
+                    None => name,
+                })
             }
             other => match macros::token(other)? {
                 Token::Default | Token::Sub | Token::SubNpc | Token::SubParty => None,
