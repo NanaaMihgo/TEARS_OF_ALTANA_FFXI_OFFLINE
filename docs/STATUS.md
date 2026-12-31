@@ -1936,6 +1936,11 @@ ten). Clear Mind (main or support job, or set blue magic up to rank IV) adds
 Healer's Roll adds to every pulse, and worn "MP recovered while healing" a
 fifth of its value.
 
+Alter egos recover with every pulse of the character's rest out of combat, HP
+and MP, all of them: what the pulse gives the character, and at least a
+thirtieth of their own maximum (ENGINE: LandSandBoat's twentieth every three
+seconds, at the engine's pulse). The rest goes on until they are whole too.
+
 A rest can begin during a fight: the weapon is put away, and a hit that lands
 ends the rest.
 
