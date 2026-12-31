@@ -854,13 +854,14 @@ pub const HP_COLOURS: [[u8; 3]; 4] = [
     [254, 192, 128],
     [254, 128, 128],
 ];
-/// The `hpcol` entry for an HP percent: < 25 red, 25..49 orange, 50..74
-/// yellow, >= 75 white.
+/// The `hpcol` entry for an HP percent: 25 or less red, 26 to 50 orange, 51 to
+/// 75 yellow, above white. The original's steps lie one percent lower; ENGINE:
+/// these are the ones the undead's nose for low HP goes by.
 pub fn hp_colour_index(percent: i32) -> usize {
     match percent {
-        ..25 => 3,
-        25..50 => 2,
-        50..75 => 1,
+        ..=25 => 3,
+        26..=50 => 2,
+        51..=75 => 1,
         _ => 0,
     }
 }
@@ -1961,15 +1962,15 @@ mod gauge_tests {
     use super::*;
 
     #[test]
-    fn hp_numbers_take_the_original_thresholds() {
+    fn hp_numbers_change_at_three_quarters_half_and_one_quarter() {
         for (p, i) in [
             (0, 3),
-            (24, 3),
-            (25, 2),
-            (49, 2),
-            (50, 1),
-            (74, 1),
-            (75, 0),
+            (25, 3),
+            (26, 2),
+            (50, 2),
+            (51, 1),
+            (75, 1),
+            (76, 0),
             (100, 0),
         ] {
             assert_eq!(hp_colour_index(p), i, "{p}%");

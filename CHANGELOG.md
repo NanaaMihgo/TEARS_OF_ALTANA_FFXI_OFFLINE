@@ -28,7 +28,19 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25).
+
+**New in rc27.**
+
+- The HP number turns yellow, orange (50 % and less) and red (25 % and less),
+  and the undead smell low HP from 8, 18 and 20 yalms at the same steps.
+- Esc clears the target when you are neither fighting nor locked on to it;
+  the next press opens the game menu.
+- A training regime (Fields and Grounds of Valor) begins again by itself when
+  it is finished; the book can turn that off. The Records of Eminence
+  objective of the day repeats too, and its line says what it is.
+- Rings and other enchanted equipment show the charges they have left and
+  when they are ready.
 
 **New in rc26.**
 

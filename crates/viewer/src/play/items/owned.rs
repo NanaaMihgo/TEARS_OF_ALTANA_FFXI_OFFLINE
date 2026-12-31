@@ -454,10 +454,17 @@ impl PlayState {
             selected,
             top,
             stage,
-            info: selected_item.map(|i| ItemInfo {
-                item: Some(i.item_id()),
-                label,
-                lines: details,
+            info: selected_item.map(|i| {
+                let note = self.enchantment_note(i.item_id() as u16);
+                ItemInfo {
+                    item: Some(i.item_id()),
+                    label,
+                    lines: details
+                        .into_iter()
+                        .filter(|l| Some(l) != note.as_ref())
+                        .collect(),
+                    note,
+                }
             }),
             slots: Vec::new(),
             slot: 1,

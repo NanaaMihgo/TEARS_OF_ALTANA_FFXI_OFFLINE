@@ -489,10 +489,7 @@ impl Painter<'_> {
                 let owned = info
                     .item
                     .and_then(|id| self.art.items.and_then(|a| a.get(id)));
-                match owned {
-                    Some(e) => crate::items::help_lines(e),
-                    None => info.lines.clone(),
-                }
+                info.help(owned)
             }
             None => vec!["Nothing equipped here.".into()],
         };
@@ -657,7 +654,8 @@ impl Painter<'_> {
             } else {
                 format!("{v}/{max}")
             };
-            self.text_right(&t, cx + cw, gy + 4., 14., TEXT, false);
+            let ink = if i == 0 { hp_ink(v, max, TEXT) } else { TEXT };
+            self.text_right(&t, cx + cw, gy + 4., 14., ink, false);
         }
         if let Some((xp, need)) = model.exp {
             self.text("EXP", cx, y + 182., 13., TEXT_GOLD, true);
@@ -1965,7 +1963,12 @@ impl Painter<'_> {
                 let gx = x + 270. + j as f32 * 170.;
                 let label = if j == 0 { "HP" } else { "MP" };
                 self.text(label, gx, ry + 15., 11., TEXT_GOLD, true);
-                self.text_right(&format!("{v}/{max}"), gx + 150., ry + 15., 13., TEXT, false);
+                let ink = if j == 0 {
+                    hp_ink(v.into(), max.into(), TEXT)
+                } else {
+                    TEXT
+                };
+                self.text_right(&format!("{v}/{max}"), gx + 150., ry + 15., 13., ink, false);
                 let r = self.r(gx, ry + 21., 150., 5.);
                 gauge(self.canvas(), r, v.into(), max.into(), rgb, s);
             }

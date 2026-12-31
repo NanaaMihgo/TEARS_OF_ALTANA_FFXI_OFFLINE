@@ -181,6 +181,7 @@ fn item_view(screen: ui::field::ItemScreen) -> ui::field::ItemView {
         top: 0,
         stage: ui::field::ItemStage::Browse,
         info: Some(ui::field::ItemInfo {
+            note: None,
             item: None,
             label: "Ether".into(),
             // re841: owned item text with element icons (version-2 items).

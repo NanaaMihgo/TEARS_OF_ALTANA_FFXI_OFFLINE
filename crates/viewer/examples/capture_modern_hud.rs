@@ -347,6 +347,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
                 ItemStage::Browse
             },
             info: Some(ItemInfo {
+                note: None,
                 item: Some(if choose { 12569 } else { 12568 }),
                 label: "Leather Vest".into(),
                 lines: vec![],
@@ -998,6 +999,7 @@ fn items() -> (Modal, ItemView) {
         top: 0,
         stage: ItemStage::Browse,
         info: Some(ItemInfo {
+            note: None,
             // re841: Fighter's Lorica (engine 40002): owned text with a fire icon.
             item: Some(40002),
             label: "Fighter's Lorica".into(),

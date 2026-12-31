@@ -51,7 +51,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Space | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
-| Esc | Close the open window, else the game menu (save, exit, Settings, Return to Title) |
+| Esc | Close the open window; with none open, clear a target you are neither fighting nor locked on to; else the game menu (save, exit, Settings, Return to Title) |
 | I | Inventory |
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
@@ -462,7 +462,8 @@ Settings > Controls has the stick deadzone and invert Y.
   crafting satchel. The item list shows them after the bag's own items.
 - **Records of Eminence.** Every Vana'diel day (about an hour of play) has one
   objective, named in the log at midnight; it counts by itself. Completing it
-  pays sparks and experience, once in its day. The first list ("Tutorial:
+  pays sparks and experience, and it begins again at once until the day ends
+  (ENGINE). The first list ("Tutorial:
   Basics") is under way from the start: nothing to take on, just do what each
   one asks. The others are taken on and given up with Enter; a repeatable one
   begins again by itself until you give it up. Spend sparks with Rolandienne (Southern San

@@ -2891,6 +2891,9 @@ impl PlayState {
             KeyCode::Escape if self.item_use.busy() || self.medicine.busy(0) => {
                 self.command(Command::CancelItemUse);
             }
+            // A target neither fought nor locked on is let go first; the
+            // next press opens the game menu.
+            KeyCode::Escape if self.idle_target() => self.clear_target(),
             KeyCode::Escape => self.open_pause_menu(),
             _ => return KeyAction::Ignored,
         }
@@ -7757,6 +7760,13 @@ impl PlayState {
     /// setting, with the Auto-target setting as its Classic choice.
     fn target_mode(&self) -> targeting::Mode {
         targeting::Mode::of(self.target_system, self.auto_target)
+    }
+    /// Whether Esc lets the target go: there is one, the camera is not locked
+    /// on it and the player is not engaged.
+    fn idle_target(&self) -> bool {
+        self.camera_lock.is_none()
+            && self.auto_attack.is_none()
+            && (self.selected_target.is_some() || self.targets.friend.is_some())
     }
     fn clear_target(&mut self) {
         if self.targets.friend.take().is_some() {
@@ -15411,6 +15421,23 @@ mod tests {
         play.key(KeyCode::Tab, false);
         assert_eq!(play.selected_target, Some(SCOUT));
         assert_eq!(play.locked_npc(), Some(SCOUT));
+        // Esc leaves a locked target alone and opens the menu; it lets a
+        // target neither locked nor fought go first.
+        let held = play.selected_target;
+        play.key(KeyCode::Escape, false);
+        assert!(play.pause_menu_open());
+        assert_eq!(play.selected_target, held);
+        play.key(KeyCode::Escape, false);
+        play.camera_lock = None;
+        play.key(KeyCode::Escape, false);
+        assert_eq!(play.selected_target, None);
+        assert!(!play.pause_menu_open());
+        play.key(KeyCode::Escape, false);
+        assert!(play.pause_menu_open());
+        play.key(KeyCode::Escape, false);
+        assert!(!play.pause_menu_open());
+        play.key(KeyCode::Tab, false);
+        assert_eq!(play.selected_target, Some(SCOUT));
         // Each further Tab steps outward by distance and wraps to the Scout.
         let mut last = play.player.position.distance(scout);
         let mut count = 1;

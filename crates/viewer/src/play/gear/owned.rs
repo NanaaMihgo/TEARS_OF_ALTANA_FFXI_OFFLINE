@@ -273,6 +273,7 @@ impl PlayState {
                 item: Some(i as u32),
                 label: i.label().into(),
                 lines: details,
+                note: self.enchantment_note(i as u16),
             }),
             slots,
             slot: element,

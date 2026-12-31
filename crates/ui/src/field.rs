@@ -1282,6 +1282,18 @@ pub struct ItemInfo {
     pub label: String,
     /// The engine's own lines, drawn when the item has no owned record.
     pub lines: Vec<String>,
+    /// What the engine adds under either: the charges an enchantment has left
+    /// and when it is ready.
+    pub note: Option<String>,
+}
+impl ItemInfo {
+    /// The help shown: the owned record's lines (`entry`), else the engine's
+    /// own, then the note.
+    pub fn help(&self, entry: Option<&crate::items::ItemEntry>) -> Vec<String> {
+        let mut out = entry.map_or_else(|| self.lines.clone(), crate::items::help_lines);
+        out.extend(self.note.clone());
+        out
+    }
 }
 
 /// The second-level windows over the item list.

@@ -429,7 +429,13 @@ up its training regime (one at a time; another page replaces it, and the
 book can cancel it). Defeating the listed monsters of that zone, when
 they give experience, counts toward it; the last defeat pays the page's
 gil and as much experience (none when the main job is more than fifteen
-levels below the page).
+levels below the page). The finished regime then begins again by itself
+(ENGINE: on from the start); the book's "Repeat the regime when finished"
+turns that off.
+
+The undead notice a hurt character: from 8 yalms with 51 to 75 % of the HP
+left, 18 with 26 to 50 % and 20 with 25 % or less. The HP number turns
+yellow, orange and red at the same steps.
 
 ### Conquest (single-player core)
 
@@ -1516,7 +1522,8 @@ nine kinds of monster, gain 5,000 experience points, or obtain 3 seals. One
 runs each Vana'diel day (57.6 minutes; ENGINE, the original changes them
 every four hours of real time), with no need to undertake it, and pays 300
 Sparks of Eminence (900 the first time) and 1,500 experience points.
-Unfinished progress is lost at midnight. `/roe` shows it.
+It begins again when completed (ENGINE), and unfinished progress is lost at
+midnight. `/roe` shows it.
 
 Rolandienne (Southern San d'Oria), Isakoth (Bastok Markets) and Fhelm Jobeizat
 (Windurst Woods) sell for sparks: the rows of the shop whose item the engine

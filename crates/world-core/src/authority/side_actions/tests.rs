@@ -425,6 +425,7 @@ fn a_book_sells_its_support_for_tabs_and_a_page_repeats() {
     let site = wn::site_for(book.zone, book.id).unwrap();
     let mut h = host(book.zone, site.at.position);
     let first = rg::pages(book.zone).next().unwrap();
+    h.state.side.tabs.repeat = false;
     let paid = valor_actions::finished(&mut h.state, first);
     assert_eq!(paid, first.reward);
     assert_eq!(h.state.side.tabs.held, first.reward / 10);
@@ -468,7 +469,8 @@ fn a_book_sells_its_support_for_tabs_and_a_page_repeats() {
     row(&h, "Return to the home point | 25 tabs");
     row(&h, "Repatriation | 10 tabs");
     std::mem::swap(&mut h, &mut plain);
-    assert!(pick(&mut h, "Repeat"));
+    h.state.side.tabs.repeat = false;
+    assert!(pick(&mut h, "Repeat the regime"));
     assert!(h.state.side.tabs.repeat);
     let more = valor_actions::finished(&mut h.state, first);
     assert_eq!(more, first.reward * 104 / 100);

@@ -89,8 +89,17 @@ pub const CLOSE_RANGE: f32 = 20.;
 pub const AMBUSH_RANGE: f32 = 3.;
 /// Half the sight cone (the cone is 90 degrees wide).
 pub const SIGHT_HALF_ANGLE: f32 = std::f32::consts::FRAC_PI_4;
-/// Below this HP percent a low-HP detector notices the player.
-pub const LOW_HP_PERCENT: u8 = 75;
+/// How far a low-HP detector notices a player of this HP percent (BG-Wiki's
+/// facts): 8 yalms with the HP in yellow, 18 in orange, 20 in red; `None`
+/// above. The steps are the HP number's colours (`ui::game::hp_colour_index`).
+pub fn low_hp_range(hp_percent: u8) -> Option<f32> {
+    match hp_percent {
+        ..=25 => Some(CLOSE_RANGE),
+        26..=50 => Some(18.),
+        51..=75 => Some(8.),
+        _ => None,
+    }
+}
 /// The farthest any sense reaches, for the scan's prefilter.
 pub const MAX_RANGE: f32 = 32.;
 
@@ -275,7 +284,7 @@ pub fn notices(b: &Behaviour, at: Vec3, heading: f32, target: Vec3, s: Senses) -
     if distance > CLOSE_RANGE {
         return false;
     }
-    if b.detects & LOW_HP != 0 && s.hp_percent < LOW_HP_PERCENT {
+    if b.detects & LOW_HP != 0 && low_hp_range(s.hp_percent).is_some_and(|r| distance <= r) {
         return true;
     }
     b.detects & ABILITY != 0 && s.ability
@@ -592,13 +601,33 @@ mod tests {
             ..full
         };
         assert!(!notices(&bones, at, 0., Vec3::new(0., 0., -7.), sneak));
-        // Low HP is noticed within 20 m, even under Sneak.
-        let hurt = Senses {
-            hp_percent: 60,
+        // Low HP is noticed even under Sneak, the farther the lower it is.
+        for (hp_percent, reach) in [
+            (75, 8.),
+            (51, 8.),
+            (50, 18.),
+            (26, 18.),
+            (25, 20.),
+            (1, 20.),
+        ] {
+            let hurt = Senses {
+                hp_percent,
+                ..sneak
+            };
+            for (z, seen) in [(reach - 0.5, true), (reach + 0.5, false)] {
+                let to = Vec3::new(0., 0., -z);
+                assert_eq!(
+                    notices(&bones, at, 0., to, hurt),
+                    seen,
+                    "{hp_percent}% at {z}"
+                );
+            }
+        }
+        let healthy = Senses {
+            hp_percent: 76,
             ..sneak
         };
-        assert!(notices(&bones, at, 0., Vec3::new(0., 0., -19.), hurt));
-        assert!(!notices(&bones, at, 0., Vec3::new(0., 0., -21.), hurt));
+        assert!(!notices(&bones, at, 0., Vec3::new(0., 0., -7.), healthy));
         // Magic within the magic range for a magic detector only.
         let magic = Behaviour {
             detects: MAGIC,

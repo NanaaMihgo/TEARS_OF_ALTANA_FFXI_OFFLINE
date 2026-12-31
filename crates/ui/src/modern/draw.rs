@@ -16,6 +16,18 @@ pub const GOLD_DARK: Rgba = [70, 52, 26, 220];
 /// Panel body: warm near-black, translucent.
 pub const PANEL: Rgba = [14, 12, 10, 196];
 pub const TEXT: [u8; 3] = [236, 230, 214];
+/// ENGINE: the ink of an HP number: `usual` above three quarters, then the
+/// client's yellow, orange and red ([`crate::game::hp_colour_index`]) in
+/// tones that stand out on the Modern layout.
+pub fn hp_ink(hp: u32, max: u32, usual: [u8; 3]) -> [u8; 3] {
+    let percent = u64::from(hp.min(max)) * 100 / u64::from(max.max(1));
+    match crate::game::hp_colour_index(percent as i32) {
+        0 => usual,
+        1 => [250, 230, 90],
+        2 => [255, 156, 48],
+        _ => [255, 74, 62],
+    }
+}
 pub const TEXT_DIM: [u8; 3] = [140, 132, 118];
 pub const TEXT_GOLD: [u8; 3] = [232, 200, 126];
 /// Equipment names (the original's green item text has an equivalent here).

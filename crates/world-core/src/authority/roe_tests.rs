@@ -87,7 +87,7 @@ fn monster(kind: &str) -> u32 {
 }
 
 #[test]
-fn field_monsters_count_by_ecosystem_and_the_reward_is_paid_once() {
+fn field_monsters_count_by_ecosystem_and_the_reward_is_paid() {
     let mut h = host(100, Vec3::ZERO);
     set_day(&mut h, day_of(roe::Counts::Defeats("beast")));
     let day = roe::day(h.state.clock.ticks());
@@ -102,7 +102,7 @@ fn field_monsters_count_by_ecosystem_and_the_reward_is_paid_once() {
     // And 300 for the first "Vanquish 1 Enemy" of the basics.
     assert_eq!(h.state.roe.sparks(), 1200);
     assert!(h.state.roe.ledger.completed(2));
-    assert!(h.state.eminence_lines()[0].ends_with("complete for today."));
+    assert!(h.state.eminence_lines()[0].contains("5/20. Completed today"));
 }
 
 #[test]
@@ -256,10 +256,10 @@ fn the_first_deed_after_an_arrival_counts() {
     assert!(h.state.roe.ledger.completed(935));
 }
 
-/// The day's objective pays once in its day: neither more deeds, a save
-/// and load, nor another area begins it again; the next day brings another.
+/// The day's objective repeats, after a save and load and in another area
+/// too; the next day brings another.
 #[test]
-fn the_objective_of_the_day_does_not_repeat() {
+fn the_objective_of_the_day_repeats() {
     let mut h = host(100, Vec3::ZERO);
     let day = day_of(roe::Counts::Defeats("beast"));
     set_day(&mut h, day);
@@ -280,7 +280,7 @@ fn the_objective_of_the_day_does_not_repeat() {
             roe_actions::defeat(&mut h.state, 50, beast);
         }
         assert!(h.state.roe.done(day));
-        assert_eq!(h.state.roe.sparks(), sparks);
+        assert_eq!(h.state.roe.sparks(), sparks + 600);
     }
     set_day(&mut h, day + 1);
     look(&mut h);
