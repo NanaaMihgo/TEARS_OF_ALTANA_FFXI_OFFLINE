@@ -9,7 +9,7 @@ use world_core::{
     retail_merits::{self as rm, Ledger},
 };
 
-fn area() -> Definition {
+pub(super) fn area() -> Definition {
     let table = world_core::field_spawns::table().unwrap();
     let zone = table
         .iter()
@@ -34,7 +34,7 @@ fn area() -> Definition {
     .unwrap()
 }
 
-fn saved(area: &Definition) -> Snapshot {
+pub(super) fn saved(area: &Definition) -> Snapshot {
     let mut s = crate::save::tests::support_sample();
     s.career
         .adopt_encounters(world_core::jobs::ChangeContext {

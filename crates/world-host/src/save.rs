@@ -467,6 +467,19 @@ thread_local! {
     /// record holds on its own (`Snapshot::lower_to_record`).
     static LOWERED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+/// A record read now is not the bytes it would write: a maximum differs from
+/// the one of the build that wrote it.
+fn note_lowered() {
+    LOWERED.with(|n| n.set(n.get() + 1));
+}
+/// The companions' HP and MP as a save's bytes hold them.
+fn recorded_companions(bytes: &[u8]) -> world_core::trust::Resources {
+    world_core::party_battle::State::recorded_resources(
+        bytes[GROUP_SIZE - 8..PARTY_COMBAT_SIZE - 8]
+            .try_into()
+            .expect("the companion battle's record"),
+    )
+}
 /// `read`, and whether it lowered a record's HP or MP. Such a file is not
 /// the bytes its records write now, so the canonical check does not hold.
 pub(crate) fn noting_lowered<T>(read: impl FnOnce() -> T) -> (T, bool) {
@@ -898,7 +911,7 @@ impl Snapshot {
                 lower.magic.mana
             );
             *self = lower;
-            LOWERED.with(|n| n.set(n.get() + 1));
+            note_lowered();
         }
     }
     /// MP above the maximum with the gear and meal of this record comes down
@@ -4463,7 +4476,7 @@ impl Snapshot {
             .filter(|b| !(xj2 && b.iter().all(|b| *b == 0)))
             .map(world_core::retail_merits::Ledger::decode)
             .transpose()?;
-        let (snapshot, lowered) =
+        let (snapshot, mut lowered) =
             noting_lowered(|| Self::decode_with(&legacy, overflow, expansion, ledger));
         let mut snapshot = snapshot?;
         if rewards > 0 {
@@ -4625,7 +4638,17 @@ impl Snapshot {
                 // The alter egos take their seats before the save validates.
                 let seats = world_core::trust::battle_seats(&snapshot.trust);
                 snapshot.party_battle.bind_seats(seats);
-                snapshot.party_battle.restore_seat_resources(resources)?;
+                let above = snapshot.party_battle.restore_seat_resources(resources)?;
+                // The older record keeps an alter ego within its seat's
+                // maximum too. That one may have changed either way since the
+                // file was written, and then this file is not the bytes the
+                // record writes now.
+                if above
+                    || snapshot.party_battle.persistable().resources() != recorded_companions(bytes)
+                {
+                    note_lowered();
+                    lowered = true;
+                }
             }
             // re816: AYS1, AYA1 (each all zero when unused), then SOA1 (an
             // all-zero or empty SOA1 is refused unless TRU1 follows).
@@ -5637,6 +5660,9 @@ impl Snapshot {
                     snapshot.practice,
                 )?
             };
+            if snapshot.party_battle.resources() != recorded_companions(bytes) {
+                note_lowered();
+            }
         }
         if version >= 56 {
             snapshot.battle_magic = world_core::battle_magic::State::decode(

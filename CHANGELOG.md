@@ -28,7 +28,16 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 (testers' reports on rc19); 0.142.0-rc21 (quests, missions, battlefields, side
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
-reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25).
+reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25);
+0.142.0-rc28 (saves rc27 could not open).
+
+**New in rc28** (the baked game data is the same as in rc27).
+
+- Characters saved with rc25 or older open again. rc27 lowered the maximum HP
+  of some jobs, and then refused a save whose alter egos or companions had more
+  ("Journey unreadable", "Invalid companion resource/cooldown"). Nothing in
+  such a save was damaged: it opens as it was, and HP and MP above today's
+  maximum come down to it.
 
 **New in rc27.**
 
